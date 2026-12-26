@@ -1,5 +1,7 @@
 # Unreleased
 
+- The pull where an ender pearl lands (Celophane's trim) leaves alone what belongs to a boss's fight, like the
+  boss itself. Needs Slop Core 0.33.0.
 - Trims, set bonuses, linings and gems sleep while their wearer is down, with Slop Downed. Needs Slop Core
   0.27.0.
 - The rarity decides how each piece of a named set looks, no longer the tier. Only the look of your

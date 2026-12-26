@@ -18,6 +18,8 @@ import io.github.virtuouz.slop.magic.impl.trace.Rules;
  * @param fizzleSeconds the cooldown of a spell that failed or was never released
  * @param cooldownFactor multiplies the cooldown of every spell
  * @param walkSpeed how fast one walks while tracing, where 1 is normal
+ * @param staffStrength what a spell from a staff is worth, where 1 is a clean trace
+ * @param blow the damage that spells of the one wand and book count in, that of a sword's light hit
  */
 public record MagicConfig(
         Rules judging,
@@ -29,6 +31,8 @@ public record MagicConfig(
         double roughStrength,
         double cleanStrength,
         double flawlessStrength,
+        double staffStrength,
+        double blow,
         Bolt bolt) {
     /** What the wand shoots by itself. */
     public record Bolt(double damage, double seconds, double speed, double range) {
@@ -53,7 +57,7 @@ public record MagicConfig(
     }
 
     public static final MagicConfig DEFAULT =
-            new MagicConfig(Rules.DEFAULT, 8, 4, 1.5, 1, 0.4, 0.7, 1, 1.25, Bolt.DEFAULT);
+            new MagicConfig(Rules.DEFAULT, 8, 4, 1.5, 1, 0.4, 0.7, 1, 1.25, 0.75, 6, Bolt.DEFAULT);
 
     public static final Codec<MagicConfig> CODEC =
             RecordCodecBuilder.create(i ->
@@ -76,6 +80,10 @@ public record MagicConfig(
                                             .forGetter(MagicConfig::cleanStrength),
                                     setting("flawless_strength", 0, 10, DEFAULT.flawlessStrength)
                                             .forGetter(MagicConfig::flawlessStrength),
+                                    setting("staff_strength", 0, 10, DEFAULT.staffStrength)
+                                            .forGetter(MagicConfig::staffStrength),
+                                    setting("blow", 0, 1000, DEFAULT.blow)
+                                            .forGetter(MagicConfig::blow),
                                     Settings.setting("bolt", Bolt.CODEC, DEFAULT.bolt)
                                             .forGetter(MagicConfig::bolt))
                             .apply(i, MagicConfig::new));

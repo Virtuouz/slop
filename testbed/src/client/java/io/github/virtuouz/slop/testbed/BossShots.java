@@ -3,6 +3,7 @@ package io.github.virtuouz.slop.testbed;
 import com.mojang.authlib.GameProfile;
 import io.github.virtuouz.slop.combat.impl.net.ActionMessage;
 import io.github.virtuouz.slop.core.api.config.ConfigFile;
+import io.github.virtuouz.slop.magic.impl.cast.Casting;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.io.File;
 import java.io.IOException;
@@ -78,7 +79,8 @@ import org.slf4j.LoggerFactory;
  * <stand|walk|sneak|swing>} is what they all do from then on. {@code act <kind> <step> <ticks>} has
  * them all do one of Slop Combat's moves, by the numbers of its message. {@code friend <name> <x>
  * <y> <z>} lets a second player join the server, who stands still, and {@code helps <name> <ticks>}
- * has them hold the use key on the player.
+ * has them hold the use key on the player. {@code shoots <name>} has them attack with a wand of
+ * Slop Magic.
  */
 public final class BossShots implements ClientModInitializer {
     private static final int SETTLE_TICKS = 60;
@@ -262,6 +264,8 @@ public final class BossShots implements ClientModInitializer {
                 helper = parts[1];
                 helps = Integer.parseInt(parts[2]);
             });
+        } else if (line.startsWith("shoots ")) {
+            server.execute(() -> Casting.attack(friends.get(line.split(" ")[1])));
         } else if (line.equals("steady")) {
             game.options.damageTiltStrength().set(0.0);
             game.options.bobView().set(false);

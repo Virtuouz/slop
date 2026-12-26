@@ -406,6 +406,10 @@ MayMove.rule(MY_ID, request -> inMyArena(request.player()) ? Optional.of(WHY) : 
 refuse others. A rule that fails counts as a no. Whoever is `Held` is never moved. Walking, rolling,
 ender pearls and chorus fruit don't ask. With Slop Bosses, nobody in the fight of a boss may be moved.
 
+For mobs it is `Immovable.is(mob)`: bosses and whatever belongs to a boss's fight are never thrown, pulled or
+held. Name your own in the tag `slop_core:immovable` of entity types. `Effects.hold` asks by itself and slows
+them instead.
+
 ### One jump, one use
 
 Several things may want to make more of a jump: a leap, a step through a rift. They don't listen for

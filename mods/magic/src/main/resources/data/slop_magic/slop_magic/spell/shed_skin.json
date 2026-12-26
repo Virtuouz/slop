@@ -1,0 +1,12 @@
+{
+  "sigil": "slop_magic:shed_skin",
+  "kind": "utility",
+  "color": "#D9B08C",
+  "cooldown": 14,
+  "charge": 1,
+  "grows": ["time"],
+  "actions": [
+    { "type": "slop_magic:skin", "seconds": 3 },
+    { "type": "slop_magic:slide", "blocks": 6 }
+  ]
+}

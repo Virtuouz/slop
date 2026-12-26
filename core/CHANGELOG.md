@@ -1,5 +1,12 @@
 # Unreleased
 
+- New in 0.33.0:
+  - `Immovable` (`api.combat`) and the tag `slop_core:immovable`: the one place that says which creatures no gem,
+    effect or spell of a player throws, pulls or holds: bosses, and what belongs to a boss's fight. The actions
+    `pin` and `shove` ask it, so called creatures and a boss's followers are now slowed instead of pinned, and
+    not shoved.
+  - `Effects.hold`, `Effects.areFriends`, and `Effects.damage` with a kind of damage of one's own
+    (`api.gear.effect`), for spells.
 - New in 0.30.0:
   - `Rolling` (`api.combat`): who is in a roll just now, for mods that work without the combat engine.
   - `GearSource` knows strong mobs (`STRONG_MOB`; tag `slop_core:strong_mobs` and

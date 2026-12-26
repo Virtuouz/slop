@@ -1,12 +1,14 @@
 package io.github.virtuouz.slop.magic;
 
 import io.github.virtuouz.slop.magic.impl.JoinCheck;
+import io.github.virtuouz.slop.magic.impl.MagicCommand;
 import io.github.virtuouz.slop.magic.impl.MagicConfig;
 import io.github.virtuouz.slop.magic.impl.MagicItems;
 import io.github.virtuouz.slop.magic.impl.Messages;
 import io.github.virtuouz.slop.magic.impl.cast.Casting;
-import io.github.virtuouz.slop.magic.impl.cast.Missiles;
+import io.github.virtuouz.slop.magic.impl.cast.Runs;
 import io.github.virtuouz.slop.magic.impl.data.MagicData;
+import io.github.virtuouz.slop.magic.impl.spell.BuiltIn;
 import net.fabricmc.api.ModInitializer;
 import net.minecraft.resources.ResourceLocation;
 import org.slf4j.Logger;
@@ -23,11 +25,14 @@ public final class SlopMagic implements ModInitializer {
     @Override
     public void onInitialize() {
         MagicConfig.register();
+        // Before the data that names them is read.
+        BuiltIn.register();
         MagicData.register();
         MagicItems.register();
         JoinCheck.register();
         Messages.register();
         Casting.register();
-        Missiles.register();
+        Runs.register();
+        MagicCommand.register();
     }
 }

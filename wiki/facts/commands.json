@@ -1438,6 +1438,53 @@
     "mod": "armor"
   },
   {
+    "name": "slopmagic",
+    "argument": false,
+    "level": 2,
+    "runs": false,
+    "then": [
+      {
+        "name": "cast",
+        "argument": false,
+        "level": 2,
+        "runs": false,
+        "then": [
+          {
+            "name": "spell",
+            "argument": true,
+            "level": 2,
+            "runs": true,
+            "then": [
+              {
+                "name": "strength",
+                "argument": true,
+                "level": 2,
+                "runs": true,
+                "then": [
+                  {
+                    "name": "blow",
+                    "argument": true,
+                    "level": 2,
+                    "runs": true,
+                    "then": []
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "rest",
+        "argument": false,
+        "level": 2,
+        "runs": true,
+        "then": []
+      }
+    ],
+    "mod": "magic"
+  },
+  {
     "name": "slopweapons",
     "argument": false,
     "level": 2,

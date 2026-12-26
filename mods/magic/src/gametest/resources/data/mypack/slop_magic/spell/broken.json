@@ -1,0 +1,8 @@
+{
+  "sigil": "mypack:wind",
+  "kind": "damage",
+  "color": "#FFFFFF",
+  "cooldown": 1,
+  "grows": ["damage"],
+  "actions": [{ "type": "slop_magic:hurt", "blows": 1 }]
+}

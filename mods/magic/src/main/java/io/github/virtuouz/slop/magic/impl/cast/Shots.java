@@ -1,0 +1,66 @@
+package io.github.virtuouz.slop.magic.impl.cast;
+
+import io.github.virtuouz.slop.magic.SlopMagic;
+import io.github.virtuouz.slop.magic.api.Cast;
+import io.github.virtuouz.slop.magic.api.Grown;
+import io.github.virtuouz.slop.magic.api.Source;
+import io.github.virtuouz.slop.magic.api.SpellStates;
+import io.github.virtuouz.slop.magic.impl.MagicConfig;
+import io.github.virtuouz.slop.magic.impl.spell.BuiltIn;
+import java.util.Optional;
+import java.util.Set;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.phys.Vec3;
+
+/** What the wand shoots by itself, until its ornament decides that (issue #366). */
+final class Shots {
+    private static final ResourceLocation SHOT = SlopMagic.id("shot");
+    private static final int COLOR = 0xCFC4E8;
+
+    /** Close enough that all three strike whoever is a few steps away. */
+    private static final double APART = Math.toRadians(7);
+
+    private Shots() {}
+
+    static void shoot(ServerPlayer player, MagicConfig config) {
+        player.serverLevel()
+                .playSound(
+                        null,
+                        player.blockPosition(),
+                        SoundEvents.AMETHYST_BLOCK_HIT,
+                        SoundSource.PLAYERS,
+                        0.7F,
+                        1.5F);
+        Optional<SpellStates.Given> split = SpellStates.get(player, BuiltIn.SPLIT_SHOTS);
+        if (split.isEmpty()) {
+            shoot(player, config, 1, 0, COLOR);
+            return;
+        }
+        for (int side = -1; side <= 1; side++) {
+            shoot(player, config, split.get().amount(), side * APART, split.get().cast().color());
+        }
+    }
+
+    private static void shoot(
+            ServerPlayer player, MagicConfig config, double part, double turned, int color) {
+        MagicConfig.Bolt bolt = config.bolt();
+        Vec3 look = player.getLookAngle().yRot((float) turned);
+        Source source = new Source(SHOT, 1, bolt.damage() * part, false);
+        Cast cast =
+                new Cast(
+                        player,
+                        player.serverLevel(),
+                        SHOT,
+                        color,
+                        source,
+                        new Grown(Set.of(), 1),
+                        player.getEyePosition(),
+                        look,
+                        player.position(),
+                        Optional.empty());
+        BuiltIn.shot(bolt.speed(), bolt.range()).run(cast);
+    }
+}

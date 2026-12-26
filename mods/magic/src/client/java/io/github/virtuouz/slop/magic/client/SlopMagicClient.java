@@ -4,11 +4,14 @@ import io.github.virtuouz.slop.core.client.SettingsReceiver;
 import io.github.virtuouz.slop.magic.impl.JoinCheck;
 import io.github.virtuouz.slop.magic.impl.MagicItems;
 import io.github.virtuouz.slop.magic.impl.Messages;
+import io.github.virtuouz.slop.magic.impl.spell.SkinEntity;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
 import net.fabricmc.fabric.api.client.networking.v1.ClientConfigurationNetworking;
+import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.entity.NoopRenderer;
 import net.minecraft.network.chat.Component;
 
 public final class SlopMagicClient implements ClientModInitializer {
@@ -21,6 +24,9 @@ public final class SlopMagicClient implements ClientModInitializer {
         SettingsReceiver.register(Messages.settings());
         Tracer tracer = Tracer.register();
         MagicHud.register(tracer);
+        AimPreview.register(tracer);
+        // The server draws what one sees of it.
+        EntityRendererRegistry.register(SkinEntity.TYPE, NoopRenderer::new);
         ItemTooltipCallback.EVENT.register((stack, context, type, lines) -> {
             if (stack.is(MagicItems.WAND)) {
                 var options = Minecraft.getInstance().options;
