@@ -1,0 +1,235 @@
+package io.github.virtuouz.slop.bosses.morwenna;
+
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import io.github.virtuouz.slop.bosses.pillar.PillarSpec;
+import io.github.virtuouz.slop.core.api.config.Settings;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * The dance of the flame pillars. She lifts her arms, then waves one hand after the other in a
+ * steady beat, and each wave calls a pillar. Everything is counted in the server's ticks, and the
+ * animation is started anew with each pair of waves, so that hand and pillar stay together when the
+ * server lags. A ring of pillars ends it, and she stands spent.
+ */
+final class DanceAttack extends PillarAttack<DanceAttack.Numbers> {
+    /**
+     * Distances are in blocks.
+     *
+     * @param beatSeconds from one wave of a hand to the next, and the warning of a pillar
+     * @param fastBeatSeconds what the beat quickens to by the end of a dance, late in the fight
+     * @param seconds how long the waves go on
+     * @param recoverySeconds how long she stands spent after it
+     * @param swayDegrees how far she turns toward each side, so that a pillar is on the waving
+     *     hand's
+     * @param pillar each wave's. Its warning is the beat
+     */
+    record Numbers(
+            double beatSeconds,
+            double fastBeatSeconds,
+            double seconds,
+            double recoverySeconds,
+            double swayDegrees,
+            double ringRadius,
+            int ringPillars,
+            PillarSpec pillar) {
+        private static final Numbers USUAL =
+                new Numbers(0.8, 0.65, 10, 3, 20, 6, 10, DanceSettings.DEFAULT.pillar());
+
+        static final Codec<Numbers> CODEC = codec(USUAL);
+
+        private static Codec<Numbers> codec(Numbers d) {
+            Codec<Double> seconds = Codec.doubleRange(0, 600);
+            // The animation is made for 0.8, and waves faster than this couldn't be read.
+            Codec<Double> beat = Codec.doubleRange(0.4, 3);
+            return RecordCodecBuilder.create(i ->
+                    i.group(
+                                    Settings.setting("beat_seconds", beat, d.beatSeconds)
+                                            .forGetter(Numbers::beatSeconds),
+                                    Settings.setting("fast_beat_seconds", beat, d.fastBeatSeconds)
+                                            .forGetter(Numbers::fastBeatSeconds),
+                                    Settings.setting("seconds", seconds, d.seconds)
+                                            .forGetter(Numbers::seconds),
+                                    Settings.setting("recovery_seconds", seconds, d.recoverySeconds)
+                                            .forGetter(Numbers::recoverySeconds),
+                                    Settings.setting(
+                                                    "sway_degrees",
+                                                    Codec.doubleRange(0, 90),
+                                                    d.swayDegrees)
+                                            .forGetter(Numbers::swayDegrees),
+                                    Settings.setting(
+                                                    "ring_radius",
+                                                    Codec.doubleRange(1, 32),
+                                                    d.ringRadius)
+                                            .forGetter(Numbers::ringRadius),
+                                    Settings.setting(
+                                                    "ring_pillars",
+                                                    Codec.intRange(0, 64),
+                                                    d.ringPillars)
+                                            .forGetter(Numbers::ringPillars),
+                                    Settings.setting("pillar", PillarSpec.codec(d.pillar), d.pillar)
+                                            .forGetter(Numbers::pillar))
+                            .apply(i, Numbers::new));
+        }
+    }
+
+    private enum Step {
+        LIFT,
+        WAVES,
+        LAST_WAVE,
+        SPENT
+    }
+
+    private static final int LIFT_TICKS = 20;
+    // Where someone is heading, no farther than this.
+    private static final double LEAD = 8;
+
+    private Step step = Step.LIFT;
+    // Ticks since the step began, or the pair of waves.
+    private int since;
+    private int pair;
+    private int pairs;
+    // Whose next pillar goes where they are heading, and not where they are.
+    private final Set<UUID> ahead = new HashSet<>();
+
+    DanceAttack(Start<Numbers> start) {
+        super(start);
+    }
+
+    @Override
+    PillarSpec pillar() {
+        return settings.pillar();
+    }
+
+    @Override
+    protected boolean begin() {
+        pairs = (int) Math.max(1, Math.round(settings.seconds() / (2 * settings.beatSeconds())));
+        startDancing();
+        boss.play("dance_start", LIFT_TICKS);
+        return true;
+    }
+
+    @Override
+    protected void act() {
+        if (isDancing()) {
+            boss.followers().hold(2);
+        }
+        since++;
+        switch (step) {
+            case LIFT -> {
+                sway(MorwennaBehavior.fighters(boss), true);
+                if (since >= LIFT_TICKS) {
+                    startPair();
+                }
+            }
+            case WAVES -> waves();
+            case LAST_WAVE -> {
+                if (since == RING_TICK + 1) {
+                    circle(settings.ringRadius() * boss.getScale(), settings.ringPillars());
+                }
+                if (since >= END_TICKS) {
+                    stopDancing();
+                    start(Step.SPENT);
+                }
+            }
+            case SPENT -> {
+                if (since > Math.max(1, ticks(settings.recoverySeconds()))) {
+                    finish();
+                }
+            }
+        }
+    }
+
+    private void start(Step next) {
+        step = next;
+        since = 0;
+    }
+
+    /** Two waves, and the loop of the animation from its start. */
+    private void startPair() {
+        double seconds = settings.beatSeconds();
+        if (MorwennaBehavior.late(boss) && pairs > 1) {
+            seconds = Mth.lerp((double) pair / (pairs - 1), seconds, settings.fastBeatSeconds());
+        }
+        int beat = Math.max(1, ticks(seconds));
+        hers.setBeat(beat);
+        start(Step.WAVES);
+        // A little longer than the pair, so that it holds rather than drops if anything is late.
+        boss.play("dance", 2 * beat + 4, (float) MorwennaBehavior.MADE_BEAT / beat);
+    }
+
+    private void waves() {
+        List<ServerPlayer> fighters = MorwennaBehavior.fighters(boss);
+        int beat = hers.beat();
+        boolean left = since <= beat / 2 || since > beat / 2 + beat;
+        sway(fighters, left);
+        // The left hand is up half a beat in, the right one a beat later.
+        if (since == beat / 2 || since == beat / 2 + beat) {
+            wave(fighters);
+        }
+        if (since >= 2 * beat) {
+            if (++pair < pairs) {
+                startPair();
+            } else {
+                start(Step.LAST_WAVE);
+                boss.play("dance_end", END_TICKS);
+            }
+        }
+    }
+
+    /** She turns a little aside, so that her next target is on the side of the waving hand. */
+    private void sway(List<ServerPlayer> fighters, boolean left) {
+        if (fighters.isEmpty()) {
+            return;
+        }
+        double aside = settings.swayDegrees();
+        // Turned to her right, the target is on her left.
+        MorwennaBehavior.turn(
+                boss,
+                hers.next(fighters).position(),
+                (float) (left ? aside : -aside),
+                MorwennaBehavior.TURN);
+    }
+
+    /** One pillar, or two late in the fight, going around among the fighters. */
+    private void wave(List<ServerPlayer> fighters) {
+        if (fighters.isEmpty()) {
+            return;
+        }
+        int count = MorwennaBehavior.late(boss) ? 2 : 1;
+        for (int i = 0; i < count; i++) {
+            ServerPlayer player = hers.next(fighters);
+            // Nobody is aimed at twice by one wave: one too many goes down near someone.
+            if (i < fighters.size()) {
+                hers.turnPasses();
+                call(aim(player));
+            } else {
+                double angle = boss.getRandom().nextDouble() * Mth.TWO_PI;
+                double away = 3 + 2 * boss.getRandom().nextDouble();
+                call(player.position().add(away * Math.cos(angle), 0, away * Math.sin(angle)));
+            }
+        }
+    }
+
+    /** In turn where someone is and where they are heading. */
+    private Vec3 aim(ServerPlayer player) {
+        boolean heading = ahead.contains(player.getUUID());
+        if (!ahead.remove(player.getUUID())) {
+            ahead.add(player.getUUID());
+        }
+        if (!heading) {
+            return player.position();
+        }
+        Vec3 lead = hers.heading(player, hers.beat());
+        if (lead.length() > LEAD) {
+            lead = lead.normalize().scale(LEAD);
+        }
+        return player.position().add(lead);
+    }
+}

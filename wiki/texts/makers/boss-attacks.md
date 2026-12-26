@@ -33,6 +33,9 @@ After each attack there is a pause. Then one is drawn by weight from all that ar
 | `others_between` | How many others come before it does again |
 | `at_latest_after` | After so many others it is due, and nothing else begins before it |
 | `cooldown_seconds` | How long it rests after its end |
+| `cooldown_from` | `start` if it rests from its start on instead |
+| `cooldown_with` | The attack whose rest it shares: after either of them, both rest |
+| `retry_seconds` | How long it isn't tried again after it found no way to begin, 5 if left out |
 | `first_after_seconds` | How long after the start of a phase it comes at the earliest |
 | `first` | It goes before all others and doesn't wait for the pause |
 | `alone`, `never_with` | What it is never used beside |
@@ -44,6 +47,7 @@ The whole boss has these:
 | Setting | What it says |
 |---|---|
 | `first_pause_seconds` | How long it waits whenever a fight begins, so that nobody is hit on arrival |
+| `steady_pauses` | With `true`, pauses and rests run on also while the boss is weak or nobody is there. The first pause then begins with its arrival, and attacks with `first` don't wait for it |
 | `phases` | From which phase on what changes: `pause_seconds`, `at_once` for how many attacks may go on together, and `attacks` |
 | `pairs` | Two attacks used together: `first`, `then`, `gap_seconds`, `weight` |
 | `boss` | Numbers of the boss itself, if it has any |

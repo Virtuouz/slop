@@ -12,6 +12,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.JsonOps;
 import io.github.virtuouz.slop.bosses.SlopBosses;
 import io.github.virtuouz.slop.bosses.bula.BulaAttacks;
+import io.github.virtuouz.slop.bosses.morwenna.MorwennaAttacks;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
@@ -25,12 +26,17 @@ import org.junit.jupiter.api.Test;
 
 /** The files for bosses that come with the mod, and the kinds they are made of. */
 class ShippedFightsTest {
-    private static final List<String> FIGHTS = List.of("bula");
+    private static final List<String> FIGHTS = List.of("bula", "morwenna");
+
+    /** Those whose attacks take their clips from a file. */
+    private static final List<String> CLIPS = List.of("bula");
+
     private static final int PHASES = 3;
 
     @BeforeAll
     static void register() {
         BulaAttacks.register();
+        MorwennaAttacks.register();
     }
 
     private static JsonObject json(String path) {
@@ -116,7 +122,7 @@ class ShippedFightsTest {
     /** The clips are as long as the animations, and each blow falls within its own. */
     @Test
     void theirClipsAreThoseOfTheModel() {
-        for (String model : FIGHTS) {
+        for (String model : CLIPS) {
             JsonObject clips = json("/assets/slop_bosses/clips/" + model + ".json");
             JsonObject animations =
                     json("/assets/slop_bosses/animations/entity/" + model + ".animation.json")
