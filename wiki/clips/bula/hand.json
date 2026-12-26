@@ -1,0 +1,17 @@
+{
+  "still": "hand.webp",
+  "width": 960,
+  "height": 540,
+  "filmed": "2026-12-26",
+  "from": [
+    "mods/bosses/src/main/resources/assets/slop_bosses/animations/entity/bula.animation.json#animations/hand_raise",
+    "mods/bosses/src/main/resources/assets/slop_bosses/animations/entity/bula.animation.json#animations/hand_lie",
+    "mods/bosses/src/main/resources/assets/slop_bosses/geo/entity/bula_worn.geo.json",
+    "mods/bosses/src/main/resources/assets/slop_bosses/textures/entity/bula_worn.png",
+    "mods/bosses/src/main/java/io/github/virtuouz/slop/bosses/bula/HandAttack.java"
+  ],
+  "fingerprint": "bd05462e6d49610a",
+  "video": "hand.mp4",
+  "asset": "da68fec8b6a9fbc1.mp4",
+  "sha256": "da68fec8b6a9fbc1580311814b1a44c3ebd5bf298ab58570a0e80f001b748f53"
+}

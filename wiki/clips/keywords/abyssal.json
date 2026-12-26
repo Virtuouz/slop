@@ -1,0 +1,15 @@
+{
+  "still": "abyssal.webp",
+  "width": 960,
+  "height": 540,
+  "filmed": "2026-12-26",
+  "from": [
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/geo/look/zombie/zombie_netherite.geo.json",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/zombie/zombie_netherite.png",
+    "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/MinibossPrefixKeywords.java#MinibossPrefixKeywords"
+  ],
+  "fingerprint": "9af26e571f7c8e92",
+  "video": "abyssal.mp4",
+  "asset": "keywords-abyssal-c6850e45.mp4",
+  "sha256": "c6850e459e4831b786f6f821c016e947186ff449c10afb87f363dc2ed4d818a6"
+}
