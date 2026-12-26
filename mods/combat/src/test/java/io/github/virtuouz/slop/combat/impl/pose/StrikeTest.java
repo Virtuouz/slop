@@ -8,6 +8,7 @@ import com.google.gson.JsonParser;
 import com.mojang.serialization.JsonOps;
 import io.github.virtuouz.slop.combat.api.Attack;
 import io.github.virtuouz.slop.combat.api.Moveset;
+import io.github.virtuouz.slop.combat.api.StepWay;
 import io.github.virtuouz.slop.combat.impl.pose.AnimationSet.Hands;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -15,6 +16,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.function.DoubleFunction;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
@@ -50,6 +52,7 @@ class StrikeTest {
         strikes("hammer", 0.8, true);
         // Added by files only, by the pack of the game tests.
         strikes("glaive", 1.0, true);
+        strikes("colossus", 1.0, true);
     }
 
     /** Its longer wind-up is taken from the way back, at every speed and damage a tier gives. */
@@ -101,13 +104,20 @@ class StrikeTest {
         for (int i = 0; i < attacks.size(); i++) {
             Attack attack = attacks.get(i);
             boolean heavy = i == attacks.size() - 1;
-            double length = attack.duration() * 20 / speed;
-            double hit = attack.hitTick(length);
-            double took = strike(tip(set, attack, i, heavy, length, twoHanded), hit);
-            String which = kind + (heavy ? " heavy" : " light " + (i + 1));
-            // Measured in steps of a hundredth.
-            assertTrue(took >= 0.9 && took <= 3.02, which + " strikes for " + took + " ticks");
+            for (StepWay way : ways(attack)) {
+                Attack one = attack.toward(way);
+                double length = one.duration() * 20 / speed;
+                double hit = one.hitTick(length);
+                double took = strike(tip(set, one, i, way, heavy, length, twoHanded), hit);
+                String which = kind + (heavy ? " heavy " : " light " + (i + 1) + " ") + way;
+                // Measured in steps of a hundredth.
+                assertTrue(took >= 0.9 && took <= 3.02, which + " strikes for " + took + " ticks");
+            }
         }
+    }
+
+    private static Set<StepWay> ways(Attack attack) {
+        return attack.choices().map(all -> all.ways().keySet()).orElse(Set.of(StepWay.NONE));
     }
 
     private static Moveset moveset(String kind) throws IOException {
@@ -121,6 +131,7 @@ class StrikeTest {
             @Nullable AnimationSet set,
             Attack attack,
             int step,
+            StepWay way,
             boolean heavy,
             double length,
             boolean twoHanded) {
@@ -133,7 +144,7 @@ class StrikeTest {
                 return frame.arm().scale(0.6).add(frame.tool());
             };
         }
-        Track track = heavy ? set.heavy() : set.light(Hands.MAIN, step);
+        Track track = heavy ? set.heavy() : set.light(Hands.MAIN, step, way);
         Flow.Part part = new Flow.Part(track, attack.hitTick(length), length);
         Flow flow = new Flow(null, part, null, set.fight(), 2, set.weight());
         return t -> {
@@ -142,7 +153,8 @@ class StrikeTest {
             int hand = Channel.HAND.at();
             return new Vec3(pose[hand], pose[hand + 1], pose[hand + 2])
                     .scale(1 / 16.0)
-                    .add(new Vec3(pose[at], pose[at + 1], pose[at + 2]));
+                    .add(new Vec3(pose[at], pose[at + 1], pose[at + 2]))
+                    .yRot((float) Math.toRadians(pose[Channel.SPIN.at()]));
         };
     }
 

@@ -62,14 +62,18 @@ final class OldSettings {
         }
     }
 
-    /** Where a number is now. The pillars of the dance also close around her. */
+    /**
+     * Where a number is now, or nowhere if there is no such thing any more. The rings that end the
+     * dance and answer a crowd were made of its pillars, so what these did to someone is said for
+     * the rings too.
+     */
     private static List<String> places(String old) {
         return switch (old) {
             case "dance.first_seconds" -> List.of("first_pause_seconds");
             case "dance.pause_seconds" -> List.of("phases.1.pause_seconds");
             case "dance.range" -> List.of("attacks.dance.range");
             case "teleport.pause_seconds" -> List.of("attacks.teleport.cooldown_seconds");
-            case "teleport.answer_radius" -> List.of("attacks.answer.settings.radius");
+            case "dance.ring_radius", "dance.ring_pillars", "teleport.answer_radius" -> List.of();
             case "teleport.answer_pause_seconds" -> List.of("attacks.answer.cooldown_seconds");
             default -> {
                 int dot = old.indexOf('.');
@@ -82,9 +86,13 @@ final class OldSettings {
                     yield List.of("boss." + name);
                 }
                 String own = "attacks." + group + ".settings." + name;
-                yield name.startsWith("pillar.")
-                        ? List.of(own, "attacks.answer.settings." + name)
-                        : List.of(own);
+                yield switch (name) {
+                    case "pillar.damage", "pillar.fire_seconds", "pillar.fire_resistant_share" -> {
+                        String rings = ".settings.rings." + name.substring("pillar.".length());
+                        yield List.of(own, "attacks.dance" + rings, "attacks.answer" + rings);
+                    }
+                    default -> List.of(own);
+                };
             }
         };
     }

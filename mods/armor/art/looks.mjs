@@ -64,6 +64,8 @@ export const bone = {
     vein: () => () => [201, 58, 52, 0.8],
     glow: (f, w, h, r) => () => [...mix(MARROW, MARROW_HOT, r() * r()), 1],
 };
+// Marrow is the coal in these bones: it breathes (see Embers.java).
+bone.glow.ember = true;
 
 // Rift. Black glass with a cold edge, a gray mask without a face, and the night sky where the body should be.
 export const VIOLET = [150, 72, 255], STAR = [240, 228, 255];

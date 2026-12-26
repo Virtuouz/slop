@@ -72,7 +72,9 @@ const round=t=>{const A0=-.8,a=A0+2*Math.PI*t/BEAT,c=Math.cos(a),y=Math.sin(a),n
  return[...unit([.8+.08*c-.08*near,-.41+.11*y-.14*near,-.38]),0,0,-1,...unit([.24+.27*c-.04*near,-.26+.19*y,-.82]),0,.75,-1,
   ...unit([.2+.33*c-.05*near,-.04+.23*y,-.88]),...unit([-.24+.16*c,.95,-.12+.3*y]),.29-.27*open,.44+.06*open,.42+.06*open,.4+.06*open,.38,.42+.12*open,.75+.25*open-.2*near,0]};
 
-export function lightningClips({m,ARM,CHAINS,idle,G,set,R,mv_,sc,fingers,clip}){
+/** style: how one of her further forms does it (celophane_styles.mjs). */
+export function lightningClips({m,ARM,CHAINS,idle,G,set,R,mv_,sc,fingers,clip,style}){
+ const POSE={...POSES,...style?.poses},ROW=style?.round?t=>style.round(round(t),(1-Math.cos(2*Math.PI*t/BEAT))/2):round;
  const SIDES=[[-1,'left'],[1,'right']],JOINTS=['arm','forearm','hand'];
  const strands=CHAINS.filter(c=>!/^drape/.test(c.bones[0])).flatMap(c=>c.bones.map((b,i)=>({b,i,hair:!c.gown,k:+b.match(/\d+/)[0]})));
  // standing is the pose idle begins with, so that the way there and back shows no seam
@@ -91,7 +93,7 @@ export function lightningClips({m,ARM,CHAINS,idle,G,set,R,mv_,sc,fingers,clip}){
  const EARLY=[.13,.06,0,0,.05,.1,.15,.08,.05,.18,.1],LEAD=.18;
  /** An arm that goes through poses, [time, pose, 0 to rest there]: numbers by time. A pose is a name, one like those above, or a
   *  number: a moment of round(). */
- const arm=(n,ks)=>{const fs=PARTS.map((f,i)=>{const at=q=>f(q=='home'?HOME[n]:typeof q=='object'?q:POSES[q]),p=path(ks.map(([t,q,r])=>{if(typeof q=='number'){const cut=u=>ROUND[i].map(j=>round(u)[j]);return[t,cut(q),cut(q+.005).map((x,j)=>(x-cut(q-.005)[j])*100)]}const w=VIA[q];return[t,at(q),w?through(at(w[0]),at(q),at(w[2]),w[1],w[3]):r]}));return t=>p(t+EARLY[i])});return t=>fs.flatMap(f=>f(t))};
+ const arm=(n,ks)=>{const fs=PARTS.map((f,i)=>{const at=q=>f(q=='home'?HOME[n]:typeof q=='object'?q:POSE[q]),p=path(ks.map(([t,q,r])=>{if(typeof q=='number'){const cut=u=>ROUND[i].map(j=>ROW(u)[j]);return[t,cut(q),cut(q+.005).map((x,j)=>(x-cut(q-.005)[j])*100)]}const w=VIA[q];return[t,at(q),w?through(at(w[0]),at(q),at(w[2]),w[1],w[3]):r]}));return t=>p(t+EARLY[i])});return t=>fs.flatMap(f=>f(t))};
  const mix=(a,b,w)=>a.map((x,i)=>x+(b[i]-x)*w);
  /** Follows a until the one time and b from the other on. */
  const over=(a,b,from,to)=>t=>t<=from?a(t):t>=to?b(t):mix(a(t),b(t),S(t,from,to));
@@ -116,10 +118,13 @@ export function lightningClips({m,ARM,CHAINS,idle,G,set,R,mv_,sc,fingers,clip}){
   * a side (-1 left, 1 right), how far she has breathed in and risen, and how low she looks. aim, light: for the hand n.
   */
  function make(len,hands,body,n0,aim,light,rate=40){
+  // what answers late has to be home with the rest
+  const rests=body(len).every(v=>Math.abs(v)<1e-6),late=t=>rests?Math.min(1,(len-t)/.6):1;
   return clip(m,len,'hold',t=>{const now=structuredClone(STAND),[w,up]=body(t),at=d=>body(t-d);
    // breath and chest come first, her head follows the hand softly
    mv_(now,'float',[0,3.4*up,0]);R(now,'hips',[0,-2*w,0]);R(now,'torso',[1.6*up,-4.5*at(.04)[0],-1.8*at(.08)[0]]);
    R(now,'neck',[-6*at(.1)[2],-5*at(.14)[0],-2.2*at(.14)[0]]);
+   style?.body(now,d=>at(d*late(t)),{R,mv_,sc});
    for(const[s,n]of SIDES){
     if(!hands[n]){const b=at(.12)[1];mv_(now,'shoulder_'+n,[0,1.1*up,0]);R(now,'arm_'+n,[-1.6*b,0,s*2*b]);R(now,'forearm_'+n,[-2.4*at(.2)[1],0,0]);R(now,'hand_'+n,[2*at(.28)[1],0,0]);continue}
     put(now,s,n,hands[n](t),hands[n](t-.14));
@@ -149,21 +154,23 @@ export function lightningClips({m,ARM,CHAINS,idle,G,set,R,mv_,sc,fingers,clip}){
   const single=arm(n,[...start,[-1.4,'sink'],[-BEAT,'low'],[-.36,'swing'],...ending]);
   const BODY=[[FROM,[0,0,0]],[-1.72,[-.12*s,.62,.05]],[-.9,[-.3*s,.12,.75]],[-.36,[.2*s,.5,.6]],[0,[.72*s,.95,.35]],[.5,[.8*s,1.1,.12]],[1.15,[.45*s,.4,.1]],[DOWN,[0,0,0]]];
   const breath=path(BODY);
-  const one=(name,len,from,a,b=breath)=>C[name+'_'+n]=make(len,{[n]:later(a,from)},later(b,from),n,t=>t+from<0?aimIn(t+from):aimOut(t+from),t=>lit(t+from));
+  // in her further forms the other hand answers
+  const answer=style&&arm(o,[...start,...style.free,...home(DOWN)]);
+  const one=(name,len,from,a,b=breath)=>C[name+'_'+n]=make(len,{[n]:later(a,from),...(answer&&{[o]:later(answer,from)})},later(b,from),n,t=>t+from<0?aimIn(t+from):aimOut(t+from),t=>lit(t+from));
   const reach=arm(n,[...start,[-1.72,'sink'],[-1.16,'across'],[-BEAT,'low'],[-.36,'swing'],...ending]);
   one('wave',RAISE,FROM,single);one('reach',RAISE,FROM,reach);one('lift',BEAT,-BEAT,single);one('down',DOWN,0,single);
   // from a strike to the next ring: it begins as going home does and ends as a wave does
   const again=arm(n,[[0,0],[.15,.15],[.3,.3],[.8,'low'],[1.24,'swing'],[1.6,0]]),sway=path([[-.4,[.2*s,.5,.6]],[0,[.72*s,.95,.35]],[.3,[.5*s,.8,.4]],[.72,[-.25*s,.15,.75]],[1.24,[.2*s,.5,.6]],[1.6,[.72*s,.95,.35]]]);
-  C['again_'+n]=make(BEAT,{[n]:over(single,again,0,.15)},over(over(breath,sway,0,.4),later(breath,-B2),.3,.62),n,aimOut,lit);
+  C['again_'+n]=make(BEAT,{[n]:over(single,again,0,.15),...(answer&&{[o]:over(answer,later(answer,-B2),.05,.6)})},over(over(breath,sway,0,.4),later(breath,-B2),.3,.62),n,aimOut,lit);
 
   // ---- a row. The other hand's wrist draws a lying eight, up through the middle and down outside, at its lowest and
   // softest with each strike. It never stops
   const eight=t=>{const at=(d,k=1)=>{const a=Math.PI*(.75+(t+d)/BEAT);return[Math.sin(a)*k,Math.sin(2*a)*k]},[ax]=at(.13),[x,y]=at(.06),[hx,hy]=at(-.04);
    const f=unit([.04+.42*x,-.56+.18*y,-.8]),h=unit([.02+.6*hx,-.5+.34*hy,-.82]),p=[-.35*hx-.2,-.93,.2];
-   return[...unit([.56+.07*ax,-.78,-.28+.05*ax]),0,0,-1,...f,...unit([0,.75,-1]),...h,...unit(p),.18,.3,.36,.42,.3,.35,.35+.12*x,0]};
+   const v=[...unit([.56+.07*ax,-.78,-.28+.05*ax]),0,0,-1,...f,...unit([0,.75,-1]),...h,...unit(p),.18,.3,.36,.42,.3,.35,.35+.12*x,0];return style?.eight?style.eight(v):v};
   // out of standing into it: rising late and low, while the leading hand sinks
   const rests=arm(o,[[FROM,'home'],[9,'home']]),begin=over(rests,eight,-2,-.3);
-  const loop=t=>EARLY.flatMap((e,i)=>{const v=round(t+e);return ROUND[i].map(j=>v[j])});
+  const loop=t=>EARLY.flatMap((e,i)=>{const v=ROW(t+e);return ROUND[i].map(j=>v[j])});
   const flow=path([-B2,0,B2].flatMap(p=>[[p,[.72*s,.95,.35]],[p+.44,[.1*s,.45,.6]],[p+BEAT,[.2*s,.85,.4]],[p+BEAT+.44,[-.1*s,.4,.6]]]));
   const final=[[.7,'widest'],[1.4,'turned'],[2.3,'fall'],...home(FADE)],lastBy=(...ks)=>arm(n,[...ks.map(([t,q])=>[t-BEAT,q]),[0,'wide'],...final]);
   const last={out:lastBy([0,0],[.15,.15],[.29,.29],[.48,'deep']),in:lastBy([0,BEAT],[.15,BEAT+.15],[.29,BEAT+.29],[.48,'deep'])};
@@ -177,11 +184,11 @@ export function lightningClips({m,ARM,CHAINS,idle,G,set,R,mv_,sc,fingers,clip}){
   two('inward_'+n,BEAT,over(single,loop,0,.15),eight,over(breath,flow,0,.5),...between);
   two('outward_'+n,BEAT,later(loop,BEAT),later(eight,BEAT),over(later(flow,BEAT),later(breath,-BEAT),.2,BEAT-.1),...between);
   for(const[from,a,b,at]of[['out',single,breath,0],['in',later(loop,BEAT),later(flow,BEAT),BEAT]])
-   two(`last_${n}_${from}`,BEAT,over(a,later(last[from],-BEAT),0,.15),over(later(eight,at),later(gives,-BEAT),.1,BEAT),over(b,later(lastBody,-BEAT),0,.6),...between);
+   two(`last_${n}_${from}`,BEAT,over(a,later(last[from],-BEAT),0,.15),over(later(eight,at),later(gives,-BEAT),.1,style?.62:BEAT),over(b,later(lastBody,-BEAT),0,.6),...between);
   two('fade_'+n,FADE,last.out,gives,lastBody,aimOut,lit)}
  const clips=Object.fromEntries(Object.entries(C).map(([k,v])=>['lightning_'+k,v]));
  // the other clips leave her head alone, so that this one can go on top
  clips.lightning_hurt=clip(m,.4,'once',t=>{const k=t<.08?t/.08:1-ease((t-.08)/.32);return{head:{r:[-4*k,7*k,-5*k]}}},40);
- return{clips,kit:{STAND,arm,put,strands}}}
+ return{clips,kit:{STAND,arm,put,strands,POSE}}}
 /** Where the finger points in the clips, from the elbow, for the hand on side s. */
 export const pointing=s=>unit([s*POINT_AT[0],POINT_AT[1],POINT_AT[2]]);

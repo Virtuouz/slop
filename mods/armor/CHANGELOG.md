@@ -4,9 +4,19 @@
   boss itself. Needs Slop Core 0.35.0.
 - Armor has no tier anymore. Pieces that protect better than netherite are still found, and the tooltip says by
   how much. Armor you have protects as before.
+- Fire moves. The lamp on the armor workbench has a real flame that flickers and shines at night, the embers in
+  the bones of Dead King's Embrace breathe, and so does the one in Old Grudge, in the slot and on
+  armor. Needs Slop Core 0.35.0.
+- The light in legendary arcane armor really swells and fades now, worn and as an item in step.
+- Armor has no tier anymore. Pieces that protect better than netherite are still found. Armor you have protects
+  as before.
+- Found armor rolls protection, toughness and durability together. Crafted pieces start at 100%.
+  Smithing and refitting keep the percentage. Existing armor keeps its strength.
+- Each named set has one recipe per slot, with iron's protection. The creative tab has the same pieces.
+- The tooltip shows one total per attribute. Rarity still decides how each piece looks.
 - `/sloparmor give` takes a source such as `boss` or a score such as `150-200`, and `/sloparmor score` says what a
   piece has. The loot function takes `score`; `tiers` is still read. In the settings `tiers` is called `found`
-  now; your file is moved over. The creative tab has each set once, as strong as netherite. Needs Slop Core 0.34.0.
+  now; your file is moved over. Needs Slop Core 0.34.0.
 - Trims, set bonuses, linings and gems sleep while their wearer is down, with Slop Downed. Needs Slop Core
   0.27.0.
 - The rarity decides how each piece of a named set looks, no longer the tier. Only the look of your
@@ -19,8 +29,11 @@
   Needs Slop Core 0.30.0.
 - Trims lay the right way round on the helmets of named sets and assembled armor; the crown was back to front.
 - Armor put together from a cut (wrap, mail, plate), a material (metal, bone, arcane) and a lining. Data
-  packs can add all three. `free_pieces` keeps such pieces out of loot and off the workbench until they have
-  looks of their own; operators can try them with `/sloparmor assemble`. Named sets stay as they were.
+  packs can add all three. Operators can try them with `/sloparmor assemble`. Named sets stay as they were.
+- Wrap, mail and plate look different in metal, bone and arcane, and grander with rarity. Loot and benches
+  now give such pieces: `free_pieces` is on by default. It is turned on in an existing
+  `config/slop_armor.json` too, once; the old file stays next to it as `slop_armor.json.old`.
+- Shell models may say where their gems sit (`gems`) and whether their light pulses (`pulses`).
 - The tooltip of a piece you wear sums up everything you wear.
 - Tooltips of armor name the rarity and no longer the tier.
 - The last six trims do something: Wild fells trees, Rib smelts and cooks, Bolt shows ore, Raiser

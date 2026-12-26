@@ -51,10 +51,12 @@ public final class WikiFactsGameTest implements FabricGameTest {
         Path poi = folder.resolve("slop_poi.json");
         Path biomes = folder.resolve("slop_biomes.json");
         Path tooltips = folder.resolve("slop_tooltips.json");
+        Path titles = folder.resolve("slop_titles.json");
+        io.github.virtuouz.slop.titles.impl.Settings.load(titles);
         io.github.virtuouz.slop.poi.impl.Settings.load(poi);
         io.github.virtuouz.slop.biomes.Settings.load(biomes);
         io.github.virtuouz.slop.tooltips.impl.Settings.load(tooltips);
-        for (Path file : List.of(poi, biomes, tooltips)) {
+        for (Path file : List.of(poi, biomes, titles, tooltips)) {
             String name = file.getFileName().toString().replace(".json", "");
             files.put(name, JsonParser.parseString(Files.readString(file)));
             Files.delete(file);

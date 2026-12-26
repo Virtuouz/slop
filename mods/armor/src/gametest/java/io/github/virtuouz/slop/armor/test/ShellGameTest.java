@@ -178,24 +178,25 @@ public final class ShellGameTest implements FabricGameTest {
     public void recipesMakeTheSamePieces(GameTestHelper helper) {
         var recipes = helper.getLevel().getRecipeManager();
         for (ResourceLocation shell : List.of(BONE, RIFT)) {
-            for (int tier = 1; tier <= 2; tier++) {
-                for (ShellArmor piece : Shells.PIECES) {
-                    ResourceLocation id =
-                            shell.withSuffix("_" + piece.getType().getName() + "_" + tier);
-                    RecipeHolder<?> recipe = recipes.byKey(id).orElse(null);
+            for (ShellArmor piece : Shells.PIECES) {
+                ResourceLocation id = shell.withSuffix("_" + piece.getType().getName());
+                RecipeHolder<?> recipe = recipes.byKey(id).orElse(null);
+                helper.assertTrue(
+                        recipe != null && recipe.value() instanceof CraftingRecipe,
+                        "No recipe " + id);
+                ItemStack result = recipe.value().getResultItem(helper.getLevel().registryAccess());
+                ItemStack made = Shells.create(piece, shell, Optional.empty(), 1);
+                helper.assertTrue(
+                        ItemStack.isSameItemSameComponents(result, made),
+                        id
+                                + " makes "
+                                + result.getComponentsPatch()
+                                + " instead of "
+                                + made.getComponentsPatch());
+                for (String suffix : List.of("_1", "_2")) {
                     helper.assertTrue(
-                            recipe != null && recipe.value() instanceof CraftingRecipe,
-                            "No recipe " + id);
-                    ItemStack result =
-                            recipe.value().getResultItem(helper.getLevel().registryAccess());
-                    ItemStack made = Shells.create(piece, shell, Optional.empty(), tier);
-                    helper.assertTrue(
-                            ItemStack.isSameItemSameComponents(result, made),
-                            id
-                                    + " makes "
-                                    + result.getComponentsPatch()
-                                    + " instead of "
-                                    + made.getComponentsPatch());
+                            recipes.byKey(id.withSuffix(suffix)).isEmpty(),
+                            "Extra recipe for " + id);
                 }
             }
         }
@@ -221,7 +222,12 @@ public final class ShellGameTest implements FabricGameTest {
                             .orElseThrow();
             if (found.getItem() instanceof ShellArmor) {
                 own++;
-                helper.assertTrue(Armor.tier(found) == tier, "Tier " + Armor.tier(found));
+                double score = Armor.score(found).orElseThrow();
+                helper.assertTrue(
+                        ScoreRange.old(tier, tier).contains(score),
+                        "Score " + score + " for " + tier);
+                helper.assertTrue(
+                        ArmorRoll.read(found).orElseThrow().base().isPresent(), "Missing base");
                 helper.assertTrue(ShellArmor.fit(found).lining().isPresent(), "Not lined");
             }
         }

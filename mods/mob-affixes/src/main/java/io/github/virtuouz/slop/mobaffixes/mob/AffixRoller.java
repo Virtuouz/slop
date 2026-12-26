@@ -23,7 +23,16 @@ public final class AffixRoller {
 
     /** Rolls a tier. One above {@code highest} becomes {@code highest}. */
     public Tier rollTier(Tier highest) {
-        double roll = random.nextDouble() * 100;
+        return rollTier(highest, 1);
+    }
+
+    /** Keep the tiers in proportion even when the biome makes every mob an elite. */
+    public Tier rollTier(Tier highest, double factor) {
+        if (factor == 0) {
+            return Tier.NONE;
+        }
+        double range = factor == 1 ? 100 : Math.max(100 / factor, config.tiers().totalChance());
+        double roll = random.nextDouble() * range;
         for (Tier tier : Tier.values()) {
             roll -= config.tiers().chance(tier);
             if (roll < 0) {

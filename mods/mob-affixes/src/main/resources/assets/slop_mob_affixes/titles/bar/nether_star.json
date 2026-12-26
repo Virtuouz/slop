@@ -1,0 +1,13 @@
+{
+  "names": [
+    "keyword.slop_mob_affixes.archsummoner.nether_star",
+    "keyword.slop_mob_affixes.bone_sovereign.nether_star",
+    "keyword.slop_mob_affixes.gravelord.nether_star",
+    "keyword.slop_mob_affixes.hexmother.nether_star",
+    "keyword.slop_mob_affixes.silk_tyrant.nether_star",
+    "keyword.slop_mob_affixes.void_herald.nether_star",
+    "keyword.slop_mob_affixes.walking_cataclysm.nether_star"
+  ],
+  "style": "slop_titles:iron/small_star_bar",
+  "weak_color": "white"
+}

@@ -1,0 +1,16 @@
+{
+  "on": "slop_titles:biome",
+  "of": [
+    "#minecraft:is_nether"
+  ],
+  "stay_seconds": 3,
+  "first": {
+    "style": "slop_titles:iron/ember_card",
+    "importance": 40
+  },
+  "card": {
+    "style": "slop_titles:iron/ember_plate",
+    "importance": 20
+  },
+  "again_after_seconds": 300
+}

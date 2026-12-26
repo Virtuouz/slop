@@ -1,0 +1,170 @@
+{
+  "card": {
+    "pieces": [
+      {
+        "texture": "slop_bosses:textures/titles/morwenna_sun.png",
+        "width": 119,
+        "height": 119,
+        "x": -59,
+        "y": -57,
+        "intro_frames": 7,
+        "frames": 8,
+        "frame_ticks": 3
+      },
+      {
+        "texture": "slop_bosses:textures/titles/morwenna_flare.png",
+        "width": 403,
+        "height": 63,
+        "x": -201,
+        "y": -12,
+        "intro_frames": 7,
+        "frame_ticks": 3
+      }
+    ],
+    "padding": [
+      0,
+      0,
+      0
+    ],
+    "max_name": 268,
+    "top": 48,
+    "max_height": 0.24,
+    "seconds": 5.5,
+    "name": {
+      "fonts": [
+        "slop_titles:roman_28",
+        "slop_titles:roman_20",
+        "slop_titles:roman_15"
+      ],
+      "ink": [
+        "#ffffff",
+        "#ffedc0",
+        "#f6b858",
+        "#c0501c"
+      ],
+      "cold": [
+        "#f2b050",
+        "#e8641e",
+        "#b02c12",
+        "#5c140c"
+      ],
+      "rim": "#080506"
+    },
+    "light": [
+      24,
+      16
+    ],
+    "appear": [
+      16,
+      8
+    ],
+    "line": {
+      "ink": "#ffedc0",
+      "rim": "#080506",
+      "gap": 5
+    },
+    "enter": {
+      "how": "fade",
+      "ticks": 5
+    },
+    "leave": {
+      "how": "to_bar",
+      "ticks": 16
+    },
+    "sounds": {}
+  },
+  "bar": {
+    "width": 266,
+    "height": 8,
+    "top": 19,
+    "bottom": 10,
+    "name": {
+      "fonts": [
+        "slop_titles:roman_11"
+      ],
+      "ink": [
+        "#ffffff",
+        "#ffedc0",
+        "#f6b858",
+        "#c0501c"
+      ],
+      "rim": "#080506"
+    },
+    "name_y": -18,
+    "max_name": 230,
+    "edge": "#fffaf0",
+    "fill": {
+      "texture": "slop_bosses:textures/titles/morwenna_fill.png",
+      "width": 259
+    },
+    "back": {
+      "texture": "slop_bosses:textures/titles/morwenna_beam.png",
+      "width": 286,
+      "height": 14,
+      "x": -5,
+      "y": -3
+    },
+    "glow": {
+      "texture": "slop_bosses:textures/titles/morwenna_tongues.png",
+      "width": 251,
+      "height": 11,
+      "x": 11,
+      "y": -11,
+      "frames": 6,
+      "frame_ticks": 3
+    },
+    "front": {
+      "texture": "slop_bosses:textures/titles/morwenna_head.png",
+      "width": 46,
+      "height": 42,
+      "x": -25,
+      "y": -16,
+      "frames": 8,
+      "frame_ticks": 4
+    },
+    "notch": {
+      "texture": "slop_bosses:textures/titles/morwenna_notch.png",
+      "width": 13,
+      "height": 13,
+      "y": -2
+    },
+    "second": {
+      "x": 14,
+      "y": 12,
+      "width": 138,
+      "height": 3,
+      "ink": [
+        "#fff4dc",
+        "#d0b890"
+      ],
+      "full": [
+        "#ffffff",
+        "#e8641e"
+      ],
+      "back": {
+        "texture": "slop_bosses:textures/titles/morwenna_second.png",
+        "width": 159,
+        "height": 6,
+        "x": 3,
+        "y": 10
+      }
+    },
+    "weak": {
+      "front": {
+        "texture": "slop_bosses:textures/titles/morwenna_head_weak.png",
+        "width": 37,
+        "height": 33,
+        "x": -20,
+        "y": -12,
+        "frames": 8,
+        "frame_ticks": 6
+      },
+      "ink": [
+        "#ffffff",
+        "#f0e0d0",
+        "#c8a890",
+        "#805848"
+      ]
+    }
+  }
+}

@@ -11,8 +11,15 @@
     "ClimateSamplerMixin",
     "EndBiomeSourceMixin",
     "FeatureSorterMixin",
+    "MobSpawnSettingsMixin",
+    "NaturalSpawnerMixin",
+    "NetherWorldCarverMixin",
     "NoiseBasedChunkGeneratorMixin",
-    "RegistryDataLoaderMixin"
+    "RandomStateMixin",
+    "RegistryDataLoaderMixin",
+    "SpawnListMixin",
+    "SpawnStateMixin",
+    "WorldCarverMixin"
   ],
   "injectors": {
     "defaultRequire": 1

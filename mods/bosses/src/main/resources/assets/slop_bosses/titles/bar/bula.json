@@ -1,0 +1,10 @@
+{
+  "entities": [
+    "slop_bosses:bula"
+  ],
+  "names": [
+    "entity.slop_bosses.bula"
+  ],
+  "style": "slop_bosses:bula",
+  "weak_color": "white"
+}

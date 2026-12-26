@@ -141,8 +141,18 @@ public final class Bosses {
                                     Map.of(
                                             "",
                                             Look.of("celophane"),
+                                            "veil",
+                                            Look.of("celophane_veil"),
+                                            "cosmos",
+                                            Look.of("celophane_cosmos"),
                                             "arm",
-                                            Look.of("celophane_arm").textured("celophane")),
+                                            Look.of("celophane_arm").textured("celophane"),
+                                            "arm_veil",
+                                            Look.of("celophane_veil_arm")
+                                                    .textured("celophane_veil"),
+                                            "arm_cosmos",
+                                            Look.of("celophane_cosmos_arm")
+                                                    .textured("celophane_cosmos")),
                                     5,
                                     // She bows onto her forearms, her face down where swords reach
                                     // it.

@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import url from 'node:url';
 import zlib from 'node:zlib';
+import { embers, save } from './moving.mjs';
 
 const root = path.join(path.dirname(url.fileURLToPath(import.meta.url)), '../..');
 const rgb = (s) => [1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16));
@@ -29,6 +30,7 @@ const SACK = [
 ];
 
 // cloth: outline, shadow, cloth, light. cord: dark, middle, shine. mark: from (4, 7) on. hem: from the top.
+// embers: what glows and never stands still, from where the letters are.
 const KINDS = {
     'core/slop_core/plain': {
         cloth: ['#120d14', '#2e2329', '#4a3a3c', '#6b5650'], cord: ['#2c2018', '#6e5438', '#a5875c'],
@@ -41,6 +43,8 @@ const KINDS = {
         colors: { t: '#86ede0', g: '#a9adb5', b: '#8a6238', e: '#ff8a22', d: '#c04a18' },
         mark: ['..ggtt..', '.gt..gb.', '.t...b..', 't...b..e', '...b..e.', '..b..d..', '.b..e...'],
         hem: ['', '', '....e', '...........e'],
+        // Each spark for itself, those on the shaft one after another.
+        embers: (at) => embers(16, [...at('e'), ...at('d')].map(([x, y]) => [x, y, y === 12 ? 0.7 : 0.9, y < 7 ? x * 0.09 : (13 - y) * 0.07]), { low: 0.35 }),
     },
     // The eclipse, under a crown of spikes.
     'mods/bosses/slop_bosses/morwenna': {
@@ -48,6 +52,15 @@ const KINDS = {
         colors: { r: '#e23c1e', y: '#ffb27a', n: '#030203', o: '#0d090c', l: '#5a4d56', d: '#8a1722' },
         mark: ['..yyrr..', '.ynnnnr.', '.ynnnnr.', '.rnnnnr.', '.rnnnnr.', '..rrrd..', '........'],
         hem: ['....o..o....o...', '...olooloo.olo..'],
+        // The rim burns: the heat wanders round it, and where it is hottest it licks outwards.
+        embers: (at) => {
+            const rim = [...at('y'), ...at('r'), ...at('d')], round = ([x, y]) => Math.atan2(y - 9.5, x - 6.5) / (2 * Math.PI);
+            const outside = [[4, 7], [5, 6], [7, 6], [9, 7], [10, 9], [10, 11], [8, 13], [6, 13], [3, 12], [2, 10], [2, 8]];
+            return embers(16, [
+                ...rim.map((p) => [...p, 1, round(p), 0.4]),
+                ...outside.map((p, i) => [...p, 0.42, round(p) + 0.03 + (i % 3) * 0.04, -0.9 - (i % 2) * 0.5]),
+            ]);
+        },
     },
     // The night sky with a golden edge.
     'mods/bosses/slop_bosses/celophane': {
@@ -82,6 +95,8 @@ const KINDS = {
         cloth: ['#0e0c0e', '#272326', '#3d383c', '#5a5358'], cord: ['#33261e', '#6b5240', '#987a5e'],
         colors: { b: '#d2c6a8', h: '#8f8268', n: '#0e0c0e', r: '#c23c22' },
         mark: ['........', '..bbbb..', '.bbbbbh.', '.bnbbnh.', '.brbbrh.', '..bnnh..', '..b.bh..'],
+        // Coals at the bottom of the sockets, and their light on the dark above.
+        embers: (at) => embers(16, at('r').flatMap(([x, y], i) => [[x, y, 0.85, i * 0.05, 0.4], [x, y - 1, 0.28, i * 0.05 + 0.02, -0.6]])),
     },
     // The same skull, with the star burning in it.
     'mods/mob-affixes/slop_mob_affixes/nether_star': {
@@ -128,7 +143,7 @@ function png(size, colour) {
     ]);
 }
 
-for (const [kind, { cloth, cord, colors, mark, hem = [] }] of Object.entries(KINDS)) {
+for (const [kind, { cloth, cord, colors, mark, hem = [], embers: glow }] of Object.entries(KINDS)) {
     const palette = { o: cloth[0], s: cloth[1], m: cloth[2], l: cloth[3], q: cord[0], c: cord[1], w: cord[2], k: '#cdbf9e', h: '#85775c' };
     const pixels = SACK.map((row) => [...row].map((k) => palette[k]));
     const lay = (rows, dx, dy) => rows.forEach((row, y) => [...row].forEach((k, x) => {
@@ -136,8 +151,11 @@ for (const [kind, { cloth, cord, colors, mark, hem = [] }] of Object.entries(KIN
     }));
     lay(mark, 3, 7);
     lay(hem, 0, 0);
+    const at = (letter) => [[mark, 3, 7], [hem, 0, 0]].flatMap(([rows, dx, dy]) => rows.flatMap((row, y) =>
+        [...row].flatMap((k, x) => (k === letter ? [[x + dx, y + dy]] : []))));
     const [folder, mod, name] = [kind.split('/').slice(0, -2).join('/'), ...kind.split('/').slice(-2)];
     const file = path.join(root, folder, 'src/main/resources/assets', mod, 'textures/item/loot_bag', `${name}.png`);
     fs.mkdirSync(path.dirname(file), { recursive: true });
     fs.writeFileSync(file, png(16, (x, y) => pixels[y][x] && rgb(pixels[y][x])));
+    if (glow) save(path.join(root, folder, 'src/main/resources/assets', mod), `loot_bag/${name}`, glow(at));
 }

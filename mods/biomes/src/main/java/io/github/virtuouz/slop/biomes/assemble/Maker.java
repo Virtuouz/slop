@@ -2,11 +2,9 @@ package io.github.virtuouz.slop.biomes.assemble;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.serialization.JsonOps;
 import io.github.virtuouz.slop.biomes.data.Ground;
 import io.github.virtuouz.slop.biomes.data.Growth;
-import io.github.virtuouz.slop.biomes.data.Life;
 import io.github.virtuouz.slop.biomes.data.Mood;
 import io.github.virtuouz.slop.biomes.world.GroundBlocks;
 import java.util.ArrayList;
@@ -15,19 +13,15 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.TreeMap;
 import java.util.function.Consumer;
-import net.minecraft.commands.arguments.blocks.BlockStateParser;
 import net.minecraft.core.Holder;
 import net.minecraft.core.MappedRegistry;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.Music;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.util.Mth;
-import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.level.biome.AmbientAdditionsSettings;
 import net.minecraft.world.level.biome.AmbientMoodSettings;
 import net.minecraft.world.level.biome.AmbientParticleSettings;
@@ -35,11 +29,9 @@ import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeGenerationSettings;
 import net.minecraft.world.level.biome.BiomeSpecialEffects;
 import net.minecraft.world.level.biome.MobSpawnSettings;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.GenerationStep;
 import net.minecraft.world.level.levelgen.carver.ConfiguredWorldCarver;
 import net.minecraft.world.level.levelgen.placement.PlacedFeature;
-import net.minecraft.world.level.levelgen.synth.NormalNoise;
 
 /**
  * Turns the parts of one biome into the game's own things. What isn't in the game, such as a mob of
@@ -56,57 +48,22 @@ final class Maker {
         this.missing = missing;
     }
 
-    Biome biome(Growth growth, Mood mood, Life life) {
+    Biome biome(Growth growth, Mood mood, MobSpawnSettings life) {
         return new Biome.BiomeBuilder()
                 .temperature(mood.weather().temperature())
                 .downfall(mood.weather().downfall())
                 .hasPrecipitation(mood.weather().precipitation())
                 .specialEffects(effects(mood))
                 .generationSettings(growth(growth))
-                .mobSpawnSettings(life(life))
+                .mobSpawnSettings(life)
                 .build();
     }
 
-    GroundBlocks ground(Ground ground) {
-        List<GroundBlocks.Patch> patches = new ArrayList<>();
-        MappedRegistry<NormalNoise.NoiseParameters> noises = game.registry(Registries.NOISE);
-        ground.patches()
-                .forEach((name, patch) -> {
-                    ResourceLocation noise = ResourceLocation.parse(patch.noise());
-                    if (!noises.containsKey(noise)) {
-                        missing.accept("ground.patches: there is no noise " + noise);
-                        return;
-                    }
-                    block("patches", Optional.of(name))
-                            .ifPresent(block ->
-                                    patches.add(
-                                            new GroundBlocks.Patch(
-                                                    block,
-                                                    ResourceKey.create(Registries.NOISE, noise),
-                                                    patch.min(),
-                                                    patch.max())));
-                });
-        return new GroundBlocks(
-                block("top", ground.top()).orElse(null),
-                block("below", ground.below()).orElse(null),
-                ground.depth(),
-                block("cliff", ground.cliff()).orElse(null),
-                block("under_water", ground.underWater()).orElse(null),
-                patches);
-    }
-
-    private Optional<BlockState> block(String field, Optional<String> name) {
-        return name.flatMap(block -> {
-            try {
-                return Optional.of(
-                        BlockStateParser.parseForBlock(
-                                        BuiltInRegistries.BLOCK.asLookup(), block, false)
-                                .blockState());
-            } catch (CommandSyntaxException e) {
-                missing.accept("ground." + field + ": " + e.getMessage());
-                return Optional.empty();
-            }
-        });
+    /**
+     * @param biome what grows there, whose ores have to fit into the rock
+     */
+    GroundBlocks ground(Ground ground, Biome biome) {
+        return new GroundMaker(missing, biome).make(ground);
     }
 
     private BiomeGenerationSettings growth(Growth growth) {
@@ -142,35 +99,6 @@ final class Maker {
                                                 missing.accept(
                                                         "growth.caves: there is no carver "
                                                                 + cave.getKey())));
-        return builder.build();
-    }
-
-    private MobSpawnSettings life(Life life) {
-        MobSpawnSettings.Builder builder =
-                new MobSpawnSettings.Builder().creatureGenerationProbability(life.animals());
-        life.mobs()
-                .forEach((id, mob) -> {
-                    Optional<EntityType<?>> type =
-                            BuiltInRegistries.ENTITY_TYPE.getOptional(ResourceLocation.parse(id));
-                    if (type.isEmpty()) {
-                        missing.accept("life.mobs: there is no mob " + id);
-                    } else if (type.get().getCategory() == MobCategory.MISC) {
-                        // The game would send pigs instead.
-                        missing.accept("life.mobs: " + id + " never appears by itself");
-                    } else if (mob.weight() > 0) {
-                        builder.addSpawn(
-                                type.get().getCategory(),
-                                new MobSpawnSettings.SpawnerData(
-                                        type.get(),
-                                        mob.weight(),
-                                        mob.group().min(),
-                                        mob.group().max()));
-                        mob.cost()
-                                .ifPresent(cost ->
-                                        builder.addMobCharge(
-                                                type.get(), cost.charge(), cost.budget()));
-                    }
-                });
         return builder.build();
     }
 

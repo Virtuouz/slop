@@ -1,12 +1,21 @@
 # Unreleased
 
-- New in 0.35.0:
+- New in 0.40.0:
   - `Immovable` (`api.combat`) and the tag `slop_core:immovable`: the one place that says which creatures no gem,
     effect or spell of a player throws, pulls or holds: bosses, and what belongs to a boss's fight. The actions
     `pin` and `shove` ask it, so called creatures and a boss's followers are now slowed instead of pinned, and
     not shoved.
   - `Effects.hold`, `Effects.areFriends`, and `Effects.damage` with a kind of damage of one's own
     (`api.gear.effect`), for spells.
+- New in 0.37.0, `api.biome.BiomeLife` lets mods ask a biome about elite chances and preferred
+  boss arrival sites. Without a provider both answers leave the game unchanged.
+- `BodyMoves` (`api.body`): a mod says what a player's whole body does, such as crawling hurt or being
+  held, and a mod that draws it asks. Several rules may answer: the highest rank wins, and the ID
+  decides a tie. This is 0.36.0.
+- Looks that move (`assets/<namespace>/moving`, `core.client.look`): items with loops of frames and pixels that
+  shine in the dark, blocks with faces that shine, and one clock for all of it (`LookClock`), which stands still
+  while the game is paused. The model of a picture (`PixelMesh`, `api.look.Picture`) moved here from Slop Weapons.
+  This is 0.35.0.
 - New in 0.34.0:
   - `GearScore` and `ScoreRange` (`api.gear.score`): one hidden number for how good a piece of gear is, which loot
     asks for. `GearMod.score` answers for a mod's pieces. `Tiers` and `TierRange` are gone, and a `LootRequest`

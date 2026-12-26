@@ -151,6 +151,8 @@ def script(jobs, data, rate):
         step("kill @e[type=!player]", 1)
         for line in entry.get("config", ["slop_bosses {}", "slop_mob_affixes {}"]):
             step("config " + line, 1)
+        # The numbers of a boss's fight are only read again with this.
+        step("slop reload", 1)
         look = data["arenas"][entry["arena"]]
         if there != entry["arena"]:
             there = entry["arena"]

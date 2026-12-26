@@ -1,0 +1,9 @@
+{
+  "required": true,
+  "package": "io.github.virtuouz.slop.titles.client.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": ["BossHealthOverlayAccessor", "BossHealthOverlayMixin", "GuiMixin"],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

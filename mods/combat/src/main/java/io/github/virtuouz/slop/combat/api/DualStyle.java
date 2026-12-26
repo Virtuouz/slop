@@ -21,6 +21,7 @@ import java.util.Optional;
  * @param heavy the heavy attack, struck with both hands
  * @param block how the pair blocks; without it, as the main hand's weapon does
  * @param speed a factor on the average of the two attack speeds
+ * @param fullCombo what a light combo earns in which every attack hits, if anything
  */
 public record DualStyle(
         List<Strike> light,
@@ -28,7 +29,8 @@ public record DualStyle(
         Optional<Guard> block,
         double speed,
         double moveSpeed,
-        double comboReset) {
+        double comboReset,
+        Optional<FullCombo> fullCombo) {
     /** One attack of the combo. */
     public record Strike(Hand hand, Attack attack) {
         public static final Codec<Strike> CODEC =
@@ -74,13 +76,26 @@ public record DualStyle(
                                             .forGetter(DualStyle::moveSpeed),
                                     number("combo_reset", 0, 10)
                                             .optionalFieldOf("combo_reset", 1.0)
-                                            .forGetter(DualStyle::comboReset))
+                                            .forGetter(DualStyle::comboReset),
+                                    named("full_combo", FullCombo.CODEC)
+                                            .optionalFieldOf("full_combo")
+                                            .forGetter(DualStyle::fullCombo))
                             .apply(i, DualStyle::new));
 
     public static final Codec<DualStyle> CODEC = DataCodecs.strict(FIELDS).codec();
 
     public DualStyle {
         light = List.copyOf(light);
+    }
+
+    public DualStyle(
+            List<Strike> light,
+            Optional<Attack> heavy,
+            Optional<Guard> block,
+            double speed,
+            double moveSpeed,
+            double comboReset) {
+        this(light, heavy, block, speed, moveSpeed, comboReset, Optional.empty());
     }
 
     /** Without a file: the two weapons' own attacks, woven together. */
@@ -96,7 +111,8 @@ public record DualStyle(
                 Optional.empty(),
                 1,
                 (main.moveSpeed() + off.moveSpeed()) / 2,
-                main.comboReset());
+                main.comboReset(),
+                main.fullCombo());
     }
 
     private static Attack at(Moveset moveset, int step) {

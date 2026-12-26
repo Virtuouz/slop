@@ -20,6 +20,8 @@ import net.minecraft.resources.ResourceKey;
 
 /** The mod's data pack registries, synced so that players get the server's values. */
 public final class ArmorRegistries {
+    public static final ResourceKey<Registry<Loaded<FoundBase>>> FOUND_BASES =
+            ResourceKey.createRegistryKey(SlopArmor.id("found_base"));
     public static final ResourceKey<Registry<Loaded<Rarity>>> RARITIES =
             ResourceKey.createRegistryKey(SlopArmor.id("rarity"));
     public static final ResourceKey<Registry<Loaded<EffectData>>> EFFECTS =
@@ -39,6 +41,7 @@ public final class ArmorRegistries {
     private ArmorRegistries() {}
 
     static void register() {
+        DynamicRegistries.registerSynced(FOUND_BASES, Loaded.codec(FoundBase.CODEC));
         DynamicRegistries.registerSynced(RARITIES, Loaded.codec(Rarity.CODEC));
         DynamicRegistries.registerSynced(EFFECTS, Loaded.codec(EffectData.CODEC));
         DynamicRegistries.registerSynced(GEMS, Loaded.codec(GemData.CODEC));
@@ -65,6 +68,7 @@ public final class ArmorRegistries {
     /** What a pack's author should hear about: each line names the file. */
     public static List<String> problems(HolderLookup.Provider registries) {
         List<String> problems = new ArrayList<>();
+        Loaded.report(registries, FOUND_BASES, problems);
         Loaded.report(registries, RARITIES, problems);
         Loaded.report(registries, EFFECTS, problems);
         Loaded.report(registries, GEMS, problems);
