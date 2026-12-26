@@ -114,6 +114,25 @@ record Vault(Path folder) {
         new Vault(folder.getParent().resolveSibling("slop_bosses_kept")).write(name, tag);
     }
 
+    /** Copies all of it to where nothing reads or deletes it. Returns that place. */
+    Path backup() throws IOException {
+        Path to =
+                folder.getParent()
+                        .resolveSibling("slop_bosses_kept")
+                        .resolve(folder.getFileName() + "-" + UUID.randomUUID());
+        Files.createDirectories(to);
+        try (Stream<Path> files = Files.list(folder)) {
+            for (Path file : files.toList()) {
+                Path copy = Files.copy(file, to.resolve(file.getFileName()));
+                try (FileChannel open = FileChannel.open(copy, StandardOpenOption.WRITE)) {
+                    open.force(true);
+                }
+            }
+        }
+        sync(to);
+        return to;
+    }
+
     /** The ground first: without it the rest means nothing. */
     void delete() throws IOException {
         Files.deleteIfExists(folder.resolve(LAND));

@@ -64,6 +64,17 @@ final class SavedToDisk {
         }
     }
 
+    /**
+     * Saves the entities of a chunk now, apart from the rest of the world. Nothing happens if they
+     * aren't loaded, or if somebody has turned saving off.
+     */
+    static void save(ServerLevel level, ChunkPos at) {
+        if (!level.noSave && level.areEntitiesLoaded(at.toLong())) {
+            var manager = ((ServerLevelAccessor) level).slopBosses$entityManager();
+            ((EntityManagerAccessor) manager).slopBosses$store(at.toLong(), entity -> {});
+        }
+    }
+
     @Nullable
     private static SimpleRegionStorage entities(ServerLevel level) {
         var manager = ((ServerLevelAccessor) level).slopBosses$entityManager();

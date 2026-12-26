@@ -17,8 +17,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 abstract class EntityStorageMixin {
     @Shadow @Final private ServerLevel level;
 
-    @Inject(method = "storeEntities", at = @At("HEAD"))
+    @Inject(method = "storeEntities", at = @At("HEAD"), cancellable = true)
     private void slopBosses$beforeSave(ChunkEntities<Entity> entities, CallbackInfo info) {
-        IslandBreaks.beforeSave(level, entities.getPos(), entities.getEntities().toList());
+        if (!IslandBreaks.beforeSave(level, entities.getPos(), entities.getEntities().toList())) {
+            // The disk is full or broken. What it has now fits together, and this wouldn't.
+            info.cancel();
+        }
     }
 }

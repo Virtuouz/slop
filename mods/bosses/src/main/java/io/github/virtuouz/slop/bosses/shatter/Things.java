@@ -1,9 +1,7 @@
 package io.github.virtuouz.slop.bosses.shatter;
 
-import io.github.virtuouz.slop.bosses.SlopBosses;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderGetter;
@@ -81,18 +79,16 @@ record Things(Map<BlockPos, Held> blocks, Map<UUID, CompoundTag> entities) {
     }
 
     /**
-     * @param strange gets the chunks in which a block has a name that nobody knows
+     * @param land is told of blocks with a name that nobody knows
      */
-    static Things load(
-            CompoundTag tag, HolderGetter<Block> known, int version, Set<ChunkPos> strange) {
+    static Things load(CompoundTag tag, HolderGetter<Block> known, int version, Land land) {
         Things things = new Things();
         for (Tag entry : tag.getList("blocks", Tag.TAG_COMPOUND)) {
             CompoundTag saved = (CompoundTag) entry;
             BlockPos pos = BlockPos.of(saved.getLong("at"));
             CompoundTag state = Upgrade.state(saved.getCompound("state"), version);
             if (!Upgrade.known(state)) {
-                strange.add(new ChunkPos(pos));
-                SlopBosses.LOGGER.error("There is no block {}", state.getString("Name"));
+                land.strange(new ChunkPos(pos), state.getString("Name"));
             }
             things.blocks.put(
                     pos,

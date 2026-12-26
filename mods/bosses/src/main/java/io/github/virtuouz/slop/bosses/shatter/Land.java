@@ -10,6 +10,7 @@ import java.util.BitSet;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.TreeSet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderGetter;
 import net.minecraft.nbt.CompoundTag;
@@ -62,6 +63,7 @@ final class Land {
     // The marks of blocks that somebody was seen placing.
     private final LongArrayList placed = new LongArrayList();
     private final Set<ChunkPos> strange = new HashSet<>();
+    private final Set<String> unknown = new TreeSet<>();
     private int blocks;
 
     static int cell(int x, int y, int z) {
@@ -122,6 +124,24 @@ final class Land {
     /** Whether a block in this chunk has a name that nobody knows, as its mod is gone. */
     boolean isStrange(ChunkPos chunk) {
         return strange.contains(chunk);
+    }
+
+    void strange(ChunkPos chunk, String name) {
+        strange.add(chunk);
+        if (unknown.add(name)) {
+            SlopBosses.LOGGER.error("There is no block {}", name);
+        }
+    }
+
+    /** The names that nobody knows. */
+    Set<String> unknown() {
+        return unknown;
+    }
+
+    /** Then those blocks are air. */
+    void giveUp() {
+        strange.clear();
+        unknown.clear();
     }
 
     Set<ChunkPos> strange() {
@@ -187,8 +207,9 @@ final class Land {
                 CompoundTag named = Upgrade.state((CompoundTag) state, version);
                 if (!Upgrade.known(named)) {
                     long at = saved.getLong("at");
-                    land.strange.add(new ChunkPos(BlockPos.getX(at), BlockPos.getZ(at)));
-                    SlopBosses.LOGGER.error("There is no block {}", named.getString("Name"));
+                    land.strange(
+                            new ChunkPos(BlockPos.getX(at), BlockPos.getZ(at)),
+                            named.getString("Name"));
                 }
                 section.palette.add(NbtUtils.readBlockState(known, named));
             }

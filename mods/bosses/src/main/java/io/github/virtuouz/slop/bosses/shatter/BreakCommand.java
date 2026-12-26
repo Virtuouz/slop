@@ -71,6 +71,22 @@ final class BreakCommand {
                                                                                 context
                                                                                         .getSource())))
                                                 .then(
+                                                        Commands.literal("give_up")
+                                                                .then(
+                                                                        part().executes(context ->
+                                                                                        giveUp(
+                                                                                                context,
+                                                                                                false))
+                                                                                .then(
+                                                                                        Commands
+                                                                                                .literal(
+                                                                                                        "confirm")
+                                                                                                .executes(
+                                                                                                        context ->
+                                                                                                                giveUp(
+                                                                                                                        context,
+                                                                                                                        true)))))
+                                                .then(
                                                         Commands.literal("status")
                                                                 .executes(context ->
                                                                         status(
@@ -133,6 +149,34 @@ final class BreakCommand {
         return 1;
     }
 
+    /** Says first what would be lost. */
+    private static int giveUp(CommandContext<CommandSourceStack> context, boolean confirmed) {
+        CommandSourceStack source = context.getSource();
+        ResourceLocation part = ResourceLocationArgument.getId(context, "part");
+        try {
+            ServerLevel level = level(source, part);
+            if (confirmed) {
+                say(source, "gave_up", part, IslandBreaks.giveUp(level, part).getFileName());
+                return 1;
+            }
+            for (IslandBreaks.Unknown unknown : IslandBreaks.unknown(level)) {
+                if (unknown.shape().equals(part)) {
+                    say(
+                            source,
+                            "give_up",
+                            part,
+                            unknown.chunks(),
+                            String.join(", ", unknown.names()),
+                            "/slop_bosses island give_up " + part + " confirm");
+                    return 1;
+                }
+            }
+            return refuse(source, "nothing of " + part + " waits for a mod");
+        } catch (JsonParseException e) {
+            return refuse(source, e.getMessage());
+        }
+    }
+
     private static int restore(CommandSourceStack source) {
         int restored = 0;
         for (ServerLevel level : source.getServer().getAllLevels()) {
@@ -158,6 +202,14 @@ final class BreakCommand {
                         report.blocks(),
                         report.changed(),
                         String.format(Locale.ROOT, "%.1f", report.longestNanos() / 1e6));
+            }
+            for (IslandBreaks.Unknown unknown : IslandBreaks.unknown(level)) {
+                say(
+                        source,
+                        "waits",
+                        unknown.shape(),
+                        unknown.chunks(),
+                        String.join(", ", unknown.names()));
             }
             count += reports.size();
         }

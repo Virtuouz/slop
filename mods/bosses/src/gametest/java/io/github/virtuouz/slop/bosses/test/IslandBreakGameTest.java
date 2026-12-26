@@ -23,6 +23,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -57,12 +58,17 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Marker;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.animal.Pig;
+import net.minecraft.world.entity.animal.Wolf;
 import net.minecraft.world.entity.boss.enderdragon.EndCrystal;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.decoration.ItemFrame;
+import net.minecraft.world.entity.decoration.LeashFenceKnotEntity;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.monster.Husk;
 import net.minecraft.world.entity.vehicle.ChestBoat;
 import net.minecraft.world.entity.vehicle.ContainerEntity;
 import net.minecraft.world.entity.vehicle.MinecartChest;
@@ -99,6 +105,19 @@ public final class IslandBreakGameTest implements FabricGameTest {
     private static final int LONG = 60_000;
 
     private record Step(BooleanSupplier until, Runnable then) {}
+
+    private static final class After implements BooleanSupplier {
+        private int left;
+
+        After(int ticks) {
+            left = ticks;
+        }
+
+        @Override
+        public boolean getAsBoolean() {
+            return left-- <= 0;
+        }
+    }
 
     /** How long whole ticks of the server take, with the light and what is sent to players. */
     private static final class Ticks {
@@ -218,8 +237,7 @@ public final class IslandBreakGameTest implements FabricGameTest {
 
         /** After so many ticks more. */
         Island after(int ticks, Runnable then) {
-            int[] left = {ticks};
-            return when(() -> left[0]-- <= 0, then);
+            return when(new After(ticks), then);
         }
 
         void check(boolean that, String message) {
@@ -346,6 +364,13 @@ public final class IslandBreakGameTest implements FabricGameTest {
 
         /** As if the server had crashed right after that, and started again: all from the disk. */
         void restart(Runnable meanwhile) {
+            restart(meanwhile, () -> {});
+        }
+
+        /**
+         * @param unloaded run once it has started, while none of the island is loaded
+         */
+        void restart(Runnable meanwhile, Runnable unloaded) {
             // In front of what comes after this step.
             List<Step> next = new ArrayList<>();
             next.add(
@@ -364,8 +389,12 @@ public final class IslandBreakGameTest implements FabricGameTest {
                                 meanwhile.run();
                                 IslandBreaks.reload(end);
                                 IslandBreaks.keep(end, LONG);
-                                chunks().forEach(c -> end.setChunkForced(c.x, c.z, true));
+                                unloaded.run();
                             }));
+            next.add(
+                    new Step(
+                            new After(2),
+                            () -> chunks().forEach(c -> end.setChunkForced(c.x, c.z, true))));
             next.add(
                     new Step(
                             () ->
@@ -912,6 +941,7 @@ public final class IslandBreakGameTest implements FabricGameTest {
         UUID[] pet = new UUID[1];
         ChunkPos[] old = new ChunkPos[1];
         CompoundTag[] oldEntities = new CompoundTag[1];
+        BlockPos[] fence = new BlockPos[1];
         ServerPlayer[] player = new ServerPlayer[1];
         island.first(
                         () -> {
@@ -945,8 +975,13 @@ public final class IslandBreakGameTest implements FabricGameTest {
                                     .setItem(0, new ItemStack(Items.IRON_INGOT, 5));
                             island.put(EntityType.CHEST_MINECART, island.surface(-60, 0))
                                     .setLootTable(BuiltInLootTables.END_CITY_TREASURE);
-                            island.put(EntityType.CHEST_BOAT, island.surface(-70, 0))
-                                    .setItem(0, new ItemStack(Items.GOLD_INGOT, 5));
+                            ChestBoat boat =
+                                    island.put(EntityType.CHEST_BOAT, island.surface(-70, 0));
+                            boat.setItem(0, new ItemStack(Items.GOLD_INGOT, 5));
+                            fence[0] = island.surface(-67, 0);
+                            Arena.set(end, fence[0], Blocks.OAK_FENCE.defaultBlockState());
+                            boat.setLeashedTo(
+                                    LeashFenceKnotEntity.getOrCreateKnot(end, fence[0]), true);
                             Pig pig = island.put(EntityType.PIG, island.surface(-45, 20));
                             pig.setNoAi(true);
                             pig.setCustomName(Component.literal("Rosie"));
@@ -1047,6 +1082,9 @@ public final class IslandBreakGameTest implements FabricGameTest {
                                     "The disk has all of it: " + IslandBreaks.status(end));
                             island.same(before, "From the disk");
                             things(island, chest[0], 0);
+                            island.check(
+                                    island.all(ChestBoat.class).getFirst().isLeashed(),
+                                    "Still on its lead");
                             player[0] = island.player(-60.5, 45, 0.5);
                             ServerPlayConnectionEvents.JOIN
                                     .invoker()
@@ -1071,6 +1109,7 @@ public final class IslandBreakGameTest implements FabricGameTest {
                                     entity.discard();
                                 }
                             }
+                            Arena.set(end, fence[0], Blocks.AIR.defaultBlockState());
                             chest(end, chest[0]).clearContent();
                             for (BlockPos pos :
                                     List.of(chest[0].above(2), chest[0].above(), chest[0])) {
@@ -1106,6 +1145,230 @@ public final class IslandBreakGameTest implements FabricGameTest {
         island.check(
                 boats.size() == 1 && boats.getFirst().getItem(0).getCount() == 5,
                 "Boats: " + boats);
+    }
+
+    private static void command(ServerLevel level, String line) {
+        level.getServer()
+                .getCommands()
+                .performPrefixedCommand(level.getServer().createCommandSourceStack(), line);
+    }
+
+    /** The game stopped before it had saved everybody where they were brought. */
+    @GameTest(template = EMPTY_STRUCTURE, batch = "break_rescue", timeoutTicks = LONG)
+    public void whoWasRescuedStaysSoAfterACrash(GameTestHelper helper) {
+        Island island = new Island(helper, 402);
+        ServerLevel end = island.end;
+        Map<BlockPos, BlockState> before = new HashMap<>();
+        Set<UUID> pets = new HashSet<>();
+        ChunkPos[] home = new ChunkPos[1];
+        Map<ChunkPos, CompoundTag> old = new HashMap<>();
+        BlockPos[] gold = new BlockPos[1];
+        CompoundTag[] oldChunk = new CompoundTag[1];
+        ServerPlayer[] player = new ServerPlayer[1];
+        int[] mined = new int[1];
+        island.first(
+                        () -> {
+                            BlockPos at = island.surface(-50, -20);
+                            home[0] = new ChunkPos(at);
+                            Wolf wolf = island.put(EntityType.WOLF, at);
+                            wolf.setOwnerUUID(new UUID(3, 95));
+                            wolf.setTame(true, true);
+                            pets.add(wolf.getUUID());
+                            pets.add(island.put(EntityType.VILLAGER, at).getUUID());
+                            for (int i = 0; i < 30; i++) {
+                                Husk husk = island.put(EntityType.HUSK, at);
+                                husk.setCustomName(Component.literal("Rosie " + i));
+                                pets.add(husk.getUUID());
+                            }
+                            for (UUID pet : pets) {
+                                ((Mob) end.getEntity(pet)).setNoAi(true);
+                            }
+                            // Something that stays, so that each chunk always has entities.
+                            for (ChunkPos chunk : Island.chunks()) {
+                                island.put(EntityType.MARKER, chunk.getMiddleBlockPosition(60));
+                            }
+                            gold[0] = island.surface(-105, 30).below();
+                            Arena.set(end, gold[0], Blocks.GOLD_BLOCK.defaultBlockState());
+                            before.putAll(island.blocks());
+                            island.save();
+                            for (ChunkPos chunk : Island.chunks()) {
+                                entitiesOnDisk(end)
+                                        .read(chunk)
+                                        .join()
+                                        .ifPresent(tag -> old.put(chunk, tag));
+                            }
+                            island.breakOff(WEST, false);
+                        })
+                .when(
+                        () -> island.stage(WEST).equals("breaking"),
+                        () -> {
+                            Set<BlockPos> places = new HashSet<>();
+                            for (UUID pet : pets) {
+                                Entity entity = end.getEntity(pet);
+                                places.add(entity.blockPosition());
+                                island.check(
+                                        onDisk(end, entity.chunkPosition()).contains(pet),
+                                        "Saved where it is now");
+                                island.check(
+                                        !onDisk(end, home[0]).contains(pet), "Not where it was");
+                            }
+                            island.check(places.size() == pets.size(), "Not all in one spot");
+                            island.save();
+                            oldChunk[0] =
+                                    end.getChunkSource()
+                                            .chunkMap
+                                            .read(new ChunkPos(gold[0]))
+                                            .join()
+                                            .orElseThrow();
+                        })
+                // Somebody mines all the time, away from the wave.
+                .when(
+                        () -> {
+                            BlockPos at = new BlockPos(-90 - mined[0] % 20, 50, mined[0] / 20);
+                            mined[0]++;
+                            if (end.getBlockState(at).is(Blocks.END_STONE)) {
+                                mine(end, at);
+                                before.remove(at);
+                            }
+                            return mined[0] >= 60;
+                        },
+                        () -> {
+                            island.check(!island.broken(WEST), "In the middle of the wave");
+                            island.check(
+                                    end.getBlockState(gold[0]).is(Blocks.GOLD_BLOCK),
+                                    "The wave hasn't come there");
+                            // Mined and written down, but its chunk isn't saved before the crash.
+                            mine(end, gold[0]);
+                            island.restart(
+                                    () -> {
+                                        old.forEach((chunk, tag) ->
+                                                entitiesOnDisk(end).write(chunk, tag).join());
+                                        end.getChunkSource()
+                                                .chunkMap
+                                                .write(new ChunkPos(gold[0]), oldChunk[0])
+                                                .join();
+                                    },
+                                    () -> {
+                                        // The first to log in, before the middle is loaded.
+                                        player[0] = island.player(-150.5, 40, 0.5);
+                                        island.check(
+                                                end.getChunkSource().getChunkNow(-1, 0) == null,
+                                                "The middle isn't loaded");
+                                        ServerPlayConnectionEvents.JOIN
+                                                .invoker()
+                                                .onPlayReady(
+                                                        player[0].connection,
+                                                        null,
+                                                        end.getServer());
+                                    });
+                        })
+                .after(
+                        100,
+                        () -> {
+                            island.check(
+                                    player[0].getX() > -30 && player[0].getY() > 50,
+                                    "On the ground: " + player[0].position());
+                            pets(island, pets);
+                            island.check(
+                                    end.getBlockState(gold[0]).is(Blocks.GOLD_BLOCK),
+                                    "Nobody has it");
+                            IslandBreaks.restore(end);
+                        })
+                .when(
+                        island::whole,
+                        () -> {
+                            island.same(before, "Back");
+                            island.check(island.items() == 0, "Items: " + island.items());
+                            pets(island, pets);
+                            island.all(Mob.class).forEach(Entity::discard);
+                            island.all(Marker.class).forEach(Entity::discard);
+                            Arena.set(end, gold[0], Blocks.END_STONE.defaultBlockState());
+                            island.finish();
+                        });
+    }
+
+    private static void pets(Island island, Set<UUID> pets) {
+        for (UUID pet : pets) {
+            Entity entity = island.end.getEntity(pet);
+            island.check(entity != null && entity.isAlive(), "Lost " + pet);
+            island.check(
+                    entity.getY() > 50
+                            && !island.west.contains(
+                                    entity.getBlockX(), entity.getBlockY() - 1, entity.getBlockZ()),
+                    "In safety: " + entity);
+        }
+        island.check(island.all(Husk.class).size() == 30, "Each once");
+    }
+
+    private static Set<UUID> onDisk(ServerLevel end, ChunkPos at) {
+        return entitiesOnDisk(end)
+                .read(at)
+                .join()
+                .orElseGet(CompoundTag::new)
+                .getList("Entities", Tag.TAG_COMPOUND)
+                .stream()
+                .map(tag -> ((CompoundTag) tag).getUUID("UUID"))
+                .collect(Collectors.toSet());
+    }
+
+    /** It breaks again before the game has saved that it was whole, and that is called off. */
+    @GameTest(template = EMPTY_STRUCTURE, batch = "break_again", timeoutTicks = LONG)
+    public void whatGoesWhileItIsWarnedAgainStaysGone(GameTestHelper helper) {
+        Island island = new Island(helper, 403);
+        ServerLevel end = island.end;
+        ItemFrame[] frames = new ItemFrame[3];
+        island.first(
+                        () -> {
+                            for (int i = 0; i < frames.length; i++) {
+                                BlockPos at = island.surface(-50 - 20 * i, -20);
+                                Arena.set(end, at, Blocks.STONE.defaultBlockState());
+                                frames[i] = new ItemFrame(end, at.above(), Direction.UP);
+                                frames[i].setItem(new ItemStack(Items.EMERALD, 1));
+                                end.addFreshEntity(frames[i]);
+                            }
+                            island.breakOff(WEST, false);
+                        })
+                .when(() -> island.broken(WEST), () -> IslandBreaks.restore(end))
+                .when(
+                        island::whole,
+                        () -> {
+                            island.breakOff(WEST, false);
+                            // Before anything of this time is written.
+                            end.getEntity(frames[0].getUUID()).discard();
+                            IslandBreaks.restore(end);
+                            island.check(island.stage(WEST).equals("saving"), "Called off");
+                            island.restart(() -> {});
+                        })
+                .after(2, () -> frames(island, 2))
+                .first(() -> island.breakOff(WEST, false))
+                .when(() -> island.broken(WEST), () -> IslandBreaks.restore(end))
+                .when(island::whole, () -> island.breakOff(WEST, false))
+                .after(
+                        200,
+                        () -> {
+                            island.check(island.stage(WEST).equals("warning"), "Still warned");
+                            end.getEntity(frames[1].getUUID()).discard();
+                            IslandBreaks.restore(end);
+                            island.restart(() -> {});
+                        })
+                .after(
+                        2,
+                        () -> {
+                            frames(island, 1);
+                            island.all(ItemFrame.class).forEach(Entity::discard);
+                            for (ItemFrame frame : frames) {
+                                mine(end, frame.blockPosition().below());
+                            }
+                            island.finish();
+                        });
+    }
+
+    private static void frames(Island island, int left) {
+        island.check(
+                IslandBreaks.status(island.end).isEmpty(),
+                "Nothing is missing: " + IslandBreaks.status(island.end));
+        List<ItemFrame> found = island.all(ItemFrame.class);
+        island.check(found.size() == left, "Frames: " + found);
     }
 
     private static void edit(Path file, Consumer<CompoundTag> change) {
@@ -1225,7 +1488,44 @@ public final class IslandBreakGameTest implements FabricGameTest {
                                                             box.is(Items.SHULKER_BOX)
                                                                     && box.getCount() == 1),
                                     "Boxes: " + boxes);
-                            Arena.set(end, strange[0], Blocks.AIR.defaultBlockState());
+                            // Once more, and this time the mod is gone for good.
+                            island.breakOff(WEST, false);
+                        })
+                .when(
+                        () -> island.broken(WEST),
+                        () -> {
+                            edit(land, tag -> rename(tag, "minecraft:lapis_block", "gone:block"));
+                            IslandBreaks.reload(end);
+                            IslandBreaks.restore(end);
+                        })
+                .when(
+                        island::whole,
+                        () -> {
+                            command(end, "slop_bosses island give_up slop_bosses:end_west");
+                            island.check(island.whole(), "It only asks");
+                            command(end, "slop_bosses island give_up slop_bosses:end_west confirm");
+                            island.check(!island.whole(), "The rest comes");
+                        })
+                .when(
+                        // It is known after a crash, too.
+                        () -> island.changed(WEST) > 100,
+                        () -> {
+                            IslandBreaks.reload(end);
+                            IslandBreaks.restore(end);
+                        })
+                .when(
+                        island::whole,
+                        () -> {
+                            before.remove(strange[0]);
+                            island.same(before, "All but what nobody knows");
+                            try (var files = Files.walk(kept)) {
+                                island.check(
+                                        files.filter(file -> file.endsWith("land.dat")).count()
+                                                == 1,
+                                        "A copy of the files");
+                            } catch (IOException e) {
+                                throw new UncheckedIOException(e);
+                            }
                             island.finish();
                         });
     }

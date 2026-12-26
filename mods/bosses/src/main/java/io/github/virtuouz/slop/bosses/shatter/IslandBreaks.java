@@ -8,12 +8,14 @@ import io.github.virtuouz.slop.bosses.mixin.EndDragonFightAccessor;
 import io.github.virtuouz.slop.bosses.reset.ArenaReset;
 import io.github.virtuouz.slop.bosses.reset.ArenaRules;
 import java.io.IOException;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
@@ -149,6 +151,7 @@ public final class IslandBreaks {
         try {
             Part part = part(level, shape, blow, clearsBuilt, false);
             State state = levels.computeIfAbsent(level, key -> new State());
+            state.parts.removeIf(part::follows);
             state.parts.add(part);
             keep(level, part.shape().warningTicks() + LINGER_TICKS);
             SlopBosses.LOGGER.info("Breaking {} off", shape);
@@ -198,6 +201,9 @@ public final class IslandBreaks {
                 throw new JsonParseException("not all of " + id + " could grow back, see the log");
             } else if (same && part.stage() == Part.Stage.SAVING) {
                 before = part;
+                if (!part.shape().json().equals(shape.json()) || !part.isWritten()) {
+                    throw new JsonParseException(id + " isn't saved yet from the last time");
+                }
             } else if (same) {
                 // Its last file is being deleted.
                 part.settle();
@@ -349,18 +355,67 @@ public final class IslandBreaks {
         }
     }
 
-    /** Not for others to call: false if this chunk may not be saved yet. */
-    public static boolean beforeSave(ServerLevel level, ChunkPos chunk) {
+    /**
+     * Not for others to call: false if this chunk may not be saved yet.
+     *
+     * @param now whether there is no later time for it
+     */
+    public static boolean beforeSave(ServerLevel level, ChunkPos chunk, boolean now) {
         boolean ready = true;
         for (Part part : parts(level)) {
-            ready &= part.beforeSave(chunk);
+            ready &= part.beforeSave(chunk, now);
         }
         return ready;
     }
 
-    /** Not for others to call: the entities of a chunk are about to be saved. */
-    public static void beforeSave(ServerLevel level, ChunkPos chunk, List<Entity> entities) {
-        parts(level).forEach(part -> part.beforeSave(chunk, entities));
+    /** Not for others to call: false if the entities of a chunk may not be saved. */
+    public static boolean beforeSave(ServerLevel level, ChunkPos chunk, List<Entity> entities) {
+        boolean ready = true;
+        for (Part part : parts(level)) {
+            ready &= part.beforeSave(chunk, entities);
+        }
+        return ready;
+    }
+
+    /**
+     * Blocks whose mod is gone, for which some of a part waits.
+     *
+     * @param chunks how many of them stay broken
+     */
+    record Unknown(ResourceLocation shape, Set<String> names, int chunks) {}
+
+    static List<Unknown> unknown(ServerLevel level) {
+        return parts(level).stream()
+                .filter(part -> part.waitingChunks() > 0)
+                .map(part ->
+                        new Unknown(
+                                part.shape().id(),
+                                Set.copyOf(part.unknown()),
+                                part.waitingChunks()))
+                .toList();
+    }
+
+    /**
+     * Doesn't wait for them any longer: air comes back in their place, and the rest as it was.
+     *
+     * @return where a copy of the files is now
+     * @throws JsonParseException if nothing waits, or it can't be done now
+     */
+    static Path giveUp(ServerLevel level, ResourceLocation shape) {
+        for (Part part : parts(level)) {
+            if (part.shape().id().equals(shape) && part.waitingChunks() > 0) {
+                if (part.stage() != Part.Stage.SAVING && part.stage() != Part.Stage.BROKEN) {
+                    throw new JsonParseException("wait until the rest has grown back");
+                }
+                try {
+                    return part.giveUp();
+                } catch (IOException e) {
+                    SlopBosses.LOGGER.error("Can't give up on {}", shape, e);
+                    throw new JsonParseException("the files can't be copied, see the log");
+                }
+            }
+        }
+        throw new JsonParseException("nothing of " + shape + " waits for a mod");
     }
 
     /** The ground may have gone, or come back, since they left. */
