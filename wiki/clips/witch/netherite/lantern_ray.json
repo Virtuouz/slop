@@ -2,12 +2,15 @@
   "still": "lantern_ray.webp",
   "width": 960,
   "height": 540,
-  "filmed": "2026-12-25",
+  "filmed": "2026-12-26",
   "from": [
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/animations/look/witch/witch_netherite.animation.json#animations/lantern_ray",
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/geo/look/witch/witch_netherite.geo.json",
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/witch/witch_netherite.png",
     "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/HexmotherMoves.java#LanternRay"
   ],
-  "fingerprint": "0cfe86e614db7cd0"
+  "fingerprint": "0cfe86e614db7cd0",
+  "video": "lantern_ray.mp4",
+  "asset": "witch-netherite-lantern_ray-ec0abd3a.mp4",
+  "sha256": "ec0abd3a5fb2bfc4319d483955abed39bfbfa6db2caee683533957ac8514dcef"
 }

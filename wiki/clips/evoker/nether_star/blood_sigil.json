@@ -2,12 +2,15 @@
   "still": "blood_sigil.webp",
   "width": 960,
   "height": 540,
-  "filmed": "2026-12-25",
+  "filmed": "2026-12-26",
   "from": [
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/animations/look/evoker/evoker_nether_star.animation.json#animations/blood_sigil",
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/geo/look/evoker/evoker_nether_star.geo.json",
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/evoker/evoker_nether_star.png",
     "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/ArchsummonerMoves.java#BloodSigil"
   ],
-  "fingerprint": "06dbb00f9316a4fc"
+  "fingerprint": "06dbb00f9316a4fc",
+  "video": "blood_sigil.mp4",
+  "asset": "evoker-nether_star-blood_sigil-a80d0a3a.mp4",
+  "sha256": "a80d0a3a0a9cb4a2b152d1e740b8f7cafbffb11dc2c0a7f8a46a546819209c01"
 }

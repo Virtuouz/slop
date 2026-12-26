@@ -2,12 +2,15 @@
   "still": "crimson_verdict.webp",
   "width": 960,
   "height": 540,
-  "filmed": "2026-12-25",
+  "filmed": "2026-12-26",
   "from": [
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/animations/look/evoker/evoker_netherite.animation.json#animations/crimson_verdict",
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/geo/look/evoker/evoker_netherite.geo.json",
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/evoker/evoker_netherite.png",
     "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/ArchsummonerMoves.java#CrimsonVerdict"
   ],
-  "fingerprint": "96bc40462e1b48e2"
+  "fingerprint": "96bc40462e1b48e2",
+  "video": "crimson_verdict.mp4",
+  "asset": "evoker-netherite-crimson_verdict-8c2900db.mp4",
+  "sha256": "8c2900db963f89106f02b67f03c1aa2b55c4610f94f82f4e1d155806200ee6d1"
 }
