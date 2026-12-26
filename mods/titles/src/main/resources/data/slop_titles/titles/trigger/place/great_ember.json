@@ -1,0 +1,17 @@
+{
+  "on": "slop_titles:place",
+  "of": [
+    "minecraft:fortress",
+    "minecraft:bastion_remnant"
+  ],
+  "stay_seconds": 1,
+  "first": {
+    "style": "slop_titles:iron/ember_card",
+    "importance": 45
+  },
+  "card": {
+    "style": "slop_titles:iron/ember_plate",
+    "importance": 30
+  },
+  "again_after_seconds": 600
+}

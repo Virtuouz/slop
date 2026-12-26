@@ -1,0 +1,26 @@
+{
+  "parent": "slop_titles:iron/plate",
+  "card": {
+    "name": {
+      "ink": [
+        "#ffffff",
+        "#d4d0d0",
+        "#98949c",
+        "#5c5862"
+      ]
+    },
+    "line": {
+      "ink": "#d4d0d0",
+      "divider_mark": "#d8d4e0"
+    },
+    "pieces": [
+      {
+        "texture": "slop_titles:textures/titles/iron/crest_ash_small.png",
+        "width": 37,
+        "height": 9,
+        "x": -18,
+        "y": -4
+      }
+    ]
+  }
+}
