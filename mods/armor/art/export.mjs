@@ -46,7 +46,7 @@ function gems(quads) {
     return PIECES.map((piece) => GEMS[piece].at.map(([x, y]) => {
         const { part: name, any } = GEMS[piece], own = quads.filter((q) => q.c.piece === piece && q.c.only !== 2 && (any || part(q.c).startsWith(name)));
         // There may be a gap just there; then a little higher or lower.
-        const at = [0, -0.4, 0.4, -0.8, 0.8].map((up) => [y + up, front(own, -x, y + up)]).find(([, z]) => z !== null);
+        const at = [0, -0.4, 0.4, -0.8, 0.8].map((up) => [y + up, front(own, -x, y + up)]).find(([, z]) => z !== null && z < -2);
         if (!at) throw new Error(`no place for a gem on the ${piece}`);
         return [name === 'leg' ? 0 : x, PARTS[name === 'leg' ? 'leg_r' : name].top - at[0], at[1]].map(r2);
     }));

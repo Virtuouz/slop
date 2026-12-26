@@ -111,7 +111,7 @@ const coat = (material) => (form, slim) => {
 
     m.piece = 'boots';
     for (const { b, s, L } of sides) {
-        m.box(b, [L(0.2), 3.6, 0], [5, t2 ? 4.4 : 3, 5], t2 ? N : belt);
+        m.box(b, [L(0.2), 3.6, 0], [5, t2 ? 4.4 : 3, 5], t2 ? N : belt, t2 ? {} : T);
         if (t2) {
             for (const x of t3 ? [-1.5, 0.1, 1.7] : [-0.9, 1.1]) m.box(b, [L(x), 3.5, -2.7], [1.1, 4, 0.7], S, T);
             for (const y of [4.7, 2.4]) m.box(b, [L(0.2), y, 0], [5.2, 0.7, 5.3], bone ? sinew : belt);

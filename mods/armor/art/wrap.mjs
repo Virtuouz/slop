@@ -131,8 +131,8 @@ const wound = (material) => (form, slim) => {
     m.back = 0;
     for (const { t, s, L } of sides) {
         // Wide trousers, tied above the knee.
-        m.box(t, [L(0.3), 9.6, 0], [5.2, 4.4, 5.3], cloth(sh(base, bone ? 0.6 : 0.72)), { soft: 1 });
-        m.box(t, [L(0.3), 7.3, 0], [5, 1, 5.1], W, { rot: [0, 0, 5 * s] });
+        m.box(t, [L(0.3), 9.6, 0], [5.2, 4.4, 5.3], cloth(sh(base, bone ? 0.6 : 0.72)), { soft: 1, ...T });
+        m.box(t, [L(0.3), 7.3, 0], [5, 1, 5.1], W, { ...T, rot: [0, 0, 5 * s] });
         if (arcane) m.box(t, [L(0.3), 8.1, 0], [5.3, 0.4, 5.4], rim(), { rot: [0, 0, 5 * s] });
         if (t3) m.box(t, [L(2.95), 9.8, 0], [0.6, 3.4, bone ? 1.4 : 2.2], S, T);
         if (t4 && !arcane) m.box(t, [L(0.3), 9.4, 0], [5.6, thin, 5.8], band, { rot: [0, 0, 13 * s] });
