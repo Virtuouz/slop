@@ -115,6 +115,21 @@ public abstract class Attack<S> {
         return begin();
     }
 
+    /**
+     * Whether it goes on through this at the moment. Only asked about what its kind {@link
+     * AttackKind#survives survives}.
+     */
+    protected boolean survives(Ending ending) {
+        return true;
+    }
+
+    /**
+     * The boss stopped raising its followers.
+     *
+     * @param done they are up again; false if it was broken off
+     */
+    protected void reviveEnded(boolean done) {}
+
     // What happens when
 
     /** A blow in the tick counted from the start of the attack. Also during the attack. */
@@ -145,6 +160,11 @@ public abstract class Attack<S> {
     /** It is over, from the end of this tick on. */
     protected final void finish() {
         finished = true;
+    }
+
+    /** It is broken off here and now, as if an operator stopped it. */
+    protected final void breakOff() {
+        attacks.breakOff(this);
     }
 
     // The boss's body

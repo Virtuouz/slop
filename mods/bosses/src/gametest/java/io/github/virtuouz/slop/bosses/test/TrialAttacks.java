@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.bosses.test;
 
+import com.google.gson.JsonObject;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.virtuouz.slop.bosses.SlopBosses;
@@ -25,6 +26,9 @@ import net.minecraft.resources.ResourceLocation;
 public final class TrialAttacks implements ModInitializer {
     static final ResourceLocation FIGHT = SlopBosses.id("trial");
     static final ResourceLocation MARK = SlopBosses.id("trial/mark");
+
+    /** What a server's owner once set elsewhere. */
+    static final JsonObject OLDER = new JsonObject();
 
     /** What happened, by boss, with the attack's own tick. */
     private static final Map<UUID, List<String>> LOG = new ConcurrentHashMap<>();
@@ -58,6 +62,8 @@ public final class TrialAttacks implements ModInitializer {
                         .steadfast());
         AttackKinds.register(
                 new AttackKind<>(id("again"), Numbers.CODEC, Trial::new).resumes().limit(0));
+        AttackKinds.register(new AttackKind<>(id("twice"), Numbers.CODEC, Trial::new).overlaps());
+        FightFiles.carryOver(FIGHT, "an older config", OLDER::deepCopy);
         AttackKinds.register(new AttackKind<>(id("short"), Numbers.CODEC, Trial::new).limit(50));
     }
 
