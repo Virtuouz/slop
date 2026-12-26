@@ -485,7 +485,8 @@ permission level 3.
 | `/slop_bosses island preview <part>` | Marks the ground and counts what would go. Changes nothing |
 | `/slop_bosses island break <part> [seconds]` | Warns, then breaks it off. After so many seconds (120) it grows back |
 | `/slop_bosses island restore` | Lets everything grow back now |
-| `/slop_bosses island status` | What is broken, how far it is, and the longest tick |
+| `/slop_bosses island status` | What is broken, how far it is, the longest tick, and what waits for a missing mod |
+| `/slop_bosses island give_up <part>` | Says which blocks nobody knows any more. With `confirm` everything but those comes back, for good |
 
 The parts are `slop_bosses:end_west` and `slop_bosses:end_east`. What stays is a strip from north to
 south, about 46 blocks wide, with the exit portal in its middle.
@@ -504,7 +505,8 @@ south, about 46 blocks wide, with the exit portal in its middle.
   block goes. These files are only deleted once the saved world has been read again and lacks nothing, so
   not while saving is off.
 - **If a mod is missing** when it grows back, the chunks with its blocks stay as they are and the log names
-  them. They come back when the server starts with that mod again. Any other single thing that can't be put back
+  them. They come back when the server starts with that mod again. If it is gone for good, an operator can
+  give up on those blocks: their places stay empty, and a copy of the files is kept. Any other single thing that can't be put back
   is written to `slop_bosses_kept` beside that folder. If a file can't be read at all, the log says so and it
   is kept.
 - **It grows back by itself** ten seconds after the last sign of a fight, whether it was won, lost or

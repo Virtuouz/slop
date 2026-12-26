@@ -927,11 +927,14 @@ final class Part {
 
     /** One that was back is gone for good, and may not come back once more after a crash. */
     void entityRemoved(Entity entity) {
-        CompoundTag held = working ? null : isListed(entity);
-        if (earlier != null && held != null) {
-            // The files may still be those of the last time.
+        if (working) {
+            return;
+        }
+        if (earlier != null) {
+            // The files may still be those of the last time, and this list not made yet.
             earlier.entityRemoved(entity);
         }
+        CompoundTag held = isListed(entity);
         if (held != null && !lacks(Things.chunk(held))) {
             ChunkPos from = where(entity.getUUID());
             things.entities().remove(entity.getUUID());

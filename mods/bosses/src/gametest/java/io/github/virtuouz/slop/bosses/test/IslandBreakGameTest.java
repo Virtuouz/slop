@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.bosses.test;
 
+import io.github.virtuouz.slop.bosses.celophane.SkyShard;
 import io.github.virtuouz.slop.bosses.SlopBosses;
 import io.github.virtuouz.slop.bosses.celophane.CelophaneBattle;
 import io.github.virtuouz.slop.bosses.config.GroupRules;
@@ -313,6 +314,8 @@ public final class IslandBreakGameTest implements FabricGameTest {
 
         int items() {
             return end.getEntitiesOfClass(ItemEntity.class, ALL).stream()
+                    // The End lays one down by itself for the first player who comes.
+                    .filter(item -> !item.getItem().is(SkyShard.item()))
                     .mapToInt(item -> item.getItem().getCount())
                     .sum();
         }

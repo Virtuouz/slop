@@ -49,6 +49,7 @@ Most of these are for trying things out. They mean the boss nearest to you.
 - `slop_bosses island preview` (surprise): Marks the side of the End's island that would break off and counts its blocks. Changes nothing.
 - `slop_bosses island break` (surprise): Breaks that side off after a warning. It grows back after two minutes, or after so many seconds.
 - `slop_bosses island restore` (surprise): Lets everything grow back now.
+- `slop_bosses island give_up` (surprise): For when a mod is gone whose blocks stood on the broken side. Says which blocks nobody knows any more; with `confirm` everything else comes back and those are given up for good.
 - `slop_bosses island status` (surprise): Says what is broken and how far it is.
 - `slop_bosses possess` (surprise): Has a player's body fight for a caster, as Bula does.
 - `slop_bosses possess alone` (surprise): The same for a player who has nobody near.
