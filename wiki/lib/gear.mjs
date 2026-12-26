@@ -324,6 +324,12 @@ ${section('Gems for weapons', entries(weaponGems.map(gemEntry)))}${armorGems.len
     beat_wings: ['Rests', r => r.rest.map(seconds)],
     long_run: ['Faster by', r => r.faster.map(percent)],
     water_born: ['Faster by', r => r.faster.map(percent)],
+    fell_trees: ['Fells up to', r => r.logs.map(n => `${number(n)} logs`)],
+    smelted_drops: ['One more', r => r.one_more_every.map(n => `${everyNth(n)} ore`)],
+    show_ores: ['Shows ore within', r => r.blocks.map(blocksOf)],
+    harvest_field: ['Harvests', r => r.width.map(n => `${number(n)} × ${number(n)} blocks`)],
+    sense_movement: ['Senses within', r => r.blocks.map(blocksOf)],
+    find_places: ['Finds within', r => r.blocks.map(blocksOf)],
     night_eyes: ['Of Night Vision', r => r.sight.map(percent)],
     piglin_friend: ['Pays double', r => r.double_every.map((n, i) => [everyNth(n), r.triple_every[i] ? `${everyNth(r.triple_every[i])} triple` : ''].filter(Boolean).join(', '))],
   };
