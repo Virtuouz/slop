@@ -1,9 +1,7 @@
 package io.github.virtuouz.slop.combat.impl.pose;
 
 import org.jetbrains.annotations.Nullable;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.function.Function;
 import org.joml.Matrix3f;
 import org.joml.Quaternionf;
@@ -27,9 +25,9 @@ final class Leftover {
     private final double ticks;
     private final Fading[] numbers = new Fading[Channel.SIZE];
     private final Fading[][] turns = new Fading[Weapon.ALL.size()][3];
-    private final Bent[] arms = new Bent[Weapon.ALL.size()];
-    // Of the body's arms that hold something, whose hands go where the arms bring them.
-    private final Map<BodyArm, Bent> bents = new HashMap<>();
+    // The arms in one's own view.
+    private final List<SeenArm> seen;
+    private final Bent[] arms = new Bent[2];
 
     /**
      * Something, and something else that is at an angle to it. Turned each by itself, they could
@@ -92,45 +90,19 @@ final class Leftover {
         for (int i = 0; i < turns.length; i++) {
             Weapon weapon = Weapon.ALL.get(i);
             turns[i] = turn(pose -> frame(weapon.blade(pose), weapon.edge(pose)), was, is, little);
-            arms[i] = bent(weapon::blade, pose -> arm(weapon, pose), was, is, little);
         }
-        List<BodyArm> known = BodyArm.placed(was[0]);
-        for (BodyArm arm : BodyArm.placed(is[0])) {
-            if (known.contains(arm)) {
-                bents.put(
-                        arm,
-                        bent(
-                                pose -> Weapon.get(pose, arm.arm()),
-                                pose -> upper(arm, pose),
-                                was,
-                                is,
-                                little));
-                // Breathing and the like hold a hand a little off from there.
-                for (int n = 0; n < 3; n++) {
-                    double[] off = new double[3];
-                    for (int k = 0; k < 3; k++) {
-                        off[k] = beside(arm, was[k])[n] - beside(arm, is[k])[n];
-                    }
-                    numbers[arm.hand().at() + n] = Fading.of(off, little, ticks, PLACE);
-                }
-            }
+        seen = Forearm.arms(is[0]);
+        for (int i = 0; i < arms.length; i++) {
+            Channel blade = seen.get(i).weapon();
+            Channel arm = seen.get(i).arm();
+            arms[i] =
+                    bent(
+                            pose -> Weapon.get(pose, blade),
+                            pose -> Weapon.get(pose, arm),
+                            was,
+                            is,
+                            little);
         }
-    }
-
-    /** How far a hand is from where its arm brings it. */
-    private static double[] beside(BodyArm arm, double[] pose) {
-        double[] placed = pose.clone();
-        Vector3f lower = Weapon.get(pose, arm.arm());
-        arm.place(placed, Forearm.unfold(arm.drawn(pose, lower), lower), lower);
-        int at = arm.hand().at();
-        return new double[] {
-            pose[at] - placed[at], pose[at + 1] - placed[at + 1], pose[at + 2] - placed[at + 2]
-        };
-    }
-
-    private static Vector3f upper(BodyArm arm, double[] pose) {
-        Vector3f lower = Weapon.get(pose, arm.arm());
-        return Forearm.unfold(arm.drawn(pose, lower), lower);
     }
 
     private Bent bent(
@@ -164,10 +136,6 @@ final class Leftover {
         return fading;
     }
 
-    private static Vector3f arm(Weapon weapon, double[] pose) {
-        return Weapon.get(pose, weapon.arm());
-    }
-
     double until() {
         return now + ticks;
     }
@@ -179,47 +147,29 @@ final class Leftover {
         }
         Vector3f[] blades = new Vector3f[turns.length];
         Vector3f[] edges = new Vector3f[turns.length];
-        Vector3f[] forearms = new Vector3f[turns.length];
-        double[] tilts = new double[turns.length];
         for (int i = 0; i < turns.length; i++) {
             blades[i] = Weapon.ALL.get(i).blade(pose);
             edges[i] = Weapon.ALL.get(i).edge(pose);
-            forearms[i] = arm(Weapon.ALL.get(i), pose);
-            tilts[i] = blades[i].angle(forearms[i]) + arms[i].bend.at(t);
-            forearms[i] = Weapon.square(forearms[i], blades[i]);
-            turn(arms[i].turn, t, forearms[i]);
         }
-        Map<BodyArm, Runnable> after = new HashMap<>();
-        bents.forEach(
-                (arm, bent) -> {
-                    Vector3f lower = Weapon.get(pose, arm.arm());
-                    Vector3f side = Weapon.square(arm.drawn(pose, lower), lower);
-                    double bend = upper(arm, pose).angle(lower) + bent.bend.at(t);
-                    double[] beside = beside(arm, pose);
-                    turn(bent.turn, t, side);
-                    after.put(arm, () -> place(arm, pose, side, bend, beside, t));
-                });
+        Vector3f[] sides = new Vector3f[arms.length];
+        double[] tilts = new double[arms.length];
+        for (int i = 0; i < arms.length; i++) {
+            Vector3f blade = Weapon.get(pose, seen.get(i).weapon());
+            Vector3f arm = Weapon.get(pose, seen.get(i).arm());
+            tilts[i] = blade.angle(arm) + arms[i].bend.at(t);
+            sides[i] = Weapon.square(arm, blade);
+            turn(arms[i].turn, t, sides[i]);
+        }
         for (int i = 0; i < pose.length; i++) {
             pose[i] += numbers[i].at(t);
         }
         for (int i = 0; i < turns.length; i++) {
             turn(turns[i], t, blades[i], edges[i]);
             Weapon.ALL.get(i).write(pose, blades[i], edges[i]);
-            Vector3f arm = at(blades[i], forearms[i], tilts[i]);
-            Weapon.put(pose, Weapon.ALL.get(i).arm(), arm);
         }
-        after.values().forEach(Runnable::run);
-    }
-
-    private void place(
-            BodyArm arm, double[] pose, Vector3f side, double bend, double[] beside, double t) {
-        Vector3f blade = Weapon.get(pose, arm.weapon());
-        Vector3f lower = Forearm.held(Weapon.get(pose, arm.arm()), blade);
-        Weapon.put(pose, arm.arm(), lower);
-        arm.place(pose, Forearm.unfold(at(lower, side, bend), lower), lower);
-        for (int n = 0; n < 3; n++) {
-            int at = arm.hand().at() + n;
-            pose[at] += beside[n] + numbers[at].at(t);
+        for (int i = 0; i < arms.length; i++) {
+            Vector3f blade = Weapon.get(pose, seen.get(i).weapon());
+            Weapon.put(pose, seen.get(i).arm(), at(blade, sides[i], tilts[i]));
         }
     }
 

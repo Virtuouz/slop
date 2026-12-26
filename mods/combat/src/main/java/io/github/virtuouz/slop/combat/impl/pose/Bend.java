@@ -51,22 +51,6 @@ public record Bend(float angle, float joint, float twist) {
                 radius * (1 - cos) + p.z * cos + over * sin);
     }
 
-    /**
-     * How much further the end of a limb gets than if its joint were a corner.
-     *
-     * @param upper where the part above the joint points, and {@code lower} the one below
-     */
-    static Vector3f round(Vector3f upper, Vector3f lower) {
-        float angle = upper.angle(lower);
-        Vector3f both = new Vector3f(upper).add(lower);
-        if (angle < 1.0E-2F || both.lengthSquared() < 1.0E-6F) {
-            return new Vector3f();
-        }
-        // The arc goes across the corner.
-        float across = 4 * HALF / angle * (float) Math.sin(angle / 2);
-        return both.mul(across / both.length() - HALF);
-    }
-
     /** Turns a direction as the box is turned {@code y} down. */
     public Vector3f turn(Vector3f direction, float y) {
         float part = part(y);

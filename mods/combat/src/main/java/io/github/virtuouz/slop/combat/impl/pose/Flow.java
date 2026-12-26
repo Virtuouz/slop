@@ -42,7 +42,6 @@ public final class Flow {
      * @param stance how the body stands, if no attack is before
      * @param press how long before the swing it leaves that stance
      * @param weight the weapon's, 0 to 1
-     * @param shaft whether two hands hold it
      */
     public Flow(
             @Nullable Part before,
@@ -50,8 +49,7 @@ public final class Flow {
             @Nullable Part after,
             double[] stance,
             double press,
-            double weight,
-            boolean shaft) {
+            double weight) {
         rest = now.track.rest();
         List<Key> keys = new ArrayList<>();
         if (before == null) {
@@ -103,7 +101,7 @@ public final class Flow {
                 edges.add(new Edge(weapon, blade, holds, edge, attacks));
             }
         }
-        forearms.addAll(Forearm.all(curves, this::edged, stance, before == null, shaft));
+        forearms.addAll(Forearm.all(curves, this::drawn, stance, before == null));
     }
 
     private void lead(Channel channel, double ticks) {
@@ -174,23 +172,17 @@ public final class Flow {
 
     /** All numbers of the pose at one time. */
     public double[] at(double time) {
-        double[] pose = edged(time);
+        double[] pose = drawn(time);
+        for (Edge edge : edges) {
+            edge.write(time, pose);
+        }
         for (Forearm forearm : forearms) {
             forearm.write(time, pose);
         }
         return pose;
     }
 
-    /** The same without the arms. */
-    private double[] edged(double time) {
-        double[] pose = drawn(time);
-        for (Edge edge : edges) {
-            edge.write(time, pose);
-        }
-        return pose;
-    }
-
-    /** The same as the files have it. */
+    /** The same without the weapons' sides and the arms in one's own view. */
     private double[] drawn(double time) {
         double[] pose = rest.clone();
         curves.forEach((channel, curve) -> {

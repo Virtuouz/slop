@@ -9,7 +9,7 @@ import org.joml.Vector3f;
  * @param x 1 for the main hand's, -1 for the other's
  * @param shaft whether it holds the main hand's weapon, further down
  */
-record SeenArm(int x, boolean shaft) implements Forearm.Holder {
+record SeenArm(int x, boolean shaft) {
     // Where the shoulder is, as a pose counts.
     private static final Vector3f SHOULDER = new Vector3f(0.5F, -0.75F, 0.04F);
     // How much it counts that the arm comes from the shoulder.
@@ -22,13 +22,13 @@ record SeenArm(int x, boolean shaft) implements Forearm.Holder {
     private static final double HIGH = 0.7;
     private static final double WIDE = 1.25;
 
-    @Override
-    public Channel arm() {
+    /** What says where the forearm points. */
+    Channel arm() {
         return x > 0 ? Channel.VIEW_ARM : Channel.VIEW_OTHER_ARM;
     }
 
-    @Override
-    public Channel weapon() {
+    /** What says where the weapon points. */
+    Channel weapon() {
         return x > 0 || shaft ? Channel.VIEW_BLADE : Channel.VIEW_OTHER_BLADE;
     }
 
@@ -38,8 +38,8 @@ record SeenArm(int x, boolean shaft) implements Forearm.Holder {
         return shaft ? hand.fma(-BEHIND, Weapon.get(pose, weapon())) : hand;
     }
 
-    @Override
-    public Forearm.Bad bad(double[] pose) {
+    /** How bad each way to point is in a pose. */
+    Forearm.Bad bad(double[] pose) {
         Vector3f hand = hand(pose);
         Vector3f natural = 
                 new Vector3f(hand).sub(SHOULDER.x * x, SHOULDER.y, SHOULDER.z).normalize();

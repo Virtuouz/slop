@@ -135,7 +135,7 @@ class StrikeTest {
         }
         Track track = heavy ? set.heavy() : set.light(Hands.MAIN, step);
         Flow.Part part = new Flow.Part(track, attack.hitTick(length), length);
-        Flow flow = new Flow(null, part, null, set.fight(), 2, set.weight(), set.shaft());
+        Flow flow = new Flow(null, part, null, set.fight(), 2, set.weight());
         return t -> {
             double[] pose = flow.at(t);
             int at = Channel.BLADE.at();

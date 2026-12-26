@@ -297,7 +297,7 @@ class SwingPoseTest {
         SwingPose hammer = SwingPose.of(attack, 0, false, 25, true).orElseThrow();
         assertEquals(0, dagger.weight(), 1.0E-9);
         assertEquals(1, hammer.weight(), 1.0E-9);
-        assertTrue(first.weight() > dagger.weight() && first.weight() < hammer.weight(), hammer.shaft());
+        assertTrue(first.weight() > dagger.weight() && first.weight() < hammer.weight());
     }
 
     @Test
@@ -315,7 +315,7 @@ class SwingPoseTest {
         SwingPose pose = SwingPose.of(tuned, 0, false, 12, false).orElseThrow();
         assertEquals(PoseHint.Style.THRUST, pose.style());
         assertEquals(-1, pose.side());
-        assertEquals(1, pose.weight(), pose.shaft());
+        assertEquals(1, pose.weight());
         assertEquals(-15, pose.tilt());
         Attack vanilla =
                 new Attack(

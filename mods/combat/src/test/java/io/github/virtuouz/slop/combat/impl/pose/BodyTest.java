@@ -49,7 +49,7 @@ class BodyTest {
     /** An attack out of the stance, and nothing after it. */
     private static Flow flow(AnimationSet set, Track track, double hit, double length) {
         Flow.Part part = new Flow.Part(track, hit, length);
-        return new Flow(null, part, null, set.fight(), 2, set.weight(), set.shaft());
+        return new Flow(null, part, null, set.fight(), 2, set.weight());
     }
 
     private static final Track FIRST = SET.light(Hands.MAIN, 0);
@@ -338,7 +338,7 @@ class BodyTest {
                             step == 2 ? null : part(sword, step + 1),
                             sword.fight(),
                             2,
-                            sword.weight(), sword.shaft());
+                            sword.weight());
             for (double time = 0; time <= 12.5; time += 0.1) {
                 double[] pose = flow.at(time);
                 Limb arm = Skeleton.of(pose, still, 1, 0, 0, false, 1, Holding.ONE, 15, 0).hand();
@@ -556,11 +556,11 @@ class BodyTest {
             Flow.Part before = i == 0 ? null : new Flow.Part(tracks.get(i - 1), 5, 16);
             Flow.Part now = new Flow.Part(tracks.get(i), 5, 16);
             Flow.Part after = new Flow.Part(tracks.get((i + 1) % tracks.size()), 5, 16);
-            flows.add(new Flow(before, now, after, set.fight(), 2, set.weight(), set.shaft()));
+            flows.add(new Flow(before, now, after, set.fight(), 2, set.weight()));
         }
         // Held for a while before.
         Flow.Part heavy = new Flow.Part(set.heavy(), 5, 16);
-        flows.add(new Flow(null, heavy, null, set.fight(), 7, set.weight(), set.shaft()));
+        flows.add(new Flow(null, heavy, null, set.fight(), 7, set.weight()));
         return flows;
     }
 
@@ -623,7 +623,7 @@ class BodyTest {
                         new Flow.Part(light.get(1), 7, 25),
                         hammer.fight(),
                         2,
-                        hammer.weight(), hammer.shaft());
+                        hammer.weight());
         Vector3f last = null;
         double turned = 0;
         for (double time = 7; time <= 29; time += 0.05) {

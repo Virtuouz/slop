@@ -206,6 +206,61 @@ class FlowTest {
         }
     }
 
+    /**
+     * A fist is closed: in one's own view a weapon stays square to the forearm, give or take a
+     * wrist, whatever is done and whenever, and the arm neither whirls around nor shows its end.
+     */
+    @Test
+    void aFistNeverOpens() throws Exception {
+        for (Combo combo : combos()) {
+            for (int late = 0; late < 14; late++) {
+                List<Moment> all = play(combo, 7, late, new ArrayList<>());
+                String what = combo.name + ", " + late + " late";
+                for (int i = 0; i < all.size(); i++) {
+                    OwnView view = all.get(i).view;
+                    OwnView last = all.get(Math.max(0, i - 1)).view;
+                    String when = what + " at " + all.get(i).time;
+                    held(view.main(), last.main(), when);
+                    if (view.other() != null) {
+                        held(view.other(), last.other(), when + ", other hand");
+                    }
+                }
+            }
+            for (double[] pose : still(combo.set)) {
+                OwnView view = OwnView.of(pose, 1, 1.1F, combo.holding, false);
+                held(view.main(), view.main(), combo.name + " standing");
+                if (view.other() != null) {
+                    held(view.other(), view.other(), combo.name + " standing, other hand");
+                }
+            }
+            Flow.Part heavy = new Flow.Part(combo.set.heavy(), 9, 40);
+            AnimationSet set = combo.set;
+            Flow flow = new Flow(null, heavy, null, set.fight(), 6, set.weight());
+            OwnView last = null;
+            for (double time = -6; time < 40; time += STEP) {
+                OwnView view = OwnView.of(flow.at(time), 1, 1.1F, combo.holding, false);
+                last = last == null ? view : last;
+                held(view.main(), last.main(), combo.name + ", heavy at " + time);
+                if (view.other() != null) {
+                    held(view.other(), last.other(), combo.name + ", other, heavy at " + time);
+                }
+                last = view;
+            }
+        }
+    }
+
+    private static List<double[]> still(AnimationSet set) {
+        return List.of(set.ready(), set.fight(), set.sprint(), set.block(), set.perfect());
+    }
+
+    private static void held(OwnView.Held at, OwnView.Held before, String when) {
+        Vector3f forearm = at.arm().forearm();
+        double tilt = Math.toDegrees(forearm.angle(at.blade())) - 90;
+        assertTrue(Math.abs(tilt) < 28.5, when + " the weapon tilts by " + tilt);
+        double turned = Math.toDegrees(forearm.angle(before.arm().forearm())) / STEP;
+        assertTrue(turned < 90, when + " the arm turns by " + turned + " in a tick");
+    }
+
     /** Nothing gets faster or slower at once, also when the player asks late. */
     @Test
     void nothingChangesItsSpeedAtOnce() throws Exception {
@@ -342,7 +397,7 @@ class FlowTest {
                             part(combo, second),
                             combo.set.fight(),
                             2,
-                            combo.set.weight(), combo.set.shaft());
+                            combo.set.weight());
             double from = first.hit() + 1;
             double to = first.length() + second.hit();
             double hips = turningPoint(flow, Channel.TURN.at(), from, to);
