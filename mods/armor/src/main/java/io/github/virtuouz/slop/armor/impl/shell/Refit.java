@@ -17,8 +17,8 @@ import net.minecraft.world.item.crafting.Ingredient;
  * can't be done. The shell of a named set stays for good. Nothing here changes a stack or depends
  * on chance, so a preview is the result.
  *
- * <p>Only {@link Fit#TYPE} differs in the result, and how long the piece lasts if the materials say
- * so: tier, rarity, effects, gems, trim, enchantments, name and wear stay.
+ * <p>A material can set a new level. The base percentage, rarity, effects, gems, trim,
+ * enchantments, name and wear stay.
  */
 public final class Refit {
     private Refit() {}
@@ -198,7 +198,7 @@ public final class Refit {
         }
         ItemStack result = one(armor);
         result.set(Fit.TYPE, ShellArmor.fit(armor).withParts(new Fit.Parts(id, found.get())));
-        Shells.last(registries, armor, result);
+        Shells.refit(registries, armor, result);
         // Wear is kept, and a new shell never breaks the piece.
         if (result.getMaxDamage() < armor.getMaxDamage()
                 && result.getDamageValue() >= result.getMaxDamage()) {

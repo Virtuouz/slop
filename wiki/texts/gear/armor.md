@@ -8,7 +8,9 @@ You also find armor of ours that belongs to no set: wrap (light), mail (medium) 
 Elytra, heads, shields and the armor of animals don't roll. Armor you already have stays as it is until you [roll it at an anvil](/gear/finding/#anvil).
 
 ## found
-Most armor you find protects as much as the same piece made by hand. Now and then it is netherite that protects a little better, by up to {armor.found.best_armor} armor points. The armor bar is already full with netherite and can't show it, so the tooltip says what it is worth. It helps against hard hits, and hardly against small ones.
+Compare a find with the same piece made by hand. Armor from chests, fishing, trades and ordinary mobs can be a little weaker or stronger. Strong mobs give better pieces, and bosses give the best. Protection, toughness and durability change together. A piece that was a little better as diamond stays better when you upgrade it to netherite.
+
+The armor bar fills up at netherite. For a closer look, read the numbers on the piece. Each shows the total after paying for effects. Enchanted netherite and potions are enough for our bosses.
 
 ## rarity
 Rarity says how many effects a piece has and how many gem slots. The slots are for [gems made for armor](/gear/gems/).

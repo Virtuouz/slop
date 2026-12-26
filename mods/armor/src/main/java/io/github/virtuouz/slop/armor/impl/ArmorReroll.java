@@ -16,7 +16,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * A new rarity and new effects at the anvil. Everything else about the piece stays: tier, name,
+ * A new rarity and new effects at the anvil. Everything else about the piece stays: base, name,
  * wear, enchantments and trim.
  */
 final class ArmorReroll implements GearReroll {
@@ -80,7 +80,11 @@ final class ArmorReroll implements GearReroll {
     @Override
     public void hide(Player player, ItemStack standIn) {
         ArmorRoll roll = Armor.roll(standIn);
-        new ArmorRoll(roll.tier(), Optional.empty(), List.of(), roll.gems()).write(standIn);
+        Optional<ArmorBase> base =
+                ArmorRoll.present(standIn)
+                        ? roll.base()
+                        : Optional.of(ArmorBase.of(Armor.materialLevel(standIn), 1));
+        new ArmorRoll(roll.tier(), Optional.empty(), List.of(), roll.gems(), base).write(standIn);
     }
 
     @Override

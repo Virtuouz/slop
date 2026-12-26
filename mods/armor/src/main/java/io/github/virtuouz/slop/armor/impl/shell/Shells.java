@@ -1,7 +1,9 @@
 package io.github.virtuouz.slop.armor.impl.shell;
 
+import com.mojang.serialization.Codec;
 import io.github.virtuouz.slop.armor.SlopArmor;
 import io.github.virtuouz.slop.armor.impl.Armor;
+import io.github.virtuouz.slop.armor.impl.ArmorBase;
 import io.github.virtuouz.slop.armor.impl.ArmorConfig;
 import io.github.virtuouz.slop.armor.impl.ArmorRegistries;
 import io.github.virtuouz.slop.armor.impl.Weight;
@@ -19,14 +21,15 @@ import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.Registry;
+import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.Unit;
-import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.EquipmentSlotGroup;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -51,10 +54,14 @@ public final class Shells {
     public static final ResourceKey<Registry<Loaded<ShellMaterial>>> MATERIALS =
             ResourceKey.createRegistryKey(SlopArmor.id("material_family"));
 
-    // The tiers follow iron, diamond and netherite: they last and protect as long as those.
-    static final int[] DURABILITY = {15, 33, 37};
-    private static final List<Holder<ArmorMaterial>> LIKE =
-            List.of(ArmorMaterials.IRON, ArmorMaterials.DIAMOND, ArmorMaterials.NETHERITE);
+    /** The crafted level, independent of the cut, the lining and whatever it rolled. */
+    public static final DataComponentType<Double> LEVEL =
+            DataComponentType.<Double>builder()
+                    .persistent(Codec.DOUBLE)
+                    .networkSynchronized(ByteBufCodecs.DOUBLE)
+                    .build();
+
+    static final int IRON_DURABILITY = 15;
 
     private static final Holder<ArmorMaterial> MATERIAL =
             Registry.registerForHolder(
@@ -62,7 +69,7 @@ public final class Shells {
                     SlopArmor.id("shell"),
                     new ArmorMaterial(
                             ArmorMaterials.IRON.value().defense(),
-                            // As netherite: a tier I piece may well become the one that is kept.
+                            // As netherite: an iron piece may well become the one that is kept.
                             15,
                             SoundEvents.ARMOR_EQUIP_GENERIC,
                             () -> Ingredient.EMPTY,
@@ -88,6 +95,7 @@ public final class Shells {
         DynamicRegistries.registerSynced(CUTS, Loaded.codec(Cut.CODEC));
         DynamicRegistries.registerSynced(MATERIALS, Loaded.codec(ShellMaterial.CODEC));
         Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE, SlopArmor.id("fit"), Fit.TYPE);
+        Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE, SlopArmor.id("level"), LEVEL);
         for (ShellArmor piece : PIECES) {
             Registry.register(
                     BuiltInRegistries.ITEM,
@@ -102,9 +110,9 @@ public final class Shells {
         ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.COMBAT)
                 .register(entries -> {
                     for (ResourceLocation shell : ids(entries.getContext().holders(), SHELLS)) {
-                        // The best there is without a roll.
+                        // The same as at the crafting table.
                         for (ShellArmor piece : PIECES) {
-                            entries.accept(create(piece, shell, Optional.empty(), 3));
+                            entries.accept(create(piece, shell, Optional.empty(), ArmorBase.IRON));
                         }
                     }
                 });
@@ -201,11 +209,14 @@ public final class Shells {
                 .toList();
     }
 
-    /** A new piece. Tiers IV and V are of tier III and raised by a roll, as with any armor. */
+    /** A new piece with the protection of its material. */
     public static ItemStack create(
-            ShellArmor piece, ResourceLocation shell, Optional<ResourceLocation> lining, int tier) {
+            ShellArmor piece,
+            ResourceLocation shell,
+            Optional<ResourceLocation> lining,
+            double level) {
         ItemStack stack = new ItemStack(piece);
-        make(stack, tier);
+        make(stack, level);
         stack.set(Fit.TYPE, new Fit(shell, lining));
         return stack;
     }
@@ -216,9 +227,9 @@ public final class Shells {
             ShellArmor piece,
             Fit.Parts parts,
             Optional<ResourceLocation> lining,
-            int tier) {
+            double level) {
         ItemStack stack = new ItemStack(piece);
-        make(stack, tier);
+        make(stack, level);
         dress(registries, stack, new Fit(parts.cut(), parts.material(), lining));
         return stack;
     }
@@ -226,50 +237,114 @@ public final class Shells {
     /** For a piece without wear: its shell and lining, and how long that lasts. */
     private static void dress(HolderLookup.Provider registries, ItemStack stack, Fit fit) {
         ItemStack plain = stack.copy();
-        // Sets change nothing, so this is what the tier itself is worth.
+        // Sets change nothing, so this is what the material itself is worth.
         plain.set(Fit.TYPE, Fit.DEFAULT);
         stack.set(Fit.TYPE, fit);
-        last(registries, plain, stack);
+        refit(registries, plain, stack);
     }
 
-    /** Works out how long a piece lasts whose material was another one before. */
-    static void last(HolderLookup.Provider registries, ItemStack before, ItemStack after) {
+    /** A new material can set a level or change how long a piece lasts. */
+    static void refit(HolderLookup.Provider registries, ItemStack before, ItemStack after) {
         double was = trade(registries, ShellArmor.fit(before)).durability();
         double is = trade(registries, ShellArmor.fit(after)).durability();
-        if (was != is) {
-            // From what the tier is worth, so that swapping back and forth never adds up.
-            int step = Armor.ownTier(after) - 1;
-            int whole = ((ShellArmor) after.getItem()).getType().getDurability(DURABILITY[step]);
+        Optional<ResourceLocation> previous =
+                ShellArmor.fit(before).parts().map(Fit.Parts::material);
+        Optional<Double> level =
+                ShellArmor.fit(after)
+                        .parts()
+                        .map(Fit.Parts::material)
+                        .filter(id -> !previous.equals(Optional.of(id)))
+                        .flatMap(id -> material(registries, id))
+                        .flatMap(ShellMaterial::level)
+                        .filter(next -> next != Armor.materialLevel(before));
+        level.ifPresent(next -> make(after, next));
+        if (was != is || level.isPresent()) {
+            // Always from the original, so swapping back and forth never adds up.
+            int whole = durability((ShellArmor) after.getItem(), Armor.materialLevel(after));
             after.set(DataComponents.MAX_DAMAGE, Math.max(1, (int) Math.round(whole * is)));
         }
     }
 
-    /** Gives a piece of ours what its tier is worth: durability, armor and the rest. */
-    public static void make(ItemStack stack, int tier) {
+    /** Interpolate the crafted numbers. ArmorBase applies the find as on any other item. */
+    public static void make(ItemStack stack, double level) {
         if (!(stack.getItem() instanceof ShellArmor piece)) {
             return;
         }
-        int step = Math.clamp(tier, 1, 3) - 1;
-        if (step == 0) {
+        level = Math.clamp(level, ArmorBase.IRON, ArmorBase.NETHERITE);
+        if (level == ArmorBase.IRON
+                && !stack.has(LEVEL)
+                && stack.getOrDefault(
+                                DataComponents.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.EMPTY)
+                        .modifiers()
+                        .isEmpty()) {
             return;
         }
-        ArmorMaterial like = LIKE.get(step).value();
-        EquipmentSlot slot = piece.getEquipmentSlot();
-        EquipmentSlotGroup group = EquipmentSlotGroup.bySlot(slot);
-        ResourceLocation id =
-                ResourceLocation.withDefaultNamespace("armor." + piece.getType().getName());
+        stack.set(LEVEL, level);
+        ArmorItem.Type type = piece.getType();
+        EquipmentSlotGroup group = EquipmentSlotGroup.bySlot(piece.getEquipmentSlot());
+        ResourceLocation id = ResourceLocation.withDefaultNamespace("armor." + type.getName());
+        ArmorMaterial iron = ArmorMaterials.IRON.value();
+        ArmorMaterial diamond = ArmorMaterials.DIAMOND.value();
+        ArmorMaterial netherite = ArmorMaterials.NETHERITE.value();
+        double armor =
+                at(
+                        level,
+                        iron.getDefense(type),
+                        diamond.getDefense(type),
+                        netherite.getDefense(type));
+        double toughness = at(level, iron.toughness(), diamond.toughness(), netherite.toughness());
+        double knockback =
+                at(
+                        level,
+                        iron.knockbackResistance(),
+                        diamond.knockbackResistance(),
+                        netherite.knockbackResistance());
         ItemAttributeModifiers.Builder gives =
                 ItemAttributeModifiers.builder()
-                        .add(Attributes.ARMOR, add(id, like.getDefense(piece.getType())), group)
-                        .add(Attributes.ARMOR_TOUGHNESS, add(id, like.toughness()), group);
-        if (like.knockbackResistance() > 0) {
-            gives.add(Attributes.KNOCKBACK_RESISTANCE, add(id, like.knockbackResistance()), group);
+                        .add(Attributes.ARMOR, add(id, armor), group)
+                        .add(Attributes.ARMOR_TOUGHNESS, add(id, toughness), group);
+        if (knockback > 0) {
+            gives.add(Attributes.KNOCKBACK_RESISTANCE, add(id, knockback), group);
         }
-        stack.set(DataComponents.ATTRIBUTE_MODIFIERS, gives.build());
-        stack.set(DataComponents.MAX_DAMAGE, piece.getType().getDurability(DURABILITY[step]));
-        if (step == 2) {
+        ItemAttributeModifiers previous =
+                stack.getOrDefault(
+                        DataComponents.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.EMPTY);
+        for (ItemAttributeModifiers.Entry entry : previous.modifiers()) {
+            if (!entry.modifier().is(id)
+                    || entry.slot() != group
+                    || !(entry.attribute().equals(Attributes.ARMOR)
+                            || entry.attribute().equals(Attributes.ARMOR_TOUGHNESS)
+                            || entry.attribute().equals(Attributes.KNOCKBACK_RESISTANCE))) {
+                gives.add(entry.attribute(), entry.modifier(), entry.slot());
+            }
+        }
+        stack.set(
+                DataComponents.ATTRIBUTE_MODIFIERS,
+                gives.build().withTooltip(previous.showInTooltip()));
+        stack.set(DataComponents.MAX_DAMAGE, durability(piece, level));
+        if (level == ArmorBase.NETHERITE) {
             stack.set(DataComponents.FIRE_RESISTANT, Unit.INSTANCE);
+        } else {
+            stack.remove(DataComponents.FIRE_RESISTANT);
         }
+        Armor.upgraded(stack);
+    }
+
+    private static double at(double level, double iron, double diamond, double netherite) {
+        return level <= ArmorBase.DIAMOND
+                ? iron + (level - ArmorBase.IRON) * (diamond - iron)
+                : diamond + (level - ArmorBase.DIAMOND) * (netherite - diamond);
+    }
+
+    private static int durability(ShellArmor piece, double level) {
+        ArmorItem.Type type = piece.getType();
+        return (int)
+                Math.round(
+                        at(
+                                level,
+                                type.getDurability(IRON_DURABILITY),
+                                type.getDurability(33),
+                                type.getDurability(37)));
     }
 
     private static AttributeModifier add(ResourceLocation id, double amount) {
@@ -278,11 +353,10 @@ public final class Shells {
 
     /** Picks shell and lining of a piece from loot. Without data it stays as it is. */
     public static void find(
-            ItemStack stack, int tier, HolderLookup.Provider registries, RandomSource random) {
+            ItemStack stack, HolderLookup.Provider registries, RandomSource random) {
         if (!(stack.getItem() instanceof ShellArmor)) {
             return;
         }
-        make(stack, tier);
         List<ResourceLocation> shells = ids(registries, SHELLS);
         List<ResourceLocation> cuts =
                 ArmorConfig.file().get().freePieces() ? ids(registries, CUTS) : List.of();

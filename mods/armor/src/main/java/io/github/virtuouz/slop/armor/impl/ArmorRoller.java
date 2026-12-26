@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.armor.impl;
 
 import io.github.virtuouz.slop.armor.SlopArmor;
+import io.github.virtuouz.slop.armor.impl.shell.ShellMaterial;
 import io.github.virtuouz.slop.armor.impl.shell.Shells;
 import io.github.virtuouz.slop.core.api.combat.CombatSignals;
 import io.github.virtuouz.slop.core.api.gear.GearEffect;
@@ -8,17 +9,19 @@ import io.github.virtuouz.slop.core.api.gear.GearRolls;
 import io.github.virtuouz.slop.core.api.gear.GearRolls.EffectChoice;
 import io.github.virtuouz.slop.core.api.gear.GearRolls.Entry;
 import io.github.virtuouz.slop.core.api.gear.GearSlot;
+import io.github.virtuouz.slop.core.api.gear.GearSource;
 import io.github.virtuouz.slop.core.api.gear.Loaded;
 import io.github.virtuouz.slop.core.api.gear.Rarity;
 import io.github.virtuouz.slop.core.api.gear.RolledEffect;
+import io.github.virtuouz.slop.core.api.gear.score.Range;
 import io.github.virtuouz.slop.core.api.gear.score.ScoreRange;
 import io.github.virtuouz.slop.core.api.loot.LootRequest;
+import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
-import java.util.stream.IntStream;
-import java.util.stream.Stream;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -39,8 +42,6 @@ public final class ArmorRoller {
                     SlopArmor.id("chest"), Optional.of(EquipmentSlot.CHEST),
                     SlopArmor.id("legs"), Optional.of(EquipmentSlot.LEGS),
                     SlopArmor.id("feet"), Optional.of(EquipmentSlot.FEET));
-
-    private static final int TRIES = 20;
 
     private ArmorRoller() {}
 
@@ -69,35 +70,31 @@ public final class ArmorRoller {
             HolderLookup.Provider registries,
             RandomSource random,
             Optional<String> best) {
-        return rolledAs(
-                stack,
-                registries,
-                random,
+        Optional<Entry<Rarity>> rarity =
                 GearRolls.pick(
                         GearRolls.rarities(
                                 registries, ArmorRegistries.RARITIES, best.map(SlopArmor::id)),
                         e -> e.value().weight(),
-                        random));
+                        random);
+        return rarity.flatMap(found ->
+                Armor.slot(stack)
+                        .map(slot -> rolledAs(Armor.roll(stack), slot, registries, random, found)));
     }
 
-    private static Optional<ArmorRoll> rolledAs(
-            ItemStack stack,
+    private static ArmorRoll rolledAs(
+            ArmorRoll before,
+            EquipmentSlot slot,
             HolderLookup.Provider registries,
             RandomSource random,
-            Optional<Entry<Rarity>> rarity) {
-        ArmorRoll before = Armor.roll(stack);
-        Optional<EquipmentSlot> slot = Armor.slot(stack);
-        if (slot.isEmpty() || rarity.isEmpty()) {
-            return Optional.empty();
-        }
-        Rarity found = rarity.get().value();
+            Entry<Rarity> rarity) {
+        Rarity found = rarity.value();
         List<ResourceLocation> gems = before.gems();
-        return Optional.of(
-                new ArmorRoll(
-                        before.tier(),
-                        Optional.of(rarity.get().id()),
-                        effects(registries, slot.get(), found.effects(), random),
-                        List.copyOf(gems.subList(0, Math.min(gems.size(), found.gems())))));
+        return new ArmorRoll(
+                before.tier(),
+                Optional.of(rarity.id()),
+                effects(registries, slot, found.effects(), random),
+                List.copyOf(gems.subList(0, Math.min(gems.size(), found.gems()))),
+                before.base());
     }
 
     /**
@@ -115,21 +112,25 @@ public final class ArmorRoller {
         rolled(stack, registries, random, best).ifPresent(roll -> roll.write(stack));
     }
 
-    /** The same with this rarity. False if there is none with this ID. */
-    static boolean roll(
+    /** The first draw on an existing item. An anvil never gets another draw of the base. */
+    static void draw(
             ItemStack stack,
             HolderLookup.Provider registries,
             RandomSource random,
-            ResourceLocation rarity) {
-        Optional<ArmorRoll> roll =
-                rolledAs(
-                        stack,
-                        registries,
-                        random,
-                        Loaded.get(registries, ArmorRegistries.RARITIES, rarity)
-                                .map(found -> new Entry<>(rarity, found)));
-        roll.ifPresent(made -> made.write(stack));
-        return roll.isPresent();
+            GearSource source) {
+        Optional<String> best =
+                source == GearSource.CRAFTED
+                        ? Optional.of(ArmorConfig.file().get().chances().craftedMaxRarity())
+                        : Optional.empty();
+        rolled(stack, registries, random, best)
+                .ifPresent(roll -> {
+                    double factor = FoundBase.of(registries, source).at(random.nextDouble());
+                    roll.withBase(ArmorBase.of(Armor.materialLevel(stack), factor)).write(stack);
+                    // A worn find must have at least one use left.
+                    if (stack.isDamaged() && stack.getDamageValue() >= stack.getMaxDamage()) {
+                        stack.setDamageValue(stack.getMaxDamage() - 1);
+                    }
+                });
     }
 
     /** The fewest gem slots a re-roll can end with, or empty if no rarity can be rolled. */
@@ -137,13 +138,17 @@ public final class ArmorRoller {
         return GearRolls.fewestGemSlots(registries, ArmorRegistries.RARITIES);
     }
 
-    /**
-     * A rolled piece, or empty if the request isn't for armor. The item comes from the tag {@code
-     * slop_armor:found/1} to {@code found/3}; the best two steps are pieces of the last one,
-     * raised. Which step it is goes by the score that is asked for.
-     */
     public static Optional<ItemStack> create(
             LootRequest request, HolderLookup.Provider registries, RandomSource random) {
+        return create(request, registries, random, Optional.empty());
+    }
+
+    /** Pick the rarity before fitting the score, including when an operator asks for one. */
+    static Optional<ItemStack> create(
+            LootRequest request,
+            HolderLookup.Provider registries,
+            RandomSource random,
+            Optional<ResourceLocation> requested) {
         Optional<EquipmentSlot> slot =
                 request.type().flatMap(type -> TYPES.getOrDefault(type, Optional.empty()));
         if (request.type().map(type -> !TYPES.containsKey(type)).orElse(false)
@@ -151,75 +156,169 @@ public final class ArmorRoller {
                 || request.named().isPresent()) {
             return Optional.empty();
         }
+        Optional<ResourceLocation> limit =
+                request.source()
+                        .filter(source -> source == GearSource.CRAFTED)
+                        .map(source ->
+                                SlopArmor.id(
+                                        ArmorConfig.file().get().chances().craftedMaxRarity()));
+        Optional<Entry<Rarity>> rarity =
+                requested.isPresent()
+                        ? Loaded.get(registries, ArmorRegistries.RARITIES, requested.get())
+                                .map(value -> new Entry<>(requested.get(), value))
+                        : GearRolls.pick(
+                                GearRolls.rarities(registries, ArmorRegistries.RARITIES, limit),
+                                e -> e.value().weight(),
+                                random);
+        if (rarity.isEmpty()) {
+            return Optional.empty();
+        }
+        List<Integer> weights = ArmorConfig.file().get().found().weights();
+        List<Choice> choices = choices(registries, slot, rarity.get(), weights, random);
+        if (choices.isEmpty()) {
+            return Optional.empty();
+        }
+        return Optional.of(fit(request, registries, random, weights, choices));
+    }
+
+    private static List<Choice> choices(
+            HolderLookup.Provider registries,
+            Optional<EquipmentSlot> slot,
+            Entry<Rarity> rarity,
+            List<Integer> weights,
+            RandomSource random) {
+        List<Choice> choices = new ArrayList<>();
+        Map<EquipmentSlot, ArmorRoll> rolls = new EnumMap<>(EquipmentSlot.class);
+        for (int material = 1; material <= 3; material++) {
+            if (weight(weights, material) == 0) {
+                continue;
+            }
+            TagKey<Item> tag = TagKey.create(Registries.ITEM, SlopArmor.id("found/" + material));
+            for (var item : BuiltInRegistries.ITEM.getTagOrEmpty(tag)) {
+                ItemStack stack = new ItemStack(item);
+                Optional<EquipmentSlot> worn = Armor.slot(stack);
+                if (worn.isEmpty() || slot.isPresent() && !worn.equals(slot)) {
+                    continue;
+                }
+                Shells.make(stack, material);
+                Shells.find(stack, registries, random);
+                ArmorRoll roll =
+                        rolls.computeIfAbsent(
+                                worn.get(),
+                                place ->
+                                        rolledAs(
+                                                ArmorRoll.NONE, place, registries, random, rarity));
+                choices.add(
+                        new Choice(
+                                stack,
+                                material,
+                                Armor.level(stack, worn.get()),
+                                Shells.trade(stack),
+                                roll));
+            }
+        }
+        return choices;
+    }
+
+    private static ItemStack fit(
+            LootRequest request,
+            HolderLookup.Provider registries,
+            RandomSource random,
+            List<Integer> weights,
+            List<Choice> choices) {
+        // A score alone can ask for any find. A named source never goes outside its own range.
+        List<GearSource> sources =
+                request.source()
+                        .map(List::of)
+                        .orElseGet(() ->
+                                request.score().isEmpty()
+                                        ? List.of(GearSource.CHEST)
+                                        : List.of(
+                                                GearSource.CHEST,
+                                                GearSource.STRONG_MOB,
+                                                GearSource.BOSS));
         ScoreRange wanted = request.range();
-        ItemStack closest = ItemStack.EMPTY;
-        double away = Double.POSITIVE_INFINITY;
-        // What effects add is only known once it is rolled, so a piece that misses is made again.
-        for (int i = 0; i < TRIES && away > 0; i++) {
-            ItemStack stack = create(wanted, slot, registries, random);
-            if (stack.isEmpty()) {
+        List<Choice> fitting = new ArrayList<>();
+        double nearest = Double.POSITIVE_INFINITY;
+        Range range = Range.ONE;
+        for (GearSource source : sources) {
+            Range found = FoundBase.of(registries, source);
+            for (Choice choice : choices) {
+                double away = choice.away(wanted, found);
+                if (away < nearest) {
+                    nearest = away;
+                    fitting.clear();
+                    range = found;
+                }
+                if (away == nearest && range.equals(found)) {
+                    fitting.add(choice);
+                }
+            }
+            if (nearest == 0) {
                 break;
             }
-            double misses = wanted.away(Armor.score(stack).orElse(0));
-            if (misses < away) {
-                closest = stack;
-                away = misses;
-            }
         }
-        return closest.isEmpty() ? Optional.empty() : Optional.of(closest);
-    }
-
-    /** One of the steps, and an item of it. */
-    private record Choice(ItemStack stack, int step, double score) {}
-
-    private static ItemStack create(
-            ScoreRange wanted,
-            Optional<EquipmentSlot> slot,
-            HolderLookup.Provider registries,
-            RandomSource random) {
-        List<Integer> weights = ArmorConfig.file().get().found().weights();
-        List<Choice> choices =
-                IntStream.rangeClosed(1, weights.size())
-                        .filter(step -> weights.get(step - 1) > 0)
-                        .boxed()
-                        .flatMap(step -> choices(step, slot))
-                        .toList();
-        double nearest =
-                choices.stream().mapToDouble(choice -> wanted.away(choice.score())).min().orElse(0);
-        List<Choice> fitting =
-                choices.stream().filter(choice -> wanted.away(choice.score()) <= nearest).toList();
-        // First the step, or one with many items would come up more often.
-        Optional<Integer> step =
+        // Pick the material first, so tags with many items don't come up more often.
+        int material =
                 GearRolls.pick(
-                        fitting.stream().map(Choice::step).distinct().toList(),
-                        found -> weights.get(found - 1),
-                        random);
-        if (step.isEmpty()) {
-            return ItemStack.EMPTY;
-        }
+                                fitting.stream().map(Choice::material).distinct().toList(),
+                                value -> weight(weights, value),
+                                random)
+                        .orElseThrow();
         List<Choice> items =
-                fitting.stream().filter(choice -> choice.step() == step.get()).toList();
-        ItemStack stack = items.get(random.nextInt(items.size())).stack();
-        Shells.find(stack, step.get(), registries, random);
-        roll(stack, registries, random, Optional.empty());
-        return stack;
+                fitting.stream().filter(choice -> choice.material() == material).toList();
+        Choice chosen = items.get(random.nextInt(items.size()));
+        return chosen.make(wanted, range, random);
     }
 
-    private static Stream<Choice> choices(int step, Optional<EquipmentSlot> slot) {
-        TagKey<Item> tag =
-                TagKey.create(Registries.ITEM, SlopArmor.id("found/" + Math.min(3, step)));
-        return BuiltInRegistries.ITEM.getTag(tag).stream()
-                .flatMap(holders -> holders.stream())
-                .map(ItemStack::new)
-                .filter(stack -> Armor.slot(stack).isPresent())
-                .filter(stack -> slot.isEmpty() || Armor.slot(stack).equals(slot))
-                .map(stack -> {
-                    Shells.make(stack, step);
-                    if (step > 3) {
-                        new ArmorRoll(Optional.of(step), Optional.empty(), List.of(), List.of())
-                                .write(stack);
-                    }
-                    return new Choice(stack, step, Armor.score(stack).orElseThrow());
-                });
+    /** The last two weights used to be upgraded pieces of the third material. */
+    private static int weight(List<Integer> weights, int material) {
+        return material == 3
+                ? weights.get(2) + weights.get(3) + weights.get(4)
+                : weights.get(material - 1);
+    }
+
+    private record Choice(
+            ItemStack stack,
+            int material,
+            double level,
+            ShellMaterial.Trade trade,
+            ArmorRoll roll) {
+        double score(double factor) {
+            return ArmorBase.of(level, factor).worth(trade, roll);
+        }
+
+        double away(ScoreRange wanted, Range found) {
+            return Math.max(
+                    0,
+                    Math.max(wanted.min() - score(found.max()), score(found.min()) - wanted.max()));
+        }
+
+        /** Score rises with the base. Find the two ends once, then roll evenly between them. */
+        double factor(double wanted, Range found) {
+            double low = found.min();
+            double high = found.max();
+            if (wanted <= score(low)) {
+                return low;
+            }
+            if (wanted >= score(high)) {
+                return high;
+            }
+            for (int i = 0; i < 40; i++) {
+                double middle = (low + high) / 2;
+                if (score(middle) < wanted) {
+                    low = middle;
+                } else {
+                    high = middle;
+                }
+            }
+            return high;
+        }
+
+        ItemStack make(ScoreRange wanted, Range found, RandomSource random) {
+            Range fits = new Range(factor(wanted.min(), found), factor(wanted.max(), found));
+            roll.withBase(ArmorBase.of(level, fits.at(random.nextDouble()))).write(stack);
+            return stack;
+        }
     }
 }

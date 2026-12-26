@@ -9,7 +9,7 @@ The rarer a piece, the grander it looks. Each piece goes by its own rarity, so a
 - **The lining** is inside and does one thing of its own. Any lining fits any shell, and a workbench swaps it.
 
 ### Where it comes from
-As strong as iron, you craft them: Dead King's Embrace from bone blocks and leather, The Absent from obsidian, ender pearls and black wool. As strong as diamond, they take diamonds with bone blocks or ender pearls. Stronger ones are only found, in the same places as other armor of that worth, and come with a lining.
+Each piece has one recipe and protects like iron when you make it. Dead King's Embrace takes bone blocks and leather. The Absent takes obsidian and ender pearls, with black wool for everything but the boots. You can [find stronger pieces](/gear/armor/#found) with a lining already sewn in.
 
 ### Changing it
 At a workbench, pick the tab Lining and pay with the lining's material. The old lining is lost. Strength, effects, gems, trim, enchantments and name stay.
