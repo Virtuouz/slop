@@ -271,12 +271,10 @@ time limit.
 It also ends when she dies or gives up the fight. It isn't kept across a restart as it was: she gives
 the warning again, and her hands are as they were.
 
-The numbers are under `doom` in `config/slop_bosses.json`: `hits_per_hand`, `one_hand_strength`,
-`warning_seconds`, `pause_seconds`, `height`, `distance` (of the hole from the island's middle) and
-`beam_seconds`. The health it starts at is her last `phase_health`.
+Its numbers are in [her file](#celophanes-file). The health it starts at is her last `phase_health`.
 
 For operators, at the nearest Celophane: `/slop_bosses doom start|stop|left|right|beam`. `left` and
-`right` hit that hand once.
+`right` hit that hand once. `start` ends her lightning; `/slop_bosses move doom` waits for free hands.
 
 ## Morwenna
 
@@ -362,10 +360,33 @@ finger opens towards the ring, a bolt strikes there. A few steps are enough to g
 - Never during [Doom](#doom), her arrival or her weak state. In her last phase Doom waits until her
   hands are home.
 
-The numbers are under `lightning` in `config/slop_bosses.json`: `warning_seconds`, `width`,
-`damage`, `pause_seconds` (0 turns it off), `volley`, `volley_phase`, `volley_pause_seconds`,
-`gap_seconds` and `lead`. For operators, at the nearest Celophane:
-`/slop_bosses lightning <position> [strikes]`. Other bosses can call the same bolts (package `bolt`).
+For operators, at the nearest Celophane: `/slop_bosses lightning <position> [strikes]`. Other bosses can
+call the same bolts (package `bolt`).
+
+## Celophane's file
+
+Every number of [Doom](#doom) and her [lightning](#lightning) is in
+[`celophane.json`](src/main/resources/data/slop_bosses/boss_fight/celophane.json), for the engine of
+[Attacks](#attacks). A server's owner changes them in `config/slop_bosses/fights/celophane.json`, with only
+what is different, and a data pack in a file of the same name as ours:
+
+```json
+{"attacks": {"doom": {"settings": {"hits_per_hand": 8}}, "lightning": {"settings": {"damage": 6}}}}
+```
+
+| In the file | |
+| --- | --- |
+| `attacks.doom` | `cooldown_seconds` is the time from one Doom to the next. In `settings`: `hits_per_hand`; `hits_from`, `ranged` or `all` for blades too; `one_hand_strength`, what is left of the pull with one hand down; `warning_seconds`; `kills_after_seconds`, how long after the hole opened everyone in the fight dies, 0 for never; `height` of the hole; its `distance` from the island's middle |
+| `attacks.face_beam` | The beam during Doom. `first_after_seconds` counts from the opening of the hole, `cooldown_seconds` from beam to beam. `beam` is a file in `slop_beam`, `spares` how far it stays from someone in the grasp |
+| `attacks.lightning` | `strikes` in a row, `gap_seconds` between them at least, `lead` (1 aims where a runner will be), `warning_seconds`, `width`, `damage` |
+| `phases` | `pause_seconds` from her last strike to the next ring, and from the second phase on three `strikes` |
+| `first_pause_seconds` | The same after her arrival and after each weak state |
+
+`"off": true` in an attack switches it off.
+
+These numbers were in `config/slop_bosses.json` under `doom` and `lightning` before. **What was changed
+there still counts**, over data packs and under `config/slop_bosses/fights/celophane.json`. A number that is
+still as it came doesn't. New configs don't have these parts any more.
 
 ## Arena reset
 
@@ -548,6 +569,15 @@ at(116, this::finish);
   has hit.
 - `AttackKind.survives` says what an attack goes on through; `Attack.survives` can say no at certain
   moments. `overlaps()` lets it begin again while something of its last one is still there.
+  `followsItself()` lets it begin out of what its last one still holds, such as a hand on its way down.
+- `leadsIn(ticks)` is for one whose first sign comes that long after it begins: the pause is counted to the
+  sign. The draw is then made that early, for all attacks, and one without a lead waits for the rest.
+- `open()` lets the attacks begin that the file has `during` this one, such as a beam while the hands hold a
+  hole open. They may use what it has of the boss, and end with it.
+- `Targets` are parts of the body that have to be brought down, each with hits of its own. It says which part
+  a shot or a blow counts for, the arrows of one shot once.
+- `isOccupied` of the `BossBehavior` says that the boss is at something else, such as a cry: the pause stands
+  still and nothing is drawn.
 - `breakOff()` ends it at once, and `reviveEnded` tells it how raising followers went.
 - `hurt` takes a damage type of the attack's own, with its own death message.
 
@@ -570,7 +600,9 @@ at(116, this::finish);
 A phase changes what it names from there on. `first_pause_seconds` pass whenever the boss notices
 someone after nobody was there. With `"steady_pauses": true` pauses and cooldowns run on whatever
 happens, also while the boss is weak or nobody is there; the first pause then begins with its arrival and
-doesn't hold back attacks with `first`. An attack has:
+doesn't hold back attacks with `first`. With `"first_pause_from": "ready"` instead of `"target"`, the
+first pause begins when the boss has arrived, again after each weak state and after a restart, and doesn't
+hold back attacks with `first` either; cooldowns still only run while it fights. An attack has:
 
 | Setting | |
 |---|---|
@@ -590,6 +622,8 @@ doesn't hold back attacks with `first`. An attack has:
 | `first` | Goes before all others and doesn't wait for the pause, as soon as its code wants to |
 | `alone`, `never_with` | What it isn't used beside |
 | `pause_seconds` | The pause after it, instead of the phase's |
+| `during` | An attack that this one belongs to: it comes only while that one is open for it, and ends with it. Needs `first`, and an `at_once` of 2 or more. `first_after_seconds` counts from the opening |
+| `off` | `true`: never by itself, only by command |
 | `settings` | Its own numbers |
 
 **Choosing by the situation.** `considers` multiplies the weight of an attack by what the boss sees when it
