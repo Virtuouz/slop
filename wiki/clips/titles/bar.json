@@ -1,0 +1,15 @@
+{
+  "still": "bar.webp",
+  "width": 960,
+  "height": 540,
+  "filmed": "2026-12-26",
+  "from": [
+    "mods/bosses/src/main/resources/assets/slop_bosses/titles/style/aveline.json",
+    "mods/bosses/src/main/resources/assets/slop_bosses/titles/bar/aveline.json",
+    "mods/titles/src/client/java/io/github/virtuouz/slop/titles/client/draw/Bars.java"
+  ],
+  "fingerprint": "afccff951b2c2183",
+  "video": "bar.mp4",
+  "asset": "titles-bar-302bdd88.mp4",
+  "sha256": "302bdd887dd2c80e1dd6df4fceeba89cc8ed532767fe9e4eeeab89c4814b8449"
+}

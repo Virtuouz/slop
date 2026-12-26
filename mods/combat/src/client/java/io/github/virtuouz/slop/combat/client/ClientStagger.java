@@ -42,7 +42,42 @@ public final class ClientStagger {
     private static final Set<UUID> DRAWN = new HashSet<>();
     private static int next = FIRST;
 
+    /** Whoever draws boss bars in another way, with the stagger bars in them. */
+    interface OtherBars {
+        boolean draws(UUID bossBar);
+
+        /** Where the last of them ends. */
+        int end();
+    }
+
+    private static OtherBars others =
+            new OtherBars() {
+                @Override
+                public boolean draws(UUID bossBar) {
+                    return false;
+                }
+
+                @Override
+                public int end() {
+                    return 0;
+                }
+            };
+
     private ClientStagger() {}
+
+    static void leaveTo(OtherBars bars) {
+        others = bars;
+    }
+
+    /** The stagger bar of a boss bar, or null if it has none. */
+    static StaggerMessage of(UUID bossBar) {
+        for (StaggerMessage message : BARS.values()) {
+            if (message.bossBar().filter(bossBar::equals).isPresent()) {
+                return message;
+            }
+        }
+        return null;
+    }
 
     static void register() {
         ClientPlayNetworking.registerGlobalReceiver(
@@ -61,12 +96,10 @@ public final class ClientStagger {
     /** Called when a boss bar has been drawn. */
     public static void under(GuiGraphics graphics, int x, int y, UUID bossBar) {
         next = Math.max(next, y + STEP);
-        for (StaggerMessage message : BARS.values()) {
-            if (message.bossBar().filter(bossBar::equals).isPresent()) {
-                draw(graphics, x, y + 5, message);
-                DRAWN.add(bossBar);
-                return;
-            }
+        StaggerMessage message = of(bossBar);
+        if (message != null) {
+            draw(graphics, x, y + 5, message);
+            DRAWN.add(bossBar);
         }
     }
 
@@ -76,7 +109,7 @@ public final class ClientStagger {
      */
     private static void alone(GuiGraphics graphics) {
         Minecraft client = Minecraft.getInstance();
-        int y = next;
+        int y = Math.max(next, others.end() + 9);
         next = FIRST;
         if (client.options.hideGui || client.level == null) {
             DRAWN.clear();
@@ -84,7 +117,9 @@ public final class ClientStagger {
         }
         int shown = 0;
         for (StaggerMessage message : BARS.values()) {
-            if (message.bossBar().filter(DRAWN::contains).isPresent()) {
+            if (message.bossBar()
+                    .filter(bar -> DRAWN.contains(bar) || others.draws(bar))
+                    .isPresent()) {
                 continue;
             }
             Entity mob = client.level.getEntity(message.entity());

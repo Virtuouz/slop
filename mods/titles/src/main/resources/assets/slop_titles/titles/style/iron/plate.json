@@ -1,0 +1,56 @@
+{
+  "parent": "slop_titles:iron/card",
+  "card": {
+    "frame": {
+      "texture": "slop_titles:textures/titles/iron/plate.png",
+      "width": 97,
+      "height": 60,
+      "slice": [
+        26,
+        26,
+        26,
+        26
+      ],
+      "reach": [
+        13,
+        13,
+        13,
+        13
+      ]
+    },
+    "padding": [
+      14,
+      8,
+      6
+    ],
+    "top": 20,
+    "seconds": 2.8,
+    "name": {
+      "fonts": [
+        "slop_titles:iron_14",
+        "slop_titles:iron_10"
+      ]
+    },
+    "light": [
+      7,
+      6
+    ],
+    "enter": {
+      "how": "drop",
+      "ticks": 8
+    },
+    "leave": {
+      "how": "rise",
+      "ticks": 8
+    },
+    "pieces": [
+      {
+        "texture": "slop_titles:textures/titles/iron/crest_plain_small.png",
+        "width": 37,
+        "height": 9,
+        "x": -18,
+        "y": -4
+      }
+    ]
+  }
+}

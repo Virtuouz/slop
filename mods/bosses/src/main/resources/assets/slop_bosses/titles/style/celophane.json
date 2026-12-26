@@ -1,0 +1,178 @@
+{
+  "card": {
+    "pieces": [
+      {
+        "texture": "slop_bosses:textures/titles/celophane_sphere.png",
+        "width": 97,
+        "height": 99,
+        "x": -48,
+        "y": -63,
+        "intro_frames": 5,
+        "frames": 16,
+        "frame_ticks": 4
+      },
+      {
+        "texture": "slop_bosses:textures/titles/celophane_sky.png",
+        "width": 407,
+        "height": 59,
+        "x": -203,
+        "y": -14,
+        "intro_frames": 5,
+        "frame_ticks": 3
+      }
+    ],
+    "padding": [
+      0,
+      0,
+      0
+    ],
+    "max_name": 272,
+    "top": 58,
+    "max_height": 0.24,
+    "seconds": 5.5,
+    "name": {
+      "fonts": [
+        "slop_titles:roman_28",
+        "slop_titles:roman_20",
+        "slop_titles:roman_15"
+      ],
+      "ink": [
+        "#ffffff",
+        "#fff2c4",
+        "#ecc868",
+        "#b88636"
+      ],
+      "cold": [
+        "#c4a0f0",
+        "#8446cc",
+        "#5228a0",
+        "#2c1660"
+      ],
+      "rim": "#0a0612"
+    },
+    "light": [
+      22,
+      16
+    ],
+    "appear": [
+      14,
+      8
+    ],
+    "line": {
+      "ink": "#f0e0ff",
+      "rim": "#0a0612",
+      "gap": 5
+    },
+    "enter": {
+      "how": "fade",
+      "ticks": 5
+    },
+    "leave": {
+      "how": "to_bar",
+      "ticks": 16
+    },
+    "sounds": {}
+  },
+  "bar": {
+    "width": 262,
+    "height": 8,
+    "top": 19,
+    "bottom": 12,
+    "name": {
+      "fonts": [
+        "slop_titles:roman_11"
+      ],
+      "ink": [
+        "#fff2c4",
+        "#ecc868",
+        "#b88636",
+        "#74501e"
+      ],
+      "rim": "#0a0612"
+    },
+    "name_y": -18,
+    "max_name": 230,
+    "edge": "#ffffff",
+    "fill": {
+      "texture": "slop_bosses:textures/titles/celophane_fill.png",
+      "width": 262
+    },
+    "back": {
+      "texture": "slop_bosses:textures/titles/celophane_glass.png",
+      "width": 276,
+      "height": 14,
+      "x": -4,
+      "y": -3
+    },
+    "front": {
+      "texture": "slop_bosses:textures/titles/celophane_rings.png",
+      "width": 35,
+      "height": 31,
+      "x": -21,
+      "y": -11,
+      "frames": 12,
+      "frame_ticks": 5
+    },
+    "notch": {
+      "texture": "slop_bosses:textures/titles/celophane_notch.png",
+      "width": 11,
+      "height": 13,
+      "y": -3
+    },
+    "second": {
+      "x": 17,
+      "y": 15,
+      "width": 148,
+      "height": 2,
+      "ink": [
+        "#fff2c0",
+        "#d8c088"
+      ],
+      "full": [
+        "#ffffff",
+        "#c07cf0"
+      ],
+      "back": {
+        "texture": "slop_bosses:textures/titles/celophane_second.png",
+        "width": 152,
+        "height": 6,
+        "x": 15,
+        "y": 13
+      }
+    },
+    "weak": {
+      "back": {
+        "texture": "slop_bosses:textures/titles/celophane_glass_weak.png",
+        "width": 276,
+        "height": 14,
+        "x": -4,
+        "y": -3
+      },
+      "front": {
+        "texture": "slop_bosses:textures/titles/celophane_rings_weak.png",
+        "width": 284,
+        "height": 31,
+        "x": -20,
+        "y": -11
+      },
+      "shift": [
+        0,
+        -1,
+        1,
+        0,
+        2,
+        -1,
+        1,
+        0,
+        -1
+      ],
+      "every": 29,
+      "ink": [
+        "#ffffff",
+        "#fff0c0",
+        "#ecc868",
+        "#b88636"
+      ]
+    }
+  }
+}

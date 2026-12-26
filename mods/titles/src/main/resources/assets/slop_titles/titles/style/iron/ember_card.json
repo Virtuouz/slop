@@ -1,0 +1,26 @@
+{
+  "parent": "slop_titles:iron/card",
+  "card": {
+    "name": {
+      "ink": [
+        "#ffeeda",
+        "#ecbc94",
+        "#b87850",
+        "#74402c"
+      ]
+    },
+    "line": {
+      "ink": "#ecbc94",
+      "divider_mark": "#ffe9b0"
+    },
+    "pieces": [
+      {
+        "texture": "slop_titles:textures/titles/iron/crest_ember.png",
+        "width": 37,
+        "height": 15,
+        "x": -18,
+        "y": -7
+      }
+    ]
+  }
+}
