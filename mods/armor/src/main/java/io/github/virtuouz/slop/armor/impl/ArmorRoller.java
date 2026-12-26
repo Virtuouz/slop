@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.armor.impl;
 
 import io.github.virtuouz.slop.armor.SlopArmor;
+import io.github.virtuouz.slop.armor.impl.shell.Shells;
 import io.github.virtuouz.slop.core.api.combat.CombatSignals;
 import io.github.virtuouz.slop.core.api.gear.GearEffect;
 import io.github.virtuouz.slop.core.api.gear.GearRolls;
@@ -142,6 +143,7 @@ public final class ArmorRoller {
             return Optional.empty();
         }
         ItemStack stack = items.get(random.nextInt(items.size()));
+        Shells.find(stack, tier.get(), registries, random);
         if (tier.get() > 3) {
             new ArmorRoll(tier, Optional.empty(), List.of(), List.of()).write(stack);
         }

@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.armor.mixin;
 
 import io.github.virtuouz.slop.armor.impl.effect.Moves;
+import io.github.virtuouz.slop.armor.impl.shell.Families;
 import net.minecraft.world.damagesource.CombatTracker;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
@@ -19,5 +20,6 @@ public abstract class CombatTrackerMixin {
     @Inject(method = "recordDamage", at = @At("HEAD"))
     private void slopArmor$lost(DamageSource source, float amount, CallbackInfo callback) {
         Moves.lost(mob, amount);
+        Families.lost(mob, amount);
     }
 }

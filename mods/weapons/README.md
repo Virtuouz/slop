@@ -41,13 +41,33 @@ The parts, each rolled as often as the other:
 | Hammer | `maul_head`, `grave_slab` (slower, harder) | `long_handle` (+0.5 reach, costs 6% power), `short_haft` (Stout Haft) |
 
 **Each part has its own material,** from which it gets its color. Durability is two thirds of the
-head's and one third of the handle's. Materials never change the power.
+head's and one third of the handle's.
 
 | Material | Family | Durability | Found |
 |---|---|---|---|
 | Iron | metal | 1200 | yes |
 | Bone | bone | 900 | yes |
-| Lapis Lazuli | arcane | 800 | not yet; the workbench makes parts of it |
+| Lapis Lazuli | arcane | 1200 | not yet; the workbench makes parts of it |
+
+**What it is made of has an advantage and a price,** by family:
+
+| Family | Better | Worse |
+|---|---|---|
+| Metal | Full damage, the most durability | nothing |
+| Bone | Blocks let 20% less through and cost 25% less stamina, +2 armor while held | 10% less damage |
+| Arcane | nothing yet | nothing yet |
+
+- The head counts for two thirds and the handle for one. An iron blade on a bone handle does 3% less
+  damage, and its blocks let 7% less through.
+- Without Slop Combat there are no such blocks. Bone then gives 4 armor and 10% knockback resistance.
+- The score stays the same: it is the whole power of a weapon, with what its material gives. Of two
+  weapons with one score, the one of bone does less damage and protects better. Effects and
+  enchantments are as strong on any material.
+- Armor counts in the main hand only. A pair blocks with the average of both weapons, so two of bone
+  are like one. Slop Combat limits what everything together can do for a block (`max_reduction` and
+  `min_cost_factor` in its settings).
+- The tooltip says both sides, and the workbench says what another material would change.
+- Vanilla's and other mods' weapons count as metal.
 
 A weapon's parts are of one material, except for one found weapon in ten (`mixed_materials` in the
 config) and what you make at the workbench. On the item, `material` is the head's and
@@ -387,7 +407,7 @@ that already exist are updated when they are next in a player's inventory.
 head.
 
 Data packs change `data/<pack>/slop_weapons/` `weapon_type`, `head_class`, `handle_length`, `part`,
-`material`, `rarity`, `effect`, `gem`, `named`, `size` and `power_curve`, read when the world starts. A file
+`material`, `material_family`, `rarity`, `effect`, `gem`, `named`, `size` and `power_curve`, read when the world starts. A file
 with a mistake is skipped and the log names it.
 
 ### A new kind of weapon
@@ -409,6 +429,16 @@ It takes no code. A glaive with a head of its own on our long handles:
   "color": "#D07A4E", "swap_cost": 4, "weight": 10 }`. The families `slop_core:metal` (the default),
   `slop_core:bone` and `slop_core:arcane` mean the same on armor; a pack may name its own. `swap_cost` is
   what a part takes at the workbench, and with weight 0 the material is never found.
+- **What a material gives and takes** is its family's file,
+  `data/<namespace of the family>/slop_weapons/material_family/<name>.json`, such as
+  `data/slop_core/slop_weapons/material_family/bone.json`:
+  `{ "damage": 0.9, "block_leak": 0.8, "block_cost": 0.75, "armor": 2,
+  "without_combat": { "armor": 4, "knockback_resistance": 0.1 } }`. `damage`, `durability`,
+  `block_leak` (what a block lets through) and `block_cost` are factors, armor is at most 8, and
+  what is left out changes nothing. `without_combat` takes the place of `armor` and the blocks
+  without Slop Combat. A material with a `trade` of the same fields replaces single numbers of its
+  family. `spell_chance` does nothing yet, and a family with `only_with_spells`, as arcane, neither
+  gains nor pays until there are spells.
 - **The item** has to be there before data is read, so the pack must be a mod: a jar whose
   `fabric.mod.json` names it, still without code. The kind's item is then `<mod ID>:glaive`.
 

@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "group": "slop_armor:bone_set_boots",
+  "pattern": [
+    "B B",
+    "L L"
+  ],
+  "key": {
+    "B": {
+      "item": "minecraft:bone_block"
+    },
+    "L": {
+      "item": "minecraft:leather"
+    }
+  },
+  "result": {
+    "id": "slop_armor:shell_boots",
+    "count": 1,
+    "components": {
+      "slop_armor:fit": {
+        "shell": "slop_armor:bone_set"
+      }
+    }
+  }
+}

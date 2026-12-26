@@ -1,7 +1,7 @@
 title: Armor
 state: work
 
-Any armor can roll, the game's own and that of other mods. It keeps its look, its enchantments and its trim, and gains a rarity and effects.
+Any armor can roll, the game's own and that of other mods. It keeps its look, its enchantments and its trim, and gains a rarity and effects. [Named sets](/gear/sets/) are armor of our own, with a bonus for wearing several pieces of one.
 
 Elytra, heads, shields and the armor of animals don't roll. Armor you already have stays as it is until you [roll it at an anvil](/gear/finding/#anvil).
 

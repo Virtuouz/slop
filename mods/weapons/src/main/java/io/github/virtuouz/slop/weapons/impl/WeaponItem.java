@@ -144,6 +144,7 @@ public final class WeaponItem extends Item {
                                                 material(registries, id)))
                                 .orElse(blade))
                 .ifPresent(line -> TooltipLines.add(lines, line));
+        lines.addAll(Trades.describe(Trades.acting(registries, stack, Network.shown().engine())));
         Weapons.shownEffects(stack, registries)
                 .forEach(effect -> GearTooltip.effect(lines, effect));
         if (preview) {

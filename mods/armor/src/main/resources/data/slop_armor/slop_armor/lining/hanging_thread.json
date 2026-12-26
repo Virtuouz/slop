@@ -1,0 +1,8 @@
+{
+  "does": "hang",
+  "amount": 1.5,
+  "material": {
+    "item": "minecraft:chorus_fruit"
+  },
+  "cost": 8
+}
