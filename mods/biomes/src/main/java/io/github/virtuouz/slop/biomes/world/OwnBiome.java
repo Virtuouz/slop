@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.biomes.world;
 
 import com.google.gson.JsonObject;
+import io.github.virtuouz.slop.biomes.data.Location;
 import java.util.Optional;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.biome.Biome;
@@ -14,14 +15,14 @@ import org.jetbrains.annotations.Nullable;
  *     land and files that name it don't break. New land never gets it.
  * @param ground null if it has the dimension's own
  * @param places its part {@code places} as written, for #385. Empty if there is none.
- * @param location its part {@code location} as written, for #379. Empty if there is none.
+ * @param location where new land gets it
  */
 public record OwnBiome(
         ResourceLocation id,
         boolean whole,
         @Nullable GroundBlocks ground,
         JsonObject places,
-        JsonObject location) {
+        Location location) {
     /** Implemented by every {@link Biome}, through a mixin. */
     public interface Carrier {
         @Nullable

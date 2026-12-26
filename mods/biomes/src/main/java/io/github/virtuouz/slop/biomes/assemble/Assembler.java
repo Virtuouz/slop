@@ -9,6 +9,7 @@ import io.github.virtuouz.slop.biomes.SlopBiomes;
 import io.github.virtuouz.slop.biomes.data.Ground;
 import io.github.virtuouz.slop.biomes.data.Growth;
 import io.github.virtuouz.slop.biomes.data.Life;
+import io.github.virtuouz.slop.biomes.data.Location;
 import io.github.virtuouz.slop.biomes.data.Mistake;
 import io.github.virtuouz.slop.biomes.data.Mood;
 import io.github.virtuouz.slop.biomes.data.PartKind;
@@ -167,6 +168,7 @@ public final class Assembler {
         Optional<Growth> growth = read(PartKind.GROWTH, resolved, mistakes);
         Optional<Mood> mood = read(PartKind.MOOD, resolved, mistakes);
         Optional<Life> life = read(PartKind.LIFE, resolved, mistakes);
+        Optional<Location> location = read(PartKind.LOCATION, resolved, mistakes);
         if (!mistakes.isEmpty()) {
             problems.add(new Problem(path, String.join("; ", mistakes), true));
             return Optional.empty();
@@ -181,7 +183,7 @@ public final class Assembler {
                                 ? maker.ground(ground.orElseThrow())
                                 : null,
                         resolved.get(PartKind.PLACES),
-                        resolved.get(PartKind.LOCATION));
+                        location.orElseThrow());
         disagreements(biome).forEach(hints::add);
         hints.forEach(hint -> problems.add(new Problem(path, hint, false)));
         own.attach(biome);
@@ -228,7 +230,7 @@ public final class Assembler {
                         PartKind.GROWTH.read(nothing),
                         PartKind.MOOD.read(nothing),
                         PartKind.LIFE.read(nothing));
-        OwnBiome own = new OwnBiome(id, false, null, nothing, nothing);
+        OwnBiome own = new OwnBiome(id, false, null, nothing, Location.NOWHERE);
         own.attach(biome);
         return new Made(biome, own);
     }
