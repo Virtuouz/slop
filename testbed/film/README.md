@@ -30,6 +30,7 @@ testbed/film/wiki.py clip zombie/nether_star    # their clips and pictures
    Three to eight seconds are enough. The end of a clip is drawn over its beginning, so it repeats without
    a jump. It looks best if both show the creature standing.
 4. **Cut**, and look at the pictures. `wiki/README.md` says how the clips are published.
+   A clip that is all black for a moment is refused.
 
 When an ability changes later, `node wiki/clips.mjs` says so. Then only step 1 and 4 are needed, unless its
 timing has changed.

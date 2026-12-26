@@ -1,0 +1,15 @@
+{
+  "still": "rust_plate.webp",
+  "width": 960,
+  "height": 540,
+  "filmed": "2026-12-26",
+  "from": [
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/geo/look/zombie/zombie_iron.geo.json",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/zombie/zombie_iron.png",
+    "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/ZombieAbilities.java#RustPlate"
+  ],
+  "fingerprint": "2dabf5ac4a16c909",
+  "video": "rust_plate.mp4",
+  "asset": "zombie-rust_plate-9a0c5992.mp4",
+  "sha256": "9a0c5992023fab084ff099ff241e7413ff5767d77f5a831cbf60b59a49cb5b6d"
+}

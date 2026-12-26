@@ -1,0 +1,16 @@
+{
+  "still": "brood_wrap.webp",
+  "width": 960,
+  "height": 540,
+  "filmed": "2026-12-26",
+  "from": [
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/animations/look/spider/spider_diamond.animation.json#animations/brood_wrap",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/geo/look/spider/spider_diamond.geo.json",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/spider/spider_diamond.png",
+    "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/SpiderAbilities.java#BroodWrap"
+  ],
+  "fingerprint": "db90748f5f4e3c10",
+  "video": "brood_wrap.mp4",
+  "asset": "spider-brood_wrap-9b849200.mp4",
+  "sha256": "9b84920025e01b71012cf5491447d008959f34d39e56f894fc019da223c34eb7"
+}

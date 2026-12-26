@@ -1,0 +1,16 @@
+{
+  "still": "cinder_dash.webp",
+  "width": 960,
+  "height": 540,
+  "filmed": "2026-12-26",
+  "from": [
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/animations/look/creeper/creeper_iron.animation.json#animations/cinder_dash",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/geo/look/creeper/creeper_iron.geo.json",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/creeper/creeper_iron.png",
+    "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/CreeperAbilities.java#CinderDash"
+  ],
+  "fingerprint": "599ddc8989dcd318",
+  "video": "cinder_dash.mp4",
+  "asset": "creeper-cinder_dash-ae379a8d.mp4",
+  "sha256": "ae379a8d66ae8f2c731a8597fd13e9c0d0c89fc1e58e8b17143003d381a11854"
+}

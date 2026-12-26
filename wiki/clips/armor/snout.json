@@ -1,0 +1,14 @@
+{
+  "still": "snout.webp",
+  "width": 960,
+  "height": 540,
+  "filmed": "2026-12-26",
+  "from": [
+    "mods/armor/src/main/resources/data/slop_armor/slop_armor/trim_pattern/snout.json",
+    "mods/armor/src/main/java/io/github/virtuouz/slop/armor/impl/trim/PiglinFriend.java"
+  ],
+  "fingerprint": "16f6d9a39b41e409",
+  "video": "snout.mp4",
+  "asset": "armor-snout-57ccdb06.mp4",
+  "sha256": "57ccdb06c4af8c431f96d79055a1b336bf249f2f830048991a83bf2c5c714880"
+}
