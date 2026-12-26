@@ -17,6 +17,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.UUID;
+import java.util.stream.Stream;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
@@ -43,6 +44,8 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Pose;
+import net.minecraft.world.flag.FeatureFlags;
+import net.minecraft.world.level.DataPackConfig;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
@@ -80,6 +83,10 @@ import org.slf4j.LoggerFactory;
  * them all do one of Slop Combat's moves, by the numbers of its message. {@code friend <name> <x>
  * <y> <z>} lets a second player join the server, who stands still, and {@code helps <name> <ticks>}
  * has them hold the use key on the player.
+ *
+ * <p>{@code biome <id>} takes the pictures of {@link BiomeShots}. A script with it opens a new
+ * world of the usual kind instead of a flat one. {@code packs <id,id>} switches data packs on for
+ * that world; {@code file/<name>} is a folder or zip in {@code run/shots/datapacks}.
  */
 public final class BossShots implements ClientModInitializer {
     private static final int SETTLE_TICKS = 60;
@@ -138,7 +145,11 @@ public final class BossShots implements ClientModInitializer {
         if (server == null || game.player == null || game.level == null) {
             return;
         }
-        tick++;
+        BiomeShots.tick(game, server);
+        // The script waits for the pictures of a biome.
+        if (!BiomeShots.busy()) {
+            tick++;
+        }
         Film.tick();
         Keys.tick();
         Hand.tick();
@@ -148,14 +159,14 @@ public final class BossShots implements ClientModInitializer {
             }
         }
         server.execute(this::friends);
-        String step = steps.remove(tick);
+        String step = BiomeShots.busy() ? null : steps.remove(tick);
         if (step != null) {
             step.lines().forEach(line -> run(game, server, line));
         }
         if (measuring != null && tick >= measureUntil) {
             report();
         }
-        if (steps.isEmpty() && measuring == null && !Film.busy()) {
+        if (steps.isEmpty() && measuring == null && !Film.busy() && !BiomeShots.busy()) {
             game.stop();
         }
     }
@@ -187,7 +198,13 @@ public final class BossShots implements ClientModInitializer {
     }
 
     private void run(Minecraft game, MinecraftServer server, String line) {
-        if (Film.run(game, line) || Keys.run(game, line) || Hand.run(game, line)) {
+        if (line.startsWith("packs ")) {
+            return; // read before the world is made
+        }
+        if (Film.run(game, line)
+                || Keys.run(game, line)
+                || Hand.run(game, line)
+                || BiomeShots.run(game, server, line)) {
             return;
         }
         if (line.startsWith("measure ")) {
@@ -459,18 +476,66 @@ public final class BossShots implements ClientModInitializer {
                 .forEach(ConfigFile::load);
     }
 
-    private static void open(Minecraft game) {
-        String world = System.getProperty("slop.shots.world", "");
-        if (!world.isEmpty()) {
-            game.createWorldOpenFlows().openWorld(world, game::stop);
+    /** The script's lines that begin with this word, without it. */
+    private List<String> asked(String word) {
+        return steps.values().stream()
+                .flatMap(String::lines)
+                .filter(line -> line.startsWith(word + " "))
+                .map(line -> line.substring(word.length() + 1))
+                .toList();
+    }
+
+    /** Switches packs on and brings those of {@code run/shots/datapacks} into the new world. */
+    private WorldDataConfiguration packs(Minecraft game, String world) {
+        List<String> packs = new ArrayList<>(List.of("vanilla", "fabric"));
+        asked("packs").forEach(line -> packs.addAll(List.of(line.split(","))));
+        if (asked("biome").stream().anyMatch(id -> id.startsWith("slop_biomes_example:"))) {
+            packs.add("slop_biomes:example");
+        }
+        Path from = Path.of(System.getProperty("slop.shots.folder"), "datapacks");
+        Path to = game.gameDirectory.toPath().resolve("saves/" + world + "/datapacks");
+        for (String pack : packs) {
+            if (pack.startsWith("file/")) {
+                copy(from.resolve(pack.substring(5)), to.resolve(pack.substring(5)));
+            }
+        }
+        return new WorldDataConfiguration(
+                new DataPackConfig(packs, List.of()), FeatureFlags.DEFAULT_FLAGS);
+    }
+
+    private static void copy(Path from, Path to) {
+        try (Stream<Path> files = Files.walk(from)) {
+            for (Path file : files.toList()) {
+                Path copy = to.resolve(from.relativize(file).toString());
+                if (Files.isDirectory(file)) {
+                    Files.createDirectories(copy);
+                } else {
+                    Files.createDirectories(copy.getParent());
+                    Files.copy(file, copy);
+                }
+            }
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    private void open(Minecraft game) {
+        String saved = System.getProperty("slop.shots.world", "");
+        if (!saved.isEmpty()) {
+            game.createWorldOpenFlows().openWorld(saved, game::stop);
             return;
         }
         GameRules rules = new GameRules();
         rules.getRule(GameRules.RULE_DOMOBSPAWNING).set(false, null);
         rules.getRule(GameRules.RULE_DAYLIGHT).set(false, null);
+        boolean biomes = !asked("biome").isEmpty();
+        if (biomes) {
+            rules.getRule(GameRules.RULE_WEATHER_CYCLE).set(false, null);
+        }
+        String world = "shots-" + System.currentTimeMillis();
         game.createWorldOpenFlows()
                 .createFreshLevel(
-                        "shots-" + System.currentTimeMillis(),
+                        world,
                         new LevelSettings(
                                 "shots",
                                 GameType.CREATIVE,
@@ -478,12 +543,13 @@ public final class BossShots implements ClientModInitializer {
                                 Difficulty.NORMAL,
                                 true,
                                 rules,
-                                WorldDataConfiguration.DEFAULT),
+                                biomes ? packs(game, world) : WorldDataConfiguration.DEFAULT),
                         new WorldOptions(1, false, false),
                         registries ->
                                 registries
                                         .registryOrThrow(Registries.WORLD_PRESET)
-                                        .getHolderOrThrow(WorldPresets.FLAT)
+                                        .getHolderOrThrow(
+                                                biomes ? WorldPresets.NORMAL : WorldPresets.FLAT)
                                         .value()
                                         .createWorldDimensions(),
                         game.screen);

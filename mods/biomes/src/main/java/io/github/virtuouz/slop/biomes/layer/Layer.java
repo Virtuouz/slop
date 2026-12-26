@@ -6,6 +6,7 @@ import io.github.virtuouz.slop.biomes.layer.Areas.Rares;
 import it.unimi.dsi.fastutil.objects.Reference2IntMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.stream.IntStream;
 import net.minecraft.core.Holder;
 import net.minecraft.core.QuartPos;
@@ -128,6 +129,11 @@ public final class Layer {
 
     public List<Holder<Biome>> biomes() {
         return placed.stream().map(Placed::biome).toList();
+    }
+
+    /** The game's biomes of the dimension. */
+    public Set<Holder<Biome>> kinds() {
+        return kinds.keySet();
     }
 
     /** What whoever writes the files should know. */
