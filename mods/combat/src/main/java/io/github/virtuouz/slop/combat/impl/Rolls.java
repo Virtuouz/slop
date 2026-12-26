@@ -7,6 +7,7 @@ import io.github.virtuouz.slop.combat.impl.net.RollSettingsMessage;
 import io.github.virtuouz.slop.core.api.combat.ArmorWeight;
 import io.github.virtuouz.slop.core.api.combat.CombatSignals;
 import io.github.virtuouz.slop.core.api.combat.Held;
+import io.github.virtuouz.slop.core.api.combat.Rolling;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -66,6 +67,7 @@ public final class Rolls {
     }
 
     public static void register() {
+        Rolling.provide(player -> player instanceof ServerPlayer server && busy(server));
         ServerTickEvents.END_SERVER_TICK.register(
                 Parts.ROLLS.server(
                         server -> server.getPlayerList().getPlayers().forEach(Rolls::tick)));

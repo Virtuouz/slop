@@ -1,0 +1,33 @@
+package io.github.virtuouz.slop.magic;
+
+import io.github.virtuouz.slop.magic.impl.JoinCheck;
+import io.github.virtuouz.slop.magic.impl.MagicConfig;
+import io.github.virtuouz.slop.magic.impl.MagicItems;
+import io.github.virtuouz.slop.magic.impl.Messages;
+import io.github.virtuouz.slop.magic.impl.cast.Casting;
+import io.github.virtuouz.slop.magic.impl.cast.Missiles;
+import io.github.virtuouz.slop.magic.impl.data.MagicData;
+import net.fabricmc.api.ModInitializer;
+import net.minecraft.resources.ResourceLocation;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+public final class SlopMagic implements ModInitializer {
+    public static final String MOD_ID = "slop_magic";
+    public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
+
+    public static ResourceLocation id(String path) {
+        return ResourceLocation.fromNamespaceAndPath(MOD_ID, path);
+    }
+
+    @Override
+    public void onInitialize() {
+        MagicConfig.register();
+        MagicData.register();
+        MagicItems.register();
+        JoinCheck.register();
+        Messages.register();
+        Casting.register();
+        Missiles.register();
+    }
+}
