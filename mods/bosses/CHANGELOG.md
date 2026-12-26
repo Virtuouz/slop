@@ -56,6 +56,11 @@ Frater 474 and Bula have their models.
   hole and opens, and a beam 64 blocks wide falls out of it over most of the End's main island. It
   clears what players built there, chests included. The shadows of the obsidian towers and the
   island's rim are safe. Then she comes down. `config/slop_bosses_arrival.json` switches it off.
+- A shard of the sky calls Celophane back: used twice on the End's exit portal, after a warning to
+  everyone on the island. One lies there after her first visit, also in worlds whose dragon died long
+  ago, she leaves one when she is defeated, and the one that was used comes back after a lost fight. After a
+  won one she rests for a day of the game: `celophane_pause_days` in `config/slop_bosses_arrival.json`.
+- When nobody who fought her is left, Celophane goes back behind the sky if she came by herself or was called.
 - Scenes, for entrances: `/slop_bosses scene` and data pack files.
 - A sky that breaks like glass, as a scene step, from code and with `/slop_bosses sky`. The clouds
   fade away while it is broken. The scene `slop_bosses:sky_break` shows it.

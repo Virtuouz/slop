@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.bosses.celophane;
 
 import io.github.virtuouz.slop.bosses.SlopBosses;
+import io.github.virtuouz.slop.bosses.entity.Boss;
 import io.github.virtuouz.slop.bosses.entity.Bosses;
 import io.github.virtuouz.slop.bosses.reset.ArenaReset;
 import io.github.virtuouz.slop.bosses.scene.EndReason;
@@ -9,11 +10,14 @@ import io.github.virtuouz.slop.bosses.scene.SceneSteps;
 import io.github.virtuouz.slop.bosses.scene.Scenes;
 import io.github.virtuouz.slop.core.api.gate.Gates;
 import java.util.UUID;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * When she comes. All of it is decided from what the End has saved:
@@ -26,6 +30,8 @@ import net.minecraft.world.phys.Vec3;
  *       while a dragon lives or is being summoned.
  *   <li>Her arrival is switched off when the first dragon dies: she doesn't come, also not once it
  *       is switched on again. {@link #call} brings her all the same.
+ *   <li>A {@link SkyShard} is used on the exit portal: she is called.
+ *   <li>Everyone who fought her is dead or gone: she leaves, and the shard comes back.
  *   <li>The scene is stopped by an operator, or she is removed during it: called off.
  * </ul>
  */
@@ -54,6 +60,7 @@ public final class CelophaneArrival {
 
     public static void register() {
         ArrivalSettings.register();
+        SkyShard.register();
         SceneSteps.register(ArrivalStep.TYPE, ArrivalStep.CODEC);
         SceneSteps.register(DescendStep.TYPE, DescendStep.CODEC);
         SceneSteps.register(BeamClearStep.TYPE, BeamClearStep.CODEC);
@@ -61,6 +68,16 @@ public final class CelophaneArrival {
         BeamClearStep.register();
         IslandChunks.register();
         ServerTickEvents.END_WORLD_TICK.register(CelophaneArrival::tick);
+        ServerEntityEvents.ENTITY_UNLOAD.register((entity, level) -> {
+            Entity.RemovalReason reason = entity.getRemovalReason();
+            // Her death is told before this, and then she isn't the visitor any more.
+            if (reason != null
+                    && reason.shouldDestroy()
+                    && entity instanceof Boss boss
+                    && SkyShard.isVisitor(boss)) {
+                SkyShard.lost(ArrivalSaved.get(level));
+            }
+        });
     }
 
     /** The dragon of the fight has died. */
@@ -73,6 +90,7 @@ public final class CelophaneArrival {
             return;
         }
         saved.called = false;
+        saved.scene = null;
         set(saved, ArrivalSettings.arrives() ? State.DUE : State.DONE, null);
     }
 
@@ -82,6 +100,13 @@ public final class CelophaneArrival {
      * she is already on her way.
      */
     public static boolean call(ServerLevel end) {
+        return call(end, null);
+    }
+
+    /**
+     * @param scene what is played, or null for the usual one
+     */
+    static boolean call(ServerLevel end, @Nullable ResourceLocation scene) {
         ArrivalSaved saved = ArrivalSaved.get(end);
         if (end.dimension() != Level.END
                 || saved.state == State.DUE
@@ -90,6 +115,7 @@ public final class CelophaneArrival {
         }
         saved.cleared = false;
         saved.called = true;
+        saved.scene = scene;
         set(saved, State.DUE, null);
         return true;
     }
@@ -110,6 +136,12 @@ public final class CelophaneArrival {
         saved.clearing = false;
         saved.seen = false;
         saved.called = false;
+        saved.scene = null;
+        saved.spent = false;
+        saved.her = null;
+        saved.wonAt = -1;
+        saved.given = false;
+        saved.owed = 0;
         set(saved, State.NONE, null);
     }
 
@@ -127,10 +159,12 @@ public final class CelophaneArrival {
     }
 
     /** She has taken her place. */
-    static void arrived(ServerLevel level, UUID run) {
+    static void arrived(ServerLevel level, UUID run, Boss boss) {
         if (isArrivalRun(level, run)) {
             ArrivalSaved saved = ArrivalSaved.get(level);
             saved.seen = true;
+            saved.her = boss.getUUID();
+            saved.herPlace = boss.blockPosition();
             set(saved, State.DONE, null);
         }
     }
@@ -147,7 +181,10 @@ public final class CelophaneArrival {
                 saved.seen = true;
                 set(saved, State.DONE, null);
             }
-            case STOPPED, ENTITY_REMOVED, BROKEN -> set(saved, State.DONE, null);
+            case STOPPED, ENTITY_REMOVED, BROKEN -> {
+                set(saved, State.DONE, null);
+                SkyShard.lost(saved);
+            }
         }
     }
 
@@ -202,16 +239,26 @@ public final class CelophaneArrival {
                 Scenes.stop(level, run);
             }
         } else if (saved.state == State.DUE) {
-            if (!wanted) {
+            if (wanted) {
+                start(level, saved);
+            } else {
                 set(saved, State.DONE, null);
-                return;
             }
-            // While a gate holds her back, she waits without telling every second why.
-            if (!Gates.check(level.getServer(), Gates.spawnGate(Bosses.type("celophane"))).open()) {
-                return;
-            }
-            Scenes.play(level, saved.seen ? RETURN : ENTRANCE, MIDDLE)
-                    .ifPresent(run -> set(saved, State.PLAYING, run.uuid()));
         }
+        SkyShard.tick(level, saved);
+    }
+
+    /** Starts her scene if nothing holds it back. Otherwise it is tried again every second. */
+    static void start(ServerLevel level, ArrivalSaved saved) {
+        // While a gate holds her back, she waits without telling every second why.
+        if (!Gates.check(level.getServer(), Gates.spawnGate(Bosses.type("celophane"))).open()) {
+            return;
+        }
+        // A data pack may have taken away the scene it was called with.
+        ResourceLocation scene =
+                saved.scene != null && Scenes.definitions().containsKey(saved.scene)
+                        ? saved.scene
+                        : saved.seen ? RETURN : ENTRANCE;
+        Scenes.play(level, scene, MIDDLE).ifPresent(run -> set(saved, State.PLAYING, run.uuid()));
     }
 }

@@ -12,9 +12,11 @@ import io.github.virtuouz.slop.bosses.beam.BeamPhase;
 import io.github.virtuouz.slop.bosses.beam.BeamShape;
 import io.github.virtuouz.slop.bosses.beam.BeamSource;
 import io.github.virtuouz.slop.bosses.beam.GreatBeams;
+import io.github.virtuouz.slop.bosses.calling.Callings;
 import io.github.virtuouz.slop.bosses.celophane.CelophaneArrival;
 import io.github.virtuouz.slop.bosses.celophane.CelophaneArrival.State;
 import io.github.virtuouz.slop.bosses.celophane.DoomFight;
+import io.github.virtuouz.slop.bosses.celophane.SkyShard;
 import io.github.virtuouz.slop.bosses.entity.Boss;
 import io.github.virtuouz.slop.bosses.entity.Bosses;
 import io.github.virtuouz.slop.bosses.reset.ArenaReset;
@@ -49,6 +51,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
@@ -73,7 +76,7 @@ public final class CelophaneGameTest implements FabricGameTest {
     private static final BlockPos ISLAND_HOUSE_MAX = new BlockPos(24, 127, 20);
 
     /** The End with its island loaded and nothing left of an earlier test. */
-    private static final class Island {
+    static final class Island {
         final GameTestHelper helper;
         final ServerLevel end;
         final Scene scene;
@@ -107,6 +110,8 @@ public final class CelophaneGameTest implements FabricGameTest {
             GreatBeams.running(end).forEach(BeamHandle::cancel);
             ArenaReset.cancel(end);
             CelophaneArrival.forget(end);
+            Callings.forgetPresses();
+            shards().forEach(ItemEntity::discard);
             celophanes().forEach(Boss::discard);
             end.getDragons().forEach(EnderDragon::discard);
         }
@@ -116,6 +121,14 @@ public final class CelophaneGameTest implements FabricGameTest {
                     Boss.class,
                     ISLAND,
                     boss -> boss.getType() == Bosses.type("celophane") && !boss.isRemoved());
+        }
+
+        /** Every shard of the sky that lies about on the island. */
+        List<ItemEntity> shards() {
+            return end.getEntitiesOfClass(
+                    ItemEntity.class,
+                    ISLAND.inflate(0, 200, 0),
+                    item -> item.getItem().is(SkyShard.item()));
         }
 
         BlockPos surface(int x, int z) {
@@ -194,16 +207,20 @@ public final class CelophaneGameTest implements FabricGameTest {
     }
 
     private static void arrivalSetting(boolean on) {
+        settings("{\"celophane_after_first_dragon\": " + on + "}");
+    }
+
+    static void settings(String json) {
         Path path = FabricLoader.getInstance().getConfigDir().resolve("slop_bosses_arrival.json");
         try {
-            Files.writeString(path, "{\"celophane_after_first_dragon\": " + on + "}");
+            Files.writeString(path, json);
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
         ConfigFile.all().forEach(ConfigFile::load);
     }
 
-    private static void killDragon(ServerLevel end, boolean killedBefore) {
+    static void killDragon(ServerLevel end, boolean killedBefore) {
         EnderDragon dragon = EntityType.ENDER_DRAGON.create(end);
         EndDragonFight fight =
                 new EndDragonFight(

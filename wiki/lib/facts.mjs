@@ -99,6 +99,8 @@ export function readFacts(root, problems) {
     items.set(id, { kind: 'Named weapon', name: name(`named.slop_weapons.${id}`), quote: lang[`named.slop_weapons.${id}.lore`] });
   }
 
+  items.set('sky_shard', { kind: 'Key', name: name('item.slop_bosses.sky_shard') });
+
   const mods = ['core', ...fs.readdirSync(at('mods')).filter(m => fs.existsSync(at('mods', m, 'build.gradle'))).sort()];
   return { lang, config, keywords, tiers, families, bosses: own, bossConfig: bosses.config, items, mods };
 }

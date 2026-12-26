@@ -16,6 +16,7 @@
     "slop_bosses.placed.mixins.json",
     "slop_bosses.possession.mixins.json",
     "slop_bosses.reset.mixins.json",
+    "slop_bosses.calling.mixins.json",
     { "config": "slop_bosses.client.mixins.json", "environment": "client" },
     { "config": "slop_bosses.possession.client.mixins.json", "environment": "client" }
   ],
