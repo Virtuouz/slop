@@ -375,7 +375,7 @@ This is Rust Heath, a dry heath in place of some plains and savannas, as `mine:r
     "top": "minecraft:coarse_dirt",
     "below": "minecraft:dirt",
     "cliff": "minecraft:terracotta",
-    "patches": { "minecraft:red_sand": { "min": 0.3 } }
+    "patches": { "minecraft:red_sand": { "share": 0.25, "size": 16, "edge": "frayed" } }
   },
   "growth": {
     "base": "slop_biomes:overworld",
@@ -448,7 +448,8 @@ lands of each biome it makes 8 x 8 chunks on both sides and writes the table to
 `mods/biomes/build/run/times/biome_times.txt`. It is run by hand and fails nothing. To time a biome of
 your own, put it into the test data for the run.
 
-**Don't trust small differences.** Three runs on a computer that was busy with other builds, as
+**Don't trust small differences.** These runs were made before the ground got its shares and patches, so
+the numbers only show how far runs differ. Three runs on a computer that was busy with other builds, as
 milliseconds on the clock for a chunk, with the biome and without it. Runs 2 and 3 were equal; run 1
 still kept the chunks of earlier squares in memory, which the game ran out of when it stopped.
 

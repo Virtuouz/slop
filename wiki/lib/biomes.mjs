@@ -93,6 +93,9 @@ export function readBiomes(root, problems) {
 const DIMENSIONS = { 'minecraft:overworld': 'Overworld', 'minecraft:the_nether': 'Nether', 'minecraft:the_end': 'End' };
 const block = state => words(state.replace(/\[.*/, ''));
 
+/** The names of a block, of blocks with their thickness or of a list of those. */
+const blocks = value => [...new Set([value].flat().flatMap(one => (typeof one === 'string' ? [one] : Object.keys(one))).map(block))].join(', ');
+
 /** `#minecraft:is_forest` as `forest biomes`, `minecraft:plains` as `Plains`. */
 const land = name => (name.startsWith('#') ? `${words(name.slice(1)).replace(/^(Is|Has Structure) /, '').toLowerCase()} biomes` : words(name));
 
@@ -110,7 +113,7 @@ export function biomeFacts(b) {
   }
   const g = b.ground || {};
   const ground = [['top', 'On top'], ['below', 'Below'], ['cliff', 'On cliffs'], ['under_water', 'Under water']]
-    .filter(([k]) => g[k]).map(([k, label]) => `${label}: ${block(g[k])}`);
+    .filter(([k]) => g[k]).map(([k, label]) => `${label}: ${blocks(g[k])}`);
   const patches = Object.keys(g.patches || {});
   if (patches.length) ground.push(`Patches: ${patches.map(block).join(', ')}`);
   if (ground.length) out.push(['Ground', ground]);

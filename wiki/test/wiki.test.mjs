@@ -87,6 +87,9 @@ function withBiomes(at) {
   for (const part of ['facts', 'site', 'spoilers.json']) fs.cpSync(path.join(root, 'wiki', part), path.join(copy, 'wiki', part), { recursive: true });
   const biomes = path.join(copy, 'mods/biomes/src/main'), tests = path.join(root, 'mods/biomes/src/gametest/resources/data/slop_biomes_test');
   fs.cpSync(path.join(biomes, 'resources/resourcepacks/example/data/slop_biomes_example'), path.join(biomes, 'resources/data/slop_biomes_example'), { recursive: true });
+  // Blocks with their thickness, one of them twice.
+  const grey = path.join(biomes, 'resources/data/slop_biomes_example/slop_biomes/ground/grey.json');
+  fs.writeFileSync(grey, JSON.stringify({ ...JSON.parse(fs.readFileSync(grey, 'utf8')), cliff: [{ 'minecraft:tuff': 2, 'minecraft:stone': 1 }, { 'minecraft:tuff': 2 }] }));
   fs.cpSync(path.join(tests, 'slop_biomes/biome/ash.json'), path.join(biomes, 'resources/data/slop_biomes_example/slop_biomes/biome/ash.json'));
   const lang = path.join(biomes, 'resources/assets/slop_biomes_example/lang/en_us.json');
   fs.mkdirSync(path.dirname(lang), { recursive: true });
@@ -113,6 +116,7 @@ test('a biome gets a page from its files, and a rare one only after a click', ()
   assert.match(wood, /In place of forest biomes, taiga biomes/);
   // From the shared file of its ground and its mood.
   assert.match(wood, /On top: Podzol/);
+  assert.match(wood, /On cliffs: Tuff, Stone/);
   assert.match(wood, /background:#8f969c/);
   assert.match(s.read('mods/biomes/index.html'), /href="\/slop\/biomes\/"/);
   // The rare ones are in no address, list or search.
