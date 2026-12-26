@@ -378,11 +378,6 @@
       "one_hand_strength": 0.6666666666666666,
       "warning_seconds": 3.0
     },
-    "bula": {
-      "hours_between": 25.0,
-      "nearest": 72.0,
-      "days_he_stays": 1.0
-    },
     "lightning": {
       "volley_pause_seconds": 6.0,
       "gap_seconds": 0.6,
@@ -393,6 +388,11 @@
       "width": 2.5,
       "damage": 9.0,
       "pause_seconds": 4.0
+    },
+    "bula": {
+      "hours_between": 25.0,
+      "nearest": 72.0,
+      "days_he_stays": 1.0
     },
     "group": {
       "reward_min_damage_percent": 10.0,
