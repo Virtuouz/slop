@@ -21,6 +21,7 @@ final class BondPainter {
     private static final int TAKEN = 2;
     private static final int FADES = 10;
     private static final double CLOSED = 0.55;
+    private static final double EYES = 1.4;
     // Head, hands and feet, in blocks from the feet: to the right and up.
     private static final double[][] TIES = {
         {0, 1.75}, {0.4, 1}, {-0.4, 1}, {0.15, 0.2}, {-0.15, 0.2}
@@ -45,14 +46,16 @@ final class BondPainter {
             double risen = Paint.ease(age, 0, 6);
             for (int i = 0; i < LOOPS; i++) {
                 double wide = radius * (1 - drawn * (0.35 + 0.2 * i));
+                // The nearer, the higher, so that they stay just below their eyes.
+                double high = risen * (EYES - 0.22 * wide) * i / (LOOPS - 1);
                 loop(
                         paint,
                         at,
                         wide,
-                        0.1 + 0.5 * risen * i,
+                        0.1 + high,
                         0.09,
                         age * 0.12 * (i % 2 == 0 ? 1 : -1),
-                        0.12,
+                        0.04,
                         i % 2 == 0 ? GOLD : DARK,
                         left * risen * (0.6 + 0.4 * drawn));
             }
