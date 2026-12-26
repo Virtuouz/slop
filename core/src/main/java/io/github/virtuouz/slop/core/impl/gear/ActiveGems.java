@@ -26,6 +26,8 @@ import net.minecraft.world.entity.LivingEntity;
 /** Which gems are at work for a player, and what reaches them. */
 public final class ActiveGems {
     private static final int WEAPON_GEMS = 2;
+    // What a gem takes over from a friend is not shared again.
+    private static boolean askingFriends;
 
     private ActiveGems() {}
 
@@ -109,7 +111,12 @@ public final class ActiveGems {
         if (pieces.stream().allMatch(piece -> piece.gems().isEmpty())) {
             return List.of();
         }
-        List<List<GemSocket>> sockets = sockets(player.registryAccess(), pieces);
+        List<List<GemSocket>> sockets =
+                sockets(
+                        player.registryAccess(),
+                        pieces,
+                        weaponLimit(),
+                        SlopCore.CONFIG.get().armorGems());
         List<Active> active = new ArrayList<>();
         for (int i = 0; i < pieces.size(); i++) {
             for (GemSocket socket : sockets.get(i)) {
@@ -122,10 +129,10 @@ public final class ActiveGems {
         return active;
     }
 
-    /** The same with the limits from the configs. */
+    /** The same with the limits of the server, as far as this game knows them. */
     public static List<List<GemSocket>> sockets(
             HolderLookup.Provider registries, List<GearPiece> pieces) {
-        return sockets(registries, pieces, weaponLimit(), SlopCore.CONFIG.get().armorGems());
+        return sockets(registries, pieces, weaponLimit(), GearSettings.shown().armorGems());
     }
 
     private static int weaponLimit() {
@@ -172,16 +179,61 @@ public final class ActiveGems {
         }
     }
 
+    /** The player swung, struck or shot, whatever came of it. */
+    public static void attacked(ServerPlayer player) {
+        Parts.GEMS.enter();
+        try {
+            of(player).forEach(gem -> gem.behavior().attacked(gem.context()));
+        } finally {
+            Parts.GEMS.exit();
+        }
+    }
+
     public static void skill(ServerPlayer player) {
         if (player.isAlive() && !player.isSpectator()) {
-            of(player).forEach(gem -> gem.behavior().skill(gem.context()));
+            List<Active> gems = of(player);
+            boolean sneak = sneakSkill(player, gems);
+            gems.stream()
+                    .filter(gem -> gem.behavior().sneakSkill() == sneak)
+                    .forEach(gem -> gem.behavior().skill(gem.context()));
         }
+    }
+
+    /** Whether the skill key belongs to a gem that wants it with sneaking, and to nothing else. */
+    public static boolean sneakSkill(ServerPlayer player) {
+        return sneakSkill(player, of(player));
+    }
+
+    private static boolean sneakSkill(ServerPlayer player, List<Active> gems) {
+        return player.isShiftKeyDown()
+                && gems.stream().anyMatch(gem -> gem.behavior().sneakSkill());
     }
 
     /** How much of the health a player is about to lose they lose now. */
     public static float damaged(ServerPlayer player, DamageSource source, float amount) {
         for (Active gem : of(player)) {
             amount = gem.behavior().damaged(gem.context(), source, amount);
+        }
+        return amount > 0 ? friendsAsked(player, source, amount) : amount;
+    }
+
+    private static float friendsAsked(ServerPlayer player, DamageSource source, float amount) {
+        if (askingFriends) {
+            return amount;
+        }
+        askingFriends = true;
+        try {
+            // A copy: what a gem does to its owner may make a player leave.
+            for (ServerPlayer owner : List.copyOf(player.serverLevel().players())) {
+                if (!owner.isAlive() || owner.isSpectator() || !Friends.are(owner, player)) {
+                    continue;
+                }
+                for (Active gem : of(owner)) {
+                    amount = gem.behavior().friendDamaged(gem.context(), player, source, amount);
+                }
+            }
+        } finally {
+            askingFriends = false;
         }
         return amount;
     }

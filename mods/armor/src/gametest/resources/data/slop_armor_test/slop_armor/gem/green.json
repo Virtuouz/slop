@@ -1,0 +1,12 @@
+{
+  "behavior": {
+    "type": "slop_armor_test:nothing"
+  },
+  "color": "#2FA39A",
+  "slots": [
+    "head",
+    "chest",
+    "legs",
+    "feet"
+  ]
+}

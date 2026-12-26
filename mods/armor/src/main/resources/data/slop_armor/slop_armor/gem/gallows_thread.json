@@ -1,0 +1,17 @@
+{
+  "behavior": {
+    "type": "slop_armor:gallows_thread",
+    "range": 12,
+    "seconds": 1,
+    "rest": 10
+  },
+  "color": "#7E4FA8",
+  "weight": 10,
+  "model": 7,
+  "slots": [
+    "head",
+    "chest",
+    "legs",
+    "feet"
+  ]
+}

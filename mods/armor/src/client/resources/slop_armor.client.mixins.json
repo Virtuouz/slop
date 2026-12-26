@@ -3,8 +3,11 @@
   "package": "io.github.virtuouz.slop.armor.client.mixin",
   "compatibilityLevel": "JAVA_21",
   "client": [
+    "BufferSourceAccessor",
     "FogRendererMixin",
     "GameRendererMixin",
+    "HumanoidArmorLayerMixin",
+    "HumanoidModelMixin",
     "LightTextureMixin",
     "LocalPlayerMixin"
   ],

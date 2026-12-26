@@ -56,9 +56,19 @@ final class BossAnimatable implements GeoReplacedEntity {
     /** GeckoLib calls this once for each boss, so the controllers may remember things. */
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
+        // First, so that whatever else moves the same bones has the last word.
+        controllers.add(new AnimationController<>(this, "always", 0, this::always));
         controllers.add(new Body(this));
         controllers.add(
                 new AnimationController<>(this, "hurt", Look.blendTicks("hurt"), this::hurt));
+    }
+
+    /** What never stops, whatever the body does, if the model has it: such as things in orbit. */
+    private PlayState always(AnimationState<BossAnimatable> state) {
+        return model.animation(this, "always", 0) == null
+                ? PlayState.STOP
+                : state.setAndContinue(
+                        loops.computeIfAbsent("always", RawAnimation.begin()::thenLoop));
     }
 
     /** The controller for the whole body, and what it remembers of its boss. */
@@ -69,6 +79,8 @@ final class BossAnimatable implements GeoReplacedEntity {
         private boolean paced;
         private double speedSoFar = 1;
         private double pace = 1;
+        // What the body was told to play last.
+        private String shown = "";
 
         Body(BossAnimatable animatable) {
             super(
@@ -180,7 +192,12 @@ final class BossAnimatable implements GeoReplacedEntity {
     }
 
     private static void blend(AnimationState<BossAnimatable> state, String name) {
-        state.getController().transitionLength(Look.blendTicks(name));
+        // Called every frame, and the length counts for as long as the blending goes on.
+        Body body = (Body) state.getController();
+        if (!body.shown.equals(name)) {
+            body.transitionLength(Look.blendTicks(body.shown, name));
+            body.shown = name;
+        }
     }
 
     private PlayState hold(AnimationState<BossAnimatable> state, String name, int stage) {
@@ -205,6 +222,9 @@ final class BossAnimatable implements GeoReplacedEntity {
     private PlayState weaken(AnimationState<BossAnimatable> state, int stage) {
         String start = model.animation(this, "weak_start", stage);
         String loop = model.animation(this, "weak", stage);
+        if (start != null) {
+            blend(state, "weak");
+        }
         return start == null
                 ? repeat(state, "weak", stage)
                 : state.setAndContinue(
@@ -217,7 +237,7 @@ final class BossAnimatable implements GeoReplacedEntity {
         if (state.getData(DataTickets.ENTITY) instanceof Animated shown
                 && shown.isFlinching()
                 && !shown.isDying()
-                && shown.animation().isEmpty()) {
+                && (shown.animation().isEmpty() || conducts(shown))) {
             String name = flinch(shown);
             if (name != null) {
                 return state.setAndContinue(held(name));
@@ -225,6 +245,11 @@ final class BossAnimatable implements GeoReplacedEntity {
         }
         state.getController().forceAnimationReset();
         return PlayState.STOP;
+    }
+
+    /** Celophane's hands are up for long: she flinches meanwhile, but only with her head. */
+    private static boolean conducts(Animated shown) {
+        return shown.animation().startsWith("lightning_");
     }
 
     /**
@@ -237,6 +262,9 @@ final class BossAnimatable implements GeoReplacedEntity {
         // A cast holds the arms, which a usual flinch would let drop: only one made for it.
         if (shown.loop().startsWith("doom")) {
             return model.animation(this, "doom_hurt", stage);
+        }
+        if (conducts(shown)) {
+            return model.animation(this, "lightning_hurt", stage);
         }
         if (!shown.isWeak()) {
             return model.animation(this, "hurt", stage);

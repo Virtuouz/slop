@@ -1,0 +1,17 @@
+{
+  "behavior": {
+    "type": "slop_armor:shared_vein",
+    "range": 8,
+    "part": 0.3333,
+    "kept": 0.5
+  },
+  "color": "#A3142B",
+  "weight": 10,
+  "model": 8,
+  "slots": [
+    "head",
+    "chest",
+    "legs",
+    "feet"
+  ]
+}

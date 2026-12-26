@@ -32,6 +32,17 @@ public final class CombatSignals {
     /** A block timed so well that no damage got through. Doesn't also fire {@link #BLOCK}. */
     public static final Event<Block> PERFECT_BLOCK = blockEvent();
 
+    /** A player starts to swing, whatever it hits later. */
+    public static final Event<Swing> SWING =
+            EventFactory.createArrayBacked(
+                    Swing.class,
+                    listeners ->
+                            (attacker, heavy) -> {
+                                for (Swing listener : listeners) {
+                                    Guard.run(listener, () -> listener.onSwing(attacker, heavy));
+                                }
+                            });
+
     public static final Event<Roll> ROLL =
             EventFactory.createArrayBacked(
                     Roll.class,
@@ -81,6 +92,11 @@ public final class CombatSignals {
          * @param prevented the damage the block kept off
          */
         void onBlock(LivingEntity defender, DamageSource source, float prevented);
+    }
+
+    @FunctionalInterface
+    public interface Swing {
+        void onSwing(ServerPlayer attacker, boolean heavy);
     }
 
     @FunctionalInterface

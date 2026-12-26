@@ -1,0 +1,17 @@
+{
+  "behavior": {
+    "type": "slop_armor:old_grudge",
+    "seconds": 6,
+    "less": 0.3,
+    "more": 0.15
+  },
+  "color": "#C2512A",
+  "weight": 10,
+  "model": 3,
+  "slots": [
+    "head",
+    "chest",
+    "legs",
+    "feet"
+  ]
+}

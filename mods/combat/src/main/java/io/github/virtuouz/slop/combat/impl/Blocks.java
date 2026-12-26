@@ -8,6 +8,7 @@ import io.github.virtuouz.slop.combat.impl.net.GuardMessage;
 import io.github.virtuouz.slop.combat.mixin.LivingEntityAccessor;
 import io.github.virtuouz.slop.core.api.combat.ArmorWeight;
 import io.github.virtuouz.slop.core.api.combat.CombatSignals;
+import io.github.virtuouz.slop.core.api.combat.Held;
 import io.github.virtuouz.slop.core.api.combat.Stagger;
 import io.github.virtuouz.slop.core.api.combat.WeaponGuard;
 import java.util.HashMap;
@@ -234,7 +235,8 @@ public final class Blocks {
         return player.isAlive()
                 && !player.isRemoved()
                 && !player.isSpectator()
-                && !player.isSleeping();
+                && !player.isSleeping()
+                && !Held.is(player);
     }
 
     @Nullable

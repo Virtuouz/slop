@@ -6,6 +6,7 @@
 // her left). Bones ending in _fine are hidden beyond 48 blocks, in _thin beyond 96.
 import fs from'node:fs';
 import{Cel,SIZE,FACES,png,sh,mix,h2,add,sub,mul,dot,unit,cross,lerp,ease,euler,angles,mm,T,mv,frame,turn}from'./celophane_lib.mjs';
+import{pointing}from'./celophane_lightning.mjs';
 import{doomParts}from'./celophane_doom.mjs';
 
 // ---- painters: (face, width, height in units, random, box as authored) => (x, y in units) => [r, g, b, glow]
@@ -286,12 +287,14 @@ ORBIT.forEach(([n,[cx,cy,cz],,r,seg],k)=>{const P=a=>[cx+Math.cos(a)*r,cy+Math.s
 // every joint can be posed. The left hand mirrors the right one, its fingers spread.
 export const ARM={left:{s:-1,S:[-15,146,0],E:[-28,118,2],H:[-35,95,-8],f:unit([-.14,-.9,-.42])},right:{s:1,S:[15,146,0],E:[29,119,1],H:[38,98,-11],f:unit([.2,-.84,-.5])}};
 const R0=euler([0,0,0]);
-for(const n of['left','right']){const A=ARM[n],{s,S:Sh,E,H,f}=A,tx=s,sh_='shoulder_'+n,arm='arm_'+n,fore='forearm_'+n,hand='hand_'+n;
+for(const n of['left','right']){const A=ARM[n],{s,S:Sh,E,H,f}=A,tx=s,sh_='shoulder_'+n,aim='aim_'+n,arm='arm_'+n,fore='forearm_'+n,hand='hand_'+n;
  const Lu=Math.hypot(...sub(E,Sh)),Lf=Math.hypot(...sub(H,E)),Ec=[Sh[0],Sh[1]-Lu,Sh[2]],W=[Ec[0],Ec[1]-Lf,Ec[2]];
  const in_=[-s,0,-.7],palm=unit(sub(in_,mul(f,in_.reduce((q,v,i)=>q+v*f[i],0))));
  const G1=frame(sub(E,Sh),[0,0,-1]),G2=frame(sub(H,E),[0,0,-1]),G3=frame(f,palm);
  Object.assign(A,{Lu,Lf,Ec,W,palm,G1,G2,G3,fingers:[]});
- B(sh_,'torso',Sh);B(arm,sh_,Sh,angles(G1));B(fore,arm,Ec,angles(mm(T(G1),G2)));
+ B(sh_,'torso',Sh);
+ // the game turns the forearm here, to point at a place; and where it points without that
+ B(arm,sh_,Sh,angles(G1));B(aim,arm,Ec);B(aim+'_at','root',add(Ec,mul(pointing(s),100)));B(fore,aim,Ec,angles(mm(T(G1),G2)));
  // the forearm in three lengths, each of which can be switched off as it goes into a crack in the sky
  for(const i of[1,2,3])B(`fore${i}_${n}`,fore,Ec);B(hand,fore,W,angles(mm(T(G2),G3)));B('knuckles_'+n+'_fine',hand,W);
  const down=(b,p,from,to,w,d,mat,name,D)=>C(b,[p[0],p[1]-(from+to)/2,p[2]],[w,to-from,d],mat,{name,d:D});
@@ -308,7 +311,7 @@ for(const n of['left','right']){const A=ARM[n],{s,S:Sh,E,H,f}=A,tx=s,sh_='should
   const names=['','_mid','_tip'].map(e=>`finger${i+1}_${n}${e}`),rest=[[curls[i][0],0,tx*spread[i]],[curls[i][1],0,0],[curls[i][2],0,0]];
   let p=base;names.forEach((b,j)=>{B(b,j?names[j-1]:hand,p,rest[j]);down(b,p,-.15,lens[j]+.15,w[j],w[j],j==2?nail:flesh,'finger',3);p=[p[0],p[1]-lens[j],p[2]]});
   C('knuckles_'+n+'_fine',[base[0],base[1]+.2,base[2]+.3],[1.7,1.7,1.9],flesh,{name:'knuckle',d:3});
-  A.fingers.push({names,rest,flat:[[0,0,tx*spread[i]],[0,0,0],[0,0,0]]})}
+  A.fingers.push({names,rest,tip:lens[2],flat:[[0,0,tx*spread[i]],[0,0,0],[0,0,0]]})}
  {const base=[W[0]+tx*2.2,W[1]-1.8,W[2]-.3],a='thumb_'+n,b=a+'_tip',rest=[[n=='left'?20:16,0,tx*(n=='left'?26:30)],[n=='left'?18:14,0,tx*-12]];
   B(a,hand,base,rest[0]);down(a,base,-.3,4.8,2.1,2,flesh,'thumb',3);const p=[base[0],base[1]-4.6,base[2]];B(b,a,p,rest[1]);down(b,p,-.2,4.2,1.5,1.4,nail,'thumb',3);
   A.fingers.push({names:[a,b],rest,flat:[[0,0,tx*40],[0,0,tx*-8]]})}

@@ -17,7 +17,7 @@ import org.joml.Matrix4f;
  * must not need it. A part that copies the player's draws five small squares, one above the other
  * around the joint, and they tell where they end up.
  */
-final class Bends {
+public final class Bends {
     // Half of the stretch that bends, in pixels. The limbs bend at 6 from their top, the waist at
     // 8.
     private static final int HALF = 2;
@@ -65,6 +65,20 @@ final class Bends {
             case BODY -> WAIST;
             default -> null;
         };
+    }
+
+    /**
+     * Moves to where a bend takes what sits at this height on a leg, or on the body.
+     *
+     * @param part the player's own, posed for this frame, and the pose already at its pivot
+     * @param height how far down from the pivot, in pixels
+     */
+    public static void follow(PoseStack pose, ModelPart part, boolean leg, float height) {
+        Bends bends = leg ? LEG : WAIST;
+        Matrix4f[] bend = bends.read(part);
+        if (bend != null) {
+            pose.mulPose(bend[bends.level(height)]);
+        }
     }
 
     /** How a belt is moved that sits below the waist. */

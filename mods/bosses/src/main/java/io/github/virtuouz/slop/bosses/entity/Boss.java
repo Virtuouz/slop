@@ -57,6 +57,7 @@ import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
+import org.joml.Vector3f;
 
 /**
  * Any of the bosses. What they share is here: the arrival, phases, the weak state, the boss bar, a
@@ -96,6 +97,12 @@ public class Boss extends Monster implements Animated {
     private static final EntityDataAccessor<Boolean> ARRIVING =
             SynchedEntityData.defineId(Boss.class, EntityDataSerializers.BOOLEAN);
 
+    // The places its hands point at, left and right.
+    private static final List<EntityDataAccessor<Vector3f>> AIMS =
+            List.of(
+                    SynchedEntityData.defineId(Boss.class, EntityDataSerializers.VECTOR3),
+                    SynchedEntityData.defineId(Boss.class, EntityDataSerializers.VECTOR3));
+
     private static final EntityDataAccessor<Float> WEAR =
             SynchedEntityData.defineId(Boss.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Integer> AWAKE =
@@ -114,6 +121,9 @@ public class Boss extends Monster implements Animated {
     private static final double SHAKE_RADIUS = 48;
     // A player's game draws it from this far, if the server tells of it.
     private static final double DRAWN_FROM = 512;
+
+    // How much of the way to a new place a hand turns in a tick.
+    private static final double AIM_SPEED = 0.4;
 
     private final BossKind kind;
     private final BossBehavior behavior;
@@ -144,6 +154,10 @@ public class Boss extends Monster implements Animated {
     private int phase;
     private int animationLeft;
     private int homeTicks;
+    // Where its hands are seen to point, now and a tick ago. Only used where it is drawn.
+    private final Vec3[] aimNow = {Vec3.ZERO, Vec3.ZERO};
+    private final Vec3[] aimBefore = {Vec3.ZERO, Vec3.ZERO};
+
     // What wear() was a tick ago, for drawing between the two.
     private float wearBefore;
     private float wearNow;
@@ -256,6 +270,7 @@ public class Boss extends Monster implements Animated {
         builder.define(GONE, false);
         builder.define(FAREWELL, false);
         builder.define(JUMPS, 0);
+        AIMS.forEach(aim -> builder.define(aim, new Vector3f()));
         builder.define(WEAR, 0F);
         builder.define(AWAKE, 0);
     }
@@ -358,6 +373,35 @@ public class Boss extends Monster implements Animated {
     @Override
     public int animationSerial() {
         return entityData.get(ANIMATION_SERIAL);
+    }
+
+    /**
+     * Where a hand points while its animation says that it points at something: with the bone
+     * {@code aim_left} or {@code aim_right}, for models that have them.
+     */
+    public void aim(boolean right, Vec3 at) {
+        entityData.set(AIMS.get(right ? 1 : 0), at.toVector3f());
+    }
+
+    /** The same, as it is told to who sees it. */
+    public Vec3 aim(boolean right) {
+        return new Vec3(entityData.get(AIMS.get(right ? 1 : 0)));
+    }
+
+    /** For the model: the place between two ticks, to which the hand moves over without a jerk. */
+    public Vec3 aimSeen(boolean right, float partialTick) {
+        int hand = right ? 1 : 0;
+        return aimBefore[hand].lerp(aimNow[hand], partialTick);
+    }
+
+    private void followAims() {
+        for (int hand = 0; hand < 2; hand++) {
+            Vec3 goal = aim(hand == 1);
+            aimBefore[hand] = aimNow[hand];
+            // One it is given for the first time it takes at once.
+            aimNow[hand] =
+                    aimNow[hand].equals(Vec3.ZERO) ? goal : aimNow[hand].lerp(goal, AIM_SPEED);
+        }
     }
 
     /** An animation to repeat instead of idle and walking, or empty for none. */
@@ -694,6 +738,9 @@ public class Boss extends Monster implements Animated {
         }
         if (!level().isClientSide && isAlive()) {
             serverTick();
+        }
+        if (level().isClientSide) {
+            followAims();
         }
         followers.tick();
     }

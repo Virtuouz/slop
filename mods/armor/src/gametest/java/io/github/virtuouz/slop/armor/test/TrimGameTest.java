@@ -243,7 +243,8 @@ public final class TrimGameTest implements FabricGameTest {
                                 config.rerollMaterials(),
                                 config.rerollLevels(),
                                 config.weight(),
-                                trims));
+                                trims,
+                                config.gemChests()));
     }
 
     // Materials

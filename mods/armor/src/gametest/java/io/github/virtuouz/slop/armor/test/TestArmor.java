@@ -7,6 +7,8 @@ import io.github.virtuouz.slop.core.api.gear.GearChances;
 import io.github.virtuouz.slop.core.api.gear.effect.Action;
 import io.github.virtuouz.slop.core.api.gear.effect.Actions;
 import io.github.virtuouz.slop.core.api.gear.effect.EffectContext;
+import io.github.virtuouz.slop.core.api.gear.gem.GemBehavior;
+import io.github.virtuouz.slop.core.api.gear.gem.GemBehaviors;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
@@ -52,6 +54,7 @@ public final class TestArmor implements ModInitializer {
     @Override
     public void onInitialize() {
         Actions.register(KillZombies.ID, MapCodec.unit(new KillZombies()));
+        GemBehaviors.register(NoGem.ID, MapCodec.unit(new NoGem()));
         Holder<ArmorMaterial> material =
                 Registry.registerForHolder(
                         BuiltInRegistries.ARMOR_MATERIAL,
@@ -144,10 +147,26 @@ public final class TestArmor implements ModInitializer {
                                     before.rerollMaterials(),
                                     before.rerollLevels(),
                                     before.weight(),
-                                    before.trims()));
+                                    before.trims(),
+                                    before.gemChests()));
             test.run();
         } finally {
             ArmorConfig.file().save(before);
+        }
+    }
+
+    /** A gem that does nothing. */
+    private record NoGem() implements GemBehavior {
+        private static final ResourceLocation ID = id("nothing");
+
+        @Override
+        public ResourceLocation type() {
+            return ID;
+        }
+
+        @Override
+        public List<Component> describe() {
+            return List.of();
         }
     }
 
