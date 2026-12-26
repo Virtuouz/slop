@@ -78,6 +78,57 @@ test('a new mob fails the build until it has its texts', () => {
   assert.match(s.read('mobs/cow/gold/index.html'), /<h1>Cow of gold<\/h1>/);
 });
 
+/** The project with the example biomes and a test biome as if the mod had them as its own. */
+function withBiomes(at) {
+  const copy = path.join(place, at);
+  for (const mod of ['core', ...fs.readdirSync(path.join(root, 'mods')).map(m => `mods/${m}`)]) {
+    for (const part of ['src', 'sample-config.json', 'build.gradle', 'gradle.properties']) if (fs.existsSync(path.join(root, mod, part))) fs.cpSync(path.join(root, mod, part), path.join(copy, mod, part), { recursive: true });
+  }
+  for (const part of ['facts', 'site', 'spoilers.json']) fs.cpSync(path.join(root, 'wiki', part), path.join(copy, 'wiki', part), { recursive: true });
+  const biomes = path.join(copy, 'mods/biomes/src/main'), tests = path.join(root, 'mods/biomes/src/gametest/resources/data/slop_biomes_test');
+  fs.cpSync(path.join(biomes, 'resources/resourcepacks/example/data/slop_biomes_example'), path.join(biomes, 'resources/data/slop_biomes_example'), { recursive: true });
+  fs.cpSync(path.join(tests, 'slop_biomes/biome/ash.json'), path.join(biomes, 'resources/data/slop_biomes_example/slop_biomes/biome/ash.json'));
+  const lang = path.join(biomes, 'resources/assets/slop_biomes_example/lang/en_us.json');
+  fs.mkdirSync(path.dirname(lang), { recursive: true });
+  fs.writeFileSync(lang, JSON.stringify({ 'biome.slop_biomes_example.grey_wood': 'Grey Wood', 'biome.slop_biomes_example.grey_moor': 'Sallow Moor', 'biome.slop_biomes_example.ash': 'Cinder Waste' }));
+  return copy;
+}
+const biomeTexts = t => {
+  fs.mkdirSync(path.join(t, 'biomes'), { recursive: true });
+  for (const [id, text] of [['grey_wood', 'Old trees under a grey sky.'], ['grey_moor', 'Bare and wet.'], ['ash', 'Nothing grows.']]) fs.writeFileSync(path.join(t, `biomes/${id}.md`), `${text}\n`);
+};
+
+test('there is no page about biomes while the mods have none', () => {
+  assert.ok(!fs.existsSync(path.join(site.out, 'biomes')));
+  assert.doesNotMatch(site.read('mods/biomes/index.html'), /href="\/slop\/biomes\/"/);
+});
+
+test('a biome gets a page from its files, and a rare one only after a click', () => {
+  const copy = withBiomes('biomes');
+  assert.throws(() => build({ root: copy }), /the text about the biome slop_biomes_example:grey_wood is missing/);
+  const s = build({ root: copy, change: biomeTexts });
+  const wood = s.read('biomes/grey_wood/index.html');
+  assert.match(wood, /<h1>Grey Wood<\/h1>/);
+  assert.match(wood, /10% of the land it may take/);
+  assert.match(wood, /In place of forest biomes, taiga biomes/);
+  // From the shared file of its ground and its mood.
+  assert.match(wood, /On top: Podzol/);
+  assert.match(wood, /background:#8f969c/);
+  assert.match(s.read('mods/biomes/index.html'), /href="\/slop\/biomes\/"/);
+  // The rare ones are in no address, list or search.
+  for (const name of ['grey_moor', 'ash']) assert.ok(!fs.existsSync(path.join(s.out, 'biomes', name)));
+  const open = pagesOf(s.out).map(f => s.read(f)).join('\n').replace(/data-veil="[^"]*"/g, '');
+  assert.deepEqual(leaks(open, ['Sallow Moor', 'Cinder Waste']), []);
+  const hidden = [...s.read('biomes/index.html').matchAll(/data-veil="([^"]*)"/g)].map(m => Buffer.from(m[1], 'base64').toString('utf8')).join();
+  assert.match(hidden, /Sallow Moor/);
+  assert.match(hidden, /Cinder Waste/);
+});
+
+test('a rare biome may not be named in an open text', () => {
+  const copy = withBiomes('biomes-slip');
+  assert.throws(() => build({ root: copy, change: t => { biomeTexts(t); edit(t, 'biomes/grey_wood.md', /Old trees/, 'Near Sallow Moor, old trees'); } }), /gives a surprise away: "Sallow Moor"/);
+});
+
 test('all other mistakes in a text are named at once', () => {
   fails(t => {
     edit(t, 'mobs/creeper.md', /## fissure\n/, '## fisure\n');
