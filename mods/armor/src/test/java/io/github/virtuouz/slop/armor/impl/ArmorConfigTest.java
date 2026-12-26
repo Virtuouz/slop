@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.armor.impl;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.virtuouz.slop.core.api.config.ConfigFile;
@@ -13,6 +14,25 @@ import org.junit.jupiter.api.io.TempDir;
 
 class ArmorConfigTest {
     @TempDir Path dir;
+
+    private boolean freePieces(String json) throws IOException {
+        Path path = dir.resolve("test.json");
+        Files.writeString(path, json);
+        ConfigFile<ArmorConfig> file =
+                new ConfigFile<>(
+                        "test", path, ArmorConfig.CODEC, ArmorConfig.DEFAULT, ArmorConfig.UPGRADE);
+        assertTrue(file.load());
+        return file.get().freePieces();
+    }
+
+    /** They were off only until they had looks of their own. */
+    @Test
+    void freePiecesComeOnInOlderFilesAndCanBeTurnedOffAgain() throws IOException {
+        assertTrue(freePieces("{\"free_pieces\": false}"));
+        assertTrue(freePieces("{\"config_version\": 1, \"free_pieces\": false}"));
+        assertTrue(Files.exists(dir.resolve("test.json.old")));
+        assertFalse(freePieces("{\"config_version\": 2, \"free_pieces\": false}"));
+    }
 
     /** What is found was called tiers before issue #330. */
     @Test

@@ -14,6 +14,17 @@ A biome is a short list of parts: its ground, its growth, its mood, its life and
 
 {{example mods/biomes/src/main/resources/resourcepacks/example/data/slop_biomes_example/slop_biomes/ground/grey.json}}
 
+### What the ground can say
+Leave out what you don't need, and the land keeps what its dimension usually has there.
+
+- `top` is the block you walk on, `below` what lies under it, and `rock` the inside: the walls of the Nether and the sides of the End's islands. Several blocks in `rock` become bands.
+- `underside` is the Nether's ceiling and the bottom of the End's islands.
+- `cliff`, `shore` and `under_water` are for steep land, for land level with the sea and for the bottom of lakes.
+- `patches` strew other blocks: how much of the land (`share`), how large (`size`), as `spots` or `veins`, with a `sharp` or a `frayed` edge. Water makes pools, but only level with the sea.
+- `above` changes the ground from a height up, such as snow on hilltops.
+
+Sand and gravel never hang over a hole, as the lowest block becomes solid. Ores only grow in stone and its like, so `/slop_biomes check` warns if your rock takes them away.
+
 ### Another biome from the same parts
 Write `base` and only what is different. `null` takes something out: this moor has no trees and no creepers.
 

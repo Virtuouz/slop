@@ -74,22 +74,105 @@ that all ordinary land of the Overworld shares), `growth/nether` (the same for t
 
 ### `ground`
 
-Blocks are written as in commands, such as `minecraft:basalt[axis=y]`.
+Every field may be missing. What isn't there stays as the dimension has it, so a simple land is one
+line: `"ground": { "top": "minecraft:podzol" }`. A rich one:
+
+```json
+{
+  "top": "minecraft:grass_block",
+  "below": { "minecraft:dirt": 3, "minecraft:clay": 1 },
+  "rock": { "minecraft:tuff": 5, "minecraft:stone": 3, "minecraft:calcite": 1 },
+  "under_water": "minecraft:mud",
+  "shore": { "minecraft:moss_block": 1, "minecraft:mud": 2 },
+  "patches": {
+    "minecraft:water": { "share": 0.3, "size": 15 },
+    "minecraft:coarse_dirt": { "share": 0.2, "size": 12, "edge": "frayed" }
+  },
+  "above": {
+    "100": { "top": "minecraft:podzol" },
+    "125": { "top": "minecraft:snow_block", "below": "minecraft:snow_block" }
+  }
+}
+```
+
+| Field | Overworld | Nether | End | Its blocks are counted |
+|---|---|---|---|---|
+| `top` | The top block | The floor | The islands' top | One block |
+| `below` | Under it | Under it | Under it | From the top down |
+| `rock` | The rock inside, above the sea | The rest, which walls show | The rest, which the islands' sides show | By height, again and again |
+| `underside` | No effect | The ceiling | The islands' underside | From the lowest block up |
+| `cliff` | Steep land, instead of `top` and `below` | No effect | The same at the islands' rims | By height, again and again |
+| `under_water` | Under water, instead of both | Under lava | | From the top down |
+| `shore` | Land level with the sea or a block higher, instead of both | The same at the lava | | From the top down |
+| `patches` | Other blocks here and there | | | |
+| `above` | What is different from a height up | | | |
+
+**Blocks** are written as in commands. A state goes in brackets, `minecraft:basalt[axis=x]`, and what
+isn't said has its usual value. `top` is one block. The others are
+
+- a block, which is 3 thick: `"below": "minecraft:dirt"`,
+- blocks with their thickness, in this order: `{ "minecraft:dirt": 3, "minecraft:clay": 1 }`,
+- a list of those, if a block comes twice:
+  `[{ "minecraft:dirt": 2, "minecraft:clay": 1 }, { "minecraft:dirt": 2 }]`.
+
+If a file is laid over another, a block that both have keeps its place and gets the new thickness,
+and a new one comes last. A list replaces everything. All together are at most 48 thick. The first
+layer is up to 3 blocks thicker or thinner in places, like the game's own ground, and bands are a
+little wavy.
+
+**`patches`**, by block:
 
 | Field | Default | |
 |---|---|---|
-| `top` | the dimension's | The top block |
-| `below` | the dimension's | The blocks under it |
-| `depth` | `3` | How many of those, 0 to 15 |
-| `cliff` | none | Instead of both on steep land. Not in the Nether, whose ceiling hides the land |
-| `under_water` | none | Instead of both under water, and under lava |
-| `patches` | `{}` | Other blocks for the top: `"<block>": { "noise", "min", "max" }`. A block is used where the noise is between the two values. The first that fits wins |
+| `share` | needed | How much of the land it gets, 0 to 1 |
+| `size` | `12` | About how many blocks a patch is across, 1 to 200. With 1 single blocks are strewn about |
+| `shape` | `spots` | Or `veins`, long thin lines. The larger `size` and `share`, the wider |
+| `edge` | `sharp` | Or `frayed`, with loose blocks around the rim |
+| `on` | `top` | Or `cliff`, `under_water`, `underside`, or a list of them |
+| `depth` | `1` | How many blocks deep, 1 to 8 |
 
-`noise` is one of the game's, `minecraft:surface` by default. Its values are mostly between -1 and 1,
-and near 0 most often.
+Where patches meet, the one written first wins. The others get more elsewhere, so **each has its
+`share` of the whole land**, and together they can't have more than 1. A share holds on average over
+some hundred blocks, not in every valley.
 
-In the Overworld the floors of caves stay as they are. In the Nether and the End every floor gets the
-ground. Bedrock always stays. Other biomes aren't touched.
+**`above`** has heights, and each may have all these fields but `above`. What it doesn't name stays as
+it is lower down. `patches` replace all of those below; `"patches": {}` takes them away. The change
+goes up and down by some blocks. In the Overworld 63 is the sea.
+
+**What is taken care of:**
+
+- Sand, gravel and concrete powder never hang over a hole. The lowest block becomes sandstone,
+  concrete or what the dimension has there.
+  The game's own gravel, which grows like an ore, still hangs, and so does ground under which a
+  structure clears a room afterwards.
+- Grass, mycelium and nylium are only used where there is air above, and the dimension's ground takes
+  their place elsewhere. Under a layer of snow grass stays, and `minecraft:freeze_top_layer` makes it
+  snowy by itself, so leave `snowy` out.
+- Water, lava and powder snow only work as patches. **Pools lie level with the dimension's sea** and
+  have its fluid, as in the game's swamps, so they never run out. Land that is higher gets no pools,
+  the End none at all, and the `share` is that of the land at this height. A pool that a cave would
+  drain becomes land.
+- **Borders are never straight.** Within about ten blocks of another land its ground reaches into
+  yours in bays, with what the game has there: sand from a desert, nylium from a forest. The other
+  side doesn't change. At rivers, oceans and beaches your ground goes on to the border.
+- Plants, leaves, slabs, chests and other things that aren't plain, full blocks can't be ground.
+- Caves go through your blocks as through the game's.
+
+`/slop_biomes check` names what was left out, and warns if magma and powder snow take more than 15 %
+of the land.
+
+**Ores** only grow in certain blocks. The game's are in stone, granite, diorite, andesite, tuff and
+deepslate, and in the Nether quartz and gold in netherrack, ancient debris also in basalt and
+blackstone. `rock` of anything else has none, and players would dig there for nothing. In the
+Overworld that is only the rock above the sea. If more than half of the rock can't hold an ore that
+the biome has in `growth`, `/slop_biomes check` names it.
+
+**Animals** only appear on grass, with few exceptions, such as goats on stone, snow and gravel.
+Monsters appear on any of these blocks but magma and ice. Trees need dirt, grass, podzol, moss or mud.
+
+The floors of caves in the Overworld stay as they are. In the Nether and the End every floor gets the
+ground. Bedrock always stays, and so do all other biomes. The dimension's sea, slopes and hills are the
+game's too.
 
 ### `growth`
 
@@ -444,8 +527,12 @@ checkerboards and mods with a kind of biome source of their own stay as they are
   along. So structures, commands and chunks all get the same answer.
 - `GrowthNumbers` numbers what grows in the game's biomes as if ours weren't there and ours after that.
   Otherwise trees and ores in the game's own biomes would stand elsewhere than without the mod.
-- `GroundRule` lays the ground over the dimension's own rules while a chunk is made. The dimension's
-  settings aren't changed, so nothing of it is saved with a world.
+- `GroundRule` lays the ground over the dimension's own rules while a chunk is made, also over those
+  that other mods add. The dimension's settings aren't changed, so nothing of it is saved with a
+  world. `GroundLayer` chooses the blocks, `GroundNoise` says where patches and waves are.
+- A chunk is made before its neighbors, so the ground can't ask what is beside it. That is why pools
+  lie level with the sea, and why the sides of islands and the Nether's walls are `rock`, the whole
+  inside, and not only what shows.
 - `GrowthOrder` is the one order for all growth.
 - A new part of the format gets a record with a codec in `data/` and a line in `PartKind`.
 

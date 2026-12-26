@@ -49,6 +49,7 @@ loom.runs {
         def shots = biome ? (packs ? "5 packs ${packs};" : '') + "10 biome ${biome}" : ''
         property 'slop.shots', (project.findProperty('shots') ?: shots) as String
         property 'slop.shots.folder', file('run/shots').absolutePath
+        property 'slop.shots.world', (project.findProperty('world') ?: '') as String
         // -Pwithout=slop_combat leaves mods out, to see the others without them.
         if (project.hasProperty('without')) {
             property 'fabric.debug.disableModIds', project.findProperty('without') as String

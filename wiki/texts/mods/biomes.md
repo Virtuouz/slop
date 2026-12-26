@@ -4,7 +4,7 @@ label: mod:biomes
 
 Lands of our own beside the game's: what the ground is made of, what grows and lives there, and the color of the sky. A few will be rare finds and others ordinary country, and most of the world stays as the game makes it.
 
-**The mod brings no lands of its own yet.** The machine that builds them from files is done, and so is the one that finds each a place in the world. The lands themselves come next.
+**The mod brings no lands of its own yet.** The machine that builds them from files is done, the one that finds each a place in the world too, and now also the ground: its layers, cliffs, shores, pools and patches, in the Nether with walls and ceiling and in the End down to the underside of the islands. The lands themselves come next.
 
 {{biomes}}
 

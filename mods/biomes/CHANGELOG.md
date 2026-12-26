@@ -6,6 +6,15 @@
   found" because of them.
 - A file with a mistake is left out and named in the log. `/slop_biomes check` lists the same.
 - An example pack with two biomes and a world type for each, switched off.
+- The ground of a biome: top, layers below, rock, cliffs, shores, the bottom of lakes, the Nether's
+  ceiling and the underside of the End's islands, each with depths or bands, and other ground from a
+  height up.
+- Patches in the ground by share and size, as spots or veins, with sharp or frayed edges, and pools
+  level with the sea.
+- Where our land meets another, the grounds reach into each other instead of ending in a line.
+- Sand and gravel of our ground never hang over holes, and caves go through any block of it.
+- `/slop_biomes check` names blocks that can't be ground, and warns about ground that hurts and rock
+  that takes ores away.
 - Biomes have a place in ordinary worlds: the part `location` says in which dimensions, instead of
   which of the game's biomes, and how much of that land or, for rare ones, one in how many blocks.
 - At least 60 % of every kind of land stays the game's, however many biomes there are. Rare ones have
