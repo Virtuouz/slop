@@ -26,10 +26,14 @@ export function curve(keys){const n=keys.length,dim=keys[0][1].length;if(n==1)re
  const M=keys.map((_,i)=>[...Array(dim)].map((_,j)=>{if(!i||i==n-1)return 0;const a=D[i-1][j],b=D[i][j];return a*b<=0?0:3*(h[i-1]+h[i])/((2*h[i]+h[i-1])/a+(h[i]+2*h[i-1])/b)}));
  return t=>{let i=keys.findIndex(k=>k[0]>t);if(i<0)return keys[n-1][1];if(!i)return keys[0][1];i--;const u=(t-keys[i][0])/h[i],u2=u*u,u3=u2*u;
   return keys[i][1].map((v,j)=>v*(2*u3-3*u2+1)+M[i][j]*h[i]*(u3-2*u2+u)+keys[i+1][1][j]*(3*u2-2*u3)+M[i+1][j]*h[i]*(u3-u2))}}
+/** Places that are taken at once and then held: [time, numbers, seconds the jump takes]. Before the first it is nothing. */
+export function jerks(list){const zero=[].concat(list[0][1]).map(()=>0);return t=>{let v=zero;for(const[at,to,d=.05]of list){if(t<at)break;v=v.map((x,i)=>x+([].concat(to)[i]-x)*Math.min(1,(t-at)/d))}return v}}
+/** A clock that may stand still and jump: straight between [time, what it shows]. */
+export const clock=list=>t=>{const i=list.findIndex(k=>k[0]>t);if(i<0)return list.at(-1)[1];if(!i)return list[0][1];const[a,x]=list[i-1],[b,y]=list[i];return x+(y-x)*(t-a)/(b-a)};
 const HELD=['blade_right','blade_left'];
 /** A pose at every moment from a few keys [time, {channel: value}]. Each channel has only the keys that name it; all of them
- * start in the pose from and end in to. */
-export function posed(L,from,to,keys){const c={};for(const ch of Object.keys(from)){const ks=[[0,from[ch]],...keys.filter(([t,p])=>p[ch]&&t>0&&t<L).map(([t,p])=>[t,p[ch]]),[L,keys.find(([t,p])=>t==L&&p[ch])?.[1][ch]??to[ch]]];
+ * start in the pose from and end in to. late: channels that come a little before or after the others. */
+export function posed(L,from,to,keys,late={}){const c={};for(const ch of Object.keys(from)){const ks=[[0,from[ch]],...keys.filter(([t,p])=>p[ch]&&t>0&&t<L).map(([t,p])=>[t+(late[ch]??0),p[ch]]),[L,keys.find(([t,p])=>t==L&&p[ch])?.[1][ch]??to[ch]]];
   if(HELD.includes(ch))for(let i=1;i<ks.length;i++)if(ks[i][1].reduce((s,v,j)=>s+v*ks[i-1][1][j],0)<0)ks[i]=[ks[i][0],ks[i][1].map(v=>-v)];
   c[ch]=curve(ks)}
  return t=>Object.fromEntries(Object.entries(c).map(([ch,f])=>[ch,f(t)]))}
@@ -58,13 +62,15 @@ const PIVOT={neck:'neck',head:'head',hips:'hips'};
 class Weights{
  constructor(G){this.G=G;this.all=HANGS.map(([name,n,on,k,with_])=>({name,on,k,with:with_,bones:n?[...Array(n)].map((_,i)=>name+'_'+(i+1)):[name],rest:G[n?name+'_1':name]}))}
  /** Moves by dt towards where a body in this state lets them hang. first: they hang still. */
- step(S,sink,wind,dt,first){const{g,at}=S,floor=1.2;
+ step(S,sink,wind,dt,first,rises=.1){const{g,at}=S,floor=1.2;
   for(const c of this.all){const base=this.G[c.on],a=add(add(at[PIVOT[c.on]],mv(g[c.on],sub(c.rest[0],base))),sink);if(first){c.p=c.rest.map(q=>add(a,sub(q,c.rest[0])));c.v=c.p.map(()=>[0,0,0])}
    c.p[0]=a;for(let i=1;i<c.p.length;i++){const d=sub(c.rest[i],c.rest[i-1]),l=len(d),goal=add(c.p[i-1],lerp(d,mv(g[c.on],d),c.with)),k=c.k/(1+(i-1)*.25),old=c.p[i];
      const v=c.v[i],f=sub(add(mul(sub(goal,old),k),wind),mul(v,2*Math.sqrt(k)*.55));let q=add(old,mul(add(v,mul(f,dt)),dt));
      // not through her back, and not through the ground
      if(c.name.startsWith('hair'))for(const[x,y,w]of[['hips','chest',6.6],['chest','neck',5.4]]){const A=add(at[x],sink),B=add(at[y],sink),u=sub(B,A),t=Math.max(0,Math.min(1,dot(sub(q,A),u)/dot(u,u))),m=add(A,mul(u,t)),o=sub(q,m),e=len(o);if(e<w)q=add(m,mul(o,w/(e||1)))}
-     q=add(c.p[i-1],mul(unit(sub(q,c.p[i-1])),l));if(q[1]<floor&&sink[1]>-1)q=[q[0],floor,q[2]];
+     // hair flies out to the side at most, unless she herself falls or rises out of a pool
+     const up=c.name.startsWith('lantern')?.5:rises;q=add(c.p[i-1],mul(unit(sub(q,c.p[i-1])),l));if(q[1]-c.p[i-1][1]>up*l){const m=[q[0]-c.p[i-1][0],0,q[2]-c.p[i-1][2]],e=len(m)||1;q=add(c.p[i-1],add(mul(m,l*Math.sqrt(1-up*up)/e),[0,up*l,0]))}
+     if(q[1]<floor&&sink[1]>-1)q=[q[0],floor,q[2]];
      c.v[i]=first?[0,0,0]:mul(sub(q,old),1/dt);c.p[i]=q}}}
  turns(S,r){for(const c of this.all){let m=S.g[c.on];c.bones.forEach((b,i)=>{const d=mv(m,sub(c.rest[i+1],c.rest[i])),n=mm(align(d,sub(c.p[i+1],c.p[i])),m);r[b]=mm(tr(m),n);m=n})}}}
 
@@ -73,8 +79,8 @@ const fix=v=>v.map(x=>+x.toFixed(2)+0);
 /** Leaves out keys that lie on the line between their neighbours, to within e. */
 function thin(ks,e){const out=[ks[0]];let a=0;for(let i=2;i<=ks.length;i++){const fits=i<ks.length&&ks.slice(a+1,i).every(([t,v])=>{const u=(t-ks[a][0])/(ks[i][0]-ks[a][0]);return[].concat(v).every((x,j)=>Math.abs(x-([].concat(ks[a][1])[j]+([].concat(ks[i][1])[j]-[].concat(ks[a][1])[j])*u))<e)});if(!fits){out.push(ks[i-1]);a=i-1}}return out}
 /** A clip from a pose at every moment. A repeated one is run through until what hangs swings as it did a round before. */
-export function clip(G,L,loop,pose,{fps=20}={}){const n=Math.round(L*fps),keys={},sub_=6,dt=1/fps/sub_,W=new Weights(G),state=t=>{const P=pose(t);return[solve(G,P),P]},last={},track=[];
- const run=t=>{const[S,P]=state(t);W.step(S,P.sink,P.wind,dt)};
+export function clip(G,L,loop,pose,{fps=20,rises=.1}={}){const n=Math.round(L*fps),keys={},sub_=fps>20?3:6,dt=1/fps/sub_,W=new Weights(G),state=t=>{const P=pose(t);return[solve(G,P),P]},last={},track=[];
+ const run=t=>{const[S,P]=state(t);W.step(S,P.sink,P.wind,dt,0,rises)};
  {const[S,P]=state(0);W.step(S,P.sink,P.wind,dt,1);for(let i=0;i<fps*sub_*2;i++)W.step(S,P.sink,P.wind,dt)}
  if(loop=='loop')for(let k=0;k<2;k++)for(let i=0;i<n*sub_;i++)run(i*dt);
  const key=(b,c,t,v)=>((keys[b]??={})[c]??=[]).push([t,v]);

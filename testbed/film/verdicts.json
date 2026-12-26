@@ -87,6 +87,28 @@
       "revive_start": ["touch", "film", "everything sets off at once and the sun hops off her back"],
       "revive_end": ["anew", "film", "the arms are flung up in 0.1 s without any wind-up, and she is standing again at once"]
     },
+    "morwenna_beast": {
+      "idle": ["fine", "film", "24 s, uneven jerks between complete stillness"],
+      "walk": ["fine", "film", "four rounds, the planted toe stays where it is"],
+      "run": ["fine", "film", "four rounds, the planted toe stays where it is; a real chase at 7.3 blocks a second"],
+      "swipe_right": ["fine", "film", "the crescent beside her head shows its broad side"],
+      "swipe_left_follow": ["fine", "film", "begins where the right swipe ends"],
+      "swipe_both_follow_left": ["fine", "film", "begins where the left swipe ends"],
+      "dive": ["fine", "film", "up on her toes and gone, the hair last"],
+      "uppercut": ["fine", "film", "the blade first, then she"],
+      "pool_swipe": ["fine", "film", "rises with the crescent already held"],
+      "portal_dash": ["fine", "film", "flat, the cloth and hair stream back"],
+      "volley": ["fine", "film", "folds up, trembles more and more, bursts open"],
+      "weak_start": ["fine", "film", "falls between her blades"],
+      "weak": ["fine", "film", ""],
+      "weak_end": ["fine", "film", ""],
+      "prayer": ["fine", "film", ""],
+      "death": ["fine", "film", "a last fit, then prayer, then she falls"],
+      "swipe_left": ["fine", "numbers", "not filmed, mirror of `swipe_right`"],
+      "swipe_right_follow": ["fine", "numbers", "not filmed, mirror of `swipe_left_follow`"],
+      "swipe_both": ["fine", "numbers", "not filmed, made like `swipe_both_follow_left`"],
+      "swipe_both_follow": ["fine", "numbers", "not filmed, made like `swipe_both_follow_left`"]
+    },
     "aveline": {
       "arrival": ["fine", "film", "looks up out of the kneeling pose, the hair swings out"],
       "dash_0": ["touch", "film", "wind-up and cut read well; it ends as a still pose and leaves the way back to blending"],

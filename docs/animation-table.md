@@ -16,8 +16,8 @@ The looks from Leather to Netherite were not filmed. Their `attack` and `death` 
 
 | Verdict | Seen on film | From numbers only |
 | --- | --- | --- |
-| Fine | 63 | 440 |
-| Touch up | 34 | 169 |
+| Fine | 79 | 446 |
+| Touch up | 34 | 170 |
 | Make anew | 6 | 11 |
 
 ## Aveline
@@ -82,7 +82,7 @@ The looks from Leather to Netherite were not filmed. Their `attack` and `death` 
 | `weak_hurt` | 0.4 s | 0, 0.4 | 5 of 148 | 0.63 | 0 s | 74 | Touch up | numbers | a jerk of 0.4 s for 10 blocks |
 | `death` | 3.4 s | 0.1, 3.3 | 51 of 148 | 0.7 | 0.5 s | 12 | Fine | numbers |  |
 | `gaze_open` | 2 s | 0.9, 0.85 | 49 of 148 | 0.35 | 0.4 s | 10 | Fine | numbers |  |
-| `gaze` | 3 s | loop | 31 of 148 | 0.03 | 0.5 s | 12 | Fine | numbers |  |
+| `gaze` | 3 s | loop | 1 of 148 | 0 | 0 s | 13 | Fine | numbers |  |
 | `gaze_close` | 1.7 s | 0.6, 0.95 | 49 of 148 | 0.33 | 0.4 s | 10 | Fine | numbers |  |
 | `vortex` | 5.8 s | 3.35, 1.85 | 91 of 148 | 4.12 | 3.11 s | 10 | Fine | numbers |  |
 | `severance` | 2.6 s | 1.4, 0.1 | 60 of 148 | 3.92 | 1.44 s | 11 | Touch up | numbers | no echo |
@@ -99,7 +99,7 @@ The looks from Leather to Netherite were not filmed. Their `attack` and `death` 
 | `hand_raise` | 3 s | 0.05, 0.15 | 92 of 148 | 11.09 | 1.5 s | 10 | Fine | numbers |  |
 | `hand_lie` | 4 s | loop | 13 of 148 | 0.01 | 0.58 s | 13 | Fine | numbers |  |
 | `hand_home` | 3 s | 0.8, 1.15 | 92 of 148 | 2.15 | 0.4 s | 10 | Fine | numbers |  |
-| `hand_sweep` | 5.2 s | 1.75, 2.8 | 77 of 148 | 2.49 | 0.25 s | 13 | Fine | numbers |  |
+| `hand_sweep` | 5.2 s | 1.6, 2.5 | 77 of 148 | 5.08 | 0.25 s | 13 | Fine | numbers |  |
 
 ## Celophane
 
@@ -318,6 +318,36 @@ The looks from Leather to Netherite were not filmed. Their `attack` and `death` 
 | `phase` | 2.4 s | 1.05, 1.25 | 40 of 76 | 2.71 | 0.25 s | 9 | Fine | film | folds in and opens; the sun swells after her hands |
 | `death` | 3 s | 2.6, 0.25 | 41 of 76 | 1.81 | 1.05 s | 6 | Fine | numbers |  |
 | `shut` | 1 s | loop | 0 of 76 | 0 | 0 s | 27 | Fine | numbers |  |
+
+## Morwenna beast
+
+6.4 blocks tall.
+
+| Move | Length | Before, after | Bones | Pace | Spread | Left out | Verdict | From | Why |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `idle` | 24 s | loop | 56 of 69 | 4.51 | 5.55 s |  | Fine | film | 24 s, uneven jerks between complete stillness |
+| `walk` | 4.8 s | loop | 43 of 69 | 2.53 | 1.2 s |  | Fine | film | four rounds, the planted toe stays where it is |
+| `run` | 2.8 s | loop | 43 of 69 | 3.38 | 1.2 s |  | Fine | film | four rounds, the planted toe stays where it is; a real chase at 7.3 blocks a second |
+| `swipe_right` | 1.1 s | 0.55, 0.55 | 38 of 69 | 13 | 0.2 s |  | Fine | film | the crescent beside her head shows its broad side |
+| `swipe_left` | 1.1 s | 0.5, 0.55 | 38 of 69 | 13 | 0.17 s |  | Fine | numbers | not filmed, mirror of `swipe_right` |
+| `swipe_right_follow` | 0.9 s | 0.35, 0.55 | 38 of 69 | 13 | 0.23 s |  | Fine | numbers | not filmed, mirror of `swipe_left_follow` |
+| `swipe_left_follow` | 0.9 s | 0.35, 0.55 | 38 of 69 | 13 | 0.15 s |  | Fine | film | begins where the right swipe ends |
+| `swipe_both` | 1.3 s | 0.6, 0.6 | 38 of 69 | 13.88 | 0.28 s |  | Fine | numbers | not filmed, made like `swipe_both_follow_left` |
+| `swipe_both_follow` | 1.1 s | 0.45, 0.6 | 38 of 69 | 13.88 | 0.05 s |  | Fine | numbers | not filmed, made like `swipe_both_follow_left` |
+| `swipe_both_follow_left` | 1.1 s | 0.45, 0.6 | 38 of 69 | 13.88 | 0.05 s |  | Fine | film | begins where the left swipe ends |
+| `dive` | 0.8 s | 0.35, 0.45 | 37 of 69 | 6.64 | 0.17 s |  | Fine | film | up on her toes and gone, the hair last |
+| `rise` | 1.6 s | 1.15, 0.4 | 37 of 69 | 3.65 | 0.7 s |  | Fine | numbers |  |
+| `uppercut` | 1.2 s | 0.05, 1.1 | 37 of 69 | 8.6 | 0.17 s |  | Fine | film | the blade first, then she |
+| `pool_swipe` | 1.3 s | 0.3, 0.9 | 39 of 69 | 13.34 | 0.28 s |  | Fine | film | rises with the crescent already held |
+| `portal_dash` | 1.1 s | 0.1, 0.9 | 36 of 69 | 5.66 | 0.45 s |  | Fine | film | flat, the cloth and hair stream back |
+| `volley` | 2.2 s | 1.05, 0.95 | 38 of 69 | 12.09 | 0.15 s |  | Fine | film | folds up, trembles more and more, bursts open |
+| `prayer` | 12 s | loop | 48 of 69 | 2.55 | 4.9 s |  | Fine | film |  |
+| `weak` | 8 s | loop | 42 of 69 | 4.23 | 3 s |  | Fine | film |  |
+| `weak_start` | 0.8 s | 0.6, 0.2 | 36 of 69 | 1.74 | 0.25 s |  | Fine | film | falls between her blades |
+| `weak_end` | 1 s | 0.1, 0.9 | 36 of 69 | 0.83 | 0.25 s |  | Fine | film |  |
+| `hurt` | 0.35 s | 0.05, 0.15 | 2 of 69 | 3.76 | 0 s | 52 | Touch up | numbers | a jerk of 0.35 s for 6.4 blocks |
+| `death` | 3.2 s | 0.4, 2.8 | 38 of 69 | 4.32 | 1.55 s |  | Fine | film | a last fit, then prayer, then she falls |
+| `spawn` | 1.6 s | 1.15, 0.4 | 37 of 69 | 3.65 | 0.7 s |  | Fine | numbers |  |
 
 ## Morwenna nun
 

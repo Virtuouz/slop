@@ -95,6 +95,7 @@ These are suggestions, taken from who they are, until the owner has judged them:
 
 | Boss or family | Language |
 | --- | --- |
+| Morwenna, last form | **Something wears a dancer and doesn't know how.** Dead still, then one part of her jerks, the head by itself; bits of the bride's dance come up and break off. A jerk never lifts a blade: what does is an attack, drawn back at once and held |
 | Aveline | **She fences with a scythe.** Exact steps on pointed feet and a hero's salute; the more the growth has of her, the more an arm acts before she does |
 | Ondine | **She flutters and settles.** Never a straight line: she drifts, stops dead in the air and opens her wings like eyes; the tail behind her always wants something else |
 | Frater 474 | **He performs a rite.** Few, square, equal gestures with a pause after each, hands back in the sleeves; his brothers do the same a moment later, or wrongly |
