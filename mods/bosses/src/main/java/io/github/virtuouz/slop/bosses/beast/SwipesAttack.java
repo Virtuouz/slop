@@ -153,12 +153,6 @@ final class SwipesAttack extends BeastAttack<SwipesAttack.Numbers> {
         Cue cue = cue(hit).warned(lock).clip(clip).mark(() -> lock(side, hit));
         cue.sound(
                 boss::position, SoundEvents.TRIDENT_RETURN, 1.5F, side == Side.BOTH ? 0.5F : 0.7F);
-        if (side != Side.LEFT) {
-            swing(hit, true);
-        }
-        if (side != Side.RIGHT) {
-            swing(hit, false);
-        }
         at(hit + BeastClips.NEXT, () -> next(side));
         at(
                 cue.clipEnd(),

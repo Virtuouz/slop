@@ -4,13 +4,18 @@ import io.github.virtuouz.slop.bosses.SlopBosses;
 import io.github.virtuouz.slop.bosses.attack.AttackEffect;
 import io.github.virtuouz.slop.bosses.attack.FightFiles;
 import io.github.virtuouz.slop.bosses.beast.BeastAttacks;
+import io.github.virtuouz.slop.bosses.beast.Boxes;
 import io.github.virtuouz.slop.bosses.beast.PoolStage;
 import io.github.virtuouz.slop.bosses.entity.Boss;
+import io.github.virtuouz.slop.bosses.entity.BossPart;
 import io.github.virtuouz.slop.bosses.entity.Bosses;
+import io.github.virtuouz.slop.bosses.entity.Look;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
@@ -22,6 +27,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -30,6 +36,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
 
 /** The eclipse's beast: that all she does can be seen, stepped out of, and ends well. */
@@ -131,6 +138,74 @@ public final class BeastGameTest implements FabricGameTest {
                     scene.check(!boss.attacks().isBusy(), "She is done");
                     scene.end();
                 });
+    }
+
+    /**
+     * In the middle of every lunge, aimed at where her head is drawn then. That the table says
+     * where it is drawn, BoxesTest checks.
+     */
+    @GameTest(template = EMPTY_STRUCTURE, batch = "bosses", timeoutTicks = 500)
+    public void aBlowOnHerHeadHitsWhileSheLunges(GameTestHelper helper) {
+        Scene scene = new Scene(helper, 1404);
+        ServerPlayer player = sturdy(scene, 0, 9);
+        Boss boss = scene.still("morwenna_beast", 0, 0);
+        only(boss, "swipes", "");
+        // With the tick of each at which its blade is on its way.
+        Map<String, Integer> clips =
+                new TreeMap<>(
+                        Map.of(
+                                "swipe_right", 12,
+                                "swipe_left", 12,
+                                "swipe_right_follow", 8,
+                                "swipe_left_follow", 8,
+                                "swipe_both", 14,
+                                "swipe_both_follow", 10,
+                                "swipe_both_follow_left", 10,
+                                "uppercut", 4,
+                                "pool_swipe", 7,
+                                "portal_dash", 4));
+        int each = 34;
+        int begin = READY;
+        for (Map.Entry<String, Integer> entry : clips.entrySet()) {
+            String clip = entry.getKey();
+            int ticks = entry.getValue();
+            scene.after(begin, () -> boss.play(clip, 26));
+            scene.after(
+                    begin + Look.blendTicks(clip) + ticks,
+                    () -> {
+                        Vec3 at = Boxes.at(clip, "head", ticks);
+                        Vec3 front = Vec3.directionFromRotation(0, boss.yBodyRot);
+                        Vec3 head =
+                                boss.position()
+                                        .add(front.scale(at.z))
+                                        .add(-front.z * at.x, at.y + 0.85, front.x * at.x);
+                        Vec3 eye = head.add(front.scale(2.5));
+                        EntityHitResult hit =
+                                ProjectileUtil.getEntityHitResult(
+                                        player,
+                                        eye,
+                                        head,
+                                        new AABB(eye, head).inflate(2),
+                                        one -> one instanceof BossPart part && isHead(part),
+                                        9);
+                        scene.check(hit != null, "The blow finds her head in " + clip);
+                        float before = boss.getHealth();
+                        hit.getEntity().hurt(player.damageSources().playerAttack(player), 5);
+                        scene.check(boss.getHealth() < before, "And hurts her in " + clip);
+                    });
+            begin += each;
+        }
+        scene.after(
+                begin,
+                () -> {
+                    Vec3 at = boss.part("head").position().subtract(boss.position());
+                    scene.near(at.y, 3.6, 0.01, "Then it is where it was");
+                    scene.end();
+                });
+    }
+
+    private static boolean isHead(BossPart part) {
+        return part.partName().equals("head");
     }
 
     /** The three ways out come one after another, each once. */

@@ -139,8 +139,8 @@ public final class Bosses {
                                     List.of(
                                             new PartSpec("head", 0, 3.6, 0.5, 1.3F, 1.7F),
                                             new PartSpec("scythe_right", 1.7, 0.1, 1.9, 1.7F, 2.5F),
-                                            new PartSpec(
-                                                    "scythe_left", -2.3, 0.2, 1.5, 1.7F, 2.7F)),
+                                            new PartSpec("scythe_left", -2.3, 0.2, 1.5, 1.7F, 2.7F),
+                                            new PartSpec("body", 0, 2.1, 0, 1.4F, 1.6F)),
                                     Map.of(
                                             "",
                                             Look.of("morwenna_beast")
@@ -154,7 +154,8 @@ public final class Bosses {
                                                     new PartSpec(
                                                             "scythe_right", 2.1, 0, 2.3, 2, 1.6F),
                                                     new PartSpec(
-                                                            "scythe_left", -2.1, 0, 2.1, 2, 1.6F)),
+                                                            "scythe_left", -2.1, 0, 2.1, 2, 1.6F),
+                                                    new PartSpec("body", 0, 0.9, 0.3, 1.4F, 1.6F)),
                                             false,
                                             16,
                                             20,

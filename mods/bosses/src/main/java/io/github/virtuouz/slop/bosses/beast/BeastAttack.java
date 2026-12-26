@@ -109,25 +109,6 @@ abstract class BeastAttack<S> extends Attack<S> {
     /** A blow of hers hurt someone. */
     void struck(LivingEntity one) {}
 
-    /** Her scythes' hitboxes go along with a swipe that lands in this tick. */
-    final void swing(int hit, boolean right) {
-        String scythe = right ? "scythe_right" : "scythe_left";
-        double out = right ? 1 : -1;
-        at(hit - 7, () -> boss.movePart(scythe, new Vec3(2.7 * out, 2.4, 0.2), 0.6));
-        at(hit - 1, () -> boss.movePart(scythe, new Vec3(0, 1, 2.9), 1.8));
-        at(hit + 2, () -> boss.movePart(scythe, new Vec3(-1.7 * out, 0.8, 2.2), 1));
-        at(hit + 9, () -> boss.resetPart(scythe, 0.4));
-        own(() -> boss.resetPart(scythe, 0.4));
-        lean(hit - 3, hit + 9);
-    }
-
-    /** She bends forward in a blow, and her head with her. */
-    final void lean(int from, int to) {
-        at(from, () -> boss.movePart("head", new Vec3(0, 3.3, 1.5), 0.4));
-        at(to, () -> boss.resetPart("head", 0.3));
-        own(() -> boss.resetPart("head", 0.3));
-    }
-
     // Through the ground
 
     /**

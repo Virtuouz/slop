@@ -199,6 +199,10 @@ She comes up only where there is ground under her and room for all of her, never
 or a wall. A dash ends before a wall or a drop. If the server stops while she is under the ground, she
 rises where she dived.
 
+Her head, body and scythes are hit where they are drawn, in a lunge too. The server can't read her model,
+so `boxes/morwenna_beast.json` has the place of each of them for every tick of each clip. After a
+change of her clips or model, `:mods:bosses:test` writes that file anew and fails once: commit it.
+
 ## Bula
 
 Bula, twenty blocks tall, hovers six blocks over the land and drifts across it, through trees and

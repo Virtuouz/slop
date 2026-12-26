@@ -342,9 +342,6 @@ final class PoolAttack extends BeastAttack<PoolAttack.Numbers> {
         announce(PoolStage.UPPERCUT, ring, hit - tick);
         int up = hit - BeastClips.UPPERCUT.moment();
         at(up, () -> surface(from, yaw, BeastClips.UPPERCUT));
-        at(up + 1, () -> boss.movePart("scythe_right", new Vec3(1, 3, 1.6), 2));
-        at(up + 12, () -> boss.resetPart("scythe_right", 0.4));
-        own(() -> boss.resetPart("scythe_right", 0.4));
         Pass once = new Pass();
         for (int i = 0; i < BLOW; i++) {
             at(hit + i, () -> rise(ring, once));
@@ -375,7 +372,6 @@ final class PoolAttack extends BeastAttack<PoolAttack.Numbers> {
         announce(PoolStage.SWIPE, arc, hit - tick);
         int up = hit - BeastClips.POOL_SWIPE.moment();
         at(up, () -> surface(from, yaw, BeastClips.POOL_SWIPE));
-        swing(hit, true);
         blow(arc, hit, 0, own.damage());
         closePool(up + 18);
         after(up + SWIPE_FREE, up + BeastClips.POOL_SWIPE.ticks());
@@ -449,17 +445,13 @@ final class PoolAttack extends BeastAttack<PoolAttack.Numbers> {
                 out,
                 () -> {
                     surface(from, yaw, BeastClips.DASH);
-                    boss.movePart("scythe_right", new Vec3(0.4, 0.6, 3.6), 3);
-                    own(() -> boss.resetPart("scythe_right", 0.4));
                     sound(from, SoundEvents.TRIDENT_RIPTIDE_2.value(), 2.5F, 0.6F);
                 });
-        lean(out + 1, out + 14);
         Pass once = new Pass();
         for (int i = 1; i <= BeastClips.DASH_TICKS; i++) {
             int now = i;
             at(out + i, () -> fly(flight, lane, now, once));
         }
-        at(out + 14, () -> boss.resetPart("scythe_right", 0.4));
         after(out + DASH_FREE, out + BeastClips.DASH.ticks());
     }
 
