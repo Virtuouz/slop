@@ -393,6 +393,20 @@
         "then": []
       },
       {
+        "name": "here",
+        "argument": false,
+        "level": 2,
+        "runs": true,
+        "then": []
+      },
+      {
+        "name": "list",
+        "argument": false,
+        "level": 2,
+        "runs": true,
+        "then": []
+      },
+      {
         "name": "map",
         "argument": false,
         "level": 2,
@@ -406,6 +420,36 @@
             "then": []
           }
         ]
+      },
+      {
+        "name": "nearest",
+        "argument": false,
+        "level": 2,
+        "runs": false,
+        "then": [
+          {
+            "name": "biome",
+            "argument": true,
+            "level": 2,
+            "runs": true,
+            "then": [
+              {
+                "name": "within",
+                "argument": true,
+                "level": 2,
+                "runs": true,
+                "then": []
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "reload",
+        "argument": false,
+        "level": 2,
+        "runs": true,
+        "then": []
       }
     ],
     "mod": "biomes"
