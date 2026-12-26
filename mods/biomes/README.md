@@ -320,8 +320,8 @@ as a whole where it would stand over a hole, reach into the empty of the End, or
 `/slop_biomes grow <thing> [seed]` puts one where you stand, as its file is after `/reload`, so you
 don't need a new world for each try.
 
-`check` also tells you when a land has more than LIMIT blocks of these things in a chunk, and which has
-the most. See [Speed](#speed).
+`check` also tells you when a land has more than 2500 blocks of these things in a chunk, and which has
+the most.
 
 ### `mood`
 

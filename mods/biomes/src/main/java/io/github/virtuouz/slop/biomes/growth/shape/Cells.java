@@ -229,8 +229,11 @@ public final class Cells {
         IntArrayFIFOQueue open = new IntArrayFIFOQueue();
         for (Int2IntMap.Entry entry : blocks.int2IntEntrySet()) {
             int at = entry.getIntKey();
-            boolean stands = foot(entry.getIntValue()) || y(at) <= land.at(x(at), z(at)) + 1;
-            if (grown(entry.getIntValue()) && stands) {
+            if (!grown(entry.getIntValue())) {
+                // Asking for the land can take long, and leaves are most of a tree.
+                continue;
+            }
+            if (foot(entry.getIntValue()) || y(at) <= land.at(x(at), z(at)) + 1) {
                 held.add(at);
                 open.enqueue(at);
             }
