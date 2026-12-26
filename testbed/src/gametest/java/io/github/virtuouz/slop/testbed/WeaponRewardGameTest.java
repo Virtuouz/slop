@@ -5,6 +5,7 @@ import io.github.virtuouz.slop.core.impl.loot.Bags;
 import io.github.virtuouz.slop.mobaffixes.mob.AffixedMobs;
 import io.github.virtuouz.slop.mobaffixes.mob.Tier;
 import io.github.virtuouz.slop.weapons.impl.WeaponComponent;
+import io.github.virtuouz.slop.weapons.impl.Weapons;
 import java.util.List;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.gametest.framework.GameTest;
@@ -62,7 +63,7 @@ public final class WeaponRewardGameTest implements FabricGameTest {
     }
 
     private static void strong(GameTestHelper helper, ItemStack weapon) {
-        int tier = Tiers.of(weapon.get(WeaponComponent.TYPE).data().orElseThrow().score());
+        int tier = Tiers.of(Weapons.score(weapon, helper.getLevel().registryAccess()));
         helper.assertTrue(tier >= 4, "tier " + tier);
     }
 

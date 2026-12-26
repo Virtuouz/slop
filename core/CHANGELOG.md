@@ -6,6 +6,11 @@
   are saved with the world. A kind may ask for gear, which gives nothing where no mod has any. This is 0.28.0.
 - `Downed` (`api.combat`): whether a player lies on the ground, bleeding out. Mods say so and ask, and
   can choose those who stand first. Whoever is down is held, and their gems, effects and jumps do nothing.
+- `GearSource` knows strong mobs (`STRONG_MOB`; tag `slop_core:strong_mobs` and
+  `GearSource.strongMobs`), and `GearSource.of` says as what a mob's loot counts. A `LootRequest` and the
+  loot functions carry the source. They roll as often as other mobs' items.
+- `Range` (`api.gear.score`): something rolled between two numbers.
+- `WeaponGuard.block`: how much of a hit a block with a weapon stops and what it costs, as the engine says.
 - `StructureSearch` (`api.world`): the nearest structure, without stopping the server.
 - For gems: `attacked` (every attack, also a miss or a shot), `friendDamaged` (a friend of the owner
   is about to lose health) and `sneakSkill` (the skill key only while sneaking, and then for that gem

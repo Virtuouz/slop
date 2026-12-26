@@ -43,7 +43,7 @@ public final class Sizes {
         if (own != null) {
             return full(own);
         }
-        int tier = tier(stack);
+        int tier = tier(stack, registries);
         return WeaponRegistries.typeOf(registries, stack.getItem())
                 .map(type -> type.sizes().get(Integer.toString(tier)))
                 .map(Sizes::full)
@@ -62,7 +62,7 @@ public final class Sizes {
                         .orElse(1.0);
         return kind == 1
                 ? size
-                : OptionalDouble.of(kind * size.orElseGet(() -> ofTier(tier(stack))));
+                : OptionalDouble.of(kind * size.orElseGet(() -> ofTier(tier(stack, registries))));
     }
 
     /** Empty for normal, and for a size that isn't there. */
@@ -86,11 +86,12 @@ public final class Sizes {
             return OptionalDouble.empty();
         }
         return OptionalDouble.of(
-                size.factor(BuiltInRegistries.ITEM.getKey(stack.getItem()), tier(stack)));
+                size.factor(
+                        BuiltInRegistries.ITEM.getKey(stack.getItem()), tier(stack, registries)));
     }
 
-    private static int tier(ItemStack stack) {
-        return Tiers.of(Weapons.data(stack).score());
+    private static int tier(ItemStack stack, HolderLookup.Provider registries) {
+        return Tiers.of(Weapons.score(stack, registries));
     }
 
     private static ResourceLocation id(String path) {

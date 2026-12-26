@@ -315,6 +315,11 @@ registers a kind of gear: no items, components, commands, loot or registries.
 
 For items that are vanilla's or another mod's, there is more:
 
+- Everything found has a `GearSource`: a chest, fishing, a trade, a mob, a strong mob, a boss, or
+  crafted. It decides how often something rolls, and a mod may let it decide how good a find is
+  (`Range` helps with that). A `LootRequest` and the loot functions (`"source"`, else a killed mob or a
+  chest) carry it too. Strong mobs are the entity tag `slop_core:strong_mobs` and whatever a mod
+  names with `GearSource.strongMobs`.
 - `GearMod.draw()` gives a `GearDraw`, which the core asks once for every item that comes out of a
   chest, a fishing rod, a trade, a crafting grid or a mob. `GearChances` is a set of settings for it.
 - `StoredRoll` keeps the roll in the item's custom data and `GearMod.hasRoll` protects it: a grid
@@ -324,6 +329,7 @@ For items that are vanilla's or another mod's, there is more:
 - `ArmorWeight.provide` (`api.combat`) tells the combat engine what a player's armor changes about
   rolls, stamina, blocks and knockback. Without the engine nobody asks.
 - `WeaponGuard.provide` (`api.combat`) does the same for what a single weapon changes about blocks.
+  `WeaponGuard.block` asks the engine what a block then stops and costs, for a tooltip.
 - `Held.is(player)` (`api.combat`) says that a player doesn't move their own body, as in a
   possession. Don't set off an effect of moving then. `Held.when` adds a rule; Slop Combat then lets
   them neither swing, block nor roll.

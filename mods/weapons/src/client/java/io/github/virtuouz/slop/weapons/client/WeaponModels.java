@@ -100,7 +100,11 @@ public final class WeaponModels {
                         data.blade(),
                         data.handle(),
                         data.named(),
-                        Tiers.of(data.score()));
+                        // Without a world there are no materials, and no level to go by.
+                        Tiers.of(
+                                level == null
+                                        ? data.score().orElse(0.0)
+                                        : Weapons.score(stack, level.registryAccess())));
         Stuff blade = stuff(level, data.material());
         Stuff handle = stuff(level, data.material(Part.Slot.HANDLE));
         OptionalDouble size =

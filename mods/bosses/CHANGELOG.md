@@ -7,6 +7,8 @@ Frater 474 and Bula have their models.
 - With Slop Downed: bosses turn to those who still stand first, but spare nobody, and the fight goes on
   until the last player is dead. Being taken by Doom, Celophane's great beams and being struck down while
   possessed still kill at once. Nobody who is down is possessed. Needs Slop Core 0.27.0.
+- Weapons from these bosses are rolled as a boss's: better than anything crafted of the same
+  material. Needs Slop Core 0.23.0.
 - A creative tab with a spawn egg for each boss.
 - A boss drops one set of loot, for whoever takes it, and everyone who took part gets a loot bag of their
   own. What is in it is luck. This replaces the set of drops for everyone with 10% of the damage

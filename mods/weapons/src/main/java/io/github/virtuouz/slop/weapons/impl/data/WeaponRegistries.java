@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.weapons.impl.data;
 
 import io.github.virtuouz.slop.core.api.gear.EffectData;
+import io.github.virtuouz.slop.core.api.gear.GearSource;
 import io.github.virtuouz.slop.core.api.gear.GemData;
 import io.github.virtuouz.slop.core.api.gear.Loaded;
 import io.github.virtuouz.slop.core.api.gear.Rarity;
@@ -40,6 +41,9 @@ public final class WeaponRegistries {
 
     public static final ResourceKey<Registry<Loaded<WeaponSize>>> SIZES = key("size");
 
+    /** By the name of the {@link GearSource}. */
+    public static final ResourceKey<Registry<Loaded<FoundBase>>> FOUND_BASES = key("found_base");
+
     private static final ResourceLocation DEFAULT_CURVE = id("default");
 
     private WeaponRegistries() {}
@@ -57,6 +61,7 @@ public final class WeaponRegistries {
         DynamicRegistries.registerSynced(GEMS, Loaded.codec(GemData.CODEC));
         DynamicRegistries.registerSynced(NAMED, Loaded.codec(Named.CODEC));
         DynamicRegistries.registerSynced(SIZES, Loaded.codec(WeaponSize.CODEC));
+        DynamicRegistries.registerSynced(FOUND_BASES, Loaded.codec(FoundBase.CODEC));
         Kinds.register();
     }
 
@@ -90,6 +95,14 @@ public final class WeaponRegistries {
         return get(registries, CURVES, DEFAULT_CURVE).orElse(PowerCurve.DEFAULT);
     }
 
+    /** How good a weapon from there is. A crafted one is never better or worse than crafted. */
+    public static FoundBase found(HolderLookup.Provider registries, GearSource source) {
+        return source == GearSource.CRAFTED
+                ? FoundBase.NONE
+                : get(registries, FOUND_BASES, id(source.getSerializedName()))
+                        .orElse(FoundBase.NONE);
+    }
+
     /** What a pack's author should hear about: each line names the file. */
     public static List<String> problems(HolderLookup.Provider registries) {
         List<String> problems = new ArrayList<>();
@@ -105,6 +118,7 @@ public final class WeaponRegistries {
         Loaded.report(registries, GEMS, problems);
         Loaded.report(registries, NAMED, problems);
         Loaded.report(registries, SIZES, problems);
+        Loaded.report(registries, FOUND_BASES, problems);
         return problems;
     }
 }
