@@ -17,8 +17,11 @@
   Needs Slop Core 0.30.0.
 - Trims lay the right way round on the helmets of named sets and assembled armor; the crown was back to front.
 - Armor put together from a cut (wrap, mail, plate), a material (metal, bone, arcane) and a lining. Data
-  packs can add all three. `free_pieces` keeps such pieces out of loot and off the workbench until they have
-  looks of their own; operators can try them with `/sloparmor assemble`. Named sets stay as they were.
+  packs can add all three. Operators can try them with `/sloparmor assemble`. Named sets stay as they were.
+- Wrap, mail and plate look different in metal, bone and arcane, and grander with rarity. Loot and benches
+  now give such pieces: `free_pieces` is on by default. It is turned on in an existing
+  `config/slop_armor.json` too, once; the old file stays next to it as `slop_armor.json.old`.
+- Shell models may say where their gems sit (`gems`) and whether their light pulses (`pulses`).
 - The tooltip of a piece you wear sums up everything you wear.
 - Tooltips of armor name the rarity and no longer the tier.
 - The last six trims do something: Wild fells trees, Rib smelts and cooks, Bolt shows ore, Raiser

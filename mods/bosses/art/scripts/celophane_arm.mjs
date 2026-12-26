@@ -1,9 +1,11 @@
 // Her arm through the sky: the forearm and hand of each side, in her texture, for the attack that comes out of a crack
-// above the players while she puts that arm into the crack beside her. node celophane_arm.mjs writes it.
+// above the players while she puts that arm into the crack beside her. Every form has its own, made of its own model:
+// node celophane_arm.mjs [arm] [veil] [cosmos] writes them.
 // Its origin is the spot that is struck; the arm comes from a crack 4 blocks up and behind, fingers toward -Z.
 // The bone `crack` sits there. Each animation shows one side and hides the other.
 import fs from'node:fs';
-import M,{ARM}from'./celophane.mjs';
+import FIRST,{ARM as OWN}from'./celophane.mjs';
+import{FORMS}from'./celophane_rig.mjs';
 import{Cel,SIZE,unit,add,sub,mul,lerp,ease,frame,angles,mm,T}from'./celophane_lib.mjs';
 import{clip}from'./celophane_anims.mjs';
 import{path}from'./celophane_lightning.mjs';
@@ -11,8 +13,9 @@ import{path}from'./celophane_lightning.mjs';
 /** Seconds: her palm meets the ground at HIT of strike, and at FIST of fist. For whoever builds the attack. */
 export const HIT=1.45,FIST_HIT=1.5;
 
-export const arm=new Cel('celophane_arm',M.tw,M.th,1);arm.tex=M.tex;arm.glow=M.glow;
 export const CRACK=[0,64,54];
+export function armOf(M,ARM,id){
+const arm=new Cel(id,M.tw,M.th,1);arm.tex=M.tex;arm.glow=M.glow;
 const P=b=>M.bones.find(q=>q.name==b),bone=(name,parent,pivot,rotation=[0,0,0])=>(arm.bone(name,parent,pivot,rotation),arm.bones.at(-1));
 bone('root',null,[0,0,0]);bone('even_glow','root',[0,0,0]);bone('crack','root',CRACK);
 const SKINS={};
@@ -72,10 +75,13 @@ for(const n of['left','right']){const at=o=>pose(n,o);
  // back: the wrist goes first, the fingers trail over the ground and are drawn in last
  const home=way([[0,LIE,0],[.55,{dir:mix(FLAT,POISE,.7),f:[0,-.36,-.93],curl:[.3,.36,.44,.52,.4],q:4}],[1.2,{dir:POISE,f:[0,-.2,-.98],curl:[.8,.95,1.05,1.15,.8],q:90}],[1.7,{dir:POISE,f:[0,-.12,-.99],curl:[.8,1,1.1,1.2,.9],q:LEN}]]);
  clips['back_'+n]=clip(arm,1.7,'hold',t=>at(home(t)),40)}
-arm.anims=clips;arm.pose=null;
+arm.anims=clips;arm.pose=null;return arm}
+
+const arm=armOf(FIRST,OWN,'celophane_arm');
 export default arm;
-export function write(){const dir=new URL('../../src/main/resources/assets/slop_bosses/',import.meta.url).pathname;
+export function write(arm){const dir=new URL('../../src/main/resources/assets/slop_bosses/',import.meta.url).pathname;
  for(const A of Object.values(arm.anims))for(const b of Object.keys(A.keys))if(!arm.bones.some(x=>x.name==b))throw Error('no bone '+b);
- fs.writeFileSync(dir+'geo/entity/celophane_arm.geo.json',JSON.stringify(arm.geo()));fs.writeFileSync(dir+'animations/entity/celophane_arm.animation.json',JSON.stringify(arm.gecko()));
- console.log('arm: boxes',arm.bones.flatMap(b=>b.cubes).length,'bones',arm.bones.length)}
-if(process.argv[1]?.endsWith('celophane_arm.mjs'))write();
+ fs.writeFileSync(dir+'geo/entity/'+arm.id+'.geo.json',JSON.stringify(arm.geo()));fs.writeFileSync(dir+'animations/entity/'+arm.id+'.animation.json',JSON.stringify(arm.gecko()));
+ console.log(arm.id+': boxes',arm.bones.flatMap(b=>b.cubes).length,'bones',arm.bones.length)}
+if(process.argv[1]?.endsWith('celophane_arm.mjs')){const want=process.argv.slice(2),on=n=>!want.length||want.includes(n);if(on('arm'))write(arm);
+ for(const[n,f]of Object.entries(FORMS))if(on(n)){const m=f();write(armOf(m,m.arms,`celophane_${n}_arm`))}}

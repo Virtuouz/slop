@@ -1,6 +1,10 @@
 {
   "weight": "heavy",
-  "look": "slop_armor:bone_set",
+  "look": "slop_armor:plate_metal",
+  "looks": {
+    "slop_core:bone": "slop_armor:plate_bone",
+    "slop_core:arcane": "slop_armor:plate_arcane"
+  },
   "cost": 8,
   "found": 10,
   "materials": {

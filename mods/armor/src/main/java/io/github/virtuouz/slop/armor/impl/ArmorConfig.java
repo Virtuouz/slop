@@ -25,8 +25,7 @@ import net.minecraft.resources.ResourceLocation;
  * @param excluded item IDs and mod IDs that never roll
  * @param trims what armor trims do
  * @param weight what light and heavy armor change with the combat engine
- * @param freePieces whether loot and benches give our own pieces that belong to no set. Off until
- *     they have looks of their own (issue #315), as they borrow those of the sets
+ * @param freePieces whether loot and benches give our own pieces that belong to no set
  * @param gemChests loot tables, mostly of chests, and the table with gems that each also rolls
  */
 public record ArmorConfig(
@@ -208,9 +207,12 @@ public record ArmorConfig(
         }
     }
 
-    /** Version 1 calls {@code found} what was {@code tiers} before. */
+    /**
+     * Version 1 calls {@code found} what was {@code tiers} before. Version 2 turns {@code
+     * free_pieces} on, as they have looks of their own.
+     */
     static final ConfigFile.Upgrade UPGRADE =
-            new ConfigFile.Upgrade(1, Set.of(), 0, ArmorConfig::change);
+            new ConfigFile.Upgrade(2, Set.of("free_pieces"), 2, ArmorConfig::change);
 
     private static void change(JsonObject file) {
         if (!(file.remove("tiers") instanceof JsonObject found) || file.has("found")) {
@@ -241,7 +243,7 @@ public record ArmorConfig(
                     10,
                     WeightSettings.DEFAULT,
                     Trims.DEFAULT,
-                    false,
+                    true,
                     usualGemChests());
 
     public static final Codec<ArmorConfig> CODEC =

@@ -1,13 +1,13 @@
 package io.github.virtuouz.slop.biomes.data;
 
 import com.mojang.datafixers.util.Either;
+import com.mojang.datafixers.util.Pair;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
+import com.mojang.serialization.DynamicOps;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import java.util.Arrays;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Function;
@@ -201,7 +201,7 @@ public record Thing(
                                                         .forGetter(Hanging::length),
                                                 part("share", 0.15).forGetter(Hanging::share),
                                                 Fields.optional(
-                                                                oneOf(From.values()),
+                                                                Fields.oneOf(From.values()),
                                                                 "from",
                                                                 From.CROWN)
                                                         .forGetter(Hanging::from))
@@ -491,7 +491,7 @@ public record Thing(
     }
 
     private static <E extends Enum<E>> MapCodec<E> shaped(E[] values, E fallback) {
-        return Fields.optional(oneOf(values), "shape", fallback);
+        return Fields.optional(Fields.oneOf(values), "shape", fallback);
     }
 
     static Codec<Double> number(double least, double most) {
@@ -510,19 +510,6 @@ public record Thing(
         return value == Math.rint(value) ? "" + (long) value : "" + value;
     }
 
-    /** One of these, by its name in small letters. */
-    static <E extends Enum<E>> Codec<E> oneOf(E[] values) {
-        List<String> names =
-                Arrays.stream(values).map(value -> value.name().toLowerCase(Locale.ROOT)).toList();
-        return Codec.STRING.comapFlatMap(
-                name ->
-                        names.contains(name)
-                                ? DataResult.success(values[names.indexOf(name)])
-                                : DataResult.error(() ->
-                                        "not one of " + String.join(", ", names) + ": " + name),
-                value -> names.get(value.ordinal()));
-    }
-
     /**
      * What is written in one of two ways. Only the mistake of the way that was taken is told: an
      * object is the full one.
@@ -535,14 +522,14 @@ public record Thing(
                                 Either::right);
         return new Codec<>() {
             @Override
-            public <T> DataResult<com.mojang.datafixers.util.Pair<A, T>> decode(
-                    com.mojang.serialization.DynamicOps<T> ops, T input) {
+            public <T> DataResult<Pair<A, T>> decode(
+                    DynamicOps<T> ops, T input) {
                 return (ops.getMap(input).isSuccess() ? full : plain).decode(ops, input);
             }
 
             @Override
             public <T> DataResult<T> encode(
-                    A value, com.mojang.serialization.DynamicOps<T> ops, T prefix) {
+                    A value, DynamicOps<T> ops, T prefix) {
                 return both.encode(value, ops, prefix);
             }
         };

@@ -1,9 +1,33 @@
 {
   "ground": {
     "top": "minecraft:gray_concrete_powder",
-    "below": "minecraft:basalt[axis=y]",
-    "depth": 4,
-    "under_water": "minecraft:magma_block"
+    "below": {
+      "minecraft:basalt[axis=y]": 4
+    },
+    "rock": {
+      "minecraft:blackstone": 5,
+      "minecraft:basalt[axis=y]": 3
+    },
+    "underside": {
+      "minecraft:smooth_basalt": 2
+    },
+    "under_water": "minecraft:magma_block",
+    "patches": {
+      "minecraft:magma_block": {
+        "share": 0.06,
+        "size": 30,
+        "shape": "veins",
+        "on": [
+          "top",
+          "underside"
+        ]
+      },
+      "minecraft:gravel": {
+        "share": 0.2,
+        "size": 16,
+        "edge": "frayed"
+      }
+    }
   },
   "growth": "slop_biomes:nether",
   "mood": {

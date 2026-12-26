@@ -5,8 +5,13 @@ import io.github.virtuouz.slop.biomes.data.Location;
 import io.github.virtuouz.slop.biomes.growth.Kind;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Function;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -43,6 +48,16 @@ public record OwnBiome(
     static @Nullable GroundBlocks groundOf(Biome biome) {
         OwnBiome own = ((Carrier) (Object) biome).slopBiomes$own();
         return own == null ? null : own.ground;
+    }
+
+    /** Whether the ground of a biome of ours has this block and so may have laid it here. */
+    public static boolean laid(
+            BlockState block, BlockPos pos, Function<BlockPos, Holder<Biome>> biomes) {
+        if (block.isAir() || !block.getFluidState().isEmpty() || block.is(Blocks.BEDROCK)) {
+            return false;
+        }
+        GroundBlocks ground = groundOf(biomes.apply(pos).value());
+        return ground != null && ground.has(block.getBlock());
     }
 
     public void attach(Biome biome) {

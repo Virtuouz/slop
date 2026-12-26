@@ -45,6 +45,7 @@ loom.runs {
         runDir = 'run/shots'
         property 'slop.shots', (project.findProperty('shots') ?: '') as String
         property 'slop.shots.folder', file('run/shots').absolutePath
+        property 'slop.shots.world', (project.findProperty('world') ?: '') as String
         // -Pwithout=slop_combat leaves mods out, to see the others without them.
         if (project.hasProperty('without')) {
             property 'fabric.debug.disableModIds', project.findProperty('without') as String

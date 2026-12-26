@@ -1,6 +1,8 @@
 package io.github.virtuouz.slop.biomes;
 
 import com.mojang.serialization.MapCodec;
+import io.github.virtuouz.slop.biomes.world.OwnBiome;
+import io.github.virtuouz.slop.biomes.world.Support;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -10,11 +12,11 @@ import java.util.function.Predicate;
 import java.util.stream.Stream;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.QuartPos;
 import net.minecraft.core.Registry;
 import net.minecraft.core.RegistryAccess;
-import net.minecraft.core.SectionPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -31,12 +33,16 @@ import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.biome.Climate;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.FallingBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.CarvingMask;
 import net.minecraft.world.level.chunk.ProtoChunk;
 import net.minecraft.world.level.chunk.UpgradeData;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
 import net.minecraft.world.level.levelgen.RandomState;
+import net.minecraft.world.level.levelgen.SurfaceRules;
 import net.minecraft.world.level.levelgen.WorldGenerationContext;
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.blending.Blender;
@@ -62,7 +68,7 @@ public final class GroundGameTest implements FabricGameTest {
                         NoiseGeneratorSettings.OVERWORLD,
                         -64,
                         384);
-        counts.has(Blocks.PODZOL, Blocks.DIRT, Blocks.TUFF, Blocks.GRAVEL, Blocks.MOSS_BLOCK);
+        counts.has(Blocks.PODZOL, Blocks.TUFF, Blocks.GRAVEL, Blocks.MOSS_BLOCK);
         // Where the game would have put grass, and so not on the floors of caves.
         helper.assertTrue(
                 counts.replaced(Blocks.PODZOL).equals(Set.of(Blocks.GRASS_BLOCK)),
@@ -80,7 +86,13 @@ public final class GroundGameTest implements FabricGameTest {
                         NoiseGeneratorSettings.NETHER,
                         0,
                         128);
-        counts.has(Blocks.GRAY_CONCRETE_POWDER, Blocks.BASALT, Blocks.MAGMA_BLOCK);
+        counts.has(
+                Blocks.GRAY_CONCRETE_POWDER,
+                Blocks.BASALT,
+                Blocks.MAGMA_BLOCK,
+                Blocks.BLACKSTONE,
+                Blocks.SMOOTH_BASALT,
+                Blocks.GRAVEL);
         helper.succeed();
     }
 
@@ -94,7 +106,193 @@ public final class GroundGameTest implements FabricGameTest {
                         NoiseGeneratorSettings.END,
                         0,
                         128);
-        counts.has(Blocks.PURPUR_BLOCK, Blocks.OBSIDIAN, Blocks.END_STONE_BRICKS);
+        counts.has(
+                Blocks.PURPUR_BLOCK,
+                Blocks.OBSIDIAN,
+                Blocks.END_STONE_BRICKS,
+                Blocks.PURPLE_TERRACOTTA,
+                Blocks.CRYING_OBSIDIAN,
+                Blocks.WHITE_CONCRETE_POWDER);
+        helper.succeed();
+    }
+
+    /** Pools, shores, bands and what is different higher up, in a land beside swamps. */
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void waterAndHeights(GameTestHelper helper) {
+        Counts counts =
+                compare(
+                        helper,
+                        "slop_biomes_test:mire",
+                        Biomes.SWAMP,
+                        NoiseGeneratorSettings.OVERWORLD,
+                        -64,
+                        384);
+        counts.has(
+                Blocks.WATER,
+                Blocks.MUD,
+                Blocks.MOSS_BLOCK,
+                Blocks.CLAY,
+                Blocks.SAND,
+                Blocks.COARSE_DIRT,
+                Blocks.TUFF,
+                Blocks.CALCITE,
+                Blocks.PODZOL);
+        helper.succeed();
+    }
+
+    /** Another mod's rules come first in the dimension's. Outside our land they stay. */
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void besideTheRulesOfAnotherMod(GameTestHelper helper) {
+        NoiseGeneratorSettings land =
+                helper.getLevel()
+                        .registryAccess()
+                        .registryOrThrow(Registries.NOISE_SETTINGS)
+                        .getOrThrow(NoiseGeneratorSettings.OVERWORLD);
+        NoiseGeneratorSettings changed =
+                new NoiseGeneratorSettings(
+                        land.noiseSettings(),
+                        land.defaultBlock(),
+                        land.defaultFluid(),
+                        land.noiseRouter(),
+                        SurfaceRules.sequence(
+                                SurfaceRules.ifTrue(
+                                        SurfaceRules.abovePreliminarySurface(),
+                                        SurfaceRules.ifTrue(
+                                                SurfaceRules.UNDER_FLOOR,
+                                                SurfaceRules.state(
+                                                        Blocks.RED_WOOL.defaultBlockState()))),
+                                land.surfaceRule()),
+                        land.spawnTarget(),
+                        land.seaLevel(),
+                        false,
+                        land.isAquifersEnabled(),
+                        land.oreVeinsEnabled(),
+                        land.useLegacyRandomSource());
+        Counts counts =
+                compare(
+                        helper,
+                        "slop_biomes_example:grey_wood",
+                        Biomes.PLAINS,
+                        Holder.direct(changed),
+                        -64,
+                        384);
+        helper.assertTrue(
+                counts.replaced(Blocks.PODZOL).equals(Set.of(Blocks.RED_WOOL)),
+                "Podzol instead of " + counts.replaced(Blocks.PODZOL));
+        helper.succeed();
+    }
+
+    /**
+     * The border here is a straight line along x = 64. Our ground follows it in bays, stays on its
+     * side, and what lies in the bays is what the land beside has.
+     */
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void bordersAreNotStraight(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        RegistryAccess access = level.registryAccess();
+        Registry<Biome> biomes = access.registryOrThrow(Registries.BIOME);
+        Holder<Biome> our =
+                biomes.getHolder(ResourceLocation.parse("slop_biomes_test:isles")).orElseThrow();
+        Stripes source = new Stripes(our, biomes.getHolderOrThrow(Biomes.END_HIGHLANDS), 64);
+        Holder<NoiseGeneratorSettings> land =
+                access.registryOrThrow(Registries.NOISE_SETTINGS)
+                        .getHolderOrThrow(NoiseGeneratorSettings.END);
+        NoiseBasedChunkGenerator generator = new NoiseBasedChunkGenerator(source, land);
+        RandomState random =
+                RandomState.create(land.value(), access.lookupOrThrow(Registries.NOISE), SEED);
+        BiomeManager manager =
+                new BiomeManager(
+                        (x, y, z) -> source.getNoiseBiome(x, y, z, random.sampler()), SEED);
+        LevelHeightAccessor heights = LevelHeightAccessor.create(0, 128);
+        Set<Integer> ends = new HashSet<>();
+        for (int i = -3; i < 3; i++) {
+            ProtoChunk chunk =
+                    land(
+                            generator,
+                            random,
+                            new NoStructures(level),
+                            biomes,
+                            heights,
+                            new ChunkPos(3, i));
+            generator.buildSurface(
+                    chunk,
+                    new WorldGenerationContext(generator, heights),
+                    random,
+                    new NoStructures(level),
+                    manager,
+                    biomes,
+                    Blender.empty());
+            for (int z = 0; z < 16; z++) {
+                int end = 15;
+                while (end >= 0
+                        && !chunk.getBlockState(top(chunk, end, z)).is(Blocks.PURPUR_BLOCK)) {
+                    end--;
+                }
+                ends.add(end);
+            }
+        }
+        helper.assertTrue(ends.size() >= 6, "It ends at " + ends);
+        helper.succeed();
+    }
+
+    private static BlockPos top(ProtoChunk chunk, int x, int z) {
+        return chunk.getPos()
+                .getBlockAt(x, chunk.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z), z);
+    }
+
+    /** What caves are carved under is held up in our land, and stays as it is elsewhere. */
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void nothingFallsIntoCaves(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        Registry<Biome> biomes = level.registryAccess().registryOrThrow(Registries.BIOME);
+        Holder<Biome> our =
+                biomes.getHolder(ResourceLocation.parse("slop_biomes_test:mire")).orElseThrow();
+        ProtoChunk chunk =
+                new ProtoChunk(
+                        new ChunkPos(0, 0),
+                        UpgradeData.EMPTY,
+                        LevelHeightAccessor.create(0, 128),
+                        biomes,
+                        null);
+        CarvingMask carved = new CarvingMask(128, 0);
+        BlockPos hole = new BlockPos(5, 40, 5);
+        BlockPos gravelHole = new BlockPos(9, 40, 5);
+        for (BlockPos at : List.of(hole, gravelHole)) {
+            carved.set(at.getX(), at.getY(), at.getZ());
+            BlockState block =
+                    at == hole
+                            ? Blocks.SAND.defaultBlockState()
+                            : Blocks.GRAVEL.defaultBlockState();
+            chunk.setBlockState(at.above(), block, false);
+            chunk.setBlockState(at.above(2), block, false);
+        }
+        // A pool with a hole beside it, and one without.
+        BlockPos pool = new BlockPos(2, 62, 12);
+        BlockPos whole = new BlockPos(12, 62, 12);
+        BlockState water = Blocks.WATER.defaultBlockState();
+        for (BlockPos at : List.of(pool, whole)) {
+            chunk.setBlockState(at, water, false);
+            chunk.setBlockState(at.below(), Blocks.DIRT.defaultBlockState(), false);
+        }
+        carved.set(pool.getX() + 1, pool.getY(), pool.getZ());
+        NoiseGeneratorSettings settings =
+                level.registryAccess()
+                        .registryOrThrow(Registries.NOISE_SETTINGS)
+                        .getOrThrow(NoiseGeneratorSettings.OVERWORLD);
+        Holder<Biome> theirs = biomes.getHolderOrThrow(Biomes.DESERT);
+        Support.holdUp(chunk, carved, new BiomeManager((x, y, z) -> theirs, SEED), settings);
+        helper.assertTrue(chunk.getBlockState(hole.above()).is(Blocks.SAND), "Not our land");
+        Support.holdUp(chunk, carved, new BiomeManager((x, y, z) -> our, SEED), settings);
+        helper.assertTrue(chunk.getBlockState(hole.above()).is(Blocks.SANDSTONE), "Sand falls");
+        helper.assertTrue(chunk.getBlockState(hole.above(2)).is(Blocks.SAND), "Too much");
+        helper.assertTrue(chunk.getBlockState(gravelHole.above()).is(Blocks.STONE), "Gravel falls");
+        helper.assertTrue(chunk.getBlockState(pool).is(Blocks.GRASS_BLOCK), "The pool runs out");
+        helper.assertTrue(chunk.getBlockState(whole).is(Blocks.WATER), "The other pool is gone");
+        helper.assertTrue(
+                OwnBiome.laid(Blocks.MOSS_BLOCK.defaultBlockState(), hole, pos -> our)
+                        && !OwnBiome.laid(Blocks.MOSS_BLOCK.defaultBlockState(), hole, p -> theirs)
+                        && !OwnBiome.laid(Blocks.OAK_LOG.defaultBlockState(), hole, pos -> our),
+                "Caves go through our ground there, and through nothing else");
         helper.succeed();
     }
 
@@ -122,13 +320,30 @@ public final class GroundGameTest implements FabricGameTest {
             ResourceKey<NoiseGeneratorSettings> settings,
             int bottom,
             int height) {
+        return compare(
+                helper,
+                ours,
+                theirs,
+                helper.getLevel()
+                        .registryAccess()
+                        .registryOrThrow(Registries.NOISE_SETTINGS)
+                        .getHolderOrThrow(settings),
+                bottom,
+                height);
+    }
+
+    private static Counts compare(
+            GameTestHelper helper,
+            String ours,
+            ResourceKey<Biome> theirs,
+            Holder<NoiseGeneratorSettings> land,
+            int bottom,
+            int height) {
         ServerLevel level = helper.getLevel();
         RegistryAccess access = level.registryAccess();
         Registry<Biome> biomes = access.registryOrThrow(Registries.BIOME);
         Holder<Biome> our = biomes.getHolder(ResourceLocation.parse(ours)).orElseThrow();
-        Halves source = new Halves(our, biomes.getHolderOrThrow(theirs));
-        Holder<NoiseGeneratorSettings> land =
-                access.registryOrThrow(Registries.NOISE_SETTINGS).getHolderOrThrow(settings);
+        Stripes source = new Stripes(our, biomes.getHolderOrThrow(theirs), 8);
         NoiseBasedChunkGenerator generator = new NoiseBasedChunkGenerator(source, land);
         RandomState random =
                 RandomState.create(land.value(), access.lookupOrThrow(Registries.NOISE), SEED);
@@ -176,11 +391,35 @@ public final class GroundGameTest implements FabricGameTest {
                     helper.assertTrue(
                             !usual.is(Blocks.BEDROCK) && !usual.isAir(),
                             "Changed " + usual + " to " + now + " at " + pos);
+                    stays(helper, with, pos, now, land.value().seaLevel());
                     counts.add(now, usual);
                 }
             }
         }
         return counts;
+    }
+
+    /** Nothing falls, dries up or dies there. */
+    private static void stays(
+            GameTestHelper helper, ProtoChunk chunk, BlockPos pos, BlockState block, int sea) {
+        BlockState under = chunk.getBlockState(pos.below());
+        BlockState over = chunk.getBlockState(pos.above());
+        if (block.getBlock() instanceof FallingBlock) {
+            helper.assertTrue(!under.isAir(), block + " falls at " + pos);
+        }
+        if (block.is(Blocks.GRASS_BLOCK)) {
+            helper.assertTrue(over.isAir(), over + " on grass at " + pos);
+        }
+        if (!block.getFluidState().isEmpty()) {
+            helper.assertTrue(pos.getY() == sea - 1 && !under.isAir(), "Runs out at " + pos);
+            for (Direction side : Direction.Plane.HORIZONTAL) {
+                BlockPos beside = pos.relative(side);
+                helper.assertTrue(
+                        !new ChunkPos(beside).equals(chunk.getPos())
+                                || !chunk.getBlockState(beside).isAir(),
+                        "Runs out at " + pos);
+            }
+        }
     }
 
     private static ProtoChunk land(
@@ -195,14 +434,16 @@ public final class GroundGameTest implements FabricGameTest {
         return chunk;
     }
 
-    /** Ours in the west of each chunk. */
-    private static final class Halves extends BiomeSource {
+    /** Stripes from north to south, ours first. 8 blocks wide, that is the west of each chunk. */
+    private static final class Stripes extends BiomeSource {
         private final Holder<Biome> west;
         private final Holder<Biome> east;
+        private final int width;
 
-        private Halves(Holder<Biome> west, Holder<Biome> east) {
+        private Stripes(Holder<Biome> west, Holder<Biome> east, int width) {
             this.west = west;
             this.east = east;
+            this.width = width;
         }
 
         @Override
@@ -217,7 +458,7 @@ public final class GroundGameTest implements FabricGameTest {
 
         @Override
         public Holder<Biome> getNoiseBiome(int x, int y, int z, Climate.Sampler sampler) {
-            return SectionPos.sectionRelative(QuartPos.toBlock(x)) < 8 ? west : east;
+            return Math.floorMod(QuartPos.toBlock(x), 2 * width) < width ? west : east;
         }
     }
 

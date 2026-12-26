@@ -201,8 +201,8 @@ For operators, `/sloparmor wear <shell> <rarity> [lining]` puts a full set on, a
 
 ## Free pieces
 
-**Off for now:** the setting `free_pieces` keeps them out of loot and hides the bench's tab Shell. They
-have no looks of their own yet and borrow those of the two sets.
+Wrap, mail and plate each look different in metal, bone and arcane. Turn the setting
+`free_pieces` off to keep such pieces out of loot and to hide the bench's tab Shell.
 
 A piece that belongs to no set is put together from a cut, a material and a lining. Every combination
 works.
@@ -406,7 +406,7 @@ again.
 | `crafted_max_rarity` | `rare` | |
 | `weight` | | `enabled` (`true`), `pieces` (3), and for `light` and `heavy`: `roll_cost`, `stamina_delay`, `block_leak`, `block_cost` and `armor`, where 1 changes nothing, and `knockback_resistance`, which is added (0) |
 | `trims` | | `enabled` (`true`; off, trims only look good), `disabled` (`[]`; patterns that do nothing, such as `minecraft:ward`), `most_logs` (`160`; of one tree), `most_ores_shown` (`32`, at most 256), `search_blocks` (`4096`; what Bolt reads in a tick for one player). Applies to worn armor within a second |
-| `free_pieces` | `false` | Whether loot and benches give [pieces that belong to no set](#free-pieces). Off until they have looks of their own |
+| `free_pieces` | `true` | Whether loot and benches give [pieces that belong to no set](#free-pieces) |
 | `excluded` | `[]` | Item IDs or mod IDs that never roll |
 | `gems_per_piece` | 2 | |
 | `gem_chests` | see [gems](#gems) | Loot tables, and the table with gems that each also rolls. Applied by `/reload` |
@@ -528,6 +528,10 @@ or `brake`.
 the form that the piece's rarity names, 1 to 5. The files are the same. `mods/armor/art/export.mjs` writes ours.
 Every look keeps to the same seams at neck, waist, wrist and ankle (`SEAMS` in `art/suit.mjs`), so that
 pieces of different shells can be worn together.
+
+A model file may name `gems`: for helmet, chest, leggings and boots two places each, in pixels from the
+joint (to the wearer's left, down, back). Without it a gem sits where the two sets have theirs. With
+`"pulses": true` its light swells and fades slowly.
 
 A piece's parts are its component `slop_armor:fit`: a `shell`, or a `cut` and a `material`, and a `lining`.
 `spell` is kept for later:
