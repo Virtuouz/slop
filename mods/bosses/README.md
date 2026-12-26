@@ -570,13 +570,15 @@ doesn't hold back attacks with `first`. An attack has:
 
 | Setting | |
 |---|---|
-| `weight` | Its chance against the others. 0: only by command, in a pair or when due |
+| `weight` | Its chance against the others. 0: only by command, in a pair, when due or at a landmark |
 | `kind` | The code, `slop_bosses:<boss>/<name>` if left out |
 | `from_phase`, `to_phase` | From 1, or `"last"` |
 | `range`, `players` | `[least, most]`: blocks to the target, players in the fight |
 | `aim` | `main`, `farthest`, `other` or `all` |
 | `others_between` | How many others come before it does again, 1 if left out. Gives way if nothing else is left |
 | `at_latest_after` | After so many others it is due, and nothing begins before it |
+| `considers` | What speaks for it in a situation, see below |
+| `grows_to` | How many times its weight counts by the time it is due. It grows evenly while it waits |
 | `cooldown_seconds`, `first_after_seconds` | From its end; from the start of the phase |
 | `cooldown_from` | `start`: the cooldown runs from its start instead |
 | `cooldown_with` | Another attack whose cooldown it shares: after either of them, both rest |
@@ -585,6 +587,82 @@ doesn't hold back attacks with `first`. An attack has:
 | `alone`, `never_with` | What it isn't used beside |
 | `pause_seconds` | The pause after it, instead of the phase's |
 | `settings` | Its own numbers |
+
+**Choosing by the situation.** `considers` multiplies the weight of an attack by what the boss sees when it
+chooses. Each entry measures one thing:
+
+```json
+"vortex": {"weight": 10, "considers": {
+  "together": {"radius": 5, "from": 1, "to": 4, "weight": [0.5, 3]},
+  "healing": {"from": 0, "to": 1, "weight": [1, 2]}
+}}
+```
+
+With one player by themselves it counts half, with four or more close together three times, and evenly in
+between; if somebody heals, twice that. If `from` and `to` are the same it is a step: the second weight from
+there on. An entry is named after its measure, or names one with `measure`, so that one can be used twice.
+What can't be measured changes nothing. A pair takes the mean of its two attacks (their factors multiplied,
+and the square root of that).
+
+| Measure | |
+|---|---|
+| `distance`, `angle` | To the target in blocks; how far it is from straight ahead, 0 to 180 degrees |
+| `health` | The target's, from 0 to 1 |
+| `players` | How many stand |
+| `near` | How many are within `radius` (6) of the boss |
+| `together` | How many the largest group has: within `radius` (6) of one of them |
+| `weakest` | The least health, from 0 to 1 |
+| `hiding` | How many are behind something solid |
+| `healing` | How many ate, drank or were healed by 4 or more at once in the last `seconds` (3) |
+| `shooting` | How many drew a bow or hit it with a projectile in the last `seconds` (3) |
+| `down` | How many lie on the ground, with Slop Downed. They count in none of the others but `distance`, `angle` and `health`, if the boss has nobody else to turn to |
+| `own_health` | The boss's, from 0 to 1 |
+| `followers_lost` | How many of its followers are dead or away |
+| `space` | How open it is within `reach` (12, at most 32) blocks: 1 without a wall, 0 walled in |
+
+`choice` holds for the whole file:
+
+| Setting | |
+|---|---|
+| `must_come_after` | As `at_latest_after`, for every attack with a weight that doesn't have its own (0 there: never). Only others that came while its phase and the number of players allowed it count. It has to be more than the number of attacks in a phase, and twice as many is good: when several are due they come in a fixed order, the longest wait first |
+| `grows_to` | The same for all of these |
+| `best_share` | How likely the best attack is at most where the situation has a say, 0.75 if left out. One that is likelier by its weight alone stays so |
+
+So the best attack is likely and never certain, each comes in time, and the same one never twice in a row
+unless nothing else is left. A weight of 0 at one end rules it out there, until it is due.
+
+**Moments of the fight.** `landmarks` begin something at a share of the boss's health:
+
+```json
+"landmarks": {
+  "creeps": {"at": 0.6, "attack": "portal", "every_seconds": 45, "until": 0.33},
+  "sky": {"at": 0.66, "calls": "scene", "settings": {"scene": "my_pack:sky", "hold_seconds": 8}}
+}
+```
+
+- It waits until nothing has hold of the boss and somebody is there, and then goes before everything else,
+  whatever its attack's phase, range, cooldown and the pause say. Attacks that may not be beside it end first.
+- One blow past several skips none: they come one after another, the one with the most health first. A
+  blow that kills ends the fight.
+- Each comes once, also after a restart or if the boss heals, until it gives up the fight. With
+  `every_seconds` it comes again, counted from its start, while the health is between `at` and `until`.
+- If a new phase breaks its attack off, it comes again. A weak state ends it for good, unless its kind is
+  `steadfast()` or survives that.
+- `attack` names one of the file, usually with weight 0. `calls` names what is registered in code; `scene`
+  is ours. While `hold_seconds` pass, the boss begins no attack but those with `first`.
+
+**Phases anywhere.** With `"starts_at": 0.6` in each phase from the second on, the file says at which share of
+health they begin, and `phase_health` of the config is ignored. There can be up to 20.
+
+**More of both**, while the mod starts:
+
+```java
+Measures.register(new Measure<>(id, CODEC, (around, settings) -> around.standing().size()));
+LandmarkCalls.register(new LandmarkCall<>(id, CODEC, (attacks, settings) -> change(attacks.boss())));
+```
+
+A measure's settings stand beside `from`, `to` and `weight`. It is only asked when the boss chooses, about
+attacks that are possible. A call returns false if there was no way to, and is asked again 5 seconds later.
 
 `pairs` name two attacks that are used together: `{"first": "gaze", "then": "vortex", "gap_seconds":
 0.5, "weight": 3}`. The second begins when the first lets go. `difficulty` holds changes for `easy`
@@ -602,8 +680,8 @@ nothing. A file with a mistake is left out whole, and operators are told in the 
 | Command | |
 |---|---|
 | `/slop_bosses move <attack>` | Starts one now, also with nobody in the fight. `stop` breaks all off |
-| `/slop_bosses attacks` | What could come now, and what keeps the others back |
-| `/slop_bosses attacks why` | Why the last one was chosen |
+| `/slop_bosses attacks` | What could come now with what weight and why, what keeps the others back, and the landmarks |
+| `/slop_bosses attacks why` | Why the last one was chosen, how likely it was, and how the others stood |
 | `/slop_bosses attacks show <attack>` | Its settings, each with the file it comes from. `boss` shows the boss's own |
 
 In tests, `boss.attacks().setRules(FightFiles.with(id, json))` gives one boss other settings, and
