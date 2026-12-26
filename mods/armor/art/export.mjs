@@ -1,4 +1,5 @@
-// node export.mjs [family]: writes the models and textures of the families into the mod.
+// node export.mjs [family]: writes the models and textures of the families into the mod. The ordinary shells, such as
+// plate_metal, are a sample so far (#315) and are only written when named; sample: all of them.
 //
 // A model is a list of boxes in the pixels of the player model's own parts, the way the game counts them: x to the
 // wearer's left, y down, z backward. Boxes are whole cubes; only the faces somebody can see are drawn.
@@ -7,10 +8,15 @@ import { fileURLToPath } from 'node:url';
 import { FACES, png } from '../../mob-affixes/art/scripts/lib.mjs';
 import { Suit } from './suit.mjs';
 import { bone } from './bone.mjs';
+import * as mailcoat from './mailcoat.mjs';
+import * as plate from './plate.mjs';
 import { rift } from './rift.mjs';
+import * as wrap from './wrap.mjs';
 
 const assets = fileURLToPath(new URL('../src/main/resources/assets/slop_armor/', import.meta.url));
-const families = { bone, rift };
+const families = { bone_set: bone, rift_set: rift };
+const sample = { wrap_metal: wrap.metal, mail_metal: mailcoat.metal, plate_metal: plate.metal, plate_bone: plate.bone, plate_arcane: plate.arcane };
+const named = process.argv[2];
 const PIECES = ['helmet', 'chestplate', 'leggings', 'boots'];
 // Order and names as in ShellModel.Limb. A joint is where the limb bends, down from the part's own top.
 const PARTS = {
@@ -46,8 +52,8 @@ function level(c, y) {
     return joint ? Math.max(0, Math.min(4, Math.round(top - y - (joint - 2)))) : 0;
 }
 
-for (const [name, suit] of Object.entries(families)) {
-    if (process.argv[2] && process.argv[2] !== name) continue;
+for (const [name, suit] of Object.entries(named ? { ...families, ...sample } : families)) {
+    if (named && (named === 'sample' ? !sample[name] : name.replace('_set', '') !== named)) continue;
     for (let tier = 1; tier <= 5; tier++) {
         const m = boxes((slim) => suit(tier, slim)), quads = m.quads(), by = new Map();
         for (const q of quads) by.set(q.c, [...(by.get(q.c) ?? []), q]);
@@ -96,11 +102,11 @@ for (const [name, suit] of Object.entries(families)) {
         const dir = `${assets}shell_models/`, tex = `${assets}textures/entity/shell/`;
         fs.mkdirSync(dir, { recursive: true });
         fs.mkdirSync(tex, { recursive: true });
-        fs.writeFileSync(`${dir}${name}_set_${tier}.json`, `{"texture":[${m.tw},${m.th}],"boxes":[\n${list.map((b) => JSON.stringify(b)).join(',\n')}\n]}\n`);
-        fs.writeFileSync(`${tex}${name}_set_${tier}.png`, png(m.tw, m.th, m.tex));
+        fs.writeFileSync(`${dir}${name}_${tier}.json`, `{"texture":[${m.tw},${m.th}],"boxes":[\n${list.map((b) => JSON.stringify(b)).join(',\n')}\n]}\n`);
+        fs.writeFileSync(`${tex}${name}_${tier}.png`, png(m.tw, m.th, m.tex));
         const glow = new Uint8ClampedArray(m.glow.length);
         for (let i = 0; i < glow.length; i += 4) if (m.glow[i + 3] > 90) { const k = m.glow[i + 3] / 255; glow.set([m.glow[i] * k, m.glow[i + 1] * k, m.glow[i + 2] * k, 255], i); }
-        fs.writeFileSync(`${tex}${name}_set_${tier}_glow.png`, png(m.tw, m.th, glow));
+        fs.writeFileSync(`${tex}${name}_${tier}_glow.png`, png(m.tw, m.th, glow));
         console.log(name, tier, `${list.length} boxes, ${faces} of ${list.length * 6} faces, texture ${m.used} of ${m.th} rows; far ${far} boxes, ${farFaces} faces`);
     }
 }

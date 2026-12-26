@@ -2,7 +2,10 @@
 // Parts next to each other always touch a little, as vanilla's do; deep is how far in the deepest point lies, in pixels.
 import { poses } from './suit.mjs';
 import { bone } from './bone.mjs';
+import * as mailcoat from './mailcoat.mjs';
+import * as plate from './plate.mjs';
 import { rift } from './rift.mjs';
+import * as wrap from './wrap.mjs';
 
 const skin = { head: [[-4, 24, -4], [4, 32, 4]], body: [[-4, 12, -2], [4, 24, 2]] };
 const limb = (b) => b.replace('fore', '').replace('shin', 'leg').replace(/skirt_\w+/, 'skirt');
@@ -30,7 +33,8 @@ function deepest(m, pose) {
     return found;
 }
 
-for (const [name, make] of Object.entries({ bone, rift })) for (const tier of [1, 3, 5]) for (const slim of [false, true]) {
+const suits = { bone, rift, wrap: wrap.metal, mail: mailcoat.metal, plate: plate.metal, plate_bone: plate.bone, plate_arcane: plate.arcane };
+for (const [name, make] of Object.entries(suits)) for (const tier of [1, 3, 5]) for (const slim of [false, true]) {
     const m = make(tier, slim), bare = Object.fromEntries(Object.keys(poses).map((k) => [k, null])), still = deepest(m, null), plain = make(tier, slim);
     // The wearer alone also runs into himself in these poses; that is not the armor's doing.
     for (const b of plain.bones) b.cubes = b.cubes.slice(0, b.name.startsWith('skirt') ? 0 : 1);
