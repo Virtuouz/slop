@@ -25,3 +25,10 @@
 - The log says when a world's map changed because biomes or settings did.
 - The settings `enabled`, `common`, `left_out`, `at_most`, `rare_at_most` and `dimensions`, read when
   the server starts.
+- `/slop_biomes list`, `here` and `nearest <biome>`, the last with a place to click that teleports
+  there. It searches beside the world, without making land.
+- `/slop_biomes reload` says that biomes can't be reloaded while a world runs, and so does the log
+  after `/reload`.
+- For makers: pictures of a biome from fixed spots with the project's picture tool
+  (`-Pbiome=<id>`), the time a chunk takes with and without each biome
+  (`runBiomeTimes`), and a guide from nothing to standing in a new biome.

@@ -303,7 +303,24 @@ A mob, block, feature, sound or particle that doesn't exist is only missing, and
 taking a mod out shouldn't take biomes with it.
 
 Files are read when the world starts. `/slop_biomes check` (operators) reads them again and lists what
-is wrong; after `/reload` it sees changed files. The world only takes them over with the next start.
+is wrong; after `/reload` it sees changed files. **The world only takes them over with the next
+start**: the game fixes its biomes when it loads, and neither `/reload` nor the mod can change them in
+a running world. `/slop_biomes reload` only says so, and the log does after every `/reload`.
+
+## Commands
+
+All are for operators.
+
+| Command | |
+|---|---|
+| `/slop_biomes list` | Every biome from files: whether new land of this world gets it and if not why, in which dimensions, how much or how rare, and in place of which of the game's biomes |
+| `/slop_biomes here` | The biome you stand in, the one the game had chosen there without us, and the file and data pack it comes from. It also says if the map of today has another one there, as in land made before a file changed |
+| `/slop_biomes nearest <biome> [within]` | Where the nearest land of one of ours is, with a place to click that teleports there. It looks 16384 blocks around you, or as far as you say, up to 65536, on a thread of its own, so the world runs on. No land is made for it. For the game's biomes use `/locate biome` |
+| `/slop_biomes map [blocks]` | The dimension as a picture, see [below](#the-map) |
+| `/slop_biomes check` | What is wrong with the files |
+
+`here` and `nearest` answer for the dimension you are in; for another one use
+`/execute in minecraft:the_nether run slop_biomes ...`.
 
 ## The map
 
@@ -337,6 +354,116 @@ finds it.
 **Over land that is there.** `/fillbiome ~-30 ~-10 ~-30 ~30 ~10 ~30 slop_biomes_example:grey_wood`
 shows sky, colors, particles and mobs. Ground and growth are made together with the land, so they
 don't change.
+
+## A new biome, from nothing
+
+This is Rust Heath, a dry heath in place of some plains and savannas, as `mine:rust_heath`. Steps 1 to
+4 were followed in the game to write this.
+
+**1. A data pack.** In a world's folder make `datapacks/my_biomes`, with the file `pack.mcmeta`:
+
+```json
+{ "pack": { "pack_format": 48, "description": "My biomes" } }
+```
+
+**2. The biome**, in `datapacks/my_biomes/data/mine/slop_biomes/biome/rust_heath.json`. `mine` and
+`rust_heath` are the two halves of its id.
+
+```json
+{
+  "ground": {
+    "top": "minecraft:coarse_dirt",
+    "below": "minecraft:dirt",
+    "cliff": "minecraft:terracotta",
+    "patches": { "minecraft:red_sand": { "share": 0.25, "size": 16, "edge": "frayed" } }
+  },
+  "growth": {
+    "base": "slop_biomes:overworld",
+    "features": {
+      "minecraft:patch_dead_bush_badlands": "vegetal_decoration",
+      "minecraft:forest_rock": "local_modifications"
+    }
+  },
+  "mood": { "sky": "#a08a7a", "fog": "#b59c86", "grass": "#8a6a3a", "precipitation": false },
+  "life": "slop_biomes:overworld_night",
+  "location": {
+    "minecraft:overworld": {
+      "instead_of": { "minecraft:plains": true, "minecraft:savanna": true },
+      "share": 0.15
+    }
+  }
+}
+```
+
+`growth` builds on the mod's own `slop_biomes:overworld`, which brings caves, ores and springs.
+
+**3. Its tags**, so that the game counts it to the Overworld, in
+`datapacks/my_biomes/data/minecraft/tags/worldgen/biome/is_overworld.json`:
+
+```json
+{ "values": [{ "id": "mine:rust_heath", "required": false }] }
+```
+
+**4. Start the world** again (or the server: its world folder is `world`). Then, as an operator:
+
+```
+/slop_biomes check                      "1 of 1 biomes from files can be used", or what is wrong
+/slop_biomes list                       mine:rust_heath: used
+/slop_biomes nearest mine:rust_heath    where it is, with [Teleport] to click
+/slop_biomes here                       once there: it, the game's choice, and your file
+```
+
+Click `[Teleport]`, and you stand in it. In a world you had before, only land that nobody has visited
+gets it, so go far enough. `/slop_biomes map` shows how much land it got.
+
+**5. Change and look again.** After a change to the files, `/slop_biomes check` says at once if they are
+right, and the world takes them over when it is started again. Land that was made stays as it was.
+
+## Judging a biome
+
+**Pictures.** In this project, one command opens a new world, finds the biome, draws the map around it
+and takes four pictures from the real game, in the middle, across the border, from above and at night:
+
+```sh
+./gradlew :testbed:runBossShots -Pbiome=slop_biomes_example:grey_wood
+```
+
+For a biome of your own pack, put the pack's folder into `testbed/run/shots/datapacks/` and add
+`-Ppacks=file/my_biomes`. The pictures are in `testbed/run/shots/screenshots`, named after the biome:
+`rust_heath_map.png`, `rust_heath_middle.png` and so on. The world's seed is always 1, so the same
+files give the same spots, and pictures from before and after a change can be laid side by side. It
+needs a screen, or Xvfb. In a longer script for the picture tool the step is `biome <id>`, and
+`packs <ids>` switches packs on.
+
+**Time.** How long a chunk takes with and without each biome, for all of them or for one:
+
+```sh
+./gradlew :mods:biomes:runBiomeTimes
+./gradlew :mods:biomes:runBiomeTimes -Pbiome=slop_biomes_example:grey_wood
+```
+
+It starts a server with the biomes of the examples and the tests, and every dimension a second time
+under an id that no biome names: the same seed makes the same land there, without ours. In up to six
+lands of each biome it makes 8 x 8 chunks on both sides and writes the table to
+`mods/biomes/build/run/times/biome_times.txt`. It is run by hand and fails nothing. To time a biome of
+your own, put it into the test data for the run.
+
+**Don't trust small differences.** These runs were made before the ground got its shares and patches, so
+the numbers only show how far runs differ. Three runs on a computer that was busy with other builds, as
+milliseconds on the clock for a chunk, with the biome and without it. Runs 2 and 3 were equal; run 1
+still kept the chunks of earlier squares in memory, which the game ran out of when it stopped.
+
+| | Run 1 | Run 2 | Run 3 |
+|---|---|---|---|
+| Grey Wood | 65 / 66 | 133 / 118 | 123 / 114 |
+| Grey Moor | 71 / 73 | 112 / 109 | 113 / 122 |
+| Ash | 27 / 29 | 48 / 51 | 87 / 102 |
+
+Between the two equal runs the same number moved by up to 1.8 times (Ash, 48 and 87), and run 1 was
+three times as fast as run 3 there. Processor time wasn't much steadier. Within one run, with and without
+were 15 % apart at most, in both directions for Grey Wood and Grey Moor. So
+these three cost nothing that such a computer can show. Compare the two columns of one run only, on a
+computer that does nothing else, and run it twice.
 
 ## Players without the mod
 
