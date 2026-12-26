@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.core.impl.gear;
 
+import io.github.virtuouz.slop.core.api.combat.Downed;
 import io.github.virtuouz.slop.core.api.gear.EffectData;
 import io.github.virtuouz.slop.core.api.gear.GearEffect;
 import io.github.virtuouz.slop.core.api.gear.effect.Action;
@@ -87,7 +88,7 @@ public final class EffectEngine {
 
     private static void fireUnmeasured(
             ResourceLocation event, ServerPlayer owner, LivingEntity target, float damage) {
-        if (acting) {
+        if (acting || Downed.is(owner)) {
             return;
         }
         boolean alive = target != null && target.isAlive();

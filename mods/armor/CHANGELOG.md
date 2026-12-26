@@ -1,5 +1,7 @@
 # Unreleased
 
+- Trims, set bonuses, linings and gems sleep while their wearer is down, with Slop Downed. Needs Slop Core
+  0.27.0.
 - Armor put together from a cut (wrap, mail, plate), a material (metal, bone, arcane) and a lining. Data
   packs can add all three. `free_pieces` keeps such pieces out of loot and off the workbench until they have
   looks of their own; operators can try them with `/sloparmor assemble`. Named sets stay as they were.

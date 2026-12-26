@@ -6,6 +6,7 @@ import io.github.virtuouz.slop.combat.impl.Swings;
 import io.github.virtuouz.slop.combat.impl.net.RollMessage;
 import io.github.virtuouz.slop.combat.impl.net.RollReply;
 import io.github.virtuouz.slop.combat.impl.net.RollSettingsMessage;
+import io.github.virtuouz.slop.core.api.combat.Downed;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
@@ -161,6 +162,7 @@ public final class ClientRolls {
         return client.screen == null
                 && ClientPlayNetworking.canSend(RollMessage.TYPE)
                 && player.isAlive()
+                && !Downed.is(player)
                 && !player.isSpectator()
                 && !player.isSleeping()
                 && !player.isPassenger()

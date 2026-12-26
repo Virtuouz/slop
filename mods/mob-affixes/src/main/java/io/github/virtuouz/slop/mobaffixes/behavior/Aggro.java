@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.mobaffixes.behavior;
 
+import io.github.virtuouz.slop.core.api.combat.Downed;
 import io.github.virtuouz.slop.mobaffixes.Parts;
 import io.github.virtuouz.slop.mobaffixes.SlopMobAffixes;
 import io.github.virtuouz.slop.mobaffixes.config.AggroSettings;
@@ -318,7 +319,8 @@ public final class Aggro {
 
     /**
      * Everyone in the fight: they hurt it or were hurt by it lately, or are its target. Only those
-     * it could still go for, though at any distance. The most damage first.
+     * it could still go for, though at any distance. The most damage first, those who are down
+     * last.
      */
     public static List<Fighter> fight(Mob mob) {
         Set<UUID> ids = new LinkedHashSet<>();
@@ -344,7 +346,10 @@ public final class Aggro {
                                 mob.hasLineOfSight(player)));
             }
         }
-        fighters.sort(Comparator.comparingDouble(Fighter::damage).reversed());
+        // Whoever is down comes last: most moves look for the first that fits.
+        fighters.sort(
+                Comparator.comparing((Fighter fighter) -> Downed.is(fighter.player()))
+                        .thenComparing(Comparator.comparingDouble(Fighter::damage).reversed()));
         return fighters;
     }
 
@@ -695,6 +700,18 @@ public final class Aggro {
     }
 
     private static boolean eligible(Mob mob, LivingEntity target) {
+        // One that is angry with a single player has nobody better.
+        return within(mob, target) && !(Downed.is(target) && !neutral(mob) && somebodyStands(mob));
+    }
+
+    /** Whether there is someone better to fight than those who are down. */
+    private static boolean somebodyStands(Mob mob) {
+        return mob.level().players().stream()
+                .anyMatch(player ->
+                        !Downed.is(player) && within(mob, player) && mob.hasLineOfSight(player));
+    }
+
+    private static boolean within(Mob mob, LivingEntity target) {
         double range = mob.getAttributeValue(Attributes.FOLLOW_RANGE);
         return !gone(mob, target)
                 && !target.isInvisible()
