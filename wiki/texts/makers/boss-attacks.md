@@ -91,7 +91,7 @@ An attack of the kind `slop_bosses:call` brings creatures in waves. They come ou
     "creatures": {"slop_bosses:placeholder_creep": 3},
     "from": "portal",
     "portal": {"health": 60, "health_per_player": 50},
-    "waves": {"count": 0, "seconds": 5, "per_player": 60, "per_wave": 25, "at_once": 14}
+    "waves": {"count": 0, "seconds": 5, "per_player": 50, "per_wave": 25, "at_once": 14}
   }
 }
 ```

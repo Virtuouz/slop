@@ -143,6 +143,13 @@ class CalledFilesTest {
     }
 
     @Test
+    void eachFurtherPlayerAddsHalf() {
+        CallSettings usual = call("{}");
+        assertEquals(50, usual.portal().healthPerPlayer());
+        assertEquals(50, usual.waves().perPlayer());
+    }
+
+    @Test
     void whatCouldNeverEndIsRefused() {
         String creatures = "'creatures': {'slop_bosses:one': 2}";
         assertNull(call("{" + creatures + "}").problem());

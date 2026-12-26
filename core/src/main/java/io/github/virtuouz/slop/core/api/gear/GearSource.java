@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.core.api.gear;
 
 import com.mojang.serialization.Codec;
+import io.github.virtuouz.slop.core.api.combat.Called;
 import io.github.virtuouz.slop.core.impl.gear.Harm;
 import java.util.List;
 import java.util.Locale;
@@ -36,7 +37,7 @@ public enum GearSource implements StringRepresentable {
 
     /**
      * For mods that make single mobs stronger. Whole types belong in the entity tag {@code
-     * slop_core:strong_mobs}.
+     * slop_core:strong_mobs}. What a boss {@linkplain Called called} never counts as strong.
      */
     public static void strongMobs(Predicate<LivingEntity> isStrong) {
         STRONG_ONES.add(isStrong);
@@ -46,6 +47,9 @@ public enum GearSource implements StringRepresentable {
     public static GearSource of(LivingEntity mob) {
         if (Harm.isBoss(mob)) {
             return BOSS;
+        }
+        if (Called.is(mob)) {
+            return MOB;
         }
         return mob.getType().is(STRONG) || STRONG_ONES.stream().anyMatch(is -> is.test(mob))
                 ? STRONG_MOB

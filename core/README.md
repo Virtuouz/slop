@@ -319,7 +319,7 @@ For items that are vanilla's or another mod's, there is more:
   crafted. It decides how often something rolls, and a mod may let it decide how good a find is
   (`Range` helps with that). A `LootRequest` and the loot functions (`"source"`, else a killed mob or a
   chest) carry it too. Strong mobs are the entity tag `slop_core:strong_mobs` and whatever a mod
-  names with `GearSource.strongMobs`.
+  names with `GearSource.strongMobs`, but never what a boss has called (`Called`).
 - `GearMod.draw()` gives a `GearDraw`, which the core asks once for every item that comes out of a
   chest, a fishing rod, a trade, a crafting grid or a mob. `GearChances` is a set of settings for it.
 - `StoredRoll` keeps the roll in the item's custom data and `GearMod.hasRoll` protects it: a grid

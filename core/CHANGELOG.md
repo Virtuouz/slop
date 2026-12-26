@@ -5,6 +5,7 @@
   - `GearSource` knows strong mobs (`STRONG_MOB`; tag `slop_core:strong_mobs` and
     `GearSource.strongMobs`), and `GearSource.of` says as what a mob's loot counts. A `LootRequest` and the
     loot functions carry the source. They roll as often as other mobs' items.
+    What a boss has called into its fight (`Called`) is never one.
   - `Range` (`api.gear.score`): something rolled between two numbers.
   - `WeaponGuard.block`: how much of a hit a block with a weapon stops and what it costs, as the engine says.
   - `RollStrikes` (`api.combat`): one place for everything that carries a player into the blow after a roll, so that

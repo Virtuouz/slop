@@ -803,7 +803,7 @@ unloaded or the server restarts. No code is needed for any of it.
     "farthest": 12,
     "portal": {"health": 60, "health_per_player": 50, "width": 2.4, "height": 3,
       "rim": "#ff6a1e", "takes_them_along": true},
-    "waves": {"count": 0, "seconds": 5, "per_player": 60, "per_wave": 25,
+    "waves": {"count": 0, "seconds": 5, "per_player": 50, "per_wave": 25,
       "at_once": 14, "at_once_per_player": 6},
     "most_sources": 1,
     "rest_seconds": 20,
