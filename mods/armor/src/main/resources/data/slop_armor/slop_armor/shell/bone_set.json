@@ -1,5 +1,7 @@
 {
   "look": "slop_armor:bone_set",
+  "cut": "slop_armor:plate",
+  "material": "slop_core:bone",
   "weight": "heavy",
   "repair": {
     "item": "minecraft:bone"

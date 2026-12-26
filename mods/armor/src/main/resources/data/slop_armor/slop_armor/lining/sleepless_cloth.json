@@ -4,5 +4,9 @@
   "material": {
     "item": "minecraft:phantom_membrane"
   },
-  "cost": 4
+  "cost": 4,
+  "materials": {
+    "slop_core:arcane": 10,
+    "slop_core:bone": 5
+  }
 }

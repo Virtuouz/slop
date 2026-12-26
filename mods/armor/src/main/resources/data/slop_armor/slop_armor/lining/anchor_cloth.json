@@ -4,5 +4,9 @@
   "material": {
     "item": "minecraft:shulker_shell"
   },
-  "cost": 1
+  "cost": 1,
+  "materials": {
+    "slop_core:metal": 10,
+    "slop_core:arcane": 5
+  }
 }

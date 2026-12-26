@@ -4,5 +4,9 @@
   "material": {
     "item": "minecraft:chorus_fruit"
   },
-  "cost": 8
+  "cost": 8,
+  "materials": {
+    "slop_core:arcane": 10,
+    "slop_core:metal": 3
+  }
 }

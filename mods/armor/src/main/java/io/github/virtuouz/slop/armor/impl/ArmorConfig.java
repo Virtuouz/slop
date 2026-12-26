@@ -20,6 +20,8 @@ import net.minecraft.resources.ResourceLocation;
  * @param excluded item IDs and mod IDs that never roll
  * @param trims what armor trims do
  * @param weight what light and heavy armor change with the combat engine
+ * @param freePieces whether loot and benches give our own pieces that belong to no set. Off until
+ *     they have looks of their own (issue #315), as they borrow those of the sets
  * @param gemChests loot tables, mostly of chests, and the table with gems that each also rolls
  */
 public record ArmorConfig(
@@ -33,6 +35,7 @@ public record ArmorConfig(
         int rerollLevels,
         WeightSettings weight,
         Trims trims,
+        boolean freePieces,
         Map<ResourceLocation, ResourceLocation> gemChests) {
     /**
      * @param fourArmor armor points a piece of tier IV has more than the item itself
@@ -186,6 +189,7 @@ public record ArmorConfig(
                     10,
                     WeightSettings.DEFAULT,
                     Trims.DEFAULT,
+                    false,
                     usualGemChests());
 
     public static final Codec<ArmorConfig> CODEC =
@@ -223,6 +227,8 @@ public record ArmorConfig(
                                             .forGetter(ArmorConfig::weight),
                                     Settings.setting("trims", Trims.CODEC, DEFAULT.trims)
                                             .forGetter(ArmorConfig::trims),
+                                    Settings.setting("free_pieces", Codec.BOOL, DEFAULT.freePieces)
+                                            .forGetter(ArmorConfig::freePieces),
                                     Settings.setting(
                                                     "gem_chests",
                                                     Codec.unboundedMap(

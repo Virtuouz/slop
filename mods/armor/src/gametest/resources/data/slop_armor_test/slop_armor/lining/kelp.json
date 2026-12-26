@@ -1,0 +1,8 @@
+{
+  "does": "store_food",
+  "amount": 3,
+  "material": { "item": "minecraft:kelp" },
+  "cost": 2,
+  "found": 0,
+  "materials": { "slop_armor_test:coral": 10 }
+}

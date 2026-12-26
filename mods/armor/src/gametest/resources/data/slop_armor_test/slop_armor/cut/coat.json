@@ -1,0 +1,7 @@
+{
+  "weight": "light",
+  "look": "slop_armor_test:coat",
+  "looks": { "slop_armor_test:coral": "slop_armor_test:coral_coat" },
+  "cost": 3,
+  "found": 0
+}
