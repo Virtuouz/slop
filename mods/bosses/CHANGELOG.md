@@ -4,6 +4,8 @@ The base for six bosses of their own. Morwenna has the first of her fight and Bu
 others have none yet. Aveline, Morwenna, Celophane, Ondine,
 Frater 474 and Bula have their models.
 
+- An armor trim for each of the six bosses, with a smithing template that can be copied for six diamonds and a
+  netherite ingot. With Slop Armor each does something.
 - A creative tab with a spawn egg for each boss.
 - Other Slop mods know who is possessed, so nothing they wear acts for them.
 - Nothing throws players about or takes them through walls while they are in a boss's fight, such as

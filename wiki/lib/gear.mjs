@@ -51,7 +51,7 @@ export function gearPages(site) {
     if (titled && !(t.head.title && t.intro)) problems.add(file, 'needs a line "title: …" at the top and a text');
     if (wanted) {
       checkSections(t, wanted, problems);
-      for (const s of t.sections.values()) checkFields(s.fields, [], `${file}, "${s.id}"`, problems);
+      for (const s of t.sections.values()) checkFields(s.fields, id === 'trims' ? ['spoiler'] : [], `${file}, "${s.id}"`, problems);
     }
     return t;
   }
@@ -330,6 +330,12 @@ ${section('Gems for weapons', entries(weaponGems.map(gemEntry)))}${armorGems.len
     harvest_field: ['Harvests', r => r.width.map(n => `${number(n)} × ${number(n)} blocks`)],
     sense_movement: ['Senses within', r => r.blocks.map(blocksOf)],
     find_places: ['Finds within', r => r.blocks.map(blocksOf)],
+    black_fire: ['Fire burns', r => r.seconds.map(seconds)],
+    draw_together: ['Draws from', r => r.blocks.map(blocksOf)],
+    step_in: ['Carries you', r => r.blocks.map(blocksOf)],
+    leave_cloud: ['Cloud stays', r => r.seconds.map(seconds)],
+    refill_hand: ['Also refills', r => [1, 2, 3, 4, 5].map(n => ({ [r.off_hand]: 'Off hand', [r.tools]: 'Broken tools', [r.boxes]: 'From shulker boxes', [r.bundles]: 'From bundles' })[n] || 'Main hand')],
+    call_horse: ['Horse stays', r => r.seconds.map(n => (n ? seconds(n) : 'While ridden'))],
     night_eyes: ['Of Night Vision', r => r.sight.map(percent)],
     piglin_friend: ['Pays double', r => r.double_every.map((n, i) => [everyNth(n), r.triple_every[i] ? `${everyNth(r.triple_every[i])} triple` : ''].filter(Boolean).join(', '))],
   };
@@ -339,12 +345,16 @@ ${section('Gems for weapons', entries(weaponGems.map(gemEntry)))}${armorGems.len
     if (!steps) problems.add('wiki/lib/gear.mjs', `STEPS says nothing about the trim rule "${t.data.rule.type}"`);
     return steps ? [steps[0], ...steps[1](t.data.rule)] : [];
   };
+  // A surprise is in no table and no search result, only behind its veil, with its numbers.
+  const trimName = t => trimTexts.sections.get(t.id)?.name || words(t.id), veiled = t => trimTexts.sections.get(t.id)?.fields.spoiler;
+  const trimHead = ['Pattern', 'What grows', '1 piece', '2', '3', '4', '4 with material'], trimRow = t => [escape(trimName(t)), ...trimSteps(t).map(escape)];
   const patterns = [...gear.trims.values()].map(t => {
     const body = part(trimTexts, t.id, inside(t.data.rule || t.data));
-    found(`${words(t.id)} trim`, `${PAGES.armor}#trim-${t.id}`, 'Armor trim', body);
-    return entry({ id: `trim-${t.id}`, name: words(t.id), text: blocks(body, link) + filmed(`armor/${t.id}`, `${words(t.id)} trim`) });
+    if (veiled(t) != null) return site.veil(`<h3>${escape(trimName(t))}</h3>${blocks(body, link)}${table(trimHead, [trimRow(t)])}`, { teaser: veiled(t) || undefined, kind: 'entry' });
+    found(`${trimName(t)} trim`, `${PAGES.armor}#trim-${t.id}`, 'Armor trim', body);
+    return entry({ id: `trim-${t.id}`, name: trimName(t), text: blocks(body, link) + filmed(`armor/${t.id}`, `${trimName(t)} trim`) });
   });
-  const trimTable = table(['Pattern', 'What grows', '1 piece', '2', '3', '4', '4 with material'], [...gear.trims.values()].map(t => [words(t.id), ...trimSteps(t).map(escape)]));
+  const trimTable = table(trimHead, [...gear.trims.values()].filter(t => veiled(t) == null).map(trimRow));
   const trimMaterials = table(['Material', 'Counts as one piece more'], [...gear.trimMaterials.values()].map(m => [words(m.id), html(trimMaterialTexts, m.id, inside(m.data)).replace(/^<p>|<\/p>\s*$/g, '')]));
 
   page({

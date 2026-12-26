@@ -54,7 +54,7 @@ function shell(out, m, one, two) {
         const [bw, bh, bd, bu, bv, top] = head ? [8, 8, 8, 0, 0, 32] : arm ? [4, 12, 4, 40, 16, 24] : leg ? [4, 12, 4, 0, 16, 12] : [8, 12, 4, 16, 16, 24];
         const at = p.map((q) => {
             const s = left ? -1 : 1, x = inside((arm ? 8 : 4) - q[0] * s, bw), y = inside(top - q[1], bh), z = inside(q[2] + bd / 2, bd);
-            if (Math.abs(n[1]) > 0.8 && head) return [bu + bd + x, bv + z];
+            if (Math.abs(n[1]) > 0.8 && head) return [bu + bd + x, bv + bd - z];
             if (Math.abs(n[0]) > Math.abs(n[2])) return [bu + (n[0] * s > 0 ? bd - z : bd + bw + z), bv + bd + y];
             return [bu + (n[2] < 0 ? bd + x : 2 * bd + 2 * bw - x), bv + bd + y];
         });

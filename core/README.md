@@ -374,6 +374,23 @@ Whoever isn't worn, rests, or is refused by `MayMove` answers `null` and leaves 
 The answer runs at the end of the tick. Before that the game still checks the player's movement and would
 put them back.
 
+### The blow after a roll
+
+Several things may want to carry a player to their target when they strike right after a roll. They share
+one place, too, and offer how many blocks:
+
+```java
+RollStrikes.offer(MY_ID, (player, heavy) -> wears(player) && rested(player) ? 5 : 0);
+```
+
+With the first swing within a second after a roll, all are asked, and the player goes once, as far as the best
+offer reaches. Only that one hears `taken`, where it begins its rest; the others spend nothing. The target is
+whoever the player looks at and may harm, or a hitbox known to `EnemyHitboxes`. The player's own game does the
+running, so walls stop it. It doesn't ask `MayMove`, as it goes no further than rolls do and protects from nothing.
+
+A combat engine has to tell of `CombatSignals.ROLL`, `ROLL_END` and `SWING` for that. `ROLL_END` comes once for
+each roll, also for one that death broke off.
+
 ### Benches
 
 At a bench players change their gear: a new blade, another gem. The core has the slots, the screen,

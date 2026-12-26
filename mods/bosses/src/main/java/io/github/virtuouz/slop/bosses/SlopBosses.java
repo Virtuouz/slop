@@ -50,6 +50,7 @@ public final class SlopBosses implements ModInitializer {
     public void onInitialize() {
         BossConfig.register();
         Bosses.register();
+        BossTrims.register();
         BossEggs.register();
         FollowerKinds.register();
         Pillars.register();

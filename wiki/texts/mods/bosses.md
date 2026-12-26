@@ -10,6 +10,7 @@ label: mod:bosses
 - Each further player who hurts it adds {bosses.group.health_percent_per_extra_player} percent health, for up to {bosses.group.max_extra_players} of them.
 - Everyone who did at least {bosses.group.reward_min_damage_percent} percent of the damage gets their own drops.
 - When nobody is left for {bosses.group.calm_seconds} s, it heals and goes back to its place.
+- Each has [an armor trim](/gear/armor/#trims) of its own. The smithing templates come only from commands and the creative inventory for now. With Slop Armor the trims do something, without it they are a look.
 
 ### What it is built from
 - **Scenes:** timelines for entrances and other big moments.

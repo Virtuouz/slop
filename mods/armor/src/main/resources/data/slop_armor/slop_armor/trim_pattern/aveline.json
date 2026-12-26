@@ -1,0 +1,4 @@
+{
+  "pattern": "slop_bosses:aveline",
+  "rule": {"type": "slop_armor:step_in", "blocks": [3, 4, 5, 6, 7]}
+}

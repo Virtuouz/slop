@@ -258,6 +258,39 @@ stronger it is. Patterns can be mixed: each counts its own pieces. None adds dam
 | Silence | 16 | 24 | 32 | 40 | 48 | Whatever moves within this many blocks shows through walls, for you alone. Not who sneaks. With four pieces sculk and the Warden take you for their own, until 60 s after you hurt a Warden |
 | Wayfinder | 1,000 | 1,750 | 2,500 | 4,000 | 5,000 | Your compass points to the nearest structure within this many blocks that you haven't been to. With four pieces it says what it is. Sneak to see the way to spawn |
 
+The bosses of Slop Bosses have six patterns more. Slop Armor knows them by name only, and neither mod
+needs the other: without Slop Armor they are a look, without Slop Bosses there is nothing to wear.
+
+| Pattern | 1 | 2 | 3 | 4 | 4 with material | What it does |
+|---|---|---|---|---|---|---|
+| Morwenna | 2 s | 3 s | 4.5 s | 6 s | 8 s | A roll leaves a line of black fire that burns this long. Ordinary mobs don't cross it, and it hurts nobody. With four pieces it closes into a ring around you, every 12 s at most. Needs Slop Combat |
+| Celophane | 4 | 5 | 6.5 | 8 | 9 | Where your ender pearl lands, enemies within this many blocks are drawn together, for 1, 1.5, 2, 2.5 or 3 s |
+| Aveline | 3 | 4 | 5 | 6 | 7 | Your first blow within a second after a roll carries you up to this many blocks to whom you look at. Needs Slop Combat |
+| Ondine | 3 s | 5 s | 7.5 s | 10 s | 12 s | Splash potions you throw also leave a cloud for this long |
+| Frater 474 | stacks | off hand | tools | shulker boxes | bundles | When the last of a stack in your hand is used up, the next one from your inventory takes its place. Each piece adds something: your off hand, tools that broke, and reaching into boxes and bundles you carry |
+| Bula | 60 s | 120 s | 180 s | stays | stays | Sneak and hold use for half a second with an empty hand: a pale horse comes, for this long or until you get off. It rests 300, 210, 120, 30 or 20 s, and gallops over water with four pieces |
+
+**Black fire** stops mobs however they move, also when they leap or are pushed, and up to 3 blocks high.
+It doesn't stop bosses, pets, what a player rides, players and projectiles. A mob that stands in it gets out.
+
+**The pull** leaves alone bosses, players, villagers and your pets, and is weaker for whoever resists
+being pushed back. A new pearl ends the last pull.
+
+**The step** is a run, not a teleport. Walls stop it, nothing protects you on the way, and it ends a block in
+front of the target. It goes to whoever you may harm, so to other players only with PvP. A roll goes about
+as far and may be used against bosses, so this may too: it doesn't ask `MayMove`. Whatever else lengthens
+such a blow shares the core's `RollStrikes`, and the longest of them counts, once.
+
+**The cloud** is the game's own, as a lingering potion leaves one, and does to other players what that would.
+Water leaves none.
+
+**The refill** goes by what the game counts as used up or broken, so what you drop or put away stays away.
+A stack is replaced by exactly the same item, a tool by any of its kind. What is in the tag
+`slop_armor:never_refilled` isn't replaced: totems, which would save a life.
+
+**The horse** is yours alone, carries nothing and leaves nothing. It asks `MayMove`, so it doesn't come to a
+boss's fight and leaves when one begins.
+
 **Wild** fells logs of one kind that hang together, from the chopped one upwards, and only if at least five
 leaves hang on them that grew there. So houses stay, and so do huge fungi, whose blocks don't tell whether
 they grew. Eight logs fall in a tick. Each is broken by you, with your tool's wear, and mods that protect

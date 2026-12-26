@@ -142,11 +142,12 @@ export const outer = (name) => layer(TRIMS[name], OUTER), inner = (name) => laye
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const { template } = await import('./trim_templates.mjs');
-    const dir = fileURLToPath(new URL('../trims/', import.meta.url));
-    fs.mkdirSync(dir, { recursive: true });
+    const textures = fileURLToPath(new URL('../../src/main/resources/assets/slop_bosses/textures/', import.meta.url));
+    const worn = `${textures}trims/models/armor/`;
+    fs.mkdirSync(worn, { recursive: true });
     for (const name of Object.keys(TRIMS)) {
-        fs.writeFileSync(`${dir}${name}.png`, png(64, 32, outer(name)));
-        fs.writeFileSync(`${dir}${name}_leggings.png`, png(64, 32, inner(name)));
-        fs.writeFileSync(`${dir}${name}_armor_trim_smithing_template.png`, png(16, 16, template(name)));
+        fs.writeFileSync(`${worn}${name}.png`, png(64, 32, outer(name)));
+        fs.writeFileSync(`${worn}${name}_leggings.png`, png(64, 32, inner(name)));
+        fs.writeFileSync(`${textures}item/${name}_armor_trim_smithing_template.png`, png(16, 16, template(name)));
     }
 }

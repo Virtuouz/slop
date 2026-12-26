@@ -105,5 +105,17 @@
   "tooltip.slop_bosses.height": "%s blocks tall",
   "spawn_egg.slop_bosses.no_room": "There is not enough room here",
   "spawn_egg.slop_bosses.spawner": "A spawner can't hold a boss",
+  "item.slop_bosses.morwenna_armor_trim_smithing_template": "Smithing Template",
+  "item.slop_bosses.celophane_armor_trim_smithing_template": "Smithing Template",
+  "item.slop_bosses.aveline_armor_trim_smithing_template": "Smithing Template",
+  "item.slop_bosses.ondine_armor_trim_smithing_template": "Smithing Template",
+  "item.slop_bosses.frater_armor_trim_smithing_template": "Smithing Template",
+  "item.slop_bosses.bula_armor_trim_smithing_template": "Smithing Template",
+  "trim_pattern.slop_bosses.morwenna": "Morwenna Armor Trim",
+  "trim_pattern.slop_bosses.celophane": "Celophane Armor Trim",
+  "trim_pattern.slop_bosses.aveline": "Aveline Armor Trim",
+  "trim_pattern.slop_bosses.ondine": "Ondine Armor Trim",
+  "trim_pattern.slop_bosses.frater": "Frater 474 Armor Trim",
+  "trim_pattern.slop_bosses.bula": "Bula Armor Trim",
   "slop_bosses.hold_ground": "The fight holds you here"
 }

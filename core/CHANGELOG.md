@@ -1,5 +1,8 @@
 # Unreleased
 
+- `RollStrikes` (`api.combat`): one place for everything that carries a player into the blow after a roll, so that
+  two of them are one step, the longer one.
+- `CombatSignals.ROLL_END`: a roll is over.
 - `StructureSearch` (`api.world`): the nearest structure, without stopping the server.
 - For gems: `attacked` (every attack, also a miss or a shot), `friendDamaged` (a friend of the owner
   is about to lose health) and `sneakSkill` (the skill key only while sneaking, and then for that gem
