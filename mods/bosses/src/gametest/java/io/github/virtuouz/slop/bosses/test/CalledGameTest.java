@@ -136,23 +136,37 @@ public final class CalledGameTest implements FabricGameTest {
                                     "More than may live at once"));
         }
         scene.after(
-                READY + 240,
-                () -> {
-                    scene.near(called(boss).creatures().size(), 5, 0, "Creatures");
-                    long blows = wounds.stream().filter("slop_bosses.called_hit"::equals).count();
-                    scene.check(blows >= 5, "They leave the player alone: " + wounds);
-                    CalledPortal portal = called(boss).portals().getFirst();
-                    scene.check(strike(scene, portal, player, 5), "A blow doesn't hurt it");
-                    scene.near(portal.getHealth(), 15, 0.01, "Its health");
-                    strike(scene, portal, player, 100);
-                    scene.check(called(boss).portals().isEmpty(), "It stands");
-                });
+                READY + 240, () -> scene.near(called(boss).creatures().size(), 5, 0, "Creatures"));
+        // How soon each one reaches the player differs from run to run.
         scene.after(
-                READY + 300,
-                () -> {
-                    scene.check(all(scene).isEmpty(), "Something is left: " + all(scene));
-                    scene.end();
-                });
+                READY + 240,
+                () ->
+                        when(
+                                scene,
+                                100,
+                                "They leave the player alone",
+                                () ->
+                                        wounds.stream()
+                                                        .filter("slop_bosses.called_hit"::equals)
+                                                        .count()
+                                                >= 5,
+                                () -> {
+                                    CalledPortal portal = called(boss).portals().getFirst();
+                                    scene.check(
+                                            strike(scene, portal, player, 5),
+                                            "A blow doesn't hurt it");
+                                    scene.near(portal.getHealth(), 15, 0.01, "Its health");
+                                    strike(scene, portal, player, 100);
+                                    scene.check(called(boss).portals().isEmpty(), "It stands");
+                                    helper.runAfterDelay(
+                                            60,
+                                            () -> {
+                                                scene.check(
+                                                        all(scene).isEmpty(),
+                                                        "Something is left: " + all(scene));
+                                                scene.end();
+                                            });
+                                }));
     }
 
     /** Also for whoever stands in it, as nothing keeps them out. */
