@@ -61,10 +61,23 @@ test('every kind of weapon has a page with one 3D view', () => {
   for (const f of ['', 'weapons/', 'gems/', 'armor/', 'finding/']) assert.ok(!site.read(`gear/${f}index.html`).includes('data-viewer'), f);
 });
 
+test('no page tells a tier or a score of gear', () => {
+  const plain = html => html.replace(/<script[^]*?<\/script>/g, ' ').replace(/<a [^>]*href="[^"]*\/tiers\/"[^>]*>[^]*?<\/a>/g, ' ').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ');
+  const pages = fs.readdirSync(site.out, { recursive: true }).filter(f => f.endsWith('.html'));
+  assert.ok(pages.length > 50, `only ${pages.length} pages`);
+  for (const file of pages) {
+    const text = plain(site.read(file));
+    // Mobs have tiers too, but theirs have names.
+    assert.doesNotMatch(text, /\btiers? (I{1,3}|IV|V|[1-5])\b/i, file);
+    // Pages about gear only name those of mobs, as links.
+    if (/^(gear|mods\/(weapons|armor))\//.test(file)) assert.doesNotMatch(text, /.{40}\b(tiers?|scores?)\b/i, file);
+  }
+});
+
 test('a weapon put together here is the one in the item texture', () => {
   for (const { id, kit, blades, handles, data } of gear.types.values()) {
     const file = path.join(root, `mods/weapons/src/main/resources/assets/slop_weapons/textures/item/${data.item.split(':')[1]}.png`), real = readPng(fs.readFileSync(file), file);
-    const { colors, size } = compose(kit, { blade: blades[0], handle: handles[0], material: 'iron', tier: 1, form: 1 });
+    const { colors, size } = compose(kit, { blade: blades[0], handle: handles[0], material: 'iron', form: 1 });
     assert.equal(real.width, size[0] ?? size);
     let shape = 0, all = 0;
     for (let i = 3; i < colors.length; i += 4) if (colors[i] || real.data[i]) { all++; if (!!colors[i] !== real.data[i] >= 128) shape++; }
@@ -85,7 +98,7 @@ test('each rarity shows its own form, and a pack may say which', () => {
 
 test('every choice in the 3D view can be put together', () => {
   for (const { kit, blades, handles } of gear.types.values()) {
-    for (const blade of blades) for (const handle of handles) for (const material of gear.materials.keys()) for (const form of [1, 5]) assert.ok(forge(kit, { blade, handle, material, tier: 1, form }).model);
+    for (const blade of blades) for (const handle of handles) for (const material of gear.materials.keys()) for (const form of [1, 5]) assert.ok(forge(kit, { blade, handle, material, form }).model);
   }
 });
 
@@ -103,7 +116,7 @@ test('a new gem, part or effect asks for its text and then shows up', () => {
   });
   const s = build({ data, change: t => {
     add(t, 'gear/gems.md', '## new_gem\nWithin {seconds} s.');
-    add(t, 'gear/weapon_effects.md', '## new_effect\nFrom {low_3}.');
+    add(t, 'gear/weapon_effects.md', '## new_effect\nFrom {low}.');
     add(t, 'gear/parts.md', '## new_grip\nA grip.');
   } });
   assert.match(s.read('gear/gems/index.html'), /id="new_gem"/);

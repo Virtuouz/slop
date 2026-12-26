@@ -1,6 +1,5 @@
 package io.github.virtuouz.slop.testbed;
 
-import io.github.virtuouz.slop.core.api.gear.score.Tiers;
 import io.github.virtuouz.slop.core.impl.loot.Bags;
 import io.github.virtuouz.slop.mobaffixes.mob.AffixedMobs;
 import io.github.virtuouz.slop.mobaffixes.mob.Tier;
@@ -63,8 +62,8 @@ public final class WeaponRewardGameTest implements FabricGameTest {
     }
 
     private static void strong(GameTestHelper helper, ItemStack weapon) {
-        int tier = Tiers.of(Weapons.score(weapon, helper.getLevel().registryAccess()));
-        helper.assertTrue(tier >= 4, "tier " + tier);
+        double score = Weapons.score(weapon, helper.getLevel().registryAccess()).orElseThrow();
+        helper.assertTrue(score >= 170 - 1e-6 && score <= 265 + 1e-6, "score " + score);
         double damage = Weapons.data(weapon).base().orElseThrow().damage();
         helper.assertTrue(damage >= 1.2 - 1e-6, "not a boss's: " + damage);
     }

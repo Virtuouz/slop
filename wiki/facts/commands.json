@@ -1371,7 +1371,7 @@
         "runs": false,
         "then": [
           {
-            "name": "tiers",
+            "name": "from",
             "argument": true,
             "level": 2,
             "runs": true,
@@ -1432,6 +1432,13 @@
             ]
           }
         ]
+      },
+      {
+        "name": "score",
+        "argument": false,
+        "level": 2,
+        "runs": true,
+        "then": []
       },
       {
         "name": "wear",
@@ -1527,7 +1534,7 @@
         "runs": false,
         "then": [
           {
-            "name": "tiers",
+            "name": "from",
             "argument": true,
             "level": 2,
             "runs": true,
@@ -1572,6 +1579,13 @@
             "then": []
           }
         ]
+      },
+      {
+        "name": "score",
+        "argument": false,
+        "level": 2,
+        "runs": true,
+        "then": []
       },
       {
         "name": "size",

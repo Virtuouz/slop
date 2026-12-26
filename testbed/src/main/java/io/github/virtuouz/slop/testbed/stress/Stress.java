@@ -304,7 +304,7 @@ public final class Stress implements ModInitializer {
         server.getCommands()
                 .performPrefixedCommand(
                         player.createCommandSourceStack().withPermission(4).withSuppressedOutput(),
-                        "slopweapons give 4-5");
+                        "slopweapons give boss");
     }
 
     private void spawnAll() {

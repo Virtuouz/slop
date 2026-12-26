@@ -5,6 +5,7 @@
   "blade": "slop_weapons:grave_slab",
   "handle": "slop_weapons:long_handle",
   "material": "slop_weapons:bone",
+  "size": "slop_weapons:great",
   "effects": [ { "id": "slop_weapons:gravemaker", "share": 0.15 } ],
   "name": { "translate": "named.slop_weapons.gravemaker" },
   "lore": { "translate": "named.slop_weapons.gravemaker.lore" }

@@ -8,6 +8,7 @@ import static io.github.virtuouz.slop.magic.test.Casters.floor;
 import static io.github.virtuouz.slop.magic.test.Casters.player;
 
 import io.github.virtuouz.slop.core.api.combat.Immovable;
+import io.github.virtuouz.slop.core.api.combat.WithoutSwing;
 import io.github.virtuouz.slop.magic.api.SpellStates;
 import io.github.virtuouz.slop.magic.impl.cast.Casting;
 import io.github.virtuouz.slop.magic.impl.cast.Runs;
@@ -20,8 +21,6 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.tags.TagKey;
-import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -136,19 +135,26 @@ public final class SpellGameTest implements FabricGameTest {
                 });
     }
 
+    /** Large bosses can be stood in, and a crowd presses close. */
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void aBoltStrikesWhoStandsInItsCaster(GameTestHelper helper) {
+        floor(helper);
+        ServerPlayer player = player(helper, new Vec3(3.5, 2, 3.5));
+        Mob mob = dummy(helper, new Vec3(3.5, 2, 3.6));
+        cast(player, "long_nail", 1);
+        near(helper, lost(mob), 3 * BLOW, "What it lost");
+        end(helper, player);
+    }
+
     /** Bosses take less from the swings of a combat engine. A spell gets nothing from it. */
     @GameTest(template = EMPTY_STRUCTURE)
     public void aSpellIsMarkedAsNoSwing(GameTestHelper helper) {
-        TagKey<DamageType> withoutSwing =
-                TagKey.create(
-                        Registries.DAMAGE_TYPE,
-                        ResourceLocation.fromNamespaceAndPath("slop_core", "without_swing"));
         helper.assertTrue(
                 helper.getLevel()
                         .registryAccess()
                         .registryOrThrow(Registries.DAMAGE_TYPE)
                         .getHolderOrThrow(BuiltIn.DAMAGE)
-                        .is(withoutSwing),
+                        .is(WithoutSwing.TAG),
                 "The damage of spells isn't in the tag");
         helper.succeed();
     }

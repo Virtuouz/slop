@@ -12,6 +12,7 @@ import io.github.virtuouz.slop.magic.api.Running;
 import io.github.virtuouz.slop.magic.api.SpellAction;
 import io.github.virtuouz.slop.magic.api.SpellActions;
 import io.github.virtuouz.slop.magic.api.Spells;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
@@ -125,6 +126,39 @@ public record Bolt(double speed, double range, double thickness, List<SpellActio
             dust = cast.dust((float) thickness);
         }
 
+        /**
+         * The game only finds what a line enters. Who stands so close, or is so large, that the
+         * bolt begins inside of them would be missed.
+         */
+        private EntityHitResult strike(Vec3 from, Vec3 to) {
+            AABB around = new AABB(from, to).inflate(1);
+            return cast
+                    .level()
+                    .getEntities(
+                            cast.caster(),
+                            around,
+                            entity ->
+                                    entity.getBoundingBox().inflate(WIDTH).contains(from)
+                                            // Not what the caster rides.
+                                            && entity.getRootVehicle()
+                                                    != cast.caster().getRootVehicle()
+                                            && mayHit(cast.caster(), entity))
+                    .stream()
+                    .min(
+                            Comparator.comparingDouble(
+                                    entity -> entity.getBoundingBox().distanceToSqr(from)))
+                    .map(entity -> new EntityHitResult(entity, from))
+                    .orElseGet(() ->
+                            ProjectileUtil.getEntityHitResult(
+                                    cast.level(),
+                                    cast.caster(),
+                                    from,
+                                    to,
+                                    around,
+                                    entity -> mayHit(cast.caster(), entity),
+                                    WIDTH));
+        }
+
         Vec3 seen(Vec3 place, double after) {
             return place.add(wand.scale(Math.max(0, 1 - after / JOINS)));
         }
@@ -150,15 +184,7 @@ public record Bolt(double speed, double range, double thickness, List<SpellActio
             if (blocked) {
                 to = wall.getLocation();
             }
-            EntityHitResult struck =
-                    ProjectileUtil.getEntityHitResult(
-                            cast.level(),
-                            cast.caster(),
-                            from,
-                            to,
-                            new AABB(from, to).inflate(1),
-                            entity -> mayHit(cast.caster(), entity),
-                            WIDTH);
+            EntityHitResult struck = strike(from, to);
             if (struck != null) {
                 to = struck.getLocation();
             }

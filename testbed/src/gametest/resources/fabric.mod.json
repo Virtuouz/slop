@@ -29,6 +29,8 @@
       "io.github.virtuouz.slop.testbed.BenchesTogetherGameTest",
       "io.github.virtuouz.slop.testbed.WeightFightGameTest",
       "io.github.virtuouz.slop.testbed.MagicRollGameTest",
-      "io.github.virtuouz.slop.testbed.CalledTogetherGameTest"]
+      "io.github.virtuouz.slop.testbed.CalledTogetherGameTest",
+      "io.github.virtuouz.slop.testbed.NoGearTierGameTest",
+      "io.github.virtuouz.slop.testbed.SavedGearGameTest"]
   }
 }

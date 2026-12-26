@@ -3,6 +3,7 @@ package io.github.virtuouz.slop.testbed;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.authlib.GameProfile;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import io.github.virtuouz.slop.bosses.SlopBosses;
 import io.github.virtuouz.slop.bosses.entity.Bosses;
 import io.github.virtuouz.slop.combat.impl.CombatConfig;
@@ -12,8 +13,6 @@ import io.github.virtuouz.slop.combat.impl.Swings;
 import io.github.virtuouz.slop.combat.impl.net.AttackMessage;
 import io.github.virtuouz.slop.core.api.combat.Stagger;
 import io.github.virtuouz.slop.core.api.config.ConfigFile;
-import io.github.virtuouz.slop.core.api.loot.LootRequest;
-import io.github.virtuouz.slop.core.api.loot.LootRequests;
 import io.github.virtuouz.slop.mobaffixes.SlopMobAffixes;
 import io.github.virtuouz.slop.mobaffixes.behavior.Behaviors;
 import io.github.virtuouz.slop.mobaffixes.behavior.Summons;
@@ -51,6 +50,7 @@ import net.minecraft.gametest.framework.AfterBatch;
 import net.minecraft.gametest.framework.BeforeBatch;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.TagParser;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.resources.ResourceKey;
@@ -59,7 +59,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.tags.DamageTypeTags;
-import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
@@ -87,17 +86,18 @@ import org.slf4j.LoggerFactory;
  * <pre>./gradlew :testbed:runGameTest -Pbalance=vanilla -Pbalance.tiers=netherite</pre>
  *
  * <p>Options: {@code balance} is {@code vanilla} (full Protection IV netherite and a Sharpness V
- * netherite sword) or {@code combat} (the same armor, a tier IV sword, swung through Slop Combat,
- * heavy whenever stamina allows, and a quarter of the boss's hits that can be blocked count as
- * perfect blocks); {@code balance.runs} (5), {@code balance.tiers}, {@code balance.bosses} and
- * {@code balance.players} as comma separated lists; {@code balance.gear=diamond} (nothing
- * enchanted), {@code balance.weapon=bow}, {@code plain} (a netherite sword without enchantments),
- * {@code sharpness} (one with Sharpness V, also through Slop Combat) or {@code tier_five} (a plain
- * sword of ours from the middle of tier V with Sharpness V), {@code balance.group} (1), how many
- * players fight together, as a list, and {@code balance.at_once} (36) fights. Against the witch, a
- * player who plays well gets out of reach when the lantern latches on. Config changes to try go in
- * {@code testbed/build/run/gameTest/config}. The player is kept alive, and stands on a flat walled
- * floor next to the boss, which has its title keyword only.
+ * netherite sword) or {@code combat} (the same armor, a sword that a boss dropped, swung through
+ * Slop Combat, heavy whenever stamina allows, and a quarter of the boss's hits that can be blocked
+ * count as perfect blocks); {@code balance.runs} (5), {@code balance.tiers}, {@code balance.bosses}
+ * and {@code balance.players} as comma separated lists; {@code balance.gear=diamond} (nothing
+ * enchanted), {@code balance.weapon}, a list of {@code usual}, {@code bow}, {@code plain} (a
+ * netherite sword without enchantments), {@code sharpness} (one with Sharpness V, also through Slop
+ * Combat) or {@code strong} (a plain sword of ours half as strong again as netherite, with
+ * Sharpness V), {@code balance.group} (1), how many players fight together, as a list, and {@code
+ * balance.at_once} (36) fights. Against the witch, a player who plays well gets out of reach when
+ * the lantern latches on. Config changes to try go in {@code testbed/build/run/gameTest/config}.
+ * The player is kept alive, and stands on a flat walled floor next to the boss, which has its title
+ * keyword only.
  */
 public final class BalanceGameTest implements FabricGameTest {
     private static final Logger LOG = LoggerFactory.getLogger("slop_balance");
@@ -111,8 +111,6 @@ public final class BalanceGameTest implements FabricGameTest {
     // Unenchanted diamond instead of the netherite, and a bow instead of the sword.
     private static final boolean DIAMOND =
             System.getProperty("slop.balance.gear", "netherite").equals("diamond");
-    private static final String WEAPON = System.getProperty("slop.balance.weapon", "");
-    private static final boolean BOW = WEAPON.equals("bow");
     // A full draw, and the time to aim again.
     private static final int SHOT = 25;
     private static final int APART = 128;
@@ -196,7 +194,18 @@ public final class BalanceGameTest implements FabricGameTest {
                     new Boss("frater", null, null, Tier.NETHERITE),
                     new Boss("morwenna", null, null, Tier.NETHER_STAR));
 
-    private record Cell(Tier tier, Boss boss, Style style, int group) {}
+    private static final String FOUND =
+            "{id:'slop_weapons:sword',count:1,components:{'slop_weapons:weapon':{"
+                    + "base:{damage:1.4873d,speed:1.0704d,reach:1.0202d,durability:1.4615d,block:1.4274d},"
+                    + "rarity:'slop_weapons:uncommon',material:'slop_weapons:wither_bone',"
+                    + "blade:'slop_weapons:cleaver_blade',handle:'slop_weapons:short_grip',"
+                    + "effects:[{id:'slop_weapons:bleeding',share:0.1238d}]}}}";
+
+    private record Cell(Tier tier, Boss boss, Style style, int group, String weapon) {
+        boolean bow() {
+            return weapon.equals("bow");
+        }
+    }
 
     private record Job(Cell cell, int run) {}
 
@@ -362,7 +371,9 @@ public final class BalanceGameTest implements FabricGameTest {
                                     + " "
                                     + fight.job.cell.style
                                     + " x"
-                                    + fight.job.cell.group,
+                                    + fight.job.cell.group
+                                    + " "
+                                    + fight.job.cell.weapon,
                             fight.job.run,
                             result);
                     end(level, fight);
@@ -384,6 +395,7 @@ public final class BalanceGameTest implements FabricGameTest {
                 option("bosses", "creeper,zombie,skeleton,spider,enderman,witch,evoker");
         List<String> groups = option("group", "1");
         List<String> styles = option("players", "perfect,well,ignores,well_with_milk");
+        List<String> weapons = option("weapon", "usual");
         List<Job> jobs = new ArrayList<>();
         for (Tier tier : new Tier[] {Tier.NETHERITE, Tier.NETHER_STAR}) {
             for (Boss boss : BOSSES) {
@@ -397,9 +409,12 @@ public final class BalanceGameTest implements FabricGameTest {
                                     // Only the witch's curses can be drunk away.
                                     && (style != Style.WELL_WITH_MILK || boss.name.equals("witch"));
                     for (String group : groups) {
-                        Cell cell = new Cell(tier, boss, style, Integer.parseInt(group));
-                        for (int run = 0; wanted && run < runs; run++) {
-                            jobs.add(new Job(cell, run));
+                        for (String weapon : weapons) {
+                            Cell cell =
+                                    new Cell(tier, boss, style, Integer.parseInt(group), weapon);
+                            for (int run = 0; wanted && run < runs; run++) {
+                                jobs.add(new Job(cell, run));
+                            }
                         }
                     }
                 }
@@ -420,7 +435,7 @@ public final class BalanceGameTest implements FabricGameTest {
         fight.middle = Vec3.atBottomCenterOf(floor.above());
         fight.random = new Random(1000 * job.run + job.cell.boss.name.hashCode());
         player(level, fight, fight.middle.add(0, 0, 3));
-        equip(level, fight.player);
+        equip(level, fight.player, job.cell);
         var type = job.cell.boss.type;
         Mob boss = (type == null ? Bosses.type(job.cell.boss.name) : type).create(level);
         boss.moveTo(fight.middle);
@@ -442,7 +457,7 @@ public final class BalanceGameTest implements FabricGameTest {
             partner.middle = fight.middle;
             partner.random = new Random(fight.random.nextLong());
             player(level, partner, fight.middle.add(i, 0, 3));
-            equip(level, partner.player);
+            equip(level, partner.player, job.cell);
             partner.ready = fight.began + SWING * i / job.cell.group;
             BLOCKERS.put(partner.player.getUUID(), partner);
             fight.partners.add(partner);
@@ -608,7 +623,7 @@ public final class BalanceGameTest implements FabricGameTest {
             }
         }
         stand(level, fight, exposed);
-        if (BOW) {
+        if (fight.job.cell.bow()) {
             player.getInventory().setItem(9, new ItemStack(Items.ARROW, 64));
             ItemStack bow = player.getMainHandItem();
             bow.releaseUsing(level, player, bow.getUseDuration(player) - 20);
@@ -642,7 +657,9 @@ public final class BalanceGameTest implements FabricGameTest {
                 && fight.random.nextDouble() < 0.6) {
             side = side.scale(-1);
         }
-        Vec3 spot = boss.position().add(side.scale(boss.getBbWidth() / 2 + (BOW ? 10 : 1.5)));
+        Vec3 spot =
+                boss.position()
+                        .add(side.scale(boss.getBbWidth() / 2 + (fight.job.cell.bow() ? 10 : 1.5)));
         Vec3 aim =
                 boss.getBoundingBox().getCenter().subtract(spot.add(0, player.getEyeHeight(), 0));
         float yaw = (float) Math.toDegrees(Math.atan2(-aim.x, aim.z));
@@ -676,23 +693,25 @@ public final class BalanceGameTest implements FabricGameTest {
 
     private static void report(Map<Cell, List<Result>> results) {
         LOG.info(
-                "table | tier | boss | player | group | fight s | ignored x | exposed % | starts"
+                "table | tier | boss | player | group | weapon | fight s | ignored x | exposed % | starts"
                         + " | damage in state % | healed | walked/min | bar fills | not won");
         results.keySet().stream()
                 .sorted((a, b) -> {
                     int by = a.tier.compareTo(b.tier);
                     by = by != 0 ? by : BOSSES.indexOf(a.boss) - BOSSES.indexOf(b.boss);
                     by = by != 0 ? by : a.style.compareTo(b.style);
-                    return by != 0 ? by : Integer.compare(a.group, b.group);
+                    by = by != 0 ? by : Integer.compare(a.group, b.group);
+                    return by != 0 ? by : a.weapon.compareTo(b.weapon);
                 })
                 .forEach(cell -> {
                     List<Result> runs = results.get(cell);
                     LOG.info(
-                            "table | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {}",
+                            "table | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {}",
                             cell.tier,
                             cell.boss.name,
                             cell.style,
                             cell.group,
+                            cell.weapon,
                             spread(runs, Result::seconds),
                             cell.style == Style.IGNORES ? ratio(results, cell) : "",
                             spread(runs, r -> r.exposed * 100),
@@ -707,7 +726,8 @@ public final class BalanceGameTest implements FabricGameTest {
 
     /** How much longer the fight takes than for one who plays the state. */
     private static String ratio(Map<Cell, List<Result>> results, Cell cell) {
-        List<Result> well = results.get(new Cell(cell.tier, cell.boss, Style.WELL, cell.group));
+        List<Result> well =
+                results.get(new Cell(cell.tier, cell.boss, Style.WELL, cell.group, cell.weapon));
         return well == null
                 ? ""
                 : String.format(
@@ -731,7 +751,7 @@ public final class BalanceGameTest implements FabricGameTest {
                 sorted[sorted.length - 1]);
     }
 
-    private static void equip(ServerLevel level, ServerPlayer player) {
+    private static void equip(ServerLevel level, ServerPlayer player, Cell cell) {
         EquipmentSlot[] slots = {
             EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET
         };
@@ -750,20 +770,20 @@ public final class BalanceGameTest implements FabricGameTest {
         }
         ItemStack weapon =
                 MODE.equals("combat")
-                        ? tierFour(level)
+                        ? found(level)
                         : enchanted(level, Items.NETHERITE_SWORD, Enchantments.SHARPNESS, 5);
         if (DIAMOND) {
             weapon = new ItemStack(Items.DIAMOND_SWORD);
         }
-        if (BOW) {
+        if (cell.bow()) {
             weapon = enchanted(level, Items.BOW, Enchantments.POWER, 5);
         }
         weapon =
-                switch (WEAPON) {
+                switch (cell.weapon) {
                     case "plain" -> new ItemStack(Items.NETHERITE_SWORD);
                     case "sharpness" ->
                             enchanted(level, Items.NETHERITE_SWORD, Enchantments.SHARPNESS, 5);
-                    case "tier_five" -> tierFive(level);
+                    case "strong" -> strong(level);
                     default -> weapon;
                 };
         player.getInventory().setItem(player.getInventory().selected, weapon);
@@ -780,7 +800,7 @@ public final class BalanceGameTest implements FabricGameTest {
         return stack;
     }
 
-    private static ItemStack tierFive(ServerLevel level) {
+    private static ItemStack strong(ServerLevel level) {
         ItemStack sword = enchanted(level, WeaponItems.SWORD, Enchantments.SHARPNESS, 5);
         sword.set(
                 WeaponComponent.TYPE,
@@ -802,20 +822,19 @@ public final class BalanceGameTest implements FabricGameTest {
         return sword;
     }
 
-    private static ItemStack tierFour(ServerLevel level) {
-        return LootRequests.create(
-                        new LootRequest(
-                                4,
-                                4,
-                                Optional.of(
-                                        ResourceLocation.fromNamespaceAndPath(
-                                                "slop_weapons", "sword")),
-                                Optional.empty(),
-                                Optional.empty()),
-                        level,
-                        null,
-                        RandomSource.create(44))
-                .getFirst();
+    /**
+     * What a boss usually gives, always the same one. In damage per second it is in the middle of
+     * what Nether Star bosses dropped in 46 tries.
+     */
+    private static ItemStack found(ServerLevel level) {
+        try {
+            ItemStack sword =
+                    ItemStack.parseOptional(level.registryAccess(), TagParser.parseTag(FOUND));
+            Weapons.refresh(sword, level.registryAccess());
+            return sword;
+        } catch (CommandSyntaxException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     private static void arena(ServerLevel level, BlockPos floor) {

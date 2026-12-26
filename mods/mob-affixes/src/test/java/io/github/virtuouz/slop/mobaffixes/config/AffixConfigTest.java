@@ -10,6 +10,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.serialization.JsonOps;
 import io.github.virtuouz.slop.core.api.config.ConfigFile;
+import io.github.virtuouz.slop.core.api.gear.score.ScoreRange;
 import io.github.virtuouz.slop.mobaffixes.keyword.Keywords;
 import io.github.virtuouz.slop.mobaffixes.mob.Tier;
 import java.io.IOException;
@@ -17,6 +18,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import net.minecraft.util.RandomSource;
 import org.junit.jupiter.api.Test;
@@ -158,6 +160,20 @@ class AffixConfigTest {
         assertEquals(50, rules.health(false));
         assertEquals(50, rules.thresholdPerExtraPlayer());
         assertEquals(175, rules.health(true));
+    }
+
+    /** Since version 15 it counts for swings only. An owner's own number stays. */
+    @Test
+    void anOlderFileGetsTheHealthAgainstSwings() throws IOException {
+        String older =
+                """
+                {"config_version": 14, "tiers": {"nether_star": {"combat_health_percent": %s}}}\
+                """;
+        for (double[] change : new double[][] {{25, 55}, {40, 40}}) {
+            var file = file(older.formatted(change[0]));
+            assertTrue(file.load());
+            assertEquals(change[1], file.get().tiers().miniboss(Tier.NETHER_STAR).combatHealth());
+        }
     }
 
     @Test
@@ -513,15 +529,57 @@ class AffixConfigTest {
         assertEquals(1, config.rewards().get(Tier.NETHER_STAR).size());
     }
 
+    /** The steps from 1 to 5 that a weapon was asked for by until version 14. */
+    @Test
+    void anOlderFileAsksForWeaponsByScore() throws IOException {
+        JsonObject json =
+                JsonParser.parseString(Files.readString(Path.of("../../../sample-config.json")))
+                        .getAsJsonObject();
+        json.addProperty("config_version", 14);
+        var steps =
+                Map.of(
+                        "iron",
+                        "[1, 2]",
+                        "diamond",
+                        "[2, 3]",
+                        "netherite",
+                        "[3, 4]",
+                        "nether_star",
+                        "[4, 5]");
+        steps.forEach((tier, asked) -> {
+            JsonArray list = json.getAsJsonObject("rewards").getAsJsonArray(tier);
+            JsonObject weapon =
+                    list.get(list.size() - 1).getAsJsonObject().getAsJsonObject("weapon");
+            weapon.remove("score");
+            weapon.add("tiers", JsonParser.parseString(asked));
+        });
+        // One the owner chose.
+        json.getAsJsonObject("rewards")
+                .add(
+                        "gold",
+                        JsonParser.parseString(
+                                "[{\"weapon\": {\"tiers\": [5, 5]}, \"chance\": 0.5}]"));
+        var file = file(json.toString());
+        assertTrue(file.load());
+        for (String tier : steps.keySet()) {
+            Tier of = Tier.valueOf(tier.toUpperCase(Locale.ROOT));
+            assertEquals(AffixConfig.DEFAULT.rewards().get(of), file.get().rewards().get(of));
+        }
+        var gold = (Reward.Weapon) file.get().rewards().get(Tier.GOLD).getFirst();
+        assertEquals(ScoreRange.old(5, 5), gold.weapon().score());
+        assertEquals(0.5, gold.chance());
+    }
+
     @Test
     void wrongWeaponEntriesAreRefused() throws IOException {
         for (String entry :
                 List.of(
-                        "{\"weapon\": {\"tiers\": [5, 4]}}",
-                        "{\"weapon\": {\"tiers\": [4]}}",
-                        "{\"weapon\": {\"tiers\": [4, 6]}}",
-                        "{\"weapon\": {\"tiers\": [4, 5], \"type\": \"Not An Id\"}}",
-                        "{\"weapon\": {\"tiers\": [4, 5]}, \"item\": \"stick\", \"min\": 1, \"max\": 1}")) {
+                        "{\"weapon\": {\"score\": [265, 170]}}",
+                        "{\"weapon\": {\"score\": [170]}}",
+                        "{\"weapon\": {\"score\": [170, 1001]}}",
+                        "{\"weapon\": {\"tiers\": [4, 5]}}",
+                        "{\"weapon\": {\"score\": [170, 265], \"type\": \"Not An Id\"}}",
+                        "{\"weapon\": {\"score\": [170, 265]}, \"item\": \"stick\", \"min\": 1, \"max\": 1}")) {
             var file =
                     file(
                             "{\"config_version\": "

@@ -12,7 +12,12 @@ import io.github.virtuouz.slop.magic.api.Spells;
 import io.github.virtuouz.slop.magic.impl.MagicItems;
 import io.github.virtuouz.slop.magic.impl.cast.Casting;
 import io.github.virtuouz.slop.magic.impl.cast.Runs;
+import io.github.virtuouz.slop.mobaffixes.keyword.Keywords;
+import io.github.virtuouz.slop.mobaffixes.mob.AffixedMobs;
+import io.github.virtuouz.slop.mobaffixes.mob.Tier;
+import io.github.virtuouz.slop.mobaffixes.mob.TierStats;
 import io.netty.channel.embedded.EmbeddedChannel;
+import java.util.List;
 import java.util.UUID;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.gametest.framework.GameTest;
@@ -23,6 +28,9 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.Vec3;
@@ -113,6 +121,48 @@ public final class MagicRollGameTest implements FabricGameTest {
                                 helper.assertTrue(less, "The boss lost nothing");
                                 helper.assertTrue(fights, "The caster isn't one of the fighters");
                                 helper.assertTrue(moved < 0.5, "Thrown " + moved + " blocks");
+                                helper.succeed();
+                            });
+                });
+    }
+
+    /** A boss is tougher against the swings of Slop Combat, but a spell gets nothing from those. */
+    @GameTest(template = EMPTY_STRUCTURE, batch = "magic_boss", timeoutTicks = 200)
+    public void aSpellDoesItsFullDamageToANetherStarBoss(GameTestHelper helper) {
+        Mob boss = EntityType.CREEPER.create(helper.getLevel());
+        boss.moveTo(helper.absoluteVec(new Vec3(3.5, 2, 5.5)));
+        boss.setNoAi(true);
+        boss.setNoGravity(true);
+        AffixedMobs.assign(boss, Tier.NETHER_STAR, List.of(Keywords.WALKING_CATACLYSM), false);
+        helper.getLevel().addFreshEntity(boss);
+        ServerPlayer player = caster(helper);
+        player.setNoGravity(true);
+        helper.runAfterDelay(
+                5,
+                () -> {
+                    // Armor weakens this as much as the spell, so only the combat setting is left.
+                    DamageSource other = helper.getLevel().damageSources().cactus();
+                    double toughness = TierStats.combatToughness(boss, other);
+                    float full = boss.getHealth();
+                    boss.hurt(other, 18);
+                    float before = boss.getHealth();
+                    float byOther = full - before;
+                    Spells.cast(
+                            player,
+                            SlopMagic.id("long_nail"),
+                            new Source(Source.COMMAND, 1, 6, false));
+                    helper.runAfterDelay(
+                            12,
+                            () -> {
+                                float bySpell = before - boss.getHealth();
+                                boss.discard();
+                                player.server.getPlayerList().remove(player);
+                                helper.assertTrue(
+                                        toughness > 1.1, "Only " + toughness + " times as tough");
+                                helper.assertTrue(
+                                        byOther > 1
+                                                && Math.abs(bySpell - toughness * byOther) < 0.01,
+                                        "The spell took " + bySpell + ", a cactus " + byOther);
                                 helper.succeed();
                             });
                 });
