@@ -38,7 +38,7 @@ public final class Followers {
     private static final int STREAM_TICKS = 4;
 
     private final Boss boss;
-    private final Calls called;
+    private Calls called;
     private final List<Slot> slots = new ArrayList<>();
     private boolean mustered;
     // Further players in the fight. It only grows during one.
@@ -67,6 +67,23 @@ public final class Followers {
     /** What it has called into the fight, which has no place beside it and isn't revived. */
     public Calls called() {
         return called;
+    }
+
+    /**
+     * Its life ends, but not its fight: what it called goes, except for what stays in its next
+     * life. That waits for {@link #takeOver} by the next body.
+     */
+    public Calls handOver() {
+        Calls stays = called;
+        stays.nextLife();
+        stays.await();
+        called = new Calls(boss);
+        return stays;
+    }
+
+    public void takeOver(Calls stayed) {
+        stayed.belongTo(boss);
+        called = stayed;
     }
 
     /** Whether this is the boss itself, one of its followers or something it called. */
@@ -180,6 +197,9 @@ public final class Followers {
             return;
         }
         mustered = true;
+        if (!boss.life().followers()) {
+            return;
+        }
         for (FollowerKind kind : FollowerKinds.of(boss.kind().name())) {
             for (int number = 0; number < settings(kind).count(); number++) {
                 Slot slot = new Slot(kind, number);
@@ -678,6 +698,13 @@ public final class Followers {
         revived.clear();
         reviveLeft = 0;
         revivePause = 0;
+    }
+
+    /** Forgets them all, and asks anew how many there are. */
+    public void dissolve() {
+        dismiss();
+        slots.clear();
+        mustered = false;
     }
 
     /** Takes them out of the world. What is known of them stays. */

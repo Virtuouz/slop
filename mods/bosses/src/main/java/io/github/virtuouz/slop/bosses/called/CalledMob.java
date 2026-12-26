@@ -183,7 +183,7 @@ public abstract class CalledMob extends Monster {
 
     @Override
     public void tick() {
-        if (!level().isClientSide && (calls == null || calls.boss().isRemoved())) {
+        if (!level().isClientSide && (calls == null || calls.isAbandoned())) {
             discard();
             return;
         }

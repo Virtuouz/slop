@@ -7,11 +7,13 @@ import io.github.virtuouz.slop.bosses.calling.CallingItem;
 import io.github.virtuouz.slop.bosses.calling.Callings;
 import io.github.virtuouz.slop.bosses.entity.Boss;
 import io.github.virtuouz.slop.bosses.entity.Bosses;
+import io.github.virtuouz.slop.bosses.lives.BetweenLives;
 import io.github.virtuouz.slop.bosses.reset.ArenaReset;
 import io.github.virtuouz.slop.bosses.reset.ResetMode;
 import io.github.virtuouz.slop.core.api.gate.Gates;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
@@ -29,6 +31,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.entity.EntityTypeTest;
 import net.minecraft.world.level.levelgen.Heightmap;
 
 /**
@@ -84,21 +87,30 @@ public final class SkyShard implements Callee {
                 || saved.state == CelophaneArrival.State.PLAYING) {
             return Optional.of(text("coming"));
         }
+        boolean paused = BetweenLives.of(level).isPaused("celophane");
         // Also one that an operator has summoned, or that is still dying.
-        if (saved.her != null
+        if (saved.her != null && !paused
                 || !level.getEntities(Bosses.type("celophane"), boss -> !boss.isRemoved())
                         .isEmpty()) {
             return Optional.of(text("here"));
+        }
+        if (paused) {
+            // The same answer as if she had been defeated, or it would tell that she hasn't.
+            return Optional.of(resting(ArrivalSettings.pauseTicks()));
         }
         if (ArenaReset.isRunning(level)) {
             return Optional.of(text("clearing"));
         }
         long left = restLeft(level, saved);
         if (left > 0) {
-            int minutes = (int) ((left + 1199) / 1200);
-            return Optional.of(minutes == 1 ? text("resting.one") : text("resting.many", minutes));
+            return Optional.of(resting(left));
         }
         return Optional.empty();
+    }
+
+    private static Component resting(long ticks) {
+        int minutes = (int) Math.max(1, (ticks + 1199) / 1200);
+        return minutes == 1 ? text("resting.one") : text("resting.many", minutes);
     }
 
     /**
@@ -182,8 +194,13 @@ public final class SkyShard implements Callee {
     /** Whether she is the one who came to the End's island, and not one of an operator's. */
     static boolean isVisitor(Boss boss) {
         return boss.level() instanceof ServerLevel level
-                && level.dimension() == Level.END
-                && boss.getUUID().equals(ArrivalSaved.get(level).her);
+                && !boss.hasFallen()
+                && isVisit(level, boss.fightId());
+    }
+
+    /** The same by {@link Boss#fightId}, also while she has no body. */
+    static boolean isVisit(ServerLevel level, UUID fight) {
+        return level.dimension() == Level.END && fight.equals(ArrivalSaved.get(level).her);
     }
 
     // Laying it down
@@ -210,9 +227,21 @@ public final class SkyShard implements Callee {
 
     /** Whatever took her away without a word, her place is loaded and she isn't there any more. */
     private static void missing(ServerLevel end, ArrivalSaved saved) {
-        if (saved.herPlace != null
-                && end.isPositionEntityTicking(saved.herPlace)
-                && end.getEntity(saved.her) == null) {
+        if (BetweenLives.of(end).isPaused(saved.her)) {
+            return;
+        }
+        List<? extends Boss> bodies =
+                end.getEntities(
+                        EntityTypeTest.forClass(Boss.class),
+                        boss -> !boss.isRemoved() && isVisitor(boss));
+        if (!bodies.isEmpty()) {
+            // Another body may stand elsewhere.
+            BlockPos place = bodies.getFirst().blockPosition();
+            if (!place.equals(saved.herPlace)) {
+                saved.herPlace = place;
+                saved.setDirty();
+            }
+        } else if (saved.herPlace != null && end.isPositionEntityTicking(saved.herPlace)) {
             lost(saved);
         }
     }

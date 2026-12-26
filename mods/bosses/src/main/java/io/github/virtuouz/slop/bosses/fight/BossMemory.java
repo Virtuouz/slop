@@ -11,7 +11,10 @@ import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
 
-/** Tells the core that a boss died, and who was in its fight. */
+/**
+ * Tells the core that a boss died, and who was in its fight. Only at the end of its last life: the
+ * end of another isn't a death to anyone but the players who see it.
+ */
 public final class BossMemory {
     private BossMemory() {}
 
@@ -34,7 +37,7 @@ public final class BossMemory {
                                         "source",
                                         "slop_bosses",
                                         "boss",
-                                        EntityType.getKey(boss.getType()).toString()),
+                                        EntityType.getKey(boss.began()).toString()),
                                 players));
             }
         });

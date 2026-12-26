@@ -456,7 +456,7 @@ public class Bula extends BossBehavior {
     }
 
     @Override
-    public void died(Boss boss) {
+    public void lifeEnded(Boss boss) {
         boss.setDeltaMovement(Vec3.ZERO);
         sleepAll(boss);
     }

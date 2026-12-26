@@ -68,13 +68,8 @@ public final class EffectHooks {
                 }
             }
         });
-        ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
-            if (source.getDirectEntity() instanceof ServerPlayer player
-                    && player != entity
-                    && !source.is(EffectEngine.DAMAGE)) {
-                EffectEngine.fire(EffectTypes.KILL, player, entity);
-            }
-        });
+        ServerLivingEntityEvents.AFTER_DEATH.register(EffectHooks::killed);
+        CombatSignals.FELLED.register(EffectHooks::killed);
         ServerLivingEntityEvents.AFTER_DAMAGE.register((entity, source, base, taken, blocked) -> {
             if (entity instanceof ServerPlayer player
                     && taken > 0
@@ -98,6 +93,14 @@ public final class EffectHooks {
             EffectEngine.clear();
             Friends.clear();
         });
+    }
+
+    private static void killed(LivingEntity entity, DamageSource source) {
+        if (source.getDirectEntity() instanceof ServerPlayer player
+                && player != entity
+                && !source.is(EffectEngine.DAMAGE)) {
+            EffectEngine.fire(EffectTypes.KILL, player, entity);
+        }
     }
 
     /** What an attack on this entity hurts, or null. */
