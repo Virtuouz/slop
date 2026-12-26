@@ -451,7 +451,8 @@ commands mean the nearest one:
   and without fog.
 - **Where a blow lands is marked for 5 seconds or more.** Night sky with a golden border kills or hurts badly. The
   violet shimmer around it is the shock of the fist, which only reaches who stands on the ground: jump. Even
-  the worst place in a mark can be left at a walk, without sprinting.
+  from its worst place one gets out of the golden border at a walk, without sprinting, as long as no gap in the
+  island is in the way.
 - Her hands, wrists and forearms can be hit, and all count as her. Nobody can stand in them or is carried off:
   they push aside, toward the middle of the island, and leave alone who has no room there.
 - She doesn't break blocks. Her arms pass over the towers of a side at rest, not through them.
