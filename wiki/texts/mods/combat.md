@@ -13,6 +13,8 @@ Put a weapon into each hand and both fight. A two-handed weapon needs both hands
 ### Rolling and blocking
 A roll keeps every hit off you for a moment. Blocking with a weapon takes away part of a hit, and a shield all of it. Raise either just before the hit for a perfect block, which costs nothing.
 
+Whoever is held, possessed or in [Coffin Sleep](/gear/gems/#coffin_sleep), neither swings, blocks nor rolls.
+
 ### Stagger
 Heavy attacks and perfect blocks fill a boss's stagger bar. A full bar brings on its weak state.
 

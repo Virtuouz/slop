@@ -13,7 +13,7 @@ Our own weapons come from mobs with a [tier](/tiers/). The higher the mob, the b
 Armor of tiers IV and V can't be made. It is far rarer than a weapon of these tiers.
 
 ## gems
-Deep and dangerous places hold gems for weapons. [What they do](/gear/gems/)
+Deep and dangerous places hold gems for weapons, in the chests below. All eight gems for armor lie in ancient cities, bastion treasure rooms, end cities and stronghold libraries, a few of them in many other places too: [what each does and where it is](/gear/gems/).
 
 ## anvil
 Put the weapon or armor on the left and the price on the right. It gets a new rarity and new effects, and its tier, name and enchantments stay. You don't see the result before you take it, and it can be worse. Gems without a slot in the new rarity break, and the tooltip warns you first. Named weapons can't be rolled anew.

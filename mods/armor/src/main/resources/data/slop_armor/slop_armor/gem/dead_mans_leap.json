@@ -1,0 +1,16 @@
+{
+  "behavior": {
+    "type": "slop_armor:dead_mans_leap",
+    "speed": 0.5,
+    "more_damage": 0.25
+  },
+  "color": "#8FBF9A",
+  "weight": 10,
+  "model": 1,
+  "slots": [
+    "head",
+    "chest",
+    "legs",
+    "feet"
+  ]
+}

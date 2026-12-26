@@ -6,7 +6,10 @@ import io.github.virtuouz.slop.armor.SlopArmor;
 import io.github.virtuouz.slop.core.api.config.ConfigFile;
 import io.github.virtuouz.slop.core.api.config.Settings;
 import io.github.virtuouz.slop.core.api.gear.GearChances;
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
 import net.minecraft.resources.ResourceLocation;
 
 /**
@@ -17,6 +20,7 @@ import net.minecraft.resources.ResourceLocation;
  * @param excluded item IDs and mod IDs that never roll
  * @param trims what armor trims do
  * @param weight what light and heavy armor change with the combat engine
+ * @param gemChests loot tables, mostly of chests, and the table with gems that each also rolls
  */
 public record ArmorConfig(
         boolean enabled,
@@ -28,7 +32,8 @@ public record ArmorConfig(
         int rerollMaterials,
         int rerollLevels,
         WeightSettings weight,
-        Trims trims) {
+        Trims trims,
+        Map<ResourceLocation, ResourceLocation> gemChests) {
     /**
      * @param fourArmor armor points a piece of tier IV has more than the item itself
      * @param fiveArmor the same for tier V
@@ -180,7 +185,8 @@ public record ArmorConfig(
                     8,
                     10,
                     WeightSettings.DEFAULT,
-                    Trims.DEFAULT);
+                    Trims.DEFAULT,
+                    usualGemChests());
 
     public static final Codec<ArmorConfig> CODEC =
             RecordCodecBuilder.create(i ->
@@ -216,8 +222,38 @@ public record ArmorConfig(
                                     Settings.setting("weight", WeightSettings.CODEC, DEFAULT.weight)
                                             .forGetter(ArmorConfig::weight),
                                     Settings.setting("trims", Trims.CODEC, DEFAULT.trims)
-                                            .forGetter(ArmorConfig::trims))
+                                            .forGetter(ArmorConfig::trims),
+                                    Settings.setting(
+                                                    "gem_chests",
+                                                    Codec.unboundedMap(
+                                                            ResourceLocation.CODEC,
+                                                            ResourceLocation.CODEC),
+                                                    DEFAULT.gemChests)
+                                            .forGetter(ArmorConfig::gemChests))
                             .apply(i, ArmorConfig::new));
+
+    /** Each place has gems made of what is found there. */
+    private static Map<ResourceLocation, ResourceLocation> usualGemChests() {
+        Map<ResourceLocation, ResourceLocation> chests = new TreeMap<>();
+        chests.put(chest("ancient_city"), SlopArmor.id("gems/deep"));
+        chests.put(chest("bastion_treasure"), SlopArmor.id("gems/deep"));
+        chests.put(chest("end_city_treasure"), SlopArmor.id("gems/deep"));
+        chests.put(chest("stronghold_library"), SlopArmor.id("gems/deep"));
+        chests.put(chest("abandoned_mineshaft"), SlopArmor.id("gems/webs"));
+        chests.put(chest("desert_pyramid"), SlopArmor.id("gems/tombs"));
+        chests.put(chest("simple_dungeon"), SlopArmor.id("gems/bones"));
+        chests.put(chest("nether_bridge"), SlopArmor.id("gems/bones"));
+        chests.put(chest("pillager_outpost"), SlopArmor.id("gems/raiders"));
+        chests.put(chest("jungle_temple"), SlopArmor.id("gems/raiders"));
+        chests.put(chest("woodland_mansion"), SlopArmor.id("gems/gallows"));
+        chests.put(chest("shipwreck_treasure"), SlopArmor.id("gems/gallows"));
+        chests.put(chest("bastion_other"), SlopArmor.id("gems/blood"));
+        return Collections.unmodifiableMap(chests);
+    }
+
+    private static ResourceLocation chest(String name) {
+        return ResourceLocation.withDefaultNamespace("chests/" + name);
+    }
 
     private static ConfigFile<ArmorConfig> file;
 

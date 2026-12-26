@@ -70,7 +70,7 @@ public final class TestGems implements ModInitializer, GearMod {
     }
 
     private record Nothing() implements GemBehavior {
-        static final ResourceLocation ID = TestArmor.id("nothing");
+        static final ResourceLocation ID = TestArmor.id("nothing_at_all");
 
         @Override
         public ResourceLocation type() {

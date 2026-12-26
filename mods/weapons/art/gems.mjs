@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import url from 'node:url';
 import zlib from 'node:zlib';
+import { stone } from './stone.mjs';
 
 const assets = path.join(path.dirname(url.fileURLToPath(import.meta.url)), '../src/main/resources/assets/slop_weapons/textures');
 
@@ -54,76 +55,25 @@ const map = (name, palette, rows) => {
     save(name, rows.length, (x, y) => palette[rows[y][x]]);
 };
 
-const outline = [14, 10, 12];
-
-// A dull stone held in an iron claw: a gem from a data pack without a look of its own.
-map('item/gem.png', {
-    o: outline, d: [62, 60, 68], m: [98, 96, 106], l: [146, 144, 154], w: [204, 202, 210],
-    i: [78, 80, 88], j: [128, 132, 142],
-}, [
-    '................',
-    '................',
-    '......oooo......',
-    '....oowwllo.....',
-    '...ojwllmmmjo...',
-    '..ojwllmmmmdjo..',
-    '..oillmmmmmddo..',
-    '..olmmmmmmdddo..',
-    '..ommmmmmddddo..',
-    '..oimmmmddddio..',
-    '...oimmddddio...',
-    '....oiddddio....',
-    '.....oiiiio.....',
-    '......ojjo......',
-    '.......oo.......',
-    '................',
-]);
-
-// A heavy drop of old blood in bone claws.
-map('item/gem_blood_debt.png', {
-    o: outline, d: [70, 8, 14], m: [128, 18, 26], l: [190, 36, 40], w: [255, 140, 120],
-    b: [214, 204, 170], s: [146, 134, 104],
-}, [
-    '.......oo.......',
-    '.......omo......',
-    '......omlo......',
-    '......olmmo.....',
-    '.....olmmmo.....',
-    '....olwmmmdo....',
-    '.oo.olwlmmddo.o.',
-    'obbolwlmmmmddobo',
-    'obsolllmmmmddobo',
-    'osbolmmmmmdddbso',
-    '.obsommmmddddbo.',
-    '.osbbommdddobbo.',
-    '..osbboooobbso..',
-    '...ossbbbbsso...',
-    '....oossssoo....',
-    '......oooo......',
-]);
-
-// Night violet with a pale hooded figure caught inside.
-map('item/gem_left_behind_shade.png', {
-    o: outline, d: [30, 22, 48], m: [58, 44, 90], l: [98, 78, 140], w: [220, 214, 240],
-    p: [172, 160, 210], e: [16, 10, 26], i: [78, 80, 88], j: [128, 132, 142],
-}, [
-    '................',
-    '.....oooooo.....',
-    '....ojjllmmo....',
-    '...ojllpplmmo...',
-    '..ojllpwwplmmo..',
-    '..ollpweewpmdo..',
-    '..olmpwwwwpmdo..',
-    '..olmmppppmmdo..',
-    '..ommpwppwpmdo..',
-    '..ommpppppppdo..',
-    '..ommdpppppddo..',
-    '...omdpdpdpdo...',
-    '...oidddddddo...',
-    '....oiiddiio....',
-    '.....oooooo.....',
-    '................',
-]);
+// The items: name, color as in the gem's file, the right half of its outline, what shows inside.
+const gems = {
+    // A gem from a data pack without a look of its own: a glint above, depth below.
+    gem: ['#8E8C96', [[0.65, -1], [1, -0.7], [1, 0.7], [0.65, 1]],
+        ['22344332', '23554322', '24543221', '33432211', '33322112', '23221123', '22112334', '21122343']],
+    // A shield on its point with a coin, half of it dark: half is still owed.
+    gem_blood_debt: ['#C4343A', [[0.5, -1], [0.95, -0.6], [0.7, 0.25], [0.12, 1]],
+        ['22555122', '25555112', '55555111', '55555111', '55555111', '55555111', '25555112', '22555122']],
+    // An arch with someone standing in it.
+    gem_left_behind_shade: ['#8F7FC4', [[0.4, -1], [0.85, -0.5], [0.85, 0.7], [0.75, 1]],
+        ['11144111', '11455411', '11455411', '11144111', '14555541', '15555551', '15555551', '14444441']],
+    // A heavy square with a hammer.
+    gem_giants_grip: ['#D89A3C', [[0.86, -1], [1, -0.86], [1, 0.86], [0.86, 1]],
+        ['22222222', '15555551', '15555551', '15555551', '21155112', '22155122', '22155122', '22155122']],
+};
+for (const [name, [color, outline, inside]] of Object.entries(gems)) {
+    const pixels = stone(color, outline, inside, [0, 2, 4, 6]);
+    save(`item/${name}.png`, 16, (x, y) => [...pixels.subarray((y * 16 + x) * 4, (y * 16 + x) * 4 + 4)]);
+}
 
 map('particle/debt_drip.png', {
     o: [40, 0, 6], m: [150, 14, 24], l: [216, 46, 46], w: [255, 170, 150],
