@@ -11,6 +11,9 @@ import net.minecraft.world.entity.projectile.Projectile;
  * waits until the lightning has brought her hands down, so that she can raise them.
  */
 public final class CelophaneFight extends BossBehavior {
+    /** How long her cry at a change of phase takes. */
+    static final int PHASE_TICKS = 90;
+
     private final DoomFight doom = new DoomFight();
     private final LightningStrikes lightning = new LightningStrikes();
 
@@ -40,6 +43,12 @@ public final class CelophaneFight extends BossBehavior {
 
     @Override
     public void phaseChanged(Boss boss, int phase) {
+        if (boss.isWeak()) {
+            // She stays in her bow.
+            boss.stopAnimation();
+        } else {
+            boss.play("phase", PHASE_TICKS);
+        }
         doom.phaseChanged(boss, phase);
     }
 
@@ -51,6 +60,10 @@ public final class CelophaneFight extends BossBehavior {
     @Override
     public void weakStarted(Boss boss) {
         lightning.stop(boss);
+        // The rest of her cry would keep her from bowing.
+        if (boss.animation().equals("phase")) {
+            boss.stopAnimation();
+        }
         doom.weakStarted(boss);
     }
 

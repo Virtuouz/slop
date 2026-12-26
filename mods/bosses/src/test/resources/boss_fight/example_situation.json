@@ -1,0 +1,40 @@
+{
+  "choice": {"must_come_after": 8, "grows_to": 3},
+  "phases": {
+    "1": {"pause_seconds": 3},
+    "2": {"starts_at": 0.6, "pause_seconds": 2.5},
+    "3": {"starts_at": 0.25, "pause_seconds": 2}
+  },
+  "attacks": {
+    "claw": {
+      "weight": 10,
+      "settings": {"damage": 18},
+      "considers": {
+        "near": {"radius": 6, "from": 0, "to": 3, "weight": [0.3, 2]}
+      }
+    },
+    "fire": {
+      "weight": 10,
+      "settings": {"damage": 12},
+      "considers": {
+        "together": {"radius": 4, "from": 1, "to": 4, "weight": [0.5, 3]},
+        "healing": {"from": 0, "to": 1, "weight": [1, 2]}
+      }
+    },
+    "roar": {
+      "weight": 5,
+      "settings": {"damage": 6},
+      "considers": {
+        "far_target": {"measure": "distance", "from": 8, "to": 20, "weight": [0.5, 3]}
+      }
+    }
+  },
+  "landmarks": {
+    "roars_again_and_again": {"at": 0.6, "attack": "roar", "every_seconds": 45, "until": 0.25},
+    "the_sky_opens": {
+      "at": 0.33,
+      "calls": "scene",
+      "settings": {"scene": "my_pack:sky", "hold_seconds": 8}
+    }
+  }
+}

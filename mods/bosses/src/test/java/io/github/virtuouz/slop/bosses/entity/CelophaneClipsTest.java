@@ -78,6 +78,32 @@ class CelophaneClipsTest {
         assertTrue(jumps.isEmpty(), "Jumps: " + jumps);
     }
 
+    /** What of her other moves follows by plan. Whatever meets half way is bent into the next. */
+    @Test
+    void herOtherMovesJoinUp() throws IOException {
+        JsonObject clips = clips();
+        List<String> jumps = new ArrayList<>();
+        for (String name : List.of("phase", "beam_charge", "arm_in_left", "arm_in_right")) {
+            compare(clips, name, false, "idle", jumps);
+        }
+        compare(clips, "doom_start", false, "idle", jumps);
+        for (String name : List.of("phase", "beam_end", "arm_out_left", "arm_out_right")) {
+            compare(clips, name, true, "idle", jumps);
+        }
+        for (String hand : List.of("left", "right")) {
+            compare(clips, "arm_in_" + hand, true, "arm_held_" + hand, jumps);
+            compare(clips, "arm_held_" + hand, true, "arm_out_" + hand, jumps);
+            compare(clips, "doom_down_" + hand, false, "doom", jumps);
+            compare(clips, "doom_down_" + hand, true, "doom_limp_" + hand, jumps);
+            String wait = "doom_limp_" + hand + "_beam_wait";
+            compare(clips, "doom_down_" + hand + "_beam", true, wait, jumps);
+            compare(clips, "doom_broken_" + hand, true, "bowed", jumps);
+        }
+        // Her rings and hair have no weight that would show it.
+        jumps.removeIf(jump -> jump.matches(".*: (ring|hair|gown|spark_).*"));
+        assertTrue(jumps.isEmpty(), "Jumps: " + jumps);
+    }
+
     private static void compare(
             JsonObject clips, String from, boolean atItsEnd, String to, List<String> jumps) {
         JsonObject a = clips.getAsJsonObject(from).getAsJsonObject("bones");

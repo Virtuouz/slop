@@ -16,6 +16,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import org.jetbrains.annotations.Nullable;
+import software.bernie.geckolib.animation.Animation;
 import software.bernie.geckolib.animation.AnimationState;
 import software.bernie.geckolib.animation.keyframe.BoneAnimation;
 import software.bernie.geckolib.constant.DataTickets;
@@ -31,6 +32,7 @@ final class BossModel extends GeoModel<BossAnimatable> {
     private final BossFiles files;
     // A missing animation is searched for every time, and several are asked for every frame.
     private final Map<String, Boolean> animations = new HashMap<>();
+    private final Map<String, Map<String, BoneAnimation>> moved = new HashMap<>();
 
     BossModel(BossFiles files) {
         this.files = files;
@@ -81,6 +83,28 @@ final class BossModel extends GeoModel<BossAnimatable> {
         };
     }
 
+    /** Whether each animation bends into the next, see {@link SmoothJoins}. */
+    boolean joinsSmoothly() {
+        return getBone(SmoothJoins.MARK).isPresent();
+    }
+
+    /** The bones an animation moves, by name, or none for one it doesn't have. */
+    Map<String, BoneAnimation> moved(BossAnimatable boss, String name) {
+        return name.isEmpty()
+                ? Map.of()
+                : moved.computeIfAbsent(
+                        name,
+                        key -> {
+                            Animation animation = getAnimation(boss, key);
+                            return animation == null
+                                    ? Map.of()
+                                    : Arrays.stream(animation.boneAnimations())
+                                            .collect(
+                                                    Collectors.toMap(
+                                                            BoneAnimation::boneName, bone -> bone));
+                        });
+    }
+
     /** Whether two animations it has move a bone in common. */
     boolean shareBones(BossAnimatable boss, String first, String second) {
         Set<String> moved =
@@ -94,21 +118,34 @@ final class BossModel extends GeoModel<BossAnimatable> {
     @Override
     public void setCustomAnimations(
             BossAnimatable animatable, long id, AnimationState<BossAnimatable> state) {
-        // First: even a dying one's hands have to let go of what they pointed at.
+        if (!holdsHead(state)) {
+            turnHead(state);
+        }
+        if (joinsSmoothly()) {
+            animatable.smooth(
+                    id, getAnimationProcessor().getRegisteredBones(), state.getAnimationTick());
+        }
+        // Last, as it reckons from the pose. Even a dying one's hands have to let go of what they
+        // pointed at.
         if (state.getData(DataTickets.ENTITY) instanceof Boss boss) {
             Aim.apply(this, boss, files.drawScale(), state.getPartialTick());
         }
+    }
+
+    /** Whether it looks nowhere: dying, or down where its animation holds the head. */
+    private static boolean holdsHead(AnimationState<BossAnimatable> state) {
         // Bosses and their followers, not the further models in an arena.
         if (!(state.getData(DataTickets.ENTITY) instanceof LivingEntity living)
                 || living.isDeadOrDying()
                 || living instanceof Animated shown && shown.isDying()) {
-            return;
+            return true;
         }
-        if (living instanceof Boss boss
+        return living instanceof Boss boss
                 && boss.kind().weak().headStill()
-                && (boss.isWeak() || boss.animation().equals("weak_end"))) {
-            return;
-        }
+                && (boss.isWeak() || boss.animation().equals("weak_end"));
+    }
+
+    private void turnHead(AnimationState<BossAnimatable> state) {
         EntityModelData data = state.getData(DataTickets.ENTITY_MODEL_DATA);
         for (String name : HEAD_BONES) {
             getBone(name)

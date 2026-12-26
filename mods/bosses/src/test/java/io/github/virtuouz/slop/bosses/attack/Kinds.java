@@ -4,8 +4,10 @@ import com.google.gson.JsonParser;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.virtuouz.slop.core.api.config.Settings;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import net.minecraft.resources.ResourceLocation;
 
@@ -100,6 +102,9 @@ final class Kinds {
         List<AttackEntry> running = List.of();
         Set<String> reserved = Set.of();
 
+        /** By the name of the consideration. What isn't here can't be measured. */
+        final Map<String, Double> measured = new HashMap<>();
+
         @Override
         public int phase() {
             return phase;
@@ -118,6 +123,11 @@ final class Kinds {
         @Override
         public double distance() {
             return distance;
+        }
+
+        @Override
+        public double measure(Consideration what) {
+            return measured.getOrDefault(what.name(), Double.NaN);
         }
 
         @Override
