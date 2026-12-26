@@ -490,7 +490,7 @@ whether a player placed a block.
 | `stagger_bar` | Points to fill it, with Slop Combat; 0 for none |
 | `death_seconds` | How long its death is shown. It is defeated from the start of it |
 | `xp` | Experience it leaves |
-| `weapon_min_tier`, `weapon_max_tier` | The weapon from Slop Weapons that it may drop, if installed; 0 for none |
+| `weapon_score` | How good the weapon from Slop Weapons is that it may drop, if installed, as a [gear score](../../core/README.md#the-gear-score) from the least to the most; `[0, 0]` for none |
 | `bar_range`, `aggro_range`, `calm_range` | How near to see its bar, to be noticed, and to stay in the fight |
 
 Changes to health, armor and scale apply to bosses summoned afterwards. The drops are the loot
@@ -506,14 +506,14 @@ What one player alone gets on average, with Slop Weapons:
 | Netherite scrap | 3 | 1.5 | 1.5 | 3 |
 | Diamonds | 6 | 3 | 3 | 6 |
 | Enchanted golden apple | 1 | 0.8 | 0.2 | 1 |
-| Weapon of tier IV to V | 1 | 0.4 | 0.6 | 1 |
+| Weapon | 1 | 0.4 | 0.6 | 1 |
 | Netherite ingot | 0 | 0 | 0.05 | 0.05 |
 | Its smithing template | 0 | 0 | 0.25 | 0.25 |
 | Bula: enchanted book | 1 | 0.5 | 0.5 | 1 |
 | Bula: bottles o' enchanting | 12 | 6 | 6 | 12 |
 | Frater 474 instead: diamonds | 3 | 1.5 | 1.5 | 3 |
 | Frater 474 instead: golden apple | 1 | 0.6 | 0.4 | 1 |
-| Frater 474 instead: weapon of tier III to IV | 1 | 0.4 | 0.6 | 1 |
+| Frater 474 instead: weapon | 1 | 0.4 | 0.6 | 1 |
 | Frater 474 instead: netherite scrap | 0 | 0 | 0.05 | 0.05 |
 
 Under `bula` is how he comes into the world: `hours_between` (0 for never), `nearest` and

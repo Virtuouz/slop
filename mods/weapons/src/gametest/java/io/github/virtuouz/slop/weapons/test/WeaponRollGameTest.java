@@ -2,7 +2,7 @@ package io.github.virtuouz.slop.weapons.test;
 
 import io.github.virtuouz.slop.core.api.gear.GearRolls;
 import io.github.virtuouz.slop.core.api.gear.RolledEffect;
-import io.github.virtuouz.slop.core.api.gear.score.Tiers;
+import io.github.virtuouz.slop.core.api.gear.score.ScoreRange;
 import io.github.virtuouz.slop.core.api.loot.LootRequest;
 import io.github.virtuouz.slop.core.api.loot.LootRequests;
 import io.github.virtuouz.slop.weapons.impl.WeaponComponent;
@@ -48,18 +48,19 @@ public final class WeaponRollGameTest implements FabricGameTest {
                     "slop_weapons:boss_bone");
 
     @GameTest(template = EMPTY_STRUCTURE)
-    public void onlyTheAskedTiersAreRolled(GameTestHelper helper) {
+    public void onlyTheAskedScoresAreRolled(GameTestHelper helper) {
         var registries = helper.getLevel().registryAccess();
         RandomSource random = RandomSource.create(72);
         double maxShare = WeaponConfig.file().get().maxShare();
         Map<Item, Integer> items = new HashMap<>();
-        int fives = 0;
+        int best = 0;
         for (int i = 0; i < ROLLS; i++) {
-            ItemStack stack = roll(request(4, 5, null), registries, random);
+            ItemStack stack = roll(request(170, 265, null), registries, random);
             WeaponData data = Weapons.data(stack);
-            int tier = Tiers.of(Weapons.score(stack, registries));
-            helper.assertTrue(tier == 4 || tier == 5, "Tier " + tier + " of " + data);
-            fives += tier == 5 ? 1 : 0;
+            double score = Weapons.score(stack, registries).orElseThrow();
+            helper.assertTrue(
+                    score >= 170 - 1e-6 && score <= 265, "Score " + score + " of " + data);
+            best += score >= 205 ? 1 : 0;
             items.merge(stack.getItem(), 1, Integer::sum);
             helper.assertTrue(
                     data.material().isPresent()
@@ -78,18 +79,9 @@ public final class WeaponRollGameTest implements FabricGameTest {
                             .sum();
             helper.assertTrue(shares <= maxShare + 1e-9, "Shares " + shares);
         }
-        // Only the best of what bosses drop reaches tier V.
-        helper.assertTrue(fives > ROLLS / 20 && fives < ROLLS / 2, "Tier V: " + fives);
+        helper.assertTrue(best > ROLLS / 20 && best < ROLLS / 2, "Above 205: " + best);
         helper.assertTrue(items.size() == 3, "Types: " + items);
         items.values().forEach(count -> near(helper, ROLLS / 3, count, "One type"));
-
-        // Both ends of each tier, with the lowest and highest rolls there are.
-        for (int tier = 1; tier <= 5; tier++) {
-            for (double edge : new double[] {0, Math.nextDown(1.0)}) {
-                double score = Tiers.score(tier, tier, edge);
-                helper.assertTrue(Tiers.of(score) == tier, "Edge of tier " + tier);
-            }
-        }
         helper.succeed();
     }
 
@@ -99,7 +91,7 @@ public final class WeaponRollGameTest implements FabricGameTest {
         RandomSource random = RandomSource.create(2);
         Map<String, Integer> found = new HashMap<>();
         for (int i = 0; i < ROLLS; i++) {
-            ItemStack stack = roll(request(1, 5, null), registries, random);
+            ItemStack stack = roll(request(0, 265, null), registries, random);
             found.merge(Weapons.data(stack).rarity().orElseThrow().getPath(), 1, Integer::sum);
         }
         Map<String, Integer> percent =
@@ -114,8 +106,8 @@ public final class WeaponRollGameTest implements FabricGameTest {
     public void theSameSeedMakesTheSameFinishedWeapon(GameTestHelper helper) {
         var registries = helper.getLevel().registryAccess();
         for (int seed = 0; seed < 50; seed++) {
-            ItemStack first = roll(request(1, 5, null), registries, RandomSource.create(seed));
-            ItemStack second = roll(request(1, 5, null), registries, RandomSource.create(seed));
+            ItemStack first = roll(request(0, 265, null), registries, RandomSource.create(seed));
+            ItemStack second = roll(request(0, 265, null), registries, RandomSource.create(seed));
             helper.assertTrue(ItemStack.matches(first, second), "Seed " + seed);
 
             // Nothing is left for a tick to write.
@@ -138,7 +130,7 @@ public final class WeaponRollGameTest implements FabricGameTest {
         RandomSource random = RandomSource.create(4);
         int mixed = 0;
         for (int i = 0; i < ROLLS; i++) {
-            ItemStack stack = roll(request(1, 5, null), registries, random);
+            ItemStack stack = roll(request(0, 265, null), registries, random);
             WeaponData data = Weapons.data(stack);
             for (Part.Slot slot : Part.Slot.values()) {
                 String material = data.material(slot).orElseThrow().toString();
@@ -171,7 +163,11 @@ public final class WeaponRollGameTest implements FabricGameTest {
         boolean shrunk = false;
         for (int i = 0; i < 1000; i++) {
             ItemStack stack =
-                    WeaponRoller.roll(request(3, 3, "hammer"), registries, random, type -> choices)
+                    WeaponRoller.roll(
+                                    request(130, 165, "hammer"),
+                                    registries,
+                                    random,
+                                    type -> choices)
                             .orElseThrow();
             WeaponData data = Weapons.data(stack);
             int wanted =
@@ -204,27 +200,31 @@ public final class WeaponRollGameTest implements FabricGameTest {
     public void requestsAreAnsweredOrLeftEmpty(GameTestHelper helper) {
         var level = helper.getLevel();
         RandomSource random = RandomSource.create(4);
-        List<ItemStack> loot = LootRequests.create(request(2, 2, "dagger"), level, null, random);
+        List<ItemStack> loot =
+                LootRequests.create(request(115, 130, "dagger"), level, null, random);
         helper.assertTrue(
                 loot.size() == 1 && loot.getFirst().is(WeaponItems.DAGGER), "Loot " + loot);
 
         for (LootRequest unanswered :
                 List.of(
-                        request(0, 2, null),
-                        request(3, 2, null),
-                        request(4, 6, null),
-                        request(1, 1, "gone"),
+                        request(0, 115, "gone"),
                         new LootRequest(
-                                1, 1, Optional.empty(), Optional.of(id("p")), Optional.empty()),
+                                new ScoreRange(0, 115),
+                                Optional.empty(),
+                                Optional.of(id("p")),
+                                Optional.empty()),
                         new LootRequest(
-                                1, 1, Optional.empty(), Optional.empty(), Optional.of(id("n"))))) {
+                                new ScoreRange(0, 115),
+                                Optional.empty(),
+                                Optional.empty(),
+                                Optional.of(id("n"))))) {
             helper.assertTrue(
                     LootRequests.create(unanswered, level, null, random).isEmpty(),
                     "Answered " + unanswered);
         }
         helper.assertTrue(
                 WeaponRoller.roll(
-                                request(1, 1, null),
+                                request(0, 115, null),
                                 HolderLookup.Provider.create(Stream.empty()),
                                 random)
                         .isEmpty(),
@@ -234,8 +234,7 @@ public final class WeaponRollGameTest implements FabricGameTest {
         ItemStack bare =
                 roll(
                         new LootRequest(
-                                1,
-                                1,
+                                new ScoreRange(0, 115),
                                 Optional.of(
                                         ResourceLocation.fromNamespaceAndPath(
                                                 "slop_weapons_test", "bare")),
@@ -269,7 +268,8 @@ public final class WeaponRollGameTest implements FabricGameTest {
         helper.assertTrue(
                 drops.size() == 1 && drops.getFirst().is(WeaponItems.HAMMER), "Drops " + drops);
         helper.assertTrue(
-                Tiers.of(Weapons.score(drops.getFirst(), level.registryAccess())) >= 4, "Tier");
+                Weapons.score(drops.getFirst(), level.registryAccess()).orElseThrow() >= 150 - 1e-6,
+                "Score");
         helper.succeed();
     }
 
@@ -278,18 +278,24 @@ public final class WeaponRollGameTest implements FabricGameTest {
     public void onlyOperatorsGiveWeapons(GameTestHelper helper) {
         ServerPlayer player = helper.makeMockServerPlayerInLevel();
         try {
-            run(helper, player, 0, "slopweapons give 4");
-            run(helper, player, 2, "slopweapons give 6");
+            run(helper, player, 0, "slopweapons give boss");
+            run(helper, player, 2, "slopweapons give best");
             helper.assertTrue(player.getInventory().isEmpty(), "Nothing should be given");
-            run(helper, player, 2, "slopweapons give 4-5 slop_weapons:sword");
+            run(helper, player, 2, "slopweapons give 150-200 slop_weapons:sword");
             ItemStack given = player.getInventory().getItem(0);
             helper.assertTrue(given.is(WeaponItems.SWORD), "Given " + given);
-            helper.assertTrue(Tiers.of(Weapons.score(given, player.registryAccess())) >= 4, "Tier");
-            run(helper, player, 2, "slopweapons give 1");
+            helper.assertTrue(
+                    Weapons.score(given, player.registryAccess()).orElseThrow() >= 150 - 1e-6,
+                    "Score");
+            run(helper, player, 2, "slopweapons give chest");
             helper.assertTrue(!player.getInventory().getItem(1).isEmpty(), "Any type");
-            run(helper, player, 2, "slopweapons give 1 slop_weapons:hammer slop_weapons:fabled");
+            run(helper, player, 2, "slopweapons give 100 slop_weapons:hammer slop_weapons:fabled");
             helper.assertTrue(player.getInventory().getItem(2).isEmpty(), "Unknown rarity");
-            run(helper, player, 2, "slopweapons give 1 slop_weapons:hammer slop_weapons:legendary");
+            run(
+                    helper,
+                    player,
+                    2,
+                    "slopweapons give 100 slop_weapons:hammer slop_weapons:legendary");
             ItemStack legendary = player.getInventory().getItem(2);
             helper.assertTrue(
                     Weapons.form(legendary, player.registryAccess()) == 5
@@ -323,10 +329,9 @@ public final class WeaponRollGameTest implements FabricGameTest {
         return WeaponRoller.roll(request, registries, random).orElseThrow();
     }
 
-    private static LootRequest request(int min, int max, String type) {
+    private static LootRequest request(double min, double max, String type) {
         return new LootRequest(
-                min,
-                max,
+                new ScoreRange(min, max),
                 Optional.ofNullable(type).map(WeaponRollGameTest::id),
                 Optional.empty(),
                 Optional.empty());

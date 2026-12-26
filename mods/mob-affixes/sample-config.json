@@ -1686,9 +1686,9 @@
       },
       {
         "weapon": {
-          "tiers": [
-            1,
-            2
+          "score": [
+            85.0,
+            130.0
           ],
           "type": "any"
         },
@@ -1711,9 +1711,9 @@
       },
       {
         "weapon": {
-          "tiers": [
-            2,
-            3
+          "score": [
+            115.0,
+            165.0
           ],
           "type": "any"
         },
@@ -1735,9 +1735,9 @@
       },
       {
         "weapon": {
-          "tiers": [
-            3,
-            4
+          "score": [
+            145.0,
+            210.0
           ],
           "type": "any",
           "named": {
@@ -1770,9 +1770,9 @@
       },
       {
         "weapon": {
-          "tiers": [
-            4,
-            5
+          "score": [
+            170.0,
+            265.0
           ],
           "type": "any",
           "named": {
@@ -1809,7 +1809,7 @@
     "spacing": 128.0,
     "area_cooldown_minutes": 10.0
   },
-  "config_version": 14,
+  "config_version": 15,
   "enabled": true,
   "specific_keyword_chance": 0.3,
   "excluded_entities": [

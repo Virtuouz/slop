@@ -5,6 +5,7 @@ import io.github.virtuouz.slop.weapons.impl.OtherKinds;
 import io.github.virtuouz.slop.weapons.impl.OtherWeapons;
 import io.github.virtuouz.slop.weapons.impl.Rework;
 import io.github.virtuouz.slop.weapons.impl.WeaponConfig;
+import io.github.virtuouz.slop.weapons.impl.WeaponData;
 import io.github.virtuouz.slop.weapons.impl.WeaponItems;
 import io.github.virtuouz.slop.weapons.impl.Weapons;
 import io.github.virtuouz.slop.weapons.impl.gem.GemItem;
@@ -329,9 +330,12 @@ public final class OtherWeaponGameTest implements FabricGameTest {
                     helper.assertTrue(refusal.isEmpty() && gem.isEmpty(), "Gem: " + refusal);
                     helper.assertTrue(Weapons.data(legendary).gems().size() == 1, "No gem");
                     var registries = helper.getLevel().registryAccess();
-                    double diamond = Weapons.score(rolled, registries);
+                    double diamond = Weapons.score(rolled, registries).orElseThrow();
+                    WeaponData roll = Weapons.data(rolled);
+                    double rolls = 3 * roll.effects().size() + 4 * roll.gems().size();
                     helper.assertTrue(
-                            Math.abs(diamond - 0.3) < 0.01, "Diamond sword at " + diamond);
+                            Math.abs(diamond - 100 * 7 / 6.0 - rolls) < 0.01,
+                            "Diamond sword at " + diamond);
 
                     SmithingMenu smithing =
                             new SmithingMenu(
@@ -348,9 +352,10 @@ public final class OtherWeaponGameTest implements FabricGameTest {
                             upgraded.is(Items.NETHERITE_SWORD)
                                     && Weapons.data(upgraded).equals(Weapons.data(rolled)),
                             "Upgrade: " + upgraded);
-                    double netherite = Weapons.score(upgraded, registries);
+                    double netherite = Weapons.score(upgraded, registries).orElseThrow();
                     helper.assertTrue(
-                            Math.abs(netherite - 0.5) < 0.01, "Netherite sword at " + netherite);
+                            Math.abs(netherite - 100 * 8 / 6.0 - rolls) < 0.01,
+                            "Netherite sword at " + netherite);
                     smithing.getSlot(1).set(ItemStack.EMPTY);
 
                     GrindstoneMenu grindstone =
@@ -377,7 +382,7 @@ public final class OtherWeaponGameTest implements FabricGameTest {
         custom(sword, "{effects:[{id:'slop_weapons:vitality',share:0.1d}]}");
         ServerPlayer player = helper.makeMockServerPlayerInLevel();
         player.getInventory().setItem(player.getInventory().selected, sword);
-        // Half of what a tier II weapon of ours gives.
+        // Half of what a diamond weapon of ours gives.
         double expected = 0.1 * 11.2 / 0.35 * 0.5;
         helper.runAfterDelay(
                 3,

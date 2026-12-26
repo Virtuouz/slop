@@ -10,6 +10,7 @@ import io.github.virtuouz.slop.core.api.gear.EffectData;
 import io.github.virtuouz.slop.core.api.gear.RolledEffect;
 import io.github.virtuouz.slop.core.api.gear.effect.EffectContext;
 import io.github.virtuouz.slop.core.api.gear.effect.Effects;
+import io.github.virtuouz.slop.core.api.gear.score.ScoreRange;
 import io.github.virtuouz.slop.core.api.loot.LootRequest;
 import io.github.virtuouz.slop.weapons.impl.WeaponComponent;
 import io.github.virtuouz.slop.weapons.impl.WeaponData;
@@ -384,7 +385,10 @@ public final class EffectGameTest implements FabricGameTest {
         RandomSource random = RandomSource.create(73);
         var request =
                 new LootRequest(
-                        3, 3, Optional.of(test("bare")), Optional.empty(), Optional.empty());
+                        new ScoreRange(130, 165),
+                        Optional.of(test("bare")),
+                        Optional.empty(),
+                        Optional.empty());
         Set<ResourceLocation> rolled =
                 java.util.stream.IntStream.range(0, 500)
                         .mapToObj(i -> WeaponRoller.roll(request, registries, random).orElseThrow())
@@ -398,8 +402,7 @@ public final class EffectGameTest implements FabricGameTest {
                         .mapToObj(i ->
                                 WeaponRoller.roll(
                                                 new LootRequest(
-                                                        3,
-                                                        3,
+                                                        new ScoreRange(130, 165),
                                                         Optional.empty(),
                                                         Optional.empty(),
                                                         Optional.empty()),

@@ -1,11 +1,16 @@
 # Unreleased
 
+- Armor has no tier anymore. Pieces that protect better than netherite are still found, and the tooltip says by
+  how much. Armor you have protects as before.
+- `/sloparmor give` takes a source such as `boss` or a score such as `150-200`, and `/sloparmor score` says what a
+  piece has. The loot function takes `score`; `tiers` is still read. In the settings `tiers` is called `found`
+  now; your file is moved over. The creative tab has each set once, as strong as netherite. Needs Slop Core VERSION.
 - Trims, set bonuses, linings and gems sleep while their wearer is down, with Slop Downed. Needs Slop Core
   0.27.0.
 - The rarity decides how each piece of a named set looks, no longer the tier. Only the look of your
   pieces changes. Boots, leggings and hood differ more from form to form.
 - Rarities have a `form` from 1 to 5. In resource packs `<look>_<number>` now means the form.
-- `/sloparmor wear` and `/sloparmor assemble` take a rarity instead of a tier, and `/sloparmor give <tiers> [type] [rarity]`.
+- `/sloparmor wear` and `/sloparmor assemble` take a rarity instead of a tier, and so does `/sloparmor give`.
 - The trims of Slop Bosses do something: black fire behind your roll (Morwenna), a pull where your ender pearl
   lands (Celophane), a step into the blow after a roll (Aveline), clouds from splash potions (Ondine), a third
   hand that refills yours (Frater 474), and a pale horse (Bula). The first and the third need Slop Combat.
@@ -37,9 +42,9 @@
   and chainmail are light, iron is heavy, everything else is medium and plays as before.
 - Vanilla's and other mods' armor rolls a rarity, effects and gem slots: found, traded, crafted,
   dropped by mobs, or at the anvil. Nothing else about it changes.
-- Tiers I to V. Tier III is netherite; IV and V add 0.5 and 1 armor point to a piece and come only
+- Found netherite may have 0.5 or 1 armor point more on a piece. It comes only
   from the strongest bosses and the deepest chests. The tooltip says what that is worth.
 - Eight effects: Nape Eyes, Held Breath, Rib Burst, Rooted, Long Shanks, Fresh Blood, Gravefall and
   Cold Trail.
-- `/sloparmor give <tiers> [type]`, the loot function `slop_armor:armor` and
+- `/sloparmor give`, the loot function `slop_armor:armor` and
   `config/slop_armor.json`.

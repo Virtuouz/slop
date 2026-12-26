@@ -3,7 +3,7 @@
   "id": "slop_armor",
   "version": "${version}",
   "name": "Slop Armor",
-  "description": "Tiers, rarity and effects for any armor. In development.",
+  "description": "Rarity and effects for any armor. In development.",
   "authors": ["Virtuouz"],
   "license": "All-Rights-Reserved",
   "environment": "*",

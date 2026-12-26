@@ -1,5 +1,7 @@
 # Unreleased
 
+- Rewards ask for a weapon by `score` in place of `tiers`. Your file is moved over (version 15), and what
+  bosses give is about as good as before. Needs Slop Core VERSION.
 - The followers of Slop Bosses' bosses, and what these bosses call into a fight, never become elites.
   Needs Slop Core 0.29.0.
 - Everyone who took part in the fight of a Netherite or Nether Star boss gets a loot bag of their own,
@@ -62,8 +64,8 @@
   players guard least. A boss that everyone has left calms down after 30 s, and its curses and
   darkness don't follow a player who leaves. Extra health and rewards for everyone are settings in
   `minibosses.group`, off by default.
-- With Slop Weapons installed, bosses always drop a weapon (tier III to IV in Netherite, IV to V in
-  Nether Star), and Diamond and Iron mobs sometimes do. Older configs get the new reward entries and
+- With Slop Weapons installed, bosses always drop a weapon (better ones in Nether Star
+  than in Netherite), and Diamond and Iron mobs sometimes do. Older configs get the new reward entries and
   keep their own rewards.
 - In a group, bosses aim some of their moves at other players than the one they are fighting, and
   split others between several. They turn to them first, and they hear a short chime. `<move>_picks`

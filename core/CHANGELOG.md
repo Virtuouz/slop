@@ -1,5 +1,13 @@
 # Unreleased
 
+- New in VERSION:
+  - `GearScore` and `ScoreRange` (`api.gear.score`): one hidden number for how good a piece of gear is, which loot
+    asks for. `GearMod.score` answers for a mod's pieces. `Tiers` and `TierRange` are gone, and a `LootRequest`
+    has an optional score in place of two tiers.
+  - Loot functions and loot bags take `"score": [170, 265]`, or nothing for what is usual at the source. `tiers`
+    is still read.
+  - `GearCommands`: what the commands for gear share.
+  - `GearTooltip.rarity` in place of `tier`: no tooltip names a tier.
 - New in 0.30.0:
   - `Rolling` (`api.combat`): who is in a roll just now, for mods that work without the combat engine.
   - `GearSource` knows strong mobs (`STRONG_MOB`; tag `slop_core:strong_mobs` and
