@@ -9,5 +9,8 @@
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/zombie/zombie_nether_star.png",
     "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/GravelordMoves.java#Unburdened"
   ],
-  "fingerprint": "b55ca39076b2a1c6"
+  "fingerprint": "b55ca39076b2a1c6",
+  "video": "weak.mp4",
+  "asset": "zombie-nether_star-weak-1b2cb805.mp4",
+  "sha256": "1b2cb8055d2db707a15764ee81f9de06ce90ec3ef9218e3b1573e12845edb3d0"
 }

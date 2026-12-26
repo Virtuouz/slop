@@ -81,7 +81,10 @@ final class DoomDeath {
                 .serverLevel()
                 .getEntitiesOfClass(Boss.class, dead.getBoundingBox().inflate(320))
                 .stream()
-                .map(boss -> boss.behavior() instanceof DoomFight fight ? fight.field() : null)
+                .map(boss ->
+                        boss.behavior() instanceof CelophaneFight fight
+                                ? fight.doom().field()
+                                : null)
                 .filter(field -> field != null && field.center().distanceTo(dead.position()) < 8)
                 .findFirst()
                 .orElse(null);

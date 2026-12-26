@@ -15,6 +15,7 @@ label: mod:bosses
 - **Scenes:** timelines for entrances and other big moments.
 - **The sky:** it can crack and break like glass, with something behind it.
 - **Great beams:** they charge, fall silent and then strike along a line or a column. The ground they will strike is marked, and obsidian shelters.
+- **Bolts from the sky:** quick strikes that mark their place on the ground first.
 - **Force fields:** places that pull, push or lift.
 - **Followers:** creatures that fight beside a boss and can be raised again.
 

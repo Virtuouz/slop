@@ -9,5 +9,8 @@
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/zombie/zombie_nether_star.png",
     "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/GravelordMoves.java#Cleave"
   ],
-  "fingerprint": "d5dc22736834951f"
+  "fingerprint": "d5dc22736834951f",
+  "video": "cleave.mp4",
+  "asset": "zombie-nether_star-cleave-f293e7a8.mp4",
+  "sha256": "f293e7a8d8e01425b9b165cda33db8b9b1583faeaa1b984d2e015a0beb5dc674"
 }

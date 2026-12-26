@@ -9,5 +9,8 @@
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/skeleton/skeleton_netherite.png",
     "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/BoneSovereignMoves.java#Crowning"
   ],
-  "fingerprint": "3cd0dc338c22d19e"
+  "fingerprint": "3cd0dc338c22d19e",
+  "video": "enrage.mp4",
+  "asset": "skeleton-netherite-enrage-69440062.mp4",
+  "sha256": "694400622d98cc21821fa2a1fee5ae02253bcaa1d1a5854b93312c15219ae3cd"
 }
