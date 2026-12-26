@@ -24,6 +24,7 @@ import java.util.Optional;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.player.Player;
@@ -348,6 +349,33 @@ public final class PlayerPoses {
             case OFF -> List.of(state.off);
             case BOTH -> List.of(state.main, state.off);
         };
+    }
+
+    /** What the attacks of the weapon now held were last worked out for. */
+    private record Prepared(
+            AnimationSet set, List<BodyMotion.Blow> combo, BodyMotion.Blow heavy, double hold) {}
+
+    @Nullable private static Prepared prepared;
+
+    /**
+     * Works out in the background how the own player's attacks will move, so that the first one
+     * doesn't make the picture stop. Called every tick.
+     *
+     * @param combo the light attacks in their order
+     */
+    public static void prepare(
+            Player player, List<Swing> combo, @Nullable Swing heavy, double holdTicks) {
+        Animations.Held held = Animations.of(player);
+        if (held == null) {
+            return;
+        }
+        List<BodyMotion.Blow> blows = combo.stream().map(Swing::blow).toList();
+        Prepared now = new Prepared(held.set(), blows, blow(heavy), holdTicks);
+        if (!now.equals(prepared)) {
+            prepared = now;
+            Util.backgroundExecutor()
+                    .execute(() -> BodyMotion.prepare(now.set, blows, now.heavy, holdTicks));
+        }
     }
 
     /**

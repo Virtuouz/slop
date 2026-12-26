@@ -17,6 +17,7 @@ import io.github.virtuouz.slop.combat.impl.net.HitsMessage;
 import io.github.virtuouz.slop.combat.impl.net.HoldMessage;
 import io.github.virtuouz.slop.combat.impl.net.SwingReply;
 import java.util.LinkedHashSet;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -261,6 +262,17 @@ final class ClientSwings {
             }
         }
         hold(client, player);
+        held(player).ifPresent(weapon -> prepare(player, weapon));
+    }
+
+    private void prepare(LocalPlayer player, Held weapon) {
+        Moveset moveset = weapon.moveset();
+        List<PlayerPoses.Swing> combo = new ArrayList<>();
+        for (int step = 0; step < moveset.light().size(); step++) {
+            combo.add(weapon.swing(step, false));
+        }
+        PlayerPoses.Swing heavy = moveset.heavy().isPresent() ? weapon.swing(0, true) : null;
+        PlayerPoses.prepare(player, combo, heavy, stamina.holdTicks());
     }
 
     /**

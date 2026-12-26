@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.combat.impl.pose;
 
 import io.github.virtuouz.slop.combat.impl.pose.AnimationSet.Hands;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import org.jetbrains.annotations.Nullable;
 
@@ -34,7 +35,7 @@ public final class BodyMotion {
     private static final double BITE = 0.8;
     private static final double BITTEN = 4;
     // A combo comes around again, for everybody with such a weapon, and a movement takes a while to
-    // work out. Those that nobody used for longest are forgotten.
+    // work out. Those that nobody used for longest are forgotten. Several threads use it.
     private static final int KEPT = 256;
     private static final Map<Planned, Flow> FLOWS =
             new LinkedHashMap<>(KEPT, 0.75F, true) {
@@ -70,7 +71,29 @@ public final class BodyMotion {
             @Nullable Blow before,
             Blow attack,
             @Nullable Blow after,
-            double press) {}
+            double press) {
+        /** Takes some milliseconds the first time. Others don't have to wait for it meanwhile. */
+        Flow flow() {
+            synchronized (FLOWS) {
+                Flow known = FLOWS.get(this);
+                if (known != null) {
+                    return known;
+                }
+            }
+            Flow flow =
+                    new Flow(
+                            part(set, before),
+                            part(set, attack),
+                            part(set, after),
+                            set.fight(),
+                            press,
+                            set.weight());
+            synchronized (FLOWS) {
+                FLOWS.put(this, flow);
+            }
+            return flow;
+        }
+    }
 
     private enum Doing {
         STANDING,
@@ -213,17 +236,33 @@ public final class BodyMotion {
     }
 
     private Flow flow(@Nullable Blow before, Blow attack, @Nullable Blow after, double press) {
-        return FLOWS.computeIfAbsent(
-                new Planned(set, before, attack, after, press),
-                planned -> newFlow(before, attack, after, press));
+        return new Planned(set, before, attack, after, press).flow();
     }
 
-    private Flow newFlow(@Nullable Blow before, Blow attack, @Nullable Blow after, double press) {
-        return new Flow(part(before), part(attack), part(after), set.fight(), press, set.weight());
+    /**
+     * Works out how a weapon's attacks move before the first of them is asked for, as that takes too
+     * long for the thread that draws. May run on any thread.
+     *
+     * @param combo the light attacks in their order
+     * @param heavy the heavy one, or null
+     * @param holdTicks how long the key is held for it
+     */
+    public static void prepare(
+            AnimationSet set, List<Blow> combo, @Nullable Blow heavy, double holdTicks) {
+        int count = combo.size();
+        new Planned(set, null, combo.get(0), null, PRESS).flow();
+        new Planned(set, null, combo.get(0), combo.get(1 % count), PRESS).flow();
+        for (int i = 0; i < count; i++) {
+            Blow before = combo.get((i + count - 1) % count);
+            new Planned(set, before, combo.get(i), combo.get((i + 1) % count), 0).flow();
+        }
+        if (heavy != null) {
+            new Planned(set, null, heavy, null, Math.max(1, holdTicks - 1 - PRESS)).flow();
+        }
     }
 
     @Nullable
-    private Flow.Part part(@Nullable Blow attack) {
+    private static Flow.Part part(AnimationSet set, @Nullable Blow attack) {
         if (attack == null) {
             return null;
         }
