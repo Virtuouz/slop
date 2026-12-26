@@ -27,6 +27,7 @@ class MorwennaBeastClipsTest {
                     Map.entry("swipe_left_follow", 0.9),
                     Map.entry("swipe_both", 1.3),
                     Map.entry("swipe_both_follow", 1.1),
+                    Map.entry("swipe_both_follow_left", 1.1),
                     Map.entry("dive", 0.8),
                     Map.entry("rise", 1.6),
                     Map.entry("spawn", 1.6),

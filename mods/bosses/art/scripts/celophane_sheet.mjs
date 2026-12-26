@@ -47,28 +47,28 @@ if(on('strike')){const b=M.bones.find(q=>q.name=='face_left');M.pose=M.sample('w
 /** Her left arm in the crack beside her, and the same arm coming out above a player elsewhere. */
 if(on('portal')){const mine=where('crack_left',null,0),n=[mine[0]-where('arm_left',null,0)[0],0,mine[2]-where('arm_left',null,0)[2]],her=crack(mine,n),theirs=crack(CRACK,[0,0,1],34,22);
  const at=[-520,0,-60],both=(l,a,t,at_,u)=>panel(1600,900,l,[{m:M,anim:a,t},{m:her},{m:A,anim:at_,t:u,x:at[0],z:at[2]},{m:theirs,x:at[0],z:at[2]},{m:P,x:at[0]+40,z:at[2]}],{yaw:196,pitch:8,scale:1.05,cx:600,base:820,...DAY});
- grid('portal.png',1600,900,2,[both('SHE PUTS HER LEFT ARM IN - IT COMES OUT ABOVE THE PLAYER','arm_in_left',1.05,'out_left',.3),both('STRIKE','arm_held_left',0,'strike_left',.3),
+ grid('portal.png',1600,900,2,[both('SHE PUTS HER LEFT ARM IN - IT COMES OUT ABOVE THE PLAYER','arm_in_left',1.9,'out_left',.8),both('STRIKE','arm_held_left',0,'strike_left',1.1),
   both('IT LIES THERE FOR 2 S AND CAN BE CUT','arm_held_left',0,'rest_left',.5),both('SHE TAKES IT BACK','arm_out_left',.5,'back_left',.6)])}
 if(on('strips')){const strip=(name,times,o={},items=[])=>grid('strip_'+name+'.png',600,720,4,times.map(t=>panel(600,720,name.toUpperCase().replaceAll('_',' ')+' '+t+' S',[{m:M,anim:name,t},...items],{yaw:200,pitch:6,scale:.86,...DAY,...o})));
  strip('idle',[0,2,4,6,8,9.5,12,14]);strip('walk',[0,2,4,6],{yaw:180});
  const pl={m:P,x:120,z:-190};
  strip('weak_start',[0,.6,.9,1.2,1.5,1.8,2.1,2.5],{scale:.9,base:600},[pl]);strip('weak',[0,1,2,3],{yaw:215,scale:1.5,base:580},[pl]);strip('weak_end',[0,.5,.9,1.2,1.5,1.8,2.1,2.5],{scale:.9,base:600},[pl]);
  for(const n of['left','right']){const c=where('crack_'+n,null,0),o={yaw:180,pitch:4},r=[c[0]-where('arm_'+n,null,0)[0],0,c[2]-where('arm_'+n,null,0)[2]],ring={m:crack(c,r)};
-  strip('arm_in_'+n,[0,.4,.6,.8,.95,1.1,1.25,1.4],o,[ring]);strip('arm_held_'+n,[0,.5,1,1.5],o,[ring]);strip('arm_out_'+n,[0,.2,.4,.55,.7,.85,1,1.2],o,[ring])}
+  strip('arm_in_'+n,[0,.7,1.05,1.4,1.65,1.9,2.2,2.6],o,[ring]);strip('arm_held_'+n,[0,1,2,3],o,[ring]);strip('arm_out_'+n,[0,.4,.7,.95,1.3,1.7,2.1,2.6],o,[ring])}
  for(const n of['left','right'])for(const[part,times]of[['wave',[0,.4,.8,1.2,1.35,1.5]],['reach',[.4,.8,1.2,1.35,1.5]],['lift',[.2,.45,.65,.8]],['again',[.2,.45,.65,.8]],['down',[.3,.7,1.2,1.6,2.1]],['upbeat',[.4,.8,1.2,1.35,1.5]],['rise',[.2,.45,.65,.8]],['inward',[.2,.45,.65,.8]],['outward',[.2,.45,.65,.8]],['last_*_out',[.2,.45,.65,.8]],['last_*_in',[.2,.45,.65,.8]],['fade',[.3,.7,1.2,1.8,2.4,3]]])strip('lightning_'+(part.includes('*')?part.replace('*',n):part+'_'+n),times,{yaw:n=='left'?200:160});
  M.anims.lightning_over_held={length:.8,loop:'once',keys:{...M.anims.arm_held_left.keys,...M.anims.lightning_lift_right.keys}};
  strip('lightning_over_held',[0,.3,.55,.8],{yaw:180},[{m:crack(where('crack_left',null,0),[where('crack_left',null,0)[0]-where('arm_left',null,0)[0],0,where('crack_left',null,0)[2]-where('arm_left',null,0)[2]])}]);
  strip('spawn',[0,.4,.8,1.2,1.5,1.8,2.2,2.5],{scale:.55,base:670});
  // as the game plays it: over the bow
- M.anims.weak_hurt_over_weak={length:.4,loop:'once',keys:{...M.anims.weak.keys,...M.anims.weak_hurt.keys}};
- strip('weak_hurt_over_weak',[0,.08,.2,.4],{yaw:200,scale:2.2,base:520});
- strip('beam_charge',[0,.5,1,1.4,1.8,2.2,2.6,3],{yaw:195});strip('beam_fire',[0,.25,.5,.75],{yaw:215});strip('beam_end',[0,.5,1,1.5],{yaw:195});
- strip('hurt',[0,.1,.25,.5],{yaw:180});strip('phase',[0,.6,.9,1.2,1.5,1.9,2.3,2.8],{yaw:185});
+ M.anims.weak_hurt_over_weak={length:.9,loop:'once',keys:{...M.anims.weak.keys,...M.anims.weak_hurt.keys}};
+ strip('weak_hurt_over_weak',[0,.1,.3,.9],{yaw:200,scale:2.2,base:520});
+ strip('beam_charge',[0,.6,1.1,1.5,1.9,2.4,3,5],{yaw:195});strip('beam_fire',[0,.25,.5,.75],{yaw:215});strip('beam_end',[0,.8,1.6,2.8],{yaw:195});
+ strip('hurt',[0,.1,.35,.9],{yaw:180});strip('phase',[0,1,1.6,2.1,2.4,2.8,3.6,4.5],{yaw:185});
  strip('farewell',[0,.8,1.6,2.4,3,3.6,4.3,5],{yaw:200});strip('death',[0,.15,.25,.35,.45,.55,.62,.66,.72,.78,.85,.9],{yaw:180,bg:[24,18,36],floor:[14,12,20]});
- for(const[name,times]of[['face_open',[0,.8,1.6,2.5]],['beam_charge_face',[1,1.6,2.2,3]],['hurt_face',[0,.15,.3,.5]],['farewell_face',[0,2,3,5]]]){const a=name.replace('_face','');
+ for(const[name,times]of[['face_open',[0,.8,1.6,2.5]],['beam_charge_face',[1,1.6,2.2,3]],['hurt_face',[0,.15,.4,.9]],['farewell_face',[0,2,3,5]]]){const a=name.replace('_face','');
   grid('strip_'+name+'.png',600,720,4,times.map(t=>close(600,720,a.toUpperCase().replaceAll('_',' ')+' '+t+' S',add(where('muzzle',a,t),[0,8,0]),5.5,{anim:a,t})))}}
 if(on('arm')){const ring=crack(CRACK,[0,0,1],34,22);
- for(const[name,times]of[['out',[0,.2,.4,.8]],['strike',[0,.2,.3,.6]],['rest',[0,.5,1,1.5]],['fist',[0,.45,.88,1.5]],['back',[0,.3,.6,.9]]])for(const n of['left','right'])
+ for(const[name,times]of[['out',[0,.5,1,1.6]],['strike',[0,.6,1.2,1.45]],['rest',[0,.5,1,1.5]],['fist',[0,.95,1.5,2.7]],['back',[0,.55,1,1.4]]])for(const n of['left','right'])
   grid(`arm_${name}_${n}.png`,600,500,4,times.map(t=>panel(600,500,(name+' '+n+' '+t+' S').toUpperCase(),[{m:A,anim:name+'_'+n,t},{m:ring},{m:P,x:n=='left'?-40:40,z:-10}],{yaw:n=='left'?245:115,pitch:14,scale:2.5,cx:300,base:390,...DAY})))}
 if(on('doom')){const hurt=(side,h)=>{const d=damage(side,h);return{show:d.show,off:d.hide}},both=(l,r)=>{const a=hurt('left',l),b=hurt('right',r);return{show:[...a.show,...b.show],off:[...a.off,...b.off]}};
  const front=(l,anim,t,o={},w=900,h=900)=>panel(w,h,l,[{m:M,anim,t},{m:P,x:-240}],{yaw:180,pitch:0,scale:.9,base:860,...DAY,...o});
@@ -81,7 +81,7 @@ if(on('doom')){const hurt=(side,h)=>{const d=damage(side,h);return{show:d.show,o
   grid(`damage_${n}.png`,600,700,6,[0,1,2,3,4,5].map(h=>close(600,700,h?h+(h>1?' HITS':' HIT'):'WHOLE',at_,5.5,{anim:'doom',t:1,bg:[52,46,70],hide:b=>!new RegExp(`(_${n})(_|$)|^mote_none`).test(b),...hurt(n,h)})))}
  const strip=(name,times,o={})=>grid('strip_'+name+'.png',600,720,4,times.map(t=>panel(600,720,name.toUpperCase().replaceAll('_',' ')+' '+t+' S',[{m:M,anim:name,t}],{yaw:195,pitch:4,scale:.82,base:690,...DAY,...o})));
  strip('doom_start',[0,.5,1,1.5,1.9,2.3,2.7,3]);strip('doom',[0,1,2,3]);strip('doom_limp_left',[0,1,2,3],both(5,0));strip('doom_limp_right',[0,1,2,3],both(0,5));
- for(const n of['left','right']){const o=n=='left'?'right':'left',b=(l,r)=>n=='left'?both(l,r):both(r,l);strip('doom_hit_'+n,[0,.08,.25,.5],b(1,0));strip('doom_last_hit_'+n,[0,.08,.25,.5],b(1,5));
-  strip('doom_down_'+n,[0,.12,.25,.4,.55,.7,.85,1],b(4,0));strip('doom_broken_'+n,[0,.12,.4,.7,1,1.4,1.9,2.5],b(4,5))}
+ for(const n of['left','right']){const o=n=='left'?'right':'left',b=(l,r)=>n=='left'?both(l,r):both(r,l);strip('doom_hit_'+n,[0,.15,.3,.8],b(1,0));strip('doom_last_hit_'+n,[0,.15,.3,.8],b(1,5));
+  strip('doom_down_'+n,[0,.12,.4,.6,.8,1,1.4,2.2],b(4,0));strip('doom_broken_'+n,[0,.12,.4,.7,1,1.4,1.9,2.5],b(4,5))}
  strip('doom_broken',[0,.12,.4,.7,1,1.4,1.9,2.5],both(4,4));
- strip('doom_beam_charge',[0,1,2,3]);strip('doom_limp_left_beam_charge',[0,1,2,3],both(5,0));strip('doom_limp_right_beam_fire',[0,.25,.5,.75],both(0,5));strip('doom_limp_left_beam_end',[0,.5,1,1.5],both(5,0))}
+ strip('doom_beam_charge',[0,1,2,6]);strip('doom_limp_left_beam_charge',[0,1,2,3],both(5,0));strip('doom_limp_right_beam_fire',[0,.25,.5,.75],both(0,5));strip('doom_limp_left_beam_end',[0,.8,1.6,2.8],both(5,0))}

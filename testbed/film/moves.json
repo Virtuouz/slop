@@ -112,6 +112,257 @@
       },
       "ticks": 132
     },
+    "celophane_hurt": {
+      "boss": "celophane",
+      "config": [
+        "slop_bosses {\"lightning\":{\"pause_seconds\":0},\"doom\":{\"beam_seconds\":0}}"
+      ],
+      "start": {
+        "6": [
+          "damage @e[type=slop_bosses:celophane,limit=1] 5 minecraft:player_attack by @p"
+        ],
+        "34": [
+          "damage @e[type=slop_bosses:celophane,limit=1] 5 minecraft:player_attack by @p"
+        ],
+        "46": [
+          "damage @e[type=slop_bosses:celophane,limit=1] 5 minecraft:player_attack by @p"
+        ],
+        "58": [
+          "damage @e[type=slop_bosses:celophane,limit=1] 5 minecraft:player_attack by @p"
+        ]
+      },
+      "ticks": 90
+    },
+    "celophane_phase": {
+      "boss": "celophane",
+      "config": [
+        "slop_bosses {\"lightning\":{\"pause_seconds\":0},\"doom\":{\"beam_seconds\":0}}"
+      ],
+      "start": {
+        "4": [
+          "gamemode survival @a",
+          "damage @e[type=slop_bosses:celophane,limit=1] 650 minecraft:player_attack by @p"
+        ]
+      },
+      "ticks": 120,
+      "end": [
+        "kill @e[type=slop_bosses:celophane]",
+        "execute positioned 0.5 -60 0.5 rotated 180 0 run slop_bosses spawn celophane ~ ~ ~"
+      ],
+      "rest": 280
+    },
+    "celophane_phase_cut": {
+      "boss": "celophane",
+      "config": [
+        "slop_bosses {\"lightning\":{\"pause_seconds\":0},\"doom\":{\"beam_seconds\":0}}"
+      ],
+      "start": {
+        "4": [
+          "gamemode survival @a",
+          "damage @e[type=slop_bosses:celophane,limit=1] 650 minecraft:player_attack by @p"
+        ],
+        "24": [
+          "slop_bosses weak"
+        ]
+      },
+      "ticks": 110,
+      "end": [
+        "kill @e[type=slop_bosses:celophane]",
+        "execute positioned 0.5 -60 0.5 rotated 180 0 run slop_bosses spawn celophane ~ ~ ~"
+      ],
+      "rest": 280
+    },
+    "celophane_arm": {
+      "boss": "celophane",
+      "start": {
+        "4": [
+          "slop_bosses play arm_in_left"
+        ],
+        "56": [
+          "slop_bosses play arm_held_left"
+        ],
+        "110": [
+          "slop_bosses play arm_out_left"
+        ]
+      },
+      "ticks": 176,
+      "old": {
+        "start": {
+          "4": [
+            "slop_bosses play arm_in_left"
+          ],
+          "32": [
+            "slop_bosses play arm_held_left"
+          ],
+          "72": [
+            "slop_bosses play arm_out_left"
+          ]
+        },
+        "ticks": 130
+      }
+    },
+    "celophane_arm_strike": {
+      "boss": "celophane",
+      "height": 12,
+      "stand": 12,
+      "start": {
+        "0": [
+          "slop_bosses look arm",
+          "slop_bosses play out_left"
+        ],
+        "36": [
+          "slop_bosses play strike_left"
+        ],
+        "80": [
+          "slop_bosses play rest_left"
+        ],
+        "120": [
+          "slop_bosses play back_left"
+        ]
+      },
+      "ticks": 160,
+      "end": [
+        "slop_bosses look usual"
+      ],
+      "old": {
+        "start": {
+          "0": [
+            "slop_bosses look arm",
+            "slop_bosses play out_left"
+          ],
+          "20": [
+            "slop_bosses play strike_left"
+          ],
+          "32": [
+            "slop_bosses play rest_left"
+          ],
+          "60": [
+            "slop_bosses play back_left"
+          ]
+        },
+        "ticks": 80
+      }
+    },
+    "celophane_doom_raise": {
+      "boss": "celophane",
+      "time": "night",
+      "config": [
+        "slop_bosses {\"lightning\":{\"pause_seconds\":0},\"doom\":{\"beam_seconds\":0}}"
+      ],
+      "start": {
+        "4": [
+          "slop_bosses doom start"
+        ]
+      },
+      "ticks": 110,
+      "end": [
+        "slop_bosses doom stop"
+      ]
+    },
+    "celophane_doom_struck": {
+      "boss": "celophane",
+      "time": "night",
+      "config": [
+        "slop_bosses {\"lightning\":{\"pause_seconds\":0},\"doom\":{\"beam_seconds\":0,\"height\":100,\"distance\":100}}"
+      ],
+      "start": {
+        "0": [
+          "slop_bosses doom start"
+        ],
+        "80": [
+          "slop_bosses doom left"
+        ],
+        "110": [
+          "slop_bosses doom left"
+        ],
+        "122": [
+          "slop_bosses doom right"
+        ]
+      },
+      "ticks": 160,
+      "end": [
+        "slop_bosses doom stop"
+      ]
+    },
+    "celophane_doom_falls": {
+      "boss": "celophane",
+      "time": "night",
+      "config": [
+        "slop_bosses {\"lightning\":{\"pause_seconds\":0},\"doom\":{\"beam_seconds\":0,\"height\":100,\"distance\":100}}"
+      ],
+      "start": {
+        "0": [
+          "slop_bosses doom start"
+        ],
+        "70": [
+          "slop_bosses doom left",
+          "slop_bosses doom left",
+          "slop_bosses doom left",
+          "slop_bosses doom left"
+        ],
+        "90": [
+          "slop_bosses doom left"
+        ],
+        "150": [
+          "slop_bosses doom right",
+          "slop_bosses doom right",
+          "slop_bosses doom right",
+          "slop_bosses doom right"
+        ],
+        "170": [
+          "slop_bosses doom right"
+        ]
+      },
+      "ticks": 260
+    },
+    "celophane_doom_beam": {
+      "boss": "celophane",
+      "time": "night",
+      "config": [
+        "slop_bosses {\"lightning\":{\"pause_seconds\":0},\"doom\":{\"beam_seconds\":0,\"height\":100,\"distance\":100}}"
+      ],
+      "start": {
+        "0": [
+          "gamemode survival @a",
+          "slop_bosses doom start"
+        ],
+        "70": [
+          "slop_bosses doom beam"
+        ],
+        "80": [
+          "gamemode creative @a"
+        ],
+        "110": [
+          "slop_bosses doom left",
+          "slop_bosses doom left",
+          "slop_bosses doom left",
+          "slop_bosses doom left"
+        ],
+        "120": [
+          "slop_bosses doom left"
+        ]
+      },
+      "ticks": 290,
+      "end": [
+        "slop_bosses doom stop"
+      ]
+    },
+    "celophane_beam": {
+      "boss": "celophane",
+      "time": "night",
+      "start": {
+        "4": [
+          "slop_bosses play beam_charge"
+        ],
+        "99": [
+          "slop_bosses play beam_fire true"
+        ],
+        "139": [
+          "slop_bosses play beam_end"
+        ]
+      },
+      "ticks": 210
+    },
     "morwenna_dance": {
       "boss": "morwenna",
       "start": { "0": ["slop_bosses move dance"] },

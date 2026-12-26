@@ -6,6 +6,10 @@ import fs from'node:fs';
 import M,{ARM}from'./celophane.mjs';
 import{Cel,SIZE,unit,add,sub,mul,lerp,ease,frame,angles,mm,T}from'./celophane_lib.mjs';
 import{clip}from'./celophane_anims.mjs';
+import{path}from'./celophane_lightning.mjs';
+
+/** Seconds: her palm meets the ground at HIT of strike, and at FIST of fist. For whoever builds the attack. */
+export const HIT=1.45,FIST_HIT=1.5;
 
 export const arm=new Cel('celophane_arm',M.tw,M.th,1);arm.tex=M.tex;arm.glow=M.glow;
 export const CRACK=[0,64,54];
@@ -24,28 +28,50 @@ for(const n of['left','right']){const elbow=P('forearm_'+n).pivot,off=sub(CRACK,
 
 // ---- animations, in pixels
 const LEN=170,dirTo=a=>unit(a),FLAT=unit(sub([0,14,8],CRACK)),POISE=unit([0,-.28,-.96]),HIGH=unit([0,.02,-1]),FIST=unit(sub([0,21,2],CRACK));
-/** dir: of the forearm. f, p: the hand's fingers and palm. curl: 0 open, 1 a fist. q: how much is still in the crack. */
-function pose(n,{dir=FLAT,f=[0,0,-1],p=[0,-1,0],curl=0,q=0,twitch=0}){const A=ARM[n],s=A.s,now={};
+/** The bend of each joint of a finger that is at ease, which close from the tips, and of one in a fist. */
+const EASE=[22,38,26],SHUT=[82,95,68];
+/**
+ * dir: of the forearm. f, p: the hand's fingers and palm. curl: of each finger, thumb last, 0 straight, 1 at ease and 2 a fist.
+ * q: how much is still in the crack.
+ */
+function pose(n,{dir,f,p=[0,-1,0],curl,q=0}){const A=ARM[n],s=A.s,now={};
  for(const o of['left','right'])if(o!=n)now['arm_'+o]={s:0};
  const Ga=frame(dir,[0,-1,0]),Gh=frame(f,p);
  now['arm_'+n]={r:angles(Ga),p:mul(dir,-q),s:q>=LEN?0:1};
  now['hand_'+n]={r:angles(mm(T(Ga),Gh))};
- A.fingers.forEach((F,i)=>F.names.forEach((b,j)=>{const thumb=F.names.length==2,shut=thumb?[[18,0,s*14],[36,0,-s*20]][j]:[[82,0,0],[95,0,0],[68,0,0]][j],open=F.flat[j],
-   to=lerp(open,shut,curl);now[b]={r:add(sub(to,F.rest[j]),[twitch*Math.sin(i*2.1+j)*(j?7:4),0,0])}}));
+ A.fingers.forEach((F,i)=>F.names.forEach((b,j)=>{const thumb=F.names.length==2,c=curl[thumb?4:i],half=Math.min(1,c),more=Math.max(0,c-1);
+   const bend=thumb?lerp([half*14,0,s*half*4],[[18,0,s*14],[36,0,-s*20]][j],more):[lerp([EASE[j]*half],[SHUT[j]],more)[0],0,0];
+   now[b]={r:add(sub(F.flat[j],F.rest[j]),bend)}}));
  for(const[b,from]of SKINS[n])now[b]={s:from<q?0:1};
  return now}
-const mix=(a,b,u)=>unit(lerp(a,b,u)),into=u=>u*u*u;
-const clips={};
-for(const n of['left','right']){const at=o=>pose(n,o),poise={dir:POISE,f:[0,-.22,-1]};
- clips['out_'+n]=clip(arm,.8,'hold',t=>at({...poise,q:LEN*(1-ease(t/.65)),curl:.35*(1-ease((t-.3)/.5))}),40);
- clips['strike_'+n]=clip(arm,.6,'hold',t=>{if(t<.2){const u=ease(t/.2);return at({dir:mix(POISE,HIGH,u),f:mix(unit(poise.f),[0,.25,-1],u)})}
-   const u=into(Math.min(1,(t-.2)/.14)),b=t>.34&&t<.5?Math.sin((t-.34)/.16*Math.PI)*.07:0;return at({dir:mix(mix(HIGH,FLAT,u),POISE,b),f:mix([0,.25,-1],[0,0,-1],u)})},40);
- clips['rest_'+n]=clip(arm,2,'loop',t=>{const k=t/2*2*Math.PI;return at({twitch:Math.max(0,Math.sin(k*2))*.8,dir:mix(FLAT,POISE,.012*(1-Math.cos(k)))})});
- clips['fist_'+n]=clip(arm,1.5,'hold',t=>{const up=ease(t/.45),down=into(Math.min(1,Math.max(0,(t-.75)/.13))),open=ease((t-1.2)/.3);
-   const dir=t<.75?mix(FLAT,HIGH,up):mix(mix(HIGH,FIST,down),FLAT,open);
-   const clear=Math.sin(Math.PI*Math.min(1,Math.max(0,(t-1.15)/.35)));
-   return at({dir:mix(dir,HIGH,.45*clear),f:t<.75?mix([0,0,-1],[0,.1,-1],up):[0,0,-1],curl:ease((t-.2)/.3)*(1-open)})},40);
- clips['back_'+n]=clip(arm,.9,'hold',t=>{const u=ease(t/.3);return at({dir:mix(FLAT,POISE,u),f:mix([0,0,-1],unit(poise.f),u),q:LEN*ease((t-.3)/.55),curl:.3*u})},40)}
+const mix=(a,b,u)=>unit(lerp(a,b,u)),S=(t,a,b)=>ease((t-a)/(b-a));
+const clips={},same=c=>[c,c,c,c,c];
+/** What it is told by, as numbers by time: forearm, fingers, five curls, how much is in the crack. [time, pose, 0 to rest there] */
+const way=ks=>{const w=path(ks.map(([t,o,v])=>[t,[...unit(o.dir),...unit(o.f),...o.curl,o.q??0],v]));return t=>{const a=w(t);return{dir:unit(a.slice(0,3)),f:unit(a.slice(3,6)),curl:a.slice(6,11).map(c=>Math.max(0,c)),q:Math.max(0,a[11])}}};
+const LIE={dir:FLAT,f:[0,0,-1],curl:same(0)},HOVER={dir:POISE,f:[0,-.34,-.94],curl:[.35,.5,.6,.7,.4]};
+for(const n of['left','right']){const at=o=>pose(n,o);
+ // out: the fingertips come first and feel for the air, then the arm slides after them and the hand opens, first finger first
+ const out=way([[0,{...HOVER,f:[0,-.05,-1],curl:[.7,1,1.15,1.25,.9],q:LEN},0],[.45,{...HOVER,f:[0,-.12,-1],curl:[.7,1,1.15,1.25,.9],q:LEN-58}],[1.05,{...HOVER,f:[0,-.5,-.86],curl:[.2,.45,.75,.95,.4],q:26}],[1.6,HOVER,0]]);
+ clips['out_'+n]=clip(arm,1.6,'hold',t=>at(out(t)),40);
+ // strike: the wrist lifts and the hand hangs from it, it waits, and falls with all its weight
+ const up=way([[0,HOVER,0],[.5,{dir:mix(POISE,HIGH,.55),f:[0,-.62,-.78],curl:[.7,.85,.95,1,.7]}],[.95,{dir:HIGH,f:[0,-.12,-.99],curl:[.4,.5,.6,.7,.5]}],[1.2,{dir:unit([0,.045,-1]),f:[0,.16,-.98],curl:[.12,.16,.2,.24,.2]},0]]),TOP=up(1.2);
+ clips['strike_'+n]=clip(arm,2.2,'hold',t=>{if(t<=1.2)return at(up(t));
+  const u=Math.min(1,(t-1.2)/(HIT-1.2)),fall=u*u*(1.6-.6*u),v=Math.max(0,t-HIT),back=t>HIT?Math.sin(Math.min(1,v/.34)*Math.PI)*.05:0;
+  // the hand is dragged behind the wrist and slaps down just as it lands. The fingers bounce, the little one last
+  const lag=Math.sin(Math.PI*u)*.35,f=unit(add(lerp(TOP.f,LIE.f,fall),[0,lag+back*1.2,0]));
+  return at({dir:mix(mix(TOP.dir,FLAT,fall),POISE,back),f,curl:TOP.curl.map((c,i)=>c*(1-u)+(v>0?-.3*Math.sin(Math.min(1,Math.max(0,v-.03-.035*i)/.42)*Math.PI):0))})},40);
+ // rest: it lies there, and its fingers lift and tap down once, little finger first
+ clips['rest_'+n]=clip(arm,2,'loop',t=>at({...LIE,dir:mix(FLAT,POISE,.012*(1-Math.cos(t*Math.PI))),curl:[.36,.24,.12,0,.5].map(d=>-.45*Math.sin(Math.PI*Math.min(1,Math.max(0,(t-.45-d)/.6)))**2)}));
+ // fist: it rises off its palm, closes from the little finger on, hammers down once, and opens where it lies
+ const lift=way([[0,LIE,0],[.45,{dir:mix(FLAT,HIGH,.5),f:[0,-.2,-.98],curl:[.5,.75,1,1.2,.45]}],[.95,{dir:HIGH,f:[0,-.05,-1],curl:[1.75,1.9,2,2,1.7]}],[1.25,{dir:unit([0,.045,-1]),f:[0,.1,-1],curl:same(2)},0]]),TOPF=lift(1.25);
+ clips['fist_'+n]=clip(arm,2.7,'hold',t=>{if(t<=1.25)return at(lift(t));const u=Math.min(1,(t-1.25)/(FIST_HIT-1.25)),fall=u*u*(1.6-.6*u),v=t-FIST_HIT;
+  if(v<=0)return at({dir:mix(TOPF.dir,FIST,fall),f:mix(TOPF.f,[0,0,-1],fall),curl:same(2)});
+  // it lifts as it opens, so that the fingers have room beneath it
+  const clear=Math.sin(Math.PI*S(v,.2,1.18))*.38+Math.sin(Math.min(1,v/.26)*Math.PI)*.04,open=S(v,.3,1.15);
+  return at({dir:mix(mix(FIST,FLAT,open),HIGH,clear),f:[0,-.12*clear,-1],curl:[0,.05,.1,.15,.03].map(d=>2*(1-S(v,.25+d,.95+d)))})},40);
+ // back: the wrist goes first, the fingers trail over the ground and are drawn in last
+ const home=way([[0,LIE,0],[.55,{dir:mix(FLAT,POISE,.7),f:[0,-.36,-.93],curl:[.3,.36,.44,.52,.4],q:4}],[1.2,{dir:POISE,f:[0,-.2,-.98],curl:[.8,.95,1.05,1.15,.8],q:90}],[1.7,{dir:POISE,f:[0,-.12,-.99],curl:[.8,1,1.1,1.2,.9],q:LEN}]]);
+ clips['back_'+n]=clip(arm,1.7,'hold',t=>at(home(t)),40)}
 arm.anims=clips;arm.pose=null;
 export default arm;
 export function write(){const dir=new URL('../../src/main/resources/assets/slop_bosses/',import.meta.url).pathname;
