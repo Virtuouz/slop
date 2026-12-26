@@ -1,0 +1,10 @@
+{
+  "first_pause_seconds": 0,
+  "phases": {
+    "1": {"pause_seconds": 60},
+    "2": {"starts_at": 0.7},
+    "3": {"starts_at": 0.4},
+    "4": {"starts_at": 0.2}
+  },
+  "attacks": {"second": {"kind": "slop_bosses:trial/plain", "weight": 1, "first_after_seconds": 600}}
+}

@@ -38,7 +38,7 @@ public final class Attacks {
 
     private final Boss boss;
     private final ResourceLocation fight;
-    private final AttackMemory memory = new AttackMemory();
+    private final AttackMemory memory;
     private final List<Attack<?>> running = new ArrayList<>();
     private final Situation situation = new Situation();
     @Nullable private Next next;
@@ -84,9 +84,25 @@ public final class Attacks {
      * @param fight the id of its file
      */
     public Attacks(Boss boss, ResourceLocation fight) {
+        this(boss, fight, new AttackMemory());
+    }
+
+    private Attacks(Boss boss, ResourceLocation fight, AttackMemory memory) {
         this.boss = boss;
         this.fight = fight;
+        this.memory = memory;
         chance = most -> boss.getRandom().nextInt(most);
+    }
+
+    /**
+     * The same fight with the attacks of another file. What already came, rests or was reached
+     * stays so. End those of this file first.
+     */
+    public Attacks with(ResourceLocation other) {
+        Attacks next = new Attacks(boss, other, memory);
+        next.hadTarget = hadTarget;
+        next.chance = chance;
+        return next;
     }
 
     public Boss boss() {

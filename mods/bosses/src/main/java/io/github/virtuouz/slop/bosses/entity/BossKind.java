@@ -24,6 +24,8 @@ import org.jetbrains.annotations.Nullable;
  *     once it is defeated; 0 for none
  * @param ownDeath its {@code death} animation is all there is to see: no puff of smoke as it goes
  * @param egg the colors of its spawn egg, or null for a boss without one
+ * @param forms other bodies it can change into during a fight, by name. A landmark of its attacks
+ *     does so, or {@link Boss#changeForm}
  */
 public record BossKind(
         String name,
@@ -44,7 +46,8 @@ public record BossKind(
         Function<BossConfig.Numbers, BossSettings> numbers,
         Supplier<BossBehavior> behavior,
         boolean ownDeath,
-        @Nullable Egg egg) {
+        @Nullable Egg egg,
+        Map<String, BossForm> forms) {
 
     /** The two colors of a spawn egg: its shell and its spots. */
     public record Egg(int shell, int spots) {}
@@ -87,7 +90,8 @@ public record BossKind(
                 numbers,
                 behavior,
                 false,
-                null);
+                null,
+                Map.of());
     }
 
     /** The same kind, whose death goes without the puff. */
@@ -111,7 +115,8 @@ public record BossKind(
                 numbers,
                 behavior,
                 true,
-                egg);
+                egg,
+                forms);
     }
 
     /** The same kind, with a spawn egg of these colors in the creative tab. */
@@ -135,7 +140,61 @@ public record BossKind(
                 numbers,
                 behavior,
                 ownDeath,
-                new Egg(shell, spots));
+                new Egg(shell, spots),
+                forms);
+    }
+
+    /** The same kind, which can change into these. */
+    public BossKind withForms(Map<String, BossForm> others) {
+        return new BossKind(
+                name,
+                width,
+                height,
+                eyeHeight,
+                rooted,
+                turnDegrees,
+                fireImmune,
+                barColor,
+                drawnWidth,
+                drawnHeight,
+                parts,
+                looks,
+                footing,
+                weak,
+                farewellTicks,
+                numbers,
+                behavior,
+                ownDeath,
+                egg,
+                others);
+    }
+
+    /** The same boss with the body of this form, or itself for one it doesn't have. */
+    BossKind in(String form) {
+        BossForm other = forms.get(form);
+        return other == null
+                ? this
+                : new BossKind(
+                        name,
+                        other.width(),
+                        other.height(),
+                        other.eyeHeight(),
+                        other.rooted(),
+                        turnDegrees,
+                        fireImmune,
+                        barColor,
+                        other.drawnWidth(),
+                        other.drawnHeight(),
+                        other.parts(),
+                        looks,
+                        footing,
+                        other.weak(),
+                        farewellTicks,
+                        numbers,
+                        other.behavior() == null ? behavior : other.behavior(),
+                        ownDeath,
+                        egg,
+                        forms);
     }
 
     public BossSettings settings() {

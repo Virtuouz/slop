@@ -26,6 +26,7 @@ For operators.
 | `/slop_bosses field end` | Ends the force fields of this dimension |
 | `/slop_bosses followers` | Lists its followers; `defeat` and `revive` with a number |
 | `/slop_bosses called` | What it has [called](#called-creatures) into its fight; with `end`, sends all of it away |
+| `/slop_bosses lives <file>` | Gives the nearest boss the [lives](#lives-and-forms) of a file, from the first on. `slop_bosses:trial` is made for the placeholder |
 | `/slop_bosses move <name>` | Starts one of its moves: `dance`, `teleport` or `revive` for Morwenna |
 
 The boss `placeholder` is a plain figure for trying these out.
@@ -730,7 +731,8 @@ unless nothing else is left. A weight of 0 at one end rules it out there, until 
 - If a new phase breaks its attack off, it comes again. A weak state ends it for good, unless its kind is
   `steadfast()` or survives that.
 - `attack` names one of the file, usually with weight 0. `calls` names what is registered in code; `scene`
-  is ours. While `hold_seconds` pass, the boss begins no attack but those with `first`.
+  and [`form`](#lives-and-forms) are ours. While `hold_seconds` of a scene pass, the boss begins no attack
+  but those with `first`.
 
 **Phases anywhere.** With `"starts_at": 0.6` in each phase from the second on, the file says at which share of
 health they begin, and `phase_health` of the config is ignored. There can be up to 20.
@@ -770,6 +772,87 @@ In tests, `boss.attacks().setRules(FightFiles.with(id, json))` gives one boss ot
 
 **Moving a boss here** whose numbers were in a config: `FightFiles.carryOver` lays what owners changed there
 over the packs' files.
+
+### Lives and forms
+
+A boss may have more than one life, and change into other forms during each. The order is in
+`data/<namespace>/boss_lives/<boss>.json`; a boss without that file has one life. The placeholder's is
+[`trial.json`](src/main/resources/data/slop_bosses/boss_lives/trial.json), to try with
+`/slop_bosses spawn placeholder` and `/slop_bosses lives slop_bosses:trial`:
+
+```json
+{
+  "lives": [
+    {"fight": "slop_bosses:trial_forms", "xp": 100, "scene": "slop_bosses:trial_next_life"},
+    {
+      "name": "entity.slop_bosses.placeholder.second",
+      "health": 0.4,
+      "form": "grown",
+      "xp": 50,
+      "scene": "slop_bosses:trial_next_life"
+    },
+    {"boss": "slop_bosses:aveline"}
+  ]
+}
+```
+
+| Setting of a life | |
+|---|---|
+| `boss` | Which boss it is in this life; the one the file is named after if left out |
+| `name` | The translation key of its name on the boss bar; that boss's own if left out |
+| `health` | How many times the `health` in that boss's settings, 1 if left out |
+| `fight` | The file of its [attacks](#attacks), such as `slop_bosses:morwenna_refusal`; that boss's own if left out |
+| `form` | The form it begins this life in, the usual one if left out |
+| `followers` | `false` if it is without that boss's [followers](#followers) in this life |
+| `xp` | What it leaves at the end of this life; the boss's `xp` if left out |
+| `scene` | The [scene](SCENES.md) between this life and the next. Without one the next begins once its death has been shown |
+
+**A form** is another body of the same boss: model, hitboxes, size and movement. It is a `BossForm` on the
+boss's line in `entity/Bosses`, added with `withForms`, and its model is one of the kind's `looks`. Health,
+bar, target and fight stay. It changes at a [landmark](#attacks) of its attacks:
+
+```json
+"landmarks": {
+  "grown": {"at": 0.66, "calls": "form", "settings": {"form": "grown", "fight": "my_pack:grown"}}
+}
+```
+
+With `fight` it has the attacks of another file from then on, and landmarks still to come must stand in that
+one too. What came or rests stays so under the same name. In code it is `boss.changeForm(form, fight)`, with
+`null` to keep the attacks. A file with landmarks needs no attacks. The model changes at once, so hide the
+moment: with an animation, a scene, or `vanish`. Phases count on through all forms of a life.
+
+**The end of a life** looks and sounds to players like the real one: the death, no bar, the experience.
+Weapons and armor do what they do on a kill (`CombatSignals.FELLED`). Other mods hear of no death, so there
+is no loot, bag, fact, gate or advancement. Those come at the end of the last life, for the boss the fight
+**began** with. `boss.began()` is that one.
+
+The bar shows only the life that is going on: its name, its health, and in `phaseHealth()` its phases, from
+`starts_at` in its attacks or from the config. A name of its own also lets Slop Titles give a life another
+bar and a card.
+
+**Between two lives** there is no boss in the world, only the fallen body. `BetweenLives` keeps the fight and
+saves it with the level: who took part, the group's size, the way home. The scene begins with the last blow, where the
+body fell. Its step `slop_bosses:next_life` brings the next body, which nothing hurts until the scene is over.
+
+- Nobody of the fight there for `calm_seconds`, between two lives or in a later one: the first life
+  is back at its home.
+- `/kill` and the void end a fight for good in any life, with loot for those who took part, as ever.
+  `/kill` on the falling body and `/slop_bosses scene stop` call the next life off, without loot.
+- If the scene can't play, breaks or ends too early, the next life begins without it. Give it
+  `"if_busy": "replace"`.
+- What it [called](#called-creatures) goes with the end of a life. What has `stays_in_next_life` stands still until
+  the next body is there and then belongs to it, but players can see by it that more is to come.
+- The group's size is counted anew when a life begins, from those of the fight who are there. During a life it
+  only grows.
+- `BetweenLives.of(level).isPaused("celophane")` tells whether her fight is between two lives, for what must
+  not think it is over. Players shouldn't notice.
+
+**For a behavior.** A fight has several bodies, so know it by `boss.fightId()` and never by the UUID of one.
+`lifeEnded` comes at the end of every life: stop what attacks there. `died` comes only when the fight is won.
+`startsOver` comes when it was lost between two lives or in a later one, and answers whether the first life
+returns: Celophane, called with a shard, leaves instead. `calledOff` comes when a command ended it between two
+lives. The last three go to the boss the fight began with, whatever the last body is.
 
 ### Pillars
 
@@ -897,7 +980,7 @@ that nothing that waits for kills can be farmed with them. Other mods recognise 
 `Called.is(entity)`; Mob Affixes never makes them elites.
 
 From code: `boss.followers().called()` has `creatures()`, `portals()`, `end()` and `nextLife()`,
-which a boss with several lives calls between two of them.
+which a boss with several [lives](#lives-and-forms) calls at the end of each.
 
 The placeholder boss has three such attacks for trying this out: `/slop_bosses move portal`,
 `ambush` and `rising`. All of it is drawn by `client/called` as plain dark figures until there

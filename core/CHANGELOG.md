@@ -1,5 +1,7 @@
 # Unreleased
 
+- `CombatSignals.FELLED` (`api.combat`): an enemy fell as if dead but will be back, as a boss between two
+  of its lives. Effects on a kill go off then too; loot and records don't. This is 0.31.0.
 - New in 0.30.0:
   - `Rolling` (`api.combat`): who is in a roll just now, for mods that work without the combat engine.
   - `GearSource` knows strong mobs (`STRONG_MOB`; tag `slop_core:strong_mobs` and
