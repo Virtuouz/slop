@@ -108,16 +108,16 @@
         "bar_range": 64.0,
         "calm_range": 64.0,
         "death_seconds": 3.4,
-        "health": 700.0,
+        "health": 2400.0,
         "phase_health": [
           0.66,
           0.33
         ],
         "scale": 1.0,
         "stagger_bar": 250.0,
-        "weak_damage_multiplier": 1.5,
+        "weak_damage_multiplier": 1.75,
         "weak_min_gap_seconds": 25.0,
-        "weak_seconds": 6.0,
+        "weak_seconds": 8.0,
         "weapon_max_tier": 5,
         "weapon_min_tier": 4,
         "xp": 500
@@ -226,6 +226,11 @@
         "weapon_min_tier": 0,
         "xp": 0
       }
+    },
+    "bula": {
+      "days_he_stays": 1.0,
+      "hours_between": 25.0,
+      "nearest": 72.0
     },
     "doom": {
       "beam_seconds": 12.0,

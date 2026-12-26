@@ -5,6 +5,12 @@ dependencies {
     modClientCompileOnly libs.geckolib
 }
 
+// Tests may also use what only players' games have, as far as it draws nothing.
+sourceSets.test {
+    compileClasspath += sourceSets.client.output + sourceSets.client.compileClasspath
+    runtimeClasspath += sourceSets.client.output + sourceSets.client.runtimeClasspath
+}
+
 publishMods {
     modrinth { requires 'geckolib' }
 }

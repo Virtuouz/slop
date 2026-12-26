@@ -1,13 +1,27 @@
 # Weapon looks
 
-"Still Alive": the weapons were never made, they grew. Spine, jaw, fang, talon, ram skull and rib
-cage, and an eye that opens as the tier rises.
+A weapon looks like what it is made of, by the family of its material:
+
+- **Bone** ("Still Alive"): never made, it grew. Spine, jaw, fang, talon, ram skull and rib cage,
+  and an eye that opens as the tier rises.
+- **Metal**: made by a smith, clean and plain.
+- **Arcane**: an old weapon cut in pieces, held together by light.
+
+The scripts of metal and arcane can draw five steps from plain to rich: metal from rust to gold and
+a garnet, arcane from one cut to a weapon that is all light. The game has one step of each, set in
+`draw.mjs` (`step`), as the part's own picture. It doesn't change with the tier. The other steps are
+drafts for the forms that a rarity will choose (#335).
+
+Metal and arcane are drawn for ten kinds: dagger, sword, sickle, hatchet, mace, spear, greatsword,
+scythe, battle axe and hammer. A kind that isn't in the game yet only needs its data and its item;
+its pictures are found by the item's name.
 
 ## Redraw everything
 
 ```
 node mods/weapons/art/draw.mjs              # writes the game's files
-node mods/weapons/art/draw.mjs sheet.png    # also a sheet of every weapon at every tier
+node mods/weapons/art/draw.mjs sheet.png    # also a sheet of every bone weapon at every tier
+node mods/weapons/art/sheets.mjs <folder>   # sheets of metal, arcane and mixed weapons
 ```
 
 It rewrites `assets/slop_weapons/weapon_looks/` and the pictures in `textures/item/`. Commit what
@@ -17,8 +31,12 @@ it writes.
 
 | Change | File |
 |---|---|
-| The shape or thickness of a blade or handle | `shapes.mjs`, `blades` and `handles` |
-| What grows at tiers II to V | `shapes.mjs`, `grow` |
+| The shape or thickness of a blade or handle of bone | `shapes.mjs`, `blades` and `handles` |
+| What grows on bone at tiers II to V | `shapes.mjs`, `grow` |
+| Metal and arcane weapons | `metal.mjs` and `arcane.mjs`, `head` and `handle` |
+| Their colors, and how their edges are shaded | `kit.mjs` |
+| Their kinds: where head meets handle, how long, where the hand is | `parts.mjs`, `kinds` |
+| Crystal weapons, kept for named ones; the game has no pictures of them | `crystal.mjs` |
 | What a named weapon wears on top | `shapes.mjs`, `named` |
 | Colors that aren't the material | `pix.mjs`, `fixed` and `flat` |
 | The colors of iron and bone | `draw.mjs`, the `material/` lines |
@@ -42,7 +60,8 @@ is longer or shorter says so in `blade_offset`. Blade and handle each take their
 
 - `<part>.png`: 32 by 32, the grip at the lower left and the tip at the upper right. A gray pixel
   takes the material's color by its brightness (40, 90, 140, 190, 240 from dark to light; 115 is a
-  fleck such as rust). Any other color stays. Every pixel is solid or empty.
+  fleck such as rust). The same grays with their green at 0, such as `#8C008C`, are light: they take
+  the material's light from its rim to its white heart, and shine in the dark. Any other color stays. Every pixel is solid or empty.
 - `<part>_icon.png`: 16 by 16, for the smallest inventory size (GUI scale 1).
 - `<part>_depth.png`, optional: the thickness of each pixel in 32nds of the item, times 32.
 - `<handle>.json`, optional: `{"grip": [x, y], "blade_offset": [dx, dy]}` in pixels.
@@ -52,8 +71,8 @@ is longer or shorter says so in `blade_offset`. Blade and handle each take their
 
 A part without a picture shows as `missing_blade` or `missing_handle`, of the weapon's folder, of
 `part/` or else the sword's. A material needs no file: the
-`color` in its data is enough. `weapon_looks/material/<name>.json` with `color` and `fleck`
-overrides it.
+`color` in its data is enough, and `light` there for magic that isn't purple.
+`weapon_looks/material/<name>.json` with `color`, `fleck` and `light` overrides them.
 
 The first drafts, with the other direction ("Grave Goods", flat pictures), are in commit
 `0a7cab4`, under `mods/weapons/art/looks`.
