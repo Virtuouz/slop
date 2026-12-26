@@ -394,7 +394,8 @@ public final class GiantMoves {
                         .body(31, 0, 0)
                         .head(26, 0, 7);
         for (int arm = 0; arm < 2; arm++) {
-            pass(s, arm, STRIP, 9 + floor, 4, 0.75F, -0.05F, -0.06F, -1, 0, -1, 0.06F);
+            // Flat, or her fingers would dig through the island.
+            pass(s, arm, STRIP, 9 + floor, 4, 0.2F, -0.05F, -0.06F, -1, 0, -1, 0.06F);
         }
         return s;
     }

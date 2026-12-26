@@ -197,6 +197,12 @@ public final class GiantGameTest implements FabricGameTest {
                     giants(boss).start(boss, GiantMove.SLAM, 0);
                 });
         scene.after(
+                lies - 2,
+                () ->
+                        scene.level.setBlockAndUpdate(
+                                BlockPos.containing(scene.spot(-9, 0)),
+                                Blocks.WATER.defaultBlockState()));
+        scene.after(
                 lies,
                 () -> {
                     player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
@@ -213,6 +219,7 @@ public final class GiantGameTest implements FabricGameTest {
                     scene.check(boss.getHealth() == full, "Hurt in the empty air");
                     BossPart hand = boss.part("hand_right_0");
                     scene.check(hand != null && GiantBehavior.isHand(hand), "Her hand is there");
+                    scene.check(!hand.isInWater(), "She looks for water in every block of it");
                     scene.check(
                             hand.position().distanceTo(scene.spot(0, 0)) < 24,
                             "But not where it is seen: " + hand.position());

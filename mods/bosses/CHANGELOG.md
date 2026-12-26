@@ -4,6 +4,9 @@ The base for six bosses of their own. Morwenna has the first of her fight and Bu
 others have none yet. Aveline, Morwenna, Celophane, Ondine,
 Frater 474 and Bula have their models.
 
+- For what is to come: Celophane's last form, a giant beside the End's island, with `/slop_bosses giant`. No
+  fight leads there yet. New setting `simple_giant` for each player, if she looks wrong with another mod's
+  renderer. Players need the same version as the server.
 - For what is to come: a boss can have several lives and change its form in the middle of a fight, all of it in
   data files (`boss_lives`). No boss does yet but the placeholder, with `/slop_bosses lives
   slop_bosses:trial`. Needs Slop Core 0.31.0, and players need the same version as the server.

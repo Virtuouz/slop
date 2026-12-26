@@ -82,6 +82,7 @@ final class GiantCommand {
                 MobSpawnType.COMMAND,
                 null);
         boss.changeForm(GiantBehavior.FORM, null);
+        GiantBehavior.hold(level, at);
         level.addFreshEntity(boss);
         return done(source);
     }

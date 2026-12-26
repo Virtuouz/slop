@@ -88,7 +88,7 @@ final class GiantMark implements AutoCloseable {
         RenderSystem.setShader(GameRenderer::getPositionColorShader);
         try {
             RenderSystem.defaultBlendFunc();
-            RenderSystem.setShaderColor(1, 1, 1, shown * (0.45F + 0.55F * near));
+            RenderSystem.setShaderColor(1, 1, 1, shown * (0.8F + 0.2F * near));
             show(shadow, view);
             RenderSystem.blendFunc(770, 1);
             RenderSystem.setShaderColor(1, 1, 1, shown * (0.55F + 0.45F * beat * (0.4F + held)));
@@ -184,7 +184,7 @@ final class GiantMark implements AutoCloseable {
                 if (light) {
                     shine(to, here, i, k, x, y, z);
                     borders(to, kind, height, i, k, x, y, z);
-                } else if (here == UNDER) {
+                } else {
                     fill(to, kind, height, i, k, x, y, z);
                 }
             }
@@ -202,17 +202,13 @@ final class GiantMark implements AutoCloseable {
                         + Math.sin(k * 0.27 - i * 0.12 + Math.sin(i * 0.21) * 1.4);
         // In steps, as everything of her is painted.
         int step = Math.clamp((int) Math.floor((cloud + 2) * 1.5), 0, 5);
-        return 0xD6000000 | (8 + step * 6) << 16 | (4 + step * 3) << 8 | 26 + step * 13;
+        return 0xEC000000 | (8 + step * 6) << 16 | (4 + step * 3) << 8 | 26 + step * 13;
     }
 
-    /** A few stars in the night, and a thin veil of violet where only the shock comes. */
+    /** A few stars in the night. */
     private static void shine(BufferBuilder to, int here, int i, int k, float x, float y, float z) {
         int chance = Math.floorMod((i * 73856093) ^ (k * 19349663), 997);
-        if (here == SHOCK) {
-            // In slanting bands, so that the ground shows and still nobody overlooks it.
-            int alpha = Math.floorMod(i + k, 6) < 2 ? 0x34 : 0x16;
-            flat(to, x, z, x + 1, z + 1, y, alpha << 24 | 0x8A5CFF);
-        } else if (chance < 60) {
+        if (here == UNDER && chance < 60) {
             float half = chance < 14 ? 0.2F : 0.11F;
             float at = 0.25F + chance % 7 / 14F;
             int color = chance % 3 == 0 ? 0xFFFFE29A : 0xFFE6EEFF;
@@ -229,13 +225,16 @@ final class GiantMark implements AutoCloseable {
             float x,
             float y,
             float z) {
-        int color = night(i, k);
+        // The shock comes in slanting bands of a violet that covers, as one that only shines turns
+        // the green ground gray.
+        boolean under = kind[k * SIZE + i] == UNDER;
+        int color = under ? night(i, k) : Math.floorMod(i + k, 6) < 2 ? 0x9A7A35FF : 0x40702CFF;
         flat(to, x, z, x + 1, z + 1, y, color);
         for (int[] side : SIDES) {
             // Down the steps of the ground, too.
             int beside = (k + side[1]) * SIZE + i + side[0];
             float drop = y - 0.03F - height[beside];
-            if (kind[beside] == UNDER && drop > 0 && drop < 5) {
+            if (kind[beside] != 0 && drop > 0 && drop < 5) {
                 wall(to, x, z, side, 1.02F, y - drop, y, color, color);
             }
         }
@@ -264,8 +263,9 @@ final class GiantMark implements AutoCloseable {
             float z1 = side[1] < 0 ? z + wide : z + 1;
             flat(to, x0, z0, x1, z1, y + 0.01F, gold);
             if (here == UNDER) {
-                // A curtain, to be seen by who stands beside it or in it.
-                wall(to, x, z, side, 1, y, y + 2.6F, 0x90FFC85A, 0x00FFC85A);
+                // A curtain, to be seen over the steps of the ground. It ends below a player's
+                // eyes.
+                wall(to, x, z, side, 1, y, y + 1.4F, 0x80FFC85A, 0x00FFC85A);
             }
         }
     }

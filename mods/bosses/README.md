@@ -27,6 +27,7 @@ For operators.
 | `/slop_bosses followers` | Lists its followers; `defeat` and `revive` with a number |
 | `/slop_bosses called` | What it has [called](#called-creatures) into its fight; with `end`, sends all of it away |
 | `/slop_bosses lives <file>` | Gives the nearest boss the [lives](#lives-and-forms) of a file, from the first on. `slop_bosses:trial` is made for the placeholder |
+| `/slop_bosses giant <move>` | [The giant](#the-giant-beside-the-island) beside the End's island |
 | `/slop_bosses move <name>` | Starts one of its moves: `dance`, `teleport` or `revive` for Morwenna |
 
 The boss `placeholder` is a plain figure for trying these out.
@@ -431,6 +432,43 @@ These numbers were in `config/slop_bosses.json` under `doom` and `lightning` bef
 there still counts**, over data packs and under `config/slop_bosses/fights/celophane.json`. A number that is
 still as it came doesn't. New configs don't have these parts any more.
 
+## The giant beside the island
+
+Celophane's last form (#402): head, shoulders and two arms, about 16 times her size, beside the End's
+island, with a disc of stars under it. Her fight doesn't lead there yet, so only operators see her. All
+commands mean the nearest one:
+
+| `/slop_bosses giant …` | |
+| --- | --- |
+| `rise` | She comes up. **Where it is called is the middle of the island**, such as `execute in minecraft:the_end positioned 0 64 0 run …` |
+| `raise east`, `raise west` | Raises an arm |
+| `slam east`, `slam west` | Her fist comes down across that side |
+| `sweep east`, `sweep west` | Her fingers rake that side, from its far rim to her |
+| `hurt`, `weak`, `death` | She winces, sinks onto the rim, or dies |
+| `rest`, `away` | At rest at once, or gone at once |
+
+- **Everyone in the End sees her**, whatever their view distance, behind towers and ground as she should be,
+  and without fog.
+- **Where a blow lands is marked for 5 seconds or more.** Night sky with a golden border kills or hurts badly. The
+  violet shimmer around it is the shock of the fist, which only reaches who stands on the ground: jump. Even
+  the worst place in a mark can be left at a walk, without sprinting.
+- Her hands, wrists and forearms can be hit, and all count as her. Nobody can stand in them or is carried off:
+  they push aside, toward the middle of the island, and leave alone who has no room there.
+- She doesn't break blocks. Her arms pass over the towers of a side at rest, not through them.
+
+Her numbers are in [`celophane.json`](src/main/resources/data/slop_bosses/giant/celophane.json), which a data pack
+can replace: under `moves` how many ticks each part of a move takes, then the `damage` of `fist`, `shock` and
+`sweep`, how hard they `throw`, and how far around the fist the shock can `reach`. A shorter `hold` leaves less
+time to walk out.
+
+**If she looks wrong with another mod's renderer**, `simple_giant` in `config/slop_bosses_client.json` draws her in a
+plain way. The game switches to it by itself if hers fails.
+
+For developers: `GiantEvents.RAISED` tells when a fist goes up, on which side, where its middle will land and in
+how many ticks, and `GiantEvents.STRUCK` when it has landed. `GiantBehavior.start(boss, move, side)` starts a move.
+Server and game work out the same body from the same few numbers (`GiantMoves`), so hitboxes are where she is seen.
+The model comes from `art/scripts/celophane_giant.mjs`.
+
 ## Arena reset
 
 Clears an area of what players built, a little in each tick. **It deletes for good.** By itself
@@ -526,7 +564,8 @@ breaks reviving off), `revive_pause_seconds`, `stay_behind_seconds` and `stuck_s
 follower kind has `count`, `health`, `health_per_player` (percent), `revive_health` (a share) and
 `return_seconds`.
 
-`config/slop_bosses_client.json` is each player's: `camera_shake`.
+`config/slop_bosses_client.json` is each player's: `camera_shake`, `view_turning` and
+[`simple_giant`](#the-giant-beside-the-island).
 
 How far away a boss is seen is limited by the server's view and entity distance.
 

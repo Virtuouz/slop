@@ -1,7 +1,7 @@
 // Celophane's last form (#402): her third form 16 times as large, so that a pixel of it is a block of the game.
 // node celophane_giant.mjs writes the mesh and its picture; with a folder it draws her hands there instead.
 // Every bone lies as in the file with no turn of its own: arms and hands hang down along -Y with the palm to -Z, she
-// looks to -Z, and her right is +X. The game poses all of them (giant/GiantPose). The hand is made like the one of
+// looks to -Z, and her right is +X. The game poses all of them (client/giant/GiantBones). The hand is made like the one of
 // celophane_fist.mjs (#403): the same bones and the same poses of the fingers, flat, at ease and shut.
 import fs from'node:fs';
 import M,{ARM}from'./celophane.mjs';
@@ -13,8 +13,7 @@ const{NEB,placed,h3,CLEAR,Form}=KIT,FL=Math.floor,DEG=180/Math.PI,SIDES=[['right
 export const UPPER=31,FORE=38,HAND=1.35;
 const TW=2048,TH=2048;
 
-/** folds: fine shadows across, this many per unit. */
-/** Skin of light, for hands that are seen from a few blocks away: painted by place, so that boxes run into each other. sides: where two fingers lie against each other it is dark. */
+/** Skin of light, for hands that are seen from a few blocks away: painted by place, so that boxes run into each other. sides: where two fingers lie against each other it is dark. folds: fine shadows across, this many per unit. */
 const shine=({dim=0,sides=false,folds=0}={})=>placed((p,f,x,y,W,H)=>{const n=KIT_fbm(p[0]*.42+3,p[1]*.13,p[2]*.42);
  if(folds&&Math.abs(p[1]*folds+n*.5)%1<.09)return[...ramp(NEB,.62+n*.2),.85];
  const e=Math.min(x,W-x),groove=sides?(f=='east'||f=='west'?.75:Math.max(0,1-e/.42)*.8):0;if(groove>.5)return[...ramp(NEB,.5+n*.2),.8];

@@ -146,10 +146,11 @@ final class GiantRenderer {
             RenderSystem.depthFunc(GL11.GL_LEQUAL);
             RenderSystem.depthMask(true);
             float b = BRIGHT * light;
+            // Only a hint of red: she fills the view, and many players hit her at once.
             RenderSystem.setShaderColor(
-                    b * Mth.lerp(hurt, 1.15F, 1),
-                    b * Mth.lerp(hurt, 0.62F, 1),
-                    b * Mth.lerp(hurt, 0.72F, 1),
+                    b * Mth.lerp(hurt, 1.08F, 1),
+                    b * Mth.lerp(hurt, 0.84F, 1),
+                    b * Mth.lerp(hurt, 0.9F, 1),
                     1);
             draw.run();
         } finally {

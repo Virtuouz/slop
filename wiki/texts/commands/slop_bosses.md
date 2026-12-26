@@ -25,6 +25,15 @@ Most of these are for trying things out. They mean the boss nearest to you.
 - `slop_bosses doom left`: Hits her left hand once.
 - `slop_bosses doom right`: Hits her right hand once.
 - `slop_bosses doom beam`: Has her fire her beam.
+- `slop_bosses giant rise` (surprise): Brings up the giant. Where it is called is the middle of her island.
+- `slop_bosses giant raise` (surprise): Has her raise an arm on this side.
+- `slop_bosses giant slam` (surprise): Has her fist come down on this side.
+- `slop_bosses giant sweep` (surprise): Has her fingers rake this side.
+- `slop_bosses giant hurt` (surprise): Has her wince.
+- `slop_bosses giant weak` (surprise): Has her sink onto the rim.
+- `slop_bosses giant death` (surprise): Has her die.
+- `slop_bosses giant rest` (surprise): Puts her at rest at once.
+- `slop_bosses giant away` (surprise): Takes her away at once.
 - `slop_bosses lightning`: Has her strike this place with lightning. With a number she strikes it that often, and conducts with both hands.
 - `slop_bosses scene play`: Plays a [scene](/makers/scenes/).
 - `slop_bosses scene stop`: Stops the nearest one.

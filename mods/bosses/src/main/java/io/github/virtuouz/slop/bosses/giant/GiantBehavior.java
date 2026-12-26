@@ -285,11 +285,16 @@ public final class GiantBehavior extends BossBehavior {
         }
         for (ServerPlayer player : level.players()) {
             if (player.position().subtract(middle).horizontalDistance() < NEAR) {
-                ChunkPos chunk = new ChunkPos(BlockPos.containing(middle));
-                level.getChunkSource().addRegionTicket(HELD, chunk, 2, chunk);
+                hold(level, middle);
                 return;
             }
         }
+    }
+
+    /** Whoever brings her in from far away needs it, too, as she only holds it once she ticks. */
+    static void hold(ServerLevel level, Vec3 middle) {
+        ChunkPos chunk = new ChunkPos(BlockPos.containing(middle));
+        level.getChunkSource().addRegionTicket(HELD, chunk, 2, chunk);
     }
 
     /** At rest at once, for pictures and tests. */
@@ -491,6 +496,8 @@ public final class GiantBehavior extends BossBehavior {
     // Messages
 
     private void tell(Boss boss, ServerLevel level) {
+        GiantNumbers numbers = GiantNumbers.get();
+        float shock = numbers == null ? 0 : numbers.shock().reach();
         boolean moves = motion.move() != GiantMove.IDLE;
         boolean beat = boss.tickCount % (moves ? BEAT : SLOW_BEAT) == 0;
         for (ServerPlayer player : level.players()) {
@@ -501,7 +508,7 @@ public final class GiantBehavior extends BossBehavior {
                         new GiantMessages.Moves(
                                 boss.getUUID(),
                                 middle,
-                                GiantNumbers.get().shock().reach(),
+                                shock,
                                 motion.later(lead)));
             } else if (beat) {
                 GiantMessages.send(
