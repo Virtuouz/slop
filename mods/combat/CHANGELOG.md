@@ -1,5 +1,6 @@
 # Unreleased
 
+- With Slop Titles the stagger bar of a boss lies inside its styled boss bar.
 - Whoever is down, with Slop Downed, neither swings, blocks nor rolls. Needs Slop Core 0.27.0.
 - Whoever is held, such as in a possession or in Coffin Sleep of Slop Armor, neither swings, blocks
   nor rolls.

@@ -1,0 +1,92 @@
+{
+  "parent": "slop_titles:iron/ash_bar",
+  "card": {
+    "frame": {
+      "texture": "slop_titles:textures/titles/iron/boss.png",
+      "width": 111,
+      "height": 74,
+      "slice": [
+        33,
+        33,
+        33,
+        33
+      ],
+      "reach": [
+        13,
+        13,
+        13,
+        13
+      ],
+      "intro_frames": 4,
+      "frame_ticks": 3
+    },
+    "fill": [
+      "#ed0c0a0f",
+      "#ed17141a"
+    ],
+    "hang": {
+      "texture": "slop_titles:textures/titles/iron/chain.png",
+      "width": 5,
+      "height": 8,
+      "spread": 0.36
+    },
+    "padding": [
+      24,
+      8,
+      6
+    ],
+    "min_width": 60,
+    "top": 30,
+    "seconds": 5,
+    "name": {
+      "fonts": [
+        "slop_titles:iron_28",
+        "slop_titles:iron_20",
+        "slop_titles:iron_14"
+      ],
+      "ink": [
+        "#ffffff",
+        "#d4d0d0",
+        "#98949c",
+        "#5c5862"
+      ],
+      "cold": [
+        "#a19da3",
+        "#75727c",
+        "#4a4852",
+        "#24232a"
+      ],
+      "rim": "#0a090c"
+    },
+    "light": [
+      16,
+      12
+    ],
+    "line": {
+      "ink": "#d4d0d0",
+      "rim": "#0a090c",
+      "divider": "#4a4852",
+      "divider_mark": "#d8d4e0",
+      "gap": 8
+    },
+    "enter": {
+      "how": "drop",
+      "ticks": 12
+    },
+    "leave": {
+      "how": "to_bar",
+      "ticks": 14
+    },
+    "sounds": {},
+    "max_height": 0.24,
+    "pieces": [
+      {
+        "texture": "slop_titles:textures/titles/iron/crest_ash.png",
+        "width": 37,
+        "height": 15,
+        "x": -18,
+        "y": -7
+      }
+    ]
+  }
+}

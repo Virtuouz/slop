@@ -1,0 +1,7 @@
+{
+  "on": "slop_titles_test:event",
+  "of": ["slop_titles_test:comet"],
+  "first": { "style": "slop_titles:iron/card", "importance": 50, "line": "Never seen before" },
+  "card": { "style": "slop_titles:iron/plate", "importance": 20 },
+  "again_after_seconds": 0
+}

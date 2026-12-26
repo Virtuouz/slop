@@ -4,6 +4,9 @@ The base for six bosses of their own. Morwenna has the first of her fight and Bu
 others have none yet. Aveline, Morwenna, Celophane, Ondine,
 Frater 474 and Bula have their models.
 
+- With Slop Titles, a new optional mod: every boss has a title card and a boss bar of its own, with
+  notches where phases begin. Celophane's name in her scenes becomes a card. A scene's `title` step
+  has a new field `style` for that.
 - With Slop Downed: bosses turn to those who still stand first, but spare nobody, and the fight goes on
   until the last player is dead. Being taken by Doom, Celophane's great beams and being struck down while
   possessed still kill at once. Nobody who is down is possessed. Needs Slop Core 0.27.0.

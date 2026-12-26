@@ -6,6 +6,7 @@ import io.github.virtuouz.slop.combat.impl.JoinCheck;
 import io.github.virtuouz.slop.combat.impl.dual.Overrides;
 import io.github.virtuouz.slop.combat.impl.net.DualSettingsMessage;
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.loader.api.FabricLoader;
 import net.fabricmc.fabric.api.client.networking.v1.ClientConfigurationNetworking;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
@@ -30,5 +31,8 @@ public final class SlopCombatClient implements ClientModInitializer {
         ClientBlocks.follow(swings);
         ClientRolls.register(bar, swings);
         ClientStagger.register();
+        if (FabricLoader.getInstance().isModLoaded("slop_titles")) {
+            SlopTitlesSupport.register();
+        }
     }
 }

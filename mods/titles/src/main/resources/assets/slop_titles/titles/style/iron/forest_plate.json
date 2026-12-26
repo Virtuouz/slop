@@ -1,0 +1,26 @@
+{
+  "parent": "slop_titles:iron/plate",
+  "card": {
+    "name": {
+      "ink": [
+        "#f1ead2",
+        "#d3c8a4",
+        "#a89a74",
+        "#6d6248"
+      ]
+    },
+    "line": {
+      "ink": "#d3c8a4",
+      "divider_mark": "#8fd06a"
+    },
+    "pieces": [
+      {
+        "texture": "slop_titles:textures/titles/iron/crest_forest_small.png",
+        "width": 37,
+        "height": 9,
+        "x": -18,
+        "y": -4
+      }
+    ]
+  }
+}

@@ -1,1 +1,9 @@
 plugins { id 'slop.publish' }
+
+// Slop Titles is optional: compiled against, never needed to run. See SlopTitlesSupport.
+def titles = evaluationDependsOn(':mods:titles')
+
+dependencies {
+    clientCompileOnly project(path: ':mods:titles', configuration: 'namedElements')
+    clientCompileOnly titles.sourceSets.client.output
+}

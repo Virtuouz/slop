@@ -1,0 +1,10 @@
+{
+  "entities": [
+    "slop_bosses:celophane"
+  ],
+  "names": [
+    "entity.slop_bosses.celophane"
+  ],
+  "style": "slop_bosses:celophane",
+  "weak_color": "white"
+}
