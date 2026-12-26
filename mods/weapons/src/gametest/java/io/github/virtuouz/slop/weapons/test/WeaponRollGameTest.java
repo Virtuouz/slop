@@ -13,6 +13,7 @@ import io.github.virtuouz.slop.weapons.impl.WeaponRoller;
 import io.github.virtuouz.slop.weapons.impl.Weapons;
 import io.github.virtuouz.slop.weapons.impl.data.Part;
 import io.github.virtuouz.slop.weapons.impl.data.WeaponRegistries;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -20,11 +21,14 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Stream;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
+import net.minecraft.commands.CommandSource;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -301,6 +305,71 @@ public final class WeaponRollGameTest implements FabricGameTest {
                     Weapons.form(legendary, player.registryAccess()) == 5
                             && Weapons.data(legendary).effects().size() == 3,
                     "Not legendary: " + Weapons.data(legendary));
+        } finally {
+            helper.getLevel().getServer().getPlayerList().remove(player);
+        }
+        helper.succeed();
+    }
+
+    @SuppressWarnings("removal")
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void operatorsAreToldTheScore(GameTestHelper helper) {
+        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        List<Component> told = new ArrayList<>();
+        CommandSource listener =
+                new CommandSource() {
+                    @Override
+                    public void sendSystemMessage(Component message) {
+                        told.add(message);
+                    }
+
+                    @Override
+                    public boolean acceptsSuccess() {
+                        return true;
+                    }
+
+                    @Override
+                    public boolean acceptsFailure() {
+                        return true;
+                    }
+
+                    @Override
+                    public boolean shouldInformAdmins() {
+                        return false;
+                    }
+                };
+        try {
+            for (String command :
+                    List.of(
+                            "slopweapons give 150-200",
+                            "slopweapons give boss slop_weapons:sword slop_weapons:rare",
+                            "slopweapons named slop_weapons:gravemaker",
+                            "slopweapons score")) {
+                if (!command.endsWith("score")) {
+                    player.getInventory().clearContent();
+                }
+                told.clear();
+                helper.getLevel()
+                        .getServer()
+                        .getCommands()
+                        .performPrefixedCommand(
+                                player.createCommandSourceStack()
+                                        .withPermission(2)
+                                        .withSource(listener),
+                                command);
+                long score =
+                        Math.round(
+                                Weapons.score(
+                                                player.getInventory().getItem(0),
+                                                player.registryAccess())
+                                        .orElseThrow());
+                helper.assertTrue(
+                        told.size() == 1
+                                && told.getFirst().getContents()
+                                        instanceof TranslatableContents text
+                                && List.of(text.getArgs()).contains(score),
+                        command + " says " + told + ", not " + score);
+            }
         } finally {
             helper.getLevel().getServer().getPlayerList().remove(player);
         }

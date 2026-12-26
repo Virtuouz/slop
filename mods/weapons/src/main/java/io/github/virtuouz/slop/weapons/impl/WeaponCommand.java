@@ -249,10 +249,11 @@ public final class WeaponCommand {
         }
         WeaponData data = Weapons.data(weapon.get());
         Component name = weapon.get().getDisplayName();
+        // Before the inventory takes it, which leaves this stack empty.
+        long score = score(source, weapon.get());
         if (!player.getInventory().add(weapon.get())) {
             player.drop(weapon.get(), false);
         }
-        long score = score(source, weapon.get());
         source.sendSuccess(
                 () ->
                         data.rarity()
