@@ -1,5 +1,6 @@
 # Unreleased
 
+- A weapon's tooltip can say how much its block stops and costs, for Slop Weapons. Needs Slop Core 0.21.0.
 - Whoever is held, such as in a possession or in Coffin Sleep of Slop Armor, neither swings, blocks
   nor rolls.
 - A weapon may block better by what it is made of, as those of bone from Slop Weapons do. A pair takes

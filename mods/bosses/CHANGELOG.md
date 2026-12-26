@@ -4,6 +4,8 @@ The base for six bosses of their own. Morwenna has the first of her fight; the o
 yet. Aveline, Morwenna, Celophane, Ondine,
 Frater 474 and Bula have their models.
 
+- Weapons from these bosses are rolled as a boss's: better than anything crafted of the same
+  material. Needs Slop Core 0.21.0.
 - A creative tab with a spawn egg for each boss.
 - Other Slop mods know who is possessed, so nothing they wear acts for them.
 - Nothing throws players about or takes them through walls while they are in a boss's fight, such as

@@ -1,5 +1,10 @@
 # Unreleased
 
+- `GearSource` knows strong mobs (`STRONG_MOB`; tag `slop_core:strong_mobs` and
+  `GearSource.strongMobs`), and `GearSource.of` says as what a mob's loot counts. A `LootRequest` and the
+  loot functions carry the source. They roll as often as other mobs' items.
+- `Range` (`api.gear.score`): something rolled between two numbers.
+- `WeaponGuard.block`: how much of a hit a block with a weapon stops and what it costs, as the engine says.
 - For gems: `attacked` (every attack, also a miss or a shot), `friendDamaged` (a friend of the owner
   is about to lose health) and `sneakSkill` (the skill key only while sneaking, and then for that gem
   alone). Combat engines tell of each swing with `CombatSignals.SWING`.

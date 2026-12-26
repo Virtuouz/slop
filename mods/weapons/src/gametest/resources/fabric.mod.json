@@ -21,6 +21,7 @@
       "io.github.virtuouz.slop.weapons.test.KindGameTest",
       "io.github.virtuouz.slop.weapons.test.GemGameTest",
       "io.github.virtuouz.slop.weapons.test.TradeGameTest",
+      "io.github.virtuouz.slop.weapons.test.FoundBaseGameTest",
       "io.github.virtuouz.slop.weapons.test.NamedWeaponGameTest",
       "io.github.virtuouz.slop.weapons.test.OtherWeaponGameTest",
       "io.github.virtuouz.slop.weapons.test.OneHandedAloneGameTest",

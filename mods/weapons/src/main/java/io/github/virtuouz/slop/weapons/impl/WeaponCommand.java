@@ -178,7 +178,8 @@ public final class WeaponCommand {
             return 0;
         }
         Component name = weapon.get().getDisplayName();
-        String tier = WeaponItem.roman(Tiers.of(Weapons.data(weapon.get()).score()));
+        String tier =
+                WeaponItem.roman(Tiers.of(Weapons.score(weapon.get(), source.registryAccess())));
         if (!player.getInventory().add(weapon.get())) {
             player.drop(weapon.get(), false);
         }
@@ -219,7 +220,8 @@ public final class WeaponCommand {
         if (!player.getInventory().add(weapon.get())) {
             player.drop(weapon.get(), false);
         }
-        String tier = WeaponItem.roman(Tiers.of(data.score()));
+        String tier =
+                WeaponItem.roman(Tiers.of(Weapons.score(weapon.get(), source.registryAccess())));
         source.sendSuccess(
                 () ->
                         data.rarity()

@@ -61,7 +61,7 @@ export function gearPages(site) {
   const listed = (map, what) => new Map([...map.values()].map(x => [x.id, `the ${what} ${words(x.id)}`]));
   const trimTexts = text('trims', listed(gear.trims, 'trim pattern')), trimMaterialTexts = text('trim_materials', listed(gear.trimMaterials, 'trim material'));
   const gemTexts = text('gems', names(gear.gems, 'gem'));
-  const weaponPage = text('weapons', new Map([['tiers', 'the tiers'], ['rarity', 'the rarities'], ['effects', 'the effects'], ['materials', 'the materials'], ['others', 'the weapons of the game and of other mods'], ['named', 'the named weapons']]), { fields: ['material'] });
+  const weaponPage = text('weapons', new Map([['tiers', 'the tiers'], ['rarity', 'the rarities'], ['effects', 'the effects'], ['materials', 'the materials'], ['found', 'what found weapons roll'], ['others', 'the weapons of the game and of other mods'], ['named', 'the named weapons']]), { fields: ['material'] });
   const armorPage = text('armor', new Map([['tiers', 'the tiers'], ['rarity', 'the rarities'], ['effects', 'the effects'], ['trims', 'the trims'], ['trim_materials', 'the materials of trims'], ['weight', 'the weight']]));
   const findPage = text('finding', new Map([['rolls', 'what rolls by chance'], ['weapons', 'our own weapons'], ['strongest_armor', 'armor of the highest tiers'], ['gems', 'the gems'], ['anvil', 'the anvil']]));
   const setsPage = text('sets', setTexts(facts.armor));
@@ -263,8 +263,9 @@ ${namedOnes ? section('Named weapons', namedOnes) : ''}`,
 ${section('Tiers', html(weaponPage, 'tiers') + table(['Damage per hit', ...[1, 2, 3, 4, 5].map(n => `Tier ${ROMAN[n]}`)], types.map(t => [`<a href="${link(t.to)}">${escape(t.name)}</a>`, ...t.damage.map(d => range(d))])), 'tiers')}
 ${section('Rarity', html(weaponPage, 'rarity') + rarityTable(gear.rarities, others.crafted_max_rarity), 'rarity')}
 ${section('Effects', html(weaponPage, 'effects') + entries(weaponEffects), 'effects')}
-${section('Materials', html(weaponPage, 'materials', ofMaterials) + table(['Material', 'Family', 'Damage', 'Blocks let through', 'Blocks cost', 'Armor while held', 'Durability', 'Repaired with', 'A new part takes'], [...gear.materials.values()].map(m => [escape(m.name), escape(words(bare(m.data.family || 'metal'))), ...['damage', 'block_leak', 'block_cost'].map(f => percent(m.trade[f] ?? 1)), m.trade.armor ? `+${number(m.trade.armor)}` : '0', Math.round(m.data.durability * (m.trade.durability ?? 1)), escape(words(bare(m.data.items).split('/').reverse().join('_'))), m.data.swap_cost ?? 4])), 'materials')}
+${section('Materials', html(weaponPage, 'materials', ofMaterials) + table(['Material', 'Family', 'Damage of a plain sword', 'Blocks let through', 'Blocks cost', 'Armor while held', 'Durability', 'Repaired with', 'A new part takes'], [...gear.materials.values()].map(m => [escape(m.name), escape(words(bare(m.data.family || 'metal'))), number((m.data.level ?? 6) * (m.trade.damage ?? 1)), ...['block_leak', 'block_cost'].map(f => percent(m.trade[f] ?? 1)), m.trade.armor ? `+${number(m.trade.armor)}` : '0', Math.round(m.data.durability * (m.trade.durability ?? 1)), escape(words(bare(m.data.items).split('/').reverse().join('_'))), m.data.swap_cost ?? 4])), 'materials')}
 ${openNamed.length ? section('Named weapons', `${html(weaponPage, 'named')}<div class="cards">${openNamed.join('')}</div>`, 'named') : ''}
+${section('Found weapons', html(weaponPage, 'found'), 'found')}
 ${section('The game’s own weapons, and other mods’', html(weaponPage, 'others'), 'others')}
 ${planned('weapons')}`,
   });

@@ -4,6 +4,7 @@ import io.github.virtuouz.slop.core.api.gear.score.Tiers;
 import io.github.virtuouz.slop.mobaffixes.mob.AffixedMobs;
 import io.github.virtuouz.slop.mobaffixes.mob.Tier;
 import io.github.virtuouz.slop.weapons.impl.WeaponComponent;
+import io.github.virtuouz.slop.weapons.impl.Weapons;
 import java.util.List;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.gametest.framework.GameTest;
@@ -39,8 +40,7 @@ public final class WeaponRewardGameTest implements FabricGameTest {
                         .filter(stack -> stack.has(WeaponComponent.TYPE))
                         .toList();
         helper.assertTrue(weapons.size() == 1, "weapons: " + weapons);
-        int tier =
-                Tiers.of(weapons.getFirst().get(WeaponComponent.TYPE).data().orElseThrow().score());
+        int tier = Tiers.of(Weapons.score(weapons.getFirst(), helper.getLevel().registryAccess()));
         helper.assertTrue(tier >= 4, "tier " + tier);
         helper.succeed();
     }

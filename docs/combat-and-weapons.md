@@ -136,8 +136,10 @@ Entries are data pack registries, registered with `DynamicRegistries.registerSyn
 `material/bone.json`: 🟦 accepts items by tag
 
 ```json
-{ "items": "#c:bones", "family": "slop_core:bone", "durability": 900, "color": "#D8CDB0" }
+{ "items": "#c:bones", "family": "slop_core:bone", "level": 6, "durability": 900, "color": "#D8CDB0" }
 ```
+
+🟦 (issue #329) The `level` is the damage of a plain crafted sword of the material. A crafted weapon is exactly its material. A found one also rolls a base for damage, speed, reach, durability and block, between the numbers in `found_base/<source>.json`: 0.95 to 1.15 from chests and ordinary mobs, 1.05 to 1.25 from strong mobs, 1.2 to 1.5 from bosses, and much less for speed and reach. Nothing raises it later. [own] A new material keeps it (`Base.refitted`).
 
 🟦 Head and handle each have their own material. The families metal, bone and arcane are the core's and mean the same on armor.
 
@@ -190,7 +192,7 @@ A plain stat boost 🟦 has no trigger:
 
 ## 5. The score
 
-🟦 The tier is chosen first, then the item is built to match it. 🟦 Base: `damage per hit = budget / attack speed`, times a factor per type.
+🟦 (changed by #329) The budget is `level x 1.6 x rolled damage`. The curve below only turns it into a score and a tier, and gives the budget of weapons that have a stored score: named ones and those from before. The tiers of a request choose a material and a part of what the source rolls. 🟦 Base: `damage per hit = budget / attack speed`, times a factor per type.
 
 **Budget** is measured in power points. One point is one damage per second of a plain sword. The curve [own] runs through vanilla's swords and 🟦 the tier II, III and V targets, in straight lines between these points:
 
@@ -209,7 +211,7 @@ damage  = raw x damage_factor / (attack_speed x speed_factor)
 effect  = points / price
 ```
 
-A material's damage factor comes last and changes neither score nor budget: the score counts the whole weapon, and what the factor takes pays for what the material gives. So of two weapons with one score, the one of bone is as good, but hits less hard. Effects and enchantments keep their strength. [own]
+A material's damage factor (`trade`, not its level) comes last and changes neither score nor budget: the score counts the whole weapon, and what the factor takes pays for what the material gives. So of two weapons with one score, the one of bone is as good, but hits less hard. Effects and enchantments keep their strength. [own]
 
 So the tier is the item's *total* power: an item with strong effects hits a little less hard than a plain one of the same score. Rarity gives more ways to fight, not more power. [own, follows from "tier = total power"]
 
@@ -275,6 +277,7 @@ So fast weapons don't win by it, and an enchanted tier V weapon is about 1.36 ti
   "gems": [], "named": null, "version": 1 }
 ```
 
+- In place of `score`, `base` holds what the weapon rolled: `{ "damage": 1.12, "speed": 1.01, "reach": 1.0, "durability": 0.98, "block": 1.07 }`. All 1 is a crafted one.
 - `material` is the head's. `handle_material` is there only if the handle's is another, so weapons from before are saved as they were.
 
 - It holds what was rolled, never the results. Damage, speed, health and durability are written to vanilla's attribute and durability components, so other mods and vanilla see a normal weapon.
@@ -333,9 +336,9 @@ The two first gems [own] work without the engine:
 
 **Named item** [own]: *Gravemaker*, a hammer from the zombie bosses. Every fifth hit on the same enemy buries it to the knees: normal mobs are pinned for 2 s, bosses take 30% more from that hit and 20 stagger. 🟦 It can't be re-rolled.
 
-**Workbench:** 🟦 swaps blade or handle. The score, rarity and effects stay, and the numbers are recalculated. The old part breaks. The slots, screen and checks are the core's, so each gear mod has its own bench and either takes the gear of both (#298). [own]
+**Workbench:** 🟦 swaps blade or handle. The base (or stored score), rarity and effects stay, and the numbers are recalculated. The old part breaks. The slots, screen and checks are the core's, so each gear mod has its own bench and either takes the gear of both (#298). [own]
 
-**Anvil re-roll:** 🟦 keeps tier, type and parts, re-rolls rarity and effects, at a flat cost. [own] The exact score stays too. Cost: 8 amethyst shards and 10 levels. The result slot shows question marks, and the server rolls only when the item is taken, so nobody can look first. If the new rarity has fewer gem slots, the extra gems break, with a warning.
+**Anvil re-roll:** 🟦 keeps tier, type and parts, re-rolls rarity and effects, at a flat cost. [own] The base or exact score stays too. Cost: 8 amethyst shards and 10 levels. The result slot shows question marks, and the server rolls only when the item is taken, so nobody can look first. If the new rarity has fewer gem slots, the extra gems break, with a warning.
 
 ## 8. Fighting: rules and numbers
 

@@ -7,6 +7,7 @@ import io.github.virtuouz.slop.weapons.impl.WeaponComponent;
 import io.github.virtuouz.slop.weapons.impl.WeaponData;
 import io.github.virtuouz.slop.weapons.impl.WeaponItems;
 import io.github.virtuouz.slop.weapons.impl.Weapons;
+import io.github.virtuouz.slop.weapons.impl.data.Base;
 import java.util.List;
 import java.util.Optional;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
@@ -54,10 +55,41 @@ public final class MaterialBlockGameTest implements FabricGameTest {
         check(helper, Wearer.HEAVY, "bone", null, 17, 2.4, 12.6 * 0.6);
     }
 
-    /**
-     * @param leak what the block lets through of a hit of 10, before armor
-     * @param cost in stamina
-     */
+    /** What a boss's weapon rolled on its block comes on top, up to the same limits. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200)
+    public void aFindThatBlocksWell(GameTestHelper helper) {
+        double leak = 4 * 0.8 / 1.5;
+        check(helper, NOTHING, rolled(helper, "bone", 1.5), null, 2, leak, (15 - leak) * 0.5);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200)
+    public void theBestBlockWithHeavyArmorStopsAtTheLimits(GameTestHelper helper) {
+        check(helper, Wearer.HEAVY, rolled(helper, "bone", 1.5), null, 17, 2, 13 * 0.5);
+    }
+
+    /** The whole block as a number, and nothing about what is usual. */
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void aFindSaysHowMuchItBlocks(GameTestHelper helper) {
+        String lines =
+                rolled(helper, "bone", 1.5)
+                        .getTooltipLines(
+                                Item.TooltipContext.of(helper.getLevel()), null, TooltipFlag.NORMAL)
+                        .toString();
+        helper.assertTrue(
+                lines.contains("base.block") && lines.contains("7.9") && !lines.contains("%"),
+                lines);
+        helper.succeed();
+    }
+
+    private static ItemStack rolled(GameTestHelper helper, String material, double block) {
+        ItemStack stack = sword(helper, material);
+        stack.set(
+                WeaponComponent.TYPE,
+                WeaponComponent.of(Weapons.data(stack).withBase(new Base(1, 1, 1, 1, block))));
+        Weapons.refresh(stack, helper.getLevel().registryAccess());
+        return stack;
+    }
+
     private static void check(
             GameTestHelper helper,
             List<Item> worn,
@@ -66,9 +98,24 @@ public final class MaterialBlockGameTest implements FabricGameTest {
             double armor,
             double leak,
             double cost) {
+        check(helper, worn, sword(helper, main), off, armor, leak, cost);
+    }
+
+    /**
+     * @param leak what the block lets through of a hit of 10, before armor
+     * @param cost in stamina
+     */
+    private static void check(
+            GameTestHelper helper,
+            List<Item> worn,
+            ItemStack main,
+            String off,
+            double armor,
+            double leak,
+            double cost) {
         Wearer wearer = Wearer.join(helper, worn);
         ServerPlayer player = wearer.player();
-        player.setItemSlot(EquipmentSlot.MAINHAND, sword(helper, main));
+        player.setItemSlot(EquipmentSlot.MAINHAND, main);
         if (off != null) {
             player.setItemSlot(EquipmentSlot.OFFHAND, sword(helper, off));
         }
@@ -113,8 +160,9 @@ public final class MaterialBlockGameTest implements FabricGameTest {
                         .getTooltipLines(
                                 Item.TooltipContext.of(helper.getLevel()), null, TooltipFlag.NORMAL)
                         .toString();
-        for (String part : List.of("block_leak.less", "block_cost.less", "damage.less")) {
-            helper.assertTrue(lines.contains("trade." + part), "No " + part + " in " + lines);
+        // As much as the hit of 10 in the tests above: 3.2 come through, for less stamina.
+        for (String part : List.of("base.block", "6.8", "8.9")) {
+            helper.assertTrue(lines.contains(part), "No " + part + " in " + lines);
         }
         helper.succeed();
     }

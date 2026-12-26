@@ -9,10 +9,12 @@ import io.github.virtuouz.slop.core.api.gear.GearEffect;
 import io.github.virtuouz.slop.core.api.gear.GearSlot;
 import io.github.virtuouz.slop.core.api.gear.score.EffectShare;
 import io.github.virtuouz.slop.weapons.SlopWeapons;
+import io.github.virtuouz.slop.weapons.api.score.PowerCurve;
 import io.github.virtuouz.slop.weapons.api.score.ScoreSettings;
 import io.github.virtuouz.slop.weapons.api.score.Scores;
 import io.github.virtuouz.slop.weapons.api.score.WeaponBase;
 import io.github.virtuouz.slop.weapons.api.score.WeaponStats;
+import io.github.virtuouz.slop.weapons.impl.data.Base;
 import io.github.virtuouz.slop.weapons.impl.data.Kinds;
 import io.github.virtuouz.slop.weapons.impl.data.Material;
 import io.github.virtuouz.slop.weapons.impl.data.Named;
@@ -47,13 +49,14 @@ import net.minecraft.world.item.component.ItemAttributeModifiers;
 
 /** Writes what a weapon does into vanilla's components, from what was rolled and today's data. */
 public final class Weapons {
-    private static final ResourceLocation REACH =
+    static final ResourceLocation REACH =
             ResourceLocation.fromNamespaceAndPath(SlopWeapons.MOD_ID, "reach");
     private static final ResourceLocation MATERIAL =
             ResourceLocation.fromNamespaceAndPath(SlopWeapons.MOD_ID, "material");
     // What a player does without a weapon; vanilla's modifiers add to it.
-    private static final double PLAYER_DAMAGE = 1;
-    private static final double PLAYER_ATTACK_SPEED = 4;
+    static final double PLAYER_DAMAGE = 1;
+    static final double PLAYER_ATTACK_SPEED = 4;
+    static final double PLAYER_REACH = 3;
     private static final Set<String> LOGGED = ConcurrentHashMap.newKeySet();
 
     private Weapons() {}
@@ -67,8 +70,10 @@ public final class Weapons {
         return OtherRoll.read(stack)
                 .map(roll ->
                         new WeaponData(
-                                0,
+                                Optional.of(0.0),
+                                roll.base(),
                                 roll.rarity(),
+                                Optional.empty(),
                                 Optional.empty(),
                                 Optional.empty(),
                                 Optional.empty(),
@@ -88,15 +93,21 @@ public final class Weapons {
         if (stack.getItem() instanceof WeaponItem) {
             stack.set(WeaponComponent.TYPE, WeaponComponent.of(data));
         } else {
-            new OtherRoll(data.rarity(), data.effects(), data.gems()).write(stack);
+            new OtherRoll(data.rarity(), data.effects(), data.gems(), data.base()).write(stack);
         }
     }
 
     /** The score that gives the tier. */
     public static double score(ItemStack stack, HolderLookup.Provider registries) {
-        return isRolled(stack)
-                ? OtherKinds.score(stack, settings(registries, Network.shown()))
-                : data(stack).score();
+        if (isRolled(stack)) {
+            return OtherKinds.score(stack, settings(registries, Network.shown()));
+        }
+        WeaponData data = data(stack);
+        if (data.base().isEmpty()) {
+            return data.score().orElse(0.0);
+        }
+        PowerCurve curve = WeaponRegistries.curve(registries);
+        return curve.score(Strength.power(registries, data, curve));
     }
 
     private static ScoreSettings settings(
@@ -133,8 +144,14 @@ public final class Weapons {
                 (int)
                         Math.round(
                                 Trade.mix(
-                                        durability(registries, blade.get()),
-                                        durability(registries, handle))));
+                                                durability(registries, blade.get()),
+                                                durability(registries, handle))
+                                        * rolled(stack).durability()));
+    }
+
+    /** What the weapon rolled, or the plain numbers of a crafted one. */
+    static Base rolled(ItemStack stack) {
+        return data(stack).base().orElse(Base.CRAFTED);
     }
 
     private static double durability(HolderLookup.Provider registries, Material material) {
@@ -289,8 +306,9 @@ public final class Weapons {
         if (isRolled(stack)) {
             // Its damage stays what it is, so its effects work at a part of their strength.
             WeaponBase base = new WeaponBase(Math.max(0.01, OtherKinds.hand(stack).speed()), 1, 1);
-            double score = OtherKinds.score(stack, settings(registries, shared));
-            return loadout(stack, registries, Optional.empty(), base, List.of(), score, shared)
+            ScoreSettings settings = settings(registries, shared);
+            double power = settings.curve().budget(OtherKinds.score(stack, settings));
+            return loadout(stack, registries, Optional.empty(), base, List.of(), power, shared)
                     .effects()
                     .stream()
                     .map(effect ->
@@ -353,9 +371,27 @@ public final class Weapons {
                         Optional.of(kind),
                         base(stack, registries, kind.type(), trade),
                         shares,
-                        data.score(),
+                        Strength.power(registries, data, WeaponRegistries.curve(registries)),
                         shared);
-        return new Loadout(loadout.stats(), reach, trade, loadout.effects());
+        Base rolled = rolled(stack);
+        return new Loadout(
+                faster(loadout.stats(), rolled.speed()),
+                reach + (PLAYER_REACH + reach) * (rolled.reach() - 1),
+                trade,
+                loadout.effects());
+    }
+
+    /**
+     * Another attack speed with the same damage per hit. What would be faster or slower than a
+     * weapon can be goes into the damage instead, so that nothing rolled is lost.
+     */
+    static WeaponStats faster(WeaponStats stats, double factor) {
+        if (factor == 1) {
+            return stats;
+        }
+        double wanted = stats.attackSpeed() * factor;
+        double speed = Math.clamp(wanted, WeaponBase.MIN_ATTACK_SPEED, WeaponBase.MAX_ATTACK_SPEED);
+        return new WeaponStats(stats.damage() * wanted / speed, speed, stats.effects());
     }
 
     private static Loadout loadout(
@@ -364,7 +400,7 @@ public final class Weapons {
             Optional<Kinds.Kind> kind,
             WeaponBase base,
             List<Double> shares,
-            double score,
+            double power,
             Network.Settings shared) {
         WeaponData data = data(stack);
         ScoreSettings settings = settings(registries, shared);
@@ -408,7 +444,7 @@ public final class Weapons {
             }
         });
         WeaponStats stats =
-                Scores.buildOrPlain(settings, score, base, shares, costs, Weapons::warn);
+                Scores.buildOrPlain(settings, power, base, shares, costs, Weapons::warn);
 
         List<GearEffect> effects = new ArrayList<>();
         rolled.forEach((id, share) -> {
@@ -422,7 +458,8 @@ public final class Weapons {
                 strength =
                         Math.min(
                                 share
-                                        * settings.budget(score)
+                                        * power
+                                        * settings.powerScale()
                                         / effect.price()
                                                 .price()
                                                 .pointsPerUnit(base.hitsPerSecond()),
@@ -477,7 +514,8 @@ public final class Weapons {
                                         stats.attackSpeed() - PLAYER_ATTACK_SPEED,
                                         AttributeModifier.Operation.ADD_VALUE),
                                 EquipmentSlotGroup.MAINHAND);
-        if (reach > 0 && !broken) {
+        // One that is rolled may also be a little shorter.
+        if (reach != 0 && !broken) {
             builder.add(
                     Attributes.ENTITY_INTERACTION_RANGE,
                     new AttributeModifier(REACH, reach, AttributeModifier.Operation.ADD_VALUE),

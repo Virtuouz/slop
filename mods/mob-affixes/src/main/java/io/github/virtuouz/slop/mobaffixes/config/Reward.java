@@ -9,6 +9,7 @@ import com.mojang.serialization.DataResult;
 import com.mojang.serialization.JsonOps;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.virtuouz.slop.core.api.config.Settings;
+import io.github.virtuouz.slop.core.api.gear.GearSource;
 import io.github.virtuouz.slop.core.api.loot.LootRequest;
 import io.github.virtuouz.slop.mobaffixes.mob.Tier;
 import java.util.ArrayList;
@@ -114,19 +115,20 @@ public sealed interface Reward {
                                         Named.CODEC.optionalFieldOf("named").forGetter(Wish::named))
                                 .apply(i, Wish::new));
 
-        /** The request for a rolled weapon. */
-        public LootRequest request() {
-            return request(Optional.empty());
+        /** The request for a rolled weapon from this kind of mob. */
+        public LootRequest request(GearSource source) {
+            return request(Optional.empty(), source);
         }
 
         /** The request for the named weapon instead, or for a rolled one if there is no name. */
-        public LootRequest request(Optional<ResourceLocation> name) {
+        public LootRequest request(Optional<ResourceLocation> name, GearSource source) {
             return new LootRequest(
                     tiers.get(0),
                     tiers.get(1),
                     type.equals(ANY) ? Optional.empty() : Optional.of(ResourceLocation.parse(type)),
                     Optional.empty(),
-                    name);
+                    name,
+                    Optional.of(source));
         }
     }
 

@@ -88,7 +88,7 @@ public final class KindGameTest implements FabricGameTest {
                     before.enchant(looting(registries), 2);
                     Weapons.refresh(before, registries);
                     menu.getSlot(BenchMenu.ITEM).set(before.copy());
-                    menu.getSlot(BenchMenu.MATERIAL).set(new ItemStack(Items.COPPER_INGOT, 5));
+                    menu.getSlot(BenchMenu.MATERIAL).set(new ItemStack(Items.GOLD_INGOT, 5));
 
                     helper.assertTrue(BenchPresses.swap(menu, POLE), "Refused");
                     ItemStack after = menu.getSlot(BenchMenu.ITEM).getItem();
@@ -161,7 +161,16 @@ public final class KindGameTest implements FabricGameTest {
         // What is lost comes first, because the screen only has room for two lines.
         String[] lines = change.says().getString().split("\n");
         helper.assertTrue(
-                lines.length == 4 && lines[0].equals("The old handle breaks."),
+                List.of(lines)
+                                .subList(0, 5)
+                                .equals(
+                                        List.of(
+                                                "The old handle breaks.",
+                                                "Becomes a Sickle.",
+                                                "Takes 4 Bone.",
+                                                "Damage 7.48, was 6.28",
+                                                "Reach 3, was 3.5"))
+                        && lines.length == 6,
                 "" + List.of(lines));
         helper.assertTrue(
                 change.warning().toString().contains("workbench.slop_weapons.falls_asleep"),
@@ -198,7 +207,7 @@ public final class KindGameTest implements FabricGameTest {
 
         // More wear than the weaker weapon could have, and what makes no kind of weapon.
         sword.setDamageValue(880);
-        refused(helper, sword, new ItemStack(Items.COPPER_INGOT, 4), SHORT_GRIP, "too_worn");
+        refused(helper, sword, new ItemStack(Items.GOLD_INGOT, 4), SHORT_GRIP, "too_worn");
         refused(helper, sword, new ItemStack(Items.BONE, 9), id("long_handle"), "does_not_fit");
         helper.succeed();
     }

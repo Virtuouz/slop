@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.bosses.fight;
 
 import io.github.virtuouz.slop.bosses.config.BossSettings;
 import io.github.virtuouz.slop.bosses.entity.Boss;
+import io.github.virtuouz.slop.core.api.gear.GearSource;
 import io.github.virtuouz.slop.core.api.loot.LootRequest;
 import io.github.virtuouz.slop.core.api.loot.LootRequests;
 import java.util.LinkedHashSet;
@@ -75,7 +76,8 @@ public final class Loot {
                                 settings.weaponMaxTier(),
                                 Optional.empty(),
                                 Optional.empty(),
-                                Optional.empty());
+                                Optional.empty(),
+                                Optional.of(GearSource.BOSS));
                 LootRequests.create(request, level, player, boss.getRandom())
                         .forEach(stack -> give(boss, player, stack, earners.size()));
             }

@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.mobaffixes.test;
 
 import static io.github.virtuouz.slop.mobaffixes.test.TestMobs.spawn;
 
+import io.github.virtuouz.slop.core.api.gear.GearSource;
 import io.github.virtuouz.slop.core.api.loot.LootRequest;
 import io.github.virtuouz.slop.core.api.loot.LootRequests;
 import io.github.virtuouz.slop.mobaffixes.keyword.Keywords;
@@ -89,7 +90,8 @@ public final class WeaponRewardGameTest implements FabricGameTest {
                                         5,
                                         Optional.empty(),
                                         Optional.empty(),
-                                        Optional.empty()))),
+                                        Optional.empty(),
+                                        Optional.of(GearSource.BOSS)))),
                 "asked for " + asked);
 
         Mob netherite = spawn(helper, EntityType.WITCH, Tier.NETHERITE);
