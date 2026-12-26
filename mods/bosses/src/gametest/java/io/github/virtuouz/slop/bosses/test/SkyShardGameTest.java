@@ -347,7 +347,7 @@ public final class SkyShardGameTest implements FabricGameTest {
                 case 1 ->
                         place.arrived()
                                 .ifPresent(her -> {
-                                    her.setRules(new GroupRules(0, 0, 0, 10, 1, 5));
+                                    her.setRules(new GroupRules(0, 0, 0, 1, 5));
                                     her.fight().join(caller.getUUID(), island.end.getGameTime());
                                     her.setHealth(her.getMaxHealth() / 2);
                                     // What was used up is remembered over a restart.

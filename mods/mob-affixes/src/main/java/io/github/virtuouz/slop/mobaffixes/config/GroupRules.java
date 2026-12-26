@@ -12,8 +12,8 @@ import io.github.virtuouz.slop.core.api.config.Settings;
  *     another, so a group still kills faster than one player
  * @param combatHealthPerExtraPlayer the same with Slop Combat installed, instead of the one above
  * @param maxExtraPlayers no more than these count, for health, thresholds and followers
- * @param thresholdPerExtraPlayer percent that damage needed for something grows by for each. As much
- *     as its health, so that it stays the same share of it
+ * @param thresholdPerExtraPlayer percent that damage needed for something grows by for each. As
+ *     much as its health, so that it stays the same share of it
  * @param calmSeconds after this long with nobody left it calms down, or 0 for never
  * @param calmRange how far away still counts as there
  * @param calmHealPercent of its health that a calm boss gets back each second

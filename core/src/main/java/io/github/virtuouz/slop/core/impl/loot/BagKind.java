@@ -55,8 +55,8 @@ public record BagKind(
                             .apply(i, BagKind::new));
 
     /**
-     * Gear as good as a boss gives, from whichever mod has any. It isn't an entry for loot
-     * tables, as the core registers nothing.
+     * Gear as good as a boss gives, from whichever mod has any. It isn't an entry for loot tables,
+     * as the core registers nothing.
      *
      * @param chance from 0 to 1
      */

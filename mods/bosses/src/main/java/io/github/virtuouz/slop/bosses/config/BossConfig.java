@@ -142,8 +142,9 @@ public record BossConfig(
     }
 
     /**
-     * Version 1 has bags for everyone in place of a set of drops for a share of the damage. Version 2
-     * adds less health for each further player with Slop Combat, where the file has the old default.
+     * Version 1 has bags for everyone in place of a set of drops for a share of the damage. Version
+     * 2 adds less health for each further player with Slop Combat, where the file has the old
+     * default.
      */
     static final ConfigFile.Upgrade UPGRADE =
             new ConfigFile.Upgrade(2, Set.of(), 0, BossConfig::change);
