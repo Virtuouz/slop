@@ -39,14 +39,10 @@ record SeenArm(int x, boolean shaft) implements Forearm.Holder {
     }
 
     @Override
-    public Vector3f natural(double[] pose) {
-        return hand(pose).sub(SHOULDER.x * x, SHOULDER.y, SHOULDER.z).normalize();
-    }
-
-    @Override
     public Forearm.Bad bad(double[] pose) {
         Vector3f hand = hand(pose);
-        Vector3f natural = natural(pose);
+        Vector3f natural = 
+                new Vector3f(hand).sub(SHOULDER.x * x, SHOULDER.y, SHOULDER.z).normalize();
         return arm -> HOME * (1 - arm.dot(natural)) + SIGHT * inSight(hand, arm);
     }
 
@@ -56,8 +52,8 @@ record SeenArm(int x, boolean shaft) implements Forearm.Holder {
             Vector3f at = new Vector3f(hand).fma(-0.15F * i, arm);
             // Higher than the hand it is in the way, and near the eyes it is huge.
             double up = Math.max(0, at.y - hand.y);
-            double near = Math.max(0, 0.6 - at.length());
-            sight += 4 * up * up + 6 * near * near;
+            double near = Math.max(0, 0.8 - at.length());
+            sight += 4 * up * up + 8 * near * near;
         }
         // The far end must be out of sight.
         Vector3f end = new Vector3f(hand).fma(-OwnView.LONG, arm);

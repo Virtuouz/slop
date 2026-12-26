@@ -54,6 +54,43 @@ public record Limb(Vector3f at, Quaternionf turn, Bend bend) {
     }
 
     /**
+     * A limb whose lower part points as given, however far that lets its end get.
+     *
+     * @param target where its end should be
+     * @param lower where the part below the joint points
+     * @param pole where the elbow or knee points while the limb is straight
+     */
+    static Limb pointing(
+            Vector3f root,
+            Vector3f target,
+            float length,
+            float joint,
+            boolean forward,
+            Vector3f lower,
+            Vector3f pole,
+            float aside) {
+        float sign = forward ? -1 : 1;
+        Vector3f goal = new Vector3f(target).sub(root);
+        Vector3f upper = new Vector3f(goal).fma(joint - length, lower);
+        Limb limb = null;
+        // The joint is round, and the box hangs beside its pivot: both move the end by a little.
+        for (int i = 0; i < 3; i++) {
+            Vector3f along = new Vector3f(upper).normalize();
+            Vector3f back = new Vector3f(lower).negate().fma(0.05F, pole);
+            Matrix3f local = frame(new Vector3f(0, 1, 0), new Vector3f(0, 0, -sign));
+            Quaternionf turn =
+                    new Quaternionf()
+                            .setFromNormalized(frame(along, back).mul(local.transpose()));
+            float angle = Math.clamp(along.angle(lower), LEAST, MOST);
+            limb = new Limb(new Vector3f(root), turn, new Bend(sign * angle, joint, 0));
+            Vector3f off = new Vector3f(along).mul(joint).fma(length - joint, lower).add(root);
+            off.sub(limb.point(new Vector3f(aside, length, 0)));
+            upper.set(goal).fma(joint - length, lower).add(off);
+        }
+        return limb;
+    }
+
+    /**
      * The three angles by which the game's models turn a part, x first. The library's own way back
      * from a rotation is only right for small angles.
      */

@@ -129,24 +129,50 @@ final class Around {
                 .normalize();
     }
 
+    int steps() {
+        return angles.length;
+    }
+
+    double time(int step) {
+        return from + step * STEP;
+    }
+
+    /** The direction at a step, across where the weapon points then. */
+    Vector3f at(int step, Vector3f blade) {
+        return turned(sides[step], blade, angles[step]);
+    }
+
     /**
      * The direction at some time.
      *
      * @param blade where the weapon points then
      */
     Vector3f at(double time, Vector3f blade) {
+        Vector3f side = new Vector3f();
+        double angle =
+                blend(
+                        time,
+                        (step, part) -> {
+                            side.fma((float) part, sides[step]);
+                            return angles[step];
+                        });
+        return turned(Weapon.square(side, blade), blade, angle);
+    }
+
+    /** What is known of a step, which counts for a part. */
+    interface Known {
+        double at(int step, double part);
+    }
+
+    /** Smoothly over the three nearest steps. */
+    double blend(double time, Known known) {
         double at = Math.clamp((time - from) / STEP, 0.0, angles.length - 1.0);
         int i = Math.clamp((int) Math.round(at), 1, angles.length - 2);
-        Vector3f side = new Vector3f();
-        // Smoothly over the three nearest.
         double u = at - i;
-        double[] parts = {(0.5 - u) * (0.5 - u) / 2, 0.75 - u * u, (0.5 + u) * (0.5 + u) / 2};
-        double angle = 0;
-        for (int k = 0; k < 3; k++) {
-            side.fma((float) parts[k], sides[i - 1 + k]);
-            angle += parts[k] * angles[i - 1 + k];
-        }
-        return Weapon.square(side, blade)
-                .rotateAxis((float) angle, blade.x, blade.y, blade.z);
+        double before = (0.5 - u) * (0.5 - u) / 2;
+        double after = (0.5 + u) * (0.5 + u) / 2;
+        return before * known.at(i - 1, before)
+                + (0.75 - u * u) * known.at(i, 0.75 - u * u)
+                + after * known.at(i + 1, after);
     }
 }
