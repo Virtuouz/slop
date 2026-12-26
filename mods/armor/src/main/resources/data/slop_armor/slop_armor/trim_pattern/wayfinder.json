@@ -1,0 +1,4 @@
+{
+  "pattern": "minecraft:wayfinder",
+  "rule": {"type": "slop_armor:find_places", "blocks": [1000, 1750, 2500, 4000, 5000]}
+}

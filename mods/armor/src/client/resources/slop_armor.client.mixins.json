@@ -4,12 +4,15 @@
   "compatibilityLevel": "JAVA_21",
   "client": [
     "BufferSourceAccessor",
+    "CompassItemPropertyFunctionMixin",
     "FogRendererMixin",
     "GameRendererMixin",
     "HumanoidArmorLayerMixin",
     "HumanoidModelMixin",
+    "LevelRendererMixin",
     "LightTextureMixin",
-    "LocalPlayerMixin"
+    "LocalPlayerMixin",
+    "MinecraftMixin"
   ],
   "injectors": {
     "defaultRequire": 1
