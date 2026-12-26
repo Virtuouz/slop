@@ -5,7 +5,10 @@ import io.github.virtuouz.slop.armor.client.gem.GemPlace;
 import io.github.virtuouz.slop.armor.client.gem.GemPlace.Part;
 import io.github.virtuouz.slop.armor.client.gem.GemPlaces;
 import io.github.virtuouz.slop.armor.impl.Armor;
+import io.github.virtuouz.slop.armor.impl.ArmorRegistries;
 import io.github.virtuouz.slop.armor.impl.shell.ShellArmor;
+import io.github.virtuouz.slop.core.api.gear.Rarity;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
@@ -28,51 +31,52 @@ public final class ShellGems {
             return null;
         }
         ResourceLocation shell = ShellArmor.fit(stack).shell();
-        int tier = Math.max(1, Armor.tier(stack));
+        HolderLookup.Provider registries = ArmorRegistries.current();
+        int form = registries == null ? Rarity.PLAINEST : Armor.form(stack, registries);
         boolean bone = shell.equals(BONE);
         if (!bone && !shell.equals(RIFT)) {
             return null;
         }
         return switch (slot) {
-            case HEAD -> bone ? skull(tier, place) : hood(tier, place);
-            case CHEST -> bone ? ribs(tier, place) : glass(tier, place);
-            case LEGS -> hip(tier, place, bone);
-            default -> shin(tier, place, bone);
+            case HEAD -> bone ? skull(form, place) : hood(form, place);
+            case CHEST -> bone ? ribs(form, place) : glass(form, place);
+            case LEGS -> hip(form, place, bone);
+            default -> shin(form, place, bone);
         };
     }
 
-    private static GemPlace skull(int tier, int place) {
-        if (tier == 5) {
+    private static GemPlace skull(int form, int place) {
+        if (form == 5) {
             return place == 0 ? at(Part.HEAD, -9, -7.3F, 0) : at(Part.HEAD, -10.6F, -5.8F, 45);
         }
         return place == 0 ? at(Part.HEAD, -7.6F, -6, 0) : at(Part.HEAD, -9.4F, -5.3F, 45);
     }
 
-    private static GemPlace hood(int tier, int place) {
-        float front = tier == 5 ? -5.5F : -6.2F;
+    private static GemPlace hood(int form, int place) {
+        float front = form == 5 ? -5.5F : -6.2F;
         return place == 0 ? at(Part.HEAD, -8.7F, front, 0) : small(Part.HEAD, 0, -10.6F, front);
     }
 
-    /** Below the eye that opens at tier III. */
-    private static GemPlace ribs(int tier, int place) {
-        float front = tier == 5 ? -5.6F : tier == 4 ? -4.8F : tier == 3 ? -4 : -3.7F;
+    /** Below the eye that opens in form III. */
+    private static GemPlace ribs(int form, int place) {
+        float front = form == 5 ? -5.6F : form == 4 ? -4.8F : form == 3 ? -4 : -3.7F;
         return place == 0 ? at(Part.BODY, 7.2F, front, 0) : at(Part.BODY, 10.4F, front, 0);
     }
 
-    private static GemPlace glass(int tier, int place) {
-        float front = tier == 5 ? -4.3F : tier > 2 ? -4 : -3.5F;
+    private static GemPlace glass(int form, int place) {
+        float front = form == 5 ? -4.3F : form > 2 ? -4 : -3.5F;
         return place == 0 ? at(Part.BODY, 5, front, 0) : at(Part.BODY, 9, front, 0);
     }
 
-    private static GemPlace hip(int tier, int place, boolean bone) {
-        float front = bone && tier > 3 ? -5.6F : tier > 2 ? -3.8F : -3.5F;
+    private static GemPlace hip(int form, int place, boolean bone) {
+        float front = bone && form > 3 ? -5.6F : form > 2 ? -3.8F : -3.5F;
         return small(Part.BODY, place == 0 ? -2.6F : 2.6F, 12.6F, front);
     }
 
-    private static GemPlace shin(int tier, int place, boolean bone) {
+    private static GemPlace shin(int form, int place, boolean bone) {
         Part leg = place == 0 ? Part.RIGHT_LEG : Part.LEFT_LEG;
         // On the knee, where bone has a cap; else on the shard before the shin.
-        float front = bone ? tier == 5 ? -6.1F : tier > 2 ? -5 : -3.5F : tier > 2 ? -4 : -3.6F;
+        float front = bone ? form == 5 ? -6.1F : form > 2 ? -5 : -3.5F : form > 2 ? -4 : -3.6F;
         return small(leg, 0, bone ? 5.8F : 7.4F, front);
     }
 

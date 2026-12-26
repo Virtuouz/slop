@@ -29,9 +29,9 @@ final class ShellModels implements SimpleSynchronousResourceReloadListener {
                 .registerReloadListener(new ShellModels());
     }
 
-    /** The model of a shell at a tier, or null if there is none. */
-    static Look get(ResourceLocation shell, int tier) {
-        return looks.get(shell.withSuffix("_" + tier));
+    /** The model of a shell in one of its five forms, or null if there is none. */
+    static Look get(ResourceLocation shell, int form) {
+        return looks.get(shell.withSuffix("_" + form));
     }
 
     @Override

@@ -1,5 +1,9 @@
 # Unreleased
 
+- The rarity decides how each piece of a named set looks, no longer the tier. Only the look of your
+  pieces changes. Boots, leggings and hood differ more from form to form.
+- Rarities have a `form` from 1 to 5. In resource packs `<look>_<number>` now means the form.
+- `/sloparmor wear` takes a rarity instead of a tier, and `/sloparmor give <tiers> [type] [rarity]`.
 - Eight gems for armor: Dead Man's Leap, Patient Shell, Old Grudge, Coffin Sleep, Spider's Patience,
   Swallowed Arrow, Gallows Thread and Shared Vein. Each is a stone with its own cut and color. They
   are found in chests, and everyone sees them on your armor. `/sloparmor gem` sets one without a

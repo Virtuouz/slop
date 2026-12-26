@@ -1,5 +1,11 @@
 # Unreleased
 
+- The rarity decides how a weapon looks, no longer the tier: Common is plain, Legendary grand, and
+  metal and arcane weapons have five forms now as well. A new roll at the anvil changes the look too.
+  Only the look of your weapons changes. How large they are held still follows the tier.
+- Rarities have a `form` from 1 to 5. In resource packs the columns of `growth` are forms, and a part's
+  picture may hold all five side by side; a single one works as before.
+- `/slopweapons give <tiers> [type] [rarity]`.
 - Gems are cut stones in dark metal now, told apart by cut, color and what shows inside.
 - Sneaking and the skill key reach only Gallows Thread, a gem of Slop Armor, while it is at work.
 - What a weapon is made of has an advantage and a price. Bone does 10% less damage, blocks better and

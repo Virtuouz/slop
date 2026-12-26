@@ -212,13 +212,37 @@ public final class WeaponRoller {
      */
     static Optional<WeaponData> reroll(
             ItemStack stack, HolderLookup.Provider registries, RandomSource random) {
+        return rerollAs(
+                stack,
+                registries,
+                random,
+                pick(all(registries, WeaponRegistries.RARITIES), e -> e.value().weight(), random));
+    }
+
+    /** The same with this rarity, or empty if there is none with this ID. */
+    static Optional<WeaponData> reroll(
+            ItemStack stack,
+            HolderLookup.Provider registries,
+            RandomSource random,
+            ResourceLocation rarity) {
+        return rerollAs(
+                stack,
+                registries,
+                random,
+                WeaponRegistries.get(registries, WeaponRegistries.RARITIES, rarity)
+                        .map(found -> new Entry<>(rarity, found)));
+    }
+
+    private static Optional<WeaponData> rerollAs(
+            ItemStack stack,
+            HolderLookup.Provider registries,
+            RandomSource random,
+            Optional<Entry<Rarity>> rarity) {
         WeaponData data = Weapons.data(stack);
         Optional<ResourceLocation> type =
                 stack.getItem() instanceof WeaponItem
                         ? Kinds.of(registries).of(stack.getItem()).map(Kinds.Kind::id)
                         : Optional.of(OtherKinds.kind(registries, stack));
-        Optional<Entry<Rarity>> rarity =
-                pick(all(registries, WeaponRegistries.RARITIES), e -> e.value().weight(), random);
         if (type.isEmpty() || rarity.isEmpty()) {
             return Optional.empty();
         }

@@ -14,8 +14,8 @@ import { checkFields, checkSections, fill, number, readFolder } from './texts.mj
 
 const bare = id => id.replace(/^#?.*:/, '');
 const percent = share => `${number(share * 100)}%`;
-/** Which tier is shown before anyone chooses. */
-const FIRST_TIER = 3;
+/** Which tier the pictures are as large as, and which form is shown before anyone chooses. */
+const FIRST_TIER = 3, FIRST_FORM = 3;
 const PAGES = { gear: 'gear/', weapons: 'gear/weapons/', gems: 'gear/gems/', armor: 'gear/armor/', sets: 'gear/sets/', finding: 'gear/finding/' };
 const SOURCES = { chest: 'Chests, vaults, archaeology', fishing: 'Fishing', trade: 'Trading', crafted: 'Crafting', mob: 'A mob that came with it', boss: 'A boss' };
 
@@ -137,7 +137,7 @@ export function gearPages(site) {
 
   function partEntry(p, type, kit, slot) {
     const d = p.data, speed = (d.speed_factor ?? 1) - 1;
-    const alone = shot(`weapon-${type.id}-${p.id}`, kit, { [slot]: p.id, material: firstMaterial, tier: 1 });
+    const alone = shot(`weapon-${type.id}-${p.id}`, kit, { [slot]: p.id, material: firstMaterial, tier: 1, form: 1 });
     return entry({
       id: p.id, name: p.name, text: html(partTexts, p.id, inside(d)), image: picture(alone.file), button: show(slot, p.id),
       chips: [
@@ -166,10 +166,13 @@ export function gearPages(site) {
   // What the pictures are made of. With many looks, the text says which stands for all.
   const firstMaterial = weaponPage.head.material;
   if (weaponPage.file && !gear.materials.has(firstMaterial)) problems.add(weaponPage.file, `needs "material:" with the one that the pictures show. Known: ${[...gear.materials.keys()].join(', ')}`);
-  const types = [...gear.types.values()].map(type => ({ ...type, to: `gear/weapons/${type.id}/`, first: { blade: type.blades[0], handle: type.handles[0], material: firstMaterial, tier: FIRST_TIER } }));
+  const types = [...gear.types.values()].map(type => ({ ...type, to: `gear/weapons/${type.id}/`, first: { blade: type.blades[0], handle: type.handles[0], material: firstMaterial, tier: FIRST_TIER, form: FIRST_FORM } }));
   for (const id of perType.keys()) if (!gear.types.has(id)) problems.add(`wiki/texts/weapons/${id}.md`, `there is no weapon type "${id}". Known: ${[...gear.types.keys()].join(', ')}`);
+  // One look for each family of materials, and for each form the rarities that have it.
+  const looks = [...new Map([...gear.materials.values()].sort((a, b) => (a.data.weight ?? 10) - (b.data.weight ?? 10) || (b.id === firstMaterial ? -1 : 0)).map(m => [bare(m.data.family || 'metal'), m])).values()];
+  const forms = [...new Set([...gear.rarities.values()].map(r => r.form))].map(form => [form, [...gear.rarities.values()].filter(r => r.form === form).map(r => r.name).join(', ')]);
   /** How a named weapon is put together. */
-  const recipe = n => ({ blade: bare(n.data.blade), handle: bare(n.data.handle), material: bare(n.data.material), handleMaterial: n.data.handle_material ? bare(n.data.handle_material) : '', tier: tierOf(n.data.score[0]) });
+  const recipe = n => ({ blade: bare(n.data.blade), handle: bare(n.data.handle), material: bare(n.data.material), handleMaterial: n.data.handle_material ? bare(n.data.handle_material) : '', tier: tierOf(n.data.score[0]), form: gear.rarities.get(bare(n.data.rarity))?.form ?? 1 });
   const tierOf = score => Math.min(5, Math.floor(score * 5 + 1e-9) + 1);
 
   // Mistakes in the data or a missing file would only cause more messages below.
@@ -193,14 +196,17 @@ export function gearPages(site) {
       select('Blade', 'blade', type.blades.map(of), first.blade), select('Handle', 'handle', type.handles.map(of), first.handle),
       select('Material', 'material', [...gear.materials.values()].map(m => [m.id, m.name]), first.material),
       select('Handle of', 'handleMaterial', [['', 'The same'], ...[...gear.materials.values()].map(m => [m.id, m.name])], ''),
-      select('Tier', 'tier', [1, 2, 3, 4, 5].map(n => [n, ROMAN[n]]), first.tier),
+      select('Rarity', 'form', forms.map(([form, names]) => [form, names]), first.form),
       open.length ? select('Named', 'named', [['', 'None'], ...open.map(n => [n.id, n.name])], '') : '',
       '<label class="check"><input type="checkbox" data-set="turn"> Turn slowly</label>', '<label class="check"><input type="checkbox" data-set="person"> Player for scale</label>', '<label class="check"><input type="checkbox" data-set="night"> Night</label>',
     ].join('\n  ');
     const data = { models: [{ name: type.name, file: link(file), choice: first, named: Object.fromEntries(open.map(n => [n.id, recipe(n)])) }] };
     const line = `${type.data.two_handed ? 'Two-handed' : 'One-handed'}, ${number(type.data.attack_speed)} attacks a second`;
     const moves = type.moves;
-    const lineup = [1, 2, 3, 4, 5].map(tier => ({ tier, ...shot(`weapon-${type.id}-tier-${tier}`, kit, { ...first, tier }, { upright: true, lineup: LINEUP }) }));
+    const lineups = looks.map(m => ({
+      family: words(bare(m.data.family || 'metal')),
+      all: forms.map(([form, names]) => ({ names, ...shot(`weapon-${type.id}-${m.id}-form-${form}`, kit, { ...first, material: m.id, form }, { upright: true, lineup: LINEUP }) })),
+    }));
     const namedOnes = type.named.map(n => {
       const s = site.itemTexts?.sections.get(n.id), made = recipe(n);
       if (!s) return '';
@@ -227,8 +233,8 @@ ${moves ? section('How it fights', `<p>With <a href="${link('mods/combat/')}">Sl
     ability({ id: 'combo', name: 'The combo', text: part(t, 'combo') + attacks(moves.light, type, false), clip: [`${type.id}/combo`] }),
     moves.heavy ? ability({ id: 'heavy', name: 'Heavy attack', text: part(t, 'heavy') + attacks([moves.heavy], type, true), chips: moves.heavy.stagger ? [['Stagger', number(moves.heavy.stagger)]] : [], clip: [`${type.id}/heavy`] }) : '',
   ].join('')}`) : ''}
-<section class="part sizes" id="tiers"><h2>As its tier rises</h2><p>All as large as in a player’s hand. The size is only for the eye: reach and damage don’t come from it.</p>
-<div class="scroll" tabindex="0" role="group" aria-label="The tiers compared"><div class="lineup low"><div class="one"><svg width="${LINEUP * 0.9}" height="${LINEUP * 1.8}" viewBox="0 0 16 32" aria-hidden="true"><path fill="#f1e9e2" d="M4 0h8v8H4zM0 8h16v12h-4v12H4V20H0z"/></svg><span>Player</span></div>${lineup.map(l => `<div class="one"><img src="${link(l.file)}" alt="" loading="lazy" style="width:${Math.round(l.wide * LINEUP)}px;height:${Math.round(l.tall * LINEUP)}px"><span>Tier ${ROMAN[l.tier]}</span></div>`).join('')}</div></div></section>
+<section class="part sizes" id="forms"><h2>As its rarity rises</h2><p>The rarer, the grander, whatever it is made of. It is only for the eye.</p>
+${lineups.map(({ family, all }) => `<h3 class="group">${escape(family)}</h3><div class="scroll" tabindex="0" role="group" aria-label="The rarities compared: ${escape(family)}"><div class="lineup low"><div class="one"><svg width="${LINEUP * 0.9}" height="${LINEUP * 1.8}" viewBox="0 0 16 32" aria-hidden="true"><path fill="#f1e9e2" d="M4 0h8v8H4zM0 8h16v12h-4v12H4V20H0z"/></svg><span>Player</span></div>${all.map(l => `<div class="one"><img src="${link(l.file)}" alt="" loading="lazy" style="width:${Math.round(l.wide * LINEUP)}px;height:${Math.round(l.tall * LINEUP)}px"><span>${escape(l.names)}</span></div>`).join('')}</div></div>`).join('')}</section>
 ${namedOnes ? section('Named weapons', namedOnes) : ''}`,
     });
   }
@@ -371,7 +377,7 @@ ${section('A new roll at the anvil', html(findPage, 'anvil') + table(['', 'Takes
 ${planned('finding')}`,
   });
 
-  setPages(site, setsPage);
+  setPages(site, setsPage, [...gear.armorRarities.values()]);
 
   // All of it
 

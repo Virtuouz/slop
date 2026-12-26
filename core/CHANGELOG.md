@@ -1,5 +1,7 @@
 # Unreleased
 
+- `Rarity` has a `form` from 1 to 5, which drawing gear of this rarity shows. Without it in the file it
+  is one more than effects and gem slots together. `Rarity.form` looks it up for a piece.
 - For gems: `attacked` (every attack, also a miss or a shot), `friendDamaged` (a friend of the owner
   is about to lose health) and `sneakSkill` (the skill key only while sneaking, and then for that gem
   alone). Combat engines tell of each swing with `CombatSignals.SWING`.

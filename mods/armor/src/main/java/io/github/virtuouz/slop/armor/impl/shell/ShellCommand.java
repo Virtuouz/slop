@@ -1,9 +1,10 @@
 package io.github.virtuouz.slop.armor.impl.shell;
 
-import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import io.github.virtuouz.slop.armor.impl.ArmorRegistries;
 import io.github.virtuouz.slop.armor.impl.ArmorRoll;
+import io.github.virtuouz.slop.core.api.gear.Loaded;
 import java.util.List;
 import java.util.Optional;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
@@ -18,14 +19,17 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * For operators: {@code /sloparmor wear <shell> <tier> [lining]} puts a full set on, and {@code
+ * For operators: {@code /sloparmor wear <shell> <rarity> [lining]} puts a full set on, and {@code
  * /sloparmor refit lining <lining>} changes the piece in the main hand and takes the payment from
  * the other.
  */
 final class ShellCommand {
     private static final String SHELL = "shell";
-    private static final String TIER = "tier";
+    private static final String RARITY = "rarity";
     private static final String LINING = "lining";
+
+    // As strong as netherite, whatever it looks like.
+    private static final int WORN_TIER = 3;
 
     private ShellCommand() {}
 
@@ -44,12 +48,19 @@ final class ShellCommand {
                                                 context.getSource().registryAccess(),
                                                 Shells.SHELLS),
                                         builder));
-        var tier = Commands.argument(TIER, IntegerArgumentType.integer(1, 5));
+        var rarity =
+                Commands.argument(RARITY, ResourceLocationArgument.id())
+                        .suggests((context, builder) ->
+                                SharedSuggestionProvider.suggestResource(
+                                        Shells.ids(
+                                                context.getSource().registryAccess(),
+                                                ArmorRegistries.RARITIES),
+                                        builder));
         var wear =
                 Commands.literal("wear")
                         .then(
                                 shell.then(
-                                        tier.executes(context -> wear(context, Optional.empty()))
+                                        rarity.executes(context -> wear(context, Optional.empty()))
                                                 .then(
                                                         lining.executes(context ->
                                                                 wear(
@@ -95,13 +106,14 @@ final class ShellCommand {
             source.sendFailure(Component.translatable("refit.slop_armor.lining.unknown"));
             return 0;
         }
-        int tier = IntegerArgumentType.getInteger(context, TIER);
+        ResourceLocation rarity = id(context, RARITY);
+        if (Loaded.get(source.registryAccess(), ArmorRegistries.RARITIES, rarity).isEmpty()) {
+            source.sendFailure(Component.translatable("commands.slop_armor.rarity"));
+            return 0;
+        }
         for (ShellArmor piece : Shells.PIECES) {
-            ItemStack stack = Shells.create(piece, shell, lining, tier);
-            if (tier > 3) {
-                new ArmorRoll(Optional.of(tier), Optional.empty(), List.of(), List.of())
-                        .write(stack);
-            }
+            ItemStack stack = Shells.create(piece, shell, lining, WORN_TIER);
+            new ArmorRoll(Optional.empty(), Optional.of(rarity), List.of(), List.of()).write(stack);
             player.setItemSlot(piece.getEquipmentSlot(), stack);
         }
         return 1;

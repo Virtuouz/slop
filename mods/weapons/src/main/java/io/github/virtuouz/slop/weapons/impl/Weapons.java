@@ -7,6 +7,7 @@ import io.github.virtuouz.slop.core.api.gear.EffectData;
 import io.github.virtuouz.slop.core.api.gear.Gear;
 import io.github.virtuouz.slop.core.api.gear.GearEffect;
 import io.github.virtuouz.slop.core.api.gear.GearSlot;
+import io.github.virtuouz.slop.core.api.gear.Rarity;
 import io.github.virtuouz.slop.core.api.gear.score.EffectShare;
 import io.github.virtuouz.slop.weapons.SlopWeapons;
 import io.github.virtuouz.slop.weapons.api.score.ScoreSettings;
@@ -97,6 +98,11 @@ public final class Weapons {
         return isRolled(stack)
                 ? OtherKinds.score(stack, settings(registries, Network.shown()))
                 : data(stack).score();
+    }
+
+    /** Which drawing its parts have, from 1 to 5. Its score has no part in that. */
+    public static int form(ItemStack stack, HolderLookup.Provider registries) {
+        return Rarity.form(registries, WeaponRegistries.RARITIES, data(stack).rarity());
     }
 
     private static ScoreSettings settings(

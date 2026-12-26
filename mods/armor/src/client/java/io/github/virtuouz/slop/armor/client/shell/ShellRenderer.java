@@ -9,6 +9,7 @@ import io.github.virtuouz.slop.armor.client.shell.ShellModel.Limb;
 import io.github.virtuouz.slop.armor.impl.Armor;
 import io.github.virtuouz.slop.armor.impl.shell.ShellArmor;
 import io.github.virtuouz.slop.armor.impl.shell.Shells;
+import io.github.virtuouz.slop.core.api.gear.Rarity;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
@@ -125,7 +126,14 @@ public final class ShellRenderer implements ArmorRenderer {
                             : Shells.shell(level.registryAccess(), shell)
                                     .map(found -> found.look())
                                     .orElse(shell);
-            known = new Known(now, ShellModels.get(look, Math.max(1, Armor.tier(stack))));
+            known =
+                    new Known(
+                            now,
+                            ShellModels.get(
+                                    look,
+                                    level == null
+                                            ? Rarity.PLAINEST
+                                            : Armor.form(stack, level.registryAccess())));
             KNOWN.put(stack, known);
         }
         return known.look;

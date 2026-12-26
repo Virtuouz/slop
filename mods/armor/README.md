@@ -60,7 +60,7 @@ draws. Rarities come up as Common 45%, Uncommon 30%, Rare 15%, Epic 8% and Legen
   asks the core for such a reward, such as the Nether Star bosses of Mob Affixes.
 - The chests of ancient cities, bastion treasure rooms and end cities hold one 1% of the time.
 
-`/sloparmor give <tiers> [type]` (operators) gives one: tiers such as `5` or `4-5`, and as type
+`/sloparmor give <tiers> [type] [rarity]` (operators) gives one: tiers such as `5` or `4-5`, a rarity such as `slop_armor:epic`, and as type
 `slop_armor:head`, `chest`, `legs` or `feet`.
 
 ## Re-roll at an anvil
@@ -157,10 +157,12 @@ you fight and never prevents death. At most two work at once on everything you w
 ## Named sets
 
 **Dead King's Embrace** and **The Absent**: wear two or four pieces of one for its bonus. A piece is an item of tier I to V like
-any armor and rolls, takes gems, trims and enchantments in the same way. It has two parts:
+any armor and rolls, takes gems, trims and enchantments in the same way. It has two parts, and a rarity:
 
-- **The shell** is the outside: the look, which grows with every tier, the weight, and the set. It
+- **The shell** is the outside: the look, the weight, and the set. It
   stays as it is. A data pack can add shells without a bonus, which belong to no set.
+- **The rarity** decides how grand each piece looks, from 1 (Common) to 5 (Legendary), each by its own.
+  Without one it is the plainest, and the anvil's preview shows that too. No number changes with it.
 - **The lining** is the inside and does one small thing. Any lining fits any shell,
   and a [workbench](#armor-workbench) swaps it.
 
@@ -193,7 +195,7 @@ holds all tiers, dressed with a random shell and lining; III is like netherite.
 **Swapping the lining:** the workbench's tab Lining takes the lining's material. The old lining is lost,
 and everything else about the piece stays: shell, tier, roll, gems, trim, enchantments, name and wear.
 
-For operators, `/sloparmor wear <shell> <tier> [lining]` puts a full set on, and `/sloparmor refit lining
+For operators, `/sloparmor wear <shell> <rarity> [lining]` puts a full set on, as strong as netherite, and `/sloparmor refit lining
 <lining>` lines the piece in the main hand without a bench, paid from the other hand.
 
 Limbs that Slop Combat bends bend the armor with them. A cape hides what is on the back. Beyond 20
@@ -334,7 +336,8 @@ What a deep chest holds is the loot table `slop_armor:deep`. Those with gems are
 `slop_armor:gems/`. Their function `slop_armor:gem` picks one of `gems`, or of all if that is left out,
 by the gems' `weight`.
 
-**Rarities** are `data/<pack>/slop_armor/rarity/<name>.json`, **effects**
+**Rarities** are `data/<pack>/slop_armor/rarity/<name>.json`, written like
+[those of weapons](../weapons/README.md#own-rarities) with a `form` for the look of our own sets, **effects**
 `data/<pack>/slop_armor/effect/<name>.json`, read when the world starts. A file with a mistake is
 skipped and the log names it. Effects are written like [those of weapons](../weapons/README.md#own-effects),
 with the slots they may roll on:
@@ -404,8 +407,9 @@ left out. Shots of types in the tag `slop_armor:not_returned` fly through a rift
 `does` is `spare_arrows`, `store_food`, `free_feet`, `stay_in_death`, `spare_pearls`, `night_work`, `hang`
 or `brake`.
 
-**Looks** are for resource packs: for each tier, `assets/<pack>/shell_models/<look>_<tier>.json` with
-`textures/entity/shell/<look>_<tier>.png` and `..._glow.png`. `mods/armor/art/export.mjs` writes ours.
+**Looks** are for resource packs: for each form, `assets/<pack>/shell_models/<look>_<form>.json` with
+`textures/entity/shell/<look>_<form>.png` and `..._glow.png`. The number was the tier once and is now
+the form that the piece's rarity names, 1 to 5. The files are the same. `mods/armor/art/export.mjs` writes ours.
 Every look keeps to the same seams at neck, waist, wrist and ankle (`SEAMS` in `art/suit.mjs`), so that
 pieces of different shells can be worn together.
 
