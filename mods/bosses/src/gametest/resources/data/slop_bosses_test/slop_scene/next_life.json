@@ -1,0 +1,6 @@
+{
+  "steps": [
+    {"at": 2, "type": "slop_bosses:next_life", "name": "boss", "offset": [2, 0, 0]},
+    {"at": 6, "type": "slop_bosses:shake", "strength": 0.1, "seconds": 0.5}
+  ]
+}

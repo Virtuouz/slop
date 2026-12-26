@@ -780,6 +780,21 @@
         ]
       },
       {
+        "name": "lives",
+        "argument": false,
+        "level": 2,
+        "runs": false,
+        "then": [
+          {
+            "name": "file",
+            "argument": true,
+            "level": 2,
+            "runs": true,
+            "then": []
+          }
+        ]
+      },
+      {
         "name": "look",
         "argument": false,
         "level": 2,
