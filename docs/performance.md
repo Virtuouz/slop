@@ -34,7 +34,7 @@ is not part of `build`.
 | fight, 10 players | 100 special mobs, a Netherite zombie and skeleton boss with what they call, a Slop Bosses boss with followers, a force field, and an arena that is filled and reset over and over |
 | fight, 30 players | The same with 30 players |
 | travel, 30 players | 10 stay and fight, 20 fly apart into new land while places are searched for |
-| search | The same searches with `/slop_poi locate`, then as `/locate` makes them, each one blocking the server |
+| search | The nearest structure with the core's `StructureSearch`, as Wayfinder uses it. Then the searches from "travel" with `/slop_poi locate`, then as `/locate` makes them, each one blocking the server |
 
 The table is `testbed/run/stress/results/stress-<time>.tsv`, and `stress-last.tsv` is a copy of
 the newest. Tabs separate the columns, so it opens in a spreadsheet.
@@ -85,6 +85,72 @@ damage multipliers read inside a vanilla attack.
 
 Times depend on the machine and on what else runs on it. Compare only runs made one after the
 other on the same machine, several of each, and use their median.
+
+## Searching for a place
+
+What it costs to find a site for a place of Slop POI (#297):
+
+```sh
+./gradlew :mods:poi:runGameTest -PpoiSites=200
+```
+
+It looks at 200 spots for each of the example places, on the land of ordinary worlds, and then
+searches as `/slop_poi locate` does. The lines are in the log, after `slop_poi_survey`. Nearly all of
+the time goes into asking the chunk generator for columns of blocks: 2 to 4 ms for each in the
+Overworld, 1.2 ms in the End and 0.08 ms in the Nether. A biome takes 0.01 ms. The number of columns
+is the same on every machine, so compare that first.
+
+One spot, before and after #297, averages of 200 with the wrong ground and the sea among them:
+
+| Place | Sites at | Columns | ms |
+|---|---|---|---|
+| Watchtower, 7 to 15 wide | 92, same | 11, same | 39, same |
+| Keep, 13 to 21 wide | 63, same | 15, same | 36, same |
+| Palace, 27 to 39 wide | 17, same | 16, same | 39, same |
+| Watchtower only in deserts, none near | 0, same | 21 → 0 | 52 → 4 |
+| Small crypt | 193, same | 26, same | 93, same |
+| Large crypt with a way up | 71, same | 198 → 62 | 521 → 189 |
+| Island in the End | 76, same | 15, same | 24, same |
+| Keep in the Nether | 38 → 77 | 20 → 55 | 1.7 → 5.7 |
+| Hall in the Nether, 34 to 38 wide | 9 → 14 | 15 → 51 | 1.6 → 5.0 |
+
+On the surface, deep water turns down about 60% of the positions tried and steep land 20 to 40%,
+after 4 columns on average. Below a ceiling, 60 to 70% have no solid ground at about the same height
+all over, and 27% none in the middle.
+
+While the world is made, only one chunk in 576 (`distance` × `distance`) is such a spot. There every
+kind of place in the structure set is tried in turn and the found one planned, on the threads that
+make chunks:
+
+| Land | Places at, of 200 spots | Columns | ms a spot | ms a chunk, on average |
+|---|---|---|---|---|
+| Overworld, the test places | 195, same | 31, same | 92 | 0.16 |
+| Overworld, the larger examples | 61, same | 208 → 49 | 651 → 189 | 1.13 → 0.33 |
+| Nether, the test places | 10 → 23 | 17 → 51 | 1.8 → 7.0 | 0.003 → 0.012 |
+| Nether, the larger examples | 36 → 81 | 24 → 64 | 2.8 → 9.8 | 0.005 → 0.017 |
+
+Whole searches, from places far apart:
+
+| Search | Found after | Columns, longest | Before | After |
+|---|---|---|---|---|
+| On the surface, the test places | 1 to 5 spots | 65, same | up to 0.2 s | same |
+| On the surface, the larger examples | 1 to 5 spots | 581 → 357 | up to 1.3 s | same |
+| Large crypts | 1 to 10 spots | 1978 → 862 | up to 4.4 s | up to 2.6 s |
+| In the Nether, the large hall | 1 to 144 → 1 to 28 spots | 1929 → 1368 | up to 0.2 s | same |
+| A watchtower only in deserts | 16, 82 and 1146 spots | 29,174 → 57 | 1.4, 6 and **75 s** | 0.2, 0.5 and 5.4 s |
+| A watchtower only in cherry groves | 214 to 415 spots | 11,218 → 37 | 13 to 29 s | 1.2 to 2.1 s |
+| A watchtower only on mushroom islands | 609 and 1017 spots, one not in 1200 | 30,569 → 30 | 41 to 81 s | 2.8 to 5.4 s |
+
+So on ordinary ground a search never took minutes here. It did for a place that only stands in a
+rare biome, as every spot's land was judged before its biome was asked for.
+
+The game's own `/locate`, on a real server with the example places, for the 17 searches where the
+issue was seen: 22 s together before, two crypts taking 5.2 and 12.5 s of it and every other one 1.1 s
+at most. After, one crypt took 3.3 s, and the other stopped after 5.2 s and named `/slop_poi locate`.
+A keep only in deserts took 22.7 and 36.7 s before, 1.6 and 3.3 s after.
+
+These are one run each on a busy machine, and the runs after were 10 to 40% slower for the same
+work.
 
 ## Frame time of a player's game
 

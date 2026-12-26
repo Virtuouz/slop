@@ -14,7 +14,9 @@
       "io.github.virtuouz.slop.poi.world.OutsideGameTest",
       "io.github.virtuouz.slop.poi.world.InsideGameTest",
       "io.github.virtuouz.slop.poi.review.CommandGameTest",
-      "io.github.virtuouz.slop.poi.locate.LocateGameTest"
+      "io.github.virtuouz.slop.poi.locate.LocateGameTest",
+      "io.github.virtuouz.slop.poi.locate.SearchCostGameTest",
+      "io.github.virtuouz.slop.poi.locate.SiteSurvey"
     ]
   },
   "mixins": ["slop_poi_test.mixins.json"]

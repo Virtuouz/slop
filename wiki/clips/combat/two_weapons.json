@@ -1,0 +1,11 @@
+{
+  "still": "two_weapons.webp",
+  "width": 960,
+  "height": 540,
+  "filmed": "2026-12-26",
+  "from": [
+    "mods/combat/src/main/resources/data/slop_combat/slop_combat/moveset/sword.json",
+    "mods/combat/src/client/java/io/github/virtuouz/slop/combat/client/pose/ThirdPerson.java"
+  ],
+  "fingerprint": "279abe4ea3510c8e"
+}

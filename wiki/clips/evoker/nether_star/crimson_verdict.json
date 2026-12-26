@@ -2,12 +2,15 @@
   "still": "crimson_verdict.webp",
   "width": 960,
   "height": 540,
-  "filmed": "2026-12-25",
+  "filmed": "2026-12-26",
   "from": [
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/animations/look/evoker/evoker_nether_star.animation.json#animations/crimson_verdict",
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/geo/look/evoker/evoker_nether_star.geo.json",
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/evoker/evoker_nether_star.png",
     "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/ArchsummonerMoves.java#CrimsonVerdict"
   ],
-  "fingerprint": "de3f0c3dd55883dc"
+  "fingerprint": "de3f0c3dd55883dc",
+  "video": "crimson_verdict.mp4",
+  "asset": "evoker-nether_star-crimson_verdict-93ee48f6.mp4",
+  "sha256": "93ee48f6df676d797ffefde631b2d9306939360df7379ce79a857d84515a6452"
 }

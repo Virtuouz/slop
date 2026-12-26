@@ -99,6 +99,7 @@ public final class Stress implements ModInitializer {
     private final Table table = new Table();
     private final List<String> notes = new ArrayList<>();
     private final Search search = new Search();
+    private final Nearest nearest = new Nearest();
     private final double scale = Double.parseDouble(System.getProperty("slop.stress.scale", "1"));
 
     private MinecraftServer server;
@@ -237,7 +238,8 @@ public final class Stress implements ModInitializer {
     private void step() {
         if (phase == PHASES.size()) {
             // Over many ticks, and before /locate makes the chunks that are searched.
-            if (!search.beside(server.overworld(), table)) {
+            if (!nearest.step(server.overworld(), table)
+                    || !search.beside(server.overworld(), table)) {
                 return;
             }
             finish();

@@ -8,7 +8,7 @@ label: mod:bosses
 - A boss arrives before it can be hurt, and changes as it loses health.
 - Heavy blows can bring it into a weak state, in which it stands still and takes more damage.
 - Each further player who hurts it adds {bosses.group.health_percent_per_extra_player} percent health, for up to {bosses.group.max_extra_players} of them.
-- Everyone who did at least {bosses.group.reward_min_damage_percent} percent of the damage gets their own drops.
+- It leaves one set of drops for whoever takes it, and everyone who took part gets [a bag of their own](/loot/).
 - When nobody is left for {bosses.group.calm_seconds} s, it heals and goes back to its place.
 
 ### What it is built from

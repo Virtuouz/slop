@@ -1,0 +1,16 @@
+{
+  "still": "short_chain.webp",
+  "width": 960,
+  "height": 540,
+  "filmed": "2026-12-26",
+  "from": [
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/animations/look/zombie/zombie_diamond.animation.json#animations/short_chain",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/geo/look/zombie/zombie_diamond.geo.json",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/zombie/zombie_diamond.png",
+    "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/ZombieAbilities.java#ShortChain"
+  ],
+  "fingerprint": "3502f27eb36d706b",
+  "video": "short_chain.mp4",
+  "asset": "zombie-short_chain-063c6ca5.mp4",
+  "sha256": "063c6ca51bd3387104e87eba8842595e27214927275546295d8087fe9f62f17c"
+}

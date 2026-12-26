@@ -14,6 +14,7 @@
     "enabled": true,
     "excluded": [],
     "fishing_chance": 0.25,
+    "free_pieces": false,
     "gem_chests": {
       "minecraft:chests/abandoned_mineshaft": "slop_armor:gems/webs",
       "minecraft:chests/ancient_city": "slop_armor:gems/deep",
@@ -54,7 +55,10 @@
     "trade_chance": 0.25,
     "trims": {
       "disabled": [],
-      "enabled": true
+      "enabled": true,
+      "most_logs": 160,
+      "most_ores_shown": 32,
+      "search_blocks": 4096
     },
     "weight": {
       "enabled": true,
@@ -231,6 +235,7 @@
       "hours_between": 25.0,
       "nearest": 72.0
     },
+    "config_version": 1,
     "doom": {
       "beam_seconds": 12.0,
       "distance": 24.0,
@@ -300,8 +305,7 @@
       "calm_seconds": 30.0,
       "combat_health_percent_per_extra_player": 75.0,
       "health_percent_per_extra_player": 50.0,
-      "max_extra_players": 4,
-      "reward_min_damage_percent": 10.0
+      "max_extra_players": 4
     },
     "lightning": {
       "damage": 9.0,
@@ -314,65 +318,7 @@
       "warning_seconds": 0.8,
       "width": 2.5
     },
-    "morwenna": {
-      "dance": {
-        "beat_seconds": 0.8,
-        "fast_beat_seconds": 0.65,
-        "first_seconds": 3.0,
-        "pause_seconds": 15.0,
-        "pillar": {
-          "burn_seconds": 1.5,
-          "damage": 6.0,
-          "fade_seconds": 0.4,
-          "fire_resistant_share": 0.4,
-          "fire_seconds": 4.0,
-          "height": 6.0,
-          "hit_seconds": 0.75,
-          "look": "black_flame",
-          "rise_seconds": 0.2,
-          "warn_seconds": 0.8,
-          "width": 2.0
-        },
-        "range": 24.0,
-        "recovery_seconds": 3.0,
-        "ring_pillars": 10,
-        "ring_radius": 6.0,
-        "seconds": 10.0,
-        "sway_degrees": 20.0
-      },
-      "nuns": {
-        "chain_radius": 2.0,
-        "chain_rest_seconds": 5.0,
-        "chain_slow_seconds": 2.0,
-        "chain_warn_seconds": 1.2,
-        "ember_damage": 5.0,
-        "ember_fire_seconds": 3.0,
-        "ember_speed": 8.0,
-        "revive_delay_seconds": 10.0,
-        "spell_range": 20.0,
-        "veil_rest_seconds": 8.0,
-        "veil_seconds": 10.0,
-        "veil_share": 0.5
-      },
-      "teleport": {
-        "answer_pause_seconds": 8.0,
-        "answer_radius": 2.5,
-        "arena_radius": 24.0,
-        "close_damage_share": 0.06,
-        "close_range": 7.0,
-        "close_seconds": 4.0,
-        "decoys": 2,
-        "down_seconds": 0.8,
-        "gone_seconds": 0.6,
-        "max_distance": 16.0,
-        "min_distance": 10.0,
-        "pause_seconds": 12.0,
-        "pool_damage": 2.0,
-        "pool_radius": 3.0,
-        "pool_seconds": 4.0,
-        "up_seconds": 1.0
-      }
-    }
+    "weapon_drop_percent": 40.0
   },
   "slop_bosses_arrival": {
     "celophane_after_first_dragon": true
@@ -449,6 +395,17 @@
     "gates": true,
     "vanilla_effect_packets": 16
   },
+  "slop_downed": {
+    "again_factor": 2.0,
+    "again_minutes": 5.0,
+    "bleed_seconds": 30.0,
+    "crawl_speed_percent": 20.0,
+    "downed_health": 20.0,
+    "enabled": true,
+    "give_up_seconds": 1.0,
+    "help_seconds": 4.0,
+    "risen_health_percent": 30.0
+  },
   "slop_mob_affixes": {
     "aggro": {
       "boss_hold_seconds": 6.0,
@@ -470,7 +427,7 @@
       "stilt_leg_spread": 4.5,
       "stilt_lowered_height": 1.0
     },
-    "config_version": 11,
+    "config_version": 13,
     "cosmetics": {
       "form_names": true,
       "particles": true,
@@ -1808,7 +1765,6 @@
         "combat_health_percent_per_extra_player": 0.0,
         "health_percent_per_extra_player": 0.0,
         "max_extra_players": 4,
-        "reward_min_damage_percent": 0.0,
         "threshold_percent_per_extra_player": 60.0
       },
       "spacing": 128.0,
@@ -1860,16 +1816,19 @@
       "nether_star": [
         {
           "max": 1,
+          "chance": 0.5,
           "item": "minecraft:netherite_ingot",
           "min": 1
         },
         {
           "max": 1,
+          "chance": 0.5,
           "item": "minecraft:netherite_upgrade_smithing_template",
           "min": 1
         },
         {
           "max": 1,
+          "chance": 0.8,
           "item": "minecraft:enchanted_golden_apple",
           "min": 1
         },
@@ -1883,20 +1842,22 @@
             "named": {
               "id": "slop_weapons:gravemaker",
               "boss": "gravelord",
-              "chance": 0.25
+              "chance": 0.625
             }
-          }
+          },
+          "chance": 0.4
         }
       ],
       "netherite": [
         {
-          "max": 2,
+          "max": 1,
           "item": "minecraft:netherite_scrap",
-          "min": 2
+          "min": 1
         },
         {
           "max": 1,
           "enchant_level": 30,
+          "chance": 0.5,
           "item": "minecraft:book",
           "min": 1
         },
@@ -1910,9 +1871,10 @@
             "named": {
               "id": "slop_weapons:gravemaker",
               "boss": "gravelord",
-              "chance": 0.1
+              "chance": 0.25
             }
-          }
+          },
+          "chance": 0.4
         }
       ]
     },

@@ -1,0 +1,14 @@
+{
+  "still": "hanging_thread.webp",
+  "width": 960,
+  "height": 540,
+  "filmed": "2026-12-26",
+  "from": [
+    "mods/armor/src/main/resources/data/slop_armor/slop_armor/lining/hanging_thread.json",
+    "mods/armor/src/main/java/io/github/virtuouz/slop/armor/impl/shell/Linings.java"
+  ],
+  "fingerprint": "d4a042d43e2d6127",
+  "video": "hanging_thread.mp4",
+  "asset": "armor-hanging_thread-ec611ab9.mp4",
+  "sha256": "ec611ab94e8d0bf33f46a3359a56dd7f09cab107035654bde0fdaaf1d12af41f"
+}

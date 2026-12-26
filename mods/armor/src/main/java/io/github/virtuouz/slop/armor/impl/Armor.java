@@ -1,6 +1,8 @@
 package io.github.virtuouz.slop.armor.impl;
 
 import io.github.virtuouz.slop.armor.SlopArmor;
+import io.github.virtuouz.slop.armor.impl.shell.ShellMaterial;
+import io.github.virtuouz.slop.armor.impl.shell.Shells;
 import io.github.virtuouz.slop.core.api.gear.EffectData;
 import io.github.virtuouz.slop.core.api.gear.Gear;
 import io.github.virtuouz.slop.core.api.gear.GearEffect;
@@ -34,6 +36,9 @@ public final class Armor {
     /** Items and tags of items that never roll. */
     private static final TagKey<Item> NO_ROLL =
             TagKey.create(Registries.ITEM, SlopArmor.id("no_roll"));
+
+    /** What the material of one of our own pieces changes. */
+    private static final String MATERIAL = "material/";
 
     private Armor() {}
 
@@ -120,6 +125,11 @@ public final class Armor {
             return 3;
         }
         return protection >= protection(diamond(slot), slot) ? 2 : 1;
+    }
+
+    /** The tier of one of our own pieces without its roll, from 1 to 3. */
+    public static int ownTier(ItemStack stack) {
+        return slot(stack).map(slot -> itemTier(stack, slot)).orElse(1);
     }
 
     /** Its tier, from 1 to 5, or 0 if it is no armor. */
@@ -224,16 +234,18 @@ public final class Armor {
     }
 
     /**
-     * What the roll changes about the armor points, next to the item's own modifiers. Nothing is
-     * written into the item, so its own values, a smithing upgrade and other mods' changes stay as
-     * they are.
+     * What the roll and the material of our own pieces change, next to the item's own modifiers.
+     * Nothing is written into the item, so its own values, a smithing upgrade and other mods'
+     * changes stay as they are.
      */
     public static void addModifiers(
             ItemStack stack,
             EquipmentSlot slot,
             BiConsumer<Holder<Attribute>, AttributeModifier> consumer) {
         ArmorRoll roll = roll(stack);
-        if (roll.tier().isEmpty() && roll.effects().isEmpty()
+        boolean rolled = roll.tier().isPresent() || !roll.effects().isEmpty();
+        ShellMaterial.Trade trade = Shells.trade(stack);
+        if (!rolled && trade.equals(ShellMaterial.Trade.NONE)
                 || !slot(stack).equals(Optional.of(slot))) {
             return;
         }
@@ -247,6 +259,23 @@ public final class Armor {
         if (!roll.effects().isEmpty()) {
             consumer.accept(
                     Attributes.ARMOR, modifier("effects/", slot, -cost(stack, slot, settings)));
+        }
+        if (trade.armor() < 0) {
+            consumer.accept(Attributes.ARMOR, modifier(MATERIAL, slot, trade.armor()));
+        }
+        if (trade.knockbackResistance() > 0) {
+            consumer.accept(
+                    Attributes.KNOCKBACK_RESISTANCE,
+                    modifier(MATERIAL, slot, trade.knockbackResistance()));
+        }
+        if (trade.damage() != 1) {
+            consumer.accept(
+                    Attributes.ATTACK_DAMAGE,
+                    new AttributeModifier(
+                            SlopArmor.id(MATERIAL + slot.getName()),
+                            trade.damage() - 1,
+                            // These add up, so four pieces take four times as much as one.
+                            AttributeModifier.Operation.ADD_MULTIPLIED_BASE));
         }
     }
 

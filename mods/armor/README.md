@@ -160,7 +160,7 @@ you fight and never prevents death. At most two work at once on everything you w
 any armor and rolls, takes gems, trims and enchantments in the same way. It has two parts:
 
 - **The shell** is the outside: the look, which grows with every tier, the weight, and the set. It
-  stays as it is. A data pack can add shells without a bonus, which belong to no set.
+  stays as it is.
 - **The lining** is the inside and does one small thing. Any lining fits any shell,
   and a [workbench](#armor-workbench) swaps it.
 
@@ -196,6 +196,39 @@ and everything else about the piece stays: shell, tier, roll, gems, trim, enchan
 For operators, `/sloparmor wear <shell> <tier> [lining]` puts a full set on, and `/sloparmor refit lining
 <lining>` lines the piece in the main hand without a bench, paid from the other hand.
 
+## Free pieces
+
+**Off for now:** the setting `free_pieces` keeps them out of loot and hides the bench's tab Shell. They
+have no looks of their own yet and borrow those of the two sets.
+
+A piece that belongs to no set is put together from a cut, a material and a lining. Every combination
+works.
+
+| Cut | Weight | A new shell takes |
+|---|---|---|
+| Wrap | Light | 4 of the material |
+| Mail | Medium | 6 |
+| Plate | Heavy | 8 |
+
+| Material | One piece | Four pieces | Made of, and repaired with |
+|---|---|---|---|
+| Metal | Changes nothing | | Iron ingots |
+| Bone | 5% more knockback resistance, blocks let through and cost 3% less, 2% less melee damage | 20%, 12%, 8% | Bones |
+| Arcane | Changes nothing yet. Once armor has spells: often one of them, for 0.25 armor points and 20% durability | 1 point less | Lapis lazuli |
+
+- The numbers of worn pieces are added up. Blocks need Slop Combat.
+- No material adds armor points. Matching materials give no bonus; only sets have bonuses.
+- Pieces of a set have a cut and a material as well, but gain and pay nothing for it.
+- The tab Shell makes a new shell of what lies in the middle slot. The old one is lost. Tier, roll, gems,
+  trim, enchantments, name, wear and lining stay. A piece so worn that the new shell would break is refused.
+- Loot seldom mixes odd pairs, such as an arcane plate.
+
+The tooltip of a piece you wear sums up everything you wear: weight, materials and bonuses.
+
+For operators, `/sloparmor assemble <cut> <material> <tier> [lining]` puts four pieces on, and
+`/sloparmor refit shell <cut>` changes the one in the main hand, paid from the other hand. Both work
+without the setting.
+
 Limbs that Slop Combat bends bend the armor with them. A cape hides what is on the back. Beyond 20
 blocks, and for all but the 8 nearest wearers in a crowd, only the larger parts are drawn.
 
@@ -218,8 +251,35 @@ stronger it is. Patterns can be mixed: each counts its own pieces. None adds dam
 | Spire | 12 s | 9 s | 7 s | 5 s | 4 s | Jump while gliding: your elytra beat and push you like a rocket, then rest this long. Three pieces and elytra count as four |
 | Dune | 15% | 20% | 30% | 40% | 45% | After 4 s of sprinting you run this much faster, until you stop, strike or are hit |
 | Tide | 50% | 65% | 80% | 100% | 120% | You swim this much faster and see clearly under water. Your air lasts 2, 3 or 4 times as long, and with four pieces without end |
+| Wild | 16 | 32 | 64 | 128 | 160 | Chop one log, and up to this many more of the tree fall. Not while you sneak |
+| Rib | every 10th | every 8th | every 6th | every 4th | every 3rd | Ore drops smelted, and what you kill drops its meat cooked. These ores give one more. Silk Touch works as always |
+| Bolt | 6 | 8 | 10 | 12 | 14 | Mine an ore, and you alone see more of its kind within this many blocks through stone, for 5 s |
+| Raiser | 3×3 | 5×5 | 7×7 | 9×9 | 11×11 | Right-click a ripe crop to harvest and replant this field. Not while you sneak |
+| Silence | 16 | 24 | 32 | 40 | 48 | Whatever moves within this many blocks shows through walls, for you alone. Not who sneaks. With four pieces sculk and the Warden take you for their own, until 60 s after you hurt a Warden |
+| Wayfinder | 1,000 | 1,750 | 2,500 | 4,000 | 5,000 | Your compass points to the nearest structure within this many blocks that you haven't been to. With four pieces it says what it is. Sneak to see the way to spawn |
 
-The other patterns still only look good.
+**Wild** fells logs of one kind that hang together, from the chopped one upwards, and only if at least five
+leaves hang on them that grew there. So houses stay, and so do huge fungi, whose blocks don't tell whether
+they grew. Eight logs fall in a tick. Each is broken by you, with your tool's wear, and mods that protect
+land are asked about each; the first refusal ends it. It also ends before your tool breaks, and if you
+change the tool. Creative players chop one log at a time.
+
+**Rib** changes only what drops anyway. An ore that drops itself, as some mods have, gives no extra one,
+or it could be placed and mined for ever. No experience is given for the smelting.
+
+**Bolt** goes by the tags `c:ores` and `c:ores/...`, so deepslate ore counts as the same kind.
+
+**Raiser** harvests whatever `CropBlock` is ripe, also of other mods, and nether wart. Each plant is asked
+about as if you broke it.
+
+**Silence** shows only what the server sends to your game anyway.
+
+**Wayfinder** needs an ordinary compass in your inventory, not one bound to a lodestone. The search runs
+beside the server and never stops it. A place counts as visited once you are inside it or at its door, with
+the trim or without it; if there is nothing after all, once you arrive. The last 4,096 places are kept with
+you. Structures in the tag `slop_armor:wayfinder_skips` are left out: mineshafts, ruined portals, buried
+treasure and nether fossils. Each structure can have a name, as the translation
+`structure.<namespace>.<path>`.
 
 **Flow, Vex and Spire** ask the core's `MayMove` first, so in a boss's fight they do nothing. Nor do they
 while something else holds your body, such as a possession. A refusal costs no rest.
@@ -291,9 +351,10 @@ players in them take more than this.
 
 ## Tooltips
 
-The roll's lines come under the name. With [Slop Tooltips](../tooltips/README.md) the tooltip is
-short and shows its details while Shift is held, and rolled armor gets the same frames as weapons: a
-style `slop_armor:tier/5` for tier V, else `<namespace>:rarity/<name>`.
+The roll's lines come under the name; the tier isn't named. With
+[Slop Tooltips](../tooltips/README.md) the tooltip is short and shows its details while Shift is held,
+and rolled armor gets the same frames as weapons: a style `slop_armor:tier/5` for tier V, else
+`<namespace>:rarity/<name>`.
 
 ## Settings
 
@@ -308,7 +369,8 @@ again.
 | `chest_chance`, `fishing_chance`, `trade_chance`, `mob_chance`, `boss_chance`, `crafted_chance` | see above | |
 | `crafted_max_rarity` | `rare` | |
 | `weight` | | `enabled` (`true`), `pieces` (3), and for `light` and `heavy`: `roll_cost`, `stamina_delay`, `block_leak`, `block_cost` and `armor`, where 1 changes nothing, and `knockback_resistance`, which is added (0) |
-| `trims` | | `enabled` (`true`; off, trims only look good), `disabled` (`[]`; patterns that do nothing, such as `minecraft:ward`). Applies to worn armor within a second |
+| `trims` | | `enabled` (`true`; off, trims only look good), `disabled` (`[]`; patterns that do nothing, such as `minecraft:ward`), `most_logs` (`160`; of one tree), `most_ores_shown` (`32`, at most 256), `search_blocks` (`4096`; what Bolt reads in a tick for one player). Applies to worn armor within a second |
+| `free_pieces` | `false` | Whether loot and benches give [pieces that belong to no set](#free-pieces). Off until they have looks of their own |
 | `excluded` | `[]` | Item IDs or mod IDs that never roll |
 | `gems_per_piece` | 2 | |
 | `gem_chests` | see [gems](#gems) | Loot tables, and the table with gems that each also rolls. Applied by `/reload` |
@@ -390,10 +452,30 @@ A trail in a trail's own actions does nothing, as it would never end.
   "four_pieces": { "type": "slop_armor:open_rift", "open": 4, "radius": 1.25 } }
 ```
 
-`weight` is `light`, `medium` or `heavy`, and `found` says how often loot picks it. The bonuses are
+`weight` is `light`, `medium` or `heavy`, and `found` says how often loot picks it. `cut` and `material` may
+say what it is made of; it gains and pays nothing for that. The bonuses are
 `loose_rib` (`hit`, `lies`, `pins`), `embrace` (`ribs`, `holds`), `thin_place` and `open_rift`, and may be
 left out. Shots of types in the tag `slop_armor:not_returned` fly through a rift. The name is the text
 `shell.<pack>.<name>`, and `shell.<pack>.<name>.of` in the names of its pieces, as in "Helmet of the Absent".
+
+**Cuts** are `data/<pack>/slop_armor/cut/<name>.json`, **materials**
+`data/<pack>/slop_armor/material_family/<name>.json`. A pair needs no file of its own:
+
+```json
+{ "weight": "heavy", "look": "slop_armor:bone_set", "looks": { "slop_core:arcane": "my_pack:glass_plate" },
+  "cost": 8, "found": 10, "materials": { "slop_core:metal": 10, "slop_core:bone": 5 } }
+```
+
+```json
+{ "repair": { "tag": "c:bones" }, "found": 10, "knockback_resistance": 0.05,
+  "block_leak": 0.97, "block_cost": 0.97, "damage": 0.98 }
+```
+
+`looks` is for single materials, all others get `look`. `materials`, which linings have too, says how often
+loot makes it of which; one that isn't named has 1. A material can also have `armor` (-2 to 0), `durability`,
+`spell_chance`, and `only_with_spells`: then it is like metal and isn't found until armor has spells. All numbers
+are for one piece. Names are the texts `cut.<pack>.<name>` and `armor_material.<pack>.<name>`. Metal, bone and
+arcane are `slop_core:metal`, `slop_core:bone` and `slop_core:arcane`, as on weapons.
 
 **Linings** are `data/<pack>/slop_armor/lining/<name>.json`:
 
@@ -409,10 +491,12 @@ or `brake`.
 Every look keeps to the same seams at neck, waist, wrist and ankle (`SEAMS` in `art/suit.mjs`), so that
 pieces of different shells can be worn together.
 
-A piece's shell and lining are its component `slop_armor:fit`:
+A piece's parts are its component `slop_armor:fit`: a `shell`, or a `cut` and a `material`, and a `lining`.
+`spell` is kept for later:
 
 ```
 /give @s slop_armor:shell_helmet[slop_armor:fit={shell:"slop_armor:rift_set",lining:"slop_armor:pearl_silk"}]
+/give @s slop_armor:shell_boots[slop_armor:fit={cut:"slop_armor:mail",material:"slop_core:bone"}]
 ```
 
 
@@ -437,6 +521,12 @@ pieces, and for four with the help of the material. It names either a rule:
 | `beat_wings` | `rest` (steps), `push` (seconds) |
 | `long_run` | `faster` (steps), `after` (seconds of sprinting) |
 | `water_born` | `faster`, `air` (steps; how many times as long, 0 for without end) |
+| `fell_trees` | `logs` (steps) |
+| `smelted_drops` | `one_more_every` (steps) |
+| `show_ores` | `blocks` (steps) |
+| `harvest_field` | `width` (steps) |
+| `sense_movement` | `blocks` (steps), `kin_from` (step), `strike` (seconds) |
+| `find_places` | `blocks` (steps), `named_from` (step) |
 | `piglin_friend` | `double_every`, `triple_every` (steps; 0 for never), `brutes_from` (step) |
 
 or an effect like those above, without `price` and `share`, with its strength in steps:

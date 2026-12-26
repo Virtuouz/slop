@@ -4,7 +4,7 @@ The library the Slop mods share. The jar of every mod that uses it contains it. 
 nothing a player notices.
 
 It has config files with `/slop reload`, the interfaces through which mods meet without knowing each
-other (`api.combat`, `api.loot`, `api.poi`), the world's memory (`api.memory`), jobs (`api.jobs`) and gates that
+other (`api.combat`, `api.loot`, `api.poi`), [loot bags](#loot-bags), the world's memory (`api.memory`), jobs (`api.jobs`) and gates that
 open once it remembers something (`api.gate`). And it has what all gear shares: rarity, effects,
 gems, rolling and re-rolling (`api.gear`).
 
@@ -56,6 +56,55 @@ Jobs.job(MOD_ID, "paths")
   captured values is refused. `Jobs` says what that check can't see.
 
 Work that must stay on the server thread, such as changing blocks, is not for jobs.
+
+### Finding a structure
+
+The game's own search for structures stops the server, for minutes in the worst case.
+`StructureSearch` runs as short jobs beside it, and gives the nearest one:
+
+```java
+StructureSearch.near(level, pos, 2000)        // blocks, not counting the height
+        .only(structure -> structure.is(MY_TAG))
+        .except(visited)                      // chunks in which structures begin
+        .start(MOD_ID, player.getUUID(), Wanted.online(player),
+                found -> ..., () -> ...);     // the nearest or nothing, or it broke off
+```
+
+It reads what saved chunks have, and asks the world generator about the others without making any.
+A place counts from the chunk it begins in. In land that was saved before a structure was added, it
+isn't found, as it isn't there.
+
+## Loot bags
+
+A bag that belongs to one player and is opened with a right-click. One call hands it over:
+
+```java
+LootBags.give(server, playerUuid, ResourceLocation.fromNamespaceAndPath("slop_events", "blood_moon"));
+```
+
+It goes into the inventory, or to the feet if that is full, for that player alone. Whoever is dead or
+not there gets it once they are back; until then it is saved with the world. `false` means that no data
+pack has this kind, and `LootBags.exists` asks for that.
+
+A kind is a file, `data/<namespace>/slop_loot_bag/<path>.json`:
+
+```json
+{
+  "loot_table": "slop_events:bags/blood_moon",
+  "name": { "translate": "item.slop_events.loot_bag.blood_moon", "fallback": "Blood Moon Spoils" },
+  "color": "#C8323C",
+  "gear": { "chance": 0.6, "tiers": [4, 5] }
+}
+```
+
+- The content is drawn from `loot_table` when the bag is opened, with the opener's luck. Bags of one kind
+  are the same item until then, so they stack and can be given away. Use the table type `minecraft:gift`.
+- The look is the model `assets/<namespace>/models/item/loot_bag/<path>.json`, or that of another ID in
+  `look`. Without a model it is a plain sack. `core/art/bags.mjs` draws ours.
+- `gear` sends a `LootRequest` this often, next to the loot table. Unlike `slop_weapons:weapon` in the
+  table it needs no mod to be there; without one it gives nothing.
+- The bag is a trial key with data on it and not an item of its own, as players without the mods could
+  not join a server with one. They see a key with the bag's name, and can open it all the same.
 
 ## Effects
 
@@ -280,6 +329,12 @@ For items that are vanilla's or another mod's, there is more:
   them neither swing, block nor roll.
 
 `GearGameTest` and `TestGear` in the core's tests are a small mod of this kind.
+
+- `Downed.is(player)` (`api.combat`) says that a player lies on the ground, bleeding out, as Slop
+  Downed brings them. They are `Held` too, so whoever asks for that needs nothing more. It works on
+  the server and in players' games. Whoever chooses one of several players passes them through
+  `Downed.standingFirst`: those who are down are left out as long as somebody stands.
+  `Downed.neverInsteadOf` keeps a death a death, and `Downed.when` is for a mod that brings players down.
 
 ### Slots
 

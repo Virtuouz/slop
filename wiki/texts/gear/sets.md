@@ -12,6 +12,8 @@ Craft the first tier: Dead King's Embrace from bone blocks and leather, The Abse
 ### Changing it
 At a workbench, pick the tab Lining and pay with the lining's material. The old lining is lost. Tier, effects, gems, trim, enchantments and name stay.
 
+The tooltip of a piece you wear also sums up everything you wear.
+
 ## bone_set
 Heavy armor, dug up rather than forged. At first it is hide with ribs tied over it. Later a skull closes over your face, an eye opens in your chest, and the arms on your back begin to move. Heavy armor makes blocks better and rolls dearer.
 

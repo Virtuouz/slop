@@ -2,12 +2,15 @@
   "still": "weak.webp",
   "width": 960,
   "height": 540,
-  "filmed": "2026-12-25",
+  "filmed": "2026-12-26",
   "from": [
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/animations/look/creeper/creeper_nether_star.animation.json#animations/burnout",
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/geo/look/creeper/creeper_nether_star.geo.json",
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/creeper/creeper_nether_star.png",
     "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/CataclysmMoves.java#BurntOut"
   ],
-  "fingerprint": "3f53ec1caa5465ad"
+  "fingerprint": "3f53ec1caa5465ad",
+  "video": "weak.mp4",
+  "asset": "creeper-nether_star-weak-accd71b7.mp4",
+  "sha256": "accd71b74ecc83eda1f12d006c88c6291ab06dfd547ede3c4b04478dd7fe6c39"
 }

@@ -2,12 +2,15 @@
   "still": "ember_spit.webp",
   "width": 960,
   "height": 540,
-  "filmed": "2026-12-25",
+  "filmed": "2026-12-26",
   "from": [
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/animations/look/creeper/creeper_netherite.animation.json#animations/ember_spit",
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/geo/look/creeper/creeper_netherite.geo.json",
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/creeper/creeper_netherite.png",
     "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/CataclysmMoves.java#EmberSpit"
   ],
-  "fingerprint": "5ae7d1bdfa706e71"
+  "fingerprint": "5ae7d1bdfa706e71",
+  "video": "ember_spit.mp4",
+  "asset": "creeper-netherite-ember_spit-5ca3a7b8.mp4",
+  "sha256": "5ca3a7b8b6d8cdce1929c2238218b6843f8038e962c5bb5c7f0b990ae610c015"
 }

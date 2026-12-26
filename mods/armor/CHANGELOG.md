@@ -1,5 +1,14 @@
 # Unreleased
 
+- Trims, set bonuses, linings and gems sleep while their wearer is down, with Slop Downed. Needs Slop Core
+  0.27.0.
+- Armor put together from a cut (wrap, mail, plate), a material (metal, bone, arcane) and a lining. Data
+  packs can add all three. `free_pieces` keeps such pieces out of loot and off the workbench until they have
+  looks of their own; operators can try them with `/sloparmor assemble`. Named sets stay as they were.
+- The tooltip of a piece you wear sums up everything you wear.
+- Tooltips of armor name the rarity and no longer the tier.
+- The last six trims do something: Wild fells trees, Rib smelts and cooks, Bolt shows ore, Raiser
+  harvests fields, Silence senses what moves, and Wayfinder's compass finds places you haven't been to.
 - Eight gems for armor: Dead Man's Leap, Patient Shell, Old Grudge, Coffin Sleep, Spider's Patience,
   Swallowed Arrow, Gallows Thread and Shared Vein. Each is a stone with its own cut and color. They
   are found in chests, and everyone sees them on your armor. `/sloparmor gem` sets one without a

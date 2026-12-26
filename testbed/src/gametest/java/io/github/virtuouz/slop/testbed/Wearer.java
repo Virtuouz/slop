@@ -76,8 +76,12 @@ record Wearer(GameTestHelper helper, ServerPlayer player, EmbeddedChannel sent) 
     }
 
     void wear(List<Item> armor) {
+        wearStacks(armor.stream().map(ItemStack::new).toList());
+    }
+
+    void wearStacks(List<ItemStack> armor) {
         for (int i = 0; i < 4; i++) {
-            ItemStack piece = new ItemStack(armor.get(i));
+            ItemStack piece = armor.get(i);
             if (!piece.isEmpty()) {
                 piece.set(DataComponents.UNBREAKABLE, new Unbreakable(false));
             }

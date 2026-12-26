@@ -2,12 +2,15 @@
   "still": "magma_breath.webp",
   "width": 960,
   "height": 540,
-  "filmed": "2026-12-25",
+  "filmed": "2026-12-26",
   "from": [
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/animations/look/creeper/creeper_nether_star.animation.json#animations/magma_breath",
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/geo/look/creeper/creeper_nether_star.geo.json",
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/creeper/creeper_nether_star.png",
     "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/CataclysmMoves.java#MagmaBreath"
   ],
-  "fingerprint": "f664cfe6823dccbd"
+  "fingerprint": "f664cfe6823dccbd",
+  "video": "magma_breath.mp4",
+  "asset": "creeper-nether_star-magma_breath-7908130c.mp4",
+  "sha256": "7908130c4760c27985eb3d558d1a93f7ba61063004fc27b871cbfad162a4ffdc"
 }

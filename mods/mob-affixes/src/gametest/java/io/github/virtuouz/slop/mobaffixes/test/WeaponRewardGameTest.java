@@ -58,6 +58,12 @@ public final class WeaponRewardGameTest implements FabricGameTest {
         return asked;
     }
 
+    /** With the same luck every time the test runs. */
+    private static void kill(GameTestHelper helper, Mob mob, long luck) {
+        mob.getRandom().setSeed(luck);
+        kill(helper, mob);
+    }
+
     private static void kill(GameTestHelper helper, Mob mob) {
         Player player = helper.makeMockPlayer(GameType.SURVIVAL);
         mob.hurt(helper.getLevel().damageSources().playerAttack(player), 100_000);
@@ -73,54 +79,61 @@ public final class WeaponRewardGameTest implements FabricGameTest {
         return count;
     }
 
+    /** The other weapons are in the bags of those who fought. */
     @GameTest(template = EMPTY_STRUCTURE)
-    public void netherStarBossesDropOneWeapon(GameTestHelper helper) {
-        Mob boss = spawn(helper, EntityType.WITCH, Tier.NETHER_STAR);
-        List<LootRequest> asked = watch(boss);
-        kill(helper, boss);
-        // More damage, as from a second hit in the same tick, drops nothing again.
-        kill(helper, boss);
-        helper.assertTrue(weapons(helper, boss) == 1, "one weapon");
-        helper.assertTrue(
-                asked.equals(
-                        List.of(
-                                new LootRequest(
-                                        4,
-                                        5,
-                                        Optional.empty(),
-                                        Optional.empty(),
-                                        Optional.empty()))),
-                "asked for " + asked);
-
-        Mob netherite = spawn(helper, EntityType.WITCH, Tier.NETHERITE);
-        asked = watch(netherite);
-        kill(helper, netherite);
-        helper.assertTrue(weapons(helper, netherite) == 1, "one weapon");
-        helper.assertTrue(
-                asked.getFirst().minTier() == 3 && asked.getFirst().maxTier() == 4,
-                "asked for " + asked);
+    public void bossesDropOneWeaponInFortyOfAHundred(GameTestHelper helper) {
+        for (Tier tier : List.of(Tier.NETHER_STAR, Tier.NETHERITE)) {
+            int lowest = tier == Tier.NETHER_STAR ? 4 : 3;
+            LootRequest wanted =
+                    new LootRequest(
+                            lowest,
+                            lowest + 1,
+                            Optional.empty(),
+                            Optional.empty(),
+                            Optional.empty());
+            int dropped = 0;
+            for (int i = 0; i < 100; i++) {
+                Mob boss = spawn(helper, EntityType.WITCH, tier);
+                List<LootRequest> asked = watch(boss);
+                kill(helper, boss, i * 7919L);
+                // More damage, as from a second hit in the same tick, drops nothing again.
+                kill(helper, boss);
+                int weapons = weapons(helper, boss);
+                helper.assertTrue(weapons <= 1, "one weapon at most");
+                helper.assertTrue(
+                        asked.equals(weapons == 1 ? List.of(wanted) : List.of()),
+                        "asked for " + asked);
+                dropped += weapons;
+                boss.discard();
+            }
+            helper.assertTrue(dropped > 25 && dropped < 55, dropped + " of 100");
+        }
         helper.succeed();
     }
 
-    /** The named weapon is a quarter of the Grave of Nations' drops, and never more than one. */
+    /** The named weapon is a part of the Grave of Nations' drops, and never more than one. */
     @GameTest(template = EMPTY_STRUCTURE)
     public void zombieBossesMayBeAskedForGravemaker(GameTestHelper helper) {
         int named = 0;
+        int dropped = 0;
         for (int i = 0; i < 80; i++) {
             Mob boss = spawn(helper, EntityType.HUSK, Tier.NETHER_STAR, Keywords.GRAVELORD);
             List<LootRequest> asked = watch(boss);
-            kill(helper, boss);
-            helper.assertTrue(weapons(helper, boss) == 1, "one weapon");
+            kill(helper, boss, i * 7919L);
+            int weapons = weapons(helper, boss);
+            helper.assertTrue(weapons == (asked.isEmpty() ? 0 : 1), "one weapon if any");
+            dropped += weapons;
             if (asked.size() == 2) {
                 helper.assertTrue(
                         asked.getFirst().named().equals(Optional.of(GRAVEMAKER)),
                         "asked for " + asked);
                 named++;
             }
-            helper.assertTrue(asked.getLast().named().isEmpty(), "asked for " + asked);
+            helper.assertTrue(
+                    asked.isEmpty() || asked.getLast().named().isEmpty(), "asked for " + asked);
             boss.discard();
         }
-        helper.assertTrue(named > 0 && named < 60, named + " of 80 named");
+        helper.assertTrue(named > 0 && named < dropped, named + " of " + dropped + " named");
         helper.succeed();
     }
 

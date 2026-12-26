@@ -7,6 +7,7 @@ import com.mojang.math.Axis;
 import io.github.virtuouz.slop.armor.client.shell.ShellModel.Layer;
 import io.github.virtuouz.slop.armor.client.shell.ShellModel.Limb;
 import io.github.virtuouz.slop.armor.impl.Armor;
+import io.github.virtuouz.slop.armor.impl.shell.Fit;
 import io.github.virtuouz.slop.armor.impl.shell.ShellArmor;
 import io.github.virtuouz.slop.armor.impl.shell.Shells;
 import java.util.ArrayList;
@@ -118,13 +119,11 @@ public final class ShellRenderer implements ArmorRenderer {
         long now = level == null ? 0 : level.getGameTime();
         Known known = KNOWN.get(stack);
         if (known == null || Math.abs(now - known.tick) >= KEEP) {
-            ResourceLocation shell = ShellArmor.fit(stack).shell();
+            Fit fit = ShellArmor.fit(stack);
             ResourceLocation look =
                     level == null
-                            ? shell
-                            : Shells.shell(level.registryAccess(), shell)
-                                    .map(found -> found.look())
-                                    .orElse(shell);
+                            ? fit.shell().orElse(Fit.DEFAULT.shell().orElseThrow())
+                            : Shells.look(level.registryAccess(), fit);
             known = new Known(now, ShellModels.get(look, Math.max(1, Armor.tier(stack))));
             KNOWN.put(stack, known);
         }

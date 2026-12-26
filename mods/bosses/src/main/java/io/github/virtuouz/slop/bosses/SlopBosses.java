@@ -17,8 +17,10 @@ import io.github.virtuouz.slop.bosses.entity.Bosses;
 import io.github.virtuouz.slop.bosses.field.ForceFields;
 import io.github.virtuouz.slop.bosses.fight.BossMemory;
 import io.github.virtuouz.slop.bosses.fight.HoldGround;
+import io.github.virtuouz.slop.bosses.fight.Loot;
 import io.github.virtuouz.slop.bosses.follower.FollowerKinds;
 import io.github.virtuouz.slop.bosses.hole.BlackHoles;
+import io.github.virtuouz.slop.bosses.morwenna.MorwennaAttacks;
 import io.github.virtuouz.slop.bosses.morwenna.Spells;
 import io.github.virtuouz.slop.bosses.net.JoinCheck;
 import io.github.virtuouz.slop.bosses.net.ShakeMessage;
@@ -54,6 +56,7 @@ public final class SlopBosses implements ModInitializer {
         FollowerKinds.register();
         Pillars.register();
         Spells.register();
+        MorwennaAttacks.register();
         BulaAttacks.register();
         BulaWanders.register();
         AttackEffects.register();
@@ -66,6 +69,7 @@ public final class SlopBosses implements ModInitializer {
         Scenes.register();
         GreatBeams.register();
         BossMemory.register();
+        Loot.register();
         FightFiles.register();
         HoldGround.register();
         BlackHoles.register();

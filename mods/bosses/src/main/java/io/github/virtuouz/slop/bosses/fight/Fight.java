@@ -3,10 +3,13 @@ package io.github.virtuouz.slop.bosses.fight;
 import io.github.virtuouz.slop.bosses.config.GroupRules;
 import io.github.virtuouz.slop.bosses.possession.Possessions;
 import io.github.virtuouz.slop.core.api.combat.CombatSignals;
+import io.github.virtuouz.slop.core.api.combat.Downed;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -43,6 +46,8 @@ public final class Fight {
 
     // The health each took from it, 0 for one it has only noticed.
     private final Map<UUID, Float> dealt = new LinkedHashMap<>();
+    // Whom it or its followers have hurt, and who has hurt a follower.
+    private final Set<UUID> traded = new HashSet<>();
     private final Map<UUID, Float> recent = new HashMap<>();
     private long lastSeen;
     private double group = 1;
@@ -64,22 +69,27 @@ public final class Fight {
         dealt.putIfAbsent(player, 0F);
     }
 
+    /** They were hurt by its side, or hurt one of its followers. */
+    public void traded(UUID player, long now) {
+        join(player, now);
+        traded.add(player);
+    }
+
+    /** Those who took part: all but who it has only noticed. */
+    public Set<UUID> participants() {
+        Set<UUID> participants = new LinkedHashSet<>();
+        dealt.forEach((id, amount) -> {
+            if (amount > 0 || traded.contains(id)) {
+                participants.add(id);
+            }
+        });
+        return participants;
+    }
+
     /** A player took this much health. */
     public void dealt(UUID player, float amount) {
         dealt.merge(player, amount, Float::sum);
         recent.merge(player, amount, Float::sum);
-    }
-
-    /** The share of the damage each did, from 0 to 1, without those who did none. */
-    public Map<UUID, Float> shares() {
-        float all = (float) dealt.values().stream().mapToDouble(Float::doubleValue).sum();
-        Map<UUID, Float> shares = new LinkedHashMap<>();
-        dealt.forEach((id, amount) -> {
-            if (amount > 0) {
-                shares.put(id, amount / all);
-            }
-        });
-        return shares;
     }
 
     /** Those in the fight who are there: alive, in its level and within range. */
@@ -123,6 +133,7 @@ public final class Fight {
     /** It is over: nobody is in it any more. */
     public void clear() {
         dealt.clear();
+        traded.clear();
         recent.clear();
         group = 1;
     }
@@ -141,6 +152,8 @@ public final class Fight {
         if (!seen.isEmpty()) {
             fighters = seen;
         }
+        // Those who are down are left to bleed, as long as somebody stands.
+        fighters = Downed.standingFirst(fighters);
         ServerPlayer best =
                 fighters.stream()
                         .min(
@@ -170,12 +183,15 @@ public final class Fight {
     public List<ServerPlayer> picks(Mob boss, double range, Pick pick) {
         List<ServerPlayer> fighters = targets(boss, range);
         LivingEntity main = boss.getTarget();
-        List<ServerPlayer> others = fighters.stream().filter(player -> player != main).toList();
+        List<ServerPlayer> others =
+                Downed.standingFirst(fighters.stream().filter(player -> player != main).toList());
         List<ServerPlayer> mains = fighters.stream().filter(player -> player == main).toList();
         return switch (pick) {
             case MAIN -> mains;
             case FARTHEST ->
-                    fighters.stream().max(Comparator.comparingDouble(boss::distanceToSqr)).stream()
+                    Downed.standingFirst(fighters).stream()
+                            .max(Comparator.comparingDouble(boss::distanceToSqr))
+                            .stream()
                             .toList();
             case OTHER ->
                     others.isEmpty()
@@ -191,6 +207,7 @@ public final class Fight {
             CompoundTag entry = new CompoundTag();
             entry.putUUID("player", id);
             entry.putFloat("dealt", amount);
+            entry.putBoolean("traded", traded.contains(id));
             players.add(entry);
         });
         tag.put("fighters", players);
@@ -203,6 +220,9 @@ public final class Fight {
         for (Tag each : tag.getList("fighters", Tag.TAG_COMPOUND)) {
             CompoundTag entry = (CompoundTag) each;
             dealt.put(entry.getUUID("player"), entry.getFloat("dealt"));
+            if (entry.getBoolean("traded")) {
+                traded.add(entry.getUUID("player"));
+            }
         }
         lastSeen = tag.getLong("last_seen");
         group = Math.max(1, tag.getDouble("group"));

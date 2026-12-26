@@ -1,0 +1,17 @@
+{
+  "still": "gaze.webp",
+  "width": 960,
+  "height": 540,
+  "filmed": "2026-12-26",
+  "from": [
+    "mods/bosses/src/main/resources/assets/slop_bosses/animations/entity/bula.animation.json#animations/gaze_open",
+    "mods/bosses/src/main/resources/assets/slop_bosses/animations/entity/bula.animation.json#animations/gaze",
+    "mods/bosses/src/main/resources/assets/slop_bosses/geo/entity/bula_worn.geo.json",
+    "mods/bosses/src/main/resources/assets/slop_bosses/textures/entity/bula_worn.png",
+    "mods/bosses/src/main/java/io/github/virtuouz/slop/bosses/bula/GazeAttack.java"
+  ],
+  "fingerprint": "4e97ee2cf4e00c52",
+  "video": "gaze.mp4",
+  "asset": "23e0fdddc2288eec.mp4",
+  "sha256": "23e0fdddc2288eec50195cf3bbcdc7b61ac69924c6d840f42ca2776eebb8ab0b"
+}

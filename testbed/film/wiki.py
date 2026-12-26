@@ -26,7 +26,7 @@ HERE, ROOT, GROUND = film.HERE, film.ROOT, film.GROUND
 WIDTH, HEIGHT = 960, 540
 CLIPS = ROOT / "wiki/clips"
 OUT = ROOT / "testbed/build/film/wiki"
-STILL_BYTES = 60_000  # All of them together stay under 10 MB in the repository.
+STILL_BYTES = 32_000  # All of them together stay under 11 MB in the repository.
 # How much of the end is drawn over the beginning, so that a clip repeats without a jump.
 BLEND = 0.4
 # How long one start of the game films, and what each entry takes besides its film, in seconds.
@@ -171,7 +171,9 @@ def script(jobs, data, rate):
             step(fill(line), 1)
         # New each time, as armor wears out.
         for slot, piece in (("head", "helmet"), ("chest", "chestplate"), ("legs", "leggings"), ("feet", "boots")):
-            step(f"item replace entity @a armor.{slot} with iron_{piece}")
+            step(f"item replace entity @a armor.{slot} with iron_{piece}{entry.get('trim', '')}")
+        for line in entry.get("wear", []):
+            step(fill(line))
         step(f"item replace entity @a weapon.mainhand with {entry['hand']}")
         step(f"item replace entity @a weapon.offhand with {entry['offhand']}")
         step("effect clear @a")
@@ -309,7 +311,7 @@ def picture(entry):
         sys.exit(f"{entry['id']}: say in wiki.json at which second its picture is: \"still\"")
     target = CLIPS / f"{entry['id']}.webp"
     target.parent.mkdir(parents=True, exist_ok=True)
-    for quality in range(88, 30, -6):
+    for quality in range(88, 44, -6):
         run("-ss", entry["still"], "-i", OUT / f"{entry['id']}.mkv", "-frames:v", 1, "-c:v", "libwebp", "-quality", quality, "-compression_level", 6, target)
         if target.stat().st_size <= STILL_BYTES:
             break
@@ -318,6 +320,14 @@ def picture(entry):
 def still(entry):
     picture(entry)
     describe(entry)
+
+
+def black(video):
+    """When a video is all black for a moment, in seconds, or None."""
+    done = subprocess.run([film.ffmpeg(), "-hide_banner", "-i", str(video), "-vf", "blackdetect=d=0.03:pix_th=0.06:pic_th=0.97", "-an", "-f", "null", "-"],
+                          check=True, capture_output=True, text=True)
+    found = re.search(r"black_start:([\d.]+)", done.stderr)
+    return found and float(found[1])
 
 
 def clip(entry):
@@ -343,6 +353,10 @@ def clip(entry):
             "-crf", crf, "-threads", 4, "-movflags", "+faststart", "-map_metadata", -1, target)
         if target.stat().st_size <= entry["bytes"]:
             break
+    at = black(target)
+    if at is not None:
+        target.unlink()
+        sys.exit(f"{entry['id']}: the clip is all black {at:.2f} s after its beginning. Find out why and film it again.")
     sum_ = hashlib.sha256(target.read_bytes()).hexdigest()
     # The number in the name keeps a new clip apart from an old one that a published page still shows.
     asset = f"{sum_[:16]}.mp4" if entry.get("secret") else f"{entry['id'].replace('/', '-')}-{sum_[:8]}.mp4"

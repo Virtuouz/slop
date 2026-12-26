@@ -4,6 +4,8 @@ import static io.github.virtuouz.slop.mobaffixes.test.Party.at;
 import static io.github.virtuouz.slop.mobaffixes.test.TestMobs.near;
 import static io.github.virtuouz.slop.mobaffixes.test.TestMobs.same;
 
+import io.github.virtuouz.slop.core.impl.loot.BagStore;
+import io.github.virtuouz.slop.core.impl.loot.Bags;
 import io.github.virtuouz.slop.mobaffixes.SlopMobAffixes;
 import io.github.virtuouz.slop.mobaffixes.behavior.Behaviors;
 import io.github.virtuouz.slop.mobaffixes.behavior.Steering;
@@ -15,21 +17,24 @@ import io.github.virtuouz.slop.mobaffixes.keyword.Keyword;
 import io.github.virtuouz.slop.mobaffixes.keyword.Keywords;
 import io.github.virtuouz.slop.mobaffixes.miniboss.BossPoses;
 import io.github.virtuouz.slop.mobaffixes.miniboss.TestBars;
-import io.github.virtuouz.slop.mobaffixes.mob.Tier;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
@@ -39,6 +44,8 @@ import net.minecraft.world.phys.Vec3;
  * has its own batch, so that its players are alone.
  */
 public final class GroupGameTest implements FabricGameTest {
+    private static final ResourceLocation BAG = SlopMobAffixes.id("netherite");
+
     // New players can't be hurt before this.
     private static final int HURTABLE = 65;
 
@@ -681,7 +688,7 @@ public final class GroupGameTest implements FabricGameTest {
         Mob plain = off.boss(Keywords.GRAVELORD, EntityType.ZOMBIE, 0, 0);
         off.engage(plain);
         float loses = lost(off, plain);
-        TestFight.rules(50, 0);
+        TestFight.rules(50);
         Party on = new Party(helper, 22, at(0, 8), at(8, 0), at(-8, 0));
         Mob boss = on.boss(Keywords.GRAVELORD, EntityType.ZOMBIE, 0, 0);
         near(helper, loses, lost(on, boss), "alone, as ever");
@@ -706,41 +713,52 @@ public final class GroupGameTest implements FabricGameTest {
         return before - boss.getHealth();
     }
 
-    @GameTest(template = EMPTY_STRUCTURE, batch = "group_rewards")
-    public void aSetForEveryoneOnlyWhenSwitchedOn(GameTestHelper helper) {
-        TestFight.configRules();
-        same(helper, 1, ingots(helper, 23).size(), "one set for the last hit");
-        TestFight.rules(0, 10);
-        List<ItemEntity> drops = ingots(helper, 24);
-        TestFight.configRules();
-        same(helper, 2, drops.size(), "one for each who did a tenth");
-        helper.succeed();
+    @GameTest(template = EMPTY_STRUCTURE, batch = "group_rewards", timeoutTicks = 200)
+    public void oneSetOfDropsAndABagForEveryoneWhoTookPart(GameTestHelper helper) {
+        Party party = new Party(helper, 23, at(0, 8), at(8, 0), at(-8, 0), at(6, 6), at(-6, 6));
+        // Players can't be hurt in the first three seconds after joining.
+        helper.runAfterDelay(65, () -> rewarded(helper, party));
     }
 
-    /** The netherite ingots that a boss leaves, which players 1 and 2 hurt enough and 3 didn't. */
-    private static List<ItemEntity> ingots(GameTestHelper helper, int number) {
-        Party party = new Party(helper, number, at(0, 8), at(8, 0), at(-8, 0));
-        Mob boss =
-                party.arena.boss(
-                        new Arena.Boss(Keywords.GRAVELORD, EntityType.ZOMBIE),
-                        Tier.NETHER_STAR,
-                        0,
-                        0);
-        party.take(boss, party.players.get(1), 180);
-        party.take(boss, party.players.get(2), 12);
-        party.take(boss, party.players.get(0), boss.getHealth() + 100);
+    private static void rewarded(GameTestHelper helper, Party party) {
+        ServerPlayer killer = party.players.get(0);
+        ServerPlayer leaves = party.players.get(1);
+        ServerPlayer struck = party.players.get(2);
+        ServerPlayer fallen = party.players.get(3);
+        ServerPlayer onlooker = party.players.get(4);
+        Mob boss = party.boss(Keywords.GRAVELORD, EntityType.ZOMBIE, 0, 0);
+        party.take(boss, leaves, 1);
+        party.remove(leaves, Party.Gone.LEAVES);
+        struck.hurt(party.level().damageSources().mobAttack(boss), 1);
+        fallen.hurt(party.level().damageSources().mobAttack(boss), 10_000);
+        helper.assertTrue(fallen.isDeadOrDying(), "dead");
+        party.take(boss, killer, boss.getHealth() + 100);
         helper.assertFalse(boss.isAlive(), "killed");
-        List<ItemEntity> drops =
+
+        List<ItemEntity> scrap =
                 party.level()
                         .getEntitiesOfClass(
                                 ItemEntity.class,
                                 boss.getBoundingBox().inflate(6),
-                                drop -> drop.getItem().is(Items.NETHERITE_INGOT));
-        drops.forEach(ItemEntity::discard);
-        for (ServerPlayer player : party.players) {
-            party.level().getServer().getPlayerList().remove(player);
-        }
-        party.arena.close(boss);
-        return drops;
+                                drop -> drop.getItem().is(Items.NETHERITE_SCRAP));
+        same(helper, 1, scrap.size(), "one set");
+        helper.assertFalse(
+                scrap.getFirst().saveWithoutId(new CompoundTag()).contains("Owner"),
+                "for whoever takes it");
+        same(helper, 1, bags(killer), "for the killer");
+        same(helper, 1, bags(struck), "for one it only hurt");
+        same(helper, 0, bags(onlooker), "for one who looked on");
+        BagStore waiting = BagStore.of(party.level().getServer());
+        same(helper, Map.of(BAG, 1), waiting.of(leaves.getUUID()), "for one who left");
+        same(helper, Map.of(BAG, 1), waiting.of(fallen.getUUID()), "for one it killed");
+        same(helper, Map.of(), waiting.of(onlooker.getUUID()), "nothing waits");
+        party.end();
+    }
+
+    private static int bags(ServerPlayer player) {
+        return player.getInventory().items.stream()
+                .filter(stack -> Bags.kind(stack).filter(BAG::equals).isPresent())
+                .mapToInt(ItemStack::getCount)
+                .sum();
     }
 }

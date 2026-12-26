@@ -273,8 +273,10 @@ Rewards require a player kill, on top of normal drops:
 | Leather, Gold | Bonus XP only |
 | Iron | 1 iron ingot |
 | Diamond | 1 diamond (25%) and an enchanted book (25%) |
-| Netherite | 2 netherite scrap and a high-level enchanted book |
-| Nether Star | 1 netherite ingot, 1 netherite upgrade template and 1 enchanted golden apple |
+| Netherite | 1 netherite scrap and a high-level enchanted book (50%) |
+| Nether Star | 1 netherite ingot (50%), 1 netherite upgrade template (50%) and 1 enchanted golden apple (80%) |
+
+The two boss tiers drop this once, for whoever takes it. Everyone who hurt the boss or was hurt by it also gets a loot bag, whose content is luck. See the README for what is in it.
 
 ## 10. Config and commands
 

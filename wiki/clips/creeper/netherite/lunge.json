@@ -2,12 +2,15 @@
   "still": "lunge.webp",
   "width": 960,
   "height": 540,
-  "filmed": "2026-12-25",
+  "filmed": "2026-12-26",
   "from": [
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/animations/look/creeper/creeper_netherite.animation.json#animations/lunge",
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/geo/look/creeper/creeper_netherite.geo.json",
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/creeper/creeper_netherite.png",
     "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/CataclysmMoves.java#Lunge"
   ],
-  "fingerprint": "fdeffccb2d7d66cd"
+  "fingerprint": "fdeffccb2d7d66cd",
+  "video": "lunge.mp4",
+  "asset": "creeper-netherite-lunge-52b843e9.mp4",
+  "sha256": "52b843e97d52f57da5fa1cd8f3f671e89c290ccb22b63bdfb0cfeb48ddc21410"
 }

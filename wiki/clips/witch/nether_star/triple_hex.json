@@ -2,12 +2,15 @@
   "still": "triple_hex.webp",
   "width": 960,
   "height": 540,
-  "filmed": "2026-12-25",
+  "filmed": "2026-12-26",
   "from": [
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/animations/look/witch/witch_nether_star.animation.json#animations/triple_hex",
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/geo/look/witch/witch_nether_star.geo.json",
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/witch/witch_nether_star.png",
     "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/HexmotherMoves.java#TripleHex"
   ],
-  "fingerprint": "b97adda07cd62df7"
+  "fingerprint": "b97adda07cd62df7",
+  "video": "triple_hex.mp4",
+  "asset": "witch-nether_star-triple_hex-5cc54f8a.mp4",
+  "sha256": "5cc54f8ac6efd180f57bc2d6b3068668b2d012ca62fb08fda5e7135aa969b837"
 }

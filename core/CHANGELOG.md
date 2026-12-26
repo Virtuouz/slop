@@ -1,5 +1,11 @@
 # Unreleased
 
+- Loot bags (`LootBags.give`, `api.loot`): a mod hands a player a bag that they open by hand. Kinds are
+  data files (`slop_loot_bag`), the content is drawn at the opening, and bags for the dead and the absent
+  are saved with the world. A kind may ask for gear, which gives nothing where no mod has any. This is 0.28.0.
+- `Downed` (`api.combat`): whether a player lies on the ground, bleeding out. Mods say so and ask, and
+  can choose those who stand first. Whoever is down is held, and their gems, effects and jumps do nothing.
+- `StructureSearch` (`api.world`): the nearest structure, without stopping the server.
 - For gems: `attacked` (every attack, also a miss or a shot), `friendDamaged` (a friend of the owner
   is about to lose health) and `sneakSkill` (the skill key only while sneaking, and then for that gem
   alone). Combat engines tell of each swing with `CombatSignals.SWING`.

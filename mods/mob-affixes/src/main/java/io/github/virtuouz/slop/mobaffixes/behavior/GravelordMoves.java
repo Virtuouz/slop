@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.mobaffixes.behavior;
 
 import com.mojang.serialization.Codec;
 import io.github.virtuouz.slop.core.api.combat.CombatSignals;
+import io.github.virtuouz.slop.core.api.combat.Downed;
 import io.github.virtuouz.slop.mobaffixes.SlopMobAffixes;
 import io.github.virtuouz.slop.mobaffixes.body.Bodies;
 import io.github.virtuouz.slop.mobaffixes.miniboss.BossPoses;
@@ -1159,6 +1160,7 @@ final class GravelordMoves extends MoveSet {
         private boolean stands(ServerPlayer player, double radius) {
             Vec3 way = player.position().subtract(at);
             return player.isAlive()
+                    && !Downed.is(player)
                     && !player.isSpectator()
                     && way.horizontalDistance() <= radius
                     && Math.abs(way.y) < 1.5;

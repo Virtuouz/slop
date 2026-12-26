@@ -1,5 +1,30 @@
 {
   "config": {
+    "trims": {
+      "most_logs": 160,
+      "most_ores_shown": 32,
+      "search_blocks": 4096,
+      "enabled": true,
+      "disabled": []
+    },
+    "free_pieces": false,
+    "gem_chests": {
+      "minecraft:chests/abandoned_mineshaft": "slop_armor:gems/webs",
+      "minecraft:chests/ancient_city": "slop_armor:gems/deep",
+      "minecraft:chests/bastion_other": "slop_armor:gems/blood",
+      "minecraft:chests/bastion_treasure": "slop_armor:gems/deep",
+      "minecraft:chests/desert_pyramid": "slop_armor:gems/tombs",
+      "minecraft:chests/end_city_treasure": "slop_armor:gems/deep",
+      "minecraft:chests/jungle_temple": "slop_armor:gems/raiders",
+      "minecraft:chests/nether_bridge": "slop_armor:gems/bones",
+      "minecraft:chests/pillager_outpost": "slop_armor:gems/raiders",
+      "minecraft:chests/shipwreck_treasure": "slop_armor:gems/gallows",
+      "minecraft:chests/simple_dungeon": "slop_armor:gems/bones",
+      "minecraft:chests/stronghold_library": "slop_armor:gems/deep",
+      "minecraft:chests/woodland_mansion": "slop_armor:gems/gallows"
+    },
+    "reroll_materials": 8,
+    "reroll_levels": 10,
     "weight": {
       "enabled": true,
       "pieces": 3,
@@ -20,35 +45,6 @@
         "block_leak": 0.75
       }
     },
-    "trims": {
-      "enabled": true,
-      "disabled": []
-    },
-    "gem_chests": {
-      "minecraft:chests/abandoned_mineshaft": "slop_armor:gems/webs",
-      "minecraft:chests/ancient_city": "slop_armor:gems/deep",
-      "minecraft:chests/bastion_other": "slop_armor:gems/blood",
-      "minecraft:chests/bastion_treasure": "slop_armor:gems/deep",
-      "minecraft:chests/desert_pyramid": "slop_armor:gems/tombs",
-      "minecraft:chests/end_city_treasure": "slop_armor:gems/deep",
-      "minecraft:chests/jungle_temple": "slop_armor:gems/raiders",
-      "minecraft:chests/nether_bridge": "slop_armor:gems/bones",
-      "minecraft:chests/pillager_outpost": "slop_armor:gems/raiders",
-      "minecraft:chests/shipwreck_treasure": "slop_armor:gems/gallows",
-      "minecraft:chests/simple_dungeon": "slop_armor:gems/bones",
-      "minecraft:chests/stronghold_library": "slop_armor:gems/deep",
-      "minecraft:chests/woodland_mansion": "slop_armor:gems/gallows"
-    },
-    "gems_per_piece": 2,
-    "reroll_materials": 8,
-    "reroll_levels": 10,
-    "effects": {
-      "still_seconds": 1.0,
-      "fall_blocks": 4.0,
-      "heavy_hit": 0.2,
-      "armor": 5.0,
-      "max_share": 0.12
-    },
     "mob_chance": 0.1,
     "boss_chance": 1.0,
     "crafted_chance": 0.25,
@@ -57,6 +53,7 @@
     "fishing_chance": 0.25,
     "trade_chance": 0.25,
     "excluded": [],
+    "gems_per_piece": 2,
     "enabled": true,
     "tiers": {
       "boss_chance": 0.1,
@@ -75,6 +72,13 @@
         8,
         2
       ]
+    },
+    "effects": {
+      "still_seconds": 1.0,
+      "fall_blocks": 4.0,
+      "heavy_hit": 0.2,
+      "armor": 5.0,
+      "max_share": 0.12
     }
   },
   "effects": {

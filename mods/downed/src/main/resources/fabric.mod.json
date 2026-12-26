@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "id": "slop_downed",
+  "version": "${version}",
+  "name": "Slop Downed",
+  "description": "Players who would die fall to the ground instead, and bleed out unless somebody helps them up.",
+  "authors": ["Virtuouz"],
+  "license": "All-Rights-Reserved",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["io.github.virtuouz.slop.downed.SlopDowned"],
+    "client": ["io.github.virtuouz.slop.downed.client.SlopDownedClient"]
+  },
+  "mixins": [
+    "slop_downed.mixins.json",
+    { "config": "slop_downed.client.mixins.json", "environment": "client" }
+  ],
+  "depends": {
+    "fabricloader": ">=${loader}",
+    "minecraft": "~${minecraft}",
+    "java": ">=${java}",
+    "fabric-api": "*",
+    "slop_core": ">=0.27.0"
+  },
+  "custom": {
+    "slop:side": "server"
+  }
+}

@@ -4,7 +4,14 @@ The base for six bosses of their own. Morwenna has the first of her fight and Bu
 others have none yet. Aveline, Morwenna, Celophane, Ondine,
 Frater 474 and Bula have their models.
 
+- With Slop Downed: bosses turn to those who still stand first, but spare nobody, and the fight goes on
+  until the last player is dead. Being taken by Doom, Celophane's great beams and being struck down while
+  possessed still kill at once. Nobody who is down is possessed. Needs Slop Core 0.27.0.
 - A creative tab with a spawn egg for each boss.
+- A boss drops one set of loot, for whoever takes it, and everyone who took part gets a loot bag of their
+  own. What is in it is luck. This replaces the set of drops for everyone with 10% of the damage
+  (`reward_min_damage_percent`), which is taken out of older configs. New setting `weapon_drop_percent`.
+  Needs Slop Core 0.28.0.
 - Other Slop mods know who is possessed, so nothing they wear acts for them.
 - Nothing throws players about or takes them through walls while they are in a boss's fight, such as
   Slop Armor's trims. Rolls, ender pearls and chorus fruit work as before.
@@ -13,11 +20,14 @@ Frater 474 and Bula have their models.
   Dragon. A player who is near learns why. Data packs can change it.
 - `/slop_bosses spawn <boss>` summons one: Aveline, Morwenna, Celophane, Ondine, Frater 474 or Bula.
 - What they share: an arrival in which they can't be hurt, phases, a weak state, a boss bar, more
-  health for a group, a set of drops for everyone who did enough damage, no despawning, and the way
+  health for a group, no despawning, and the way
   back to their place when nobody is left. A fight goes on after a restart.
 - Frater 474 has his look, with his two shadow brothers. His attacks are still to come.
 - Celophane casts quick lightning: a ring warns while her hand rises from below, then a bolt strikes. Later
   she conducts rows of them with both hands. No fire, no block damage.
+- Celophane moves with the same calm grace in everything she does: how she changes phase, raises her hands for
+  Doom, loses them and falls, opens her face for the beam, and turns from a hit. No move of hers breaks off
+  into the next any more.
 - Bula has his model, twenty blocks tall. He hovers and wanders, comes down to the ground in his
   weak state, and has the animations for his staff, throw, binding and possession, which the fight
   will use.
@@ -27,10 +37,17 @@ Frater 474 and Bula have their models.
 - Bula has his fight: nine attacks, one for each instrument, a binding, and possession for groups.
   From the second phase on they come in pairs. He comes into the Overworld by himself, very rarely,
   and leaves an enchanted book and bottles o' enchanting besides the usual drops.
-- A shared engine for the attacks of bosses, which Bula is the first to use. A data file per boss says
+- A shared engine for the attacks of bosses. Bula was the first to use it. A data file per boss says
   which attacks it has, when each comes and how hard it hits. Data packs can change parts of it, and
   so can a server's owner in `config/slop_bosses/fights/<boss>.json`. Operators are told in the game
   about a file with a mistake.
+- A boss's file can say what speaks for an attack: how near and how close together players are, their health, who
+  heals, shoots, hides or is down, lost followers, the space around it. The best move is then likely, never
+  certain, and one that waits gets likelier until it must come. Attacks and scenes can belong to a share of
+  the boss's health, once or again and again, and phases can start anywhere. `/slop_bosses attacks why` tells the
+  reasons. No boss of ours uses it yet, so all fights are as before.
+- Morwenna is on that engine too, and fights as before. Her numbers moved from `config/slop_bosses.json` to
+  her own file; what an owner had changed there still counts.
 - `/slop_bosses move <attack>` starts an attack, and `/slop_bosses attacks` says what a boss could do
   now and why it chose the last one.
 - What players carried when Doom takes them falls straight down from the hole, not far and wide.
