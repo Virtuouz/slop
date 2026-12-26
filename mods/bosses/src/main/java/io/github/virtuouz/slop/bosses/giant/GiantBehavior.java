@@ -505,11 +505,7 @@ public final class GiantBehavior extends BossBehavior {
             if (told.add(player)) {
                 GiantMessages.send(
                         player,
-                        new GiantMessages.Moves(
-                                boss.getUUID(),
-                                middle,
-                                shock,
-                                motion.later(lead)));
+                        new GiantMessages.Moves(boss.getUUID(), middle, shock, motion.later(lead)));
             } else if (beat) {
                 GiantMessages.send(
                         player,
