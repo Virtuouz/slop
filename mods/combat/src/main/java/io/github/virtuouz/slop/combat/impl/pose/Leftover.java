@@ -90,7 +90,7 @@ public final class Leftover {
             double far =
                     switch (channel) {
                         case TURN, LEAN, SPIN -> TURN;
-                        case VIEW_HAND, VIEW_OTHER, HOLD, AIM, WALK -> VIEW;
+                        case VIEW_HAND, VIEW_OTHER, HOLD, AIM, WALK, DRAG -> VIEW;
                         default -> PLACE;
                     };
             for (int i = channel.at(); i < channel.at() + channel.size(); i++) {

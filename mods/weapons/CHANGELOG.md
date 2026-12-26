@@ -1,5 +1,12 @@
 # Unreleased
 
+- The ultra greatsword and its first blade, the Coulter. Find one as loot or put the blade on a
+  hammer's handle at the workbench. It drags behind you. With Slop Combat it can block, sweep,
+  spin, smash and dash. Landing every blow of the combo adds damage for the next one.
+- In first person the Coulter now sweeps low across the picture during the whirlwind and only
+  slips out of sight briefly as it passes behind you.
+- Held weapons can use pictures 64 pixels across. Needs Slop Core 0.39.0.
+
 - Embers glow up and fade in the cracks of a wither skeleton's bone. Needs Slop Core 0.35.0.
 - Weapons have no tier anymore. How good one is as a whole is a hidden number for loot; compare the numbers in
   the tooltip. Every weapon you have is as strong as before.
@@ -8,7 +15,7 @@
   worth. Gravemaker looks as before. Reach and damage never went by it.
 - `/slopweapons give` takes a source such as `boss` or a score such as `150-200`, and `/slopweapons score`
   says what a weapon has. The loot function takes `score`; `tiers` is still read. Data packs give a weapon
-  type a `size`; `sizes` and a size's `tiers` do nothing now. Needs Slop Core 0.34.0.
+  type a `size`; `sizes` and a size's `tiers` do nothing now.
 - What a weapon is made of sets how strong it is: copper, iron, diamond and netherite as vanilla's swords,
   bone, wither bone and boss bone, lapis, amethyst and echo shards in the same steps. The head counts
   for two thirds, the handle for one.

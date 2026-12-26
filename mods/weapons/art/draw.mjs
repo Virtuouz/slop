@@ -11,6 +11,7 @@ import { grips, hafts, heads, kinds, lower, types } from './parts.mjs';
 import * as look from './shapes.mjs';
 import { cells, paint as forge, place } from './kit.mjs';
 import * as arcane from './arcane.mjs';
+import * as great from './great_blade.mjs';
 import * as metal from './metal.mjs';
 import { compose } from './sheets.mjs';
 
@@ -23,12 +24,12 @@ const write = (file, data) => {
 };
 
 /** The thickness of each pixel as gray, 32 per pixel. Edges of thick shapes are rounded off. */
-function depth(cells) {
-    const at = (x, y) => (x < 0 || y < 0 || x >= N || y >= N ? null : cells[y * N + x]);
-    const out = new Uint8ClampedArray(N * N * 4);
+function depth(cells, size = N) {
+    const at = (x, y) => (x < 0 || y < 0 || x >= size || y >= size ? null : cells[y * size + x]);
+    const out = new Uint8ClampedArray(size * size * 4);
     cells.forEach((c, i) => {
         if (!c) return;
-        const x = i % N, y = (i / N) | 0;
+        const x = i % size, y = (i / size) | 0;
         const rim = !at(x - 1, y) || !at(x + 1, y) || !at(x, y - 1) || !at(x, y + 1);
         const d = Math.min(7, rim && c.d > 2 ? c.d - 2 : c.d) * 32;
         out.set([d, d, d, 255], i * 4);
@@ -127,6 +128,29 @@ for (const [item, t] of Object.entries(types)) {
     const plain = compose({ kind: item, head: t.blades[0], handle: t.handles[0], form: 1, blade: 'iron' });
     fs.writeFileSync(path.join(assets, `textures/item/${item}.png`), encode(N, N, plain));
 }
+// Great blades keep their full field in the hand and use the stouter drawing in a small slot.
+const big = [
+    ['', great.FIELD, (s) => forge(great.placed(s), great.FIELD, great.FIELD)],
+    ['_icon', N / 2, (s) => forge(great.slotted(s), N / 2)],
+    ['_depth', great.FIELD, (s) => depth(cells(great.placed(s), great.FIELD, great.FIELD), great.FIELD)],
+];
+const kind = 'ultra_greatsword';
+for (const [family, handle] of Object.entries(great.handle)) {
+    const folder = family === 'metal' ? kind : `${kind}/${family}`;
+    const all = (name, draw) => save(`${folder}/${name}`, [[1, 2, 3, 4, 5].map(draw)], big);
+    for (const [name, blade] of Object.entries(great.head)) {
+        if (blade.metal && blade.bone && blade.arcane) all(name, blade[family]);
+    }
+    for (const name of hafts.long) {
+        all(name, handle);
+        const u = great.SOCKET + great.HANDS.upper;
+        const grip = [(u - great.SIDE) * Math.SQRT1_2, great.FIELD - (u + great.SIDE) * Math.SQRT1_2];
+        write(`${folder}/${name}.json`, JSON.stringify({ grip: grip.map((x) => +x.toFixed(2)) }) + '\n');
+    }
+}
+const plainGreat = great.placed([...great.handle.metal(1), ...great.head.coulter.metal(1)]);
+write(`../textures/item/${kind}.png`, encode(great.FIELD, great.FIELD, colored(forge(plainGreat, great.FIELD, great.FIELD))));
+
 // Solid white, which the game tints to each pixel's color.
 fs.writeFileSync(path.join(assets, 'textures/item/weapon_pixel.png'), encode(16, 16, new Uint8ClampedArray(16 * 16 * 4).fill(255)));
 

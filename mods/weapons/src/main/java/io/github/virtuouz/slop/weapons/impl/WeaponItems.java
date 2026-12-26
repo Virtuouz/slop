@@ -25,6 +25,7 @@ public final class WeaponItems {
     public static final Item SWORD = new WeaponItem();
     public static final Item DAGGER = new WeaponItem();
     public static final Item HAMMER = new WeaponItem();
+    public static final Item ULTRA_GREATSWORD = new WeaponItem();
 
     private WeaponItems() {}
 
@@ -35,6 +36,7 @@ public final class WeaponItems {
         register(id("sword"), SWORD);
         register(id("dagger"), DAGGER);
         register(id("hammer"), HAMMER);
+        register(id("ultra_greatsword"), ULTRA_GREATSWORD);
         Bones.register();
         PackItems.register();
         Workbench.register();
