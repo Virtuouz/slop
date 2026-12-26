@@ -150,7 +150,8 @@ caster.
 - It arrives for 2.5 seconds, in which it can't be hurt.
 - A player who comes within 32 blocks in its sight, or hurts it, is in the fight. It turns to
   whoever did the most damage lately.
-- At 66% and 33% of its health a new phase starts (Celophane: 66% and 30%).
+- At 66% and 33% of its health a new phase starts (Celophane: 66% and 30%). She takes 4.5 seconds for
+  it, in which she doesn't attack. If she is in her weak state she stays in her bow.
 - In a weak state it stands still, its bar turns white and it takes half as much damage again.
 - Each further player who has hurt it adds 50% health (75% with Slop Combat), up to four.
 - Everyone who did 10% of the damage gets their own drops, and so does whoever lands the last hit.
@@ -258,9 +259,11 @@ time limit.
   so that none of it is thrown off the island or into the exit portal.
 - Five ranged hits bring one hand down: arrows, bolts, tridents and thrown things, however strong.
   The arrows of one shot count once, blades don't count.
+- A hit shows on her: the hand gives way and comes back, and her face turns to it.
 - One hand down: the pull is a third weaker and the disk turns unevenly. Both down: the hole
   collapses and she falls into her weak state. After a pause of 60 seconds she casts it again.
 - Every 12 seconds she also fires her face beam (`slop_bosses:doom`), never at someone in the grasp.
+  A hand that falls meanwhile doesn't close her face.
 - While she casts, a full stagger bar doesn't bring her down.
 
 It also ends when she dies or gives up the fight. It isn't kept across a restart as it was: she gives
@@ -616,7 +619,9 @@ turn in it. How our bosses should move, and how to film a move, is in
 
 A hurt animation must not switch lights off and on, as fast weapons would make them flicker. The
 mod keeps the glow from turning red with each hit. Animations blend in over 4 ticks and `hurt`
-at once; `Look.blendTicks` has the value for each. A bone called `look` or `head_look`
+at once; `Look.blendTicks` has the value for each. A model with an empty bone `smooth_joins`, as
+Celophane's, has each animation bent into the next instead ([how](../../docs/animation.md#how-the-game-joins-clips)),
+and flinches to the end of `hurt`. A bone called `look` or `head_look`
 that no animation moves turns toward the target. Sound keyframes make a footstep.
 
 `.withEgg(shell, spots)` on its line in `entity/Bosses` puts a spawn egg of those colors in the
