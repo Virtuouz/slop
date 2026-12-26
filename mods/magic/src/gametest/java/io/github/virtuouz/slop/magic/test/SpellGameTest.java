@@ -15,10 +15,13 @@ import io.github.virtuouz.slop.magic.impl.data.MagicData;
 import io.github.virtuouz.slop.magic.impl.spell.BuiltIn;
 import io.github.virtuouz.slop.magic.impl.spell.SkinEntity;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -131,6 +134,23 @@ public final class SpellGameTest implements FabricGameTest {
                     helper.assertTrue(has(boss, CHILL), "Not slowed either");
                     end(helper, player);
                 });
+    }
+
+    /** Bosses take less from the swings of a combat engine. A spell gets nothing from it. */
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void aSpellIsMarkedAsNoSwing(GameTestHelper helper) {
+        TagKey<DamageType> withoutSwing =
+                TagKey.create(
+                        Registries.DAMAGE_TYPE,
+                        ResourceLocation.fromNamespaceAndPath("slop_core", "without_swing"));
+        helper.assertTrue(
+                helper.getLevel()
+                        .registryAccess()
+                        .registryOrThrow(Registries.DAMAGE_TYPE)
+                        .getHolderOrThrow(BuiltIn.DAMAGE)
+                        .is(withoutSwing),
+                "The damage of spells isn't in the tag");
+        helper.succeed();
     }
 
     @GameTest(template = EMPTY_STRUCTURE)

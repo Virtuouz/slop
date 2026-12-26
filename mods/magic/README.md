@@ -245,7 +245,8 @@ SpellActions.register(Lift.TYPE,
 - **States** such as "the next hit does more": `SpellStates.register`, then ask `SpellStates.get` where it matters.
 - **Who may be moved** is up to the core's `Immovable`, for players `MayMove`. Ask them before you throw anybody.
 - **Damage** of all spells and shots is the kind `slop_magic:spell`. Use the action `hurt`, or the core's
-  `Effects.damage` with a kind of your own.
+  `Effects.damage` with a kind of your own. Put that kind into the tag `slop_core:without_swing` of damage types, as
+  ours is: what bosses have against the stronger swings of a combat engine must not weaken spells.
 - Say in `blows` what an action does to one enemy at best. The balance test adds it up.
 
 ## What it costs
