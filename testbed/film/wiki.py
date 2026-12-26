@@ -26,7 +26,7 @@ HERE, ROOT, GROUND = film.HERE, film.ROOT, film.GROUND
 WIDTH, HEIGHT = 960, 540
 CLIPS = ROOT / "wiki/clips"
 OUT = ROOT / "testbed/build/film/wiki"
-STILL_BYTES = 32_000  # All of them together stay under 10 MB in the repository.
+STILL_BYTES = 32_000  # All of them together stay under 11 MB in the repository.
 # How much of the end is drawn over the beginning, so that a clip repeats without a jump.
 BLEND = 0.4
 # How long one start of the game films, and what each entry takes besides its film, in seconds.
