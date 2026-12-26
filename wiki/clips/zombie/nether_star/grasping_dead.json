@@ -9,5 +9,8 @@
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/zombie/zombie_nether_star.png",
     "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/GravelordMoves.java#GraspingDead"
   ],
-  "fingerprint": "cb9c33fbe8049a00"
+  "fingerprint": "cb9c33fbe8049a00",
+  "video": "grasping_dead.mp4",
+  "asset": "zombie-nether_star-grasping_dead-aa10d7c9.mp4",
+  "sha256": "aa10d7c9eacb031787a07785ad1cca1a2c06f76c2a465fd6ad7094b4f6166aea"
 }

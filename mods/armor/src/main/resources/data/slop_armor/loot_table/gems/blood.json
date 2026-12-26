@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:chest",
+  "pools": [
+    {
+      "rolls": 1,
+      "conditions": [
+        {
+          "condition": "minecraft:random_chance",
+          "chance": 0.05
+        }
+      ],
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "slop_armor:gem",
+          "functions": [
+            {
+              "function": "slop_armor:gem",
+              "gems": [
+                "slop_armor:shared_vein",
+                "slop_armor:patient_shell"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

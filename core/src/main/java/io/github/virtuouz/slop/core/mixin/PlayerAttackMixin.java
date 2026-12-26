@@ -24,6 +24,9 @@ public abstract class PlayerAttackMixin {
     private void slopCore$strength(
             Entity target, CallbackInfo callback, @Share("strength") LocalFloatRef strength) {
         strength.set(((Player) (Object) this).getAttackStrengthScale(0.5F));
+        if ((Object) this instanceof ServerPlayer player) {
+            ActiveGems.attacked(player);
+        }
     }
 
     @WrapOperation(

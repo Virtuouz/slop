@@ -9,5 +9,8 @@
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/skeleton/skeleton_nether_star.png",
     "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/BoneSovereignMoves.java#ArrowRain"
   ],
-  "fingerprint": "95fc8f6a5e564745"
+  "fingerprint": "95fc8f6a5e564745",
+  "video": "arrow_rain.mp4",
+  "asset": "skeleton-nether_star-arrow_rain-e23bdfbe.mp4",
+  "sha256": "e23bdfbeae89edcf2c0688231411d427639b3aba2ebf67d4db31b371ed750e93"
 }

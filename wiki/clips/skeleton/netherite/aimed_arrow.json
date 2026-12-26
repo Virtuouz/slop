@@ -9,5 +9,8 @@
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/skeleton/skeleton_netherite.png",
     "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/BoneSovereignMoves.java#AimedArrow"
   ],
-  "fingerprint": "86b3555bdbb996a2"
+  "fingerprint": "86b3555bdbb996a2",
+  "video": "aimed_arrow.mp4",
+  "asset": "skeleton-netherite-aimed_arrow-bd75def4.mp4",
+  "sha256": "bd75def45c5f5683a04e6e4ad51f3fd043d8e35625749f25b6fbb0eb6852462c"
 }

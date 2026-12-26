@@ -287,7 +287,7 @@ ${planned('weapons')}`,
   const armorGems = [...gear.gems.values()].filter(g => !g.slots.includes('weapon'));
   page({
     to: PAGES.gems, ...back(gemTexts), image: weaponGems.some(g => g.picture) ? `pictures/gem-${weaponGems.find(g => g.picture).id}.png` : undefined,
-    body: `${head(gemTexts, `<h2>Where they are</h2><p>${percent(gear.gemChance)} of these chests hold one: ${escape(and(gemPlaces))}. <a href="${link(PAGES.finding)}">All places</a></p>`)}
+    body: `${head(gemTexts, `<h2>Where they are</h2><p>${percent(gear.gemChance)} of these chests hold a gem for weapons: ${escape(and(gemPlaces))}. <a href="${link(PAGES.finding)}">All places</a></p>`)}
 ${section('Gems for weapons', entries(weaponGems.map(gemEntry)))}${armorGems.length ? section('Gems for armor', entries(armorGems.map(gemEntry))) : ''}${planned('gems')}`,
   });
 
