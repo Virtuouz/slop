@@ -18,5 +18,8 @@ The files are in `data/<namespace>/slop_way_up/`.
 - Items in `slop_downed:usable_while_down` work as always on the ground.
 - Mobs in `slop_downed:keeps_its_target` never turn away from somebody who is down.
 
+### How it looks
+With Slop Combat, a resource pack can replace the movements in `assets/slop_downed/slop_combat/body`, such as `crawl.json` and `help.json`. The [mod's description](https://github.com/Virtuouz/slop/blob/main/mods/combat/README.md#body-movements) explains what is in them.
+
 ### Mods
 `Downed.is(player)` in the core says whether somebody is down. `GettingUp.now` gets them up, and that one call is enough for an item of your own. `DownedEvents` tells of both, and can forbid them.

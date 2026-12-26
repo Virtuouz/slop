@@ -1,5 +1,9 @@
 # Unreleased
 
+- `life` has separate day, night, Nether and End lists and a per-mob chunk limit. Without a list
+  the biome gets the usual mobs of its dimension. Use `"mobs": {}` for empty land.
+- Biomes can favor elite families and boss arrival sites through Slop Core 0.37.0 when present.
+  Biomes still runs on its own.
 - Biomes from data pack files: a biome names its ground, growth, mood and life, and parts can be
   shared, laid over each other and changed in single points.
 - What grows is put into one order for all biomes, so the game never stops with "Feature order cycle

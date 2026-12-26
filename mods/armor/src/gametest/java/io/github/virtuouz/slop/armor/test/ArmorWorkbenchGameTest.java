@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.armor.test;
 
 import io.github.virtuouz.slop.armor.SlopArmor;
+import io.github.virtuouz.slop.armor.impl.Armor;
 import io.github.virtuouz.slop.armor.impl.ArmorRegistries;
 import io.github.virtuouz.slop.armor.impl.ArmorRoll;
 import io.github.virtuouz.slop.armor.impl.ArmorWorkbench;
@@ -85,6 +86,28 @@ public final class ArmorWorkbenchGameTest implements FabricGameTest {
                     menu.getSlot(BenchMenu.PART).set(TestGems.gem("first"));
                     press(player, menu, 1);
                     onlyGems(helper, before, menu, "second", "first");
+                });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void aGemChangesOnlyItsShareOfTheScore(GameTestHelper helper) {
+        withBench(
+                helper,
+                (player, menu) -> {
+                    ItemStack found =
+                            TestArmor.rolled(
+                                    PLATE,
+                                    "{rarity:'slop_armor:legendary',base:{score:3.15d,factor:1.05d}}");
+                    menu.getSlot(BenchMenu.ITEM).set(found.copy());
+                    menu.getSlot(BenchMenu.PART).set(TestGems.gem("first"));
+                    press(player, menu, 0);
+                    onlyGems(helper, found, menu, "first");
+                    ItemStack set = menu.getSlot(BenchMenu.ITEM).getItem();
+                    TestArmor.near(
+                            helper,
+                            Armor.score(set).orElseThrow() - Armor.score(found).orElseThrow(),
+                            4,
+                            "One gem");
                 });
     }
 
@@ -368,7 +391,7 @@ public final class ArmorWorkbenchGameTest implements FabricGameTest {
         ArmorRoll old = ArmorRoll.read(before).orElseThrow();
         List<ResourceLocation> ids = Stream.of(gems).map(TestArmor::id).toList();
         ItemStack wanted = before.copy();
-        new ArmorRoll(old.tier(), old.rarity(), old.effects(), ids).write(wanted);
+        new ArmorRoll(old.tier(), old.rarity(), old.effects(), ids, old.base()).write(wanted);
         Set<DataComponentType<?>> all = new HashSet<>(wanted.getComponents().keySet());
         all.addAll(after.getComponents().keySet());
         helper.assertTrue(after.is(PLATE) && after.getCount() == 1, "" + after);

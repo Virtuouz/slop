@@ -1,0 +1,9 @@
+{
+  "still": "slop_armor:item/gem_old_grudge",
+  "loops": [
+    {
+      "frames": "slop_armor:item/gem_old_grudge_moving",
+      "millis": 180
+    }
+  ]
+}

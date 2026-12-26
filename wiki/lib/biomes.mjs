@@ -99,6 +99,33 @@ const blocks = value => [...new Set([value].flat().flatMap(one => (typeof one ==
 /** `#minecraft:is_forest` as `forest biomes`, `minecraft:plains` as `Plains`. */
 const land = name => (name.startsWith('#') ? `${words(name.slice(1)).replace(/^(Is|Has Structure) /, '').toLowerCase()} biomes` : words(name));
 
+/** The same complete lists and fallbacks as LifeMaker. */
+function lifeFacts(life, dimensions) {
+  const rows = [];
+  function table(label, mobs, usual) {
+    if (!mobs) return rows.push([label, [`As in ${usual}`]]);
+    const names = Object.entries(mobs).filter(([, m]) => m && m.weight !== 0).map(([id, m]) => {
+      const min = m.group?.min ?? 1, max = m.group?.max ?? 4;
+      return `${words(id)} (weight ${m.weight ?? 10}, groups of ${min === max ? min : `${min}–${max}`}${m.limit ? `, limit ${m.limit} per chunk` : ''})`;
+    });
+    rows.push([label, names.length ? names : ['None']]);
+  }
+  const nether = 'minecraft:the_nether', end = 'minecraft:the_end';
+  if (!dimensions.length || dimensions.some(d => d !== nether && d !== end)) {
+    if (life.day || life.night) {
+      table('By day', life.day ?? life.mobs, 'plains');
+      table('At night', life.night ?? life.mobs, 'plains');
+    } else table('Mobs', life.mobs, 'plains');
+  }
+  if (!dimensions.length || dimensions.includes(nether)) table('In the Nether', life.nether ?? life.mobs, 'Nether wastes');
+  if (!dimensions.length || dimensions.includes(end)) table('In the End', life.end ?? life.mobs, 'End highlands');
+  if (life.elites != null || life.families) {
+    const families = Object.entries(life.families || {}).map(([id, factor]) => `${words(id)} ×${factor} on top`);
+    rows.push(['Chance of a tier', [`All eligible mobs ×${life.elites ?? 1}`, ...families]]);
+  }
+  return rows;
+}
+
 /** What the page says of a biome, as pairs of a label and lines. */
 export function biomeFacts(b) {
   const out = [];
@@ -117,8 +144,7 @@ export function biomeFacts(b) {
   const patches = Object.keys(g.patches || {});
   if (patches.length) ground.push(`Patches: ${patches.map(block).join(', ')}`);
   if (ground.length) out.push(['Ground', ground]);
-  const mobs = Object.entries(b.life?.mobs || {}).filter(([, m]) => m && m.weight !== 0).map(([id]) => words(id));
-  out.push(['Mobs', [mobs.length ? mobs.join(', ') : 'None']]);
+  out.push(...lifeFacts(b.life || {}, Object.keys(b.location)));
   const mood = b.mood || {};
   if (mood.precipitation === false) out.push(['Weather', ['No rain or snow']]);
   else if (mood.temperature < 0.15) out.push(['Weather', ['It snows']]);

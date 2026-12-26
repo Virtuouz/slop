@@ -1,9 +1,12 @@
 # Unreleased
 
+- The embers on Aveline's loot bag glow and fade, and the rim of the eclipse burns on Morwenna's. Needs Slop Core 0.35.0.
 The base for six bosses of their own. Morwenna has the first of her fight and Bula has his; the
 others have none yet. Aveline, Morwenna, Celophane, Ondine,
 Frater 474 and Bula have their models.
 
+- With Slop Biomes, Bula prefers arrival sites in land that names him. He comes just as often
+  and can still appear anywhere in the Overworld. Needs Slop Core 0.37.0.
 - With Slop Titles, a new optional mod: every boss has a title card and a boss bar of its own, with
   notches where phases begin. Celophane's name in her scenes becomes a card. A scene's `title` step
   has a new field `style` for that.

@@ -4,7 +4,7 @@ package io.github.virtuouz.slop.combat.impl.pose;
  * The smoothest way through some points, each at its own time: a cubic spline. Place, speed and the
  * change of speed have no jumps, and it doesn't slow down for a point. It rests at both ends.
  */
-final class Curve {
+public final class Curve {
     private final double[] times;
     private final double[][] points;
     // How fast it goes through each point.
@@ -13,7 +13,7 @@ final class Curve {
     /**
      * @param times from early to late, no two alike
      */
-    Curve(double[] times, double[][] points) {
+    public Curve(double[] times, double[][] points) {
         this.times = times;
         this.points = points;
         paces = paces(times, points);
@@ -56,7 +56,7 @@ final class Curve {
     }
 
     /** One of the numbers at one time. */
-    double at(double time, int n) {
+    public double at(double time, int n) {
         int last = times.length - 1;
         if (last == 0 || time <= times[0]) {
             return points[0][n];

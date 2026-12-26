@@ -41,6 +41,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.biome.MobSpawnSettings;
 import net.minecraft.world.level.levelgen.placement.PlacedFeature;
 import org.jetbrains.annotations.Nullable;
 
@@ -103,7 +104,7 @@ public final class Assembler {
                     }
                     made.put(
                             id,
-                            json.flatMap(file -> make(parts, id, file))
+                            json.flatMap(file -> make(parts, id, file, known))
                                     .orElseGet(() -> standIn(id)));
                 });
         return new Result(made, List.copyOf(problems));
@@ -147,7 +148,8 @@ public final class Assembler {
         return fine;
     }
 
-    private Optional<Made> make(Parts parts, ResourceLocation id, JsonElement file) {
+    private Optional<Made> make(
+            Parts parts, ResourceLocation id, JsonElement file, Map<String, Biome> known) {
         String path = path(BIOME, id);
         if (!(file instanceof JsonObject json)) {
             problems.add(new Problem(path, "has to be an object", true));
@@ -174,7 +176,9 @@ public final class Assembler {
             return Optional.empty();
         }
         Maker maker = new Maker(game, order, hints::add);
-        Biome biome = maker.biome(growth.orElseThrow(), mood.orElseThrow(), life.orElseThrow());
+        MobSpawnSettings spawns =
+                new LifeMaker(known, hints::add).make(life.orElseThrow(), location.orElseThrow());
+        Biome biome = maker.biome(growth.orElseThrow(), mood.orElseThrow(), spawns);
         OwnBiome own =
                 new OwnBiome(
                         id,
@@ -229,7 +233,7 @@ public final class Assembler {
                 maker.biome(
                         PartKind.GROWTH.read(nothing),
                         PartKind.MOOD.read(nothing),
-                        PartKind.LIFE.read(nothing));
+                        new MobSpawnSettings.Builder().build());
         OwnBiome own = new OwnBiome(id, false, null, nothing, Location.NOWHERE);
         own.attach(biome);
         return new Made(biome, own);

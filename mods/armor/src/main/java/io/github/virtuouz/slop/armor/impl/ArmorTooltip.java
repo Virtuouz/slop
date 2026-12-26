@@ -8,27 +8,25 @@ import io.github.virtuouz.slop.core.api.gear.GearSlot;
 import io.github.virtuouz.slop.core.api.gear.GearSource;
 import io.github.virtuouz.slop.core.api.gear.gem.GemSocket;
 import io.github.virtuouz.slop.core.api.gear.tooltip.GearTooltip;
-import io.github.virtuouz.slop.core.api.gear.tooltip.TooltipLines;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.function.BiConsumer;
 import java.util.function.Supplier;
-import net.minecraft.ChatFormatting;
+import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
 /** What a roll adds to the tooltip of a piece of armor. */
 public final class ArmorTooltip {
-    /** The hit that the worth of armor is explained with. */
-    private static final double HIT = 40;
-
-    // What vanilla divides armor points by to get the part of a hit they stop.
-    private static final double POINTS = 25;
-
     // The player's game says who looks at tooltips; a server has nobody.
     private static Supplier<Player> viewer = () -> null;
 
@@ -71,16 +69,8 @@ public final class ArmorTooltip {
         ArmorRoll roll = Armor.roll(stack);
         boolean unrolled = stack.has(ArmorReroll.PREVIEW);
         GearTooltip.rarity(lines, roll.rarity(), Armor.rarity(stack, registries), unrolled);
-        worth(lines, Armor.bonus(stack, config));
         for (GearEffect effect : Armor.effects(stack, Armor.gearSlot(slot), registries, settings)) {
             GearTooltip.effect(lines, effect);
-        }
-        double cost = Armor.cost(stack, slot, settings);
-        if (cost > 0) {
-            TooltipLines.add(
-                    lines,
-                    Component.translatable("tooltip.slop_armor.cost", number(cost))
-                            .withStyle(ChatFormatting.DARK_GRAY));
         }
         if (unrolled) {
             GearTooltip.reroll(lines, roll.gems(), ArmorRoller.fewestGemSlots(registries));
@@ -88,24 +78,6 @@ public final class ArmorTooltip {
             gems(lines, stack, slot, registries, config);
         }
         return lines;
-    }
-
-    /** What the armor bar can't show, as it is full with netherite. */
-    private static void worth(List<Component> lines, double bonus) {
-        if (!(bonus > 0)) {
-            return;
-        }
-        lines.add(
-                Component.translatable(
-                                "tooltip.slop_armor.worth",
-                                number(bonus),
-                                number(bonus / POINTS * HIT),
-                                number(HIT))
-                        .withStyle(ChatFormatting.BLUE));
-        TooltipLines.add(
-                lines,
-                Component.translatable("tooltip.slop_armor.worth.why")
-                        .withStyle(ChatFormatting.DARK_GRAY));
     }
 
     private static void gems(
@@ -151,6 +123,31 @@ public final class ArmorTooltip {
         @Override
         public int gemSlots() {
             return Armor.gemSlots(stack, registries, config);
+        }
+    }
+
+    /** Points and percentages are different units. Keep vanilla's order and formatting. */
+    public static final class Totals implements BiConsumer<Holder<Attribute>, AttributeModifier> {
+        private record Key(Holder<Attribute> attribute, AttributeModifier.Operation operation) {}
+
+        private final Map<Key, AttributeModifier> sums = new LinkedHashMap<>();
+
+        @Override
+        public void accept(Holder<Attribute> attribute, AttributeModifier modifier) {
+            sums.merge(
+                    new Key(attribute, modifier.operation()),
+                    modifier,
+                    (a, b) -> {
+                        double amount = a.amount() + b.amount();
+                        if (a.operation() == AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL) {
+                            amount += a.amount() * b.amount();
+                        }
+                        return new AttributeModifier(a.id(), amount, a.operation());
+                    });
+        }
+
+        public void show(BiConsumer<Holder<Attribute>, AttributeModifier> consumer) {
+            sums.forEach((key, modifier) -> consumer.accept(key.attribute(), modifier));
         }
     }
 

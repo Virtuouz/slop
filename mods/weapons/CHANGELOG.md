@@ -7,6 +7,7 @@
   slips out of sight briefly as it passes behind you.
 - Held weapons can use pictures 64 pixels across. Needs Slop Core 0.39.0.
 
+- Embers glow up and fade in the cracks of a wither skeleton's bone. Needs Slop Core 0.35.0.
 - Weapons have no tier anymore. How good one is as a whole is a hidden number for loot; compare the numbers in
   the tooltip. Every weapon you have is as strong as before.
 - The moving frame belongs to Legendary and to named weapons now.
