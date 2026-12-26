@@ -82,8 +82,11 @@ public final class ThirdPerson {
             return;
         }
         Matrix4f before = placed(model.body);
+        // An attack may turn the head around with the body.
+        float yaw = model.head.yRot;
+        float pitch = model.head.xRot;
         weapon(model, player, partialTick);
-        if (Bodies.pose(model, player, partialTick)) {
+        if (Bodies.pose(model, player, yaw, pitch, partialTick)) {
             MOVED.add(model);
             chest = placed(model.body).mul(before.invert());
             swingOut = 0;
@@ -190,6 +193,9 @@ public final class ThirdPerson {
                         body.holding() == Holding.PAIR ? length(player, other, side > 0) : 0);
         skeleton = all;
         float how = (float) body.amount();
+        // Seen from outside the head goes around with the body, by the shortest way.
+        float spin = side * (float) Math.toRadians(pose[Channel.SPIN.at()]);
+        model.head.yRot += wrap(spin) * how;
         model.head.x += (all.neck().x - model.head.x) * how;
         model.head.y += (all.neck().y - model.head.y) * how;
         model.head.z += (all.neck().z - model.head.z) * how;
@@ -459,8 +465,9 @@ public final class ThirdPerson {
             return;
         }
         PoseStack usual = new PoseStack();
+        usual.mulPose(poseStack.last().pose());
         holdWeapon(model, player, stack, context, arm, usual, buffers, partialTick);
-        Matrix4f weapon = usual.last().pose();
+        Matrix4f weapon = new Matrix4f(poseStack.last().pose()).invert().mul(usual.last().pose());
         Bodies.holdItem(model, player, stack, context, arm, poseStack, weapon, partialTick);
     }
 

@@ -1,0 +1,7 @@
+{
+  "if_busy": "replace",
+  "steps": [
+    {"at": 4, "type": "slop_bosses:next_life", "name": "her"},
+    {"at": 6, "type": "slop_bosses:shake", "strength": 0.1, "seconds": 0.5}
+  ]
+}

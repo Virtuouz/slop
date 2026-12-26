@@ -16,6 +16,7 @@ import io.github.virtuouz.slop.armor.impl.shell.Refit;
 import io.github.virtuouz.slop.armor.impl.shell.ShellArmor;
 import io.github.virtuouz.slop.armor.impl.shell.Shells;
 import io.github.virtuouz.slop.core.api.gear.bench.BenchMenu;
+import io.github.virtuouz.slop.core.api.gear.score.ScoreRange;
 import io.github.virtuouz.slop.core.api.loot.LootRequest;
 import java.util.Collections;
 import java.util.List;
@@ -202,7 +203,7 @@ public final class ShellGameTest implements FabricGameTest {
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
-    public void lootDressesAPieceForItsTier(GameTestHelper helper) {
+    public void lootDressesAPieceForItsScore(GameTestHelper helper) {
         // All pieces of a tier come up sooner or later, so many are made with a fixed seed.
         RandomSource random = RandomSource.create(210);
         int own = 0;
@@ -211,8 +212,7 @@ public final class ShellGameTest implements FabricGameTest {
             ItemStack found =
                     ArmorRoller.create(
                                     new LootRequest(
-                                            tier,
-                                            tier,
+                                            ScoreRange.old(tier, tier),
                                             Optional.of(SlopArmor.id("armor")),
                                             Optional.empty(),
                                             Optional.empty()),

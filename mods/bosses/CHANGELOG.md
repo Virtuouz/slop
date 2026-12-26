@@ -4,6 +4,11 @@ The base for six bosses of their own. Morwenna has the first of her fight and Bu
 others have none yet. Aveline, Morwenna, Celophane, Ondine,
 Frater 474 and Bula have their models.
 
+- `weapon_score` in the settings says how good a boss's weapon is, in place of `weapon_min_tier` and
+  `weapon_max_tier`. Your file is moved over (version 3). Needs Slop Core 0.34.0.
+- For what is to come: a boss can have several lives and change its form in the middle of a fight, all of it in
+  data files (`boss_lives`). No boss does yet but the placeholder, with `/slop_bosses lives
+  slop_bosses:trial`. Needs Slop Core 0.31.0, and players need the same version as the server.
 - With Slop Downed: bosses turn to those who still stand first, but spare nobody, and the fight goes on
   until the last player is dead. Being taken by Doom, Celophane's great beams and being struck down while
   possessed still kill at once. Nobody who is down is possessed. Needs Slop Core 0.27.0.
@@ -38,6 +43,11 @@ Frater 474 and Bula have their models.
 - Celophane moves with the same calm grace in everything she does: how she changes phase, raises her hands for
   Doom, loses them and falls, opens her face for the beam, and turns from a hit. No move of hers breaks off
   into the next any more.
+- Celophane has two further looks, `veil` and `cosmos`. Each does everything she does in a way of its own, at
+  the same moments, and can also rise into the sky, come down again and seem to die. Their arms are the looks
+  `arm_veil` and `arm_cosmos`. Her fight doesn't use any of them yet; `/slop_bosses look <name>` shows them.
+- Celophane is as bright from afar as from near: fog no longer swallows her head. Blindness still hides her.
+- Celophane's rings no longer cross the view right before a player's eyes, and they don't jump as she dies.
 - Celophane's fight is a data file now, as Morwenna's: `data/slop_bosses/boss_fight/celophane.json`. She plays
   as before, and what owners changed under `doom` and `lightning` in `config/slop_bosses.json` still counts.
   New choices, off as she comes: blades count against her hands, and Doom kills after a time.

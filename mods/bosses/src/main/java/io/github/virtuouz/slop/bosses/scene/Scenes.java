@@ -9,6 +9,8 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.fabricmc.fabric.api.event.Event;
+import net.fabricmc.fabric.api.event.EventFactory;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
@@ -26,6 +28,22 @@ import net.minecraft.world.phys.Vec3;
 public final class Scenes {
     // How far from a scene that can't start players are told why, in blocks.
     private static final double HINT_RANGE = 64;
+
+    /** A scene is over, however it ended. Told once, after its steps have cleaned up. */
+    public static final Event<Ended> ENDED =
+            EventFactory.createArrayBacked(
+                    Ended.class,
+                    listeners ->
+                            (level, run, reason) -> {
+                                for (Ended listener : listeners) {
+                                    listener.ended(level, run, reason);
+                                }
+                            });
+
+    @FunctionalInterface
+    public interface Ended {
+        void ended(ServerLevel level, SceneRun run, EndReason reason);
+    }
 
     private static volatile Map<ResourceLocation, SceneDefinition> definitions = Map.of();
 
@@ -115,6 +133,11 @@ public final class Scenes {
     /** The scenes that play in this level. */
     public static List<SceneRun> running(ServerLevel level) {
         return SceneStorage.of(level).runs.values().stream().filter(run -> !run.isOver()).toList();
+    }
+
+    public static boolean isRunning(ServerLevel level, UUID run) {
+        SceneRun found = SceneStorage.of(level).runs.get(run);
+        return found != null && !found.isOver();
     }
 
     public static void stop(ServerLevel level, SceneRun run) {

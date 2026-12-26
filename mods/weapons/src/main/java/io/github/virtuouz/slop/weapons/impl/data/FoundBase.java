@@ -37,6 +37,12 @@ public record FoundBase(Range damage, Range speed, Range reach, Range durability
         return Range.codec(name, 0.1, 10).optionalFieldOf(name, Range.ONE);
     }
 
+    /** What it is on average. */
+    public Base middle() {
+        return new Base(
+                damage.at(0.5), speed.at(0.5), reach.at(0.5), durability.at(0.5), block.at(0.5));
+    }
+
     /** Each number on its own. */
     public Base roll(RandomSource random) {
         return roll(damage, random);

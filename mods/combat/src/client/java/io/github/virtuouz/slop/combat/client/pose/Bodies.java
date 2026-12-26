@@ -61,6 +61,7 @@ public final class Bodies {
 
     private static final class State {
         final BodyClock clock = new BodyClock();
+        boolean moves;
         @Nullable Entity other;
         // How high their eyes are. The game has them lie down and stand up in one moment.
         float eyes;
@@ -107,6 +108,11 @@ public final class Bodies {
                 state = new State();
                 PLAYERS.put(player.getId(), state);
             }
+            if (file != null && !state.moves) {
+                // Nobody goes on striking on the ground, or stays in the middle of a dash.
+                PlayerPoses.cancel(player);
+            }
+            state.moves = file != null;
             tick(player, state, move, file);
         }
         if (!PLAYERS.isEmpty()) {
@@ -289,6 +295,12 @@ public final class Bodies {
             return;
         }
         Matrix4f usual = new Matrix4f(PLACED).invert().mul(poseStack.last().pose());
+        float lies = player.getSwimAmount(partial);
+        if (player.isVisuallySwimming() && lies > 0) {
+            // The game moves whoever lies down in one step, but tips them over slowly. Until they
+            // lie, that would sink them into the ground.
+            usual.translate(0, 1 - lies, -0.3F * (1 - lies));
+        }
         // Someone who sneaks is drawn a little lower, which the pose doesn't know.
         float up = shown.raised + (player.isCrouching() ? 0.125F : 0);
         Vector3f at =
@@ -315,8 +327,15 @@ public final class Bodies {
     @Nullable private static LivingEntity drawn;
     @Nullable private static Figure figure;
 
-    /** After everything else has posed the model. Whether it changed anything. */
-    static boolean pose(PlayerModel<?> model, Player player, float partial) {
+    /**
+     * After everything else has posed the model.
+     *
+     * @param look how far the player looks to the right of their body, in radians
+     * @param down how far they look down
+     * @return whether it changed anything
+     */
+    static boolean pose(
+            PlayerModel<?> model, Player player, float look, float down, float partial) {
         drawn = null;
         Shown shown = of(player, partial);
         if (shown == null || shown.amount == 0) {
@@ -325,14 +344,14 @@ public final class Bodies {
         int side = side(player);
         float body = Mth.rotLerp(partial, player.yBodyRotO, player.yBodyRot);
         float off = (float) Math.toRadians(body - shown.staging.yaw());
-        float yaw = (float) Math.IEEEremainder(model.head.yRot + off, Math.PI * 2);
+        float yaw = (float) Math.IEEEremainder(look + off, Math.PI * 2);
         Figure all =
                 Figure.of(
                         shown.pose,
                         side,
                         slim(player),
                         yaw,
-                        Math.clamp(model.head.xRot, -1.4F, 1.4F),
+                        Math.clamp(down, -1.4F, 1.4F),
                         shown.staging.meeting());
         float how = shown.amount;
         ThirdPerson.place(model.head, new Limb(all.body().at(), all.head(), Bend.NONE), how);

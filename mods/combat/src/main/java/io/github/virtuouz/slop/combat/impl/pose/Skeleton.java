@@ -173,7 +173,8 @@ public record Skeleton(
                         shaft.reach(fist(main, -side * aside), blade, otherRoot, ARM - 0.2F, 1);
                 Vector3f to = new Vector3f(otherHand).lerp(there, (float) Math.min(1, grasp));
                 other = arm(otherRoot, to, elbow(chest, side, otherRoot, to), side * aside);
-                missing = fist(other, side * aside).sub(to);
+                // A hand that is letting go pulls no more.
+                missing = fist(other, side * aside).sub(to).mul((float) Math.min(1, grasp));
             }
             // What is still out of reach tilts the weapon to where both hands can have it.
             Vector3f line = fist(main, -side * aside).sub(fist(other, side * aside));
@@ -213,14 +214,19 @@ public record Skeleton(
                         (float) (-0.4 * still),
                         pelvis);
 
+        float spin = side * (float) Math.toRadians(p[Channel.SPIN.at()]);
+        chest.rotateLocalY(spin);
+        for (Vector3f one : new Vector3f[] {neck, blade, flat, otherBlade, otherFlat}) {
+            one.rotateY(spin);
+        }
         return new Skeleton(
                 neck,
                 chest,
                 waist,
-                main,
-                other,
-                front,
-                rear,
+                main.around(spin),
+                other.around(spin),
+                front.around(spin),
+                rear.around(spin),
                 blade,
                 flat,
                 otherBlade,

@@ -4,7 +4,6 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.virtuouz.slop.core.api.gear.DataCodecs;
-import java.util.Map;
 import java.util.Optional;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
@@ -18,8 +17,8 @@ import net.minecraft.tags.TagKey;
  * @param ownHands whether it takes both hands, if that isn't as its handle's length says
  * @param blades more blades that fit; from before there were classes
  * @param handles more handles that fit; from before there were lengths
- * @param sizes the size a tier is held at, by the tier's number; other tiers are normal
- * @param heldSize how large the kind is held in the third person, times its size or tier's extra
+ * @param size the size it is held at, or empty for normal. A named weapon may have its own
+ * @param heldSize how large the kind is held in the third person, times its size
  */
 public record WeaponType(
         ResourceLocation item,
@@ -31,14 +30,8 @@ public record WeaponType(
         Optional<TagKey<Part>> blades,
         Optional<TagKey<Part>> handles,
         int weight,
-        Map<String, String> sizes,
+        Optional<String> size,
         double heldSize) {
-
-    static final Codec<String> TIER =
-            Codec.STRING.validate(tier ->
-                    tier.matches("[1-5]")
-                            ? DataResult.success(tier)
-                            : DataResult.error(() -> "not a tier from 1 to 5: " + tier));
 
     static final Codec<WeaponType> CODEC =
             DataCodecs.strict(
@@ -71,9 +64,9 @@ public record WeaponType(
                                                     Codec.intRange(0, 1_000_000)
                                                             .optionalFieldOf("weight", 10)
                                                             .forGetter(WeaponType::weight),
-                                                    Codec.unboundedMap(TIER, Codec.STRING)
-                                                            .optionalFieldOf("sizes", Map.of())
-                                                            .forGetter(WeaponType::sizes),
+                                                    Codec.STRING
+                                                            .optionalFieldOf("size")
+                                                            .forGetter(WeaponType::size),
                                                     DataCodecs.number("held_size", 0.1, 4)
                                                             .optionalFieldOf("held_size", 1.0)
                                                             .forGetter(WeaponType::heldSize))
@@ -88,6 +81,8 @@ public record WeaponType(
                     "blades",
                     "handles",
                     "weight",
+                    "size",
+                    // Of older packs, which is still allowed but does nothing.
                     "sizes",
                     "held_size");
 

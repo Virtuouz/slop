@@ -1,6 +1,5 @@
 {
   "tooltip.slop_weapons.may_roll": "May come with a rarity and effects",
-  "tooltip.slop_weapons.tier": "Tier %s",
   "tooltip.slop_weapons.reroll": "New rarity and effects: ???",
   "tooltip.slop_weapons.reroll.gems": "Gems break if the new rarity has no slot for them:",
   "tooltip.slop_weapons.unknown.rarity": "Unknown rarity (%s)",

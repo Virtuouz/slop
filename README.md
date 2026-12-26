@@ -5,13 +5,13 @@ Slop is a set of Fabric mods for Minecraft 1.21.1, kept in one repository: a sha
 
 - [Mob Affixes](mods/mob-affixes/README.md): hostile mobs with prefixes, suffixes and miniboss tiers
 - [Slop Combat](mods/combat/README.md): movesets, rolls, blocks and stagger
-- [Slop Weapons](mods/weapons/README.md): weapons with random effects and tiers (in preparation)
+- [Slop Weapons](mods/weapons/README.md): weapons with random effects (in preparation)
 - [Slop Armor](mods/armor/README.md): the same for any armor (in preparation)
 - [Slop Magic](mods/magic/README.md): spells cast by tracing a sigil with the mouse (a prototype)
 - [Slop Tooltips](mods/tooltips/README.md): tooltips that wrap, scroll and show details on Shift
 - [Slop Downed](mods/downed/README.md): fall and bleed out instead of dying at once, until a friend helps you up
 - [Slop POI](mods/poi/README.md): generated places that make sense (in preparation)
-- [Slop Biomes](mods/biomes/README.md): biomes put together from files (in preparation)
+- [Slop Biomes](mods/biomes/README.md): biomes put together from files, and where they are (in preparation)
 - [Slop Bosses](mods/bosses/README.md): standalone bosses (in preparation)
 
 What all of it does, for players, is in the [wiki](https://virtuouz.github.io/slop/), which is built
@@ -79,7 +79,8 @@ the frame time of a player's game.
 4. Add `mods/<name>/src/main/resources/fabric.mod.json`. Copy the core's, change the IDs and
    entry points, set `slop:side`, and add `"slop_core": ">=0.1.0"` to `depends`.
 5. For in-game tests, add `mods/<name>/src/gametest/resources/fabric.mod.json` like the core's.
-   Its presence turns them on.
+   Its presence turns them on. They share a flat world with nothing in the way (see `testworld/`):
+   tests start at a random place in it, so none may count on what stands there.
 6. Add `wiki/texts/mods/<name>.md`, its page in the wiki.
 
 The folder joins the build automatically. A feature mod may depend on the core, but never

@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.biomes;
 
+import io.github.virtuouz.slop.biomes.data.Location;
 import io.github.virtuouz.slop.biomes.review.BiomeCommands;
 import io.github.virtuouz.slop.biomes.world.OwnBiome;
 import java.util.HashMap;
@@ -91,7 +92,6 @@ public final class FilesGameTest implements FabricGameTest {
                                         + " slop_biomes_test:built_on_itself",
                                 "life/built_on_the_other.json is left out: built on itself",
                                 "biome/ordinary.json is left out: there is an ordinary biome",
-                                "biome/missing_things.json: ground.patches: there is no noise",
                                 "biome/missing_things.json: ground.top: ",
                                 "biome/missing_things.json: growth.features: there is no placed"
                                         + " feature minecraft:no_such_feature",
@@ -103,6 +103,26 @@ public final class FilesGameTest implements FabricGameTest {
                 "biome/missing_things.json: life.mobs: minecraft:armor_stand never appears by"
                         + " itself");
         expected.add("biome/missing_things.json: life: null takes nothing out");
+        for (String line :
+                List.of(
+                        "ground/broken_shares.json is left out: patches: the shares on top add up to"
+                                + " 1.40, more than 1",
+                        "ground/broken_layers.json is left out: below: minecraft:dirt: not a whole"
+                                + " number from 1 to 48: 2.5",
+                        "ground/broken_height.json is left out: above: not a height, such as"
+                                + " \"120\": high",
+                        "ground/broken_patch.json is left out: patches: shape: not one of spots,"
+                                + " veins: round",
+                        "ground/broken_tiers.json is left out: above: unknown field: above",
+                        "biome/odd_ground.json: ground.top: minecraft:poppy can't be ground",
+                        "biome/odd_ground.json: ground.below: minecraft:grass_block only lives",
+                        "biome/odd_ground.json: ground.shore: minecraft:water can only be a patch",
+                        "biome/odd_ground.json: ground.patches: minecraft:lava can only be on top",
+                        "biome/odd_ground.json: ground.patches: 20 % of the land hurts",
+                        "biome/odd_ground.json: ground.above.90.top: minecraft:oak_slab can't be",
+                        "biome/odd_ground.json: ground.rock: most of it can't hold ores")) {
+            expected.add(line);
+        }
         for (String line : expected) {
             helper.assertTrue(
                     found.stream()
@@ -131,7 +151,14 @@ public final class FilesGameTest implements FabricGameTest {
                 helper,
                 "biomes for new land",
                 placeable,
-                Set.of(WOOD, MOOR, TEST + "ash", TEST + "isles", TEST + "missing_things"));
+                Set.of(
+                        WOOD,
+                        MOOR,
+                        TEST + "ash",
+                        TEST + "isles",
+                        TEST + "mire",
+                        TEST + "missing_things",
+                        TEST + "odd_ground"));
         helper.assertTrue(
                 OwnBiome.of(biome(helper, TEST + "ordinary")).isEmpty(),
                 "The ordinary biome was replaced");
@@ -141,12 +168,17 @@ public final class FilesGameTest implements FabricGameTest {
     @GameTest(template = EMPTY_STRUCTURE)
     public void whatNobodyReadsYetIsKept(GameTestHelper helper) {
         OwnBiome ash = OwnBiome.of(biome(helper, TEST + "ash")).orElseThrow();
-        equal(
-                helper,
-                "location",
-                ash.location().toString(),
-                "{\"dimensions\":[\"minecraft:the_nether\"]}");
         equal(helper, "places", ash.places().toString(), "{\"slop_poi:crypt\":true}");
+        helper.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void aBiomeSaysWhereItIs(GameTestHelper helper) {
+        OwnBiome ash = OwnBiome.of(biome(helper, TEST + "ash")).orElseThrow();
+        Location.Spot spot = ash.location().dimensions().get("minecraft:the_nether");
+        equal(helper, "instead of", spot.insteadOf(), Map.of("#minecraft:is_nether", true));
+        equal(helper, "every", spot.every().orElseThrow(), 2500);
+        helper.assertTrue(spot.rare() && spot.size() == Location.Size.LARGE, "Not as written");
         helper.succeed();
     }
 
