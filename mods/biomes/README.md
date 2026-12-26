@@ -220,7 +220,24 @@ A mob, block, feature, sound or particle that doesn't exist is only missing, and
 taking a mod out shouldn't take biomes with it.
 
 Files are read when the world starts. `/slop_biomes check` (operators) reads them again and lists what
-is wrong; after `/reload` it sees changed files. The world only takes them over with the next start.
+is wrong; after `/reload` it sees changed files. **The world only takes them over with the next
+start**: the game fixes its biomes when it loads, and neither `/reload` nor the mod can change them in
+a running world. `/slop_biomes reload` only says so, and the log does after every `/reload`.
+
+## Commands
+
+All are for operators.
+
+| Command | |
+|---|---|
+| `/slop_biomes list` | Every biome from files: whether new land of this world gets it and if not why, in which dimensions, how much or how rare, and in place of which of the game's biomes |
+| `/slop_biomes here` | The biome you stand in, the one the game had chosen there without us, and the file and data pack it comes from. It also says if the map of today has another one there, as in land made before a file changed |
+| `/slop_biomes nearest <biome> [within]` | Where the nearest land of one of ours is, with a place to click that teleports there. It looks 16384 blocks around you, or as far as you say, up to 65536, on a thread of its own, so the world runs on. No land is made for it. For the game's biomes use `/locate biome` |
+| `/slop_biomes map [blocks]` | The dimension as a picture, see [below](#the-map) |
+| `/slop_biomes check` | What is wrong with the files |
+
+`here` and `nearest` answer for the dimension you are in; for another one use
+`/execute in minecraft:the_nether run slop_biomes ...`.
 
 ## The map
 

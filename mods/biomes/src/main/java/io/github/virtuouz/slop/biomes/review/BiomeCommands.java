@@ -20,6 +20,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
@@ -45,12 +46,28 @@ public final class BiomeCommands {
 
     private BiomeCommands() {}
 
+    /** What whoever changed a file should know, as neither {@code /reload} nor we can do it. */
+    private static final String NO_RELOAD =
+            "Biomes can't be reloaded while a world runs: the game fixes them when it starts. Start"
+                    + " the server (or leave and open the world) again for changed files and"
+                    + " settings. /slop_biomes check reads the files as they are now and lists what"
+                    + " is wrong.";
+
     public static void register() {
+        ServerLifecycleEvents.END_DATA_PACK_RELOAD.register((server, resources, success) -> {
+            if (!SlopBiomes.all(server.registryAccess()).isEmpty()) {
+                SlopBiomes.LOGGER.info("{}", NO_RELOAD);
+            }
+        });
         CommandRegistrationCallback.EVENT.register((dispatcher, access, environment) ->
                 dispatcher.register(
                         literal(SlopBiomes.MOD_ID)
                                 .requires(source -> source.hasPermission(2))
                                 .then(literal("check").executes(c -> check(c.getSource())))
+                                .then(
+                                        literal("reload")
+                                                .executes(c ->
+                                                        say(c.getSource(), List.of(NO_RELOAD))))
                                 .then(literal("list").executes(c -> list(c.getSource())))
                                 .then(literal("here").executes(c -> here(c.getSource())))
                                 .then(nearest())
