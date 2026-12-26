@@ -20,6 +20,7 @@
     "PotionItemMixin",
     "SculkShriekerBlockEntityMixin",
     "ServerPlayerMixin",
+    "SmithingTransformRecipeMixin",
     "ThrownEnderpearlMixin",
     "ThrownPotionMixin",
     "WardenMixin"

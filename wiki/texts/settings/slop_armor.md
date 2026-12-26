@@ -18,11 +18,11 @@ for: server
 - `gem_chests.*`: Which gems a chest may also hold: the loot table of the chest, and one of the tables with gems. Read by the game's `/reload`.
 - `reroll_materials`: How many amethyst shards a new roll at the anvil takes.
 - `reroll_levels`: How many levels it takes.
-- `found.raised_armor`: Armor points that the second best armor has more than its item. It is only found.
-- `found.best_armor`: The same for the best.
-- `found.weights`: How often armor like iron, like diamond, like netherite, the second best and the best come up where several are possible.
-- `found.boss_chance`: How often one of the strongest bosses gives a piece of such armor with its weapon.
-- `found.deep_chests`: Loot tables that may hold a piece of the best two. Read by the game's `/reload`.
+- `found.raised_armor`: The smaller armor bonus on older finds. New finds ignore this setting.
+- `found.best_armor`: The larger bonus on older finds.
+- `found.weights`: How often iron, diamond and netherite come up when several materials fit. The last three weights count together for netherite.
+- `found.boss_chance`: How often one of the strongest bosses gives extra armor with its weapon.
+- `found.deep_chests`: Loot tables that may hold extra armor. Read by the game's `/reload`.
 - `found.deep_chest_chance`: How often such a chest does.
 - `effects.armor`: How many armor points a full share is worth. Effects are paid for with it.
 - `effects.max_share`: The most that the effects of one piece may cost, as a share.

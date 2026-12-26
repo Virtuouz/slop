@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.armor.impl.shell;
 
 import io.github.virtuouz.slop.armor.impl.ArmorConfig;
+import io.github.virtuouz.slop.armor.impl.ArmorRoll;
 import io.github.virtuouz.slop.armor.impl.ArmorSettings;
 import io.github.virtuouz.slop.core.api.gear.bench.BenchChanges;
 import io.github.virtuouz.slop.core.api.gear.bench.BenchOffer;
@@ -9,6 +10,7 @@ import io.github.virtuouz.slop.core.api.gear.bench.BenchTab;
 import io.github.virtuouz.slop.core.api.gear.bench.BenchView;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
@@ -37,7 +39,14 @@ final class ShellTab implements BenchTab {
 
     @Override
     public BenchChanges changes() {
-        return BenchChanges.components(Fit.TYPE, DataComponents.MAX_DAMAGE);
+        return new BenchChanges(
+                Set.of(
+                        Fit.TYPE,
+                        Shells.LEVEL,
+                        DataComponents.MAX_DAMAGE,
+                        DataComponents.ATTRIBUTE_MODIFIERS,
+                        DataComponents.FIRE_RESISTANT),
+                Set.of(ArmorRoll.KEY));
     }
 
     @Override
