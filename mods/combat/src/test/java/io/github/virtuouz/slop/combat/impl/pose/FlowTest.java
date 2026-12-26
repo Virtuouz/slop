@@ -207,32 +207,55 @@ class FlowTest {
         }
     }
 
+    /** Looks at one hand in one's own view, and at the same hand a moment before. */
+    private interface Look {
+        void at(OwnView.Held held, OwnView.Held before, int side, String when);
+    }
+
     /**
      * A fist is closed: in one's own view a weapon stays square to the forearm, give or take a
-     * wrist, whatever is done and whenever, and the arm neither whirls around nor shows its end.
+     * wrist, whatever is done and whenever, and the arm doesn't whirl around.
      */
     @Test
     void aFistNeverOpens() throws Exception {
+        everywhere(
+                (held, before, side, when) -> {
+                    Vector3f forearm = held.arm().forearm();
+                    double tilt = Math.toDegrees(forearm.angle(held.blade())) - 90;
+                    assertTrue(Math.abs(tilt) < 28.5, when + " the weapon tilts by " + tilt);
+                    double turned = Math.toDegrees(forearm.angle(before.arm().forearm())) / STEP;
+                    assertTrue(turned < 90, when + " the arm turns by " + turned + " in a tick");
+                });
+    }
+
+    /** No arm in one's own view seems to be somebody else's. */
+    @Test
+    void anElbowStaysOnItsOwnSide() throws Exception {
+        everywhere(
+                (held, before, side, when) -> {
+                    Vector3f fist = new Vector3f(held.arm().fist()).mul(1, 1, -1);
+                    Vector3f forearm = new Vector3f(held.arm().forearm()).mul(1, 1, -1);
+                    double strays = SeenArm.strays(side, fist, forearm);
+                    // A little more while one movement still fades into another that came late.
+                    double most = when.contains(" late") && !when.contains(" 0 late") ? 0.15 : 0.1;
+                    assertTrue(strays < most, when + " the elbow is off by " + strays);
+                });
+    }
+
+    /** Every combo, whenever the next click comes, every held attack and every still pose. */
+    private static void everywhere(Look look) throws Exception {
         for (Combo combo : combos()) {
             for (int late = 0; late < 14; late++) {
-                List<Moment> all = play(combo, 7, late, new ArrayList<>());
-                String what = combo.name + ", " + late + " late";
-                for (int i = 0; i < all.size(); i++) {
-                    OwnView view = all.get(i).view;
-                    OwnView last = all.get(Math.max(0, i - 1)).view;
-                    String when = what + " at " + all.get(i).time;
-                    held(view.main(), last.main(), when);
-                    if (view.other() != null) {
-                        held(view.other(), last.other(), when + ", other hand");
-                    }
+                OwnView last = null;
+                for (Moment at : play(combo, 7, late, new ArrayList<>())) {
+                    String when = combo.name + ", " + late + " late at " + at.time;
+                    look(look, at.view, last, when);
+                    last = at.view;
                 }
             }
             for (double[] pose : still(combo.set)) {
                 OwnView view = OwnView.of(pose, 1, 1.1F, combo.holding, false);
-                held(view.main(), view.main(), combo.name + " standing");
-                if (view.other() != null) {
-                    held(view.other(), view.other(), combo.name + " standing, other hand");
-                }
+                look(look, view, null, combo.name + " standing");
             }
             Flow.Part heavy = new Flow.Part(combo.set.heavy(), 9, 40);
             AnimationSet set = combo.set;
@@ -240,26 +263,22 @@ class FlowTest {
             OwnView last = null;
             for (double time = -6; time < 40; time += STEP) {
                 OwnView view = OwnView.of(flow.at(time), 1, 1.1F, combo.holding, false);
-                last = last == null ? view : last;
-                held(view.main(), last.main(), combo.name + ", heavy at " + time);
-                if (view.other() != null) {
-                    held(view.other(), last.other(), combo.name + ", other, heavy at " + time);
-                }
+                look(look, view, last, combo.name + ", heavy at " + time);
                 last = view;
             }
         }
     }
 
-    private static List<double[]> still(AnimationSet set) {
-        return List.of(set.ready(), set.fight(), set.sprint(), set.block(), set.perfect());
+    private static void look(Look look, OwnView view, OwnView last, String when) {
+        OwnView before = last == null ? view : last;
+        look.at(view.main(), before.main(), 1, when);
+        if (view.other() != null) {
+            look.at(view.other(), before.other(), -1, when + ", other hand,");
+        }
     }
 
-    private static void held(OwnView.Held at, OwnView.Held before, String when) {
-        Vector3f forearm = at.arm().forearm();
-        double tilt = Math.toDegrees(forearm.angle(at.blade())) - 90;
-        assertTrue(Math.abs(tilt) < 28.5, when + " the weapon tilts by " + tilt);
-        double turned = Math.toDegrees(forearm.angle(before.arm().forearm())) / STEP;
-        assertTrue(turned < 90, when + " the arm turns by " + turned + " in a tick");
+    private static List<double[]> still(AnimationSet set) {
+        return List.of(set.ready(), set.fight(), set.sprint(), set.block(), set.perfect());
     }
 
     /** Nothing gets faster or slower at once, also when the player asks late. */

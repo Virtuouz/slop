@@ -11,8 +11,9 @@ import org.joml.Vector3f;
  *
  * @param quads its surface, with places on the player's skin
  * @param forearm where it points
+ * @param fist where its hand is
  */
-public record OwnArm(List<Quad> quads, Vector3f forearm) {
+public record OwnArm(List<Quad> quads, Vector3f forearm, Vector3f fist) {
     // A little smaller than the game would draw it so near, which lets a weapon look its size.
     static final float PIXEL = 0.8F / 16;
     // From the middle of the grip to the arm's end, in pixels: as deep as in the hand of others.
@@ -53,7 +54,7 @@ public record OwnArm(List<Quad> quads, Vector3f forearm) {
             skin.tube(quads, root, 20, start, 20.5F, layer == 0);
             skin.cap(quads, end, layer == 0);
         }
-        return new OwnArm(quads, along);
+        return new OwnArm(quads, along, new Vector3f(grip));
     }
 
     /** An arm's directions, and where its sides are on a player's skin. */

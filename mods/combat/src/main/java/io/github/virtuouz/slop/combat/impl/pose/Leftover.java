@@ -27,16 +27,6 @@ final class Leftover {
     private final Fading[][] turns = new Fading[Weapon.ALL.size()][3];
     // The arms in one's own view.
     private final List<SeenArm> seen;
-    private final Bent[] arms = new Bent[2];
-
-    /**
-     * Something, and something else that is at an angle to it. Turned each by itself, they could
-     * pass through each other.
-     *
-     * @param turn of the first, and of the side that the second is on
-     * @param bend the angle between them
-     */
-    private record Bent(Fading[] turn, Fading bend) {}
 
     /** One number that fades away from a place, a speed and a change of speed. */
     private record Fading(double off, double pace, double bend, double ticks, double soon) {
@@ -77,6 +67,7 @@ final class Leftover {
                     switch (channel) {
                         case TURN, LEAN -> TURN;
                         case VIEW_HAND, VIEW_OTHER, HOLD, AIM -> VIEW;
+                        case VIEW_ARM, VIEW_OTHER_ARM -> BLADE;
                         default -> PLACE;
                     };
             for (int i = channel.at(); i < channel.at() + channel.size(); i++) {
@@ -92,33 +83,6 @@ final class Leftover {
             turns[i] = turn(pose -> frame(weapon.blade(pose), weapon.edge(pose)), was, is, little);
         }
         seen = Forearm.arms(is[0]);
-        for (int i = 0; i < arms.length; i++) {
-            Channel blade = seen.get(i).weapon();
-            Channel arm = seen.get(i).arm();
-            arms[i] =
-                    bent(
-                            pose -> Weapon.get(pose, blade),
-                            pose -> Weapon.get(pose, arm),
-                            was,
-                            is,
-                            little);
-        }
-    }
-
-    private Bent bent(
-            Function<double[], Vector3f> first,
-            Function<double[], Vector3f> second,
-            double[][] was,
-            double[][] is,
-            double little) {
-        double[] off = new double[3];
-        for (int k = 0; k < 3; k++) {
-            off[k] = first.apply(was[k]).angle(second.apply(was[k]));
-            off[k] -= first.apply(is[k]).angle(second.apply(is[k]));
-        }
-        return new Bent(
-                turn(pose -> frame(first.apply(pose), second.apply(pose)), was, is, little),
-                Fading.of(off, little, ticks, BLADE));
     }
 
     private Fading[] turn(
@@ -151,15 +115,6 @@ final class Leftover {
             blades[i] = Weapon.ALL.get(i).blade(pose);
             edges[i] = Weapon.ALL.get(i).edge(pose);
         }
-        Vector3f[] sides = new Vector3f[arms.length];
-        double[] tilts = new double[arms.length];
-        for (int i = 0; i < arms.length; i++) {
-            Vector3f blade = Weapon.get(pose, seen.get(i).weapon());
-            Vector3f arm = Weapon.get(pose, seen.get(i).arm());
-            tilts[i] = blade.angle(arm) + arms[i].bend.at(t);
-            sides[i] = Weapon.square(arm, blade);
-            turn(arms[i].turn, t, sides[i]);
-        }
         for (int i = 0; i < pose.length; i++) {
             pose[i] += numbers[i].at(t);
         }
@@ -167,21 +122,12 @@ final class Leftover {
             turn(turns[i], t, blades[i], edges[i]);
             Weapon.ALL.get(i).write(pose, blades[i], edges[i]);
         }
-        for (int i = 0; i < arms.length; i++) {
-            Vector3f blade = Weapon.get(pose, seen.get(i).weapon());
-            Weapon.put(pose, seen.get(i).arm(), at(blade, sides[i], tilts[i]));
+        // An arm goes straight from the one to the other: what is between two places where its elbow
+        // can be is another one.
+        for (SeenArm arm : seen) {
+            Vector3f forearm = Weapon.get(pose, arm.arm()).normalize();
+            Weapon.put(pose, arm.arm(), Forearm.held(forearm, Weapon.get(pose, arm.weapon())));
         }
-    }
-
-    /**
-     * A direction at an angle from another one.
-     *
-     * @param side to which side
-     */
-    private static Vector3f at(Vector3f from, Vector3f side, double angle) {
-        return Weapon.square(side, from)
-                .mul((float) Math.sin(angle))
-                .fma((float) Math.cos(angle), from);
     }
 
     private static void turn(Fading[] turn, double t, Vector3f... all) {
