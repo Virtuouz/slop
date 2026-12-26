@@ -26,7 +26,9 @@ final class Pen {
                     inside.add(door.box());
                     inside.addAll(door.passage());
                 });
-        plan.openings().forEach(opening -> inside.add(opening.box()));
+        plan.openings().stream()
+                .filter(opening -> plan.damage().isEmpty() || !opening.kind().equals("breach"))
+                .forEach(opening -> inside.add(opening.box()));
         plan.stairs().forEach(flight -> stairs.add(flight.box()));
         inside.addAll(stairs);
     }

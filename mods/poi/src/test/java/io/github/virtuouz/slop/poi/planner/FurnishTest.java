@@ -86,7 +86,7 @@ class FurnishTest {
         return codec.parse(JsonOps.INSTANCE, json).getOrThrow(AssertionError::new);
     }
 
-    private static Map<String, Piece> shippedPieces() {
+    static Map<String, Piece> shippedPieces() {
         Map<String, Piece> found = new TreeMap<>();
         files("slop_poi/piece", ".json", path -> read(Piece.File.CODEC, json(path)))
                 .forEach((name, file) -> {

@@ -8,9 +8,13 @@
   "license": "All-Rights-Reserved",
   "environment": "*",
   "entrypoints": {
-    "main": ["io.github.virtuouz.slop.biomes.SlopBiomes"]
+    "main": ["io.github.virtuouz.slop.biomes.SlopBiomes"],
+    "client": ["io.github.virtuouz.slop.biomes.client.BiomesClient"]
   },
-  "mixins": ["slop_biomes.mixins.json"],
+  "mixins": [
+    "slop_biomes.mixins.json",
+    { "config": "slop_biomes.client.mixins.json", "environment": "client" }
+  ],
   "accessWidener": "slop_biomes.accesswidener",
   "depends": {
     "fabricloader": ">=${loader}",

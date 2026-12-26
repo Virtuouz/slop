@@ -14,6 +14,7 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.RegistrySynchronization;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
@@ -25,6 +26,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.packs.repository.KnownPack;
 import net.minecraft.server.packs.resources.ResourceProvider;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.BiomeTags;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
@@ -224,6 +226,41 @@ public final class FilesGameTest implements FabricGameTest {
         equal(helper, "sky", wood.getSkyColor(), 0x7D8791);
         equal(helper, "water", wood.getWaterColor(), 0x4B5A52);
         helper.assertTrue(wood.getAmbientParticle().isPresent(), "No particles");
+        equal(helper, "fog", wood.getFogColor(), 0x8F969C);
+        equal(helper, "water fog", wood.getWaterFogColor(), 0x1A211D);
+        equal(helper, "grass", wood.getGrassColor(0, 0), 0x6B7059);
+        equal(helper, "leaves", wood.getFoliageColor(), 0x5A5F4A);
+        equal(
+                helper,
+                "ash",
+                wood.getAmbientParticle().orElseThrow().getOptions().getType(),
+                ParticleTypes.WHITE_ASH);
+        equal(
+                helper,
+                "loop",
+                wood.getAmbientLoop().orElseThrow(),
+                SoundEvents.AMBIENT_SOUL_SAND_VALLEY_LOOP);
+        equal(
+                helper,
+                "mood",
+                wood.getAmbientMood().orElseThrow().getSoundEvent(),
+                SoundEvents.AMBIENT_SOUL_SAND_VALLEY_MOOD);
+        equal(
+                helper,
+                "extra",
+                wood.getAmbientAdditions().orElseThrow().getSoundEvent(),
+                SoundEvents.AMBIENT_SOUL_SAND_VALLEY_ADDITIONS);
+        equal(
+                helper,
+                "extra chance",
+                wood.getAmbientAdditions().orElseThrow().getTickChance(),
+                0.001);
+        equal(
+                helper,
+                "music",
+                wood.getBackgroundMusic().orElseThrow().getEvent(),
+                SoundEvents.MUSIC_BIOME_OLD_GROWTH_TAIGA);
+        helper.assertTrue(OwnBiome.of(wood).isEmpty(), "The biome needed more than the game sends");
         // Chunks name biomes by number.
         Registry<Biome> ours = server.registryAccess().registryOrThrow(Registries.BIOME);
         equal(

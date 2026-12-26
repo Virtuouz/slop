@@ -52,3 +52,12 @@ tasks.named('test') {
 tasks.withType(net.fabricmc.loom.task.RunGameTask).configureEach {
     systemProperty 'slop.poi.sites', project.findProperty('poiSites') ?: ''
 }
+
+// -PdamagePlans=10000 walks that many damaged houses in all.
+tasks.named('test') {
+    if (project.hasProperty('damagePlans')) {
+        systemProperty 'slop.poi.damage.plans', project.property('damagePlans')
+        testLogging.showStandardStreams = true
+        outputs.upToDateWhen { false }
+    }
+}

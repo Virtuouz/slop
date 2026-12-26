@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.biomes.world;
 
 import com.google.gson.JsonObject;
+import io.github.virtuouz.slop.biomes.data.Atmosphere;
 import io.github.virtuouz.slop.biomes.data.Location;
 import java.util.Optional;
 import java.util.function.Function;
@@ -21,13 +22,24 @@ import org.jetbrains.annotations.Nullable;
  * @param ground null if it has the dimension's own
  * @param places its part {@code places} as written, for #385. Empty if there is none.
  * @param location where new land gets it
+ * @param atmosphere extra effects for players with the mod
  */
 public record OwnBiome(
         ResourceLocation id,
         boolean whole,
         @Nullable GroundBlocks ground,
         JsonObject places,
-        Location location) {
+        Location location,
+        Atmosphere atmosphere) {
+    public OwnBiome(
+            ResourceLocation id,
+            boolean whole,
+            @Nullable GroundBlocks ground,
+            JsonObject places,
+            Location location) {
+        this(id, whole, ground, places, location, Atmosphere.NONE);
+    }
+
     /** Implemented by every {@link Biome}, through a mixin. */
     public interface Carrier {
         @Nullable

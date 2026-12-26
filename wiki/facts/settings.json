@@ -90,6 +90,9 @@
     "left_out": [],
     "rare_at_most": 0.05
   },
+  "slop_biomes_client": {
+    "enabled": true
+  },
   "slop_bosses": {
     "bosses": {
       "aveline": {
