@@ -171,7 +171,7 @@ all move as in vanilla.
 
 A resource pack can draw how a kind of weapon moves, instead of the worked-out poses: with the whole
 body, bending elbows, knees and waist, a stance, and feet that stay where they are set down. The own
-view then shows the arms too, as the plain blocks they are, with the grip through the hand. A weapon
+view then shows the arms too, as the plain blocks they are, with the grip square through the fist. A weapon
 stands upright there as the game shows it, points outward as it strikes, and comes back up. It never
 changes what an attack does or when. Swords and hammers are drawn, also as pairs, in
 `assets/slop_combat/slop_combat/animation`. `sword.json` is a good one to start a new kind from, and
@@ -225,6 +225,13 @@ after.
 | `view_hand`, `view_blade`, `view_flat` | The main hand and its weapon in the player's own view. `view_hand` is in blocks from the eyes |
 | `view_other`, `view_other_blade`, `view_other_flat` | The same for the other hand |
 | `aim` | How far the upper body follows the look, 0 to 1 |
+
+In your own view **a fist never opens**: a weapon tilts in it by at most 28 degrees either way from
+standing square to the forearm. If `view_blade` points further, the whole arm turns with it and the
+hand stays where `view_hand` has it. So draw where hand and weapon go; the elbow finds its place by
+itself, out of sight and away from the eyes. With both hands on a shaft this counts for each fist.
+Tests hold every drawn weapon to this. Seen by others, an arm can still be nearly in line with its
+weapon in a blow.
 
 Feet and hips go ahead of the chest, that of the hands, and those of the weapon, by themselves. What
 is hit stops the weapon for a moment in the attacker's own game.

@@ -483,7 +483,7 @@ class BodyTest {
                 OwnView view = OwnView.of(pose, 1, 1.4F, Holding.BOTH, false);
                 for (OwnView.Held held : List.of(view.main(), view.other())) {
                     double angle = Math.toDegrees(held.blade().angle(held.arm().forearm()));
-                    assertTrue(angle > 24.9, "only " + angle);
+                    assertTrue(angle > 61.5, "only " + angle);
                 }
             }
         }
