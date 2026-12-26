@@ -4,5 +4,9 @@
   "material": {
     "item": "minecraft:leather"
   },
-  "cost": 6
+  "cost": 6,
+  "materials": {
+    "slop_core:metal": 10,
+    "slop_core:bone": 5
+  }
 }

@@ -64,13 +64,13 @@ public final class ArmorTooltipGameTest implements FabricGameTest {
         String all = lines.toString();
         for (String key :
                 List.of(
-                        "tooltip.slop_weapons.tier",
                         "rarity.slop_armor.epic",
                         "effect.slop_armor.fresh_blood",
                         "tooltip.slop_armor.worth.why",
                         "tooltip.slop_armor.cost")) {
             helper.assertTrue(all.contains(key), "No " + key + " in " + all);
         }
+        helper.assertFalse(all.contains("tooltip.slop_weapons.tier"), "The tier in " + all);
         helper.assertTrue(
                 ArmorTooltip.frames(five).getFirst().getPath().equals("tier/5"), "The frame");
         helper.assertFalse(

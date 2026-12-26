@@ -6,21 +6,24 @@ import java.util.Optional;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
-/** What a piece of our own armor says about its lining and its set. */
+/** What a piece of our own armor says about its lining, its material and its set. */
 public final class ShellTooltip {
     private ShellTooltip() {}
 
     /**
      * @param viewer whose pieces are counted, or null
+     * @param engine whether there is a combat engine
      */
     public static void add(
             List<Component> lines,
             ItemStack stack,
             HolderLookup.Provider registries,
-            Player viewer) {
+            Player viewer,
+            boolean engine) {
         if (!(stack.getItem() instanceof ShellArmor)) {
             return;
         }
@@ -42,8 +45,14 @@ public final class ShellTooltip {
                     Component.translatable("tooltip.slop_armor.no_lining")
                             .withStyle(ChatFormatting.DARK_GRAY));
         }
-        int worn = viewer == null ? 0 : Shells.worn(viewer).getOrDefault(fit.shell(), 0);
-        Shells.shell(registries, fit.shell())
+        TradeText.blocks(Shells.trade(registries, fit), engine)
+                .forEach(line -> TooltipLines.add(lines, line));
+        if (fit.shell().isEmpty()) {
+            return;
+        }
+        ResourceLocation id = fit.shell().get();
+        int worn = viewer == null ? 0 : Shells.worn(viewer).getOrDefault(id, 0);
+        Shells.shell(registries, id)
                 .ifPresent(shell -> {
                     shell.two().ifPresent(bonus -> bonus(lines, bonus, worn, 2));
                     shell.four().ifPresent(bonus -> bonus(lines, bonus, worn, 4));
