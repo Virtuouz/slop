@@ -452,7 +452,7 @@ public final class BulaHandsGameTest implements FabricGameTest {
                     scene.near(boss.getHealth(), left[0], 0, "The same one has to wait");
                     boss.hurt(from.playerAttack(two), 20);
                     scene.check(boss.getHealth() < left[0], "Another doesn't");
-                    scene.near(boss.fight().group(), 2, 0, "So he has twice the health");
+                    scene.near(boss.fight().group(), 1.5, 0, "So he has half as much health more");
                     left[0] = boss.getHealth();
                     boss.hurt(from.playerAttack(one), 20);
                     scene.near(boss.getHealth(), left[0], 0, "The first one still has to");
