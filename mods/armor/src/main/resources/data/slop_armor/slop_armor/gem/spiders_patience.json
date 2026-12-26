@@ -1,0 +1,17 @@
+{
+  "behavior": {
+    "type": "slop_armor:spiders_patience",
+    "seconds": 3,
+    "up": 0.5,
+    "away": 0.35
+  },
+  "color": "#A8660F",
+  "weight": 10,
+  "model": 5,
+  "slots": [
+    "head",
+    "chest",
+    "legs",
+    "feet"
+  ]
+}

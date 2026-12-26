@@ -4,6 +4,7 @@ import com.google.gson.JsonObject;
 import com.mojang.serialization.JsonOps;
 import io.github.virtuouz.slop.armor.SlopArmor;
 import io.github.virtuouz.slop.core.api.combat.Held;
+import io.github.virtuouz.slop.core.api.combat.Jumps;
 import io.github.virtuouz.slop.core.api.gear.effect.Action;
 import io.github.virtuouz.slop.core.api.gear.effect.Actions;
 import io.github.virtuouz.slop.core.api.gear.effect.EffectContext;
@@ -80,6 +81,8 @@ public final class Families {
     private record Rift(ServerPlayer owner, ServerLevel level, Vec3 at, double radius, int until) {}
 
     static void register() {
+        // After what a player has to prepare, such as the leap of a trim.
+        Jumps.use(SlopArmor.id("thin_place"), 100, Families::jump);
         ServerTickEvents.END_SERVER_TICK.register(TICK.server(Families::tick));
         ServerLivingEntityEvents.AFTER_DAMAGE.register((entity, source, base, taken, blocked) -> {
             if (entity instanceof ServerPlayer player) {
@@ -330,20 +333,26 @@ public final class Families {
     // ---- Rift
 
     /**
-     * The player leaves the ground by their own jump. The game is still checking their movement
-     * then and would put them back, so the step waits for the end of the tick.
+     * Takes the player's jump for a step, if they sneak and one is ready. The game is still
+     * checking their movement then and would put them back, so the step waits for the end of the
+     * tick.
      */
-    public static void jump(ServerPlayer player) {
+    private static Runnable jump(ServerPlayer player) {
         State state = STATES.get(player);
-        if (state != null && player.isShiftKeyDown()) {
-            state.jumped = true;
+        if (state == null
+                || !player.isShiftKeyDown()
+                || state.stepRests > 0
+                || player.isPassenger()
+                || Held.is(player)
+                || bonus(player, Bonus.ThinPlace.class).isEmpty()) {
+            return null;
         }
+        state.jumped = true;
+        // The tick below does the rest, once it knows which way the player moved.
+        return () -> {};
     }
 
     private static void step(ServerPlayer player, State state) {
-        if (state.stepRests > 0 || player.isPassenger() || Held.is(player)) {
-            return;
-        }
         Optional<Bonus.ThinPlace> bonus = bonus(player, Bonus.ThinPlace.class);
         if (bonus.isEmpty()) {
             return;

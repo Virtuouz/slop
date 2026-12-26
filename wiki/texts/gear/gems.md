@@ -3,7 +3,9 @@ state: work
 
 A gem changes how you fight and doesn't count toward the tier. Epic gear holds one and legendary gear two.
 
-You set it at a [workbench](/mods/weapons/). A gem that is replaced breaks, so think twice. A weapon can't hold the same gem twice, and at most {weapons.active_gems} work for you at a time. Any others sleep, and the tooltip says why.
+You set it at a [workbench](/mods/weapons/). A gem that is replaced breaks, so think twice. Nothing can hold the same gem twice, and at most {weapons.active_gems} work for you at a time on your weapons, and two on your armor. Any others sleep, and the tooltip says why.
+
+Each gem is a cut stone in dark metal with a shape, a color and a sign of its own. Everyone sees those on your armor; one that sleeps is dark.
 
 ## blood_debt
 Damage you take is held back for {seconds} s. Each hit of yours pays off part of it: {repaid%} of the damage you deal. What is left then hits you at once and can kill you. For those who attack when others would step back.
@@ -13,3 +15,27 @@ Press the weapon skill key to leave your shade where you stand. Press it again w
 
 ## giants_grip
 You can hold a two-handed weapon in one hand, and so one in each hand. It works from either hand and doesn't count toward the gems at work. Each two-handed weapon needs its own. It is only found with Slop Combat.
+
+## dead_mans_leap
+A pale green drop with two strokes that point up. Jump once more in the air. Until you stand again, every hit on you does {more_damage%} more, and the fall before the leap still counts. Found in desert pyramids, dungeons and nether fortresses.
+
+## patient_shell
+A straw-colored hexagon, plate within plate. Every {seconds} s without attacking a plate grows around you, up to {plates}. Each takes a third off one hit. Any attack of yours breaks them all, even one that misses. Found in dungeons, nether fortresses and bastions.
+
+## old_grudge
+An orange square on its corner, with an ember that never went out. Whoever hit you last does {less%} less to you for {seconds} s, and everyone else {more%} more. Found in pillager outposts, jungle temples, woodland mansions and shipwrecks.
+
+## coffin_sleep
+A gray stone shaped like a coffin, with a thin moon inside. Sneak twice to stand stiff as a corpse for {seconds} s. Hits do {less%} less, but you can neither move nor strike. Then it rests for {rest} s. Whatever grabs you wakes you. Found in desert pyramids.
+
+## spiders_patience
+A round amber with a web inside. Sneak against a wall in the air to cling to it, up to {seconds} s in all, and jump to leap off. Your time comes back when you stand again. Found in mineshafts.
+
+## swallowed_arrow
+A blue triangle with an arrow inside. Every {rest} s, a shot that hits you does only part of its damage. Your next hit within {seconds} s gives the rest to whom you strike. Found in pillager outposts and jungle temples.
+
+## gallows_thread
+A tall violet stone with a thread and its noose inside. Sneak and press the skill key, and a thread pulls you to the block you look at, up to {range} blocks away. A hit on the way cuts it. Then it rests for {rest} s. Found in woodland mansions and shipwrecks.
+
+## shared_vein
+A wide red stone with two rings that hold each other. You take a third of the damage of friends within {range} blocks for them, but only while you have more than {kept%} of your health. Friends are your team, or anyone you haven't fought for a minute. Found in bastions.

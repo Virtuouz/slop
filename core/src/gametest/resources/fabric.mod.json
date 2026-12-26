@@ -20,6 +20,7 @@
       "io.github.virtuouz.slop.core.test.JobsGameTest",
       "io.github.virtuouz.slop.core.test.GearGameTest",
       "io.github.virtuouz.slop.core.test.FreeEffectGameTest",
+      "io.github.virtuouz.slop.core.test.JumpsGameTest",
       "io.github.virtuouz.slop.core.test.MayMoveGameTest",
       "io.github.virtuouz.slop.core.test.BenchGameTest"
     ]

@@ -3,10 +3,12 @@ package io.github.virtuouz.slop.testbed;
 import com.mojang.authlib.GameProfile;
 import io.github.virtuouz.slop.combat.impl.net.ActionMessage;
 import io.github.virtuouz.slop.core.api.config.ConfigFile;
+import io.netty.channel.embedded.EmbeddedChannel;
 import java.io.File;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.lang.management.ManagementFactory;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -28,9 +30,12 @@ import net.minecraft.client.player.RemotePlayer;
 import net.minecraft.client.resources.DefaultPlayerSkin;
 import net.minecraft.client.resources.PlayerSkin;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.network.Connection;
+import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
@@ -69,7 +74,8 @@ import org.slf4j.LoggerFactory;
  * other <x> <z> <yaw> <wide|slim> [cape]} adds one more who holds and wears what the player does at
  * that moment, and {@code pose <stand|walk|sneak|swing>} is what they all do from then on. {@code
  * act <kind> <step> <ticks>} has them all do one of Slop Combat's moves, by the numbers of its
- * message.
+ * message. {@code friend <name> <x> <y> <z>} lets a second player join the server, who stands
+ * still.
  */
 public final class BossShots implements ClientModInitializer {
     private static final int SETTLE_TICKS = 60;
@@ -236,6 +242,8 @@ public final class BossShots implements ClientModInitializer {
             game.player.closeContainer();
         } else if (line.equals("inventory")) {
             game.setScreen(new InventoryScreen(game.player));
+        } else if (line.startsWith("friend ")) {
+            server.execute(() -> join(server, line.split(" ")));
         } else if (line.equals("steady")) {
             game.options.damageTiltStrength().set(0.0);
             game.options.bobView().set(false);
@@ -254,6 +262,30 @@ public final class BossShots implements ClientModInitializer {
                     server.getCommands()
                             .performPrefixedCommand(server.createCommandSourceStack(), line));
         }
+    }
+
+    /** A player whom nobody steers. Unlike {@code players}, the server knows them. */
+    private static void join(MinecraftServer server, String[] parts) {
+        var cookie =
+                CommonListenerCookie.createInitial(
+                        new GameProfile(
+                                UUID.nameUUIDFromBytes(parts[1].getBytes(StandardCharsets.UTF_8)),
+                                parts[1]),
+                        false);
+        ServerPlayer player =
+                new ServerPlayer(
+                        server,
+                        server.overworld(),
+                        cookie.gameProfile(),
+                        cookie.clientInformation());
+        Connection connection = new Connection(PacketFlow.SERVERBOUND);
+        new EmbeddedChannel(connection);
+        server.getPlayerList().placeNewPlayer(connection, player, cookie);
+        player.setGameMode(GameType.SURVIVAL);
+        player.teleportTo(
+                Double.parseDouble(parts[2]),
+                Double.parseDouble(parts[3]),
+                Double.parseDouble(parts[4]));
     }
 
     /** Only in this game: the server knows nothing of them. */

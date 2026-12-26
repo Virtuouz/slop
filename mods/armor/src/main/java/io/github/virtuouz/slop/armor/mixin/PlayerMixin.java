@@ -1,11 +1,11 @@
 package io.github.virtuouz.slop.armor.mixin;
 
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
-import io.github.virtuouz.slop.armor.impl.shell.Families;
 import io.github.virtuouz.slop.armor.impl.shell.Lining;
 import io.github.virtuouz.slop.armor.impl.shell.Linings;
 import io.github.virtuouz.slop.armor.impl.trim.TrimConditions;
-import net.minecraft.server.level.ServerPlayer;
+import io.github.virtuouz.slop.armor.impl.trim.WaterBorn;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.ItemStack;
@@ -57,10 +57,18 @@ public abstract class PlayerMixin {
         Linings.move((Player) (Object) this);
     }
 
-    @Inject(method = "jumpFromGround", at = @At("TAIL"))
-    private void slopArmor$jump(CallbackInfo callback) {
-        if ((Object) this instanceof ServerPlayer player) {
-            Families.jump(player);
-        }
+    // Swimmers go up and down by where they look.
+    @ModifyExpressionValue(
+            method = "travel",
+            at = @At(value = "CONSTANT", args = "doubleValue=0.085"))
+    private double slopArmor$dive(double pull) {
+        return WaterBorn.pull((Player) (Object) this, pull);
+    }
+
+    @ModifyExpressionValue(
+            method = "travel",
+            at = @At(value = "CONSTANT", args = "doubleValue=0.06"))
+    private double slopArmor$rise(double pull) {
+        return WaterBorn.pull((Player) (Object) this, pull);
     }
 }

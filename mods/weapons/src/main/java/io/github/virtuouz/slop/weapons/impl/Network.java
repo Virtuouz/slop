@@ -156,8 +156,13 @@ public final class Network {
         Integer last = PRESSED.get(player);
         if (last == null || now - last >= SKILL_TICKS || now < last) {
             PRESSED.put(player, now);
-            Effects.fire(
-                    ResourceLocation.fromNamespaceAndPath(SlopWeapons.MOD_ID, "use"), player, null);
+            // With a gem that wants it, sneaking and the key are that gem's alone.
+            if (!ActiveGems.sneakSkill(player)) {
+                Effects.fire(
+                        ResourceLocation.fromNamespaceAndPath(SlopWeapons.MOD_ID, "use"),
+                        player,
+                        null);
+            }
             ActiveGems.skill(player);
         }
     }

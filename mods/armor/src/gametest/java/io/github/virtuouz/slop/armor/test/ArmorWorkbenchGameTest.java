@@ -1,7 +1,10 @@
 package io.github.virtuouz.slop.armor.test;
 
+import io.github.virtuouz.slop.armor.SlopArmor;
+import io.github.virtuouz.slop.armor.impl.ArmorRegistries;
 import io.github.virtuouz.slop.armor.impl.ArmorRoll;
 import io.github.virtuouz.slop.armor.impl.ArmorWorkbench;
+import io.github.virtuouz.slop.armor.impl.gem.GemItem;
 import io.github.virtuouz.slop.core.api.gear.bench.BenchMenu;
 import io.github.virtuouz.slop.core.api.gear.bench.BenchOffer;
 import io.github.virtuouz.slop.core.impl.gear.BenchTabs;
@@ -82,6 +85,39 @@ public final class ArmorWorkbenchGameTest implements FabricGameTest {
                     menu.getSlot(BenchMenu.PART).set(TestGems.gem("first"));
                     press(player, menu, 1);
                     onlyGems(helper, before, menu, "second", "first");
+                });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void eachOfOurGemsGoesInAndMakesRoomForTheNext(GameTestHelper helper) {
+        withBench(
+                helper,
+                (player, menu) -> {
+                    menu.getSlot(BenchMenu.ITEM).set(rolled("legendary"));
+                    List<ResourceLocation> gems =
+                            helper
+                                    .getLevel()
+                                    .registryAccess()
+                                    .registryOrThrow(ArmorRegistries.GEMS)
+                                    .keySet()
+                                    .stream()
+                                    .filter(id -> id.getNamespace().equals(SlopArmor.MOD_ID))
+                                    .toList();
+                    helper.assertTrue(gems.size() == 8, "" + gems);
+                    for (ResourceLocation gem : gems) {
+                        helper.assertTrue(
+                                menu.getSlot(BenchMenu.PART).mayPlace(GemItem.of(gem)),
+                                "Not taken: " + gem);
+                        menu.getSlot(BenchMenu.PART).set(GemItem.of(gem));
+                        press(player, menu, 0);
+                        ArmorRoll now =
+                                ArmorRoll.read(menu.getSlot(BenchMenu.ITEM).getItem())
+                                        .orElseThrow();
+                        helper.assertTrue(now.gems().equals(List.of(gem)), gem + ": " + now);
+                        helper.assertFalse(
+                                menu.getSlot(BenchMenu.PART).hasItem(), "Not used: " + gem);
+                    }
+                    count(helper, player, menu, GemItem.ITEM, 0);
                 });
     }
 

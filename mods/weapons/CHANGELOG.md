@@ -1,5 +1,7 @@
 # Unreleased
 
+- Gems are cut stones in dark metal now, told apart by cut, color and what shows inside.
+- Sneaking and the skill key reach only Gallows Thread, a gem of Slop Armor, while it is at work.
 - What a weapon is made of has an advantage and a price. Bone does 10% less damage, blocks better and
   gives a little armor; without Slop Combat it gives more armor and knockback resistance. Metal is as
   before. The head counts for two thirds, the handle for one. Weapons you have change with it. Tooltip

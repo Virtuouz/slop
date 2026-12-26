@@ -6,6 +6,7 @@ import io.github.virtuouz.slop.combat.impl.net.RollReply;
 import io.github.virtuouz.slop.combat.impl.net.RollSettingsMessage;
 import io.github.virtuouz.slop.core.api.combat.ArmorWeight;
 import io.github.virtuouz.slop.core.api.combat.CombatSignals;
+import io.github.virtuouz.slop.core.api.combat.Held;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -195,6 +196,7 @@ public final class Rolls {
                 && !player.isRemoved()
                 && !player.isSpectator()
                 && !player.isSleeping()
+                && !Held.is(player)
                 && !player.isPassenger()
                 && !player.isFallFlying()
                 && !player.isAutoSpinAttack()
