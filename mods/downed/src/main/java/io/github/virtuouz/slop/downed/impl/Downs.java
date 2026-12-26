@@ -226,6 +226,9 @@ public final class Downs {
      * of that time at once.
      */
     private static void bleed(ServerPlayer player, DownState state) {
+        if (state.now != null && state.now.helpedUntil >= 0) {
+            return;
+        }
         long now = time(player.server);
         long ago = now - state.bled;
         if (ago >= 0 && ago < SECOND) {
@@ -285,7 +288,9 @@ public final class Downs {
         if (state == null) {
             return 0;
         }
-        double since = Math.max(0, time(player.server) - state.bled) / (double) SECOND;
+        boolean paused = state.now != null && state.now.helpedUntil >= 0;
+        long until = paused ? state.now.helpedUntil : time(player.server);
+        double since = Math.max(0, until - state.bled) / (double) SECOND;
         return Math.max(0, player.getHealth() / state.bleeds - since);
     }
 
@@ -318,6 +323,9 @@ public final class Downs {
             state.now = new DownState.Try(id);
         }
         state.now.whole = whole;
+        if (!attempt.alone()) {
+            pause(state, time(player.server));
+        }
         state.now.with.put(helper.getUUID(), with);
         boolean joined =
                 state.now.helpers.put(helper.getUUID(), player.server.getTickCount()) == null;
@@ -325,6 +333,14 @@ public final class Downs {
             Messages.show(player, message(player));
         }
         return true;
+    }
+
+    /** Somebody else goes on helping: the time since they last said so was no bleeding. */
+    private static void pause(DownState state, long now) {
+        if (state.now.helpedUntil >= 0) {
+            state.bled += now - state.now.helpedUntil;
+        }
+        state.now.helpedUntil = now;
     }
 
     private static boolean near(Way.Attempt attempt) {
@@ -367,6 +383,9 @@ public final class Downs {
         if (first == null) {
             breakOff(player);
             return;
+        }
+        if (now.helpers.size() == 1 && now.helpers.containsKey(player.getUUID())) {
+            now.helpedUntil = -1;
         }
         if (now.helpers.size() != before) {
             Messages.show(player, message(player));
@@ -432,6 +451,7 @@ public final class Downs {
         if (own != null) {
             // They may leave in this very tick.
             own.health = hit.getHealth();
+            Messages.show(hit, message(hit));
         }
         for (ServerPlayer player : hit.server.getPlayerList().getPlayers()) {
             DownState state = state(player);

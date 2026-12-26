@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.downed.client;
 
 import io.github.virtuouz.slop.core.api.combat.Downed;
 import io.github.virtuouz.slop.core.client.SettingsReceiver;
+import io.github.virtuouz.slop.downed.impl.Holding;
 import io.github.virtuouz.slop.downed.impl.Messages;
 import io.github.virtuouz.slop.downed.impl.SeenDown;
 import net.fabricmc.api.ClientModInitializer;
@@ -18,7 +19,7 @@ import net.minecraft.client.player.LocalPlayer;
 import org.lwjgl.glfw.GLFW;
 
 public final class SlopDownedClient implements ClientModInitializer {
-    /** Far from the keys a player moves and fights with, as it acts at once. */
+    /** Far from the keys a player moves and fights with. */
     static final KeyMapping GIVE_UP =
             new KeyMapping(
                     "key.slop_downed.give_up",
@@ -28,12 +29,25 @@ public final class SlopDownedClient implements ClientModInitializer {
     // The server tells of the health they get up with just after.
     private static final int RISING = 3;
 
+    private static final Holding GIVING_UP = new Holding();
+
     private static long ticks;
     private static long rose = -RISING;
 
     /** This game's own time, for what happens between two messages. */
     static long ticks() {
         return ticks;
+    }
+
+    /** How much of the giving up is done, from 0 to 1. */
+    static float givingUp(float partial) {
+        return GIVING_UP.counts()
+                ? Math.min(1, (GIVING_UP.ticks() + partial) / Math.max(1, giveUpTicks()))
+                : 0;
+    }
+
+    static int giveUpTicks() {
+        return (int) Math.round(Messages.shared().shown().giveUpSeconds() * 20);
     }
 
     /** Whether the player's health changes without a blow: they bleed, or have just got up. */
@@ -44,7 +58,7 @@ public final class SlopDownedClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         KeyBindingHelper.registerKeyBinding(GIVE_UP);
-        SettingsReceiver.register(Messages.wayItems());
+        SettingsReceiver.register(Messages.shared());
         ClientPlayNetworking.registerGlobalReceiver(
                 Messages.State.TYPE, (message, context) -> receive(message));
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> SeenDown.all().clear());
@@ -79,10 +93,9 @@ public final class SlopDownedClient implements ClientModInitializer {
             ticks++;
         }
         boolean down = Downed.is(game.player);
-        while (GIVE_UP.consumeClick()) {
-            if (down && ClientPlayNetworking.canSend(Messages.GiveUp.TYPE)) {
-                ClientPlayNetworking.send(new Messages.GiveUp());
-            }
+        if (GIVING_UP.tick(down, GIVE_UP.isDown(), giveUpTicks())
+                && ClientPlayNetworking.canSend(Messages.GiveUp.TYPE)) {
+            ClientPlayNetworking.send(new Messages.GiveUp());
         }
         if (down && game.screen instanceof AbstractContainerScreen<?>) {
             game.player.closeContainer();

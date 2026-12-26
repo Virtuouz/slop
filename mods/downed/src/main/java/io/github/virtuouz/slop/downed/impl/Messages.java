@@ -67,16 +67,25 @@ public final class Messages {
         }
     }
 
-    /** The items of which one gets the player up by their own hand, so that their game asks. */
-    public record WayItems(List<ResourceLocation> items) implements CustomPacketPayload {
-        public static final Type<WayItems> TYPE = new Type<>(SlopDowned.id("way_items"));
-        static final StreamCodec<ByteBuf, WayItems> CODEC =
-                ResourceLocation.STREAM_CODEC
-                        .apply(ByteBufCodecs.list())
-                        .map(WayItems::new, WayItems::items);
+    /**
+     * What the player's game needs of the server's settings.
+     *
+     * @param items those of which one gets the player up by their own hand, so that their game asks
+     * @param giveUpSeconds how long the key has to be held
+     */
+    public record Shared(List<ResourceLocation> items, double giveUpSeconds)
+            implements CustomPacketPayload {
+        public static final Type<Shared> TYPE = new Type<>(SlopDowned.id("settings"));
+        static final StreamCodec<ByteBuf, Shared> CODEC =
+                StreamCodec.composite(
+                        ResourceLocation.STREAM_CODEC.apply(ByteBufCodecs.list()),
+                        Shared::items,
+                        ByteBufCodecs.DOUBLE,
+                        Shared::giveUpSeconds,
+                        Shared::new);
 
-        private static WayItems own() {
-            return new WayItems(
+        private static Shared own() {
+            return new Shared(
                     Ways.loaded().values().stream()
                             .filter(way -> way.how() == WayFiles.How.USE)
                             .flatMap(way -> way.item().items().stream())
@@ -84,30 +93,31 @@ public final class Messages {
                             .map(item -> BuiltInRegistries.ITEM.getKey(item.value()))
                             .distinct()
                             .sorted()
-                            .toList());
+                            .toList(),
+                    SlopDowned.CONFIG.get().giveUpSeconds());
         }
 
         @Override
-        public Type<WayItems> type() {
+        public Type<Shared> type() {
             return TYPE;
         }
     }
 
-    private static SyncedSettings<WayItems> wayItems;
+    private static SyncedSettings<Shared> shared;
 
     private Messages() {}
 
     public static void register() {
         PayloadTypeRegistry.playS2C().register(State.TYPE, State.CODEC);
         PayloadTypeRegistry.playC2S().register(GiveUp.TYPE, GiveUp.CODEC);
-        wayItems = SyncedSettings.register(WayItems.TYPE, WayItems.CODEC, WayItems::own, PERF);
+        shared = SyncedSettings.register(Shared.TYPE, Shared.CODEC, Shared::own, PERF);
         ServerPlayNetworking.registerGlobalReceiver(
                 GiveUp.TYPE, (message, context) -> Downs.giveUp(context.player()));
     }
 
     /** For the player's game, which receives them. */
-    public static SyncedSettings<WayItems> wayItems() {
-        return wayItems;
+    public static SyncedSettings<Shared> shared() {
+        return shared;
     }
 
     static boolean knows(ServerPlayer player) {

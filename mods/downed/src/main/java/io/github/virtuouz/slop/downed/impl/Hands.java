@@ -65,7 +65,7 @@ public final class Hands {
         }
         return player instanceof ServerPlayer
                 ? Ways.by(WayFiles.How.USE, stack).isPresent()
-                : Messages.wayItems()
+                : Messages.shared()
                         .shown()
                         .items()
                         .contains(BuiltInRegistries.ITEM.getKey(stack.getItem()));

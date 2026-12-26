@@ -286,14 +286,14 @@ public final class BleedingGameTest implements FabricGameTest {
         DownedConfig d = DownedConfig.DEFAULT;
         try (Players players = new Players(helper)) {
             ServerPlayer down = players.down(3, 3);
-            SlopDowned.CONFIG.save(new DownedConfig(false, 20, 30, 4, 30, 5, 2, 20));
+            SlopDowned.CONFIG.save(new DownedConfig(false, 20, 30, 4, 30, 5, 2, 20, 1));
             ServerPlayer player = players.join(5, 3);
             players.strike(player, player.damageSources().cactus());
             helper.assertTrue(player.isDeadOrDying(), "Down instead of dead");
             Downs.tick(down);
             helper.assertTrue(!Downed.is(down) && down.isAlive(), "Left lying");
 
-            SlopDowned.CONFIG.save(new DownedConfig(true, 40, 10, 4, 30, 5, 2, 20));
+            SlopDowned.CONFIG.save(new DownedConfig(true, 40, 10, 4, 30, 5, 2, 20, 1));
             ServerPlayer tough = players.down(3, 5);
             players.near(tough.getHealth(), 40, 0.01, "Health");
             players.near(GettingUp.secondsLeft(tough), 10, 0.1, "Time left");

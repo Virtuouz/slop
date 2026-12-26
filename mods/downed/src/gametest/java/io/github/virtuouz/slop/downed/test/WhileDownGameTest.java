@@ -2,6 +2,8 @@ package io.github.virtuouz.slop.downed.test;
 
 import io.github.virtuouz.slop.core.api.combat.Downed;
 import io.github.virtuouz.slop.downed.impl.Downs;
+import io.github.virtuouz.slop.downed.impl.Holding;
+import io.github.virtuouz.slop.downed.impl.Messages;
 import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
@@ -83,6 +85,44 @@ public final class WhileDownGameTest implements FabricGameTest {
             player.gameMode.useItem(
                     player, level, player.getMainHandItem(), InteractionHand.MAIN_HAND);
             helper.assertTrue(player.isUsingItem(), "Can't drink what is let through");
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void givingUpHasToBeHeld(GameTestHelper helper) {
+        Holding key = new Holding();
+        // Down since before the fall, such as with a finger still on it.
+        key.tick(false, true, 20);
+        for (int i = 0; i < 40; i++) {
+            helper.assertFalse(key.tick(true, true, 20), "Held since before the fall");
+        }
+        key.tick(true, false, 20);
+        for (int i = 0; i < 20; i++) {
+            helper.assertFalse(key.tick(true, true, 20), "Too early, after " + i);
+        }
+        key.tick(true, false, 20);
+        for (int i = 0; i < 20; i++) {
+            helper.assertFalse(key.tick(true, true, 20), "Letting go didn't reset it");
+        }
+        helper.assertTrue(key.tick(true, true, 20), "Not after a second");
+        helper.assertFalse(key.tick(true, true, 20), "Twice");
+        key.tick(true, false, 0);
+        helper.assertTrue(key.tick(true, true, 0), "Not at once with 0");
+        helper.assertTrue(
+                Messages.shared().shown().giveUpSeconds() == 1, "Players aren't told the setting");
+        helper.succeed();
+    }
+
+    /** The command, for players without a key for it, doesn't wait. */
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void theCommandGivesUpAtOnce(GameTestHelper helper) {
+        try (Players players = new Players(helper)) {
+            ServerPlayer player = players.down(3, 3);
+            player.server
+                    .getCommands()
+                    .performPrefixedCommand(player.createCommandSourceStack(), "downed give_up");
+            helper.assertTrue(player.isDeadOrDying(), "Still alive");
         }
         helper.succeed();
     }

@@ -460,6 +460,7 @@
     "crawl_speed_percent": 20.0,
     "downed_health": 20.0,
     "enabled": true,
+    "give_up_seconds": 1.0,
     "help_seconds": 4.0,
     "risen_health_percent": 30.0
   },

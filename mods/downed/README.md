@@ -6,9 +6,11 @@ helps them up. It needs Slop Core, which its jar brings along, and none of the o
 - **Going down.** You have 20 health of your own on the ground and lose it over 30 seconds. Every hit
   takes more. A Totem of Undying comes first and works as always.
 - **While down** you crawl, look around and chat. You can't attack, use items or blocks, jump, ride or
-  open your inventory, and nothing heals you. **Backspace** gives up at once.
+  open your inventory, and nothing heals you. Holding
+  **Backspace** for a second gives up.
 - **Helping.** Another player holds the use key on you for 4 seconds. A hit on either of you breaks it
-  off. You get up with 30% of your health. Several helpers aren't faster, and the bleeding goes on.
+  off. You get up with 30% of your health. Several helpers aren't faster. The bleeding
+  stands still while somebody helps, but hits still hurt and kill.
 - **Again.** Each further time within 5 minutes of the last you bleed twice as fast. A death ends that.
 - **Alone** you go down too, but nobody gets you up.
 - **Dying** on the ground is an ordinary death by what brought you down, with its message, drops,
@@ -38,6 +40,7 @@ player's own game can lower it. Everyone else sees them crawl.
 | `again_minutes` | `5` | How long after going down the next time is worse |
 | `again_factor` | `2` | How much faster you bleed then, each time |
 | `crawl_speed_percent` | `20` | How fast you crawl, next to walking |
+| `give_up_seconds` | `1` | How long the key has to be held to give up, 0 for at once |
 
 Operators can use `/downed down <players>` and `/downed up <players>`.
 

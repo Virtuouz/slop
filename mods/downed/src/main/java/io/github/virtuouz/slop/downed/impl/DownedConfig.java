@@ -15,6 +15,7 @@ import io.github.virtuouz.slop.core.api.config.Settings;
  * @param againMinutes going down again within this time is worse
  * @param againFactor how much faster the bleeding is then, each time
  * @param crawlSpeedPercent of walking
+ * @param giveUpSeconds how long the key has to be held, 0 for at once
  */
 public record DownedConfig(
         boolean enabled,
@@ -24,8 +25,9 @@ public record DownedConfig(
         double risenHealthPercent,
         double againMinutes,
         double againFactor,
-        double crawlSpeedPercent) {
-    public static final DownedConfig DEFAULT = new DownedConfig(true, 20, 30, 4, 30, 5, 2, 20);
+        double crawlSpeedPercent,
+        double giveUpSeconds) {
+    public static final DownedConfig DEFAULT = new DownedConfig(true, 20, 30, 4, 30, 5, 2, 20, 1);
 
     public static final Codec<DownedConfig> CODEC =
             RecordCodecBuilder.create(i ->
@@ -66,6 +68,11 @@ public record DownedConfig(
                                                     "crawl_speed_percent",
                                                     Codec.doubleRange(0, 100),
                                                     DEFAULT.crawlSpeedPercent)
-                                            .forGetter(DownedConfig::crawlSpeedPercent))
+                                            .forGetter(DownedConfig::crawlSpeedPercent),
+                                    Settings.setting(
+                                                    "give_up_seconds",
+                                                    Codec.doubleRange(0, 10),
+                                                    DEFAULT.giveUpSeconds)
+                                            .forGetter(DownedConfig::giveUpSeconds))
                             .apply(i, DownedConfig::new));
 }

@@ -41,6 +41,13 @@ final class DownState {
         int ticks;
         int whole;
 
+        /**
+         * Until when somebody else has surely helped, in the server's time, or below 0 if nobody
+         * else does. The bleeding stands still until then. What comes after counts as bleeding
+         * unless they go on, so that tapping the key gains nothing.
+         */
+        long helpedUntil = -1;
+
         Try(ResourceLocation way) {
             this.way = way;
         }

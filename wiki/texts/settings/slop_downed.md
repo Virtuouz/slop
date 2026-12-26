@@ -11,3 +11,4 @@ for: server
 - `again_minutes`: How long after falling the next time is worse.
 - `again_factor`: How many times as fast you bleed then, each time.
 - `crawl_speed_percent`: How fast you crawl, next to walking.
+- `give_up_seconds`: How long the key has to be held to give up, 0 for at once.

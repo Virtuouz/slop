@@ -19,7 +19,12 @@ public final class SeenDown {
      * @param at when this game heard of it, in its own ticks
      */
     public record Seen(
-            float left, float whole, float done, float takes, List<String> helpers, long at) {}
+            float left, float whole, float done, float takes, List<String> helpers, long at) {
+        /** The bleeding stands still while somebody else helps. */
+        public boolean paused() {
+            return !helpers.isEmpty();
+        }
+    }
 
     private static final Map<UUID, Seen> ALL = new ConcurrentHashMap<>();
 

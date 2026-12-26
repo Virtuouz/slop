@@ -99,6 +99,84 @@ public final class GettingUpGameTest implements FabricGameTest {
                 });
     }
 
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200)
+    public void aRescueBegunInTheLastSecondsSucceedsUnlessSomebodyIsHit(GameTestHelper helper) {
+        Players players = new Players(helper);
+        ServerPlayer late = players.down(2, 2);
+        ServerPlayer hit = players.down(2, 6);
+        ServerPlayer nobodys = players.down(6, 6);
+        ServerPlayer first = players.join(3, 2);
+        ServerPlayer second = players.join(2, 3);
+        ServerPlayer third = players.join(3, 6);
+        // A second and a half.
+        for (ServerPlayer player : List.of(late, hit, nobodys)) {
+            player.setHealth(1);
+        }
+        hold(helper, 1, 100, () -> use(first, late));
+        hold(helper, 3, 100, () -> use(second, late));
+        hold(helper, 1, 100, () -> use(third, hit));
+        double[] left = new double[1];
+        helper.runAfterDelay(10, () -> left[0] = GettingUp.secondsLeft(late));
+        helper.runAfterDelay(
+                50,
+                () -> {
+                    players.near(GettingUp.secondsLeft(late), left[0], 0.001, "Time left");
+                    helper.assertTrue(nobodys.isDeadOrDying(), "Alive without help");
+                    helper.assertTrue(Downed.is(hit), "Bled out while being helped");
+                    hit.invulnerableTime = 0;
+                    hit.hurt(hit.damageSources().cactus(), 2);
+                    helper.assertTrue(hit.isDeadOrDying(), "Helping kept a hit off");
+                });
+        helper.runAfterDelay(
+                85,
+                () -> {
+                    helper.assertTrue(late.isAlive() && !Downed.is(late), "Not up in time");
+                    players.near(late.getHealth(), 6, 0.01, "Health");
+                    players.close();
+                    helper.succeed();
+                });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200)
+    public void theBleedingStandsStillOnlyWhileSomebodyReallyHelps(GameTestHelper helper) {
+        Players players = new Players(helper);
+        ServerPlayer alone = players.down(2, 2);
+        ServerPlayer hit = players.down(2, 4);
+        ServerPlayer tapped = players.down(2, 6);
+        ServerPlayer left = players.down(6, 2);
+        ServerPlayer helpsHit = players.join(3, 4);
+        ServerPlayer taps = players.join(3, 6);
+        ServerPlayer leaves = players.join(6, 3);
+        hold(helper, 1, 41, () -> use(helpsHit, hit));
+        hold(helper, 1, 41, () -> use(leaves, left));
+        // Again and again, but never long enough to be a held key.
+        for (int tick = 1; tick < 105; tick += 14) {
+            helper.runAfterDelay(tick, () -> use(taps, tapped));
+        }
+        helper.runAfterDelay(
+                20,
+                () -> {
+                    hit.invulnerableTime = 0;
+                    hit.hurt(hit.damageSources().cactus(), 2);
+                    players.near(hit.getHealth(), 18, 0.01, "Health after a hit in the pause");
+                });
+        helper.runAfterDelay(42, () -> players.leave(leaves));
+        helper.runAfterDelay(
+                120,
+                () -> {
+                    double without = GettingUp.secondsLeft(alone);
+                    players.near(without, 24, 0.11, "Without help");
+                    players.near(GettingUp.secondsLeft(tapped), without, 0.11, "Tapping");
+                    // Two seconds of help, and 2 points are 3 seconds.
+                    players.near(GettingUp.secondsLeft(left), without + 2, 0.11, "Helper left");
+                    double after = GettingUp.secondsLeft(hit) - without + 3;
+                    helper.assertTrue(
+                            after > 1.6 && after < 2.05, "A hit in between spared " + after + " s");
+                    players.close();
+                    helper.succeed();
+                });
+    }
+
     @GameTest(template = EMPTY_STRUCTURE)
     public void notEverybodyCanHelp(GameTestHelper helper) {
         try (Players players = new Players(helper)) {

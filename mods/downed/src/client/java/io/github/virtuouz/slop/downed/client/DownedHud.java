@@ -30,6 +30,8 @@ final class DownedHud {
     private static final int DIM = 0xFF9A9182;
     private static final int BLOOD = 0xFF9C1F1F;
     private static final int BLOOD_LIGHT = 0xFFC4423A;
+    private static final int DRIED = 0xFF5E4440;
+    private static final int DRIED_LIGHT = 0xFF7A5C55;
     private static final int PLATE = 0xC00B090B;
     private static final int GROOVE = 0xFF241A1B;
 
@@ -72,7 +74,7 @@ final class DownedHud {
     }
 
     private static float left(SeenDown.Seen seen, float partial) {
-        return Math.max(0, seen.left() - since(seen, partial));
+        return seen.paused() ? seen.left() : Math.max(0, seen.left() - since(seen, partial));
     }
 
     /** From 0 to 1, or below 0 if nobody helps. */
@@ -106,21 +108,34 @@ final class DownedHud {
                                 "hud.slop_downed.helped", String.join(", ", seen.helpers()))
                         : Component.translatable("hud.slop_downed.bleeding");
         graphics.drawCenteredString(font, title, middle, top, BONE);
-        bar(graphics, middle - 61, top + 12, 122, 5, share, true, BLOOD, BLOOD_LIGHT);
+        blood(graphics, middle - 61, top + 12, 122, 5, share, seen);
         if (done >= 0) {
             bar(graphics, middle - 61, top + 18, 122, 3, done, false, BONE, BONE);
         }
         String seconds = String.valueOf((int) Math.ceil(left));
-        graphics.drawString(font, seconds, middle + 66, top + 11, BONE);
-        graphics.blit(DROP, middle - 75, top + 8, 0, 0, DROP_WIDTH, DROP_HEIGHT, 9, 12);
-        graphics.drawCenteredString(
-                font,
+        graphics.drawString(font, seconds, middle + 66, top + 11, seen.paused() ? DIM : BONE);
+        if (seen.paused()) {
+            // The sign for a pause instead of the drop.
+            graphics.fill(middle - 74, top + 11, middle - 72, top + 18, BONE);
+            graphics.fill(middle - 70, top + 11, middle - 68, top + 18, BONE);
+        } else {
+            graphics.blit(DROP, middle - 75, top + 8, 0, 0, DROP_WIDTH, DROP_HEIGHT, 9, 12);
+        }
+        String how = SlopDownedClient.giveUpTicks() > 0 ? "hold_give_up" : "give_up";
+        Component giveUp =
                 Component.translatable(
-                        "hud.slop_downed.give_up",
-                        SlopDownedClient.GIVE_UP.getTranslatedKeyMessage()),
-                middle,
-                top + 25,
-                DIM);
+                        "hud.slop_downed." + how,
+                        SlopDownedClient.GIVE_UP.getTranslatedKeyMessage());
+        graphics.drawCenteredString(font, giveUp, middle, top + 25, DIM);
+        float held = SlopDownedClient.givingUp(partial);
+        if (held > 0) {
+            // The text fills from the left while the key is held.
+            int wide = font.width(giveUp);
+            int from = middle - wide / 2;
+            graphics.enableScissor(from, top + 24, from + Math.round(wide * held), top + 35);
+            graphics.drawCenteredString(font, giveUp, middle, top + 25, BLOOD_LIGHT);
+            graphics.disableScissor();
+        }
     }
 
     // ---- For the others
@@ -149,7 +164,7 @@ final class DownedHud {
         graphics.blit(DROP, left - 4, top - 14, 0, 0, DROP_WIDTH, DROP_HEIGHT, 9, 12);
         float done = done(seen, partial);
         float share = Mth.clamp(left(seen, partial) / seen.whole(), 0, 1);
-        bar(graphics, left - 16, top, 32, 3, share, true, BLOOD, BLOOD_LIGHT);
+        blood(graphics, left - 16, top, 32, 3, share, seen);
         if (done >= 0) {
             bar(graphics, left - 16, top + 4, 32, 2, done, false, BONE, BONE);
         }
@@ -193,6 +208,20 @@ final class DownedHud {
                 top,
                 BONE);
         bar(graphics, middle - 40, top + 11, 80, 4, done, false, BONE, BONE);
+    }
+
+    /** How much is left, without the color of fresh blood while it stands still. */
+    private static void blood(
+            GuiGraphics graphics,
+            int x,
+            int y,
+            int width,
+            int height,
+            float share,
+            SeenDown.Seen seen) {
+        int color = seen.paused() ? DRIED : BLOOD;
+        int light = seen.paused() ? DRIED_LIGHT : BLOOD_LIGHT;
+        bar(graphics, x, y, width, height, share, true, color, light);
     }
 
     /**
