@@ -1,6 +1,10 @@
 {
   "weight": "light",
-  "look": "slop_armor:rift_set",
+  "look": "slop_armor:wrap_metal",
+  "looks": {
+    "slop_core:bone": "slop_armor:wrap_bone",
+    "slop_core:arcane": "slop_armor:wrap_arcane"
+  },
   "cost": 4,
   "found": 10,
   "materials": {
