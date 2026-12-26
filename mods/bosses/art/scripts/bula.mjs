@@ -523,7 +523,10 @@ export function write(m){
  // a flat card is drawn from both sides by its front face alone, so that two faces never flicker in one place
  for(const b of g.bones)for(const c of b.cubes)if(c.size[2]==0)delete c.uv.south;
  for(const[d,f,v]of[['geo','bula.geo.json',JSON.stringify(geo)+'\n'],['animations','bula.animation.json',JSON.stringify(m.gecko())+'\n'],['textures','bula.png',png(m.tw,m.th,m.tex)],['textures','bula_glowmask.png',png(m.tw,m.th,m.glow)]]){
-  fs.mkdirSync(dir+d+'/entity',{recursive:true});fs.writeFileSync(dir+d+'/entity/'+f,v)}}
+  fs.mkdirSync(dir+d+'/entity',{recursive:true});fs.writeFileSync(dir+d+'/entity/'+f,v)}
+ // how long each clip is and when its blow falls, in ticks, for the attacks to go by
+ const clips=Object.fromEntries(Object.entries(m.anims).map(([n,a])=>[n,{ticks:Math.round(a.length*20),...a.moment!=null&&{moment:Math.round(a.moment*20)}}]));
+ fs.mkdirSync(dir+'clips',{recursive:true});fs.writeFileSync(dir+'clips/bula.json','{\n'+Object.entries(clips).map(([n,c])=>`  "${n}": ${JSON.stringify(c)}`).join(',\n')+'\n}\n')}
 
 if(import.meta.url.endsWith(process.argv[1]?.split('/').pop())){const m=bula();write(m);
  fs.writeFileSync(new URL('../bula.bbmodel',import.meta.url),JSON.stringify(m.bbmodel()));

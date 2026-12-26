@@ -1,0 +1,8 @@
+{
+  "does": "spare_pearls",
+  "material": {
+    "item": "minecraft:ender_pearl"
+  },
+  "cost": 1,
+  "found": 0
+}

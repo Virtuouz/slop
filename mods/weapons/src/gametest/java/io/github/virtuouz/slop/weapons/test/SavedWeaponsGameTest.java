@@ -31,7 +31,8 @@ import net.minecraft.world.item.TooltipFlag;
  * still be the same weapon: the same numbers, effects, gems and tooltip.
  *
  * <p>The file is never rewritten to make this pass. A change of the shipped data may change what
- * stands next to an item, but never the item.
+ * stands next to an item, but never the item. Since materials have a price (issue #305), those of
+ * bone do a tenth less damage and give armor, and nothing else about them differs.
  */
 public final class SavedWeaponsGameTest implements FabricGameTest {
     private static final String FILE = "/saved-weapons.snbt";
@@ -41,6 +42,7 @@ public final class SavedWeaponsGameTest implements FabricGameTest {
         ServerLevel level = helper.getLevel();
         ListTag weapons = read().getList("weapons", Tag.TAG_COMPOUND);
         helper.assertTrue(weapons.size() > 80, "Only " + weapons.size() + " weapons");
+        int bones = 0;
         for (int i = 0; i < weapons.size(); i++) {
             CompoundTag saved = weapons.getCompound(i);
             String name = saved.getString("name");
@@ -48,11 +50,68 @@ public final class SavedWeaponsGameTest implements FabricGameTest {
             ItemStack stack = ItemStack.parse(level.registryAccess(), item).orElseThrow();
             same(helper, name + " saved again", item, stack.save(level.registryAccess()));
             CompoundTag now = describe(level, stack);
+            if (item.toString().contains("material:\"slop_weapons:bone\"")
+                    && !Weapons.isBroken(stack)) {
+                asBeforeBonesPrice(helper, name, saved, now);
+                bones++;
+            }
             for (String key : now.getAllKeys()) {
                 same(helper, name + " " + key, saved.get(key), now.get(key));
             }
         }
+        helper.assertTrue(bones > 20, "Only " + bones + " of bone");
         helper.succeed();
+    }
+
+    /** Checks what bone changes, and puts back what was there before. */
+    private static void asBeforeBonesPrice(
+            GameTestHelper helper, String name, CompoundTag saved, CompoundTag now) {
+        ListTag before = modifiers(saved);
+        ListTag after = modifiers(now);
+        for (String gives : List.of("armor", "knockback_resistance")) {
+            helper.assertTrue(
+                    after.removeIf(modifier ->
+                            ((CompoundTag) modifier)
+                                    .getString("type")
+                                    .equals("minecraft:generic." + gives)),
+                    name + " gives no " + gives);
+        }
+        for (int i = 0; i < before.size(); i++) {
+            CompoundTag was = before.getCompound(i);
+            CompoundTag is = after.getCompound(i);
+            if (was.getString("id").equals("minecraft:base_attack_damage")) {
+                // With what a player does without a weapon.
+                double wanted = (was.getDouble("amount") + 1) * 0.9 - 1;
+                helper.assertTrue(
+                        Math.abs(is.getDouble("amount") - wanted) < 1e-9,
+                        name + ": " + is + " instead of " + wanted);
+                is.putDouble("amount", was.getDouble("amount"));
+            }
+        }
+
+        ListTag lines = now.getList("tooltip", Tag.TAG_STRING);
+        ListTag old = saved.getList("tooltip", Tag.TAG_STRING);
+        helper.assertTrue(
+                lines.removeIf(line -> line.getAsString().contains("trade.damage.less")),
+                name + " doesn't say its price");
+        lines.removeIf(line ->
+                line.getAsString().contains("attribute.name.generic.armor")
+                        || line.getAsString()
+                                .contains("attribute.name.generic.knockback_resistance"));
+        for (int i = 0; i < Math.min(lines.size(), old.size()); i++) {
+            if (lines.getString(i).contains("attribute.name.generic.attack_damage")
+                    || lines.getString(i).contains("tooltip.slop_weapons.enchanted_damage")) {
+                lines.set(i, old.get(i));
+            }
+        }
+    }
+
+    private static ListTag modifiers(CompoundTag described) {
+        return described
+                .getCompound("refreshed")
+                .getCompound("components")
+                .getCompound("minecraft:attribute_modifiers")
+                .getList("modifiers", Tag.TAG_COMPOUND);
     }
 
     private static void same(GameTestHelper helper, String what, Tag before, Tag after) {

@@ -1,0 +1,4 @@
+{
+  "phases": {"1": {"pause_seconds": 1}},
+  "attacks": {"a": {"kind": "slop_bosses:trial/plain", "weight": 1, "settings": {"hit": 12}}}
+}

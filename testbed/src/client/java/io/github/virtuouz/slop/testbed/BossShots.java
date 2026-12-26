@@ -1,9 +1,12 @@
 package io.github.virtuouz.slop.testbed;
 
+import com.mojang.authlib.GameProfile;
+import io.github.virtuouz.slop.combat.impl.net.ActionMessage;
 import io.github.virtuouz.slop.core.api.config.ConfigFile;
 import java.io.File;
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.lang.management.ManagementFactory;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -11,17 +14,28 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.UUID;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.client.player.RemotePlayer;
+import net.minecraft.client.resources.DefaultPlayerSkin;
+import net.minecraft.client.resources.PlayerSkin;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Difficulty;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.Pose;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
@@ -46,9 +60,16 @@ import org.slf4j.LoggerFactory;
  * block the player looks at and moves the first {@code n} hotbar items into its first slots, and
  * {@code gui <scale> <width> <height>} resizes the window and its screens. {@code point <x> <y>}
  * and {@code click <x> <y>} do that in the open screen, counted from its middle. {@code hud off}
- * hides the hud and the hand, {@code flashes off} turns off the game's flashes, and {@code steady}
+ * hides the hud and the hand, {@code flashes off} turns off the game's flashes, {@code steady}
  * keeps the camera still when the player is hurt or slowed, and shows the dark brightly. {@code
- * view} and {@code film} are those of {@link Film}, {@code press} that of {@link Keys}.
+ * view} and {@code film} are those of {@link Film}, {@code press} that of {@link Keys}. {@code
+ * players <n>} shows that many other players in rows of five around 0, 0, who wear what the player
+ * wears, every other one with slim arms; {@code inventory} opens the player's inventory and {@code
+ * close} any screen. {@code hold <forward|sneak|jump> <0|1>} presses or lets go of a key. {@code
+ * other <x> <z> <yaw> <wide|slim> [cape]} adds one more who holds and wears what the player does at
+ * that moment, and {@code pose <stand|walk|sneak|swing>} is what they all do from then on. {@code
+ * act <kind> <step> <ticks>} has them all do one of Slop Combat's moves, by the numbers of its
+ * message.
  */
 public final class BossShots implements ClientModInitializer {
     private static final int SETTLE_TICKS = 60;
@@ -56,11 +77,14 @@ public final class BossShots implements ClientModInitializer {
 
     private final Map<Integer, String> steps = new TreeMap<>();
     private final List<Float> frames = new ArrayList<>();
+    private final List<Integer> others = new ArrayList<>();
+    private String pose = "stand";
     private boolean opened;
     private String measuring;
     private int measureUntil;
     private long lastFrame;
     private long cpuBefore;
+    private long drawnBefore;
     private int tick = -SETTLE_TICKS;
 
     @Override
@@ -100,6 +124,11 @@ public final class BossShots implements ClientModInitializer {
         tick++;
         Film.tick();
         Keys.tick();
+        for (int id : others) {
+            if (game.level.getEntity(id) instanceof RemotePlayer other) {
+                move(other);
+            }
+        }
         String step = steps.remove(tick);
         if (step != null) {
             step.lines().forEach(line -> run(game, server, line));
@@ -126,12 +155,14 @@ public final class BossShots implements ClientModInitializer {
         // Processor time of all threads, which other programs on the computer disturb far less.
         double cpu = (processorTime() - cpuBefore) / 1e6 / Math.max(1, frames.size());
         LOGGER.info(
-                "measured {}: {} frames, median {} ms, mean {} ms, processor {} ms a frame",
+                "measured {}: {} frames, median {} ms, mean {} ms, processor {} ms a frame, of that {}"
+                        + " ms on the thread that draws",
                 measuring,
                 frames.size(),
                 frames.isEmpty() ? 0 : frames.get(frames.size() / 2),
                 mean,
-                cpu);
+                cpu,
+                (drawingTime() - drawnBefore) / 1e6 / Math.max(1, frames.size()));
         frames.clear();
         measuring = null;
     }
@@ -146,6 +177,10 @@ public final class BossShots implements ClientModInitializer {
             measureUntil = tick + Integer.parseInt(parts[2]);
             lastFrame = 0;
             cpuBefore = processorTime();
+            drawnBefore = drawingTime();
+            // As fast as it can, or the wait for the next frame hides the difference.
+            game.options.framerateLimit().set(260);
+            game.options.enableVsync().set(false);
         } else if (line.startsWith("menu ")) {
             int items = Integer.parseInt(line.substring(5));
             server.execute(() -> openMenu(server.getPlayerList().getPlayers().getFirst(), items));
@@ -168,6 +203,39 @@ public final class BossShots implements ClientModInitializer {
             } else {
                 game.options.hideLightningFlash().set(line.endsWith("off"));
             }
+        } else if (line.startsWith("other ")) {
+            String[] parts = line.split(" ");
+            addPlayer(
+                    game,
+                    Double.parseDouble(parts[1]),
+                    Double.parseDouble(parts[2]),
+                    Float.parseFloat(parts[3]),
+                    parts[4].equals("slim") ? PlayerSkin.Model.SLIM : PlayerSkin.Model.WIDE,
+                    line.endsWith(" cape"));
+        } else if (line.startsWith("pose ")) {
+            pose = line.substring(5);
+        } else if (line.startsWith("hold ")) {
+            boolean down = line.endsWith(" 1");
+            switch (line.split(" ")[1]) {
+                case "sneak" -> game.options.keyShift.setDown(down);
+                case "jump" -> game.options.keyJump.setDown(down);
+                default -> game.options.keyUp.setDown(down);
+            }
+        } else if (line.startsWith("act ")) {
+            String[] parts = line.split(" ");
+            int kind = Integer.parseInt(parts[1]);
+            int part = Integer.parseInt(parts[2]);
+            float ticks = Float.parseFloat(parts[3]);
+            ServerPlayer player = server.getPlayerList().getPlayers().getFirst();
+            for (int id : others) {
+                ServerPlayNetworking.send(player, new ActionMessage(id, kind, part, ticks, 0, 1));
+            }
+        } else if (line.startsWith("players ")) {
+            showPlayers(game, Integer.parseInt(line.substring(8)));
+        } else if (line.equals("close")) {
+            game.player.closeContainer();
+        } else if (line.equals("inventory")) {
+            game.setScreen(new InventoryScreen(game.player));
         } else if (line.equals("steady")) {
             game.options.damageTiltStrength().set(0.0);
             game.options.bobView().set(false);
@@ -188,6 +256,86 @@ public final class BossShots implements ClientModInitializer {
         }
     }
 
+    /** Only in this game: the server knows nothing of them. */
+    private void showPlayers(Minecraft game, int count) {
+        for (int id : others) {
+            game.level.removeEntity(id, Entity.RemovalReason.DISCARDED);
+        }
+        others.clear();
+        for (int i = 0; i < count; i++) {
+            PlayerSkin.Model arms = i % 2 == 0 ? PlayerSkin.Model.WIDE : PlayerSkin.Model.SLIM;
+            addPlayer(game, (i % 5 - 2) * 1.6, -(i / 5) * 1.6, 0, arms, false);
+        }
+    }
+
+    private void addPlayer(
+            Minecraft game, double x, double z, float turned, PlayerSkin.Model arms, boolean cape) {
+        RemotePlayer other = new Other(game, profile(others.size(), arms), cape);
+        // Far from the numbers the server gives.
+        other.setId(-1000 - others.size());
+        other.absMoveTo(x, -60, z, turned, 0);
+        other.setYHeadRot(turned);
+        other.setYBodyRot(turned);
+        for (EquipmentSlot slot : EquipmentSlot.values()) {
+            if (slot != EquipmentSlot.BODY) {
+                other.setItemSlot(slot, game.player.getItemBySlot(slot).copy());
+            }
+        }
+        game.level.addEntity(other);
+        others.add(other.getId());
+    }
+
+    private void move(RemotePlayer other) {
+        other.setPose(pose.equals("sneak") ? Pose.CROUCHING : Pose.STANDING);
+        if (pose.equals("walk")) {
+            // As if they walked, but on the spot.
+            other.walkAnimation.update(0.9F, 0.4F);
+            double yaw = Math.toRadians(other.getYRot());
+            other.xo = other.getX() + 0.2 * Math.sin(yaw);
+            other.zo = other.getZ() - 0.2 * Math.cos(yaw);
+        } else if (pose.equals("swing") && tick % 10 == 0) {
+            other.swing(InteractionHand.MAIN_HAND);
+        }
+    }
+
+    /** Shows the second layer of their skin, and a cape if asked for one. */
+    private static final class Other extends RemotePlayer {
+        private static final ResourceLocation CAPE =
+                ResourceLocation.withDefaultNamespace("textures/block/red_wool.png");
+
+        private final boolean cape;
+
+        private Other(Minecraft game, GameProfile profile, boolean cape) {
+            super(game.level, profile);
+            this.cape = cape;
+            entityData.set(DATA_PLAYER_MODE_CUSTOMISATION, (byte) 127);
+        }
+
+        @Override
+        public PlayerSkin getSkin() {
+            PlayerSkin skin = super.getSkin();
+            return cape
+                    ? new PlayerSkin(
+                            skin.texture(),
+                            skin.textureUrl(),
+                            CAPE,
+                            skin.elytraTexture(),
+                            skin.model(),
+                            skin.secure())
+                    : skin;
+        }
+    }
+
+    /** The game gives a skin by the ID to whoever has none. */
+    private static GameProfile profile(int number, PlayerSkin.Model arms) {
+        for (int i = number * 1000; ; i++) {
+            UUID id = new UUID(0, i);
+            if (DefaultPlayerSkin.get(id).model() == arms) {
+                return new GameProfile(id, "Other" + number);
+            }
+        }
+    }
+
     /** As if the player had clicked the block and put the items in. */
     private static void openMenu(ServerPlayer player, int items) {
         BlockHitResult hit = (BlockHitResult) player.pick(5, 0, false);
@@ -200,6 +348,11 @@ public final class BossShots implements ClientModInitializer {
                     .getSlot(i)
                     .setByPlayer(player.getInventory().removeItemNoUpdate(i));
         }
+    }
+
+    /** Everything here runs on the thread that draws. */
+    private static long drawingTime() {
+        return ManagementFactory.getThreadMXBean().getCurrentThreadCpuTime();
     }
 
     private static void point(Minecraft game, int right, int down, boolean click) {
