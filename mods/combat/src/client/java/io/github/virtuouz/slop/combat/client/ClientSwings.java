@@ -1,6 +1,5 @@
 package io.github.virtuouz.slop.combat.client;
 
-import io.github.virtuouz.slop.combat.api.Attack;
 import io.github.virtuouz.slop.combat.api.DualWielding;
 import io.github.virtuouz.slop.combat.api.Hand;
 import io.github.virtuouz.slop.combat.api.Moveset;
@@ -15,8 +14,9 @@ import io.github.virtuouz.slop.combat.impl.VanillaAttacks;
 import io.github.virtuouz.slop.combat.impl.dual.Dual;
 import io.github.virtuouz.slop.combat.impl.net.AttackMessage;
 import io.github.virtuouz.slop.combat.impl.net.HitsMessage;
+import io.github.virtuouz.slop.combat.impl.net.HoldMessage;
 import io.github.virtuouz.slop.combat.impl.net.SwingReply;
-import io.github.virtuouz.slop.combat.impl.pose.SwingPose;
+import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
@@ -31,6 +31,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -57,6 +58,10 @@ final class ClientSwings {
     private Item held = Items.AIR;
     // Until when the last swing's hit is still coming, for rolls.
     private long hitDue;
+    // For how many ticks the key has been down for an attack to come.
+    private int holding;
+    // Whether the server was told of a heavy attack being held.
+    private boolean told;
     // The two weapons that the grip was last said to be too weak for.
     @Nullable private List<Item> tooHeavy;
 
@@ -75,9 +80,14 @@ final class ClientSwings {
             return pair.map(both -> both.hand(step, heavy)).orElse(Hand.MAIN);
         }
 
-        // The pose counts the attacks of one hand, so that each hand's sides alternate.
-        int poseStep(int step, boolean heavy) {
-            return pair.map(both -> both.handStep(step, heavy)).orElse(step);
+        PlayerPoses.Swing swing(int step, boolean heavy) {
+            return PlayerPoses.swing(moveset(), pair, step, heavy, 20 / Math.max(speed, 0.01));
+        }
+
+        /** What follows an attack if the player goes on. A heavy one ends the combo. */
+        @Nullable
+        PlayerPoses.Swing after(int step, boolean heavy) {
+            return heavy ? null : swing(step + 1, false);
         }
     }
 
@@ -111,6 +121,8 @@ final class ClientSwings {
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> swings.reset());
         ClientPlayNetworking.registerGlobalReceiver(
                 SwingReply.TYPE, (reply, context) -> swings.answered(reply));
+        ClientPlayNetworking.registerGlobalReceiver(
+                HoldMessage.TYPE, (message, context) -> swings.seen(context.client(), message));
         return swings;
     }
 
@@ -148,6 +160,8 @@ final class ClientSwings {
         slot = -1;
         hitDue = 0;
         tooHeavy = null;
+        holding = 0;
+        told = false;
     }
 
     /** The weapon that the engine swings, or empty where vanilla goes on as ever. */
@@ -165,12 +179,16 @@ final class ClientSwings {
                         && VanillaAttacks.atOnce(hit.getEntity())) {
             return Optional.empty();
         }
+        return held(player);
+    }
+
+    private static Optional<Held> held(Player player) {
         Optional<DualWielding.Pair> pair = DualWielding.of(player);
         if (pair.isPresent()) {
             return Optional.of(new Held(pair.get().weapon(), pair, pair.get().speed()));
         }
         double speed = player.getAttributeValue(Attributes.ATTACK_SPEED);
-        return Movesets.of(player.level().registryAccess(), stack)
+        return Movesets.of(player.level().registryAccess(), player.getMainHandItem())
                 .map(found -> new Held(found, Optional.empty(), speed));
     }
 
@@ -244,6 +262,17 @@ final class ClientSwings {
             }
         }
         hold(client, player);
+        held(player).ifPresent(weapon -> prepare(player, weapon));
+    }
+
+    private void prepare(LocalPlayer player, Held weapon) {
+        Moveset moveset = weapon.moveset();
+        List<PlayerPoses.Swing> combo = new ArrayList<>();
+        for (int step = 0; step < moveset.light().size(); step++) {
+            combo.add(weapon.swing(step, false));
+        }
+        PlayerPoses.Swing heavy = moveset.heavy().isPresent() ? weapon.swing(0, true) : null;
+        PlayerPoses.prepare(player, combo, heavy, stamina.holdTicks());
     }
 
     /**
@@ -252,43 +281,53 @@ final class ClientSwings {
      */
     private void hold(Minecraft client, LocalPlayer player) {
         Optional<Held> weapon = key.coming() ? weapon(client, player) : Optional.empty();
+        holding = weapon.isEmpty() ? 0 : holding + 1;
+        // A tap that waits for its turn stays a tap.
+        boolean heavy =
+                weapon.isPresent()
+                        && key.wanted() != AttackKey.Kind.LIGHT
+                        && weapon.get().moveset().heavy().isPresent()
+                        && stamina.enough(player);
+        tellOthers(heavy && holding > HoldMessage.AFTER);
         if (weapon.isEmpty()) {
             PlayerPoses.release(player);
             return;
         }
         Held held = weapon.get();
-        Moveset moveset = held.moveset();
-        double speed = held.speed();
-        int step = timer.nextStep(ticks, held.found().id(), moveset);
-        Attack light = moveset.light().get(step);
-        // A tap that waits for its turn stays a tap.
-        Attack heavy =
-                key.wanted() != AttackKey.Kind.LIGHT && stamina.enough(player)
-                        ? moveset.heavy().orElse(null)
-                        : null;
+        int step = timer.nextStep(ticks, held.found().id(), held.moveset());
+        show(player, 0, held, step, heavy);
+    }
+
+    private void tellOthers(boolean heavy) {
+        if (heavy != told && ClientPlayNetworking.canSend(HoldMessage.TYPE)) {
+            told = heavy;
+            ClientPlayNetworking.send(new HoldMessage(0, heavy));
+        }
+    }
+
+    private void show(Player player, int ago, Held held, int step, boolean heavy) {
         PlayerPoses.hold(
                 player,
-                step,
-                held.hand(step, false),
-                SwingPose.of(
-                                light,
-                                held.poseStep(step, false),
-                                false,
-                                SwingTimer.length(light, speed),
-                                moveset.twoHanded())
-                        .orElse(null),
-                held.pair().isPresent() ? Hand.BOTH : Hand.MAIN,
-                heavy == null
-                        ? null
-                        : SwingPose.of(
-                                        heavy,
-                                        0,
-                                        true,
-                                        SwingTimer.length(heavy, speed),
-                                        moveset.twoHanded())
-                                .orElse(null),
+                ago,
+                held.swing(step, false),
+                heavy && held.moveset().heavy().isPresent() ? held.swing(0, true) : null,
                 stamina.holdTicks(),
-                moveset.twoHanded());
+                held.moveset().twoHanded());
+    }
+
+    /** Another player draws back for a heavy attack, or stops it. */
+    private void seen(Minecraft client, HoldMessage message) {
+        if (client.level == null
+                || !(client.level.getEntity(message.entity()) instanceof Player player)
+                || player == client.player) {
+            return;
+        }
+        Optional<Held> weapon = message.down() ? held(player) : Optional.empty();
+        if (weapon.isPresent()) {
+            show(player, HoldMessage.AFTER, weapon.get(), 0, true);
+        } else {
+            PlayerPoses.release(player);
+        }
     }
 
     private void swing(Minecraft client, LocalPlayer player, Held weapon, boolean heavy) {
@@ -319,11 +358,8 @@ final class ClientSwings {
         Hand hand = weapon.hand(next.swing.step(), heavy);
         PlayerPoses.swing(
                 player,
-                hand,
-                next.swing.attack(),
-                weapon.poseStep(next.swing.step(), heavy),
-                heavy,
-                next.length,
+                weapon.swing(next.swing.step(), heavy),
+                weapon.after(next.swing.step(), heavy),
                 weapon.moveset().twoHanded());
         hitDue = ticks + next.swing.attack().hitTick(next.length);
         // The server has to know which item is held before it hears of the swing.
@@ -364,6 +400,9 @@ final class ClientSwings {
                 break;
             }
             ids.add(target.getId());
+        }
+        if (!ids.isEmpty()) {
+            PlayerPoses.bite(player);
         }
         // Sent for a whiff too: the server holds a roll back until it has heard of the hit.
         ClientPlayNetworking.send(new HitsMessage(swing.number, ids.stream().toList()));
@@ -408,13 +447,12 @@ final class ClientSwings {
                                 : light.get(reply.step() % light.size()),
                         reply.length());
         key.busy(pending.start + pending.length, pending.afterHit());
+        PlayerPoses.Swing shown = pending.weapon.swing(reply.step(), pending.heavy);
         PlayerPoses.correct(
                 Minecraft.getInstance().player,
-                pending.weapon.hand(reply.step(), pending.heavy),
-                pending.swing.attack(),
-                pending.weapon.poseStep(reply.step(), pending.heavy),
-                pending.heavy,
-                reply.length(),
+                new PlayerPoses.Swing(
+                        shown.hand(), shown.attack(), shown.step(), shown.heavy(), reply.length()),
+                pending.weapon.after(reply.step(), pending.heavy),
                 pending.weapon.moveset().twoHanded());
     }
 }

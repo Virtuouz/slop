@@ -18,6 +18,8 @@ public final class Messages {
         PayloadTypeRegistry.playC2S().register(AttackMessage.TYPE, AttackMessage.CODEC);
         PayloadTypeRegistry.playC2S().register(HitsMessage.TYPE, HitsMessage.CODEC);
         PayloadTypeRegistry.playC2S().register(BlockMessage.TYPE, BlockMessage.CODEC);
+        PayloadTypeRegistry.playC2S().register(HoldMessage.TYPE, HoldMessage.CODEC);
+        PayloadTypeRegistry.playS2C().register(HoldMessage.TYPE, HoldMessage.CODEC);
         PayloadTypeRegistry.playS2C().register(GuardMessage.TYPE, GuardMessage.CODEC);
         PayloadTypeRegistry.playS2C().register(SwingReply.TYPE, SwingReply.CODEC);
         PayloadTypeRegistry.playS2C().register(ActionMessage.TYPE, ActionMessage.CODEC);
@@ -52,6 +54,9 @@ public final class Messages {
                 HitsMessage.TYPE,
                 (message, context) ->
                         Swings.hits(context.player(), message.number(), message.entities()));
+        ServerPlayNetworking.registerGlobalReceiver(
+                HoldMessage.TYPE,
+                (message, context) -> Swings.hold(context.player(), message.down()));
         ServerPlayNetworking.registerGlobalReceiver(
                 BlockMessage.TYPE,
                 (message, context) ->
