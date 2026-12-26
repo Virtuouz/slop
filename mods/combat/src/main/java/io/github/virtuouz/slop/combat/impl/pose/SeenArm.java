@@ -100,10 +100,7 @@ record SeenArm(int x, boolean shaft) {
         double room = Math.clamp(HIGH * hand.z + hand.y, 0, BELOW);
         double ahead = (-FOREARM * arm.z - AHEAD) * room / BELOW;
         double high = room - FOREARM * arm.y;
-        return Math.max(0, across)
-                + Math.max(0, ahead)
-                + Math.max(0, high)
-                + enters(x, hand, arm);
+        return Math.max(0, across) + Math.max(0, ahead) + Math.max(0, high) + enters(x, hand, arm);
     }
 
     /** The same for where the arm comes into the picture. */

@@ -218,28 +218,26 @@ class FlowTest {
      */
     @Test
     void aFistNeverOpens() throws Exception {
-        everywhere(
-                (held, before, side, when) -> {
-                    Vector3f forearm = held.arm().forearm();
-                    double tilt = Math.toDegrees(forearm.angle(held.blade())) - 90;
-                    assertTrue(Math.abs(tilt) < 28.5, when + " the weapon tilts by " + tilt);
-                    double turned = Math.toDegrees(forearm.angle(before.arm().forearm())) / STEP;
-                    assertTrue(turned < 90, when + " the arm turns by " + turned + " in a tick");
-                });
+        everywhere((held, before, side, when) -> {
+            Vector3f forearm = held.arm().forearm();
+            double tilt = Math.toDegrees(forearm.angle(held.blade())) - 90;
+            assertTrue(Math.abs(tilt) < 28.5, when + " the weapon tilts by " + tilt);
+            double turned = Math.toDegrees(forearm.angle(before.arm().forearm())) / STEP;
+            assertTrue(turned < 90, when + " the arm turns by " + turned + " in a tick");
+        });
     }
 
     /** No arm in one's own view seems to be somebody else's. */
     @Test
     void anElbowStaysOnItsOwnSide() throws Exception {
-        everywhere(
-                (held, before, side, when) -> {
-                    Vector3f fist = new Vector3f(held.arm().fist()).mul(1, 1, -1);
-                    Vector3f forearm = new Vector3f(held.arm().forearm()).mul(1, 1, -1);
-                    double strays = SeenArm.strays(side, fist, forearm);
-                    // A little more while one movement still fades into another that came late.
-                    double most = when.contains(" late") && !when.contains(" 0 late") ? 0.15 : 0.1;
-                    assertTrue(strays < most, when + " the elbow is off by " + strays);
-                });
+        everywhere((held, before, side, when) -> {
+            Vector3f fist = new Vector3f(held.arm().fist()).mul(1, 1, -1);
+            Vector3f forearm = new Vector3f(held.arm().forearm()).mul(1, 1, -1);
+            double strays = SeenArm.strays(side, fist, forearm);
+            // A little more while one movement still fades into another that came late.
+            double most = when.contains(" late") && !when.contains(" 0 late") ? 0.15 : 0.1;
+            assertTrue(strays < most, when + " the elbow is off by " + strays);
+        });
     }
 
     /** Every combo, whenever the next click comes, every held attack and every still pose. */

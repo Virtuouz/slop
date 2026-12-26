@@ -240,8 +240,8 @@ public final class BodyMotion {
     }
 
     /**
-     * Works out how a weapon's attacks move before the first of them is asked for, as that takes too
-     * long for the thread that draws. May run on any thread.
+     * Works out how a weapon's attacks move before the first of them is asked for, as that takes
+     * too long for the thread that draws. May run on any thread.
      *
      * @param combo the light attacks in their order
      * @param heavy the heavy one, or null

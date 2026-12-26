@@ -122,7 +122,8 @@ final class Leftover {
             turn(turns[i], t, blades[i], edges[i]);
             Weapon.ALL.get(i).write(pose, blades[i], edges[i]);
         }
-        // An arm goes straight from the one to the other: what is between two places where its elbow
+        // An arm goes straight from the one to the other: what is between two places where its
+        // elbow
         // can be is another one.
         for (SeenArm arm : seen) {
             Vector3f forearm = Weapon.get(pose, arm.arm()).normalize();
