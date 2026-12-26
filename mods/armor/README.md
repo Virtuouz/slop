@@ -489,7 +489,8 @@ or `brake`.
 **Looks** are for resource packs: for each tier, `assets/<pack>/shell_models/<look>_<tier>.json` with
 `textures/entity/shell/<look>_<tier>.png` and `..._glow.png`. `mods/armor/art/export.mjs` writes ours.
 Every look keeps to the same seams at neck, waist, wrist and ankle (`SEAMS` in `art/suit.mjs`), so that
-pieces of different shells can be worn together.
+pieces of different shells can be worn together. A box with a 23rd number is an ember and breathes: the number
+is how much later than others, as a part of a breath. In `art/looks.mjs` a material is one with `ember = true`.
 
 A piece's parts are its component `slop_armor:fit`: a `shell`, or a `cut` and a `material`, and a `lining`.
 `spell` is kept for later:

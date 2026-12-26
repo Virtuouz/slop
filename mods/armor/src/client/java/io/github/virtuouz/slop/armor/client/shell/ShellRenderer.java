@@ -253,6 +253,7 @@ public final class ShellRenderer implements ArmorRenderer {
 
         private void layer(
                 ShellModels.Look look, Layer layer, int piece, VertexConsumer out, int light) {
+            Embers.of(wearer == null ? 0 : wearer.getId());
             for (Limb limb : LIMBS.get(piece)) {
                 PoseStack.Pose[] levels = limbs.computeIfAbsent(limb, this::place);
                 look.model().draw(layer, piece, limb, slim, false, levels, out, light, fromCamera);

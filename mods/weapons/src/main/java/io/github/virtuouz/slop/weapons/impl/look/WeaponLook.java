@@ -5,6 +5,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import com.google.gson.JsonParser;
 import com.google.gson.JsonPrimitive;
+import io.github.virtuouz.slop.core.api.look.Picture;
 import io.github.virtuouz.slop.weapons.SlopWeapons;
 import java.util.Map;
 import java.util.Optional;

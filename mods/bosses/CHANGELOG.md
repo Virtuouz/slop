@@ -1,5 +1,6 @@
 # Unreleased
 
+- The embers on Aveline's loot bag glow and fade, and the rim of the eclipse burns on Morwenna's.
 The base for six bosses of their own. Morwenna has the first of her fight and Bula has his; the
 others have none yet. Aveline, Morwenna, Celophane, Ondine,
 Frater 474 and Bula have their models.

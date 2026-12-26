@@ -91,8 +91,10 @@ for (const [name, suit] of Object.entries(families)) {
                 (c.trim ? 1 : 0) | (c.soft ? 2 : 0) | (c.back ? 4 : 0) | (large ? 8 : 0),
                 ...[ax - mid[0], ay - mid[1], mid[2] - az].map(r2), ...b.half.map(r2),
                 ...[-rot[0], -rot[1], rot[2]].map(r2), ...c.size, ...c.uv, mask, bright, Math.round((faint / n) * 15),
+                // An ember: how much later than others it breathes. It runs down the body, and the left is a little late.
+                ...(bright && c.mat.ember ? [r2(0.3 + (24 - mid[1]) * 0.012 + (mid[0] < 0 ? 0.03 : 0))] : []),
             ];
-        }).filter((b) => b.at(-3));
+        }).filter((b) => b[19]);
         const dir = `${assets}shell_models/`, tex = `${assets}textures/entity/shell/`;
         fs.mkdirSync(dir, { recursive: true });
         fs.mkdirSync(tex, { recursive: true });

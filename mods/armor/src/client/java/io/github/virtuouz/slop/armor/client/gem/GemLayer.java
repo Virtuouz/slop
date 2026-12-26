@@ -9,6 +9,8 @@ import io.github.virtuouz.slop.armor.client.mixin.BufferSourceAccessor;
 import io.github.virtuouz.slop.armor.client.shell.Bends;
 import io.github.virtuouz.slop.armor.impl.WornGems;
 import io.github.virtuouz.slop.armor.impl.WornGems.Seen;
+import io.github.virtuouz.slop.core.api.look.Breath;
+import io.github.virtuouz.slop.core.client.look.LookClock;
 import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -21,6 +23,7 @@ import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.FastColor;
 import net.minecraft.world.entity.LivingEntity;
 
 /** Draws the gems on worn armor. */
@@ -35,6 +38,14 @@ public final class GemLayer {
     private static final int GLOW = 13;
     private static final float ASLEEP = 0.3F;
     private static final float SHINE = 0.45F;
+    // An ember between two breaths and at its hottest, and how much of that is left asleep.
+    private static final float COOL = 0.4F;
+    private static final int HOT = 0xFFC46A;
+    private static final float SMOLDER = 0.35F;
+    // The second gem of a piece breathes a little later.
+    private static final double LATER = 0.13;
+    // And two wearers don't breathe as one.
+    private static final double APART = 977;
 
     // Worked out once a tick: what someone wears doesn't change within a frame.
     private static final Map<LivingEntity, Known> KNOWN = new WeakHashMap<>();
@@ -93,6 +104,7 @@ public final class GemLayer {
         int glow =
                 LightTexture.pack(
                         Math.max(LightTexture.block(light), GLOW), LightTexture.sky(light));
+        double now = LookClock.millis() + wearer.getId() * APART;
         boolean shines = false;
         for (Seen gem : gems) {
             GemSetting setting = GemSetting.at(gem.slot(), gem.place());
@@ -102,12 +114,14 @@ public final class GemLayer {
                 setting.band.draw(pose.last(), solid, light, 0xFFFFFF, inWorld);
             }
             setting.holder(gem.look(), near).draw(pose.last(), solid, light, 0xFFFFFF, inWorld);
+            int color = gem.awake() ? gem.color() : GemMesh.shade(gem.color(), ASLEEP);
             setting.stone(gem.look())
                     .draw(
                             pose.last(),
                             solid,
                             gem.awake() ? glow : light,
-                            gem.awake() ? gem.color() : GemMesh.shade(gem.color(), ASLEEP),
+                            color,
+                            GemCut.of(gem.look()).ember ? ember(gem, now) : color,
                             inWorld);
             pose.popPose();
             shines |= gem.awake();
@@ -120,11 +134,28 @@ public final class GemLayer {
             if (gem.awake()) {
                 GemSetting setting = GemSetting.at(gem.slot(), gem.place());
                 enter(pose, place(wearer, gem, setting), model);
+                float bright =
+                        GemCut.of(gem.look()).ember
+                                ? SHINE * (COOL + heat(gem, now) * (1.2F - COOL))
+                                : SHINE;
                 setting.shine.draw(
-                        pose.last(), shine, light, GemMesh.shade(gem.color(), SHINE), false);
+                        pose.last(), shine, light, GemMesh.shade(gem.color(), bright), false);
                 pose.popPose();
             }
         }
+    }
+
+    private static float heat(Seen gem, double now) {
+        return Breath.at(now, (gem.slot().getIndex() + gem.place()) * LATER);
+    }
+
+    /** What glows inside. It never goes out, not even asleep. */
+    private static int ember(Seen gem, double now) {
+        float heat = heat(gem, now);
+        int hot =
+                FastColor.ARGB32.lerp(
+                        heat * heat, GemMesh.shade(gem.color(), COOL + heat * (1 - COOL)), HOT);
+        return gem.awake() ? hot : GemMesh.shade(hot, SMOLDER);
     }
 
     /** Moves to the middle of the gem, on the surface of the armor. */

@@ -1,5 +1,6 @@
 # Unreleased
 
+- Coals glow in the eyes of the skull on the Netherite loot bag.
 - Everyone who took part in the fight of a Netherite or Nether Star boss gets a loot bag of their own,
   and the boss drops one set for whoever takes it. What is in a bag is luck. The boss itself drops less
   than before, so that a lone player gets about the same. This replaces `reward_min_damage_percent`.

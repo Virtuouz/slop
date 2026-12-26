@@ -1,5 +1,7 @@
 # Unreleased
 
+- Fire moves. The lamp on the armor workbench has a real flame that flickers and shines at night, the embers in
+  the bones of Dead King's Embrace breathe, and so does the one in Old Grudge, in the slot and on armor.
 - Trims, set bonuses, linings and gems sleep while their wearer is down, with Slop Downed. Needs Slop Core
   0.27.0.
 - Armor put together from a cut (wrap, mail, plate), a material (metal, bone, arcane) and a lining. Data
