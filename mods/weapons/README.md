@@ -1,6 +1,6 @@
 # Slop Weapons
 
-Weapons with random effects whose total power is still known, shown as tier I to V. **It is in
+Weapons with random effects whose total power is still known, which only loot goes by. **It is in
 development: there are three weapons with seven effects, three gems and one named weapon. Only bosses of
 Mob Affixes drop these three yet; vanilla's and other mods' weapons roll too.**
 
@@ -32,15 +32,17 @@ own. A crafted one is exactly its material, which is 1 here:
 - The tooltip shows what comes out, not what was rolled.
 - The numbers are data: `level` in a material, and `found_base/<source>.json`.
 
-The total power of a weapon is also a score from 0 to 1, shown as tiers I to V in equal fifths. Tier
-II is about diamond, III about netherite and V about 1.5 times netherite. Effects and some parts are
-paid for out of the damage, at most 40% of it. Score and tier describe the weapon without
-enchantments. Weapons from before materials had levels, and named ones, have their score stored
-and are as strong as it says, whatever they are made of.
+Effects and some parts are paid for out of the damage, at most 40% of it. Weapons from before
+materials had levels, and named ones, have a place on the power curve stored, as `score` from 0 to 1
+(0.1 is iron, 0.3 diamond, 0.5 netherite, 0.9 half as strong again), and are as strong as it says,
+whatever they are made of.
+
+How good a weapon is as a whole is one number for loot, the [gear score](../../core/README.md#the-gear-score).
+Players see it nowhere. They compare the numbers in the tooltip.
 
 ## The weapons
 
-Sword, dagger and hammer are in the Combat tab. A weapon given without anything else is tier I, one with a
+Sword, dagger and hammer are in the Combat tab. A weapon given without anything else is a plain one, one with a
 `base` is as strong as its materials, and one with a `score` as strong as that:
 
 ```
@@ -170,41 +172,41 @@ material takes the `color` in its data. How to change or add looks is in [art](a
 ### Size in the hand
 
 A weapon is held raised, so that it shows from the front and side. How large it looks there is its
-size; reach, damage and hit areas don't change, nor does the first person view or the inventory.
+size; reach, damage and hit areas don't change, nor does the inventory.
 
-| Size | Sword and hammer | Dagger | Who has it |
+| Size | Factor | Dagger | Who has it |
 |---|---|---|---|
-| `slop_weapons:normal` | 1 | 1 | tiers I to III, and every dagger |
-| `slop_weapons:large` | 1.35, tier V 1.45 | 1.25, tier V 1.34 | swords and hammers of tiers IV and V |
+| `slop_weapons:normal` | 1 | 1 | swords, daggers and whatever says nothing else |
+| `slop_weapons:large` | 1.35 | 1.25 | hammers |
+| `slop_weapons:great` | 1.45, and 1.15 in the first person | the same | Gravemaker |
 | `slop_weapons:huge` | 1.7 | 1.5 | nothing by itself; it waits for named weapons |
 
-At normal size tiers IV and V are still 10% and 15% larger. A size takes the place of that extra in
-the third person, and says itself what a tier has on top: large gives tier V a little more than
-tier IV. The first person view keeps the 10% and 15%.
-
-A weapon's size is the one on the item, else its weapon type's for its tier (`sizes` in
-`weapon_type`, such as `{ "4": "slop_weapons:large" }`), else normal. On the item it is the
+How good a weapon is has no part in it. Its size is the one on the item, else its named weapon's, else
+its weapon type's (`"size": "slop_weapons:large"` in `weapon_type`), else normal. On the item it is the
 component `slop_weapons:size`, such as `/give @p slop_weapons:sword[slop_weapons:size="huge"]`.
 `/slopweapons size <size>` sets it on the weapon in your main hand (`default` removes it), and a
 named weapon's file and the loot function take `size`.
 
 A kind that is longer or shorter than others has a `held_size` in its `weapon_type`, such as 1.5 (0.1
-to 4, default 1). It multiplies the size, or the tier's extra. Looks only, too.
+to 4, default 1). It multiplies the size. Looks only, too.
 
-A size is a file, `data/<pack>/slop_weapons/size/<name>.json`, with a `factor` and, if some weapons
-differ, `items`. `tiers` multiplies the factor for a tier's weapons:
-`{ "factor": 1.35, "items": { "slop_weapons:dagger": 1.25 }, "tiers": { "5": 1.075 } }`. A size that
-isn't there counts as normal, and the log says so once.
+A size is a file, `data/<pack>/slop_weapons/size/<name>.json`, with a `factor`, `items` if some weapons
+differ, and `first_person` (default 1) for the first person view, where there is little room:
+`{ "factor": 1.35, "items": { "slop_weapons:dagger": 1.25 } }`. A size that isn't there counts as
+normal, and the log says so once. `sizes` in a weapon type and `tiers` in a size, from older packs,
+are allowed and do nothing.
 
 ## Rolled weapons
 
-`/slopweapons give <tiers> [type] [rarity]` (operators) gives you a new weapon. `<tiers>` is one tier such as
-`4` or a range such as `4-5`, `[type]` a weapon type such as `slop_weapons:hammer`, and
-`[rarity]` one such as `slop_weapons:epic`, which also decides the look.
+`/slopweapons give <from> [type] [rarity]` (operators) gives you a new weapon. `<from>` is a source
+such as `boss` or `chest`, or a [score](../../core/README.md#the-gear-score) such as `150` or
+`150-200`, `[type]` a weapon type such as `slop_weapons:hammer`, and `[rarity]` one such as
+`slop_weapons:epic`, which also decides the look. `/slopweapons score` (operators) says the score of
+what you hold.
 
 First the type is picked, then rarity, a blade and a handle that fit it, all by the `weight` in their
-data. Then comes a material that can reach the asked tiers with what the source rolls, by its
-`weight` too, and last the base. If none can, the closest is taken, so a mob never carries what only
+data. Then comes what the base rolls for speed, reach, durability and block, a material that can
+reach the asked score with the damage that the source rolls, by its `weight` too, and last the damage. If none can, the closest is taken, so a mob never carries what only
 a boss has. A material needs something to repair it with. Now and then the handle gets another one.
 Rarities come up as Common 45%, Uncommon 30%, Rare 15%, Epic 8% and Legendary 2%.
 
@@ -214,10 +216,13 @@ the killed mob says so, and everything else is a chest:
 
 ```json
 { "type": "minecraft:item", "name": "slop_weapons:sword",
-  "functions": [ { "function": "slop_weapons:weapon", "tiers": [4, 5], "type": "any" } ] }
+  "functions": [ { "function": "slop_weapons:weapon", "score": [120, 165], "type": "any" } ] }
 ```
 
-The function and the request also take `named`, the ID of a named weapon; the tiers then don't count.
+Without a `score` it is what is usual at that source. `tiers` from 1 to 5, as older tables have them,
+are still read as the scores of what they gave.
+
+The function and the request also take `named`, the ID of a named weapon; the score then doesn't count.
 Other Slop mods ask for weapons through the core's `LootRequests`.
 
 ## Named weapons
@@ -225,7 +230,7 @@ Other Slop mods ask for weapons through the core's `LootRequests`.
 A named weapon is a fixed recipe. It can't be re-rolled at the anvil, and the workbench doesn't swap
 its blade or handle. Its gem slots are yours to fill.
 
-**Gravemaker** is a hammer (Legendary, tier V, Grave Slab, Long Handle, bone). Its effect, Shallow
+**Gravemaker** is a hammer (Legendary, Grave Slab, Long Handle, bone). Its effect, Shallow
 Grave, goes off on every fifth hit on the same enemy: a mob is pinned where it stands for 2 s; a boss
 takes 30% more damage from that hit and 20 stagger (stagger needs Slop Combat).
 
@@ -299,8 +304,7 @@ A weapon that comes up empty stays exactly as vanilla makes it. Weapons you alre
 grid or a trade says that the weapon may roll. The anvil rolls any of them, the first time too, for
 the price of a re-roll and with every rarity.
 
-- **Tier** follows the weapon's damage and speed: about II for diamond and III for netherite. A
-  smithing upgrade keeps the roll and the base, and raises the tier.
+- A smithing upgrade keeps the roll and the base.
 - **Effects** work at half the strength of ours, because the damage isn't reduced for them.
   Featherweight is either on or off, so it can't work at half: it works fully and rolls half as
   often instead (its `weight` times `effect_power`). The gem works fully.
@@ -319,7 +323,7 @@ weapons keep theirs. An effect's own `other_weapons` number scales it further.
 
 ## Tooltips
 
-With [Slop Tooltips](../tooltips/README.md) installed, a weapon's tooltip shows its name, tier and
+With [Slop Tooltips](../tooltips/README.md) installed, a weapon's tooltip shows its name,
 rarity, damage and speed, and the names of its effects and gems. Holding Shift adds what they do
 with their numbers, its parts, material and lore. Without it everything shows at once, as vanilla
 draws it, with long lines wrapped to fit the screen.
@@ -328,15 +332,15 @@ The details have the weapon's reach in blocks, how much its block stops of 10 da
 that costs (with Slop Combat), and its durability, as bare numbers. Other mods' weapons have them only
 if they rolled a base.
 
-Rolled weapons, vanilla's and other mods' too, get a frame for their rarity, and tier V and the
-named weapons one that moves (`animate` in Slop Tooltips' settings stops it). The frames are
+Rolled weapons, vanilla's and other mods' too, get a frame for their rarity. Those of
+Legendary and the named weapons move (`animate` in Slop Tooltips' settings stops it). The frames are
 ordinary tooltip styles in `assets/slop_weapons/tooltip_styles`, so a resource pack can change
 them. A weapon wears the first of these that exists:
 
 | Style | For |
 |---|---|
 | `<namespace>:named/<name>` | The named weapon with this ID |
-| `slop_weapons:tier/5` | Tier V |
+| `slop_weapons:rarity/legendary` | Named weapons without a frame of their own |
 | `<namespace>:rarity/<name>` | The rarity with this ID |
 
 `node mods/weapons/art/tooltips.mjs` draws them.
@@ -344,10 +348,10 @@ them. A weapon wears the first of these that exists:
 ## Effects
 
 A rolled weapon gets as many effects as its rarity says. Their cost comes out of its damage, so
-stronger effects mean a little less damage and the tier stays the same. They work while the weapon
+stronger effects mean a little less damage. They work while the weapon
 is in the main hand, and the tooltip names each one with its numbers.
 
-| Effect | What it does | Numbers on a tier III weapon |
+| Effect | What it does | Numbers on crafted netherite |
 |---|---|---|
 | Bleeding | Each hit does damage over 3 s, up to 6 stacks. Not on skeletons, golems and others without blood | about 1 damage per sword hit |
 | Grave Chill | 20% chance on a hit to slow for 3 s, half as long on bosses | 26% to 43% slower |
@@ -414,7 +418,7 @@ The price is the item tag `slop_weapons:reroll_material` and two settings below.
 
 ## Gems
 
-Gems change how you fight. They don't count toward the tier. Epic weapons have one gem slot and
+Gems change how you fight. They cost the weapon nothing. Epic weapons have one gem slot and
 Legendary weapons two.
 
 | Gem | What it does |

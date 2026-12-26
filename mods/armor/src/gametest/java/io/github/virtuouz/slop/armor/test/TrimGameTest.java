@@ -257,8 +257,9 @@ public final class TrimGameTest implements FabricGameTest {
         ArmorConfig.file()
                 .save(
                         new ArmorConfig(
+                                config.version(),
                                 config.enabled(),
-                                config.tiers(),
+                                config.found(),
                                 config.effects(),
                                 config.chances(),
                                 config.excluded(),

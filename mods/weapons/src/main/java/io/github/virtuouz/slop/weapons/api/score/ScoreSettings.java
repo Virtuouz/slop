@@ -6,7 +6,7 @@ import java.util.Objects;
 /**
  * The numbers server owners may change.
  *
- * @param powerScale scales the budget of every weapon; the tier doesn't change
+ * @param powerScale scales the budget of every weapon; the score doesn't change
  * @param maxShare how much of the budget all effects and priced parts may take together
  */
 public record ScoreSettings(PowerCurve curve, double powerScale, double maxShare) {

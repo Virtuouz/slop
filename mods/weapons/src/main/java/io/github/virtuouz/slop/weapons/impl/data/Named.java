@@ -16,6 +16,7 @@ import net.minecraft.resources.ResourceLocation;
  * score is rolled, within its range.
  *
  * @param type a weapon type's ID
+ * @param score its place on the power curve, which isn't the gear score that loot asks for
  * @param handleMaterial the handle's, if it isn't the blade's
  * @param effects each with its share of the budget, which never shrinks
  * @param lore a line under the name in the tooltip

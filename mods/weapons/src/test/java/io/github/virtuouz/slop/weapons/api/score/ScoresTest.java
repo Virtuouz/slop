@@ -6,7 +6,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.virtuouz.slop.core.api.gear.score.EffectShare;
 import io.github.virtuouz.slop.core.api.gear.score.Price;
-import io.github.virtuouz.slop.core.api.gear.score.Tiers;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
@@ -40,7 +39,6 @@ class ScoresTest {
         assertEquals(3.73, stats.effects().get(1).value(), 0.005);
         assertEquals(16.61, stats.damage(), 0.005);
         assertEquals(12.08, stats.damage() * 0.8 / 1.1, 0.005);
-        assertEquals(4, Tiers.of(0.72));
         assertEquals(0.72, Scores.evaluate(SETTINGS, stats, 1.1, handle), 1e-9);
     }
 
@@ -82,38 +80,6 @@ class ScoresTest {
                 () ->
                         new PowerCurve(
                                 List.of(new PowerCurve.Point(0, 8), new PowerCurve.Point(0.9, 9))));
-    }
-
-    @Test
-    void tiersIncludeTheirLowerEnd() {
-        assertEquals(1, Tiers.of(0));
-        assertEquals(1, Tiers.of(0.19999));
-        assertEquals(2, Tiers.of(0.2));
-        assertEquals(3, Tiers.of(0.4));
-        assertEquals(4, Tiers.of(0.6));
-        assertEquals(5, Tiers.of(0.8));
-        assertEquals(5, Tiers.of(1));
-    }
-
-    @Test
-    void borderScoreKeepsItsTierThroughStats() {
-        for (int tier = 2; tier <= Tiers.COUNT; tier++) {
-            double score = Tiers.score(tier, tier, 0);
-            WeaponStats stats = plain(score, HAMMER);
-            assertEquals(tier, Tiers.of(Scores.evaluate(SETTINGS, stats, 1.1, List.of())));
-        }
-    }
-
-    @Test
-    void requestedTiersRollEvenly() {
-        assertEquals(0.6, Tiers.score(4, 5, 0), 1e-9);
-        assertEquals(0.8, Tiers.score(4, 5, 0.5), 1e-9);
-        assertEquals(1, Tiers.score(4, 5, Math.nextDown(1.0)), 1e-9);
-        for (int tier = 1; tier <= Tiers.COUNT; tier++) {
-            assertEquals(tier, Tiers.of(Tiers.score(tier, tier, Math.nextDown(1.0))));
-        }
-        assertThrows(IllegalArgumentException.class, () -> Tiers.score(5, 4, 0));
-        assertThrows(IllegalArgumentException.class, () -> Tiers.score(0, 2, 0));
     }
 
     @Test

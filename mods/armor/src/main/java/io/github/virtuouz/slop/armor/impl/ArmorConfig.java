@@ -1,5 +1,7 @@
 package io.github.virtuouz.slop.armor.impl;
 
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.virtuouz.slop.armor.SlopArmor;
@@ -10,12 +12,14 @@ import io.github.virtuouz.slop.core.api.gear.GearChances;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
 import net.minecraft.resources.ResourceLocation;
 
 /**
  * {@code config/slop_armor.json}.
  *
+ * @param version of the file, which {@link #UPGRADE} goes by
  * @param enabled off, nothing new is rolled; what has a roll keeps it
  * @param chances how often armor rolls, by where it comes from
  * @param excluded item IDs and mod IDs that never roll
@@ -25,8 +29,9 @@ import net.minecraft.resources.ResourceLocation;
  * @param gemChests loot tables, mostly of chests, and the table with gems that each also rolls
  */
 public record ArmorConfig(
+        int version,
         boolean enabled,
-        Tiers tiers,
+        Found found,
         Effects effects,
         GearChances chances,
         List<String> excluded,
@@ -38,23 +43,25 @@ public record ArmorConfig(
         boolean freePieces,
         Map<ResourceLocation, ResourceLocation> gemChests) {
     /**
-     * @param fourArmor armor points a piece of tier IV has more than the item itself
-     * @param fiveArmor the same for tier V
-     * @param weights how often each tier comes up where a range of tiers is asked for
-     * @param bossChance how often a boss that gives weapons of tier V also gives armor of the tiers
-     *     from IV that it gives
-     * @param deepChests loot tables that may hold a piece of tier IV or V
+     * What is found, in five steps: like iron, diamond and netherite, and two that are better.
+     *
+     * @param raisedArmor armor points a piece of the fourth step has more than the item itself
+     * @param bestArmor the same for the fifth
+     * @param weights how often each step comes up where several fit
+     * @param bossChance how often one of the strongest bosses, which may give the best weapons,
+     *     also gives armor of the last two steps
+     * @param deepChests loot tables that may hold a piece of them
      * @param deepChestChance how often they do
      */
-    public record Tiers(
-            double fourArmor,
-            double fiveArmor,
+    public record Found(
+            double raisedArmor,
+            double bestArmor,
             List<Integer> weights,
             double bossChance,
             List<ResourceLocation> deepChests,
             double deepChestChance) {
-        static final Tiers DEFAULT =
-                new Tiers(
+        static final Found DEFAULT =
+                new Found(
                         0.5,
                         1,
                         List.of(40, 30, 20, 8, 2),
@@ -65,44 +72,44 @@ public record ArmorConfig(
                                 ResourceLocation.withDefaultNamespace("chests/end_city_treasure")),
                         0.01);
 
-        private static final Codec<Tiers> CODEC =
+        private static final Codec<Found> CODEC =
                 RecordCodecBuilder.create(i ->
                         i.group(
                                         Settings.setting(
-                                                        "tier_4_armor",
+                                                        "raised_armor",
                                                         Codec.doubleRange(0, 10),
-                                                        DEFAULT.fourArmor)
-                                                .forGetter(Tiers::fourArmor),
+                                                        DEFAULT.raisedArmor)
+                                                .forGetter(Found::raisedArmor),
                                         Settings.setting(
-                                                        "tier_5_armor",
+                                                        "best_armor",
                                                         Codec.doubleRange(0, 10),
-                                                        DEFAULT.fiveArmor)
-                                                .forGetter(Tiers::fiveArmor),
+                                                        DEFAULT.bestArmor)
+                                                .forGetter(Found::bestArmor),
                                         Settings.setting(
                                                         "weights",
                                                         Codec.intRange(0, 1_000_000).listOf(5, 5),
                                                         DEFAULT.weights)
-                                                .forGetter(Tiers::weights),
+                                                .forGetter(Found::weights),
                                         Settings.setting(
                                                         "boss_chance",
                                                         Codec.doubleRange(0, 1),
                                                         DEFAULT.bossChance)
-                                                .forGetter(Tiers::bossChance),
+                                                .forGetter(Found::bossChance),
                                         Settings.setting(
                                                         "deep_chests",
                                                         ResourceLocation.CODEC.listOf(),
                                                         DEFAULT.deepChests)
-                                                .forGetter(Tiers::deepChests),
+                                                .forGetter(Found::deepChests),
                                         Settings.setting(
                                                         "deep_chest_chance",
                                                         Codec.doubleRange(0, 1),
                                                         DEFAULT.deepChestChance)
-                                                .forGetter(Tiers::deepChestChance))
-                                .apply(i, Tiers::new));
+                                                .forGetter(Found::deepChestChance))
+                                .apply(i, Found::new));
 
-        /** What the tier adds to the item's own armor points. */
-        double armor(int tier) {
-            return tier >= 5 ? fiveArmor : tier == 4 ? fourArmor : 0;
+        /** What a step adds to the item's own armor points. */
+        double armor(int step) {
+            return step >= 5 ? bestArmor : step == 4 ? raisedArmor : 0;
         }
     }
 
@@ -200,10 +207,31 @@ public record ArmorConfig(
         }
     }
 
+    /** Version 1 calls {@code found} what was {@code tiers} before. */
+    static final ConfigFile.Upgrade UPGRADE =
+            new ConfigFile.Upgrade(1, Set.of(), 0, ArmorConfig::change);
+
+    private static void change(JsonObject file) {
+        if (!(file.remove("tiers") instanceof JsonObject found) || file.has("found")) {
+            return;
+        }
+        rename(found, "tier_4_armor", "raised_armor");
+        rename(found, "tier_5_armor", "best_armor");
+        file.add("found", found);
+    }
+
+    private static void rename(JsonObject file, String before, String now) {
+        JsonElement value = file.remove(before);
+        if (value != null) {
+            file.add(now, value);
+        }
+    }
+
     public static final ArmorConfig DEFAULT =
             new ArmorConfig(
+                    UPGRADE.version(),
                     true,
-                    Tiers.DEFAULT,
+                    Found.DEFAULT,
                     Effects.DEFAULT,
                     GearChances.DEFAULT,
                     List.of(),
@@ -218,10 +246,12 @@ public record ArmorConfig(
     public static final Codec<ArmorConfig> CODEC =
             RecordCodecBuilder.create(i ->
                     i.group(
+                                    Settings.setting("config_version", Codec.INT, DEFAULT.version)
+                                            .forGetter(ArmorConfig::version),
                                     Settings.setting("enabled", Codec.BOOL, DEFAULT.enabled)
                                             .forGetter(ArmorConfig::enabled),
-                                    Settings.setting("tiers", Tiers.CODEC, DEFAULT.tiers)
-                                            .forGetter(ArmorConfig::tiers),
+                                    Settings.setting("found", Found.CODEC, DEFAULT.found)
+                                            .forGetter(ArmorConfig::found),
                                     Settings.setting("effects", Effects.CODEC, DEFAULT.effects)
                                             .forGetter(ArmorConfig::effects),
                                     GearChances.CODEC.forGetter(ArmorConfig::chances),
@@ -291,6 +321,6 @@ public record ArmorConfig(
     }
 
     static void register() {
-        file = ConfigFile.register(SlopArmor.MOD_ID, CODEC, DEFAULT);
+        file = ConfigFile.register(SlopArmor.MOD_ID, CODEC, DEFAULT, UPGRADE);
     }
 }

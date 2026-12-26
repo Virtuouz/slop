@@ -1,10 +1,9 @@
 package io.github.virtuouz.slop.core.impl.loot;
 
 import com.mojang.serialization.Codec;
-import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.virtuouz.slop.core.api.gear.GearSource;
-import io.github.virtuouz.slop.core.api.gear.score.TierRange;
+import io.github.virtuouz.slop.core.api.gear.score.ScoreRange;
 import io.github.virtuouz.slop.core.api.loot.LootRequest;
 import io.github.virtuouz.slop.core.api.loot.LootRequests;
 import java.util.List;
@@ -59,26 +58,16 @@ public record BagKind(
      * as the core registers nothing.
      *
      * @param chance from 0 to 1
+     * @param score how good it is, or empty for what a boss usually gives
      */
-    public record Gear(double chance, TierRange tiers) {
-        private static final Codec<TierRange> TIERS =
-                Codec.INT
-                        .listOf(2, 2)
-                        .comapFlatMap(
-                                list ->
-                                        TierRange.isValid(list.get(0), list.get(1))
-                                                ? DataResult.success(
-                                                        new TierRange(list.get(0), list.get(1)))
-                                                : DataResult.error(
-                                                        () -> "tiers must be [lowest, highest]"),
-                                range -> List.of(range.min(), range.max()));
+    public record Gear(double chance, Optional<ScoreRange> score) {
         private static final Codec<Gear> CODEC =
                 RecordCodecBuilder.create(i ->
                         i.group(
                                         Codec.doubleRange(0, 1)
                                                 .fieldOf("chance")
                                                 .forGetter(Gear::chance),
-                                        TIERS.fieldOf("tiers").forGetter(Gear::tiers))
+                                        ScoreRange.FIELD.forGetter(Gear::score))
                                 .apply(i, Gear::new));
 
         /** Nothing if luck says so, or if no mod has gear. */
@@ -88,8 +77,7 @@ public record BagKind(
             }
             LootRequest request =
                     new LootRequest(
-                            tiers.min(),
-                            tiers.max(),
+                            score,
                             Optional.empty(),
                             Optional.empty(),
                             Optional.empty(),

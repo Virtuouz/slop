@@ -98,12 +98,12 @@ bags are the loot tables `slop_mob_affixes:bags/netherite` and `bags/nether_star
 | --- | --- | --- | --- | --- |
 | Netherite: scrap | 2 | 1 | 1.1 | 2.1 |
 | Netherite: enchanted book | 1 | 0.5 | 0.5 | 1 |
-| Netherite: weapon of tier III to IV | 1 | 0.4 | 0.6 | 1 |
+| Netherite: weapon | 1 | 0.4 | 0.6 | 1 |
 | Netherite: golden apple | 0 | 0 | 0.1 | 0.1 |
 | Nether Star: netherite, in ingots | 1 | 0.5 | 0.55 | 1.05 |
 | Nether Star: upgrade template | 1 | 0.5 | 0.5 | 1 |
 | Nether Star: enchanted golden apple | 1 | 0.8 | 0.2 | 1 |
-| Nether Star: weapon of tier IV to V | 1 | 0.4 | 0.6 | 1 |
+| Nether Star: weapon | 1 | 0.4 | 0.6 | 1 |
 
 ## Titled minibosses
 
@@ -131,10 +131,12 @@ Slop Combat makes it larger for a group. Without Slop Combat fights are unchange
 need no mod.
 
 Bosses are meant to take a while: about 2 to 3 minutes in Netherite and 4 to 6 in Nether Star for a
-lone player in full Netherite gear. Slop Combat makes a player hit harder, so while it is installed
-each health point of a boss counts for more: `tiers.netherite.combat_health_percent` (55) and
-`tiers.nether_star.combat_health_percent` (25) percent more. It takes less damage for it, from every
-source, as health can't pass 1024. The Charnel Titan's weak state is shorter then too
+lone player in full Netherite gear. Slop Combat makes a player's swings stronger, so while it is
+installed each health point of a boss counts for more against them: `tiers.netherite.combat_health_percent`
+(55) and `tiers.nether_star.combat_health_percent` (55) percent more. It takes less damage for it, as
+health can't pass 1024. What no swing dealt does its full damage: all projectiles, and whatever a mod
+or data pack adds to the damage type tag `slop_core:without_swing`, such as a spell.
+The Charnel Titan's weak state is shorter then too
 (`combat_vulnerable_seconds` and `combat_unburdened_max_seconds` of `gravelord`), because staggering
 starts it more often.
 
@@ -208,22 +210,23 @@ players gets the new number if it was still off, and the damage for weak states 
 With Slop Weapons installed, high tiers also drop a weapon, on top of their other rewards. Without
 it these entries do nothing.
 
-| Tier | Weapon |
-| --- | --- |
-| Iron | 4%, of tier I to II |
-| Diamond | 15%, of tier II to III |
-| Netherite | 40%, of tier III to IV, and 60% in each player's bag |
-| Nether Star | 40%, of tier IV to V, and 60% in each player's bag |
+| Tier | Weapon | Its [gear score](../../core/README.md#the-gear-score) |
+| --- | --- | --- |
+| Iron | 4% | 85 to 130 |
+| Diamond | 15% | 115 to 165 |
+| Netherite | 40%, and 60% in each player's bag | 145 to 210 |
+| Nether Star | 40%, and 60% in each player's bag | 170 to 265 |
 
 A weapon drops under the same rules as the other rewards: a player must have had a hand in the kill,
 called and split mobs give none, and `doMobLoot` must be on. In the config such a reward looks like
 this:
 
 ```json
-{ "weapon": { "tiers": [4, 5], "type": "any" }, "chance": 0.4 }
+{ "weapon": { "score": [170, 265], "type": "any" }, "chance": 0.4 }
 ```
 
-`tiers` are the lowest and highest weapon tier from 1 to 5, and `type` is a weapon type such as
+`score` is how good it is from the least to the most, where 100 is crafted iron and 133 crafted
+netherite, and `type` is a weapon type such as
 `slop_weapons:hammer`, or `any`. A `named` part, such as
 `{"id": "slop_weapons:gravemaker", "boss": "gravelord", "chance": 0.625}`, has bosses with that title
 drop the named weapon that often instead. By default Gravelords drop Slop Weapons' hammer
