@@ -5,8 +5,10 @@ import io.github.virtuouz.slop.poi.planner.Recipe;
 import io.github.virtuouz.slop.poi.planner.Site;
 import io.github.virtuouz.slop.poi.planner.data.Poi;
 import io.github.virtuouz.slop.poi.planner.data.SiteRules;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Random;
@@ -32,8 +34,8 @@ import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStruct
  * while structures are planned, on any thread. The same seed, chunk and poi give the same answer.
  */
 public final class SiteFinder {
-    /** Positions and sizes tried before giving up. */
-    private static final int CANDIDATES = 4;
+    /** The try from which on the place is as small as its poi allows. */
+    private static final int SMALLEST = 3;
 
     /** Most columns one search may ask the generator for. */
     public static final int MOST_COLUMNS = 400;
@@ -51,7 +53,7 @@ public final class SiteFinder {
         static Others of(RandomSpreadStructurePlacement placement, long seed) {
             return (chunk, chunks) -> {
                 int spacing = placement.spacing();
-                var found = new java.util.ArrayList<ChunkPos>();
+                var found = new ArrayList<ChunkPos>();
                 for (int x = chunk.x - chunks; x < chunk.x + chunks + spacing; x += spacing) {
                     for (int z = chunk.z - chunks; z < chunk.z + chunks + spacing; z += spacing) {
                         found.add(placement.getPotentialStructureChunk(seed, x, z));
@@ -96,11 +98,17 @@ public final class SiteFinder {
     /**
      * A site, or why there is none.
      *
+     * @param refused why each position that was tried won't do, or the one reason why none was
      * @param columns how many columns the generator was asked for
      */
-    public record Result(Optional<Found> found, String reason, int columns) {
+    public record Result(Optional<Found> found, List<String> refused, int columns) {
         private static Result none(String reason, int columns) {
-            return new Result(Optional.empty(), reason, columns);
+            return new Result(Optional.empty(), List.of(reason), columns);
+        }
+
+        /** Why there is none; empty if there is one. */
+        public String reason() {
+            return found.isPresent() ? "" : refused.get(refused.size() - 1);
         }
     }
 
@@ -140,6 +148,11 @@ public final class SiteFinder {
         }
         boolean ceiling =
                 dimension.map(entry -> entry.getValue().type().value().hasCeiling()).orElse(false);
+        if (!rules.biomes().isEmpty()
+                && request.generator().getBiomeSource().possibleBiomes().stream()
+                        .noneMatch(biome -> allows(rules, biome))) {
+            return Result.none("wrong biome: none of them is in this dimension", 0);
+        }
         ChunkPos chunk = request.chunk();
         if (rules.apart() > 0) {
             if (request.others() == null) {
@@ -167,9 +180,9 @@ public final class SiteFinder {
         var size = poi.size();
         int width = between(random, size.width().min(), size.width().max());
         int length = between(random, size.length().min(), size.length().max());
-        String reason = "";
+        List<String> refusals = new ArrayList<>();
         try {
-            for (int candidate = 0; candidate < CANDIDATES; candidate++) {
+            for (int candidate = 0; candidate < kind.tries(); candidate++) {
                 // Later tries are further off and smaller, down to the smallest the poi allows.
                 int reach = candidate == 0 ? 4 : 24;
                 int shrunkWidth = shrink(width, size.width().min(), candidate);
@@ -187,21 +200,26 @@ public final class SiteFinder {
                                 size.height().min(),
                                 size.height().max(),
                                 ceiling);
-                SiteKind.Verdict verdict =
-                        kind.judge(area, terrain, settings, new Random(random.nextLong()));
+                Random own = new Random(random.nextLong());
+                // A few biomes cost less than one column.
+                if (!biomeMayDo(request, rules, area)) {
+                    refusals.add("wrong biome");
+                    continue;
+                }
+                SiteKind.Verdict verdict = kind.judge(area, terrain, settings, own);
                 if (verdict instanceof SiteKind.Refused refused) {
-                    reason = refused.reason();
+                    refusals.add(refused.reason());
                     continue;
                 }
                 SiteKind.Spot spot = (SiteKind.Spot) verdict;
                 if (rules.minY().filter(min -> spot.floorY() < min).isPresent()
                         || rules.maxY().filter(max -> spot.floorY() > max).isPresent()) {
-                    reason = "the floor at y " + spot.floorY() + " is outside min_y and max_y";
+                    refusals.add("the floor at y " + spot.floorY() + " is outside min_y and max_y");
                     continue;
                 }
                 BlockPos origin = new BlockPos(area.x(), spot.floorY(), area.z());
                 if (!allowedBiome(request, rules, area, spot.floorY())) {
-                    reason = "wrong biome";
+                    refusals.add("wrong biome");
                     continue;
                 }
                 Site site =
@@ -213,12 +231,12 @@ public final class SiteFinder {
                                 spot.entrance(),
                                 spot.ground(),
                                 dimension.map(e -> e.getKey().toString()).orElse(""));
-                return new Result(Optional.of(new Found(site, origin)), "", terrain.asked());
+                return new Result(Optional.of(new Found(site, origin)), refusals, terrain.asked());
             }
         } catch (Terrain.OutOfColumns e) {
-            reason = "the search needed more than " + MOST_COLUMNS + " columns";
+            refusals.add("the search needed more than " + MOST_COLUMNS + " columns");
         }
-        return Result.none(reason, terrain.asked());
+        return new Result(Optional.empty(), refusals, terrain.asked());
     }
 
     /**
@@ -240,6 +258,33 @@ public final class SiteFinder {
         return false;
     }
 
+    /**
+     * Whether an allowed biome is above or below the middle of the place, at any height its floor
+     * could have. If not, no answer of the kind of site could change that.
+     */
+    private static boolean biomeMayDo(Request request, SiteRules rules, SiteKind.Footprint area) {
+        if (rules.biomes().isEmpty()) {
+            return true;
+        }
+        int bottom = request.heights().getMinBuildHeight();
+        int top = request.heights().getMaxBuildHeight();
+        int lowest = Math.max(bottom, rules.minY().orElse(bottom)) >> 2;
+        int highest = Math.min(top, rules.maxY().orElse(top)) >> 2;
+        // From the sea up and then down, as the land is mostly near it.
+        int sea = request.generator().getSeaLevel() >> 2;
+        for (int y = Math.max(sea, lowest); y <= highest; y++) {
+            if (allowedBiome(request, rules, area, y << 2)) {
+                return true;
+            }
+        }
+        for (int y = Math.min(sea - 1, highest); y >= lowest; y--) {
+            if (allowedBiome(request, rules, area, y << 2)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private static boolean allowedBiome(
             Request request, SiteRules rules, SiteKind.Footprint area, int y) {
         if (rules.biomes().isEmpty()) {
@@ -253,6 +298,10 @@ public final class SiteFinder {
                                 y >> 2,
                                 (area.z() + area.length() / 2) >> 2,
                                 request.random().sampler());
+        return allows(rules, biome);
+    }
+
+    private static boolean allows(SiteRules rules, Holder<Biome> biome) {
         return rules.biomes().stream()
                 .anyMatch(name ->
                         name.startsWith("#")
@@ -274,7 +323,7 @@ public final class SiteFinder {
     }
 
     private static int shrink(int size, int smallest, int candidate) {
-        return size - (size - smallest) * candidate / (CANDIDATES - 1);
+        return size - (size - smallest) * Math.min(candidate, SMALLEST) / SMALLEST;
     }
 
     private static int between(Random random, int min, int max) {

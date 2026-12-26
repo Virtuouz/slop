@@ -46,6 +46,15 @@ final class BelowCeilingSite implements SiteKind<BelowCeilingSite.Settings> {
         return SETTINGS;
     }
 
+    /**
+     * Lava, steps and pillars leave little level ground, so most tries fail. They cost little: a
+     * column of the Nether takes a fortieth of the time of one in the Overworld.
+     */
+    @Override
+    public int tries() {
+        return 16;
+    }
+
     @Override
     public Verdict judge(Footprint area, Terrain terrain, Settings settings, Random random) {
         Grid grid = new Grid(area);

@@ -16,3 +16,10 @@
   and `check` tries every file with many seeds. `gradlew :mods:poi:poiPictures` draws room maps and
   floor plans without the game.
 - `/slop_poi locate <structure>` finds the same places as `/locate` without stopping the server.
+- Places for certain `biomes` are found many times faster, as a spot in the wrong biome is turned
+  down before its land is looked at. So is a crypt with a way up where the land is under water.
+- `/locate structure` stops after 5 seconds if it looks for one of our places, and names
+  `/slop_poi locate`.
+- Below a ceiling, as in the Nether, 16 positions near a spot are tried instead of 4, so a seed gets
+  about twice as many places there. With several kinds of place for the Nether, a spot that had one
+  can now have another. In the other dimensions every seed keeps its places.
