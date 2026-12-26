@@ -24,8 +24,8 @@ import org.jetbrains.annotations.Nullable;
  *     once it is defeated; 0 for none
  * @param ownDeath its {@code death} animation is all there is to see: no puff of smoke as it goes
  * @param egg the colors of its spawn egg, or null for a boss without one
- * @param forms other bodies it can change into during a fight, by name. A landmark
- *     of its attacks does so, or {@link Boss#changeForm}
+ * @param forms other bodies it can change into during a fight, by name. A landmark of its attacks
+ *     does so, or {@link Boss#changeForm}
  */
 public record BossKind(
         String name,

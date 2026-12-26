@@ -27,8 +27,7 @@ record FormCall(String form, Optional<ResourceLocation> fight) {
                             .apply(i, FormCall::new));
 
     static void register() {
-        LandmarkCalls.register(
-                new LandmarkCall<>(SlopBosses.id("form"), CODEC, FormCall::change));
+        LandmarkCalls.register(new LandmarkCall<>(SlopBosses.id("form"), CODEC, FormCall::change));
     }
 
     private static boolean change(Attacks attacks, FormCall to) {

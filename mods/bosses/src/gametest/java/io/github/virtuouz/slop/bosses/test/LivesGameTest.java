@@ -276,7 +276,9 @@ public final class LivesGameTest implements FabricGameTest {
         ServerPlayer player = scene.player(0, 14);
         Boss boss = boss(scene, TRIAL);
         Boss[] now = {boss};
-        scene.after(START, () -> {
+        scene.after(
+                START,
+                () -> {
                     scene.hit(boss, player, 80);
                     boss.setNoAi(false);
                 });
@@ -339,7 +341,9 @@ public final class LivesGameTest implements FabricGameTest {
         Scene scene = new Scene(helper, 3972);
         ServerPlayer player = scene.player(0, 14);
         Boss boss = boss(scene, TRIAL);
-        scene.after(START, () -> {
+        scene.after(
+                START,
+                () -> {
                     scene.hit(boss, player, 80);
                     boss.setNoAi(false);
                 });
@@ -511,11 +515,13 @@ public final class LivesGameTest implements FabricGameTest {
         real.after(
                 START + 19,
                 () -> {
-                    List<String> death = real.seen(one, dies);
+                    // The bag comes only with the real one, and with it the sound of getting it.
+                    List<String> death =
+                            real.seen(one, dies).stream()
+                                    .filter(line -> !line.endsWith("item.bundle.insert"))
+                                    .toList();
                     List<String> fall = feigned.seen(other, falls);
-                    real.check(
-                            death.stream().anyMatch(line -> line.contains("event 3")),
-                            "Dead");
+                    real.check(death.stream().anyMatch(line -> line.contains("event 3")), "Dead");
                     real.check(death.equals(fall), "A death is " + death + ", but this " + fall);
                     real.check(
                             dies.deathTime == falls.deathTime && dies.getPose() == falls.getPose(),

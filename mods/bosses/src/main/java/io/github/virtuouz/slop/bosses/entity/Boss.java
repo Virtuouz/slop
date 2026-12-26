@@ -797,6 +797,14 @@ public class Boss extends Monster implements Animated {
         return phase;
     }
 
+    /**
+     * The shares of health at which each phase after the first begins: its file's, or its config's.
+     */
+    public List<Double> phaseHealth() {
+        List<Double> starts = attacks == null ? null : attacks.phaseStarts();
+        return starts == null ? settings().phaseHealth() : starts;
+    }
+
     /** Starts the weak state for the time in the settings. */
     public boolean expose() {
         return expose(ticks(settings().weakSeconds()));
@@ -998,7 +1006,7 @@ public class Boss extends Monster implements Animated {
         // A little slack, as health is a float.
         int passed =
                 (int)
-                        settings().phaseHealth().stream()
+                        phaseHealth().stream()
                                 .filter(threshold -> share <= threshold + 1.0E-4)
                                 .count();
         if (passed > phase) {
