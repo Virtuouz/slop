@@ -13,6 +13,7 @@ for: server
 - `crafted_chance`: The same for armor that is made.
 - `crafted_max_rarity`: The best rarity that crafted armor rolls.
 - `gems_per_piece`: The most gems one piece has at work.
+- `gem_chests.*`: Which gems a chest may also hold: the loot table of the chest, and one of the tables with gems. Read by the game's `/reload`.
 - `reroll_materials`: How many amethyst shards a new roll at the anvil takes.
 - `reroll_levels`: How many levels it takes.
 - `tiers.tier_4_armor`: Armor points that a piece of tier IV has more than its item.

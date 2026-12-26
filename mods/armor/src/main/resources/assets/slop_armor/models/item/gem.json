@@ -1,0 +1,62 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "slop_armor:item/gem"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "slop_armor:gem": 0.01
+      },
+      "model": "slop_armor:item/gem_dead_mans_leap"
+    },
+    {
+      "predicate": {
+        "slop_armor:gem": 0.02
+      },
+      "model": "slop_armor:item/gem_patient_shell"
+    },
+    {
+      "predicate": {
+        "slop_armor:gem": 0.03
+      },
+      "model": "slop_armor:item/gem_old_grudge"
+    },
+    {
+      "predicate": {
+        "slop_armor:gem": 0.04
+      },
+      "model": "slop_armor:item/gem_coffin_sleep"
+    },
+    {
+      "predicate": {
+        "slop_armor:gem": 0.05
+      },
+      "model": "slop_armor:item/gem_spiders_patience"
+    },
+    {
+      "predicate": {
+        "slop_armor:gem": 0.06
+      },
+      "model": "slop_armor:item/gem_swallowed_arrow"
+    },
+    {
+      "predicate": {
+        "slop_armor:gem": 0.07
+      },
+      "model": "slop_armor:item/gem_gallows_thread"
+    },
+    {
+      "predicate": {
+        "slop_armor:gem": 0.08
+      },
+      "model": "slop_armor:item/gem_shared_vein"
+    },
+    {
+      "predicate": {
+        "slop_armor:gem": 0.09
+      },
+      "model": "slop_armor:item/gem"
+    }
+  ]
+}
