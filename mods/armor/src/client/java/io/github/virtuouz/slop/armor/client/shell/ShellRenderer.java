@@ -18,6 +18,7 @@ import java.util.WeakHashMap;
 import net.fabricmc.fabric.api.client.rendering.v1.ArmorRenderer;
 import net.fabricmc.fabric.api.client.rendering.v1.BuiltinItemRendererRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
+import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelPart;
@@ -29,6 +30,7 @@ import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.resources.PlayerSkin;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.FastColor;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.PlayerModelPart;
@@ -67,6 +69,7 @@ public final class ShellRenderer implements ArmorRenderer {
     // What a stack looks like is worked out twice a second, not in every frame. A changed piece is
     // another stack, so it shows at once.
     private static final int KEEP = 10;
+    private static final long PULSE = 7000;
     private static final Map<ItemStack, Known> KNOWN = new WeakHashMap<>();
 
     private static final List<Double> DISTANCES = new ArrayList<>();
@@ -180,6 +183,13 @@ public final class ShellRenderer implements ArmorRenderer {
         return new Worn(wearer, pose, model, distance < nearSquared, slim, cape);
     }
 
+    /** A breath every seven seconds, never darker than three quarters. */
+    private static int pulse() {
+        double turn = (Util.getMillis() % PULSE) * 2 * Math.PI / PULSE;
+        float bright = 0.875F + 0.125F * (float) Math.sin(turn);
+        return FastColor.ARGB32.colorFromFloat(1, bright, bright, bright);
+    }
+
     /** One wearer in this frame. The pieces share where the limbs are and how they bend. */
     private static final class Worn {
         @Nullable private final LivingEntity wearer;
@@ -220,7 +230,7 @@ public final class ShellRenderer implements ArmorRenderer {
                 int light) {
             int piece = Shells.PIECES.indexOf(item);
             RenderType whole = RenderType.armorCutoutNoCull(look.picture());
-            layer(look, near ? Layer.NEAR : Layer.FAR, piece, buffers.getBuffer(whole), light);
+            layer(look, near ? Layer.NEAR : Layer.FAR, piece, buffers.getBuffer(whole), light, -1);
             ArmorTrim trim = stack.get(DataComponents.TRIM);
             if (trim != null && look.model().has(Layer.TRIM, piece)) {
                 TextureAtlas atlas =
@@ -233,12 +243,12 @@ public final class ShellRenderer implements ArmorRenderer {
                                         ? trim.innerTexture(item.getMaterial())
                                         : trim.outerTexture(item.getMaterial()));
                 RenderType type = Sheets.armorTrimsSheet(trim.pattern().value().decal());
-                layer(look, Layer.TRIM, piece, picture.wrap(buffers.getBuffer(type)), light);
+                layer(look, Layer.TRIM, piece, picture.wrap(buffers.getBuffer(type)), light, -1);
             }
             if (stack.hasFoil()) {
                 // Only on the large parts: on every splinter it is no more than noise.
                 RenderType type = RenderType.armorEntityGlint();
-                layer(look, Layer.FAR, piece, buffers.getBuffer(type), light);
+                layer(look, Layer.FAR, piece, buffers.getBuffer(type), light, -1);
             }
             if (look.model().has(Layer.GLOW, piece)) {
                 glows.add(new Glow(look, piece));
@@ -248,18 +258,24 @@ public final class ShellRenderer implements ArmorRenderer {
         private void glow(MultiBufferSource buffers, int light) {
             for (Glow glow : glows) {
                 RenderType type = RenderType.eyes(glow.look.glow());
-                layer(glow.look, Layer.GLOW, glow.piece, buffers.getBuffer(type), light);
+                int color = glow.look.model().pulses() ? pulse() : -1;
+                layer(glow.look, Layer.GLOW, glow.piece, buffers.getBuffer(type), light, color);
             }
         }
 
         private void layer(
-                ShellModels.Look look, Layer layer, int piece, VertexConsumer out, int light) {
+                ShellModels.Look look,
+                Layer layer,
+                int piece,
+                VertexConsumer out,
+                int light,
+                int color) {
             for (Limb limb : LIMBS.get(piece)) {
                 PoseStack.Pose[] levels = limbs.computeIfAbsent(limb, this::place);
-                look.model().draw(layer, piece, limb, slim, false, levels, out, light, fromCamera);
+                look.model().draw(layer, piece, limb, slim, false, levels, out, light, color, fromCamera);
                 if (!cape) {
                     look.model()
-                            .draw(layer, piece, limb, slim, true, levels, out, light, fromCamera);
+                            .draw(layer, piece, limb, slim, true, levels, out, light, color, fromCamera);
                 }
             }
         }

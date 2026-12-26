@@ -5,9 +5,9 @@ import { cloth, dark, light, old, rim, sinew, slab, start, steel, strap, strip, 
 import { sh } from './suit.mjs';
 
 const CLOTH = {
-    metal: [[128, 110, 90], [114, 104, 96], [98, 100, 112], [90, 89, 101], [82, 80, 92]],
+    metal: [[112, 106, 102], [106, 102, 102], [98, 100, 112], [90, 89, 101], [82, 80, 92]],
     // Old linen, bleached with the bones.
-    bone: [[146, 126, 98], [150, 134, 108], [156, 144, 120], [150, 137, 116], [166, 154, 130]],
+    bone: [[168, 148, 114], [162, 146, 118], [156, 144, 120], [150, 137, 116], [166, 154, 130]],
     arcane: [[106, 98, 108], [96, 94, 114], [80, 82, 108], [72, 74, 102], [64, 66, 96]],
 };
 
@@ -46,6 +46,9 @@ const wound = (material) => (form, slim) => {
         // Over mouth and nose as well.
         wind(m, h, [0, 0], t5 ? 27.4 : t3 ? 27 : 26.4, 23.8, t5 ? 3 : 2, [9.5, 9.5], turn, { tilt: 3, ...T });
     } else m.box(h, [0, 24.5, 0], [9.2, 1.4, 9.2], W, { rot: [4, 0, 0] });
+    // From the start each says what it is of: strips of dull iron on brow and forearms, or a needle and toggles.
+    if (metal && !t3) for (const x of [-2.7, 0, 2.7]) m.box(h, [x, 31.4 - x * 0.09, -4.95], [2.3, 1.2, 0.5], old(), { ...T, rot: [0, 0, 5] });
+    if (bone && !t2) m.box(h, [-0.4, 31, 6.1], [0.6, 8, 0.5], S, { rot: [0, 0, 62] });
     if (t3 || (bone && t2)) m.box(h, [0, 31.4, -4.95], [bone ? 6.4 : 5.4, 1.3, 0.5], S, { ...T, rot: [0, 0, 5] });
     if (arcane) m.box(h, [0, 32.1, 0.1], [9.5, 0.5, 9.7], rim(), { rot: [0, 0, 1] });
     if (t4) m.box(h, [0, 31.6, 0], [10.1, thin + 0.1, 10.1], band, { rot: [-4, 0, 9] });
@@ -69,6 +72,8 @@ const wound = (material) => (form, slim) => {
         m.bar(c, [3.4, 23.4, z * 1.08], [-3.4, 17.6, z * 1.08], [2, 0.6], t3 ? A2 : W2);
         if (t3) m.bar(c, [-3.9, 21, z * 1.14], [3.4, 14.4, z * 1.14], [arcane ? 0.5 : 0.9, 0.5], bone ? sinew : band);
     }
+    if (!t3 && metal) for (const [x, y] of [[-2.7, 22.6], [2.7, 22.6], [-2.4, 17.6], [2.4, 17.6]]) m.box(c, [x, y, -3.25], [1, 1, 0.5], old());
+    if (!t2 && bone) m.box(c, [0, 20.4, -3.5], [3, 0.9, 0.8], S, { rot: [0, 0, -18] }).box(c, [2.6, 14.8, -3.2], [0.8, 2.4, 0.7], S);
     // A string of finger bones across the breast.
     if (bone && t2) for (let i = 0; i < 5; i++) m.box(c, [-2.8 + i * 1.4, 19.2 - Math.sin((i + 0.5) * 0.63) * 1.4, -3.55], [0.8, t4 ? 2.4 : 1.8, 0.6], S);
     if (t3) {
@@ -79,7 +84,10 @@ const wound = (material) => (form, slim) => {
         if (!bone) m.box(c, [-1.2, 19.4, -3.6], [2.8, 1.5, 0.6], W2);
         m.box(c, [0, 21.6, 3.5], [7.6, 3.4, 0.7], W2);
         if (t5 && !bone) m.box(c, [-1.4, 18.2, -3.6], [1.2, 1.4, 0.5], S);
-    } else m.box(c, [0, 24, 0], [t2 ? 8 : 7.6, 1.5, t2 ? 6.2 : 5.8], W, { rot: [4, 0, -3] });
+    } else if (t2) {
+        // A thick cowl lies in rolls round the neck, as wide as the head.
+        m.box(c, [0, 24.6, 0.2], [13.6, 2.7, 10.8], W, { rot: [4, 0, -2] }).box(c, [0.3, 22.5, -0.1], [11, 1.9, 8.4], W2, { ...T, rot: [5, 0, 5] });
+    } else m.box(c, [0, 24, 0], [7.6, 1.5, 5.8], W, { rot: [4, 0, -3] });
     for (const { u, f, s, w, A, O } of sides) {
         const covered = s < 0;
         // One shoulder lies under the shawl, the other is only wound. Both slope.
@@ -98,6 +106,7 @@ const wound = (material) => (form, slim) => {
         else if (t3) m.box(f, [O(0.55), 15.2, 0], [0.6, 4, 1.8], S, T);
         if (t4 && !arcane) for (const y of [16.6, 14]) m.box(f, [A(0), y, 0], [w + 1.5, thin - 0.1, 5.5], band, { rot: [0, 0, -12 * s] });
         if (t5 && !covered) for (const y of [23, 20.4]) m.box(u, [A(0), y, 0], [w + 1.5, thin, 5.5], band, { rot: [0, 0, -14 * s] });
+        if (metal && !t3) for (const y of [16.3, 14.1]) m.box(f, [O(0.55), y, 0], [0.6, 1.1, 3.4], old(), T);
         // Loose ends at the elbow.
         const l = [1, 1.2, 1.4, 1.7, 1.9][form - 1];
         tail(f, [[O(0.2), 17, 2.2], [O(0.4 + l), 15.4, 3 + l], [O(0.6 + l * 1.7), 13.6 - l, 3.4 + l * 1.6], [O(0.5 + l * 2), 11.6 - l * 1.3, 3.6 + l * 1.7]], 1.5, covered ? W : A2);
@@ -129,9 +138,14 @@ const wound = (material) => (form, slim) => {
         if (t4 && !arcane) m.box(t, [L(0.3), 9.4, 0], [5.6, thin, 5.8], band, { rot: [0, 0, 13 * s] });
     }
 
+    // From Epic on long cloth hangs from both hips to the ankles, and spreads; at Legendary it is slit in two.
+    if (t4) for (const { t, s, L } of sides) for (const [z, l, a] of t5 ? [[-1.4, 9.4, 13], [1.5, 10.2, 17]] : [[0, 9, 13]]) {
+        m.box(t, [L(3.1), 12.6 - l / 2, z], [0.5, l, t5 ? 2.8 : 5], cloth(z < 0 ? low : base, 0.4), { rot: [0, 0, a * s], pivot: [L(3.1), 12.6, z] });
+    }
+
     m.piece = 'boots';
     for (const { b, s, L } of sides) {
-        if (arcane && t3) m.box(b, [L(0.2), 3.4, 0], [5.12, 3.9, 5.12], light, { soft: 1 });
+        if (arcane && t3) m.box(b, [L(0.2), 3.4, 0], [4.98, 3.9, 4.9], light, { soft: 1 });
         wind(m, b, [L(0.2), 0], 5.4, 1.4, t3 ? 4 : 3, [5.05, 5], turn, { tilt: 6, s, ...T, over: t3 ? over : 0.35 });
         m.box(b, [L(0.12), 1.1, -1.4], [5.3, 1, 3.6], W, { rot: [0, 0, 5 * s] });
         if (bone && t2) for (const x of [-0.8, 0.9]) m.box(b, [L(x), 3.6, -2.75], [0.9, 4, 0.8], S, T);

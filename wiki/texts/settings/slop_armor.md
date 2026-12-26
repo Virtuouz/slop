@@ -5,7 +5,7 @@ for: server
 
 - `enabled`: Off, nothing new rolls. Armor that has a roll keeps it.
 - `excluded`: Items or whole mods, by ID, that never roll.
-- `free_pieces`: Whether loot and the workbench give our own pieces that belong to no set. Off until they have looks of their own, as they borrow those of the named sets.
+- `free_pieces`: Whether loot and the workbench give our own pieces that belong to no set.
 - `chest_chance`: How often armor from chests rolls. 1 is always.
 - `fishing_chance`: The same for armor that is fished.
 - `trade_chance`: The same for armor from a trade.

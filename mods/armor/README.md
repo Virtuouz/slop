@@ -198,8 +198,8 @@ For operators, `/sloparmor wear <shell> <tier> [lining]` puts a full set on, and
 
 ## Free pieces
 
-**Off for now:** the setting `free_pieces` keeps them out of loot and hides the bench's tab Shell. They
-have no looks of their own yet and borrow those of the two sets.
+Wrap, mail and plate each look different in metal, bone and arcane. The setting `free_pieces` keeps such
+pieces out of loot and hides the bench's tab Shell.
 
 A piece that belongs to no set is put together from a cut, a material and a lining. Every combination
 works.
@@ -343,7 +343,7 @@ again.
 | `crafted_max_rarity` | `rare` | |
 | `weight` | | `enabled` (`true`), `pieces` (3), and for `light` and `heavy`: `roll_cost`, `stamina_delay`, `block_leak`, `block_cost` and `armor`, where 1 changes nothing, and `knockback_resistance`, which is added (0) |
 | `trims` | | `enabled` (`true`; off, trims only look good), `disabled` (`[]`; patterns that do nothing, such as `minecraft:ward`). Applies to worn armor within a second |
-| `free_pieces` | `false` | Whether loot and benches give [pieces that belong to no set](#free-pieces). Off until they have looks of their own |
+| `free_pieces` | `true` | Whether loot and benches give [pieces that belong to no set](#free-pieces) |
 | `excluded` | `[]` | Item IDs or mod IDs that never roll |
 | `gems_per_piece` | 2 | |
 | `gem_chests` | see [gems](#gems) | Loot tables, and the table with gems that each also rolls. Applied by `/reload` |

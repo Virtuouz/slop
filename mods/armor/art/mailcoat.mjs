@@ -5,13 +5,13 @@ import { HUSK, beads, cloth, dark, dim, gold, light, mail, old, rim, sinew, slab
 
 /** What hangs, from light to dark, with and without a ragged edge, and what is hard. */
 const KITS = {
-    metal: () => ({ M: mail(), H: mail(), P: mail({ points: 1 }), N: mail({ k: 0.62 }), S: steel(), D: dim() }),
+    metal: () => ({ M: mail(), H: mail({ hem: 1 }), P: mail({ points: 1 }), N: mail({ k: 0.74 }), S: steel(), D: dim() }),
     // Strings of knucklebones, helmets of bone rings.
-    bone: () => ({ M: beads(), H: beads({ loose: 1 }), P: beads({ loose: 2 }), N: beads({ k: 0.66 }), S: slab(), D: slab(1) }),
+    bone: () => ({ M: beads(), H: beads({ loose: 1 }), P: beads({ loose: 2 }), N: beads({ k: 0.78 }), S: slab(), D: slab(1) }),
     // Rings of old steel that turn to light towards the hem.
     arcane: (form) => {
         const lit = [1, 2, 3, 4, 5][form - 1];
-        return { M: mail({ of: HUSK }), H: mail({ of: HUSK }), L: mail({ of: HUSK, lit: Math.min(lit, 3) }), P: mail({ of: HUSK, points: form > 2, lit }), N: mail({ of: HUSK, k: 0.66 }), S: old(), D: dim() };
+        return { M: mail({ of: HUSK }), H: mail({ of: HUSK, hem: 1 }), L: mail({ of: HUSK, lit: Math.min(lit, 3) }), P: mail({ of: HUSK, points: form > 2, lit }), N: mail({ of: HUSK, k: 0.76 }), S: old(), D: dim() };
     },
 };
 

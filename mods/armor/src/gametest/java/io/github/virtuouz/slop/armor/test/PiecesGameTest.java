@@ -99,7 +99,7 @@ public final class PiecesGameTest implements FabricGameTest {
         return result instanceof Refit.Refused(Component why) ? why.getString() : "";
     }
 
-    private static void freePieces(boolean on, Runnable test) {
+    static void freePieces(boolean on, Runnable test) {
         ArmorConfig before = ArmorConfig.file().get();
         try {
             ArmorConfig.file()
@@ -442,7 +442,7 @@ public final class PiecesGameTest implements FabricGameTest {
 
     @GameTest(template = EMPTY_STRUCTURE)
     public void lootHasFreePiecesOnlyWithTheSettingAndOddPairsRarely(GameTestHelper helper) {
-        helper.assertFalse(ArmorConfig.DEFAULT.freePieces(), "On by itself");
+        helper.assertTrue(ArmorConfig.DEFAULT.freePieces(), "Off by itself");
         freePieces(false, () -> helper.assertTrue(found(helper).isEmpty(), "Free pieces in loot"));
         freePieces(
                 true,

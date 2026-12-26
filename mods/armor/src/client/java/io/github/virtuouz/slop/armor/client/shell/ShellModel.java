@@ -82,11 +82,13 @@ final class ShellModel {
 
     private final float[][] faces;
     private final float[][][] gems;
+    private final boolean pulses;
     private final boolean[] has = new boolean[Layer.values().length * PIECES];
 
-    private ShellModel(float[][] faces, float[][][] gems) {
+    private ShellModel(float[][] faces, float[][][] gems, boolean pulses) {
         this.faces = faces;
         this.gems = gems;
+        this.pulses = pulses;
         int each = faces.length / has.length;
         for (int i = 0; i < faces.length; i++) {
             has[i / each] |= faces[i].length > 0;
@@ -133,7 +135,8 @@ final class ShellModel {
                 System.arraycopy(group.get(j), 0, faces[i], j * FACE, FACE);
             }
         }
-        return new ShellModel(faces, gems(file));
+        return new ShellModel(
+                faces, gems(file), file.has("pulses") && file.get("pulses").getAsBoolean());
     }
 
     private static float[][][] gems(JsonObject file) {
@@ -280,6 +283,11 @@ final class ShellModel {
         return face;
     }
 
+    /** Whether what shines grows a little brighter and darker, slowly. */
+    boolean pulses() {
+        return pulses;
+    }
+
     boolean has(Layer layer, int piece) {
         return has[layer.ordinal() * PIECES + piece];
     }
@@ -288,6 +296,7 @@ final class ShellModel {
      * Draws what is on one limb.
      *
      * @param levels where each level of its bend is
+     * @param color what the picture is tinted with
      * @param fromCamera whether the poses start at the camera. Then the faces that look away are
      *     left out, about half of all: the boxes are closed, so nobody sees them
      */
@@ -300,6 +309,7 @@ final class ShellModel {
             PoseStack.Pose[] levels,
             VertexConsumer out,
             int light,
+            int color,
             boolean fromCamera) {
         int first = index(layer, piece, limb, slim, back, 0);
         for (int ride = 0; ride < RIDES; ride++) {
@@ -312,6 +322,7 @@ final class ShellModel {
                         levels[two ? ride - LEVELS + 1 : ride],
                         out,
                         light,
+                        color,
                         fromCamera);
             }
         }
@@ -323,6 +334,7 @@ final class ShellModel {
             PoseStack.Pose below,
             VertexConsumer out,
             int light,
+            int color,
             boolean fromCamera) {
         int block = LightTexture.block(light);
         int sky = LightTexture.sky(light);
@@ -351,7 +363,7 @@ final class ShellModel {
                         m[0] * px + m[1] * py + m[2] * pz + m[3],
                         m[4] * px + m[5] * py + m[6] * pz + m[7],
                         m[8] * px + m[9] * py + m[10] * pz + m[11],
-                        -1,
+                        color,
                         data[c + 3],
                         data[c + 4],
                         OverlayTexture.NO_OVERLAY,

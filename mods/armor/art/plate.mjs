@@ -249,9 +249,11 @@ export function arcane(form, slim) {
         m.box(u, [A(0.8 + k * 0.5), 24.2 + off * 1.6, 0], [w + 1.6 + k, 2.4, 6 + k], t5 ? S : R, { ...T, rot: [0, 0, -9 * s] });
         m.box(u, [A(0.5 + k * 0.4), 25.6 + off * 1.8, 0], [w + k * 0.4, 0.9, 4.8 + k], S, { rot: [0, 0, -9 * s] });
         m.box(u, [A(0.4), t3 ? 22.4 : 22.6, 0], [w + 0.9, t5 ? 4.6 : t3 ? 3.4 : t2 ? 2 : 1.2, 5.1], light);
-        // From Epic on a broken rim stands over the shoulder, at Legendary over both.
-        if (t5 || (t4 && s > 0)) m.box(u, [O(1.3), 27.2, 0.4], [1, 2.6, 4.8], S, { rot: [0, 0, -22 * s] }).box(u, [O(1), 25.8, 0.4], [0.8, 0.5, 4.2], rim(), { rot: [0, 0, -22 * s] });
+        // From Epic on a broken rim stands over each shoulder, higher at Legendary.
+        if (t4) m.box(u, [O(1.3), t5 ? 28 : 27.4, 0.4], [1, t5 ? 4.2 : 3, 4.8], S, { rot: [0, 0, -22 * s] }).box(u, [O(1), 25.8, 0.4], [0.8, 0.5, 4.2], rim(), { rot: [0, 0, -22 * s] });
         for (let i = 0; i < (t2 ? 2 : 1); i++) m.box(u, [A(0.8 + k * 0.7 + i * 0.2), 21.5 - off * 0.8 - i * (1.5 + gap * 0.6), 0], [w + 1.3 + k * 0.6 - i * 0.3, 1.6, 5.8 + k * 0.8 - i * 0.4], S, { ...T, rot: [0, 0, (5 + off * 6) * s] });
+        // From Uncommon on the elbow stands off the arm, with light behind it.
+        if (t2) m.box(f, [O(1.7 + off * 0.5), 17.9, 0.3], [1.1, 3.4, 4], S, { ...T, rot: [0, 0, -14 * s] }).box(f, [O(0.9), 17.7, 0.3], [0.8, 2.2, 2.8], light);
         // The forearm: a tube that burst.
         if (t3) {
             m.box(f, [A(0), 15.4, 0], [w + 0.9, 4.8, 4.9], light, { soft: 1 });
@@ -274,6 +276,8 @@ export function arcane(form, slim) {
             m.box(t, [L(0.4), 10.7, 2.8 + off * 0.4], [4.2, 2.8, 0.8], S).box(t, [L(0.5), 7.9 - off * 0.4, 2.8 + off * 0.4], [4.2, 1.6, 0.8], S, { rot: [0, 0, 4 * s] });
         } else m.box(t, [L(0.2), 9.5, -2.55], [3.5, 0.7, 0.5], rim());
     }
+    // Epic: sheets as long as the thigh hang beside the hips and touch nothing.
+    if (t4) for (const { t, s, L } of sides) m.box(t, [L(4.3), 9.4, 0], [0.9, 5, 4.6], S, { ...T, rot: [0, 0, 16 * s] }).box(t, [L(3.7), 9.6, 0], [0.5, 3, 3], light, { rot: [0, 0, 16 * s] });
     m.piece = 'boots';
     for (const { b, s, L } of sides) {
         if (t3) {
