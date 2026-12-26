@@ -23,12 +23,13 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * {@code /sloparmor give <tiers> [type]} gives the operator who runs it a rolled piece, and {@code
- * /sloparmor gem <gem> [place]} sets a gem in the armor they hold.
+ * {@code /sloparmor give <tiers> [type] [rarity]} gives the operator who runs it a rolled piece,
+ * and {@code /sloparmor gem <gem> [place]} sets a gem in the armor they hold.
  */
 final class ArmorCommand {
     private static final String TIERS = "tiers";
     private static final String TYPE = "type";
+    private static final String RARITY = "rarity";
     private static final String GEM = "gem";
     private static final String PLACE = "place";
 
@@ -63,6 +64,7 @@ final class ArmorCommand {
                                                                 .executes(context ->
                                                                         give(
                                                                                 context,
+                                                                                Optional.empty(),
                                                                                 Optional.empty()))
                                                                 .then(type())))
                                 .then(gem())));
@@ -74,11 +76,35 @@ final class ArmorCommand {
                         SharedSuggestionProvider.suggestResource(
                                 ArmorRoller.TYPES.keySet(), builder))
                 .executes(context ->
-                        give(context, Optional.of(ResourceLocationArgument.getId(context, TYPE))));
+                        give(
+                                context,
+                                Optional.of(ResourceLocationArgument.getId(context, TYPE)),
+                                Optional.empty()))
+                .then(
+                        Commands.argument(RARITY, ResourceLocationArgument.id())
+                                .suggests((context, builder) ->
+                                        SharedSuggestionProvider.suggestResource(
+                                                context.getSource()
+                                                        .registryAccess()
+                                                        .lookupOrThrow(ArmorRegistries.RARITIES)
+                                                        .listElementIds()
+                                                        .map(key -> key.location()),
+                                                builder))
+                                .executes(context ->
+                                        give(
+                                                context,
+                                                Optional.of(
+                                                        ResourceLocationArgument.getId(
+                                                                context, TYPE)),
+                                                Optional.of(
+                                                        ResourceLocationArgument.getId(
+                                                                context, RARITY)))));
     }
 
     private static int give(
-            CommandContext<CommandSourceStack> context, Optional<ResourceLocation> type)
+            CommandContext<CommandSourceStack> context,
+            Optional<ResourceLocation> type,
+            Optional<ResourceLocation> rarity)
             throws CommandSyntaxException {
         CommandSourceStack source = context.getSource();
         ServerPlayer player = source.getPlayerOrException();
@@ -99,6 +125,12 @@ final class ArmorCommand {
                         player.getRandom());
         if (armor.isEmpty()) {
             source.sendFailure(Component.translatable("commands.slop_armor.give.nothing"));
+            return 0;
+        }
+        if (rarity.isPresent()
+                && !ArmorRoller.roll(
+                        armor.get(), source.registryAccess(), player.getRandom(), rarity.get())) {
+            source.sendFailure(Component.translatable("commands.slop_armor.rarity"));
             return 0;
         }
         Component name = armor.get().getDisplayName();

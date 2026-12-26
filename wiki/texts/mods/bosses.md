@@ -7,9 +7,11 @@ label: mod:bosses
 ### A fight
 - A boss arrives before it can be hurt, and changes as it loses health.
 - Heavy blows can bring it into a weak state, in which it stands still and takes more damage.
+- Nobody's blow blocks another's. Your own weapons, shots and pets get in each other's way as on any other mob.
 - Each further player who hurts it adds {bosses.group.health_percent_per_extra_player} percent health, for up to {bosses.group.max_extra_players} of them.
 - It leaves one set of drops for whoever takes it, and everyone who took part gets [a bag of their own](/loot/).
 - When nobody is left for {bosses.group.calm_seconds} s, it heals and goes back to its place.
+- Each has [an armor trim](/gear/armor/) of its own. One in four of its [bags](/loot/) holds the smithing template. With Slop Armor the trims do something, without it they are a look.
 
 ### What it is built from
 - **Scenes:** timelines for entrances and other big moments.

@@ -562,6 +562,21 @@
         ]
       },
       {
+        "name": "called",
+        "argument": false,
+        "level": 2,
+        "runs": true,
+        "then": [
+          {
+            "name": "end",
+            "argument": false,
+            "level": 2,
+            "runs": true,
+            "then": []
+          }
+        ]
+      },
+      {
         "name": "doom",
         "argument": false,
         "level": 2,
@@ -1276,7 +1291,7 @@
                 "runs": false,
                 "then": [
                   {
-                    "name": "tier",
+                    "name": "rarity",
                     "argument": true,
                     "level": 2,
                     "runs": true,
@@ -1336,7 +1351,15 @@
                 "argument": true,
                 "level": 2,
                 "runs": true,
-                "then": []
+                "then": [
+                  {
+                    "name": "rarity",
+                    "argument": true,
+                    "level": 2,
+                    "runs": true,
+                    "then": []
+                  }
+                ]
               }
             ]
           }
@@ -1393,7 +1416,7 @@
             "runs": false,
             "then": [
               {
-                "name": "tier",
+                "name": "rarity",
                 "argument": true,
                 "level": 2,
                 "runs": true,
@@ -1437,7 +1460,15 @@
                 "argument": true,
                 "level": 2,
                 "runs": true,
-                "then": []
+                "then": [
+                  {
+                    "name": "rarity",
+                    "argument": true,
+                    "level": 2,
+                    "runs": true,
+                    "then": []
+                  }
+                ]
               }
             ]
           }

@@ -1,0 +1,4 @@
+{
+  "pattern": "slop_bosses:frater",
+  "rule": {"type": "slop_armor:refill_hand", "off_hand": 2, "tools": 3, "boxes": 4, "bundles": 5}
+}

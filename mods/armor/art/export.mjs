@@ -48,8 +48,8 @@ function level(c, y) {
 
 for (const [name, suit] of Object.entries(families)) {
     if (process.argv[2] && process.argv[2] !== name) continue;
-    for (let tier = 1; tier <= 5; tier++) {
-        const m = boxes((slim) => suit(tier, slim)), quads = m.quads(), by = new Map();
+    for (let form = 1; form <= 5; form++) {
+        const m = boxes((slim) => suit(form, slim)), quads = m.quads(), by = new Map();
         for (const q of quads) by.set(q.c, [...(by.get(q.c) ?? []), q]);
         const px = (q, i, j) => ((q.uv[1] + j) * m.tw + q.uv[0] + i) * 4 + 3;
         const each = (q, f) => { for (let j = 0; j < q.uv[3]; j++) for (let i = 0; i < q.uv[2]; i++) f(px(q, i, j)); };
@@ -98,11 +98,11 @@ for (const [name, suit] of Object.entries(families)) {
         const dir = `${assets}shell_models/`, tex = `${assets}textures/entity/shell/`;
         fs.mkdirSync(dir, { recursive: true });
         fs.mkdirSync(tex, { recursive: true });
-        fs.writeFileSync(`${dir}${name}_set_${tier}.json`, `{"texture":[${m.tw},${m.th}],"boxes":[\n${list.map((b) => JSON.stringify(b)).join(',\n')}\n]}\n`);
-        fs.writeFileSync(`${tex}${name}_set_${tier}.png`, png(m.tw, m.th, m.tex));
+        fs.writeFileSync(`${dir}${name}_set_${form}.json`, `{"texture":[${m.tw},${m.th}],"boxes":[\n${list.map((b) => JSON.stringify(b)).join(',\n')}\n]}\n`);
+        fs.writeFileSync(`${tex}${name}_set_${form}.png`, png(m.tw, m.th, m.tex));
         const glow = new Uint8ClampedArray(m.glow.length);
         for (let i = 0; i < glow.length; i += 4) if (m.glow[i + 3] > 90) { const k = m.glow[i + 3] / 255; glow.set([m.glow[i] * k, m.glow[i + 1] * k, m.glow[i + 2] * k, 255], i); }
-        fs.writeFileSync(`${tex}${name}_set_${tier}_glow.png`, png(m.tw, m.th, glow));
-        console.log(name, tier, `${list.length} boxes, ${faces} of ${list.length * 6} faces, texture ${m.used} of ${m.th} rows; far ${far} boxes, ${farFaces} faces`);
+        fs.writeFileSync(`${tex}${name}_set_${form}_glow.png`, png(m.tw, m.th, glow));
+        console.log(name, form, `${list.length} boxes, ${faces} of ${list.length * 6} faces, texture ${m.used} of ${m.th} rows; far ${far} boxes, ${farFaces} faces`);
     }
 }

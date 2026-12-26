@@ -40,7 +40,7 @@ public final class GemLayer {
     private static final float SHINE = 0.45F;
     // An ember between two breaths and at its hottest, and how much of that is left asleep.
     private static final float COOL = 0.4F;
-    private static final int HOT = 0xFFC46A;
+    private static final int HOT = 0xFF9632;
     private static final float SMOLDER = 0.35F;
     // The second gem of a piece breathes a little later.
     private static final double LATER = 0.13;

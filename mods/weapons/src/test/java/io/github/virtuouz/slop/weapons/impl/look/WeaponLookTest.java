@@ -16,6 +16,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import javax.imageio.ImageIO;
 import net.minecraft.resources.ResourceLocation;
@@ -73,7 +74,7 @@ class WeaponLookTest {
         return ResourceLocation.parse(id);
     }
 
-    private static WeaponLook.Result look(String item, String blade, String handle, int tier) {
+    private static WeaponLook.Result look(String item, String blade, String handle, int form) {
         return WeaponLook.compose(
                 SHIPPED,
                 new WeaponLook.Request(
@@ -81,7 +82,7 @@ class WeaponLookTest {
                         Optional.ofNullable(blade).map(WeaponLookTest::id),
                         Optional.ofNullable(handle).map(WeaponLookTest::id),
                         Optional.empty(),
-                        tier),
+                        form),
                 IRON);
     }
 
@@ -176,13 +177,69 @@ class WeaponLookTest {
     }
 
     @Test
-    void everyTierGrows() {
-        for (int tier = 2; tier <= 5; tier++) {
-            int[] before =
-                    look("sword", "slop_weapons:straight_blade", null, tier - 1).picture().colors();
-            int[] after =
-                    look("sword", "slop_weapons:straight_blade", null, tier).picture().colors();
-            assertNotEquals(Arrays.hashCode(before), Arrays.hashCode(after), "tier " + tier);
+    void everyFormOfEveryKindLooksDifferent() {
+        for (List<String> kind : FORGED) {
+            for (String family : List.of("metal", "arcane")) {
+                for (int form = 2; form <= 5; form++) {
+                    var before =
+                            forged(kind.get(0), kind.get(1), kind.get(3), family, IRON, form - 1);
+                    var after = forged(kind.get(0), kind.get(1), kind.get(3), family, IRON, form);
+                    String name = kind.get(0) + " " + family + " " + form;
+                    // In the smallest icon, too.
+                    assertTrue(changed(before.icon(), after.icon()) >= 5, name);
+                    assertTrue(changed(before.picture(), after.picture()) >= 20, name);
+                }
+            }
+        }
+        for (int form = 2; form <= 5; form++) {
+            var before = look("sword", "slop_weapons:straight_blade", null, form - 1);
+            var after = look("sword", "slop_weapons:straight_blade", null, form);
+            assertTrue(changed(before.picture(), after.picture()) > 0, "bone " + form);
+        }
+    }
+
+    private static long changed(Picture before, Picture after) {
+        return IntStream.range(0, before.colors().length)
+                .filter(i -> before.colors()[i] != after.colors()[i])
+                .count();
+    }
+
+    @Test
+    void aSinglePictureIsForAllForms() {
+        // As resource packs drew them before there was one for each form.
+        WeaponLook.Files single =
+                new WeaponLook.Files() {
+                    @Override
+                    public Optional<WeaponLook.Image> image(ResourceLocation file) {
+                        return SHIPPED.image(file)
+                                .filter(image -> file.getPath().contains("/metal/"))
+                                .map(image -> {
+                                    int size = image.width() / 5;
+                                    int[] first = new int[size * size];
+                                    for (int i = 0; i < first.length; i++) {
+                                        first[i] =
+                                                image.argb()[i / size * image.width() + i % size];
+                                    }
+                                    return new WeaponLook.Image(size, first);
+                                });
+                    }
+
+                    @Override
+                    public Optional<String> text(ResourceLocation file) {
+                        return SHIPPED.text(file);
+                    }
+                };
+        WeaponLook.Made metal = made(IRON, "metal");
+        var expected = forged("sword", "straight_blade", "short_grip", "metal", IRON, 1);
+        for (int form = 1; form <= 5; form++) {
+            WeaponLook.Request sword =
+                    new WeaponLook.Request(
+                            "sword",
+                            Optional.of(id("slop_weapons:straight_blade")),
+                            Optional.of(id("slop_weapons:short_grip")),
+                            Optional.empty(),
+                            form);
+            assertSame(expected, WeaponLook.compose(single, sword, metal, metal));
         }
     }
 
@@ -252,7 +309,12 @@ class WeaponLookTest {
                     List.of("hammer", "maul_head", "grave_slab", "long_handle", "short_haft"));
 
     private static WeaponLook.Result forged(
-            String kind, String blade, String handle, String family, MaterialColors colors) {
+            String kind,
+            String blade,
+            String handle,
+            String family,
+            MaterialColors colors,
+            int form) {
         WeaponLook.Made made = made(colors, family);
         return WeaponLook.compose(
                 SHIPPED,
@@ -261,7 +323,7 @@ class WeaponLookTest {
                         Optional.of(id("slop_weapons:" + blade)),
                         Optional.of(id("slop_weapons:" + handle)),
                         Optional.empty(),
-                        1),
+                        form),
                 made,
                 made);
     }
@@ -288,12 +350,17 @@ class WeaponLookTest {
                                     name);
                         }
                     }
-                    var metal = forged(kind.get(0), blade, handle, "metal", IRON);
-                    assertEquals(0, glowing(metal.picture()) + glowing(metal.icon()), name);
-                    // Even the smallest icon has to show that it is no metal.
-                    Picture icon = forged(kind.get(0), blade, handle, "arcane", IRON).icon();
-                    long all = Arrays.stream(icon.colors()).filter(color -> color != 0).count();
-                    assertTrue(glowing(icon) * 5 >= all, name + ": " + glowing(icon) + "/" + all);
+                    for (int form = 1; form <= 5; form++) {
+                        var metal = forged(kind.get(0), blade, handle, "metal", IRON, form);
+                        assertEquals(0, glowing(metal.picture()) + glowing(metal.icon()), name);
+                        // Even the smallest icon has to show that it is no metal.
+                        Picture icon =
+                                forged(kind.get(0), blade, handle, "arcane", IRON, form).icon();
+                        long all = Arrays.stream(icon.colors()).filter(color -> color != 0).count();
+                        assertTrue(
+                                glowing(icon) * 5 >= all,
+                                name + " " + form + ": " + glowing(icon) + "/" + all);
+                    }
                 }
             }
         }
@@ -301,9 +368,16 @@ class WeaponLookTest {
 
     @Test
     void theLightOfAnArcaneWeaponIsPurpleUnlessItsMaterialSaysOtherwise() {
-        Picture purple = forged("sword", "straight_blade", "short_grip", "arcane", IRON).picture();
+        Picture purple =
+                forged("sword", "straight_blade", "short_grip", "arcane", IRON, 1).picture();
         Picture green =
-                forged("sword", "straight_blade", "short_grip", "arcane", IRON.withLight(0x40D080))
+                forged(
+                                "sword",
+                                "straight_blade",
+                                "short_grip",
+                                "arcane",
+                                IRON.withLight(0x40D080),
+                                1)
                         .picture();
         for (int i = 0; i < purple.colors().length; i++) {
             assertEquals(purple.glow()[i], purple.colors()[i] != green.colors()[i], "pixel " + i);
@@ -369,19 +443,19 @@ class WeaponLookTest {
     void aHandleMayGrowToo() {
         WeaponLook.Files files =
                 with(Map.of("hammer/growth/long_handle", "hammer/growth/maul_head"));
-        for (int tier : new int[] {2, 5}) {
+        for (int form : new int[] {2, 5}) {
             WeaponLook.Request hammer =
                     new WeaponLook.Request(
                             "hammer",
                             Optional.of(id("slop_weapons:grave_slab")),
                             Optional.of(id("slop_weapons:long_handle")),
                             Optional.empty(),
-                            tier);
+                            form);
             assertTrue(
                     !Arrays.equals(
                             WeaponLook.compose(files, hammer, IRON).picture().colors(),
                             WeaponLook.compose(SHIPPED, hammer, IRON).picture().colors()),
-                    "Tier " + tier);
+                    "Form " + form);
         }
     }
 

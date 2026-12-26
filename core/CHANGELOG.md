@@ -3,6 +3,24 @@
 - Looks that move (`assets/<namespace>/moving`, `core.client.look`): items with loops of frames and pixels that
   shine in the dark, blocks with faces that shine, and one clock for all of it (`LookClock`), which stands still
   while the game is paused. The model of a picture (`PixelMesh`, `api.look.Picture`) moved here from Slop Weapons.
+  This is 0.33.0.
+- New in 0.30.0:
+  - `Rolling` (`api.combat`): who is in a roll just now, for mods that work without the combat engine.
+  - `GearSource` knows strong mobs (`STRONG_MOB`; tag `slop_core:strong_mobs` and
+    `GearSource.strongMobs`), and `GearSource.of` says as what a mob's loot counts. A `LootRequest` and the
+    loot functions carry the source. They roll as often as other mobs' items.
+    What a boss has called into its fight (`Called`) is never one.
+  - `Range` (`api.gear.score`): something rolled between two numbers.
+  - `WeaponGuard.block`: how much of a hit a block with a weapon stops and what it costs, as the engine says.
+  - `RollStrikes` (`api.combat`): one place for everything that carries a player into the blow after a roll, so that
+    two of them are one step, the longer one.
+  - `CombatSignals.ROLL_END`: a roll is over.
+  - `HitPauses` (`api.combat`): each player's own pause after a hit on one entity, so that in a group
+    nobody's blow blocks another's. A player's weapons, shots and pets share one. For bosses.
+  - `Rarity` has a `form` from 1 to 5, which drawing gear of this rarity shows. Without it in the file it
+    is one more than effects and gem slots together. `Rarity.form` looks it up for a piece.
+- `Called` (`api.combat`) and the tag `slop_core:called`: creatures that only exist as part of a boss's
+  fight. Whoever rewards or strengthens monsters leaves them out. This is 0.29.0.
 - Loot bags (`LootBags.give`, `api.loot`): a mod hands a player a bag that they open by hand. Kinds are
   data files (`slop_loot_bag`), the content is drawn at the opening, and bags for the dead and the absent
   are saved with the world. A kind may ask for gear, which gives nothing where no mod has any. This is 0.28.0.

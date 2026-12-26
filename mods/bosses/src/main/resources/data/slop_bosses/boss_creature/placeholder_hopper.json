@@ -1,0 +1,15 @@
+{
+  "health": 8,
+  "width": 0.8,
+  "height": 0.7,
+  "rim": "#e8b23a",
+  "gives_up_seconds": 30,
+  "moves": {"type": "slop_bosses:hop", "length": 2.5, "pause_seconds": 0.4},
+  "does": {
+    "type": "slop_bosses:burst",
+    "damage": 8,
+    "radius": 2.5,
+    "nearer": 1.2,
+    "fuse_seconds": 1.2
+  }
+}

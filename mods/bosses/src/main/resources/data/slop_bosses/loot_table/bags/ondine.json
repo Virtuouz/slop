@@ -28,6 +28,13 @@
         { "type": "minecraft:item", "name": "minecraft:netherite_ingot", "weight": 5 },
         { "type": "minecraft:empty", "weight": 75 }
       ]
+    },
+    {
+      "rolls": 1,
+      "conditions": [{ "condition": "minecraft:random_chance", "chance": 0.25 }],
+      "entries": [
+        { "type": "minecraft:item", "name": "slop_bosses:ondine_armor_trim_smithing_template" }
+      ]
     }
   ]
 }

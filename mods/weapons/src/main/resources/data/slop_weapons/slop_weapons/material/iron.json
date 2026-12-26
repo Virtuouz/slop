@@ -1,6 +1,7 @@
 {
   "items": "#c:ingots/iron",
   "family": "slop_core:metal",
+  "level": 6,
   "durability": 1200,
   "color": "#C8C8CC",
   "swap_cost": 4

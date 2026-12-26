@@ -1,11 +1,30 @@
 # Unreleased
 
+- Embers glow up and fade in the cracks of a wither skeleton's bone. Needs Slop Core 0.33.0.
+- What a weapon is made of sets how strong it is: copper, iron, diamond and netherite as vanilla's swords,
+  bone, wither bone and boss bone, lapis, amethyst and echo shards in the same steps. The head counts
+  for two thirds, the handle for one.
+- Found weapons roll their damage, speed, reach, durability and block once: 0.95 to 1.15 of a crafted
+  one from chests and ordinary mobs, 1.05 to 1.25 from strong mobs, 1.2 to 1.5 from bosses. Vanilla's
+  and other mods' weapons too. Nothing raises it later, and another material keeps it. The tooltip
+  shows the numbers that come out. Weapons you have, and named ones, stay as strong as they are.
+- Tooltips have a weapon's reach, block and durability as numbers, and the workbench lists each number
+  that a part would change, with what it was.
+- New items: Wither Bone from wither skeletons, and Boss Bone from the Wither and other bosses.
+- Data packs set a material's `level` and the ranges in `found_base`. The loot function takes a
+  `source`. Needs Slop Core 0.30.0.
+- The rarity decides how a weapon looks, no longer the tier: Common is plain, Legendary grand, and
+  metal and arcane weapons have five forms now as well. A new roll at the anvil changes the look too.
+  Only the look of your weapons changes. How large they are held still follows the tier.
+- Rarities have a `form` from 1 to 5. In resource packs the columns of `growth` are forms, and a part's
+  picture may hold all five side by side; a single one works as before.
+- `/slopweapons give <tiers> [type] [rarity]`.
 - Gems are cut stones in dark metal now, told apart by cut, color and what shows inside.
 - Sneaking and the skill key reach only Gallows Thread, a gem of Slop Armor, while it is at work.
 - What a weapon is made of has an advantage and a price. Bone does 10% less damage, blocks better and
   gives a little armor; without Slop Combat it gives more armor and knockback resistance. Metal is as
-  before. The head counts for two thirds, the handle for one. Weapons you have change with it. Tooltip
-  and workbench say it, and all numbers are data (`material_family`, and `trade` in a material).
+  before. The head counts for two thirds, the handle for one. Weapons you have change with it. All
+  numbers are data (`material_family`, and `trade` in a material).
 - Lapis lazuli has the durability of iron for now.
 - A weapon whose material becomes weaker through changed data is worn by it at most, never broken.
 - Head and handle decide the kind of weapon: classes of heads and lengths of handles are data, and a
