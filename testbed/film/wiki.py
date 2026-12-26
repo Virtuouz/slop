@@ -177,6 +177,8 @@ def script(jobs, data, rate):
         step("effect clear @a")
         step("effect give @a resistance infinite 9 true")
         step("effect give @a saturation infinite 0 true")
+        # Dark bosses stand out better. Blocks and sky get a little lighter, what an attack does stays as it is.
+        step("effect give @a night_vision infinite 0 true")
         step(stand)
         step(camera(entry), 2)
         begin = tick + entry["wait"] + entry["awake"]

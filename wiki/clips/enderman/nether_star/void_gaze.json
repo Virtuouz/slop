@@ -1,0 +1,16 @@
+{
+  "still": "void_gaze.webp",
+  "width": 960,
+  "height": 540,
+  "filmed": "2026-12-26",
+  "from": [
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/animations/look/enderman/enderman_nether_star.animation.json#animations/void_gaze",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/geo/look/enderman/enderman_nether_star.geo.json",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/enderman/enderman_nether_star.png",
+    "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/VoidHeraldMoves.java#VoidGaze"
+  ],
+  "fingerprint": "df0da2e2bf0cee6f",
+  "video": "void_gaze.mp4",
+  "asset": "enderman-nether_star-void_gaze-af36794e.mp4",
+  "sha256": "af36794e39e5546503fdccf5ab3f36116af91f93de6889516352028a1e20c394"
+}
