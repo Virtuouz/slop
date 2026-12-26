@@ -114,7 +114,7 @@ part of each keeps the boss's own colors. A template, six diamonds and a netheri
 
 On their own they are only a look. With Slop Armor each does something; its README has the numbers.
 
-Until the bosses' loot bags are in, templates come from the creative tab and from
+One in four of a boss's [loot bags](#configuration) holds its template. For a look, there are the creative tab and
 `/give @s slop_bosses:morwenna_armor_trim_smithing_template`. The pictures are written by
 `node mods/bosses/art/scripts/trims.mjs`, and `trims_sheet.mjs` beside it shows them on armor.
 
@@ -486,6 +486,7 @@ What one player alone gets on average, with Slop Weapons:
 | Enchanted golden apple | 1 | 0.8 | 0.2 | 1 |
 | Weapon of tier IV to V | 1 | 0.4 | 0.6 | 1 |
 | Netherite ingot | 0 | 0 | 0.05 | 0.05 |
+| Its smithing template | 0 | 0 | 0.25 | 0.25 |
 | Bula: enchanted book | 1 | 0.5 | 0.5 | 1 |
 | Bula: bottles o' enchanting | 12 | 6 | 6 | 12 |
 | Frater 474 instead: diamonds | 3 | 1.5 | 1.5 | 3 |

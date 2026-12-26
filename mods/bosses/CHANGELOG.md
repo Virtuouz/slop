@@ -10,7 +10,7 @@ Frater 474 and Bula have their models.
 - Weapons from these bosses are rolled as a boss's: better than anything crafted of the same
   material. Needs Slop Core 0.30.0.
 - An armor trim for each of the six bosses, with a smithing template that can be copied for six diamonds and a
-  netherite ingot. With Slop Armor each does something.
+  netherite ingot. One in four of a boss's loot bags holds its template. With Slop Armor each does something.
 - A creative tab with a spawn egg for each boss.
 - A boss drops one set of loot, for whoever takes it, and everyone who took part gets a loot bag of their
   own. What is in it is luck. This replaces the set of drops for everyone with 10% of the damage

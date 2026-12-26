@@ -21,7 +21,7 @@ Every armor trim does something, on any armor. The more pieces share a pattern, 
 
 The tooltip of a smithing template says what its pattern would do.
 
-Our bosses have trims of their own, with smithing templates that you can copy for six diamonds and a netherite ingot. For now the templates come only from commands and the creative inventory.
+Our bosses have trims of their own, with smithing templates that you can copy for six diamonds and a netherite ingot. A template is in one of four [bags](/loot/) that its boss gives.
 
 Flow, Vex and Spire do nothing while you are in the fight of one of our bosses.
 
