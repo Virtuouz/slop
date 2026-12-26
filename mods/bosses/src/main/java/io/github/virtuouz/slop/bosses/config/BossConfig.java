@@ -10,6 +10,7 @@ import io.github.virtuouz.slop.bosses.morwenna.MorwennaConfig;
 import io.github.virtuouz.slop.core.api.config.ConfigFile;
 import io.github.virtuouz.slop.core.api.config.Settings;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 
 /**
@@ -18,6 +19,8 @@ import java.util.Set;
  * @param version of the file, which {@link #UPGRADE} goes by
  * @param weaponDropPercent how often a boss drops its weapon, with Slop Weapons. Each player's bag
  *     may hold another
+ * @param morwenna only in files from before her numbers moved to {@code
+ *     data/slop_bosses/boss_fight/morwenna.json}. What was changed there still counts
  */
 public record BossConfig(
         int version,
@@ -25,7 +28,7 @@ public record BossConfig(
         double weaponDropPercent,
         Numbers bosses,
         FollowerConfig followers,
-        MorwennaConfig morwenna,
+        Optional<MorwennaConfig> morwenna,
         DoomSettings doom,
         LightningSettings lightning,
         WanderSettings bula) {
@@ -154,7 +157,7 @@ public record BossConfig(
                     40,
                     Numbers.DEFAULT,
                     FollowerConfig.DEFAULT,
-                    MorwennaConfig.DEFAULT,
+                    Optional.empty(),
                     DoomSettings.DEFAULT,
                     LightningSettings.DEFAULT,
                     WanderSettings.DEFAULT);
@@ -178,10 +181,8 @@ public record BossConfig(
                                                     FollowerConfig.CODEC,
                                                     DEFAULT.followers)
                                             .forGetter(BossConfig::followers),
-                                    Settings.setting(
-                                                    "morwenna",
-                                                    MorwennaConfig.CODEC,
-                                                    DEFAULT.morwenna)
+                                    MorwennaConfig.CODEC
+                                            .optionalFieldOf("morwenna")
                                             .forGetter(BossConfig::morwenna),
                                     Settings.setting("doom", DoomSettings.CODEC, DEFAULT.doom)
                                             .forGetter(BossConfig::doom),

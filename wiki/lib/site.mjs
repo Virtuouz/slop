@@ -462,8 +462,8 @@ ${mine ? `<div class="plain"><h2>Keywords only they have</h2><ul>${mine}</ul></d
   }
   for (const b of bosses) {
     const { text, settings: s } = b;
-    const say = (id, values) => fill(text.sections.get(id)?.text || '', numbersOfBoss(facts, values), `${text.file}, "${id}"`, problems, true);
-    const intro = fill(text.intro, numbersOfBoss(facts), text.file, problems, true);
+    const say = (id, values) => fill(text.sections.get(id)?.text || '', numbersOfBoss(facts, values, b.numbers), `${text.file}, "${id}"`, problems, true);
+    const intro = fill(text.intro, numbersOfBoss(facts, null, b.numbers), text.file, problems, true);
     const abilities = [];
     const add = (id, name, values, creature, usual = id) => {
       const animations = creature.animations;
@@ -502,7 +502,7 @@ ${coming(b.open, b.secret)}`,
     });
   }
   const bossCards = `<div class="cards">${bosses.map(b => {
-    const html = `<a href="${link(b.to)}" class="card" style="--c:${escape(b.color)}">${picture(b.main)}<b>${escape(b.name)}</b><span>${escape(plain(fill(b.text.intro, numbersOfBoss(facts), b.text.file, problems)).split('. ')[0].replace(/\.?$/, '.'))}</span>${badge(b.state)}</a>`;
+    const html = `<a href="${link(b.to)}" class="card" style="--c:${escape(b.color)}">${picture(b.main)}<b>${escape(b.name)}</b><span>${escape(plain(fill(b.text.intro, numbersOfBoss(facts, null, b.numbers), b.text.file, problems)).split('. ')[0].replace(/\.?$/, '.'))}</span>${badge(b.state)}</a>`;
     return b.secret ? veil(html, { kind: 'card' }) : html;
   }).join('')}</div>`;
 

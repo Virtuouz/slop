@@ -77,8 +77,9 @@ export function readFacts(root, problems) {
   for (const b of own.values()) {
     const fight = boss(`src/main/resources/data/slop_bosses/boss_fight/${b.id}.json`);
     if (!fs.existsSync(fight)) continue;
-    const { attacks, pairs = {} } = readJson(fight), paired = new Set(Object.values(pairs).flatMap(p => [p.first, p.then]));
+    const { attacks, pairs = {}, boss: numbers } = readJson(fight), paired = new Set(Object.values(pairs).flatMap(p => [p.first, p.then]));
     for (const [id, x] of Object.entries(attacks)) if (x.weight || x.first || x.at_latest_after || paired.has(id)) b.abilities.set(id, x.settings);
+    b.numbers = numbers;
   }
   for (const b of own.values()) {
     b.settings = bosses.config.bosses[b.id];
@@ -156,10 +157,13 @@ export function numbersOf(keyword, tier, move) {
   return name => (move && `${move}_${name}` in values ? values[`${move}_${name}`] : values[name]);
 }
 
-/** Numbers of a boss by path, such as `beat_seconds` or `pillar.damage`; else from the whole config. */
-export function numbersOfBoss(facts, ability) {
+/**
+ * Numbers of a boss by path, such as `beat_seconds` or `pillar.damage`: of the ability, else those of
+ * the boss itself in its file, else from the whole config.
+ */
+export function numbersOfBoss(facts, ability, own) {
   const walk = (o, name) => name.split('.').reduce((v, k) => (v == null ? undefined : v[k]), o);
-  return name => (ability ? walk(ability, name) : undefined) ?? walk(facts.bossConfig, name);
+  return name => (ability ? walk(ability, name) : undefined) ?? (own ? walk(own, name) : undefined) ?? walk(facts.bossConfig, name);
 }
 
 /** What to show beside an ability: `[label, value]`. */
