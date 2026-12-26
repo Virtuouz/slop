@@ -6,6 +6,7 @@ import io.github.virtuouz.slop.armor.SlopArmor;
 import io.github.virtuouz.slop.armor.impl.Armor;
 import io.github.virtuouz.slop.armor.impl.ArmorConfig;
 import io.github.virtuouz.slop.armor.impl.ArmorRegistries;
+import io.github.virtuouz.slop.armor.impl.ArmorRoll;
 import io.github.virtuouz.slop.armor.impl.ArmorRoller;
 import io.github.virtuouz.slop.armor.impl.ArmorTooltip;
 import io.github.virtuouz.slop.armor.impl.ArmorWorkbench;
@@ -18,8 +19,10 @@ import io.github.virtuouz.slop.armor.impl.shell.ShellMaterial;
 import io.github.virtuouz.slop.armor.impl.shell.ShellMaterial.Trade;
 import io.github.virtuouz.slop.armor.impl.shell.Shells;
 import io.github.virtuouz.slop.core.api.combat.ArmorWeight;
+import io.github.virtuouz.slop.core.api.gear.GearSource;
 import io.github.virtuouz.slop.core.api.gear.MaterialFamily;
 import io.github.virtuouz.slop.core.api.gear.bench.BenchMenu;
+import io.github.virtuouz.slop.core.api.gear.score.GearScore;
 import io.github.virtuouz.slop.core.api.gear.score.ScoreRange;
 import io.github.virtuouz.slop.core.api.loot.LootRequest;
 import java.util.ArrayList;
@@ -100,7 +103,7 @@ public final class PiecesGameTest implements FabricGameTest {
         return result instanceof Refit.Refused(Component why) ? why.getString() : "";
     }
 
-    private static void freePieces(boolean on, Runnable test) {
+    static void freePieces(boolean on, Runnable test) {
         ArmorConfig before = ArmorConfig.file().get();
         try {
             ArmorConfig.file()
@@ -444,7 +447,7 @@ public final class PiecesGameTest implements FabricGameTest {
 
     @GameTest(template = EMPTY_STRUCTURE)
     public void lootHasFreePiecesOnlyWithTheSettingAndOddPairsRarely(GameTestHelper helper) {
-        helper.assertFalse(ArmorConfig.DEFAULT.freePieces(), "On by itself");
+        helper.assertTrue(ArmorConfig.DEFAULT.freePieces(), "Off by itself");
         freePieces(false, () -> helper.assertTrue(found(helper).isEmpty(), "Free pieces in loot"));
         freePieces(
                 true,
@@ -500,6 +503,80 @@ public final class PiecesGameTest implements FabricGameTest {
         }
         helper.assertTrue(sets.size() == 2, "Sets " + sets);
         return found;
+    }
+
+    /** A look is only a look: loot takes a grand piece for no better than a plain one. */
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void aLookAddsNothingToTheScore(GameTestHelper helper) {
+        ResourceLocation set = SlopArmor.id("bone_set");
+        for (ShellArmor item : Shells.PIECES) {
+            for (int step = 1; step <= 3; step++) {
+                double of =
+                        Armor.score(Shells.create(item, set, Optional.empty(), step)).orElseThrow();
+                for (ResourceLocation material : FAMILIES) {
+                    double first = 0;
+                    for (ResourceLocation cut : List.of(WRAP, MAIL, PLATE)) {
+                        ItemStack stack = piece(helper, item, cut, material, step);
+                        double plain = Armor.score(stack).orElseThrow();
+                        first = first == 0 ? plain : first;
+                        String what = item + " " + step + " " + cut + " of " + material;
+                        near(helper, plain, first, what + " against another cut");
+                        // What bone gives and takes counts a little.
+                        helper.assertTrue(
+                                Math.abs(plain / of - 1) < 0.03, what + ": " + plain + ", " + of);
+                        List<String> names =
+                                List.of("common", "uncommon", "rare", "epic", "legendary");
+                        for (String name : names) {
+                            new ArmorRoll(
+                                            Optional.empty(),
+                                            Optional.of(SlopArmor.id(name)),
+                                            List.of(),
+                                            List.of())
+                                    .write(stack);
+                            helper.assertTrue(
+                                    Armor.form(stack, data(helper)) == names.indexOf(name) + 1,
+                                    what + ": form of " + name);
+                            near(helper, Armor.score(stack).orElseThrow(), plain, what + name);
+                        }
+                    }
+                }
+            }
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void freePiecesKeepToTheScoresTheirSourceAsksFor(GameTestHelper helper) {
+        RandomSource random = RandomSource.create(330);
+        freePieces(
+                true,
+                () -> {
+                    for (GearSource source :
+                            List.of(GearSource.CHEST, GearSource.STRONG_MOB, GearSource.BOSS)) {
+                        ScoreRange wanted = GearScore.usual(source);
+                        int free = 0;
+                        for (int i = 0; i < 2000; i++) {
+                            LootRequest request =
+                                    new LootRequest(
+                                            wanted,
+                                            Optional.of(SlopArmor.id("armor")),
+                                            Optional.empty(),
+                                            Optional.empty());
+                            ItemStack stack =
+                                    ArmorRoller.create(request, data(helper), random).orElseThrow();
+                            if (stack.getItem() instanceof ShellArmor
+                                    && ShellArmor.fit(stack).parts().isPresent()) {
+                                free++;
+                                double score = Armor.score(stack).orElseThrow();
+                                helper.assertTrue(
+                                        wanted.away(score) == 0,
+                                        source + ": " + score + " for " + ShellArmor.fit(stack));
+                            }
+                        }
+                        helper.assertTrue(free > 50, source + ": only " + free);
+                    }
+                });
+        helper.succeed();
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
