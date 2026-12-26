@@ -16,6 +16,8 @@ const RAYS=[...Array(14)].map((_,i)=>'ray'+(i+1));
 
 const CROWN={arm:[.66,.68,-.32],fore:[-.12,.96,-.26],hand:[-.52,.82,-.22],palm:[-.3,-.35,-.88],curl:.24,first:.12,spread:.4,lift:1.3},
  SECOND={arm:[.95,.04,-.3],fore:[.8,.24,-.55],hand:[.88,.02,-.48],palm:[-.1,.6,-.78],curl:.22,first:.1,spread:.6,lift:.9};
+// in her farewell she never comes to rest: what the slow ease lets go of goes on until her last star, at DIES + .9
+const sinking=t=>.5*(Math.max(0,t-3)/2.9)**2;
 export const VEIL={
  poses:{
   sink:{arm:[.62,-.74,-.26],fore:[.1,-.92,-.38],hand:[-.3,-.94,-.14],palm:[-.8,.24,-.5],curl:.36,first:.3,spread:.3,lift:.6},
@@ -61,7 +63,7 @@ export const VEIL={
  // one hand sinks a little as the other rises, as if they passed the weight between them
  hold:(k,s)=>[.05*Math.cos(k),s*.09*Math.sin(k),.05*Math.sin(k)],
  raise(now,w,late,{R}){R(now,'hips',[0,-13*w,3*w]);R(now,'torso',[0,-2*w,-8*late]);R(now,'neck',[0,8*late,3*late]);R(now,'head',[0,9*late,2*late]);legs(R,now,'right',0,13*w,6*w,5*late)},
- still(now,k,t,{R}){const u=ease(t/5);R(now,'float',[0,-24*u,0]);// she turns away slowly and sinks down as if to kneel, and there is no ground
+ still(now,k,t,{R}){const u=ease(t/5)+sinking(t);R(now,'float',[0,-24*u,0]);// she turns away slowly and sinks down as if to kneel, and there is no ground
   legs(R,now,'right',16*k,-34*k,-10*k);legs(R,now,'left',26*k,-62*k,-16*k);R(now,'hips',[-3*k,-13*k,4*k]);R(now,'torso',[0,5*k,-7*k]);R(now,'head',[0,6*k,3*k])},
  idle:wave=>({hips:{r:wave([0,3,1.6],1)},torso:{r:wave([1.1,-3,-2.4],1)},thigh_right:{r:wave([5,0,2.4],2)},shin_right:{r:wave([-9,0,0],2)},foot_right:{r:wave([7,0,0],2)},thigh_left:{r:wave([1.8,0,-1],1)},shin_left:{r:wave([-2.4,0,0],1)},foot_left:{r:wave([3,0,0],1)}}),
  rise:{poses:{gather:{arm:[.34,-.82,-.46],fore:[-.66,.2,-.72],hand:[-.8,.36,-.48],palm:[-.1,.2,.97],curl:.28,first:.2,spread:.3,lift:.5},crown:CROWN},
@@ -125,7 +127,7 @@ export const COSMOS={
  raise(now,w,late,{R}){R(now,'hips',[0,3*w,8*w]);R(now,'torso',[0,0,-10*late]);R(now,'neck',[0,0,3*late]);R(now,'head',[0,3*late,4*late]);R(now,'tail1',[0,0,-10*w]);R(now,'tail2',[0,0,-15*late]);R(now,'tail3',[0,0,-22*late])},
  // she doesn't fold her hands: she opens them, lies back in the air, and her end winds itself up
  stillArms:{arm:[.84,-.5,.02],fore:[.72,-.42,-.55],hand:[.8,-.1,-.6],palm:[-.1,.98,-.1]},
- still(now,k,t,{R}){R(now,'torso',[13*k,0,-3*k]);R(now,'neck',[13*k,0,0]);R(now,'head',[17*k,0,-5*k]);R(now,'tail1',[20*k,0,4*k]);R(now,'tail2',[34*k,0,8*k]);R(now,'tail3',[52*k,0,14*k]);R(now,'disc_tilt',[-14*k,0,8*k]);const u=ease(t/5);R(now,'float',[12*k,0,-26*u]);R(now,'head',[0,0,10*u])},
+ still(now,k,t,{R}){R(now,'torso',[13*k,0,-3*k]);R(now,'neck',[13*k,0,0]);R(now,'head',[17*k,0,-5*k]);R(now,'tail1',[20*k,0,4*k]);R(now,'tail2',[34*k,0,8*k]);R(now,'tail3',[52*k,0,14*k]);R(now,'disc_tilt',[-14*k,0,8*k]);const u=ease(t/5)+sinking(t);R(now,'float',[12*k,0,-26*u]);R(now,'head',[0,0,10*u])},
  idle:wave=>({hips:{r:wave([1.6,0,2.4],1)},torso:{r:wave([-1.2,0,-3.4],1)},neck:{r:wave([0,0,1],1)},float:{p:wave([3,5,0],1)},tail1:{r:wave([2.4,0,-3],1)},tail2:{r:wave([4,0,-6],1)},tail3:{r:wave([7,0,-9],1)}}),
  rise:{poses:{drift:DRIFT,trail:{arm:[.86,-.3,.4],fore:[.8,-.5,.34],hand:[.74,-.58,.34],palm:[-.5,.4,-.76],curl:.2,first:.1,spread:.9,lift:.4}},
   arms:n=>[[0,'home'],[n=='left'?.05:.3,'home',0],[1.3,'drift'],[2.4,'trail',0],[4,'trail']],

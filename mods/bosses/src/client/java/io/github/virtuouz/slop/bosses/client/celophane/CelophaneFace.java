@@ -47,7 +47,8 @@ public final class CelophaneFace {
      *
      * @param whole her texture once more, for the sky alone: once she has been seen herself,
      *     GeckoLib has cut what glows out of the one her model wears, her face with it
-     * @param parted how far the halves of her face are swung open at rest, in degrees
+     * @param parted how far the halves of her face are swung open at rest, in degrees,
+     *     and below 0 how far they are swung shut
      * @param closer how much closer than in her model the halves stand, each, in its pixels: from
      *     below, through a hole, a face far apart is only two bars
      */
@@ -106,7 +107,7 @@ public final class CelophaneFace {
         register("celophane_face", Head.of("celophane", 0, 0));
         // How they are drawn is told by art/scripts/celophane_rig.mjs.
         register("celophane_face_veil", Head.of("celophane_veil", 3, 0));
-        register("celophane_face_cosmos", Head.of("celophane_cosmos", 3, 5.6F));
+        register("celophane_face_cosmos", Head.of("celophane_cosmos", -3, 8));
     }
 
     private static void register(String layer, Head of) {
@@ -387,10 +388,10 @@ public final class CelophaneFace {
         pose.pushPose();
         if (name.startsWith("eye_")) {
             pose.translate(eyes, 0, 0);
-        } else if (open + of.parted > 0 && name.startsWith("face_")) {
+        } else if ((open > 0 || of.parted != 0) && name.startsWith("face_")) {
             int side = name.equals("face_left") ? -1 : 1;
             pose.translate(
-                    -side * (0.8F * Math.min(1, open * 4) + 2.7F * open - of.closer) / 16, 0, 0);
+                    -side * (0.8F * Math.min(1, open * 4) + 2.7F * open + of.closer) / 16, 0, 0);
             RenderUtil.translateToPivotPoint(pose, bone);
             pose.mulPose(Axis.YP.rotationDegrees(-side * (of.parted + SWING * open)));
             RenderUtil.translateAwayFromPivotPoint(pose, bone);

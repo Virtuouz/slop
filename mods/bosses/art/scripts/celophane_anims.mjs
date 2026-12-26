@@ -155,7 +155,7 @@ export function animate(m,{ARM,CHAINS,form}){
  // ---- death: in under a second the whole of her comes apart into stars, from the outside in; the light in her opened
  // face is the last to be seen, and goes out. Nothing shrinks as a whole.
  let apart;
- const death=(()=>{const end=()=>still(5),HEADPARTS=/^(head_skin|face_left|face_right|nose|lids|eye_left|eye_right)$/,LIGHT=/^(heart|spark|mote\d+)$|^(extra_|light_|spark_)/,GOES=.64;
+ const death=(()=>{const end=(t=0)=>still(style?5+t:5),HEADPARTS=/^(head_skin|face_left|face_right|nose|lids|eye_left|eye_right)$/,LIGHT=/^(heart|spark|mote\d+)$|^(extra_|light_|spark_)/,GOES=.64;
   const world=(b,p)=>{const M_=m.matrix(b);return[0,1,2].map(i=>M_[i*4]*p[0]+M_[i*4+1]*p[1]+M_[i*4+2]*p[2]+M_[i*4+3])};
   const parts=m.bones.filter(b=>b.cubes.length&&!LIGHT.test(b.name)&&b.name!='pool'&&b.name!='crack_line');
   m.pose=end();const face=world(P('heart'),P('heart').pivot);
@@ -169,7 +169,7 @@ export function animate(m,{ARM,CHAINS,form}){
   const stars=motes.map((b,i)=>{const{pt,t}=all[Math.floor((i+.5)/motes.length*all.length)],away=unit(add(sub(pt,face),[(h2(i,1)-.5)*30,h2(i,2)*20,(h2(i,3)-.5)*30]));
    return{b,pt,t,v:add(mul(away,26+h2(i,4)*26),[0,16,0]),life:Math.min(.2+h2(i,5)*.12,.8-t)}});
   m.pose=null;
-  apart=t=>{const now=end();
+  apart=t=>{const now=end(t);
    for(const q of info)sc(now,q.b.name,t<T_[q.b.name]?now[q.b.name]?.s??1:0);
    for(const b of m.bones)if(/^(extra_|light_|spark_)/.test(b.name))sc(now,b.name,0);
    for(const s of stars){const a=(t-s.t)/s.life,on=a>=0&&a<1;sc(now,s.b.name,on?(a<.6?1.6-a:Math.max(0,(1-a)*2.5)):0);
