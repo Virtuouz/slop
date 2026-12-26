@@ -1,5 +1,7 @@
 # Unreleased
 
+- `Downed` (`api.combat`): whether a player lies on the ground, bleeding out. Mods say so and ask, and
+  can choose those who stand first. Whoever is down is held, and their gems, effects and jumps do nothing.
 - `StructureSearch` (`api.world`): the nearest structure, without stopping the server.
 - For gems: `attacked` (every attack, also a miss or a shot), `friendDamaged` (a friend of the owner
   is about to lose health) and `sneakSkill` (the skill key only while sneaking, and then for that gem

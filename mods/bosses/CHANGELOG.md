@@ -4,6 +4,9 @@ The base for six bosses of their own. Morwenna has the first of her fight and Bu
 others have none yet. Aveline, Morwenna, Celophane, Ondine,
 Frater 474 and Bula have their models.
 
+- With Slop Downed: bosses turn to those who still stand first, but spare nobody, and the fight goes on
+  until the last player is dead. Being taken by Doom, Celophane's great beams and being struck down while
+  possessed still kill at once. Nobody who is down is possessed. Needs Slop Core 0.27.0.
 - A creative tab with a spawn egg for each boss.
 - Other Slop mods know who is possessed, so nothing they wear acts for them.
 - Nothing throws players about or takes them through walls while they are in a boss's fight, such as

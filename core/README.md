@@ -298,6 +298,12 @@ For items that are vanilla's or another mod's, there is more:
 
 `GearGameTest` and `TestGear` in the core's tests are a small mod of this kind.
 
+- `Downed.is(player)` (`api.combat`) says that a player lies on the ground, bleeding out, as Slop
+  Downed brings them. They are `Held` too, so whoever asks for that needs nothing more. It works on
+  the server and in players' games. Whoever chooses one of several players passes them through
+  `Downed.standingFirst`: those who are down are left out as long as somebody stands.
+  `Downed.neverInsteadOf` keeps a death a death, and `Downed.when` is for a mod that brings players down.
+
 ### Slots
 
 An effect or gem file says in `slots` where it can be: `weapon`, `head`, `chest`, `legs`, `feet`,

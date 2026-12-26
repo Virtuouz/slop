@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.core.impl.gear;
 
+import io.github.virtuouz.slop.core.api.combat.Downed;
 import java.util.Map;
 import java.util.WeakHashMap;
 import net.minecraft.server.level.ServerPlayer;
@@ -40,6 +41,9 @@ final class StatReturn {
             state.cut = 0;
         }
         if (!player.isAlive()) {
+            state.cut = 0;
+        } else if (Downed.is(player)) {
+            // Health of its own, which has nothing to do with what gear gives.
             state.cut = 0;
         } else if (bonus < state.bonus && state.health > player.getMaxHealth()) {
             if (state.cut == 0) {

@@ -1,0 +1,6 @@
+{
+  "how": "drop",
+  "item": { "items": "minecraft:dirt" },
+  "seconds": 3,
+  "health_percent": 40
+}

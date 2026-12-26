@@ -20,6 +20,7 @@ import java.util.UUID;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
+import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
@@ -29,6 +30,7 @@ import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.player.RemotePlayer;
 import net.minecraft.client.resources.DefaultPlayerSkin;
 import net.minecraft.client.resources.PlayerSkin;
+import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.PacketFlow;
@@ -75,7 +77,7 @@ import org.slf4j.LoggerFactory;
  * that moment, and {@code pose <stand|walk|sneak|swing>} is what they all do from then on. {@code
  * act <kind> <step> <ticks>} has them all do one of Slop Combat's moves, by the numbers of its
  * message. {@code friend <name> <x> <y> <z>} lets a second player join the server, who stands
- * still.
+ * still, and {@code helps <name> <ticks>} has them hold the use key on the player.
  */
 public final class BossShots implements ClientModInitializer {
     private static final int SETTLE_TICKS = 60;
@@ -84,7 +86,11 @@ public final class BossShots implements ClientModInitializer {
     private final Map<Integer, String> steps = new TreeMap<>();
     private final List<Float> frames = new ArrayList<>();
     private final List<Integer> others = new ArrayList<>();
+    // On the server's thread.
+    private final Map<String, ServerPlayer> friends = new TreeMap<>();
     private String pose = "stand";
+    private String helper = "";
+    private int helps;
     private boolean opened;
     private String measuring;
     private int measureUntil;
@@ -135,6 +141,7 @@ public final class BossShots implements ClientModInitializer {
                 move(other);
             }
         }
+        server.execute(this::friends);
         String step = steps.remove(tick);
         if (step != null) {
             step.lines().forEach(line -> run(game, server, line));
@@ -244,6 +251,12 @@ public final class BossShots implements ClientModInitializer {
             game.setScreen(new InventoryScreen(game.player));
         } else if (line.startsWith("friend ")) {
             server.execute(() -> join(server, line.split(" ")));
+        } else if (line.startsWith("helps ")) {
+            String[] parts = line.split(" ");
+            server.execute(() -> {
+                helper = parts[1];
+                helps = Integer.parseInt(parts[2]);
+            });
         } else if (line.equals("steady")) {
             game.options.damageTiltStrength().set(0.0);
             game.options.bobView().set(false);
@@ -264,8 +277,23 @@ public final class BossShots implements ClientModInitializer {
         }
     }
 
+    /** What their own games would do: let them live on, and use what they point at. */
+    private void friends() {
+        friends.values().removeIf(ServerPlayer::isRemoved);
+        friends.values().forEach(ServerPlayer::doTick);
+        ServerPlayer friend = friends.get(helper);
+        // A held key acts again every four ticks.
+        if (helps > 0 && helps-- % 4 == 0 && friend != null) {
+            ServerPlayer player = friend.server.getPlayerList().getPlayers().getFirst();
+            friend.lookAt(EntityAnchorArgument.Anchor.EYES, player.position());
+            UseEntityCallback.EVENT
+                    .invoker()
+                    .interact(friend, friend.level(), InteractionHand.MAIN_HAND, player, null);
+        }
+    }
+
     /** A player whom nobody steers. Unlike {@code players}, the server knows them. */
-    private static void join(MinecraftServer server, String[] parts) {
+    private void join(MinecraftServer server, String[] parts) {
         var cookie =
                 CommonListenerCookie.createInitial(
                         new GameProfile(
@@ -286,6 +314,7 @@ public final class BossShots implements ClientModInitializer {
                 Double.parseDouble(parts[2]),
                 Double.parseDouble(parts[3]),
                 Double.parseDouble(parts[4]));
+        friends.put(parts[1], player);
     }
 
     /** Only in this game: the server knows nothing of them. */
