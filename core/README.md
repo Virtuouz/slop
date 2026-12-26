@@ -8,6 +8,17 @@ other (`api.combat`, `api.loot`, `api.poi`), [loot bags](#loot-bags), the world'
 open once it remembers something (`api.gate`). And it has what all gear shares: rarity, effects,
 gems, rolling and re-rolling (`api.gear`).
 
+## Life in a biome
+
+`api.biome.BiomeLife` (0.37.0) answers two questions on the server thread. A biome mod can
+call `BiomeLife.provide` with a `Provider` during startup. It receives the actual biome and an
+entity id. The default when no mod answers, or the provider fails, is neutral.
+
+- `BiomeLife.eliteFactor(level, pos, mobId)` gives a nonnegative multiplier, usually 1. Mob Affixes
+  applies it to the chance of any tier before checking unlocks.
+- `BiomeLife.prefers(level, pos, bossId)` says whether to favor a possible arrival site. A false
+  answer still leaves the site available.
+
 ## Boss slots
 
 A generated place (Slop POI) can keep room for a boss and name it by ID. The mod with that boss

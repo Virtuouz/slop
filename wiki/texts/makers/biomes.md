@@ -30,6 +30,22 @@ Write `base` and only what is different. `null` takes something out: this moor h
 
 {{example mods/biomes/src/main/resources/resourcepacks/example/data/slop_biomes_example/slop_biomes/biome/grey_moor.json}}
 
+### Who lives there
+In `life`, give a list called `mobs` for all times and dimensions. Each of `day`, `night`, `nether` and `end` replaces that list where it applies. An empty list keeps ordinary spawns out. With neither list the game uses the mobs of plains, Nether wastes or End highlands.
+
+Here is the day list from a test. The two monsters can appear in sunlight. The usual rules about light and ground still apply.
+
+{{example mods/biomes/src/gametest/resources/data/slop_biomes_test/slop_biomes/life/residents.json#day}}
+
+- `weight` counts among mobs of the same kind. The game draws a group, then tries to place between `min` and `max` of them.
+- `limit` stops more of that mob from appearing in the chunk. `cost` lets nearby mobs use up a budget as in soul sand valleys.
+- `animals` is the chance to try a group of animals when the chunk is made.
+- With Mob Affixes, `elites` multiplies the chance of a tier. `families` multiplies it again for the entity ids it lists.
+
+{{example mods/biomes/src/gametest/resources/data/slop_biomes_test/slop_biomes/life/residents.json#families}}
+
+The optional `boss` is an entity id. A wandering boss prefers land that names it when choosing among possible places. It can still come elsewhere and the chance of a visit stays the same. These preferences need no other mod to load.
+
 ### Where it is
 `location` has an entry for each dimension. `instead_of` names the game's biomes whose place it may take. Then there are two kinds:
 

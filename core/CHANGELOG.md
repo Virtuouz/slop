@@ -1,5 +1,7 @@
 # Unreleased
 
+- New in 0.37.0, `api.biome.BiomeLife` lets mods ask a biome about elite chances and preferred
+  boss arrival sites. Without a provider both answers leave the game unchanged.
 - `BodyMoves` (`api.body`): a mod says what a player's whole body does, such as crawling hurt or being
   held, and a mod that draws it asks. Several rules may answer: the highest rank wins, and the ID
   decides a tie. This is 0.36.0.

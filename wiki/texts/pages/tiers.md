@@ -2,7 +2,7 @@ title: Tiers
 state: done
 label: area:tiers
 
-A hostile mob can come with a tier. Most have none and stay as the game made them.
+A hostile mob can come with a tier. These are the usual chances. With [Slop Biomes](/mods/biomes/), the land where it appears can raise or lower the chance of a tier, even for just one family. A mob keeps its tier when it crosses a border.
 
 {{tiers}}
 

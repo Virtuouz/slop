@@ -8,6 +8,9 @@ Lands of our own beside the game's: what the ground is made of, what grows and l
 
 {{biomes}}
 
+### Who lives there
+A land can have different mobs by day and at night. In the Nether and the End it can have others again. With [Mob Affixes](/mods/mob-affixes/) a land can have more or fewer elites, even among just one kind of mob. A wandering boss can favor a land and still turn up elsewhere.
+
 ### Where they will be
 - At least 60 % of every kind of land stays the game's. Rivers, oceans, beaches and caves stay too.
 - Ordinary lands turn up on the way. Rare ones are a journey, but there is always one to find.
