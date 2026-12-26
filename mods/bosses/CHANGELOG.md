@@ -1,7 +1,7 @@
 # Unreleased
 
-The base for six bosses of their own. Morwenna has the first of her fight; the others have none
-yet. Aveline, Morwenna, Celophane, Ondine,
+The base for six bosses of their own. Morwenna has the first of her fight and Bula has his; the
+others have none yet. Aveline, Morwenna, Celophane, Ondine,
 Frater 474 and Bula have their models.
 
 - Weapons from these bosses are rolled as a boss's: better than anything crafted of the same
@@ -25,10 +25,10 @@ Frater 474 and Bula have their models.
   will use.
 - Bula wears what this world does to him: half faded and frayed as he wanders, and in his fight his
   surface breaks and flakes away. His nine instruments are dull until each wakes. He moves more slowly and
-  heavily, and his arrival, weak state and death are new. `/slop_bosses bula` tries it; nothing in a
-  world does it by itself yet.
-- Bula has his first two attacks: the All-Seeing Gaze, a ray that hunts one player, and the Vortex
-  of Will, a spiral that draws in and bursts.
+  heavily, and his arrival, weak state and death are new. `/slop_bosses bula` tries it.
+- Bula has his fight: nine attacks, one for each instrument, a binding, and possession for groups.
+  From the second phase on they come in pairs. He comes into the Overworld by himself, very rarely,
+  and leaves an enchanted book and bottles o' enchanting besides the usual drops.
 - A shared engine for the attacks of bosses, which Bula is the first to use. A data file per boss says
   which attacks it has, when each comes and how hard it hits. Data packs can change parts of it, and
   so can a server's owner in `config/slop_bosses/fights/<boss>.json`. Operators are told in the game
