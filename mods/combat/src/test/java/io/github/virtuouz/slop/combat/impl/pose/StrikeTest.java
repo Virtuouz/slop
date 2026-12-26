@@ -171,7 +171,7 @@ class StrikeTest {
             }
             Path added =
                     Path.of(
-                            "src/gametest/resources",
+                            "../../../src/gametest/resources",
                             root.replace("slop_combat", "slop_combat_test"),
                             "slop_combat",
                             path + ".json");

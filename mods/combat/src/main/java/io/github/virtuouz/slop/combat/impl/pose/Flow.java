@@ -32,6 +32,7 @@ public final class Flow {
 
     private final Map<Channel, Curve> curves = new EnumMap<>(Channel.class);
     private final List<Edge> edges = new ArrayList<>();
+    private final List<Forearm> forearms = new ArrayList<>();
     private final double[] rest;
     private final double[] lead = new double[Channel.SIZE];
 
@@ -99,6 +100,9 @@ public final class Flow {
                 Edge.Holds holds = time -> weapon.arm(drawn(time));
                 edges.add(new Edge(weapon, blade, holds, edge, attacks));
             }
+        }
+        for (int x = 1; x >= -1; x -= 2) {
+            Forearm.of(x, curves, this::drawn, stance).ifPresent(forearms::add);
         }
     }
 
@@ -174,10 +178,13 @@ public final class Flow {
         for (Edge edge : edges) {
             edge.write(time, pose);
         }
+        for (Forearm forearm : forearms) {
+            forearm.write(time, pose);
+        }
         return pose;
     }
 
-    /** The same without the weapons' sides. */
+    /** The same without the weapons' sides and the arms in one's own view. */
     private double[] drawn(double time) {
         double[] pose = rest.clone();
         curves.forEach((channel, curve) -> {

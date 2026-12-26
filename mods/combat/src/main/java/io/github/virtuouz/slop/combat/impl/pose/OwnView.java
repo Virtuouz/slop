@@ -13,10 +13,8 @@ public record OwnView(Held main, @Nullable Held other) {
     // Where the shoulder of the main hand's arm is, beside, above and behind the eyes.
     private static final Vector3f SHOULDER = new Vector3f(0.5F, -0.75F, -0.04F);
 
-    // From this angle on, a shaft and the forearm are out of each other's way, in radians.
-    private static final float CLEAR = (float) Math.toRadians(50);
-    // How far the arm is then under the shaft's middle, in pixels.
-    private static final float UNDER = 3;
+    // From the hand to somewhere out of sight.
+    private static final float LONG = 0.9F;
 
     /**
      * One hand.
@@ -37,27 +35,31 @@ public record OwnView(Held main, @Nullable Held other) {
         Vector3f hand = numbers(p, Channel.VIEW_HAND, side);
         Vector3f blade = numbers(p, Channel.VIEW_BLADE, side).normalize();
         Vector3f flat = Edge.inHand(numbers(p, Channel.VIEW_FLAT, side), side);
+        Vector3f forearm = numbers(p, Channel.VIEW_ARM, side);
         if (holding != Holding.BOTH) {
-            Held main = one(hand, blade, flat, side, slim);
+            Held main = new Held(fist(hand, blade, forearm, side, slim), hand, blade, flat);
             Held other =
                     holding == Holding.PAIR
-                            ? one(
-                                    numbers(p, Channel.VIEW_OTHER, side),
-                                    numbers(p, Channel.VIEW_OTHER_BLADE, side).normalize(),
-                                    Edge.inHand(numbers(p, Channel.VIEW_OTHER_FLAT, side), -side),
-                                    -side,
-                                    slim)
+                            ? pairs(p, side, slim)
                             : null;
             return new OwnView(main, other);
         }
         Shaft shaft = Shaft.of(p, length, PIXEL);
-        OwnArm arm = beside(hand, blade, side, slim);
+        OwnArm arm = fist(hand, blade, forearm, side, slim);
         Vector3f there = new Vector3f(hand).fma(shaft.other(), blade);
         Vector3f free = numbers(p, Channel.VIEW_OTHER, side);
         float how = (float) Math.clamp(p[Channel.HOLD.at() + 2], 0.0, 1.0);
-        OwnArm second = beside(free.lerp(there, how), blade, -side, slim);
+        OwnArm second = fist(free.lerp(there, how), blade, numbers(p, Channel.VIEW_OTHER_ARM, side), -side, slim);
         Vector3f grip = new Vector3f(hand).fma(-shaft.main(), blade);
         return new OwnView(new Held(arm, grip, blade, flat), new Held(second, grip, blade, flat));
+    }
+
+    private static Held pairs(double[] p, int side, boolean slim) {
+        Vector3f hand = numbers(p, Channel.VIEW_OTHER, side);
+        Vector3f blade = numbers(p, Channel.VIEW_OTHER_BLADE, side).normalize();
+        Vector3f flat = Edge.inHand(numbers(p, Channel.VIEW_OTHER_FLAT, side), -side);
+        Vector3f forearm = numbers(p, Channel.VIEW_OTHER_ARM, side);
+        return new Held(fist(hand, blade, forearm, -side, slim), hand, blade, flat);
     }
 
     /**
@@ -72,44 +74,17 @@ public record OwnView(Held main, @Nullable Held other) {
         return arm(hand, across, side, slim);
     }
 
-    private static Held one(Vector3f hand, Vector3f blade, Vector3f flat, int side, boolean slim) {
-        OwnArm arm = arm(hand, blade, side, slim);
-        Vector3f grip = new Vector3f(hand).fma(Skeleton.slide(blade.dot(arm.forearm())), blade);
-        return new Held(arm, grip, blade, flat);
-    }
-
     private static OwnArm arm(Vector3f hand, Vector3f blade, int side, boolean slim) {
         Vector3f shoulder = new Vector3f(SHOULDER).mul(side, 1, 1);
-        return OwnArm.of(shoulder, hand, blade, side, slim);
+        return OwnArm.of(shoulder, hand, new Vector3f(blade).mul(0.35F).add(0, 1, 0), side, slim);
     }
 
-    /**
-     * An arm whose hand is on a shaft that goes on behind it. Where the two would lie nearly in one
-     * line, the shaft would come out of the arm here and there. The arm then leans further to the
-     * side it is on already, and goes down until the shaft lies on it. The weapon stays where it
-     * is.
-     */
-    private static OwnArm beside(Vector3f hand, Vector3f blade, int side, boolean slim) {
-        Vector3f shoulder = new Vector3f(SHOULDER).mul(side, 1, 1);
-        Vector3f forearm = new Vector3f(hand).sub(shoulder);
-        float length = forearm.length();
-        float angle = forearm.angle(blade);
-        if (angle < CLEAR) {
-            Vector3f aside = forearm.fma(-forearm.dot(blade), blade);
-            if (aside.lengthSquared() < 1.0E-8F) {
-                // Neither side is nearer: the elbow goes down.
-                aside.set(0, 1, 0).fma(-blade.y, blade);
-            }
-            // Half of it at least, and no jolt where this begins.
-            float wide = (CLEAR + angle * angle / CLEAR) / 2;
-            aside.normalize((float) Math.sin(wide)).fma((float) Math.cos(wide), blade);
-            shoulder.set(hand).fma(-length, aside);
-            float how = 1 - angle / CLEAR;
-            float down = UNDER * OwnArm.PIXEL * (1 - (1 - how) * (1 - how) * (1 + 2 * how));
-            Vector3f under = new Vector3f(0, -1, 0).fma(aside.y, aside).normalize(down);
-            shoulder.add(under);
-            return OwnArm.of(shoulder, under.add(hand), blade, side, slim);
-        }
+    /** An arm that points as the pose says, as far as its fist can hold the weapon so. */
+    private static OwnArm fist(
+            Vector3f hand, Vector3f blade, Vector3f forearm, int side, boolean slim) {
+        Vector3f along = Forearm.held(forearm.normalize(), blade);
+        Vector3f shoulder = new Vector3f(hand).fma(-LONG, along);
+        // The thumb is on the weapon's side: the fist is closed around it.
         return OwnArm.of(shoulder, hand, blade, side, slim);
     }
 

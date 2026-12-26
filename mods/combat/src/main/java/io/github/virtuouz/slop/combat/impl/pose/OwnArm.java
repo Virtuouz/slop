@@ -32,18 +32,16 @@ public record OwnArm(List<Quad> quads, Vector3f forearm) {
     /**
      * @param shoulder where the arm comes from
      * @param grip where the hand is to have the weapon
-     * @param blade where the weapon points
+     * @param up where the thumb is to point, as far as it can
      * @param side 1 for the right arm, -1 for the left
      * @param slim whether the arm is a narrow one
      */
     public static OwnArm of(
-            Vector3f shoulder, Vector3f grip, Vector3f blade, int side, boolean slim) {
+            Vector3f shoulder, Vector3f grip, Vector3f up, int side, boolean slim) {
         Vector3f along = new Vector3f(grip).sub(shoulder);
         float far = along.length();
         along.normalize();
-        // The thumb is up, and goes along a little with the weapon.
-        Vector3f thumb = new Vector3f(blade).mul(0.35F).add(0, 1, 0);
-        thumb.fma(-thumb.dot(along), along).normalize();
+        Vector3f thumb = Weapon.square(up, along);
         Vector3f back = new Vector3f(along).cross(thumb).mul(side);
         Vector3f end = new Vector3f(grip).fma(END * PIXEL, along);
         Vector3f start = new Vector3f(end).fma(-LONG * PIXEL, along);

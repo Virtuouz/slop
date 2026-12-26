@@ -51,6 +51,14 @@ public record AnimationSet(
     /** Standing as the game does, with a weapon in the hand. A file's ready pose changes this. */
     private static final double[] PLAIN = plain();
 
+    /** The same with one in each hand: the other hand isn't on the main one's. */
+    private static final double[] PAIR = plain();
+
+    static {
+        PAIR[Channel.HOLD.at() + 2] = 0;
+        Forearm.hold(PAIR);
+    }
+
     private static final Set<String> PARTS =
             Set.of(
                     "ready", "fight", "sprint", "light", "heavy", "block", "perfect", "weight",
@@ -88,6 +96,7 @@ public record AnimationSet(
         put(pose, Channel.VIEW_OTHER_BLADE, Channel.VIEW_OTHER_BLADE.numbers(3, 109));
         put(pose, Channel.VIEW_OTHER_FLAT, -1, 0, 0);
         put(pose, Channel.AIM, 0.3);
+        Forearm.hold(pose);
         return pose;
     }
 
@@ -135,7 +144,7 @@ public record AnimationSet(
                         in + "there is no \"" + name + "\", only " + new TreeSet<>(parts));
             }
         }
-        double[] ready = pose(json, "ready", PLAIN);
+        double[] ready = pose(json, "ready", in.isEmpty() ? PLAIN : PAIR);
         double[] fight = pose(json, "fight", ready);
         List<Track> light = tracks(json, "light", in, fight);
         List<Track> other =
@@ -183,6 +192,7 @@ public record AnimationSet(
             Map<Channel, double[]> given = channels(object(json.get(name), name), name);
             given.forEach((channel, numbers) -> put(pose, channel, numbers));
             Edge.keep(pose, rest, given);
+            Forearm.hold(pose);
         }
         return pose;
     }

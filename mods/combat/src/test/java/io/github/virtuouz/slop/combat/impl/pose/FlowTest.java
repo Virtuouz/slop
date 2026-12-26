@@ -51,7 +51,8 @@ class FlowTest {
 
     /** A kind of weapon that only files add, which the game tests' pack does. */
     private static AnimationSet added(String name) throws Exception {
-        Path at = Path.of("src/gametest/resources/assets/slop_combat_test/slop_combat/animation");
+        Path at = Path.of(
+                        "../../../src/gametest/resources/assets/slop_combat_test/slop_combat/animation");
         String json = Files.readString(at.resolve(name + ".json"));
         return AnimationSet.read(JsonParser.parseString(json).getAsJsonObject());
     }

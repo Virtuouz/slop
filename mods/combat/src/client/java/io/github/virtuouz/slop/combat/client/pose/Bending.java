@@ -73,11 +73,7 @@ public final class Bending {
         }
 
         Vector3f normal(Vector3f of, Vector3f out) {
-            return out.zero()
-                    .fma(of.x, normalX)
-                    .fma(of.y, normalY)
-                    .fma(of.z, normalZ)
-                    .normalize();
+            return out.zero().fma(of.x, normalX).fma(of.y, normalY).fma(of.z, normalZ).normalize();
         }
     }
 

@@ -51,6 +51,13 @@ public enum Channel {
     VIEW_OTHER_BLADE(360, 180),
     /** In one's own view, where the flat side of the blade in the other hand faces. */
     VIEW_OTHER_FLAT(1, 1, 1),
+    /**
+     * In one's own view, where the forearm points, as a direction of three parts. Works itself out,
+     * see {@link Forearm}.
+     */
+    VIEW_ARM(1, 1, 1),
+    /** The same for the other hand's. */
+    VIEW_OTHER_ARM(1, 1, 1),
     /** How far the upper body follows the look, 0 to 1. */
     AIM(1);
 
@@ -94,7 +101,7 @@ public enum Channel {
 
     /** Whether it is only seen in one's own view. */
     boolean own() {
-        return ordinal() >= VIEW_HAND.ordinal() && ordinal() <= VIEW_OTHER_FLAT.ordinal();
+        return ordinal() >= VIEW_HAND.ordinal() && ordinal() <= VIEW_OTHER_ARM.ordinal();
     }
 
     /** Whether it is where a blade points. */

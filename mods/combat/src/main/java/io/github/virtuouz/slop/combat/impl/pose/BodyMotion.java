@@ -67,7 +67,10 @@ public final class BodyMotion {
     /** What a {@link Flow} is made of. */
     private record Planned(
             AnimationSet set,
-            @Nullable Blow before, Blow attack, @Nullable Blow after, double press) {}
+            @Nullable Blow before,
+            Blow attack,
+            @Nullable Blow after,
+            double press) {}
 
     private enum Doing {
         STANDING,
