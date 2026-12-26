@@ -1,5 +1,6 @@
 # Unreleased
 
+- `Rolling` (`api.combat`): who is in a roll just now, for mods that work without the combat engine.
 - `StructureSearch` (`api.world`): the nearest structure, without stopping the server.
 - For gems: `attacked` (every attack, also a miss or a shot), `friendDamaged` (a friend of the owner
   is about to lose health) and `sneakSkill` (the skill key only while sneaking, and then for that gem

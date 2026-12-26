@@ -25,6 +25,7 @@
       "io.github.virtuouz.slop.testbed.ArmorWeightGameTest",
       "io.github.virtuouz.slop.testbed.MaterialBlockGameTest",
       "io.github.virtuouz.slop.testbed.BenchesTogetherGameTest",
-      "io.github.virtuouz.slop.testbed.WeightFightGameTest"]
+      "io.github.virtuouz.slop.testbed.WeightFightGameTest",
+      "io.github.virtuouz.slop.testbed.MagicRollGameTest"]
   }
 }

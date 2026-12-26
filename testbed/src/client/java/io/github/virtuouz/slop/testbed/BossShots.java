@@ -67,15 +67,15 @@ import org.slf4j.LoggerFactory;
  * and {@code click <x> <y>} do that in the open screen, counted from its middle. {@code hud off}
  * hides the hud and the hand, {@code flashes off} turns off the game's flashes, {@code steady}
  * keeps the camera still when the player is hurt or slowed, and shows the dark brightly. {@code
- * view} and {@code film} are those of {@link Film}, {@code press} that of {@link Keys}. {@code
- * players <n>} shows that many other players in rows of five around 0, 0, who wear what the player
- * wears, every other one with slim arms; {@code inventory} opens the player's inventory and {@code
- * close} any screen. {@code hold <forward|sneak|jump> <0|1>} presses or lets go of a key. {@code
- * other <x> <z> <yaw> <wide|slim> [cape]} adds one more who holds and wears what the player does at
- * that moment, and {@code pose <stand|walk|sneak|swing>} is what they all do from then on. {@code
- * act <kind> <step> <ticks>} has them all do one of Slop Combat's moves, by the numbers of its
- * message. {@code friend <name> <x> <y> <z>} lets a second player join the server, who stands
- * still.
+ * view} and {@code film} are those of {@link Film}, {@code press} that of {@link Keys} and {@code
+ * trace} that of {@link Hand}. {@code players <n>} shows that many other players in rows of five
+ * around 0, 0, who wear what the player wears, every other one with slim arms; {@code inventory}
+ * opens the player's inventory and {@code close} any screen. {@code hold <forward|sneak|jump>
+ * <0|1>} presses or lets go of a key. {@code other <x> <z> <yaw> <wide|slim> [cape]} adds one more
+ * who holds and wears what the player does at that moment, and {@code pose
+ * <stand|walk|sneak|swing>} is what they all do from then on. {@code act <kind> <step> <ticks>} has
+ * them all do one of Slop Combat's moves, by the numbers of its message. {@code friend <name> <x>
+ * <y> <z>} lets a second player join the server, who stands still.
  */
 public final class BossShots implements ClientModInitializer {
     private static final int SETTLE_TICKS = 60;
@@ -107,7 +107,10 @@ public final class BossShots implements ClientModInitializer {
             steps.merge(Integer.valueOf(parts[0]), parts[1], (a, b) -> a + "\n" + b);
         }
         ClientTickEvents.END_CLIENT_TICK.register(this::tick);
-        WorldRenderEvents.END.register(context -> frame());
+        WorldRenderEvents.END.register(context -> {
+            frame();
+            Hand.frame(Minecraft.getInstance());
+        });
     }
 
     private static String read(String file) {
@@ -130,6 +133,7 @@ public final class BossShots implements ClientModInitializer {
         tick++;
         Film.tick();
         Keys.tick();
+        Hand.tick();
         for (int id : others) {
             if (game.level.getEntity(id) instanceof RemotePlayer other) {
                 move(other);
@@ -174,7 +178,7 @@ public final class BossShots implements ClientModInitializer {
     }
 
     private void run(Minecraft game, MinecraftServer server, String line) {
-        if (Film.run(game, line) || Keys.run(game, line)) {
+        if (Film.run(game, line) || Keys.run(game, line) || Hand.run(game, line)) {
             return;
         }
         if (line.startsWith("measure ")) {

@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "id": "slop_magic",
+  "version": "${version}",
+  "name": "Slop Magic",
+  "description": "Spells cast from a book by tracing their sigils with the mouse. A prototype.",
+  "authors": ["Virtuouz"],
+  "license": "All-Rights-Reserved",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["io.github.virtuouz.slop.magic.SlopMagic"],
+    "client": ["io.github.virtuouz.slop.magic.client.SlopMagicClient"]
+  },
+  "mixins": [
+    { "config": "slop_magic.client.mixins.json", "environment": "client" }
+  ],
+  "depends": {
+    "fabricloader": ">=${loader}",
+    "minecraft": "~${minecraft}",
+    "java": ">=${java}",
+    "fabric-api": "*",
+    "slop_core": ">=0.23.0",
+    "slop_weapons": "*"
+  },
+  "suggests": {
+    "slop_combat": "*"
+  },
+  "custom": {
+    "slop:side": "both"
+  }
+}
