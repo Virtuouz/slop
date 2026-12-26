@@ -1,0 +1,9 @@
+{
+  "required": true,
+  "package": "io.github.virtuouz.slop.biomes.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": ["BiomeMixin", "NoiseBasedChunkGeneratorMixin", "RegistryDataLoaderMixin"],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

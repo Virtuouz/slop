@@ -332,7 +332,7 @@ public final class Bosses {
                             WeakPose.NONE,
                             0,
                             BossConfig.Numbers::placeholder,
-                            BossBehavior::new));
+                            PlaceholderBehavior::new));
 
     private static final Map<String, EntityType<Boss>> TYPES = new LinkedHashMap<>();
     private static final Map<EntityType<?>, BossKind> BY_TYPE = new LinkedHashMap<>();
