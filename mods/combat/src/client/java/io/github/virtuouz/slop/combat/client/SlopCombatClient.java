@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.combat.client;
 
 import io.github.virtuouz.slop.combat.client.pose.Animations;
+import io.github.virtuouz.slop.combat.client.pose.BodyFiles;
 import io.github.virtuouz.slop.combat.client.pose.PlayerPoses;
 import io.github.virtuouz.slop.combat.impl.JoinCheck;
 import io.github.virtuouz.slop.combat.impl.dual.Overrides;
@@ -9,12 +10,14 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.networking.v1.ClientConfigurationNetworking;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.loader.api.FabricLoader;
 
 public final class SlopCombatClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         ClientSettings.load();
         Animations.register();
+        BodyFiles.register();
         // A receiver is what tells the server that this game has the engine.
         ClientConfigurationNetworking.registerGlobalReceiver(
                 JoinCheck.TYPE, (payload, context) -> {});
@@ -31,5 +34,8 @@ public final class SlopCombatClient implements ClientModInitializer {
         ClientRolls.register(bar, swings);
         StackPips.register();
         ClientStagger.register();
+        if (FabricLoader.getInstance().isModLoaded("slop_titles")) {
+            SlopTitlesSupport.register();
+        }
     }
 }

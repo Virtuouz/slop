@@ -26,6 +26,27 @@ The server. Players without the mod can join: they read in the chat and above th
 the screen, and give up with `/downed give_up`. Their own view stays at standing height, as only a
 player's own game can lower it. Everyone else sees them crawl.
 
+## With Slop Combat
+
+Slop Downed needs no other mod, and then uses the game's own poses. With Slop Combat in a player's
+game the movements are drawn, also for the hands in their own view:
+
+- **Falling** forward onto knees and hands, or arched over if the blow came from behind.
+- **Crawling** on one forearm, the other arm at the wound, the legs trailing. Whoever lies still
+  breathes, and sinks further the less time is left.
+- **Helping** on one knee with both hands, the weapon laid down beside them. Both look at each other.
+- **Getting up** by the helper's hand. Of several helpers the first one pulls. Moving or striking
+  breaks it off.
+- **Dying**, sinking down.
+
+This is only for looks: times, reach, health and hitboxes stay the same, and the view is never
+moved. `drawn_animations` in Slop Combat's `slop_combat_client.json` turns it off.
+
+A resource pack can replace the files in `assets/slop_downed/slop_combat/body`: `fall`,
+`fall_from_behind`, `crawl`, `helped`, `help`, `rise`, `pull` (the helper's side of `rise`),
+`rise_alone` and `die`. Falling is given 1.1 seconds and getting up 1.3, however long a file is.
+Slop Combat's README explains what is in them.
+
 ## Settings
 
 `config/slop_downed.json`, read again by `/slop reload`.

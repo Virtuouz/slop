@@ -1,0 +1,17 @@
+{
+  "still": "biome.webp",
+  "width": 960,
+  "height": 540,
+  "filmed": "2026-12-26",
+  "from": [
+    "mods/titles/src/main/resources/assets/slop_titles/titles/trigger/biome/plain.json",
+    "mods/titles/src/main/resources/assets/slop_titles/titles/trigger/biome/forest.json",
+    "mods/titles/src/main/resources/assets/slop_titles/titles/style/iron/card.json",
+    "mods/titles/src/main/resources/assets/slop_titles/titles/style/iron/plate.json",
+    "mods/titles/src/client/java/io/github/virtuouz/slop/titles/client/draw/CardPainter.java"
+  ],
+  "fingerprint": "951e2bb16172ce31",
+  "video": "biome.mp4",
+  "asset": "titles-biome-4eb95c7e.mp4",
+  "sha256": "4eb95c7e2e9a5a532ed110ed038f6be937fe9066798846ea7bd18c021ae4d189"
+}

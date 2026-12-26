@@ -28,7 +28,8 @@
     "slop_core": ">=0.37.0"
   },
   "suggests": {
-    "geckolib": ">=4.9.6 <5"
+    "geckolib": ">=4.9.6 <5",
+    "slop_titles": "*"
   },
   "custom": {
     "slop:side": "both"

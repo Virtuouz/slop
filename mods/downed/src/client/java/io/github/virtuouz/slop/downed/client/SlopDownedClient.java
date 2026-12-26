@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.downed.client;
 
 import io.github.virtuouz.slop.core.api.combat.Downed;
 import io.github.virtuouz.slop.core.client.SettingsReceiver;
+import io.github.virtuouz.slop.downed.impl.DownMoves;
 import io.github.virtuouz.slop.downed.impl.Holding;
 import io.github.virtuouz.slop.downed.impl.Messages;
 import io.github.virtuouz.slop.downed.impl.SeenDown;
@@ -61,7 +62,11 @@ public final class SlopDownedClient implements ClientModInitializer {
         SettingsReceiver.register(Messages.shared());
         ClientPlayNetworking.registerGlobalReceiver(
                 Messages.State.TYPE, (message, context) -> receive(message));
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> SeenDown.all().clear());
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
+            SeenDown.all().clear();
+            DownMoves.forget();
+        });
+        DownMoves.register(SlopDownedClient::ticks);
         ClientTickEvents.END_CLIENT_TICK.register(SlopDownedClient::tick);
         WorldRenderEvents.LAST.register(Marks::look);
         HudRenderCallback.EVENT.register(DownedHud::draw);
@@ -69,6 +74,7 @@ public final class SlopDownedClient implements ClientModInitializer {
 
     private static void receive(Messages.State message) {
         if (message.left() < 0) {
+            DownMoves.told(message.player(), null, null, ticks);
             boolean was = SeenDown.all().remove(message.player()) != null;
             LocalPlayer self = Minecraft.getInstance().player;
             if (was && self != null && self.getUUID().equals(message.player())) {
@@ -76,16 +82,21 @@ public final class SlopDownedClient implements ClientModInitializer {
             }
             return;
         }
-        SeenDown.all()
-                .put(
-                        message.player(),
-                        new SeenDown.Seen(
-                                message.left(),
-                                message.whole(),
-                                message.done(),
-                                message.takes(),
-                                message.helpers(),
-                                ticks));
+        SeenDown.Seen seen =
+                new SeenDown.Seen(
+                        message.left(),
+                        message.whole(),
+                        message.done(),
+                        message.takes(),
+                        message.helpers(),
+                        ticks);
+        SeenDown.all().put(message.player(), seen);
+        var level = Minecraft.getInstance().level;
+        DownMoves.told(
+                message.player(),
+                level == null ? null : level.getPlayerByUUID(message.player()),
+                seen,
+                ticks);
     }
 
     private static void tick(Minecraft game) {

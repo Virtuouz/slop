@@ -1,0 +1,28 @@
+{
+  "on": "slop_titles:biome",
+  "of": [
+    "#c:is_snowy",
+    "#c:is_icy",
+    "minecraft:snowy_plains",
+    "minecraft:ice_spikes",
+    "minecraft:snowy_taiga",
+    "minecraft:snowy_beach",
+    "minecraft:snowy_slopes",
+    "minecraft:frozen_peaks",
+    "minecraft:jagged_peaks",
+    "minecraft:grove",
+    "minecraft:frozen_river",
+    "minecraft:frozen_ocean",
+    "minecraft:deep_frozen_ocean"
+  ],
+  "stay_seconds": 3,
+  "first": {
+    "style": "slop_titles:iron/frost_card",
+    "importance": 40
+  },
+  "card": {
+    "style": "slop_titles:iron/frost_plate",
+    "importance": 20
+  },
+  "again_after_seconds": 300
+}

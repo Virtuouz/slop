@@ -1,0 +1,19 @@
+{
+  "on": "slop_titles:biome",
+  "of": [
+    "#minecraft:is_savanna",
+    "#minecraft:is_badlands",
+    "#c:is_desert",
+    "minecraft:desert"
+  ],
+  "stay_seconds": 3,
+  "first": {
+    "style": "slop_titles:iron/sand_card",
+    "importance": 40
+  },
+  "card": {
+    "style": "slop_titles:iron/sand_plate",
+    "importance": 20
+  },
+  "again_after_seconds": 300
+}

@@ -1,0 +1,10 @@
+{
+  "entities": [
+    "slop_bosses:ondine"
+  ],
+  "names": [
+    "entity.slop_bosses.ondine"
+  ],
+  "style": "slop_bosses:ondine",
+  "weak_color": "white"
+}

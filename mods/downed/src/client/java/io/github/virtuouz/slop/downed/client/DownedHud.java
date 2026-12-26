@@ -187,7 +187,8 @@ final class DownedHud {
             SeenDown.Seen seen,
             float partial) {
         int middle = graphics.guiWidth() / 2;
-        int top = graphics.guiHeight() / 2 + 14;
+        // Over the hotbar's messages, and below the one who is helped.
+        int top = graphics.guiHeight() - 86;
         float done = done(seen, partial);
         if (done < 0) {
             graphics.drawCenteredString(

@@ -1,0 +1,7 @@
+{
+  "names": [
+    "keyword.slop_mob_affixes.*"
+  ],
+  "style": "slop_titles:iron/small_bar",
+  "weak_color": "white"
+}

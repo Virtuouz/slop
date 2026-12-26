@@ -69,6 +69,24 @@ if (file('src/gametest/resources/fabric.mod.json').exists()) {
     def testWorld = layout.buildDirectory.dir('run/gameTest/world').get().asFile
     tasks.named('runGameTest') {
         doFirst { testWorld.deleteDir() }
+        // Runs again only if something it uses has changed. To run it anyway:
+        // ./gradlew :core:runGameTest --rerun
+        // Loom counts the folder it runs in as something it uses, so nothing may stay there. That
+        // also gives each run fresh settings files. After a failure all of it stays.
+        // The testbed's tests read files of all mods too, so they always run.
+        if (project.path != ':testbed') {
+            def folder = layout.buildDirectory.dir('run/gameTest').get().asFile
+            def logs = layout.buildDirectory.dir('run/gameTestPassed/logs').get().asFile
+            outputs.dir(logs)
+            doLast {
+                logs.deleteDir()
+                logs.mkdirs()
+                new File(folder, 'logs').listFiles()?.each { log ->
+                    new File(logs, log.name).bytes = log.bytes
+                }
+                folder.listFiles()?.each { it.directory ? it.deleteDir() : it.delete() }
+            }
+        }
     }
 }
 

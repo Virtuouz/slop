@@ -7,35 +7,56 @@ For Fabric on Minecraft 1.21.1. The server and every player need it. It works wi
 mods. Fabric API is required, and the Slop core is included.
 
 It adds [two named sets](#named-sets), [gems](#gems) and one block, the [armor workbench](#armor-workbench).
-Other armor that never rolled stays as it was, except that [trims](#trims) do something, and rolled
-armor keeps its look, durability, enchantments, trim and abilities; the roll only adds. It is kept in the item's vanilla
-custom data, so without this mod vanilla's armor is still there.
+Armor that never rolled stays as it was, except that [trims](#trims) do something. A roll on vanilla
+armor keeps its look, enchantments, trim and abilities. The roll lives in the item's custom data,
+so without this mod vanilla armor still works.
 
 With Slop Combat, armor also has a [weight](#weight), rolled or not.
 
 ## How strong armor is
 
-Armor protects as the item itself does, vanilla's and other mods' alike. Two better steps are only
-found: netherite with half a point (raised) or a whole point (best) more on each piece.
+**Crafted armor is the baseline.** A find rolls one percentage of its material's level for
+protection, toughness and durability. A new material keeps that percentage. For example, a 103%
+diamond piece becomes a 103% netherite piece at the smithing table. An anvil never changes it.
 
-Toughness stays the item's own. Vanilla's armor bar is full with netherite and can't show more, so
-the tooltip says what a piece is worth. These points help against hard hits. Damage a full set lets
-through:
+| Source | Base |
+|---|---|
+| Crafting | 100% |
+| Chests, fishing, trades and ordinary mobs | 98–104% |
+| Strong mobs, including wither skeletons and piglin brutes | 102–106% |
+| Bosses | 105–110% |
 
-| Hit | Netherite | Raised | Best | Netherite with Protection IV | Raised with it | Best with it |
-|---|---|---|---|---|---|---|
-| 10 | 2.8 | 2.0 | 2.0 | 1.01 | 0.72 | 0.72 |
-| 20 | 7.2 | 5.6 | 4.0 | 2.59 | 2.02 | 1.44 |
-| 40 | 20.8 | 17.6 | 14.4 | 7.49 | 6.34 | 5.18 |
-| 60 | 40.8 | 36.0 | 31.2 | 14.69 | 12.96 | 11.23 |
+Iron, diamond and netherite have levels 1, 2 and 3. The percentage multiplies toughness and
+durability directly. For armor points, take the change in level times 10/3 and add it to the
+crafted piece. This gives the same gain in each slot. At 105% a netherite piece gains half a point,
+at 110% one point. Effects still cost a little armor. The tooltip gives one total for each attribute.
 
-Armor of another mod counts by its armor points and toughness together, compared with vanilla's
-piece for the same slot. A smithing upgrade keeps the roll.
+Older armor keeps its values, including the old bonuses. For armor of another mod the starting
+level comes from the item's own armor and toughness together, compared with vanilla in that slot.
+The [gear score](../../core/README.md#the-gear-score) for loot also counts the material's trade,
+effects and gems. Players judge the piece by its numbers.
 
-Players read the points, not a name for the step. For loot, armor has a
-[gear score](../../core/README.md#the-gear-score) on the same scale as weapons: iron 100, diamond 117,
-netherite 133, raised 175 and best 212, plus its effects and gems. The last two are higher than half a point
-is worth because they are as rare as the best weapons.
+### Damage taken in full netherite
+
+Health points lost to one melee hit on Normal. All four pieces have the same base, without armor
+effects, gems, trims, blocking or weight changes. Protection IV means all four pieces. The last
+row adds Resistance III from a Potion of the Turtle Master. Bosses are balanced for enchanted
+netherite and potions at the crafted baseline.
+
+| Attacker | Hit | Crafted (100%) | Lowest find (98%) | Highest find (110%) |
+|---|---:|---:|---:|---:|
+| Zombie | 3 | 0.67 | 0.79 | 0.60 |
+| Enderman | 7 | 1.79 | 2.08 | 1.40 |
+| Ravager | 12 | 3.55 | 4.05 | 2.40 |
+| Netherite boss | 30 | 13.20 | 14.49 | 7.99 |
+| Same, with Protection IV | 30 | 4.75 | 5.22 | 2.88 |
+| Same, with Protection IV and Turtle Master | 30 | 1.90 | 2.09 | 1.15 |
+
+Calculated with Minecraft's damage rules. The game rounds the suit's armor down before a hit.
+The three suits have 20, 19 and 24 whole armor points and 12, 11.76 and 13.2 toughness.
+The boss hit is the default `melee_damage` of a Netherite boss in Slop Mob Affixes.
+`ArmorValueGameTest.damageAtTheEndsOfTheFoundRange` equips the suits, applies each raw hit
+and prints the damage taken.
 
 ## When armor rolls
 
@@ -55,11 +76,11 @@ Armor you already have, armor from `/give` or the creative menu, and armor a mob
 draws. Rarities come up as Common 45%, Uncommon 30%, Rare 15%, Epic 8% and Legendary 2%, with 0, 1,
 2, 2 and 3 effects. Epic armor has one gem slot, Legendary two.
 
-**Raised and best armor** has two sources, both much rarer than weapons as good:
+**Extra armor** that always rolls can turn up in two places.
 
 - A boss that may give weapons with a score of 212 or more gives a piece as well, 10% of the time. This is any boss that
   asks the core for such a reward, such as the Nether Star bosses of Mob Affixes.
-- The chests of ancient cities, bastion treasure rooms and end cities hold one 1% of the time.
+- Ancient cities, bastion treasure rooms and end cities have a 1% chance of an extra piece near the top of the chest range.
 
 `/sloparmor give <from> [type] [rarity]` (operators) gives a piece: from a source such as `boss`, or with a score such as `212` or `150-200`, a rarity such as `slop_armor:epic`, and as type
 `slop_armor:head`, `chest`, `legs` or `feet`. `/sloparmor score` says the score of the piece you hold.
@@ -93,7 +114,7 @@ With [Slop Weapons](../weapons/README.md) it takes weapons too, and the weapon w
 ## Effects
 
 Effects change how you move and fight; none of them prevents death. Each costs a little protection,
-0.1 to 0.2 armor points, at most 0.6 on a piece. The tooltip shows it. The same effect on a second
+0.1 to 0.2 armor points, at most 0.6 on a piece. The tooltip has already taken this off. The same effect on a second
 piece counts half.
 
 | Effect | Slots | What it does |
@@ -190,8 +211,10 @@ only slowed.
 
 The same lining on a second piece adds half as much, on a third a quarter.
 
-**Where it comes from:** those like iron and diamond are crafted, and protect and last as these do. Loot
-holds them too, and those like netherite and better, dressed with a random shell and lining.
+Each set has one recipe per slot. Crafted pieces protect and last like
+iron. Dead King's Embrace takes bone blocks and leather. The Absent takes obsidian and ender pearls,
+with black wool for all but the boots. Loot can give either set at iron, diamond or netherite
+strength, with a lining and a [found base](#how-strong-armor-is).
 
 **Swapping the lining:** the workbench's tab Lining takes the lining's material. The old lining is lost,
 and everything else about the piece stays: shell, strength, roll, gems, trim, enchantments, name and wear.
@@ -222,7 +245,7 @@ works.
 - The numbers of worn pieces are added up. Blocks need Slop Combat.
 - No material adds armor points. Matching materials give no bonus; only sets have bonuses.
 - Pieces of a set have a cut and a material as well, but gain and pay nothing for it.
-- The tab Shell makes a new shell of what lies in the middle slot. The old one is lost. Strength, roll, gems,
+- The tab Shell makes a new shell of what lies in the middle slot. The old one is lost. The base percentage, roll, gems,
   trim, enchantments, name, wear and lining stay. A piece so worn that the new shell would break is refused.
 - Loot seldom mixes odd pairs, such as an arcane plate.
 
@@ -387,7 +410,7 @@ players in them take more than this.
 
 ## Tooltips
 
-The roll's lines come under the name. With
+The rarity, effects and gems come under the name. Each attribute shows its total, including what the material and effects change. With
 [Slop Tooltips](../tooltips/README.md) the tooltip is short and shows its details while Shift is held,
 and rolled armor gets the same frames as weapons, by its rarity: the style
 `<namespace>:rarity/<name>`.
@@ -400,7 +423,7 @@ again.
 | Setting | Default | |
 |---|---|---|
 | `enabled` | `true` | Off, nothing new rolls. Rolled armor keeps its roll |
-| `found` | | `raised_armor` (0.5), `best_armor` (1), `weights` (how often armor like iron, diamond, netherite, raised and best comes up where several fit), `boss_chance` (0.1), `deep_chests` (loot tables, applied by `/reload`), `deep_chest_chance` (0.01) |
+| `found` | | `raised_armor` (0.5) and `best_armor` (1) for older finds only, `weights` (iron, diamond and the sum of the last three for netherite), `boss_chance` (0.1), `deep_chests` (loot tables, applied by `/reload`), `deep_chest_chance` (0.01) |
 | `effects` | | `armor` (5; an effect's share times this is what it costs), `max_share` (0.12, the most a piece pays), `still_seconds` (1), `fall_blocks` (4), `heavy_hit` (0.2) |
 | `chest_chance`, `fishing_chance`, `trade_chance`, `mob_chance`, `boss_chance`, `crafted_chance` | see above | |
 | `crafted_max_rarity` | `rare` | |
@@ -415,20 +438,25 @@ again.
 ## For data packs
 
 **Item tags:** `slop_armor:no_roll` never rolls. `slop_armor:reroll_material` is what the anvil takes.
-`slop_armor:found/1`, `found/2` and `found/3` are what loot picks from; the best two steps are pieces of
-`found/3`, raised.
+`slop_armor:found/1`, `found/2` and `found/3` are what loot picks from. For our shells they give
+the crafted numbers of iron, diamond and netherite respectively.
+
+**Found bases** live in `data/slop_armor/slop_armor/found_base/<source>.json`, for example
+`{"level": [0.98, 1.04]}`. The files are `chest`, `fishing`, `trade`, `mob`, `strong_mob` and
+`boss`. A missing file gives 100%. Crafting always gives 100%.
 
 `slop_armor:weight/light` and `weight/heavy` say how heavy a piece is; in neither or both it is medium.
 
-**Loot tables** use the function `slop_armor:armor`, which replaces the entry's item. `type` may be
-left out:
+**Loot tables** use the function `slop_armor:armor`, which replaces the entry's item. Both `type`
+and `source` are optional. The source limits the base even if the requested score is out of reach.
+In that case the closest piece wins.
 
 ```json
 { "type": "minecraft:item", "name": "minecraft:netherite_helmet",
-  "functions": [ { "function": "slop_armor:armor", "score": [170, 265], "type": "slop_armor:head" } ] }
+  "functions": [ { "function": "slop_armor:armor", "score": [160, 165], "type": "slop_armor:head" } ] }
 ```
 
-What a deep chest holds is the loot table `slop_armor:deep`. Those with gems are in
+The table `slop_armor:deep` asks for 160 to 165. Those with gems are in
 `slop_armor:gems/`. Their function `slop_armor:gem` picks one of `gems`, or of all if that is left out,
 by the gems' `weight`.
 
@@ -508,6 +536,10 @@ left out. Shots of types in the tag `slop_armor:not_returned` fly through a rift
   "block_leak": 0.97, "block_cost": 0.97, "damage": 0.98 }
 ```
 
+A free piece's material may set a `level` from 1 to 3. Values between two materials interpolate
+their crafted stats. A material without a level keeps the level of the piece, as metal, bone
+and arcane do. Refitting keeps the found percentage in either case.
+
 `looks` is for single materials, all others get `look`. `materials`, which linings have too, says how often
 loot makes it of which; one that isn't named has 1. A material can also have `armor` (-2 to 0), `durability`,
 `spell_chance`, and `only_with_spells`: then it is like metal and isn't found until armor has spells. All numbers
@@ -524,14 +556,14 @@ arcane are `slop_core:metal`, `slop_core:bone` and `slop_core:arcane`, as on wea
 or `brake`.
 
 **Looks** are for resource packs: for each form, `assets/<pack>/shell_models/<look>_<form>.json` with
-`textures/entity/shell/<look>_<form>.png` and `..._glow.png`. The number was the tier once and is now
-the form that the piece's rarity names, 1 to 5. The files are the same. `mods/armor/art/export.mjs` writes ours.
+`textures/entity/shell/<look>_<form>.png` and `..._glow.png`. The number is the form that the piece's rarity names, 1 to 5. The files are the same. `mods/armor/art/export.mjs` writes ours.
 Every look keeps to the same seams at neck, waist, wrist and ankle (`SEAMS` in `art/suit.mjs`), so that
-pieces of different shells can be worn together.
+pieces of different shells can be worn together. A box with a 23rd number is an ember and breathes: the number
+is how much later than others, as a part of a breath. In `art/looks.mjs` a material is one with `ember = true`.
 
 A model file may name `gems`: for helmet, chest, leggings and boots two places each, in pixels from the
 joint (to the wearer's left, down, back). Without it a gem sits where the two sets have theirs. With
-`"pulses": true` its light swells and fades slowly.
+`"pulses": true` its light swells and fades slowly, by `LookClock` like everything else that moves by itself.
 
 A piece's parts are its component `slop_armor:fit`: a `shell`, or a `cut` and a `material`, and a `lining`.
 `spell` is kept for later:
@@ -592,8 +624,10 @@ first by name counts. The tag `slop_armor:golden_food` is what Gold means by gol
 **In code** (`api.trim`): `TrimRules.register` adds a kind of rule, and `Trims.rule(player, MyRule.class)`
 says whether it acts and at which step, on the server and in the player's own game.
 
-A roll is stored as `slop_armor:roll` in the item's custom data:
+A roll is stored as `slop_armor:roll` in the item's custom data. Its `base` keeps the percentage
+as a factor and the material level times that factor as `score`, before effects and gems.
+An older roll without a base keeps the original stats and any old `tier` bonus.
 
 ```
-/give @s netherite_boots[custom_data={"slop_armor:roll":{tier:5,rarity:"slop_armor:rare",effects:[{id:"slop_armor:gravefall",share:0.03d}]}}]
+/give @s netherite_boots[custom_data={"slop_armor:roll":{base:{score:3.15d,factor:1.05d},rarity:"slop_armor:rare",effects:[{id:"slop_armor:gravefall",share:0.03d}]}}]
 ```

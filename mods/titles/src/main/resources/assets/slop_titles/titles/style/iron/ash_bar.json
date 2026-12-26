@@ -1,0 +1,17 @@
+{
+  "parent": "slop_titles:iron/bar",
+  "bar": {
+    "fill": {
+      "texture": "slop_titles:textures/titles/iron/fill_ash.png",
+      "width": 143
+    },
+    "name": {
+      "ink": [
+        "#ffffff",
+        "#d4d0d0",
+        "#98949c",
+        "#5c5862"
+      ]
+    }
+  }
+}

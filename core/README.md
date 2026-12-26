@@ -117,6 +117,54 @@ A kind is a file, `data/<namespace>/slop_loot_bag/<path>.json`:
 - The bag is a trial key with data on it and not an item of its own, as players without the mods could
   not join a server with one. They see a key with the bag's name, and can open it all the same.
 
+## Looks that move
+
+No flame, ember or smoke on an item, a block or armor stands still. What moves is data, in
+`assets/<namespace>/moving/<model>.json`, beside the model in `models/<model>.json`. A broken file is
+logged and leaves the model as it was.
+
+**An item** has a picture of what stands still and one or two loops:
+
+```json
+{
+  "still": "slop_armor:item/gem_old_grudge",
+  "loops": [{ "frames": "slop_armor:item/gem_old_grudge_moving", "millis": 180 }]
+}
+```
+
+- `frames` is a texture as wide as `still`, with the frames one under another, any size up to 64 pixels.
+  Two loops of different length repeat only after a long while.
+- **Glow**: a pixel with an alpha from 128 to 254 is as bright at night as by day. Ours use 250.
+- **Thickness**: `<texture>_depth.png` beside a texture, if there is one. Its gray divided by 32 is how many
+  pixels thick the item is there, from 1 to 7. In pictures smaller than 32 pixels it counts in 32nds of the
+  item. Without the file a pixel is 2 thick, like the game's own items.
+- All layers are laid into one picture before it becomes a model, and **the thickest pixel counts**, of the
+  same thickness the last loop. So draw a fire thinner than the basket that holds it. Two models one in
+  the other would flicker.
+
+**A block** is built into the world, so its flames move by the game's own `.mcmeta` files. The file here only
+says which faces shine in the dark: `{ "shines": ["slop_armor:block/armor_workbench_flame"] }`. They may have
+holes. An item with the block's model needs a file of its own.
+
+`core/art/moving.mjs` draws embers that breathe (`embers`) and small flames (`flame`), and stops if an ember
+would blink. `bags.mjs` shows how it is used.
+
+In Java, for looks that are put together in the game (`core.client.look`):
+
+```java
+var picture = new MovingPicture(basket, List.of(new Loop(first, 70), new Loop(second, 90)));
+Skin skin = Skin.tinted(whiteSprite);                 // the item's color provider returns the tint index
+var quads = new MovingQuads(picture, skin, List.of(skin, skin));
+// in BakedModel.getQuads, for the side null:
+return quads.at(LookClock.millis());
+```
+
+- `LookClock` is the time for everything that moves by itself. It is the game's, so it stands still while the
+  game is paused, and runs at half speed with the game's setting "Hide Lightning Flashes".
+- `Breath` is how coal glows, for tints: in quickly, out slowly, and no two breaths alike.
+- `PixelMesh` makes the model of a picture. `MovingQuads` makes what stands still once and each moment when it is
+  first seen, and forgets the moments after 20 seconds without anybody looking.
+
 ## Effects
 
 ```java
@@ -355,6 +403,10 @@ For items that are vanilla's or another mod's, there is more:
   Downed brings them. They are `Held` too, so whoever asks for that needs nothing more. It works on
   the server and in players' games. Whoever chooses one of several players passes them through
   `Downed.standingFirst`: those who are down are left out as long as somebody stands.
+- `BodyMoves.when(id, rank, rule)` (`api.body`) says what a player's whole body does, such as
+  crawling hurt, for a mod that draws it. Slop Combat does. If several rules have an answer, the
+  highest rank wins, and among equal ones the ID that comes first in the alphabet. Only for looks,
+  and only in players' games.
   `Downed.neverInsteadOf` keeps a death a death, and `Downed.when` is for a mod that brings players down.
 - `WithoutSwing.is(source)` (`api.combat`) says that no swing dealt this damage. A combat engine makes swings
   stronger, so a boss that is tougher against them leaves the rest alone: arrows, tridents, fireballs and

@@ -1,0 +1,159 @@
+{
+  "card": {
+    "pieces": [
+      {
+        "texture": "slop_bosses:textures/titles/frater_crest.png",
+        "width": 204,
+        "height": 76,
+        "x": -102,
+        "y": -67,
+        "intro_frames": 5,
+        "frames": 8,
+        "frame_ticks": 4
+      },
+      {
+        "texture": "slop_bosses:textures/titles/frater_band.png",
+        "width": 355,
+        "height": 49,
+        "x": -177,
+        "y": -5,
+        "intro_frames": 5,
+        "frame_ticks": 3
+      }
+    ],
+    "padding": [
+      0,
+      0,
+      0
+    ],
+    "max_name": 268,
+    "top": 66,
+    "max_height": 0.24,
+    "seconds": 5.5,
+    "name": {
+      "fonts": [
+        "slop_titles:roman_28",
+        "slop_titles:roman_20",
+        "slop_titles:roman_15"
+      ],
+      "ink": [
+        "#ffffff",
+        "#dcf4fc",
+        "#94b8c8",
+        "#4c6878"
+      ],
+      "cold": [
+        "#2c84a8",
+        "#1c5870",
+        "#123c50",
+        "#0a2430"
+      ],
+      "rim": "#030305"
+    },
+    "light": [
+      22,
+      16
+    ],
+    "appear": [
+      14,
+      8
+    ],
+    "line": {
+      "ink": "#c4ecf8",
+      "rim": "#030305",
+      "gap": 5
+    },
+    "enter": {
+      "how": "fade",
+      "ticks": 5
+    },
+    "leave": {
+      "how": "to_bar",
+      "ticks": 16
+    },
+    "sounds": {}
+  },
+  "bar": {
+    "width": 262,
+    "height": 8,
+    "top": 19,
+    "bottom": 12,
+    "name": {
+      "fonts": [
+        "slop_titles:roman_11"
+      ],
+      "ink": [
+        "#ffffff",
+        "#dcf4fc",
+        "#94b8c8",
+        "#4c6878"
+      ],
+      "rim": "#030305"
+    },
+    "name_y": -18,
+    "max_name": 230,
+    "edge": "#ffffff",
+    "fill": {
+      "texture": "slop_bosses:textures/titles/frater_fill.png",
+      "width": 262
+    },
+    "back": {
+      "texture": "slop_bosses:textures/titles/frater_beam.png",
+      "width": 279,
+      "height": 14,
+      "x": -5,
+      "y": -3
+    },
+    "front": {
+      "texture": "slop_bosses:textures/titles/frater_head.png",
+      "width": 48,
+      "height": 32,
+      "x": -28,
+      "y": -14,
+      "frames": 8,
+      "frame_ticks": 4
+    },
+    "notch": {
+      "texture": "slop_bosses:textures/titles/frater_notch.png",
+      "width": 13,
+      "height": 17,
+      "y": -4
+    },
+    "second": {
+      "x": 17,
+      "y": 15,
+      "width": 148,
+      "height": 2,
+      "ink": [
+        "#f0fcff",
+        "#9ce4fc"
+      ],
+      "full": [
+        "#ffffff",
+        "#565a6c"
+      ],
+      "back": {
+        "texture": "slop_bosses:textures/titles/frater_second.png",
+        "width": 152,
+        "height": 6,
+        "x": 15,
+        "y": 13
+      }
+    },
+    "weak": {
+      "front": {
+        "texture": "slop_bosses:textures/titles/frater_head_weak.png",
+        "width": 272,
+        "height": 32,
+        "x": -28,
+        "y": -14
+      },
+      "ink": [
+        "#ffffff",
+        "#ffffff",
+        "#dcf4fc",
+        "#94b8c8"
+      ]
+    }
+  }
+}
