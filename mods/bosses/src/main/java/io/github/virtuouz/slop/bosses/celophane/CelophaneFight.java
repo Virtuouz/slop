@@ -7,6 +7,7 @@ import io.github.virtuouz.slop.bosses.entity.Boss;
 import io.github.virtuouz.slop.bosses.entity.BossBehavior;
 import io.github.virtuouz.slop.bosses.fight.Fight;
 import java.util.List;
+import java.util.UUID;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -165,9 +166,34 @@ public final class CelophaneFight extends BossBehavior {
     }
 
     @Override
-    public void died(Boss boss) {
+    public void lifeEnded(Boss boss) {
         lightning.drop();
+    }
+
+    @Override
+    public void died(Boss boss) {
         SkyShard.died(boss);
+    }
+
+    /** Whoever came to the island leaves it. In a body of hers she does so by {@link #reset}. */
+    @Override
+    public boolean startsOver(ServerLevel level, UUID fight, @Nullable Boss last) {
+        if (!SkyShard.isVisit(level, fight)) {
+            return true;
+        }
+        if (last == null) {
+            SkyShard.lost(ArrivalSaved.get(level));
+        } else if (!(last.behavior() instanceof CelophaneFight own && own.leaving > 0)) {
+            last.discard();
+        }
+        return false;
+    }
+
+    @Override
+    public void calledOff(ServerLevel level, UUID fight) {
+        if (SkyShard.isVisit(level, fight)) {
+            SkyShard.lost(ArrivalSaved.get(level));
+        }
     }
 
     @Override

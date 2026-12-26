@@ -30,7 +30,8 @@ final class ArrivalSaved extends SavedData {
     @Nullable ResourceLocation scene;
     // A shard was used up for the visit that is going on.
     boolean spent;
-    // She herself and where she stands, from the end of her scene until she has died or left.
+    // Her fight, whatever body she has in it, and where she stands, from the end of her scene until
+    // she has died or left.
     @Nullable UUID her;
     @Nullable BlockPos herPlace;
     // When she was last defeated, in game time, or -1.

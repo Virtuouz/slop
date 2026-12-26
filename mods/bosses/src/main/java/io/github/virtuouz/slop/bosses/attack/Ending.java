@@ -12,6 +12,8 @@ public enum Ending {
     VANISHED,
     /** An operator or the attack itself stopped it, or it went on for longer than its kind may. */
     STOPPED,
+    /** The boss changed into another form. */
+    CHANGED,
     DIED,
     /** Nobody was left, and the boss gave up. */
     GAVE_UP,

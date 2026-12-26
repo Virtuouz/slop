@@ -21,7 +21,9 @@ public final class Calls {
     /** So many of one boss live at once, whatever its file says. */
     public static final int MOST = 30;
 
-    private final Boss boss;
+    private Boss boss;
+    // Its boss is between two lives, and another body will take over.
+    private boolean waiting;
     private final List<Call> calls = new ArrayList<>();
     private final List<CalledCreature> creatures = new ArrayList<>();
     private long tickedAt = Long.MIN_VALUE / 2;
@@ -121,6 +123,22 @@ public final class Calls {
         if (calls.removeIf(Call::isOver)) {
             endedAt = tickedAt;
         }
+    }
+
+    /** There is no boss any more that it belongs to. */
+    boolean isAbandoned() {
+        return boss.isRemoved() && !waiting;
+    }
+
+    /** From now on it stands still, until the boss's next body takes over what is left. */
+    public void await() {
+        waiting = true;
+    }
+
+    /** The boss has a new body. */
+    public void belongTo(Boss next) {
+        boss = next;
+        waiting = false;
     }
 
     /** Whether they may do anything: the boss goes on. */

@@ -5,6 +5,7 @@ import static io.github.virtuouz.slop.armor.test.TestArmor.near;
 import static io.github.virtuouz.slop.armor.test.TestArmor.rolled;
 
 import io.github.virtuouz.slop.armor.impl.ArmorRegistries;
+import io.github.virtuouz.slop.core.api.combat.CombatSignals;
 import io.github.virtuouz.slop.core.api.combat.Held;
 import java.util.Collections;
 import java.util.HashSet;
@@ -16,6 +17,7 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -189,6 +191,27 @@ public final class ArmorEffectGameTest implements FabricGameTest {
                 6,
                 () -> {
                     near(helper, player.getAttributeValue(Attributes.STEP_HEIGHT), 0.6, "Off");
+                    done(helper, player);
+                });
+    }
+
+    /** A boss with another life to come falls without dying. */
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void freshBloodQuickensAfterAFall(GameTestHelper helper) {
+        ServerPlayer player =
+                wearing(helper, EquipmentSlot.HEAD, Items.IRON_HELMET, "fresh_blood", 0.026);
+        Mob zombie = mob(helper, EntityType.ZOMBIE, 6);
+        double before = player.getAttributeValue(Attributes.MOVEMENT_SPEED);
+        helper.runAfterDelay(
+                2,
+                () -> {
+                    DamageSource blow = helper.getLevel().damageSources().playerAttack(player);
+                    CombatSignals.FELLED.invoker().onFelled(zombie, blow);
+                    near(
+                            helper,
+                            player.getAttributeValue(Attributes.MOVEMENT_SPEED) / before,
+                            1.2,
+                            "Speed after a fall");
                     done(helper, player);
                 });
     }

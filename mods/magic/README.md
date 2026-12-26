@@ -68,8 +68,9 @@ and book count as iron (`blow` in the settings). Strength changes one thing for 
   friends.
 - Bosses, and whatever belongs to a boss's fight, take the damage. They are never thrown, held, stopped or fooled;
   what would hold them slows them for half as long.
-- Damage is the caster's, like a hit of theirs, and armor counts. It sets off no weapon effects or gems, and leaves
-  the short protection after a hit alone, so nobody's spell gets in the way of another's blow.
+- Damage is the caster's, and armor counts. It is no hit with a weapon and sets off nothing that waits for one, but
+  a kill is a kill, also for armor. It leaves the short protection after a hit alone, so nobody's spell gets in the
+  way of another's blow.
 - Whatever a spell leaves in the world ends when its caster dies, leaves or changes the dimension, but not while the
   caster is only down. A player has one fence and one skin at a time. They are no blocks and are never saved.
 
