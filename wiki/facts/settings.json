@@ -344,7 +344,8 @@
     }
   },
   "slop_bosses_arrival": {
-    "celophane_after_first_dragon": true
+    "celophane_after_first_dragon": true,
+    "celophane_pause_days": 1.0
   },
   "slop_bosses_client": {
     "camera_shake": true,

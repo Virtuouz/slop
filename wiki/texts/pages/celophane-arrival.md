@@ -13,4 +13,4 @@ When the first Ender Dragon of a world dies, the End falls silent. Its sky crack
 ### What it leaves
 Everything players built on the main island is gone, chests included; what was in them lies on the ground. Fetch what matters to you before you fight the dragon. Only then does she come down, north of the exit portal, onto the empty island. Her fight isn't built yet.
 
-It happens by itself once in a world, and only if its first dragon dies while the mod is installed. After that, or in a world whose dragon died earlier, [something else brings her](/celophane-return/).
+It happens by itself once in a world, and only if its first dragon dies while the mod is installed. After that, or in a world whose dragon died earlier, only something else brings her.

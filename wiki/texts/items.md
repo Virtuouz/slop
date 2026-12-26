@@ -27,4 +27,4 @@ A legendary hammer that zombie bosses sometimes drop. Every fifth hit on the sam
 ## sky_shard
 spoiler: For after the last boss
 
-A piece of the sky, day on one side and night on the other. Used twice on the End's exit portal, it [calls Celophane back](/celophane-return/).
+A piece of the sky, day on one side and night on the other. Used twice on the End's exit portal, it calls Celophane back.
