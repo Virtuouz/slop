@@ -3,8 +3,10 @@ package io.github.virtuouz.slop.bosses.client.render;
 import io.github.virtuouz.slop.bosses.entity.Animated;
 import io.github.virtuouz.slop.bosses.entity.Boss;
 import io.github.virtuouz.slop.bosses.entity.Look;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.function.Function;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
@@ -18,7 +20,12 @@ import software.bernie.geckolib.animation.AnimationController;
 import software.bernie.geckolib.animation.AnimationState;
 import software.bernie.geckolib.animation.PlayState;
 import software.bernie.geckolib.animation.RawAnimation;
+import software.bernie.geckolib.animation.keyframe.BoneAnimation;
+import software.bernie.geckolib.animation.keyframe.Keyframe;
+import software.bernie.geckolib.animation.keyframe.KeyframeStack;
+import software.bernie.geckolib.cache.object.GeoBone;
 import software.bernie.geckolib.constant.DataTickets;
+import software.bernie.geckolib.loading.math.MathValue;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
 /**
@@ -59,8 +66,13 @@ final class BossAnimatable implements GeoReplacedEntity {
         // First, so that whatever else moves the same bones has the last word.
         controllers.add(new AnimationController<>(this, "always", 0, this::always));
         controllers.add(new Body(this));
-        controllers.add(
-                new AnimationController<>(this, "hurt", Look.blendTicks("hurt"), this::hurt));
+        controllers.add(new Flinch(this));
+    }
+
+    /** With smooth joins, what an animation no longer moves is carried home by them. */
+    @Override
+    public double getBoneResetTime() {
+        return model.joinsSmoothly() ? 0 : GeoReplacedEntity.super.getBoneResetTime();
     }
 
     /** What never stops, whatever the body does, if the model has it: such as things in orbit. */
@@ -81,6 +93,13 @@ final class BossAnimatable implements GeoReplacedEntity {
         private double pace = 1;
         // What the body was told to play last.
         private String shown = "";
+        // How often it was told to begin anew.
+        private int restarts;
+        // What the joins of its pose were last made for.
+        private SmoothJoins joins = new SmoothJoins();
+        private String joined = "";
+        private String joinedFlinch = "";
+        private int joinedRestarts;
 
         Body(BossAnimatable animatable) {
             super(
@@ -132,6 +151,82 @@ final class BossAnimatable implements GeoReplacedEntity {
         }
     }
 
+    /** The controller for flinches, which the body goes on under. */
+    private static final class Flinch extends AnimationController<BossAnimatable> {
+        private int lastSerial;
+        // What it plays, or nothing.
+        private String shown = "";
+
+        Flinch(BossAnimatable animatable) {
+            super(
+                    animatable,
+                    "hurt",
+                    Look.blendTicks("hurt"),
+                    state -> animatable.hurt(state, (Flinch) state.getController()));
+        }
+    }
+
+    /** Bends the pose of a boss whose model asks for it, wherever one animation follows another. */
+    void smooth(long id, Collection<GeoBone> bones, double tick) {
+        Map<String, ? extends AnimationController<?>> controllers =
+                getAnimatableInstanceCache().getManagerForId(id).getAnimationControllers();
+        AnimationController<?> first = controllers.get("body");
+        AnimationController<?> second = controllers.get("hurt");
+        if (!(first instanceof Body body) || !(second instanceof Flinch flinch)) {
+            return;
+        }
+        var current = body.getCurrentAnimation();
+        String now = current == null ? "" : current.animation().name();
+        boolean other = !now.equals(body.joined) || body.restarts != body.joinedRestarts;
+        if (other && now.startsWith("spawn")) {
+            // She comes from elsewhere, not from where she was drawn last.
+            body.joins = new SmoothJoins();
+        }
+        boolean flinched = !flinch.shown.equals(body.joinedFlinch);
+        // Her lightning is made to join by itself: only what it leaves alone has to come home.
+        Map<String, BoneAnimation> own = other && conducts(now) ? model.moved(this, now) : Map.of();
+        Map<String, BoneAnimation> before = model.moved(this, body.joinedFlinch);
+        Map<String, BoneAnimation> after = model.moved(this, flinch.shown);
+        SmoothJoins.Joining joining =
+                new SmoothJoins.Joining() {
+                    @Override
+                    public boolean turns(String bone) {
+                        return joins(bone, BoneAnimation::rotationKeyFrames);
+                    }
+
+                    @Override
+                    public boolean moves(String bone) {
+                        return joins(bone, BoneAnimation::positionKeyFrames);
+                    }
+
+                    @Override
+                    public boolean scales(String bone) {
+                        return joins(bone, BoneAnimation::scaleKeyFrames);
+                    }
+
+                    private boolean joins(
+                            String bone,
+                            Function<BoneAnimation, KeyframeStack<Keyframe<MathValue>>> channel) {
+                        return other && !has(own, bone, channel)
+                                || flinched
+                                        && (has(before, bone, channel)
+                                                || has(after, bone, channel));
+                    }
+                };
+        body.joins.apply(bones, tick, joining);
+        body.joined = now;
+        body.joinedRestarts = body.restarts;
+        body.joinedFlinch = flinch.shown;
+    }
+
+    private static boolean has(
+            Map<String, BoneAnimation> clip,
+            String bone,
+            Function<BoneAnimation, KeyframeStack<Keyframe<MathValue>>> channel) {
+        BoneAnimation moved = clip.get(bone);
+        return moved != null && !channel.apply(moved).xKeyframes().isEmpty();
+    }
+
     private PlayState body(AnimationState<BossAnimatable> state, Body body) {
         Entity entity = state.getData(DataTickets.ENTITY);
         if (!(entity instanceof Animated shown)) {
@@ -148,11 +243,20 @@ final class BossAnimatable implements GeoReplacedEntity {
                             && model.animation(this, "farewell", stage) != null;
             return hold(state, farewell ? "farewell" : "death", stage);
         }
-        if (!shown.animation().isEmpty()) {
+        boolean over = isOver(shown.animation());
+        if ((over || shown.animation().isEmpty())
+                && shown.loop().startsWith("doom")
+                && endsByItself(body.shown)
+                && body.getAnimationState() == AnimationController.State.RUNNING) {
+            // A hand that falls goes on falling when the other one is hit.
+            return state.setAndContinue(held(body.shown));
+        }
+        if (!over && !shown.animation().isEmpty()) {
             String name = model.animation(this, shown.animation(), stage);
             if (name != null) {
                 if (shown.animationSerial() != body.lastSerial) {
                     body.lastSerial = shown.animationSerial();
+                    body.restarts++;
                     state.getController().forceAnimationReset();
                 }
                 blend(state, shown.animation());
@@ -191,11 +295,25 @@ final class BossAnimatable implements GeoReplacedEntity {
         return once.computeIfAbsent(name, key -> RawAnimation.begin().thenPlayAndHold(key));
     }
 
-    private static void blend(AnimationState<BossAnimatable> state, String name) {
+    /** Whether it is laid over what the body does: a shot at a hand that holds Doom. */
+    private static boolean isOver(String animation) {
+        return animation.startsWith("doom_hit_") || animation.startsWith("doom_last_hit_");
+    }
+
+    /** What Celophane finishes while Doom goes on, whatever else happens to her hands. */
+    private static boolean endsByItself(String animation) {
+        return animation.startsWith("doom_down_")
+                || animation.startsWith("doom") && animation.endsWith("_beam_end");
+    }
+
+    private void blend(AnimationState<BossAnimatable> state, String name) {
         // Called every frame, and the length counts for as long as the blending goes on.
         Body body = (Body) state.getController();
         if (!body.shown.equals(name)) {
-            body.transitionLength(Look.blendTicks(body.shown, name));
+            body.transitionLength(
+                    model.joinsSmoothly() && !conducts(name)
+                            ? 0
+                            : Look.blendTicks(body.shown, name));
             body.shown = name;
         }
     }
@@ -233,23 +351,40 @@ final class BossAnimatable implements GeoReplacedEntity {
                                 key -> RawAnimation.begin().thenPlay(start).thenLoop(loop)));
     }
 
-    private PlayState hurt(AnimationState<BossAnimatable> state) {
-        if (state.getData(DataTickets.ENTITY) instanceof Animated shown
-                && shown.isFlinching()
-                && !shown.isDying()
-                && (shown.animation().isEmpty() || conducts(shown))) {
-            String name = flinch(shown);
-            if (name != null) {
-                return state.setAndContinue(held(name));
+    private PlayState hurt(AnimationState<BossAnimatable> state, Flinch flinch) {
+        if (state.getData(DataTickets.ENTITY) instanceof Animated shown && !shown.isDying()) {
+            if (isOver(shown.animation())) {
+                String name = model.animation(this, shown.animation(), shown.stage());
+                if (name != null) {
+                    if (shown.animationSerial() != flinch.lastSerial) {
+                        flinch.lastSerial = shown.animationSerial();
+                        flinch.forceAnimationReset();
+                    }
+                    flinch.shown = name;
+                    return state.setAndContinue(held(name));
+                }
+            }
+            if (shown.animation().isEmpty() || conducts(shown.animation())) {
+                String name = flinch(shown);
+                // One with smooth joins turns back as slowly as she was made to.
+                boolean goesOn =
+                        model.joinsSmoothly()
+                                && flinch.shown.equals(name)
+                                && flinch.getAnimationState() == AnimationController.State.RUNNING;
+                if (name != null && (shown.isFlinching() || goesOn)) {
+                    flinch.shown = name;
+                    return state.setAndContinue(held(name));
+                }
             }
         }
-        state.getController().forceAnimationReset();
+        flinch.shown = "";
+        flinch.forceAnimationReset();
         return PlayState.STOP;
     }
 
     /** Celophane's hands are up for long: she flinches meanwhile, but only with her head. */
-    private static boolean conducts(Animated shown) {
-        return shown.animation().startsWith("lightning_");
+    private static boolean conducts(String animation) {
+        return animation.startsWith("lightning_");
     }
 
     /**
@@ -263,7 +398,7 @@ final class BossAnimatable implements GeoReplacedEntity {
         if (shown.loop().startsWith("doom")) {
             return model.animation(this, "doom_hurt", stage);
         }
-        if (conducts(shown)) {
+        if (conducts(shown.animation())) {
             return model.animation(this, "lightning_hurt", stage);
         }
         if (!shown.isWeak()) {
