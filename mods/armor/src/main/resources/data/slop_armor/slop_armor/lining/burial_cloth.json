@@ -4,5 +4,9 @@
   "material": {
     "item": "minecraft:ghast_tear"
   },
-  "cost": 1
+  "cost": 1,
+  "materials": {
+    "slop_core:bone": 10,
+    "slop_core:arcane": 5
+  }
 }

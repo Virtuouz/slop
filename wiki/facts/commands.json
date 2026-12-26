@@ -1196,6 +1196,45 @@
     "runs": false,
     "then": [
       {
+        "name": "assemble",
+        "argument": false,
+        "level": 2,
+        "runs": false,
+        "then": [
+          {
+            "name": "cut",
+            "argument": true,
+            "level": 2,
+            "runs": false,
+            "then": [
+              {
+                "name": "material",
+                "argument": true,
+                "level": 2,
+                "runs": false,
+                "then": [
+                  {
+                    "name": "tier",
+                    "argument": true,
+                    "level": 2,
+                    "runs": true,
+                    "then": [
+                      {
+                        "name": "lining",
+                        "argument": true,
+                        "level": 2,
+                        "runs": true,
+                        "then": []
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
         "name": "gem",
         "argument": false,
         "level": 2,
@@ -1255,6 +1294,21 @@
             "then": [
               {
                 "name": "lining",
+                "argument": true,
+                "level": 2,
+                "runs": true,
+                "then": []
+              }
+            ]
+          },
+          {
+            "name": "shell",
+            "argument": false,
+            "level": 2,
+            "runs": false,
+            "then": [
+              {
+                "name": "cut",
                 "argument": true,
                 "level": 2,
                 "runs": true,
