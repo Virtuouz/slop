@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.bosses.lives;
 
 import io.github.virtuouz.slop.bosses.SlopBosses;
+import io.github.virtuouz.slop.bosses.called.Calls;
 import io.github.virtuouz.slop.bosses.config.BossConfig;
 import io.github.virtuouz.slop.bosses.entity.Boss;
 import io.github.virtuouz.slop.bosses.entity.Bosses;
@@ -90,6 +91,8 @@ public final class BetweenLives extends SavedData {
         final Fight fight = new Fight();
         @Nullable UUID scene;
         @Nullable UUID risen;
+        // What was called and stays. Not saved, as nothing called is.
+        @Nullable Calls called;
         // How long the body still shows its death.
         int dying;
         // Everyone is gone: the first life waits for its home to be loaded.
@@ -130,7 +133,7 @@ public final class BetweenLives extends SavedData {
     // Beginning
 
     /** A boss ended a life that isn't its last. Its scene begins, unseen by whoever fought it. */
-    public void begin(Boss boss) {
+    public void begin(Boss boss, Calls stays) {
         Pause pause =
                 new Pause(
                         boss.getUUID(),
@@ -141,6 +144,7 @@ public final class BetweenLives extends SavedData {
         boss.fight().save(fight);
         pause.fight.load(fight);
         pause.dying = boss.dyingTicks();
+        pause.called = stays;
         boss.life().scene().ifPresent(scene -> pause.scene = play(scene, pause.place));
         pauses.add(pause);
         setDirty();
@@ -181,7 +185,12 @@ public final class BetweenLives extends SavedData {
      */
     private boolean step(Pause pause) {
         if (pause.lost) {
-            return raise(pause.next.life(0, null), pause.next.home(), pause.next.homeYaw(), null)
+            return raise(
+                            pause.next.life(0, null),
+                            pause.next.home(),
+                            pause.next.homeYaw(),
+                            null,
+                            null)
                     != null;
         }
         // One that can't be read after a restart is gone without a word.
@@ -202,7 +211,7 @@ public final class BetweenLives extends SavedData {
         }
         return pause.scene == null
                 && pause.dying <= 0
-                && raise(pause.next, pause.place, pause.yaw, pause.fight) != null;
+                && raise(pause.next, pause.place, pause.yaw, pause.fight, pause.called) != null;
     }
 
     private void lose(Pause pause) {
@@ -212,6 +221,7 @@ public final class BetweenLives extends SavedData {
         }
         pause.risen = null;
         pause.lost = true;
+        sendAway(pause);
     }
 
     private void stopScene(Pause pause) {
@@ -245,7 +255,8 @@ public final class BetweenLives extends SavedData {
 
     /** Puts a body into the world, or null while its place isn't loaded. */
     @Nullable
-    private Boss raise(Heritage next, Vec3 at, float yaw, @Nullable Fight fight) {
+    private Boss raise(
+            Heritage next, Vec3 at, float yaw, @Nullable Fight fight, @Nullable Calls called) {
         BlockPos pos = BlockPos.containing(at);
         if (!level.isPositionEntityTicking(pos)) {
             return null;
@@ -256,7 +267,13 @@ public final class BetweenLives extends SavedData {
         boss.setYHeadRot(yaw);
         boss.inherit(next, fight);
         boss.finalizeSpawn(level, level.getCurrentDifficultyAt(pos), MobSpawnType.EVENT, null);
-        return level.addFreshEntity(boss) ? boss : null;
+        if (!level.addFreshEntity(boss)) {
+            return null;
+        }
+        if (called != null) {
+            boss.followers().takeOver(called);
+        }
+        return boss;
     }
 
     // What its scene does
@@ -275,9 +292,10 @@ public final class BetweenLives extends SavedData {
     Boss rise(UUID scene, Vec3 at) {
         Pause pause = of(scene).orElseThrow();
         Heritage next = pause.next.life(pause.next.life(), scene);
-        Boss boss = raise(next, at, pause.yaw, pause.fight);
+        Boss boss = raise(next, at, pause.yaw, pause.fight, pause.called);
         if (boss != null) {
             pause.risen = boss.getUUID();
+            pause.called = null;
             setDirty();
         }
         return boss;
@@ -301,8 +319,16 @@ public final class BetweenLives extends SavedData {
         if (pause.risen != null) {
             toRemove.add(pause.risen);
         }
+        sendAway(pause);
         pauses.remove(pause);
         setDirty();
+    }
+
+    private static void sendAway(Pause pause) {
+        if (pause.called != null) {
+            pause.called.end();
+            pause.called = null;
+        }
     }
 
     /** The dying body was killed once more, as by {@code /kill}: there is no next life. */

@@ -25,6 +25,7 @@ For operators.
 | `/slop_bosses field place <field> [position] [seconds]` | Places a [force field](#force-fields), such as `slop_bosses:doom` |
 | `/slop_bosses field end` | Ends the force fields of this dimension |
 | `/slop_bosses followers` | Lists its followers; `defeat` and `revive` with a number |
+| `/slop_bosses called` | What it has [called](#called-creatures) into its fight; with `end`, sends all of it away |
 | `/slop_bosses lives <file>` | Gives the nearest boss the [lives](#lives-and-forms) of a file, from the first on. `slop_bosses:trial` is made for the placeholder |
 | `/slop_bosses move <name>` | Starts one of its moves: `dance`, `teleport` or `revive` for Morwenna |
 
@@ -706,7 +707,13 @@ A boss may have more than one life, and change into other forms during each. The
 {
   "lives": [
     {"fight": "slop_bosses:trial_forms", "xp": 100, "scene": "slop_bosses:trial_next_life"},
-    {"health": 0.4, "form": "grown", "xp": 50, "scene": "slop_bosses:trial_next_life"},
+    {
+      "name": "entity.slop_bosses.placeholder.second",
+      "health": 0.4,
+      "form": "grown",
+      "xp": 50,
+      "scene": "slop_bosses:trial_next_life"
+    },
     {"boss": "slop_bosses:aveline"}
   ]
 }
@@ -715,6 +722,7 @@ A boss may have more than one life, and change into other forms during each. The
 | Setting of a life | |
 |---|---|
 | `boss` | Which boss it is in this life; the one the file is named after if left out |
+| `name` | The translation key of its name on the boss bar; that boss's own if left out |
 | `health` | How many times the `health` in that boss's settings, 1 if left out |
 | `fight` | The file of its [attacks](#attacks), such as `slop_bosses:morwenna_refusal`; that boss's own if left out |
 | `form` | The form it begins this life in, the usual one if left out |
@@ -733,13 +741,17 @@ bar, target and fight stay. It changes at a [landmark](#attacks) of its attacks:
 
 With `fight` it has the attacks of another file from then on, and landmarks still to come must stand in that
 one too. What came or rests stays so under the same name. In code it is `boss.changeForm(form, fight)`, with
-`null` to keep the attacks. A file with landmarks needs no attacks. The model changes at once, so hide the moment: with an animation, a scene, or
-`vanish`. Phases count on through all forms of a life.
+`null` to keep the attacks. A file with landmarks needs no attacks. The model changes at once, so hide the
+moment: with an animation, a scene, or `vanish`. Phases count on through all forms of a life.
 
 **The end of a life** looks and sounds to players like the real one: the death, no bar, the experience.
 Weapons and armor do what they do on a kill (`CombatSignals.FELLED`). Other mods hear of no death, so there
 is no loot, bag, fact, gate or advancement. Those come at the end of the last life, for the boss the fight
 **began** with. `boss.began()` is that one.
+
+The bar shows only the life that is going on: its name, its health, and in `phaseHealth()` its phases, from
+`starts_at` in its attacks or from the config. A name of its own also lets Slop Titles give a life another
+bar and a card.
 
 **Between two lives** there is no boss in the world, only the fallen body. `BetweenLives` keeps the fight and
 saves it with the level: who took part, the group's size, the way home. The scene begins with the last blow, where the
@@ -751,6 +763,8 @@ body fell. Its step `slop_bosses:next_life` brings the next body, which nothing 
   `/kill` on the falling body and `/slop_bosses scene stop` call the next life off, without loot.
 - If the scene can't play, breaks or ends too early, the next life begins without it. Give it
   `"if_busy": "replace"`.
+- What it [called](#called-creatures) goes with the end of a life. What has `stays_in_next_life` stands still until
+  the next body is there and then belongs to it, but players can see by it that more is to come.
 - `BetweenLives.of(level).isPaused("celophane")` tells whether her fight is between two lives, for what must
   not think it is over. Players shouldn't notice.
 
@@ -783,7 +797,9 @@ To add a follower kind:
    field if it is the boss's first. In the file they are under `followers`.
 3. **What it does:** a subclass of `FollowerBehavior`. Ask `takeTurn` before an attack, so that
    only so many attack at once.
-4. Its name in the language file, and its model files. The animations are a boss's; `death` plays
+4. **Its type in the core's tag** `data/slop_core/tags/entity_type/called.json`, so that Mob Affixes
+   and others leave it out.
+5. Its name in the language file, and its model files. The animations are a boss's; `death` plays
    when it goes down, `revive` when it is revived (from the last pose of `death`; without one,
    `spawn`) and `spawn` when it comes back from being away.
 
@@ -794,6 +810,95 @@ A kind with `farewellTicks` plays `farewell` when its health runs out, before `d
 defeated from the start of it: the drops are out and nothing hurts it.
 
 A kind `withOwnDeath()` goes without the puff of smoke at the end of its death.
+
+### Called creatures
+
+Creatures that come in waves, out of a portal that players can destroy or out of the ground. They
+are easily killed and dangerous if left alone. Unlike followers they have no place beside the boss,
+nobody revives them, and nothing of them is saved: they are gone when the boss dies, gives up, is
+unloaded or the server restarts. No code is needed for any of it.
+
+**The attack.** Any boss's fight file can have one of the kind `slop_bosses:call`:
+
+```json
+"portal": {
+  "kind": "slop_bosses:call",
+  "weight": 10,
+  "settings": {
+    "animation": "phase",
+    "cast_seconds": 1.5,
+    "creatures": {"slop_bosses:placeholder_creep": 3, "slop_bosses:placeholder_leech": 1},
+    "from": "portal",
+    "warn_seconds": 2,
+    "nearest": 6,
+    "farthest": 12,
+    "portal": {"health": 60, "health_per_player": 50, "width": 2.4, "height": 3,
+      "rim": "#ff6a1e", "takes_them_along": true},
+    "waves": {"count": 0, "seconds": 5, "per_player": 60, "per_wave": 25,
+      "at_once": 14, "at_once_per_player": 6},
+    "most_sources": 1,
+    "rest_seconds": 20,
+    "stays_in_next_life": false
+  }
+}
+```
+
+- The attack is only the calling and is over after `cast_seconds`. The portal stands and sends waves
+  without it, while the boss does other things.
+- `creatures` says how many of each come in the first wave for one player. `per_player` and
+  `per_wave` are percent of that more, for each further player and each further wave.
+- `from` is `portal`, `ground` (around the boss) or `around_players`. What comes out of the ground
+  shows a ring there for `warn_seconds` first. `nearest` and `farthest` are from the boss, or from the player.
+- `waves.count` 0 means as long as the portal stands, so without a portal it needs a number.
+- `at_once` limits this call. One boss never has more than 30 alive, whatever its file says. What
+  has no room doesn't come later either.
+- `takes_them_along`: destroying the portal ends its creatures too.
+- The boss calls again `rest_seconds` after the last portal or wave is over.
+- `width` and `height` are at most 4 for portals and creatures, as the game doesn't find larger ones by their
+  sides.
+
+**The creature** is `data/<namespace>/boss_creature/<name>.json`. All of its first level is needed:
+
+```json
+{
+  "health": 6,
+  "width": 0.7,
+  "height": 0.8,
+  "rim": "#ff6a1e",
+  "gives_up_seconds": 40,
+  "moves": {"type": "slop_bosses:walk", "speed": 0.28},
+  "does": {"type": "slop_bosses:hit", "damage": 4, "reach": 0.8, "warn_seconds": 0.5, "every_seconds": 1.5}
+}
+```
+
+It is gone after `gives_up_seconds` without having done anything to anyone (0: never). Its name is
+`creature.<namespace>.<name>` in the language file.
+
+| `moves` | Its numbers |
+| --- | --- |
+| `slop_bosses:walk` | `speed`, as the game's attribute (a zombie has 0.23) |
+| `slop_bosses:hop` | `length` of a leap in blocks, `pause_seconds` on the ground |
+| `slop_bosses:fly_low` | `speed` in blocks a second |
+
+| `does` | What | Its numbers |
+| --- | --- | --- |
+| `slop_bosses:hit` | One blow after another | `damage`, `reach`, `warn_seconds`, `every_seconds` |
+| `slop_bosses:burst` | Swells and bursts, once. No block breaks | `damage`, `radius`, `nearer` (when it starts), `fuse_seconds` |
+| `slop_bosses:latch` | Clings to a player, wounds and slows them, more so the more hold on. A blow or a leap away gets rid of it | `damage`, `every_seconds`, `hold_seconds`, `rest_seconds`, `most` on one player |
+
+A mod adds others with `Moves.register` and `Acts.register`.
+
+They go for players who stand before those who are down, and spread evenly over them. They and
+their boss don't hurt each other. They drop nothing, and no kill is counted: `die` never runs, so
+that nothing that waits for kills can be farmed with them. Other mods recognise them with the core's
+`Called.is(entity)`; Mob Affixes never makes them elites.
+
+From code: `boss.followers().called()` has `creatures()`, `portals()`, `end()` and `nextLife()`,
+which a boss with several [lives](#lives-and-forms) calls at the end of each.
+
+The placeholder boss has three such attacks for trying this out: `/slop_bosses move portal`,
+`ambush` and `rising`. All of it is drawn by `client/called` as plain dark figures until there
+are models.
 
 What never stops, whatever the body does, goes into an animation named `always`: Celophane's rings
 turn in it. How our bosses should move, and how to film a move, is in

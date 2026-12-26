@@ -48,6 +48,7 @@ public final class BossCommand {
                         .then(lives())
                         .then(BeamCommand.node())
                         .then(FollowerCommand.followers())
+                        .then(FollowerCommand.called())
                         .then(BulaCommand.node())
                         .then(AttackCommand.node())
                         .then(move()));

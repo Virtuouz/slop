@@ -3,6 +3,7 @@ package io.github.virtuouz.slop.bosses.entity;
 import io.github.virtuouz.slop.bosses.SlopBosses;
 import io.github.virtuouz.slop.bosses.attack.Attacks;
 import io.github.virtuouz.slop.bosses.attack.Ending;
+import io.github.virtuouz.slop.bosses.called.Calls;
 import io.github.virtuouz.slop.bosses.config.BossConfig;
 import io.github.virtuouz.slop.bosses.config.BossSettings;
 import io.github.virtuouz.slop.bosses.config.GroupRules;
@@ -691,7 +692,7 @@ public class Boss extends Monster implements Animated {
         return List.copyOf(props);
     }
 
-    /** Another name on the boss bar, or null for its own. */
+    /** Another name on the boss bar, or null for its own, which each of its lives may have. */
     public void setBarName(@Nullable Component name) {
         barName = name;
         updateBar();
@@ -1303,7 +1304,12 @@ public class Boss extends Monster implements Animated {
         if (level().isClientSide || !isAlive() || !prepared) {
             return;
         }
-        Component name = barName != null ? barName : getDisplayName();
+        Component name =
+                barName != null
+                        ? barName
+                        : life().name()
+                                .<Component>map(Component::translatable)
+                                .orElseGet(this::getDisplayName);
         if (bar == null) {
             bar = new ServerBossEvent(name, kind.barColor(), BossEvent.BossBarOverlay.PROGRESS);
         }
@@ -1433,8 +1439,16 @@ public class Boss extends Monster implements Animated {
     @Override
     public void die(DamageSource source) {
         if (!level().isClientSide) {
+            // What kills everything ends it for good.
+            boolean falls =
+                    hasNextLife()
+                            && !dead
+                            && !isRemoved()
+                            && !source.is(DamageTypes.GENERIC_KILL)
+                            && !source.is(DamageTypes.FELL_OUT_OF_WORLD);
             endWeak();
             comeBack();
+            Calls stays = falls ? followers.handOver() : null;
             followers.bossDied();
             breakOff(Ending.DIED);
             behavior.died(this);
@@ -1445,13 +1459,8 @@ public class Boss extends Monster implements Animated {
                 setNoGravity(false);
             }
             entityData.set(FAREWELL, kind.farewellTicks() > 0 && !dead);
-            // What kills everything ends it for good.
-            if (hasNextLife()
-                    && !dead
-                    && !isRemoved()
-                    && !source.is(DamageTypes.GENERIC_KILL)
-                    && !source.is(DamageTypes.FELL_OUT_OF_WORLD)) {
-                fall(source);
+            if (falls) {
+                fall(source, stays);
                 return;
             }
         }
@@ -1462,7 +1471,7 @@ public class Boss extends Monster implements Animated {
      * Ends a life that isn't its last. Players see and hear a death like any other, with its
      * experience, but no mod is told of one: no loot, no record, no advancement.
      */
-    private void fall(DamageSource source) {
+    private void fall(DamageSource source, Calls stays) {
         dead = true;
         getCombatTracker().recheckStatus();
         gameEvent(GameEvent.ENTITY_DIE);
@@ -1470,7 +1479,7 @@ public class Boss extends Monster implements Animated {
         CombatSignals.FELLED.invoker().onFelled(this, source);
         level().broadcastEntityEvent(this, EntityEvent.DEATH);
         setPose(Pose.DYING);
-        BetweenLives.of((ServerLevel) level()).begin(this);
+        BetweenLives.of((ServerLevel) level()).begin(this, stays);
     }
 
     /** {@code /kill} also reaches a body that only shows its death, and then no life follows. */

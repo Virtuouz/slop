@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.bosses.test;
 
 import io.github.virtuouz.slop.bosses.SlopBosses;
+import io.github.virtuouz.slop.bosses.called.CalledCreature;
 import io.github.virtuouz.slop.bosses.entity.Boss;
 import io.github.virtuouz.slop.bosses.entity.BossPart;
 import io.github.virtuouz.slop.bosses.entity.Bosses;
@@ -20,9 +21,11 @@ import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.ExperienceOrb;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -62,6 +65,13 @@ public final class LivesGameTest implements FabricGameTest {
     private static List<Boss> living(Scene scene) {
         return scene.level.getEntitiesOfClass(
                 Boss.class, new AABB(scene.floor).inflate(40), Boss::isAlive);
+    }
+
+    /** What its bar is called, for which players may have another look of the bar. */
+    private static String key(Boss boss) {
+        return boss.bossBar().getName().getContents() instanceof TranslatableContents name
+                ? name.getKey()
+                : "";
     }
 
     /** The only one alive. It ends with the test, and stands still from now on. */
@@ -156,6 +166,10 @@ public final class LivesGameTest implements FabricGameTest {
                     scene.check(
                             boss.attacks().names().equals(List.of("grown")), "The form's attacks");
                     scene.check(boss.bossBar() != null && boss.fight().engaged(), "One fight");
+                    scene.check(key(boss).equals("entity.slop_bosses.placeholder"), "Its name");
+                    scene.check(
+                            boss.phaseHealth().equals(boss.settings().phaseHealth()),
+                            "The phases of the config");
                     scene.near(boss.getHealth(), 120, 0.1, "The same health");
                     boss.expose(20);
                     scene.hit(boss, first, 70);
@@ -240,6 +254,12 @@ public final class LivesGameTest implements FabricGameTest {
                     Boss next = now[0];
                     scene.check(!next.isArriving() && next.fight().engaged(), "It goes on");
                     scene.check(next.bossBar() != null, "With a bar");
+                    scene.check(
+                            key(next).equals("entity.slop_bosses.placeholder.second"),
+                            "And the name of this life: " + key(next));
+                    scene.check(
+                            next.phaseHealth().equals(List.of(0.7, 0.4, 0.2)),
+                            "Its own phases: " + next.phaseHealth());
                     int before = xp(scene);
                     scene.hit(next, first, 1000);
                     scene.check(next.isDeadOrDying(), "The second end");
@@ -481,6 +501,84 @@ public final class LivesGameTest implements FabricGameTest {
                     scene.check(DEAD.contains(next.getUUID()), "This was the last");
                     scene.end();
                 });
+    }
+
+    /**
+     * What was called goes with the life, but for what its file lets stay. By itself, as other
+     * tests here restart the whole level, which nothing called outlasts.
+     */
+    @GameTest(template = EMPTY_STRUCTURE, batch = "bosses_called", timeoutTicks = 400)
+    public void theNextLifeTakesOverWhatStays(GameTestHelper helper) {
+        Scene scene = new Scene(helper, 3978);
+        ServerPlayer player = scene.player(0, 20);
+        player.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000);
+        player.setHealth(1000);
+        Boss boss = boss(scene, TRIAL);
+        TrialAttacks.give(
+                boss,
+                "{'phases': {'1': {'pause_seconds': 1}}, 'attacks': {"
+                        + call("goes", false)
+                        + ", "
+                        + call("stays", true)
+                        + "}}");
+        scene.after(
+                START,
+                () -> {
+                    scene.hit(boss, player, 1);
+                    scene.check(boss.attacks().cast("goes") == null, "The first call");
+                });
+        scene.after(
+                START + 10,
+                () -> scene.check(boss.attacks().cast("stays") == null, "The second call"));
+        int fell = START + 30;
+        scene.after(
+                fell,
+                () -> {
+                    scene.check(called(scene).size() == 4, "Two of each: " + called(scene));
+                    scene.hit(boss, player, 1000);
+                });
+        scene.after(
+                fell + 30,
+                () -> {
+                    scene.check(boss.isRemoved(), "Its body is gone");
+                    scene.check(called(scene).size() == 2, "Two stay: " + called(scene));
+                });
+        scene.after(
+                fell + RISES + 5,
+                () -> {
+                    Boss next = only(scene);
+                    scene.check(called(scene).size() == 2, "They are still there");
+                    scene.check(
+                            called(scene).stream().allMatch(one -> one.boss() == next),
+                            "They belong to the next body");
+                    scene.check(
+                            next.followers().called().creatures().size() == 2, "Which knows them");
+                    // Lost before it fights: nothing may be left.
+                    next.discard();
+                });
+        scene.after(
+                fell + RISES + 15,
+                () -> {
+                    scene.check(called(scene).isEmpty(), "They go with their boss");
+                    scene.end();
+                });
+    }
+
+    private static String call(String name, boolean stays) {
+        return "'"
+                + name
+                + "': {'kind': 'slop_bosses:call', 'weight': 1, 'first_after_seconds': 600,"
+                + " 'settings': {'cast_seconds': 0, 'warn_seconds': 0, 'from': 'ground',"
+                + " 'nearest': 3, 'farthest': 5, 'rest_seconds': 0, 'most_sources': 4,"
+                + " 'creatures': {'slop_bosses:placeholder_creep': 2},"
+                + " 'waves': {'count': 1, 'per_player': 0}, 'stays_in_next_life': "
+                + stays
+                + "}}";
+    }
+
+    private static List<CalledCreature> called(Scene scene) {
+        return scene.level.getEntitiesOfClass(
+                CalledCreature.class, new AABB(scene.floor).inflate(60));
     }
 
     @GameTest(template = EMPTY_STRUCTURE, batch = "bosses", timeoutTicks = 200)

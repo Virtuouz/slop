@@ -1,0 +1,9 @@
+{
+  "features": {
+    "minecraft:dark_forest_vegetation": "vegetal_decoration",
+    "minecraft:patch_large_fern": "vegetal_decoration",
+    "minecraft:patch_grass_forest": "vegetal_decoration",
+    "minecraft:brown_mushroom_normal": "vegetal_decoration",
+    "minecraft:forest_rock": "local_modifications"
+  }
+}

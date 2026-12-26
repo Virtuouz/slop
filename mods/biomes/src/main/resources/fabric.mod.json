@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "id": "slop_biomes",
+  "version": "${version}",
+  "name": "Slop Biomes",
+  "description": "Biomes put together from files. In development.",
+  "authors": ["Virtuouz"],
+  "license": "All-Rights-Reserved",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["io.github.virtuouz.slop.biomes.SlopBiomes"]
+  },
+  "mixins": ["slop_biomes.mixins.json"],
+  "accessWidener": "slop_biomes.accesswidener",
+  "depends": {
+    "fabricloader": ">=${loader}",
+    "minecraft": "~${minecraft}",
+    "java": ">=${java}",
+    "fabric-api": "*"
+  },
+  "custom": {
+    "slop:side": "server"
+  }
+}

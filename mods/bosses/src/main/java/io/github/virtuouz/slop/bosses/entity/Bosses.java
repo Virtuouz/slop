@@ -338,7 +338,7 @@ public final class Bosses {
                                     WeakPose.NONE,
                                     0,
                                     BossConfig.Numbers::placeholder,
-                                    BossBehavior::new)
+                                    PlaceholderBehavior::new)
                             .withForms(
                                     Map.of(
                                             "grown",

@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.bosses.fight;
 
+import io.github.virtuouz.slop.bosses.called.CalledMob;
 import io.github.virtuouz.slop.bosses.config.BossConfig;
 import io.github.virtuouz.slop.bosses.config.BossSettings;
 import io.github.virtuouz.slop.bosses.entity.Boss;
@@ -61,6 +62,7 @@ public final class Loot {
         return switch (by) {
             case Boss boss -> boss;
             case Follower follower -> follower.boss();
+            case CalledMob called -> called.boss();
             case Puppet puppet -> puppet.caster() instanceof Boss boss ? boss : null;
             case null, default -> null;
         };

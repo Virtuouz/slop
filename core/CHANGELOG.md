@@ -1,7 +1,9 @@
 # Unreleased
 
 - `CombatSignals.FELLED` (`api.combat`): an enemy fell as if dead but will be back, as a boss between two
-  of its lives. Effects on a kill go off then too; loot and records don't. This is 0.29.0.
+  of its lives. Effects on a kill go off then too; loot and records don't. This is 0.31.0.
+- `Called` (`api.combat`) and the tag `slop_core:called`: creatures that only exist as part of a boss's
+  fight. Whoever rewards or strengthens monsters leaves them out. This is 0.29.0.
 - Loot bags (`LootBags.give`, `api.loot`): a mod hands a player a bag that they open by hand. Kinds are
   data files (`slop_loot_bag`), the content is drawn at the opening, and bags for the dead and the absent
   are saved with the world. A kind may ask for gear, which gives nothing where no mod has any. This is 0.28.0.

@@ -15,6 +15,7 @@ import org.jetbrains.annotations.Nullable;
  * One of the lives of a boss, from a file {@code data/<namespace>/boss_lives/<name>.json}.
  *
  * @param boss the boss it is in this life, or empty for the one the fight began with
+ * @param name the translation key of its name on the boss bar, or empty for that boss's own
  * @param health how many times the health in that boss's settings
  * @param fight the file of its attacks, or empty for that boss's own
  * @param form the one it begins this life in, see {@link BossKind#forms}, or empty for the usual
@@ -24,6 +25,7 @@ import org.jetbrains.annotations.Nullable;
  */
 public record Life(
         Optional<ResourceLocation> boss,
+        Optional<String> name,
         double health,
         Optional<ResourceLocation> fight,
         Optional<String> form,
@@ -33,6 +35,7 @@ public record Life(
     /** That of a boss without a file, and of the last life. */
     public static final Life USUAL =
             new Life(
+                    Optional.empty(),
                     Optional.empty(),
                     1,
                     Optional.empty(),
@@ -46,6 +49,9 @@ public record Life(
                                             ResourceLocation.CODEC
                                                     .optionalFieldOf("boss")
                                                     .forGetter(Life::boss),
+                                            Codec.STRING
+                                                    .optionalFieldOf("name")
+                                                    .forGetter(Life::name),
                                             Codec.doubleRange(0.01, 100)
                                                     .optionalFieldOf("health", 1.0)
                                                     .forGetter(Life::health),
