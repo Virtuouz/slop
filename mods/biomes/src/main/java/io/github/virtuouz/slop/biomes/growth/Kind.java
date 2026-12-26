@@ -47,10 +47,15 @@ public record Kind(
             if (trunk.shape() == Thing.TrunkShape.FALLEN) {
                 return trunk.height().max() / 2;
             }
-            double foot =
-                    trunk.width().max() / 2 + thing.roots().map(r -> r.length().max()).orElse(1.0);
+            // The thin ends of roots may cross.
+            double roots = thing.roots().map(r -> r.length().max() / 2).orElse(1.0);
+            double foot = trunk.width().max() / 2 + roots;
             double crown = thing.crown().map(c -> c.size().max() * 0.55).orElse(0.0);
             return Math.max(foot, crown);
+        }
+        if (thing.pool().isPresent()) {
+            // Trees may stand on its bank.
+            return thing.pool().get().size().max() + 1;
         }
         return thing.reach() * 0.8;
     }

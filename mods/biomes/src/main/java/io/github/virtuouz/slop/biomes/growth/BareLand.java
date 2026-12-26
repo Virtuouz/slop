@@ -90,7 +90,7 @@ public final class BareLand {
      * Works it out from the blocks: under a ceiling, and for chunks that came without it. Trees
      * that are there already don't count as land.
      */
-    static BareLand look(ChunkAccess chunk, boolean ceiling) {
+    public static BareLand look(ChunkAccess chunk, boolean ceiling) {
         short[] starts = new short[COLUMNS + 1];
         short[] rooms = new short[3 * COLUMNS];
         int count = 0;

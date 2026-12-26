@@ -52,6 +52,12 @@ final class Writer {
 
     void write(Cells cells, Kind kind, long seed, BlockPos foot) {
         Noise noise = new Noise(seed);
+        // First, while the land is still as high as it was.
+        cells.each((dx, dy, dz, cell) -> {
+            if (Cells.role(cell) == Role.TURF) {
+                turf(foot.getX() + dx, foot.getY() + dy, foot.getZ() + dz, Cells.number(cell));
+            }
+        });
         // Plants come last, as they need something to stand on.
         cells.each((dx, dy, dz, cell) -> {
             if (Cells.role(cell) != Role.PLANT && Cells.role(cell) != Role.COVER) {
@@ -99,11 +105,20 @@ final class Writer {
                     unroot(x, y + 1, z);
                 }
             }
+            case TURF -> {
+                // Lies there already.
+            }
             case LEAF, STRAND, TIP -> soft(x, y, z, state);
             case COVER, PLANT -> plant(x, y, z, state);
         }
         if (Cells.foot(cell)) {
             down(x, y - 1, z, state);
+        }
+    }
+
+    private void turf(int x, int y, int z, int deeper) {
+        if (where.has(x >> 4, z >> 4) && holds(x, y + deeper, z)) {
+            set(x, y, z, level.getBlockState(pos.set(x, y + deeper, z)));
         }
     }
 

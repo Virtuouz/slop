@@ -5,6 +5,11 @@
 - What grows is put into one order for all biomes, so the game never stops with "Feature order cycle
   found" because of them.
 - A file with a mistake is left out and named in the log. `/slop_biomes check` lists the same.
+- Trees, plants, rocks, pools and small pieces from files: trunk, crown, roots and what hangs from
+  them can be mixed, in any block. A biome says how close they stand, in groves or rows, on slopes, by
+  water or beside each other.
+- They are always whole: never cut at the edge of a chunk, over a hole or in a building.
+- `/slop_biomes grow <thing> [seed]` puts one where you stand.
 - An example pack with two biomes and a world type for each, switched off.
 - Biomes have a place in ordinary worlds: the part `location` says in which dimensions, instead of
   which of the game's biomes, and how much of that land or, for rare ones, one in how many blocks.

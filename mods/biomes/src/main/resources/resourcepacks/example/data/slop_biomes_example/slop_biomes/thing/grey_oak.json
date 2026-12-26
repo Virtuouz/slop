@@ -1,0 +1,14 @@
+{
+  "base": [
+    "slop_biomes:trunk/crooked",
+    "slop_biomes:crown/flat",
+    "slop_biomes:roots/flare"
+  ],
+  "trunk": {
+    "block": "minecraft:dark_oak_log",
+    "width": 2
+  },
+  "crown": {
+    "block": "minecraft:dark_oak_leaves"
+  }
+}

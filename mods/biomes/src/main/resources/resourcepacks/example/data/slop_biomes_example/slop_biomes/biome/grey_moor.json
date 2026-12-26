@@ -12,6 +12,9 @@
     "features": {
       "minecraft:dark_forest_vegetation": null,
       "minecraft:patch_dead_bush_badlands": "vegetal_decoration"
+    },
+    "things": {
+      "slop_biomes_example:grey_oak": null
     }
   },
   "mood": {

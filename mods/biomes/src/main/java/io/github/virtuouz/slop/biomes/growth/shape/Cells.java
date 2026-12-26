@@ -4,6 +4,7 @@ import it.unimi.dsi.fastutil.ints.Int2IntMap;
 import it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap;
 import it.unimi.dsi.fastutil.ints.IntArrayFIFOQueue;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
+import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 
 /** The blocks of one thing around its foot, which is at 0, 0, 0. */
 public final class Cells {
@@ -12,6 +13,9 @@ public final class Cells {
 
     public static final int Y = 1;
     public static final int Z = 2;
+
+    /** Together with a direction: bark on all sides, as the rings of a cut end would show. */
+    public static final int BARK = 4;
 
     /** Leaves farther than this from wood fall. */
     public static final int LEAF_FAR = 6;
@@ -32,12 +36,15 @@ public final class Cells {
 
     private final Int2IntOpenHashMap blocks = new Int2IntOpenHashMap();
     private final int reach;
+    private final int above;
 
     /**
      * @param reach nothing is kept beyond it
+     * @param above nor from this height on, where a ceiling is
      */
-    public Cells(int reach) {
+    public Cells(int reach, int above) {
         this.reach = Math.min(reach, WIDEST);
+        this.above = Math.min(above, HIGHEST + 1);
         blocks.defaultReturnValue(NONE);
     }
 
@@ -63,7 +70,7 @@ public final class Cells {
     }
 
     private boolean fits(int x, int y, int z) {
-        return Math.abs(x) <= reach && Math.abs(z) <= reach && y >= LOWEST && y <= HIGHEST;
+        return Math.abs(x) <= reach && Math.abs(z) <= reach && y >= LOWEST && y < above;
     }
 
     /** Puts a block there, whatever it was before. */
@@ -125,6 +132,15 @@ public final class Cells {
         return cell >> EXTRA & 15;
     }
 
+    /** The direction alone. */
+    public static int axis(int cell) {
+        return extra(cell) & 3;
+    }
+
+    public static boolean bark(int cell) {
+        return (extra(cell) & BARK) != 0;
+    }
+
     public static boolean foot(int cell) {
         return (cell & FOOT) != 0;
     }
@@ -153,7 +169,8 @@ public final class Cells {
     }
 
     /** Takes out what holds on to nothing, and tells leaves how far they are from wood. */
-    void settle() {
+    void settle(Land land) {
+        dropLoose(land);
         IntArrayFIFOQueue open = new IntArrayFIFOQueue();
         Int2IntOpenHashMap far = new Int2IntOpenHashMap();
         far.defaultReturnValue(NONE);
@@ -183,16 +200,46 @@ public final class Cells {
         for (Int2IntMap.Entry entry : blocks.int2IntEntrySet()) {
             if (role(entry.getIntValue()) == Role.LEAF) {
                 int distance = far.get(entry.getIntKey());
-                if (distance == NONE) {
+                // So far out they would not fall with the others.
+                if (distance == NONE || distance > LEAF_FAR) {
                     loose.add(entry.getIntKey());
                 } else {
-                    entry.setValue(
-                            entry.getIntValue() & (1 << NUMBER) - 1
-                                    | Math.min(distance, LEAF_FAR + 1) << NUMBER);
+                    entry.setValue(entry.getIntValue() & (1 << NUMBER) - 1 | distance << NUMBER);
                 }
             }
         }
         loose.forEach(blocks::remove);
+    }
+
+    /** A furrow, a door or a gap may have cut off a block of wood or rock. */
+    private void dropLoose(Land land) {
+        IntOpenHashSet held = new IntOpenHashSet();
+        IntArrayFIFOQueue open = new IntArrayFIFOQueue();
+        for (Int2IntMap.Entry entry : blocks.int2IntEntrySet()) {
+            int at = entry.getIntKey();
+            boolean stands = foot(entry.getIntValue()) || y(at) <= land.at(x(at), z(at)) + 1;
+            if (grown(entry.getIntValue()) && stands) {
+                held.add(at);
+                open.enqueue(at);
+            }
+        }
+        while (!open.isEmpty()) {
+            int at = open.dequeueInt();
+            for (int side = 0; side < SIDE_X.length; side++) {
+                int next = beside(at, side);
+                int cell = blocks.get(next);
+                if (cell != NONE && grown(cell) && held.add(next)) {
+                    open.enqueue(next);
+                }
+            }
+        }
+        blocks.int2IntEntrySet()
+                .removeIf(entry -> grown(entry.getIntValue()) && !held.contains(entry.getIntKey()));
+    }
+
+    private static boolean grown(int cell) {
+        Role role = role(cell);
+        return role == Role.WOOD || role == Role.ROOT || role == Role.ROCK;
     }
 
     static int beside(int at, int side) {

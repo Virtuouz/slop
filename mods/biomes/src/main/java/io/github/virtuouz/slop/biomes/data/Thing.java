@@ -278,7 +278,7 @@ public record Thing(
                                                                 "block",
                                                                 "minecraft:water")
                                                         .forGetter(Pool::block),
-                                                span("size", 1, 11, 3, 6).forGetter(Pool::size),
+                                                span("size", 1, 9, 3, 6).forGetter(Pool::size),
                                                 span("depth", 1, 6, 1, 2).forGetter(Pool::depth),
                                                 mix("bed", "minecraft:clay").forGetter(Pool::bed),
                                                 Fields.optional(Mix.CODEC, "bank")
@@ -461,7 +461,7 @@ public record Thing(
                     };
         }
         if (pool.isPresent()) {
-            far = pool.get().size.max * 1.3 + 1;
+            far = pool.get().size.max * 1.3 + 4;
         }
         if (patch.isPresent()) {
             far = patch.get().size.max + 1;

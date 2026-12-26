@@ -1,0 +1,385 @@
+package io.github.virtuouz.slop.biomes;
+
+import io.github.virtuouz.slop.biomes.growth.BareLand;
+import io.github.virtuouz.slop.biomes.growth.Grower;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.Deque;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Random;
+import java.util.Set;
+import java.util.concurrent.CompletableFuture;
+import java.util.function.Predicate;
+import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.Holder;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.StructureManager;
+import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LeavesBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.ChunkGenerator;
+import net.minecraft.world.level.chunk.ProtoChunk;
+import net.minecraft.world.level.chunk.storage.ChunkSerializer;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.levelgen.structure.StructurePiece;
+import net.minecraft.world.level.levelgen.structure.StructureStart;
+import net.minecraft.world.level.levelgen.structure.pieces.PiecesContainer;
+import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSerializationContext;
+import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType;
+
+/** Trees, plants and rocks on hilly land, over the edges of its chunks. */
+public final class GrowthGameTest implements FabricGameTest {
+    private static final String TEST = "slop_biomes_test:";
+
+    private static GrownLand.Plan plan(GameTestHelper helper, String west, String east) {
+        return GrownLand.Plan.of(helper.getLevel(), biome(helper, west), biome(helper, east));
+    }
+
+    private static Holder<Biome> biome(GameTestHelper helper, String id) {
+        return helper.getLevel()
+                .registryAccess()
+                .registryOrThrow(Registries.BIOME)
+                .getHolder(ResourceLocation.parse(TEST + id))
+                .orElseThrow();
+    }
+
+    /** Near and large things, a border in the middle, and a restart after each number of chunks. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 2000)
+    public void theOrderOfChunksDoesNotMatter(GameTestHelper helper) {
+        Random random = new Random(382);
+        for (String west : List.of("rust_wood", "giants")) {
+            GrownLand land = new GrownLand(plan(helper, west, "grey_wood"));
+            List<ChunkPos> order = around(land);
+            Map<BlockPos, BlockState> first = grow(land, order, -1);
+            helper.assertTrue(first.size() > 1000, west + ": only " + first.size() + " blocks");
+            for (int i = 0; i < 60; i++) {
+                // Each chunk comes first once, and each comes last once.
+                Collections.shuffle(order, random);
+                Collections.swap(order, 0, order.indexOf(around(land).get(i % order.size())));
+                same(helper, first, grow(land, order, i % (order.size() + 1)));
+            }
+        }
+        helper.succeed();
+    }
+
+    /** Every chunk may be made on another thread, and they share what they remember. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 2000)
+    public void threadsDoNotDisturbEachOther(GameTestHelper helper) {
+        GrownLand.Plan plan = plan(helper, "giants", "rust_wood");
+        GrownLand one = new GrownLand(plan);
+        GrownLand two = new GrownLand(plan);
+        List<ChunkPos> order = around(one);
+        Map<BlockPos, BlockState> first = grow(one, order, -1);
+        for (int i = 0; i < 8; i++) {
+            CompletableFuture<Map<BlockPos, BlockState>> other =
+                    CompletableFuture.supplyAsync(() -> grow(two, order.reversed(), -1));
+            same(helper, first, grow(one, order, -1));
+            same(helper, first, other.join());
+        }
+        helper.succeed();
+    }
+
+    private static List<ChunkPos> around(GrownLand land) {
+        return new ArrayList<>(
+                ChunkPos.rangeClosed(land.plan().middle(), GrownLand.AROUND).toList());
+    }
+
+    /**
+     * @param restart after so many chunks, or -1
+     */
+    private static Map<BlockPos, BlockState> grow(
+            GrownLand land, List<ChunkPos> order, int restart) {
+        land.bare();
+        for (int i = 0; i < order.size(); i++) {
+            if (i == restart) {
+                land.saveAndLoad();
+            }
+            land.grow(order.get(i));
+        }
+        return land.grown();
+    }
+
+    private static void same(
+            GameTestHelper helper, Map<BlockPos, BlockState> one, Map<BlockPos, BlockState> other) {
+        Set<BlockPos> all = new HashSet<>(one.keySet());
+        all.addAll(other.keySet());
+        all.removeIf(pos -> one.get(pos) == other.get(pos));
+        for (BlockPos pos : all) {
+            helper.fail(
+                    all.size()
+                            + " blocks differ, such as at "
+                            + pos.toShortString()
+                            + ": "
+                            + one.get(pos)
+                            + " or "
+                            + other.get(pos));
+        }
+    }
+
+    /**
+     * Some of the nine chunks may have been done by an older version, and won't write their part.
+     * So a large thing only stands if its own chunk has our note, and then all nine are still to
+     * come.
+     */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 2000)
+    public void anOldChunkHasNoLargeThingRatherThanHalfOfOne(GameTestHelper helper) {
+        GrownLand land = new GrownLand(plan(helper, "giants", "giants"));
+        List<ChunkPos> order = around(land);
+        Set<BlockPos> all = large(grow(land, order, -1));
+        Set<BlockPos> together = new HashSet<>();
+        int homes = 0;
+        for (ChunkPos home : land.chunks().keySet()) {
+            land.bare();
+            land.chunks().keySet().stream().filter(pos -> !pos.equals(home)).forEach(land::forget);
+            order.forEach(land::grow);
+            Set<BlockPos> alone = large(land.grown());
+            homes += alone.isEmpty() ? 0 : 1;
+            together.addAll(alone);
+        }
+        helper.assertTrue(homes > 1, "Only " + homes + " large things");
+        helper.assertTrue(
+                together.equals(all), "Whole: " + all.size() + ", one by one: " + together.size());
+        land.bare();
+        land.chunks().keySet().forEach(land::forget);
+        order.forEach(land::grow);
+        helper.assertTrue(large(land.grown()).isEmpty(), "A large thing without a note");
+        helper.assertTrue(!land.grown().isEmpty(), "Nothing small either");
+        helper.succeed();
+    }
+
+    private static Set<BlockPos> large(Map<BlockPos, BlockState> grown) {
+        Set<BlockPos> large = new HashSet<>();
+        grown.forEach((pos, state) -> {
+            if (state.is(BlockTags.LOGS) || state.is(Blocks.BONE_BLOCK)) {
+                large.add(pos);
+            }
+        });
+        return large;
+    }
+
+    private static List<BlockPos> all(ServerLevel level, GrownLand land) {
+        List<BlockPos> all = new ArrayList<>();
+        for (ChunkPos at : land.chunks().keySet()) {
+            for (int y = 40; y < level.getMaxBuildHeight(); y++) {
+                for (int i = 0; i < 256; i++) {
+                    all.add(new BlockPos(at.getBlockX(i & 15), y, at.getBlockZ(i >> 4)));
+                }
+            }
+        }
+        return all;
+    }
+
+    private static Set<BlockPos> find(
+            GameTestHelper helper, GrownLand land, Predicate<BlockState> which) {
+        Set<BlockPos> found = new HashSet<>();
+        for (BlockPos pos : all(helper.getLevel(), land)) {
+            if (which.test(land.at(pos))) {
+                found.add(pos);
+            }
+        }
+        return found;
+    }
+
+    /** Where whole chunks around it have grown, every trunk leads to the ground. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 2000)
+    public void nothingFloatsOrIsCut(GameTestHelper helper) {
+        for (String west : List.of("rust_wood", "giants")) {
+            GrownLand land = new GrownLand(plan(helper, west, "grey_wood"));
+            land.grow();
+            Predicate<BlockState> body =
+                    state -> state.is(BlockTags.LOGS) || state.is(Blocks.BONE_BLOCK);
+            Set<BlockPos> wood = find(helper, land, body);
+            helper.assertTrue(wood.size() > 200, west + ": only " + wood.size() + " blocks");
+            Set<BlockPos> held = new HashSet<>();
+            Deque<BlockPos> open = new ArrayDeque<>();
+            for (BlockPos pos : wood) {
+                BlockState below = land.at(pos.below());
+                boolean rim =
+                        Direction.Plane.HORIZONTAL.stream()
+                                .anyMatch(side -> !land.has(pos.relative(side)));
+                if (rim || !below.isAir() && !below.is(BlockTags.LEAVES) && !body.test(below)) {
+                    held.add(pos);
+                    open.add(pos);
+                }
+            }
+            while (!open.isEmpty()) {
+                BlockPos pos = open.pop();
+                for (Direction side : Direction.values()) {
+                    if (wood.contains(pos.relative(side)) && held.add(pos.relative(side))) {
+                        open.add(pos.relative(side));
+                    }
+                }
+            }
+            wood.removeAll(held);
+            helper.assertTrue(wood.isEmpty(), west + ": in the air: " + wood);
+        }
+        helper.succeed();
+    }
+
+    /** The game lets leaves fall by the way to the nearest log. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 2000)
+    public void leavesStayAsLongAsTheirTree(GameTestHelper helper) {
+        GrownLand land = new GrownLand(plan(helper, "rust_wood", "grey_wood"));
+        land.grow();
+        Set<BlockPos> leaves =
+                find(
+                        helper,
+                        land,
+                        state ->
+                                state.getBlock() instanceof LeavesBlock
+                                        && !state.getValue(LeavesBlock.PERSISTENT));
+        helper.assertTrue(leaves.size() > 1000, "Only " + leaves.size());
+        Map<BlockPos, Integer> far = new HashMap<>();
+        Deque<BlockPos> open = new ArrayDeque<>();
+        for (BlockPos pos : find(helper, land, state -> state.is(BlockTags.LOGS))) {
+            far.put(pos, 0);
+            open.add(pos);
+        }
+        while (!open.isEmpty()) {
+            BlockPos pos = open.poll();
+            for (Direction side : Direction.values()) {
+                BlockPos next = pos.relative(side);
+                if (land.has(next)
+                        && land.at(next).is(BlockTags.LEAVES)
+                        && far.putIfAbsent(next, far.get(pos) + 1) == null) {
+                    open.add(next);
+                }
+            }
+        }
+        int fall = 0;
+        int inner = 0;
+        for (BlockPos pos : leaves) {
+            // What stands beyond the last chunk that grew is missing.
+            boolean rim =
+                    !ChunkPos.rangeClosed(new ChunkPos(pos), 1)
+                            .allMatch(at -> land.chunks().containsKey(at));
+            if (!rim) {
+                inner++;
+                fall += far.getOrDefault(pos, 99) >= LeavesBlock.DECAY_DISTANCE ? 1 : 0;
+            }
+        }
+        helper.assertTrue(fall == 0, fall + " of " + inner + " leaves would fall");
+        helper.succeed();
+    }
+
+    /** Also not into a room below the ground, and by each room, not by the whole structure. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 2000)
+    public void nothingGrowsIntoABuilding(GameTestHelper helper) {
+        for (String west : List.of("rust_wood", "giants")) {
+            GrownLand.Plan plan = plan(helper, west, west);
+            GrownLand without = new GrownLand(plan);
+            GrownLand with = new GrownLand(plan);
+            BoundingBox room = build(helper, with);
+            without.grow();
+            with.grow();
+            GrownLand bare = new GrownLand(plan);
+            int before = 0;
+            int outside = 0;
+            for (BlockPos pos : all(helper.getLevel(), with)) {
+                boolean grown = with.at(pos) != bare.at(pos);
+                if (room.isInside(pos)) {
+                    before += without.at(pos) == bare.at(pos) ? 0 : 1;
+                    helper.assertTrue(!grown, west + ": " + with.at(pos) + " in it at " + pos);
+                } else {
+                    outside += grown ? 1 : 0;
+                }
+            }
+            helper.assertTrue(before > 0, west + ": nothing would have been there anyway");
+            helper.assertTrue(outside > 0, west + ": nothing grows around it");
+        }
+        helper.succeed();
+    }
+
+    private static final class Room extends StructurePiece {
+        private Room(BoundingBox box) {
+            super(StructurePieceType.SWAMPLAND_HUT, 0, box);
+        }
+
+        @Override
+        protected void addAdditionalSaveData(
+                StructurePieceSerializationContext context, CompoundTag tag) {}
+
+        @Override
+        public void postProcess(
+                WorldGenLevel level,
+                StructureManager structures,
+                ChunkGenerator generator,
+                RandomSource random,
+                BoundingBox part,
+                ChunkPos chunk,
+                BlockPos pos) {}
+    }
+
+    /** One room of a structure of the game on the land of the middle. */
+    private static BoundingBox build(GameTestHelper helper, GrownLand land) {
+        ChunkPos middle = land.plan().middle();
+        BoundingBox box =
+                new BoundingBox(
+                        middle.getMinBlockX(),
+                        60,
+                        middle.getMinBlockZ(),
+                        middle.getMaxBlockX() + 8,
+                        140,
+                        middle.getMaxBlockZ() + 8);
+        StructurePiece piece = new Room(box);
+        ResourceLocation id = ResourceLocation.withDefaultNamespace("swamp_hut");
+        var structure =
+                helper.getLevel().registryAccess().registryOrThrow(Registries.STRUCTURE).get(id);
+        StructureStart start =
+                new StructureStart(structure, middle, 0, new PiecesContainer(List.of(piece)));
+        land.chunks().get(middle).setStartForStructure(structure, start);
+        land.chunks()
+                .forEach((pos, chunk) -> {
+                    if (box.intersects(
+                            pos.getMinBlockX(),
+                            pos.getMinBlockZ(),
+                            pos.getMaxBlockX(),
+                            pos.getMaxBlockZ())) {
+                        chunk.addReferenceForStructure(structure, middle.toLong());
+                    }
+                });
+        return box;
+    }
+
+    /** Chunks of an older version, or whose note is damaged, are looked at instead. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 2000)
+    public void aHalfMadeChunkKeepsItsLand(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        GrownLand land = new GrownLand(plan(helper, "rust_wood", "grey_wood"));
+        ProtoChunk chunk = land.chunks().get(land.plan().middle());
+        byte[] note = BareLand.of(chunk).save();
+        CompoundTag saved = ChunkSerializer.write(level, chunk);
+        helper.assertTrue(Arrays.equals(note, saved.getByteArray(BareLand.TAG)), "Not saved");
+        helper.assertTrue(BareLand.load(new byte[] {9, 9}) == null, "Reads anything");
+        helper.assertTrue(Arrays.equals(note, BareLand.load(note).save()), "Not the same again");
+        helper.assertTrue(
+                Arrays.equals(note, BareLand.look(chunk, false).save()),
+                "Looks different when looked at");
+        helper.succeed();
+    }
+
+    /** The game itself lets our things grow, through all that changes it for that. */
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void onlyLevelsWithOurLandsHaveWork(GameTestHelper helper) {
+        helper.assertTrue(
+                Grower.of(helper.getLevel()).idle(), "The tests' flat world has none of ours");
+        helper.succeed();
+    }
+}

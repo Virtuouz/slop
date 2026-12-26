@@ -6,35 +6,47 @@
     "base": "slop_biomes:overworld",
     "things": {
       "slop_biomes_test:rust/old_oak": {
-        "apart": 22,
-        "share": 0.7
+        "apart": 20,
+        "share": 0.8,
+        "slope": {
+          "min": 0,
+          "max": 5
+        }
       },
       "slop_biomes_test:rust/oak": {
-        "apart": 8,
-        "share": 0.85,
+        "apart": 7,
+        "share": 0.95,
+        "slope": {
+          "min": 0,
+          "max": 5
+        },
         "groves": {
-          "share": 0.75,
-          "size": 45
+          "share": 0.8,
+          "size": 40
         }
       },
       "slop_biomes_test:boulder": {
         "apart": 34,
-        "share": 0.6
+        "share": 0.6,
+        "slope": {
+          "min": 0,
+          "max": 6
+        }
       },
       "slop_biomes_test:rust/fallen": {
-        "apart": 30,
+        "apart": 26,
         "share": 0.7
       },
       "slop_biomes_test:rust/stump": {
-        "apart": 26,
+        "apart": 24,
         "share": 0.5
       },
       "slop_biomes_test:rust/bush": {
-        "apart": 13,
-        "share": 0.5
+        "apart": 12,
+        "share": 0.6
       },
       "slop_biomes_test:fern": {
-        "apart": 9,
+        "apart": 8,
         "share": 0.6
       }
     }

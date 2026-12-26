@@ -97,6 +97,7 @@ ground. Bedrock always stays. Other biomes aren't touched.
 |---|---|
 | `features` | `"<placed feature>": "<step>"`, of the game or of a data pack |
 | `caves` | `"<carver>": true`, such as `minecraft:cave`. `false` takes one out |
+| `things` | Trees, plants and rocks of our own. [See below](#things-trees-plants-and-rocks) |
 
 Steps, in the order in which the game does them: `raw_generation`, `lakes`, `local_modifications`,
 `underground_structures`, `surface_structures`, `strongholds`, `underground_ores`,
@@ -110,7 +111,134 @@ one order, which fits every other biome in the game. If biomes of two other mods
 other, the log names the features, and only if a biome of ours has both. One case is left: a mod that
 adds a feature to all biomes in code, which one of our files lists as well. Leave it out of the file.
 
-Trees and rocks from parts of our own are #382. They will be a new field here.
+#### Things: trees, plants and rocks
+
+`things` in `growth` says which trees, plants and rocks of our own stand in a land, and how.
+
+```json
+{
+  "things": {
+    "slop_biomes_example:grey_oak": { "apart": 13, "share": 0.9 },
+    "slop_biomes_example:boulder": { "apart": 26, "slope": { "min": 0, "max": 5 } },
+    "slop_biomes_example:fern": {
+      "apart": 7,
+      "beside": { "thing": "slop_biomes_example:boulder", "within": 5 }
+    }
+  }
+}
+```
+
+| Field | Default | What it means |
+|---|---|---|
+| `apart` | `8` | Blocks from one place to the next, on average. Two of the same are never nearer than about half of it |
+| `share` | `1` | How many of these places have one. The rest stay empty |
+| `groves` | | They only stand in groves: `share` of the land, in pieces about `size` blocks across |
+| `rows` | | They stand in straight rows, `between` blocks from each other. In a row it is `apart` |
+| `slope` | `0` to `3` | How many blocks the land rises or falls within two blocks around it. `{ "min": 3, "max": 12 }` is only on slopes |
+| `height` | | Between which heights |
+| `water` | dry land | `within`: so near there has to be water. `depth`: so deep in it one may stand |
+| `beside` | | Only next to another thing of the same land, `within` so many blocks of it |
+| `room` | what it needs | Blocks around its middle that other things keep out of. 0 lets it stand anywhere |
+
+`apart` is how close the places are, `share` how many of them are taken. The two are easy to confuse.
+Seen from above, 128 blocks to each side, one `o` for each tree:
+
+```
+apart 16: close and even         | apart 16, share 0.4: gaps          | apart 25: as few, but even
+---------------------------------+------------------------------------+---------------------------------
+     o   o                o      |                                  |
+             o   o   o        o  |                  o   o           |                        o
+      o o          o             |       o                          |      o         o            o
+ o            o      o  o   o    |               o      o           |           o         o
+        o        o    o   o      |                           o      |  o
+  o  o       o                   |   o  o                           |                              o
+               o o               |                                  |
+ o        o         o     o  o   |  o                           o   |         o          o           o
+        o     o  o               |         o     o                  |   o                          o
+                     o           |                      o           |
+       o   o              o      |                           o      |           o      o
+o            o  o     o     o    |                       o          |
+  o   o   o       o              |   o         o     o              |
+                     o    o  o   |                              o   |                 o
+ o     o                      o  |  o     o                      o  |         o             o    o
+          o o   o      o o       |           o o            o       |   o                o
+```
+
+A wood looks grown with a small `apart` and a `share` below 1, or with `groves`. It gets boring with a
+large `apart` and nothing else. How many there are in a chunk is
+`256 / apart² × share × groves.share`.
+
+What needs more room chooses its place first, and the others keep out of it. Toward the edge of a land
+everything gets sparser, over about ten blocks. A thing belongs to the land its foot stands in and may
+reach into the next.
+
+### `thing`
+
+`data/<namespace>/slop_biomes/thing/<name>.json`. A thing has **one body**: a tree (`trunk`, `crown`
+or both), a `rock`, a `pool`, a `patch` of plants or a `piece` built by hand. `roots`, `hanging` and
+`cover` can be added. The mod has a file for each shape, to build on:
+
+```json
+{
+  "base": ["slop_biomes:trunk/crooked", "slop_biomes:crown/flat", "slop_biomes:roots/flare"],
+  "trunk": { "block": "minecraft:dark_oak_log", "width": 2 },
+  "crown": { "block": "minecraft:dark_oak_leaves" }
+}
+```
+
+That is a whole tree, and no two of them are alike. Every number can be a single one or
+`{ "min": 3, "max": 6 }`, of which each thing takes its own. Every block can be one id, with its
+properties if need be, or several with how often each is taken:
+`{ "minecraft:stone": 3, "minecraft:andesite": 1 }`. They lie in patches, not strewn.
+
+| Part | Field | Default | What it means |
+|---|---|---|---|
+| `trunk` | `shape` | `straight` | `straight`, `crooked`, `fallen` or `stump` |
+| | `block` | oak log | |
+| | `height` | 6 to 9 | Of a fallen one its length. At most 48 |
+| | `width` | `1` | Blocks across, at most 13 |
+| | `lean` | `0.3` | How crooked it is, or how far it leans |
+| | `taper` | `0.35` | How much thinner it is at the top |
+| | `hollow` | `false` | From a width of 5 one can go in |
+| `crown` | `shape` | `round` | `round`, `flat`, `ragged` like a spruce, or `bare`. Without a trunk it is a bush or a cushion on the ground |
+| | `block` | oak leaves | Any block. Wool and moss work too |
+| | `size` | 3 to 4 | From its middle to its edge |
+| | `full` | `0.8` | How closed it is. The rest are gaps |
+| | `from` | `0.5` | How far up the trunk it begins |
+| `roots` | `shape` | `flare` | `flare` into the ground, or `stilts` that carry the trunk |
+| | `block` | the trunk's | |
+| | `length`, `count` | 2 to 4, 3 to 5 | |
+| `hanging` | `block` | vine | What hangs down |
+| | `tip` | the same | Its lowest block, such as a lantern |
+| | `length`, `share` | 2 to 6, `0.15` | How long, and at how many of the places that it could hang from. It stops three blocks above the ground |
+| | `from` | `crown` | `crown`, `wood` or `rock` |
+| `cover` | `block`, `share` | moss carpet, `0.4` | What lies on it, in patches |
+| | `instead` | `false` | It takes the place of the top blocks and doesn't lie on them |
+| `rock` | `shape` | `boulder` | `boulder`, `spike`, `arch` or `fan` like a coral |
+| | `block`, `size` | stone, 2 to 4 | From the middle to the side |
+| | `height`, `width` | 8 to 14, 2 to 3 | Not of a boulder. `width` is how thick an arch or a fan is |
+| | `sunk` | `0.3` | How much of a boulder is in the ground |
+| | `gap` | `0` | How much of an arch is missing at the top. With `count` these are ribs |
+| | `count`, `apart` | `1`, 4 to 5 | Spikes in a group, or arches behind each other |
+| `pool` | `block` | water | What is in it |
+| | `size`, `depth` | 3 to 6, 1 to 2 | |
+| | `bed`, `bank` | clay, the land | Its floor and its edge |
+| `patch` | `block`, `size`, `share` | short grass, 2 to 5, `0.5` | Plants, or anything flat |
+| `piece` | `key`, `layers` | | What each sign stands for, and the layers from the lowest up, each a list of rows. A blank changes nothing |
+| | `worn` | `0` | How far it has crumbled, from the top down. Its foot is always left |
+| | `follow` | `false` | Each column stands on its own ground, as an old wall does |
+
+Which way a log lies, whether a block is in water and whether leaves fall is worked out for you. Leaves
+of a tree with real logs fall when it is felled, as the game's do. With any other trunk they stay.
+
+A thing reaches at most 32 blocks to each side, and `check` tells you if one doesn't. It is left out
+as a whole where it would stand over a hole, reach into the empty of the End, or touch a building.
+
+`/slop_biomes grow <thing> [seed]` puts one where you stand, as its file is after `/reload`, so you
+don't need a new world for each try.
+
+`check` also tells you when a land has more than LIMIT blocks of these things in a chunk, and which has
+the most. See [Speed](#speed).
 
 ### `mood`
 
@@ -321,6 +449,23 @@ checkerboards and mods with a kind of biome source of their own stay as they are
 - `GroundRule` lays the ground over the dimension's own rules while a chunk is made. The dimension's
   settings aren't changed, so nothing of it is saved with a world.
 - `GrowthOrder` is the one order for all growth.
+- `growth/Grower` lets things grow in a chunk, after lakes, ores and structures and before the game's
+  own trees and grass. They are no features of the game, so nothing the game grows gets another number.
+  `Spots` finds the places from the seed alone, `shape/` makes the blocks of a thing without knowing the
+  game, `Palette` says which blocks these are, and `Writer` puts them into the world.
+- Chunks may be made in any order. So nothing is decided by blocks that a neighbor may have written:
+  `BareLand` notes the heights of a chunk before anything grows, and is saved with it while it is half
+  made. Of two blocks for one place the same one always wins.
+- A chunk may only write into its direct neighbors. A thing of up to 16 blocks to each side is written
+  by the chunk it stands in. A larger one is written by nine chunks together, each its own part. All of
+  them work it out alone, from what all of them can see: the noted land of the middle chunk, the
+  dimension's noise around it (`HeightGuess`) and the structures near by.
+  That the middle chunk has a note also says that none of the nine had grown before: the game only lets
+  a chunk grow once the land of its neighbors is made. In a world that ran without this mod, or with a
+  version that didn't know of things, a chunk left half made has no note. No large thing stands in it
+  then, rather than half of one. The game never finishes a chunk before its neighbors have grown, so
+  nobody writes into a finished one. One case remains: if the files change, or the mod is taken out,
+  while chunks are half made, what stands at the edge of the explored land can stay a half.
 - A new part of the format gets a record with a codec in `data/` and a line in `PartKind`.
 
 `./gradlew :mods:biomes:test :mods:biomes:runGameTest` runs the tests.

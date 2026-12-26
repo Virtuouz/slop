@@ -11,6 +11,8 @@ public enum Role {
     /** Of a piece built by hand. */
     PIECE,
     BED,
+    /** The land's own uppermost block, laid lower than it was. */
+    TURF,
     BANK,
     LEAF,
     /** Hangs from something. */

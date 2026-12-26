@@ -30,11 +30,18 @@ final class Limbs {
      * @param to at the end
      */
     static void draw(Cells cells, Point a, Point b, double from, double to, Role role) {
+        // Where a branch turns, every block would show its rings.
+        int axis = along(a, b) | (role == Role.ROCK ? 0 : Cells.BARK);
         if (Math.max(from, to) < THIN) {
-            row(cells, a, b, role);
+            row(cells, a, b, role, axis);
         } else {
-            thick(cells, a, b, from, to, role);
+            thick(cells, a, b, from, to, role, axis);
         }
+    }
+
+    /** One row of logs whose ends are cut or broken off. */
+    static void log(Cells cells, Point a, Point b) {
+        row(cells, a, b, Role.WOOD, along(a, b));
     }
 
     private static int along(Point a, Point b) {
@@ -45,8 +52,7 @@ final class Limbs {
     }
 
     /** Every block touches the next one with a whole side. */
-    private static void row(Cells cells, Point a, Point b, Role role) {
-        int axis = along(a, b);
+    private static void row(Cells cells, Point a, Point b, Role role, int axis) {
         int x = (int) Math.round(a.x);
         int y = (int) Math.round(a.y);
         int z = (int) Math.round(a.z);
@@ -78,9 +84,9 @@ final class Limbs {
         }
     }
 
-    private static void thick(Cells cells, Point a, Point b, double from, double to, Role role) {
+    private static void thick(
+            Cells cells, Point a, Point b, double from, double to, Role role, int axis) {
         double most = Math.max(from, to);
-        int axis = along(a, b);
         double lx = b.x - a.x;
         double ly = b.y - a.y;
         double lz = b.z - a.z;
@@ -103,7 +109,7 @@ final class Limbs {
                 }
             }
         }
-        row(cells, a, b, role);
+        row(cells, a, b, role, axis);
     }
 
     static int low(double a, double b, double r) {

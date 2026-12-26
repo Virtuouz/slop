@@ -19,6 +19,15 @@ Write `base` and only what is different. `null` takes something out: this moor h
 
 {{example mods/biomes/src/main/resources/resourcepacks/example/data/slop_biomes_example/slop_biomes/biome/grey_moor.json}}
 
+### Trees, plants and rocks
+`thing/<name>.json` is one tree, rock, pool, patch of plants or small wall. It is put together from shapes the mod brings: a trunk, a crown, roots and what hangs down. This is a whole tree, and no two of it are alike:
+
+{{example mods/biomes/src/main/resources/resourcepacks/example/data/slop_biomes_example/slop_biomes/thing/grey_oak.json}}
+
+In the growth of a biome, `things` says how they stand: `apart` is how close the places are and `share` how many of them are taken. They can also stand in groves or rows, only on slopes, by water, or beside another thing.
+
+`/slop_biomes grow <thing>` puts one where you stand. After a change, `/reload` is enough.
+
 ### Where it is
 `location` has an entry for each dimension. `instead_of` names the game's biomes whose place it may take. Then there are two kinds:
 

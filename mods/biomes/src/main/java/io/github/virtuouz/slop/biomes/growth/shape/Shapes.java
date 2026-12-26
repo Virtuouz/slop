@@ -23,12 +23,15 @@ public final class Shapes {
     /** Strands leave a player room to walk. */
     private static final int HEAD = 3;
 
+    /** The land around a pool slopes down to it over so many blocks. */
+    private static final int BANK = 4;
+
     private Shapes() {}
 
     /** Null if it doesn't fit there. */
     public static @Nullable Cells make(Thing thing, long seed, Land land) {
         Dice dice = new Dice(seed);
-        Cells cells = new Cells(thing.reach());
+        Cells cells = new Cells(thing.reach(), land.above());
         boolean fits = true;
         if (thing.rock().isPresent()) {
             fits = Rocks.raise(cells, thing.rock().get(), dice, land);
@@ -44,7 +47,7 @@ public final class Shapes {
         if (!fits) {
             return null;
         }
-        cells.settle();
+        cells.settle(land);
         thing.hanging().ifPresent(hanging -> hang(cells, hanging, dice, land));
         thing.cover().ifPresent(cover -> cover(cells, cover, dice, land));
         return cells.size() == 0 ? null : cells;
@@ -53,6 +56,7 @@ public final class Shapes {
     private static void hang(Cells cells, Hanging hanging, Dice dice, Land land) {
         Mix block = hanging.block();
         boolean vine = block.blocks().containsKey(VINE);
+        boolean leaves = block.blocks().keySet().stream().anyMatch(id -> id.endsWith("_leaves"));
         for (int at : cells.sorted()) {
             int x = Cells.x(at);
             int y = Cells.y(at);
@@ -63,6 +67,9 @@ public final class Shapes {
             int length = dice.whole(hanging.length());
             // Leaves can hang from leaves, and live from the same wood.
             int far = Cells.number(cells.get(x, y, z));
+            if (leaves) {
+                length = Math.min(length, Cells.LEAF_FAR - far);
+            }
             int side = 0;
             int top = y - 1;
             if (vine) {
@@ -153,7 +160,7 @@ public final class Shapes {
         double longer = dice.between(0.8, 1.2);
         double turn = dice.turn();
         Noise noise = new Noise(dice.seed());
-        int far = (int) Math.ceil(size * 1.3) + 1;
+        int far = (int) Math.ceil(size * 1.3) + BANK;
         int wide = 2 * far + 1;
         double[] rim = new double[wide * wide];
         int level = Integer.MAX_VALUE;
@@ -200,10 +207,25 @@ public final class Shapes {
         }
         for (int x = -far; x <= far; x++) {
             for (int z = -far; z <= far; z++) {
+                slope(cells, x, z, level, size * (rim[(x + far) * wide + z + far] - 1), land);
                 bank(cells, pool, noise, x, z, level, land);
             }
         }
         return true;
+    }
+
+    /** Takes off land around a pool, so that it doesn't lie in a pit. */
+    private static void slope(Cells cells, int x, int z, int level, double away, Land land) {
+        int here = land.at(x, z);
+        int top = level + (int) Math.round(away * 0.8);
+        if (away < 0 || here == Land.NONE || here <= top || here > level + 2 * BANK) {
+            return;
+        }
+        for (int y = top + 1; y <= here; y++) {
+            cells.put(x, y, z, Role.AIR, 0);
+        }
+        cells.put(x, top, z, Role.TURF, 0);
+        cells.number(x, top, z, here - top);
     }
 
     private static boolean inside(double[] rim, int wide, int far, int x, int z) {
@@ -214,7 +236,8 @@ public final class Shapes {
     private static void bank(
             Cells cells, Pool pool, Noise noise, int x, int z, int level, Land land) {
         for (int y = level; y > level - 7; y--) {
-            if (cells.role(x, y, z) != null) {
+            Role there = cells.role(x, y, z);
+            if (there != null && there != Role.TURF) {
                 continue;
             }
             boolean wet = false;
@@ -222,11 +245,11 @@ public final class Shapes {
                 wet |= cells.role(x + SIDE_X[side], y, z + SIDE_Z[side]) == Role.FLUID;
             }
             if (wet) {
-                boolean shown = y == level && land.at(x, z) == level;
+                boolean shown = y == level && (there == Role.TURF || land.at(x, z) == level);
                 boolean covered = pool.bank().isPresent() && noise.at(x * 0.4, z * 0.4) < 0.75;
                 if (shown && covered) {
                     cells.put(x, y, z, Role.BANK, 0);
-                } else {
+                } else if (there == null) {
                     // Only where there is a hole. See Writer.
                     cells.put(x, y, z, Role.BED, 1);
                 }
@@ -260,11 +283,10 @@ public final class Shapes {
                         z = old;
                     }
                     int here = land.at(x, z);
-                    // What is above a missing block is missing too.
-                    double lost = piece.worn() * (0.4 + 1.2 * (y + 1) / layers.size());
-                    if (here == Land.NONE
-                            || Math.abs(here + 1) > 3
-                            || noise.at(x * 0.45, z * 0.45) < lost) {
+                    // It has crumbled from the top, in long stretches, and its foot is still there.
+                    double lost = 1.6 * piece.worn() * noise.at(x * 0.28, z * 0.28);
+                    int left = Math.max(1, (int) Math.round(layers.size() * (1 - lost)));
+                    if (here == Land.NONE || Math.abs(here + 1) > 3 || y >= left) {
                         continue;
                     }
                     int at = y + (piece.follow() ? here + 1 : 0);

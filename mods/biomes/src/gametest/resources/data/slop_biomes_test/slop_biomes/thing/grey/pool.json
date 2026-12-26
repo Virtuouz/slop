@@ -10,8 +10,8 @@
     },
     "bed": "minecraft:mud",
     "bank": {
-      "minecraft:mud": 1,
-      "minecraft:moss_block": 2
+      "minecraft:mud": 2,
+      "minecraft:coarse_dirt": 1
     }
   },
   "cover": {

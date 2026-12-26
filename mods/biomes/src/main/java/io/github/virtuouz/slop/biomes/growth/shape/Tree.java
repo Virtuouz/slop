@@ -21,6 +21,9 @@ final class Tree {
 
     private static final double THICK = 3;
 
+    /** How much of a broken trunk is missing at its very top. */
+    private static final double TORN = 0.75;
+
     private final Cells cells;
     private final Dice dice;
     private final Land land;
@@ -31,6 +34,9 @@ final class Tree {
 
     // The trunk's middle from the foot to the top, one point for each block of height.
     private final List<Point> way = new ArrayList<>();
+    // The same for a slim one, in whole blocks, and the column of it that goes to the very top.
+    private final List<int[]> stands = new ArrayList<>();
+    private int corner;
     private double width;
 
     private Tree(Cells cells, Thing thing, Dice dice, Land land) {
@@ -79,6 +85,12 @@ final class Tree {
             } else {
                 flare(roots);
             }
+        }
+        if (!stilts) {
+            if (trunk.hollow() && width >= 5) {
+                door();
+            }
+            feet();
         }
         if (crown != null) {
             switch (crown.shape()) {
@@ -146,50 +158,78 @@ final class Tree {
 
     private void stem(int height, int lift) {
         boolean hollow = trunk.hollow() && width >= 5;
-        double door = dice.turn();
         double ridges = dice.whole(new Thing.Span(5, 8));
         double phase = dice.turn();
+        boolean broken = crown == null;
+        double torn = broken ? Math.min(Math.max(2, width * 0.8), height / 2.0) : 0;
+        stand();
         for (int y = lift; y <= height; y++) {
             Point p = way.get(y);
             double r = radius((double) y / height);
             if (width <= 2) {
-                slim(p, y, r);
+                slim(y, r);
                 continue;
             }
-            double wall = hollow && y < height - 3 ? Math.max(0, r - 1.4) : 0;
-            disc(p, y, r, width >= 5 ? 0.07 : 0, ridges, phase, wall, 0);
+            double wall = hollow && (broken || y < height - 3) ? Math.max(0, r - 1.4) : 0;
+            double gone = broken ? Math.max(0, (y - height + torn) / torn) * TORN : 0;
+            disc(p, y, r, width >= 5 ? 0.07 : 0, ridges, phase, wall, gone);
         }
-        if (hollow) {
-            door(door, radius(0) + 2);
-        }
-        if (lift == 0) {
-            feet();
+        if (broken && width <= 2) {
+            splinter(height);
         }
     }
 
-    /** One or two blocks wide. Where it steps aside, both columns touch. */
-    private void slim(Point p, int y, double r) {
-        Point before = y == 0 ? p : way.get(y - 1);
-        int wide = width >= 2 && r > 0.72 ? 2 : 1;
-        int x = (int) Math.floor(p.x());
-        int z = (int) Math.floor(p.z());
-        int bx = (int) Math.floor(before.x());
-        int bz = (int) Math.floor(before.z());
-        if (wide == 1) {
-            x = (int) Math.round(p.x() - middle());
-            z = (int) Math.round(p.z() - middle());
-            bx = (int) Math.round(before.x() - middle());
-            bz = (int) Math.round(before.z() - middle());
-            Limbs.draw(cells, new Point(bx, y, bz), new Point(x, y, z), 0.5, 0.5, Role.WOOD);
-            Limbs.draw(cells, new Point(bx, y, bz), new Point(bx, y, bz), 0.5, 0.5, Role.WOOD);
+    /**
+     * One or two blocks wide. Two wide it bends one row at a time, and toward the top it loses one
+     * column after the other.
+     */
+    private void slim(int y, double r) {
+        int[] here = stands.get(y);
+        if (width < 2) {
+            int[] before = stands.get(Math.max(0, y - 1));
+            cells.put(here[0], y, here[1], Role.WOOD, Cells.Y);
+            cells.put(before[0], y, before[1], Role.WOOD, Cells.Y);
+            return;
         }
-        for (int i = 0; i < wide; i++) {
-            for (int k = 0; k < wide; k++) {
-                cells.put(x + i, y, z + k, Role.WOOD, Cells.Y);
+        int columns = r > 0.84 ? 4 : r > 0.76 ? 3 : r > 0.68 ? 2 : 1;
+        for (int i = 0; i < columns; i++) {
+            int across = (i ^ corner) & 1;
+            int deep = (i ^ corner) >> 1;
+            int x = stands.get(Math.max(0, y - deep))[0] + across;
+            int z = stands.get(Math.max(0, y - across))[1] + deep;
+            cells.put(x, y, z, Role.WOOD, Cells.Y);
+        }
+    }
+
+    /** Where a slim trunk stands at each height. Never more than one step aside from the last. */
+    private void stand() {
+        int x = 0;
+        int z = 0;
+        for (Point p : way) {
+            int dx = (int) Math.round(p.x() - middle()) - x;
+            int dz = (int) Math.round(p.z() - middle()) - z;
+            if (Math.abs(dx) >= Math.abs(dz)) {
+                x += Integer.signum(dx);
+            } else {
+                z += Integer.signum(dz);
             }
+            stands.add(new int[] {x, z});
         }
-        if (wide == 1 && (x != bx || z != bz)) {
-            cells.put(bx, y, bz, Role.WOOD, Cells.Y);
+        corner = (int) (dice.next() * 4);
+    }
+
+    /** What broke off leaves one splinter that is higher than the rest. */
+    private void splinter(int height) {
+        for (int[] at : new int[][] {{0, 0}, {1, 0}, {0, 1}, {1, 1}}) {
+            int x = stands.get(height)[0] + at[0];
+            int z = stands.get(height)[1] + at[1];
+            if (cells.role(x, height, z) == Role.WOOD) {
+                int longer = dice.whole(new Thing.Span(1, 2));
+                for (int i = 1; i <= longer; i++) {
+                    cells.add(x, height + i, z, Role.WOOD, Cells.Y);
+                }
+                return;
+            }
         }
     }
 
@@ -231,18 +271,21 @@ final class Tree {
         }
     }
 
-    /** A gap in the wall, high enough for a player and two blocks wide. */
-    private void door(double turn, double far) {
+    /** A gap in the wall and the roots for a player, wider in a thicker trunk. */
+    private void door() {
         // Along one of the four sides, or it would be a gap that nobody fits through.
-        double side = Math.round(turn / (Math.PI / 2)) * Math.PI / 2;
+        double side = (int) (dice.next() * 4) * Math.PI / 2;
+        double far = reach;
+        int wide = Math.max(2, (int) Math.round(width / 3.5));
         double dx = Math.cos(side);
         double dz = Math.sin(side);
         for (double s = 0; s <= far; s += 0.5) {
-            for (int across = 0; across < 2; across++) {
+            for (int i = 0; i < wide; i++) {
+                int across = i - (wide - 1) / 2;
                 int x = (int) Math.round(middle() + dx * s - dz * across);
                 int z = (int) Math.round(middle() + dz * s + dx * across);
                 Role floor = cells.role(x, -1, z);
-                for (int y = 0; y < (across == 0 ? 4 : 3); y++) {
+                for (int y = 0; y < (across == 0 ? 2 : 1) + wide; y++) {
                     if (cells.role(x, y, z) != null) {
                         cells.put(x, y, z, Role.AIR, 0);
                         if (floor == null) {
@@ -321,7 +364,7 @@ final class Tree {
         int top = Math.min(here + (int) Math.round(tall), 6);
         for (int y = here; y <= top; y++) {
             if (cells.role(x, y, z) == null) {
-                cells.put(x, y, z, Role.ROOT, y == top ? axis : Cells.Y);
+                cells.put(x, y, z, Role.ROOT, (y == top ? axis : Cells.Y) | Cells.BARK);
             }
         }
         return here;
@@ -364,9 +407,20 @@ final class Tree {
 
     /** A branch in two pieces, first out and then up. Returns its end. */
     private Point branch(Point from, double side, double out, double up, double thick) {
-        Point knee = from.plus(Math.cos(side) * out * 0.55, up * 0.3, Math.sin(side) * out * 0.55);
+        return branch(from, side, out, up, thick, 0.3);
+    }
+
+    /**
+     * @param first how much of its rise is in the first piece
+     */
+    private Point branch(
+            Point from, double side, double out, double up, double thick, double first) {
+        Point knee =
+                from.plus(Math.cos(side) * out * 0.55, up * first, Math.sin(side) * out * 0.55);
         double turn = side + dice.between(-0.35, 0.35);
-        Point end = knee.plus(Math.cos(turn) * out * 0.45, up * 0.7, Math.sin(turn) * out * 0.45);
+        Point end =
+                knee.plus(
+                        Math.cos(turn) * out * 0.45, up * (1 - first), Math.sin(turn) * out * 0.45);
         Limbs.draw(cells, from, knee, thick, thick * 0.8, Role.WOOD);
         Limbs.draw(cells, knee, end, thick * 0.8, thick * 0.5, Role.WOOD);
         return end;
@@ -392,15 +446,20 @@ final class Tree {
             double t = from + (0.97 - from) * along;
             // The widest a bit below the middle.
             double out = size * (0.72 - 0.42 * along * along) * dice.between(0.8, 1.1);
-            Point end =
+            // It leaves the trunk well below and climbs into its leaves.
+            double rise = out * dice.between(0.9, 1.2);
+            double end = t * (way.size() - 1) + out * dice.between(0.1, 0.5);
+            double start = Math.max(end - rise, (way.size() - 1) * 0.3);
+            Point tip =
                     branch(
-                            at(t),
+                            at(start / (way.size() - 1)),
                             turn + i * GOLDEN + dice.between(-0.3, 0.3),
                             out,
-                            out * dice.between(0.25, 0.7),
-                            limb(t));
+                            end - start,
+                            limb(t) * 0.8,
+                            0.5);
             double r = Math.min(size * dice.between(0.4, 0.55), size * 1.2 - out);
-            cloud(end, r, r * 0.75, r * 0.4);
+            cloud(tip, r, r * 0.75, r * 0.4);
         }
         double r = size * dice.between(0.5, 0.62);
         cloud(top.plus(0, r * 0.2, 0), r, r * 0.85, r * 0.5);
@@ -493,28 +552,28 @@ final class Tree {
 
     /** Long branches that fork and reach up at their ends, without a leaf. */
     private void bare(double size) {
-        int count = Math.clamp(Math.round(size * 0.45) + 1, 3, 6);
+        int count = Math.clamp(Math.round(size * 0.4) + 1, 3, 6);
         double turn = dice.turn();
         double from = Math.min(crown.from(), 0.9);
         for (int i = 0; i < count; i++) {
-            double t = from + (1 - from) * (i + dice.next()) / count;
-            double length = size * dice.between(0.75, 1.1) * (1.1 - 0.35 * t);
+            double t = from + (0.95 - from) * (i + dice.next()) / count;
+            double length = size * dice.between(0.9, 1.3) * (1.15 - 0.3 * t);
             fork(at(t), turn + i * GOLDEN, dice.between(0.15, 0.6), length, limb(t), 2);
         }
-        fork(way.getLast(), turn + 1, 1.2, size * 0.7, limb(1), 2);
+        fork(way.getLast(), turn + 1, 1.1, size * 0.8, limb(1), 2);
     }
 
     private void fork(Point from, double side, double up, double length, double thick, int left) {
-        double here = left == 0 ? length : length * dice.between(0.45, 0.6);
+        double here = left == 0 ? length : length * dice.between(0.4, 0.55);
         double out = Math.cos(up) * here;
         Point end = from.plus(Math.cos(side) * out, Math.sin(up) * here, Math.sin(side) * out);
         Limbs.draw(cells, from, end, thick, thick * 0.7, Role.WOOD);
         double rest = length - here;
         if (left > 0 && rest > 1.5) {
-            double spread = dice.between(0.4, 0.8);
+            double spread = dice.between(0.35, 0.65);
             double thin = thick * 0.65;
             fork(end, side + spread, up + dice.between(0.1, 0.5), rest, thin, left - 1);
-            fork(end, side - spread, up + dice.between(-0.4, 0.2), rest * 0.8, thin, left - 1);
+            fork(end, side - spread, up + dice.between(-0.4, 0.2), rest * 0.85, thin, left - 1);
         }
     }
 
@@ -619,8 +678,9 @@ final class Tree {
             way.add(new Point(middle(), y, middle()));
         }
         if (width <= 2) {
+            stand();
             for (int y = 0; y < height; y++) {
-                slim(way.get(y), y, width / 2);
+                slim(y, width / 2);
             }
             if (width == 2 && height > 1) {
                 // One corner has splintered.
@@ -642,16 +702,16 @@ final class Tree {
                         ridges,
                         phase,
                         hollow ? r - 1.4 : 0,
-                        Math.max(0, part) * 0.75);
-            }
-            if (hollow) {
-                door(dice.turn(), radius(0) + 2);
+                        Math.max(0, part) * TORN);
             }
         }
-        feet();
         if (roots != null) {
             flare(roots);
         }
+        if (trunk.hollow() && width >= 5) {
+            door();
+        }
+        feet();
         return true;
     }
 
@@ -720,7 +780,7 @@ final class Tree {
                     Point by = axis == Cells.X ? new Point(0, 0, shift) : new Point(shift, 0, 0);
                     Point a = from.plus(by.x(), k - middle(), by.z());
                     Point b = to.plus(by.x(), k - middle(), by.z());
-                    Limbs.draw(cells, a, b, 0.5, 0.5, Role.WOOD);
+                    Limbs.log(cells, a, b);
                 }
             }
             return;
@@ -729,6 +789,8 @@ final class Tree {
         double uy = (to.y() - from.y()) / length;
         double uz = (to.z() - from.z()) / length;
         double most = r + 1;
+        // A hollow one has broken in from above, so that one sees into it and can climb out.
+        Point hole = Point.between(from, to, dice.between(0.35, 0.65)).plus(0, r, 0);
         for (int x = Limbs.low(from.x(), to.x(), most);
                 x <= Limbs.high(from.x(), to.x(), most);
                 x++) {
@@ -748,7 +810,8 @@ final class Tree {
                     if (far > thin || s < torn * 0.4 || s > length - torn) {
                         continue;
                     }
-                    if (hollow && far < thin - 1.3) {
+                    boolean open = far < thin - 1.2 || hole.far(new Point(x, y, z)) < r * 0.75;
+                    if (hollow && open) {
                         cells.put(x, y, z, Role.AIR, 0);
                     } else {
                         cells.put(x, y, z, Role.WOOD, axis);

@@ -183,7 +183,15 @@ public final class Grower {
         }
     }
 
+    /**
+     * Without a note the home chunk is older than what grows here now, and some of the nine may be
+     * done already. With one, none of them had grown when it was made, as they need its land for
+     * that. So all nine write their part, or none.
+     */
     private void large(WorldGenLevel world, Region region, ChunkPos chunk, ChunkPos home) {
+        if (BareLand.of(world.getChunk(home.x, home.z)) == null) {
+            return;
+        }
         for (Holder<Biome> biome : biomes(world, home)) {
             for (Spots spots : lands.get(biome)) {
                 if (spots.kind().large()) {

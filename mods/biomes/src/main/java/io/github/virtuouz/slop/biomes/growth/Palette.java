@@ -8,12 +8,14 @@ import io.github.virtuouz.slop.biomes.growth.shape.Noise;
 import io.github.virtuouz.slop.biomes.growth.shape.Role;
 import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
 import net.minecraft.commands.arguments.blocks.BlockStateParser;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.FallingBlock;
@@ -46,6 +48,8 @@ final class Palette {
 
     private final Map<Role, Blocks> blocks = new EnumMap<>(Role.class);
     private final List<Blocks> piece = new ArrayList<>();
+    // For each block of a trunk the one with bark on all sides, or itself.
+    private final Map<BlockState, BlockState> barks = new HashMap<>();
     private final Consumer<String> missing;
 
     /**
@@ -100,6 +104,16 @@ final class Palette {
         return state.getBlock() instanceof FallingBlock;
     }
 
+    /** The game calls these wood, and hyphae in the Nether. Other mods do the same. */
+    private static BlockState bark(BlockState state) {
+        ResourceLocation id = BuiltInRegistries.BLOCK.getKey(state.getBlock());
+        String name = id.getPath().replaceFirst("_log$", "_wood").replaceFirst("_stem$", "_hyphae");
+        return BuiltInRegistries.BLOCK
+                .getOptional(id.withPath(name))
+                .map(block -> block.withPropertiesOf(state))
+                .orElse(state);
+    }
+
     /** The plants of a patch. */
     List<Block> plants() {
         Blocks some = blocks.get(Role.PLANT);
@@ -118,7 +132,9 @@ final class Palette {
     }
 
     private void put(Role role, String where, Mix mix) {
-        blocks.put(role, blocks(where, mix));
+        Blocks some = blocks(where, mix);
+        blocks.put(role, some);
+        some.states.forEach(state -> barks.put(state, bark(state)));
     }
 
     private Blocks blocks(String where, Mix mix) {
@@ -158,7 +174,7 @@ final class Palette {
     @Nullable
     BlockState state(int cell, int x, int y, int z, Noise noise) {
         Role role = Cells.role(cell);
-        if (role == Role.AIR) {
+        if (role == Role.AIR || role == Role.TURF) {
             return AIR;
         }
         Blocks some = role == Role.PIECE ? piece.get(Cells.number(cell)) : blocks.get(role);
@@ -170,7 +186,8 @@ final class Palette {
                         ? some.states.getFirst()
                         : some.at(noise.at(x * 0.4, y * 0.4, z * 0.4));
         return switch (role) {
-            case WOOD, ROOT, ROCK -> lying(state, Cells.extra(cell));
+            case WOOD, ROOT, ROCK ->
+                    lying(Cells.bark(cell) ? barks.get(state) : state, Cells.axis(cell));
             case LEAF -> leaf(state, Cells.number(cell));
             case STRAND, TIP -> strand(state, cell);
             case PIECE -> state.rotate(TURNS[Cells.extra(cell)]);

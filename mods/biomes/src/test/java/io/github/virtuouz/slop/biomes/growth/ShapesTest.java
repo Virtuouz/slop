@@ -109,8 +109,7 @@ class ShapesTest {
                 int farthest = 0;
                 for (int seed = 0; seed < SEEDS; seed++) {
                     for (Pos pos : blocks(thing, seed, HILLS).keySet()) {
-                        farthest =
-                                Math.max(farthest, Math.max(Math.abs(pos.x), Math.abs(pos.z)));
+                        farthest = Math.max(farthest, Math.max(Math.abs(pos.x), Math.abs(pos.z)));
                     }
                 }
                 assertTrue(farthest <= thing.reach(), farthest + " of " + json);
@@ -157,15 +156,15 @@ class ShapesTest {
         for (String json : TREES) {
             Thing thing = thing(json);
             for (int seed = 0; seed < SEEDS; seed++) {
-                int all = 0;
-                int far = 0;
+                int leaves = 0;
                 for (int cell : blocks(thing, seed, HILLS).values()) {
                     if (Cells.role(cell) == Role.LEAF) {
-                        all++;
-                        far += Cells.number(cell) > Cells.LEAF_FAR ? 1 : 0;
+                        leaves++;
+                        assertTrue(Cells.number(cell) <= Cells.LEAF_FAR, "Too far: " + json);
                     }
                 }
-                assertTrue(far * 100 <= all, far + " of " + all + " leaves: " + json);
+                boolean bare = json.contains("bare");
+                assertEquals(bare, leaves == 0, leaves + " leaves with seed " + seed + ": " + json);
             }
         }
     }

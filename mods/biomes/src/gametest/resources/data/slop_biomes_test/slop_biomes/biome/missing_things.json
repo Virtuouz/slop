@@ -15,6 +15,16 @@
     },
     "caves": {
       "minecraft:no_such_cave": true
+    },
+    "things": {
+      "slop_biomes_test:no_such_thing": {},
+      "slop_biomes:roots/flare": {},
+      "slop_biomes_test:missing_block": {},
+      "slop_biomes_test:fern": {
+        "beside": {
+          "thing": "slop_biomes_test:boulder"
+        }
+      }
     }
   },
   "mood": {

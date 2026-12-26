@@ -12,7 +12,8 @@
     }
   },
   "cover": {
-    "block": "minecraft:moss_carpet",
-    "share": 0.4
+    "block": "minecraft:mossy_cobblestone",
+    "instead": true,
+    "share": 0.45
   }
 }
