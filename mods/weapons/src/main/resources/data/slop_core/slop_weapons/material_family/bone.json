@@ -1,0 +1,8 @@
+{
+  "damage": 0.9,
+  "block_leak": 0.8,
+  "block_cost": 0.75,
+  "armor": 2,
+  "without_combat": { "armor": 4, "knockback_resistance": 0.1 },
+  "spell_chance": 0.0
+}

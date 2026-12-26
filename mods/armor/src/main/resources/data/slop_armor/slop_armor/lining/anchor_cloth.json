@@ -1,0 +1,8 @@
+{
+  "does": "brake",
+  "amount": 0.5,
+  "material": {
+    "item": "minecraft:shulker_shell"
+  },
+  "cost": 1
+}

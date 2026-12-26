@@ -12,6 +12,7 @@ import fnmatch
 import hashlib
 import json
 import math
+import os
 import random
 import re
 import shutil
@@ -43,8 +44,21 @@ def plan():
             entry = {**data["defaults"], **{k: v for k, v in actor.items() if k != "entries"}, **own}
             entry["id"] = f"{actor['wiki']}/{name}"
             entry["name"] = name.split("/")[-1]
-            entries[entry["id"]] = entry
+            entries[entry["id"]] = calm(entry)
     return data, entries
+
+
+def calm(entry):
+    """Moves everything back by the `lead`, in which the creature only stands there. Its own times don't count it."""
+    lead = entry["lead"]
+    entry["ticks"] += lead
+    entry["start"] = {str(int(at) + lead): lines for at, lines in (entry["start"] or {"0": []}).items()}
+    if "still" in entry:
+        entry["still"] = round(entry["still"] + lead / 20, 3)
+    if "clip" in entry:
+        parts = entry["clip"] if isinstance(entry["clip"][0], list) else [entry["clip"]]
+        entry["clip"] = [[round(a + lead / 20, 3), round(b + lead / 20, 3)] for a, b in parts]
+    return entry
 
 
 def chosen(entries, patterns):
@@ -91,8 +105,8 @@ def camera(entry):
     """The `view` step of the film tool. It stands beside the way from the creature to its target."""
     tall, away = entry["height"], entry["away"]
     set_ = entry.get("camera", {})
-    turn, lift = math.radians(set_.get("turn", 52)), math.radians(set_.get("lift", 12))
-    far = set_.get("far", max(tall * 1.05 + 1.3, away * 0.66 + 1.8))
+    turn, lift = math.radians(set_.get("turn", 60)), math.radians(set_.get("lift", 12))
+    far = set_.get("far", max(tall * 1.05 + 1.3, away * 0.6 + 1.5))
     at = set_.get("at", [0, tall * 0.42, away * 0.42])
     eye = [at[0] + far * math.sin(turn) * math.cos(lift), at[1] + far * math.sin(lift), at[2] + far * math.cos(turn) * math.cos(lift)]
     place = lambda p: f"{p[0] + 0.5:.2f} {GROUND + p[1]:.2f} {p[2] + 0.5:.2f}"
@@ -237,12 +251,15 @@ def shoot(options, data, entries):
 
 def play(options, data, jobs):
     lines = script(jobs, data, options.rate)
-    (OUT / "script.txt").write_text(lines)
+    # The game reads its script only when it has started, which can be long after this. So nobody else may write to it.
+    file = OUT / ("dry.txt" if options.dry else f"script-{os.getpid()}.txt")
+    file.write_text(lines)
     if options.dry:
-        print(f"{len(jobs)} entries, {sum(e['ticks'] for e in jobs) / 20:.0f} s of film, in {OUT / 'script.txt'}")
+        print(f"{len(jobs)} entries, {sum(e['ticks'] for e in jobs) / 20:.0f} s of film, in {file}")
         return
-    game, log, folder = film.play(ROOT, "@" + str(OUT / "script.txt"), OUT)
+    game, log, folder = film.play(ROOT, "@" + str(file), OUT)
     failed = game.wait() != 0
+    file.unlink()
     log.close()
     said = Path(log.name).read_text(errors="replace")
     for line in sorted(set(re.findall(
@@ -320,8 +337,9 @@ def clip(entry):
             joined = f"j{i}"
         length += b - a - (BLEND if i else 0)
     target = OUT / f"{entry['id']}.mp4"
+    # Browsers only play 4:2:0, and joining would make it 4:4:4.
     for crf in range(23, 40, 2):
-        run("-i", OUT / f"{entry['id']}.mkv", "-filter_complex", ";".join(graph), "-map", f"[{joined}]", "-an", "-c:v", "libx264", "-preset", "slow",
+        run("-i", OUT / f"{entry['id']}.mkv", "-filter_complex", ";".join(graph), "-map", f"[{joined}]", "-an", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-preset", "slow",
             "-crf", crf, "-threads", 4, "-movflags", "+faststart", "-map_metadata", -1, target)
         if target.stat().st_size <= entry["bytes"]:
             break

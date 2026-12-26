@@ -1,0 +1,13 @@
+{
+  "still": "smoke_step.webp",
+  "width": 960,
+  "height": 540,
+  "filmed": "2026-12-25",
+  "from": [
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/animations/look/witch/witch_netherite.animation.json#animations/smoke_step",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/geo/look/witch/witch_netherite.geo.json",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/witch/witch_netherite.png",
+    "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/HexmotherMoves.java#SmokeStep"
+  ],
+  "fingerprint": "25bbc430e87a541c"
+}

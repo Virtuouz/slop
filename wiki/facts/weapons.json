@@ -28,6 +28,7 @@
     "power_scale": 1.0,
     "max_share": 0.4
   },
+  "spells": false,
   "damage": {
     "dagger": [
       [

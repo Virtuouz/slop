@@ -52,7 +52,7 @@ public final class ArmorRegistries {
     }
 
     /** Those of the running world, or null between worlds. */
-    static HolderLookup.Provider current() {
+    public static HolderLookup.Provider current() {
         HolderLookup.Provider running = server;
         return running == null ? client.get() : running;
     }

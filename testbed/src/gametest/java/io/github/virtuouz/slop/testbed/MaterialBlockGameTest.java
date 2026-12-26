@@ -1,0 +1,149 @@
+package io.github.virtuouz.slop.testbed;
+
+import io.github.virtuouz.slop.combat.api.DualWielding;
+import io.github.virtuouz.slop.combat.api.Stamina;
+import io.github.virtuouz.slop.combat.impl.Blocks;
+import io.github.virtuouz.slop.weapons.impl.WeaponComponent;
+import io.github.virtuouz.slop.weapons.impl.WeaponData;
+import io.github.virtuouz.slop.weapons.impl.WeaponItems;
+import io.github.virtuouz.slop.weapons.impl.Weapons;
+import java.util.List;
+import java.util.Optional;
+import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.damagesource.CombatRules;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.TooltipFlag;
+
+/** Blocks with weapons of bone: better than with metal, but two of them are no better than one. */
+public final class MaterialBlockGameTest implements FabricGameTest {
+    private static final List<Item> NOTHING = List.of(Items.AIR, Items.AIR, Items.AIR, Items.AIR);
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200)
+    public void metal(GameTestHelper helper) {
+        check(helper, NOTHING, "iron", null, 0, 4, 11);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200)
+    public void bone(GameTestHelper helper) {
+        check(helper, NOTHING, "bone", null, 2, 3.2, 11.8 * 0.75);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200)
+    public void twoOfBoneBlockLikeOne(GameTestHelper helper) {
+        // A pair lets 60% through.
+        check(helper, NOTHING, "bone", "bone", 2, 4.8, 10.2 * 0.75);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200)
+    public void oneOfBoneInAPairCountsHalf(GameTestHelper helper) {
+        check(helper, NOTHING, "iron", "bone", 0, 5.4, 9.6 * 0.875);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200)
+    public void withHeavyArmorItStaysBelowTheMost(GameTestHelper helper) {
+        check(helper, Wearer.HEAVY, "bone", null, 17, 2.4, 12.6 * 0.6);
+    }
+
+    /**
+     * @param leak what the block lets through of a hit of 10, before armor
+     * @param cost in stamina
+     */
+    private static void check(
+            GameTestHelper helper,
+            List<Item> worn,
+            String main,
+            String off,
+            double armor,
+            double leak,
+            double cost) {
+        Wearer wearer = Wearer.join(helper, worn);
+        ServerPlayer player = wearer.player();
+        player.setItemSlot(EquipmentSlot.MAINHAND, sword(helper, main));
+        if (off != null) {
+            player.setItemSlot(EquipmentSlot.OFFHAND, sword(helper, off));
+        }
+        player.doTick();
+        Mob husk = helper.spawnWithNoFreeWill(EntityType.HUSK, Wearer.SPOT.add(0, 0, 2));
+        husk.setNoAi(true);
+        helper.runAfterDelay(
+                Wearer.SAFE,
+                () -> {
+                    helper.assertTrue(
+                            DualWielding.of(player).isPresent() == (off != null), "A pair?");
+                    near(helper, player.getAttributeValue(Attributes.ARMOR), armor, "Armor");
+                    helper.assertTrue(Blocks.raise(player, 1), "Block refused");
+                });
+        helper.runAfterDelay(
+                Wearer.SAFE + 10,
+                () -> {
+                    var hit = player.damageSources().mobAttack(husk);
+                    player.setHealth(player.getMaxHealth());
+                    player.invulnerableTime = 0;
+                    player.hurt(hit, 10);
+                    near(
+                            helper,
+                            player.getMaxHealth() - player.getHealth(),
+                            CombatRules.getDamageAfterAbsorb(
+                                    player,
+                                    (float) leak,
+                                    hit,
+                                    player.getArmorValue(),
+                                    (float) player.getAttributeValue(Attributes.ARMOR_TOUGHNESS)),
+                            "Through the block");
+                    near(helper, Stamina.get(player), 100 - cost, "Stamina");
+                    wearer.leave();
+                    helper.succeed();
+                });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void theTooltipSpeaksOfBlocks(GameTestHelper helper) {
+        String lines =
+                sword(helper, "bone")
+                        .getTooltipLines(
+                                Item.TooltipContext.of(helper.getLevel()), null, TooltipFlag.NORMAL)
+                        .toString();
+        for (String part : List.of("block_leak.less", "block_cost.less", "damage.less")) {
+            helper.assertTrue(lines.contains("trade." + part), "No " + part + " in " + lines);
+        }
+        helper.succeed();
+    }
+
+    private static ItemStack sword(GameTestHelper helper, String material) {
+        ItemStack stack = new ItemStack(WeaponItems.SWORD);
+        stack.set(
+                WeaponComponent.TYPE,
+                WeaponComponent.of(
+                        new WeaponData(
+                                0.5,
+                                Optional.empty(),
+                                Optional.of(id(material)),
+                                Optional.of(id("straight_blade")),
+                                Optional.of(id("short_grip")),
+                                List.of(),
+                                List.of(),
+                                Optional.empty(),
+                                1)));
+        Weapons.refresh(stack, helper.getLevel().registryAccess());
+        return stack;
+    }
+
+    private static ResourceLocation id(String path) {
+        return ResourceLocation.fromNamespaceAndPath("slop_weapons", path);
+    }
+
+    private static void near(GameTestHelper helper, double found, double wanted, String what) {
+        helper.assertTrue(
+                Math.abs(found - wanted) < 0.01, what + ": " + found + " instead of " + wanted);
+    }
+}

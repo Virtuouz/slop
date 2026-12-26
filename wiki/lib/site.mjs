@@ -119,17 +119,21 @@ export function buildSite(options) {
 
   // Creatures: their models, pictures and the viewer
 
-  /** @param without names of animations that the page doesn't offer */
+  /**
+   * @param files what it is read from, or the model already read, with its pictures as bytes
+   * @param without names of animations that the page doesn't offer
+   */
   function creature(id, assets, files, name, makeLook, { secret = false, without = [] } = {}) {
     const key = secret ? hiddenName(id) : id;
     if (creatures.has(key)) return creatures.get(key);
-    const { model, bones, map, glow } = readModel(assets, ...files);
+    const { model, bones, map, glow } = Array.isArray(files) ? readModel(assets, ...files) : files;
+    const bytes = picture => (typeof picture === 'string' ? fs.readFileSync(picture) : picture);
     const look = makeLook(bones);
-    const file = `models/${secret ? hiddenName(files.join()) : [...new Set(files.map(f => f.replace(/^.*\//, '')))].join('-').replaceAll('_', '-')}`;
+    const file = `models/${!Array.isArray(files) ? key : secret ? hiddenName(files.join()) : [...new Set(files.map(f => f.replace(/^.*\//, '')))].join('-').replaceAll('_', '-')}`;
     if (!written.has(`${file}.json`)) {
       write(`${file}.json`, JSON.stringify(model));
-      write(`${file}.png`, fs.readFileSync(map));
-      if (glow) write(`${file}_glow.png`, fs.readFileSync(glow));
+      write(`${file}.png`, bytes(map));
+      if (glow) write(`${file}_glow.png`, bytes(glow));
     }
     const c = new Creature(model, look), [lo, hi] = c.box();
     const names = c.names();
@@ -139,8 +143,8 @@ export function buildSite(options) {
       data: { name, file: link(file), glow: !!glow, look },
       picture: `pictures/${key}.png`, front: `pictures/${key}-front.png`,
     };
-    const textures = [readPng(fs.readFileSync(map), map), glow && readPng(fs.readFileSync(glow), glow)];
-    const seed = [JSON.stringify([model, look]), fs.readFileSync(map), glow ? fs.readFileSync(glow) : ''];
+    const textures = [readPng(bytes(map), `${map}`), glow && readPng(bytes(glow), `${glow}`)];
+    const seed = [JSON.stringify([model, look]), bytes(map), glow ? bytes(glow) : ''];
     const drawn = view => {
       return keep([...seed, JSON.stringify(view)], () => writePng(draw(c, ...textures, view)));
     };
@@ -516,7 +520,7 @@ ${coming(b.open, b.secret)}`,
   // Weapons, gems and armor
 
   const gear = gearPages({
-    root, texts, facts, problems, warnings, byNumber, bosses, write, keep, veil, repository: options.repository, link, page, found, list, headLine, badge, stage, ability, itemTexts: keywordTexts.get('items'),
+    root, texts, facts, problems, warnings, byNumber, bosses, write, keep, veil, repository: options.repository, link, page, found, list, headLine, badge, stage, ability, creature, picture, viewer, itemTexts: keywordTexts.get('items'),
   });
 
   // Items

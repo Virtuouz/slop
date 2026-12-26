@@ -9,6 +9,7 @@ import io.github.virtuouz.slop.combat.mixin.LivingEntityAccessor;
 import io.github.virtuouz.slop.core.api.combat.ArmorWeight;
 import io.github.virtuouz.slop.core.api.combat.CombatSignals;
 import io.github.virtuouz.slop.core.api.combat.Stagger;
+import io.github.virtuouz.slop.core.api.combat.WeaponGuard;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -314,13 +315,25 @@ public final class Blocks {
             return true;
         }
         ArmorWeight weight = ArmorWeight.of(player);
-        float left = (float) (damage * Math.min(1, (1 - guard.reduction()) * weight.blockLeak()));
+        WeaponGuard weapon = WeaponGuard.of(player, player.getMainHandItem());
+        if (DualWielding.of(player).isPresent()) {
+            weapon = weapon.with(WeaponGuard.of(player, player.getOffhandItem()));
+        }
+        float left =
+                (float)
+                        (damage
+                                * BlockRules.leak(
+                                        settings,
+                                        guard.reduction(),
+                                        weight.blockLeak() * weapon.blockLeak()));
         if (!counts(player, source, damage, left) || !first(player, source, state)) {
             amount.set(left);
             return false;
         }
         float prevented = damage - left;
-        if (!Staminas.spend(player, BlockRules.cost(settings, prevented) * weight.blockCost())) {
+        double cost =
+                BlockRules.weaponCost(settings, prevented, weight.blockCost() * weapon.blockCost());
+        if (!Staminas.spend(player, cost)) {
             state.brokenUntil = now(player) + BlockRules.ticks(settings.guardBreakSeconds());
             guardBroke(player);
             drop(player, true);
