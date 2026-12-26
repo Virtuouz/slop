@@ -272,10 +272,31 @@ public final class ShellRenderer implements ArmorRenderer {
                 int color) {
             for (Limb limb : LIMBS.get(piece)) {
                 PoseStack.Pose[] levels = limbs.computeIfAbsent(limb, this::place);
-                look.model().draw(layer, piece, limb, slim, false, levels, out, light, color, fromCamera);
+                look.model()
+                        .draw(
+                                layer,
+                                piece,
+                                limb,
+                                slim,
+                                false,
+                                levels,
+                                out,
+                                light,
+                                color,
+                                fromCamera);
                 if (!cape) {
                     look.model()
-                            .draw(layer, piece, limb, slim, true, levels, out, light, color, fromCamera);
+                            .draw(
+                                    layer,
+                                    piece,
+                                    limb,
+                                    slim,
+                                    true,
+                                    levels,
+                                    out,
+                                    light,
+                                    color,
+                                    fromCamera);
                 }
             }
         }

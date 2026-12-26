@@ -1,8 +1,11 @@
 # Unreleased
 
 - Armor put together from a cut (wrap, mail, plate), a material (metal, bone, arcane) and a lining. Data
-  packs can add all three. `free_pieces` keeps such pieces out of loot and off the workbench until they have
-  looks of their own; operators can try them with `/sloparmor assemble`. Named sets stay as they were.
+  packs can add all three. Operators can try them with `/sloparmor assemble`. Named sets stay as they were.
+- Wrap, mail and plate look different in metal, bone and arcane, each in five forms. Loot and benches
+  now give such pieces: `free_pieces` is on by default. A `config/slop_armor.json` that already exists
+  keeps its value, so set it to `true` there by hand.
+- Shell models may say where their gems sit (`gems`) and whether their light pulses (`pulses`).
 - The tooltip of a piece you wear sums up everything you wear.
 - Tooltips of armor name the rarity and no longer the tier.
 - Eight gems for armor: Dead Man's Leap, Patient Shell, Old Grudge, Coffin Sleep, Spider's Patience,

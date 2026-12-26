@@ -464,6 +464,10 @@ or `brake`.
 Every look keeps to the same seams at neck, waist, wrist and ankle (`SEAMS` in `art/suit.mjs`), so that
 pieces of different shells can be worn together.
 
+A model file may name `gems`: for helmet, chest, leggings and boots two places each, in pixels from the
+joint (to the wearer's left, down, back). Without it a gem sits where the two sets have theirs. With
+`"pulses": true` its light swells and fades slowly.
+
 A piece's parts are its component `slop_armor:fit`: a `shell`, or a `cut` and a `material`, and a `lining`.
 `spell` is kept for later:
 

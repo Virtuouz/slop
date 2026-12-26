@@ -1,6 +1,6 @@
 // Mail: medium. Outline: a pointed helmet, shoulders that slope away, a narrow waist and a coat that widens to the knee.
 // Common is a shirt and a hood, Uncommon has a helmet, Rare a cape and a long coat, Epic covers the mouth and the
-// forearms, and at Legendary a curtain without an opening hangs before the face.
+// forearms, and at Legendary a curtain hangs before the face, with a narrow gap for the eyes.
 import { HUSK, beads, cloth, dark, dim, gold, light, mail, old, rim, sinew, slab, start, steel, strap, strip } from './plain.mjs';
 
 /** What hangs, from light to dark, with and without a ragged edge, and what is hard. */
@@ -28,9 +28,13 @@ const coat = (material) => (form, slim) => {
     }
     helmet();
     if (t5) {
-        // A curtain without an opening. Nobody can tell where it looks.
-        if (bone) m.box(h, [0, 28, -4.5], [8.6, 6.6, 0.4], dark());
-        m.box(h, [0, 28, -4.9], [9.4, 6.6, 0.8], N).box(h, [0, 24.2, -5], [9.6, 2, 1.2], N, { rot: [6, 0, 0] }).box(h, [0, 22.7, -5.2], [4.6, 1.8, 0.7], P);
+        // A curtain with a narrow gap for the eyes, and nothing behind it but the dark, or the light. The face stays hidden.
+        m.box(h, [0, 28, -4.35], [8.4, 6.6, 0.5], arcane ? light : dark());
+        m.box(h, [0, 29.95, -4.9], [9.4, 2.7, 0.8], N).box(h, [0, 25.8, -4.9], [9.4, 2.2, 0.8], N);
+        for (const s of [1, -1]) m.box(h, [4.1 * s, 27.75, -4.9], [1.2, 1.7, 0.8], N);
+        m.box(h, [0, 24.2, -5], [9.6, 2, 1.2], N, { rot: [6, 0, 0] }).box(h, [0, 22.7, -5.2], [4.6, 1.8, 0.7], P);
+        // The nose guard of the helmet parts the gap. In bone it would make a skull of it.
+        if (!bone) m.box(h, [0, 29, -5.4], [1, 4.4, 0.5], S);
     } else if (t3) m.box(h, [0, 25.3, -4.8], [7.6, 2.6, 0.9], t4 ? N : M).box(h, [0, 23.7, -4.9], [6, 1.4, 0.8], H);
     else m.box(h, [0, 24.9, -4.6], [6, 1.6, 0.9], M);
 

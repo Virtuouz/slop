@@ -3,6 +3,8 @@ state: work
 
 Any armor can roll, the game's own and that of other mods. It keeps its look, its enchantments and its trim, and gains a rarity and effects. [Named sets](/gear/sets/) are armor of our own, with a bonus for wearing several pieces of one.
 
+You also find armor of ours that belongs to no set: wrap (light), mail (medium) or plate (heavy), each made of metal, bone or something arcane, with a lining that does something of its own. The cut decides the shape, and any pieces go together.
+
 Elytra, heads, shields and the armor of animals don't roll. Armor you already have stays as it is until you [roll it at an anvil](/gear/finding/#anvil).
 
 ## tiers
