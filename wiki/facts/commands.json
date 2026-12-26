@@ -816,6 +816,89 @@
         ]
       },
       {
+        "name": "island",
+        "argument": false,
+        "level": 3,
+        "runs": false,
+        "then": [
+          {
+            "name": "break",
+            "argument": false,
+            "level": 3,
+            "runs": false,
+            "then": [
+              {
+                "name": "part",
+                "argument": true,
+                "level": 3,
+                "runs": true,
+                "then": [
+                  {
+                    "name": "seconds",
+                    "argument": true,
+                    "level": 3,
+                    "runs": true,
+                    "then": []
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "name": "give_up",
+            "argument": false,
+            "level": 3,
+            "runs": false,
+            "then": [
+              {
+                "name": "part",
+                "argument": true,
+                "level": 3,
+                "runs": true,
+                "then": [
+                  {
+                    "name": "confirm",
+                    "argument": false,
+                    "level": 3,
+                    "runs": true,
+                    "then": []
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "name": "preview",
+            "argument": false,
+            "level": 3,
+            "runs": false,
+            "then": [
+              {
+                "name": "part",
+                "argument": true,
+                "level": 3,
+                "runs": true,
+                "then": []
+              }
+            ]
+          },
+          {
+            "name": "restore",
+            "argument": false,
+            "level": 3,
+            "runs": true,
+            "then": []
+          },
+          {
+            "name": "status",
+            "argument": false,
+            "level": 3,
+            "runs": true,
+            "then": []
+          }
+        ]
+      },
+      {
         "name": "lightning",
         "argument": false,
         "level": 2,

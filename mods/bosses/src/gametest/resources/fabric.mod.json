@@ -30,6 +30,7 @@
       "io.github.virtuouz.slop.bosses.test.ResetPathGameTest",
       "io.github.virtuouz.slop.bosses.test.ResetCommandGameTest",
       "io.github.virtuouz.slop.bosses.test.ResetEndGameTest",
+      "io.github.virtuouz.slop.bosses.test.IslandBreakGameTest",
       "io.github.virtuouz.slop.bosses.test.PlacedBlocksGameTest",
       "io.github.virtuouz.slop.bosses.test.ResetUnloadGameTest",
       "io.github.virtuouz.slop.bosses.test.FollowerGameTest",

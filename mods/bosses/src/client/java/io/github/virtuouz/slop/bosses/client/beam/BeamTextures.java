@@ -25,12 +25,23 @@ public final class BeamTextures {
         return glow;
     }
 
+    /** Slanted bars: ground that kills. */
+    public static ResourceLocation hatch() {
+        make();
+        return hatch;
+    }
+
+    public static ResourceLocation plain() {
+        make();
+        return plain;
+    }
+
     static void make() {
         if (streaks != null) {
             return;
         }
         streaks = register("beam_streaks", streaks());
-        hatch = register("beam_hatch", hatch());
+        hatch = register("beam_hatch", bars());
         glow = register("beam_glow", light());
         flame = register("beam_flame", flame());
         plain = register("beam_plain", image(1, 1, (x, y) -> 255));
@@ -81,7 +92,7 @@ public final class BeamTextures {
     }
 
     /** Slanted bars, so that the warning is a pattern and not only a color. */
-    private static NativeImage hatch() {
+    private static NativeImage bars() {
         return image(
                 16,
                 16,

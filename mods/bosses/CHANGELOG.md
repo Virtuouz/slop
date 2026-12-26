@@ -22,6 +22,12 @@ Frater 474 and Bula have their models.
 - With Slop Downed: bosses turn to those who still stand first, but spare nobody, and the fight goes on
   until the last player is dead. Being taken by Doom, Celophane's great beams and being struck down while
   possessed still kill at once. Nobody who is down is possessed. Needs Slop Core 0.27.0.
+- For Celophane's last phase, which is still to come: each side of the End's main island can break away in a
+  wave, after a long warning on the ground. It falls apart in slabs that tip, snap and tumble into the void, and
+  its towers topple after it. It grows back as it was, also after a
+  crash. Pets, villagers and whatever has a name tag are taken to safety.
+  `/slop_bosses island` tries it, and `island give_up` is for blocks on it whose mod is gone for good.
+- While Celophane's fight goes on, the exit portal lets nobody through and no dragon can be summoned.
 - Weapons from these bosses are rolled as a boss's: better than anything crafted of the same
   material. Needs Slop Core 0.30.0.
 - An armor trim for each of the six bosses, with a smithing template that can be copied for six diamonds and a

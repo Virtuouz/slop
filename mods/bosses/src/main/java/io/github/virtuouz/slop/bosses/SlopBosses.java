@@ -35,6 +35,7 @@ import io.github.virtuouz.slop.bosses.placed.PlacedBlocks;
 import io.github.virtuouz.slop.bosses.possession.Possessions;
 import io.github.virtuouz.slop.bosses.reset.ArenaReset;
 import io.github.virtuouz.slop.bosses.scene.Scenes;
+import io.github.virtuouz.slop.bosses.shatter.IslandBreaks;
 import io.github.virtuouz.slop.bosses.sky.SkyBreaks;
 import io.github.virtuouz.slop.core.api.combat.EnemyHitboxes;
 import io.github.virtuouz.slop.core.api.combat.Stagger;
@@ -75,6 +76,7 @@ public final class SlopBosses implements ModInitializer {
         Possessions.register();
         PlacedBlocks.register();
         ArenaReset.register();
+        IslandBreaks.register();
         Scenes.register();
         LivesFiles.register();
         NextLifeStep.register();
