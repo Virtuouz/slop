@@ -46,9 +46,8 @@ it writes.
 | How it sits in a hand, on the ground, in a frame | `models/item/<weapon>.json`, `display` (no redraw) |
 
 How a weapon is held in the third person is `models/item/held_weapon.json`, for all that don't say
-otherwise in their own model. A kind that is longer than others has a `held_size` in its `weapon_type`. The extra
-size at tiers IV and V is `TIERS` in `impl/Sizes.java`; a weapon's size (see the mod's README)
-takes its place there.
+otherwise in their own model. A kind that is longer than others has a `held_size` in its `weapon_type`. A
+weapon's size (see the mod's README) multiplies it.
 
 ## The files the game reads
 

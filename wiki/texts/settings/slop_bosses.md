@@ -25,8 +25,7 @@ The numbers of [Morwenna](/bosses/morwenna/) and [Celophane](/bosses/celophane/)
 - `bosses.*.stagger_bar`: The size of its stagger bar, with Slop Combat. 0 is none.
 - `bosses.*.death_seconds`: How long its death is shown.
 - `bosses.*.xp`: The experience it leaves.
-- `bosses.*.weapon_min_tier`: The lowest tier of the weapon it drops, with Slop Weapons. 0 is none.
-- `bosses.*.weapon_max_tier`: The highest tier of that weapon.
+- `bosses.*.weapon_score`: How good the weapon is that it drops, with Slop Weapons, from the least to the most. 100 is crafted iron and 133 crafted netherite; `[0, 0]` is none.
 - `bosses.*.bar_range`: How near you see its bar without being in the fight, in blocks.
 - `bosses.*.aggro_range`: How near it notices you.
 - `bosses.*.calm_range`: How far away you still count as in the fight.

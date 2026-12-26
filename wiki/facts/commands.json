@@ -391,6 +391,21 @@
         "level": 2,
         "runs": true,
         "then": []
+      },
+      {
+        "name": "map",
+        "argument": false,
+        "level": 2,
+        "runs": true,
+        "then": [
+          {
+            "name": "blocks",
+            "argument": true,
+            "level": 2,
+            "runs": true,
+            "then": []
+          }
+        ]
       }
     ],
     "mod": "biomes"
@@ -1356,7 +1371,7 @@
         "runs": false,
         "then": [
           {
-            "name": "tiers",
+            "name": "from",
             "argument": true,
             "level": 2,
             "runs": true,
@@ -1419,6 +1434,13 @@
         ]
       },
       {
+        "name": "score",
+        "argument": false,
+        "level": 2,
+        "runs": true,
+        "then": []
+      },
+      {
         "name": "wear",
         "argument": false,
         "level": 2,
@@ -1465,7 +1487,7 @@
         "runs": false,
         "then": [
           {
-            "name": "tiers",
+            "name": "from",
             "argument": true,
             "level": 2,
             "runs": true,
@@ -1510,6 +1532,13 @@
             "then": []
           }
         ]
+      },
+      {
+        "name": "score",
+        "argument": false,
+        "level": 2,
+        "runs": true,
+        "then": []
       },
       {
         "name": "size",

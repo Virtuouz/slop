@@ -6,7 +6,7 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.virtuouz.slop.core.api.gear.GearLoot;
 import io.github.virtuouz.slop.core.api.gear.GearSource;
-import io.github.virtuouz.slop.core.api.gear.score.TierRange;
+import io.github.virtuouz.slop.core.api.gear.score.ScoreRange;
 import io.github.virtuouz.slop.core.api.loot.LootRequest;
 import java.util.List;
 import java.util.Optional;
@@ -26,20 +26,6 @@ import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
 public final class GearLootFunction extends LootItemConditionalFunction {
     private static final String ANY = "any";
 
-    private static final Codec<TierRange> TIERS =
-            Codec.INT
-                    .listOf()
-                    .comapFlatMap(
-                            list ->
-                                    list.size() == 2 && TierRange.isValid(list.get(0), list.get(1))
-                                            ? DataResult.success(
-                                                    new TierRange(list.get(0), list.get(1)))
-                                            : DataResult.error(() ->
-                                                    "tiers: must be [lowest, highest] from 1 to"
-                                                            + " 5, but is "
-                                                            + list),
-                            range -> List.of(range.min(), range.max()));
-
     private static final Codec<Optional<ResourceLocation>> ITEM_TYPE =
             Codec.STRING.comapFlatMap(
                     text -> {
@@ -53,7 +39,7 @@ public final class GearLootFunction extends LootItemConditionalFunction {
                     },
                     type -> type.map(ResourceLocation::toString).orElse(ANY));
 
-    private final TierRange tiers;
+    private final Optional<ScoreRange> score;
     private final Optional<ResourceLocation> type;
     private final Optional<ResourceLocation> named;
     private final Optional<String> size;
@@ -63,14 +49,14 @@ public final class GearLootFunction extends LootItemConditionalFunction {
     private GearLootFunction(
             Registration registration,
             List<LootItemCondition> conditions,
-            TierRange tiers,
+            Optional<ScoreRange> score,
             Optional<ResourceLocation> type,
             Optional<ResourceLocation> named,
             Optional<String> size,
             Optional<GearSource> source) {
         super(conditions);
         this.registration = registration;
-        this.tiers = tiers;
+        this.score = score;
         this.type = type;
         this.named = named;
         this.size = size;
@@ -99,7 +85,7 @@ public final class GearLootFunction extends LootItemConditionalFunction {
                         commonFields(i)
                                 .and(
                                         i.group(
-                                                TIERS.fieldOf("tiers").forGetter(f -> f.tiers),
+                                                ScoreRange.FIELD.forGetter(f -> f.score),
                                                 ITEM_TYPE
                                                         .optionalFieldOf("type", Optional.empty())
                                                         .forGetter(f -> f.type),
@@ -114,11 +100,11 @@ public final class GearLootFunction extends LootItemConditionalFunction {
                                                         .forGetter(f -> f.source)))
                                 .apply(
                                         i,
-                                        (conditions, tiers, type, named, size, source) ->
+                                        (conditions, score, type, named, size, source) ->
                                                 new GearLootFunction(
                                                         registration,
                                                         conditions,
-                                                        tiers,
+                                                        score,
                                                         type,
                                                         named,
                                                         size,
@@ -147,8 +133,7 @@ public final class GearLootFunction extends LootItemConditionalFunction {
                 .roller
                 .roll(
                         new LootRequest(
-                                tiers.min(),
-                                tiers.max(),
+                                score,
                                 type,
                                 Optional.empty(),
                                 named,

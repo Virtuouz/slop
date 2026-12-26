@@ -20,6 +20,7 @@ import io.github.virtuouz.slop.armor.impl.shell.Shells;
 import io.github.virtuouz.slop.core.api.combat.ArmorWeight;
 import io.github.virtuouz.slop.core.api.gear.MaterialFamily;
 import io.github.virtuouz.slop.core.api.gear.bench.BenchMenu;
+import io.github.virtuouz.slop.core.api.gear.score.ScoreRange;
 import io.github.virtuouz.slop.core.api.loot.LootRequest;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -105,8 +106,9 @@ public final class PiecesGameTest implements FabricGameTest {
             ArmorConfig.file()
                     .save(
                             new ArmorConfig(
+                                    before.version(),
                                     before.enabled(),
-                                    before.tiers(),
+                                    before.found(),
                                     before.effects(),
                                     before.chances(),
                                     before.excluded(),
@@ -481,8 +483,7 @@ public final class PiecesGameTest implements FabricGameTest {
             ItemStack stack =
                     ArmorRoller.create(
                                     new LootRequest(
-                                            3,
-                                            3,
+                                            new ScoreRange(130, 165),
                                             Optional.of(SlopArmor.id("armor")),
                                             Optional.empty(),
                                             Optional.empty()),

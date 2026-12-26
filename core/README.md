@@ -93,7 +93,7 @@ A kind is a file, `data/<namespace>/slop_loot_bag/<path>.json`:
   "loot_table": "slop_events:bags/blood_moon",
   "name": { "translate": "item.slop_events.loot_bag.blood_moon", "fallback": "Blood Moon Spoils" },
   "color": "#C8323C",
-  "gear": { "chance": 0.6, "tiers": [4, 5] }
+  "gear": { "chance": 0.6, "score": [170, 265] }
 }
 ```
 
@@ -324,6 +324,8 @@ For items that are vanilla's or another mod's, there is more:
   chest, a fishing rod, a trade, a crafting grid or a mob. `GearChances` is a set of settings for it.
 - `StoredRoll` keeps the roll in the item's custom data and `GearMod.hasRoll` protects it: a grid
   repair or the grindstone then refuses to lose it.
+- `GearMod.score` says how good a piece is, for [loot](#the-gear-score). `GearCommands` has what the
+  commands for it share.
 - `LootRequests.addTo` adds items to what other mods ask for, such as a boss's reward.
 - `SyncedSettings` (`api.config`) sends the settings that tooltips need to players.
 - `ArmorWeight.provide` (`api.combat`) tells the combat engine what a player's armor changes about
@@ -343,9 +345,52 @@ For items that are vanilla's or another mod's, there is more:
   the server and in players' games. Whoever chooses one of several players passes them through
   `Downed.standingFirst`: those who are down are left out as long as somebody stands.
   `Downed.neverInsteadOf` keeps a death a death, and `Downed.when` is for a mod that brings players down.
+- `WithoutSwing.is(source)` (`api.combat`) says that no swing dealt this damage. A combat engine makes swings
+  stronger, so a boss that is tougher against them leaves the rest alone: arrows, tridents, fireballs and
+  every other projectile. For damage of your own, such as a spell's, add its damage type to the tag
+  `slop_core:without_swing`: `data/slop_core/tags/damage_type/without_swing.json` with
+  `{ "values": ["mymod:spell"] }`.
 - `Called.is(entity)` (`api.combat`) says that a monster is only part of a boss's fight: called into it, or
   standing at the boss's side. Leave it out when you hand something out for monsters or make them
   stronger. A mod puts its own into the tag `slop_core:called` of entity types.
+
+### The gear score
+
+One number says how good a piece is as a whole, so that loot can ask for a range of it. Players never
+see it, not even in advanced tooltips: they learn from the numbers of many finds what a good one looks
+like. All of it is in `GearScore` (`api.gear.score`), so every kind of gear stands on one scale:
+
+```
+score = 100 x strength x reach^0.5 x durability^0.1 x block^0.1 x (1 + 0.015 x armor it gives)
+        + 3 for each effect + 4 for each gem
+```
+
+Strength is what the piece does against a crafted one of iron: damage and speed, or how well armor
+protects, with what the material takes from it. Enchantments and the rarity itself don't count.
+
+| Piece | Score |
+|---|---|
+| Crafted copper, iron, diamond, netherite | 92, 100, 117, 133 |
+| Diamond sword from a wither skeleton, with two effects | about 149 |
+| The best netherite sword a chest can hold, without effects | about 165 |
+| The best netherite sword of a boss, with three effects and two gems | about 258 |
+
+| Asked for by | Score |
+|---|---|
+| Chests, fishing, trades and mobs that say nothing | 85 to 165 |
+| Strong mobs that say nothing | 100 to 190 |
+| Bosses that say nothing | 145 to 265 |
+| Iron and Diamond mobs of Mob Affixes | 85 to 130, 115 to 165 |
+| Netherite and Nether Star bosses | 145 to 210, 170 to 265 |
+
+They overlap on purpose. A file gives a range as `"score": [170, 265]`. A roller picks what can have such
+a score with what its source rolls, and the closest if nothing can.
+
+- `GearMod.score(stack, registries)` answers for a mod's own pieces, and `Gear.score` asks all mods.
+- Slop Weapons answers for other mods' weapons by their damage and speed. What shoots and has neither, such
+  as a bow, counts as iron, as that is about what it does in a second.
+- `/slopweapons score` and `/sloparmor score` tell operators the score of the piece in their hand.
+- `"tiers": [4, 5]` in older loot tables and bags is still read, as the scores those steps gave.
 
 ### Slots
 
@@ -476,7 +521,7 @@ What an item keeps (each of these is a test, for weapons and for armor):
 
 | | New blade or handle | New gem in a weapon | New gem in armor | New lining |
 |---|---|---|---|---|
-| Tier or power score, rarity, effects | stays | stays | stays | stays |
+| Strength, rarity, effects | stays | stays | stays | stays |
 | Blade, handle | the chosen one is new, the old one breaks | stays | | |
 | Kind of weapon | follows blade and handle: a scythe with a short handle is a sickle | stays | | |
 | Shell, lining | | | stay | the lining is new, the old one is lost; the shell stays |

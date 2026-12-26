@@ -102,14 +102,12 @@ public final class Loot {
                         .create(LootContextParamSets.ENTITY);
         table.getRandomItems(params, boss.getRandom()).forEach(stack -> drop(boss, stack));
         BossSettings settings = Bosses.kind(boss.began()).settings();
-        if (settings.weaponMinTier() > 0
-                && settings.weaponMaxTier() > 0
+        if (settings.weaponScore().max() > 0
                 && boss.getRandom().nextDouble() * 100 < BossConfig.get().weaponDropPercent()) {
             // Without a weapon mod nothing answers, and nothing drops.
             LootRequest request =
                     new LootRequest(
-                            Math.min(settings.weaponMinTier(), settings.weaponMaxTier()),
-                            settings.weaponMaxTier(),
+                            Optional.of(settings.weaponScore()),
                             Optional.empty(),
                             Optional.empty(),
                             Optional.empty(),

@@ -1,7 +1,6 @@
 package io.github.virtuouz.slop.weapons.impl;
 
 import io.github.virtuouz.slop.core.api.gear.Rarity;
-import io.github.virtuouz.slop.core.api.gear.score.Tiers;
 import io.github.virtuouz.slop.core.api.gear.tooltip.GearTooltip;
 import io.github.virtuouz.slop.core.api.gear.tooltip.TooltipLines;
 import io.github.virtuouz.slop.weapons.SlopWeapons;
@@ -117,8 +116,7 @@ public final class WeaponItem extends Item {
                                 WeaponRegistries.get(registries, WeaponRegistries.RARITIES, id));
 
         boolean preview = stack.has(WeaponComponent.PREVIEW);
-        GearTooltip.tier(
-                lines, Tiers.of(Weapons.score(stack, registries)), data.rarity(), rarity, preview);
+        GearTooltip.rarity(lines, data.rarity(), rarity, preview);
 
         if (Weapons.twoHanded(registries, stack) && !Weapons.oneHanded(registries, stack)) {
             lines.add(line("tooltip.slop_weapons.two_handed"));
@@ -165,10 +163,6 @@ public final class WeaponItem extends Item {
         if (Weapons.isBroken(stack)) {
             lines.add(line("tooltip.slop_weapons.broken").withStyle(ChatFormatting.RED));
         }
-    }
-
-    static String roman(int tier) {
-        return GearTooltip.roman(tier);
     }
 
     private static MutableComponent material(

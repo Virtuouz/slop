@@ -26,5 +26,18 @@
         "weight": 200
       }
     }
+  },
+  "location": {
+    "minecraft:overworld": {
+      "instead_of": {
+        "minecraft:plains": true,
+        "#minecraft:is_forest": true,
+        "#minecraft:is_taiga": true
+      },
+      "every": 5000,
+      "from_middle": {
+        "min": 1500
+      }
+    }
   }
 }

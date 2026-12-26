@@ -1,8 +1,11 @@
 package io.github.virtuouz.slop.weapons.impl;
 
+import io.github.virtuouz.slop.core.api.gear.score.GearScore;
 import io.github.virtuouz.slop.core.api.gear.score.Range;
+import io.github.virtuouz.slop.core.api.gear.score.ScoreRange;
 import io.github.virtuouz.slop.weapons.api.score.EnchantmentPower;
 import io.github.virtuouz.slop.weapons.api.score.PowerCurve;
+import io.github.virtuouz.slop.weapons.impl.data.Base;
 import io.github.virtuouz.slop.weapons.impl.data.Material;
 import io.github.virtuouz.slop.weapons.impl.data.Part;
 import io.github.virtuouz.slop.weapons.impl.data.Trade;
@@ -11,8 +14,7 @@ import net.minecraft.core.HolderLookup;
 
 /**
  * How strong one of our weapons is, in power points: the level of its materials times what its
- * {@link io.github.virtuouz.slop.weapons.impl.data.Base} rolled. What the materials gain and pay
- * beside that is in {@link Trades}.
+ * {@link Base} rolled. What the materials gain and pay beside that is in {@link Trades}.
  */
 final class Strength {
     private Strength() {}
@@ -46,9 +48,50 @@ final class Strength {
                 .orElse(Material.IRON_LEVEL);
     }
 
-    /** The factors on these materials that give a power within the asked one. */
-    static Range asked(HolderLookup.Provider registries, WeaponData data, Range power) {
-        double crafted = crafted(registries, data);
-        return new Range(power.min() / crafted, power.max() / crafted);
+    /**
+     * What the weapon is worth to loot, enchantments aside.
+     *
+     * @see GearScore
+     */
+    static double score(HolderLookup.Provider registries, WeaponData data, PowerCurve curve) {
+        double speed = data.base().map(Base::speed).orElse(1.0);
+        return GearScore.of(
+                power(registries, data, curve) / IRON * speed * trade(registries, data).damage(),
+                extras(registries, data),
+                data.effects().size(),
+                data.gems().size());
     }
+
+    /** What the weapon must roll for damage to have a score within the asked ones. */
+    static Range asked(HolderLookup.Provider registries, WeaponData data, ScoreRange score) {
+        double crafted =
+                crafted(registries, data)
+                        / IRON
+                        * data.base().map(Base::speed).orElse(1.0)
+                        * trade(registries, data).damage();
+        GearScore.Extras extras = extras(registries, data);
+        int effects = data.effects().size();
+        int gems = data.gems().size();
+        return new Range(
+                GearScore.strength(score.min(), extras, effects, gems) / crafted,
+                GearScore.strength(score.max(), extras, effects, gems) / crafted);
+    }
+
+    private static GearScore.Extras extras(HolderLookup.Provider registries, WeaponData data) {
+        Trade trade = trade(registries, data);
+        Base base = data.base().orElse(Base.CRAFTED);
+        return new GearScore.Extras(
+                base.reach(),
+                base.durability() * trade.durability(),
+                base.block() / Math.sqrt(trade.blockLeak() * trade.blockCost()),
+                trade.armor());
+    }
+
+    /** As with Slop Combat, so that a weapon has the same score whether that is there or not. */
+    private static Trade trade(HolderLookup.Provider registries, WeaponData data) {
+        return Trades.of(registries, data, true, LesserSpells.exist());
+    }
+
+    /** The power of a crafted weapon of iron. */
+    static final double IRON = Material.IRON_LEVEL * EnchantmentPower.SWORD_SPEED;
 }

@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.core.test;
 
 import com.mojang.authlib.GameProfile;
 import io.github.virtuouz.slop.core.api.gear.GearSource;
+import io.github.virtuouz.slop.core.api.gear.score.ScoreRange;
 import io.github.virtuouz.slop.core.api.loot.LootBags;
 import io.github.virtuouz.slop.core.api.loot.LootRequests;
 import io.github.virtuouz.slop.core.impl.loot.BagStore;
@@ -42,8 +43,7 @@ public final class LootBagGameTest implements FabricGameTest {
         LootRequests.register(
                 id("bags"),
                 (request, level, player, random) ->
-                        request.minTier() == 2
-                                        && request.maxTier() == 3
+                        request.score().equals(Optional.of(new ScoreRange(115, 165)))
                                         && request.source().equals(Optional.of(GearSource.BOSS))
                                 ? List.of(new ItemStack(Items.TRIDENT), new ItemStack(Items.BONE))
                                 : List.of());

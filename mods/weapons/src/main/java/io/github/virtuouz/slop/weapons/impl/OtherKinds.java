@@ -1,13 +1,16 @@
 package io.github.virtuouz.slop.weapons.impl;
 
 import io.github.virtuouz.slop.core.api.combat.WeaponKinds;
+import io.github.virtuouz.slop.core.api.gear.score.GearScore;
 import io.github.virtuouz.slop.weapons.SlopWeapons;
 import io.github.virtuouz.slop.weapons.api.score.ScoreSettings;
 import io.github.virtuouz.slop.weapons.api.score.Scores;
 import io.github.virtuouz.slop.weapons.api.score.WeaponStats;
+import io.github.virtuouz.slop.weapons.impl.data.Base;
 import io.github.virtuouz.slop.weapons.impl.data.WeaponRegistries;
 import java.util.List;
 import java.util.Optional;
+import java.util.OptionalDouble;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -145,8 +148,36 @@ public final class OtherKinds {
         return hand.speed() >= 1.8 ? "dagger" : "sword";
     }
 
-    /** The score its damage and speed are worth, which gives its tier. */
-    static double score(ItemStack stack, ScoreSettings settings) {
+    /**
+     * What it is worth to loot, by the item's own numbers, as nothing says how good its material
+     * is. What shoots and has no numbers counts as a crafted piece of iron: a bow does about as
+     * much as an iron sword. Empty if it is no weapon.
+     */
+    static OptionalDouble score(ItemStack stack, WeaponData data) {
+        Item item = stack.getItem();
+        if (stack.isEmpty() || item instanceof DiggerItem && !(item instanceof AxeItem)) {
+            return OptionalDouble.empty();
+        }
+        Hand hand = hand(stack);
+        double strength = hand.damage() * hand.speed() / Strength.IRON;
+        if (hand.damage() <= 1 || hand.speed() <= 0) {
+            if (!(item instanceof ProjectileWeaponItem)) {
+                return OptionalDouble.empty();
+            }
+            strength = 1;
+        }
+        Base base = data.base().orElse(Base.CRAFTED);
+        // Its damage and speed are in the item's numbers already.
+        return OptionalDouble.of(
+                GearScore.of(
+                        strength,
+                        new GearScore.Extras(base.reach(), base.durability(), base.block(), 0),
+                        data.effects().size(),
+                        data.gems().size()));
+    }
+
+    /** The place on the power curve that its damage and speed have, which its effects go by. */
+    static double place(ItemStack stack, ScoreSettings settings) {
         Hand hand = hand(stack);
         return Scores.evaluate(
                 settings,
