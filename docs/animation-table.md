@@ -16,9 +16,9 @@ The looks from Leather to Netherite were not filmed. Their `attack` and `death` 
 
 | Verdict | Seen on film | From numbers only |
 | --- | --- | --- |
-| Fine | 63 | 440 |
-| Touch up | 34 | 169 |
-| Make anew | 6 | 11 |
+| Fine | 82 | 455 |
+| Touch up | 27 | 154 |
+| Make anew | 2 | 7 |
 
 ## Aveline
 
@@ -82,7 +82,7 @@ The looks from Leather to Netherite were not filmed. Their `attack` and `death` 
 | `weak_hurt` | 0.4 s | 0, 0.4 | 5 of 148 | 0.63 | 0 s | 74 | Touch up | numbers | a jerk of 0.4 s for 10 blocks |
 | `death` | 3.4 s | 0.1, 3.3 | 51 of 148 | 0.7 | 0.5 s | 12 | Fine | numbers |  |
 | `gaze_open` | 2 s | 0.9, 0.85 | 49 of 148 | 0.35 | 0.4 s | 10 | Fine | numbers |  |
-| `gaze` | 3 s | loop | 31 of 148 | 0.03 | 0.5 s | 12 | Fine | numbers |  |
+| `gaze` | 3 s | loop | 1 of 148 | 0 | 0 s | 13 | Fine | numbers |  |
 | `gaze_close` | 1.7 s | 0.6, 0.95 | 49 of 148 | 0.33 | 0.4 s | 10 | Fine | numbers |  |
 | `vortex` | 5.8 s | 3.35, 1.85 | 91 of 148 | 4.12 | 3.11 s | 10 | Fine | numbers |  |
 | `severance` | 2.6 s | 1.4, 0.1 | 60 of 148 | 3.92 | 1.44 s | 11 | Touch up | numbers | no echo |
@@ -99,7 +99,7 @@ The looks from Leather to Netherite were not filmed. Their `attack` and `death` 
 | `hand_raise` | 3 s | 0.05, 0.15 | 92 of 148 | 11.09 | 1.5 s | 10 | Fine | numbers |  |
 | `hand_lie` | 4 s | loop | 13 of 148 | 0.01 | 0.58 s | 13 | Fine | numbers |  |
 | `hand_home` | 3 s | 0.8, 1.15 | 92 of 148 | 2.15 | 0.4 s | 10 | Fine | numbers |  |
-| `hand_sweep` | 5.2 s | 1.75, 2.8 | 77 of 148 | 2.49 | 0.25 s | 13 | Fine | numbers |  |
+| `hand_sweep` | 5.2 s | 1.6, 2.5 | 77 of 148 | 5.08 | 0.25 s | 13 | Fine | numbers |  |
 
 ## Celophane
 
@@ -107,80 +107,84 @@ The looks from Leather to Netherite were not filmed. Their `attack` and `death` 
 
 | Move | Length | Before, after | Bones | Pace | Spread | Left out | Verdict | From | Why |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `doom_start` | 3 s | 0.9, 1.45 | 238 of 254 | 0.45 | 0.45 s | 1 | Touch up | film | slow, from below, reads well from far away; for her rule of elegance the two hands are too much alike |
-| `doom` | 4 s | loop | 93 of 254 | 0.53 | 0.3 s | 1 | Fine | numbers |  |
-| `doom_limp_left` | 4 s | loop | 75 of 254 | 0.53 | 0 s | 4 | Fine | numbers |  |
-| `doom_limp_right` | 4 s | loop | 77 of 254 | 0.53 | 0 s | 3 | Fine | numbers |  |
-| `doom_hit_left` | 0.5 s | 0, 0.5 | 29 of 254 | 0.95 | 0 s | 1 | Touch up | film | a hand 30 blocks up is knocked aside at once; let it give way and come back |
-| `doom_last_hit_left` | 0.5 s | 0, 0.5 | 29 of 254 | 0.94 | 0 s | 3 | Touch up | numbers | a jerk of 0.5 s for 40 blocks |
-| `doom_down_left` | 1 s | 0.55, 0.2 | 197 of 254 | 3.68 | 0.5 s |  | Touch up | film | the arm drops in half a second and hits its end; shoulder and hips should go with it |
-| `doom_hit_right` | 0.5 s | 0, 0.5 | 28 of 254 | 1.02 | 0 s | 1 | Touch up | numbers | not filmed, made like `doom_hit_left` |
-| `doom_last_hit_right` | 0.5 s | 0, 0.5 | 28 of 254 | 1.03 | 0 s | 4 | Touch up | numbers | a jerk of 0.5 s for 40 blocks |
-| `doom_down_right` | 1 s | 0.55, 0.2 | 191 of 254 | 3.72 | 0.4 s |  | Touch up | numbers | not filmed, made like `doom_down_left` |
-| `doom_broken` | 2.5 s | 0.55, 1.9 | 268 of 254 | 3.96 | 1.25 s |  | Touch up | film | both arms fall 40 blocks a quarter second before she follows; the bow after it is good |
-| `doom_broken_left` | 2.5 s | 0.55, 1.9 | 267 of 254 | 3.71 | 1.2 s |  | Touch up | numbers | not filmed, made like `doom_broken` |
-| `doom_broken_right` | 2.5 s | 0.55, 1.9 | 267 of 254 | 3.7 | 1.5 s |  | Touch up | numbers | not filmed, made like `doom_broken` |
-| `doom_hurt` | 0.4 s | 0, 0.4 | 2 of 254 | 0.7 | 0 s | 82 | Touch up | numbers | a jerk of 0.4 s for 40 blocks |
-| `doom_face_open` | 2.5 s | 1, 1.5 | 97 of 254 | 0.53 | 0.75 s | 1 | Fine | numbers |  |
-| `doom_beam_charge` | 3 s | 2.9, 0.1 | 100 of 254 | 0.87 | 0.5 s | 1 | Fine | numbers |  |
-| `doom_beam_fire` | 1 s | loop | 35 of 254 | 2.1 | 0 s | 1 | Fine | numbers |  |
-| `doom_beam_end` | 1.5 s | 1, 0.5 | 97 of 254 | 0.53 | 0.35 s | 1 | Touch up | numbers | short for 40 blocks |
-| `doom_limp_left_face_open` | 2.5 s | 0.95, 1.55 | 79 of 254 | 0.53 | 0.8 s | 4 | Fine | numbers |  |
-| `doom_limp_left_beam_charge` | 3 s | 2.85, 0.15 | 82 of 254 | 0.87 | 0.4 s | 4 | Fine | numbers |  |
-| `doom_limp_left_beam_fire` | 1 s | loop | 20 of 254 | 2.1 | 0 s | 4 | Fine | numbers |  |
-| `doom_limp_left_beam_end` | 1.5 s | 0.95, 0.55 | 81 of 254 | 0.53 | 0.4 s | 4 | Touch up | numbers | short for 40 blocks |
-| `doom_limp_right_face_open` | 2.5 s | 0.95, 1.55 | 81 of 254 | 0.53 | 0.8 s | 3 | Fine | numbers |  |
-| `doom_limp_right_beam_charge` | 3 s | 2.85, 0.15 | 84 of 254 | 0.87 | 0.4 s | 3 | Fine | numbers |  |
-| `doom_limp_right_beam_fire` | 1 s | loop | 20 of 254 | 2.1 | 0 s | 3 | Fine | numbers |  |
-| `doom_limp_right_beam_end` | 1.5 s | 0.95, 0.55 | 80 of 254 | 0.53 | 0.4 s | 3 | Touch up | numbers | short for 40 blocks |
-| `bowed` | 4 s | loop | 109 of 254 | 0.03 | 0.3 s |  | Fine | numbers |  |
-| `always` | 16 s | loop | 5 of 254 | 0.13 | 0 s | 83 | Fine | numbers |  |
-| `idle` | 16 s | loop | 123 of 254 | 0.03 | 2.5 s |  | Fine | numbers |  |
-| `walk` | 8 s | loop | 133 of 254 | 0.08 | 1.5 s | 29 | Fine | film | she glides and hardly moves, as she should |
-| `weak_start` | 2.5 s | 1.2, 1.1 | 226 of 254 | 0.95 | 0.8 s |  | Fine | film | the bow is slow and dignified |
-| `weak` | 4 s | loop | 109 of 254 | 0.03 | 0.3 s |  | Fine | numbers |  |
-| `weak_end` | 2.5 s | 1.05, 1.25 | 226 of 254 | 0.95 | 0.9 s |  | Fine | film |  |
-| `weak_hurt` | 0.4 s | 0, 0.4 | 50 of 254 | 0.89 | 0 s | 36 | Touch up | numbers | a jerk of 0.4 s for 40 blocks |
-| `arm_in_left` | 1.4 s | 1.1, 0.05 | 24 of 254 | 5.1 | 0.25 s | 64 | Make anew | film | the forearm whips through the crack and the elbow folds as if broken; the rest of her doesn't take part |
-| `arm_held_left` | 2 s | loop | 2 of 254 | 0.02 | 0 s | 64 | Fine | numbers |  |
-| `arm_out_left` | 1.2 s | 0, 1 | 24 of 254 | 5.01 | 0.65 s | 64 | Make anew | film | the same backward, and it starts with a jump |
-| `arm_in_right` | 1.4 s | 1.1, 0.05 | 24 of 254 | 5.08 | 0.3 s | 64 | Make anew | numbers | not filmed, made like `arm_in_left` |
-| `arm_held_right` | 2 s | loop | 2 of 254 | 0.02 | 0 s | 64 | Fine | numbers |  |
-| `arm_out_right` | 1.2 s | 0, 1 | 24 of 254 | 4.99 | 0.7 s | 64 | Make anew | numbers | not filmed, made like `arm_out_left` |
-| `lightning_wave_left` | 1.5 s | 1.15, 0.35 | 96 of 254 | 0.27 | 0.55 s | 1 | Fine | film | the sample of docs/animation.md, third version, for the owner to judge |
-| `lightning_reach_left` | 1.5 s | 0.7, 0.7 | 96 of 254 | 0.49 | 0.2 s | 1 | Fine | numbers | not filmed, drawn from the same curves as its neighbours |
-| `lightning_lift_left` | 0.8 s | 0.75, 0.05 | 93 of 254 | 0.44 | 0.38 s | 1 | Fine | film | the sample of docs/animation.md, third version, for the owner to judge |
-| `lightning_down_left` | 2.1 s | 1.1, 0.8 | 138 of 254 | 0.42 | 0.27 s | 1 | Fine | film | the sample of docs/animation.md, third version, for the owner to judge |
-| `lightning_again_left` | 0.8 s | 0.4, 0.4 | 173 of 254 | 0.85 | 0.12 s | 1 | Fine | numbers | not filmed, drawn from the same curves as its neighbours |
-| `lightning_upbeat_left` | 1.5 s | 1.15, 0.35 | 111 of 254 | 0.27 | 0.57 s | 1 | Fine | numbers | not filmed, drawn from the same curves as the other hand's |
-| `lightning_rise_left` | 0.8 s | 0.25, 0.55 | 108 of 254 | 0.47 | 0.25 s | 1 | Fine | numbers | not filmed, drawn from the same curves as the other hand's |
-| `lightning_inward_left` | 0.8 s | 0.25, 0.55 | 174 of 254 | 0.61 | 0.1 s | 1 | Fine | numbers | not filmed, drawn from the same curves as the other hand's |
-| `lightning_outward_left` | 0.8 s | 0.65, 0.15 | 171 of 254 | 0.51 | 0.2 s | 1 | Fine | numbers | not filmed, drawn from the same curves as its neighbours |
-| `lightning_last_left_out` | 0.8 s | 0.45, 0.35 | 199 of 254 | 0.96 | 0.1 s | 1 | Fine | numbers | not filmed, drawn from the same curves as its neighbours |
-| `lightning_last_left_in` | 0.8 s | 0.3, 0.5 | 186 of 254 | 0.9 | 0.18 s | 1 | Fine | numbers | not filmed, drawn from the same curves as the other hand's |
-| `lightning_fade_left` | 3.6 s | 1.75, 1.65 | 188 of 254 | 0.34 | 0.3 s | 1 | Fine | numbers | not filmed, drawn from the same curves as the other hand's |
-| `lightning_wave_right` | 1.5 s | 0.95, 0.4 | 96 of 254 | 0.28 | 0.37 s | 1 | Fine | film | the sample of docs/animation.md, third version, for the owner to judge |
-| `lightning_reach_right` | 1.5 s | 0.65, 0.7 | 96 of 254 | 0.52 | 0.33 s | 1 | Fine | numbers | not filmed, drawn from the same curves as its neighbours |
-| `lightning_lift_right` | 0.8 s | 0.75, 0.05 | 93 of 254 | 0.44 | 0.38 s | 1 | Fine | film | the sample of docs/animation.md, third version, for the owner to judge |
-| `lightning_down_right` | 2.1 s | 1.1, 0.8 | 138 of 254 | 0.41 | 0.27 s | 1 | Fine | film | the sample of docs/animation.md, third version, for the owner to judge |
-| `lightning_again_right` | 0.8 s | 0.4, 0.4 | 173 of 254 | 0.85 | 0.12 s | 1 | Fine | numbers | not filmed, drawn from the same curves as its neighbours |
-| `lightning_upbeat_right` | 1.5 s | 0.85, 0.5 | 111 of 254 | 0.32 | 0.55 s | 1 | Fine | film | the sample of docs/animation.md, third version, for the owner to judge |
-| `lightning_rise_right` | 0.8 s | 0.2, 0.6 | 108 of 254 | 0.46 | 0.25 s | 1 | Fine | film | the sample of docs/animation.md, third version, for the owner to judge |
-| `lightning_inward_right` | 0.8 s | 0.25, 0.55 | 174 of 254 | 0.62 | 0.1 s | 1 | Fine | film | the sample of docs/animation.md, third version, for the owner to judge |
-| `lightning_outward_right` | 0.8 s | 0.65, 0.15 | 171 of 254 | 0.51 | 0.2 s | 1 | Fine | numbers | not filmed, drawn from the same curves as its neighbours |
-| `lightning_last_right_out` | 0.8 s | 0.45, 0.35 | 199 of 254 | 0.96 | 0.1 s | 1 | Fine | numbers | not filmed, drawn from the same curves as its neighbours |
-| `lightning_last_right_in` | 0.8 s | 0.3, 0.5 | 186 of 254 | 0.91 | 0.18 s | 1 | Fine | film | the sample of docs/animation.md, third version, for the owner to judge |
-| `lightning_fade_right` | 3.6 s | 1.9, 1.45 | 188 of 254 | 0.33 | 0.3 s | 1 | Fine | film | the sample of docs/animation.md, third version, for the owner to judge |
-| `lightning_hurt` | 0.4 s | 0, 0.4 | 1 of 254 | 0.5 | 0 s | 82 | Fine | numbers | only her head, over the raised hands |
-| `spawn` | 2.5 s | 1.8, 0.65 | 212 of 254 | 2.65 | 0.2 s |  | Touch up | film | grand: she comes down out of the sky, the castle rises to meet her. But she falls fastest in the first instant, her arms are mirror images and are home within 0.4 s |
-| `face_open` | 2.5 s | 0.95, 1.55 | 4 of 254 | 0.03 | 0 s | 83 | Fine | numbers |  |
-| `beam_charge` | 3 s | 0, 3 | 228 of 254 | 1.42 | 0.55 s |  | Touch up | film | calm and unmistakable, but both arms are mirror images and then stand still for 1.4 s; let one lead and both breathe |
-| `beam_fire` | 1 s | loop | 103 of 254 | 2.1 | 0 s |  | Fine | numbers |  |
-| `beam_end` | 1.5 s | 1.1, 0.05 | 225 of 254 | 1.42 | 0.6 s |  | Touch up | film | waits 0.4 s, then both arms are home in 1 s, quickest just before the end; they should float down |
-| `hurt` | 0.5 s | 0, 0.5 | 128 of 254 | 1.12 | 0.05 s | 30 | Make anew | film | her whole body jerks in 0.1 s, like something small; `lightning_hurt` shows how |
-| `phase` | 2.8 s | 1.05, 1.6 | 226 of 254 | 9.22 | 0.2 s |  | Make anew | film | 40 blocks burst open within two pictures and hold; the best pose she has deserves a way there |
-| `farewell` | 5 s | 0.9, 3 | 49 of 254 | 1.74 | 0.6 s | 48 | Fine | film | the crossed arms are hers alone |
-| `death` | 0.9 s | 0.2, 0.25 | 308 of 254 | 0.08 | 0 s |  | Touch up | numbers | all bones set off at once |
+| `doom_start` | 3 s | 2.45, 0.15 | 245 of 255 | 1.3 | 1.97 s |  | Fine | film | the right hand leads through the middle, the left comes by a wider way |
+| `doom` | 4 s | loop | 93 of 255 | 0.53 | 0.3 s | 1 | Fine | numbers |  |
+| `doom_limp_left` | 4 s | loop | 75 of 255 | 0.53 | 0 s | 4 | Fine | numbers |  |
+| `doom_limp_right` | 4 s | loop | 77 of 255 | 0.53 | 0 s | 3 | Fine | numbers |  |
+| `doom_hit_left` | 1.3 s | 0.15, 1.05 | 19 of 255 | 0.59 | 0.1 s | 65 | Fine | film | the hand gives way joint by joint and comes back, over the cast that goes on |
+| `doom_last_hit_left` | 1.3 s | 0.15, 1.05 | 19 of 255 | 0.59 | 0.1 s | 65 | Fine | numbers | the same with the other hand down |
+| `doom_down_left` | 2.2 s | 0.75, 0.35 | 227 of 255 | 2.11 | 0.93 s |  | Fine | film | shoulder, elbow, wrist fall one after the other, and she is drawn along |
+| `doom_down_left_beam` | 2.2 s | 0.75, 0.35 | 227 of 255 | 2.11 | 0.93 s |  | Fine | film | the same with her face open |
+| `doom_limp_left_beam_wait` | 4 s | loop | 75 of 255 | 0.53 | 0 s | 4 | Fine | numbers |  |
+| `doom_hit_right` | 1.3 s | 0.15, 1.05 | 19 of 255 | 0.62 | 0.1 s | 65 | Fine | numbers | the hand gives way joint by joint and comes back, over the cast that goes on |
+| `doom_last_hit_right` | 1.3 s | 0.15, 1.05 | 19 of 255 | 0.62 | 0.1 s | 65 | Fine | film | the same with the other hand down |
+| `doom_down_right` | 2.2 s | 0.75, 0.35 | 221 of 255 | 2.11 | 0.97 s |  | Fine | numbers | shoulder, elbow, wrist fall one after the other, and she is drawn along |
+| `doom_down_right_beam` | 2.2 s | 0.75, 0.3 | 221 of 255 | 2.11 | 0.97 s |  | Fine | numbers | the same with her face open |
+| `doom_limp_right_beam_wait` | 4 s | loop | 77 of 255 | 0.53 | 0 s | 3 | Fine | numbers |  |
+| `doom_broken` | 2.5 s | 0.5, 1.8 | 268 of 255 | 2.28 | 1.03 s |  | Fine | numbers | her hips give with the arms, and the bow grows out of the fall |
+| `doom_broken_left` | 2.5 s | 0.5, 1.8 | 267 of 255 | 2.26 | 1.07 s |  | Fine | numbers | her hips give with the arm, and the bow grows out of the fall |
+| `doom_broken_right` | 2.5 s | 0.5, 1.8 | 267 of 255 | 2.22 | 1.07 s |  | Fine | film | her hips give with the arm, and the bow grows out of the fall |
+| `doom_hurt` | 0.9 s | 0.05, 0.85 | 2 of 255 | 0.38 | 0 s | 82 | Fine | numbers | the same small turn, over the cast |
+| `doom_face_open` | 2.5 s | 1, 1.5 | 97 of 255 | 0.53 | 0.75 s | 1 | Fine | numbers |  |
+| `doom_beam_charge` | 8 s | 4.3, 3.7 | 100 of 255 | 0.89 | 0.6 s | 1 | Fine | film | goes on breathing until the light falls |
+| `doom_beam_fire` | 1 s | loop | 35 of 255 | 2.1 | 0 s | 1 | Fine | numbers |  |
+| `doom_beam_end` | 2.8 s | 1, 1.8 | 100 of 255 | 0.53 | 0.5 s | 1 | Fine | numbers | the face closes in its time |
+| `doom_limp_left_face_open` | 2.5 s | 0.95, 1.55 | 79 of 255 | 0.53 | 0.8 s | 4 | Fine | numbers |  |
+| `doom_limp_left_beam_charge` | 8 s | 4.25, 3.75 | 82 of 255 | 0.89 | 0.65 s | 4 | Fine | numbers |  |
+| `doom_limp_left_beam_fire` | 1 s | loop | 20 of 255 | 2.1 | 0 s | 4 | Fine | numbers |  |
+| `doom_limp_left_beam_end` | 2.8 s | 0.95, 1.85 | 82 of 255 | 0.53 | 0.55 s | 4 | Fine | numbers |  |
+| `doom_limp_right_face_open` | 2.5 s | 0.95, 1.55 | 81 of 255 | 0.53 | 0.8 s | 3 | Fine | numbers |  |
+| `doom_limp_right_beam_charge` | 8 s | 4.35, 3.65 | 84 of 255 | 0.89 | 0.65 s | 3 | Fine | numbers |  |
+| `doom_limp_right_beam_fire` | 1 s | loop | 20 of 255 | 2.1 | 0 s | 3 | Fine | numbers |  |
+| `doom_limp_right_beam_end` | 2.8 s | 0.95, 1.85 | 84 of 255 | 0.53 | 0.55 s | 3 | Fine | numbers |  |
+| `bowed` | 4 s | loop | 109 of 255 | 0.03 | 0.3 s |  | Fine | numbers |  |
+| `always` | 16 s | loop | 5 of 255 | 0.13 | 0 s | 83 | Fine | numbers |  |
+| `idle` | 16 s | loop | 123 of 255 | 0.03 | 2.5 s |  | Fine | numbers |  |
+| `walk` | 8 s | loop | 133 of 255 | 0.08 | 1.5 s | 29 | Fine | film | she glides and hardly moves, as she should |
+| `weak_start` | 2.5 s | 1.2, 1.1 | 226 of 255 | 0.95 | 0.8 s |  | Fine | film | the bow is slow and dignified |
+| `weak` | 4 s | loop | 109 of 255 | 0.03 | 0.3 s |  | Fine | numbers |  |
+| `weak_end` | 2.5 s | 1.05, 1.25 | 226 of 255 | 0.95 | 0.9 s |  | Fine | film |  |
+| `phase` | 4.5 s | 3.9, 0.25 | 229 of 255 | 1.47 | 2.07 s |  | Fine | film | made anew: she gathers something unseen between her hands and gives it back to the sky |
+| `beam_charge` | 12 s | 0.1, 11.8 | 231 of 255 | 1.43 | 0.75 s |  | Fine | film | the right hand leads, and both breathe out of step until the light falls |
+| `beam_fire` | 1 s | loop | 5 of 255 | 2.1 | 0 s |  | Fine | film |  |
+| `beam_end` | 2.8 s | 2.1, 0.25 | 230 of 255 | 1.43 | 1.3 s |  | Fine | film | the hands float on, turn over and sink, the left one first |
+| `hurt` | 0.9 s | 0.05, 0.85 | 4 of 255 | 0.32 | 0 s | 82 | Fine | film | made anew: her face turns from the hit, a shoulder follows, nothing below cares |
+| `weak_hurt` | 0.9 s | 0.05, 0.85 | 4 of 255 | 0.33 | 0 s | 82 | Fine | numbers | the same small turn, over the bow |
+| `arm_in_left` | 2.6 s | 2.05, 0.4 | 165 of 255 | 0.88 | 0.38 s |  | Fine | film | made anew: she reaches in wrist first and leans after it, and the elbow opens |
+| `arm_held_left` | 4 s | loop | 29 of 255 | 0.02 | 0 s |  | Fine | numbers |  |
+| `arm_out_left` | 2.6 s | 0.45, 2 | 136 of 255 | 0.87 | 0.95 s |  | Fine | film | made anew: elbow first, the hand is drawn out last and sinks home |
+| `arm_in_right` | 2.6 s | 2.05, 0.4 | 165 of 255 | 0.87 | 0.33 s |  | Fine | numbers | made anew: she reaches in wrist first and leans after it, and the elbow opens |
+| `arm_held_right` | 4 s | loop | 29 of 255 | 0.02 | 0 s |  | Fine | numbers |  |
+| `arm_out_right` | 2.6 s | 0.45, 2 | 136 of 255 | 0.87 | 0.93 s |  | Fine | numbers | made anew: elbow first, the hand is drawn out last and sinks home |
+| `lightning_wave_left` | 1.5 s | 1.15, 0.35 | 96 of 255 | 0.27 | 0.55 s | 1 | Fine | film | the sample of docs/animation.md, third version, for the owner to judge |
+| `lightning_reach_left` | 1.5 s | 0.7, 0.7 | 96 of 255 | 0.49 | 0.2 s | 1 | Fine | numbers | not filmed, drawn from the same curves as its neighbours |
+| `lightning_lift_left` | 0.8 s | 0.75, 0.05 | 93 of 255 | 0.44 | 0.38 s | 1 | Fine | film | the sample of docs/animation.md, third version, for the owner to judge |
+| `lightning_down_left` | 2.1 s | 1.1, 0.8 | 138 of 255 | 0.42 | 0.27 s | 1 | Fine | film | the sample of docs/animation.md, third version, for the owner to judge |
+| `lightning_again_left` | 0.8 s | 0.4, 0.4 | 173 of 255 | 0.85 | 0.12 s | 1 | Fine | numbers | not filmed, drawn from the same curves as its neighbours |
+| `lightning_upbeat_left` | 1.5 s | 1.15, 0.35 | 111 of 255 | 0.27 | 0.57 s | 1 | Fine | numbers | not filmed, drawn from the same curves as the other hand's |
+| `lightning_rise_left` | 0.8 s | 0.25, 0.55 | 108 of 255 | 0.47 | 0.25 s | 1 | Fine | numbers | not filmed, drawn from the same curves as the other hand's |
+| `lightning_inward_left` | 0.8 s | 0.25, 0.55 | 174 of 255 | 0.61 | 0.1 s | 1 | Fine | numbers | not filmed, drawn from the same curves as the other hand's |
+| `lightning_outward_left` | 0.8 s | 0.65, 0.15 | 171 of 255 | 0.51 | 0.2 s | 1 | Fine | numbers | not filmed, drawn from the same curves as its neighbours |
+| `lightning_last_left_out` | 0.8 s | 0.45, 0.35 | 199 of 255 | 0.96 | 0.1 s | 1 | Fine | numbers | not filmed, drawn from the same curves as its neighbours |
+| `lightning_last_left_in` | 0.8 s | 0.3, 0.5 | 186 of 255 | 0.9 | 0.18 s | 1 | Fine | numbers | not filmed, drawn from the same curves as the other hand's |
+| `lightning_fade_left` | 3.6 s | 1.75, 1.65 | 188 of 255 | 0.34 | 0.3 s | 1 | Fine | numbers | not filmed, drawn from the same curves as the other hand's |
+| `lightning_wave_right` | 1.5 s | 0.95, 0.4 | 96 of 255 | 0.28 | 0.37 s | 1 | Fine | film | the sample of docs/animation.md, third version, for the owner to judge |
+| `lightning_reach_right` | 1.5 s | 0.65, 0.7 | 96 of 255 | 0.52 | 0.33 s | 1 | Fine | numbers | not filmed, drawn from the same curves as its neighbours |
+| `lightning_lift_right` | 0.8 s | 0.75, 0.05 | 93 of 255 | 0.44 | 0.38 s | 1 | Fine | film | the sample of docs/animation.md, third version, for the owner to judge |
+| `lightning_down_right` | 2.1 s | 1.1, 0.8 | 138 of 255 | 0.41 | 0.27 s | 1 | Fine | film | the sample of docs/animation.md, third version, for the owner to judge |
+| `lightning_again_right` | 0.8 s | 0.4, 0.4 | 173 of 255 | 0.85 | 0.12 s | 1 | Fine | numbers | not filmed, drawn from the same curves as its neighbours |
+| `lightning_upbeat_right` | 1.5 s | 0.85, 0.5 | 111 of 255 | 0.32 | 0.55 s | 1 | Fine | film | the sample of docs/animation.md, third version, for the owner to judge |
+| `lightning_rise_right` | 0.8 s | 0.2, 0.6 | 108 of 255 | 0.46 | 0.25 s | 1 | Fine | film | the sample of docs/animation.md, third version, for the owner to judge |
+| `lightning_inward_right` | 0.8 s | 0.25, 0.55 | 174 of 255 | 0.62 | 0.1 s | 1 | Fine | film | the sample of docs/animation.md, third version, for the owner to judge |
+| `lightning_outward_right` | 0.8 s | 0.65, 0.15 | 171 of 255 | 0.51 | 0.2 s | 1 | Fine | numbers | not filmed, drawn from the same curves as its neighbours |
+| `lightning_last_right_out` | 0.8 s | 0.45, 0.35 | 199 of 255 | 0.96 | 0.1 s | 1 | Fine | numbers | not filmed, drawn from the same curves as its neighbours |
+| `lightning_last_right_in` | 0.8 s | 0.3, 0.5 | 186 of 255 | 0.91 | 0.18 s | 1 | Fine | film | the sample of docs/animation.md, third version, for the owner to judge |
+| `lightning_fade_right` | 3.6 s | 1.9, 1.45 | 188 of 255 | 0.33 | 0.3 s | 1 | Fine | film | the sample of docs/animation.md, third version, for the owner to judge |
+| `lightning_hurt` | 0.4 s | 0, 0.4 | 1 of 255 | 0.5 | 0 s | 82 | Fine | numbers | only her head, over the raised hands |
+| `spawn` | 2.5 s | 1.8, 0.65 | 212 of 255 | 2.65 | 0.2 s |  | Fine | film | approved by the owner; it is bent into her standing |
+| `face_open` | 2.5 s | 0.95, 1.55 | 4 of 255 | 0.03 | 0 s | 83 | Fine | numbers |  |
+| `farewell` | 5 s | 0.9, 3 | 49 of 255 | 1.74 | 0.6 s | 48 | Fine | film | the crossed arms are hers alone |
+| `death` | 0.9 s | 0.2, 0.25 | 308 of 255 | 0.08 | 0 s |  | Touch up | numbers | all bones set off at once |
 
 ## Celophane arm
 
@@ -188,16 +192,16 @@ The looks from Leather to Netherite were not filmed. Their `attack` and `death` 
 
 | Move | Length | Before, after | Bones | Pace | Spread | Left out | Verdict | From | Why |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `out_left` | 0.8 s | 0.35, 0.35 | 34 of 80 | 6.11 | 0.03 s |  | Touch up | numbers | short for so large an arm, and all of it sets off at once |
-| `strike_left` | 0.6 s | 0.3, 0.05 | 2 of 80 | 14.38 | 0 s |  | Make anew | numbers | 0.6 s with two moving bones: a stick that falls. The hand of someone this large needs weight and an echo |
-| `rest_left` | 2 s | loop | 9 of 80 | 0.18 | 0 s |  | Fine | numbers |  |
-| `fist_left` | 1.5 s | 0.8, 0.65 | 16 of 80 | 9.18 | 0.18 s |  | Fine | numbers |  |
-| `back_left` | 0.9 s | 0.55, 0.3 | 35 of 80 | 6.97 | 0.05 s |  | Touch up | numbers | short for so large an arm, and all of it sets off at once |
-| `out_right` | 0.8 s | 0.35, 0.35 | 34 of 80 | 6.11 | 0.03 s |  | Touch up | numbers | short for so large an arm, and all of it sets off at once |
-| `strike_right` | 0.6 s | 0.3, 0.05 | 2 of 80 | 14.27 | 0 s |  | Make anew | numbers | 0.6 s with two moving bones: a stick that falls. The hand of someone this large needs weight and an echo |
-| `rest_right` | 2 s | loop | 9 of 80 | 0.18 | 0 s |  | Fine | numbers |  |
-| `fist_right` | 1.5 s | 0.8, 0.65 | 16 of 80 | 9.1 | 0.18 s |  | Fine | numbers |  |
-| `back_right` | 0.9 s | 0.55, 0.3 | 35 of 80 | 6.97 | 0.05 s |  | Touch up | numbers | short for so large an arm, and all of it sets off at once |
+| `out_left` | 1.6 s | 0.25, 1.3 | 35 of 80 | 2.59 | 0.32 s |  | Fine | film | the fingertips feel for the air, then the arm slides after them |
+| `strike_left` | 2.2 s | 0.9, 0.4 | 16 of 80 | 8.1 | 0.1 s |  | Fine | film | made anew: the wrist lifts, the hand waits, falls with all its weight and slaps down last |
+| `rest_left` | 2 s | loop | 14 of 80 | 0.54 | 0.55 s |  | Fine | film | its fingers tap once |
+| `fist_left` | 2.7 s | 1.4, 1.2 | 16 of 80 | 5.1 | 0.28 s |  | Fine | numbers | closes from the little finger, one blow, opens where it lies |
+| `back_left` | 1.7 s | 1.3, 0.35 | 35 of 80 | 3.23 | 0.5 s |  | Fine | film | the wrist goes first, the fingers are drawn in last |
+| `out_right` | 1.6 s | 0.25, 1.3 | 35 of 80 | 2.59 | 0.32 s |  | Fine | numbers | the fingertips feel for the air, then the arm slides after them |
+| `strike_right` | 2.2 s | 0.9, 0.4 | 16 of 80 | 8.06 | 0.1 s |  | Fine | numbers | made anew: the wrist lifts, the hand waits, falls with all its weight and slaps down last |
+| `rest_right` | 2 s | loop | 14 of 80 | 0.54 | 0.55 s |  | Fine | numbers | its fingers tap once |
+| `fist_right` | 2.7 s | 1.4, 1.2 | 16 of 80 | 5.06 | 0.28 s |  | Fine | numbers | closes from the little finger, one blow, opens where it lies |
+| `back_right` | 1.7 s | 1.3, 0.35 | 35 of 80 | 3.23 | 0.5 s |  | Fine | numbers | the wrist goes first, the fingers are drawn in last |
 
 ## Frater
 

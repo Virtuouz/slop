@@ -497,6 +497,7 @@ public class LightningGameTest implements FabricGameTest {
                         if (casts[0] == 1) {
                             // Lightning takes her hands again long before the next one is due.
                             fight(boss).doom().cancel(boss);
+                            boss.stopAnimation();
                         }
                     }
                     if (boss.animation().startsWith("lightning_")) {

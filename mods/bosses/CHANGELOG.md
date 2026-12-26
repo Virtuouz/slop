@@ -28,6 +28,9 @@ Frater 474 and Bula have their models.
 - Frater 474 has his look, with his two shadow brothers. His attacks are still to come.
 - Celophane casts quick lightning: a ring warns while her hand rises from below, then a bolt strikes. Later
   she conducts rows of them with both hands. No fire, no block damage.
+- Celophane moves with the same calm grace in everything she does: how she changes phase, raises her hands for
+  Doom, loses them and falls, opens her face for the beam, and turns from a hit. No move of hers breaks off
+  into the next any more.
 - Bula has his model, twenty blocks tall. He hovers and wanders, comes down to the ground in his
   weak state, and has the animations for his staff, throw, binding and possession, which the fight
   will use.
@@ -41,6 +44,11 @@ Frater 474 and Bula have their models.
   which attacks it has, when each comes and how hard it hits. Data packs can change parts of it, and
   so can a server's owner in `config/slop_bosses/fights/<boss>.json`. Operators are told in the game
   about a file with a mistake.
+- A boss's file can say what speaks for an attack: how near and how close together players are, their health, who
+  heals, shoots, hides or is down, lost followers, the space around it. The best move is then likely, never
+  certain, and one that waits gets likelier until it must come. Attacks and scenes can belong to a share of
+  the boss's health, once or again and again, and phases can start anywhere. `/slop_bosses attacks why` tells the
+  reasons. No boss of ours uses it yet, so all fights are as before.
 - Morwenna is on that engine too, and fights as before. Her numbers moved from `config/slop_bosses.json` to
   her own file; what an owner had changed there still counts.
 - `/slop_bosses move <attack>` starts an attack, and `/slop_bosses attacks` says what a boss could do

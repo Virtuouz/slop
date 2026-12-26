@@ -57,15 +57,15 @@ public class DoomFight extends BossBehavior {
     private static final ResourceLocation FIELD = SlopBosses.id("doom");
     private static final ResourceLocation BEAM = SlopBosses.id("doom");
 
-    // How long the model's clips take.
-    private static final int RAISE_TICKS = 60;
-    private static final int HIT_TICKS = 10;
-    private static final int DOWN_TICKS = 20;
-    private static final int BROKEN_TICKS = 50;
-    private static final int BEAM_END_TICKS = 30;
+    // How long the model's clips take. CelophaneTimesTest compares them.
+    static final int RAISE_TICKS = 60;
+    static final int HIT_TICKS = 26;
+    static final int DOWN_TICKS = 44;
+    static final int BROKEN_TICKS = 50;
+    static final int BEAM_END_TICKS = 56;
 
     /** Her cry at the change of phase goes first. */
-    private static final int AFTER_PHASE = 60;
+    private static final int AFTER_PHASE = CelophaneFight.PHASE_TICKS;
 
     private static final int RETRY = 100;
 
@@ -81,7 +81,6 @@ public class DoomFight extends BossBehavior {
     private int wait;
     private int warning;
     private int beamWait;
-    private int resumeCharge;
     private float yaw;
     @Nullable private DoomSpot spot;
     @Nullable private BlackHole hole;
@@ -268,7 +267,7 @@ public class DoomFight extends BossBehavior {
 
     private void idle(Boss boss) {
         waitsForHands = false;
-        List<Double> phases = boss.settings().phaseHealth();
+        List<Double> phases = boss.phaseHealth();
         if (phases.isEmpty()
                 || boss.phase() < phases.size()
                 || !boss.fight().engaged()
@@ -449,15 +448,14 @@ public class DoomFight extends BossBehavior {
             broken(boss, side);
             return;
         }
-        boss.play("doom_down_" + DoomHands.SIDES[side], DOWN_TICKS);
-        boss.loop(clip());
+        // Her face stays open for a beam that isn't over.
+        String open = beam == null ? "" : "_beam";
+        boss.play("doom_down_" + DoomHands.SIDES[side] + open, DOWN_TICKS);
+        boss.loop(clip() + (beam == null ? "" : "_beam_wait"));
         DoomHands.place(boss, down);
         weaken();
         if (hole != null) {
             hole.setLook(look(boss));
-        }
-        if (beam != null && beamShown != BeamPhase.COLUMN) {
-            resumeCharge = DOWN_TICKS;
         }
     }
 
@@ -500,17 +498,17 @@ public class DoomFight extends BossBehavior {
             // The fire it leaves goes on without her.
             beam = null;
             beamAt = null;
-            resumeCharge = 0;
             boss.loop(clip());
             boss.play(clip() + "_beam_end", BEAM_END_TICKS);
         } else if (phase == BeamPhase.COLUMN) {
-            if (beamShown != phase) {
-                boss.play(clip() + "_beam_fire", 1);
+            // A hand that falls does so before her body trembles with the light.
+            if (!boss.animation().startsWith("doom_down_")) {
+                if (beamShown != phase) {
+                    boss.play(clip() + "_beam_fire", 1);
+                }
+                boss.loop(clip() + "_beam_fire");
             }
-            boss.loop(clip() + "_beam_fire");
             beamShown = phase;
-        } else if (resumeCharge > 0 && --resumeCharge == 0) {
-            boss.play(clip() + "_beam_charge", chargeTicks(beam) - beam.age());
         }
     }
 
@@ -589,7 +587,6 @@ public class DoomFight extends BossBehavior {
             beam = null;
         }
         beamAt = null;
-        resumeCharge = 0;
     }
 
     /** Ends Doom. */
@@ -618,7 +615,7 @@ public class DoomFight extends BossBehavior {
 
     @Override
     public void phaseChanged(Boss boss, int phase) {
-        if (state == State.IDLE && phase >= boss.settings().phaseHealth().size()) {
+        if (state == State.IDLE && phase >= boss.phaseHealth().size()) {
             wait = AFTER_PHASE;
         }
     }
