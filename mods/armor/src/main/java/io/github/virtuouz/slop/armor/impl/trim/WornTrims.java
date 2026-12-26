@@ -54,7 +54,7 @@ public final class WornTrims {
     private static final int SECOND = 20;
     private static final double SPARKS_REST = 10;
     private static final ResourceLocation SPARKS = SlopArmor.id("sparks");
-    private static final Perf.Part PERF = Perf.part(SlopArmor.MOD_ID, "trims");
+    static final Perf.Part PERF = Perf.part(SlopArmor.MOD_ID, "trims");
 
     private static final Map<UUID, State> STATES = new HashMap<>();
     // What each player's game was told last. Outlives the state, to take back what it said.
@@ -351,6 +351,7 @@ public final class WornTrims {
                 judge(state);
             }
             Magnet.tick(player, turn);
+            Wayfinder.tick(player, now);
             move(player);
         }
     }
@@ -360,6 +361,9 @@ public final class WornTrims {
         WallPass.tick(player);
         WingBeat.tick(player);
         LongRun.tick(player);
+        TreeFelling.tick(player);
+        OreSense.tick(player);
+        FieldHarvest.tick(player);
     }
 
     private static void forget(ServerPlayer player) {

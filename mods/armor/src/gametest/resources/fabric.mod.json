@@ -18,6 +18,8 @@
       "io.github.virtuouz.slop.armor.test.ArmorGemsGameTest",
       "io.github.virtuouz.slop.armor.test.TrimMoveGameTest",
       "io.github.virtuouz.slop.armor.test.TrimGameTest",
+      "io.github.virtuouz.slop.armor.test.TrimGatherGameTest",
+      "io.github.virtuouz.slop.armor.test.TrimSenseGameTest",
       "io.github.virtuouz.slop.armor.test.WeightAloneGameTest",
       "io.github.virtuouz.slop.armor.test.ShellGameTest",
       "io.github.virtuouz.slop.armor.test.LiningGameTest",
@@ -25,5 +27,6 @@
       "io.github.virtuouz.slop.armor.test.ShellCommandGameTest",
       "io.github.virtuouz.slop.armor.test.ArmorWorkbenchGameTest"
     ]
-  }
+  },
+  "mixins": ["slop_armor_test.mixins.json"]
 }

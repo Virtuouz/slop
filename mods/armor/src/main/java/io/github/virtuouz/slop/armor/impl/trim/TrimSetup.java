@@ -20,6 +20,12 @@ public final class TrimSetup {
         TrimRules.register(WaterBorn.ID, WaterBorn.CODEC);
         Leap.register();
         LongRun.register();
+        TreeFelling.register();
+        TrimRules.register(SmeltedDrops.ID, SmeltedDrops.CODEC);
+        OreSense.register();
+        FieldHarvest.register();
+        SculkKin.register();
+        Wayfinder.register();
         KeyMessage.register();
         WornTrims.register();
     }

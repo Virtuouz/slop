@@ -725,6 +725,45 @@ public final class TrimMoveGameTest implements FabricGameTest {
                 });
     }
 
+    /** What moves the player's body for them doesn't get to use their trims. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200)
+    public void nothingMovesWhoIsHeld(GameTestHelper helper) {
+        Walker flow = new Walker(helper, new Vec3(1.5, 2, 6.5));
+        Walker vex = new Walker(helper, BEFORE_WALL);
+        Walker spire = new Walker(helper, new Vec3(7, 2, 6.5));
+        wall(helper, 2, 2, Blocks.STONE_BRICKS);
+        flow.trims("flow", 4);
+        vex.trims("vex", 4);
+        spire.trims("spire", 4);
+        spire.player.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.ELYTRA));
+        spire.player.doTick();
+        List<Walker> all = List.of(flow, vex, spire);
+        // One that was ready before it was held.
+        flow.sneak(true);
+        vex.sneak(true);
+        helper.runAfterDelay(
+                25,
+                () -> {
+                    all.forEach(walker -> ArmorEffectGameTest.HELD.add(walker.player.getUUID()));
+                    flow.jump();
+                    vex.key(Key.PRESS);
+                    spire.player.startFallFlying();
+                    spire.key(Key.BEAT);
+                    helper.assertTrue(rests(spire.player) == 0, "Spire beat while held");
+                });
+        helper.runAfterDelay(
+                55,
+                () -> {
+                    helper.assertTrue(!flow.leapt, "Flow leapt while held");
+                    stayed(vex, "Held");
+                    all.forEach(walker -> {
+                        ArmorEffectGameTest.HELD.remove(walker.player.getUUID());
+                        walker.gone();
+                    });
+                    helper.succeed();
+                });
+    }
+
     private static int rests(ServerPlayer player) {
         return Marks.left(player, SlopArmor.id("beat_wings"), 5);
     }
