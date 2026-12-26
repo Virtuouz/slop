@@ -5,6 +5,10 @@ import io.github.virtuouz.slop.combat.api.DualWielding;
 import io.github.virtuouz.slop.combat.api.Hand;
 import io.github.virtuouz.slop.combat.api.Moveset;
 import io.github.virtuouz.slop.combat.api.Movesets;
+import io.github.virtuouz.slop.combat.api.Steering;
+import io.github.virtuouz.slop.combat.api.Step;
+import io.github.virtuouz.slop.combat.api.StepWay;
+import io.github.virtuouz.slop.combat.impl.StepMotion;
 import io.github.virtuouz.slop.combat.impl.SwingTimer;
 import io.github.virtuouz.slop.combat.impl.net.ActionMessage;
 import io.github.virtuouz.slop.combat.impl.pose.AnimationSet;
@@ -42,6 +46,12 @@ public final class PlayerPoses {
      * one.
      */
     private static final double ARM = 9;
+
+    private static final double NEVER = -1.0E9;
+    // How long legs take to stop walking before a dash and to begin again, and how long they hold
+    // still after it, while the weight is caught.
+    private static final double PLANT = 3;
+    private static final double CATCH = 5;
 
     private static final Map<Integer, State> PLAYERS = new HashMap<>();
     private static long ticks;
@@ -100,12 +110,21 @@ public final class PlayerPoses {
      * An attack that a player shows.
      *
      * @param hand the hand that strikes
+     * @param attack what the attack is by the player's choice
      * @param step the attack's place among those of that hand
+     * @param way which choice it is, as drawn for a right-handed player
      * @param length how long it takes, in ticks
      */
-    public record Swing(Hand hand, Attack attack, int step, boolean heavy, double length) {
+    public record Swing(
+            Hand hand, Attack attack, int step, StepWay way, boolean heavy, double length) {
         private BodyMotion.Blow blow() {
-            return new BodyMotion.Blow(striking(hand), step, heavy, attack.hitTick(length), length);
+            return new BodyMotion.Blow(
+                    striking(hand), step, way, heavy, attack.hitTick(length), length);
+        }
+
+        /** The same one, taking this long. */
+        public Swing lasting(double ticks) {
+            return new Swing(hand, attack, step, way, heavy, ticks);
         }
 
         @Nullable
@@ -155,10 +174,34 @@ public final class PlayerPoses {
         @Nullable Item equipped;
         long equippedAt;
         long holdUntil;
+        // When the last swing began, and the dash that it has, if any.
+        long swungAt;
+        double dashFrom;
+        double dashTo = NEVER;
 
         // Turning the body, posing it and holding each item all ask for it, in every frame.
         @Nullable Shown shown;
         double shownAt = Double.NaN;
+
+        /** A swing that began at some time may carry its body in one push. */
+        void dash(Swing swing) {
+            Step step = swing.attack().step().filter(Step::dash).orElse(null);
+            dashTo = NEVER;
+            if (step != null) {
+                int hit = swing.attack().hitTick(swing.length());
+                var window = StepMotion.Window.of(step, hit, swing.length());
+                dashFrom = swungAt + window.first();
+                dashTo = dashFrom + window.ticks();
+            }
+        }
+
+        /** How much the legs may walk now, 0 to 1. */
+        double walks(double now) {
+            double before = (dashFrom - now) / PLANT;
+            double after = (now - dashTo - CATCH) / PLANT;
+            double part = Math.clamp(Math.max(before, after), 0.0, 1.0);
+            return part * part * (3 - 2 * part);
+        }
 
         double partOf(double before, double after, float partialTick) {
             double part = before + (after - before) * partialTick;
@@ -204,13 +247,18 @@ public final class PlayerPoses {
                     if (heavy && moveset.heavy().isEmpty()) {
                         return;
                     }
+                    StepWay way = message.way();
                     Attack attack = heavy ? moveset.heavy().get() : light(moveset, message.step());
+                    attack = attack.toward(way);
                     // How long an attack takes that lasts as long as the item's speed says.
                     double whole = message.length() / attack.duration();
+                    // Where they will go next, nobody knows yet.
+                    int then = message.step() + 1;
+                    StepWay usual = light(moveset, then).choose(Steering.NONE);
                     swing(
                             p,
-                            swing(moveset, pair, message.step(), heavy, whole),
-                            heavy ? null : swing(moveset, pair, message.step() + 1, false, whole),
+                            swing(p, moveset, pair, message.step(), heavy, way, whole),
+                            heavy ? null : swing(p, moveset, pair, then, false, usual, whole),
                             moveset.twoHanded());
                 });
     }
@@ -223,20 +271,25 @@ public final class PlayerPoses {
      * An attack of a moveset or a pair.
      *
      * @param step its place in the combo, which starts over after its end
+     * @param way which of its choices it is, or none
      * @param whole how long an attack with the duration 1 takes, in ticks
      */
     public static Swing swing(
+            Player player,
             Moveset moveset,
             Optional<DualWielding.Pair> pair,
             int step,
             boolean heavy,
+            StepWay way,
             double whole) {
         Attack attack = heavy ? moveset.heavy().orElseThrow() : light(moveset, step);
+        attack = attack.toward(way);
         int at = Math.floorMod(step, moveset.light().size());
         return new Swing(
                 pair.map(both -> both.hand(at, heavy)).orElse(Hand.MAIN),
                 attack,
                 pair.map(both -> both.handStep(at, heavy)).orElse(at),
+                player.getMainArm() == HumanoidArm.RIGHT ? way : way.mirrored(),
                 heavy,
                 Math.max(SwingTimer.SHORTEST, attack.duration() * whole));
     }
@@ -355,7 +408,10 @@ public final class PlayerPoses {
 
     /** What the attacks of the weapon now held were last worked out for. */
     private record Prepared(
-            AnimationSet set, List<BodyMotion.Blow> combo, BodyMotion.Blow heavy, double hold) {}
+            AnimationSet set,
+            List<List<BodyMotion.Blow>> combo,
+            BodyMotion.Blow heavy,
+            double hold) {}
 
     @Nullable private static Prepared prepared;
 
@@ -363,15 +419,16 @@ public final class PlayerPoses {
      * Works out in the background how the own player's attacks will move, so that the first one
      * doesn't make the picture stop. Called every tick.
      *
-     * @param combo the light attacks in their order
+     * @param combo the light attacks in their order, each in all the ways it can go
      */
     public static void prepare(
-            Player player, List<Swing> combo, @Nullable Swing heavy, double holdTicks) {
+            Player player, List<List<Swing>> combo, @Nullable Swing heavy, double holdTicks) {
         Animations.Held held = Animations.of(player);
         if (held == null) {
             return;
         }
-        List<BodyMotion.Blow> blows = combo.stream().map(Swing::blow).toList();
+        List<List<BodyMotion.Blow>> blows =
+                combo.stream().map(ways -> ways.stream().map(Swing::blow).toList()).toList();
         Prepared now = new Prepared(held.set(), blows, blow(heavy), holdTicks);
         if (!now.equals(prepared)) {
             prepared = now;
@@ -403,6 +460,8 @@ public final class PlayerPoses {
         }
         BodyMotion.Blow blow = swing.blow();
         state.body.swing(ticks, blow, blow(after));
+        state.swungAt = ticks;
+        state.dash(swing);
         // A light attack swings the game's arm as it begins, a heavy one as it hits.
         state.armUntil =
                 pose == null && state.body.set() == null
@@ -426,6 +485,7 @@ public final class PlayerPoses {
             return;
         }
         state.body.correct(ticks, swing.blow(), blow(after));
+        state.dash(swing);
         // The one that started last is the one corrected. The server may give it the other hand.
         HandPose running =
                 state.off.swinging(ticks)
@@ -454,7 +514,17 @@ public final class PlayerPoses {
             state.main.stop(ticks);
             state.off.stop(ticks);
             state.body.stop(ticks);
+            state.dashTo = NEVER;
         }
+    }
+
+    /**
+     * How much of the game's own walking a player shows, 0 to 1. A dash is one push, in which
+     * nobody takes a step.
+     */
+    public static float walks(Player player, float partialTick) {
+        State state = PLAYERS.get(player.getId());
+        return state == null ? 1 : (float) state.walks(ticks + partialTick);
     }
 
     /**
@@ -525,6 +595,7 @@ public final class PlayerPoses {
         state.main.stop(ticks);
         state.off.stop(ticks);
         state.body.stop(ticks);
+        state.dashTo = NEVER;
         state.rollStart = ticks;
         state.rollTicks = length;
         state.rollX = x;
@@ -639,7 +710,8 @@ public final class PlayerPoses {
         for (int i = 0; i < Channel.HOLD.size(); i++) {
             pose[Channel.HOLD.at() + i] *= grasp;
         }
-        Gait.Step step = state.gait.at(partialTick);
+        double walk = Math.clamp(pose[Channel.WALK.at()], 0.0, 1.0);
+        Gait.Step step = state.gait.at(partialTick).walking(walk * state.walks(now));
         if (player == Minecraft.getInstance().player) {
             state.sway.apply(pose, step, state.body.set().weight(), partialTick);
         }

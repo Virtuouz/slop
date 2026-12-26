@@ -1,6 +1,18 @@
 # Unreleased
 
 - With Slop Titles the stagger bar of a boss lies inside its styled boss bar.
+- An attack can carry the player over the ground, as part of the swing, and the movement keys can
+  direct it: ahead, back or to a side, each with its own distance, hop, shape, timing and look. It
+  can be a dash, in which the legs don't walk. A direction held at the click still counts if the keys
+  are let go before the attack begins.
+- A drawn attack can turn the whole body about itself, and hold back the walking of the legs. The
+  own view doesn't turn with it.
+- A moveset can reward a light combo in which every attack hits an enemy with a little more damage,
+  which adds up and quickly runs out. Small fields below the crosshair show it.
+- In your own view a heavy weapon goes over the arm on its way into a block, instead of
+  whipping the arm around.
+- Steps and rewards are for data packs. None of the engine's own weapons does either yet, and without
+  the new fields a moveset works as before.
 - Tells other mods who is in a roll, on the server and in the player's own game. Needs Slop Core 0.30.0.
 - Whoever is down, with Slop Downed, neither swings, blocks nor rolls.
 - A weapon's tooltip can say how much its block stops and costs, for Slop Weapons.

@@ -1,12 +1,7 @@
 {
   "ground": {
     "top": "minecraft:no_such_block",
-    "below": "minecraft:clay",
-    "patches": {
-      "minecraft:ice": {
-        "noise": "minecraft:no_such_noise"
-      }
-    }
+    "below": "minecraft:clay"
   },
   "growth": {
     "features": {
