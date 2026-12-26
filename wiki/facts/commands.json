@@ -380,6 +380,22 @@
     "mod": "core"
   },
   {
+    "name": "slop_biomes",
+    "argument": false,
+    "level": 2,
+    "runs": false,
+    "then": [
+      {
+        "name": "check",
+        "argument": false,
+        "level": 2,
+        "runs": true,
+        "then": []
+      }
+    ],
+    "mod": "biomes"
+  },
+  {
     "name": "slop_bosses",
     "argument": false,
     "level": 2,
