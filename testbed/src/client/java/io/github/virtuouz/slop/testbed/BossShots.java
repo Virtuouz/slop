@@ -92,9 +92,10 @@ import org.slf4j.LoggerFactory;
  * stands still, and {@code helps <name> <ticks>} has them hold the use key on the player.
  * {@code shoots <name>} has them attack with a wand of Slop Magic.
  *
- * <p>{@code biome <id>} takes the pictures of {@link BiomeShots}. A script with it opens a new
- * world of the usual kind instead of a flat one. {@code packs <id,id>} switches data packs on for
- * that world; {@code file/<name>} is a folder or zip in {@code run/shots/datapacks}.
+ * <p>{@code biome <id> [name]} takes the pictures of {@link BiomeShots}. Use {@code biome_client
+ * off} or {@code biome_client on} before the step to compare the same land. A script with it opens
+ * a new world of the usual kind instead of a flat one. {@code packs <id,id>} switches data packs on
+ * for either; {@code file/<name>} is a folder or zip in {@code run/shots/datapacks}.
  */
 public final class BossShots implements ClientModInitializer {
     private static final int SETTLE_TICKS = 60;
@@ -592,7 +593,9 @@ public final class BossShots implements ClientModInitializer {
                                 Difficulty.NORMAL,
                                 true,
                                 rules,
-                                biomes ? packs(game, world) : WorldDataConfiguration.DEFAULT),
+                                biomes || !asked("packs").isEmpty()
+                                        ? packs(game, world)
+                                        : WorldDataConfiguration.DEFAULT),
                         new WorldOptions(1, false, false),
                         registries ->
                                 registries

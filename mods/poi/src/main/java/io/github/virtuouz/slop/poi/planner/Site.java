@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.poi.planner;
 
+import io.github.virtuouz.slop.poi.planner.plan.Damage.Climate;
 import io.github.virtuouz.slop.poi.planner.plan.Facing;
 import java.util.List;
 
@@ -12,6 +13,7 @@ import java.util.List;
  * @param ground the ground's height for every column, row by row along x, or empty for flat ground
  *     at 0
  * @param dimension the id of the dimension, or empty if it isn't known
+ * @param climate what can settle or grow here, sampled at the middle of the site
  */
 public record Site(
         String kind,
@@ -20,13 +22,28 @@ public record Site(
         int height,
         Facing entrance,
         List<Integer> ground,
-        String dimension) {
+        String dimension,
+        Climate climate) {
+    public Site(
+            String kind,
+            int width,
+            int length,
+            int height,
+            Facing entrance,
+            List<Integer> ground,
+            String dimension) {
+        this(kind, width, length, height, entrance, ground, dimension, Climate.MILD);
+    }
+
     public Site(
             String kind, int width, int length, int height, Facing entrance, List<Integer> ground) {
         this(kind, width, length, height, entrance, ground, "");
     }
 
     public Site {
+        if (dimension.equals("minecraft:the_nether")) {
+            climate = Climate.NETHER;
+        }
         ground = List.copyOf(ground);
         if (!ground.isEmpty() && ground.size() != width * length) {
             throw new IllegalArgumentException("The ground doesn't cover the site");

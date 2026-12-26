@@ -26,7 +26,7 @@ import net.minecraft.world.level.block.state.properties.SlabType;
  * the space inside them carved out, and one block for each marker. Enough to walk through and check
  * a plan until there is a better builder. Every door is an open doorway.
  *
- * <p>A history's damage breaks only the upper parts of the outer walls and roofs, never what is the
+ * <p>Legacy damage breaks only the upper parts of the outer walls and roofs, never what is the
  * floor of a room or corridor or what stands around stairs: the plan was walked without it.
  *
  * <p>What has no volume around it, below ground, is closed on every side, so that no water or lava
@@ -76,6 +76,10 @@ final class PlainBuilder implements Builder {
             door.passage().forEach(draw::clear);
         }
         for (Opening opening : plan.openings()) {
+            if (plan.damage().isPresent() && opening.kind().equals("breach")) {
+                // Weathering cuts through the finished roof too.
+                continue;
+            }
             if (opening.kind().equals("window")) {
                 draw.fill(opening.box(), "window", Blocks.IRON_BARS);
             } else {
@@ -266,7 +270,7 @@ final class PlainBuilder implements Builder {
             int lastX = from.x() + box.width() - 1;
             int lastZ = from.z() + box.length() - 1;
             int roof = from.y() + box.height() - 1;
-            double damage = place.saved().history().damage();
+            double damage = place.saved().history().legacyDamage();
             for (int x = Math.max(from.x(), canvas.minX());
                     x <= Math.min(lastX, canvas.maxX());
                     x++) {

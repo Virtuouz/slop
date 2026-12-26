@@ -95,6 +95,12 @@ class DataFilesTest {
                 History.CODEC,
                 "history",
                 "abandoned",
+                file -> file.addProperty("kind", "burnt"),
+                "kind: there is no history burnt");
+        fails(
+                History.CODEC,
+                "history",
+                "abandoned",
                 file -> file.addProperty("light", 2),
                 "light: ");
     }
