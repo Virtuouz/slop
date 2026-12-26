@@ -162,6 +162,21 @@ class AffixConfigTest {
         assertEquals(175, rules.health(true));
     }
 
+    /** Since version 15 it counts for swings only. An owner's own number stays. */
+    @Test
+    void anOlderFileGetsTheHealthAgainstSwings() throws IOException {
+        String older =
+                """
+                {"config_version": 14, "tiers": {"nether_star": {"combat_health_percent": %s}}}\
+                """;
+        for (double[] change : new double[][] {{25, 55}, {40, 40}}) {
+            var file = file(older.formatted(change[0]));
+            assertTrue(file.load());
+            assertEquals(
+                    change[1], file.get().tiers().miniboss(Tier.NETHER_STAR).combatHealth());
+        }
+    }
+
     @Test
     void wrongValuesAreRefused() throws IOException {
         for (String setting :

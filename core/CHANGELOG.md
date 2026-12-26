@@ -8,6 +8,8 @@
     is still read.
   - `GearCommands`: what the commands for gear share.
   - `GearTooltip.rarity` in place of `tier`: no tooltip names a tier.
+  - `WithoutSwing` (`api.combat`) and the damage type tag `slop_core:without_swing`: damage that no swing dealt.
+    All projectiles are in it, and a mod adds its own.
 - New in 0.30.0:
   - `Rolling` (`api.combat`): who is in a roll just now, for mods that work without the combat engine.
   - `GearSource` knows strong mobs (`STRONG_MOB`; tag `slop_core:strong_mobs` and

@@ -131,10 +131,12 @@ Slop Combat makes it larger for a group. Without Slop Combat fights are unchange
 need no mod.
 
 Bosses are meant to take a while: about 2 to 3 minutes in Netherite and 4 to 6 in Nether Star for a
-lone player in full Netherite gear. Slop Combat makes a player hit harder, so while it is installed
-each health point of a boss counts for more: `tiers.netherite.combat_health_percent` (55) and
-`tiers.nether_star.combat_health_percent` (25) percent more. It takes less damage for it, from every
-source, as health can't pass 1024. The Charnel Titan's weak state is shorter then too
+lone player in full Netherite gear. Slop Combat makes a player's swings stronger, so while it is
+installed each health point of a boss counts for more against them: `tiers.netherite.combat_health_percent`
+(55) and `tiers.nether_star.combat_health_percent` (55) percent more. It takes less damage for it, as
+health can't pass 1024. What no swing dealt does its full damage: all projectiles, and whatever a mod
+or data pack adds to the damage type tag `slop_core:without_swing`, such as a spell.
+The Charnel Titan's weak state is shorter then too
 (`combat_vulnerable_seconds` and `combat_unburdened_max_seconds` of `gravelord`), because staggering
 starts it more often.
 

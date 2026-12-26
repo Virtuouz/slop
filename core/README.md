@@ -345,6 +345,11 @@ For items that are vanilla's or another mod's, there is more:
   the server and in players' games. Whoever chooses one of several players passes them through
   `Downed.standingFirst`: those who are down are left out as long as somebody stands.
   `Downed.neverInsteadOf` keeps a death a death, and `Downed.when` is for a mod that brings players down.
+- `WithoutSwing.is(source)` (`api.combat`) says that no swing dealt this damage. A combat engine makes swings
+  stronger, so a boss that is tougher against them leaves the rest alone: arrows, tridents, fireballs and
+  every other projectile. For damage of your own, such as a spell's, add its damage type to the tag
+  `slop_core:without_swing`: `data/slop_core/tags/damage_type/without_swing.json` with
+  `{ "values": ["mymod:spell"] }`.
 - `Called.is(entity)` (`api.combat`) says that a monster is only part of a boss's fight: called into it, or
   standing at the boss's side. Leave it out when you hand something out for monsters or make them
   stronger. A mod puts its own into the tag `slop_core:called` of entity types.

@@ -2,6 +2,9 @@
 
 - Rewards ask for a weapon by `score` in place of `tiers`. Your file is moved over (version 15), and what
   bosses give is about as good as before. Needs Slop Core VERSION.
+- With Slop Combat, arrows and other projectiles do their full damage to Netherite and Nether Star bosses, as
+  Slop Combat makes only swings stronger. Against swings a Nether Star boss holds out longer:
+  `tiers.nether_star.combat_health_percent` is 55, before 25. Your own number stays.
 - The followers of Slop Bosses' bosses, and what these bosses call into a fight, never become elites.
   Needs Slop Core 0.29.0.
 - Everyone who took part in the fight of a Netherite or Nether Star boss gets a loot bag of their own,
