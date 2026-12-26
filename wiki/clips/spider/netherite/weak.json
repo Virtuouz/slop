@@ -2,12 +2,15 @@
   "still": "weak.webp",
   "width": 960,
   "height": 540,
-  "filmed": "2026-12-25",
+  "filmed": "2026-12-26",
   "from": [
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/animations/look/spider/spider_netherite.animation.json#animations/cocoon",
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/geo/look/spider/spider_netherite.geo.json",
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/spider/spider_netherite.png",
     "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/SilkTyrantMoves.java#Cocoon"
   ],
-  "fingerprint": "990bd0c5f5f6e317"
+  "fingerprint": "990bd0c5f5f6e317",
+  "video": "weak.mp4",
+  "asset": "spider-netherite-weak-18ad0c7c.mp4",
+  "sha256": "18ad0c7c40ae39ca42731cb0378ab6bb11491003d800b094876fcfa3a416a1a4"
 }

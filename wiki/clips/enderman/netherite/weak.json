@@ -1,0 +1,16 @@
+{
+  "still": "weak.webp",
+  "width": 960,
+  "height": 540,
+  "filmed": "2026-12-26",
+  "from": [
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/animations/look/enderman/enderman_netherite.animation.json#animations/sightless",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/geo/look/enderman/enderman_netherite.geo.json",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/enderman/enderman_netherite.png",
+    "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/VoidHeraldMoves.java#Sightless"
+  ],
+  "fingerprint": "6a7752182f8df57f",
+  "video": "weak.mp4",
+  "asset": "enderman-netherite-weak-81200e1d.mp4",
+  "sha256": "81200e1d35f3f090413b41cd127d487b44f7a2a0d86e5e76404b82f587b4d35b"
+}

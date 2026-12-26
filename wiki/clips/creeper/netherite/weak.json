@@ -2,12 +2,15 @@
   "still": "weak.webp",
   "width": 960,
   "height": 540,
-  "filmed": "2026-12-25",
+  "filmed": "2026-12-26",
   "from": [
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/animations/look/creeper/creeper_netherite.animation.json#animations/burnout",
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/geo/look/creeper/creeper_netherite.geo.json",
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/creeper/creeper_netherite.png",
     "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/CataclysmMoves.java#BurntOut"
   ],
-  "fingerprint": "5b18a59272c171b5"
+  "fingerprint": "5b18a59272c171b5",
+  "video": "weak.mp4",
+  "asset": "creeper-netherite-weak-1be8b39e.mp4",
+  "sha256": "1be8b39ebac5919c80f4922ec49f64847d8f4de1090cfa555f6cecc44aa824c3"
 }

@@ -80,6 +80,9 @@ export function buildSite(options) {
   /** @param told whether it is on a page that is hidden as a whole */
   const coming = (open, told = false) => (open.length ? `<section class="part"><h2>Still coming</h2><ul class="issues">${open.map(i => issueLine(i, told)).join('')}</ul></section>` : '');
 
+  /** The clip of something that only some of its kind have. The others don't say that one follows. */
+  const filmed = (id, name) => (clips.has(id) ? clipBox([id], name) : '');
+
   /** @param secret whether it is behind a veil, so that its address must not say what it shows */
   function clipBox(ids, name, secret = false) {
     const id = ids.find(i => clips.has(i));
@@ -395,7 +398,7 @@ ${mine ? `<div class="plain"><h2>Keywords only they have</h2><ul>${mine}</ul></d
       found(keywordName(k), `keywords/#${k.id}`, 'Keyword', text);
       // Many only change a number, so nothing is said of those without a picture.
       const shot = `keywords/${k.id}`;
-      return `<article class="entry" id="${k.id}"><h3>${escape(keywordName(k))}</h3>${k.mobs.length ? `<p class="soft">${k.mobs.map(words).join(', ')}</p>` : ''}${blocks(text, link)}${clips.has(shot) ? clipBox([shot], keywordName(k)) : ''}</article>`;
+      return `<article class="entry" id="${k.id}"><h3>${escape(keywordName(k))}</h3>${k.mobs.length ? `<p class="soft">${k.mobs.map(words).join(', ')}</p>` : ''}${blocks(text, link)}${filmed(shot, keywordName(k))}</article>`;
     };
     page({
       to: 'keywords/', title: 'Keywords', about: 'What the prefixes and suffixes in a mob’s name do.', state: 'done',
@@ -520,7 +523,7 @@ ${coming(b.open, b.secret)}`,
   // Weapons, gems and armor
 
   const gear = gearPages({
-    root, texts, facts, problems, warnings, byNumber, bosses, write, keep, veil, repository: options.repository, link, page, found, list, headLine, badge, stage, ability, creature, picture, viewer, itemTexts: keywordTexts.get('items'),
+    root, texts, facts, problems, warnings, byNumber, bosses, write, keep, veil, repository: options.repository, link, page, found, list, headLine, badge, stage, filmed, ability, creature, picture, viewer, itemTexts: keywordTexts.get('items'),
   });
 
   // Items
@@ -657,7 +660,7 @@ ${viewer(star.name, `<a href="${link(star.to)}">${escape(star.name.split(',')[0]
     });
   }
 
-  for (const id of clips.keys()) if (!usedClips.has(id)) problems.add(`wiki/clips/${id}.json`, 'no ability belongs to this clip. Its path is <mob or boss>/<ability>.json, <mob>/<tier>/<ability>.json or keywords/<keyword>.json');
+  for (const id of clips.keys()) if (!usedClips.has(id)) problems.add(`wiki/clips/${id}.json`, 'no ability belongs to this clip. Its path is <mob or boss>/<ability>.json, <mob>/<tier>/<ability>.json, keywords/<keyword>.json, armor/<trim, lining or bonus of a set>.json or gem/<gem>.json');
   problems.stop();
 
   search.sort((a, b) => a.t.localeCompare(b.t));

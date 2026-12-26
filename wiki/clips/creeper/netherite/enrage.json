@@ -2,12 +2,15 @@
   "still": "enrage.webp",
   "width": 960,
   "height": 540,
-  "filmed": "2026-12-25",
+  "filmed": "2026-12-26",
   "from": [
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/animations/look/creeper/creeper_netherite.animation.json#animations/enrage",
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/geo/look/creeper/creeper_netherite.geo.json",
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/creeper/creeper_netherite.png",
     "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/CataclysmMoves.java#Eruption"
   ],
-  "fingerprint": "d3df0a79ce0cc59b"
+  "fingerprint": "d3df0a79ce0cc59b",
+  "video": "enrage.mp4",
+  "asset": "creeper-netherite-enrage-e44995f6.mp4",
+  "sha256": "e44995f686fca72747dc226c2e630a6e5ba271f81424cdd1b05027747e4586fa"
 }
