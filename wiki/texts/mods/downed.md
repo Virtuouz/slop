@@ -22,6 +22,9 @@ Falling again within {slop_downed.again_minutes} minutes is {slop_downed.again_f
 - The void kills at once, and so do a few attacks of the greatest bosses.
 - Gems, trims and armor sets sleep until you are up.
 
+### How it looks
+With [Slop Combat](/mods/combat/) you see players fall, drag themselves over the ground, kneel down to help and pull each other up by the hand, and your own hands do the same. Without it they use the game's own poses.
+
 ### What you need
 Only the server needs the mod. Players who have it too see all of this on the screen. The others read it in the chat and above the hotbar, and give up with `/downed give_up`.
 

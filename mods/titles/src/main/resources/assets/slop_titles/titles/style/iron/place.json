@@ -1,0 +1,12 @@
+{
+  "parent": "slop_titles:iron/water_card",
+  "card": {
+    "name": {
+      "fonts": [
+        "slop_titles:iron_20",
+        "slop_titles:iron_16",
+        "slop_titles:iron_14"
+      ]
+    }
+  }
+}

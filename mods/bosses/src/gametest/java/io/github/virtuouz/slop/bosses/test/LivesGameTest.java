@@ -22,9 +22,11 @@ import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.phys.AABB;
@@ -73,6 +75,12 @@ public final class LivesGameTest implements FabricGameTest {
         return boss.bossBar().getName().getContents() instanceof TranslatableContents name
                 ? name.getKey()
                 : "";
+    }
+
+    /** The kind of boss that its bar's name tells of. */
+    private static EntityType<?> told(Boss boss) {
+        HoverEvent hover = boss.bossBar().getName().getStyle().getHoverEvent();
+        return hover == null ? null : hover.getValue(HoverEvent.Action.SHOW_ENTITY).type;
     }
 
     /** The only one alive. It ends with the test, and stands still from now on. */
@@ -261,6 +269,9 @@ public final class LivesGameTest implements FabricGameTest {
                     scene.check(
                             key(next).equals("entity.slop_bosses.placeholder.second"),
                             "And the name of this life: " + key(next));
+                    scene.check(
+                            told(next) == next.getType(),
+                            "Which tells whose bar it is: " + told(next));
                     scene.check(
                             next.phaseHealth().equals(List.of(0.7, 0.4, 0.2)),
                             "Its own phases: " + next.phaseHealth());

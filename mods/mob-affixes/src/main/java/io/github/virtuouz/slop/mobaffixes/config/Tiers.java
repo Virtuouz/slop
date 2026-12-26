@@ -26,7 +26,7 @@ public record Tiers(
                     new MinibossSettings(
                             0.09, List.of(25.0, 50.0, 25.0), 900, 30, 16, 8, 2, 30, 150, 55),
                     new MinibossSettings(
-                            0.01, List.of(0.0, 0.0, 0.0, 1.0), 900, 50, 24, 14, 3, 60, 250, 25),
+                            0.01, List.of(0.0, 0.0, 0.0, 1.0), 900, 50, 24, 14, 3, 60, 250, 55),
                     BoneShardSettings.DEFAULT);
 
     static final Codec<Tiers> CODEC =
@@ -62,7 +62,7 @@ public record Tiers(
         return Settings.setting(name, MinibossSettings.codec(defaults), defaults);
     }
 
-    private double totalChance() {
+    public double totalChance() {
         double total = 0;
         for (Tier tier : Tier.values()) {
             total += chance(tier);

@@ -1,0 +1,9 @@
+{
+  "still": "slop_weapons:item/wither_bone",
+  "loops": [
+    {
+      "frames": "slop_weapons:item/wither_bone_moving",
+      "millis": 180
+    }
+  ]
+}

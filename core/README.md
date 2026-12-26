@@ -8,6 +8,17 @@ other (`api.combat`, `api.loot`, `api.poi`), [loot bags](#loot-bags), the world'
 open once it remembers something (`api.gate`). And it has what all gear shares: rarity, effects,
 gems, rolling and re-rolling (`api.gear`).
 
+## Life in a biome
+
+`api.biome.BiomeLife` (0.37.0) answers two questions on the server thread. A biome mod can
+call `BiomeLife.provide` with a `Provider` during startup. It receives the actual biome and an
+entity id. The default when no mod answers, or the provider fails, is neutral.
+
+- `BiomeLife.eliteFactor(level, pos, mobId)` gives a nonnegative multiplier, usually 1. Mob Affixes
+  applies it to the chance of any tier before checking unlocks.
+- `BiomeLife.prefers(level, pos, bossId)` says whether to favor a possible arrival site. A false
+  answer still leaves the site available.
+
 ## Boss slots
 
 A generated place (Slop POI) can keep room for a boss and name it by ID. The mod with that boss
@@ -93,7 +104,7 @@ A kind is a file, `data/<namespace>/slop_loot_bag/<path>.json`:
   "loot_table": "slop_events:bags/blood_moon",
   "name": { "translate": "item.slop_events.loot_bag.blood_moon", "fallback": "Blood Moon Spoils" },
   "color": "#C8323C",
-  "gear": { "chance": 0.6, "tiers": [4, 5] }
+  "gear": { "chance": 0.6, "score": [170, 265] }
 }
 ```
 
@@ -105,6 +116,54 @@ A kind is a file, `data/<namespace>/slop_loot_bag/<path>.json`:
   table it needs no mod to be there; without one it gives nothing.
 - The bag is a trial key with data on it and not an item of its own, as players without the mods could
   not join a server with one. They see a key with the bag's name, and can open it all the same.
+
+## Looks that move
+
+No flame, ember or smoke on an item, a block or armor stands still. What moves is data, in
+`assets/<namespace>/moving/<model>.json`, beside the model in `models/<model>.json`. A broken file is
+logged and leaves the model as it was.
+
+**An item** has a picture of what stands still and one or two loops:
+
+```json
+{
+  "still": "slop_armor:item/gem_old_grudge",
+  "loops": [{ "frames": "slop_armor:item/gem_old_grudge_moving", "millis": 180 }]
+}
+```
+
+- `frames` is a texture as wide as `still`, with the frames one under another, any size up to 64 pixels.
+  Two loops of different length repeat only after a long while.
+- **Glow**: a pixel with an alpha from 128 to 254 is as bright at night as by day. Ours use 250.
+- **Thickness**: `<texture>_depth.png` beside a texture, if there is one. Its gray divided by 32 is how many
+  pixels thick the item is there, from 1 to 7. In pictures smaller than 32 pixels it counts in 32nds of the
+  item. Without the file a pixel is 2 thick, like the game's own items.
+- All layers are laid into one picture before it becomes a model, and **the thickest pixel counts**, of the
+  same thickness the last loop. So draw a fire thinner than the basket that holds it. Two models one in
+  the other would flicker.
+
+**A block** is built into the world, so its flames move by the game's own `.mcmeta` files. The file here only
+says which faces shine in the dark: `{ "shines": ["slop_armor:block/armor_workbench_flame"] }`. They may have
+holes. An item with the block's model needs a file of its own.
+
+`core/art/moving.mjs` draws embers that breathe (`embers`) and small flames (`flame`), and stops if an ember
+would blink. `bags.mjs` shows how it is used.
+
+In Java, for looks that are put together in the game (`core.client.look`):
+
+```java
+var picture = new MovingPicture(basket, List.of(new Loop(first, 70), new Loop(second, 90)));
+Skin skin = Skin.tinted(whiteSprite);                 // the item's color provider returns the tint index
+var quads = new MovingQuads(picture, skin, List.of(skin, skin));
+// in BakedModel.getQuads, for the side null:
+return quads.at(LookClock.millis());
+```
+
+- `LookClock` is the time for everything that moves by itself. It is the game's, so it stands still while the
+  game is paused, and runs at half speed with the game's setting "Hide Lightning Flashes".
+- `Breath` is how coal glows, for tints: in quickly, out slowly, and no two breaths alike.
+- `PixelMesh` makes the model of a picture. `MovingQuads` makes what stands still once and each moment when it is
+  first seen, and forgets the moments after 20 seconds without anybody looking.
 
 ## Effects
 
@@ -324,6 +383,8 @@ For items that are vanilla's or another mod's, there is more:
   chest, a fishing rod, a trade, a crafting grid or a mob. `GearChances` is a set of settings for it.
 - `StoredRoll` keeps the roll in the item's custom data and `GearMod.hasRoll` protects it: a grid
   repair or the grindstone then refuses to lose it.
+- `GearMod.score` says how good a piece is, for [loot](#the-gear-score). `GearCommands` has what the
+  commands for it share.
 - `LootRequests.addTo` adds items to what other mods ask for, such as a boss's reward.
 - `SyncedSettings` (`api.config`) sends the settings that tooltips need to players.
 - `ArmorWeight.provide` (`api.combat`) tells the combat engine what a player's armor changes about
@@ -342,10 +403,57 @@ For items that are vanilla's or another mod's, there is more:
   Downed brings them. They are `Held` too, so whoever asks for that needs nothing more. It works on
   the server and in players' games. Whoever chooses one of several players passes them through
   `Downed.standingFirst`: those who are down are left out as long as somebody stands.
+- `BodyMoves.when(id, rank, rule)` (`api.body`) says what a player's whole body does, such as
+  crawling hurt, for a mod that draws it. Slop Combat does. If several rules have an answer, the
+  highest rank wins, and among equal ones the ID that comes first in the alphabet. Only for looks,
+  and only in players' games.
   `Downed.neverInsteadOf` keeps a death a death, and `Downed.when` is for a mod that brings players down.
+- `WithoutSwing.is(source)` (`api.combat`) says that no swing dealt this damage. A combat engine makes swings
+  stronger, so a boss that is tougher against them leaves the rest alone: arrows, tridents, fireballs and
+  every other projectile. For damage of your own, such as a spell's, add its damage type to the tag
+  `slop_core:without_swing`: `data/slop_core/tags/damage_type/without_swing.json` with
+  `{ "values": ["mymod:spell"] }`.
 - `Called.is(entity)` (`api.combat`) says that a monster is only part of a boss's fight: called into it, or
   standing at the boss's side. Leave it out when you hand something out for monsters or make them
   stronger. A mod puts its own into the tag `slop_core:called` of entity types.
+
+### The gear score
+
+One number says how good a piece is as a whole, so that loot can ask for a range of it. Players never
+see it, not even in advanced tooltips: they learn from the numbers of many finds what a good one looks
+like. All of it is in `GearScore` (`api.gear.score`), so every kind of gear stands on one scale:
+
+```
+score = 100 x strength x reach^0.5 x durability^0.1 x block^0.1 x (1 + 0.015 x armor it gives)
+        + 3 for each effect + 4 for each gem
+```
+
+Strength is what the piece does against a crafted one of iron: damage and speed, or how well armor
+protects, with what the material takes from it. Enchantments and the rarity itself don't count.
+
+| Piece | Score |
+|---|---|
+| Crafted copper, iron, diamond, netherite | 92, 100, 117, 133 |
+| Diamond sword from a wither skeleton, with two effects | about 149 |
+| The best netherite sword a chest can hold, without effects | about 165 |
+| The best netherite sword of a boss, with three effects and two gems | about 258 |
+
+| Asked for by | Score |
+|---|---|
+| Chests, fishing, trades and mobs that say nothing | 85 to 165 |
+| Strong mobs that say nothing | 100 to 190 |
+| Bosses that say nothing | 145 to 265 |
+| Iron and Diamond mobs of Mob Affixes | 85 to 130, 115 to 165 |
+| Netherite and Nether Star bosses | 145 to 210, 170 to 265 |
+
+They overlap on purpose. A file gives a range as `"score": [170, 265]`. A roller picks what can have such
+a score with what its source rolls, and the closest if nothing can.
+
+- `GearMod.score(stack, registries)` answers for a mod's own pieces, and `Gear.score` asks all mods.
+- Slop Weapons answers for other mods' weapons by their damage and speed. What shoots and has neither, such
+  as a bow, counts as iron, as that is about what it does in a second.
+- `/slopweapons score` and `/sloparmor score` tell operators the score of the piece in their hand.
+- `"tiers": [4, 5]` in older loot tables and bags is still read, as the scores those steps gave.
 
 ### Slots
 
@@ -476,7 +584,7 @@ What an item keeps (each of these is a test, for weapons and for armor):
 
 | | New blade or handle | New gem in a weapon | New gem in armor | New lining |
 |---|---|---|---|---|
-| Tier or power score, rarity, effects | stays | stays | stays | stays |
+| Strength, rarity, effects | stays | stays | stays | stays |
 | Blade, handle | the chosen one is new, the old one breaks | stays | | |
 | Kind of weapon | follows blade and handle: a scythe with a short handle is a sickle | stays | | |
 | Shell, lining | | | stay | the lining is new, the old one is lost; the shell stays |

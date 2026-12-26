@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.mobaffixes.mob;
 
 import io.github.virtuouz.slop.core.api.combat.CombatSignals;
+import io.github.virtuouz.slop.core.api.combat.WithoutSwing;
 import io.github.virtuouz.slop.mobaffixes.SlopMobAffixes;
 import io.github.virtuouz.slop.mobaffixes.behavior.Behaviors;
 import io.github.virtuouz.slop.mobaffixes.config.AffixConfig;
@@ -82,10 +83,13 @@ public final class TierStats {
         }
     }
 
-    /** How many times more each health point counts for with Slop Combat. 1 without it. */
-    public static double combatToughness(Mob mob) {
+    /**
+     * How many times more each health point counts for with Slop Combat. 1 without it, and for what
+     * no swing dealt, as Slop Combat makes only swings stronger.
+     */
+    public static double combatToughness(Mob mob, DamageSource source) {
         Tier tier = AffixedMobs.get(mob).tier();
-        return CombatSignals.isActive() && tier.isMiniboss()
+        return CombatSignals.isActive() && tier.isMiniboss() && !WithoutSwing.is(source)
                 ? 1 + SlopMobAffixes.CONFIG.get().tiers().miniboss(tier).combatHealth() / 100
                 : 1;
     }

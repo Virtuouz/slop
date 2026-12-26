@@ -31,7 +31,13 @@ look like vanilla ones, except during an ability. Bigger mobs keep all three up 
 | Dark red | Netherite (miniboss) | 0.09% | 2 miniboss and up to 2 normal |
 | Light purple | Nether Star (miniboss) | 0.01% | 2 miniboss and 3 normal |
 
-The other 72% or so are ordinary vanilla mobs.
+The other 72% or so are ordinary vanilla mobs. These are the base chances.
+
+With [Slop Biomes](../biomes/README.md#life), a biome can multiply the chance of any tier for
+all eligible mobs and again for a family, by exact entity id. The factors multiply together.
+The total stops at 100% with the same proportions between tiers. A factor of zero leaves the mob
+ordinary. This applies on the first roll where the mob appears. Moving, loading a save, explicitly
+giving a tier, and rolling for summoned or split mobs ignore the land.
 
 Diamond and Netherite unlock when a player first enters the Nether, and Nether Star when the Ender
 Dragon has been killed. Until then a higher roll becomes the highest unlocked tier. A miniboss that
@@ -98,12 +104,12 @@ bags are the loot tables `slop_mob_affixes:bags/netherite` and `bags/nether_star
 | --- | --- | --- | --- | --- |
 | Netherite: scrap | 2 | 1 | 1.1 | 2.1 |
 | Netherite: enchanted book | 1 | 0.5 | 0.5 | 1 |
-| Netherite: weapon of tier III to IV | 1 | 0.4 | 0.6 | 1 |
+| Netherite: weapon | 1 | 0.4 | 0.6 | 1 |
 | Netherite: golden apple | 0 | 0 | 0.1 | 0.1 |
 | Nether Star: netherite, in ingots | 1 | 0.5 | 0.55 | 1.05 |
 | Nether Star: upgrade template | 1 | 0.5 | 0.5 | 1 |
 | Nether Star: enchanted golden apple | 1 | 0.8 | 0.2 | 1 |
-| Nether Star: weapon of tier IV to V | 1 | 0.4 | 0.6 | 1 |
+| Nether Star: weapon | 1 | 0.4 | 0.6 | 1 |
 
 ## Titled minibosses
 
@@ -115,7 +121,7 @@ Commands and the config call them `walking_cataclysm`, `gravelord`, `bone_sovere
 | Miniboss | What makes it different | How to beat it |
 | --- | --- | --- |
 | Bloodfire Behemoth, World-Ender (creeper) | A huge blast it survives, and burning ground that takes away your room. Its moves burn up its fire, and then it goes cold, its fire close by going out, and crawls to any flame to relight, though for the first 3 s none will take | Get clear of the blast, then keep it from the fire that is left for 8 seconds: put fires out, lead it away, douse it with water, and hit it for 75% more damage |
-| Charnel Titan, Grave of Nations (zombie) | Raises zombies that leave open graves, and raises them again from there. The gravestone blocks most damage from behind. Now and then it tears off: he only cleaves, and then walks back to lift it again | Stand on a grave for a second to seal it, and fight from the front. While the stone is down, hit his bare back for double damage, also while he lifts it |
+| Charnel Titan, Grave of Nations (zombie) | Raises zombies that leave open graves, and raises them again from there. The gravestone blocks most damage from behind. Now and then it tears off: he only cleaves, and then walks back to lift it again | Stand on a grave for a second to seal it, and fight from the front. While the stone is down, hit his bare back for triple damage, also while he lifts it |
 | Crimson Matriarch, Thousandfold Maw (spider) | Hunts whoever is caught in silk, for 60% more damage. Wraps herself in a cocoon to heal | Stay out of webs, drink milk against the slowness, and jump over the lash. Tear the cocoon open before she heals: fire stops the healing |
 | Rift Colossus, Star-Eater (enderman) | Attacks from behind, punishes looking at it, and pulls you into a collapsing rift | Turn around when it vanishes, look away from the gaze, and lead its slow orbs into a wall or block them with a shield. When its eye seals shut it hunts by sound: hit it, then sneak aside |
 | Crimson Pontiff, Sleeping God (evoker) | Patterns of fangs, pages and turning beams, behind a ward that lasts while its followers live. Then the grimoire chains him to his knees and throws his followers back, and they walk to him to be sacrificed (Blood Price) | Stand in the gaps, walk with the beams, and kill the followers first. While he kneels, split between hitting him and stopping the walkers |
@@ -131,10 +137,12 @@ Slop Combat makes it larger for a group. Without Slop Combat fights are unchange
 need no mod.
 
 Bosses are meant to take a while: about 2 to 3 minutes in Netherite and 4 to 6 in Nether Star for a
-lone player in full Netherite gear. Slop Combat makes a player hit harder, so while it is installed
-each health point of a boss counts for more: `tiers.netherite.combat_health_percent` (55) and
-`tiers.nether_star.combat_health_percent` (25) percent more. It takes less damage for it, from every
-source, as health can't pass 1024. The Charnel Titan's weak state is shorter then too
+lone player in full Netherite gear. Slop Combat makes a player's swings stronger, so while it is
+installed each health point of a boss counts for more against them: `tiers.netherite.combat_health_percent`
+(55) and `tiers.nether_star.combat_health_percent` (55) percent more. It takes less damage for it, as
+health can't pass 1024. What no swing dealt does its full damage: all projectiles, and whatever a mod
+or data pack adds to the damage type tag `slop_core:without_swing`, such as a spell.
+The Charnel Titan's weak state is shorter then too
 (`combat_vulnerable_seconds` and `combat_unburdened_max_seconds` of `gravelord`), because staggering
 starts it more often.
 
@@ -208,22 +216,23 @@ players gets the new number if it was still off, and the damage for weak states 
 With Slop Weapons installed, high tiers also drop a weapon, on top of their other rewards. Without
 it these entries do nothing.
 
-| Tier | Weapon |
-| --- | --- |
-| Iron | 4%, of tier I to II |
-| Diamond | 15%, of tier II to III |
-| Netherite | 40%, of tier III to IV, and 60% in each player's bag |
-| Nether Star | 40%, of tier IV to V, and 60% in each player's bag |
+| Tier | Weapon | Its [gear score](../../core/README.md#the-gear-score) |
+| --- | --- | --- |
+| Iron | 4% | 85 to 130 |
+| Diamond | 15% | 115 to 165 |
+| Netherite | 40%, and 60% in each player's bag | 145 to 210 |
+| Nether Star | 40%, and 60% in each player's bag | 170 to 265 |
 
 A weapon drops under the same rules as the other rewards: a player must have had a hand in the kill,
 called and split mobs give none, and `doMobLoot` must be on. In the config such a reward looks like
 this:
 
 ```json
-{ "weapon": { "tiers": [4, 5], "type": "any" }, "chance": 0.4 }
+{ "weapon": { "score": [170, 265], "type": "any" }, "chance": 0.4 }
 ```
 
-`tiers` are the lowest and highest weapon tier from 1 to 5, and `type` is a weapon type such as
+`score` is how good it is from the least to the most, where 100 is crafted iron and 133 crafted
+netherite, and `type` is a weapon type such as
 `slop_weapons:hammer`, or `any`. A `named` part, such as
 `{"id": "slop_weapons:gravemaker", "boss": "gravelord", "chance": 0.625}`, has bosses with that title
 drop the named weapon that often instead. By default Gravelords drop Slop Weapons' hammer

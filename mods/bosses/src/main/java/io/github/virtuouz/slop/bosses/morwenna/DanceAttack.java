@@ -2,8 +2,11 @@ package io.github.virtuouz.slop.bosses.morwenna;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import io.github.virtuouz.slop.bosses.pillar.Pillar;
 import io.github.virtuouz.slop.bosses.pillar.PillarSpec;
+import io.github.virtuouz.slop.bosses.pillar.Pillars;
 import io.github.virtuouz.slop.core.api.config.Settings;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -16,9 +19,9 @@ import net.minecraft.world.phys.Vec3;
  * The dance of the flame pillars. She lifts her arms, then waves one hand after the other in a
  * steady beat, and each wave calls a pillar. Everything is counted in the server's ticks, and the
  * animation is started anew with each pair of waves, so that hand and pillar stay together when the
- * server lags. A ring of pillars ends it, and she stands spent.
+ * server lags. Rings of fire that spread from her end it, and she stands spent while they burn.
  */
-final class DanceAttack extends PillarAttack<DanceAttack.Numbers> {
+final class DanceAttack extends FlameAttack<DanceAttack.Numbers> {
     /**
      * Distances are in blocks.
      *
@@ -29,6 +32,7 @@ final class DanceAttack extends PillarAttack<DanceAttack.Numbers> {
      * @param swayDegrees how far she turns toward each side, so that a pillar is on the waving
      *     hand's
      * @param pillar each wave's. Its warning is the beat
+     * @param rings what both hands send out at the end
      */
     record Numbers(
             double beatSeconds,
@@ -36,11 +40,10 @@ final class DanceAttack extends PillarAttack<DanceAttack.Numbers> {
             double seconds,
             double recoverySeconds,
             double swayDegrees,
-            double ringRadius,
-            int ringPillars,
-            PillarSpec pillar) {
+            PillarSpec pillar,
+            FireRings rings) {
         private static final Numbers USUAL =
-                new Numbers(0.8, 0.65, 10, 3, 20, 6, 10, DanceSettings.DEFAULT.pillar());
+                new Numbers(0.8, 0.65, 10, 3, 20, DanceSettings.DEFAULT.pillar(), FireRings.USUAL);
 
         static final Codec<Numbers> CODEC = codec(USUAL);
 
@@ -63,18 +66,10 @@ final class DanceAttack extends PillarAttack<DanceAttack.Numbers> {
                                                     Codec.doubleRange(0, 90),
                                                     d.swayDegrees)
                                             .forGetter(Numbers::swayDegrees),
-                                    Settings.setting(
-                                                    "ring_radius",
-                                                    Codec.doubleRange(1, 32),
-                                                    d.ringRadius)
-                                            .forGetter(Numbers::ringRadius),
-                                    Settings.setting(
-                                                    "ring_pillars",
-                                                    Codec.intRange(0, 64),
-                                                    d.ringPillars)
-                                            .forGetter(Numbers::ringPillars),
                                     Settings.setting("pillar", PillarSpec.codec(d.pillar), d.pillar)
-                                            .forGetter(Numbers::pillar))
+                                            .forGetter(Numbers::pillar),
+                                    Settings.setting("rings", FireRings.codec(d.rings), d.rings)
+                                            .forGetter(Numbers::rings))
                             .apply(i, Numbers::new));
         }
     }
@@ -89,6 +84,11 @@ final class DanceAttack extends PillarAttack<DanceAttack.Numbers> {
     private static final int LIFT_TICKS = 20;
     // Where someone is heading, no farther than this.
     private static final double LEAD = 8;
+    // Someone this near the middle of another's circle needs none of their own.
+    private static final double SAME = 0.6;
+    // Free ground between a further pillar and any other, and how often a place for it is tried.
+    private static final double LANE = 1.4;
+    private static final int TRIES = 8;
 
     private Step step = Step.LIFT;
     // Ticks since the step began, or the pair of waves.
@@ -97,14 +97,10 @@ final class DanceAttack extends PillarAttack<DanceAttack.Numbers> {
     private int pairs;
     // Whose next pillar goes where they are heading, and not where they are.
     private final Set<UUID> ahead = new HashSet<>();
+    private final List<Pillar> standing = new ArrayList<>();
 
     DanceAttack(Start<Numbers> start) {
         super(start);
-    }
-
-    @Override
-    PillarSpec pillar() {
-        return settings.pillar();
     }
 
     @Override
@@ -120,6 +116,7 @@ final class DanceAttack extends PillarAttack<DanceAttack.Numbers> {
         if (isDancing()) {
             boss.followers().hold(2);
         }
+        burnRings();
         since++;
         switch (step) {
             case LIFT -> {
@@ -131,7 +128,7 @@ final class DanceAttack extends PillarAttack<DanceAttack.Numbers> {
             case WAVES -> waves();
             case LAST_WAVE -> {
                 if (since == RING_TICK + 1) {
-                    circle(settings.ringRadius() * boss.getScale(), settings.ringPillars());
+                    sendRings(settings.rings());
                 }
                 if (since >= END_TICKS) {
                     stopDancing();
@@ -140,7 +137,10 @@ final class DanceAttack extends PillarAttack<DanceAttack.Numbers> {
             }
             case SPENT -> {
                 if (since > Math.max(1, ticks(settings.recoverySeconds()))) {
-                    finish();
+                    letGo();
+                    if (ringsOver()) {
+                        finish();
+                    }
                 }
             }
         }
@@ -183,7 +183,7 @@ final class DanceAttack extends PillarAttack<DanceAttack.Numbers> {
         }
     }
 
-    /** She turns a little aside, so that her next target is on the side of the waving hand. */
+    /** She turns a little aside, so that one of them is on the side of the waving hand. */
     private void sway(List<ServerPlayer> fighters, boolean left) {
         if (fighters.isEmpty()) {
             return;
@@ -197,23 +197,66 @@ final class DanceAttack extends PillarAttack<DanceAttack.Numbers> {
                 MorwennaBehavior.TURN);
     }
 
-    /** One pillar, or two late in the fight, going around among the fighters. */
+    /**
+     * A pillar for each fighter. Late in the fight there is a further one near each, so that
+     * stepping aside takes a look first.
+     */
     private void wave(List<ServerPlayer> fighters) {
         if (fighters.isEmpty()) {
             return;
         }
-        int count = MorwennaBehavior.late(boss) ? 2 : 1;
-        for (int i = 0; i < count; i++) {
-            ServerPlayer player = hers.next(fighters);
-            // Nobody is aimed at twice by one wave: one too many goes down near someone.
-            if (i < fighters.size()) {
-                hers.turnPasses();
-                call(aim(player));
-            } else {
+        hers.turnPasses();
+        List<Vec3> marked = new ArrayList<>();
+        for (ServerPlayer player : fighters) {
+            Vec3 at = aim(player);
+            // Whoever stands with another is in the same circle. A second one would only burn
+            // twice.
+            if (nearest(marked, at) > SAME) {
+                call(at);
+                marked.add(at);
+            }
+        }
+        if (!MorwennaBehavior.late(boss)) {
+            return;
+        }
+        boolean alone = fighters.size() == 1;
+        for (ServerPlayer player : fighters) {
+            for (int i = 0; i < (alone ? 1 : TRIES); i++) {
                 double angle = boss.getRandom().nextDouble() * Mth.TWO_PI;
                 double away = 3 + 2 * boss.getRandom().nextDouble();
-                call(player.position().add(away * Math.cos(angle), 0, away * Math.sin(angle)));
+                Vec3 at = player.position().add(away * Math.cos(angle), 0, away * Math.sin(angle));
+                if (alone || leavesAWay(at, marked)) {
+                    call(at);
+                    marked.add(at);
+                    break;
+                }
             }
+        }
+    }
+
+    /** Whether someone can walk between this one and all that are marked now or still burn. */
+    private boolean leavesAWay(Vec3 at, List<Vec3> marked) {
+        double apart = settings.pillar().width() + LANE;
+        return nearest(marked, at) >= apart
+                && standing.stream()
+                        .allMatch(pillar ->
+                                pillar.isRemoved() || across(pillar.position(), at) >= apart);
+    }
+
+    private static double nearest(List<Vec3> places, Vec3 at) {
+        return places.stream().mapToDouble(place -> across(place, at)).min().orElse(1.0E9);
+    }
+
+    private static double across(Vec3 one, Vec3 other) {
+        return one.subtract(other).horizontalDistance();
+    }
+
+    private void call(Vec3 at) {
+        Pillar pillar = Pillars.call(boss, at, settings.pillar().warned(hers.beat() / 20.0));
+        if (pillar != null) {
+            standing.removeIf(Pillar::isRemoved);
+            standing.add(pillar);
+            remember(pillar);
         }
     }
 

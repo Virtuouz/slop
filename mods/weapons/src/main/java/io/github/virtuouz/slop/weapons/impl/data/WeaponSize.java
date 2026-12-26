@@ -7,15 +7,13 @@ import java.util.Map;
 import net.minecraft.resources.ResourceLocation;
 
 /**
- * How large a weapon is held in the third person: {@code
- * data/<pack>/slop_weapons/size/<name>.json}. Looks only.
+ * How large a weapon is held: {@code data/<pack>/slop_weapons/size/<name>.json}. Looks only.
  *
  * @param factor times the hold without a size
  * @param items another factor for the weapon these items are
- * @param tiers what a tier's weapon has on top of its factor, by the tier's number
+ * @param firstPerson the same in the first person, whatever the item
  */
-public record WeaponSize(
-        double factor, Map<ResourceLocation, Double> items, Map<String, Double> tiers) {
+public record WeaponSize(double factor, Map<ResourceLocation, Double> items, double firstPerson) {
     private static final Codec<Double> FACTOR = DataCodecs.number("factor", 0.25, 3);
 
     static final Codec<WeaponSize> CODEC =
@@ -26,15 +24,17 @@ public record WeaponSize(
                                             Codec.unboundedMap(ResourceLocation.CODEC, FACTOR)
                                                     .optionalFieldOf("items", Map.of())
                                                     .forGetter(WeaponSize::items),
-                                            Codec.unboundedMap(WeaponType.TIER, FACTOR)
-                                                    .optionalFieldOf("tiers", Map.of())
-                                                    .forGetter(WeaponSize::tiers))
+                                            DataCodecs.number("first_person", 0.25, 3)
+                                                    .optionalFieldOf("first_person", 1.0)
+                                                    .forGetter(WeaponSize::firstPerson))
                                     .apply(i, WeaponSize::new)),
                     "factor",
                     "items",
+                    "first_person",
+                    // Of older packs, which is still allowed but does nothing.
                     "tiers");
 
-    public double factor(ResourceLocation item, int tier) {
-        return items.getOrDefault(item, factor) * tiers.getOrDefault(Integer.toString(tier), 1.0);
+    public double factor(ResourceLocation item) {
+        return items.getOrDefault(item, factor);
     }
 }

@@ -128,7 +128,7 @@ final class Way {
             if (blade == null) {
                 continue;
             }
-            Vector3f at = new Vector3f((float) blade[0], (float) blade[1], (float) blade[2]);
+            Vector3f at = pointing(blade, key.at());
             if (key.at() < time - 1.0E-6) {
                 before = at;
             } else if (there == null) {
@@ -142,6 +142,32 @@ final class Way {
             }
         }
         return 1;
+    }
+
+    /** Where a blade points, with how far the whole body has turned by then. */
+    private Vector3f pointing(double[] blade, double time) {
+        Vector3f at = new Vector3f((float) blade[0], (float) blade[1], (float) blade[2]);
+        // The own view stays where it is.
+        return own ? at : at.rotateY((float) Math.toRadians(spin(time)));
+    }
+
+    private double spin(double time) {
+        Key last = null;
+        for (Key key : keys) {
+            double[] spin = key.pose().get(Channel.SPIN);
+            if (spin == null) {
+                continue;
+            }
+            if (key.at() >= time) {
+                if (last == null) {
+                    return spin[0];
+                }
+                double was = last.pose().get(Channel.SPIN)[0];
+                return was + (spin[0] - was) * (time - last.at()) / (key.at() - last.at());
+            }
+            last = key;
+        }
+        return last == null ? 0 : last.pose().get(Channel.SPIN)[0];
     }
 
     /** How far the weapon turns in a time, in radians. A pair's count together. */
@@ -164,8 +190,7 @@ final class Way {
                 double[] blade = key.pose().get(Weapon.ALL.get(own ? 2 + i : i).blade());
                 if (blade != null) {
                     says = true;
-                    Vector3f at =
-                            new Vector3f((float) blade[0], (float) blade[1], (float) blade[2]);
+                    Vector3f at = pointing(blade, key.at());
                     way += was[i] == null ? 0 : at.angle(was[i]);
                     was[i] = at;
                 }

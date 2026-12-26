@@ -78,6 +78,9 @@ Put a weapon with a moveset into the off hand and both fight. Nothing to switch 
 Without a file the pair's combo is the two movesets woven together: main, off, main, off, then the
 main hand's third attack with both. The heavy attack is the main hand's.
 
+Attacks that [move you](#steps) do so in a pair too, and a [full combo](#full-combos) earns what the main
+hand's moveset says.
+
 ### Pairs in data packs
 
 `data/<pack>/slop_combat/dual/<name>.json` gives some pairs their own combo. For example,
@@ -106,7 +109,7 @@ main hand's third attack with both. The heavy attack is the main hand's.
   `both`. An attack's `damage` only shares the pair's damage out between the hits: the engine scales
   them to the 15%.
 - `heavy` (none), `block` (the main hand's angle with `dual.block_reduction`), `speed` (a factor on
-  the average attack speed, 1), `move_speed` (0.6), `combo_reset` (1).
+  the average attack speed, 1), `move_speed` (0.6), `combo_reset` (1), `full_combo` (none).
 
 The file that names both hands most exactly wins (an item over a tag over a moveset), then the
 higher `priority`, then the ID in alphabetical order.
@@ -186,6 +189,7 @@ a combo of two and a thrust as heavy attack, in three small files.
 |---|---|
 | `light` | The light combo: a list of attacks, each a list of keys. The only part that must be there |
 | `heavy` | The heavy attack's keys. Without it, the last light attack's |
+| `forward`, `back`, `left`, `right` | In place of an attack's list of keys: one list for each of its [choices](#steps). One that isn't drawn looks like the first of these that is |
 | `ready` | The pose of standing with the weapon in peace |
 | `fight` | The pose of standing in a fight, until 5 seconds after the last blow. Without it, `ready` |
 | `sprint` | The pose of carrying it in a sprint. Without it, `ready` |
@@ -216,6 +220,7 @@ after.
 | `hips` | How far the hips are moved from standing straight: side, up, forward |
 | `turn` | How far hips and chest are turned to the weapon's side, in degrees |
 | `lean` | How far the chest leans forward and to the weapon's side, in degrees |
+| `spin` | How far the whole body has turned about itself with everything it holds, to the weapon's side, in degrees (-720 to 720). A whole turn is where it began: the next attack goes on from 0. The view and where the player looks never turn |
 | `hand`, `other_hand` | Where the hands are. Elbows follow by themselves, and rise where the wrist would have to turn too far. An arm reaches about 9 pixels from the shoulder |
 | `front_foot`, `rear_foot` | Where the feet are when standing. The front one is across from the weapon. Knees follow |
 | `blade` | Where the blade points: degrees to the weapon's side, and up. Past 90 it points back over the head |
@@ -225,6 +230,7 @@ after.
 | `view_hand`, `view_blade`, `view_flat` | The main hand and its weapon in the player's own view. `view_hand` is in blocks from the eyes |
 | `view_other`, `view_other_blade`, `view_other_flat` | The same for the other hand |
 | `aim` | How far the upper body follows the look, 0 to 1 |
+| `walk` | How much walking shows in legs and hips while the body moves, 0 to 1. At 0 they stay as drawn. 1 without it |
 
 In your own view **a fist never opens**: a weapon tilts in it by at most 28 degrees either way from
 standing square to the forearm. If `view_blade` points further, the whole arm turns with it and the
@@ -263,6 +269,54 @@ torch, the other hand goes to `other_hand` instead. Two weapons that fight as a 
 
 Each player can turn drawn animations off for their own game with `drawn_animations` in
 `config/slop_combat_client.json`.
+
+### Body movements
+
+Other mods can have a player's whole body do something, such as crawling hurt or kneeling beside
+somebody. A movement is `assets/<namespace>/slop_combat/body/<name>.json`, and a resource pack can
+replace it. Slop Downed brings nine; its `crawl.json` uses nearly everything here.
+
+| Part | What it is |
+|---|---|
+| `still` | What the body does by the clock: `seconds`, `keys`, and `repeats`, which is `true` without it. The only part that must be there |
+| `moving` | What it does by the way it covers: `blocks` for one round, and `keys` |
+| `spent` | What it turns into as something runs out, such as the time on the ground: like `still` |
+| `pose` | What all keys share |
+| `blend_seconds` | How long the body takes to go over into it, 0.35 without it |
+
+A key is a pose with `at`, from 0 to 1. What a key leaves out moves on from the key before to the one
+after. What repeats needs no key at 1, as that is 0 again. What doesn't repeat stays at its end.
+Everything goes on from the pose and the speed the body has, also when it is broken off.
+
+Everything is seen from the player and mirrored for left-handed ones: to the main hand's side, up,
+and forward. Places are in the player model's pixels, up from the ground.
+
+| In a pose | Meaning |
+|---|---|
+| `hips` | How far the hips are moved from standing straight: side, up, forward |
+| `chest` | How far the chest is turned: forward, to the main hand's side, leaning to that side |
+| `waist` | How far the waist bends the chest from the hips: forward, to the side |
+| `head` | How the head is turned: down, to the side, leaning to the side |
+| `look`, `look_at_other` | How far the head follows the player's look instead, and how far it turns to the other player, 0 to 1 |
+| `hand`, `other_hand`, `foot`, `other_foot` | Where they are. `foot` is the one on the main hand's side |
+| `elbow`, `other_elbow` | Where the elbows point, as a direction |
+| `knee`, `other_knee` | How far the knees point outward |
+| `blade`, `flat` | Where the weapon points (degrees to the side, and up), and where its flat side faces |
+| `laid`, `laid_at` | How far the weapon lies on the ground instead, 0 to 1, and where |
+| `other_item` | How much is seen of what the other hand holds, 0 to 1 |
+| `face` | How far the body turns to the other player and is drawn at a good distance, 0 to 1 |
+| `touch` | How far the main and the other hand go to the other player's body, 0 to 1 each. Draw the hands as if that were 11 pixels in front |
+| `clasp` | The same for the middle between the two, where their hands meet |
+| `ground` | How far the body lies along a slope, 0 to 1 |
+| `view_hand`, `view_arm`, `view_thumb` | In the own view: where the hand is, in blocks from the eyes, and where forearm and thumb point. `view_other_hand` and so on for the other hand |
+| `view_blade`, `view_flat`, `view_item` | In the own view: the weapon, and how much of it is seen |
+
+With `face`, a player may be drawn up to 0.4 blocks from where they are, with their name, items and
+shadow, so that hands meet. With a wall or an edge in between they aren't. Nobody is moved, and
+hitboxes stay.
+
+A file with a mistake, or a movement without a file, is reported in the log once, and the body moves
+as it would without it. `drawn_animations` turns these off too.
 
 ## Blocking
 
@@ -431,6 +485,7 @@ one, put a file at the same path into your data pack.
 | `two_handed` | Takes both hands | `false` |
 | `grip` | How much grip holding it in one hand of a pair takes, if two-handed (0 to 1024) | `1` |
 | `move_speed` | Speed while swinging, as a part of the normal one (0 to 1) | `0.6` |
+| `full_combo` | What a light combo earns in which every attack hits, see [Full combos](#full-combos) | nothing |
 | `combo_reset` | How long after a swing the next click still continues the combo, where 1 is one swing (0 to 10). Later it starts over, as it does after switching items | `1.0` |
 
 An attack:
@@ -444,6 +499,8 @@ An attack:
 | `damage` | Factor on the weapon's damage (0 to 10) |
 | `stagger` | Points for a stagger bar (0 to 1000, 0 if left out) |
 | `pose` | How it looks, where the shape shouldn't decide. Every field may be left out, see below |
+| `step` | How it carries the attacker, see [Steps](#steps). Without it they only walk |
+| `choices` | What the movement keys make of it, see [Steps](#steps) |
 
 | In `pose` | Meaning |
 |---|---|
@@ -454,7 +511,7 @@ An attack:
 
 The light combo must do as much damage over time as single swings, so that a moveset never changes
 how strong a weapon is: the sum of `damage` divided by the sum of `duration` is 0.98 to 1.02.
-Otherwise the log warns.
+Otherwise the log warns. Where the player has [choices](#steps), this holds for all of them.
 
 Shapes are measured from the attacker's eyes, in blocks and degrees:
 
@@ -465,6 +522,81 @@ Shapes are measured from the attacker's eyes, in blocks and degrees:
 | `line` | `length`, `width` | A thrust straight along the look |
 
 Another mod can add shapes. Their type is written with its namespace.
+
+### Steps
+
+An attack, light or heavy, can carry the attacker over the ground, and the movement keys held as it
+begins can direct it:
+
+```json
+{
+  "shape": { "type": "arc", "reach": 3.8, "angle": 160 }, "hit_at": 0.35, "duration": 1.5, "damage": 1.5,
+  "step": { "distance": 2.5, "from": 0.2, "to": 1.2 },
+  "choices": {
+    "usual": "forward",
+    "forward": { "shape": { "type": "line", "length": 4.2, "width": 1.2 }, "duration": 1.6, "damage": 1.6 },
+    "back": { "step": { "distance": 2, "from": 0.3, "to": 1.4, "jump": 0.4 } },
+    "left": {},
+    "right": {}
+  }
+}
+```
+
+| In `step` | Meaning | If left out |
+|---|---|---|
+| `distance` | How far, in blocks (0 to 6) | required |
+| `from`, `to` | When it begins and is over: `0` is the swing's beginning, `1` its hit and `2` its end | `0`, `1` |
+| `jump` | How high it leaves the ground, in blocks (0 to 1) | `0` |
+| `way` | `forward`, `back`, `left` or `right`, as the player looks when the swing begins | the choice's way, or `forward` |
+| `dash` | `true` for a push of the whole body in which nobody walks, see below | `false` |
+
+In `choices` there are one to four ways, and `usual` names the one for whoever holds no key, or one
+without a choice. A choice changes what it names of the attack (any field but `choices`), and leaves
+the rest as it is. Of two keys, the one to the side counts. The keys held as the swing begins count.
+If there are none, those held at the click do, which may come a moment before.
+
+- **It is one movement with the swing.** A step takes over the speed the body has, pushes off quickly,
+  and runs out into walking. Walking and running count toward the distance, so nobody gets further
+  by an effect of speed. Whatever slows the player shortens the step as much, water and lava to 60%.
+- It goes at most half a block a tick on average. A longer one takes longer, up to the swing's end.
+- **A dash shows no walking.** While it lasts and the weight is caught after it, the legs do only what
+  is drawn for them, the body keeps facing where the player looks, and the view doesn't rock. This
+  holds for every weapon, drawn or not, and for all who watch. What makes it look like a push is
+  still up to you: a short time from `from` to `to`, such as 5 ticks for 2 blocks, and drawn poses
+  that lean into it.
+- **It stops** at walls, right before mobs, hitboxes and other players, and where the ground ends by
+  more than a step, unless the keys are held that way. It climbs what walking climbs.
+- It protects from nothing. A knockback ends it, and so does a roll, as it ends any swing.
+- It needs the ground. There is none in the air, or while riding, gliding, swimming, climbing or
+  flying, or if something else holds the player. The attack itself is the same then.
+- A hop is no jump: coming down from it makes no critical hit.
+- It is the player's own game that moves them, as in a roll. The server knows the way, the distance
+  and the time, and takes no hits from anywhere else. It doesn't put the player back.
+
+### Full combos
+
+```json
+"full_combo": { "damage": 0.04, "stacks": 5, "seconds": 7 }
+```
+
+A light combo from its first attack to its last, each of which hurts an enemy, earns a stack. Each
+stack adds `damage` (0 to 1) to the damage of this moveset's blows, up to `stacks` (1 to 10). All of
+them end `seconds` (0.5 to 60) after the last full combo.
+
+The next combo must be over within that time, or there is never more than one stack. A combo takes
+the sum of its `duration`s divided by the weapon's attack speed: 6.6 at a speed of 0.8, as hammers
+of Slop Weapons have, is 8.25 seconds, so 7 would be too few.
+
+- **What counts** is an enemy as a swing [takes it along](#attacking): no animals, villagers or
+  armor stands.
+- A miss earns none, but takes none away. The combo starts over after a heavy attack, a roll that
+  calls a swing off, another weapon or too long a pause.
+- The stacks belong to the moveset. With another weapon in the hand they wait, and run out. Death
+  takes them.
+- They add to light and heavy blows, each once, also to each weapon's of a pair and against all
+  enemies of a swing. Stagger stays the same. What effects and gems do as a part of a hit's damage
+  grows with the hit, and no more. What they do on their own doesn't.
+- Fields right below the stamina bar show the stacks, and a line their time.
 
 ### Which item uses which
 
@@ -524,6 +656,12 @@ who may (register it on both sides), `DualWielding.grip()` is the grip attribute
 with the core's `DualWield.oneHandedWhen`, as Slop Weapons does for its effect and gem. The core's `DualWield.paired` and `DualWield.striking`
 tell other mods the same without this mod: during a hit of a pair, the striking weapon reads as the
 main hand's item and the other as the off hand's.
+
+A mod starts a [body movement](#body-movements) with the core's `BodyMoves.when(id, rank, rule)`, in
+players' games: the rule gives a player's movement and since when, or null. It needs nothing of this
+mod, and without this mod nobody asks. If several rules have an answer, the highest rank wins, and
+among equal ones the ID that comes first in the alphabet. Use 0 for what a player does by themselves,
+100 for a state such as being down, 200 for what somebody else does to them.
 
 A mob gets a stagger bar with the core's `Stagger.register`. Its `StaggerTarget` gives the size for
 one player (0 while it can't be filled), is told once when the bar is full, and may give the mob's

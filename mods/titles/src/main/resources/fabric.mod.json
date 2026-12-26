@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "id": "slop_titles",
+  "version": "${version}",
+  "name": "Slop Titles",
+  "description": "Title cards and nameplates for biomes, places and bosses, and boss bars in the same style.",
+  "authors": ["Virtuouz"],
+  "license": "All-Rights-Reserved",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["io.github.virtuouz.slop.titles.SlopTitles"],
+    "client": ["io.github.virtuouz.slop.titles.client.SlopTitlesClient"]
+  },
+  "mixins": [
+    "slop_titles.mixins.json",
+    { "config": "slop_titles.client.mixins.json", "environment": "client" }
+  ],
+  "depends": {
+    "fabricloader": ">=${loader}",
+    "minecraft": "~${minecraft}",
+    "java": ">=${java}",
+    "fabric-api": "*"
+  },
+  "custom": {
+    "slop:side": "either"
+  }
+}

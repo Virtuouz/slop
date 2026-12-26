@@ -1,12 +1,12 @@
 color: #1d4a42
-met: command
+met: world
 issues: 229, 230, 231
 spoiler: Someone who wanders
 forms: As he wanders, All instruments awake, His surface broken
 
 A fallen angel who has stolen a magician's spirit and wanders the Overworld with it. He hovers six blocks above the land, as tall as a tower, with eight arms. The spirit lies curled up in a globe at his belly. Our world is wearing him down: the red of his robe has gone dark and its hems hang in tatters, his gold is dull, and what was white is ivory. His own teal light shows only about the globe and in a few cracks.
 
-He belongs to no place and waits for no other boss. He appears at random, and very rarely, and if nobody fights him he wanders off after a day.
+He waits for no other boss. With [Slop Biomes](/mods/biomes/) he favors land that names him when he chooses where to appear. He can still come anywhere in the Overworld. He appears at random, and very rarely, and if nobody fights him he wanders off after a day.
 
 ### His instruments
 Nine things on him are muted while he is at rest: the eye, the staff, the moon, the sun, the horses, the skulls, the flowers, the stars and the raised hands. One that lights up in full color, a little larger, while the rest of him darkens, is awake. In his fight each wakes as its attack begins, so you can read on his body what comes next. Wounded deep enough, he wakes two at a time.

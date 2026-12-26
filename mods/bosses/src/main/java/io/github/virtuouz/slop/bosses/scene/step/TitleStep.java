@@ -15,8 +15,15 @@ import net.minecraft.resources.ResourceLocation;
  * A title across the screen.
  *
  * @param seconds how long in all, of which {@code fade} coming and the same going
+ * @param style with Slop Titles it is a card in this style, which has times of its own, and the
+ *     boss bar with a file of the same ID waits for it
  */
-public record TitleStep(Component title, Optional<Component> subtitle, double seconds, double fade)
+public record TitleStep(
+        Component title,
+        Optional<Component> subtitle,
+        double seconds,
+        double fade,
+        Optional<ResourceLocation> style)
         implements SceneStep {
     static final ResourceLocation TYPE = SlopBosses.id("title");
     static final MapCodec<TitleStep> CODEC =
@@ -33,7 +40,10 @@ public record TitleStep(Component title, Optional<Component> subtitle, double se
                                             .forGetter(TitleStep::seconds),
                                     Codec.doubleRange(0, 10)
                                             .optionalFieldOf("fade", 0.5)
-                                            .forGetter(TitleStep::fade))
+                                            .forGetter(TitleStep::fade),
+                                    ResourceLocation.CODEC
+                                            .optionalFieldOf("style")
+                                            .forGetter(TitleStep::style))
                             .apply(i, TitleStep::new));
 
     @Override

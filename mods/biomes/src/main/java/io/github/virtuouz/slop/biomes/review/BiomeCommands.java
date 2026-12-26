@@ -6,20 +6,27 @@ import static net.minecraft.commands.Commands.argument;
 import static net.minecraft.commands.Commands.literal;
 
 import com.mojang.brigadier.Command;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import com.mojang.brigadier.context.CommandContext;
 import io.github.virtuouz.slop.biomes.SlopBiomes;
 import io.github.virtuouz.slop.biomes.assemble.Assembler;
 import io.github.virtuouz.slop.biomes.data.Problem;
 import io.github.virtuouz.slop.biomes.layer.Layer;
 import io.github.virtuouz.slop.biomes.layer.LayerMaker;
+import io.github.virtuouz.slop.biomes.world.OwnBiome;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.arguments.ResourceLocationArgument;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.MappedRegistry;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
@@ -39,12 +46,31 @@ public final class BiomeCommands {
 
     private BiomeCommands() {}
 
+    /** What whoever changed a file should know, as neither {@code /reload} nor we can do it. */
+    private static final String NO_RELOAD =
+            "Biomes can't be reloaded while a world runs: the game fixes them when it starts. Start"
+                    + " the server (or leave and open the world) again for changed files and"
+                    + " settings. /slop_biomes check reads the files as they are now and lists what"
+                    + " is wrong.";
+
     public static void register() {
+        ServerLifecycleEvents.END_DATA_PACK_RELOAD.register((server, resources, success) -> {
+            if (!SlopBiomes.all(server.registryAccess()).isEmpty()) {
+                SlopBiomes.LOGGER.info("{}", NO_RELOAD);
+            }
+        });
         CommandRegistrationCallback.EVENT.register((dispatcher, access, environment) ->
                 dispatcher.register(
                         literal(SlopBiomes.MOD_ID)
                                 .requires(source -> source.hasPermission(2))
                                 .then(literal("check").executes(c -> check(c.getSource())))
+                                .then(
+                                        literal("reload")
+                                                .executes(c ->
+                                                        say(c.getSource(), List.of(NO_RELOAD))))
+                                .then(literal("list").executes(c -> list(c.getSource())))
+                                .then(literal("here").executes(c -> here(c.getSource())))
+                                .then(nearest())
                                 .then(
                                         literal("map")
                                                 .executes(c -> map(c.getSource(), USUAL_SIZE))
@@ -56,6 +82,43 @@ public final class BiomeCommands {
                                                                                 getInteger(
                                                                                         c,
                                                                                         "blocks")))))));
+    }
+
+    private static int list(CommandSourceStack source) {
+        return say(source, BiomeList.lines(source.getServer()));
+    }
+
+    private static int here(CommandSourceStack source) {
+        return say(
+                source, Here.lines(source.getLevel(), BlockPos.containing(source.getPosition())));
+    }
+
+    private static LiteralArgumentBuilder<CommandSourceStack> nearest() {
+        return literal("nearest")
+                .then(
+                        argument("biome", ResourceLocationArgument.id())
+                                .suggests((c, builder) ->
+                                        SharedSuggestionProvider.suggestResource(
+                                                SlopBiomes.all(c.getSource().registryAccess())
+                                                        .stream()
+                                                        .map(OwnBiome::id),
+                                                builder))
+                                .executes(c -> nearest(c, Nearest.USUAL_WITHIN))
+                                .then(
+                                        argument("within", integer(SIDE, Nearest.LARGEST_WITHIN))
+                                                .executes(
+                                                        c -> nearest(c, getInteger(c, "within")))));
+    }
+
+    private static int nearest(CommandContext<CommandSourceStack> c, int within) {
+        return Nearest.search(c.getSource(), ResourceLocationArgument.getId(c, "biome"), within);
+    }
+
+    private static int say(CommandSourceStack source, List<String> lines) {
+        for (String line : lines) {
+            source.sendSuccess(() -> Component.literal(line), false);
+        }
+        return Command.SINGLE_SUCCESS;
     }
 
     /** Draws the dimension around the one who asks, and says what is on the map. */
@@ -135,10 +198,7 @@ public final class BiomeCommands {
     }
 
     private static int check(CommandSourceStack source) {
-        for (String line : check(source.getServer())) {
-            source.sendSuccess(() -> Component.literal(line), false);
-        }
-        return Command.SINGLE_SUCCESS;
+        return say(source, check(source.getServer()));
     }
 
     /** Reads the files as they are now. After {@code /reload} that includes changed ones. */

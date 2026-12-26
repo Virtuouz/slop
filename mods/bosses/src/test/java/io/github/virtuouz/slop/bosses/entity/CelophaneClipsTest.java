@@ -16,10 +16,16 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
-import org.junit.jupiter.api.Test;
+import java.util.stream.Stream;
+import org.junit.jupiter.api.DynamicTest;
+import org.junit.jupiter.api.TestFactory;
 
-/** What her clips must keep to, whoever makes them anew. */
+/** What her clips must keep to in each of her forms, whoever makes them anew. */
 class CelophaneClipsTest {
+    /** The models of her forms. */
+    private static final List<String> FORMS =
+            List.of("celophane", "celophane_veil", "celophane_cosmos");
+
     /**
      * How far down her body may go, in pixels of the model, of 16 a block: as far as the bow takes
      * her until her chest is at the ground, and the breathing there.
@@ -54,9 +60,14 @@ class CelophaneClipsTest {
     private static final List<String> END = List.of("down_%s", "fade_%s");
 
     /** They follow without blending, so a difference would be a jump. In degrees and pixels. */
-    @Test
-    void herLightningJoinsUp() throws IOException {
-        JsonObject clips = clips();
+    @TestFactory
+    Stream<DynamicTest> herLightningJoinsUp() {
+        return FORMS.stream()
+                .map(form -> DynamicTest.dynamicTest(form, () -> herLightningJoinsUp(form)));
+    }
+
+    private static void herLightningJoinsUp(String form) throws IOException {
+        JsonObject clips = clips(form);
         List<String> jumps = new ArrayList<>();
         for (String hand : List.of("left", "right")) {
             for (List<String> pair : FOLLOW) {
@@ -79,9 +90,14 @@ class CelophaneClipsTest {
     }
 
     /** What of her other moves follows by plan. Whatever meets half way is bent into the next. */
-    @Test
-    void herOtherMovesJoinUp() throws IOException {
-        JsonObject clips = clips();
+    @TestFactory
+    Stream<DynamicTest> herOtherMovesJoinUp() {
+        return FORMS.stream()
+                .map(form -> DynamicTest.dynamicTest(form, () -> herOtherMovesJoinUp(form)));
+    }
+
+    private static void herOtherMovesJoinUp(String form) throws IOException {
+        JsonObject clips = clips(form);
         List<String> jumps = new ArrayList<>();
         for (String name : List.of("phase", "beam_charge", "arm_in_left", "arm_in_right")) {
             compare(clips, name, false, "idle", jumps);
@@ -150,9 +166,15 @@ class CelophaneClipsTest {
     }
 
     /** A clip that goes by two names was once scaled twice and sank her out of sight. */
-    @Test
-    void noClipSinksHerBodyIntoTheGround() throws IOException {
-        JsonObject clips = clips();
+    @TestFactory
+    Stream<DynamicTest> noClipSinksHerBodyIntoTheGround() {
+        return FORMS.stream()
+                .map(form ->
+                        DynamicTest.dynamicTest(form, () -> noClipSinksHerBodyIntoTheGround(form)));
+    }
+
+    private static void noClipSinksHerBodyIntoTheGround(String form) throws IOException {
+        JsonObject clips = clips(form);
         List<String> sunk = new ArrayList<>();
         for (Map.Entry<String, JsonElement> clip : clips.entrySet()) {
             double depth = 0;
@@ -169,11 +191,13 @@ class CelophaneClipsTest {
         assertTrue(sunk.isEmpty(), "Sunk into the ground: " + sunk);
     }
 
-    private static JsonObject clips() throws IOException {
+    private static JsonObject clips(String form) throws IOException {
         try (Reader file =
                 new InputStreamReader(
                         CelophaneClipsTest.class.getResourceAsStream(
-                                "/assets/slop_bosses/animations/entity/celophane.animation.json"),
+                                "/assets/slop_bosses/animations/entity/"
+                                        + form
+                                        + ".animation.json"),
                         StandardCharsets.UTF_8)) {
             return JsonParser.parseReader(file).getAsJsonObject().getAsJsonObject("animations");
         }

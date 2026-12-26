@@ -1,0 +1,19 @@
+{
+  "dimension.minecraft.overworld": "The Overworld",
+  "dimension.minecraft.the_nether": "The Nether",
+  "dimension.minecraft.the_end": "The End",
+  "commands.slop_titles.no_card": "There is no card %s",
+  "commands.slop_titles.fine": "All files of titles are fine",
+  "commands.slop_titles.forgotten": "Every place in this world counts as new again",
+  "structure.minecraft.village_plains": "Village",
+  "structure.minecraft.village_desert": "Village",
+  "structure.minecraft.village_savanna": "Village",
+  "structure.minecraft.village_snowy": "Village",
+  "structure.minecraft.village_taiga": "Village",
+  "structure.minecraft.mansion": "Woodland Mansion",
+  "structure.minecraft.monument": "Ocean Monument",
+  "structure.minecraft.fortress": "Nether Fortress",
+  "structure.minecraft.swamp_hut": "Witch's Hut",
+  "structure.minecraft.jungle_pyramid": "Jungle Temple",
+  "structure.minecraft.desert_pyramid": "Desert Temple"
+}

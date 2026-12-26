@@ -26,7 +26,7 @@ final class SlopTooltipsSupport {
         if (level == null) {
             return null;
         }
-        return TooltipFrames.of(stack, level.registryAccess()).stream()
+        return TooltipFrames.of(stack).stream()
                 .filter(TooltipStyles::exists)
                 .findFirst()
                 .orElse(null);

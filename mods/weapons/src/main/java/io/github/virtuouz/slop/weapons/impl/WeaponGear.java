@@ -17,6 +17,7 @@ import io.github.virtuouz.slop.weapons.impl.gem.Gems;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.OptionalDouble;
 import java.util.OptionalInt;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.Registry;
@@ -59,6 +60,11 @@ public final class WeaponGear implements GearMod {
                 .rarity()
                 .flatMap(id -> WeaponRegistries.get(registries, WeaponRegistries.RARITIES, id))
                 .map(Rarity::color);
+    }
+
+    @Override
+    public OptionalDouble score(ItemStack stack, HolderLookup.Provider registries) {
+        return Weapons.score(stack, registries);
     }
 
     @Override

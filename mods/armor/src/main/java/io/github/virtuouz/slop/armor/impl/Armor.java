@@ -1,6 +1,10 @@
 package io.github.virtuouz.slop.armor.impl;
 
+import static io.github.virtuouz.slop.armor.impl.ArmorBase.DIAMOND;
+import static io.github.virtuouz.slop.armor.impl.ArmorBase.NETHERITE;
+
 import io.github.virtuouz.slop.armor.SlopArmor;
+import io.github.virtuouz.slop.armor.impl.shell.ShellArmor;
 import io.github.virtuouz.slop.armor.impl.shell.ShellMaterial;
 import io.github.virtuouz.slop.armor.impl.shell.Shells;
 import io.github.virtuouz.slop.core.api.gear.EffectData;
@@ -10,9 +14,12 @@ import io.github.virtuouz.slop.core.api.gear.GearSlot;
 import io.github.virtuouz.slop.core.api.gear.Loaded;
 import io.github.virtuouz.slop.core.api.gear.Rarity;
 import io.github.virtuouz.slop.core.api.gear.RolledEffect;
+import io.github.virtuouz.slop.core.api.gear.score.GearScore;
 import io.github.virtuouz.slop.core.api.gear.score.Price;
+import io.github.virtuouz.slop.core.api.gear.score.ScoreRange;
 import java.util.List;
 import java.util.Optional;
+import java.util.OptionalDouble;
 import java.util.function.BiConsumer;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
@@ -25,10 +32,12 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.item.ArmorItem;
+import net.minecraft.world.item.ArmorMaterial;
+import net.minecraft.world.item.ArmorMaterials;
 import net.minecraft.world.item.Equipable;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
 
 /** Which items are armor, how good they are, and what a roll adds to them. */
@@ -39,6 +48,11 @@ public final class Armor {
 
     /** What the material of one of our own pieces changes. */
     private static final String MATERIAL = "material/";
+
+    /** The scores of old raised pieces, before trades, effects and gems. */
+    static final double RAISED = 175;
+
+    static final double BEST = 212;
 
     private Armor() {}
 
@@ -95,48 +109,105 @@ public final class Armor {
         return own(stack, slot, Attributes.ARMOR) + own(stack, slot, Attributes.ARMOR_TOUGHNESS);
     }
 
-    private static ItemStack diamond(EquipmentSlot slot) {
-        return new ItemStack(
-                switch (slot) {
-                    case HEAD -> Items.DIAMOND_HELMET;
-                    case CHEST -> Items.DIAMOND_CHESTPLATE;
-                    case LEGS -> Items.DIAMOND_LEGGINGS;
-                    default -> Items.DIAMOND_BOOTS;
-                });
+    public static double materialLevel(ItemStack stack) {
+        return level(stack, slot(stack).orElseThrow());
     }
 
-    private static ItemStack netherite(EquipmentSlot slot) {
-        return new ItemStack(
+    private static double protection(Holder<ArmorMaterial> material, EquipmentSlot slot) {
+        ArmorItem.Type type =
                 switch (slot) {
-                    case HEAD -> Items.NETHERITE_HELMET;
-                    case CHEST -> Items.NETHERITE_CHESTPLATE;
-                    case LEGS -> Items.NETHERITE_LEGGINGS;
-                    default -> Items.NETHERITE_BOOTS;
-                });
+                    case HEAD -> ArmorItem.Type.HELMET;
+                    case CHEST -> ArmorItem.Type.CHESTPLATE;
+                    case LEGS -> ArmorItem.Type.LEGGINGS;
+                    default -> ArmorItem.Type.BOOTS;
+                };
+        return material.value().getDefense(type) + material.value().toughness();
     }
 
-    /**
-     * The tier of the item itself: III from netherite's armor and toughness together, II from
-     * diamond's, else I. Only a roll makes more of it.
-     */
-    static int itemTier(ItemStack stack, EquipmentSlot slot) {
-        double protection = protection(stack, slot);
-        if (protection >= protection(netherite(slot), slot)) {
-            return 3;
+    /** The find counts once. Effects, gems and the current material trade count on top. */
+    public static OptionalDouble score(ItemStack stack) {
+        Optional<EquipmentSlot> slot = slot(stack);
+        if (slot.isEmpty()) {
+            return OptionalDouble.empty();
         }
-        return protection >= protection(diamond(slot), slot) ? 2 : 1;
+        ArmorRoll roll = roll(stack);
+        ShellMaterial.Trade trade = Shells.trade(stack);
+        if (roll.base().isPresent()) {
+            return OptionalDouble.of(roll.base().get().worth(trade, roll));
+        }
+        double strength =
+                roll.tier()
+                        .map(old -> (old == 5 ? BEST : RAISED) / GearScore.IRON)
+                        .orElseGet(() -> ArmorBase.crafted(level(stack, slot.get())));
+        return OptionalDouble.of(ArmorBase.worth(strength, 1, trade, roll));
     }
 
-    /** The tier of one of our own pieces without its roll, from 1 to 3. */
-    public static int ownTier(ItemStack stack) {
-        return slot(stack).map(slot -> itemTier(stack, slot)).orElse(1);
+    /** Only unrolled attributes enter here. Old shells had just those, like other mods' armor. */
+    static double level(ItemStack stack, EquipmentSlot slot) {
+        if (stack.has(Shells.LEVEL)) {
+            return stack.get(Shells.LEVEL);
+        }
+        if (stack.getItem() instanceof ArmorItem item
+                && stack.getOrDefault(
+                                DataComponents.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.EMPTY)
+                        .modifiers()
+                        .isEmpty()) {
+            if (item.getMaterial().equals(ArmorMaterials.NETHERITE)) {
+                return NETHERITE;
+            }
+            if (item.getMaterial().equals(ArmorMaterials.DIAMOND)) {
+                return DIAMOND;
+            }
+            if (item.getMaterial().equals(ArmorMaterials.IRON) || item instanceof ShellArmor) {
+                return ArmorBase.IRON;
+            }
+        }
+        double protection = protection(stack, slot);
+        double iron = protection(ArmorMaterials.IRON, slot);
+        double diamond = protection(ArmorMaterials.DIAMOND, slot);
+        double netherite = protection(ArmorMaterials.NETHERITE, slot);
+        if (protection <= iron) {
+            return protection / iron;
+        }
+        if (protection <= diamond) {
+            return 1 + (protection - iron) / (diamond - iron) * (DIAMOND - 1);
+        }
+        return protection <= netherite
+                ? DIAMOND + (protection - diamond) / (netherite - diamond) * (NETHERITE - DIAMOND)
+                : NETHERITE + 8 * (protection / netherite - 1);
     }
 
-    /** Its tier, from 1 to 5, or 0 if it is no armor. */
+    /** For old loot comparisons only. Nothing about the piece depends on this number. */
     public static int tier(ItemStack stack) {
-        return slot(stack)
-                .map(slot -> roll(stack).tier().orElseGet(() -> itemTier(stack, slot)))
-                .orElse(0);
+        OptionalDouble worth = score(stack);
+        if (worth.isEmpty()) {
+            return 0;
+        }
+        for (int step = 5; step > 1; step--) {
+            if (worth.getAsDouble() >= ScoreRange.old(step, step).min()) {
+                return step;
+            }
+        }
+        return 1;
+    }
+
+    /** Change just the material under a find, at a smithing table or when refitting a shell. */
+    public static void upgraded(ItemStack stack) {
+        ArmorRoll roll = roll(stack);
+        if (roll.base().isPresent() && slot(stack).isPresent()) {
+            double factor = roll.base().get().factor();
+            roll.withBase(ArmorBase.of(materialLevel(stack), factor)).write(stack);
+        }
+    }
+
+    /** Keep the item's maximum intact so smithing can replace it. */
+    public static int durability(ItemStack stack, int usual) {
+        return usual <= 0
+                ? usual
+                : roll(stack)
+                        .base()
+                        .map(base -> Math.max(1, (int) Math.round(usual * base.factor())))
+                        .orElse(usual);
     }
 
     static ArmorRoll roll(ItemStack stack) {
@@ -214,9 +285,10 @@ public final class Armor {
         return Math.min(points / price.pointsPerUnit(1), maximum);
     }
 
-    /** The armor points the tier adds. */
-    static double bonus(ItemStack stack, ArmorConfig config) {
-        return roll(stack).tier().map(config.tiers()::armor).orElse(0.0);
+    private static double bonus(ArmorRoll roll, ArmorConfig config) {
+        return roll.base()
+                .map(ArmorBase::armor)
+                .orElseGet(() -> roll.tier().map(config.found()::armor).orElse(0.0));
     }
 
     /** The armor points its effects cost. One that can't act costs nothing. */
@@ -235,7 +307,11 @@ public final class Armor {
         }
         // No piece protects less than nothing.
         return Math.min(
-                share * settings.config().effects().armor(), own(stack, slot, Attributes.ARMOR));
+                share * settings.config().effects().armor(),
+                Math.max(
+                        0,
+                        own(stack, slot, Attributes.ARMOR)
+                                + Math.min(0, bonus(roll(stack), settings.config()))));
     }
 
     /**
@@ -248,7 +324,8 @@ public final class Armor {
             EquipmentSlot slot,
             BiConsumer<Holder<Attribute>, AttributeModifier> consumer) {
         ArmorRoll roll = roll(stack);
-        boolean rolled = roll.tier().isPresent() || !roll.effects().isEmpty();
+        boolean rolled =
+                roll.base().isPresent() || roll.tier().isPresent() || !roll.effects().isEmpty();
         ShellMaterial.Trade trade = Shells.trade(stack);
         if (!rolled && trade.equals(ShellMaterial.Trade.NONE)
                 || !slot(stack).equals(Optional.of(slot))) {
@@ -257,9 +334,17 @@ public final class Armor {
         ArmorSettings settings = ArmorSettings.shown();
         // Handed out even at 0: the game takes off by the same list, and the settings may have
         // changed since it was put on.
-        if (roll.tier().isPresent()) {
+        if (roll.base().isPresent()) {
             consumer.accept(
-                    Attributes.ARMOR, modifier("tier/", slot, bonus(stack, settings.config())));
+                    Attributes.ARMOR, modifier("base/", slot, bonus(roll, settings.config())));
+            double toughness = own(stack, slot, Attributes.ARMOR_TOUGHNESS);
+            consumer.accept(
+                    Attributes.ARMOR_TOUGHNESS,
+                    modifier("base/", slot, toughness * (roll.base().get().factor() - 1)));
+        } else if (roll.tier().isPresent()) {
+            // Old pieces keep their modifier IDs as well as their amounts.
+            consumer.accept(
+                    Attributes.ARMOR, modifier("tier/", slot, bonus(roll, settings.config())));
         }
         if (!roll.effects().isEmpty()) {
             consumer.accept(

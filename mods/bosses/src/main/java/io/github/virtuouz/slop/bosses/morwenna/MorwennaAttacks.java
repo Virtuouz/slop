@@ -17,6 +17,10 @@ import net.minecraft.resources.ResourceLocation;
  */
 public final class MorwennaAttacks {
     static final ResourceLocation BLACK_FLAME = SlopBosses.id("black_flame");
+
+    /** What draws her rings. */
+    public static final ResourceLocation FIRE_RINGS = SlopBosses.id("black_rings");
+
     static final ResourceLocation DROWNED_HANDS = SlopBosses.id("drowned_hands");
 
     private MorwennaAttacks() {}
@@ -29,8 +33,9 @@ public final class MorwennaAttacks {
                                 fight.withSuffix("/dance"),
                                 DanceAttack.Numbers.CODEC,
                                 DanceAttack::new)
-                        .survives(Ending.PHASE)
+                        .survives(Ending.PHASE, Ending.VANISHED)
                         .limit(0)
+                        .checked(numbers -> numbers.rings().problem())
                         .hurtsWith(BLACK_FLAME));
         AttackKinds.register(
                 new AttackKind<>(
@@ -48,7 +53,9 @@ public final class MorwennaAttacks {
                                 fight.withSuffix("/answer"),
                                 AnswerAttack.Numbers.CODEC,
                                 AnswerAttack::new)
-                        .survives(Ending.PHASE)
+                        .survives(Ending.PHASE, Ending.VANISHED)
+                        .limit(0)
+                        .checked(numbers -> numbers.rings().problem())
                         .when((boss, numbers) -> of(boss).wantsToLeave(boss))
                         .hurtsWith(BLACK_FLAME));
         AttackKinds.register(

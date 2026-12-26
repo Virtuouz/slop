@@ -25,8 +25,7 @@ The numbers of [Morwenna](/bosses/morwenna/) and [Celophane](/bosses/celophane/)
 - `bosses.*.stagger_bar`: The size of its stagger bar, with Slop Combat. 0 is none.
 - `bosses.*.death_seconds`: How long its death is shown.
 - `bosses.*.xp`: The experience it leaves.
-- `bosses.*.weapon_min_tier`: The lowest tier of the weapon it drops, with Slop Weapons. 0 is none.
-- `bosses.*.weapon_max_tier`: The highest tier of that weapon.
+- `bosses.*.weapon_score`: How good the weapon is that it drops, with Slop Weapons, from the least to the most. 100 is crafted iron and 133 crafted netherite; `[0, 0]` is none.
 - `bosses.*.bar_range`: How near you see its bar without being in the fight, in blocks.
 - `bosses.*.aggro_range`: How near it notices you.
 - `bosses.*.calm_range`: How far away you still count as in the fight.
@@ -35,7 +34,7 @@ The numbers of [Morwenna](/bosses/morwenna/) and [Celophane](/bosses/celophane/)
 - `followers.*.revive_seconds`: How long raising a fallen follower takes.
 - `followers.*.revive_break_share`: The share of the boss's health that has to be taken meanwhile to stop it.
 - `followers.*.revive_pause_seconds`: How long after that no other is raised.
-- `followers.*.stay_behind_seconds`: How long they are slow to follow after the boss was suddenly elsewhere.
+- `followers.*.stay_behind_seconds`: How long they are slow to follow after the boss was suddenly elsewhere. Morwenna's nuns are always beside her, so this and `stuck_seconds` do nothing for them.
 - `followers.*.stuck_seconds`: One that gets no nearer for this long is put beside the boss.
 - `followers.*.count`: How many of this kind a boss has.
 - `followers.*.health`: The health of one, against one player.

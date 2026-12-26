@@ -1,0 +1,159 @@
+{
+  "card": {
+    "pieces": [
+      {
+        "texture": "slop_bosses:textures/titles/ondine_crest.png",
+        "width": 183,
+        "height": 119,
+        "x": -91,
+        "y": -78,
+        "intro_frames": 5,
+        "frames": 12,
+        "frame_ticks": 4
+      },
+      {
+        "texture": "slop_bosses:textures/titles/ondine_band.png",
+        "width": 363,
+        "height": 57,
+        "x": -181,
+        "y": -13,
+        "intro_frames": 5,
+        "frame_ticks": 3
+      }
+    ],
+    "padding": [
+      0,
+      0,
+      0
+    ],
+    "max_name": 268,
+    "top": 60,
+    "max_height": 0.24,
+    "seconds": 5.5,
+    "name": {
+      "fonts": [
+        "slop_titles:roman_28",
+        "slop_titles:roman_20",
+        "slop_titles:roman_15"
+      ],
+      "ink": [
+        "#ffffff",
+        "#f4e0f0",
+        "#c8a0c4",
+        "#785078"
+      ],
+      "cold": [
+        "#eaf898",
+        "#b4cc3c",
+        "#5c7418",
+        "#2c380c"
+      ],
+      "rim": "#060309"
+    },
+    "light": [
+      22,
+      16
+    ],
+    "appear": [
+      14,
+      8
+    ],
+    "line": {
+      "ink": "#eaf4b8",
+      "rim": "#060309",
+      "gap": 5
+    },
+    "enter": {
+      "how": "fade",
+      "ticks": 5
+    },
+    "leave": {
+      "how": "to_bar",
+      "ticks": 16
+    },
+    "sounds": {}
+  },
+  "bar": {
+    "width": 262,
+    "height": 8,
+    "top": 19,
+    "bottom": 12,
+    "name": {
+      "fonts": [
+        "slop_titles:roman_11"
+      ],
+      "ink": [
+        "#ffffff",
+        "#f4e0f0",
+        "#c8a0c4",
+        "#785078"
+      ],
+      "rim": "#060309"
+    },
+    "name_y": -18,
+    "max_name": 230,
+    "edge": "#ffffff",
+    "fill": {
+      "texture": "slop_bosses:textures/titles/ondine_fill.png",
+      "width": 262
+    },
+    "back": {
+      "texture": "slop_bosses:textures/titles/ondine_beam.png",
+      "width": 279,
+      "height": 14,
+      "x": -5,
+      "y": -3
+    },
+    "front": {
+      "texture": "slop_bosses:textures/titles/ondine_head.png",
+      "width": 53,
+      "height": 36,
+      "x": -30,
+      "y": -16,
+      "frames": 12,
+      "frame_ticks": 3
+    },
+    "notch": {
+      "texture": "slop_bosses:textures/titles/ondine_notch.png",
+      "width": 13,
+      "height": 17,
+      "y": -4
+    },
+    "second": {
+      "x": 17,
+      "y": 15,
+      "width": 148,
+      "height": 2,
+      "ink": [
+        "#eaf898",
+        "#b4cc3c"
+      ],
+      "full": [
+        "#ffffff",
+        "#a880a8"
+      ],
+      "back": {
+        "texture": "slop_bosses:textures/titles/ondine_second.png",
+        "width": 152,
+        "height": 6,
+        "x": 15,
+        "y": 13
+      }
+    },
+    "weak": {
+      "front": {
+        "texture": "slop_bosses:textures/titles/ondine_head_weak.png",
+        "width": 231,
+        "height": 36,
+        "x": -19,
+        "y": -16
+      },
+      "ink": [
+        "#ffffff",
+        "#ffffff",
+        "#f4e0f0",
+        "#c8a0c4"
+      ]
+    }
+  }
+}

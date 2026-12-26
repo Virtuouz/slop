@@ -5,12 +5,14 @@
   "client": [
     "CapeLayerMixin",
     "CubeAccessor",
+    "DashFacingMixin",
     "ElytraLayerMixin",
     "ItemInHandLayerMixin",
     "ItemInHandRendererMixin",
     "ModelPartMixin",
     "PlayerModelMixin",
-    "PlayerRendererMixin"
+    "PlayerRendererMixin",
+    "ShadowMixin"
   ],
   "injectors": {
     "defaultRequire": 0

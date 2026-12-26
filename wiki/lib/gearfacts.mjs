@@ -57,10 +57,10 @@ export function readGear(root, problems) {
     const type = {
       ...t, data: { ...t.data, two_handed: hands }, name: name(`item.${t.data.item.replace(':', '.')}`),
       blades: fitting('blade', t.data.blades, 'class', t.data.head), handles: fitting('handle', t.data.handles, 'length', t.data.handle),
-      damage: weapons.damage[id], moves: fight && movesets.get(plainId(fight.data.moveset))?.data,
+      damage: Object.entries(weapons.damage[id] || {}).map(([m, d]) => [materials.get(m), d * (materials.get(m)?.trade.damage ?? 1)]).filter(([m]) => m), moves: fight && movesets.get(plainId(fight.data.moveset))?.data,
       named: [...named.values()].filter(n => plainId(n.data.type) === id),
     };
-    if (!type.damage) problems.add('wiki/facts/weapons.json', `says nothing about the weapon type "${id}". Run ./gradlew :mods:weapons:test, which writes it anew`);
+    if (!type.damage.length) problems.add('wiki/facts/weapons.json', `says nothing about the weapon type "${id}". Run ./gradlew :mods:weapons:test, which writes it anew`);
     type.kit = kit(type);
     return [id, type];
   }));
@@ -119,9 +119,9 @@ export function readGear(root, problems) {
         const own = looks(m.ns, `material/${m.id}.json`), look = own ? readJson(own) : {};
         return [m.id, { color: look.color || m.data.color, family: plainId(m.data.family || 'metal'), ...(look.fleck ? { fleck: look.fleck } : {}), ...(look.light || m.data.light ? { light: look.light || m.data.light } : {}) }];
       })),
-      named: Object.fromEntries(type.named.map(n => [n.id, { layer: layer(n.ns, `named/${n.id}`, folder(n.ns, `named/${n.id}`)) || [] }])),
-      // How large it is in a player's hand, in blocks, by tier.
-      held: (weapons.held[type.id] || [1, 1, 1, 1, 1]).map(f => +(f * third).toFixed(4)),
+      named: Object.fromEntries(type.named.map(n => [n.id, { layer: layer(n.ns, `named/${n.id}`, folder(n.ns, `named/${n.id}`)) || [], held: +((weapons.held_named[n.id] ?? 1) * third).toFixed(4) }])),
+      // How large it is in a player's hand, in blocks.
+      held: +((weapons.held[type.id] ?? 1) * third).toFixed(4),
     };
   }
 

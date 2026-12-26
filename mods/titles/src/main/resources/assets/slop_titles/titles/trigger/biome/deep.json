@@ -1,0 +1,18 @@
+{
+  "on": "slop_titles:biome",
+  "of": [
+    "#c:is_underground",
+    "minecraft:dripstone_caves",
+    "minecraft:deep_dark"
+  ],
+  "stay_seconds": 3,
+  "first": {
+    "style": "slop_titles:iron/deep_card",
+    "importance": 40
+  },
+  "card": {
+    "style": "slop_titles:iron/deep_plate",
+    "importance": 20
+  },
+  "again_after_seconds": 300
+}

@@ -44,10 +44,10 @@ public record AffixConfig(
      * that version 3 added. Every older file gets the new sizes of bosses, and since version 10 the
      * new values that make them tougher, where it still has the old ones. Since version 13 bosses
      * drop one set, and everyone in the fight gets a bag. Since version 14 their health grows with
-     * the group.
+     * the group. Since version 15 a weapon is asked for by its score.
      */
     public static final ConfigFile.Upgrade UPGRADE =
-            new ConfigFile.Upgrade(14, Set.of("tiers", "rewards"), 2, AffixConfig::change);
+            new ConfigFile.Upgrade(15, Set.of("tiers", "rewards"), 2, AffixConfig::change);
 
     private static void change(JsonObject file) {
         if (!(file.get("config_version") instanceof JsonPrimitive version
@@ -56,6 +56,7 @@ public record AffixConfig(
         }
         SizeSettings.resize(file);
         OldDefaults.forget(file);
+        Reward.askByScore(file);
         Reward.shareWithBags(file);
     }
 

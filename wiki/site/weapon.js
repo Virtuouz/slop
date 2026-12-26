@@ -1,5 +1,5 @@
 // One of our weapons, put together from its drawn layers the way the game does it: the layers and
-// colors as in WeaponLook.java and MaterialColors.java, the shape as in WeaponModel.java. The page
+// colors as in WeaponLook.java and MaterialColors.java, the shape as in PixelMesh.java. The page
 // and the build, which draws the small pictures, share it.
 const GRAYS = [40, 90, 140, 190, 240], FLECK = 115, DARK = [0x0e, 0x0a, 0x12], SHINE = [0xff, 0xfa, 0xeb], WHITE = [255, 255, 255];
 const parts = color => [color >> 16, (color >> 8) & 255, color & 255];
@@ -96,8 +96,8 @@ export function model({ size, colors, depths }, upright) {
   return { t: [size, size], b: [{ p: -1, o: [0, 0, 0], ...(upright ? { r: [0, 0, -45] } : {}), c: boxes }], a: {} };
 }
 
-/** Everything the 3D view and the small pictures need for one choice. Its `tier` is how large it is held. */
+/** Everything the 3D view and the small pictures need for one choice. */
 export function forge(kit, choice, upright = true) {
   const picture = compose(kit, choice);
-  return { model: model(picture, upright), look: { scale: kit.held[choice.tier - 1] }, picture };
+  return { model: model(picture, upright), look: { scale: kit.named[choice.named]?.held ?? kit.held }, picture };
 }

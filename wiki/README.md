@@ -47,6 +47,7 @@ it. One to three sentences for an ability.
 | `gear/planned.md` | Gear that isn't in the game yet, each with its issue |
 | `gear/<page>.md` | The other pages about gear, a text for each heading |
 | `mods/<folder>.md` | One mod, or the core |
+| `biomes/<name>.md` | A biome of Slop Biomes |
 | `pages/<address>.md` | Any other page |
 | `makers/<address>.md` | A page for those who make data packs and mods |
 | `settings/<file>.md` | Every setting of `config/<file>.json` |
@@ -79,7 +80,7 @@ It goes cold for {vulnerable_seconds} s and lets {some_share%} of the damage thr
 - Under a part, a gem or an effect, `{seconds}` is the number of that name in its data file. If there
   are several, write the path, such as `{actions.0.seconds}`. `{weapons.active_gems}` and
   `{armor.effects.fall_blocks}` are settings. An armor effect's strength is `{low}` to `{high}`. A
-  weapon effect's at tier III is `{low_3}` to `{high_3}` over all kinds, or `{sword.low_3}` on one.
+  weapon effect's on crafted netherite is the same over all kinds, or `{sword.low}` on one.
 - `**bold**`, `` `code` ``, `[a link](/mobs/creeper/)`, `### headings`, lists with `- ` and tables with
   `|` work. Nothing else does.
 
@@ -157,6 +158,17 @@ who may use a command come from the project.
 | `{{place <name>}}` | The floor plans of a test recipe, from `wiki/facts/places.json` |
 | `{{bars KB \| Name: 192 98}}` | Measured numbers, before and after. `bars ms, one, other` gives the two other names |
 | `{{clip combat/roll A roll}}` | A clip, or the place where it will be |
+
+**A biome.** Its files in `mods/*/src/main/resources/data/*/slop_biomes` are found by themselves, so
+not the examples or the tests' biomes. It needs a name in a language file (`biome.<namespace>.<name>`)
+and a text in `texts/biomes/<name>.md`, without numbers, which come from the files. One with `every`
+is a rare find: its page is behind the veil, and its name may be read nowhere without a click. For
+its pictures, take them in the game and cut them:
+
+```sh
+./gradlew :testbed:runBossShots -Pbiome=<id>    # map and four pictures, in testbed/run/shots
+node wiki/biome-pictures.mjs <name>             # into wiki/clips/biome/<name>, needs ffmpeg
+```
 
 **A mod.** Its folder is found by itself. Add `texts/mods/<folder>.md`.
 
