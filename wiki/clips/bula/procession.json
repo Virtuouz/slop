@@ -1,0 +1,16 @@
+{
+  "still": "procession.webp",
+  "width": 960,
+  "height": 540,
+  "filmed": "2026-12-26",
+  "from": [
+    "mods/bosses/src/main/resources/assets/slop_bosses/animations/entity/bula.animation.json#animations/procession",
+    "mods/bosses/src/main/resources/assets/slop_bosses/geo/entity/bula_worn.geo.json",
+    "mods/bosses/src/main/resources/assets/slop_bosses/textures/entity/bula_worn.png",
+    "mods/bosses/src/main/java/io/github/virtuouz/slop/bosses/bula/ProcessionAttack.java"
+  ],
+  "fingerprint": "19d7f8ea147551d4",
+  "video": "procession.mp4",
+  "asset": "46ef0e50478d7c44.mp4",
+  "sha256": "46ef0e50478d7c44897d4689ee7dd7fb2bc3435bb4f7912961aa7432f8c4a8c4"
+}

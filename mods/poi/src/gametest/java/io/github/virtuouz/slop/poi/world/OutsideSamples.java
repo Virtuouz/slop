@@ -31,10 +31,14 @@ import net.fabricmc.loader.api.FabricLoader;
  * Styled example places for the tests of the outside, in {@code outside/} of the test resources.
  * They are not in a data pack, so no world gets them.
  */
-final class OutsideSamples {
+public final class OutsideSamples {
     private static final Catalog CATALOG = load();
 
     private OutsideSamples() {}
+
+    public static Catalog catalog() {
+        return CATALOG;
+    }
 
     static Recipe recipe(String poi) {
         return CATALOG.recipe("samples:" + poi)

@@ -1,0 +1,16 @@
+{
+  "still": "vortex.webp",
+  "width": 960,
+  "height": 540,
+  "filmed": "2026-12-26",
+  "from": [
+    "mods/bosses/src/main/resources/assets/slop_bosses/animations/entity/bula.animation.json#animations/vortex",
+    "mods/bosses/src/main/resources/assets/slop_bosses/geo/entity/bula_worn.geo.json",
+    "mods/bosses/src/main/resources/assets/slop_bosses/textures/entity/bula_worn.png",
+    "mods/bosses/src/main/java/io/github/virtuouz/slop/bosses/bula/VortexAttack.java"
+  ],
+  "fingerprint": "6af6a69b0e7742c8",
+  "video": "vortex.mp4",
+  "asset": "88a1422eae75bd6b.mp4",
+  "sha256": "88a1422eae75bd6b597f64df3bb1c2b979eb7ef273b9613813f9d5bc5c230f5b"
+}

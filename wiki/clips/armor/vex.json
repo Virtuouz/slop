@@ -1,0 +1,14 @@
+{
+  "still": "vex.webp",
+  "width": 960,
+  "height": 540,
+  "filmed": "2026-12-26",
+  "from": [
+    "mods/armor/src/main/resources/data/slop_armor/slop_armor/trim_pattern/vex.json",
+    "mods/armor/src/main/java/io/github/virtuouz/slop/armor/impl/trim/WallPass.java"
+  ],
+  "fingerprint": "cfe4cf650125440c",
+  "video": "vex.mp4",
+  "asset": "armor-vex-420f76ff.mp4",
+  "sha256": "420f76ffab6fd4834d77a4d75c4dc0bce69fbf35d293bc01f0a0681f524ff85d"
+}

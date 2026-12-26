@@ -75,8 +75,9 @@ what it has to do.
 
 `SiteFinder.find` looks for room near a chunk. It only asks the chunk generator, so no chunk is
 loaded or made, and the same seed, chunk and poi give the same answer. It tries 4 positions and
-sizes and looks at columns about every 4 blocks at most 400 columns in all, so a
-narrow crack between them can be missed. A column of the Overworld costs a few milliseconds. Minecraft carves its caves later: what stands underground has to close
+sizes, 16 below a ceiling (`SiteKind.tries`), and looks at columns about every 4 blocks, at most
+400 in all, so a narrow crack between them can be missed. Where none of the poi's `biomes` is above
+or below the middle of a position, no column is asked for. A column of the Overworld costs a few milliseconds. Minecraft carves its caves later: what stands underground has to close
 its own walls. A height here is what the noise makes, before grass, trees and lakes.
 
 ### `purpose/<name>.json`: which rooms it needs
@@ -410,7 +411,10 @@ server stops, and leaves what it built.
 
 ## `/slop_poi locate`
 
-`/locate structure` stands still the whole server while it searches, for a rare place for seconds.
+`/locate structure` stands still the whole server while it searches. For one of our places it stops
+after 5 seconds and names the command below; where that happens and what a search costs is in
+[Performance](../../docs/performance.md#searching-for-a-place).
+
 `/slop_poi locate <structure>` (operators) takes the same names and tags, goes through the same
 chunks in the same order and answers the same way, but searches on another thread. It says at once
 that it is searching, and gives up after the same 100 rings. A new search replaces the last one of

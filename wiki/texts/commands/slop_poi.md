@@ -8,4 +8,4 @@ For those who make [places](/places/). A place is planned and built ahead of you
 - `slop_poi check`: Plans every place with many seeds and lists what is wrong, such as a room that never appears.
 - `slop_poi confirm`: Goes on although the ground looks built up.
 - `slop_poi cancel`: Stops building. What stands stays.
-- `slop_poi locate`: Finds the nearest place, like the game's `/locate structure`, while the server goes on.
+- `slop_poi locate`: Finds the nearest place, like the game's `/locate structure`, while the server goes on. The game's own command stops after 5 seconds if it hasn't found one of our places.
