@@ -562,6 +562,21 @@
         ]
       },
       {
+        "name": "called",
+        "argument": false,
+        "level": 2,
+        "runs": true,
+        "then": [
+          {
+            "name": "end",
+            "argument": false,
+            "level": 2,
+            "runs": true,
+            "then": []
+          }
+        ]
+      },
+      {
         "name": "doom",
         "argument": false,
         "level": 2,
