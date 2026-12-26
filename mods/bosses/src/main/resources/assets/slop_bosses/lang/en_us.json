@@ -86,6 +86,7 @@
   "death.attack.slop_bosses.doom": "%1$s was swallowed by Doom. An ender pearl breaks its grip, arrows to her raised hands end it",
   "death.attack.slop_bosses.doom.no_pearl": "%1$s was swallowed by Doom with no ender pearl to break its grip",
   "death.attack.slop_bosses.doom.no_bow": "%1$s was swallowed by Doom with no bow to shoot her raised hands down",
+  "death.attack.slop_bosses.lightning": "%1$s was struck by %2$s's lightning",
   "commands.slop_bosses.doom.none": "No Celophane nearby",
   "commands.slop_bosses.doom.done": "Done",
   "death.attack.slop_bosses.force_field": "%1$s was dragged in and had no way out",

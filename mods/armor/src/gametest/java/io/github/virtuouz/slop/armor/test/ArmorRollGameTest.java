@@ -260,6 +260,8 @@ public final class ArmorRollGameTest implements FabricGameTest {
                     helper.setBlock(AT, Blocks.ANVIL);
                     Set<ResourceLocation> rarities = new HashSet<>();
                     ItemStack armor = trimmed;
+                    // One in fifty is legendary, so by chance some runs would never see one.
+                    player.getRandom().setSeed(210);
                     for (int i = 0; i < 200; i++) {
                         helper.setBlock(AT, Blocks.ANVIL);
                         player.experienceLevel = 100;

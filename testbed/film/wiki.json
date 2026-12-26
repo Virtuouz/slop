@@ -25,40 +25,40 @@
       "doom": {"start": {"4": ["slop_bosses doom start"]}, "ticks": 220, "camera": {"turn": 48, "lift": 4, "far": 72, "at": [0, 20, 12]}, "from": ["mods/bosses/src/main/resources/assets/slop_bosses/animations/entity/celophane.animation.json#animations/doom_start", "mods/bosses/src/main/resources/assets/slop_bosses/geo/entity/celophane.geo.json", "mods/bosses/src/main/resources/assets/slop_bosses/textures/entity/celophane.png", "mods/bosses/src/main/java/io/github/virtuouz/slop/bosses/celophane/DoomFight.java", "mods/bosses/src/main/java/io/github/virtuouz/slop/bosses/hole/HoleLook.java"], "still": 6.5}
     } },
     { "wiki": "zombie", "arena": "grave", "spawn": "affix spawn zombie netherite gravelord", "type": "zombie", "height": 3.8, "settle": 110, "model": "zombie/zombie_netherite", "code": "GravelordMoves", "entries": {
-      "netherite/cleave": {"ticks": 60, "away": 4.0, "still": 0.98},
-      "netherite/enraged_cleave": {"class": "Cleave", "animation": "cleave", "ticks": 70, "before": ["data merge entity {actor} {Health:40f}"], "wait": 60, "away": 4.0, "still": 0.75},
-      "netherite/raise_dead": {"ticks": 120, "away": 6.5, "still": 2.4},
-      "netherite/chain_drag": {"ticks": 90, "away": 8.0, "still": 2.0},
-      "netherite/grasping_dead": {"early": {"-150": ["affix move {actor} raise_dead @p"], "-60": ["kill @e[type=zombie,tag=!actor]"]}, "wait": 160, "ticks": 110, "away": 6.0, "still": 1.9},
-      "netherite/enrage": {"class": "Beating", "ticks": 70, "away": 9, "camera": {"turn": 28, "lift": 4, "far": 6.4, "at": [0, 1.8, 0]}, "still": 1.6},
-      "netherite/weak": {"move": "vulnerable", "class": "Unburdened", "animation": "unburdened", "ticks": 180, "away": 4.5, "camera": {"turn": 48, "lift": 13, "far": 5.4, "at": [0, 1.0, 1.5]}, "still": 7.7}
+      "netherite/cleave": {"ticks": 60, "away": 4.0, "still": 0.9, "clip": [-0.8, 2.65]},
+      "netherite/enraged_cleave": {"class": "Cleave", "animation": "cleave", "ticks": 70, "before": ["data merge entity {actor} {Health:40f}"], "wait": 60, "away": 4.0, "still": 0.9, "clip": [-0.8, 2.4]},
+      "netherite/raise_dead": {"ticks": 120, "away": 6.5, "camera": {"turn": -58, "lift": 10, "far": 6.6, "at": [0, 1.5, 1]}, "still": 2.4},
+      "netherite/chain_drag": {"ticks": 90, "away": 8.0, "still": 1.9, "clip": [-0.4, 3.4]},
+      "netherite/grasping_dead": {"early": {"-150": ["affix move {actor} raise_dead @p"], "-60": ["kill @e[type=zombie,tag=!actor]"]}, "wait": 160, "ticks": 110, "away": 6.0, "still": 1.95, "clip": [-0.6, 3.4]},
+      "netherite/enrage": {"class": "Beating", "ticks": 70, "away": 9, "camera": {"turn": 28, "lift": 4, "far": 6.4, "at": [0, 1.8, 0]}, "still": 1.6, "clip": [-0.5, 2.9]},
+      "netherite/weak": {"move": "vulnerable", "class": "Unburdened", "animation": "unburdened", "ticks": 180, "away": 4.5, "camera": {"turn": 48, "lift": 13, "far": 5.4, "at": [0, 1.0, 1.5]}, "still": 6.8, "clip": [-0.1, 7.9]}
     } },
     { "wiki": "zombie", "arena": "grave", "spawn": "affix spawn zombie nether_star gravelord", "type": "zombie", "height": 6, "settle": 110, "model": "zombie/zombie_nether_star", "code": "GravelordMoves", "entries": {
-      "nether_star/cleave": {"ticks": 60, "away": 6.0, "still": 0.98},
-      "nether_star/enraged_cleave": {"class": "Cleave", "animation": "cleave", "ticks": 70, "before": ["data merge entity {actor} {Health:40f}"], "wait": 60, "away": 6.0, "still": 0.72},
-      "nether_star/raise_dead": {"ticks": 120, "away": 9.0, "still": 2.4},
-      "nether_star/chain_drag": {"ticks": 90, "away": 10.0, "still": 2.0},
-      "nether_star/grasping_dead": {"early": {"-150": ["affix move {actor} raise_dead @p"], "-60": ["kill @e[type=zombie,tag=!actor]"]}, "wait": 160, "ticks": 110, "away": 8.5, "still": 1.3},
-      "nether_star/enrage": {"class": "Beating", "ticks": 70, "away": 12, "camera": {"turn": 28, "lift": 4, "far": 9.3, "at": [0, 2.9, 0]}, "still": 1.6},
-      "nether_star/weak": {"move": "vulnerable", "class": "Unburdened", "animation": "unburdened", "ticks": 180, "away": 5.5, "camera": {"turn": 48, "lift": 13, "far": 7.1, "at": [0, 1.6, 2.2]}, "still": 4.6}
+      "nether_star/cleave": {"ticks": 60, "away": 6.0, "still": 0.95, "clip": [-0.8, 2.8]},
+      "nether_star/enraged_cleave": {"class": "Cleave", "animation": "cleave", "ticks": 70, "before": ["data merge entity {actor} {Health:40f}"], "wait": 60, "away": 6.0, "still": 0.85, "clip": [-0.8, 2.4]},
+      "nether_star/raise_dead": {"ticks": 120, "away": 9.0, "still": 2.8, "clip": [0.4, 4.2]},
+      "nether_star/chain_drag": {"ticks": 90, "away": 10.0, "still": 1.9, "clip": [-0.4, 3.7]},
+      "nether_star/grasping_dead": {"early": {"-150": ["affix move {actor} raise_dead @p"], "-60": ["kill @e[type=zombie,tag=!actor]"]}, "wait": 160, "ticks": 110, "away": 8.5, "still": 1.5, "clip": [-0.6, 3.9]},
+      "nether_star/enrage": {"class": "Beating", "ticks": 70, "away": 12, "camera": {"turn": 28, "lift": 4, "far": 9.3, "at": [0, 2.9, 0]}, "still": 1.6, "clip": [-0.5, 2.9]},
+      "nether_star/weak": {"move": "vulnerable", "class": "Unburdened", "animation": "unburdened", "ticks": 180, "away": 5.5, "camera": {"turn": 48, "lift": 13, "far": 7.1, "at": [0, 1.6, 2.2]}, "still": 4.2, "clip": [-0.1, 7.9]}
     } },
     { "wiki": "skeleton", "arena": "crypt", "spawn": "affix spawn skeleton netherite bone_sovereign", "type": "skeleton", "height": 5.5, "settle": 110, "model": "skeleton/skeleton_netherite", "code": "BoneSovereignMoves", "entries": {
-      "netherite/aimed_arrow": {"ticks": 60, "away": 7.5, "still": 1.3},
-      "netherite/royal_guard": {"ticks": 110, "away": 6.5, "still": 2.6},
-      "netherite/arrow_rain": {"ticks": 130, "away": 7.0, "still": 3.0},
-      "netherite/soul_lance": {"ticks": 80, "away": 8.0, "still": 1.8},
-      "netherite/bone_prison": {"ticks": 130, "camera": {"turn": 74, "lift": 14, "far": 8.5, "at": [0, 1.8, 0.4]}, "away": 4.0, "still": 2.4},
-      "netherite/enrage": {"class": "Crowning", "ticks": 70, "away": 11, "camera": {"turn": 28, "lift": 4, "far": 8.7, "at": [0, 2.6, 0]}, "still": 1.6},
-      "netherite/weak": {"move": "vulnerable", "class": "Unstrung", "animation": "unstrung", "ticks": 180, "away": 4.5, "camera": {"turn": 48, "lift": 13, "far": 6.7, "at": [0, 1.5, 1.5]}, "still": 3.0}
+      "netherite/aimed_arrow": {"ticks": 60, "away": 7.5, "still": 1.35, "clip": [-0.8, 2.45]},
+      "netherite/royal_guard": {"ticks": 110, "away": 6.5, "still": 3.1, "clip": [-0.5, 4.8]},
+      "netherite/arrow_rain": {"ticks": 130, "away": 7.0, "still": 2.85, "clip": [-0.4, 4.1]},
+      "netherite/soul_lance": {"ticks": 80, "away": 8.0, "still": 2.0, "clip": [-0.5, 3.6]},
+      "netherite/bone_prison": {"ticks": 130, "camera": {"turn": 32, "lift": 13, "far": 7.5, "at": [0, 1.4, 2.4]}, "away": 4.0, "still": 2.4},
+      "netherite/enrage": {"class": "Crowning", "ticks": 70, "away": 11, "camera": {"turn": 28, "lift": 4, "far": 8.7, "at": [0, 2.6, 0]}, "still": 1.6, "clip": [-0.5, 2.9]},
+      "netherite/weak": {"move": "vulnerable", "class": "Unstrung", "animation": "unstrung", "ticks": 180, "away": 4.5, "camera": {"turn": 62, "lift": 14, "far": 5.0, "at": [0, 1.1, 0.9]}, "still": 3.0}
     } },
     { "wiki": "skeleton", "arena": "crypt", "spawn": "affix spawn skeleton nether_star bone_sovereign", "type": "skeleton", "height": 7, "settle": 110, "model": "skeleton/skeleton_nether_star", "code": "BoneSovereignMoves", "entries": {
-      "nether_star/aimed_arrow": {"ticks": 60, "away": 10.0, "still": 1.5},
-      "nether_star/royal_guard": {"ticks": 110, "away": 9.0, "still": 2.7},
-      "nether_star/arrow_rain": {"ticks": 130, "away": 9.5, "still": 3.3},
-      "nether_star/soul_lance": {"ticks": 80, "away": 10.0, "still": 1.8},
-      "nether_star/bone_prison": {"ticks": 130, "camera": {"turn": 74, "lift": 14, "far": 8.5, "at": [0, 1.8, 0.4]}, "away": 6.0, "still": 2.9},
-      "nether_star/enrage": {"class": "Crowning", "ticks": 70, "away": 13, "camera": {"turn": 28, "lift": 4, "far": 10.6, "at": [0, 3.4, 0]}, "still": 1.6},
-      "nether_star/weak": {"move": "vulnerable", "class": "Unstrung", "animation": "unstrung", "ticks": 180, "away": 5.5, "camera": {"turn": 48, "lift": 13, "far": 7.8, "at": [0, 1.9, 2.2]}, "still": 3.0}
+      "nether_star/aimed_arrow": {"ticks": 60, "away": 10.0, "still": 1.6, "clip": [-0.8, 2.8]},
+      "nether_star/royal_guard": {"ticks": 110, "away": 9.0, "still": 2.6, "clip": [-0.5, 4.8]},
+      "nether_star/arrow_rain": {"ticks": 130, "away": 9.5, "still": 3.5, "clip": [-0.3, 4.8]},
+      "nether_star/soul_lance": {"ticks": 80, "away": 10.0, "still": 1.95, "clip": [-0.5, 3.5]},
+      "nether_star/bone_prison": {"ticks": 130, "camera": {"turn": 32, "lift": 13, "far": 8.5, "at": [0, 1.4, 3.6]}, "away": 6.0, "still": 2.9},
+      "nether_star/enrage": {"class": "Crowning", "ticks": 70, "away": 13, "camera": {"turn": 28, "lift": 4, "far": 10.6, "at": [0, 3.4, 0]}, "still": 1.6, "clip": [-0.5, 2.9]},
+      "nether_star/weak": {"move": "vulnerable", "class": "Unstrung", "animation": "unstrung", "ticks": 180, "away": 5.5, "camera": {"turn": 62, "lift": 14, "far": 5.4, "at": [0, 1.1, 1.4]}, "still": 3.0}
     } },
     { "wiki": "creeper", "arena": "forge", "spawn": "affix spawn creeper netherite walking_cataclysm", "type": "creeper", "height": 4, "settle": 110, "model": "creeper/creeper_netherite", "code": "CataclysmMoves", "entries": {
       "netherite/cataclysm": {"ticks": 120, "away": 6.0, "still": 3.3},

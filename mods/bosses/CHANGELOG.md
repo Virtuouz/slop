@@ -16,6 +16,8 @@ Frater 474 and Bula have their models.
   health for a group, a set of drops for everyone who did enough damage, no despawning, and the way
   back to their place when nobody is left. A fight goes on after a restart.
 - Frater 474 has his look, with his two shadow brothers. His attacks are still to come.
+- Celophane casts quick lightning: a ring warns while her hand rises from below, then a bolt strikes. Later
+  she conducts rows of them with both hands. No fire, no block damage.
 - Bula has his model, twenty blocks tall. He hovers and wanders, comes down to the ground in his
   weak state, and has the animations for his staff, throw, binding and possession, which the fight
   will use.

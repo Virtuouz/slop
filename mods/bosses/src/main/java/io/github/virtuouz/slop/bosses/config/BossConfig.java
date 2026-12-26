@@ -16,7 +16,8 @@ public record BossConfig(
         Numbers bosses,
         FollowerConfig followers,
         MorwennaConfig morwenna,
-        DoomSettings doom) {
+        DoomSettings doom,
+        LightningSettings lightning) {
     private static final List<Double> TWO_PHASES = List.of(0.66, 0.33);
 
     /** A field for each boss, so that each has its own defaults. */
@@ -130,7 +131,8 @@ public record BossConfig(
                     Numbers.DEFAULT,
                     FollowerConfig.DEFAULT,
                     MorwennaConfig.DEFAULT,
-                    DoomSettings.DEFAULT);
+                    DoomSettings.DEFAULT,
+                    LightningSettings.DEFAULT);
 
     static final Codec<BossConfig> CODEC =
             RecordCodecBuilder.create(i ->
@@ -150,7 +152,12 @@ public record BossConfig(
                                                     DEFAULT.morwenna)
                                             .forGetter(BossConfig::morwenna),
                                     Settings.setting("doom", DoomSettings.CODEC, DEFAULT.doom)
-                                            .forGetter(BossConfig::doom))
+                                            .forGetter(BossConfig::doom),
+                                    Settings.setting(
+                                                    "lightning",
+                                                    LightningSettings.CODEC,
+                                                    DEFAULT.lightning)
+                                            .forGetter(BossConfig::lightning))
                             .apply(i, BossConfig::new));
 
     private static ConfigFile<BossConfig> file;
