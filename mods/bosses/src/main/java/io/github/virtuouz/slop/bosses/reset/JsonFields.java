@@ -11,8 +11,8 @@ import java.util.Set;
 import net.minecraft.resources.ResourceLocation;
 
 /**
- * Reads an object of an area file and refuses whatever it doesn't understand, since a misread file
- * would delete the wrong blocks. Call {@link #done} at the end.
+ * Reads an object of an area's or a fight's file and refuses whatever it doesn't understand: a
+ * misread area would delete the wrong blocks. Call {@link #done} at the end.
  */
 public final class JsonFields {
     private final JsonObject object;
@@ -80,6 +80,26 @@ public final class JsonFields {
         }
         throw new JsonParseException(
                 where + " must be a whole number from " + min + " to " + max + ": " + value);
+    }
+
+    public double number(String name, double min, double max) {
+        JsonElement value = get(name);
+        if (value.isJsonPrimitive() && value.getAsJsonPrimitive().isNumber()) {
+            double number = value.getAsDouble();
+            if (number >= min && number <= max) {
+                return number;
+            }
+        }
+        throw new JsonParseException(
+                where(name) + " must be a number from " + min + " to " + max + ": " + value);
+    }
+
+    public boolean bool(String name) {
+        JsonElement value = get(name);
+        if (!value.isJsonPrimitive() || !value.getAsJsonPrimitive().isBoolean()) {
+            throw new JsonParseException(where(name) + " must be true or false: " + value);
+        }
+        return value.getAsBoolean();
     }
 
     /** A list of exactly this many whole numbers. */

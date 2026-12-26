@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "group": "slop_armor:rift_set_helmet",
+  "pattern": [
+    "OWO",
+    "P P"
+  ],
+  "key": {
+    "O": {
+      "item": "minecraft:obsidian"
+    },
+    "W": {
+      "item": "minecraft:black_wool"
+    },
+    "P": {
+      "item": "minecraft:ender_pearl"
+    }
+  },
+  "result": {
+    "id": "slop_armor:shell_helmet",
+    "count": 1,
+    "components": {
+      "slop_armor:fit": {
+        "shell": "slop_armor:rift_set"
+      }
+    }
+  }
+}

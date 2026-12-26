@@ -31,6 +31,13 @@ jobs:
           node-version: 24
           package-manager-cache: false
       - run: node --test wiki/test/*.test.mjs
+      # The videos are in a release. Those that didn't change come from the last run.
+      - uses: actions/cache@v6
+        with:
+          path: build/wiki-clips
+          key: wiki-clips-${{ hashFiles('wiki/clips/**/*.json') }}
+          restore-keys: wiki-clips-
+      - run: node wiki/clips.mjs fetch
       # A pull request gets no token and is built with the saved issues.
       - if: github.event_name == 'pull_request'
         run: node wiki/build.mjs

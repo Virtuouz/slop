@@ -36,7 +36,12 @@ export function readGear(root, problems) {
 
   const weapons = readJson(path.join(root, 'wiki/facts/weapons.json')), armor = readJson(path.join(root, 'wiki/facts/armor.json'));
   const parts = registry('slop_weapons/part', 'part'), materials = registry('slop_weapons/material', 'material');
-  const lengths = registry('slop_weapons/handle_length');
+  const lengths = registry('slop_weapons/handle_length'), families = registry('slop_weapons/material_family');
+  // What a material gives and takes, as in TradeData.java: its own numbers, else its family's.
+  for (const m of materials.values()) {
+    const all = { ...families.get(plainId(m.data.family || 'metal'))?.data, ...m.data.trade };
+    m.trade = all.only_with_spells && !weapons.spells ? {} : all;
+  }
   const movesets = registry('slop_combat/moveset'), fights = [...registry('slop_combat/weapon').values()];
   const named = registry('slop_weapons/named', 'named');
 

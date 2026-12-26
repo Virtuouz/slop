@@ -15,10 +15,12 @@ import io.github.virtuouz.slop.weapons.impl.gem.Gems;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import net.fabricmc.fabric.api.item.v1.EnchantingContext;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.network.chat.Component;
@@ -183,6 +185,47 @@ public final class Rework {
     }
 
     /**
+     * What another material changes, or nothing if it stays the same one.
+     *
+     * @param of what the part would be made of
+     */
+    static List<Component> materialChanges(
+            BenchView view, Part.Slot slot, ResourceLocation part, Optional<ResourceLocation> of) {
+        HolderLookup.Provider registries = view.registries();
+        WeaponData before = Weapons.data(view.item());
+        Optional<ResourceLocation> old = before.material(slot);
+        if (of.isEmpty() || old.isEmpty() || of.equals(old)) {
+            return List.of();
+        }
+        WeaponData after = before.withPart(slot, part, of);
+        boolean engine = settings(view).engine();
+        boolean spells = LesserSpells.exist();
+        List<Component> lines = new ArrayList<>();
+        lines.add(
+                line(
+                        "instead",
+                        WeaponItem.name("material", of.get(), true),
+                        WeaponItem.name("material", old.get(), true)));
+        lines.addAll(
+                Trades.changes(
+                        Trades.of(registries, before, engine, spells),
+                        Trades.of(registries, after, engine, spells)));
+        ItemStack changed = view.item().copy();
+        changed.set(WeaponComponent.TYPE, WeaponComponent.of(after));
+        OptionalInt was = Weapons.durability(registries, view.item());
+        OptionalInt will = Weapons.durability(registries, changed);
+        if (was.isPresent() && will.isPresent() && was.getAsInt() != will.getAsInt()) {
+            lines.add(
+                    line("durability", will.getAsInt(), was.getAsInt())
+                            .withStyle(
+                                    will.getAsInt() > was.getAsInt()
+                                            ? ChatFormatting.DARK_GREEN
+                                            : ChatFormatting.RED));
+        }
+        return lines.size() > 1 ? lines : List.of();
+    }
+
+    /**
      * Why what lies in the material slot doesn't pay for a part.
      *
      * @param of what the part would be made of
@@ -265,6 +308,7 @@ public final class Rework {
         if (says.isEmpty()) {
             says.add(line("ready.nothing"));
         }
+        says.addAll(materialChanges(view, slot, id, of));
         List<Component> warnings = unfit(registries, weapon, result, settings);
         says.addAll(warnings);
         return new BenchOffer.Change(
@@ -377,7 +421,7 @@ public final class Rework {
         return Optional.of(line(why, values));
     }
 
-    static Component line(String key, Object... values) {
+    static MutableComponent line(String key, Object... values) {
         return Component.translatable("workbench.slop_weapons." + key, values);
     }
 }

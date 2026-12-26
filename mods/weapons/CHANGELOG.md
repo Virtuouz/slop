@@ -1,5 +1,11 @@
 # Unreleased
 
+- What a weapon is made of has an advantage and a price. Bone does 10% less damage, blocks better and
+  gives a little armor; without Slop Combat it gives more armor and knockback resistance. Metal is as
+  before. The head counts for two thirds, the handle for one. Weapons you have change with it. Tooltip
+  and workbench say it, and all numbers are data (`material_family`, and `trade` in a material).
+- Lapis lazuli has the durability of iron for now.
+- A weapon whose material becomes weaker through changed data is worn by it at most, never broken.
 - Head and handle decide the kind of weapon: classes of heads and lengths of handles are data, and a
   pack adds a kind, its parts and its item with files only. At the workbench
   a sword and a dagger now become each other through their blades. `/slopweapons kinds` lists what makes what.

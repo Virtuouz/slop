@@ -89,13 +89,13 @@ thead th{color:var(--soft);font-weight:500}
 .chips{display:flex;flex-wrap:wrap;gap:6px 16px;padding:0;list-style:none}
 .chips span{color:var(--soft)}
 .clip{margin:0}
-.clip video{display:block;width:100%;height:auto;background:#000;border-radius:4px}
+.clip video,.clip img{display:block;width:100%;height:auto;background:#000;border-radius:4px}
 .clip.none{min-height:120px;display:grid;place-items:center;border:2px dashed var(--button);border-radius:4px;color:var(--soft)}
 .old{background:#8a4a10;color:#fff;font:700 14px/1 system-ui,sans-serif;padding:4px 7px;border-radius:3px}
 .clip figcaption{margin-top:6px;font-size:15px}
 .entries{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:26px 36px}
 .entry>*+*{margin-top:6px}
-.entry img{width:180px;height:180px;object-fit:contain;background:var(--field);border-radius:4px}
+.entry>img{width:180px;height:180px;object-fit:contain;background:var(--field);border-radius:4px}
 :target{scroll-margin-top:80px}
 .entry:target,.ability:target,.issue:target{outline:2px solid var(--light);outline-offset:8px}
 

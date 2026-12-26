@@ -85,6 +85,27 @@
         "weapon_min_tier": 4,
         "xp": 500
       },
+      "bula": {
+        "aggro_range": 32.0,
+        "armor": 6.0,
+        "arrival_seconds": 4.2,
+        "bar_range": 64.0,
+        "calm_range": 64.0,
+        "death_seconds": 3.4,
+        "health": 700.0,
+        "phase_health": [
+          0.66,
+          0.33
+        ],
+        "scale": 1.0,
+        "stagger_bar": 250.0,
+        "weak_damage_multiplier": 1.5,
+        "weak_min_gap_seconds": 25.0,
+        "weak_seconds": 6.0,
+        "weapon_max_tier": 5,
+        "weapon_min_tier": 4,
+        "xp": 500
+      },
       "celophane": {
         "aggro_range": 64.0,
         "armor": 10.0,
@@ -322,6 +343,9 @@
       }
     }
   },
+  "slop_bosses_arrival": {
+    "celophane_after_first_dragon": true
+  },
   "slop_bosses_client": {
     "camera_shake": true,
     "view_turning": true
@@ -346,6 +370,8 @@
       "cost_max": 40.0,
       "cost_per_damage": 1.0,
       "guard_break_seconds": 1.0,
+      "max_reduction": 0.8,
+      "min_cost_factor": 0.5,
       "move_speed": 0.5,
       "perfect_seconds": 0.25,
       "perfect_stagger": 15.0,

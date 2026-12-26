@@ -3,6 +3,10 @@
     "minecraft:diamond_helmet",
     "minecraft:diamond_chestplate",
     "minecraft:diamond_leggings",
-    "minecraft:diamond_boots"
+    "minecraft:diamond_boots",
+    "slop_armor:shell_helmet",
+    "slop_armor:shell_chestplate",
+    "slop_armor:shell_leggings",
+    "slop_armor:shell_boots"
   ]
 }

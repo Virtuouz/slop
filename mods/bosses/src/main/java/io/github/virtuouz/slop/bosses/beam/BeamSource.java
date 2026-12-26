@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.bosses.beam;
 
 import io.github.virtuouz.slop.bosses.entity.Boss;
 import io.github.virtuouz.slop.bosses.entity.BossPart;
+import java.util.Optional;
 import java.util.function.Supplier;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
@@ -16,6 +17,36 @@ import org.jetbrains.annotations.Nullable;
 public interface BeamSource {
     @Nullable
     Vec3 start();
+
+    /**
+     * Toward the light, a length of 1, for a beam that comes out of the sky: from so far away that
+     * it falls the same way everywhere, as sunlight does. {@link #start} is then only asked whether
+     * the beam goes on.
+     */
+    default Optional<Vec3> sky() {
+        return Optional.empty();
+    }
+
+    /**
+     * Out of the sky, from the direction in which a break of it is seen.
+     *
+     * @param yaw as an entity's: 0 is south, 180 north
+     * @param elevation degrees above the horizon, more than 0
+     */
+    static BeamSource sky(float yaw, float elevation) {
+        Vec3 toward = Vec3.directionFromRotation(-elevation, yaw);
+        return new BeamSource() {
+            @Override
+            public Vec3 start() {
+                return toward;
+            }
+
+            @Override
+            public Optional<Vec3> sky() {
+                return Optional.of(toward);
+            }
+        };
+    }
 
     static BeamSource at(Vec3 point) {
         return () -> point;

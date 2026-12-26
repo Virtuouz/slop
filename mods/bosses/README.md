@@ -1,6 +1,6 @@
 # Slop Bosses
 
-Five bosses of their own: Aveline, Morwenna, Celophane, Ondine and Frater 474. **In preparation:**
+Six bosses of their own: Aveline, Morwenna, Celophane, Ondine, Frater 474 and Bula. **In preparation:**
 this is what they share. Their fights and most of their models are still to come, and nothing
 summons them in a world yet but the command.
 
@@ -34,6 +34,41 @@ The boss `placeholder` is a plain figure for trying these out.
 
 `/slop_bosses beam` fires [great beams](BEAMS.md).
 
+## Celophane's arrival
+
+When the first Ender Dragon of a world dies, the End grows quiet, its sky breaks, and her face looks
+through the hole until it has found you. Then, still behind the sky, her face opens along its crack.
+A [great beam](BEAMS.md) gathers in it for 10 seconds, falls through the hole and sweeps the island
+from west to east, 64 blocks wide. **It kills, and it takes everything players built on the End's
+main island with it, chests included** (contents drop). Only when it is over does she come down,
+north of the exit portal, onto the empty island. Then the fight begins (still to come).
+
+**How to live through it.** The ground it will strike is marked from the start, with a gold border.
+It is most of the island, but her light falls slanting from the north, out of the hole: every
+obsidian tower throws a long shadow to the south, a strip without marking, and whoever stands in one
+is safe. So is the ground beyond the border, toward the northern and southern rim. From everywhere
+one of them can be reached on foot in the time of the warning. A wall of obsidian of your own shelters
+too, and goes when the beam is over.
+
+- A world whose dragon had already died when the mod was installed never gets this visit, and no
+  later dragon brings it.
+- All of the island is cleared, also what stands where nobody is: its chunks are loaded while her
+  scene plays.
+- While nobody is on the island, the scene waits. It goes on after a restart; a beam charges anew.
+  A beam that struck down everyone there has had its turn: whoever comes back finds her coming down.
+- A dragon that is being summoned or lives holds her beam back. She watches it from behind the hole.
+- To switch it off: `celophane_after_first_dragon` in `config/slop_bosses_arrival.json`. A first
+  dragon that dies while it is off stays without a visit. It doesn't hold back what calls her later.
+- What the reset removes follows [its settings](#arena-reset); with `mode` `off` she comes and
+  clears nothing.
+- `/slop_bosses scene stop` calls it off for good, before the beam or after.
+
+The scenes are `slop_bosses:celophane_entrance`, and `slop_bosses:celophane_return` for later visits:
+as slow as the first, but she comes down before she strikes, and fires from her place with a beam of
+20 blocks (`slop_bosses:celophane`; the one out of the sky is `slop_bosses:celophane_sky`). The towers
+shelter from that one too, on the side away from her. Played by command the scenes clear nothing, and
+leave a Celophane behind. For developers: `CelophaneArrival.call(end)` summons her again.
+
 ## Spawn eggs
 
 The creative tab "Slop Bosses" has an egg for each boss but the placeholder. It summons the boss as
@@ -45,8 +80,8 @@ like the command, so it never asks a [gate](#the-order-of-our-world).
 ## The order of our world
 
 [Gates](../../core/README.md#gates) say which boss opens what. Today only [scenes](SCENES.md) ask
-them; nothing brings these bosses into a world by itself yet. `/slop_bosses spawn` and the
-[spawn eggs](#spawn-eggs) are creative tools: they never ask a gate.
+them; only Celophane comes by herself ([her arrival](#celophanes-arrival)). `/slop_bosses spawn` and
+the [spawn eggs](#spawn-eggs) are creative tools: they never ask a gate.
 
 | Boss | Comes after | Hint |
 | --- | --- | --- |
@@ -135,6 +170,45 @@ armor trim of Slop Armor. Rolls, ender pearls and chorus fruit work as always. I
 for whoever dies, leaves `calm_range`, the world or the game. In code this is a rule of the core's
 `MayMove`.
 
+## Bula
+
+Bula, twenty blocks tall, hovers six blocks over the land and drifts across it, through trees and
+hills. Where he hovers, a sword doesn't reach him. In his weak state he comes down and bows, the
+globe, his feet and his lower hands on the ground. He is a wanderer of the Overworld, but nothing
+brings him into a world yet except the command.
+
+**His instruments.** What he carries is dull while he is at rest: the eye, the staff's spiral, the
+moon, the sun, the horses, the skulls, the flowers, the stars and the raised hands. Each can wake by
+itself; its color and light come back over about a second, and go again more slowly. While one is
+awake it is a little larger and breathes, and the rest of him goes darker. Each
+attack wakes the one it belongs to.
+
+**His attacks so far.** Which comes when, and every number, is in
+`data/slop_bosses/boss_fight/bula.json` ([how](#attacks)). `/slop_bosses move <attack>` starts one now.
+
+- **The All-Seeing Gaze** (eye): a ray stands beside its prey for 2 seconds, then hunts it for 6,
+  faster than a sprint but slow to turn. Running through it is free, staying in it hurts more and
+  more. Solid blocks stop it, leaves don't.
+- **Vortex of Will** (staff): a spiral on the ground, 1.5 seconds later a pull from 13 blocks, and
+  after 2.5 more a burst within 6.5 blocks, strongest in the middle.
+
+**His two states.** He wanders half worn: the red of his robe has gone dark and its hems hang in
+tatters, his gold is dull but for the edges, white has turned to ivory, and his own light shows about
+the globe and in a few cracks. In `peel` his surface breaks from the globe outward and flakes away over nine
+seconds, until the light inside shows through the holes. It goes on after a restart, and heals when
+he gives up a fight.
+
+For operators, at the nearest Bula:
+
+| Command | What it does |
+|---|---|
+| `/slop_bosses bula peel` | Plays the change from the first state to the second |
+| `/slop_bosses bula peel <share> [seconds]` | Sets how far it has gone, 0 to 1, at once or over a time |
+| `/slop_bosses bula wake\|sleep <instrument>` | One instrument, or `all` |
+| `/slop_bosses look pristine` | As he was before he fell; he never looks so by himself |
+
+From code: `Bula.wake(boss, Instrument.MOON)`, `sleep`, `sleepAll`, and `peel` on his behavior.
+
 ## Doom
 
 Celophane's attack (#178). From her last phase on, at 30 % health, she raises both hands and holds a
@@ -220,8 +294,8 @@ Their spells are under `morwenna.nuns` in the config: `spell_range`, `ember_dama
 
 ## Arena reset
 
-Clears an area of what players built, a little in each tick. **It deletes for good.** Nothing
-starts it by itself yet.
+Clears an area of what players built, a little in each tick. **It deletes for good.** By itself
+only [Celophane's arrival](#celophanes-arrival) starts it.
 
 Its commands need permission level 3, which command blocks don't have.
 
@@ -320,6 +394,13 @@ is told, at once or after a delay, and stays a second and a half after its boss 
 
 Bones whose names start with `extra_` (such as damage) are left out until `hideBone(name, false)`.
 
+**A model that changes over time** has a file `wear/<model>.json`, as Bula's does: it says for every
+box in which state and at which moment it is drawn, how a flake flies off, and which boxes wake with
+which instrument. `Boss.setWear` moves it between its states. `bula_worn.mjs` in `art/scripts`
+writes the model, its textures and this file. How worn he is is one number in it, `WORN`: 0 is
+pristine, 1 is ash through and through; it stands at .5. `node bula_worn.mjs .7 bula_worn_70` writes another
+level under another name, for comparing; the peeling state and the awake colors follow by themselves.
+
 Models are drawn as cut-outs, apart from a viewer's skin. Animations are picked by name: `idle`, `walk`, `run`, `spawn` (or `arrival`), `hurt`, `weak`,
 `phase` and `death`, each as `<name>_<stage>` where the model has that. `weak_start` plays once
 before the weak loop and `weak_end` after it, for a second, if the model has them. While weak it
@@ -328,6 +409,102 @@ stage is an animation `change_<n>_<m>` the fight plays: the bones of both stages
 A kind's `WeakPose` moves and resizes hitboxes while it is weak, such as to a face that comes
 down, says how long `weak_start` and `weak_end` take, and can keep the head from turning. With
 `withHeight` the boss's own box is lower while it kneels; it gets up only into free room.
+
+### Attacks
+
+A boss's attacks run on a shared engine (`bosses.attack`). What an attack does is code. Which ones a
+boss has, when each comes, and every number is in `data/slop_bosses/boss_fight/<boss>.json`.
+
+**A new boss** returns true from `hasFightFile()` in its `BossBehavior`, registers its kinds, and
+has a file. While it moves by itself it asks `boss.attacks().still()` and `turns()`.
+
+```java
+AttackKinds.register(
+        new AttackKind<>(SlopBosses.id("bula/vortex"), Settings.CODEC, VortexAttack::new)
+                .reserves(AttackKind.BODY, "staff")
+                .hurtsWith(DAMAGE));
+```
+
+**An attack** is a class that extends `Attack`, one object each time it is used. In `begin()` it says
+what happens when, counted back from the tick in which it hits:
+
+```java
+cue(80).warned(50).clip(CLIP).mark(this::spiral).hit(this::burst);
+at(116, this::finish);
+```
+
+- The clip starts so that its own moment falls on the hit. How long a clip is and where its moment
+  is come from `assets/slop_bosses/clips/<model>.json`, which the model's script writes.
+- `letGo()` gives the boss free for the next attack while something of this one is still there.
+  `finish()` ends it.
+- More cues can be added at any time, also a second warning in the middle of the strike.
+  `loop(clip, from, to)` holds a pose for as long as the settings say.
+- Whatever it changes needs its way back: `own(undo)`, `summon(entity, at)`, `show(...)`. They are
+  undone if the boss falls weak, changes its phase, dies, leaves or gives up.
+- `show(kind, at, ticks, shape)` lets players see something. Its kind is a name, and in the players'
+  games `AttackEffectRenderer.register(kind, painter)` draws it with a `Paint`. With
+  `.hittable(width, height, then)` it can be struck. `stage(n)` tells its painter that something
+  happened to it, and `breakUp(n, ticks)` that it is broken.
+- `Terrain` finds the land, `Track` follows it along a straight way, and `Pass` remembers whom a wave
+  has hit.
+- `hurt` takes a damage type of the attack's own, with its own death message.
+
+**The file:**
+
+```json
+{
+  "first_pause_seconds": 2,
+  "phases": {
+    "1": {"pause_seconds": 2.5},
+    "2": {"pause_seconds": 2, "at_once": 2, "attacks": {"gaze": {"settings": {"seconds": 8}}}}
+  },
+  "attacks": {
+    "gaze": {"weight": 10, "settings": {"damage": 10}},
+    "vortex": {"weight": 5, "from_phase": 2, "never_with": ["gaze"]}
+  }
+}
+```
+
+A phase changes what it names from there on. `first_pause_seconds` pass whenever the boss notices
+someone after nobody was there. An attack has:
+
+| Setting | |
+|---|---|
+| `weight` | Its chance against the others. 0: only by command, in a pair or when due |
+| `kind` | The code, `slop_bosses:<boss>/<name>` if left out |
+| `from_phase`, `to_phase` | From 1, or `"last"` |
+| `range`, `players` | `[least, most]`: blocks to the target, players in the fight |
+| `aim` | `main`, `farthest`, `other` or `all` |
+| `others_between` | How many others come before it does again, 1 if left out. Gives way if nothing else is left |
+| `at_latest_after` | After so many others it is due, and nothing begins before it |
+| `cooldown_seconds`, `first_after_seconds` | From its end; from the start of the phase |
+| `first` | Goes before all others and doesn't wait for the pause, as soon as its code wants to |
+| `alone`, `never_with` | What it isn't used beside |
+| `pause_seconds` | The pause after it, instead of the phase's |
+| `settings` | Its own numbers |
+
+`pairs` name two attacks that are used together: `{"first": "gaze", "then": "vortex", "gap_seconds":
+0.5, "weight": 3}`. The second begins when the first lets go. `difficulty` holds changes for `easy`
+and `hard`, in the same form.
+
+A boss can have numbers of its own too, under `"boss": {…}`. Its code registers a codec for them with
+`BossNumbers.register(id, codec)` and reads them with `boss.attacks().numbers(Numbers.class)`.
+
+**Changing it.** A data pack with a file of the same name only needs what it changes. The server
+owner's `config/slop_bosses/fights/<boss>.json` lies over all of them. `"replace": true` starts from
+nothing. A file with a mistake is left out whole, and operators are told in the game which and why.
+
+**Trying it out**, at the nearest boss, for operators:
+
+| Command | |
+|---|---|
+| `/slop_bosses move <attack>` | Starts one now, also with nobody in the fight. `stop` breaks all off |
+| `/slop_bosses attacks` | What could come now, and what keeps the others back |
+| `/slop_bosses attacks why` | Why the last one was chosen |
+| `/slop_bosses attacks show <attack>` | Its settings, each with the file it comes from. `boss` shows the boss's own |
+
+In tests, `boss.attacks().setRules(FightFiles.with(id, json))` gives one boss other settings, and
+`setChance` takes the chance out.
 
 ### Pillars
 

@@ -10,7 +10,7 @@ A weapon looks like what it is made of, by the family of its material:
 The scripts of metal and arcane can draw five steps from plain to rich: metal from rust to gold and
 a garnet, arcane from one cut to a weapon that is all light. The game has one step of each, set in
 `draw.mjs` (`step`), as the part's own picture. It doesn't change with the tier. The other steps are
-drafts for looks to come.
+drafts for the forms that a rarity will choose (#335).
 
 Metal and arcane are drawn for ten kinds: dagger, sword, sickle, hatchet, mace, spear, greatsword,
 scythe, battle axe and hammer. A kind that isn't in the game yet only needs its data and its item;

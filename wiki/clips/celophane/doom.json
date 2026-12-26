@@ -1,0 +1,14 @@
+{
+  "still": "doom.webp",
+  "width": 960,
+  "height": 540,
+  "filmed": "2026-12-25",
+  "from": [
+    "mods/bosses/src/main/resources/assets/slop_bosses/animations/entity/celophane.animation.json#animations/doom_start",
+    "mods/bosses/src/main/resources/assets/slop_bosses/geo/entity/celophane.geo.json",
+    "mods/bosses/src/main/resources/assets/slop_bosses/textures/entity/celophane.png",
+    "mods/bosses/src/main/java/io/github/virtuouz/slop/bosses/celophane/DoomFight.java",
+    "mods/bosses/src/main/java/io/github/virtuouz/slop/bosses/hole/HoleLook.java"
+  ],
+  "fingerprint": "69e73f208881b530"
+}
