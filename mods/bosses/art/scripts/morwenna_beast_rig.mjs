@@ -41,7 +41,7 @@ export const clock=list=>t=>{const i=list.findIndex(k=>k[0]>t);if(i<0)return lis
 const HELD=['blade_right','blade_left'];
 /** A pose at every moment from a few keys [time, {channel: value}]. Each channel has only the keys that name it; all of them
  * start in the pose from and end in to. late: channels that come a little before or after the others. */
-export function posed(L,from,to,keys,late={}){const c={};for(const ch of Object.keys(from)){const ks=[[0,from[ch]],...keys.filter(([t,p])=>p[ch]&&t>0&&t<L).map(([t,p])=>[t+(late[ch]??0),p[ch]]),[L,keys.find(([t,p])=>t==L&&p[ch])?.[1][ch]??to[ch]]];
+export function posed(L,from,to,keys,late={}){const c={};for(const ch of Object.keys(from)){const ks=[[0,from[ch]],...keys.filter(([t,p])=>p[ch]&&t>0&&t<L).map(([t,p])=>[t+(late[ch]??0),p[ch]]).filter(([t])=>t<L-.01),[L,keys.find(([t,p])=>t==L&&p[ch])?.[1][ch]??to[ch]]];
   if(HELD.includes(ch))for(let i=1;i<ks.length;i++)if(ks[i][1].reduce((s,v,j)=>s+v*ks[i-1][1][j],0)<0)ks[i]=[ks[i][0],ks[i][1].map(v=>-v)];
   c[ch]=curve(ks)}
  return t=>Object.fromEntries(Object.entries(c).map(([ch,f])=>[ch,f(t)]))}
@@ -90,7 +90,7 @@ class Weights{
  turns(S,r){for(const c of this.all){let m=S.g[c.on];c.bones.forEach((b,i)=>{const d=mv(m,sub(c.rest[i+1],c.rest[i])),n=mm(align(d,sub(c.p[i+1],c.p[i])),m);r[b]=mm(tr(m),n);m=n})}}}
 
 const EXTRA={jaw:v=>({jaw:{p:[0,-2.9*v[0],-.5*v[0]],r:[-2.5*v[0],0,0]},throat:{s:[1+.08*v[0],1+.24*v[0],1],p:[0,-.3*v[0],-.3*v[0]]}}),thorns:v=>({thorns_right:{r:[v[0],0,-v[1]]},thorns_left:{r:[v[0],0,v[1]]}})};
-const fix=v=>v.map(x=>+x.toFixed(2)+0);
+const fix=v=>v.map(x=>{if(!Number.isFinite(x))throw Error('a pose without a number');return+x.toFixed(2)+0});
 /** Leaves out keys that lie on the line between their neighbours, to within e. */
 function thin(ks,e){const out=[ks[0]];let a=0;for(let i=2;i<=ks.length;i++){const fits=i<ks.length&&ks.slice(a+1,i).every(([t,v])=>{const u=(t-ks[a][0])/(ks[i][0]-ks[a][0]);return[].concat(v).every((x,j)=>Math.abs(x-([].concat(ks[a][1])[j]+([].concat(ks[i][1])[j]-[].concat(ks[a][1])[j])*u))<e)});if(!fits){out.push(ks[i-1]);a=i-1}}return out}
 /** A clip from a pose at every moment. A repeated one is run through until what hangs swings as it did a round before. */
