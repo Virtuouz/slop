@@ -47,7 +47,8 @@ abstract class AggroDamageMixin {
     private float slop_mob_affixes$toughness(float amount, DamageSource source) {
         return (Object) this instanceof Mob mob
                         && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)
-                ? (float) (amount / Fight.healthFactor(mob) / TierStats.combatToughness(mob))
+                ? (float)
+                        (amount / Fight.healthFactor(mob) / TierStats.combatToughness(mob, source))
                 : amount;
     }
 

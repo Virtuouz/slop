@@ -388,7 +388,7 @@ public final class AnvilRerollGameTest implements FabricGameTest {
                 });
     }
 
-    /** Tier, score, type, parts and material stayed, and it was rolled. */
+    /** Score, type, parts and material stayed, and it was rolled. */
     private static void check(
             GameTestHelper helper, ServerPlayer player, ItemStack before, ItemStack after) {
         WeaponData old = Weapons.data(before);

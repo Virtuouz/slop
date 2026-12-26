@@ -1,15 +1,18 @@
 package io.github.virtuouz.slop.bosses.config;
 
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonPrimitive;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
+import com.mojang.serialization.JsonOps;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.virtuouz.slop.bosses.SlopBosses;
 import io.github.virtuouz.slop.bosses.follower.FollowerConfig;
 import io.github.virtuouz.slop.bosses.morwenna.MorwennaConfig;
 import io.github.virtuouz.slop.core.api.config.ConfigFile;
 import io.github.virtuouz.slop.core.api.config.Settings;
+import io.github.virtuouz.slop.core.api.gear.score.ScoreRange;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -46,6 +49,10 @@ public record BossConfig(
             BossSettings frater,
             BossSettings bula,
             BossSettings placeholder) {
+        // As the bosses of Mob Affixes in Netherite and Nether Star.
+        private static final ScoreRange GOOD = new ScoreRange(145, 210);
+        private static final ScoreRange BEST = new ScoreRange(170, 265);
+        private static final ScoreRange NONE = new ScoreRange(0, 0);
 
         static final Numbers DEFAULT =
                 new Numbers(
@@ -65,8 +72,7 @@ public record BossConfig(
                                 25,
                                 150,
                                 150,
-                                3,
-                                4,
+                                GOOD,
                                 48,
                                 32,
                                 64,
@@ -84,8 +90,7 @@ public record BossConfig(
                                 25,
                                 250,
                                 500,
-                                4,
-                                5,
+                                BEST,
                                 64,
                                 32,
                                 64,
@@ -101,8 +106,7 @@ public record BossConfig(
                                 25,
                                 150,
                                 0,
-                                0,
-                                0,
+                                NONE,
                                 48,
                                 32,
                                 64,
@@ -117,7 +121,7 @@ public record BossConfig(
                 double calm,
                 double death) {
             return new BossSettings(
-                    health, armor, 1, 2.5, phases, 6, 1.5, 25, 250, 500, 4, 5, bar, aggro, calm,
+                    health, armor, 1, 2.5, phases, 6, 1.5, 25, 250, 500, BEST, bar, aggro, calm,
                     death);
         }
 
@@ -146,10 +150,10 @@ public record BossConfig(
     /**
      * Version 1 has bags for everyone in place of a set of drops for a share of the damage. Version
      * 2 adds less health for each further player with Slop Combat, where the file has the old
-     * default.
+     * default. Version 3 asks for a weapon by {@code weapon_score}.
      */
     static final ConfigFile.Upgrade UPGRADE =
-            new ConfigFile.Upgrade(2, Set.of(), 0, BossConfig::change);
+            new ConfigFile.Upgrade(3, Set.of(), 0, BossConfig::change);
 
     private static void change(JsonObject file) {
         if (file.get("group") instanceof JsonObject group) {
@@ -162,6 +166,27 @@ public record BossConfig(
                 group.remove(combat);
             }
         }
+        if (file.get("bosses") instanceof JsonObject bosses) {
+            bosses.asMap().values().stream()
+                    .filter(JsonElement::isJsonObject)
+                    .forEach(boss -> weaponScore(boss.getAsJsonObject()));
+        }
+    }
+
+    /** The steps from 0 to 5 that said how good its weapon is. */
+    private static void weaponScore(JsonObject boss) {
+        JsonElement least = boss.remove("weapon_min_tier");
+        JsonElement most = boss.remove("weapon_max_tier");
+        if (boss.has("weapon_score")
+                || !(least instanceof JsonPrimitive min && min.isNumber())
+                || !(most instanceof JsonPrimitive max && max.isNumber())) {
+            return;
+        }
+        int highest = Math.clamp(max.getAsInt(), 0, 5);
+        int lowest = Math.min(Math.clamp(min.getAsInt(), 0, 5), highest);
+        ScoreRange score = lowest == 0 ? Numbers.NONE : ScoreRange.old(lowest, highest);
+        boss.add(
+                "weapon_score", ScoreRange.CODEC.encodeStart(JsonOps.INSTANCE, score).getOrThrow());
     }
 
     public static final BossConfig DEFAULT =

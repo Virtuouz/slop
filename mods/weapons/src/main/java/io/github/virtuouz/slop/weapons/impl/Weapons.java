@@ -10,7 +10,6 @@ import io.github.virtuouz.slop.core.api.gear.GearSlot;
 import io.github.virtuouz.slop.core.api.gear.Rarity;
 import io.github.virtuouz.slop.core.api.gear.score.EffectShare;
 import io.github.virtuouz.slop.weapons.SlopWeapons;
-import io.github.virtuouz.slop.weapons.api.score.PowerCurve;
 import io.github.virtuouz.slop.weapons.api.score.ScoreSettings;
 import io.github.virtuouz.slop.weapons.api.score.Scores;
 import io.github.virtuouz.slop.weapons.api.score.WeaponBase;
@@ -30,6 +29,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalDouble;
 import java.util.OptionalInt;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -98,17 +98,15 @@ public final class Weapons {
         }
     }
 
-    /** The score that gives the tier. */
-    public static double score(ItemStack stack, HolderLookup.Provider registries) {
-        if (isRolled(stack)) {
-            return OtherKinds.score(stack, settings(registries, Network.shown()));
-        }
-        WeaponData data = data(stack);
-        if (data.base().isEmpty()) {
-            return data.score().orElse(0.0);
-        }
-        PowerCurve curve = WeaponRegistries.curve(registries);
-        return curve.score(Strength.power(registries, data, curve));
+    /**
+     * What it is worth to loot as a whole, of our own weapons and others. Players never see it.
+     * Empty if it is no weapon.
+     */
+    public static OptionalDouble score(ItemStack stack, HolderLookup.Provider registries) {
+        return stack.getItem() instanceof WeaponItem
+                ? OptionalDouble.of(
+                        Strength.score(registries, data(stack), WeaponRegistries.curve(registries)))
+                : OtherKinds.score(stack, data(stack));
     }
 
     /** Which drawing its parts have, from 1 to 5. Its score has no part in that. */
@@ -194,7 +192,7 @@ public final class Weapons {
         }
         WeaponComponent component = stack.get(WeaponComponent.TYPE);
         if (component != null && component.data().isEmpty()) {
-            warn("A broken weapon became tier I: " + component.error());
+            warn("A broken weapon became a plain one: " + component.error());
         }
         // Its name follows the data. A rename at the anvil still covers it.
         named(registries, stack)
@@ -313,7 +311,7 @@ public final class Weapons {
             // Its damage stays what it is, so its effects work at a part of their strength.
             WeaponBase base = new WeaponBase(Math.max(0.01, OtherKinds.hand(stack).speed()), 1, 1);
             ScoreSettings settings = settings(registries, shared);
-            double power = settings.curve().budget(OtherKinds.score(stack, settings));
+            double power = settings.curve().budget(OtherKinds.place(stack, settings));
             return loadout(stack, registries, Optional.empty(), base, List.of(), power, shared)
                     .effects()
                     .stream()

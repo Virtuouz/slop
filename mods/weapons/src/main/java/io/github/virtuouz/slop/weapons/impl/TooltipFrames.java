@@ -1,11 +1,9 @@
 package io.github.virtuouz.slop.weapons.impl;
 
-import io.github.virtuouz.slop.core.api.gear.score.Tiers;
 import io.github.virtuouz.slop.weapons.SlopWeapons;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-import net.minecraft.core.HolderLookup;
+import java.util.stream.Stream;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 
@@ -15,31 +13,25 @@ import net.minecraft.world.item.ItemStack;
  * frame by adding the file.
  */
 public final class TooltipFrames {
-    private static final int TOP_TIER = 5;
+    /** The grandest frame of all rarities, for named weapons without one of their own. */
+    private static final ResourceLocation GRAND =
+            ResourceLocation.fromNamespaceAndPath(SlopWeapons.MOD_ID, "rarity/legendary");
 
     private TooltipFrames() {}
 
     /** None for an item without a roll, which stays as ordinary as it is. */
-    public static List<ResourceLocation> of(ItemStack stack, HolderLookup.Provider registries) {
+    public static List<ResourceLocation> of(ItemStack stack) {
         WeaponData data = Weapons.data(stack);
-        if (data.rarity().isEmpty()) {
-            return List.of();
-        }
-        return of(data.named(), data.rarity(), Tiers.of(Weapons.score(stack, registries)));
+        return of(data.named(), data.rarity());
     }
 
     static List<ResourceLocation> of(
-            Optional<ResourceLocation> named, Optional<ResourceLocation> rarity, int tier) {
-        List<ResourceLocation> frames = new ArrayList<>(3);
-        if (rarity.isPresent()) {
-            named.ifPresent(id -> frames.add(id.withPrefix("named/")));
-            if (tier >= TOP_TIER) {
-                frames.add(
-                        ResourceLocation.fromNamespaceAndPath(
-                                SlopWeapons.MOD_ID, "tier/" + TOP_TIER));
-            }
-            frames.add(rarity.get().withPrefix("rarity/"));
+            Optional<ResourceLocation> named, Optional<ResourceLocation> rarity) {
+        if (rarity.isEmpty()) {
+            return List.of();
         }
-        return frames;
+        ResourceLocation frame = rarity.get().withPrefix("rarity/");
+        return named.map(id -> Stream.of(id.withPrefix("named/"), GRAND, frame).distinct().toList())
+                .orElse(List.of(frame));
     }
 }
