@@ -207,9 +207,12 @@ public record ArmorConfig(
         }
     }
 
-    /** Version 1 calls {@code found} what was {@code tiers} before. */
+    /**
+     * Version 1 calls {@code found} what was {@code tiers} before. Version 2 turns {@code
+     * free_pieces} on, as they have looks of their own.
+     */
     static final ConfigFile.Upgrade UPGRADE =
-            new ConfigFile.Upgrade(1, Set.of(), 0, ArmorConfig::change);
+            new ConfigFile.Upgrade(2, Set.of("free_pieces"), 2, ArmorConfig::change);
 
     private static void change(JsonObject file) {
         if (!(file.remove("tiers") instanceof JsonObject found) || file.has("found")) {

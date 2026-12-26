@@ -19,8 +19,8 @@
 - Armor put together from a cut (wrap, mail, plate), a material (metal, bone, arcane) and a lining. Data
   packs can add all three. Operators can try them with `/sloparmor assemble`. Named sets stay as they were.
 - Wrap, mail and plate look different in metal, bone and arcane, and grander with rarity. Loot and benches
-  now give such pieces: `free_pieces` is on by default. A `config/slop_armor.json` that already exists
-  keeps its value, so set it to `true` there by hand.
+  now give such pieces: `free_pieces` is on by default. It is turned on in an existing
+  `config/slop_armor.json` too, once; the old file stays next to it as `slop_armor.json.old`.
 - Shell models may say where their gems sit (`gems`) and whether their light pulses (`pulses`).
 - The tooltip of a piece you wear sums up everything you wear.
 - Tooltips of armor name the rarity and no longer the tier.

@@ -61,7 +61,7 @@
     "fishing_chance": 0.25,
     "trade_chance": 0.25,
     "excluded": [],
-    "config_version": 1,
+    "config_version": 2,
     "enabled": true,
     "found": {
       "boss_chance": 0.1,
