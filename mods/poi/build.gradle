@@ -47,3 +47,8 @@ tasks.named('test') {
         outputs.upToDateWhen { false }
     }
 }
+
+// -PpoiSites=200 measures the search for sites on real land with that many spots. See SiteSurvey.
+tasks.withType(net.fabricmc.loom.task.RunGameTask).configureEach {
+    systemProperty 'slop.poi.sites', project.findProperty('poiSites') ?: ''
+}

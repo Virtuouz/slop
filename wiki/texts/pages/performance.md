@@ -37,7 +37,7 @@ The game's `/locate` stops the whole server until it has an answer. `/slop_poi l
 
 In the second run it was 297 and 212 ms against 1.0 and 0.8. The answer itself takes about as long either way. [How it was measured](https://github.com/Virtuouz/slop/pull/265)
 
-There is a known problem: on normal ground, with the test recipes, `/locate` has stopped a server for minutes, and our own search may take as long. [That is still open](https://github.com/Virtuouz/slop/issues/297).
+A place that only stands in a rare biome used to take minutes to find, because the land was looked at before the biome. One search for a tower that stands only in deserts took 75 seconds, and now takes 5. If `/locate` needs more than 5 seconds for one of our places, it now stops and names `/slop_poi locate`. [How it was measured](https://github.com/Virtuouz/slop/issues/297)
 
 ### Drawing the mobs
 60 mobs at once, drawn **without a graphics card**, so only the differences say something:

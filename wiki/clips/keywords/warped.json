@@ -1,0 +1,15 @@
+{
+  "still": "warped.webp",
+  "width": 960,
+  "height": 540,
+  "filmed": "2026-12-26",
+  "from": [
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/geo/look/enderman/enderman_iron.geo.json",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/enderman/enderman_iron.png",
+    "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/WildKeywords.java#WildKeywords"
+  ],
+  "fingerprint": "b3cc94d997336baf",
+  "video": "warped.mp4",
+  "asset": "keywords-warped-21a50b23.mp4",
+  "sha256": "21a50b23196f6ea7e5a1010c1154f2dc11080c5e72f5694f6b94e8462018929a"
+}

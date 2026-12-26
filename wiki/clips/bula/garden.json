@@ -1,0 +1,16 @@
+{
+  "still": "garden.webp",
+  "width": 960,
+  "height": 540,
+  "filmed": "2026-12-26",
+  "from": [
+    "mods/bosses/src/main/resources/assets/slop_bosses/animations/entity/bula.animation.json#animations/garden",
+    "mods/bosses/src/main/resources/assets/slop_bosses/geo/entity/bula_worn.geo.json",
+    "mods/bosses/src/main/resources/assets/slop_bosses/textures/entity/bula_worn.png",
+    "mods/bosses/src/main/java/io/github/virtuouz/slop/bosses/bula/GardenAttack.java"
+  ],
+  "fingerprint": "901e14ae34319ee3",
+  "video": "garden.mp4",
+  "asset": "d433c11b42a54283.mp4",
+  "sha256": "d433c11b42a542838952468183bccb3ae830e2e3078d498d012e2cd396f3d37e"
+}

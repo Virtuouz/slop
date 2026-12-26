@@ -1,0 +1,15 @@
+{
+  "still": "levitation.webp",
+  "width": 960,
+  "height": 540,
+  "filmed": "2026-12-26",
+  "from": [
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/geo/look/spider/spider_iron.geo.json",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/spider/spider_iron.png",
+    "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/HitKeywords.java#HitKeywords"
+  ],
+  "fingerprint": "832bc51772d3b9ff",
+  "video": "levitation.mp4",
+  "asset": "keywords-levitation-54077a31.mp4",
+  "sha256": "54077a31488e6a64f4ef095af457ea0889100e9bac87b155f1fd8737a64c977b"
+}

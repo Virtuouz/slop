@@ -1,0 +1,13 @@
+{
+  "still": "shaper.webp",
+  "width": 960,
+  "height": 540,
+  "filmed": "2026-12-26",
+  "from": [
+    "mods/armor/src/main/resources/data/slop_armor/slop_armor/trim_pattern/shaper.json"
+  ],
+  "fingerprint": "0edf28caeac8a6cd",
+  "video": "shaper.mp4",
+  "asset": "armor-shaper-0df28a51.mp4",
+  "sha256": "0df28a51d98f0a6deade76bdfcfdef37ca32b1789677f95d46a1f9b62a884fff"
+}

@@ -1,0 +1,16 @@
+{
+  "still": "firmament.webp",
+  "width": 960,
+  "height": 540,
+  "filmed": "2026-12-26",
+  "from": [
+    "mods/bosses/src/main/resources/assets/slop_bosses/animations/entity/bula.animation.json#animations/firmament",
+    "mods/bosses/src/main/resources/assets/slop_bosses/geo/entity/bula_worn.geo.json",
+    "mods/bosses/src/main/resources/assets/slop_bosses/textures/entity/bula_worn.png",
+    "mods/bosses/src/main/java/io/github/virtuouz/slop/bosses/bula/FirmamentAttack.java"
+  ],
+  "fingerprint": "e1a162fe0b1ba1a7",
+  "video": "firmament.mp4",
+  "asset": "b695eebb3bc5ecf7.mp4",
+  "sha256": "b695eebb3bc5ecf7b74c6e88ebf45b7604e4cebec5623816e9edc350851993d9"
+}

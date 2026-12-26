@@ -1,0 +1,13 @@
+{
+  "still": "left_behind_shade.webp",
+  "width": 960,
+  "height": 540,
+  "filmed": "2026-12-26",
+  "from": [
+    "mods/weapons/src/main/resources/data/slop_weapons/slop_weapons/gem/left_behind_shade.json"
+  ],
+  "fingerprint": "8a89fbd1bd0d51a9",
+  "video": "left_behind_shade.mp4",
+  "asset": "gem-left_behind_shade-6ac4f508.mp4",
+  "sha256": "6ac4f508e8c4f3388a7d743872f15db83523759105a012be83281336f8630e59"
+}

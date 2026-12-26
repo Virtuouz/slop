@@ -10,6 +10,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
+import java.util.function.Predicate;
 import net.fabricmc.fabric.api.event.registry.RegistryAttribute;
 import net.fabricmc.fabric.api.event.registry.RegistryAttributeHolder;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
@@ -59,11 +60,11 @@ public final class PlacementGameTest implements FabricGameTest {
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 1200, batch = "slopPoiWorld")
     public void aLocatedPlaceIsBuiltAcrossItsChunks(GameTestHelper helper) {
         ServerLevel level = helper.getLevel().getServer().getLevel(Level.NETHER);
-        // A place with a building that lies over a chunk border, for the walls on its roof.
+        // A place whose walls, such as those on its roof, go on over a chunk border.
         StructureStart start = null;
         SavedPlace place = null;
-        for (int i = 0; place == null || !overBorder(place); i++) {
-            helper.assertTrue(i < 8, "No building lies over a chunk border");
+        for (int i = 0; place == null || !wallOverBorder(start, place); i++) {
+            helper.assertTrue(i < 20, "No wall lies over a chunk border");
             start = locate(helper, level, new BlockPos(i * 2000, 64, 0));
             place = place(helper, start.createTag(context(level), start.getChunkPos()));
         }
@@ -218,14 +219,18 @@ public final class PlacementGameTest implements FabricGameTest {
         helper.assertTrue(spiders == 2, "Not every spider once: " + spiders);
     }
 
-    private static boolean overBorder(SavedPlace place) {
-        return place.plan().volumes().stream()
-                .anyMatch(volume -> {
-                    int x = place.origin().getX() + volume.box().from().x();
-                    int z = place.origin().getZ() + volume.box().from().z();
-                    return (x >> 4) != ((x + volume.box().width() - 1) >> 4)
-                            || (z >> 4) != ((z + volume.box().length() - 1) >> 4);
-                });
+    /** Whether a wall at a border is drawn with one on both sides of it. */
+    private static boolean wallOverBorder(StructureStart start, SavedPlace place) {
+        Map<BlockPos, BlockState> drawn = Recording.of(place, start.getBoundingBox()).blocks;
+        Predicate<BlockPos> wall =
+                pos -> drawn.containsKey(pos) && drawn.get(pos).getBlock() instanceof WallBlock;
+        return drawn.keySet().stream()
+                .filter(wall)
+                .anyMatch(pos ->
+                        (pos.getX() & 15) == 15 && wall.test(pos.east()) && wall.test(pos.west())
+                                || (pos.getZ() & 15) == 15
+                                        && wall.test(pos.north())
+                                        && wall.test(pos.south()));
     }
 
     /** Whether the wall goes on to both sides over the border of its chunk. */
