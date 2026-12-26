@@ -13,6 +13,9 @@ The server sends the colors of the sky, fog, water, grass and leaves, the drifti
 
 With Slop Biomes in your own game the fog can draw closer, the sky grow darker and daylight pulse slowly. Climb out of Grey Moor and the extra fog thins away. In Grey Wood it follows you up. Turn these effects off in `config/slop_biomes_client.json`. They also switch off while an Iris shader pack is active. "Hide Lightning Flashes" stops the pulse.
 
+### Who lives there
+A land can have different mobs by day and at night. In the Nether and the End it can have others again. With [Mob Affixes](/mods/mob-affixes/) a land can have more or fewer elites, even among just one kind of mob. A wandering boss can favor a land and still turn up elsewhere.
+
 ### Where they will be
 - At least 60 % of every kind of land stays the game's. Rivers, oceans, beaches and caves stay too.
 - Ordinary lands turn up on the way. Rare ones are a journey, but there is always one to find.

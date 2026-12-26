@@ -1,5 +1,8 @@
 # Unreleased
 
+- Movements of the whole body: other mods can say that a player crawls, kneels beside somebody or is
+  pulled up, and Slop Combat draws it from files that resource packs can replace, also for the own
+  hands. Slop Downed uses it. `drawn_animations` turns it off. Needs Slop Core 0.36.0.
 - With Slop Titles the stagger bar of a boss lies inside its styled boss bar.
 - An attack can carry the player over the ground, as part of the swing, and the movement keys can
   direct it: ahead, back or to a side, each with its own distance, hop, shape, timing and look. It

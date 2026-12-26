@@ -14,7 +14,7 @@ A file `data/<pack>/slop_loot_bag/<name>.json` makes a kind:
 | `loot_table` | What is drawn when it is opened |
 | `name` | Its name, as a text of the game. Players without the mods see the `fallback` |
 | `color` | The color of the name, such as `"#E04A3A"` or `"gold"` |
-| `look` | Its model, `models/item/loot_bag/<name>.json` in a resource pack. Without it that of the kind's own name, and if there is none a plain sack |
+| `look` | Its model, `models/item/loot_bag/<name>.json` in a resource pack. Without it that of the kind's own name, and if there is none a plain sack. Fire on it can [move](/makers/moving-looks/) |
 | `gear` | A weapon with a `score` in this range, this often. Without a `score` it is one as bosses usually give. Without a mod that has any, nothing |
 
 ### How good its weapon is

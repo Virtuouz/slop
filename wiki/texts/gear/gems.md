@@ -23,7 +23,7 @@ A pale green drop with two strokes that point up. Jump once more in the air. Unt
 A straw-colored hexagon, plate within plate. Every {seconds} s without attacking a plate grows around you, up to {plates}. Each takes a third off one hit. Any attack of yours breaks them all, even one that misses. Found in dungeons, nether fortresses and bastions.
 
 ## old_grudge
-An orange square on its corner, with an ember that never went out. Whoever hit you last does {less%} less to you for {seconds} s, and everyone else {more%} more. Found in pillager outposts, jungle temples, woodland mansions and shipwrecks.
+An orange square on its corner, with an ember that never went out: it glows up and fades again. Whoever hit you last does {less%} less to you for {seconds} s, and everyone else {more%} more. Found in pillager outposts, jungle temples, woodland mansions and shipwrecks.
 
 ## coffin_sleep
 A gray stone shaped like a coffin, with a thin moon inside. Sneak twice to stand stiff as a corpse for {seconds} s. Hits do {less%} less, but you can neither move nor strike. Then it rests for {rest} s. Whatever grabs you wakes you. Found in desert pyramids.

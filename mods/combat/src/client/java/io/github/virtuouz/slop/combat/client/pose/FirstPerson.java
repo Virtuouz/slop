@@ -36,9 +36,9 @@ public final class FirstPerson {
     // A weapon with drawn animations is this large next to the same one in the hand of someone
     // else: as vanilla shows it, or larger with both hands on it, which are held further away. It
     // is never longer than that many blocks.
-    private static final float ONE_HANDED = 0.8F;
+    static final float ONE_HANDED = 0.8F;
     private static final float TWO_HANDED = 1.18F;
-    private static final float LONGEST = 1.6F;
+    static final float LONGEST = 1.6F;
 
     private FirstPerson() {}
 
@@ -48,7 +48,40 @@ public final class FirstPerson {
         void draw(float lowered, HumanoidArm side);
     }
 
+    /** The hands as a mod says through {@code BodyMoves}, or whatever else they do. */
     public static void render(
+            AbstractClientPlayer player,
+            float partialTick,
+            InteractionHand hand,
+            ItemStack stack,
+            float lowered,
+            PoseStack poseStack,
+            MultiBufferSource buffers,
+            int light,
+            Arm bareArm,
+            Runnable vanilla) {
+        float sunk = OwnBody.sunk(player, partialTick);
+        if (sunk < 1) {
+            poseStack.pushPose();
+            poseStack.translate(0, -sunk, 0);
+            weapons(
+                    player,
+                    partialTick,
+                    hand,
+                    stack,
+                    lowered,
+                    poseStack,
+                    buffers,
+                    light,
+                    bareArm,
+                    vanilla);
+            poseStack.popPose();
+        } else if (hand == InteractionHand.MAIN_HAND) {
+            OwnBody.render(player, partialTick, poseStack, buffers, light);
+        }
+    }
+
+    private static void weapons(
             AbstractClientPlayer player,
             float partialTick,
             InteractionHand hand,
@@ -228,7 +261,7 @@ public final class FirstPerson {
         }
     }
 
-    private static void arm(
+    static void arm(
             AbstractClientPlayer player,
             OwnArm own,
             HumanoidArm arm,

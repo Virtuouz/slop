@@ -31,7 +31,13 @@ look like vanilla ones, except during an ability. Bigger mobs keep all three up 
 | Dark red | Netherite (miniboss) | 0.09% | 2 miniboss and up to 2 normal |
 | Light purple | Nether Star (miniboss) | 0.01% | 2 miniboss and 3 normal |
 
-The other 72% or so are ordinary vanilla mobs.
+The other 72% or so are ordinary vanilla mobs. These are the base chances.
+
+With [Slop Biomes](../biomes/README.md#life), a biome can multiply the chance of any tier for
+all eligible mobs and again for a family, by exact entity id. The factors multiply together.
+The total stops at 100% with the same proportions between tiers. A factor of zero leaves the mob
+ordinary. This applies on the first roll where the mob appears. Moving, loading a save, explicitly
+giving a tier, and rolling for summoned or split mobs ignore the land.
 
 Diamond and Netherite unlock when a player first enters the Nether, and Nether Star when the Ender
 Dragon has been killed. Until then a higher roll becomes the highest unlocked tier. A miniboss that

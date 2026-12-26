@@ -31,6 +31,19 @@ final class GemMesh {
      *     world. That is about half of them
      */
     void draw(PoseStack.Pose pose, VertexConsumer buffer, int light, int color, boolean facing) {
+        draw(pose, buffer, light, color, color, facing);
+    }
+
+    /**
+     * @param top the color of the flat top, the last of its sides
+     */
+    void draw(
+            PoseStack.Pose pose,
+            VertexConsumer buffer,
+            int light,
+            int color,
+            int top,
+            boolean facing) {
         Matrix4f place = pose.pose();
         Vector3f at = new Vector3f();
         Vector3f normal = new Vector3f();
@@ -43,7 +56,8 @@ final class GemMesh {
                     continue;
                 }
             }
-            int shaded = shade(color, shades[quad]);
+            boolean onTop = quad >= shades.length - GemCut.TOP.length;
+            int shaded = shade(onTop ? top : color, shades[quad]);
             for (int i = from; i < from + 4 * NUMBERS; i += NUMBERS) {
                 place.transformPosition(corners[i], corners[i + 1], corners[i + 2], at);
                 buffer.addVertex(

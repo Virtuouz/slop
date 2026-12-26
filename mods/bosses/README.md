@@ -1,8 +1,8 @@
 # Slop Bosses
 
 Six bosses of their own: Aveline, Morwenna, Celophane, Ondine, Frater 474 and Bula. **In preparation:**
-this is what they share. Bula has his fight and comes into the world by himself. The fights of the
-others are still to come, and nothing summons them in a world yet but the command.
+this is what they share. Bula has his fight and comes into the world by himself. Celophane comes after
+the first dragon. Commands and eggs can summon every boss.
 
 For Fabric on Minecraft 1.21.1. The server and every player need it, with Fabric API, and every
 player needs [GeckoLib](https://modrinth.com/mod/geckolib) too. The server doesn't. A player
@@ -123,8 +123,8 @@ One in four of a boss's [loot bags](#configuration) holds its template. For a lo
 ## The order of our world
 
 [Gates](../../core/README.md#gates) say which boss opens what. Today only [scenes](SCENES.md) ask
-them; only Celophane comes by herself ([her arrival](#celophanes-arrival)). `/slop_bosses spawn` and
-the [spawn eggs](#spawn-eggs) are creative tools: they never ask a gate.
+them. [Celophane](#celophanes-arrival) follows the dragon and [Bula](#bula) wanders freely.
+`/slop_bosses spawn` and the [spawn eggs](#spawn-eggs) are creative tools and never ask a gate.
 
 | Boss | Comes after | Hint |
 | --- | --- | --- |
@@ -226,6 +226,12 @@ Overworld by himself, at random and very rarely: once a minute it is drawn, with
 one in 25 for each hour somebody plays there. He appears at least 72 blocks from a player, never
 while another Bula is loaded, in peaceful, or with `doMobSpawning` off. After a day of the game he
 wanders off, once nobody fights him or is within 160 blocks.
+
+With [Slop Biomes](../biomes/README.md#life), each of the eight places he tries that is in
+loaded, ticking land inside the border has weight three if its biome names `slop_bosses:bula`
+and one otherwise. If none names him he takes the first usable place as usual. The chance to
+come stays the same, and any biome will do. This leaves Celophane's fixed landing, summons and
+boss slots alone.
 
 **His instruments.** What he carries is dull while he is at rest: the eye, the staff's spiral, the
 moon, the sun, the horses, the skulls, the flowers, the stars and the raised hands. Each can wake by

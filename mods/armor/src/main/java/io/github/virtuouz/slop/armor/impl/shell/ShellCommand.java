@@ -3,6 +3,8 @@ package io.github.virtuouz.slop.armor.impl.shell;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
+import io.github.virtuouz.slop.armor.impl.Armor;
+import io.github.virtuouz.slop.armor.impl.ArmorBase;
 import io.github.virtuouz.slop.armor.impl.ArmorRegistries;
 import io.github.virtuouz.slop.armor.impl.ArmorRoll;
 import io.github.virtuouz.slop.core.api.gear.Loaded;
@@ -35,9 +37,6 @@ final class ShellCommand {
     private static final String LINING = "lining";
     private static final String CUT = "cut";
     private static final String MATERIAL = "material";
-
-    // As strong as netherite, whatever it looks like.
-    private static final int WORN_TIER = 3;
 
     private ShellCommand() {}
 
@@ -152,7 +151,9 @@ final class ShellCommand {
             source.sendFailure(Component.translatable("refit.slop_armor.lining.unknown"));
             return 0;
         }
-        return putOn(context, piece -> Shells.create(piece, shell, lining, WORN_TIER)) ? 1 : 0;
+        return putOn(context, piece -> Shells.create(piece, shell, lining, ArmorBase.NETHERITE))
+                ? 1
+                : 0;
     }
 
     private static int assemble(
@@ -174,7 +175,9 @@ final class ShellCommand {
                     Component.translatable("refit.slop_armor." + unknown.get() + ".unknown"));
             return 0;
         }
-        if (!putOn(context, piece -> Shells.create(registries, piece, parts, lining, WORN_TIER))) {
+        if (!putOn(
+                context,
+                piece -> Shells.create(registries, piece, parts, lining, ArmorBase.NETHERITE))) {
             return 0;
         }
         source.sendSuccess(
@@ -201,7 +204,14 @@ final class ShellCommand {
         }
         for (ShellArmor piece : Shells.PIECES) {
             ItemStack stack = making.apply(piece);
-            new ArmorRoll(Optional.empty(), Optional.of(rarity), List.of(), List.of()).write(stack);
+            ArmorBase base = ArmorBase.of(Armor.materialLevel(stack), 1);
+            new ArmorRoll(
+                            Optional.empty(),
+                            Optional.of(rarity),
+                            List.of(),
+                            List.of(),
+                            Optional.of(base))
+                    .write(stack);
             player.setItemSlot(piece.getEquipmentSlot(), stack);
         }
         return true;
