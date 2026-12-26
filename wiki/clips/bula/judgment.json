@@ -1,0 +1,17 @@
+{
+  "still": "judgment.webp",
+  "width": 960,
+  "height": 540,
+  "filmed": "2026-12-26",
+  "from": [
+    "mods/bosses/src/main/resources/assets/slop_bosses/animations/entity/bula.animation.json#animations/judgment",
+    "mods/bosses/src/main/resources/assets/slop_bosses/animations/entity/bula.animation.json#animations/judgment_pulse",
+    "mods/bosses/src/main/resources/assets/slop_bosses/geo/entity/bula_worn.geo.json",
+    "mods/bosses/src/main/resources/assets/slop_bosses/textures/entity/bula_worn.png",
+    "mods/bosses/src/main/java/io/github/virtuouz/slop/bosses/bula/JudgmentAttack.java"
+  ],
+  "fingerprint": "c774798eb3c4a6a5",
+  "video": "judgment.mp4",
+  "asset": "3030b7ff2d0634ca.mp4",
+  "sha256": "3030b7ff2d0634ca9915062259cd5fff5bf90b07424ceab42641dbaefc2e914e"
+}

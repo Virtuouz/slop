@@ -1,0 +1,16 @@
+{
+  "still": "binding.webp",
+  "width": 960,
+  "height": 540,
+  "filmed": "2026-12-26",
+  "from": [
+    "mods/bosses/src/main/resources/assets/slop_bosses/animations/entity/bula.animation.json#animations/binding",
+    "mods/bosses/src/main/resources/assets/slop_bosses/geo/entity/bula_worn.geo.json",
+    "mods/bosses/src/main/resources/assets/slop_bosses/textures/entity/bula_worn.png",
+    "mods/bosses/src/main/java/io/github/virtuouz/slop/bosses/bula/BindingAttack.java"
+  ],
+  "fingerprint": "6780514c4ad36f7e",
+  "video": "binding.mp4",
+  "asset": "04245ecf3cd6c6c4.mp4",
+  "sha256": "04245ecf3cd6c6c48fb8b14dc21e7704b7657fbf03ee40f6fe38cf690fb234db"
+}

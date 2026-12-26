@@ -1,0 +1,14 @@
+{
+  "still": "bolt.webp",
+  "width": 960,
+  "height": 540,
+  "filmed": "2026-12-26",
+  "from": [
+    "mods/armor/src/main/resources/data/slop_armor/slop_armor/trim_pattern/bolt.json",
+    "mods/armor/src/main/java/io/github/virtuouz/slop/armor/impl/trim/OreSense.java"
+  ],
+  "fingerprint": "99672b3e66aaf0d4",
+  "video": "bolt.mp4",
+  "asset": "armor-bolt-2c75dc09.mp4",
+  "sha256": "2c75dc092605778ebe6c5658f6e5e0c39dfd82e7b481321d49fb3412587fcf4b"
+}
