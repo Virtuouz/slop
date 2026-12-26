@@ -21,6 +21,8 @@ import java.util.Set;
  *     may hold another
  * @param morwenna only in files from before her numbers moved to {@code
  *     data/slop_bosses/boss_fight/morwenna.json}. What was changed there still counts
+ * @param doom the same for Celophane, whose numbers moved to {@code celophane.json} beside it
+ * @param lightning also Celophane's
  */
 public record BossConfig(
         int version,
@@ -29,8 +31,8 @@ public record BossConfig(
         Numbers bosses,
         FollowerConfig followers,
         Optional<MorwennaConfig> morwenna,
-        DoomSettings doom,
-        LightningSettings lightning,
+        Optional<DoomSettings> doom,
+        Optional<LightningSettings> lightning,
         WanderSettings bula) {
     private static final List<Double> TWO_PHASES = List.of(0.66, 0.33);
 
@@ -158,8 +160,8 @@ public record BossConfig(
                     Numbers.DEFAULT,
                     FollowerConfig.DEFAULT,
                     Optional.empty(),
-                    DoomSettings.DEFAULT,
-                    LightningSettings.DEFAULT,
+                    Optional.empty(),
+                    Optional.empty(),
                     WanderSettings.DEFAULT);
 
     static final Codec<BossConfig> CODEC =
@@ -184,12 +186,11 @@ public record BossConfig(
                                     MorwennaConfig.CODEC
                                             .optionalFieldOf("morwenna")
                                             .forGetter(BossConfig::morwenna),
-                                    Settings.setting("doom", DoomSettings.CODEC, DEFAULT.doom)
+                                    DoomSettings.CODEC
+                                            .optionalFieldOf("doom")
                                             .forGetter(BossConfig::doom),
-                                    Settings.setting(
-                                                    "lightning",
-                                                    LightningSettings.CODEC,
-                                                    DEFAULT.lightning)
+                                    LightningSettings.CODEC
+                                            .optionalFieldOf("lightning")
                                             .forGetter(BossConfig::lightning),
                                     Settings.setting("bula", WanderSettings.CODEC, DEFAULT.bula)
                                             .forGetter(BossConfig::bula))
