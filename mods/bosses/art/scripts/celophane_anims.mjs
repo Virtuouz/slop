@@ -2,14 +2,14 @@
 // place. Every clip plays alone and, unless it holds or vanishes, ends where she started.
 //  idle, walk                       hovering; a slow drift (she never walks; the turn is the renderer's)
 //  weak_start, weak, weak_end        she bows to the ground, breathes there with her face in reach, and rises
-//  arm_in_*, arm_held_*, arm_out_*  one arm into a crack beside her, up to the elbow (celophane_arm comes out above)
-//  weak_hurt                        a hit while she is down
 //  always                           what never stops, whatever else she does: her rings turn, the broken stones drift
 //  lightning_*                      she conducts the lightning (celophane_lightning.mjs)
-//  spawn, beam_charge, beam_fire, beam_end, face_open, hurt, phase, farewell, death
+//  phase, beam_*, hurt, weak_hurt, arm_*  her other moves (celophane_moves.mjs)
+//  spawn, face_open, farewell, death
 //  doom*, bowed                     the cast with raised hands and what happens to it (celophane_doom.mjs)
 import{doomClips}from'./celophane_doom.mjs';
 import{lightningClips}from'./celophane_lightning.mjs';
+import{moveClips}from'./celophane_moves.mjs';
 import{h2,add,sub,mul,dot,unit,cross,lerp,ease,angles,euler,mm,T,mv,frame,turn}from'./celophane_lib.mjs';
 
 /** Leaves out the samples that playing straight from the one before to a later one gives anyway. */
@@ -30,7 +30,6 @@ export function clip(m,len,loop,pose,rate=20){const N=Math.ceil(len*rate-1e-6),k
 /** The turn about an axis. */
 const spinAbout=(axis,deg)=>{const[x,y,z]=unit(axis),c=Math.cos(deg*Math.PI/180),s=Math.sin(deg*Math.PI/180),C=1-c;
  return[[c+x*x*C,x*y*C-z*s,x*z*C+y*s],[y*x*C+z*s,c+y*y*C,y*z*C-x*s],[z*x*C-y*s,z*y*C+x*s,c+z*z*C]]};
-const slerp=(a,b,u)=>{const w=Math.acos(Math.max(-1,Math.min(1,dot(a,b))));return w<1e-3?b:add(mul(a,Math.sin((1-u)*w)/Math.sin(w)),mul(b,Math.sin(u*w)/Math.sin(w)))};
 
 export function animate(m,{ARM,CHAINS}){
  const SIDES=[[-1,'left'],[1,'right']];
@@ -44,10 +43,6 @@ export function animate(m,{ARM,CHAINS}){
  const fingers=(now,n,fn)=>ARM[n].fingers.forEach((F,i)=>F.names.forEach((b,j)=>{const v=fn(F,i,j,F.names.length);if(v)R(now,b,v)}));
  const strands=m.bones.map(b=>b.name.match(/^(hair)(\d+)(_tip)?(_fine)?$/)||b.name.match(/^(gown)(\d+)[abc]?(_hem|_s2)?()$/)).filter(Boolean);
  const RINGS=['ring1','ring2','ring3'],TILTS=RINGS.map(r=>r+'_tilt');
-
- // ---- where the two cracks beside her sit: an upper arm's length out from each shoulder
- m.pose=null;
- const CRACK={};for(const[s,n]of SIDES){const A=ARM[n],S=at('shoulder_'+n,P('arm_'+n).pivot),dir=unit([s*.9,0,-.45]);CRACK[n]={S,dir,C:add(S,mul(dir,A.Lu))};P('crack_'+n).pivot=CRACK[n].C}
 
  // ---- idle and move
  const L=16,wave=(a,cycles=1,ph=0,len=L,n=16)=>[...Array(n*cycles+1)].map((_,i)=>[+(len*i/(n*cycles)).toFixed(4),a.map(v=>v*Math.sin((i/n+ph)*2*Math.PI))]);
@@ -115,33 +110,6 @@ export function animate(m,{ARM,CHAINS}){
   return now}
  const weak_down=clip(m,2.5,'hold',t=>bowPose(ease(t/2.5)),10),weak=clip(m,4,'loop',t=>bowPose(1,t/2*2*Math.PI),10),weak_up=clip(m,2.5,'hold',t=>bowPose(ease(1-t/2.5)),10);
 
- const jolt=(t,at_,len)=>t<at_||t>at_+len?0:Math.sin((t-at_)/len*Math.PI);
- // a hit while she is down: only the head and what hangs from it, over the bow as it is
- const weak_hurt=(()=>{const down=bowPose(1,0),keep=['neck','head','shoulder_left','shoulder_right',...strands.map(c=>c[0]).filter(b=>/^hair/.test(b))];m.pose=null;
-  return clip(m,.4,'once',t=>{const k=t<.08?t/.08:1-ease((t-.08)/.32),now={};for(const b of keep)if(down[b])now[b]=structuredClone(down[b]);
-   R(now,'head',[5*k,6*k,-4*k]);R(now,'neck',[2*k,2*k,-1.5*k]);for(const[s,n]of SIDES)mv_(now,'shoulder_'+n,[0,1.6*k,0]);
-   for(const c of strands)if(c[1]=='hair')R(now,c[0],[3*jolt(t,.04,.36),0,0]);return now},40)})();
-
- // ---- an arm into the crack beside her. u: 0 with her fingertips at the crack, 1 with her elbow in it
- /** What of the arm is beyond the crack: each part, and how far from the elbow it begins. */
- const parts=n=>{const A=ARM[n],H=A.Lf;return[['fore1_'+n,1.5],['fore2_'+n,H/3],['fore3_'+n,H*2/3],['hand_'+n,H+1],...A.fingers.flatMap(F=>F.names.map((b,j)=>[b,H+(F.names.length==2?3+j*4:7+j*3.4)]))]};
- function portal(n,u,ready,held=0){const A=ARM[n],{S,dir,C}=CRACK[n],s=A.s,now={};
-  const low=unit(add(mul(dir,Math.cos(80*Math.PI/180)),mul([0,-1,.12],Math.sin(80*Math.PI/180)))),d=unit(slerp(low,dir,ease(u))),E=add(S,mul(d,A.Lu));
-  const rest=sub(C,E),len=Math.hypot(...rest),f=len>3?unit(rest):dir;
-  set(now,'arm_'+n,frame(d,[0,0,-1]),ready);set(now,'forearm_'+n,frame(f,[0,-1,0]),ready);set(now,'hand_'+n,frame(f,[0,-1,0]),ready);
-  fingers(now,n,(F,i,j)=>mul(sub(F.flat[j],F.rest[j]),ready));
-  for(const[b,from]of parts(n))if(from>len)sc(now,b,0);
-  if(len<A.Lf+1)for(const[b]of parts(n))sc(now,b,0);
-  // she turns her face to the side she reaches from
-  R(now,'neck',[0,-s*4*ready,0]);R(now,'head',[-3*ready,-s*7*ready+held,0]);R(now,'torso',[0,-s*5*ease(u)*ready,0]);
-  const sleeve=CHAINS.find(c=>c.bones[0]=='drape_'+n);m.pose=now;set(now,'drape_'+n,turn(sleeve.v[0],[-s*.55,-1,.15]),ready);
-  return now}
- const arms={};for(const[,n]of SIDES){
-  arms['arm_in_'+n]=clip(m,1.4,'hold',t=>portal(n,Math.max(0,(t-.6)/.8),ease(t/.6)));
-  arms['arm_held_'+n]=clip(m,2,'loop',t=>{const k=t/2*2*Math.PI,now=portal(n,1,1,2*Math.sin(k));R(now,'torso',[1.2*Math.sin(k),0,0]);return now},10);
-  arms['arm_out_'+n]=clip(m,1.2,'hold',t=>portal(n,1-Math.min(1,t/.7),1-ease((t-.7)/.5)))}
- // the torso's turn would carry the elbow off the crack: that is why it stays small
-
  // ---- arrival: down from the hole, her hair and gown streaming up, rings and ruin last
  const flare=(now,w,up=.55,skirt=up)=>{if(w<=0)return;for(const c of CHAINS)c.bones.forEach((b,i)=>{const v=c.v[i],len=Math.hypot(...v),d0=unit(v),out=unit(c.out??[v[0],0,v[2]||1]),d=unit(lerp(d0,add(mul(out,c.gown>19?.2:.8),[0,c.gown?skirt:up,0]),Math.min(1,w*(c.gown?.75:1)*(.7+.3*i))));set(now,b,turn(v,d))})};
  const arms_=(now,w,lift,spread,fwd=0)=>{if(w<=0)return;for(const[s,n]of SIDES){set(now,'arm_'+n,frame([s*spread,lift-.6,-fwd-.1],[0,0,-1]),w);set(now,'forearm_'+n,frame([s*spread,lift-.1,-fwd-.45],[0,0,-1]),w);
@@ -159,30 +127,6 @@ export function animate(m,{ARM,CHAINS}){
   // the nose stands out from its half and would swing over the light
   mv_(now,'nose',[-4.6*u*wide,0,1.6*u*wide]);return now}
  const face_open=clip(m,2.5,'hold',t=>open({},ease((t-.3)/2.1)));
-
- // ---- the beam: she draws herself up, her face opens, and holds it on the target
- function beam(k,shake=0){const now={};R(now,'neck',[-5*k,0,shake*.6]);R(now,'head',[-7*k+shake,0,0]);R(now,'torso',[3*k,0,0]);mv_(now,'float',[0,7*k,3*k]);
-  arms_(now,k,.55,.8,-.25);flare(now,.3*k+.012*shake,.35);
-  for(const t of TILTS)sc(now,t,1+.12*k);
-  for(const[,n]of SIDES)mv_(now,'eye_'+n,[0,-.35*k,0]);return now}
- const beam_charge=clip(m,3,'hold',t=>{const k=ease(t/1.6),now=beam(k,t>1.8?Math.sin(t*38)*(t-1.8)*.7:0);for(const[i,r]of RINGS.entries())R(now,r,[0,0,(i==1?-1:1)*90*(t/3)**2]);return open(now,ease((t-.9)/1.9))});
- const beam_fire=clip(m,1,'loop',t=>{const now=beam(1,Math.sin(t*9*2*Math.PI)*1.1+Math.sin(t*13*2*Math.PI)*.6);R(now,'head',[4,0,0]);mv_(now,'float',[0,0,4]);for(const[i,r]of RINGS.entries())R(now,r,[0,0,(i==1?-1:1)*360*t]);return open(now,1)});
- const beam_end=clip(m,1.5,'hold',t=>{const k=1-ease((t-.3)/1.2),now=beam(k);return open(now,1-ease(t/1.1))});
-
- // ---- hurt: her head is struck aside, light shows at the crack for a moment
- const hurt=clip(m,.5,'once',t=>{const k=t<.1?t/.1:1-ease((t-.1)/.4),now={};R(now,'head',[9*k,11*k,-9*k]);R(now,'neck',[4*k,4*k,-3*k]);R(now,'torso',[6*k,-4*k,0]);mv_(now,'float',[0,-2*k,5*k]);
-  for(const[s,n]of SIDES){R(now,'shoulder_'+n,[0,0,s*5*k]);R(now,'arm_'+n,[-10*k,0,s*9*k]);R(now,'forearm_'+n,[14*jolt(t,.05,.4),0,0]);R(now,'hand_'+n,[-18*jolt(t,.05,.45),0,0])}
-  for(const c of strands)R(now,c[0],[(c[1]=='hair'?7:2)*jolt(t,.05,.45),0,0]);
-  return now});
-
- // ---- the change of phase: she folds in, then throws herself open
- const phase=clip(m,2.8,'hold',t=>{const inw=ease(t/.8)*(1-ease((t-1)/.25)),out=ease((t-1)/.25)*(1-ease((t-1.9)/.9)),now={};
-  R(now,'torso',[-14*inw+8*out,0,0]);R(now,'neck',[-9*inw+6*out,0,0]);R(now,'head',[-15*inw+14*out,0,0]);mv_(now,'float',[0,-9*inw+10*out,0]);
-  if(inw>0)for(const[s,n]of SIDES){set(now,'arm_'+n,frame([-s*.15,-.8,-.55],[0,0,-1]),inw);set(now,'forearm_'+n,frame([-s*.75,.55,-.35],[0,0,-1]),inw);set(now,'hand_'+n,frame([-s*.55,.83,0],[0,0,1]),inw)}
-  else arms_(now,out,.65,.95);
-  flare(now,.55*out,.45);
-  for(const r of TILTS)sc(now,r,1-.18*inw+.3*out);for(const[i,r]of RINGS.entries())R(now,r,[0,0,(i==1?-1:1)*360*ease((t-.9)/1.9)]);
-  return open(now,.45*out)});
 
  // ---- the farewell, while she can't be hit: she closes her eyes, lays her hands on her breast and bows her head
  const still=(t,len=5)=>{const k=ease(t/2.2),close=ease((t-1.4)/1.1),now={};
@@ -223,12 +167,14 @@ export function animate(m,{ARM,CHAINS}){
    return now},40)})();
 
  m.pose=null;
- const doom=doomClips({m,ARM,CHAINS,set,R,mv_,sc,fingers,clip,bowPose,open});
+ const{clips:lightning,kit}=lightningClips({m,ARM,CHAINS,idle,G,set,R,mv_,sc,fingers,clip});
  m.pose=null;
- const lightning=lightningClips({m,ARM,CHAINS,idle,G,set,R,mv_,sc,fingers,clip});
+ const moves=moveClips({m,ARM,CHAINS,kit,at,G,set,R,mv_,sc,clip,open,flare,bowPose});
+ m.pose=null;
+ const doom=doomClips({m,ARM,CHAINS,set,R,mv_,sc,fingers,clip,bowPose,open,kit});
  m.pose=null;
  // the bow without the way down into it, for after doom_broken
- const all={...doom,bowed:weak,always:{length:L,loop:'loop',keys:always},idle:{length:L,loop:'loop',keys:idle},walk:{length:M,loop:'loop',keys:move},weak_start:weak_down,weak,weak_end:weak_up,weak_hurt,...arms,...lightning,spawn,face_open,beam_charge,beam_fire,beam_end,hurt,phase,farewell,death};
+ const all={...doom,bowed:weak,always:{length:L,loop:'loop',keys:always},idle:{length:L,loop:'loop',keys:idle},walk:{length:M,loop:'loop',keys:move},weak_start:weak_down,weak,weak_end:weak_up,...moves,...lightning,spawn,face_open,farewell,death};
  // what comes after her lightning lets go of what she pointed at, and blends out of it. Flinches play on top of it
  for(const[k,c]of Object.entries(all))if(!/^(lightning|always)|hurt/.test(k))c.keys={...c.keys,aim_left:{p:[[0,[0,0,0]]]},aim_right:{p:[[0,[0,0,0]]]}};
  // the arm that rests during her lightning still has to be told so, or it would jump out of standing. Her head stays free

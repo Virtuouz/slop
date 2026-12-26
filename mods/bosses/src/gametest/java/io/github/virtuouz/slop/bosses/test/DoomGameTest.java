@@ -299,10 +299,10 @@ public class DoomGameTest implements FabricGameTest {
                     boss.setHealth(boss.getMaxHealth() * 0.29F);
                 });
         scene.after(
-                Scene.ARRIVED + 110,
+                Scene.ARRIVED + 140,
                 () -> scene.check(doom.state() == DoomFight.State.IDLE, "Over her cry"));
         scene.after(
-                Scene.ARRIVED + 180,
+                Scene.ARRIVED + 210,
                 () -> {
                     scene.check(doom.state() == DoomFight.State.CASTING, "No Doom at 30 %");
                     // The pull has had its part; no death here.
@@ -315,10 +315,10 @@ public class DoomGameTest implements FabricGameTest {
                 });
         // The weak state, then the pause.
         scene.after(
-                Scene.ARRIVED + 180 + 130,
+                Scene.ARRIVED + 210 + 130,
                 () -> scene.check(doom.state() == DoomFight.State.IDLE, "No pause"));
         scene.after(
-                Scene.ARRIVED + 180 + 200,
+                Scene.ARRIVED + 210 + 200,
                 () -> {
                     scene.check(doom.state() != DoomFight.State.IDLE, "It doesn't come again");
                     scene.check(!doom.isDown(0) && !doom.isDown(1), "Hands not whole");
