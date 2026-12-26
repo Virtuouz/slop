@@ -48,21 +48,12 @@ final class GiantMark implements AutoCloseable {
         this.motion = motion;
     }
 
-    /** When the danger it warns of is over, in ticks of the move. */
-    private static float until(GiantMotion motion) {
-        return switch (motion.move()) {
-            case SLAM -> motion.begins(GiantMove.SLAM.part("lie"));
-            case SWEEP -> motion.begins(GiantMove.SWEEP.part("back"));
-            default -> 0;
-        };
-    }
-
     static void render(WorldRenderContext context, Collection<ClientGiant> giants) {
         float partialTick = context.tickCounter().getGameTimeDeltaPartialTick(true);
         for (ClientGiant giant : giants) {
             float age = giant.motion.age() + giant.ahead(partialTick);
-            float until = until(giant.motion);
-            if (age >= until) {
+            float until = giant.motion.warnsUntil();
+            if (until <= 0 || age >= until) {
                 if (giant.mark != null) {
                     giant.mark.close();
                     giant.mark = null;
@@ -127,7 +118,9 @@ final class GiantMark implements AutoCloseable {
         if (slam) {
             bodies.add(at(motion.begins(GiantMove.SLAM.part("lie"))));
         } else {
-            for (float t = motion.begins(GiantMove.SWEEP.part("sweep")); t < until(motion); t++) {
+            for (float t = motion.begins(GiantMove.SWEEP.part("sweep"));
+                    t < motion.warnsUntil();
+                    t++) {
                 bodies.add(at(t));
             }
         }
@@ -189,8 +182,9 @@ final class GiantMark implements AutoCloseable {
                 float z = NORTH + k;
                 float y = height[k * SIZE + i] + 0.03F;
                 if (light) {
+                    shine(to, here, i, k, x, y, z);
                     borders(to, kind, height, i, k, x, y, z);
-                } else {
+                } else if (here == UNDER) {
                     fill(to, kind, height, i, k, x, y, z);
                 }
             }
@@ -201,6 +195,31 @@ final class GiantMark implements AutoCloseable {
 
     private static final int[][] SIDES = {{-1, 0}, {1, 0}, {0, -1}, {0, 1}};
 
+    /** Her own night sky, in clouds of a few blocks: dark enough to be told by brightness alone. */
+    private static int night(int i, int k) {
+        double cloud =
+                Math.sin(i * 0.31 + Math.sin(k * 0.17) * 1.9)
+                        + Math.sin(k * 0.27 - i * 0.12 + Math.sin(i * 0.21) * 1.4);
+        // In steps, as everything of her is painted.
+        int step = Math.clamp((int) Math.floor((cloud + 2) * 1.5), 0, 5);
+        return 0xD6000000 | (8 + step * 6) << 16 | (4 + step * 3) << 8 | 26 + step * 13;
+    }
+
+    /** A few stars in the night, and a thin veil of violet where only the shock comes. */
+    private static void shine(BufferBuilder to, int here, int i, int k, float x, float y, float z) {
+        int chance = Math.floorMod((i * 73856093) ^ (k * 19349663), 997);
+        if (here == SHOCK) {
+            // In slanting bands, so that the ground shows and still nobody overlooks it.
+            int alpha = Math.floorMod(i + k, 6) < 2 ? 0x34 : 0x16;
+            flat(to, x, z, x + 1, z + 1, y, alpha << 24 | 0x8A5CFF);
+        } else if (chance < 60) {
+            float half = chance < 14 ? 0.2F : 0.11F;
+            float at = 0.25F + chance % 7 / 14F;
+            int color = chance % 3 == 0 ? 0xFFFFE29A : 0xFFE6EEFF;
+            flat(to, x + at - half, z + at - half, x + at + half, z + at + half, y + 0.02F, color);
+        }
+    }
+
     private static void fill(
             BufferBuilder to,
             byte[] kind,
@@ -210,13 +229,13 @@ final class GiantMark implements AutoCloseable {
             float x,
             float y,
             float z) {
-        int color = kind[k * SIZE + i] == UNDER ? 0xC40A0418 : 0x4A3A1C78;
+        int color = night(i, k);
         flat(to, x, z, x + 1, z + 1, y, color);
         for (int[] side : SIDES) {
             // Down the steps of the ground, too.
             int beside = (k + side[1]) * SIZE + i + side[0];
             float drop = y - 0.03F - height[beside];
-            if (kind[beside] != 0 && drop > 0 && drop < 5) {
+            if (kind[beside] == UNDER && drop > 0 && drop < 5) {
                 wall(to, x, z, side, 1.02F, y - drop, y, color, color);
             }
         }

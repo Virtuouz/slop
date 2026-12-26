@@ -13,8 +13,10 @@ const{NEB,placed,h3,CLEAR,Form}=KIT,FL=Math.floor,DEG=180/Math.PI,SIDES=[['right
 export const UPPER=31,FORE=38,HAND=1.35;
 const TW=2048,TH=2048;
 
+/** folds: fine shadows across, this many per unit. */
 /** Skin of light, for hands that are seen from a few blocks away: painted by place, so that boxes run into each other. sides: where two fingers lie against each other it is dark. */
-const shine=({dim=0,sides=false}={})=>placed((p,f,x,y,W,H)=>{const n=KIT_fbm(p[0]*.42+3,p[1]*.13,p[2]*.42);
+const shine=({dim=0,sides=false,folds=0}={})=>placed((p,f,x,y,W,H)=>{const n=KIT_fbm(p[0]*.42+3,p[1]*.13,p[2]*.42);
+ if(folds&&Math.abs(p[1]*folds+n*.5)%1<.09)return[...ramp(NEB,.62+n*.2),.85];
  const e=Math.min(x,W-x),groove=sides?(f=='east'||f=='west'?.75:Math.max(0,1-e/.42)*.8):0;if(groove>.5)return[...ramp(NEB,.5+n*.2),.8];
  const t=.62+(n-.5)*1.7-dim-groove*.5+(f=='up'?.1:f=='down'?-.12:0);return[...mix([150,118,228],[250,244,255],Math.max(0,FL(t*9)/9)),1]});
 const KIT_fbm=(x,y,z)=>{const c=(a,b,q)=>{const X=FL(a),Y=FL(b),Z=FL(q),s=t=>t*t*(3-2*t),u=s(a-X),v=s(b-Y),w=s(q-Z),l=(p,q,t)=>p+(q-p)*t;return l(l(l(h3(X,Y,Z),h3(X+1,Y,Z),u),l(h3(X,Y+1,Z),h3(X+1,Y+1,Z),u),v),l(l(h3(X,Y,Z+1),h3(X+1,Y,Z+1),u),l(h3(X,Y+1,Z+1),h3(X+1,Y+1,Z+1),u),v),w)};return .6*c(x,y,z)+.4*c(x*2.3+9,y*2.3,z*2.3)};
@@ -59,7 +61,7 @@ function hand(m,n,s,W){const A=ARM.right,from=b=>M.bones.find(q=>q.name==b),piv=
  // boxes are given in pixels of her own hand, whose wrist is the middle, and mirrored for the left one
  const u=v=>mul(v,1/SIZE),box=(b,mid,size,mat,{rot=[0,0,0],d=9,pivot,label}={})=>{const c=mul(at(mid),1/SIZE),z=mul(size,K/SIZE);m.box(b,[0,1,2].map(i=>c[i]-z[i]/2),z,mat,{rot:[rot[0],s*rot[1],s*rot[2]],d,name:label||b,...(pivot&&{pivot:mul(at(pivot),1/SIZE)})})};
  const bone=(b,parent,p)=>m.bone(b,parent,at(p));bone(name,'fore_'+n,[0,0,0]);
- const skin=shine(),soft=shine({dim:.05}),bright=shine({dim:-.12}),finger=shine({sides:true}),pad=shine({dim:.22,sides:true}),fold=shine({dim:.55});
+ const skin=shine(),soft=shine({dim:.05}),bright=shine({dim:-.12}),finger=shine({sides:true}),across=shine({dim:.2,folds:.28}),pad=shine({dim:.22,sides:true}),fold=shine({dim:.55});
  // the palm: a block with rounded corners, the heel of the hand, and the pad under the thumb
  box(name,[0,-11,0],[17,21,5.6],skin);box(name,[0,-11,0],[14.6,20,8],soft);box(name,[.3,-19,.2],[18.4,6,6.4],soft);box(name,[0,-1.6,0],[11.4,8,7.2],skin);
  box(name,[5.4,-8.6,-3.4],[6,12,4.6],bright,{rot:[0,0,14]});box(name,[-6,-9,-3],[4.6,13,4],soft);
@@ -69,7 +71,7 @@ function hand(m,n,s,W){const A=ARM.right,from=b=>M.bones.find(q=>q.name==b),piv=
   bone(id,j?`finger${i}${j-1}_${n}`:name,p);m.poses[id]=[flat,add(flat,ease),shut].map(v=>[v[0],s*v[1],s*v[2]]);
   const mid=sub(add(c.from,mul(c.size,.5)),piv),[w,h,d]=c.size,last=j==F.names.length-1;
   // two boxes across each other make it round, a fold of light marks the joint, and the tip has a nail
-  box(id,mid,[w,h,d*.74],finger);box(id,mid,[w*.74,h-.4,d],bright);if(!thumb)box(id,[mid[0],mid[1]+.3,mid[2]-d*.5-(j<2?.8:.3)],[w*.8,h*.86,j<2?1.8:.8],pad);
+  box(id,mid,[w,h,d*.74],thumb?across:finger);box(id,mid,[w*.74,h-.4,d],bright);if(!thumb)box(id,[mid[0],mid[1]+.3,mid[2]-d*.5-(j<2?.8:.3)],[w*.8,h*.86,j<2?1.8:.8],pad);
   if(j){const k=d*.8;box(id,p,[w*.92,k,k],bright,{rot:[45,0,0]});if(!thumb)for(const a of[22.5,67.5])box(id,p,[w*.8,k,k],bright,{rot:[a,0,0]})}
   if(last)box(id,[mid[0],mid[1]-h*.2,mid[2]+d*.5],[w*.56,h*.46,.7],nail)})});
  // the flesh that fingers press together: it fills a shut hand up to their skin, so that every gap is a groove and no

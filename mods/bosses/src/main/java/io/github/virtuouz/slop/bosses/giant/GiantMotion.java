@@ -86,6 +86,18 @@ public record GiantMotion(
         return part == 0 ? 0 : ends[part - 1];
     }
 
+    /**
+     * Until when in the move the ground shows where she will strike, or 0 if she won't. A game
+     * draws moments before the first tick, too, so an age below 0 is no mistake.
+     */
+    public float warnsUntil() {
+        return switch (move) {
+            case SLAM -> begins(GiantMove.SLAM.part("lie"));
+            case SWEEP -> begins(GiantMove.SWEEP.part("back"));
+            default -> 0;
+        };
+    }
+
     /** The part of the move it is in. */
     public int part() {
         int part = 0;

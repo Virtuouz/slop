@@ -185,6 +185,19 @@ public final class GiantMoveGameTest implements FabricGameTest {
         return new AABB(x - 0.3, 0, z - 0.3, x + 0.3, 1.8, z + 0.3);
     }
 
+    /** A game asks before the first tick of a move, too, and she must not strike unannounced. */
+    @GameTest(template = EMPTY_STRUCTURE, batch = "bosses")
+    public void onlyBlowsAreMarked(GameTestHelper helper) {
+        for (GiantMove move : GiantMove.values()) {
+            boolean strikes = move == GiantMove.SLAM || move == GiantMove.SWEEP;
+            for (int age = -2; age <= 400; age++) {
+                GiantMotion motion = begin(move, 0).later(age);
+                helper.assertTrue(motion.warnsUntil() > 0 == strikes, move + " at " + age);
+            }
+        }
+        helper.succeed();
+    }
+
     /** Out of any moment of any move, another begins without a jerk. */
     @GameTest(template = EMPTY_STRUCTURE, batch = "bosses")
     public void movesFlowIntoEachOther(GameTestHelper helper) {

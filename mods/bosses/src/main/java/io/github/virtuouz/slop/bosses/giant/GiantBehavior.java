@@ -5,7 +5,6 @@ import io.github.virtuouz.slop.bosses.SlopBosses;
 import io.github.virtuouz.slop.bosses.entity.Boss;
 import io.github.virtuouz.slop.bosses.entity.BossBehavior;
 import io.github.virtuouz.slop.bosses.entity.BossPart;
-import io.github.virtuouz.slop.bosses.net.ShakeMessage;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -383,7 +382,6 @@ public final class GiantBehavior extends BossBehavior {
             }
         }
         GiantEvents.Blow blow = blow(boss, side, 0);
-        ShakeMessage.send(level, blow.at(), RANGE, 1, 34);
         GiantEvents.STRUCK.invoker().on(level, blow);
     }
 

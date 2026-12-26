@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.bosses.client.giant;
 
+import io.github.virtuouz.slop.bosses.client.Shake;
 import io.github.virtuouz.slop.bosses.giant.GiantBody;
 import io.github.virtuouz.slop.bosses.giant.GiantMotion;
 import io.github.virtuouz.slop.bosses.giant.GiantMove;
@@ -22,6 +23,9 @@ import org.jetbrains.annotations.Nullable;
 
 /** What is heard of her, and how the ground answers. Each at its moment of a move. */
 final class GiantVoice {
+    // How far off the ground still shakes, in blocks.
+    private static final double SHAKES = 256;
+
     private GiantVoice() {}
 
     static void tick(Minecraft game, ClientGiant giant, GiantMotion before, GiantMotion now) {
@@ -60,6 +64,7 @@ final class GiantVoice {
                         play(game, SoundEvents.LIGHTNING_BOLT_IMPACT, side, 0.5F);
                         play(game, SoundEvents.AMETHYST_BLOCK_BREAK, side, 0.5F);
                         burst(giant, now);
+                        shake(game, giant, now);
                     }
                 }
             }
@@ -116,6 +121,22 @@ final class GiantVoice {
                                 at.x,
                                 at.y,
                                 at.z));
+    }
+
+    /**
+     * By the same clock as all that is seen and heard. Told by the server, it would come later than
+     * the blow by all of the player's delay.
+     */
+    private static void shake(Minecraft game, ClientGiant giant, GiantMotion now) {
+        if (game.player == null) {
+            return;
+        }
+        double x = now.side() == 0 ? GiantMoves.FIST_MIDDLE_X : -GiantMoves.FIST_MIDDLE_X;
+        Vec3 at = giant.middle.add(x, now.floor(), GiantMoves.FIST_MIDDLE_Z);
+        double near = 1 - game.player.position().distanceTo(at) / SHAKES;
+        if (near > 0) {
+            Shake.start((float) near, 34);
+        }
     }
 
     /** Dust and pieces of ground fly up along her fist and her arm. */
