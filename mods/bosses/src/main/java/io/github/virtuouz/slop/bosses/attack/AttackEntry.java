@@ -13,7 +13,10 @@ import java.util.Set;
  * @param fewest how many players there must be, and {@code most} how many there may be
  * @param between how many others come before it does again, unless nothing else is left
  * @param atLatest after so many others it is due; 0 for never
- * @param cooldown from its end
+ * @param cooldown how long it rests, from its end
+ * @param restsFromStart the cooldown runs from its start instead
+ * @param restsWith the attack whose cooldown it shares, or its own name
+ * @param retry how long it isn't asked again after it found no way to begin
  * @param firstAfter from the start of the phase that is going on
  * @param first before all others, and without waiting for the pause
  * @param alone never beside another
@@ -34,6 +37,9 @@ public record AttackEntry(
         int between,
         int atLatest,
         int cooldown,
+        boolean restsFromStart,
+        String restsWith,
+        int retry,
         int firstAfter,
         boolean first,
         boolean alone,

@@ -223,4 +223,31 @@ class FightFileTest {
             return layer(name, new String(in.readAllBytes(), StandardCharsets.UTF_8));
         }
     }
+
+    @Test
+    void cooldownsSayWhereTheyStartAndWhoSharesThem() {
+        String file =
+                """
+                {"steady_pauses": true, "phases": {"1": {"pause_seconds": 2}},
+                 "attacks": {"a": {"weight": 1},
+                  "b": {"weight": 1, "cooldown_from": "start", "cooldown_with": "a",
+                   "retry_seconds": 0}}}
+                """;
+        FightTable table = rules(3, file).table(Difficulty.NORMAL, 1);
+        assertEquals(true, table.steady());
+        AttackEntry a = table.attack("a");
+        assertEquals(false, a.restsFromStart());
+        assertEquals("a", a.restsWith());
+        assertEquals(100, a.retry());
+        AttackEntry b = table.attack("b");
+        assertEquals(true, b.restsFromStart());
+        assertEquals("a", b.restsWith());
+        assertEquals(1, b.retry());
+        wrong(
+                "{\"attacks\": {\"a\": {\"cooldown_from\": \"middle\"}}}",
+                "attacks.a.cooldown_from must be start or end: middle");
+        wrong(
+                "{\"attacks\": {\"a\": {\"cooldown_with\": \"z\"}}}",
+                "attacks.a.cooldown_with: there is no attack z");
+    }
 }

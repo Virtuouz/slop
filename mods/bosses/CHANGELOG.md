@@ -29,10 +29,12 @@ Frater 474 and Bula have their models.
 - Bula has his fight: nine attacks, one for each instrument, a binding, and possession for groups.
   From the second phase on they come in pairs. He comes into the Overworld by himself, very rarely,
   and leaves an enchanted book and bottles o' enchanting besides the usual drops.
-- A shared engine for the attacks of bosses, which Bula is the first to use. A data file per boss says
+- A shared engine for the attacks of bosses. Bula was the first to use it. A data file per boss says
   which attacks it has, when each comes and how hard it hits. Data packs can change parts of it, and
   so can a server's owner in `config/slop_bosses/fights/<boss>.json`. Operators are told in the game
   about a file with a mistake.
+- Morwenna is on that engine too, and fights as before. Her numbers moved from `config/slop_bosses.json` to
+  her own file; what an owner had changed there still counts.
 - `/slop_bosses move <attack>` starts an attack, and `/slop_bosses attacks` says what a boss could do
   now and why it chose the last one.
 - What players carried when Doom takes them falls straight down from the hole, not far and wide.

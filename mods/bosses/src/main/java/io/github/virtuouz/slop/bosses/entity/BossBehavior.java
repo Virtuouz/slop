@@ -28,6 +28,20 @@ public class BossBehavior {
         boss.loop("");
     }
 
+    /**
+     * Every tick once it has arrived, also while it is weak or gone: its attacks have moved, and
+     * then it chooses the next. For keeping count of what an attack's {@code when} asks.
+     */
+    public void beforeChoice(Boss boss) {}
+
+    /** Every tick in which it has a target and could attack, but no attack has hold of it. */
+    public void waits(Boss boss) {}
+
+    /** Whether it also attacks by itself with {@code NoAI}, and not only by command. */
+    public boolean attacksWithoutAi() {
+        return false;
+    }
+
     /** Whether it walks up to its target. */
     public boolean chases(Boss boss) {
         return true;

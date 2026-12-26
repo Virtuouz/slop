@@ -9,13 +9,19 @@ import io.github.virtuouz.slop.bosses.morwenna.MorwennaConfig;
 import io.github.virtuouz.slop.core.api.config.ConfigFile;
 import io.github.virtuouz.slop.core.api.config.Settings;
 import java.util.List;
+import java.util.Optional;
 
-/** {@code config/slop_bosses.json}. */
+/**
+ * {@code config/slop_bosses.json}.
+ *
+ * @param morwenna only in files from before her numbers moved to {@code
+ *     data/slop_bosses/boss_fight/morwenna.json}. What was changed there still counts
+ */
 public record BossConfig(
         GroupRules group,
         Numbers bosses,
         FollowerConfig followers,
-        MorwennaConfig morwenna,
+        Optional<MorwennaConfig> morwenna,
         DoomSettings doom,
         LightningSettings lightning,
         WanderSettings bula) {
@@ -132,7 +138,7 @@ public record BossConfig(
                     GroupRules.DEFAULT,
                     Numbers.DEFAULT,
                     FollowerConfig.DEFAULT,
-                    MorwennaConfig.DEFAULT,
+                    Optional.empty(),
                     DoomSettings.DEFAULT,
                     LightningSettings.DEFAULT,
                     WanderSettings.DEFAULT);
@@ -149,10 +155,8 @@ public record BossConfig(
                                                     FollowerConfig.CODEC,
                                                     DEFAULT.followers)
                                             .forGetter(BossConfig::followers),
-                                    Settings.setting(
-                                                    "morwenna",
-                                                    MorwennaConfig.CODEC,
-                                                    DEFAULT.morwenna)
+                                    MorwennaConfig.CODEC
+                                            .optionalFieldOf("morwenna")
                                             .forGetter(BossConfig::morwenna),
                                     Settings.setting("doom", DoomSettings.CODEC, DEFAULT.doom)
                                             .forGetter(BossConfig::doom),

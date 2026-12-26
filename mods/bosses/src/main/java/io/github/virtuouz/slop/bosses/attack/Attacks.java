@@ -25,9 +25,6 @@ import org.jetbrains.annotations.Nullable;
  * tells it of everything that breaks an attack off.
  */
 public final class Attacks {
-    /** One that couldn't begin isn't asked again for so long. */
-    private static final int REFUSED_TICKS = 100;
-
     /** The second of a pair is given up if it can't begin for so long. */
     private static final int PAIR_TICKS = 100;
 
@@ -169,7 +166,7 @@ public final class Attacks {
             boss.behavior().tidy(boss);
         }
         FightTable table = table();
-        if (table != null && !resumed.isEmpty() && free()) {
+        if (table != null && !resumed.isEmpty()) {
             resume(table);
         }
         for (Attack<?> attack : List.copyOf(running)) {
@@ -188,11 +185,43 @@ public final class Attacks {
                 boss.followers().hold(2);
             }
         }
+        boolean steady = table != null && table.steady();
+        if (boss.isAlive() && !boss.isArriving()) {
+            boss.behavior().beforeChoice(boss);
+            if (steady) {
+                if (memory.fresh) {
+                    memory.pause = table.firstPause();
+                }
+                memory.fresh = false;
+                memory.rest();
+                shortenPause();
+            }
+        }
         // One of them may have brought the boss down.
         if (table == null || !free()) {
             awaited = null;
             return;
         }
+        if (steady) {
+            if (boss.fight().engaged()) {
+                memory.phaseTicks++;
+            }
+        } else {
+            restWhileFighting(table);
+        }
+        if (next != null) {
+            second(table);
+        }
+        if (!boss.isNoAi() || boss.behavior().attacksWithoutAi()) {
+            choose(table);
+        }
+        if (boss.getTarget() != null && next == null && !isBusy()) {
+            boss.behavior().waits(boss);
+        }
+    }
+
+    /** Without {@code steady_pauses}: they only run while the boss could attack. */
+    private void restWhileFighting(FightTable table) {
         if (boss.fight().engaged()) {
             memory.tick();
         }
@@ -203,14 +232,12 @@ public final class Attacks {
             memory.opening--;
         }
         hadTarget = target;
+        shortenPause();
+    }
+
+    private void shortenPause() {
         if (memory.pause > 0 && next == null && !isBusy()) {
             memory.pause--;
-        }
-        if (next != null) {
-            second(table);
-        }
-        if (!boss.isNoAi()) {
-            choose(table);
         }
     }
 
@@ -273,8 +300,14 @@ public final class Attacks {
         if (!attack.start(saved)) {
             running.remove(attack);
             attack.end(Ending.STOPPED);
-            memory.past(entry.name()).refused = REFUSED_TICKS;
+            // One from before a restart had nothing left to do.
+            if (saved == null) {
+                memory.past(entry.name()).refused = entry.retry();
+            }
             return null;
+        }
+        if (saved == null && entry.restsFromStart()) {
+            memory.past(entry.restsWith()).cooldown = entry.cooldown();
         }
         memory.begun(table, entry.name());
         return attack;
@@ -296,7 +329,9 @@ public final class Attacks {
         if (!attack.isFree()) {
             letGo(attack);
         }
-        memory.past(attack.entry().name()).cooldown = attack.entry().cooldown();
+        if (!attack.entry().restsFromStart()) {
+            memory.past(attack.entry().restsWith()).cooldown = attack.entry().cooldown();
+        }
     }
 
     // What the boss tells
@@ -306,7 +341,8 @@ public final class Attacks {
         next = null;
         awaited = null;
         for (Attack<?> attack : List.copyOf(running)) {
-            if (!attack.isOver() && !attack.entry().kind().survives(ending)) {
+            boolean survives = attack.entry().kind().survives(ending) && attack.survives(ending);
+            if (!attack.isOver() && !survives) {
                 end(attack, ending);
             }
         }
@@ -317,6 +353,22 @@ public final class Attacks {
             memory.clear();
             hadTarget = false;
         }
+    }
+
+    void breakOff(Attack<?> attack) {
+        if (!attack.isOver()) {
+            end(attack, Ending.STOPPED);
+        }
+    }
+
+    /** It stopped raising its followers, done or not. */
+    public void reviveEnded(boolean done) {
+        List.copyOf(running)
+                .forEach(attack -> {
+                    if (!attack.isOver()) {
+                        attack.reviveEnded(done);
+                    }
+                });
     }
 
     public void bossHurt(@Nullable String part, DamageSource source, float lost) {
@@ -389,14 +441,24 @@ public final class Attacks {
         if (!free()) {
             return "it can't attack now";
         }
-        if (running().contains(name)) {
-            return Block.RUNNING.text("");
+        for (Attack<?> attack : running) {
+            if (attack.entry().name().equals(name)
+                    && !(entry.kind().isOverlapping() && attack.isFree())) {
+                return Block.RUNNING.text("");
+            }
         }
         situation.refresh();
         if (!disjoint(entry.kind().reserves(), situation.reserved())) {
             return Block.RESERVED.text("");
         }
-        return begin(table, entry, null) == null ? "it found no way to begin" : null;
+        AttackMemory.Past past = memory.past(name);
+        int refused = past.refused;
+        if (begin(table, entry, null) != null) {
+            return null;
+        }
+        // An operator's try doesn't keep the boss from trying by itself.
+        past.refused = refused;
+        return "it found no way to begin";
     }
 
     /** What is possible now, a line for each attack. */
@@ -450,9 +512,11 @@ public final class Attacks {
                     int usual = entry.first() || table == null ? 0 : table.pause();
                     pause = Math.max(pause, entry.pause() >= 0 ? entry.pause() : usual);
                 }
-                tag.getCompound("attacks")
-                        .getCompound(entry.name())
-                        .putInt("cooldown", entry.cooldown());
+                if (!entry.restsFromStart()) {
+                    tag.getCompound("attacks")
+                            .getCompound(entry.restsWith())
+                            .putInt("cooldown", entry.cooldown());
+                }
             }
         }
         tag.putInt("pause", pause);
@@ -473,10 +537,20 @@ public final class Attacks {
         for (Tag each : again) {
             CompoundTag own = (CompoundTag) each;
             AttackEntry entry = table.attack(own.getString("attack"));
-            if (entry != null) {
+            if (entry != null && !canResume(entry.kind())) {
+                resumed.add(own);
+            } else if (entry != null) {
                 begin(table, entry, own);
             }
         }
+    }
+
+    /** Not before the boss has arrived, nor in a state that would break it off. */
+    private boolean canResume(AttackKind<?> kind) {
+        return boss.isAlive()
+                && !boss.isArriving()
+                && (!boss.isWeak() || kind.survives(Ending.WEAK))
+                && (!boss.isGone() || kind.survives(Ending.VANISHED));
     }
 
     /** How things stand, worked out once for each choice. */

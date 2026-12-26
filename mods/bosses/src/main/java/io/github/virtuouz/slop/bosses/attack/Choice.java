@@ -176,7 +176,8 @@ final class Choice {
         }
         List<AttackEntry> running = now.running();
         for (AttackEntry other : running) {
-            if (other.name().equals(attack.name())) {
+            // Of one that overlaps, what it reserves says whether it is free.
+            if (other.name().equals(attack.name()) && !attack.kind().isOverlapping()) {
                 return Block.RUNNING;
             }
         }
@@ -207,7 +208,7 @@ final class Choice {
         if (memory.phaseTicks < attack.firstAfter()) {
             return Block.FIRST_AFTER;
         }
-        if (past.cooldown > 0) {
+        if (memory.past(attack.restsWith()).cooldown > 0) {
             return Block.COOLDOWN;
         }
         if (past.refused > 0) {
@@ -276,7 +277,8 @@ final class Choice {
                                     switch (block) {
                                         case FIRST_AFTER ->
                                                 seconds(attack.firstAfter() - memory.phaseTicks);
-                                        case COOLDOWN -> seconds(past.cooldown);
+                                        case COOLDOWN ->
+                                                seconds(memory.past(attack.restsWith()).cooldown);
                                         case REFUSED -> seconds(past.refused);
                                         default -> past.others;
                                     }));

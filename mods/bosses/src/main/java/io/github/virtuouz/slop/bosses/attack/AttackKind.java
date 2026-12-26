@@ -32,6 +32,7 @@ public final class AttackKind<S> {
     private boolean resumes;
     private boolean needsTarget = true;
     private boolean holdsFollowers;
+    private boolean overlaps;
     private int limit = USUAL_LIMIT;
     private List<ResourceLocation> damage = List.of();
     private BiPredicate<Boss, S> wants = (boss, numbers) -> true;
@@ -58,7 +59,10 @@ public final class AttackKind<S> {
         return this;
     }
 
-    /** It goes on through these. Only a weak state, a new phase and vanishing can be survived. */
+    /**
+     * It goes on through these. Only a weak state, a new phase and vanishing can be survived. For
+     * one that doesn't always, see {@link Attack#survives}.
+     */
     public AttackKind<S> survives(Ending... endings) {
         for (Ending ending : endings) {
             if (!ending.canBeSurvived()) {
@@ -78,6 +82,15 @@ public final class AttackKind<S> {
     /** After a restart it begins again, with {@link Attack#resume}. */
     public AttackKind<S> resumes() {
         resumes = true;
+        return this;
+    }
+
+    /**
+     * It can begin again while something of its last one is still there, but not before that one
+     * has let go of the boss.
+     */
+    public AttackKind<S> overlaps() {
+        overlaps = true;
         return this;
     }
 
@@ -150,6 +163,10 @@ public final class AttackKind<S> {
 
     boolean isHoldingFollowers() {
         return holdsFollowers;
+    }
+
+    boolean isOverlapping() {
+        return overlaps;
     }
 
     int limit() {
