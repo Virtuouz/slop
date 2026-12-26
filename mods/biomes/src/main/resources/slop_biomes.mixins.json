@@ -6,13 +6,18 @@
     "AskingBiomeSourceMixin",
     "BiomeMixin",
     "BiomeSourceMixin",
+    "ChunkGeneratorMixin",
     "ChunkGeneratorStructureStateMixin",
     "ChunkMapMixin",
+    "ChunkSerializerMixin",
+    "ChunkStatusTasksMixin",
     "ClimateSamplerMixin",
     "EndBiomeSourceMixin",
     "FeatureSorterMixin",
     "NoiseBasedChunkGeneratorMixin",
-    "RegistryDataLoaderMixin"
+    "ProtoChunkMixin",
+    "RegistryDataLoaderMixin",
+    "ServerLevelMixin"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -1,0 +1,7 @@
+{
+  "base": "slop_biomes:trunk/fallen",
+  "cover": {
+    "block": "minecraft:moss_carpet",
+    "share": 0.35
+  }
+}

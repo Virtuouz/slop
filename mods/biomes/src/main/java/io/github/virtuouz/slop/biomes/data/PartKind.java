@@ -4,6 +4,7 @@ import com.google.gson.JsonObject;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.JsonOps;
 import java.util.List;
+import java.util.stream.Stream;
 
 /**
  * The parts of a biome. Each is a field of the biome's file and a folder of files of its own.
@@ -25,8 +26,16 @@ public final class PartKind<T> {
      */
     public static final PartKind<JsonObject> PLACES = new PartKind<>("places", null);
 
+    /** Not a part of a biome itself: {@code growth} names them. */
+    public static final PartKind<Thing> THING = new PartKind<>("thing", Thing.CODEC);
+
+    /** What a biome's file can have. */
     public static final List<PartKind<?>> ALL =
             List.of(GROUND, GROWTH, MOOD, LIFE, PLACES, LOCATION);
+
+    /** What has files of its own. */
+    public static final List<PartKind<?>> FILES =
+            Stream.concat(ALL.stream(), Stream.of(THING)).toList();
 
     private final String name;
     private final Codec<T> codec;

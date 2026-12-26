@@ -1,0 +1,52 @@
+{
+  "ground": {
+    "top": "minecraft:podzol"
+  },
+  "growth": {
+    "base": "slop_biomes:overworld",
+    "things": {
+      "slop_biomes_test:rust/old_oak": {
+        "apart": 22,
+        "share": 0.7
+      },
+      "slop_biomes_test:rust/oak": {
+        "apart": 8,
+        "share": 0.85,
+        "groves": {
+          "share": 0.75,
+          "size": 45
+        }
+      },
+      "slop_biomes_test:boulder": {
+        "apart": 34,
+        "share": 0.6
+      },
+      "slop_biomes_test:rust/fallen": {
+        "apart": 30,
+        "share": 0.7
+      },
+      "slop_biomes_test:rust/stump": {
+        "apart": 26,
+        "share": 0.5
+      },
+      "slop_biomes_test:rust/bush": {
+        "apart": 13,
+        "share": 0.5
+      },
+      "slop_biomes_test:fern": {
+        "apart": 9,
+        "share": 0.6
+      }
+    }
+  },
+  "mood": {
+    "temperature": 0.6,
+    "downfall": 0.6,
+    "sky": "#9fb0bf",
+    "fog": "#b9b3a6",
+    "grass": "#8a7a45",
+    "leaves": "#a4522a",
+    "water": "#4a5a58"
+  },
+  "life": "slop_biomes:overworld_night"
+}

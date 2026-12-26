@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.biomes;
 
 import io.github.virtuouz.slop.biomes.assemble.Assembler;
 import io.github.virtuouz.slop.biomes.data.Problem;
+import io.github.virtuouz.slop.biomes.growth.GrowCommand;
 import io.github.virtuouz.slop.biomes.layer.MapRecord;
 import io.github.virtuouz.slop.biomes.review.BiomeCommands;
 import io.github.virtuouz.slop.biomes.world.OwnBiome;
@@ -30,6 +31,7 @@ public final class SlopBiomes implements ModInitializer {
     @Override
     public void onInitialize() {
         BiomeCommands.register();
+        GrowCommand.register();
         // Before the levels are made. Not on /reload: a map never changes while the world runs.
         ServerLifecycleEvents.SERVER_STARTING.register(server -> {
             loadSettings();

@@ -1,0 +1,233 @@
+package io.github.virtuouz.slop.biomes.growth;
+
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import io.github.virtuouz.slop.biomes.data.Thing;
+import io.github.virtuouz.slop.biomes.data.Thing.Mix;
+import io.github.virtuouz.slop.biomes.growth.shape.Cells;
+import io.github.virtuouz.slop.biomes.growth.shape.Noise;
+import io.github.virtuouz.slop.biomes.growth.shape.Role;
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Consumer;
+import net.minecraft.commands.arguments.blocks.BlockStateParser;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.FallingBlock;
+import net.minecraft.world.level.block.GrowingPlantHeadBlock;
+import net.minecraft.world.level.block.LeavesBlock;
+import net.minecraft.world.level.block.RotatedPillarBlock;
+import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.VineBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import org.jetbrains.annotations.Nullable;
+
+/** The blocks of a thing. Which way a log lies or how far leaves are from wood is set here. */
+final class Palette {
+    /** Blocks and up to which value of the noise each is taken. */
+    private record Blocks(List<BlockState> states, double[] until) {
+        BlockState at(double value) {
+            for (int i = 0; i < until.length; i++) {
+                if (value < until[i]) {
+                    return states.get(i);
+                }
+            }
+            return states.getLast();
+        }
+    }
+
+    private static final BlockState AIR =
+            net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
+    private static final Rotation[] TURNS = Rotation.values();
+
+    private final Map<Role, Blocks> blocks = new EnumMap<>(Role.class);
+    private final List<Blocks> piece = new ArrayList<>();
+    private final Consumer<String> missing;
+
+    /**
+     * @param missing told about each block that can't be used
+     */
+    Palette(Thing thing, Consumer<String> missing) {
+        this.missing = missing;
+        thing.trunk()
+                .ifPresent(trunk -> {
+                    put(Role.WOOD, "trunk", trunk.block());
+                    put(Role.ROOT, "trunk", trunk.block());
+                });
+        thing.crown().ifPresent(crown -> put(Role.LEAF, "crown", crown.block()));
+        thing.roots()
+                .flatMap(Thing.Roots::block)
+                .ifPresent(block -> put(Role.ROOT, "roots", block));
+        thing.hanging()
+                .ifPresent(hanging -> {
+                    put(Role.STRAND, "hanging", hanging.block());
+                    put(Role.TIP, "hanging", hanging.tip().orElse(hanging.block()));
+                });
+        thing.cover()
+                .ifPresent(cover -> {
+                    put(Role.COVER, "cover", cover.block());
+                    put(Role.TOP, "cover", cover.block());
+                });
+        thing.rock()
+                .ifPresent(rock -> {
+                    put(Role.ROCK, "rock", rock.block());
+                    boolean hangs =
+                            rock.shape() == Thing.RockShape.ARCH
+                                    || rock.shape() == Thing.RockShape.FAN;
+                    if (hangs && blocks.get(Role.ROCK).states.stream().anyMatch(Palette::falls)) {
+                        missing.accept("rock: sand and gravel fall out of an arch or a fan");
+                    }
+                });
+        thing.pool()
+                .ifPresent(pool -> {
+                    put(Role.FLUID, "pool", Mix.of(pool.block()));
+                    put(Role.BED, "pool", pool.bed());
+                    pool.bank().ifPresent(bank -> put(Role.BANK, "pool", bank));
+                });
+        thing.patch().ifPresent(patch -> put(Role.PLANT, "patch", patch.block()));
+        thing.piece()
+                .ifPresent(made ->
+                        made.key().keySet().stream()
+                                .sorted()
+                                .forEach(sign -> piece.add(blocks("piece", made.key().get(sign)))));
+    }
+
+    private static boolean falls(BlockState state) {
+        return state.getBlock() instanceof FallingBlock;
+    }
+
+    /** The plants of a patch. */
+    List<Block> plants() {
+        Blocks some = blocks.get(Role.PLANT);
+        return some == null ? List.of() : some.states.stream().map(BlockState::getBlock).toList();
+    }
+
+    /** Whether nothing of its body is left, so that there is no point in placing it. */
+    boolean empty() {
+        for (Role role : new Role[] {Role.WOOD, Role.LEAF, Role.ROCK, Role.FLUID, Role.PLANT}) {
+            Blocks some = blocks.get(role);
+            if (some != null && some.states.isEmpty()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private void put(Role role, String where, Mix mix) {
+        blocks.put(role, blocks(where, mix));
+    }
+
+    private Blocks blocks(String where, Mix mix) {
+        List<BlockState> states = new ArrayList<>();
+        List<Double> shares = new ArrayList<>();
+        mix.blocks()
+                .forEach((name, share) -> {
+                    if (share <= 0) {
+                        return;
+                    }
+                    try {
+                        states.add(
+                                BlockStateParser.parseForBlock(
+                                                BuiltInRegistries.BLOCK.asLookup(), name, false)
+                                        .blockState());
+                        shares.add(share);
+                    } catch (CommandSyntaxException e) {
+                        String told = where + ": " + e.getMessage();
+                        missing.accept(told);
+                    }
+                });
+        double sum = shares.stream().mapToDouble(share -> share).sum();
+        double[] until = new double[states.size()];
+        double so = 0;
+        for (int i = 0; i < until.length; i++) {
+            so += shares.get(i) / sum;
+            until[i] = so;
+        }
+        return new Blocks(states, until);
+    }
+
+    /**
+     * The block for one cell of a thing. Null if there is none, as its name was wrong.
+     *
+     * @param noise lets blocks of one kind lie together in patches
+     */
+    @Nullable
+    BlockState state(int cell, int x, int y, int z, Noise noise) {
+        Role role = Cells.role(cell);
+        if (role == Role.AIR) {
+            return AIR;
+        }
+        Blocks some = role == Role.PIECE ? piece.get(Cells.number(cell)) : blocks.get(role);
+        if (some == null || some.states.isEmpty()) {
+            return null;
+        }
+        BlockState state =
+                some.states.size() == 1
+                        ? some.states.getFirst()
+                        : some.at(noise.at(x * 0.4, y * 0.4, z * 0.4));
+        return switch (role) {
+            case WOOD, ROOT, ROCK -> lying(state, Cells.extra(cell));
+            case LEAF -> leaf(state, Cells.number(cell));
+            case STRAND, TIP -> strand(state, cell);
+            case PIECE -> state.rotate(TURNS[Cells.extra(cell)]);
+            default -> state;
+        };
+    }
+
+    private static BlockState lying(BlockState state, int axis) {
+        return state.hasProperty(RotatedPillarBlock.AXIS)
+                ? state.setValue(RotatedPillarBlock.AXIS, Direction.Axis.VALUES[axis])
+                : state;
+    }
+
+    /**
+     * Leaves near wood fall once the wood is gone, as everywhere. Others would fall by themselves
+     * and are made to stay.
+     */
+    private BlockState leaf(BlockState state, int distance) {
+        if (!state.hasProperty(LeavesBlock.DISTANCE)) {
+            return state;
+        }
+        boolean lives = distance >= 1 && distance <= Cells.LEAF_FAR && woodIsWood();
+        return lives
+                ? state.setValue(LeavesBlock.PERSISTENT, false)
+                        .setValue(LeavesBlock.DISTANCE, distance)
+                : state.setValue(LeavesBlock.PERSISTENT, true);
+    }
+
+    /** Leaves only live from what the game calls logs. A trunk can be made of anything. */
+    private boolean woodIsWood() {
+        for (Role role : new Role[] {Role.WOOD, Role.ROOT}) {
+            Blocks some = blocks.get(role);
+            if (some == null || !some.states.stream().allMatch(s -> s.is(BlockTags.LOGS))) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private @Nullable BlockState strand(BlockState state, int cell) {
+        int side = Cells.extra(cell);
+        if (state.getBlock() instanceof VineBlock) {
+            return state.setValue(
+                    VineBlock.getPropertyForFace(Direction.from2DDataValue(side)), true);
+        }
+        if (state.getBlock() instanceof GrowingPlantHeadBlock head) {
+            // It is as long as it is meant to be.
+            return Cells.role(cell) == Role.TIP
+                    ? state.setValue(GrowingPlantHeadBlock.AGE, GrowingPlantHeadBlock.MAX_AGE)
+                    : head.getBodyBlock().defaultBlockState();
+        }
+        if (state.getBlock() instanceof LeavesBlock) {
+            // No longer than they can live, or they would stay in the air once the tree is felled.
+            return Cells.number(cell) > Cells.LEAF_FAR ? null : leaf(state, Cells.number(cell));
+        }
+        return state.hasProperty(BlockStateProperties.HANGING)
+                ? state.setValue(BlockStateProperties.HANGING, true)
+                : state;
+    }
+}

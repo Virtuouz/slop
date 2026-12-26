@@ -15,6 +15,7 @@ import io.github.virtuouz.slop.biomes.data.Mood;
 import io.github.virtuouz.slop.biomes.data.PartKind;
 import io.github.virtuouz.slop.biomes.data.Parts;
 import io.github.virtuouz.slop.biomes.data.Problem;
+import io.github.virtuouz.slop.biomes.growth.Kind;
 import io.github.virtuouz.slop.biomes.world.OwnBiome;
 import java.io.IOException;
 import java.io.Reader;
@@ -85,6 +86,25 @@ public final class Assembler {
         return new Assembler(resources, game).assemble();
     }
 
+    /**
+     * One thing as its files are now.
+     *
+     * @throws Mistake if it can't be used
+     */
+    public static Kind thing(ResourceManager resources, Game game, String id) {
+        Assembler assembler = new Assembler(resources, game);
+        Parts parts = new Parts(assembler.parts());
+        assembler.problems.stream()
+                .filter(problem ->
+                        problem.file()
+                                .equals(path(PartKind.THING.folder(), ResourceLocation.parse(id))))
+                .findFirst()
+                .ifPresent(problem -> {
+                    throw new Mistake(problem.what());
+                });
+        return ThingMaker.one(parts, id);
+    }
+
     private Result assemble() {
         Parts parts = new Parts(parts());
         Map<ResourceLocation, Made> made = new LinkedHashMap<>();
@@ -112,7 +132,7 @@ public final class Assembler {
     /** Every part file that is fine by itself. */
     private Map<PartKind<?>, Map<String, JsonElement>> parts() {
         Map<PartKind<?>, Map<String, JsonElement>> all = new LinkedHashMap<>();
-        for (PartKind<?> kind : PartKind.ALL) {
+        for (PartKind<?> kind : PartKind.FILES) {
             Map<String, JsonElement> files = new HashMap<>();
             read(kind.folder())
                     .forEach((id, json) -> json.ifPresent(file -> files.put(id.toString(), file)));
@@ -183,7 +203,8 @@ public final class Assembler {
                                 ? maker.ground(ground.orElseThrow())
                                 : null,
                         resolved.get(PartKind.PLACES),
-                        location.orElseThrow());
+                        location.orElseThrow(),
+                        ThingMaker.things(parts, growth.orElseThrow(), hints::add));
         disagreements(biome).forEach(hints::add);
         hints.forEach(hint -> problems.add(new Problem(path, hint, false)));
         own.attach(biome);
@@ -230,7 +251,7 @@ public final class Assembler {
                         PartKind.GROWTH.read(nothing),
                         PartKind.MOOD.read(nothing),
                         PartKind.LIFE.read(nothing));
-        OwnBiome own = new OwnBiome(id, false, null, nothing, Location.NOWHERE);
+        OwnBiome own = new OwnBiome(id, false, null, nothing, Location.NOWHERE, List.of());
         own.attach(biome);
         return new Made(biome, own);
     }

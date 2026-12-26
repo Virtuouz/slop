@@ -1,0 +1,10 @@
+{
+  "hanging": {
+    "block": "minecraft:vine",
+    "length": {
+      "min": 2,
+      "max": 7
+    },
+    "share": 0.12
+  }
+}
