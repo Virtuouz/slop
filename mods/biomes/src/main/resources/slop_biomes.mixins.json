@@ -15,6 +15,7 @@
     "NaturalSpawnerMixin",
     "NetherWorldCarverMixin",
     "NoiseBasedChunkGeneratorMixin",
+    "NoiseChunkMixin",
     "RandomStateMixin",
     "RegistryDataLoaderMixin",
     "SpawnListMixin",

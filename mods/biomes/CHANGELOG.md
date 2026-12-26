@@ -1,5 +1,9 @@
 # Unreleased
 
+- Optional `shape.raise` in the normal Overworld. The example pack tries higher ground in Grey
+  Wood and lower ground in Grey Moor, fading back inside their borders. Use
+  `runBiomeTimes -PshapeTimes` to compare the same lands with and without the change.
+
 - `life` has separate day, night, Nether and End lists and a per-mob chunk limit. Without a list
   the biome gets the usual mobs of its dimension. Use `"mobs": {}` for empty land.
 - Biomes can favor elite families and boss arrival sites through Slop Core 0.37.0 when present.

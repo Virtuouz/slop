@@ -761,6 +761,7 @@ public final class MapGameTest implements FabricGameTest {
                         ResourceLocation.fromNamespaceAndPath("t", name),
                         true,
                         null,
+                        0,
                         new JsonObject(),
                         PartKind.LOCATION.read(location))
                 .attach(biome);

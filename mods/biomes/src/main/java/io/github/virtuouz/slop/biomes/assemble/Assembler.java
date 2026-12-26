@@ -15,6 +15,7 @@ import io.github.virtuouz.slop.biomes.data.Mood;
 import io.github.virtuouz.slop.biomes.data.PartKind;
 import io.github.virtuouz.slop.biomes.data.Parts;
 import io.github.virtuouz.slop.biomes.data.Problem;
+import io.github.virtuouz.slop.biomes.data.Shape;
 import io.github.virtuouz.slop.biomes.world.OwnBiome;
 import java.io.IOException;
 import java.io.Reader;
@@ -167,6 +168,7 @@ public final class Assembler {
             resolved.put(kind, resolve(parts, kind, json, mistakes, hints));
         }
         Optional<Ground> ground = read(PartKind.GROUND, resolved, mistakes);
+        Optional<Shape> shape = read(PartKind.SHAPE, resolved, mistakes);
         Optional<Growth> growth = read(PartKind.GROWTH, resolved, mistakes);
         Optional<Mood> mood = read(PartKind.MOOD, resolved, mistakes);
         Optional<Life> life = read(PartKind.LIFE, resolved, mistakes);
@@ -186,6 +188,7 @@ public final class Assembler {
                         json.has(PartKind.GROUND.folder())
                                 ? maker.ground(ground.orElseThrow(), biome)
                                 : null,
+                        shape.orElseThrow().raise(),
                         resolved.get(PartKind.PLACES),
                         location.orElseThrow());
         disagreements(biome).forEach(hints::add);
@@ -234,7 +237,7 @@ public final class Assembler {
                         PartKind.GROWTH.read(nothing),
                         PartKind.MOOD.read(nothing),
                         new MobSpawnSettings.Builder().build());
-        OwnBiome own = new OwnBiome(id, false, null, nothing, Location.NOWHERE);
+        OwnBiome own = new OwnBiome(id, false, null, 0, nothing, Location.NOWHERE);
         own.attach(biome);
         return new Made(biome, own);
     }

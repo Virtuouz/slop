@@ -47,6 +47,7 @@ that has it keeps it.
 | Part | Decides | Without it |
 |---|---|---|
 | `ground` | The blocks of the land | What the dimension has |
+| `shape` | Trial height offset in the normal Overworld | The game's hills and valleys |
 | `growth` | Trees, plants, ores, caves | Bare land without ores or caves |
 | `mood` | Weather, colors, particles, sounds | As in plains |
 | `life` | Which mobs appear | As in plains, Nether wastes or End highlands |
@@ -171,8 +172,25 @@ the biome has in `growth`, `/slop_biomes check` names it.
 Monsters appear on any of these blocks but magma and ice. Trees need dirt, grass, podzol, moss or mud.
 
 The floors of caves in the Overworld stay as they are. In the Nether and the End every floor gets the
-ground. Bedrock always stays, and so do all other biomes. The dimension's sea, slopes and hills are the
-game's too.
+ground. Bedrock always stays, and so do all other biomes. The dimension keeps its sea level.
+
+### `shape` (trial)
+
+`"shape": { "raise": 6 }` asks for higher land. The number is in blocks, from −8 to 8. It can
+be fractional. A negative number sinks the land. Leaving it out or setting it to zero turns it off.
+The same field works in a shared `shape` file.
+
+- Only new land placed by `location` in the normal Overworld takes part. Single Biome, Large Biomes,
+  Amplified, the Nether and the End keep their heights. Try a fresh world for comparisons.
+- Grey Wood asks for 8 and Grey Moor for −8. This moves the slope that the game uses to make hills.
+  The finished surface can move more or less, especially at cave mouths and overhangs.
+- The change fades in over 24 blocks inside a buffer of about 12 blocks at borders. Small pieces
+  may get none. Rivers, shores, oceans and other land in `slop_biomes:stays` keep their heights
+  even when named in `instead_of`.
+- The change starts above Y64, is strongest from Y80 to Y128 and ends at Y144. A valley near
+  sea level can look much as it did before. If another biome crosses the column in this band,
+  the whole column keeps its height. The game still cuts the caves and chooses the water levels.
+- Changing `raise` does not move blocks already made. The log warns of a possible seam on restart.
 
 ### `growth`
 
@@ -385,7 +403,7 @@ The mod has a data pack "Slop Biomes: example" with two biomes, `slop_biomes_exa
 taigas becomes Grey Wood, and Grey Moor is a rare find. `/locate biome slop_biomes_example:grey_moor`
 finds it.
 
-**A world of one biome.**
+**A world of one biome.** This shows the blocks and growth. The height trial needs an ordinary world.
 
 - In the game: create a world, select the pack under More > Data Packs, then choose "Example: Grey
   Wood" or "Example: Grey Moor" as world type. For any other biome choose "Single Biome", then
@@ -478,7 +496,36 @@ files give the same spots, and pictures from before and after a change can be la
 needs a screen, or Xvfb. In a longer script for the picture tool the step is `biome <id>`, and
 `packs <ids>` switches packs on.
 
-**Time.** How long a chunk takes with and without each biome, for all of them or for one:
+**Height trial (#436).** Run these BossShots scripts separately with a screen or Xvfb. Each
+automatically enables the example pack in a fresh normal world with seed 1.
+
+```sh
+./gradlew :testbed:runBossShots -Pshots='10 biome slop_biomes_example:grey_wood raised'
+./gradlew :testbed:runBossShots -Pshots='10 biome slop_biomes_example:grey_moor sunk'
+```
+
+Use `raised_border.png`, `raised_middle.png`, `raised_above.png` and the corresponding `sunk_`
+pictures in `testbed/run/shots/screenshots/`. Check for a step on either bank, exposed water,
+blocked cave mouths and gaps beneath any buildings. The pictures alone can't establish that
+a village or river was tested. Record which of these are in view.
+
+```sh
+./gradlew :mods:biomes:runBiomeTimes -PshapeTimes
+```
+
+Run twice on an idle machine and keep both copies of
+`mods/biomes/build/run/times/shape_times.txt`. Both worlds have seed 380, the same biome
+placement, ground and growth. Only the first uses the height offset. A separate copy of the map
+finds the sample squares so neither world's caches benefit from the search.
+The run warms both worlds, alternates which goes first and reports wall and processor milliseconds
+per requested full chunk, including work on neighbors. Structures are off for timing.
+
+Run `:mods:biomes:runGameTest` twice in separate server processes and compare the positions and
+CRC32 in the `Shape trial seed` lines. The test also compares all noise blocks in reverse order
+with fresh generator state, and checks the columns and heights that structures ask for before
+generation. This covers the terrain before structures adapt it. Inspect actual villages separately.
+
+**Time for a whole biome.** How long a chunk takes with and without each biome, for all of them or for one:
 
 ```sh
 ./gradlew :mods:biomes:runBiomeTimes
@@ -560,8 +607,8 @@ checkerboards and mods with a kind of biome source of their own stay as they are
 - `build/Joining` waits until the game has read all registries of a world and hasn't closed them yet.
   There `Assembler` reads the files, `Parts` lays them over each other, and `Maker` turns them into
   ordinary biomes. The files themselves are in no registry.
-- `OwnBiome` hangs on the game's `Biome` and has what that can't hold: the ground, `places` and
-  `location`. `SlopBiomes.placeable` lists those that new land may get.
+- `OwnBiome` keeps the ground, height offset, `places` and `location` on the game's `Biome`.
+  `SlopBiomes.placeable` lists those that new land may get.
 - `layer/Layer` answers for each 4 x 4 x 4 blocks whether one of ours takes the place of the game's
   choice. `Areas` cuts the dimension into irregular areas, each of which draws a number. `Shares` says
   for each kind of land who has which number. A rare biome has places instead: one area in each square
@@ -571,6 +618,12 @@ checkerboards and mods with a kind of biome source of their own stay as they are
   along. So structures, commands and chunks all get the same answer.
 - `GrowthNumbers` numbers what grows in the game's biomes as if ours weren't there and ours after that.
   Otherwise trees and ores in the game's own biomes would stand elsewhere than without the mod.
+- `Terrain` changes the depth input to slopes only in the seeded router's final density. The
+  `NoiseChunk` constructor serves both advance structure queries and real chunks. It leaves the
+  climate, preliminary surface for aquifers, structure adaptation and saved noise settings alone.
+  Unrecognized depth graphs or cell sizes skip the trial. `Raise` checks every four-block sample
+  in the band and leaves room for interpolation and biome zoom. `ShapeClimate` keeps its lookups
+  out of the game's per-thread tie breaker. Tied columns keep their heights.
 - `GroundRule` lays the ground over the dimension's own rules while a chunk is made, also over those
   that other mods add. The dimension's settings aren't changed, so nothing of it is saved with a
   world. `GroundLayer` chooses the blocks, `GroundNoise` says where patches and waves are.

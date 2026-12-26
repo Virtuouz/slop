@@ -60,6 +60,7 @@ class BiomeListTest {
                 ResourceLocation.fromNamespaceAndPath("t", name),
                 whole,
                 null,
+                0,
                 new JsonObject(),
                 new Location(spots));
     }

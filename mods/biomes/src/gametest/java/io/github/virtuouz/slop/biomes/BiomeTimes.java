@@ -2,6 +2,9 @@ package io.github.virtuouz.slop.biomes;
 
 import io.github.virtuouz.slop.biomes.data.Location.Spot;
 import io.github.virtuouz.slop.biomes.layer.Layer;
+import io.github.virtuouz.slop.biomes.layer.LayerMaker;
+import io.github.virtuouz.slop.biomes.layer.Layers;
+import io.github.virtuouz.slop.biomes.layer.Terrain;
 import io.github.virtuouz.slop.biomes.review.Nearest;
 import io.github.virtuouz.slop.biomes.review.Search;
 import io.github.virtuouz.slop.biomes.review.Spots;
@@ -23,8 +26,11 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
+import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
+import net.minecraft.world.level.levelgen.RandomState;
 
 /**
  * How long a chunk takes with and without each biome. Run by hand, never by the tests: {@code
@@ -32,11 +38,14 @@ import net.minecraft.world.level.chunk.status.ChunkStatus;
  * how to read it.
  *
  * <p>The task's data pack has each of the three dimensions a second time under another id, which no
- * biome file names. So the same seed makes the same land there, only without our biomes.
+ * biome file names. With {@code -PshapeTimes} the copy gets the same biomes without their height
+ * offsets. Otherwise the same seed makes the same land there without our biomes.
  */
 public final class BiomeTimes implements ModInitializer {
     /** Chunks across each square that is made. */
     private static final int SIDE = 8;
+
+    private static final boolean SHAPE = Boolean.getBoolean("slop.biomes.shapeTimes");
 
     private static final int WITHIN = 16_384;
 
@@ -70,6 +79,9 @@ public final class BiomeTimes implements ModInitializer {
 
     private static void measure(MinecraftServer server, String asked) {
         List<String> table = new ArrayList<>();
+        if (SHAPE) {
+            table.add("Overworld with and without shape.raise, same biomes and ground");
+        }
         table.add(
                 String.format(
                         Locale.ROOT,
@@ -79,28 +91,63 @@ public final class BiomeTimes implements ModInitializer {
                         "of it",
                         "clock ms/chunk",
                         "processor ms"));
-        for (String dimension : DIMENSIONS) {
+        for (String dimension : SHAPE ? List.of("overworld") : DIMENSIONS) {
             ServerLevel with = level(server, "minecraft", dimension);
             ServerLevel without = level(server, "slop_biomes_time", dimension);
-            Layer layer = Layer.of(with.getChunkSource().randomState().sampler());
-            if (layer == null) {
+            Layer live = Layer.of(with.getChunkSource().randomState().sampler());
+            if (SHAPE
+                    && (live == null || Terrain.of(with.getChunkSource().randomState()) == null)) {
+                throw new IllegalStateException("No Overworld shape to time");
+            }
+            if (live == null) {
                 continue;
             }
+            Layer layer = SHAPE ? sameBiomes(without, live) : live;
             // The first chunks of a run are slow, as Java hasn't compiled the code yet.
             make(with, -3000, -3000, 2 * SIDE);
             make(without, -3000, -3000, 2 * SIDE);
             layer.biomes().stream()
+                    .filter(biome ->
+                            !SHAPE || OwnBiome.of(biome.value()).orElseThrow().raise() != 0)
                     .filter(biome -> asked.equals("all") || asked.equals(id(biome)))
                     .forEach(biome -> table.add(line(with, without, layer, biome)));
         }
         table.forEach(line -> SlopBiomes.LOGGER.info("{}", line));
-        Path file = FabricLoader.getInstance().getGameDir().resolve("biome_times.txt");
+        String name = SHAPE ? "shape_times.txt" : "biome_times.txt";
+        Path file = FabricLoader.getInstance().getGameDir().resolve(name);
         try {
             Files.write(file, table);
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
         SlopBiomes.LOGGER.info("Written to {}", file.toAbsolutePath());
+    }
+
+    /** A third layer for the search, so that finding the land warms neither side's caches. */
+    private static Layer sameBiomes(ServerLevel copy, Layer layer) {
+        NoiseBasedChunkGenerator generator =
+                (NoiseBasedChunkGenerator) copy.getChunkSource().getGenerator();
+        RandomState state = copy.getChunkSource().randomState();
+        if (Layer.of(state.sampler()) != null || Terrain.of(state) != null) {
+            throw new IllegalStateException("The timing dimension already has biomes from files");
+        }
+        RandomState usual =
+                RandomState.create(
+                        generator.generatorSettings().value(),
+                        copy.registryAccess().lookupOrThrow(Registries.NOISE),
+                        copy.getSeed());
+        LayerMaker.Dimension map =
+                new LayerMaker.Dimension(
+                        Level.OVERWORLD,
+                        generator.getBiomeSource(),
+                        usual.sampler(),
+                        copy.getSeed(),
+                        1,
+                        copy.getMaxBuildHeight());
+        var biomes = copy.registryAccess().registryOrThrow(Registries.BIOME);
+        Layer other = LayerMaker.make(biomes, layer.biomes(), map, SlopBiomes.settings());
+        Layers.attach(generator, state, other);
+        return LayerMaker.make(biomes, layer.biomes(), map, SlopBiomes.settings());
     }
 
     private static ServerLevel level(MinecraftServer server, String namespace, String path) {
@@ -171,7 +218,7 @@ public final class BiomeTimes implements ModInitializer {
                 100.0 * ours / chunks,
                 String.format(Locale.ROOT, "%.1f", there.clock / chunks),
                 String.format(Locale.ROOT, "%.1f", there.processor / chunks),
-                "  the same land without it",
+                SHAPE ? "  same biome without raise" : "  the same land without it",
                 "",
                 "",
                 String.format(Locale.ROOT, "%.1f", gone.clock / chunks),

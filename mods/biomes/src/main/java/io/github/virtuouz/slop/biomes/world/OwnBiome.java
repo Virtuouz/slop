@@ -19,6 +19,7 @@ import org.jetbrains.annotations.Nullable;
  * @param whole false for a stand-in: the file has a mistake, and the biome is only there so that
  *     land and files that name it don't break. New land never gets it.
  * @param ground null if it has the dimension's own
+ * @param raise signed height offset in blocks, zero without a shape
  * @param places its part {@code places} as written, for #385. Empty if there is none.
  * @param location where new land gets it
  */
@@ -26,6 +27,7 @@ public record OwnBiome(
         ResourceLocation id,
         boolean whole,
         @Nullable GroundBlocks ground,
+        double raise,
         JsonObject places,
         Location location) {
     /** Implemented by every {@link Biome}, through a mixin. */
