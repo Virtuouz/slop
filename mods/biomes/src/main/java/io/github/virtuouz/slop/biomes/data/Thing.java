@@ -144,6 +144,18 @@ public record Thing(
         public double sideways() {
             return shape == TrunkShape.CROOKED ? lean * 0.5 : lean * 0.25;
         }
+
+        /** From its middle to its bark, at most. */
+        double half() {
+            return width.max / 2 * 1.35;
+        }
+
+        /** How far it and its roots reach on the ground. */
+        public double footing(Optional<Roots> roots) {
+            return shape == TrunkShape.FALLEN
+                    ? height.max / 2 + half() + 2
+                    : half() + 1 + roots.map(r -> r.length.max + 1.5).orElse(0.0);
+        }
     }
 
     /**
@@ -429,12 +441,11 @@ public record Thing(
         double far = 0;
         if (trunk.isPresent()) {
             Trunk t = trunk.get();
-            double half = t.width.max / 2 * 1.35;
-            double foot = half + 1 + roots.map(r -> r.length.max + 1.5).orElse(0.0);
+            double half = t.half();
+            double foot = t.footing(roots);
             far =
                     switch (t.shape) {
-                        case FALLEN -> t.height.max / 2 + half + 2;
-                        case STUMP -> foot;
+                        case FALLEN, STUMP -> foot;
                         case STRAIGHT, CROOKED ->
                                 Math.max(
                                         foot,
@@ -522,14 +533,12 @@ public record Thing(
                                 Either::right);
         return new Codec<>() {
             @Override
-            public <T> DataResult<Pair<A, T>> decode(
-                    DynamicOps<T> ops, T input) {
+            public <T> DataResult<Pair<A, T>> decode(DynamicOps<T> ops, T input) {
                 return (ops.getMap(input).isSuccess() ? full : plain).decode(ops, input);
             }
 
             @Override
-            public <T> DataResult<T> encode(
-                    A value, DynamicOps<T> ops, T prefix) {
+            public <T> DataResult<T> encode(A value, DynamicOps<T> ops, T prefix) {
                 return both.encode(value, ops, prefix);
             }
         };

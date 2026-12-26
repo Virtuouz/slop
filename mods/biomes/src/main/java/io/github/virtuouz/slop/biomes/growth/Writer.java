@@ -4,6 +4,7 @@ import io.github.virtuouz.slop.biomes.growth.shape.Cells;
 import io.github.virtuouz.slop.biomes.growth.shape.Land;
 import io.github.virtuouz.slop.biomes.growth.shape.Noise;
 import io.github.virtuouz.slop.biomes.growth.shape.Role;
+import java.util.HashSet;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.tags.BlockTags;
@@ -29,6 +30,21 @@ final class Writer {
         boolean has(int chunkX, int chunkZ);
     }
 
+    /** What our lands are made of, to know whether another of our things was there first. */
+    static final class Known {
+        private final Set<Block> plants = new HashSet<>();
+        private final Set<Block> patches = new HashSet<>();
+        private final Set<Block> bodies = new HashSet<>();
+        private final Set<Block> beds = new HashSet<>();
+
+        void add(Palette palette) {
+            plants.addAll(palette.plants());
+            patches.addAll(palette.patches());
+            bodies.addAll(palette.bodies());
+            beds.addAll(palette.beds());
+        }
+    }
+
     /** A foot goes down so far to find the ground. */
     private static final int DEEPEST = 24;
 
@@ -37,17 +53,14 @@ final class Writer {
     private final LevelAccessor level;
     private final Region region;
     private final Where where;
-    private final Set<Block> plants;
+    private final Known known;
     private final BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
 
-    /**
-     * @param plants all plants of our lands
-     */
-    Writer(LevelAccessor level, Region region, Where where, Set<Block> plants) {
+    Writer(LevelAccessor level, Region region, Where where, Known known) {
         this.level = level;
         this.region = region;
         this.where = where;
-        this.plants = plants;
+        this.known = known;
     }
 
     void write(Cells cells, Kind kind, long seed, BlockPos foot) {
@@ -95,12 +108,24 @@ final class Writer {
             case WOOD, ROOT, ROCK, TOP, PIECE, BANK -> solid(x, y, z, state);
             case BED -> {
                 // Beside the water only where there is nothing else to hold it.
-                if (Cells.extra(cell) == 0 || !holds(x, y, z)) {
+                if (Cells.extra(cell) == 0) {
+                    set(x, y, z, state);
+                } else if (region.open(x, y, z)) {
+                    solid(x, y, z, state);
+                } else if (!holds(x, y, z)) {
                     set(x, y, z, state);
                 }
             }
-            case FLUID, AIR -> {
-                if (!region.open(x, y, z) || Cells.role(cell) == Role.FLUID) {
+            case FLUID -> {
+                BlockState there = level.getBlockState(pos.set(x, y, z));
+                if (!region.open(x, y, z) || firmness(there) == 0) {
+                    halve(x, y, z, there);
+                    set(x, y, z, state);
+                    unroot(x, y + 1, z);
+                }
+            }
+            case AIR -> {
+                if (!region.open(x, y, z)) {
                     set(x, y, z, state);
                     unroot(x, y + 1, z);
                 }
@@ -109,7 +134,12 @@ final class Writer {
                 // Lies there already.
             }
             case LEAF, STRAND, TIP -> soft(x, y, z, state);
-            case COVER, PLANT -> plant(x, y, z, state);
+            case COVER -> plant(x, y, z, state);
+            case PLANT -> {
+                if (!region.touched(x, y, z)) {
+                    plant(x, y, z, state);
+                }
+            }
         }
         if (Cells.foot(cell)) {
             down(x, y - 1, z, state);
@@ -135,28 +165,51 @@ final class Writer {
 
     private void solid(int x, int y, int z, BlockState state) {
         BlockState there = level.getBlockState(pos.set(x, y, z));
-        if (there.is(BlockTags.FEATURES_CANNOT_REPLACE)
-                || region.open(x, y, z) && !wins(state, there)) {
+        boolean open = region.open(x, y, z);
+        // In the ground a pool stays as it is, whether it was dug before or comes later.
+        boolean dug = !open && !BareLand.solid(there);
+        boolean other = open || laid(there);
+        if (dug || there.is(BlockTags.FEATURES_CANNOT_REPLACE) || other && !wins(state, there)) {
             return;
         }
+        halve(x, y, z, there);
         set(x, y, z, soaked(state, x, y, z));
         unroot(x, y + 1, z);
     }
 
+    /** Whether it can be from one of our things, and not only from the land. */
+    private boolean laid(BlockState state) {
+        return known.bodies.contains(state.getBlock()) || known.beds.contains(state.getBlock());
+    }
+
     private void soft(int x, int y, int z, BlockState state) {
         BlockState there = level.getBlockState(pos.set(x, y, z));
+        boolean pool = firmness(state) == 0 && poured(there, x, y, z);
         if (region.open(x, y, z)
+                && !pool
                 && !there.is(BlockTags.FEATURES_CANNOT_REPLACE)
                 && wins(state, there)) {
+            halve(x, y, z, there);
             set(x, y, z, soaked(state, x, y, z));
             unroot(x, y + 1, z);
         }
     }
 
     /** Of two blocks for one place the same one always wins, whichever is there first. */
-    private static boolean wins(BlockState state, BlockState there) {
+    private boolean wins(BlockState state, BlockState there) {
         int firmer = Integer.compare(firmness(state), firmness(there));
+        if (firmer == 0) {
+            firmer =
+                    Boolean.compare(
+                            known.bodies.contains(state.getBlock()),
+                            known.bodies.contains(there.getBlock()));
+        }
         return firmer > 0 || firmer == 0 && order(state) > order(there);
+    }
+
+    /** Whether it is water or lava that wasn't there before something grew. */
+    private boolean poured(BlockState there, int x, int y, int z) {
+        return there.getBlock() instanceof LiquidBlock && !region.wet(x, y, z);
     }
 
     private static int firmness(BlockState state) {
@@ -174,16 +227,16 @@ final class Writer {
     }
 
     private void plant(int x, int y, int z, BlockState state) {
-        if (!region.open(x, y, z)) {
+        BlockState there = level.getBlockState(pos.set(x, y, z));
+        if (!region.open(x, y, z) || poured(there, x, y, z)) {
             return;
         }
-        BlockState there = level.getBlockState(pos.set(x, y, z));
         boolean wet = region.wet(x, y, z);
         boolean free = there.isAir() || wet && there.is(Blocks.WATER);
         // What the game has strewn beyond its own chunk gives way, or it would matter who was
         // first.
-        boolean ours = plants.contains(there.getBlock());
-        if (!free && (firmness(there) > 0 || ours && order(there) >= order(state))) {
+        boolean ours = known.plants.contains(there.getBlock());
+        if (!free && (ours ? !wins(state, there) : firmness(there) > 0)) {
             return;
         }
         BlockState soaked = soaked(state, x, y, z);
@@ -192,14 +245,42 @@ final class Writer {
         }
         if (soaked.getBlock() instanceof DoublePlantBlock) {
             BlockState above = level.getBlockState(pos.set(x, y + 1, z));
-            if (firmness(above) > 0 || !region.open(x, y + 1, z)) {
+            if (firmness(above) > 0 || yields(state, above) || !region.open(x, y + 1, z)) {
                 return;
             }
+            halve(x, y, z, there);
             set(x, y, z, soaked.setValue(DoublePlantBlock.HALF, DoubleBlockHalf.LOWER));
             set(x, y + 1, z, soaked.setValue(DoublePlantBlock.HALF, DoubleBlockHalf.UPPER));
             return;
         }
+        halve(x, y, z, there);
         set(x, y, z, soaked);
+    }
+
+    /** Whether a plant of ours that is there already stays instead of this one. */
+    private boolean yields(BlockState state, BlockState there) {
+        return known.plants.contains(there.getBlock()) && order(there) >= order(state);
+    }
+
+    /** A high plant goes as a whole if something takes the place of one of its halves. */
+    private void halve(int x, int y, int z, BlockState there) {
+        if (there.getBlock() instanceof DoublePlantBlock) {
+            boolean lower = there.getValue(DoublePlantBlock.HALF) == DoubleBlockHalf.LOWER;
+            int other = lower ? y + 1 : y - 1;
+            if (level.getBlockState(pos.set(x, other, z)).is(there.getBlock())) {
+                drain(x, other, z);
+            }
+        }
+    }
+
+    private void clear(int x, int y, int z) {
+        halve(x, y, z, level.getBlockState(pos.set(x, y, z)));
+        drain(x, y, z);
+    }
+
+    private void drain(int x, int y, int z) {
+        BlockState state = level.getBlockState(pos.set(x, y, z));
+        set(x, y, z, state.getFluidState().createLegacyBlock());
     }
 
     /** Takes a plant away whose ground is gone. */
@@ -211,10 +292,7 @@ final class Writer {
                 || state.canSurvive(level, pos)) {
             return;
         }
-        set(x, y, z, state.getFluidState().createLegacyBlock());
-        if (state.getBlock() instanceof DoublePlantBlock) {
-            unroot(x, y + 1, z);
-        }
+        clear(x, y, z);
     }
 
     private BlockState soaked(BlockState state, int x, int y, int z) {
@@ -231,17 +309,30 @@ final class Writer {
                 && !(there.getBlock() instanceof LeavesBlock);
     }
 
-    /** Some order of all blocks. Of the same leaves, those nearer to wood come last. */
+    /**
+     * Some order of all blocks. Of the same leaves, those nearer to wood come last. High plants
+     * come before all others: whether there is room for one can depend on what is written later.
+     */
     private static long order(BlockState state) {
         if (state.getBlock() instanceof LeavesBlock) {
             int near = Cells.LEAF_FAR + 1 - state.getValue(LeavesBlock.DISTANCE);
             BlockState plain = state.getBlock().defaultBlockState();
             return 16L * Block.getId(plain) + (state.getValue(LeavesBlock.PERSISTENT) ? 0 : near);
         }
+        if (state.getBlock() instanceof DoublePlantBlock) {
+            // Both halves alike.
+            return 16L * (Block.getId(state.getBlock().defaultBlockState()) - Integer.MAX_VALUE);
+        }
         return 16L * Block.getId(state);
     }
 
     private void set(int x, int y, int z, BlockState state) {
         level.setBlock(pos.set(x, y, z), state, FLAGS);
+        if (region.touch(x, y, z)) {
+            BlockState above = level.getBlockState(pos.set(x, y + 1, z));
+            if (isPlant(above) || known.patches.contains(above.getBlock())) {
+                clear(x, y + 1, z);
+            }
+        }
     }
 }

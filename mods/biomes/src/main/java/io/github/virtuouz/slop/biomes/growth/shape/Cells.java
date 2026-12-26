@@ -105,6 +105,18 @@ public final class Cells {
         }
     }
 
+    /** Leaves the land around a pool as it is near a place. The water stays. */
+    public void keepLand(int x, int z, double within) {
+        IntOpenHashSet columns = new IntOpenHashSet();
+        each((dx, dy, dz, cell) -> {
+            boolean bank = role(cell) == Role.TURF || role(cell) == Role.BANK;
+            if (bank && Math.hypot(dx - x, dz - z) <= within) {
+                columns.add(at(dx, 0, dz));
+            }
+        });
+        blocks.keySet().removeIf((int at) -> columns.contains(at(x(at), 0, z(at))));
+    }
+
     void remove(int x, int y, int z) {
         blocks.remove(at(x, y, z));
     }

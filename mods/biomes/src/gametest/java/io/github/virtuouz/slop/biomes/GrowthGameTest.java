@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Random;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Predicate;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
@@ -121,16 +122,17 @@ public final class GrowthGameTest implements FabricGameTest {
         Set<BlockPos> all = new HashSet<>(one.keySet());
         all.addAll(other.keySet());
         all.removeIf(pos -> one.get(pos) == other.get(pos));
+        Map<String, Integer> kinds = new TreeMap<>();
         for (BlockPos pos : all) {
-            helper.fail(
-                    all.size()
-                            + " blocks differ, such as at "
-                            + pos.toShortString()
-                            + ": "
-                            + one.get(pos)
-                            + " or "
-                            + other.get(pos));
+            kinds.merge(one.get(pos) + " or " + other.get(pos), 1, Integer::sum);
         }
+        helper.assertTrue(
+                all.isEmpty(),
+                all.size()
+                        + " blocks differ, such as at "
+                        + all.stream().findFirst().map(BlockPos::toShortString).orElse("")
+                        + ": "
+                        + kinds);
     }
 
     /**
@@ -167,7 +169,7 @@ public final class GrowthGameTest implements FabricGameTest {
     private static Set<BlockPos> large(Map<BlockPos, BlockState> grown) {
         Set<BlockPos> large = new HashSet<>();
         grown.forEach((pos, state) -> {
-            if (state.is(BlockTags.LOGS) || state.is(Blocks.BONE_BLOCK)) {
+            if (state.is(BlockTags.LOGS)) {
                 large.add(pos);
             }
         });

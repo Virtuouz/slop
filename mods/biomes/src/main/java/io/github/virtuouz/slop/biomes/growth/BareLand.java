@@ -17,6 +17,10 @@ import org.jetbrains.annotations.Nullable;
  *
  * <p>The game keeps nothing like it: it forgets its own heights when it saves a chunk that is half
  * made. So they are saved with it, until the chunk is complete.
+ *
+ * <p>It also remembers where the ground is no longer the land's own. Patches of plants leave such
+ * places out, whether they came first or not. Otherwise a mushroom could push out some grass, and
+ * then die of a root that the grass would have been spared.
  */
 public final class BareLand {
     /** Implemented by the game's half made chunks. */
@@ -42,9 +46,21 @@ public final class BareLand {
     // on it, and the first block above that isn't free.
     private final short[] rooms;
 
+    // One bit for each: whether something of ours has changed the topmost block of the ground.
+    private final byte[] touched;
+
     private BareLand(short[] starts, short[] rooms) {
+        this(starts, rooms, new byte[bits(rooms)]);
+    }
+
+    private BareLand(short[] starts, short[] rooms, byte[] touched) {
         this.starts = starts;
         this.rooms = rooms;
+        this.touched = touched;
+    }
+
+    private static int bits(short[] rooms) {
+        return (rooms.length / 3 + 7) / 8;
     }
 
     /** As the game counts it for the height of the ground. */
@@ -170,6 +186,14 @@ public final class BareLand {
         return rooms[3 * room];
     }
 
+    boolean touched(int room) {
+        return (touched[room >> 3] & 1 << (room & 7)) != 0;
+    }
+
+    void touch(int room) {
+        touched[room >> 3] |= (byte) (1 << (room & 7));
+    }
+
     int fluid(int room) {
         return rooms[3 * room + 1];
     }
@@ -179,7 +203,7 @@ public final class BareLand {
     }
 
     public byte[] save() {
-        ByteBuffer bytes = ByteBuffer.allocate(1 + COLUMNS + 2 * rooms.length);
+        ByteBuffer bytes = ByteBuffer.allocate(1 + COLUMNS + 2 * rooms.length + touched.length);
         bytes.put(VERSION);
         for (int column = 0; column < COLUMNS; column++) {
             bytes.put((byte) (starts[column + 1] - starts[column]));
@@ -192,6 +216,7 @@ public final class BareLand {
                 last = rooms[i];
             }
         }
+        bytes.put(touched);
         return bytes.array();
     }
 
@@ -206,7 +231,7 @@ public final class BareLand {
             starts[column + 1] = (short) (starts[column] + (bytes.get() & 0xFF));
         }
         short[] rooms = new short[3 * starts[COLUMNS]];
-        if (bytes.remaining() != 2 * rooms.length) {
+        if (bytes.remaining() != 2 * rooms.length + bits(rooms)) {
             return null;
         }
         for (int kind = 0; kind < 3; kind++) {
@@ -216,6 +241,8 @@ public final class BareLand {
                 rooms[i] = last;
             }
         }
-        return new BareLand(starts, rooms);
+        byte[] touched = new byte[bits(rooms)];
+        bytes.get(touched);
+        return new BareLand(starts, rooms, touched);
     }
 }

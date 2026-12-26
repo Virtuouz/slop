@@ -116,7 +116,7 @@ final class GrownLand implements InvocationHandler {
     private final WorldGenLevel world;
     // What was there before anything grew.
     private final Map<BlockPos, BlockState> before = new HashMap<>();
-    private final Map<ChunkPos, BareLand> notes = new HashMap<>();
+    private final Map<ChunkPos, byte[]> notes = new HashMap<>();
     private ChunkPos growing;
 
     GrownLand(Plan plan) {
@@ -153,7 +153,7 @@ final class GrownLand implements InvocationHandler {
         BareLand.Carrier carrier = (BareLand.Carrier) chunk;
         BareLand land = BareLand.note(chunk, false);
         carrier.slopBiomes$bareLand(land);
-        notes.put(pos, land);
+        notes.put(pos, land.save());
         return chunk;
     }
 
@@ -163,9 +163,10 @@ final class GrownLand implements InvocationHandler {
 
     /** Everything as it was before anything grew. */
     void bare() {
-        before.forEach((pos, state) -> chunks.get(new ChunkPos(pos)).setBlockState(pos, state, false));
+        before.forEach(
+                (pos, state) -> chunks.get(new ChunkPos(pos)).setBlockState(pos, state, false));
         before.clear();
-        notes.forEach((pos, land) -> carrier(pos).slopBiomes$bareLand(land));
+        notes.forEach((pos, note) -> carrier(pos).slopBiomes$bareLand(BareLand.load(note)));
     }
 
     private BareLand.Carrier carrier(ChunkPos pos) {
@@ -192,7 +193,8 @@ final class GrownLand implements InvocationHandler {
     /** As after a restart in the middle of it. */
     void saveAndLoad() {
         for (ChunkPos pos : chunks.keySet()) {
-            carrier(pos).slopBiomes$bareLand(BareLand.load(notes.get(pos).save()));
+            BareLand.Carrier carrier = carrier(pos);
+            carrier.slopBiomes$bareLand(BareLand.load(carrier.slopBiomes$bareLand().save()));
         }
     }
 

@@ -161,10 +161,13 @@ public final class FilesGameTest implements FabricGameTest {
                         WOOD,
                         MOOR,
                         TEST + "ash",
+                        TEST + "giants",
+                        TEST + "grey_wood",
                         TEST + "isles",
                         TEST + "mire",
                         TEST + "missing_things",
-                        TEST + "odd_ground"));
+                        TEST + "odd_ground",
+                        TEST + "rust_wood"));
         helper.assertTrue(
                 OwnBiome.of(biome(helper, TEST + "ordinary")).isEmpty(),
                 "The ordinary biome was replaced");

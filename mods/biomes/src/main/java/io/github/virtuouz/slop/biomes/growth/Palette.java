@@ -9,8 +9,10 @@ import io.github.virtuouz.slop.biomes.growth.shape.Role;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Consumer;
 import net.minecraft.commands.arguments.blocks.BlockStateParser;
 import net.minecraft.core.Direction;
@@ -104,6 +106,45 @@ final class Palette {
         return state.getBlock() instanceof FallingBlock;
     }
 
+    /** What stands: trunks, rocks and pieces. */
+    Set<Block> bodies() {
+        Set<Block> all = of(Role.WOOD, Role.ROOT, Role.ROCK, Role.TOP);
+        piece.forEach(some -> some.states.forEach(state -> all.add(state.getBlock())));
+        return all;
+    }
+
+    /** What lies around pools. */
+    Set<Block> beds() {
+        return of(Role.BED, Role.BANK);
+    }
+
+    /** What anything firm takes the place of. */
+    Set<Block> plants() {
+        return of(Role.PLANT, Role.COVER, Role.STRAND, Role.TIP);
+    }
+
+    /** What grows on the land itself. */
+    Set<Block> patches() {
+        return of(Role.PLANT);
+    }
+
+    private Set<Block> of(Role... roles) {
+        Set<Block> all = new HashSet<>();
+        for (Role role : roles) {
+            Blocks some = blocks.get(role);
+            if (some != null) {
+                for (BlockState state : some.states) {
+                    all.add(state.getBlock());
+                    all.add(barks.get(state).getBlock());
+                    if (state.getBlock() instanceof GrowingPlantHeadBlock head) {
+                        all.add(head.getBodyBlock());
+                    }
+                }
+            }
+        }
+        return all;
+    }
+
     /** The game calls these wood, and hyphae in the Nether. Other mods do the same. */
     private static BlockState bark(BlockState state) {
         ResourceLocation id = BuiltInRegistries.BLOCK.getKey(state.getBlock());
@@ -112,12 +153,6 @@ final class Palette {
                 .getOptional(id.withPath(name))
                 .map(block -> block.withPropertiesOf(state))
                 .orElse(state);
-    }
-
-    /** The plants of a patch. */
-    List<Block> plants() {
-        Blocks some = blocks.get(Role.PLANT);
-        return some == null ? List.of() : some.states.stream().map(BlockState::getBlock).toList();
     }
 
     /** Whether nothing of its body is left, so that there is no point in placing it. */

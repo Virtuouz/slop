@@ -60,6 +60,17 @@ public record Kind(
         return thing.reach() * 0.8;
     }
 
+    /**
+     * How far its solid parts can reach on the ground. Room is less, as the ends of roots may
+     * cross.
+     */
+    double footing() {
+        if (thing.patch().isPresent()) {
+            return 0;
+        }
+        return thing.trunk().map(trunk -> trunk.footing(thing.roots())).orElse((double) reach);
+    }
+
     /** FNV-1a. The same in every version of Java. */
     private static long salt(String id) {
         long hash = 0xCBF29CE484222325L;

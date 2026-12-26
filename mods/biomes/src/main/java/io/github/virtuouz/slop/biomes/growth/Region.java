@@ -97,6 +97,28 @@ final class Region {
         return room < 0 ? Land.NONE : land.floor(room);
     }
 
+    /**
+     * Tells that something of ours takes the place of a block.
+     *
+     * @return whether that was the topmost of the ground, and still the land's own
+     */
+    boolean touch(int blockX, int y, int blockZ) {
+        BareLand land = at(blockX, blockZ);
+        int room = land == null ? -1 : land.room(blockX, y, blockZ);
+        if (room < 0 || land.floor(room) != y || land.touched(room)) {
+            return false;
+        }
+        land.touch(room);
+        return true;
+    }
+
+    /** Whether the ground below is no longer the land's own. */
+    boolean touched(int blockX, int y, int blockZ) {
+        BareLand land = at(blockX, blockZ);
+        int room = land == null ? -1 : land.room(blockX, y, blockZ);
+        return room >= 0 && land.touched(room);
+    }
+
     /** Whether there was nothing there but air, water or lava. */
     boolean open(int blockX, int y, int blockZ) {
         BareLand land = at(blockX, blockZ);

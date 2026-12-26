@@ -9,7 +9,6 @@ import io.github.virtuouz.slop.biomes.growth.shape.Shapes;
 import io.github.virtuouz.slop.biomes.world.OwnBiome;
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -25,7 +24,6 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.biome.Biome;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkGenerator;
@@ -66,7 +64,7 @@ public final class Grower {
     private final LevelHeightAccessor heights;
     private final boolean ceiling;
     private final Map<Holder<Biome>, List<Spots>> lands = new LinkedHashMap<>();
-    private final Set<Block> plants = new HashSet<>();
+    private final Writer.Known known = new Writer.Known();
     private final boolean larges;
 
     /**
@@ -108,7 +106,7 @@ public final class Grower {
             kinds.sort(Comparator.comparing(Kind::room).reversed().thenComparing(Kind::id));
             for (Kind kind : kinds) {
                 spots.add(new Spots(kind, seed, own.id().toString().hashCode()));
-                plants.addAll(kind.palette().plants());
+                known.add(kind.palette());
                 some |= kind.large();
             }
             lands.put(biome, List.copyOf(spots));
@@ -170,14 +168,17 @@ public final class Grower {
             return;
         }
         Buildings buildings = Buildings.around(world, chunk);
-        Writer writer = new Writer(world, region, region::has, plants);
+        Writer writer = new Writer(world, region, region::has, known);
         for (Spot spot : found) {
             BlockPos foot = foot(region, spot);
-            if (!suits(region, spot.kind().stand(), foot, null) || !firm(world, foot)) {
+            if (!suits(region, spot.kind().stand(), foot, null) || !firm(world, region, foot)) {
                 continue;
             }
             Cells cells = Shapes.make(spot.kind().thing(), spot.seed(), region.around(foot, null));
             if (cells != null && !hole(cells, region, foot) && !buildings.touch(box(cells, foot))) {
+                if (spot.kind().thing().pool().isPresent()) {
+                    keepFeet(cells, spot);
+                }
                 writer.write(cells, spot.kind(), spot.seed(), foot);
             }
         }
@@ -214,7 +215,7 @@ public final class Grower {
                                                                                     -1,
                                                                                     1)
                                                                     == chunk.z;
-                                    new Writer(world, region, mine, plants)
+                                    new Writer(world, region, mine, known)
                                             .write(thing.cells, spot.kind(), spot.seed(), foot);
                                 }
                             });
@@ -226,9 +227,9 @@ public final class Grower {
     private Made made(
             WorldGenLevel world, Region region, Spot spot, Holder<Biome> biome, ChunkPos home) {
         int slot = (int) (spot.seed() & REMEMBERED - 1);
-        Made known = made[slot];
-        if (known != null && known.spot.equals(spot)) {
-            return known;
+        Made before = made[slot];
+        if (before != null && before.spot.equals(spot)) {
+            return before;
         }
         Made now = make(world, region, spot, biome, home);
         made[slot] = now;
@@ -275,8 +276,9 @@ public final class Grower {
         if (cells == null) {
             return false;
         }
-        new Writer(level, region, region::has, Set.copyOf(kind.palette().plants()))
-                .write(cells, kind, seed, ground);
+        Writer.Known known = new Writer.Known();
+        known.add(kind.palette());
+        new Writer(level, region, region::has, known).write(cells, kind, seed, ground);
         return true;
     }
 
@@ -351,6 +353,33 @@ public final class Grower {
             same += surface(x, z, top()).equals(biome) ? 1 : 0;
         }
         return spot.chance() < (1 + same) / 5.0;
+    }
+
+    /**
+     * Leaves the land around a pool as it is where something else may have its feet. Otherwise it
+     * would matter which of the two came first.
+     */
+    private void keepFeet(Cells cells, Spot pool) {
+        int far = pool.kind().reach();
+        for (List<Spots> land : lands.values()) {
+            for (Spots spots : land) {
+                double foot = spots.kind().footing();
+                if (foot == 0) {
+                    continue;
+                }
+                int wide = far + (int) Math.ceil(foot);
+                spots.each(
+                        pool.x() - wide,
+                        pool.z() - wide,
+                        pool.x() + wide,
+                        pool.z() + wide,
+                        other -> {
+                            if (!other.equals(pool)) {
+                                cells.keepLand(other.x() - pool.x(), other.z() - pool.z(), foot);
+                            }
+                        });
+            }
+        }
     }
 
     /** Whether something larger is too near, or what it has to be beside is missing. */
@@ -452,7 +481,11 @@ public final class Grower {
     }
 
     /** Last of all, whether the ground is still as it was: a lake or a path may be there by now. */
-    private static boolean firm(WorldGenLevel world, BlockPos foot) {
+    private static boolean firm(WorldGenLevel world, Region region, BlockPos foot) {
+        if (region.touched(foot.getX(), foot.getY(), foot.getZ())) {
+            // Only something of ours that happened to be first.
+            return true;
+        }
         BlockState ground = world.getBlockState(foot.below());
         return BareLand.solid(ground)
                 && !ground.is(Blocks.DIRT_PATH)
