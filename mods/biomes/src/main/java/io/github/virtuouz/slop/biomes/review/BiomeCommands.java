@@ -6,11 +6,14 @@ import static net.minecraft.commands.Commands.argument;
 import static net.minecraft.commands.Commands.literal;
 
 import com.mojang.brigadier.Command;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import com.mojang.brigadier.context.CommandContext;
 import io.github.virtuouz.slop.biomes.SlopBiomes;
 import io.github.virtuouz.slop.biomes.assemble.Assembler;
 import io.github.virtuouz.slop.biomes.data.Problem;
 import io.github.virtuouz.slop.biomes.layer.Layer;
 import io.github.virtuouz.slop.biomes.layer.LayerMaker;
+import io.github.virtuouz.slop.biomes.world.OwnBiome;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -20,6 +23,8 @@ import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.arguments.ResourceLocationArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.MappedRegistry;
 import net.minecraft.core.Registry;
@@ -48,6 +53,7 @@ public final class BiomeCommands {
                                 .then(literal("check").executes(c -> check(c.getSource())))
                                 .then(literal("list").executes(c -> list(c.getSource())))
                                 .then(literal("here").executes(c -> here(c.getSource())))
+                                .then(nearest())
                                 .then(
                                         literal("map")
                                                 .executes(c -> map(c.getSource(), USUAL_SIZE))
@@ -68,6 +74,27 @@ public final class BiomeCommands {
     private static int here(CommandSourceStack source) {
         return say(
                 source, Here.lines(source.getLevel(), BlockPos.containing(source.getPosition())));
+    }
+
+    private static LiteralArgumentBuilder<CommandSourceStack> nearest() {
+        return literal("nearest")
+                .then(
+                        argument("biome", ResourceLocationArgument.id())
+                                .suggests((c, builder) ->
+                                        SharedSuggestionProvider.suggestResource(
+                                                SlopBiomes.all(c.getSource().registryAccess())
+                                                        .stream()
+                                                        .map(OwnBiome::id),
+                                                builder))
+                                .executes(c -> nearest(c, Nearest.USUAL_WITHIN))
+                                .then(
+                                        argument("within", integer(SIDE, Nearest.LARGEST_WITHIN))
+                                                .executes(
+                                                        c -> nearest(c, getInteger(c, "within")))));
+    }
+
+    private static int nearest(CommandContext<CommandSourceStack> c, int within) {
+        return Nearest.search(c.getSource(), ResourceLocationArgument.getId(c, "biome"), within);
     }
 
     private static int say(CommandSourceStack source, List<String> lines) {
