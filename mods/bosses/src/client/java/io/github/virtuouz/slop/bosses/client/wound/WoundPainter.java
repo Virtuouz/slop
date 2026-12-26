@@ -109,11 +109,7 @@ public final class WoundPainter {
                         ? age - effect.stageAge() - partialTick
                         // By itself, if nobody sends it home before.
                         : look.warnTicks() + drawing.stays;
-        double worn =
-                lets || drawing.needed == 0
-                        ? 0
-                        : Math.min(1, effect.stage() / (double) drawing.needed);
-        WoundPose pose = WoundPose.at(look, drawing.stays, age, letsGo, worn);
+        WoundPose pose = WoundPose.at(look, drawing.stays, age, letsGo);
         Vec3 way = Vec3.directionFromRotation(0, drawing.yaw);
         Vec3 middle =
                 look.flat()
@@ -122,7 +118,7 @@ public final class WoundPainter {
         ring(paint, drawing, at, pose, age, letsGo);
         tear(paint, drawing, middle, way, pose, age, letsGo);
         if (look.fist().size() > 0 && pose.reach() > 0) {
-            fist(paint, effect, drawing, at, middle, way, pose, age, partialTick);
+            fist(paint, effect, drawing, at, middle, way, pose, age, letsGo, partialTick);
         }
     }
 
@@ -741,6 +737,7 @@ public final class WoundPainter {
             Vec3 way,
             WoundPose pose,
             double age,
+            double letsGo,
             double partialTick) {
         WoundLook look = drawing.look;
         Vec3 whole = look.flat() ? new Vec3(0, look.height(), 0) : at.subtract(middle);
@@ -749,6 +746,32 @@ public final class WoundPainter {
         Vec3 under = across(look.flat() ? way : new Vec3(0, -1, 0), straight);
         double raise = Math.toRadians(pose.raise());
         double bend = pose.bend();
+        double reach = pose.reach();
+        HandClips.Pose casting = null;
+        Vec3 focus = null;
+        double sinceStrike = age - look.warnTicks();
+        if (look.fist().opens() && Math.min(age, letsGo) >= look.warnTicks()) {
+            CompoundTag shape = effect.shape();
+            double held = Math.min(age, letsGo);
+            double strain = shape.contains("alone") ? held - shape.getInt("alone") : 0;
+            casting =
+                    HandClips.get()
+                            .at(
+                                    held - look.warnTicks(),
+                                    strain,
+                                    age - letsGo,
+                                    look.backTicks(),
+                                    drawing.left);
+            int hits = shape.contains("lastHits") ? shape.getInt("lastHits") : effect.stage();
+            double worn = Math.min(1, hits / (double) Math.max(1, drawing.needed));
+            casting.tighten(worn * (1 - Paint.ease(age, letsGo, letsGo + 8)));
+            raise = Math.toRadians(casting.raise());
+            bend = casting.bend();
+            reach = casting.reach();
+            if (age < letsGo) {
+                focus = new Vec3(shape.getDouble("x"), shape.getDouble("y"), shape.getDouble("z"));
+            }
+        }
         if (effect.stage() > 0 && effect.stage() < Wounds.LETS_GO) {
             // A hit makes it flinch.
             double since = effect.stageAge() + partialTick;
@@ -766,10 +789,13 @@ public final class WoundPainter {
                         arm,
                         across(under, arm),
                         look.fist().size(),
-                        whole.length() * pose.reach(),
+                        whole.length() * reach,
                         pose,
                         bend,
-                        age,
+                        casting,
+                        focus,
+                        paint.glowing(drawing.art.plain()),
+                        look.fist().opens() ? sinceStrike : age,
                         brightness(effect.level(), at, (float) partialTick),
                         look.colors().light());
     }

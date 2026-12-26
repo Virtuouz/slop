@@ -102,7 +102,9 @@
         "hits_per_hand": 10,
         "kills_after_seconds": 45,
         "distance": 22,
-        "between": 24
+        "between": 24,
+        "height": 30,
+        "one_hand_strength": 0.6666666666666666
       }
     }
   }

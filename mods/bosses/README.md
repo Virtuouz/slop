@@ -456,7 +456,31 @@ aren't there yet. Operators can look at them:
 | | |
 | --- | --- |
 | `/slop_bosses move barrage` | Fists out of the sky for 17 seconds, to a waltz: on one a large ring on the player, on two and three smaller ones to its left and right. Each ring shows a whole bar before it is struck. Toward her or away from her is always free |
-| `/slop_bosses move rising_hands` | Two hands punch up out of the ground and open. 10 hits each, blades and arrows, bring them down within 45 seconds; else everyone in the fight dies |
+| `/slop_bosses move rising_hands` | Two hands punch up out of the ground and cast [Doom](#doom) between them |
+
+### Doom held by the rising hands
+
+As the hands strike, the hole opens 30 blocks above the ground between them. They turn their palms up
+and threads of violet and gold run from their fingertips to the growing hole. Celophane keeps her
+own hands down. She can still open her face for the beam.
+
+- Blades and arrows both count. After 10 hits a hand falls. The hole flickers and shrinks a little.
+  The other hand strains to hold it and the pull drops to two thirds. Bring that hand down too and
+  the hole collapses. She goes on fighting.
+- The bell counts the last ten seconds. If either hand is still up after 45 seconds, Doom kills
+  everyone in the fight.
+- The pull reaches 64 blocks as usual. Here the grasp extends 8 blocks around the hole in all
+  directions, leaving room to walk beneath it. `DoomReachTest` works out the way to both hands on
+  open ground, tick by tick, including time for the blows.
+- The hands and the pull end together if her life ends, she leaves, the last target goes or the
+  server restarts. The rising hands have no separate `/slop_bosses wound` preview.
+
+The [BossShots script](art/rising_hands.shots) films the rise from outside, the player's view, the
+first hand falling and the collapse. Run it from the repository root.
+
+```sh
+./gradlew :testbed:runBossShots -Pshots="@$PWD/mods/bosses/art/rising_hands.shots"
+```
 
 ### A Wound for another boss
 
@@ -471,7 +495,7 @@ Lengths are in blocks.
 | `echoes` | How many broken outlines stand beside it |
 | `times` | `warn_seconds` from the first sign to the blow, `back_seconds` for the fist's way home, `close_seconds` for the tear |
 | `ring` | `radius` is what is struck, 0 for none; `curtain` is the height of the light on it, `light` how far it shines |
-| `fist` | `size` against her own hand, 0 for none; `opens` for a hand that opens and stays |
+| `fist` | `size` against her own hand, 0 for none. A fist in a flat Wound needs `opens` and a point in the sky to cast toward |
 | `colors` | `edge`, `light`, `rim`, `echo`, `cloud`, `deep` |
 
 An attack extends `WoundAttack`, looks for a place with `room`, and calls `strike`. `landed` is called when
@@ -497,7 +521,7 @@ what is different, and a data pack in a file of the same name as ours:
 | `attacks.lightning` | `strikes` in a row, `gap_seconds` between them at least, `lead` (1 aims where a runner will be), `warning_seconds`, `width`, `damage` |
 | `attacks.fists` | `fists` for one player, `fists_per_player` more for each further one, `most_fists`; `gap_seconds` from ring to ring; `damage`; `stays_seconds` in the ground; `lets_go_after` hits, 0 for never; `apart`, free ground between two rings; `lead`; `skins` by her form, `usual` for all others; `wound` and `sleeve`, files in `slop_wound` |
 | `attacks.barrage` | `bars` of three beats, `beat_seconds`; `large` and `small`, the sizes; `players_at_once`; and as for the fists |
-| `attacks.rising_hands` | `hits_per_hand`, `kills_after_seconds`; `distance` from her, `between` the two; `damage` as they come up |
+| `attacks.rising_hands` | `hits_per_hand`, `kills_after_seconds`, `distance` from her to the middle, `between` the two hands, `damage` as they come up, `height` of the hole and `one_hand_strength` as for Doom |
 | `phases` | `pause_seconds` from her last strike to the next ring, and from the second phase on three `strikes` |
 | `first_pause_seconds` | The same after her arrival and after each weak state |
 

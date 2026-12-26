@@ -38,7 +38,9 @@ public final class CelophaneAttacks {
                         .withoutTarget()
                         .limit(0)
                         // Without phases there is no last one.
-                        .when((boss, numbers) -> !boss.phaseHealth().isEmpty())
+                        .when((boss, numbers) ->
+                                !boss.phaseHealth().isEmpty()
+                                        && !boss.attacks().running().contains(RISING_HANDS))
                         .hurtsWith(DoomDeath.TYPE.location()));
         AttackKinds.register(
                 new AttackKind<>(
@@ -77,11 +79,11 @@ public final class CelophaneAttacks {
                                 RisingHandsAttack.Numbers.CODEC,
                                 RisingHandsAttack::new)
                         .reserves(AttackKind.BODY, LightningAttack.HANDS)
-                        .survives(Ending.WEAK, Ending.PHASE, Ending.VANISHED)
+                        .survives(Ending.WEAK, Ending.PHASE)
                         .steadfast()
                         .withoutTarget()
                         .limit(0)
-                        .hurtsWith(WoundAttack.DAMAGE, RisingHandsAttack.TIME_UP));
+                        .hurtsWith(WoundAttack.DAMAGE, DoomDeath.TYPE.location()));
         AttackKinds.register(
                 new AttackKind<>(
                                 fight.withSuffix("/" + LIGHTNING),

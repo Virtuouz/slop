@@ -41,10 +41,9 @@ public record WoundPose(
     /**
      * @param age in ticks
      * @param letsGo the age at which the fist goes home
-     * @param worn how much of a standing hand is brought down already, from 0 to 1
      */
-    public static WoundPose at(WoundLook look, int stays, double age, double letsGo, double worn) {
-        WoundPose before = held(look, stays, Math.min(age, letsGo), worn);
+    public static WoundPose at(WoundLook look, int stays, double age, double letsGo) {
+        WoundPose before = held(look, stays, Math.min(age, letsGo));
         double since = age - letsGo;
         if (since <= 0) {
             return before;
@@ -64,11 +63,11 @@ public record WoundPose(
 
     /** The age at which the tear begins to close: when the fist is all but home. */
     static double closesAt(WoundLook look, int stays, double letsGo) {
-        boolean out = held(look, stays, letsGo, 0).reach > 0;
+        boolean out = held(look, stays, letsGo).reach > 0;
         return letsGo + (out ? look.backTicks() * 0.85 : 0);
     }
 
-    private static WoundPose held(WoundLook look, int stays, double age, double worn) {
+    private static WoundPose held(WoundLook look, int stays, double age) {
         double warn = look.warnTicks();
         double open =
                 0.21 * ease(age, 0, 2)
@@ -93,17 +92,9 @@ public record WoundPose(
         double since = age - warn;
         double shock = since < 0 ? 0 : Math.exp(-since / 4) * Math.sin(since * 1.3);
         if (look.fist().opens()) {
-            // It opens like a flower and sways, and shuts the more, the more it has been hit.
-            double opens = ease(since, 8, 34);
-            curl = Mth.lerp(opens, curl, Mth.lerp(worn, 0.3, 1.7));
+            // The keys of the casting hand take over at the blow.
             return new WoundPose(
-                    open,
-                    Mth.lerp(down, reach, 1) + 0.02 * shock,
-                    opens * 3.5 * Math.sin(since * 0.045),
-                    curl,
-                    Mth.lerp(down, bend, 0) + opens * (6 + 7 * Math.sin(since * 0.045 - 0.9)),
-                    shut,
-                    0);
+                    open, Mth.lerp(down, reach, 1), 0, curl, bend * (1 - down), shut, 0);
         }
         // Before it goes home its grip loosens.
         curl -= 0.5 * ease(since, stays * 0.6, stays);

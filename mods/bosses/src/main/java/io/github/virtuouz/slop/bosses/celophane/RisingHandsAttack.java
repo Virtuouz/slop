@@ -4,6 +4,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.virtuouz.slop.bosses.SlopBosses;
+import io.github.virtuouz.slop.bosses.attack.Ending;
 import io.github.virtuouz.slop.bosses.wound.WoundAttack;
 import io.github.virtuouz.slop.bosses.wound.WoundLook;
 import io.github.virtuouz.slop.bosses.wound.Wounds;
@@ -14,6 +15,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -23,14 +25,9 @@ import net.minecraft.world.entity.projectile.FishingHook;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.phys.Vec3;
 
-/**
- * Her two hands punch up out of the ground, open, and stand there until each has been hit often
- * enough, from near or far. If one still stands when the time is up, everyone in the fight dies.
- *
- * <p>These are the hands that are to cast Doom out of the ground. The hole itself is not part of
- * it: until the two are brought together it only comes when it is ordered.
- */
-final class RisingHandsAttack extends WoundAttack<RisingHandsAttack.Numbers> {
+/** The Wounds hold Doom for her. Bringing both hands down lets the fight go on. */
+final class RisingHandsAttack extends WoundAttack<RisingHandsAttack.Numbers>
+        implements DoomCast.Hands {
     /**
      * @param wound how the Wounds in the ground look, and how long they warn
      * @param skins of the hands, by her form
@@ -39,6 +36,8 @@ final class RisingHandsAttack extends WoundAttack<RisingHandsAttack.Numbers> {
      * @param killsAfterSeconds so long after they came up everyone dies
      * @param distance from her to the middle between them, in blocks
      * @param between from one to the other
+     * @param height of the hole above the ground
+     * @param oneHandStrength share of the pull that one hand can keep up
      */
     record Numbers(
             ResourceLocation wound,
@@ -47,7 +46,9 @@ final class RisingHandsAttack extends WoundAttack<RisingHandsAttack.Numbers> {
             int hitsPerHand,
             double killsAfterSeconds,
             double distance,
-            double between) {
+            double between,
+            double height,
+            double oneHandStrength) {
         static final Codec<Numbers> CODEC =
                 RecordCodecBuilder.create(i ->
                         i.group(
@@ -70,15 +71,16 @@ final class RisingHandsAttack extends WoundAttack<RisingHandsAttack.Numbers> {
                                         number("kills_after_seconds", 1, 3600, 45)
                                                 .forGetter(Numbers::killsAfterSeconds),
                                         number("distance", 0, 100, 22).forGetter(Numbers::distance),
-                                        number("between", 4, 100, 24).forGetter(Numbers::between))
+                                        number("between", 4, 100, 24).forGetter(Numbers::between),
+                                        number("height", 8, 100, 30).forGetter(Numbers::height),
+                                        number("one_hand_strength", 0, 1, 2.0 / 3)
+                                                .forGetter(Numbers::oneHandStrength))
                                 .apply(i, Numbers::new));
 
         private static MapCodec<Double> number(String name, double min, double max, double usual) {
             return Settings.setting(name, Codec.doubleRange(min, max), usual);
         }
     }
-
-    static final ResourceLocation TIME_UP = SlopBosses.id("risen_hands");
 
     // Free ground between the two at least, and how far from its place one may come up.
     private static final double APART = 2;
@@ -93,6 +95,9 @@ final class RisingHandsAttack extends WoundAttack<RisingHandsAttack.Numbers> {
     private final Set<Shot> shots = new HashSet<>();
     private final Map<UUID, Integer> blows = new HashMap<>();
     private int timeUp;
+    private List<Fist> hands = List.of();
+    private DoomCast cast;
+    private boolean watching;
 
     RisingHandsAttack(Start<Numbers> start) {
         super(start);
@@ -100,7 +105,8 @@ final class RisingHandsAttack extends WoundAttack<RisingHandsAttack.Numbers> {
 
     @Override
     protected boolean begin() {
-        WoundLook look = Wounds.look(settings.wound()).orElse(null);
+        WoundLook look = Wounds.castingHand(settings.wound()).orElse(null);
+        watching = isOrdered() && CelophaneFight.fighters(boss).isEmpty();
         List<? extends LivingEntity> targets = targets();
         if (look == null || targets.isEmpty()) {
             return false;
@@ -116,27 +122,86 @@ final class RisingHandsAttack extends WoundAttack<RisingHandsAttack.Numbers> {
                 || left.subtract(right).horizontalDistance() < radius * 2 + APART) {
             return false;
         }
+        DoomSpot spot = DoomSpot.between(boss, left, right, settings.height());
+        if (spot == null) {
+            return false;
+        }
         int stays = ticks(settings.killsAfterSeconds());
+        cast = new DoomCast(boss, this, spot, settings.oneHandStrength(), stays);
+        // Check both Wounds before either punches through.
+        at(tick + look.warnTicks(), this::castDoom);
         for (Vec3 at : List.of(left, right)) {
             strike(
                     look,
                     at,
-                    yawTo(at),
+                    (float) Math.toDegrees(Math.atan2(at.x - spot.at().x, spot.at().z - at.z)),
                     new Blow(
                             Wounds.skinOf(boss, settings.skins()),
                             at == left,
                             settings.damage(),
                             stays,
-                            settings.hitsPerHand()));
+                            settings.hitsPerHand()),
+                    spot.at());
         }
+        hands = fists();
         timeUp = tick + look.warnTicks() + stays;
-        // Before they would go home by themselves.
-        at(timeUp - 1, this::killAll);
+        // Before the cues that send them home, on the very same tick.
+        at(timeUp, this::timeUp);
         return true;
     }
 
     private List<? extends LivingEntity> targets() {
-        return CelophaneFight.targets(boss, isOrdered() ? everyone() : List.of());
+        List<ServerPlayer> fighters = CelophaneFight.fighters(boss);
+        if (!fighters.isEmpty()) {
+            watching = false;
+        }
+        return watching ? everyone() : fighters;
+    }
+
+    @Override
+    protected boolean hosts(String name) {
+        return super.hosts(name) || CelophaneAttacks.DOOM.equals(name);
+    }
+
+    private void castDoom() {
+        if (interrupted()) {
+            finishNow();
+            return;
+        }
+        cast.open();
+        if (cast.hole == null || cast.field == null) {
+            finishNow();
+            return;
+        }
+        open();
+    }
+
+    @Override
+    public String clip() {
+        return "";
+    }
+
+    @Override
+    public int hits(int side) {
+        return hands.get(side).hits();
+    }
+
+    @Override
+    public boolean isDown(int side) {
+        return hits(side) >= settings.hitsPerHand();
+    }
+
+    @Override
+    public void strike(int side) {
+        Fist hand = hands.get(side);
+        if (!hand.isHome() && hand.hasStruck()) {
+            count(hand);
+        }
+    }
+
+    @Override
+    public void stop() {
+        breakOff();
     }
 
     /** What she feels of it is hers. It counts however little that is. */
@@ -171,29 +236,61 @@ final class RisingHandsAttack extends WoundAttack<RisingHandsAttack.Numbers> {
     @Override
     protected void wentHome(Fist fist) {
         sound(fist.wound().position(), SoundEvents.GLASS_BREAK, 6, 0.5F);
+        List<Fist> left = fists();
+        if (left.isEmpty()) {
+            finishNow();
+        } else {
+            cast.lostHand();
+            var other = left.getFirst().wound();
+            CompoundTag shape = other.shape().copy();
+            shape.putInt("alone", other.age());
+            other.reshape(shape);
+        }
     }
 
-    private void killAll() {
-        if (fists().isEmpty()) {
-            return;
+    private void timeUp() {
+        if (!interrupted()) {
+            cast.killAll();
         }
-        for (LivingEntity one : targets()) {
-            hurt(one, TIME_UP, Float.MAX_VALUE, null);
+        finishNow();
+    }
+
+    @Override
+    protected void ended(Ending ending) {
+        super.ended(ending);
+        if (cast != null) {
+            cast.end(ending);
+            if (boss.loop().startsWith("ground_beam_")) {
+                boss.loop("");
+            }
+            if (boss.animation().startsWith("ground_beam_")) {
+                boss.stopAnimation();
+            }
         }
-        fists().forEach(this::sendHome);
+    }
+
+    private boolean interrupted() {
+        return targets().isEmpty()
+                || hands.stream().anyMatch(hand -> !hand.isHome() && hand.wound().isRemoved());
     }
 
     @Override
     protected void act() {
-        List<Fist> standing = fists();
-        if (standing.isEmpty()) {
+        if (interrupted()) {
             finish();
             return;
+        }
+        if (cast.state == DoomFight.State.CASTING) {
+            cast.tick();
+            if (cast.hole == null || cast.field == null) {
+                finish();
+                return;
+            }
         }
         int ticks = timeUp - tick;
         int seconds = ticks / 20;
         if (ticks % 20 == 0 && (seconds <= LOUD_SECONDS || seconds % 5 == 0)) {
-            for (Fist fist : standing) {
+            for (Fist fist : fists()) {
                 sound(
                         fist.wound().position(),
                         SoundEvents.BELL_BLOCK,

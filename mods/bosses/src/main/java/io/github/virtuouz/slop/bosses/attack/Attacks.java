@@ -514,7 +514,7 @@ public final class Attacks {
 
     private void end(Attack<?> attack, Ending ending) {
         for (Attack<?> guest : List.copyOf(running)) {
-            if (guest.entry().during().equals(attack.entry().name()) && !guest.isOver()) {
+            if (attack.hosts(guest.entry().during()) && !guest.isOver()) {
                 end(guest, ending == Ending.WHOLE ? Ending.STOPPED : ending);
             }
         }
@@ -900,7 +900,7 @@ public final class Attacks {
             for (Attack<?> attack : running) {
                 String name = attack.entry().name();
                 boolean gives =
-                        name.equals(by.during()) && attack.openFor() >= 0
+                        attack.hosts(by.during()) && attack.openFor() >= 0
                                 || by.kind().isFollowingItself()
                                         && name.equals(by.name())
                                         && attack.isFree();
@@ -914,7 +914,7 @@ public final class Attacks {
         @Override
         public int open(String host) {
             for (Attack<?> attack : running) {
-                if (attack.entry().name().equals(host)) {
+                if (attack.hosts(host)) {
                     return attack.openFor();
                 }
             }

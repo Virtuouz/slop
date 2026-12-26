@@ -63,6 +63,18 @@ record DoomSpot(Vec3 at, Vec3 ground) {
         return null;
     }
 
+    /** Directly between the two Wounds, with the same safe ground for drops. */
+    @Nullable
+    static DoomSpot between(Boss boss, Vec3 left, Vec3 right, double height) {
+        Vec3 middle = left.lerp(right, 0.5);
+        double y = ground((ServerLevel) boss.level(), middle, boss.getY());
+        if (Double.isNaN(y)) {
+            return null;
+        }
+        Vec3 under = new Vec3(middle.x, y, middle.z);
+        return new DoomSpot(under.add(0, height, 0), under);
+    }
+
     /** The height to stand at under the spot, or NaN where the spot won't do. */
     private static double ground(ServerLevel level, Vec3 at, double hers) {
         if (level.dimension() == Level.END && at.horizontalDistance() < PORTAL) {

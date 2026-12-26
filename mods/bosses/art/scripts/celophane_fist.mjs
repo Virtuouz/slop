@@ -58,6 +58,26 @@ function make(name){const S=SKINS[name],m=new Cel('celophane_fist',TW,TH,4),A=AR
   const a=[X(45+(x-45)*.32),Y(297),6.4],z=[X(x),Y(282),h+3.4],v=sub(z,a),l=Math.hypot(...v);m.box('back',[(a[0]+z[0])/2-.6,(a[1]+z[1])/2-l/2,(a[2]+z[2])/2-.6],[1.2,l,1.2],S.seam,{d:3,rot:[Math.asin(v[2]/l)*DEG+180,0,Math.atan2(v[0],-v[1])*DEG]})}
  return m.pack()}
 
+// She holds a chord. The wrist leads each phrase, the little finger curls last.
+// One key a tick: reach, arm away from the hole, wrist back, curl of each of the five fingers.
+function casting(m){
+ const clip=(ticks,key)=>Array.from({length:ticks+1},(_,t)=>key(t).map(v=>+v.toFixed(4)));
+ const S=t=>soft(Math.max(0,Math.min(1,t))),f=[0,1,2,3,4],wave=Math.sin;
+ function hold(t,strain){
+  const a=t*Math.PI/40,b=wave(a),tremble=strain*wave(12*a)*(.65+.35*wave(3*a));
+  return[1+.012*b-strain*.065+.008*tremble,3+2*b+strain*4+tremble,
+   -50-3*wave(a-.5)+strain*13-2*tremble,
+   ...f.map(i=>[.28,.32,.43,.56,.42][i]+.095*wave(2*a-.75*i)+.05*wave(3*a-.42*i)
+    +strain*(.22+.07*wave(4*a-i)+.035*tremble))]}
+ const cast=clip(80,t=>hold(t,0)),alone=clip(80,t=>hold(t,1));
+ // The fist breaks open from the index out. On release the wrist buckles before the fingers follow.
+ const open=clip(28,t=>hold(t,0).map((v,i)=>{const d=i<3?i*2:2+(i-3)*1.55;
+  return(i==0?1:i<3?0:2)*(1-S((t-d)/(28-d)))+v*S((t-d)/(28-d))}));
+ const fall=clip(28,t=>{const k=t/28;
+  return[1-S(k**1.55),-21*wave(k*Math.PI),36*S(t/15),...f.map(i=>.98*S((t-2-i)/13))]});
+ const tips={};for(const b of m.bones)if(/^finger([0-3]2|41)$/.test(b.name))
+  tips[b.name]=[b.pivot[0],Math.min(...b.cubes.map(c=>c.from[1])),b.pivot[2]].map(v=>+v.toFixed(3));
+ return{open,cast,alone,fall,tips}}
 /** For the game: each bone with its turning point and its faces, 4 corners of [x, y, z, u, v] and the face's direction. In pixels. */
 function mesh(m){const r=v=>+v.toFixed(3)+0;return{texture:[TW,TH],length:LEN*SIZE,bones:m.bones.map(b=>{const only={...b,parent:null,pivot:[0,0,0],rotation:[0,0,0]},t=Object.assign(Object.create(Object.getPrototypeOf(m)),m,{bones:[only]});
   return{name:b.name,parent:b.parent??'',pivot:b.pivot.map(r),poses:m.poses[b.name]??[],faces:t.quads().filter(q=>q.uv[2]&&q.uv[3]).map(({p,n,uv:[u,v,w,h]})=>[...n.map(r),...p.flatMap((c,i)=>[...c.map(r),...[[u,v],[u+w,v],[u+w,v+h],[u,v+h]][i]])])}})}}
@@ -65,4 +85,5 @@ const all=Object.fromEntries(Object.keys(SKINS).map(n=>[n,make(n)]));export defa
 if(process.argv[1]?.endsWith('celophane_fist.mjs')){const dir=process.argv[2]?process.argv[2]+'/':new URL('../../src/main/resources/assets/slop_bosses/',import.meta.url).pathname,at=n=>process.argv[2]?dir+n.split('/').at(-1):dir+n,put=(f,d)=>{fs.mkdirSync(at(f).replace(/[^/]*$/,''),{recursive:true});fs.writeFileSync(at(f),d)};
  const first=JSON.stringify(mesh(all.porcelain));for(const[n,m]of Object.entries(all)){if(JSON.stringify(mesh(m))!=first)throw Error(n+' is packed differently');
   put(`textures/effect/celophane_fist_${n}.png`,png(TW,TH,m.tex));put(`textures/effect/celophane_fist_${n}_glow.png`,png(TW,TH,m.glow))}
+ put('mesh/celophane_cast.json',JSON.stringify(casting(all.porcelain))+'\n');
  put('mesh/celophane_fist.json',first+'\n');const p=all.porcelain,g=p.bounds();console.log('boxes',p.bones.flatMap(b=>b.cubes).length,'rows',p.used,'bounds',g,'bytes',first.length)}

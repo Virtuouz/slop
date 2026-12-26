@@ -69,11 +69,23 @@ public final class Wounds {
     }
 
     public static Set<ResourceLocation> names() {
-        return looks.keySet();
+        return looks.keySet().stream()
+                .filter(name -> look(name).isPresent())
+                .collect(java.util.stream.Collectors.toUnmodifiableSet());
     }
 
     public static Optional<WoundLook> look(ResourceLocation name) {
-        return Optional.ofNullable(looks.get(name));
+        return Optional.ofNullable(looks.get(name)).filter(look -> !needsCast(look));
+    }
+
+    private static boolean needsCast(WoundLook look) {
+        return look.fist().opens() || look.flat() && look.fist().size() > 0;
+    }
+
+    /** The hands that open can only be shown with the hole they hold. */
+    public static Optional<WoundLook> castingHand(ResourceLocation name) {
+        return Optional.ofNullable(looks.get(name))
+                .filter(look -> look.flat() && look.fist().opens() && look.fist().size() > 0);
     }
 
     /**
@@ -96,7 +108,25 @@ public final class Wounds {
      */
     public static AttackEffect open(
             ServerLevel level, @Nullable Boss boss, WoundLook look, Vec3 ground, Spot spot) {
+        return open(level, boss, look, ground, spot, null);
+    }
+
+    static AttackEffect open(
+            ServerLevel level,
+            @Nullable Boss boss,
+            WoundLook look,
+            Vec3 ground,
+            Spot spot,
+            @Nullable Vec3 focus) {
+        if (needsCast(look) != (focus != null)) {
+            throw new IllegalArgumentException("An open hand needs its casting point");
+        }
         CompoundTag shape = new CompoundTag();
+        if (focus != null) {
+            shape.putDouble("x", focus.x);
+            shape.putDouble("y", focus.y);
+            shape.putDouble("z", focus.z);
+        }
         shape.put("look", WoundLook.CODEC.encodeStart(NbtOps.INSTANCE, look).getOrThrow());
         shape.putFloat("yaw", spot.yaw);
         shape.putString("skin", spot.skin);
@@ -122,6 +152,11 @@ public final class Wounds {
     public static void letGo(AttackEffect wound) {
         if (wound.stage() < LETS_GO && !wound.isRemoved()) {
             WoundLook look = lookOf(wound.shape());
+            if (look.fist().opens()) {
+                CompoundTag shape = wound.shape().copy();
+                shape.putInt("lastHits", wound.stage());
+                wound.reshape(shape);
+            }
             wound.breakUp(LETS_GO, look.endTicks());
         }
     }

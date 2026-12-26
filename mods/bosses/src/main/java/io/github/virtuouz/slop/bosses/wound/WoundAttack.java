@@ -126,6 +126,12 @@ public abstract class WoundAttack<S> extends Attack<S> {
      * @param yaw which way the fist strikes, in degrees
      */
     protected final Fist strike(WoundLook look, Vec3 at, float yaw, Blow blow) {
+        return strike(look, at, yaw, blow, null);
+    }
+
+    /** A hand that opens toward a point in the sky. */
+    protected final Fist strike(
+            WoundLook look, Vec3 at, float yaw, Blow blow, @Nullable Vec3 focus) {
         Fist fist =
                 new Fist(
                         Wounds.open(
@@ -139,7 +145,8 @@ public abstract class WoundAttack<S> extends Attack<S> {
                                         blow.left,
                                         blow.stays,
                                         look.fist().opens() ? blow.letsGoAfter : 0,
-                                        boss.getRandom().nextInt(10000))),
+                                        boss.getRandom().nextInt(10000)),
+                                focus),
                         look,
                         blow);
         fists.add(fist);
@@ -172,10 +179,10 @@ public abstract class WoundAttack<S> extends Attack<S> {
                 fling(one, at, 0.5);
             }
         }
-        // As wide as the fist and as high as an arm can be reached.
+        // A shot can also hit a rising hand at the top of its arm.
         fist.wound.hittable(
                 (float) (size * 1.7),
-                (float) (size * 3),
+                (float) (fist.look.flat() ? fist.look.height() : size * 3),
                 (wound, source, amount) -> hit(fist, source, amount));
         at(tick + fist.blow.stays, () -> sendHome(fist));
         landed(fist);
@@ -230,7 +237,7 @@ public abstract class WoundAttack<S> extends Attack<S> {
         fist.hits++;
         Vec3 at = fist.wound.position().add(0, 2, 0);
         sound(at, SoundEvents.AMETHYST_CLUSTER_BREAK, 2, 0.8F);
-        if (fist.look.fist().opens()) {
+        if (fist.look.fist().opens() && fist.hits < Wounds.LETS_GO) {
             fist.wound.stage(fist.hits);
         }
         if (fist.blow.letsGoAfter > 0 && fist.hits >= fist.blow.letsGoAfter) {

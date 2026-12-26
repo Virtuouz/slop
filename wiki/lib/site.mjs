@@ -129,11 +129,14 @@ export function buildSite(options) {
   /**
    * @param files what it is read from, or the model already read, with its pictures as bytes
    * @param without names of animations that the page doesn't offer
+   * @param omit animations of switched-off attacks to leave out of the published model
    */
-  function creature(id, assets, files, name, makeLook, { secret = false, without = [] } = {}) {
+  function creature(id, assets, files, name, makeLook, { secret = false, without = [], omit = [] } = {}) {
     const key = secret ? hiddenName(id) : id;
     if (creatures.has(key)) return creatures.get(key);
-    const { model, bones, map, glow } = Array.isArray(files) ? readModel(assets, ...files) : files;
+    const { model: original, bones, map, glow } = Array.isArray(files) ? readModel(assets, ...files) : files;
+    const model = omit.length ? { ...original, a: { ...original.a } } : original;
+    for (const clip of omit) delete model.a[clip];
     const bytes = picture => (typeof picture === 'string' ? fs.readFileSync(picture) : picture);
     const look = makeLook(bones);
     const file = `models/${!Array.isArray(files) ? key : secret ? hiddenName(files.join()) : [...new Set(files.map(f => f.replace(/^.*\//, '')))].join('-').replaceAll('_', '-')}`;
@@ -434,7 +437,8 @@ ${mine ? `<div class="plain"><h2>Keywords only they have</h2><ul>${mine}</ul></d
     const secret = text.head.spoiler != null;
     if (secret) secrets.push(b.name, b.name.split(',')[0]);
     const hidden = [...text.sections.values()].filter(s => s.fields.spoiler != null).map(s => s.fields.animation || s.id);
-    const make = (key, l, name) => creature(key, BOSS_ASSETS, [`entity/${l.model}`, `entity/${l.animations}`, l.texture], name, bones => bossLook(l, bones), { secret, without: hidden });
+    const omit = b.id === 'celophane' && !b.abilities.has('rising_hands') ? ['ground_beam_charge', 'ground_beam_fire', 'ground_beam_end'] : [];
+    const make = (key, l, name) => creature(key, BOSS_ASSETS, [`entity/${l.model}`, `entity/${l.animations}`, l.texture], name, bones => bossLook(l, bones), { secret, without: hidden, omit });
     const models = looks.map(([n, l]) => [n, make(n ? `${b.id}-${n}` : b.id, l, n ? text.sections.get(`look_${n}`)?.name || words(n) : b.name)]);
     const main = models.find(([n]) => !n)[1];
     const formsOf = list => list.split(',').map(s => s.trim());

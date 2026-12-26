@@ -62,8 +62,12 @@ Frater 474 and Bula have their models.
 - Celophane's fists come out of the Wound, a golden tear into another time: she reaches into one beside her,
   and a ring that shuts on the ground shows where the fist comes down. It is stuck for two seconds, and
   hits on it hurt her. Other bosses can use Wounds too: `slop_wound` files, `WoundAttack`, and
-  `/slop_bosses wound` to look at one. A barrage of fists and two hands out of the ground are ready
-  but switched off.
+  `/slop_bosses wound` to look at one. A barrage of fists is ready but switched off.
+- Two hands rise from the ground to cast Doom. Bring one down with 10 hits and the growing hole
+  falters. Bring both down within 45 seconds or everyone in the fight dies. Celophane can fire her
+  face beam while they hold it. This move is switched off until her phases are joined. Operators can
+  start it with `/slop_bosses move rising_hands`. Players and server need the same version
+  (`bosses_16`).
 - Bula has his model, twenty blocks tall. He hovers and wanders, comes down to the ground in his
   weak state, and has the animations for his staff, throw, binding and possession, which the fight
   will use.

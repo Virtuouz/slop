@@ -103,6 +103,8 @@ class CelophaneClipsTest {
             compare(clips, name, false, "idle", jumps);
         }
         compare(clips, "doom_start", false, "idle", jumps);
+        compare(clips, "ground_beam_charge", false, "idle", jumps);
+        compare(clips, "ground_beam_end", true, "idle", jumps);
         for (String name : List.of("phase", "beam_end", "arm_out_left", "arm_out_right")) {
             compare(clips, name, true, "idle", jumps);
         }

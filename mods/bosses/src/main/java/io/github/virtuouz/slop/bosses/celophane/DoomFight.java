@@ -9,14 +9,14 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * Celophane's Doom (#178) as the rest of the game sees it: what it is doing, and how to start, hit
- * and end it from a command or a test. The attack itself is {@link DoomAttack}, and the beam from
- * her face during it {@link FaceBeamAttack}.
+ * and end it from a command or a test. Both {@link DoomAttack} and {@link RisingHandsAttack} let
+ * her use {@link FaceBeamAttack} while the hole is open.
  */
 public final class DoomFight {
     /** What Doom is doing. */
     public enum State {
         IDLE,
-        /** The star has gone out and the hole has not opened yet. */
+        /** The star has gone out or the Wounds are opening. */
         WARNING,
         CASTING
     }
@@ -29,7 +29,7 @@ public final class DoomFight {
     static final int BEAM_END_TICKS = 56;
 
     /** The one that goes on, or the last. */
-    @Nullable private DoomAttack attack;
+    @Nullable private DoomCast attack;
 
     @Nullable private FaceBeamAttack beam;
     @Nullable private DoomSettings testSettings;
@@ -55,7 +55,7 @@ public final class DoomFight {
 
     // What the attacks tell
 
-    void begins(DoomAttack doom) {
+    void begins(DoomCast doom) {
         attack = doom;
     }
 
@@ -72,14 +72,14 @@ public final class DoomFight {
         return beam != null;
     }
 
-    DoomAttack attack() {
+    DoomCast attack() {
         return attack;
     }
 
     // What others ask
 
     public State state() {
-        return attack == null ? State.IDLE : attack.state();
+        return attack == null ? State.IDLE : attack.state;
     }
 
     /** She is at it, so her hands are busy: nothing else of hers should use them. */
@@ -89,21 +89,21 @@ public final class DoomFight {
 
     /** The hits one hand has taken in this Doom, or in the last. */
     public int hits(int side) {
-        return attack == null ? 0 : attack.hands().hits(side);
+        return attack == null ? 0 : attack.hands.hits(side);
     }
 
     public boolean isDown(int side) {
-        return attack != null && attack.hands().isDown(side);
+        return attack != null && attack.hands.isDown(side);
     }
 
     @Nullable
     public ForceField field() {
-        return attack == null ? null : attack.field();
+        return attack == null ? null : attack.field;
     }
 
     @Nullable
     public BlackHole hole() {
-        return attack == null ? null : attack.hole();
+        return attack == null ? null : attack.hole;
     }
 
     @Nullable
@@ -132,14 +132,14 @@ public final class DoomFight {
     /** One hit on a raised hand, as from a shot. */
     public void strike(Boss boss, int side) {
         if (state() == State.CASTING) {
-            attack.strike(side);
+            attack.hands.strike(side);
         }
     }
 
     /** Ends Doom at once with her hands whole again, as if it had not been. */
     public void cancel(Boss boss) {
         if (casting()) {
-            attack.stop();
+            attack.hands.stop();
             boss.attacks().beginAfresh();
         }
     }
