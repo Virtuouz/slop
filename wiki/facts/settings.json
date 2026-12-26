@@ -235,6 +235,7 @@
       "hours_between": 25.0,
       "nearest": 72.0
     },
+    "config_version": 1,
     "doom": {
       "beam_seconds": 12.0,
       "distance": 24.0,
@@ -304,8 +305,7 @@
       "calm_seconds": 30.0,
       "combat_health_percent_per_extra_player": 75.0,
       "health_percent_per_extra_player": 50.0,
-      "max_extra_players": 4,
-      "reward_min_damage_percent": 10.0
+      "max_extra_players": 4
     },
     "lightning": {
       "damage": 9.0,
@@ -317,7 +317,8 @@
       "volley_phase": 1,
       "warning_seconds": 0.8,
       "width": 2.5
-    }
+    },
+    "weapon_drop_percent": 40.0
   },
   "slop_bosses_arrival": {
     "celophane_after_first_dragon": true
@@ -426,7 +427,7 @@
       "stilt_leg_spread": 4.5,
       "stilt_lowered_height": 1.0
     },
-    "config_version": 11,
+    "config_version": 13,
     "cosmetics": {
       "form_names": true,
       "particles": true,
@@ -1764,7 +1765,6 @@
         "combat_health_percent_per_extra_player": 0.0,
         "health_percent_per_extra_player": 0.0,
         "max_extra_players": 4,
-        "reward_min_damage_percent": 0.0,
         "threshold_percent_per_extra_player": 60.0
       },
       "spacing": 128.0,
@@ -1816,16 +1816,19 @@
       "nether_star": [
         {
           "max": 1,
+          "chance": 0.5,
           "item": "minecraft:netherite_ingot",
           "min": 1
         },
         {
           "max": 1,
+          "chance": 0.5,
           "item": "minecraft:netherite_upgrade_smithing_template",
           "min": 1
         },
         {
           "max": 1,
+          "chance": 0.8,
           "item": "minecraft:enchanted_golden_apple",
           "min": 1
         },
@@ -1839,20 +1842,22 @@
             "named": {
               "id": "slop_weapons:gravemaker",
               "boss": "gravelord",
-              "chance": 0.25
+              "chance": 0.625
             }
-          }
+          },
+          "chance": 0.4
         }
       ],
       "netherite": [
         {
-          "max": 2,
+          "max": 1,
           "item": "minecraft:netherite_scrap",
-          "min": 2
+          "min": 1
         },
         {
           "max": 1,
           "enchant_level": 30,
+          "chance": 0.5,
           "item": "minecraft:book",
           "min": 1
         },
@@ -1866,9 +1871,10 @@
             "named": {
               "id": "slop_weapons:gravemaker",
               "boss": "gravelord",
-              "chance": 0.1
+              "chance": 0.25
             }
-          }
+          },
+          "chance": 0.4
         }
       ]
     },

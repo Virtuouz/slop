@@ -8,6 +8,10 @@ Frater 474 and Bula have their models.
   until the last player is dead. Being taken by Doom, Celophane's great beams and being struck down while
   possessed still kill at once. Nobody who is down is possessed. Needs Slop Core 0.27.0.
 - A creative tab with a spawn egg for each boss.
+- A boss drops one set of loot, for whoever takes it, and everyone who took part gets a loot bag of their
+  own. What is in it is luck. This replaces the set of drops for everyone with 10% of the damage
+  (`reward_min_damage_percent`), which is taken out of older configs. New setting `weapon_drop_percent`.
+  Needs Slop Core 0.28.0.
 - Other Slop mods know who is possessed, so nothing they wear acts for them.
 - Nothing throws players about or takes them through walls while they are in a boss's fight, such as
   Slop Armor's trims. Rolls, ender pearls and chorus fruit work as before.
@@ -16,7 +20,7 @@ Frater 474 and Bula have their models.
   Dragon. A player who is near learns why. Data packs can change it.
 - `/slop_bosses spawn <boss>` summons one: Aveline, Morwenna, Celophane, Ondine, Frater 474 or Bula.
 - What they share: an arrival in which they can't be hurt, phases, a weak state, a boss bar, more
-  health for a group, a set of drops for everyone who did enough damage, no despawning, and the way
+  health for a group, no despawning, and the way
   back to their place when nobody is left. A fight goes on after a restart.
 - Frater 474 has his look, with his two shadow brothers. His attacks are still to come.
 - Celophane casts quick lightning: a ring warns while her hand rises from below, then a bolt strikes. Later

@@ -17,6 +17,7 @@ public final class SavingGameTest implements FabricGameTest {
         Scene scene = new Scene(helper, 60);
         ServerPlayer first = scene.player(-6, 8);
         ServerPlayer second = scene.player(6, 8);
+        ServerPlayer third = scene.player(0, 12);
         Boss boss = scene.still("celophane", 0, 0);
         Vec3 home = boss.position();
         CompoundTag saved = new CompoundTag();
@@ -27,6 +28,7 @@ public final class SavingGameTest implements FabricGameTest {
                 () -> {
                     scene.hit(boss, first, 400);
                     scene.hit(boss, second, 400);
+                    boss.fight().traded(third.getUUID(), scene.level.getGameTime());
                 });
         scene.after(
                 Scene.ARRIVED + 3,
@@ -69,7 +71,7 @@ public final class SavingGameTest implements FabricGameTest {
                     scene.check(loaded.isWeak(), "Still in its weak state");
                     scene.check(!loaded.isArriving(), "It doesn't arrive again");
                     scene.check(loaded.home().equals(home), "Home");
-                    scene.check(loaded.fight().shares().size() == 2, "Who fought");
+                    scene.check(loaded.fight().participants().size() == 3, "Who fought");
                     scene.check(
                             loaded.bossBar().getName().getString().equals("Another name"),
                             "The bar's name");

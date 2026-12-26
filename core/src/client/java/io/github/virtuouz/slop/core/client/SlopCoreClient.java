@@ -17,6 +17,7 @@ public final class SlopCoreClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         AnvilMarks.register();
+        BagLooks.register();
         GearSettings.synced().ifPresent(SettingsReceiver::register);
         // Vanilla draws a line as long as it is, off the screen if need be. Slop Tooltips wraps.
         if (!FabricLoader.getInstance().isModLoaded("slop_tooltips")) {

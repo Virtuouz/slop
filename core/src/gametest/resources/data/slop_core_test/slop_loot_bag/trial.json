@@ -1,0 +1,6 @@
+{
+  "loot_table": "slop_core_test:bags/trial",
+  "name": "Trial Bag",
+  "color": "#9B7BFF",
+  "look": "slop_core:plain"
+}

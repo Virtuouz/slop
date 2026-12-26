@@ -334,7 +334,8 @@ ${secret ? `<div class="plain"><h1>A surprise</h1>${veil(body, { teaser: 'This p
       !boss && t.other_damage_multiplier !== 1 && ['Other damage', times(t.other_damage_multiplier)],
       boss && ['Armor, toughness', `${number(t.armor)}, ${number(t.toughness)}`],
       ['Experience', `${number(t.xp_multiplier)} times the usual`],
-      ['Loot', loot.length ? loot : 'The usual, and more experience'],
+      [boss ? 'It drops' : 'Loot', loot.length ? loot : 'The usual, and more experience'],
+      boss && ['In each player’s bag', facts.bags[x.tier]],
       ['Height', height(x.creature)],
     ]);
     const at = family.forms.indexOf(x);
@@ -490,7 +491,8 @@ ${mine ? `<div class="plain"><h2>Keywords only they have</h2><ul>${mine}</ul></d
     ['New phases at', `${s.phase_health.map(p => `${number(p * 100)}%`).join(' and ')} of its health`],
     ['Weak state', `${number(s.weak_seconds)} s, in which it takes ${number(s.weak_damage_multiplier)} times the damage`],
     ['Experience', number(s.xp)],
-    ['Loot', [...b.loot.map(l => `${l.count} ${l.name}`), weaponTiers(s)].filter(Boolean)],
+    ['It drops', [...b.loot, weaponTiers(s, facts.bossConfig.weapon_drop_percent)].filter(Boolean)],
+    ['In each player’s bag', b.bag],
     b.gate && ['Comes after', gateText(b.gate)],
     ['Height', height(b.main)],
   ])}</div>
