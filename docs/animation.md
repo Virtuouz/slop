@@ -232,7 +232,8 @@ must stay within 0.2 model units of its landing place (1/80 block). The hips mus
 and turn through more than 28°, the chest through more than 24° in opposition. The front strip beside the
 leading knee must move more than 7 units and stay within 4 of the knee along the line of travel.
 
-Several names in one call share one start of the game. `--views front` leaves the others out.
+Several names in one call share one start of the game. `--views front` leaves the others out, and `--views beside` looks from
+a little to the side, near the ground.
 
 The game runs slowly while it is filmed (`--rate 5`, ticks a second) and the film is put together at full
 speed, so a slow computer makes no difference. If the tool reports doubled pictures, lower the rate.

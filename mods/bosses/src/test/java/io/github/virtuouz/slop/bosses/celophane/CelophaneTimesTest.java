@@ -9,17 +9,32 @@ import java.io.InputStreamReader;
 import java.io.Reader;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
-import org.junit.jupiter.api.Test;
+import java.util.stream.Stream;
+import org.junit.jupiter.api.DynamicTest;
+import org.junit.jupiter.api.TestFactory;
 
 /** Her fight plays each clip to its end: one cut short stops in the middle of a gesture. */
 class CelophaneTimesTest {
-    @Test
-    void theFightKnowsHowLongHerClipsTake() throws IOException {
+    /** The models of her forms. */
+    private static final List<String> FORMS =
+            List.of("celophane", "celophane_veil", "celophane_cosmos");
+
+    @TestFactory
+    Stream<DynamicTest> theFightKnowsHowLongHerClipsTake() {
+        return FORMS.stream()
+                .map(form ->
+                        DynamicTest.dynamicTest(
+                                form, () -> theFightKnowsHowLongHerClipsTake(form)));
+    }
+
+    private static void theFightKnowsHowLongHerClipsTake(String form) throws IOException {
         JsonObject clips;
         try (Reader file =
                 new InputStreamReader(
                         CelophaneTimesTest.class.getResourceAsStream(
-                                "/assets/slop_bosses/animations/entity/celophane.animation.json"),
+                                "/assets/slop_bosses/animations/entity/"
+                                        + form
+                                        + ".animation.json"),
                         StandardCharsets.UTF_8)) {
             clips = JsonParser.parseReader(file).getAsJsonObject().getAsJsonObject("animations");
         }

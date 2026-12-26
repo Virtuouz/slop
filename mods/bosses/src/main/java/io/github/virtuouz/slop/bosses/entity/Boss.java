@@ -29,6 +29,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.BooleanSupplier;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -127,6 +128,7 @@ public class Boss extends Monster implements Animated {
     private static final double MOST_HEALTH = 1024;
     private static final int THINK_TICKS = 10;
     private static final int BAR_TICKS = 5;
+    private static final boolean TITLES = FabricLoader.getInstance().isModLoaded("slop_titles");
     private static final int PHASE_TICKS = 30;
     private static final int WEAK_END_TICKS = 20;
     // How fast parts go to where the weak state has them, unless its kind says how long it takes.
@@ -1333,7 +1335,7 @@ public class Boss extends Monster implements Animated {
                 barName != null
                         ? barName
                         : life().name()
-                                .<Component>map(Component::translatable)
+                                .<Component>map(this::lifeName)
                                 .orElseGet(this::getDisplayName);
         if (bar == null) {
             bar = new ServerBossEvent(name, kind.barColor(), BossEvent.BossBarOverlay.PROGRESS);
@@ -1341,6 +1343,9 @@ public class Boss extends Monster implements Animated {
         bar.setName(name);
         bar.setColor(isWeak() ? BossEvent.BossBarColor.WHITE : kind.barColor());
         bar.setProgress(Math.clamp(getHealth() / getMaxHealth(), 0F, 1F));
+        if (TITLES) {
+            SlopTitlesSupport.describe(this, bar);
+        }
         double range = settings().barRange();
         List<ServerPlayer> fighting = fight.present(this, settings().calmRange());
         List<ServerPlayer> here = ((ServerLevel) level()).players();
@@ -1355,6 +1360,12 @@ public class Boss extends Monster implements Animated {
         List.copyOf(bar.getPlayers()).stream()
                 .filter(player -> !here.contains(player))
                 .forEach(bar::removePlayer);
+    }
+
+    /** Carries what kind of boss it is, like the game's own names, for mods that dress the bar. */
+    private Component lifeName(String key) {
+        return Component.translatable(key)
+                .withStyle(style -> style.withHoverEvent(createHoverEvent()));
     }
 
     private void removeBar() {

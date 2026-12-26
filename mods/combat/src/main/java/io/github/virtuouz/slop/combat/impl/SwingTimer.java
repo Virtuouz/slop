@@ -2,6 +2,8 @@ package io.github.virtuouz.slop.combat.impl;
 
 import io.github.virtuouz.slop.combat.api.Attack;
 import io.github.virtuouz.slop.combat.api.Moveset;
+import io.github.virtuouz.slop.combat.api.Steering;
+import io.github.virtuouz.slop.combat.api.StepWay;
 import java.util.Optional;
 import net.minecraft.resources.ResourceLocation;
 
@@ -32,9 +34,11 @@ public final class SwingTimer {
 
     /**
      * @param step the attack's place in the light combo, from 0
+     * @param way which of the attack's choices it is, if it has any
+     * @param attack what the attack is by that choice
      * @param length how long the swing takes, in ticks
      */
-    public record Swing(int step, Attack attack, double length) {}
+    public record Swing(int step, StepWay way, Attack attack, double length) {}
 
     public static double length(Attack attack, double attackSpeed) {
         return Math.max(SHORTEST, attack.duration() * 20 / Math.max(attackSpeed, 0.01));
@@ -50,24 +54,43 @@ public final class SwingTimer {
                 % weapon.light().size();
     }
 
+    /** Starts a light attack without a direction. */
+    public Optional<Swing> start(
+            long now, double tolerance, ResourceLocation id, Moveset weapon, double attackSpeed) {
+        return start(now, tolerance, id, weapon, attackSpeed, Steering.NONE);
+    }
+
     /**
      * Starts a light attack, or returns empty if the last swing hasn't ended.
      *
      * @param tolerance how many ticks too early a swing may start
+     * @param held the movement keys held now
      */
     public Optional<Swing> start(
-            long now, double tolerance, ResourceLocation id, Moveset weapon, double attackSpeed) {
+            long now,
+            double tolerance,
+            ResourceLocation id,
+            Moveset weapon,
+            double attackSpeed,
+            Steering held) {
         if (!free(now, tolerance)) {
             return Optional.empty();
         }
         int step = nextStep(now, id, weapon);
-        Attack attack = weapon.light().get(step);
+        StepWay way = weapon.light().get(step).choose(held);
+        Attack attack = weapon.light().get(step).toward(way);
         double length = length(attack, attackSpeed);
         moveset = id;
         next = step + 1;
         take(now, length);
         comboUntil = freeAt + weapon.comboReset() * 20 / Math.max(attackSpeed, 0.01);
-        return Optional.of(new Swing(step, attack, length));
+        return Optional.of(new Swing(step, way, attack, length));
+    }
+
+    /** Starts the heavy attack without a direction. */
+    public Optional<Swing> startHeavy(
+            long now, double tolerance, Moveset weapon, double attackSpeed) {
+        return startHeavy(now, tolerance, weapon, attackSpeed, Steering.NONE);
     }
 
     /**
@@ -75,15 +98,16 @@ public final class SwingTimer {
      * ends the combo.
      */
     public Optional<Swing> startHeavy(
-            long now, double tolerance, Moveset weapon, double attackSpeed) {
+            long now, double tolerance, Moveset weapon, double attackSpeed, Steering held) {
         if (!free(now, tolerance) || weapon.heavy().isEmpty()) {
             return Optional.empty();
         }
-        Attack attack = weapon.heavy().get();
+        StepWay way = weapon.heavy().get().choose(held);
+        Attack attack = weapon.heavy().get().toward(way);
         double length = length(attack, attackSpeed);
         take(now, length);
         resetCombo();
-        return Optional.of(new Swing(0, attack, length));
+        return Optional.of(new Swing(0, way, attack, length));
     }
 
     private void take(long now, double length) {

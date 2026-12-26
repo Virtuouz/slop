@@ -219,6 +219,7 @@ export function reference(root, settings, site) {
     planner: () => figure(draw.flow([
       ['1. Theme', 'What it is built of, and what happened to it.'], ['2. Map', 'Which spots there are, the way to the goal, branches and loops. No walls yet.'], ['3. Rooms', 'Every spot gets a room whose rules hold there.', 'strong'],
       ['4. Layout', 'Floors, stairs, walls and doors.'], ['5. Furniture', 'Pieces, chests and mobs, never in the way.'], ['6. The walk', 'A simulated player has to reach every room. Else it is planned again.', 'strong'],
+      ['7. History', 'Apply the damage and walk the house again. Rubble must leave a way through.'],
     ])),
     events: () => figure(draw.flow([
       ['The director', 'Decides when it is time, and keeps things apart.', 'faint'], ['An event may start', 'If its conditions hold: what has happened, moon, weather, place, players.', 'faint'],

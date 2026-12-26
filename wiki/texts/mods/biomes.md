@@ -4,7 +4,17 @@ label: mod:biomes
 
 Lands of our own beside the game's: what the ground is made of, what grows and lives there, and the color of the sky. A few will be rare finds and others ordinary country, and most of the world stays as the game makes it.
 
-**The mod brings no lands of its own yet.** The machine that builds them from files is done, and so is the one that finds each a place in the world. The lands themselves come next.
+**The mod brings no lands of its own yet.** The machine that builds them from files is done, the one that finds each a place in the world too, and now also the ground: its layers, cliffs, shores, pools and patches, in the Nether with walls and ceiling and in the End down to the underside of the islands. The lands themselves come next.
+
+{{biomes}}
+
+### What you see and hear
+The server sends the colors of the sky, fog, water, grass and leaves, the drifting particles, the sounds and the music. The game blends the colors at borders. Try turning up "Biome Blend" if the grass changes color too sharply.
+
+With Slop Biomes in your own game the fog can draw closer, the sky grow darker and daylight pulse slowly. Climb out of Grey Moor and the extra fog thins away. In Grey Wood it follows you up. Turn these effects off in `config/slop_biomes_client.json`. They also switch off while an Iris shader pack is active. "Hide Lightning Flashes" stops the pulse.
+
+### Who lives there
+A land can have different mobs by day and at night. In the Nether and the End it can have others again. With [Mob Affixes](/mods/mob-affixes/) a land can have more or fewer elites, even among just one kind of mob. [Bula](/bosses/bula/) can favor a land and still turn up elsewhere in the Overworld.
 
 ### Where they will be
 - At least 60 % of every kind of land stays the game's. Rivers, oceans, beaches and caves stay too.
@@ -28,4 +38,4 @@ Land in one of our biomes keeps its blocks and becomes plains: the sky, the gras
 [Biomes in a data pack](/makers/biomes/) shows how to write one.
 
 ### What you need
-Only the server needs it.
+Only the server needs it. The extra fog, darker sky and pulse are optional on your side.

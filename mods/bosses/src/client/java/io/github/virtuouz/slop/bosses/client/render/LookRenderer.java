@@ -21,6 +21,7 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import software.bernie.geckolib.cache.object.BakedGeoModel;
 import software.bernie.geckolib.cache.object.GeoBone;
+import software.bernie.geckolib.cache.object.GeoCube;
 import software.bernie.geckolib.cache.object.GeoQuad;
 import software.bernie.geckolib.renderer.GeoReplacedEntityRenderer;
 import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
@@ -36,6 +37,8 @@ final class LookRenderer<E extends Entity & Animated>
     private boolean overlayPass;
     // For a model with worn parts, which draws its boxes by itself; or null.
     @Nullable private final WornRenderer worn;
+    // Whether what is drawn now flies about her and must not cross the view close to the eye.
+    private boolean orbits;
     // Whether what is drawn now is light that no side of the world dims.
     private boolean evenLight;
 
@@ -229,7 +232,23 @@ final class LookRenderer<E extends Entity & Animated>
         if (worn != null) {
             worn.draw(pose, bone, buffer, light, overlay, color);
         } else if (look.draws(bone.getName(), overlayPass) && !turnedOff(bone.getName())) {
+            orbits = NearEye.orbits(bone.getName());
             super.renderCubesOfBone(pose, bone, buffer, light, overlay, color);
+            orbits = false;
+        }
+    }
+
+    /** What orbits a boss is left out piece by piece where it comes too close to the eye. */
+    @Override
+    public void renderCube(
+            PoseStack pose,
+            GeoCube cube,
+            VertexConsumer buffer,
+            int light,
+            int overlay,
+            int color) {
+        if (!orbits || !NearEye.tooClose(pose, cube)) {
+            super.renderCube(pose, cube, buffer, light, overlay, color);
         }
     }
 

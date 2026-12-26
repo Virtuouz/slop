@@ -47,6 +47,7 @@ it. One to three sentences for an ability.
 | `gear/planned.md` | Gear that isn't in the game yet, each with its issue |
 | `gear/<page>.md` | The other pages about gear, a text for each heading |
 | `mods/<folder>.md` | One mod, or the core |
+| `biomes/<name>.md` | A biome of Slop Biomes |
 | `pages/<address>.md` | Any other page |
 | `makers/<address>.md` | A page for those who make data packs and mods |
 | `settings/<file>.md` | Every setting of `config/<file>.json` |
@@ -138,7 +139,7 @@ says in which file its line is missing:
 ```
 - `roll_cost`: What a roll costs.
 - `bosses.*.health`: One text for several. `*` is any one name, `**` at the end everything below.
-- `slop_bosses possess` (surprise): Only shown after a click.
+- `slop_bosses lives` (surprise): Only shown after a click.
 ```
 
 The first line that fits a setting counts. A line for something that is gone fails the build too.
@@ -158,6 +159,17 @@ who may use a command come from the project.
 | `{{bars KB \| Name: 192 98}}` | Measured numbers, before and after. `bars ms, one, other` gives the two other names |
 | `{{clip combat/roll A roll}}` | A clip, or the place where it will be |
 
+**A biome.** Its files in `mods/*/src/main/resources/data/*/slop_biomes` are found by themselves, so
+not the examples or the tests' biomes. It needs a name in a language file (`biome.<namespace>.<name>`)
+and a text in `texts/biomes/<name>.md`, without numbers, which come from the files. One with `every`
+is a rare find: its page is behind the veil, and its name may be read nowhere without a click. For
+its pictures, take them in the game and cut them:
+
+```sh
+./gradlew :testbed:runBossShots -Pbiome=<id>    # map and four pictures, in testbed/run/shots
+node wiki/biome-pictures.mjs <name>             # into wiki/clips/biome/<name>, needs ffmpeg
+```
+
 **A mod.** Its folder is found by itself. Add `texts/mods/<folder>.md`.
 
 ## Surprises
@@ -165,10 +177,12 @@ who may use a command come from the project.
 What players should find out by themselves is only shown after a click. Until then it is in no title,
 no link preview, no list and no search result.
 
-- `spoiler:` as a field hides a whole page, a boss, an ability or an item. A teaser may follow, such
-  as `spoiler: Someone who wanders`.
+- `spoiler:` as a field hides a whole page, a boss, an ability, a trim or an item. A teaser may
+  follow, such as `spoiler: After the last boss`.
 - `spoilers.json` lists issues that are hidden, and words that may nowhere be read without a click. An
   issue with such a word in its title is hidden too, also a new one.
+- `KEPT` in `lib/site.mjs` leaves out looks that players never meet, such as Bula's pristine model.
+  His worn model and its stages appear on his page like any other boss's.
 
 The build searches the whole site for those words and for the names of hidden pages, bosses and items,
 and fails if it finds one. It doesn't search for the names of hidden abilities, as they are often

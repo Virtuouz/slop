@@ -2,17 +2,20 @@
   "still": "dance.webp",
   "width": 960,
   "height": 540,
-  "filmed": "2026-12-25",
+  "filmed": "2026-12-26",
   "from": [
     "mods/bosses/src/main/resources/assets/slop_bosses/animations/entity/morwenna.animation.json#animations/dance_start",
     "mods/bosses/src/main/resources/assets/slop_bosses/animations/entity/morwenna.animation.json#animations/dance",
     "mods/bosses/src/main/resources/assets/slop_bosses/animations/entity/morwenna.animation.json#animations/dance_end",
     "mods/bosses/src/main/resources/assets/slop_bosses/geo/entity/morwenna.geo.json",
     "mods/bosses/src/main/resources/assets/slop_bosses/textures/entity/morwenna.png",
-    "mods/bosses/src/main/java/io/github/virtuouz/slop/bosses/morwenna/DanceAttack.java"
+    "mods/bosses/src/main/java/io/github/virtuouz/slop/bosses/morwenna/DanceAttack.java",
+    "mods/bosses/src/main/java/io/github/virtuouz/slop/bosses/morwenna/FlameAttack.java",
+    "mods/bosses/src/main/java/io/github/virtuouz/slop/bosses/morwenna/FireRings.java",
+    "mods/bosses/src/client/java/io/github/virtuouz/slop/bosses/client/morwenna/RingsPainter.java"
   ],
-  "fingerprint": "de5eaa89582fc801",
+  "fingerprint": "762c13e8e52e6325",
   "video": "dance.mp4",
-  "asset": "morwenna-dance-9b76e305.mp4",
-  "sha256": "9b76e305858ec92d56d704ee083aef7bbc1ebc36c043e9e23877fa3962b5b7f9"
+  "asset": "morwenna-dance-a67ceef3.mp4",
+  "sha256": "a67ceef3e8cf14301bb0d6d9c78e9113d02f8e0651103c36d60ca0f12c8112bf"
 }

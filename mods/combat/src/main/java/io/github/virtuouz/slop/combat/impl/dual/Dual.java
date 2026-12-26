@@ -2,13 +2,13 @@ package io.github.virtuouz.slop.combat.impl.dual;
 
 import com.mojang.serialization.Codec;
 import io.github.virtuouz.slop.combat.SlopCombat;
-import io.github.virtuouz.slop.combat.api.Attack;
 import io.github.virtuouz.slop.combat.api.DualStyle;
 import io.github.virtuouz.slop.combat.api.DualWielding;
 import io.github.virtuouz.slop.combat.api.Guard;
 import io.github.virtuouz.slop.combat.api.Hand;
 import io.github.virtuouz.slop.combat.api.Moveset;
 import io.github.virtuouz.slop.combat.api.Movesets;
+import io.github.virtuouz.slop.combat.impl.DamagePerTime;
 import io.github.virtuouz.slop.combat.impl.data.CombatData;
 import io.github.virtuouz.slop.combat.impl.data.DualEntry;
 import java.util.List;
@@ -158,7 +158,9 @@ public final class Dual {
                         style.light().stream().map(DualStyle.Strike::attack).toList(),
                         style.heavy(),
                         block,
-                        style.comboReset());
+                        style.comboReset(),
+                        1,
+                        style.fullCombo());
         List<Hand> hands = style.light().stream().map(DualStyle.Strike::hand).toList();
         return new Result(
                 Optional.of(
@@ -250,15 +252,12 @@ public final class Dual {
      * strikes. A pair therefore never beats {@code bonus} times its stronger weapon.
      */
     public static double lightFactor(double bonus, DualWielding.Pair pair, Hand hand) {
-        double damage = 0;
-        double time = 0;
-        List<Attack> light = pair.weapon().moveset().light();
-        for (int i = 0; i < light.size(); i++) {
-            double share = hand.share(pair.hands().get(i));
-            damage += share * light.get(i).damage();
-            time += share * light.get(i).duration();
-        }
-        return damage <= 0 ? 0 : bonus * ownSpeed(pair, hand) / pair.speed() * time / damage;
+        // Of attacks that the player can direct, the strongest choices count.
+        List<Double> shares = pair.hands().stream().map(hand::share).toList();
+        DamagePerTime own = DamagePerTime.most(pair.weapon().moveset().light(), shares);
+        return own.damage() <= 0
+                ? 0
+                : bonus * ownSpeed(pair, hand) / pair.speed() * own.time() / own.damage();
     }
 
     /** The factor on the heavy attack's damage that one hand takes: half the weapon's own. */

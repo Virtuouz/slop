@@ -27,7 +27,7 @@
       "enabled": true,
       "disabled": []
     },
-    "free_pieces": false,
+    "free_pieces": true,
     "gem_chests": {
       "minecraft:chests/abandoned_mineshaft": "slop_armor:gems/webs",
       "minecraft:chests/ancient_city": "slop_armor:gems/deep",
@@ -61,7 +61,7 @@
     "fishing_chance": 0.25,
     "trade_chance": 0.25,
     "excluded": [],
-    "config_version": 1,
+    "config_version": 2,
     "enabled": true,
     "found": {
       "boss_chance": 0.1,

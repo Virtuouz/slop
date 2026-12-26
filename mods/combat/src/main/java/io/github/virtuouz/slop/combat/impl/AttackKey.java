@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.combat.impl;
 
+import io.github.virtuouz.slop.combat.api.Steering;
 import java.util.function.BooleanSupplier;
 import org.jetbrains.annotations.Nullable;
 
@@ -34,6 +35,10 @@ public final class AttackKey {
     @Nullable private Kind wanted;
     // When the press that may still become a heavy attack began, or -1.
     private long heldSince = -1;
+    // The movement keys held at the last click that became an attack, and whether they are still to
+    // be read.
+    private Steering clicked = Steering.NONE;
+    private boolean unread;
     // From when on a press counts again.
     private double openAt = -1.0E9;
 
@@ -59,6 +64,7 @@ public final class AttackKey {
             } else {
                 press = mines.getAsBoolean() ? Press.MINE : Press.SWING;
                 if (clicks > 0 && press == Press.SWING) {
+                    unread = true;
                     if (heavy) {
                         heldSince = now - 1;
                     } else {
@@ -103,6 +109,20 @@ public final class AttackKey {
             wanted = Kind.HEAVY;
             heldSince = -1;
         }
+    }
+
+    /**
+     * Where an attack goes that would begin now: where the player steers now, or did at the click
+     * if they have let go since. A click may come a moment before the attack can begin.
+     *
+     * @param held the movement keys held now. Asked for once a tick, after the keys were read
+     */
+    public Steering steering(Steering held) {
+        if (unread) {
+            unread = false;
+            clicked = held;
+        }
+        return held.equals(Steering.NONE) ? clicked : held;
     }
 
     /**

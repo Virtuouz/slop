@@ -21,7 +21,7 @@
     {"at": 18.5, "type": "slop_bosses:sound", "sound": "minecraft:entity.warden.heartbeat", "pitch": 0.6, "volume": 1, "everywhere": true},
     {"at": 21.5, "type": "slop_bosses:sound", "sound": "minecraft:block.beacon.ambient", "pitch": 0.5, "volume": 1, "everywhere": true},
     {"at": 21.5, "safe": true, "type": "slop_bosses:celophane_descend", "name": "celophane", "spot": [0, 0, -28], "height": 48, "seconds": 7},
-    {"at": 22, "type": "slop_bosses:title", "title": {"translate": "slop_bosses.celophane.name"}, "subtitle": {"translate": "slop_bosses.celophane.epithet"}, "seconds": 4},
+    {"at": 22, "type": "slop_bosses:title", "title": {"translate": "slop_bosses.celophane.name"}, "subtitle": {"translate": "slop_bosses.celophane.epithet"}, "seconds": 4, "style": "slop_bosses:celophane"},
     {"at": 25, "type": "slop_bosses:sound", "sound": "minecraft:block.beacon.deactivate", "pitch": 0.5, "volume": 1, "everywhere": true},
     {"at": 25, "safe": true, "type": "slop_bosses:sky", "effect": "close", "seconds": 6},
     {"at": 25, "safe": true, "type": "slop_bosses:celophane_arrived", "target": "celophane"}

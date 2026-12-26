@@ -135,6 +135,10 @@ final class TeleportAttack extends Attack<TeleportAttack.Numbers> {
 
     @Override
     protected void act() {
+        // Her nuns go down with her, and come up around her again.
+        if (sinks()) {
+            boss.followers().sink(ticks(settings.downSeconds()), ticks(settings.upSeconds()));
+        }
         if (pool != null) {
             pool.tick(
                     boss,
@@ -225,10 +229,14 @@ final class TeleportAttack extends Attack<TeleportAttack.Numbers> {
             boss.comeBack();
             hers.pool().setShare(toShare);
         }
-        if (pool != null) {
-            pool.close();
-        }
-        decoys.forEach(BossProp::discard);
+        takeAway(
+                ending,
+                () -> {
+                    if (pool != null) {
+                        pool.close();
+                    }
+                    decoys.forEach(BossProp::discard);
+                });
     }
 
     // She may be saved while gone, and then has to rise; before that, the move is dropped.

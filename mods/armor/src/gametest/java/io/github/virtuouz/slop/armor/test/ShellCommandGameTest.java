@@ -5,7 +5,6 @@ import static io.github.virtuouz.slop.armor.test.TestArmor.near;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import io.github.virtuouz.slop.armor.SlopArmor;
 import io.github.virtuouz.slop.armor.impl.Armor;
-import io.github.virtuouz.slop.armor.impl.ArmorConfig;
 import io.github.virtuouz.slop.armor.impl.shell.Fit;
 import io.github.virtuouz.slop.armor.impl.shell.ShellArmor;
 import io.github.virtuouz.slop.armor.impl.shell.Shells;
@@ -74,7 +73,10 @@ public final class ShellCommandGameTest implements FabricGameTest {
 
     @GameTest(template = EMPTY_STRUCTURE)
     public void assemblePutsFourPiecesOn(GameTestHelper helper) {
-        helper.assertFalse(ArmorConfig.file().get().freePieces(), "The setting is on");
+        PiecesGameTest.freePieces(false, () -> assembles(helper));
+    }
+
+    private static void assembles(GameTestHelper helper) {
         ServerPlayer player = ShellGameTest.player(helper);
         for (int form : new int[] {1, 3, 5}) {
             boolean lined = form == 5;
