@@ -310,6 +310,86 @@
     }
   },
   "config": {
+    "doom": {
+      "pause_seconds": 60.0,
+      "height": 30.0,
+      "distance": 24.0,
+      "beam_seconds": 12.0,
+      "hits_per_hand": 5,
+      "one_hand_strength": 0.6666666666666666,
+      "warning_seconds": 3.0
+    },
+    "lightning": {
+      "volley_pause_seconds": 6.0,
+      "gap_seconds": 0.6,
+      "lead": 1.0,
+      "volley": 3,
+      "volley_phase": 1,
+      "warning_seconds": 0.8,
+      "width": 2.5,
+      "damage": 9.0,
+      "pause_seconds": 4.0
+    },
+    "bula": {
+      "hours_between": 25.0,
+      "nearest": 72.0,
+      "days_he_stays": 1.0
+    },
+    "followers": {
+      "morwenna": {
+        "revive_break_share": 0.04,
+        "revive_pause_seconds": 25.0,
+        "stay_behind_seconds": 8.0,
+        "stuck_seconds": 6.0,
+        "attackers": 1,
+        "attack_pause_seconds": 2.5,
+        "revive_seconds": 3.0
+      },
+      "nun_ember": {
+        "health_per_player": 25.0,
+        "revive_health": 0.5,
+        "return_seconds": 10.0,
+        "count": 1,
+        "health": 30.0
+      },
+      "nun_chain": {
+        "health_per_player": 25.0,
+        "revive_health": 0.5,
+        "return_seconds": 10.0,
+        "count": 1,
+        "health": 30.0
+      },
+      "nun_veil": {
+        "health_per_player": 25.0,
+        "revive_health": 0.5,
+        "return_seconds": 10.0,
+        "count": 1,
+        "health": 30.0
+      },
+      "placeholder": {
+        "revive_break_share": 0.05,
+        "revive_pause_seconds": 10.0,
+        "stay_behind_seconds": 3.0,
+        "stuck_seconds": 5.0,
+        "attackers": 1,
+        "attack_pause_seconds": 2.0,
+        "revive_seconds": 3.0
+      },
+      "placeholder_guard": {
+        "health_per_player": 25.0,
+        "revive_health": 0.5,
+        "return_seconds": 10.0,
+        "count": 1,
+        "health": 30.0
+      },
+      "placeholder_shade": {
+        "health_per_player": 25.0,
+        "revive_health": 0.5,
+        "return_seconds": 8.0,
+        "count": 1,
+        "health": 20.0
+      }
+    },
     "morwenna": {
       "dance": {
         "ring_radius": 6.0,
@@ -369,39 +449,15 @@
         "ember_speed": 8.0
       }
     },
-    "doom": {
-      "pause_seconds": 60.0,
-      "height": 30.0,
-      "distance": 24.0,
-      "beam_seconds": 12.0,
-      "hits_per_hand": 5,
-      "one_hand_strength": 0.6666666666666666,
-      "warning_seconds": 3.0
-    },
-    "lightning": {
-      "volley_pause_seconds": 6.0,
-      "gap_seconds": 0.6,
-      "lead": 1.0,
-      "volley": 3,
-      "volley_phase": 1,
-      "warning_seconds": 0.8,
-      "width": 2.5,
-      "damage": 9.0,
-      "pause_seconds": 4.0
-    },
-    "bula": {
-      "hours_between": 25.0,
-      "nearest": 72.0,
-      "days_he_stays": 1.0
-    },
+    "config_version": 1,
     "group": {
-      "reward_min_damage_percent": 10.0,
+      "max_extra_players": 4,
       "calm_seconds": 30.0,
       "calm_heal_percent_per_second": 5.0,
       "health_percent_per_extra_player": 50.0,
-      "combat_health_percent_per_extra_player": 75.0,
-      "max_extra_players": 4
+      "combat_health_percent_per_extra_player": 75.0
     },
+    "weapon_drop_percent": 40.0,
     "bosses": {
       "ondine": {
         "bar_range": 64.0,
@@ -548,61 +604,6 @@
         "armor": 10.0,
         "scale": 1.0,
         "arrival_seconds": 2.5
-      }
-    },
-    "followers": {
-      "morwenna": {
-        "revive_break_share": 0.04,
-        "revive_pause_seconds": 25.0,
-        "stay_behind_seconds": 8.0,
-        "stuck_seconds": 6.0,
-        "attackers": 1,
-        "attack_pause_seconds": 2.5,
-        "revive_seconds": 3.0
-      },
-      "nun_ember": {
-        "health_per_player": 25.0,
-        "revive_health": 0.5,
-        "return_seconds": 10.0,
-        "count": 1,
-        "health": 30.0
-      },
-      "nun_chain": {
-        "health_per_player": 25.0,
-        "revive_health": 0.5,
-        "return_seconds": 10.0,
-        "count": 1,
-        "health": 30.0
-      },
-      "nun_veil": {
-        "health_per_player": 25.0,
-        "revive_health": 0.5,
-        "return_seconds": 10.0,
-        "count": 1,
-        "health": 30.0
-      },
-      "placeholder": {
-        "revive_break_share": 0.05,
-        "revive_pause_seconds": 10.0,
-        "stay_behind_seconds": 3.0,
-        "stuck_seconds": 5.0,
-        "attackers": 1,
-        "attack_pause_seconds": 2.0,
-        "revive_seconds": 3.0
-      },
-      "placeholder_guard": {
-        "health_per_player": 25.0,
-        "revive_health": 0.5,
-        "return_seconds": 10.0,
-        "count": 1,
-        "health": 30.0
-      },
-      "placeholder_shade": {
-        "health_per_player": 25.0,
-        "revive_health": 0.5,
-        "return_seconds": 8.0,
-        "count": 1,
-        "health": 20.0
       }
     }
   }

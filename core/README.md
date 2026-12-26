@@ -4,7 +4,7 @@ The library the Slop mods share. The jar of every mod that uses it contains it. 
 nothing a player notices.
 
 It has config files with `/slop reload`, the interfaces through which mods meet without knowing each
-other (`api.combat`, `api.loot`, `api.poi`), the world's memory (`api.memory`), jobs (`api.jobs`) and gates that
+other (`api.combat`, `api.loot`, `api.poi`), [loot bags](#loot-bags), the world's memory (`api.memory`), jobs (`api.jobs`) and gates that
 open once it remembers something (`api.gate`). And it has what all gear shares: rarity, effects,
 gems, rolling and re-rolling (`api.gear`).
 
@@ -73,6 +73,38 @@ StructureSearch.near(level, pos, 2000)        // blocks, not counting the height
 It reads what saved chunks have, and asks the world generator about the others without making any.
 A place counts from the chunk it begins in. In land that was saved before a structure was added, it
 isn't found, as it isn't there.
+
+## Loot bags
+
+A bag that belongs to one player and is opened with a right-click. One call hands it over:
+
+```java
+LootBags.give(server, playerUuid, ResourceLocation.fromNamespaceAndPath("slop_events", "blood_moon"));
+```
+
+It goes into the inventory, or to the feet if that is full, for that player alone. Whoever is dead or
+not there gets it once they are back; until then it is saved with the world. `false` means that no data
+pack has this kind, and `LootBags.exists` asks for that.
+
+A kind is a file, `data/<namespace>/slop_loot_bag/<path>.json`:
+
+```json
+{
+  "loot_table": "slop_events:bags/blood_moon",
+  "name": { "translate": "item.slop_events.loot_bag.blood_moon", "fallback": "Blood Moon Spoils" },
+  "color": "#C8323C",
+  "gear": { "chance": 0.6, "tiers": [4, 5] }
+}
+```
+
+- The content is drawn from `loot_table` when the bag is opened, with the opener's luck. Bags of one kind
+  are the same item until then, so they stack and can be given away. Use the table type `minecraft:gift`.
+- The look is the model `assets/<namespace>/models/item/loot_bag/<path>.json`, or that of another ID in
+  `look`. Without a model it is a plain sack. `core/art/bags.mjs` draws ours.
+- `gear` sends a `LootRequest` this often, next to the loot table. Unlike `slop_weapons:weapon` in the
+  table it needs no mod to be there; without one it gives nothing.
+- The bag is a trial key with data on it and not an item of its own, as players without the mods could
+  not join a server with one. They see a key with the bag's name, and can open it all the same.
 
 ## Effects
 

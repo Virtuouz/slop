@@ -1,0 +1,5 @@
+{
+  "loot_table": "slop_core_test:bags/other",
+  "name": "Other Bag",
+  "gear": { "chance": 1, "tiers": [2, 3] }
+}

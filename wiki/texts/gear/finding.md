@@ -7,7 +7,7 @@ Gear is found, won, bought and made. These are the usual chances. Whoever runs a
 The game's own weapons and armor, and those of other mods, draw once, when you get them. If nothing comes up, the item stays as it always was. An anvil can still roll it later.
 
 ## weapons
-Our own weapons come from mobs with a [tier](/tiers/). The higher the mob, the better the weapon. [Bosses with their own stories](/bosses/) give them too, but no normal world brings those bosses yet.
+Our own weapons come from mobs with a [tier](/tiers/). The higher the mob, the better the weapon. A boss drops one now and then, and the [bag](/loot/) that each player gets may hold another. [Bosses with their own stories](/bosses/) give them too, but no normal world brings those bosses yet.
 
 ## strongest_armor
 Armor of tiers IV and V can't be made. It is far rarer than a weapon of these tiers.

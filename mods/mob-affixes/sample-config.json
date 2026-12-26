@@ -1722,13 +1722,14 @@
     ],
     "netherite": [
       {
-        "max": 2,
+        "max": 1,
         "item": "minecraft:netherite_scrap",
-        "min": 2
+        "min": 1
       },
       {
         "max": 1,
         "enchant_level": 30,
+        "chance": 0.5,
         "item": "minecraft:book",
         "min": 1
       },
@@ -1742,24 +1743,28 @@
           "named": {
             "id": "slop_weapons:gravemaker",
             "boss": "gravelord",
-            "chance": 0.1
+            "chance": 0.25
           }
-        }
+        },
+        "chance": 0.4
       }
     ],
     "nether_star": [
       {
         "max": 1,
+        "chance": 0.5,
         "item": "minecraft:netherite_ingot",
         "min": 1
       },
       {
         "max": 1,
+        "chance": 0.5,
         "item": "minecraft:netherite_upgrade_smithing_template",
         "min": 1
       },
       {
         "max": 1,
+        "chance": 0.8,
         "item": "minecraft:enchanted_golden_apple",
         "min": 1
       },
@@ -1773,9 +1778,10 @@
           "named": {
             "id": "slop_weapons:gravemaker",
             "boss": "gravelord",
-            "chance": 0.25
+            "chance": 0.625
           }
-        }
+        },
+        "chance": 0.4
       }
     ]
   },
@@ -1791,20 +1797,19 @@
     "announce_range": 48.0,
     "boss_bar_range": 32.0,
     "group": {
-      "reward_min_damage_percent": 0.0,
+      "threshold_percent_per_extra_player": 60.0,
       "calm_seconds": 30.0,
       "calm_range": 64.0,
       "calm_heal_percent_per_second": 5.0,
       "health_percent_per_extra_player": 0.0,
       "combat_health_percent_per_extra_player": 0.0,
-      "max_extra_players": 4,
-      "threshold_percent_per_extra_player": 60.0
+      "max_extra_players": 4
     },
     "world_spawn_distance": 200.0,
     "spacing": 128.0,
     "area_cooldown_minutes": 10.0
   },
-  "config_version": 11,
+  "config_version": 13,
   "enabled": true,
   "specific_keyword_chance": 0.3,
   "excluded_entities": [

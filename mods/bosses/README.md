@@ -153,7 +153,8 @@ caster.
 - At 66% and 33% of its health a new phase starts (Celophane: 66% and 30%).
 - In a weak state it stands still, its bar turns white and it takes half as much damage again.
 - Each further player who has hurt it adds 50% health (75% with Slop Combat), up to four.
-- Everyone who did 10% of the damage gets their own drops, and so does whoever lands the last hit.
+- It drops one set of loot for whoever takes it. Everyone who took part, which is who hurt it or its
+  followers or was hurt by them, also gets a [loot bag](../../core/README.md#loot-bags) of their own.
 - It never despawns. When nobody is left for 30 seconds it heals and goes back to its place.
 - A restart or an unloaded chunk changes nothing: the fight goes on where it was.
 
@@ -412,11 +413,30 @@ whether a player placed a block.
 | `stagger_bar` | Points to fill it, with Slop Combat; 0 for none |
 | `death_seconds` | How long its death is shown. It is defeated from the start of it |
 | `xp` | Experience it leaves |
-| `weapon_min_tier`, `weapon_max_tier` | A weapon from Slop Weapons with the drops, if installed; 0 for none |
+| `weapon_min_tier`, `weapon_max_tier` | The weapon from Slop Weapons that it may drop, if installed; 0 for none |
 | `bar_range`, `aggro_range`, `calm_range` | How near to see its bar, to be noticed, and to stay in the fight |
 
 Changes to health, armor and scale apply to bosses summoned afterwards. The drops are the loot
-tables `slop_bosses:entities/<boss>`, which a data pack can replace.
+tables `slop_bosses:entities/<boss>`, and what the bags hold is in `slop_bosses:bags/<boss>`. A data
+pack can replace both. The bag's name and color are in `data/slop_bosses/slop_loot_bag/<boss>.json`.
+`weapon_drop_percent` (40) says how often a boss drops its weapon; how often a bag has one is
+`gear` in that file.
+
+What one player alone gets on average, with Slop Weapons:
+
+| | Before | The boss drops | In the bag | Now |
+| --- | --- | --- | --- | --- |
+| Netherite scrap | 3 | 1.5 | 1.5 | 3 |
+| Diamonds | 6 | 3 | 3 | 6 |
+| Enchanted golden apple | 1 | 0.8 | 0.2 | 1 |
+| Weapon of tier IV to V | 1 | 0.4 | 0.6 | 1 |
+| Netherite ingot | 0 | 0 | 0.05 | 0.05 |
+| Bula: enchanted book | 1 | 0.5 | 0.5 | 1 |
+| Bula: bottles o' enchanting | 12 | 6 | 6 | 12 |
+| Frater 474 instead: diamonds | 3 | 1.5 | 1.5 | 3 |
+| Frater 474 instead: golden apple | 1 | 0.6 | 0.4 | 1 |
+| Frater 474 instead: weapon of tier III to IV | 1 | 0.4 | 0.6 | 1 |
+| Frater 474 instead: netherite scrap | 0 | 0 | 0.05 | 0.05 |
 
 Under `bula` is how he comes into the world: `hours_between` (0 for never), `nearest` and
 `days_he_stays`.
@@ -623,7 +643,7 @@ that no animation moves turns toward the target. Sound keyframes make a footstep
 creative tab. It needs no files.
 
 A new boss also needs a field in `BossConfig.Numbers`, its name in the language file and in the tag
-`c:bosses`, and a loot table.
+`c:bosses`, a loot table, and a bag: `slop_loot_bag/<boss>.json`, its loot table and its look.
 
 ## Force fields
 

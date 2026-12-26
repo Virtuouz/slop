@@ -173,8 +173,11 @@ public final class FactGameTest implements FabricGameTest {
     }
 
     static ServerPlayer player(GameTestHelper helper, String name) {
-        CommonListenerCookie cookie =
-                CommonListenerCookie.createInitial(new GameProfile(UUID.randomUUID(), name), false);
+        return player(helper, new GameProfile(UUID.randomUUID(), name));
+    }
+
+    static ServerPlayer player(GameTestHelper helper, GameProfile profile) {
+        CommonListenerCookie cookie = CommonListenerCookie.createInitial(profile, false);
         ServerPlayer player =
                 new ServerPlayer(
                         helper.getLevel().getServer(),

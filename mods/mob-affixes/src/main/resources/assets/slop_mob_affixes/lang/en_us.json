@@ -121,5 +121,7 @@
   "tooltip.slop_mob_affixes.height": "%s blocks tall",
   "spawn_egg.slop_mob_affixes.not_eligible": "That mob can't have keywords here",
   "spawn_egg.slop_mob_affixes.no_room": "There is not enough room here",
-  "spawn_egg.slop_mob_affixes.spawner": "A spawner can't hold a miniboss"
+  "spawn_egg.slop_mob_affixes.spawner": "A spawner can't hold a miniboss",
+  "item.slop_mob_affixes.loot_bag.netherite": "Netherite Spoils",
+  "item.slop_mob_affixes.loot_bag.nether_star": "Nether Star Spoils"
 }

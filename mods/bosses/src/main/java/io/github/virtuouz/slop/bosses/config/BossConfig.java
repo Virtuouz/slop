@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.bosses.config;
 
+import com.google.gson.JsonObject;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -9,10 +10,19 @@ import io.github.virtuouz.slop.bosses.morwenna.MorwennaConfig;
 import io.github.virtuouz.slop.core.api.config.ConfigFile;
 import io.github.virtuouz.slop.core.api.config.Settings;
 import java.util.List;
+import java.util.Set;
 
-/** {@code config/slop_bosses.json}. */
+/**
+ * {@code config/slop_bosses.json}.
+ *
+ * @param version of the file, which {@link #UPGRADE} goes by
+ * @param weaponDropPercent how often a boss drops its weapon, with Slop Weapons. Each player's bag
+ *     may hold another
+ */
 public record BossConfig(
+        int version,
         GroupRules group,
+        double weaponDropPercent,
         Numbers bosses,
         FollowerConfig followers,
         MorwennaConfig morwenna,
@@ -127,9 +137,21 @@ public record BossConfig(
         }
     }
 
+    /** Version 1 has bags for everyone in place of a set of drops for a share of the damage. */
+    static final ConfigFile.Upgrade UPGRADE =
+            new ConfigFile.Upgrade(1, Set.of(), 0, BossConfig::change);
+
+    private static void change(JsonObject file) {
+        if (file.get("group") instanceof JsonObject group) {
+            group.remove("reward_min_damage_percent");
+        }
+    }
+
     public static final BossConfig DEFAULT =
             new BossConfig(
+                    UPGRADE.version(),
                     GroupRules.DEFAULT,
+                    40,
                     Numbers.DEFAULT,
                     FollowerConfig.DEFAULT,
                     MorwennaConfig.DEFAULT,
@@ -140,8 +162,15 @@ public record BossConfig(
     static final Codec<BossConfig> CODEC =
             RecordCodecBuilder.create(i ->
                     i.group(
+                                    Settings.setting("config_version", Codec.INT, DEFAULT.version)
+                                            .forGetter(BossConfig::version),
                                     Settings.setting("group", GroupRules.CODEC, DEFAULT.group)
                                             .forGetter(BossConfig::group),
+                                    Settings.setting(
+                                                    "weapon_drop_percent",
+                                                    number(0, 100),
+                                                    DEFAULT.weaponDropPercent)
+                                            .forGetter(BossConfig::weaponDropPercent),
                                     Settings.setting("bosses", Numbers.CODEC, DEFAULT.bosses)
                                             .forGetter(BossConfig::bosses),
                                     Settings.setting(
@@ -168,7 +197,7 @@ public record BossConfig(
     private static ConfigFile<BossConfig> file;
 
     public static void register() {
-        file = ConfigFile.register(SlopBosses.MOD_ID, CODEC, DEFAULT);
+        file = ConfigFile.register(SlopBosses.MOD_ID, CODEC, DEFAULT, UPGRADE);
     }
 
     public static BossConfig get() {

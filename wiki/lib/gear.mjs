@@ -236,7 +236,7 @@ ${namedOnes ? section('Named weapons', namedOnes) : ''}`,
   function dropsOf(n) {
     const all = Object.entries(facts.config.rewards).flatMap(([tier, list]) => list.filter(r => r.weapon?.named && bare(r.weapon.named.id) === n.id).map(r => {
       const family = facts.families.find(f => f.title?.id === r.weapon.named.boss), form = family?.forms.find(f => f.tier === tier);
-      return form && `<a href="${link(`mobs/${family.id}/${tier.replace('_', '-')}/`)}">${escape(form.name)}</a>, ${percent(r.weapon.named.chance)} of its weapons`;
+      return form && `<a href="${link(`mobs/${family.id}/${tier.replace('_', '-')}/`)}">${escape(form.name)}</a>, ${percent((r.chance ?? 1) * r.weapon.named.chance)} of the time`;
     }).filter(Boolean));
     return all.length ? [['Dropped by', all.join('<br>')]] : [];
   }
@@ -363,14 +363,15 @@ ${planned('armor')}`,
   const chances = c => Object.keys(SOURCES).map(s => c[`${s}_chance`]);
   const [forWeapons, forArmor] = [chances(others), chances(worn)];
   const best = c => (c ? `, ${words(c)} at most` : '');
-  const mobRows = TIERS.flatMap(tier => (facts.config.rewards[tier] || []).filter(x => x.weapon).map(x => [`${words(tier)}${isBoss(tier) ? ' bosses' : ' mobs'}`, percent(x.chance ?? 1), tiersOf(x.weapon.tiers)]));
-  const bossRows = site.bosses.filter(b => !b.secret && weaponTiers(b.settings)).map(b => [`<a href="${link(b.to)}">${escape(b.name.split(',')[0])}</a>`, '100%', tiersOf([b.settings.weapon_min_tier, b.settings.weapon_max_tier])]);
+  const inBag = bag => bag.find(line => line.startsWith('A weapon'))?.match(/[\d.]+%/)?.[0] ?? '';
+  const mobRows = TIERS.flatMap(tier => (facts.config.rewards[tier] || []).filter(x => x.weapon).map(x => [`${words(tier)}${isBoss(tier) ? ' bosses' : ' mobs'}`, percent(x.chance ?? 1), isBoss(tier) ? inBag(facts.bags[tier]) : '', tiersOf(x.weapon.tiers)]));
+  const bossRows = site.bosses.filter(b => !b.secret && weaponTiers(b.settings)).map(b => [`<a href="${link(b.to)}">${escape(b.name.split(',')[0])}</a>`, percent(facts.bossConfig.weapon_drop_percent / 100), inBag(b.bag), tiersOf([b.settings.weapon_min_tier, b.settings.weapon_max_tier])]);
   const price = (count, tag) => `${count} ${escape(and(gear.tag('item', tag).map(words)))}`;
   page({
     to: PAGES.finding, ...back(findPage),
     body: `${head(findPage)}
 ${section('Any weapon or armor', html(findPage, 'rolls') + table(['Where it comes from', 'Weapons', 'Armor'], Object.entries(SOURCES).map(([id, name], i) => [name, percent(forWeapons[i]) + (id === 'crafted' ? best(others.crafted_max_rarity) : ''), percent(forArmor[i]) + (id === 'crafted' ? best(worn.crafted_max_rarity) : '')])), 'rolls')}
-${section('Our own weapons', html(findPage, 'weapons') + table(['Who drops it', 'How often', 'Tiers'], [...mobRows, ...bossRows]), 'weapons')}
+${section('Our own weapons', html(findPage, 'weapons') + table(['Who drops it', 'How often', 'In each player’s bag', 'Tiers'], [...mobRows, ...bossRows]), 'weapons')}
 ${section('Armor of tiers IV and V', html(findPage, 'strongest_armor') + table(['Where', 'How often'], [['With a weapon from a boss that gives tier V', percent(worn.tiers.boss_chance)], ...worn.tiers.deep_chests.map(c => [`Chests: ${escape(chestName(c))}`, percent(worn.tiers.deep_chest_chance)])]), 'strongest-armor')}
 ${section('Gems', html(findPage, 'gems') + table(['Chests', 'How often'], gemPlaces.map(c => [escape(c), percent(gear.gemChance)])), 'gems')}
 ${section('A new roll at the anvil', html(findPage, 'anvil') + table(['', 'Takes', 'Levels'], [['Weapons', price(ours.reroll_materials, 'slop_weapons:reroll_material'), ours.reroll_levels], ['Armor', price(worn.reroll_materials, 'slop_armor:reroll_material'), worn.reroll_levels]]), 'anvil')}

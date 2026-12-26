@@ -41,7 +41,6 @@ for: server
 - `minibosses.group.combat_health_percent_per_extra_player`: The same with Slop Combat, instead of the line above.
 - `minibosses.group.max_extra_players`: No more than these are counted.
 - `minibosses.group.threshold_percent_per_extra_player`: How much more damage a weak state takes to use for each further player, in percent.
-- `minibosses.group.reward_min_damage_percent`: Everyone who did this much of the damage gets their own drops. 0 is one set for the last hit.
 - `minibosses.group.calm_seconds`: How long nobody has to be left until the boss calms down. 0 is never.
 - `minibosses.group.calm_range`: How far away you still count as there.
 - `minibosses.group.calm_heal_percent_per_second`: How much of its health a calm boss gets back each second.

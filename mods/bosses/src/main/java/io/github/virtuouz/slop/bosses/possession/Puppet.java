@@ -151,6 +151,12 @@ public final class Puppet extends PathfinderMob {
         goalSelector.addGoal(0, new FloatGoal(this));
     }
 
+    /** Whoever possesses with it, if it is something that lives. */
+    @Nullable
+    public LivingEntity caster() {
+        return caster;
+    }
+
     /** Takes this player's place and looks. */
     void take(ServerPlayer player, PossessionType numbers, @Nullable LivingEntity caster) {
         this.owner = player;

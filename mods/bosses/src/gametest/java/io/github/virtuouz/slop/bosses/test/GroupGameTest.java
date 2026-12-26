@@ -2,17 +2,25 @@ package io.github.virtuouz.slop.bosses.test;
 
 import io.github.virtuouz.slop.bosses.entity.Boss;
 import io.github.virtuouz.slop.bosses.fight.Fight;
+import io.github.virtuouz.slop.core.impl.loot.BagStore;
+import io.github.virtuouz.slop.core.impl.loot.Bags;
 import java.util.List;
+import java.util.Map;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
 /** More than one player. */
 public final class GroupGameTest implements FabricGameTest {
+    private static final ResourceLocation BAG =
+            ResourceLocation.fromNamespaceAndPath("slop_bosses", "placeholder");
+
     @GameTest(template = EMPTY_STRUCTURE, batch = "bosses", timeoutTicks = 200)
     public void aSecondPlayerMakesItTougher(GameTestHelper helper) {
         Scene scene = new Scene(helper, 40);
@@ -35,34 +43,59 @@ public final class GroupGameTest implements FabricGameTest {
     }
 
     @GameTest(template = EMPTY_STRUCTURE, batch = "bosses", timeoutTicks = 200)
-    public void everyoneWhoDidEnoughGetsTheirOwnLoot(GameTestHelper helper) {
+    public void itDropsOnceAndEveryoneWhoTookPartGetsABag(GameTestHelper helper) {
         Scene scene = new Scene(helper, 41);
-        ServerPlayer first = scene.player(-10, 12);
-        ServerPlayer second = scene.player(10, 12);
+        ServerPlayer killer = scene.player(-10, 12);
+        ServerPlayer scratched = scene.player(10, 12);
+        ServerPlayer struck = scene.player(6, 14);
+        ServerPlayer fallen = scene.player(-6, 14);
+        ServerPlayer gone = scene.player(3, 15);
         ServerPlayer onlooker = scene.player(0, 16);
         Boss boss = scene.still("placeholder", 0, 0);
         scene.after(
-                Scene.ARRIVED,
+                // Players can't be hurt in the first three seconds after joining.
+                Scene.ARRIVED + 10,
                 () -> {
-                    scene.hit(boss, onlooker, 2);
-                    scene.hit(boss, second, 120);
-                    scene.hit(boss, first, 1000);
-                    scene.check(boss.isDeadOrDying(), "Dead: " + boss.getHealth());
-                    List<ItemEntity> drops = scene.drops(boss);
-                    scene.check(drops.size() == 2, "Two sets, not " + drops.size());
-                    scene.check(
-                            drops.stream().allMatch(drop -> drop.getItem().is(Items.DIAMOND)),
-                            "The placeholder's diamond");
-                    List<java.util.UUID> owners =
-                            drops.stream()
-                                    .map(drop ->
-                                            drop.saveWithoutId(new CompoundTag()).getUUID("Owner"))
+                    boss.fight().join(onlooker.getUUID(), scene.level.getGameTime());
+                    // The least there is counts as much as the most.
+                    scene.hit(boss, scratched, 1);
+                    scene.hit(boss, gone, 5);
+                    scene.leave(gone);
+                    struck.hurt(scene.level.damageSources().mobAttack(boss), 1);
+                    // The first and only blow that this one was part of.
+                    fallen.hurt(scene.level.damageSources().mobAttack(boss), 1000);
+                    scene.check(fallen.isDeadOrDying(), "Dead");
+                    scene.hit(boss, killer, 1000);
+                    scene.check(boss.isDeadOrDying(), "Defeated: " + boss.getHealth());
+
+                    List<ItemEntity> drops =
+                            scene.drops(boss).stream()
+                                    .filter(drop -> drop.getItem().is(Items.DIAMOND))
                                     .toList();
+                    scene.check(drops.size() == 1, "One set, not " + drops.size());
                     scene.check(
-                            owners.contains(first.getUUID()) && owners.contains(second.getUUID()),
-                            "One for each of the two");
+                            !drops.getFirst().saveWithoutId(new CompoundTag()).contains("Owner"),
+                            "For whoever takes it");
+                    for (ServerPlayer player : List.of(killer, scratched, struck)) {
+                        scene.check(bags(player) == 1, "One bag each");
+                    }
+                    scene.check(bags(onlooker) == 0, "None for looking on");
+                    BagStore waiting = BagStore.of(scene.level.getServer());
+                    for (ServerPlayer player : List.of(fallen, gone)) {
+                        scene.check(
+                                waiting.of(player.getUUID()).equals(Map.of(BAG, 1)),
+                                "One waits for the dead and the one who left");
+                    }
+                    scene.check(waiting.of(onlooker.getUUID()).isEmpty(), "None waits");
                     scene.end();
                 });
+    }
+
+    private static int bags(ServerPlayer player) {
+        return player.getInventory().items.stream()
+                .filter(stack -> Bags.kind(stack).filter(BAG::equals).isPresent())
+                .mapToInt(ItemStack::getCount)
+                .sum();
     }
 
     @GameTest(template = EMPTY_STRUCTURE, batch = "bosses", timeoutTicks = 200)
