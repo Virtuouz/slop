@@ -1,0 +1,18 @@
+{
+  "purpose": "review:house",
+  "styles": [{ "id": "review:timber" }],
+  "histories": [
+    { "id": "review:whole" },
+    { "id": "slop_poi:abandoned" },
+    { "id": "slop_poi:burned" },
+    { "id": "slop_poi:occupied" }
+  ],
+  "site": { "kind": "slop_poi:surface", "spawn_distance": 10000 },
+  "size": {
+    "width": { "min": 21, "max": 21 },
+    "length": { "min": 21, "max": 21 },
+    "height": { "min": 10, "max": 24 }
+  },
+  "floors": {},
+  "max_mobs": 3
+}

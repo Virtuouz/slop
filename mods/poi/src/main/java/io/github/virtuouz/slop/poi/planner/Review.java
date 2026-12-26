@@ -69,7 +69,8 @@ public final class Review {
                         poi.site(),
                         poi.size(),
                         poi.rarity(),
-                        poi.floors());
+                        poi.floors(),
+                        poi.maxMobs());
         return new Recipe(
                 recipe.id(),
                 changed,
@@ -78,7 +79,8 @@ public final class Review {
                 recipe.rooms(),
                 recipe.roomTags(),
                 recipe.styles(),
-                recipe.histories());
+                recipe.histories(),
+                recipe.pieces());
     }
 
     private static List<Weighted> only(List<Weighted> choices, String id) {

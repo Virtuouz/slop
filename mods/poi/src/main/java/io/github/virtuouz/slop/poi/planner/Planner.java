@@ -56,7 +56,8 @@ public final class Planner {
                         new RoomStep(),
                         new LayoutStep(),
                         new FurnishStep(),
-                        new WalkStep()));
+                        new WalkStep(),
+                        new HistoryStep()));
     }
 
     public List<Step> steps() {
@@ -156,6 +157,7 @@ public final class Planner {
                 value(values, Key.DOORS, List.of()),
                 value(values, Key.STAIRS, List.of()),
                 value(values, Key.OPENINGS, List.of()),
-                value(values, Key.MARKERS, List.of()));
+                value(values, Key.MARKERS, List.of()),
+                value(values, Key.DAMAGE, Optional.empty()));
     }
 }

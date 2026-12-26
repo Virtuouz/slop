@@ -3,6 +3,7 @@ package io.github.virtuouz.slop.poi.world.outside;
 import io.github.virtuouz.slop.poi.planner.data.Style;
 import io.github.virtuouz.slop.poi.planner.data.Weighted;
 import io.github.virtuouz.slop.poi.planner.plan.Box;
+import io.github.virtuouz.slop.poi.planner.plan.Damage;
 import io.github.virtuouz.slop.poi.planner.plan.Marker;
 import io.github.virtuouz.slop.poi.planner.plan.Room;
 import io.github.virtuouz.slop.poi.planner.plan.Volume;
@@ -36,6 +37,7 @@ final class Openings {
 
     private final Job job;
     private final Roofs roofs;
+    private final List<Marker> againstWalls;
     private final Style style;
     private final List<Side> sides = new ArrayList<>();
     private final Side balcony;
@@ -44,6 +46,8 @@ final class Openings {
     Openings(Job job, Roofs roofs, Style style) {
         this.job = job;
         this.roofs = roofs;
+        this.againstWalls =
+                job.plan().damage().map(Damage::againstWalls).orElse(job.plan().markers());
         this.style = style;
         for (Room room : job.plan().rooms()) {
             if (room.floor() >= 0) {
@@ -88,7 +92,7 @@ final class Openings {
     private boolean occupied(Job.Face face, int along, int low, int high) {
         int x = face.x(along, -1);
         int z = face.z(along, -1);
-        for (Marker marker : job.plan().markers()) {
+        for (Marker marker : againstWalls) {
             if (marker.pos().x() != x || marker.pos().z() != z || marker.pos().y() > high) {
                 continue;
             }

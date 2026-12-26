@@ -150,5 +150,7 @@ public final class OutsideBuilder implements Builder {
             Ground.path(job);
         }
         Ground.wayDown(job);
+        place.changes()
+                .forEach((pos, state) -> canvas.set(pos.getX(), pos.getY(), pos.getZ(), state));
     }
 }
