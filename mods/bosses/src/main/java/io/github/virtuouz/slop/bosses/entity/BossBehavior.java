@@ -1,8 +1,10 @@
 package io.github.virtuouz.slop.bosses.entity;
 
+import io.github.virtuouz.slop.bosses.config.GroupRules;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.projectile.Projectile;
 
 /**
@@ -59,6 +61,11 @@ public class BossBehavior {
         return 0;
     }
 
+    /** Whether its parts are where its weak state has them, for an attack in which it kneels. */
+    public boolean bows(Boss boss) {
+        return boss.isWeak();
+    }
+
     /** It has finished arriving. */
     public void arrived(Boss boss) {}
 
@@ -91,9 +98,27 @@ public class BossBehavior {
         return ParticleTypes.SOUL_FIRE_FLAME;
     }
 
+    /**
+     * Whether the pause after a hit is each attacker's own, so that nobody's blow stands in the way
+     * of another's.
+     */
+    public boolean pausesForEach() {
+        return false;
+    }
+
+    /** What counts for a group that fights it, given the config's rules for all bosses. */
+    public GroupRules rules(Boss boss, GroupRules usual) {
+        return usual;
+    }
+
     /** What a hit takes from it, given what it would take. */
     public float damageTaken(Boss boss, float amount) {
         return amount;
+    }
+
+    /** The same, for one to whom it matters what hit it. */
+    public float damageTaken(Boss boss, DamageSource source, float amount) {
+        return damageTaken(boss, amount);
     }
 
     /** It was defeated, and only its death is left to show. Stop whatever still attacks. */

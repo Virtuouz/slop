@@ -42,8 +42,8 @@ export function attacks({m,clip,bone,world,face,goTo,ground,R,Pm,Sc,at,ease,idle
    for(const[i,n]of['wing_right','wing_left'].entries())R(now,n,0,(i?-1:1)*18*k(.3),0);for(const n of['right','left']){R(now,'shin_'+n,-7*k(.3));R(now,'foot_'+n,-6*k(.4))}};
  out.gaze_open=act(2,'hold',(now,t)=>{// he shuts it first, as one does before looking hard
   looking(now,d=>at(t-d*.9,[.25,0],[1.45,1]),t);const shut=at(t,[0,0],[.35,1],[.85,1],[1.35,0]);Sc(now,'eye',1-.93*shut);R(now,'head',7*at(t,[0,0],[.5,1],[1.2,0]));R(now,'body',4*at(t,[0,0],[.45,1],[1.1,0]));trail(now,t,u=>-9*at(u,[.25,0],[1.45,1]))});
- out.gaze=act(3,'loop',(now,t)=>{looking(now,()=>1,t);const w=(k,p=0)=>S(TAU*(t/3*k+p))-S(TAU*p);R(now,'body',.7*w(1),0,.5*w(1,.2));Sc(now,'eye',1+.03*w(5));for(const[i,n]of ARMS.entries()){R(now,'fore_'+n,1.4*w(1,i*.13));R(now,'hand_'+n,2.4*w(1,i*.13+.15))}
-  R(now,'veil',3*w(2));for(const[i,n]of dangles.entries())R(now,n,3*w(1,i*.11));R(now,'halo',0,0,.8*w(1))},12);
+ // nothing on him moves but the eye: all the rest holds still
+ out.gaze=act(3,'loop',(now,t)=>{looking(now,()=>1,t);Sc(now,'eye',1+.035*S(TAU*t))},12);
  out.gaze_close=act(1.7,'once',(now,t)=>{looking(now,d=>1-at(t-d*.9,[.12,0],[1.2,1]),t);Sc(now,'eye',1-.9*at(t,[0,0],[.16,1],[.4,1],[.8,0]));R(now,'head',9*at(t,[0,0],[.3,1],[1.2,0]));R(now,'body',3*at(t,[.1,0],[.6,1],[1.5,0]));trail(now,t,u=>-9+9*at(u,[.12,0],[1.2,1]))});
 
  // ---- the vortex. The staff goes up beside his head, is held out over the ones below, and struck down at 4.0 s

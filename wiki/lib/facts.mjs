@@ -67,7 +67,7 @@ export function readFacts(root, problems) {
   const own = new Map(Object.keys(bosses.bosses).map(id => [id, { id, name: name(`entity.slop_bosses.${id}`), looks: bosses.bosses[id].looks, followers: [], abilities: new Map() }]));
   for (const [id, f] of Object.entries(bosses.followers)) own.get(f.boss).followers.push({ id, name: name(`entity.slop_bosses.${id}`), looks: f.looks });
   for (const [group, settings] of Object.entries(bosses.config)) {
-    if (['group', 'bosses', 'followers'].includes(group)) continue;
+    if (['group', 'bosses', 'followers', 'bula'].includes(group)) continue; // `bula` is how he wanders, no attack
     const owner = own.get(OWNERS[group] || group);
     if (!owner) problems.add('wiki/lib/facts.mjs', `config/slop_bosses.json has a new group "${group}". Say in OWNERS which boss it belongs to`);
     else if (OWNERS[group]) owner.abilities.set(group, settings);
