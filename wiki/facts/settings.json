@@ -2,6 +2,7 @@
   "slop_armor": {
     "boss_chance": 1.0,
     "chest_chance": 0.25,
+    "config_version": 2,
     "crafted_chance": 0.25,
     "crafted_max_rarity": "rare",
     "effects": {
@@ -14,7 +15,25 @@
     "enabled": true,
     "excluded": [],
     "fishing_chance": 0.25,
-    "free_pieces": false,
+    "found": {
+      "best_armor": 1.0,
+      "boss_chance": 0.1,
+      "deep_chest_chance": 0.01,
+      "deep_chests": [
+        "minecraft:chests/ancient_city",
+        "minecraft:chests/bastion_treasure",
+        "minecraft:chests/end_city_treasure"
+      ],
+      "raised_armor": 0.5,
+      "weights": [
+        40,
+        30,
+        20,
+        8,
+        2
+      ]
+    },
+    "free_pieces": true,
     "gem_chests": {
       "minecraft:chests/abandoned_mineshaft": "slop_armor:gems/webs",
       "minecraft:chests/ancient_city": "slop_armor:gems/deep",
@@ -34,24 +53,6 @@
     "mob_chance": 0.1,
     "reroll_levels": 10,
     "reroll_materials": 8,
-    "tiers": {
-      "boss_chance": 0.1,
-      "deep_chest_chance": 0.01,
-      "deep_chests": [
-        "minecraft:chests/ancient_city",
-        "minecraft:chests/bastion_treasure",
-        "minecraft:chests/end_city_treasure"
-      ],
-      "tier_4_armor": 0.5,
-      "tier_5_armor": 1.0,
-      "weights": [
-        40,
-        30,
-        20,
-        8,
-        2
-      ]
-    },
     "trade_chance": 0.25,
     "trims": {
       "disabled": [],
@@ -108,8 +109,10 @@
         "weak_damage_multiplier": 1.5,
         "weak_min_gap_seconds": 25.0,
         "weak_seconds": 6.0,
-        "weapon_max_tier": 5,
-        "weapon_min_tier": 4,
+        "weapon_score": [
+          170.0,
+          265.0
+        ],
         "xp": 500
       },
       "bula": {
@@ -129,8 +132,10 @@
         "weak_damage_multiplier": 1.75,
         "weak_min_gap_seconds": 25.0,
         "weak_seconds": 8.0,
-        "weapon_max_tier": 5,
-        "weapon_min_tier": 4,
+        "weapon_score": [
+          170.0,
+          265.0
+        ],
         "xp": 500
       },
       "celophane": {
@@ -150,8 +155,10 @@
         "weak_damage_multiplier": 1.5,
         "weak_min_gap_seconds": 25.0,
         "weak_seconds": 6.0,
-        "weapon_max_tier": 5,
-        "weapon_min_tier": 4,
+        "weapon_score": [
+          170.0,
+          265.0
+        ],
         "xp": 500
       },
       "frater": {
@@ -170,8 +177,10 @@
         "weak_damage_multiplier": 1.5,
         "weak_min_gap_seconds": 25.0,
         "weak_seconds": 6.0,
-        "weapon_max_tier": 4,
-        "weapon_min_tier": 3,
+        "weapon_score": [
+          145.0,
+          210.0
+        ],
         "xp": 150
       },
       "morwenna": {
@@ -191,8 +200,10 @@
         "weak_damage_multiplier": 1.5,
         "weak_min_gap_seconds": 25.0,
         "weak_seconds": 6.0,
-        "weapon_max_tier": 5,
-        "weapon_min_tier": 4,
+        "weapon_score": [
+          170.0,
+          265.0
+        ],
         "xp": 500
       },
       "ondine": {
@@ -212,8 +223,10 @@
         "weak_damage_multiplier": 1.5,
         "weak_min_gap_seconds": 25.0,
         "weak_seconds": 6.0,
-        "weapon_max_tier": 5,
-        "weapon_min_tier": 4,
+        "weapon_score": [
+          170.0,
+          265.0
+        ],
         "xp": 500
       },
       "placeholder": {
@@ -233,8 +246,10 @@
         "weak_damage_multiplier": 1.5,
         "weak_min_gap_seconds": 25.0,
         "weak_seconds": 6.0,
-        "weapon_max_tier": 0,
-        "weapon_min_tier": 0,
+        "weapon_score": [
+          0.0,
+          0.0
+        ],
         "xp": 0
       }
     },
@@ -243,7 +258,7 @@
       "hours_between": 25.0,
       "nearest": 72.0
     },
-    "config_version": 2,
+    "config_version": 3,
     "followers": {
       "morwenna": {
         "attack_pause_seconds": 2.5,
@@ -446,7 +461,7 @@
       "stilt_leg_spread": 4.5,
       "stilt_lowered_height": 1.0
     },
-    "config_version": 14,
+    "config_version": 15,
     "cosmetics": {
       "form_names": true,
       "particles": true,
@@ -1806,9 +1821,9 @@
         },
         {
           "weapon": {
-            "tiers": [
-              2,
-              3
+            "score": [
+              115.0,
+              165.0
             ],
             "type": "any"
           },
@@ -1823,9 +1838,9 @@
         },
         {
           "weapon": {
-            "tiers": [
-              1,
-              2
+            "score": [
+              85.0,
+              130.0
             ],
             "type": "any"
           },
@@ -1853,9 +1868,9 @@
         },
         {
           "weapon": {
-            "tiers": [
-              4,
-              5
+            "score": [
+              170.0,
+              265.0
             ],
             "type": "any",
             "named": {
@@ -1882,9 +1897,9 @@
         },
         {
           "weapon": {
-            "tiers": [
-              3,
-              4
+            "score": [
+              145.0,
+              210.0
             ],
             "type": "any",
             "named": {
@@ -2209,7 +2224,7 @@
       "nether_star": {
         "armor": 24.0,
         "chance_percent": 0.01,
-        "combat_health_percent": 25.0,
+        "combat_health_percent": 55.0,
         "health": 900.0,
         "melee_damage": 50.0,
         "normal_keyword_count_weights": [

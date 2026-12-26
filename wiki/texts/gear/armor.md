@@ -3,15 +3,17 @@ state: work
 
 Any armor can roll, the game's own and that of other mods. It keeps its look, its enchantments and its trim, and gains a rarity and effects. [Named sets](/gear/sets/) are armor of our own, with a bonus for wearing several pieces of one.
 
+You also find armor of ours that belongs to no set: wrap (light), mail (medium) or plate (heavy), each made of metal, bone or something arcane, with a lining that does something of its own. The cut decides the shape, and any pieces go together.
+
 Elytra, heads, shields and the armor of animals don't roll. Armor you already have stays as it is until you [roll it at an anvil](/gear/finding/#anvil).
 
-## tiers
-Up to tier III the tier only says which armor it is. Tiers IV and V are netherite that protects a little better. The armor bar is already full with netherite and can't show it. It helps against hard hits, and hardly against small ones.
+## found
+Most armor you find protects as much as the same piece made by hand. Now and then it is netherite that protects a little better, by up to {armor.found.best_armor} armor points. The armor bar is already full with netherite and can't show it, so the tooltip says what it is worth. It helps against hard hits, and hardly against small ones.
 
 ## rarity
 Rarity says how many effects a piece has and how many gem slots. The slots are for [gems made for armor](/gear/gems/).
 
-On [named sets](/gear/sets/) it also decides how a piece looks, from plain to grand, each piece for itself. That is only for the eye. All other armor keeps its look.
+On armor of our own, [named sets](/gear/sets/) as well as wrap, mail and plate, it also decides how a piece looks, from plain to grand, each piece for itself. That is only for the eye. The game's own armor and that of other mods keeps its look.
 
 ## effects
 They change how you move and fight, and none of them keeps you alive by itself. Each costs a little protection. The same effect on a second piece counts half.

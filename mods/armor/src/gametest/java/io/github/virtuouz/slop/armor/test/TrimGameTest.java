@@ -65,6 +65,7 @@ import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.item.alchemy.Potions;
 import net.minecraft.world.item.armortrim.ArmorTrim;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 
 /** What trims do: each pattern, how pieces count together, and when materials help. */
@@ -256,8 +257,9 @@ public final class TrimGameTest implements FabricGameTest {
         ArmorConfig.file()
                 .save(
                         new ArmorConfig(
+                                config.version(),
                                 config.enabled(),
-                                config.tiers(),
+                                config.found(),
                                 config.effects(),
                                 config.chances(),
                                 config.excluded(),
@@ -424,6 +426,15 @@ public final class TrimGameTest implements FabricGameTest {
                 });
     }
 
+    /** Village water runs through a test that has no ground of its own, and carries items away. */
+    private static void floor(GameTestHelper helper) {
+        for (int x = 0; x < 8; x++) {
+            for (int z = 0; z < 8; z++) {
+                helper.setBlock(new BlockPos(x, 1, z), Blocks.STONE);
+            }
+        }
+    }
+
     private static ItemEntity drop(GameTestHelper helper, Item item, double x, double z) {
         Vec3 at = helper.absoluteVec(new Vec3(x, 2, z));
         ItemEntity entity =
@@ -435,6 +446,7 @@ public final class TrimGameTest implements FabricGameTest {
 
     @GameTest(template = EMPTY_STRUCTURE, batch = "trim_coast", timeoutTicks = 200)
     public void coastDrawsItemsIn(GameTestHelper helper) {
+        floor(helper);
         ServerPlayer wearer = player(helper, new Vec3(1, 2, 1));
         ServerPlayer farther = player(helper, new Vec3(1, 2, 0));
         alike(helper, wearer, "coast", 1);
@@ -489,6 +501,7 @@ public final class TrimGameTest implements FabricGameTest {
 
     @GameTest(template = EMPTY_STRUCTURE)
     public void coastLeavesItemsToAFullInventory(GameTestHelper helper) {
+        floor(helper);
         ServerPlayer player = player(helper, new Vec3(1, 2, 1));
         alike(helper, player, "coast", 4);
         for (int i = 0; i < 36; i++) {

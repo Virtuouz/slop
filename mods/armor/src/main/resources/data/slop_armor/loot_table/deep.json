@@ -10,9 +10,9 @@
           "functions": [
             {
               "function": "slop_armor:armor",
-              "tiers": [
-                4,
-                5
+              "score": [
+                170,
+                265
               ]
             }
           ]
