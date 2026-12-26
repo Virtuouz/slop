@@ -25,6 +25,19 @@ Leave out what you don't need, and the land keeps what its dimension usually has
 
 Sand and gravel never hang over a hole, as the lowest block becomes solid. Ores only grow in stone and its like, so `/slop_biomes check` warns if your rock takes them away.
 
+### Sky, fog, light and sound
+The `mood` of Grey Wood gives it grey skies, falling ash and sounds from a soul sand valley. The colors, particles, sounds and music belong to the game's biome, so everyone gets them.
+
+{{example mods/biomes/src/main/resources/resourcepacks/example/data/slop_biomes_example/slop_biomes/mood/grey.json}}
+
+The `client` part adds three effects for players who also install Slop Biomes. Each strength goes from 0 to 1 and starts at 0.
+
+- `fog` brings the fog closer. Set `fog_top` to a height, as in the moor below, to let players climb out of it. It thins over the last 16 blocks.
+- `darken` takes away a share of the sky's brightness.
+- `pulse` dims the daylight and brings it back over eight seconds. At full strength the dip is 12 %. This only changes the picture.
+
+Server mods can listen for `BiomeEvents.FIRST_VISIT`. It gives the player and biome once per player and biome ID in a world. Slop Titles handles its own cards, so the signal adds no announcement.
+
 ### Another biome from the same parts
 Write `base` and only what is different. `null` takes something out: this moor has no trees and no creepers.
 
@@ -44,7 +57,7 @@ Here is the day list from a test. The two monsters can appear in sunlight. The u
 
 {{example mods/biomes/src/gametest/resources/data/slop_biomes_test/slop_biomes/life/residents.json#families}}
 
-The optional `boss` is an entity id. A wandering boss prefers land that names it when choosing among possible places. It can still come elsewhere and the chance of a visit stays the same. These preferences need no other mod to load.
+The optional `boss` is an entity id. Set it to `slop_bosses:bula` and [Bula](/bosses/bula/) favors this land when choosing where to appear. He can still come elsewhere and the chance of a visit stays the same. These preferences need no other mod to load.
 
 ### Where it is
 `location` has an entry for each dimension. `instead_of` names the game's biomes whose place it may take. Then there are two kinds:

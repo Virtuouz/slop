@@ -42,6 +42,7 @@ const fails = (change, ...says) => assert.throws(() => build({ change }), e => {
   return true;
 });
 const pagesOf = out => fs.readdirSync(out, { recursive: true }).map(String).filter(f => /\.(html|json|js|svg|css)$/.test(f) && !f.startsWith('models'));
+const behindVeils = html => [...html.matchAll(/data-veil="([^"]*)"/g)].map(m => Buffer.from(m[1], 'base64').toString()).join('\n');
 
 let site;
 before(() => { site = build(); });
@@ -80,7 +81,7 @@ test('a new mob fails the build until it has its texts', () => {
 });
 
 /** The project with the example biomes and a test biome as if the mod had them as its own. */
-function withBiomes(at) {
+function withBiomes(at, boss) {
   const copy = path.join(place, at);
   for (const mod of ['core', ...fs.readdirSync(path.join(root, 'mods')).map(m => `mods/${m}`)]) {
     for (const part of ['src', 'sample-config.json', 'build.gradle', 'gradle.properties']) if (fs.existsSync(path.join(root, mod, part))) fs.cpSync(path.join(root, mod, part), path.join(copy, mod, part), { recursive: true });
@@ -95,6 +96,10 @@ function withBiomes(at) {
   const lang = path.join(biomes, 'resources/assets/slop_biomes_example/lang/en_us.json');
   fs.mkdirSync(path.dirname(lang), { recursive: true });
   fs.writeFileSync(lang, JSON.stringify({ 'biome.slop_biomes_example.grey_wood': 'Grey Wood', 'biome.slop_biomes_example.grey_moor': 'Sallow Moor', 'biome.slop_biomes_example.ash': 'Cinder Waste' }));
+  const file = path.join(biomes, 'resources/data/slop_biomes_example/slop_biomes/biome/grey_wood.json');
+  const life = readJson(path.join(tests, 'slop_biomes/life/residents.json'));
+  if (boss) life.boss = boss;
+  fs.writeFileSync(file, JSON.stringify({ ...readJson(file), life }));
   return copy;
 }
 const biomeTexts = t => {
@@ -121,9 +126,6 @@ test('there is no page about biomes while the mods have none', () => {
 test('a biome gets a page from its files, and a rare one only after a click', () => {
   const copy = withBiomes('biomes');
   assert.throws(() => build({ root: copy }), /the text about the biome slop_biomes_example:grey_wood is missing/);
-  const file = path.join(copy, 'mods/biomes/src/main/resources/data/slop_biomes_example/slop_biomes/biome/grey_wood.json');
-  const life = readJson(path.join(root, 'mods/biomes/src/gametest/resources/data/slop_biomes_test/slop_biomes/life/residents.json'));
-  fs.writeFileSync(file, JSON.stringify({ ...readJson(file), life }));
   const s = build({ root: copy, change: biomeTexts });
   const wood = s.read('biomes/grey_wood/index.html');
   assert.match(wood, /<h1>Grey Wood<\/h1>/);
@@ -136,15 +138,13 @@ test('a biome gets a page from its files, and a rare one only after a click', ()
   assert.match(wood, /By day.*Blaze .*weight 3/);
   assert.match(wood, /At night.*Cow .*limit 2 per chunk/);
   assert.match(wood, /Hoglin ×4/);
-  assert.match(wood, /Preferred by/);
-  assert.doesNotMatch(wood, /Bula/);
-  assert.ok([...wood.matchAll(/data-veil="([^"]*)"/g)].some(m => Buffer.from(m[1], 'base64').toString('utf8').includes('Bula')));
+  assert.match(wood, /Preferred by.*Bula/);
   assert.match(s.read('mods/biomes/index.html'), /href="\/slop\/biomes\/"/);
   // The rare ones are in no address, list or search.
   for (const name of ['grey_moor', 'ash']) assert.ok(!fs.existsSync(path.join(s.out, 'biomes', name)));
   const open = pagesOf(s.out).map(f => s.read(f)).join('\n').replace(/data-veil="[^"]*"/g, '');
   assert.deepEqual(leaks(open, ['Sallow Moor', 'Cinder Waste']), []);
-  const hidden = [...s.read('biomes/index.html').matchAll(/data-veil="([^"]*)"/g)].map(m => Buffer.from(m[1], 'base64').toString('utf8')).join();
+  const hidden = behindVeils(s.read('biomes/index.html'));
   assert.match(hidden, /Sallow Moor/);
   assert.match(hidden, /Cinder Waste/);
 });
@@ -178,37 +178,73 @@ test('numbers in texts are those of the project, at the size of the boss', () =>
   assert.ok(site.read('mobs/creeper/netherite/index.html').includes(`<span>Warning</span> ${grown.netherite.cataclysm_windup_seconds} s`));
 });
 
-test('nothing gives a surprise away', () => {
-  const { words } = readSpoilers(path.join(root, 'wiki/spoilers.json'));
-  assert.ok(words.length > 1);
-  for (const f of pagesOf(site.out)) {
-    assert.deepEqual(leaks(site.read(f), words), [], f);
-    assert.deepEqual(leaks(f, words), []);
+test('Bula and his fight are in the open, with only his worn model', () => {
+  const page = site.read('bosses/bula/index.html');
+  assert.match(site.read('bosses/index.html'), /href="\/slop\/bosses\/bula\/"/);
+  assert.match(page, /<title>Bula · Slop wiki<\/title>/);
+  assert.match(page, /fallen angel/);
+  assert.match(page, /models\/bula-worn-bula/);
+  assert.doesNotMatch(page, /data-veil|pristine/);
+  assert.ok(!fs.existsSync(path.join(site.out, 'models/bula.json')));
+  const search = new Set(JSON.parse(site.read('search.json')).map(e => e.u));
+  assert.ok(search.has('bosses/bula/'));
+  for (const [where, ids] of [
+    ['bosses/bula/', ['gaze', 'vortex', 'severance', 'judgment', 'cavalcade', 'procession', 'garden', 'firmament', 'hand', 'binding', 'peel', 'possession']],
+    ['commands/', ['possess', 'possess-alone', 'bula-peel', 'bula-wake', 'bula-sleep'].map(id => `slop-bosses-${id}`)],
+    ['settings/bosses/', ['bula-hours-between', 'bula-nearest', 'bula-days-he-stays']],
+    ['gear/armor/', ['trim-bula']],
+    ['progress/', ['i229', 'i230', 'i231']],
+  ]) {
+    const html = site.read(`${where}index.html`);
+    for (const id of ids) {
+      assert.ok(html.includes(`id="${id}"`), id);
+      assert.ok(search.has(`${where}#${id}`), id);
+    }
   }
-  const hidden = issues.filter(i => [173, 174, 229, 231].includes(i.number));
-  assert.equal(hidden.length, 4);
-  for (const i of hidden) {
-    assert.ok(!site.read('progress/index.html').replace(/data-veil="[^"]*"/g, '').includes(`issues/${i.number}"`), `#${i.number} can be seen`);
-    assert.ok(!site.read('search.json').includes(`#${i.number}"`));
+  for (const f of pagesOf(site.out).filter(f => f.endsWith('.html'))) {
+    assert.doesNotMatch(behindVeils(site.read(f)), /bula|fallen angel|issues\/(229|230|231)"/i, f);
+  }
+});
+
+test('nothing gives a surprise away', () => {
+  const spoilers = readSpoilers(path.join(root, 'wiki/spoilers.json'));
+  for (const word of ['celophane_veil', 'celophane_cosmos', 'arm_veil', 'arm_cosmos']) assert.ok(spoilers.words.includes(word), word);
+  // The saved sample predates the issues for her later forms.
+  for (const number of [390, 391, 392, 395, 402, 403, 404]) assert.ok(spoilers.hides({ number, title: 'Another form' }), number);
+  for (const f of pagesOf(site.out)) {
+    assert.deepEqual(leaks(site.read(f), spoilers.words), [], f);
+    assert.deepEqual(leaks(f, spoilers.words), []);
+  }
+  const progress = site.read('progress/index.html');
+  for (const n of [173, 174]) {
+    assert.ok(behindVeils(progress).includes(`issues/${n}"`));
+    assert.ok(!progress.includes(`issues/${n}"`), `#${n} can be seen`);
+    assert.ok(!site.read('search.json').includes(`#${n}"`));
   }
   // It is there for those who ask.
-  const veils = [...site.read('surprises/index.html').matchAll(/data-veil="([^"]*)"/g)].map(m => Buffer.from(m[1], 'base64').toString());
-  assert.ok(veils.some(v => v.includes(words[0])));
-  const page = fs.readdirSync(path.join(site.out, 'surprise')).map(d => site.read(`surprise/${d}/index.html`));
-  assert.equal(page.length, 3);
+  const veils = behindVeils(site.read('surprises/index.html'));
+  assert.match(veils, /The sky of the End breaks/);
+  assert.match(veils, /Calling Celophane back/);
+  checkHiddenPages(site, 2);
+});
+
+function checkHiddenPages(s, count) {
+  const page = fs.readdirSync(path.join(s.out, 'surprise')).map(d => s.read(`surprise/${d}/index.html`));
+  assert.equal(page.length, count);
   for (const p of page) {
     assert.match(p, /<title>A surprise · Slop wiki<\/title>/);
     assert.match(p, /property="og:title" content="A surprise"/);
     assert.match(p, /name="robots" content="noindex"/);
   }
-});
+}
 
 test('a slip fails the build: a surprise named in an open text', () => {
-  fails(t => edit(t, 'pages/start.md', /Slop is a set/, 'Meet Bula. Slop is a set'), /start\/index\.html: gives a surprise away: "Bula"/);
+  fails(t => edit(t, 'pages/start.md', /Slop is a set/, 'Meet celophane_veil. Slop is a set'), /start\/index\.html: gives a surprise away: "celophane_veil"/);
 });
 
 test('a boss, an ability and an item can be a surprise', () => {
-  const s = build({ change: t => {
+  const s = build({ root: withBiomes('hidden-boss', 'slop_bosses:ondine'), clips: path.join(root, 'wiki/clips'), change: t => {
+    biomeTexts(t);
     edit(t, 'bosses/ondine.md', /^/, 'spoiler:\n');
     edit(t, 'mobs/spider.md', /## ambush\n/, '## ambush\nspoiler: Something from above\n');
     edit(t, 'items.md', /## gravemaker\n/, '## gravemaker\nspoiler:\n');
@@ -218,6 +254,12 @@ test('a boss, an ability and an item can be a surprise', () => {
     // Her trim hides with her. Only the link to her page has to go.
     edit(t, 'gear/trims.md', /\[Ondine\]\(\/bosses\/ondine\/\)/, 'Ondine');
   }, issues: issues.filter(i => !/Ondine|Gravemaker/.test(i.title)) });
+  const wood = s.read('biomes/grey_wood/index.html');
+  assert.match(wood, /Preferred by/);
+  assert.doesNotMatch(wood, /Ondine/);
+  assert.match(behindVeils(wood), /Ondine/);
+  assert.match(behindVeils(s.read('surprises/index.html')), /Ondine/);
+  checkHiddenPages(s, 5); // Two stories, two rare biomes and Ondine.
   for (const f of pagesOf(s.out)) assert.deepEqual(leaks(s.read(f), ['Ondine', 'Gravemaker']), [], f);
   assert.ok(!fs.readdirSync(path.join(s.out, 'models')).some(f => f.includes('ondine')));
   assert.ok(!fs.readdirSync(path.join(s.out, 'pictures')).some(f => f.includes('ondine')));
@@ -234,13 +276,14 @@ test('an issue cannot put anything into the page', () => {
     { number: 9001, title, state: 'open', labels: [{ name: 'mod:combat' }, { name: '"><script>' }], body: 'secret body', user: { login: 'someone' } },
     { number: 9002, title: 'A stranger’s issue', state: 'open', labels: [] },
     { number: 9003, title: 'A pull request', state: 'open', labels: [{ name: 'mod:combat' }], pull_request: {} },
-    { number: 9004, title: 'About bula, by accident', state: 'open', labels: [{ name: 'mod:bosses' }] },
+    { number: 9004, title: 'About Celophane_Cosmos, by accident', state: 'open', labels: [{ name: 'mod:bosses' }] },
   ]) });
   const page = s.read('progress/index.html');
   assert.ok(page.includes(escape(title)));
   for (const f of pagesOf(s.out).filter(f => f.endsWith('.html'))) assert.ok(!/<script>|<img src=x/.test(s.read(f)), f);
   assert.ok(!/secret body|stranger|A pull request|someone/.test(page));
-  assert.deepEqual(leaks(page, ['Bula']), []);
+  assert.deepEqual(leaks(page, ['celophane_cosmos']), []);
+  assert.match(behindVeils(page), /About Celophane_Cosmos, by accident/);
   assert.equal(JSON.parse(s.read('search.json')).find(e => e.t === title).u, 'progress/#i9001');
 });
 
