@@ -3,9 +3,9 @@ package io.github.virtuouz.slop.bosses.morwenna;
 import io.github.virtuouz.slop.bosses.attack.Attack;
 import io.github.virtuouz.slop.bosses.attack.Ending;
 import java.util.ArrayList;
-import java.util.HashSet;
+import java.util.HashMap;
 import java.util.List;
-import java.util.Set;
+import java.util.Map;
 import java.util.UUID;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.effect.MobEffects;
@@ -37,7 +37,8 @@ abstract class FlameAttack<S> extends Attack<S> {
     @Nullable private RingGround ground;
     private int ringsSince;
     private int ring = -1;
-    private final Set<UUID> hit = new HashSet<>();
+    // By which ring someone was hit last.
+    private final Map<UUID, Integer> hit = new HashMap<>();
 
     FlameAttack(Start<S> start) {
         super(start);
@@ -91,14 +92,14 @@ abstract class FlameAttack<S> extends Attack<S> {
         }
         if (burning != ring) {
             ring = burning;
-            hit.clear();
             sound(middle, SoundEvents.BLAZE_SHOOT, 3, 0.5F);
         }
         double most = course.outer(ring) + 1;
         for (LivingEntity one :
                 victims(new AABB(middle, middle).inflate(most, most + course.height(), most))) {
-            if (!hit.contains(one.getUUID()) && burns(one) && burn(one)) {
-                hit.add(one.getUUID());
+            // The ring after the one that hit them spares them: there is no time to turn back in.
+            if (hit.getOrDefault(one.getUUID(), -2) < ring - 1 && burns(one) && burn(one)) {
+                hit.put(one.getUUID(), ring);
             }
         }
     }

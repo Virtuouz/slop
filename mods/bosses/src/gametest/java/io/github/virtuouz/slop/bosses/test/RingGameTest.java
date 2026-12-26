@@ -20,6 +20,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.animal.Cow;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
@@ -31,13 +32,16 @@ public final class RingGameTest implements FabricGameTest {
     // Blocks a tick.
     private static final double WALK = 0.2158;
     // After the first mark, as in her file.
-    private static final int FIRST = 32;
-    private static final int FIRST_AT_HER_FEET = 24;
-    private static final int BEAT = 20;
-    private static final int BURN = 6;
-    private static final int RINGS = 7;
-    private static final double START = 3;
-    private static final double WIDTH = 3;
+    private static final int FIRST = 28;
+    private static final int FIRST_AT_HER_FEET = 28;
+    private static final int BEAT = 13;
+    private static final int BURN = 4;
+    private static final int RINGS = 5;
+    private static final double START = 4;
+    private static final double WIDTH = 4;
+    private static final double SPRINT = 0.2806;
+    // Ticks until someone acts on what they see: a quarter of a second, and 150 ms on the way.
+    private static final int LATE = 8;
     // From the start of the answer to its first mark.
     private static final int HANDS_UP = 8;
 
@@ -66,9 +70,7 @@ public final class RingGameTest implements FabricGameTest {
 
     /** The rings that end a dance without the dance: the answer, but from where those begin. */
     private static Boss withRings(Scene scene) {
-        return morwenna(
-                scene,
-                "\"answer\": {\"settings\": {\"rings\": {\"start\": 3, \"warn_seconds\": 1.6}}}");
+        return morwenna(scene, "\"answer\": {\"settings\": {\"rings\": {\"start\": 4}}}");
     }
 
     private static void cast(Scene scene, Boss boss, String attack) {
@@ -92,14 +94,15 @@ public final class RingGameTest implements FabricGameTest {
     }
 
     /**
-     * From the worst place in a ring, its outer edge, and from the middle of others: they stay
-     * until the ring before theirs has burnt out, and then walk in over its ground.
+     * Walking only, a quarter of a second to react and 150 ms of delay: from the worst place in a
+     * ring, its outer edge, and from the middle of others. They walk to its inner edge when it is
+     * marked, wait there until the ring before it has burnt out, and step in over its ground.
      */
     @GameTest(template = EMPTY_STRUCTURE, batch = "bosses", timeoutTicks = 400)
     public void whoStepsInwardInTimeTakesNothing(GameTestHelper helper) {
         Scene scene = new Scene(helper, 480);
         Boss boss = withRings(scene);
-        double[] from = {5.95, 8.95, 10.5, 14.95, 19, 23.9};
+        double[] from = {5.5, 7.95, 8.5, 11.95, 14, 15.95, 19.95, 21, 23.95};
         List<ServerPlayer> players = new ArrayList<>();
         for (double away : from) {
             players.add(scene.player(away, 0));
@@ -114,10 +117,11 @@ public final class RingGameTest implements FabricGameTest {
             int since = ++tick[0] - ARRIVED - HANDS_UP;
             for (int i = 0; i < from.length; i++) {
                 int ring = (int) ((from[i] - START) / WIDTH);
-                double safe = START + ring * WIDTH - 0.05;
-                int free = ring == 0 ? 0 : FIRST + (ring - 1) * BEAT + BURN;
-                if (since > free && at[i] > safe) {
-                    at[i] = Math.max(safe, at[i] - WALK);
+                double border = START + ring * WIDTH;
+                boolean out = ring == 0 || since >= FIRST + (ring - 1) * BEAT + BURN + LATE;
+                double to = border + (out ? -0.05 : 0.05);
+                if (since >= ring * BEAT + LATE && at[i] > to) {
+                    at[i] = Math.max(to, at[i] - WALK);
                     scene.move(players.get(i), around(boss, i, at[i]));
                 }
             }
@@ -126,10 +130,63 @@ public final class RingGameTest implements FabricGameTest {
                 ARRIVED + HANDS_UP + FIRST + RINGS * BEAT + 10,
                 () -> {
                     for (int i = 0; i < from.length; i++) {
-                        scene.check(at[i] < from[i] - 1, "Went in from " + from[i]);
+                        scene.check(at[i] < from[i] - 0.5, "Went in from " + from[i]);
                         scene.near(players.get(i).getHealth(), 20, 0.01, "From " + from[i]);
                     }
                     scene.check(rings(scene).isEmpty(), "All over");
+                    scene.end();
+                });
+    }
+
+    /**
+     * Sprinting straight out, a quarter of a second after the first mark: whoever was near her is
+     * caught, and by no two rings in a row. From farther out the 1.4 seconds are lead enough, also
+     * from inside the first ring.
+     */
+    @GameTest(template = EMPTY_STRUCTURE, batch = "bosses", timeoutTicks = 400)
+    public void theyCatchWhoSprintsAwayFromBesideHer(GameTestHelper helper) {
+        Scene scene = new Scene(helper, 492);
+        Boss boss = withRings(scene);
+        double[] from = {0.5, 1.2, 2, 2.5, 3.6, 6};
+        List<ServerPlayer> players = new ArrayList<>();
+        List<List<Integer>> hits = new ArrayList<>();
+        float[] health = new float[from.length];
+        for (int i = 0; i < from.length; i++) {
+            ServerPlayer player = scene.player(from[i], 0);
+            player.getAttribute(Attributes.MAX_HEALTH).setBaseValue(100);
+            player.setHealth(100);
+            health[i] = 100;
+            scene.move(player, around(boss, i, from[i]));
+            players.add(player);
+            hits.add(new ArrayList<>());
+        }
+        scene.after(ARRIVED, () -> cast(scene, boss, "answer"));
+        int[] tick = new int[1];
+        helper.onEachTick(() -> {
+            int since = ++tick[0] - ARRIVED - HANDS_UP;
+            for (int i = 0; i < from.length; i++) {
+                float now = players.get(i).getHealth();
+                if (health[i] - now > 3) {
+                    hits.get(i).add(since);
+                }
+                health[i] = now;
+                if (since >= 5 && since < FIRST + RINGS * BEAT) {
+                    double away = from[i] + SPRINT * (since - 4);
+                    scene.move(players.get(i), around(boss, i, away));
+                }
+            }
+        });
+        scene.after(
+                ARRIVED + HANDS_UP + FIRST + RINGS * BEAT,
+                () -> {
+                    for (int i = 0; i < from.length; i++) {
+                        List<Integer> of = hits.get(i);
+                        scene.check(of.isEmpty() == from[i] > 3, "From " + from[i] + ": " + of);
+                        for (int k = 1; k < of.size(); k++) {
+                            int between = of.get(k) - of.get(k - 1);
+                            scene.check(between > BEAT + BURN, "A chance between: " + of);
+                        }
+                    }
                     scene.end();
                 });
     }
@@ -139,7 +196,7 @@ public final class RingGameTest implements FabricGameTest {
     public void whoStaysIsHitOnceAndLives(GameTestHelper helper) {
         Scene scene = new Scene(helper, 481);
         Boss boss = withRings(scene);
-        double[] from = {3.1, 6, 12.5, 17.9, 23.5};
+        double[] from = {4.1, 8, 12.5, 17.9, 23.5};
         List<ServerPlayer> players = new ArrayList<>();
         Map<ServerPlayer, Integer> hits = new HashMap<>();
         Map<ServerPlayer, Float> health = new HashMap<>();
@@ -148,7 +205,7 @@ public final class RingGameTest implements FabricGameTest {
             scene.move(player, around(boss, i, from[i]));
             players.add(player);
         }
-        ServerPlayer besideHer = scene.player(2.2, 0);
+        ServerPlayer besideHer = scene.player(3.6, 0);
         scene.after(ARRIVED, () -> cast(scene, boss, "answer"));
         helper.onEachTick(() -> {
             for (ServerPlayer player : players) {
@@ -196,7 +253,7 @@ public final class RingGameTest implements FabricGameTest {
                 ARRIVED - 1,
                 () -> {
                     for (int i = 0; i < 60; i++) {
-                        cows.add(cow(scene, around(boss, i * 2.399963, 3.2 + i * 20.0 / 60)));
+                        cows.add(cow(scene, around(boss, i * 2.399963, 4.2 + i * 19.6 / 60)));
                     }
                 });
         scene.after(ARRIVED, () -> cast(scene, boss, "answer"));
@@ -283,7 +340,7 @@ public final class RingGameTest implements FabricGameTest {
         scene.after(ARRIVED, () -> cast(scene, boss, "answer"));
         helper.onEachTick(() -> {
             int since = ++tick[0] - ARRIVED - HANDS_UP;
-            if (since > 10 && since < FIRST_AT_HER_FEET && at[0] < 3.2) {
+            if (since > 10 && since < FIRST_AT_HER_FEET && at[0] < 4.2) {
                 at[0] += WALK;
             } else if (since > FIRST_AT_HER_FEET + BURN && at[0] > 2) {
                 at[0] -= WALK;
@@ -305,7 +362,10 @@ public final class RingGameTest implements FabricGameTest {
         Scene scene = new Scene(helper, 485);
         ServerPlayer player = scene.player(0, 8);
         player.setInvulnerable(true);
-        Boss boss = morwenna(scene, "\"dance\": {\"settings\": {\"seconds\": 1.6}}");
+        Boss boss =
+                morwenna(
+                        scene, // Slower ones, or they would be over before she can leave.
+                        "\"dance\": {\"settings\": {\"seconds\": 1.6, \"rings\": {\"beat_seconds\": 2}}}");
         Vec3 stood = boss.position();
         // The lift, one pair of waves, her hands coming down, and three seconds spent.
         int free = 20 + 32 + 24 + 60 + 3;

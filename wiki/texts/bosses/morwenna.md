@@ -6,7 +6,7 @@ under: pool
 She rises from her pool in the Nether, an eclipse behind her head. She is slow and solemn, and never walks after anyone.
 
 ## dance: Dance of the Flame Pillars
-She waves one hand after the other for {seconds} s. Each wave marks a circle for every player, at their place or where they are heading, and a moment later a pillar of black flame stands in it. Leave each circle before the next wave. At the end she raises both hands, and rings of fire spread from her to {rings.reach} blocks away, one after the other. The ground turns black before it burns. Wait until the ring in front of yours has burnt out, then step **inward** onto its ground. Meanwhile she is spent for {recovery_seconds} s, and right beside her nothing burns.
+She waves one hand after the other for {seconds} s. Each wave marks a circle for every player, at their place or where they are heading, and a moment later a pillar of black flame stands in it. Leave each circle before the next wave. At the end she raises both hands, and rings of fire spread from her to {rings.reach} blocks away, one after the other, a little faster than you can sprint. The ground turns black before it burns. Walk to the inner border of your ring, wait until the one in front of you has burnt out, then step **inward** onto its ground. Meanwhile she is spent for {recovery_seconds} s, and within {rings.start} blocks of her nothing burns.
 
 ## teleport: Into the Pool
 animation: sink

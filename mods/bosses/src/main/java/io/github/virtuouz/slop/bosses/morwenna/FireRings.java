@@ -8,14 +8,14 @@ import net.minecraft.nbt.CompoundTag;
 /**
  * Rings of black flame that spread over the ground, one after the other on a steady beat, each
  * right outside the last. A ring is marked before it burns, burns for a moment all around, and is
- * out before the next one rises. So the way past one is inward, onto the ground that has just
- * burnt. Distances are in blocks.
+ * out before the next one rises. They travel a little faster than a player sprints, so the way past
+ * one is inward, onto the ground that has just burnt. Distances are in blocks.
  *
  * @param start from the middle to the first ring; 0 for one that burns the middle too
- * @param width of each ring. It has to be walked in one beat
+ * @param width of each ring. Divided by the beat it is how fast they travel
  * @param reach no ring goes farther out than this
  * @param height whoever's feet are higher over the ground isn't hit
- * @param warnSeconds from the first mark to the first fire
+ * @param warnSeconds how long each is marked before it burns. In that time it has to be walked
  * @param beatSeconds from one fire to the next
  * @param burnSeconds how long each hurts
  * @param damage once for each ring
@@ -34,10 +34,10 @@ public record FireRings(
         double fireSeconds,
         double fireResistantShare) {
     /** The rings that end her dance. */
-    static final FireRings USUAL = new FireRings(3, 3, 24, 5, 1.6, 1, 0.3, 6, 4, 0.4);
+    static final FireRings USUAL = new FireRings(4, 4, 24, 5, 1.4, 0.65, 0.2, 6, 4, 0.4);
 
     /** Her answer to a crowd: these begin under her feet. */
-    static final FireRings FROM_HER_FEET = new FireRings(0, 3, 24, 5, 1.2, 1, 0.3, 6, 4, 0.4);
+    static final FireRings FROM_HER_FEET = new FireRings(0, 4, 24, 5, 1.4, 0.65, 0.2, 6, 4, 0.4);
 
     /** So long nothing burns between two rings, at the least. */
     private static final double LEAST_GAP = 0.3;
@@ -112,12 +112,12 @@ public record FireRings(
     /**
      * The same as the server hits by it and a player's game draws it.
      *
-     * @param first the tick in which the first burns
+     * @param first the tick in which the first burns, and for how many each is marked
      */
     public record Course(
             double start, double width, double height, int count, int first, int beat, int burn) {
         /** How long the last flames take to sink, when they no longer hurt. */
-        public static final int SINK = 6;
+        public static final int SINK = 4;
 
         public double inner(int ring) {
             return start + ring * width;

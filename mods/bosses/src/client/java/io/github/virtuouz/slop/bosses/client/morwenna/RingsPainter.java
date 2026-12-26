@@ -10,16 +10,18 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Morwenna's rings of fire, all of them in one drawing. The next ring lies on the ground between
- * two bright borders, and the black fills it from the inside as its time runs out; the border of
- * the one after it glows faintly. Then black flame stands on all of it, and sinks at once when it
- * no longer hurts: ground without a mark is safe.
+ * Morwenna's rings of fire, all of them in one drawing. The next rings lie on the ground between
+ * bright borders, and the black fills each from the inside as its time runs out; the border of the
+ * one after them glows faintly. Then black flame stands on all of it, and sinks at once when it no
+ * longer hurts: ground without a mark is safe. Near their tips the flames stand apart, so that
+ * whoever is behind them still sees her.
  */
 public final class RingsPainter {
     private static final double SLICE = 0.5;
     // Blocks that one picture of the flames and of the ground covers.
     private static final double FLAME = 6;
     private static final double GROUND = 4;
+    private static final double SCORCH = 4;
     private static final double BORDER = 0.4;
     private static final int MOMENTS = 4;
     // Ticks the flames take to stand, and how long each moment of them is shown.
@@ -104,13 +106,13 @@ public final class RingsPainter {
         FireRings.Course course = rings.course;
         for (int ring = 0; ring < course.count(); ring++) {
             float left = course.burnsFrom(ring) - age;
-            float ready = ring == 0 ? course.first() : course.beat();
+            float ready = course.first();
             if (left > ready + course.beat() || left < -course.burn() - FireRings.Course.SINK) {
                 continue;
             }
             Band band = rings.band(ring);
             if (left > ready) {
-                // The one after the next. Its inner border is the other's outer one.
+                // Not marked yet. Its inner border is the other's outer one.
                 double strength = 0.25 + 0.3 * (1 - (left - ready) / course.beat());
                 border(paint, at, band, band.outer, true, strength);
                 continue;
@@ -122,10 +124,13 @@ public final class RingsPainter {
                 }
                 border(paint, at, band, band.outer, true, 1);
             }
+            double sink = Math.max(0, (-left - course.burn()) / FireRings.Course.SINK);
             if (left < RISE) {
                 double up = Math.min(1, 1 - left / RISE);
-                double sink = (-left - course.burn()) / FireRings.Course.SINK;
-                flames(paint, at, band, ring, age, course.height() * up * (1 - Math.max(0, sink)));
+                flames(paint, at, band, ring, age, course.height() * up * (1 - sink));
+            }
+            if (left <= 0) {
+                scorch(paint, at, band, 1 - sink);
             }
         }
     }
@@ -136,31 +141,60 @@ public final class RingsPainter {
 
     /** The black, as far out as the time has run. */
     private static void fill(Paint paint, Vec3 at, Band band, double share) {
-        Paint.Brush black = paint.solid("black_flame_ground");
-        double end = band.inner + (band.outer - band.inner) * share;
-        double around = Math.max(1, Math.round(band.outer * Math.PI * 2 / GROUND));
-        for (int slice = 0; slice < band.heights.length; slice++) {
-            double from = band.inner + slice * SLICE;
-            double to = Math.min(end, Math.min(band.outer, from + SLICE));
-            if (to <= from) {
-                break;
-            }
-            for (int i = 0; i < band.pieces; i++) {
-                double y = band.heights[slice][i] + Paint.LIFT;
-                if (Double.isNaN(y)) {
+        double wide = band.outer - band.inner;
+        lay(paint.solid("black_flame_ground"), at, band, wide * share, GROUND, GROUND, -1);
+    }
+
+    /**
+     * The ground under the flames: black that frays out to both sides, where they have their foot.
+     */
+    private static void scorch(Paint paint, Vec3 at, Band band, double strength) {
+        double wide = band.outer - band.inner;
+        Paint.Brush ash = paint.covering("black_flame_scorch");
+        lay(ash, at, band, wide, SCORCH, wide, Paint.alpha(0xFFFFFF, strength));
+    }
+
+    /**
+     * A picture on the ground of a ring. Where the land is level, one face goes all the way out.
+     *
+     * @param reach how far out from the inner border
+     * @param along blocks that the picture covers around her, and {@code across} outward
+     */
+    private static void lay(
+            Paint.Brush brush,
+            Vec3 at,
+            Band band,
+            double reach,
+            double along,
+            double across,
+            int color) {
+        double around = Math.max(1, Math.round(band.outer * Math.PI * 2 / along));
+        int slices = Math.min(band.heights.length, Mth.ceil(reach / SLICE));
+        for (int i = 0; i < band.pieces; i++) {
+            int next;
+            for (int slice = 0; slice < slices; slice = next) {
+                double ground = band.heights[slice][i];
+                next = slice + 1;
+                while (next < slices && band.heights[next][i] == ground) {
+                    next++;
+                }
+                if (Double.isNaN(ground)) {
                     continue;
                 }
-                black.face(
-                        point(at, band, i, from, y),
-                        point(at, band, i + 1, from, y),
-                        point(at, band, i + 1, to, y),
-                        point(at, band, i, to, y),
+                double y = ground + Paint.LIFT;
+                double from = slice * SLICE;
+                double to = Math.min(reach, next * SLICE);
+                brush.face(
+                        point(at, band, i, band.inner + from, y),
+                        point(at, band, i + 1, band.inner + from, y),
+                        point(at, band, i + 1, band.inner + to, y),
+                        point(at, band, i, band.inner + to, y),
                         i * around / band.pieces,
-                        from / GROUND,
+                        from / across,
                         (i + 1) * around / band.pieces,
-                        to / GROUND,
-                        -1,
-                        -1);
+                        to / across,
+                        color,
+                        color);
             }
         }
     }
@@ -193,6 +227,12 @@ public final class RingsPainter {
         }
     }
 
+    /** Flames right before the eye stay low, so that they don't hide everything behind them. */
+    private static double low(Vec3 camera, Vec3 flame) {
+        double away = Math.hypot(flame.x - camera.x, flame.z - camera.z);
+        return Mth.lerp(Paint.ease(away, 0.8, 3), 0.35, 1);
+    }
+
     /** Walls of flame behind each other, each closed all around. */
     private static void flames(
             Paint paint, Vec3 at, Band band, int ring, float age, double height) {
@@ -211,7 +251,10 @@ public final class RingsPainter {
             double tall = height * (0.95 + 0.25 * Paint.random(step, 7 + wall));
             double top = (moment + 0.01) / MOMENTS;
             double foot = (moment + 0.99) / MOMENTS;
+            double after = tall * low(paint.camera(), point(at, band, 0, radius, 0));
             for (int i = 0; i < band.pieces; i++) {
+                double before = after;
+                after = tall * low(paint.camera(), point(at, band, i + 1, radius, 0));
                 double y = band.height(radius, i);
                 if (Double.isNaN(y)) {
                     continue;
@@ -219,8 +262,8 @@ public final class RingsPainter {
                 // Sunk in a little, so that no step of the land shows under it.
                 double low = y - 0.4;
                 fire.face(
-                        point(at, band, i, radius, y + tall),
-                        point(at, band, i + 1, radius, y + tall),
+                        point(at, band, i, radius, y + before),
+                        point(at, band, i + 1, radius, y + after),
                         point(at, band, i + 1, radius, low),
                         point(at, band, i, radius, low),
                         i * around / band.pieces + slide,

@@ -288,12 +288,16 @@ leave the blocks alone; fire resistance takes most of the harm and not all. A we
 breaks the dance off.
 
 **The rings of fire.** A last wave of both hands ends the dance, and she stands spent for a moment.
-Meanwhile rings of black flame spread from her, one a second, each 3 blocks wide and right outside the
-last, up to 24 blocks away. The next ring lies on the ground between two bright borders and turns black
-from the inside until it burns, for 0.3 seconds. Then its ground is safe, and the way out is **inward**,
-over what has just burnt. Within 3 blocks of her none of them burns. They follow the land up and down 3
-blocks, go on behind walls and over holes, and hit up to 5 blocks over the ground. Each hits once. They
-stay when she leaves through her pool, and go out when she falls weak or dies.
+Meanwhile rings of black flame spread from her, a little faster than a player sprints: each is 4 blocks
+wide and right outside the last, and one burns every 0.65 seconds, up to 24 blocks away. Each lies on
+the ground between two bright borders for 1.4 seconds and turns black from the inside until it burns,
+for 0.2 seconds. Then its ground is safe, and the way out is **inward**, over what has just burnt: up to
+the border, wait, and across. The warning is a lead, though: whoever sprints straight out within a
+quarter of a second is caught only from within 3 blocks of her, and from farther out gets past the last
+ring just ahead of it. Within 4 blocks of her none of them burns. They follow the land up and down 3
+blocks, go on behind walls and over holes, and hit up to 5 blocks over the ground. Each hits once, and
+spares whoever the one before it has hit. They stay when she leaves through her pool, and go out when
+she falls weak or dies.
 
 **Into the pool.** When players stay within 7 blocks of her for 4 seconds, or take much of her
 health from there, she sinks into her pool and rises from a second one 10 to 16 blocks from the
@@ -335,7 +339,7 @@ only what is different, and a data pack in a file of the same name as ours:
 | `attacks.dance` | The dance. `range` is how near her target is; `phases.1.pause_seconds` is the pause after it, `first_pause_seconds` the one after her arrival |
 | `attacks.teleport` | Into the pool. `cooldown_seconds` counts from when she begins to sink |
 | `attacks.answer` | The rings when she can't leave, with `rings` of their own. It shares the rest of `teleport` |
-| `rings` of both | `start` (from her to the first; 0 burns her feet too), `width`, `reach`, `height`, `warn_seconds` before the first, `beat_seconds` from one to the next, `burn_seconds`, `damage`, `fire_seconds`, `fire_resistant_share`. A `width` has to be walked in a beat |
+| `rings` of both | `start` (from her to the first; 0 burns her feet too), `width`, `reach`, `height`, `warn_seconds` that each is marked before it burns, `beat_seconds` from one to the next, `burn_seconds`, `damage`, `fire_seconds`, `fire_resistant_share`. `width` divided by `beat_seconds` is how fast they travel: a player walks 4.3 blocks a second and sprints 5.6 |
 | `attacks.revive` | Raising the fallen. When is in `boss.nuns.revive_delay_seconds` |
 | `boss` | `close_range`, `close_seconds` and `close_damage_share`: what makes her leave. `nuns`: their spells |
 
