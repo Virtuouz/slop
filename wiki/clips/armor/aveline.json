@@ -1,0 +1,15 @@
+{
+  "still": "aveline.webp",
+  "width": 960,
+  "height": 540,
+  "filmed": "2026-12-26",
+  "from": [
+    "mods/armor/src/main/resources/data/slop_armor/slop_armor/trim_pattern/aveline.json",
+    "mods/armor/src/main/java/io/github/virtuouz/slop/armor/impl/trim/StepIn.java",
+    "core/src/main/java/io/github/virtuouz/slop/core/impl/combat/RollDashes.java"
+  ],
+  "fingerprint": "68be038122a6ae5a",
+  "video": "aveline.mp4",
+  "asset": "armor-aveline-c7225587.mp4",
+  "sha256": "c722558732021d95594c52c80159ce0e44b34ce33e5024b48e250c2cc29ad9df"
+}

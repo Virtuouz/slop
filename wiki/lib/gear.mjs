@@ -345,12 +345,12 @@ ${section('Gems for weapons', entries(weaponGems.map(gemEntry)))}${armorGems.len
     if (!steps) problems.add('wiki/lib/gear.mjs', `STEPS says nothing about the trim rule "${t.data.rule.type}"`);
     return steps ? [steps[0], ...steps[1](t.data.rule)] : [];
   };
-  // A surprise is in no table and no search result, only behind its veil, with its numbers.
-  const trimName = t => trimTexts.sections.get(t.id)?.name || words(t.id), veiled = t => trimTexts.sections.get(t.id)?.fields.spoiler;
+  // A surprise, such as the trim of a hidden boss, is in no table and no search result, only behind its veil, with its numbers.
+  const trimName = t => trimTexts.sections.get(t.id)?.name || words(t.id), veiled = t => trimTexts.sections.get(t.id)?.fields.spoiler ?? (site.bosses.some(b => b.secret && b.id === t.id) ? '' : undefined);
   const trimHead = ['Pattern', 'What grows', '1 piece', '2', '3', '4', '4 with material'], trimRow = t => [escape(trimName(t)), ...trimSteps(t).map(escape)];
   const patterns = [...gear.trims.values()].map(t => {
     const body = part(trimTexts, t.id, inside(t.data.rule || t.data));
-    if (veiled(t) != null) return site.veil(`<h3>${escape(trimName(t))}</h3>${blocks(body, link)}${table(trimHead, [trimRow(t)])}`, { teaser: veiled(t) || undefined, kind: 'entry' });
+    if (veiled(t) != null) return site.veil(`<h3>${escape(trimName(t))}</h3>${blocks(body, link)}${filmed(`armor/${t.id}`, `${trimName(t)} trim`, true)}${table(trimHead, [trimRow(t)])}`, { teaser: veiled(t) || undefined, kind: 'entry' });
     found(`${trimName(t)} trim`, `${PAGES.armor}#trim-${t.id}`, 'Armor trim', body);
     return entry({ id: `trim-${t.id}`, name: trimName(t), text: blocks(body, link) + filmed(`armor/${t.id}`, `${trimName(t)} trim`) });
   });
