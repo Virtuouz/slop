@@ -1,4 +1,4 @@
-package io.github.virtuouz.slop.weapons.client.mixin;
+package io.github.virtuouz.slop.core.client.mixin;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import org.joml.Vector3f;
@@ -9,7 +9,7 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 public interface RenderSystemAccessor {
     /** The two directions that items are lit from right now. */
     @Accessor("shaderLightDirections")
-    static Vector3f[] slop_weapons$lights() {
+    static Vector3f[] slopCore$lights() {
         throw new AssertionError();
     }
 }

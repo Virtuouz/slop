@@ -80,7 +80,8 @@ import org.slf4j.LoggerFactory;
  * view} and {@code film} are those of {@link Film}, {@code press} that of {@link Keys} and {@code
  * trace} that of {@link Hand}. {@code players <n>} shows that many other players in rows of five
  * around 0, 0, who wear what the player wears, every other one with slim arms; {@code inventory}
- * opens the player's inventory and {@code close} any screen. {@code hold <forward|sneak|jump>
+ * opens the player's inventory, {@code pause} pauses the game and {@code close} closes any screen.
+ * {@code pack <name> <on|off>} adds or removes a resource pack. {@code hold <forward|sneak|jump>
  * <0|1>} presses or lets go of a key. {@code other <x> <z> <yaw> <wide|slim> [cape] [left]} adds
  * one more who holds and wears what the player does at that moment, and {@code pose
  * <stand|walk|sneak|swing>} is what they all do from then on. {@code act <kind> <step> <ticks>} has
@@ -289,6 +290,18 @@ public final class BossShots implements ClientModInitializer {
             game.player.closeContainer();
         } else if (line.equals("inventory")) {
             game.setScreen(new InventoryScreen(game.player));
+        } else if (line.startsWith("pack ")) {
+            // Reloads in the background, which takes some seconds.
+            String pack = "file/" + line.split(" ")[1];
+            List<String> packs = new ArrayList<>(game.getResourcePackRepository().getSelectedIds());
+            packs.remove(pack);
+            if (line.endsWith(" on")) {
+                packs.add(pack);
+            }
+            game.getResourcePackRepository().setSelected(packs);
+            game.reloadResourcePacks();
+        } else if (line.equals("pause")) {
+            game.pauseGame(false);
         } else if (line.startsWith("friend ")) {
             server.execute(() -> join(server, line.split(" ")));
         } else if (line.startsWith("helps ")) {

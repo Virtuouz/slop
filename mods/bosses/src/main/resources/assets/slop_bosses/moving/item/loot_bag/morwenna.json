@@ -1,0 +1,9 @@
+{
+  "still": "slop_bosses:item/loot_bag/morwenna",
+  "loops": [
+    {
+      "frames": "slop_bosses:item/loot_bag/morwenna_moving",
+      "millis": 180
+    }
+  ]
+}

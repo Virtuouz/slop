@@ -120,6 +120,14 @@ export function bench(assets, seed) {
             },
         });
     };
+    /** Two upright panes that cross, for what is no box, such as a flame. They show the texture's corner from 0, 0. */
+    const cross = (texture, [x, y, z], [wide, high], [u, v]) => {
+        const side = { uv: [0, 0, u, v], texture: `#${texture}` };
+        for (const angle of [45, -45]) elements.push({
+            from: [x - wide / 2, y, z], to: [x + wide / 2, y + high, z], rotation: { origin: [x, y, z], axis: 'y', angle }, shade: false,
+            faces: { north: side, south: side },
+        });
+    };
     const turn = (axis, angle, origin) => ({ rotation: { origin, axis, angle } });
     const model = (name, textures, particle) => {
         const round = (key, value) => (typeof value === 'number' ? Math.round(value * 1000) / 1000 : value);
@@ -156,7 +164,7 @@ export function bench(assets, seed) {
         t.rect(7, 93, w - 14, 22, [21, 18, 17], 3);
         t.save(`gui/${name}`);
     }
-    return { image, materials, box, turn, model, screen };
+    return { image, materials, box, cross, turn, model, screen };
 }
 
 export const ingot = ['..........', '..........', '..######..', '.#......#.', '.#......#.', '#........#', '#........#', '##########', '..........'];

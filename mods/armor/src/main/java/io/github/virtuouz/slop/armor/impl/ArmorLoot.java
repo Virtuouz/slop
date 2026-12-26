@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.armor.impl;
 
 import io.github.virtuouz.slop.armor.SlopArmor;
 import io.github.virtuouz.slop.core.api.gear.GearLoot;
+import io.github.virtuouz.slop.core.api.gear.GearSource;
 import io.github.virtuouz.slop.core.api.gear.score.ScoreRange;
 import io.github.virtuouz.slop.core.api.loot.LootRequest;
 import io.github.virtuouz.slop.core.api.loot.LootRequests;
@@ -81,7 +82,7 @@ public final class ArmorLoot {
                         Optional.empty(),
                         Optional.empty(),
                         Optional.empty(),
-                        request.source()),
+                        Optional.of(request.source().orElse(GearSource.BOSS))),
                 registries,
                 random);
     }

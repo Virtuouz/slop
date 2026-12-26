@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import url from 'node:url';
 import zlib from 'node:zlib';
+import { embers, save as saveMoving } from '../../../core/art/moving.mjs';
 import { stone } from '../../weapons/art/stone.mjs';
 
 const textures = path.join(
@@ -147,3 +148,14 @@ Object.entries(cuts).forEach(([name, right], number) => {
     const hex = number ? JSON.parse(fs.readFileSync(file, 'utf8')).color : '#8E8C96';
     save(`item/${name}.png`, 16, stone(hex, right, number ? inside[number - 1] : top, claws));
 });
+
+// Old Grudge breathes: hottest in its heart, and only a glow in the dark ring around it.
+const heart = [];
+for (let y = 4; y < 12; y++) {
+    for (let x = 4; x < 12; x++) {
+        const far = Math.abs(x - 7.5) + Math.abs(y - 7.5);
+        // The heat takes a moment on its way out.
+        if (far <= 4) heart.push([x, y, far < 2 ? 1 : far < 3 ? 0.86 : 0.4, far * 0.012 + (x - y) * 0.004, 0.36]);
+    }
+}
+saveMoving(path.join(textures, '..'), 'gem_old_grudge', embers(16, heart));

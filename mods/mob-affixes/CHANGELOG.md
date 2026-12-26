@@ -1,5 +1,6 @@
 # Unreleased
 
+- Coals glow in the eyes of the skull on the Netherite loot bag. Needs Slop Core 0.35.0.
 - With Slop Titles the bars of elites are small iron ones, with a look of their own for Nether Star.
 - Rewards ask for a weapon by `score` in place of `tiers`. Your file is moved over (version 15), and what
   bosses give is about as good as before. Needs Slop Core 0.34.0.

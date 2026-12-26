@@ -1,7 +1,4 @@
 {
-  "tooltip.slop_armor.worth": "+%1$s armor: in a full set, a hit of %3$s does %2$s less",
-  "tooltip.slop_armor.worth.why": " The armor bar is full with netherite and can't show it. It helps against hard hits, hardly against small ones",
-  "tooltip.slop_armor.cost": "Its effects cost %s armor",
   "weight.slop_armor.light": "Light",
   "weight.slop_armor.medium": "Medium",
   "weight.slop_armor.heavy": "Heavy",
