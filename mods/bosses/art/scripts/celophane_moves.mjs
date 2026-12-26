@@ -10,7 +10,7 @@ import{add,sub,mul,unit,lerp,ease,dot,cross,T,mm,frame,turn}from'./celophane_lib
 import{path}from'./celophane_lightning.mjs';
 
 const TAU=2*Math.PI,S=(t,a,b)=>ease((t-a)/(b-a));
-/** Seconds. DoomFight, CelophaneFight and BeamClearStep know PHASE and LET_GO. */
+/** Seconds. DoomAttack, CelophaneFight and BeamClearStep know PHASE and LET_GO. */
 export const PHASE=4.5,LET_GO=2.8,FLINCH=.9;
 /** The way of a flinch, 0 to 1 and back: quick to give, slow to return. */
 export const flinch=(t,len=FLINCH)=>t<.18?Math.sin(t/.18*Math.PI/2)**1.5:1-ease((t-.18)/(len-.18));

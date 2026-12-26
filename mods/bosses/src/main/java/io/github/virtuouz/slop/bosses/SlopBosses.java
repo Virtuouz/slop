@@ -7,7 +7,7 @@ import io.github.virtuouz.slop.bosses.bolt.Bolts;
 import io.github.virtuouz.slop.bosses.bula.BulaAttacks;
 import io.github.virtuouz.slop.bosses.bula.BulaWanders;
 import io.github.virtuouz.slop.bosses.celophane.CelophaneArrival;
-import io.github.virtuouz.slop.bosses.celophane.DoomFight;
+import io.github.virtuouz.slop.bosses.celophane.CelophaneAttacks;
 import io.github.virtuouz.slop.bosses.command.BossCommand;
 import io.github.virtuouz.slop.bosses.config.BossConfig;
 import io.github.virtuouz.slop.bosses.egg.BossEggs;
@@ -74,7 +74,7 @@ public final class SlopBosses implements ModInitializer {
         HoldGround.register();
         BlackHoles.register();
         Bolts.register();
-        DoomFight.register();
+        CelophaneAttacks.register();
         SkyBreaks.register();
         CelophaneArrival.register();
         CommandRegistrationCallback.EVENT.register(

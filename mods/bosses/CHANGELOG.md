@@ -28,6 +28,11 @@ Frater 474 and Bula have their models.
 - Celophane moves with the same calm grace in everything she does: how she changes phase, raises her hands for
   Doom, loses them and falls, opens her face for the beam, and turns from a hit. No move of hers breaks off
   into the next any more.
+- Celophane's fight is a data file now, as Morwenna's: `data/slop_bosses/boss_fight/celophane.json`. She plays
+  as before, and what owners changed under `doom` and `lightning` in `config/slop_bosses.json` still counts.
+  New choices, off as she comes: blades count against her hands, and Doom kills after a time.
+- For makers of fights: attacks that come during another, parts of the body as targets with hits of their own,
+  and `off` to switch an attack off.
 - Bula has his model, twenty blocks tall. He hovers and wanders, comes down to the ground in his
   weak state, and has the animations for his staff, throw, binding and possession, which the fight
   will use.

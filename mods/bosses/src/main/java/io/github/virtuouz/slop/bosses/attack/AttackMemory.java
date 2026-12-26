@@ -32,7 +32,10 @@ final class AttackMemory {
         int wait;
     }
 
-    /** Nothing has happened yet, or it gave up since. Only of use with {@code steady_pauses}. */
+    /**
+     * The first pause is still to begin: nothing has happened yet, or it gave up since. Only of use
+     * with {@code steady_pauses} or a first pause from when the boss is ready.
+     */
     boolean fresh = true;
 
     /** Until the next attack that isn't {@code first}. */

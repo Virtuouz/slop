@@ -12,6 +12,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.JsonOps;
 import io.github.virtuouz.slop.bosses.SlopBosses;
 import io.github.virtuouz.slop.bosses.bula.BulaAttacks;
+import io.github.virtuouz.slop.bosses.celophane.CelophaneAttacks;
 import io.github.virtuouz.slop.bosses.morwenna.MorwennaAttacks;
 import java.io.IOException;
 import java.io.InputStream;
@@ -26,7 +27,7 @@ import org.junit.jupiter.api.Test;
 
 /** The files for bosses that come with the mod, and the kinds they are made of. */
 class ShippedFightsTest {
-    private static final List<String> FIGHTS = List.of("bula", "morwenna");
+    private static final List<String> FIGHTS = List.of("bula", "celophane", "morwenna");
 
     /** Those whose attacks take their clips from a file. */
     private static final List<String> CLIPS = List.of("bula");
@@ -36,6 +37,7 @@ class ShippedFightsTest {
     @BeforeAll
     static void register() {
         BulaAttacks.register();
+        CelophaneAttacks.register();
         MorwennaAttacks.register();
     }
 

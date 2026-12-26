@@ -59,6 +59,8 @@ public abstract class Attack<S> {
     private final Deque<Runnable> undo = new ArrayDeque<>();
     private final List<Entity> summoned = new ArrayList<>();
     private String clip = "";
+    private final boolean ordered;
+    private int openedAt = -1;
     private boolean free;
     private boolean finished;
     @Nullable private Ending over;
@@ -70,6 +72,7 @@ public abstract class Attack<S> {
         boss = attacks.boss();
         level = (ServerLevel) boss.level();
         phase = boss.phase() + 1;
+        ordered = attacks.isOrdering();
         reserved = new HashSet<>(entry.kind().reserves());
     }
 
@@ -155,6 +158,44 @@ public abstract class Attack<S> {
             free = true;
             attacks.letGo(this);
         }
+    }
+
+    /**
+     * The same, with another pause than the usual one after it.
+     *
+     * @param pause in ticks, which count from this tick on
+     */
+    protected final void letGoFor(int pause, String... butKeeps) {
+        letGo(butKeeps);
+        attacks.pauseFor(pause);
+    }
+
+    /** In ticks, from this attack to the next, as the file has it. */
+    protected final int pauseAfter() {
+        return attacks.pauseAfter(entry);
+    }
+
+    /** Begun by a command, and not because it was its turn. */
+    protected final boolean isOrdered() {
+        return ordered;
+    }
+
+    /** The file says that it doesn't come by itself. */
+    protected final boolean isOff() {
+        return entry.off();
+    }
+
+    /**
+     * From now on attacks can come that the file has {@code during} this one. They may use what
+     * this one has of the boss, and end with it.
+     */
+    protected final void open() {
+        openedAt = tick;
+    }
+
+    /** It is over here and now, having run its course. */
+    protected final void finishNow() {
+        attacks.finishNow(this);
     }
 
     /** It is over, from the end of this tick on. */
@@ -312,6 +353,11 @@ public abstract class Attack<S> {
 
     final Set<String> reserved() {
         return reserved;
+    }
+
+    /** Ticks since it opened, or -1. */
+    final int openFor() {
+        return openedAt < 0 ? -1 : tick - openedAt;
     }
 
     final boolean isOver() {
