@@ -129,19 +129,6 @@ final class Around {
                 .normalize();
     }
 
-    int steps() {
-        return angles.length;
-    }
-
-    double time(int step) {
-        return from + step * STEP;
-    }
-
-    /** The direction at a step, across where the weapon points then. */
-    Vector3f at(int step, Vector3f blade) {
-        return turned(sides[step], blade, angles[step]);
-    }
-
     /**
      * The direction at some time.
      *

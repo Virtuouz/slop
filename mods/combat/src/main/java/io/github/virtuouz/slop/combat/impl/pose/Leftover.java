@@ -64,7 +64,8 @@ final class Leftover {
      * @param little how far apart these are
      * @param ticks how long it takes to fade
      * @param armTicks how long the arms in one's own view take, at least as long
-     * @param next the new movement at any time, as far as it is known
+     * @param next the new movement at any time, as far as it is known, or null if nobody sees the
+     *     arms
      */
     Leftover(
             double[][] was,
@@ -73,7 +74,7 @@ final class Leftover {
             double now,
             double ticks,
             double armTicks,
-            DoubleFunction<double[]> next) {
+            @Nullable DoubleFunction<double[]> next) {
         this.now = now;
         this.ticks = ticks;
         this.armTicks = armTicks;
@@ -96,7 +97,10 @@ final class Leftover {
             Weapon weapon = Weapon.ALL.get(i);
             turns[i] = turn(pose -> frame(weapon.blade(pose), weapon.edge(pose)), was, is, little);
         }
-        seen = Forearm.arms(is[0]);
+        seen = next == null ? List.of() : Forearm.arms(is[0]);
+        if (next == null) {
+            return;
+        }
         // Straight from the one to the other an arm would whip around, if they are far apart: it
         // goes a way of its own.
         double[][] steps = new double[(int) Math.ceil(armTicks / ArmWay.STEP) + 2][];
@@ -105,9 +109,7 @@ final class Leftover {
             steps[i] = next.apply(now + i * ArmWay.STEP);
             blended[i] = steps[i].clone();
             if (i * ArmWay.STEP < ticks) {
-                if (i * ArmWay.STEP < ticks) {
                 fade(blended[i], i * ArmWay.STEP);
-            }
             }
         }
         for (SeenArm arm : seen) {

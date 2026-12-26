@@ -134,6 +134,11 @@ class CalmArmTest {
     }
 
     private static void calm(Kind kind, String what, int ticks, Doing doing, Limits limits) {
+        calm(kind, kind, 0, what, ticks, doing, limits);
+    }
+
+    private static void calm(
+            Kind kind, Kind next, int from, String what, int ticks, Doing doing, Limits limits) {
         BodyMotion body = new BodyMotion();
         body.use(0, kind.set);
         List<OwnView> views = new ArrayList<>();
@@ -142,11 +147,13 @@ class CalmArmTest {
             body.tick(tick, false);
             for (int i = 0; i < 3; i++) {
                 double[] pose = body.at(tick + i * FRAME);
-                views.add(OwnView.of(pose, 1, kind.reach, kind.holding, false));
+                if (tick >= from) {
+                    views.add(OwnView.of(pose, 1, next.reach, next.holding, false));
+                }
             }
         }
         for (int i = 2; i < views.size(); i++) {
-            String when = kind.name + ", " + what + ", at %.1f: ".formatted(1 + i * FRAME);
+            String when = kind.name + ", " + what + ", at %.1f: ".formatted(Math.max(1, from) + i * FRAME);
             OwnView a = views.get(i - 2);
             OwnView b = views.get(i - 1);
             OwnView c = views.get(i);
@@ -247,6 +254,22 @@ class CalmArmTest {
                             }
                         };
                 calm(kind, "held for " + hold, 110, doing, whole ? PLANNED : BROKEN);
+            }
+        }
+    }
+
+    @Test
+    void itIsCalmAsAnotherWeaponIsTaken() throws Exception {
+        for (Kind kind : kinds()) {
+            for (Kind next : kinds()) {
+                for (int end = 10; end < 14 + kind.combo[0].length(); end++) {
+                    int at = end;
+                    Doing takes = (tick, body) -> body.use(tick, next.set);
+                    // Until the next one comes up from below, the game lowers the last.
+                    String what = "takes the " + next.name + " at " + at;
+                    Doing doing = until(at, combo(kind, 1, 0), takes);
+                    calm(kind, next, at + 3, what, at + 30, doing, BROKEN);
+                }
             }
         }
     }

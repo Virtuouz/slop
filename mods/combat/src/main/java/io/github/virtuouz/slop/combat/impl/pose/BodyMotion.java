@@ -133,8 +133,15 @@ public final class BodyMotion {
     private double sprintBefore;
     private double ticked;
 
+    private boolean own = true;
+
     // What is left of the pose and the speed that the last change found, still fading.
     @Nullable private Leftover leftover;
+
+    /** Whether somebody looks through these eyes. If not, no work goes into the arms they'd see. */
+    public void eyes(boolean own) {
+        this.own = own;
+    }
 
     /** Another weapon, or null for one without drawn animations. */
     public void use(double now, @Nullable AnimationSet next) {
@@ -535,7 +542,7 @@ public final class BodyMotion {
         // An arm that has no strike to be in time for may settle after its weapon.
         boolean strikes = doing == Doing.PRESSING || doing == Doing.SWINGING;
         double arms = strikes ? whole : Math.max(whole, ARMS);
-        leftover = new Leftover(was, is, LITTLE, now, whole, arms, this::aimed);
+        leftover = new Leftover(was, is, LITTLE, now, whole, arms, own ? this::aimed : null);
     }
 
     private static double[] mix(double[] a, double[] b, double part) {
