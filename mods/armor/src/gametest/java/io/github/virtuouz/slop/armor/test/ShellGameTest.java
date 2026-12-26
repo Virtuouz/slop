@@ -395,8 +395,13 @@ public final class ShellGameTest implements FabricGameTest {
         for (int i = 0; i < 200; i++) {
             Families.tick(player);
         }
-        near(helper, step(helper, player), 4, "After its rest");
-        done(helper, player);
+        // Only one jump of a player counts in a tick.
+        helper.runAfterDelay(
+                1,
+                () -> {
+                    near(helper, step(helper, player), 4, "After its rest");
+                    done(helper, player);
+                });
     }
 
     @GameTest(template = EMPTY_STRUCTURE)

@@ -8,7 +8,7 @@ Tiers, rarity and effects for any armor, the game's own and that of other mods, 
 [All effects](/gear/armor/#effects) change how you move and fight, and none of them prevents death. Some examples: a hit from behind makes enemies glow, a hard landing slows everyone around you, and standing still makes you hard to push.
 
 ### Trims
-[Armor trims](/gear/armor/) do something. The more pieces share a pattern, the stronger it is, and under the right condition the material counts as one more piece. Seven patterns so far.
+[Armor trims](/gear/armor/) do something. The more pieces share a pattern, the stronger it is, and under the right condition the material counts as one more piece. Twelve patterns so far.
 
 ### Weight
 With Slop Combat, armor is light, medium or heavy. The Absent is light and Dead King's Embrace is heavy. Light armor makes rolls cheaper, and heavy armor makes blocks better.
