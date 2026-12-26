@@ -2,7 +2,7 @@ title: Biomes in a data pack
 state: work
 label: mod:biomes
 
-A biome is a short list of parts: its ground, its growth, its mood and its life. Each part is a file that many biomes can share. The game gets an ordinary biome out of it, so its commands, tags and other mods know it.
+A biome is a short list of parts: its ground, its growth, its mood, its life and its location. Each part is a file that many biomes can share. The game gets an ordinary biome out of it, so its commands, tags and other mods know it.
 
 ### A biome
 `data/<pack>/slop_biomes/biome/<name>.json` names the parts. Growth has two here, and the second is laid over the first.
@@ -19,7 +19,16 @@ Write `base` and only what is different. `null` takes something out: this moor h
 
 {{example mods/biomes/src/main/resources/resourcepacks/example/data/slop_biomes_example/slop_biomes/biome/grey_moor.json}}
 
+### Where it is
+`location` has an entry for each dimension. `instead_of` names the game's biomes whose place it may take. Then there are two kinds:
+
+- An ordinary biome has a `share`: 0.1 is a tenth of that land.
+- A rare one has `every`: with 5000 there is one in each square of 5000 blocks. The moor above is such a one.
+
+`size` is `small`, `medium` or `large`. Rivers, oceans, beaches and caves stay unless you name them.
+
 ### Trying it out
+- `/slop_biomes map` draws where your biomes are, without making any land.
 - `/slop_biomes check` lists every mistake, with the file and the field.
 - `/fillbiome` puts a biome over land that is there already. That shows its sky, colors and mobs, but not its ground and growth, as those are made with the land.
 - For all of it, make a world of nothing else: choose the world type "Single Biome", then "Customize".
