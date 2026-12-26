@@ -79,7 +79,8 @@ the frame time of a player's game.
 4. Add `mods/<name>/src/main/resources/fabric.mod.json`. Copy the core's, change the IDs and
    entry points, set `slop:side`, and add `"slop_core": ">=0.1.0"` to `depends`.
 5. For in-game tests, add `mods/<name>/src/gametest/resources/fabric.mod.json` like the core's.
-   Its presence turns them on.
+   Its presence turns them on. They share a flat world with nothing in the way (see `testworld/`):
+   tests start at a random place in it, so none may count on what stands there.
 6. Add `wiki/texts/mods/<name>.md`, its page in the wiki.
 
 The folder joins the build automatically. A feature mod may depend on the core, but never

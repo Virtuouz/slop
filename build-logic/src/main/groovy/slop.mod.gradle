@@ -61,6 +61,10 @@ if (file('src/gametest/resources/fabric.mod.json').exists()) {
         }
     }
 
+    // Tests start at a random place of a flat world. Some mods switch structures on for tests that
+    // look for them in the Nether, so this data keeps villages, with their water, out of that world.
+    sourceSets.gametest.resources.srcDir rootProject.file('testworld')
+
     // A run that was killed leaves its world behind, with all its tests had built in it.
     def testWorld = layout.buildDirectory.dir('run/gameTest/world').get().asFile
     tasks.named('runGameTest') {
