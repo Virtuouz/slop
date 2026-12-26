@@ -108,6 +108,8 @@ export function animate(m){
   // held level before him, however the hand turns
   const C=bone('extra_cross').pivot,W0=world(now,'hand_left_1',C),want=add(W0,[14*k,8*k-6*pull,-14*k]);goTo(now,'extra_cross',want);face(now,'extra_cross',[1,0,.0],[.07*pull,1,0]);
   R(now,'strings',-20*k+9*pull,0,5*S(t*9)*k)},30);
+ // when the hands close, and the last pull at the strings
+ out.binding.moment=1.15;out.possess.moment=2.1;
  // ---- struck
  // the game cuts it off after half a second
  out.hurt=clip(m,.5,'once',t=>{const now=idle(0),k=at(t,[0,0],[.12,1],[.5,0]),late=at(t,[.06,0],[.24,1],[.5,0]);R(now,'body',1.8*k,0,-.8*k);

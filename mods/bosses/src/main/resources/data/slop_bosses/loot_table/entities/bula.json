@@ -12,6 +12,14 @@
     {
       "rolls": 1,
       "entries": [{ "type": "minecraft:item", "name": "minecraft:enchanted_golden_apple" }]
+    },
+    {
+      "rolls": 1,
+      "entries": [{ "type": "minecraft:item", "name": "minecraft:book", "functions": [{ "function": "minecraft:enchant_with_levels", "levels": 39, "options": "#minecraft:on_random_loot" }] }]
+    },
+    {
+      "rolls": 1,
+      "entries": [{ "type": "minecraft:item", "name": "minecraft:experience_bottle", "functions": [{ "function": "minecraft:set_count", "count": { "min": 8, "max": 16 } }] }]
     }
   ]
 }

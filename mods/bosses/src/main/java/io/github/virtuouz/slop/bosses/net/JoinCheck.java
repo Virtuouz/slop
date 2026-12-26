@@ -15,9 +15,12 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
  * ask.
  */
 public final class JoinCheck implements CustomPacketPayload {
-    /** Raise the number when entity data or messages change, so older games are turned away too. */
+    /**
+     * Raise the number when entity data or messages change, or when an attack is new that an older
+     * game couldn't show, so older games are turned away too.
+     */
     public static final CustomPacketPayload.Type<JoinCheck> TYPE =
-            new CustomPacketPayload.Type<>(SlopBosses.id("bosses_8"));
+            new CustomPacketPayload.Type<>(SlopBosses.id("bosses_9"));
 
     private static final JoinCheck INSTANCE = new JoinCheck();
 

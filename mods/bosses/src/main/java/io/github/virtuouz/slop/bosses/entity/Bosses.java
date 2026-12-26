@@ -230,12 +230,15 @@ public final class Bosses {
                                     BossBarColor.GREEN,
                                     22,
                                     22,
-                                    // From the ground up: where he hovers, only arrows reach them.
+                                    // Where he hovers, only arrows reach them.
                                     List.of(
                                             new PartSpec("globe", 0, 7, 3, 2.4F, 2.4F),
                                             new PartSpec("torso", 0, 9.5, 0, 4, 5.5F),
                                             new PartSpec("head", 0, 14.8, 2.2, 3.2F, 3.8F),
                                             new PartSpec("seat", 0, 3, 1, 6, 4.5F),
+                                            // His cloud, as broad as it looks.
+                                            new PartSpec("cloud_right", 3.7, 0, 0.3, 7.2F, 2.5F),
+                                            new PartSpec("cloud_left", -3.7, 0, 0.3, 7.2F, 2.5F),
                                             new PartSpec("foot_right", 4.2, 0.8, 4, 1.8F, 2.4F),
                                             new PartSpec("foot_left", -3.8, 0.8, 4.7, 1.8F, 2.4F),
                                             new PartSpec("hand_right", 4.4, 16, -1.2, 2, 3),
@@ -250,6 +253,20 @@ public final class Bosses {
                                                                     "globe", 0, 0, -0.3, 2.5F,
                                                                     2.5F),
                                                             new PartSpec("torso", 0, 3, 1.5, 4, 4),
+                                                            new PartSpec(
+                                                                    "cloud_right",
+                                                                    3.7,
+                                                                    0,
+                                                                    0.3,
+                                                                    7.2F,
+                                                                    1),
+                                                            new PartSpec(
+                                                                    "cloud_left",
+                                                                    -3.7,
+                                                                    0,
+                                                                    0.3,
+                                                                    7.2F,
+                                                                    1),
                                                             new PartSpec(
                                                                     "head", 0, 4.3, 6, 3.2F, 4),
                                                             new PartSpec(

@@ -1,8 +1,8 @@
 # Slop Bosses
 
 Six bosses of their own: Aveline, Morwenna, Celophane, Ondine, Frater 474 and Bula. **In preparation:**
-this is what they share. Their fights and most of their models are still to come, and nothing
-summons them in a world yet but the command.
+this is what they share. Bula has his fight and comes into the world by himself. The fights of the
+others are still to come, and nothing summons them in a world yet but the command.
 
 For Fabric on Minecraft 1.21.1. The server and every player need it, with Fabric API, and every
 player needs [GeckoLib](https://modrinth.com/mod/geckolib) too. The server doesn't. A player
@@ -174,23 +174,58 @@ for whoever dies, leaves `calm_range`, the world or the game. In code this is a 
 
 Bula, twenty blocks tall, hovers six blocks over the land and drifts across it, through trees and
 hills. Where he hovers, a sword doesn't reach him. In his weak state he comes down and bows, the
-globe, his feet and his lower hands on the ground. He is a wanderer of the Overworld, but nothing
-brings him into a world yet except the command.
+globe, his feet and his lower hands on the ground. He comes into the
+Overworld by himself, at random and very rarely: once a minute it is drawn, with a chance that makes
+one in 25 for each hour somebody plays there. He appears at least 72 blocks from a player, never
+while another Bula is loaded, in peaceful, or with `doMobSpawning` off. After a day of the game he
+wanders off, once nobody fights him or is within 160 blocks.
 
 **His instruments.** What he carries is dull while he is at rest: the eye, the staff's spiral, the
 moon, the sun, the horses, the skulls, the flowers, the stars and the raised hands. Each can wake by
 itself; its color and light come back over about a second, and go again more slowly. While one is
-awake it is a little larger and breathes, and the rest of him goes darker. Each
-attack wakes the one it belongs to.
+awake it is a little larger and breathes, and the rest of him goes darker. His fight (#231) wakes
+each one for its attack.
 
-**His attacks so far.** Which comes when, and every number, is in
+**His attacks.** Which comes when, and every number, is in
 `data/slop_bosses/boss_fight/bula.json` ([how](#attacks)). `/slop_bosses move <attack>` starts one now.
 
-- **The All-Seeing Gaze** (eye): a ray stands beside its prey for 2 seconds, then hunts it for 6,
-  faster than a sprint but slow to turn. Running through it is free, staying in it hurts more and
-  more. Solid blocks stop it, leaves don't.
-- **Vortex of Will** (staff): a spiral on the ground, 1.5 seconds later a pull from 13 blocks, and
-  after 2.5 more a burst within 6.5 blocks, strongest in the middle.
+- `gaze` (eye): a look, drawn out from his eye to the ground, stands beside its prey for 2 seconds,
+  then hunts it for 6, faster than a sprint but slow to turn. Running through it is free, staying in
+  it hurts more and more. Solid blocks and fallen stars stop it, leaves don't.
+- `vortex` (staff): a spiral on the ground, 1.5 seconds later a pull from 13 blocks, and after 2.5
+  more a burst within 6.5 blocks, strongest in the middle.
+- `severance` (moon): a pale line, then the crescent flies along it. It hangs at the far end while a
+  new line is shown, and comes back.
+- `judgment` (sun): three knee-high rings of fire, to be jumped.
+- `cavalcade` (horses): five lanes of mist, then horses. Between the lanes it is safe.
+- `procession` (skulls): two for each player. One stops and glows before it dives. A single blow or
+  arrow breaks it, and goes through to him.
+- `garden` (flowers): they feel whoever comes within 1.3 blocks, close, bite and hold.
+  Blows cut them down, and go through to him.
+- `firmament` (stars): nine marks, nine stars. They stay stuck for 10 seconds and block the gaze.
+  Blows against one go through to him, and four break it.
+- `hand` (hands): he kneels, and the hand comes down on its shadow, with a ring of dust to be
+  jumped. It lies there for 5 seconds. What hits it hits him, and 8 % of his health in one slam
+  makes him weak. If everyone is close to him, he sweeps the ground before him instead,
+  but never twice in a row.
+- `binding`, from the second phase: a ring around each player. Whoever is still in it can't walk for
+  1.5 seconds, or 3 if they are alone. It doesn't hurt.
+- `possession`, from the second phase and never for one alone: the strings show whom he is after. If
+  nothing solid is between them and the cross after 2.2 seconds, their body [fights for
+  him](POSSESSION.md).
+
+Between two attacks he sinks to 2.5 blocks, where a sword reaches his cloud. With several players each has
+their own half second of pause after a hit, so all their blows count, and his health grows by 100 %
+for each player after the first, instead of the usual 50 %. These
+numbers are under `boss` in his file.
+
+While he hovers, arrows, tridents, potions and spells glance off his crust, with sparks and a dull
+sound, and are worth half (`shot_worth`). While he kneels or is weak they
+are worth all of it, and sound different.
+
+At 66 and 33 % of his health he cries out and falls weak. From then on attacks come in pairs, at most
+two at once. In the last phase his surface breaks first. The hand comes at the latest after two
+others, so that swords get their turn.
 
 **His two states.** He wanders half worn: the red of his robe has gone dark and its hems hang in
 tatters, his gold is dull but for the edges, white has turned to ivory, and his own light shows about
@@ -382,6 +417,9 @@ whether a player placed a block.
 
 Changes to health, armor and scale apply to bosses summoned afterwards. The drops are the loot
 tables `slop_bosses:entities/<boss>`, which a data pack can replace.
+
+Under `bula` is how he comes into the world: `hours_between` (0 for never), `nearest` and
+`days_he_stays`.
 
 Under `followers` each boss with followers has `attackers` (how many attack at once),
 `attack_pause_seconds`, `revive_seconds`, `revive_break_share` (the share of its health that

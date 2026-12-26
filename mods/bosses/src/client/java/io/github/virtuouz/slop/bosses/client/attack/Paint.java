@@ -33,6 +33,10 @@ public final class Paint {
     private final Vec3 origin;
     private final Vec3 camera;
 
+    // The game ends what one brush draws as soon as another kind is asked for.
+    private RenderType open;
+    private VertexConsumer buffer;
+
     /**
      * @param origin what the pose is moved to
      */
@@ -69,36 +73,45 @@ public final class Paint {
 
     /** Adds its light to what is behind. Its strength is in the color, see {@link #light}. */
     public Brush glowing(String picture) {
-        return new Brush(buffers.getBuffer(RenderType.eyes(texture(picture))), true);
+        return new Brush(RenderType.eyes(texture(picture)), true);
     }
 
     /** Covers what is behind, as far as its alpha says. */
     public Brush covering(String picture) {
-        return new Brush(
-                buffers.getBuffer(RenderType.entityTranslucentEmissive(texture(picture))), false);
+        return new Brush(RenderType.entityTranslucentEmissive(texture(picture)), false);
     }
 
     /** Whole pixels, which hide each other as blocks do. */
     public Brush solid(String picture) {
-        return new Brush(buffers.getBuffer(RenderType.entityCutoutNoCull(texture(picture))), false);
+        return new Brush(RenderType.entityCutoutNoCull(texture(picture)), false);
     }
 
     private static net.minecraft.resources.ResourceLocation texture(String picture) {
         return SlopBosses.id("textures/effect/" + picture + ".png");
     }
 
+    private VertexConsumer buffer(RenderType type) {
+        if (type != open) {
+            buffer = buffers.getBuffer(type);
+            open = type;
+        }
+        return buffer;
+    }
+
+    /** Several may be used in turn. Each change costs a draw, so better one after the other. */
     public final class Brush {
-        private final VertexConsumer buffer;
+        private final RenderType type;
         // Light is only drawn from the front by the game, so it is given both ways.
         private final boolean twice;
 
-        private Brush(VertexConsumer buffer, boolean twice) {
-            this.buffer = buffer;
+        private Brush(RenderType type, boolean twice) {
+            this.type = type;
             this.twice = twice;
         }
 
         private void corner(Vec3 at, double u, double v, int color) {
-            buffer.addVertex(
+            buffer(type)
+                    .addVertex(
                             pose,
                             (float) (at.x - origin.x),
                             (float) (at.y - origin.y),
