@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.core.impl.gear;
 
 import io.github.virtuouz.slop.core.SlopCore;
 import io.github.virtuouz.slop.core.api.combat.CombatSignals;
+import io.github.virtuouz.slop.core.api.combat.Downed;
 import io.github.virtuouz.slop.core.api.combat.DualWield;
 import io.github.virtuouz.slop.core.api.gear.Gear;
 import io.github.virtuouz.slop.core.api.gear.GearPiece;
@@ -104,8 +105,11 @@ public final class ActiveGems {
         return Optional.of(Component.translatable("tooltip.slop_weapons.asleep." + why, detail));
     }
 
-    /** The gems at work for this player, in the order of their pieces. */
+    /** The gems at work for this player, in the order of their pieces. None while they are down. */
     public static List<Active> of(ServerPlayer player) {
+        if (Downed.is(player)) {
+            return List.of();
+        }
         List<GearPiece> pieces = Gear.worn(player);
         // Asked at every hit and every bit of damage, and almost no gear has a gem.
         if (pieces.stream().allMatch(piece -> piece.gems().isEmpty())) {

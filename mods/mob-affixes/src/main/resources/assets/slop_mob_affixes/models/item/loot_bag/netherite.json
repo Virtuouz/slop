@@ -1,0 +1,6 @@
+{
+  "parent": "slop_core:item/loot_bag",
+  "textures": {
+    "layer0": "slop_mob_affixes:item/loot_bag/netherite"
+  }
+}

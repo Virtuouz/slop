@@ -1,0 +1,15 @@
+{
+  "still": "legion.webp",
+  "width": 960,
+  "height": 540,
+  "filmed": "2026-12-26",
+  "from": [
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/geo/look/evoker/evoker_iron.geo.json",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/evoker/evoker_iron.png",
+    "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/RaiderKeywords.java#Legion"
+  ],
+  "fingerprint": "05d8b7dda7dd1dad",
+  "video": "legion.mp4",
+  "asset": "keywords-legion-aca20fd1.mp4",
+  "sha256": "aca20fd19cad5b1083b540637bf5ef8956234436df0eeeb9855c46a8f9e7e543"
+}

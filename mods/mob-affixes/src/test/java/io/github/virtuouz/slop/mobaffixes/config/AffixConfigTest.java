@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.serialization.JsonOps;
@@ -45,7 +46,7 @@ class AffixConfigTest {
 
     @Test
     void theCombatEngineHasItsOwnGroupHealth() {
-        GroupRules rules = new GroupRules(10, 150, 4, 60, 0, 30, 64, 5);
+        GroupRules rules = new GroupRules(10, 150, 4, 60, 30, 64, 5);
         assertEquals(10, rules.health(false));
         assertEquals(150, rules.health(true));
     }
@@ -105,6 +106,38 @@ class AffixConfigTest {
             var box = file.get().sizes().mobs().get("minecraft:zombie").get(Tier.NETHER_STAR);
             assertEquals(width == 4.3 ? 3 : 4, box.width());
             assertEquals(width == 4.3 ? 5 : 7.7, box.height());
+        }
+    }
+
+    /** Before version 13 a boss dropped everything itself, and a share of the damage counted. */
+    @Test
+    void anOlderFileSharesTheRewardsWithTheBags() throws IOException {
+        for (int version : new int[] {3, 11, 12}) {
+            Files.deleteIfExists(dir.resolve("test.json.old"));
+            JsonObject rewards = new JsonObject();
+            rewards.add("netherite", encode(Reward.BEFORE_BAGS.get(Tier.NETHERITE)));
+            rewards.add(
+                    "nether_star",
+                    JsonParser.parseString("[{\"item\": \"stick\", \"min\": 1, \"max\": 1}]"));
+            var file =
+                    file(
+                            "{\"config_version\": "
+                                    + version
+                                    + ", \"minibosses\": {\"group\": {\"max_extra_players\": 2,"
+                                    + " \"reward_min_damage_percent\": 10.0}}, \"rewards\": "
+                                    + rewards
+                                    + "}");
+            assertTrue(file.load());
+            AffixConfig config = file.get();
+            assertEquals(CURRENT, config.version());
+            assertEquals(2, config.minibosses().group().maxExtraPlayers());
+            assertEquals(
+                    AffixConfig.DEFAULT.rewards().get(Tier.NETHERITE),
+                    config.rewards().get(Tier.NETHERITE));
+            assertEquals(1, config.rewards().get(Tier.NETHER_STAR).size(), "the owner's own");
+            assertFalse(
+                    Files.readString(dir.resolve("test.json"))
+                            .contains("reward_min_damage_percent"));
         }
     }
 
@@ -345,11 +378,17 @@ class AffixConfigTest {
                         .getAsJsonObject()
                         .deepCopy();
         json.addProperty("config_version", 2);
+        Reward.BEFORE_BAGS.forEach((tier, rewards) ->
+                json.getAsJsonObject("rewards").add(tier.getSerializedName(), encode(rewards)));
         for (var tier : json.getAsJsonObject("rewards").entrySet()) {
             var entries = tier.getValue().getAsJsonArray();
             entries.remove(entries.size() - 1);
         }
         return json;
+    }
+
+    private static JsonElement encode(List<Reward> rewards) {
+        return Reward.CODEC.listOf().encodeStart(JsonOps.INSTANCE, rewards).getOrThrow();
     }
 
     private AffixConfig loadVersionTwo(JsonObject json) throws IOException {
@@ -381,7 +420,9 @@ class AffixConfigTest {
         assertEquals(5, rewards.size());
         assertEquals(5, ((Reward.Item) rewards.get(0)).max());
         assertEquals("mymod:relic", ((Reward.Item) rewards.get(3)).item().toString());
-        assertEquals(Reward.WEAPONS.get(Tier.NETHER_STAR), rewards.get(4));
+        // A list the owner changed gets the weapon as it was, not the one that shares with the
+        // bags.
+        assertEquals(Reward.BEFORE_BAGS.get(Tier.NETHER_STAR).getLast(), rewards.get(4));
         for (Tier tier : List.of(Tier.IRON, Tier.DIAMOND, Tier.NETHERITE)) {
             assertEquals(AffixConfig.DEFAULT.rewards().get(tier), config.rewards().get(tier));
         }

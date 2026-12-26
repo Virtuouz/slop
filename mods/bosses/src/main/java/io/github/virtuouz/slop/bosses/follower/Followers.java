@@ -473,14 +473,26 @@ public final class Followers {
                 .toList();
     }
 
+    /** Whether {@link #revive} would start now. */
+    public boolean canRevive() {
+        return anyDead()
+                && !isReviving()
+                && revivePause <= 0
+                && boss.isAlive()
+                && !boss.isArriving()
+                && !boss.isWeak()
+                && !boss.isGone();
+    }
+
+    /** Breaks it off, if it is going on. */
+    public void stopReviving() {
+        if (isReviving()) {
+            endReviving(false);
+        }
+    }
+
     private boolean startReviving(List<Slot> who) {
-        if (who.isEmpty()
-                || isReviving()
-                || revivePause > 0
-                || !boss.isAlive()
-                || boss.isArriving()
-                || boss.isWeak()
-                || boss.isGone()) {
+        if (!canRevive()) {
             return false;
         }
         revived.addAll(who);
@@ -525,6 +537,9 @@ public final class Followers {
         reviveLeft = 0;
         revivePause = ticks(settings().revivePauseSeconds());
         boss.behavior().reviveEnded(boss, done);
+        if (boss.attacks() != null) {
+            boss.attacks().reviveEnded(done);
+        }
     }
 
     /** The boss lost this much health. */
@@ -621,9 +636,7 @@ public final class Followers {
 
     /** It was defeated: they fall where they are and don't get up again. */
     public void bossDied() {
-        if (isReviving()) {
-            endReviving(false);
-        }
+        stopReviving();
         turns.clear();
         for (Slot slot : slots) {
             if (slot.state == Slot.State.UP) {

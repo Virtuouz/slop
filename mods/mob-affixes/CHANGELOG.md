@@ -1,5 +1,12 @@
 # Unreleased
 
+- Everyone who took part in the fight of a Netherite or Nether Star boss gets a loot bag of their own,
+  and the boss drops one set for whoever takes it. What is in a bag is luck. The boss itself drops less
+  than before, so that a lone player gets about the same. This replaces `reward_min_damage_percent`.
+  Config version 13: boss rewards you never changed move to the new ones, your own stay. Needs Slop Core
+  0.28.0.
+- With Slop Downed, mobs turn to those who still stand first, but spare nobody. Whoever is down closes no
+  grave. Needs Slop Core 0.27.0.
 - A creative tab with spawn eggs for the seven mobs at every tier from Leather to Nether Star.
   Players without the mod can still join. The middle button on a tiered mob picks its egg.
 - Attacks and keywords send far fewer particle packets. What warns of an attack is now seen from up

@@ -41,7 +41,7 @@ Both new mods set `"slop:side": "both"`. The testbed test for vanilla players ch
 
 ## 3. The shared interface in the core
 
-It is small on purpose, contains no gameplay, and adds nothing to synced registries (the core runs on servers with vanilla players). Attributes and items therefore never go in the core.
+It is small on purpose, contains no gameplay, and adds nothing to synced registries (the core runs on servers with vanilla players). Attributes and items therefore never go in the core. Its loot bag is a vanilla item with data on it.
 
 **`api.combat.CombatSignals`**: Fabric events. The engine fires them, the weapon mod listens.
 
@@ -422,12 +422,12 @@ Mob Affixes already has `Exposure` and `MoveSet`: a boss enters its weak state a
 
 | Mob tier | Default [own] |
 |---|---|
-| Nether Star | 🟦 one weapon of tier IV to V, always |
-| Netherite | one of tier III to IV, always |
+| Nether Star | 🟦 one weapon of tier IV to V: 40% from the boss, 60% in each player's loot bag |
+| Netherite | one of tier III to IV, the same way |
 | Diamond | 15%, tier II to III |
 | Iron | 4%, tier I to II |
 
-A zombie boss's weapon is Gravemaker in 10% (Netherite) or 25% (Nether Star) of cases. Without the weapon mod these entries are skipped, and today's rewards stay. Chests and other mods can use the loot function `slop_weapons:weapon` with the same fields.
+A zombie boss drops Gravemaker in 10% (Netherite) or 25% (Nether Star) of cases; it is never in a bag. Without the weapon mod these entries are skipped, and today's rewards stay. Chests and other mods can use the loot function `slop_weapons:weapon` with the same fields.
 
 ## 10. Server and player
 
@@ -458,7 +458,7 @@ A zombie boss's weapon is Gravemaker in 10% (Netherite) or 25% (Nether Star) of 
 - Hits between players follow the server's PvP setting. Players have no stagger bar.
 - Others see swings, rolls and blocks through a small message to nearby players.
 - Effects belong to the player who caused them, so kills, drops and the bosses' damage list count for the right one.
-- Loot for each player with enough damage is still an open question from before. Requests take a player, so both ways work.
+- A boss drops one set of loot, and everyone who took part gets a loot bag of their own (`api.loot.LootBags`), whatever damage they did.
 
 ## 12. Extension
 

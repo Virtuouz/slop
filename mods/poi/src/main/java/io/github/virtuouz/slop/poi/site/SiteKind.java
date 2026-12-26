@@ -20,6 +20,14 @@ public interface SiteKind<S> {
     Verdict judge(Footprint footprint, Terrain terrain, S settings, Random random);
 
     /**
+     * How many positions near a spot are tried, at least 1. More make places more frequent and
+     * every spot dearer. The first ones are the same whatever this says.
+     */
+    default int tries() {
+        return 4;
+    }
+
+    /**
      * Where to look, in blocks of the world.
      *
      * @param x the lowest x

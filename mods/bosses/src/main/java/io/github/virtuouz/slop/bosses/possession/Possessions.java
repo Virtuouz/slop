@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.bosses.possession;
 
 import io.github.virtuouz.slop.bosses.SlopBosses;
+import io.github.virtuouz.slop.core.api.combat.Downed;
 import io.github.virtuouz.slop.core.api.combat.Held;
 import java.util.HashMap;
 import java.util.List;
@@ -95,6 +96,8 @@ public final class Possessions {
         Puppet.register();
         PossessCommand.register();
         Held.when(Possessions::isPossessed);
+        // Whoever is struck down as a puppet is dead, as nobody would know them on the ground.
+        Downed.neverInsteadOf((player, source) -> isPossessed(player));
         ServerTickEvents.END_SERVER_TICK.register(Possessions::tick);
         ServerLifecycleEvents.SERVER_STOPPING.register(Possessions::releaseAll);
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
@@ -126,7 +129,7 @@ public final class Possessions {
         if (ACTIVE.containsKey(player.getUUID())) {
             return Result.ALREADY;
         }
-        if (!free(player)) {
+        if (!free(player) || Downed.is(player)) {
             return Result.NOT_POSSIBLE;
         }
         ServerLevel level = player.serverLevel();
@@ -200,6 +203,7 @@ public final class Possessions {
                 .anyMatch(other ->
                         other != player
                                 && free(other)
+                                && !Downed.is(other)
                                 && !isPossessed(other)
                                 && other.distanceToSqr(player) <= radius * radius);
     }

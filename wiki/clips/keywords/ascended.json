@@ -1,0 +1,15 @@
+{
+  "still": "ascended.webp",
+  "width": 960,
+  "height": 540,
+  "filmed": "2026-12-26",
+  "from": [
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/geo/look/zombie/zombie_netherite.geo.json",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/zombie/zombie_netherite.png",
+    "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/MinibossPrefixKeywords.java#Ascended"
+  ],
+  "fingerprint": "d2fc6e99bbc1b247",
+  "video": "ascended.mp4",
+  "asset": "keywords-ascended-92f1e9ed.mp4",
+  "sha256": "92f1e9ed2749414d88f1ec3a35a5b67419c299d028104331b86cdf7f1393a9ce"
+}

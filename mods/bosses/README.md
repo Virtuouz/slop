@@ -154,7 +154,8 @@ caster.
   it, in which she doesn't attack. If she is in her weak state she stays in her bow.
 - In a weak state it stands still, its bar turns white and it takes half as much damage again.
 - Each further player who has hurt it adds 50% health (75% with Slop Combat), up to four.
-- Everyone who did 10% of the damage gets their own drops, and so does whoever lands the last hit.
+- It drops one set of loot for whoever takes it. Everyone who took part, which is who hurt it or its
+  followers or was hurt by them, also gets a [loot bag](../../core/README.md#loot-bags) of their own.
 - It never despawns. When nobody is left for 30 seconds it heals and goes back to its place.
 - A restart or an unloaded chunk changes nothing: the fight goes on where it was.
 
@@ -289,12 +290,6 @@ spent for a moment. Below a third of her health the beat quickens toward the end
 two. The pillars hurt and set on fire but leave the blocks alone; fire resistance takes most of the
 harm and not all. A weak state or her death breaks the dance off.
 
-Its numbers are in the config under `morwenna.dance`: `beat_seconds`, `fast_beat_seconds`,
-`seconds`, `first_seconds`, `pause_seconds`, `recovery_seconds`, `range`, `sway_degrees`,
-`ring_radius`, `ring_pillars` and `pillar` with its `width`, `height`, `rise_seconds`,
-`burn_seconds`, `fade_seconds`, `damage`, `hit_seconds`, `fire_seconds` and
-`fire_resistant_share`.
-
 **Into the pool.** When players stay within 7 blocks of her for 4 seconds, or take much of her
 health from there, she sinks into her pool and rises from a second one 10 to 16 blocks from the
 nearest player, in sight and in her arena. She can be hit while she sinks and while she rises, not in
@@ -303,11 +298,6 @@ third of her health, further pools open with the true one: she is the one that c
 She looks for flat, dry ground 9 blocks wide; failing that, 7 wide with one block of difference, then
 5 wide with two, where her pool is drawn smaller. Never over lava or a drop. With nowhere to go she
 stays, and pillars close around her instead.
-
-Its numbers are under `morwenna.teleport`: `down_seconds`, `gone_seconds`, `up_seconds`,
-`pause_seconds`, `close_range`, `close_seconds`, `close_damage_share`, `min_distance`,
-`max_distance`, `arena_radius`, `pool_seconds`, `pool_radius`, `pool_damage`, `decoys`,
-`answer_radius` and `answer_pause_seconds`.
 
 **The three nuns.** They kneel at the foot of her gown and are creatures of their own: a few good
 hits fell one, her light goes out and her cloak stays. No drops and no experience. Only one casts at
@@ -324,11 +314,32 @@ damage breaks it off. The nun comes back with half her health. No more often tha
 below a third of her health all the fallen at once. When she leaves through her pool they follow on
 their knees. They die with her.
 
-Their spells are under `morwenna.nuns` in the config: `spell_range`, `ember_damage`, `ember_speed`,
-`ember_fire_seconds`, `chain_radius`, `chain_warn_seconds`, `chain_slow_seconds`,
-`chain_rest_seconds`, `veil_share`, `veil_seconds`, `veil_rest_seconds` and
-`revive_delay_seconds`. Their health and turns are under `followers`: `morwenna`, `nun_ember`,
-`nun_chain` and `nun_veil`.
+**Changing her numbers.** They are in `data/slop_bosses/boss_fight/morwenna.json`, for the engine under
+[Attacks](#attacks). A server's owner changes them in `config/slop_bosses/fights/morwenna.json`, with
+only what is different, and a data pack in a file of the same name as ours:
+
+```json
+{"attacks": {"dance": {"settings": {"pillar": {"damage": 4}}}}, "boss": {"close_seconds": 6}}
+```
+
+| In the file | |
+| --- | --- |
+| `attacks.dance` | The dance. `range` is how near her target is; `phases.1.pause_seconds` is the pause after it, `first_pause_seconds` the one after her arrival |
+| `attacks.teleport` | Into the pool. `cooldown_seconds` counts from when she begins to sink |
+| `attacks.answer` | The pillars that close around her, with a `pillar` of their own. It shares the rest of `teleport` |
+| `attacks.revive` | Raising the fallen. When is in `boss.nuns.revive_delay_seconds` |
+| `boss` | `close_range`, `close_seconds` and `close_damage_share`: what makes her leave. `nuns`: their spells |
+
+`/slop_bosses attacks show dance` lists each number with the file it is from; `boss` instead of
+`dance` shows the last row's.
+
+These numbers were in `config/slop_bosses.json` under `morwenna` before. **What was changed there still
+counts**, over data packs and under `config/slop_bosses/fights/morwenna.json`. A number that is still
+as it came doesn't. Changes to the pillar count for the dance and the answer. New configs
+don't have that part any more, and it can be deleted once nothing in it is needed.
+
+The nuns' health and turns, and how long raising takes, stay in `config/slop_bosses.json` under
+`followers`: `morwenna`, `nun_ember`, `nun_chain` and `nun_veil`.
 
 ## Lightning
 
@@ -415,11 +426,30 @@ whether a player placed a block.
 | `stagger_bar` | Points to fill it, with Slop Combat; 0 for none |
 | `death_seconds` | How long its death is shown. It is defeated from the start of it |
 | `xp` | Experience it leaves |
-| `weapon_min_tier`, `weapon_max_tier` | A weapon from Slop Weapons with the drops, if installed; 0 for none |
+| `weapon_min_tier`, `weapon_max_tier` | The weapon from Slop Weapons that it may drop, if installed; 0 for none |
 | `bar_range`, `aggro_range`, `calm_range` | How near to see its bar, to be noticed, and to stay in the fight |
 
 Changes to health, armor and scale apply to bosses summoned afterwards. The drops are the loot
-tables `slop_bosses:entities/<boss>`, which a data pack can replace.
+tables `slop_bosses:entities/<boss>`, and what the bags hold is in `slop_bosses:bags/<boss>`. A data
+pack can replace both. The bag's name and color are in `data/slop_bosses/slop_loot_bag/<boss>.json`.
+`weapon_drop_percent` (40) says how often a boss drops its weapon; how often a bag has one is
+`gear` in that file.
+
+What one player alone gets on average, with Slop Weapons:
+
+| | Before | The boss drops | In the bag | Now |
+| --- | --- | --- | --- | --- |
+| Netherite scrap | 3 | 1.5 | 1.5 | 3 |
+| Diamonds | 6 | 3 | 3 | 6 |
+| Enchanted golden apple | 1 | 0.8 | 0.2 | 1 |
+| Weapon of tier IV to V | 1 | 0.4 | 0.6 | 1 |
+| Netherite ingot | 0 | 0 | 0.05 | 0.05 |
+| Bula: enchanted book | 1 | 0.5 | 0.5 | 1 |
+| Bula: bottles o' enchanting | 12 | 6 | 6 | 12 |
+| Frater 474 instead: diamonds | 3 | 1.5 | 1.5 | 3 |
+| Frater 474 instead: golden apple | 1 | 0.6 | 0.4 | 1 |
+| Frater 474 instead: weapon of tier III to IV | 1 | 0.4 | 0.6 | 1 |
+| Frater 474 instead: netherite scrap | 0 | 0 | 0.05 | 0.05 |
 
 Under `bula` is how he comes into the world: `hours_between` (0 for never), `nearest` and
 `days_he_stays`.
@@ -482,7 +512,9 @@ A boss's attacks run on a shared engine (`bosses.attack`). What an attack does i
 boss has, when each comes, and every number is in `data/slop_bosses/boss_fight/<boss>.json`.
 
 **A new boss** returns true from `hasFightFile()` in its `BossBehavior`, registers its kinds, and
-has a file. While it moves by itself it asks `boss.attacks().still()` and `turns()`.
+has a file. While it moves by itself it asks `boss.attacks().still()` and `turns()`. What its attacks'
+`when` asks, such as how long someone has been close, it counts in `beforeChoice`; `waits` is called in
+each tick in which no attack has hold of it.
 
 ```java
 AttackKinds.register(
@@ -513,6 +545,9 @@ at(116, this::finish);
   happened to it, and `breakUp(n, ticks)` that it is broken.
 - `Terrain` finds the land, `Track` follows it along a straight way, and `Pass` remembers whom a wave
   has hit.
+- `AttackKind.survives` says what an attack goes on through; `Attack.survives` can say no at certain
+  moments. `overlaps()` lets it begin again while something of its last one is still there.
+- `breakOff()` ends it at once, and `reviveEnded` tells it how raising followers went.
 - `hurt` takes a damage type of the attack's own, with its own death message.
 
 **The file:**
@@ -532,22 +567,105 @@ at(116, this::finish);
 ```
 
 A phase changes what it names from there on. `first_pause_seconds` pass whenever the boss notices
-someone after nobody was there. An attack has:
+someone after nobody was there. With `"steady_pauses": true` pauses and cooldowns run on whatever
+happens, also while the boss is weak or nobody is there; the first pause then begins with its arrival and
+doesn't hold back attacks with `first`. An attack has:
 
 | Setting | |
 |---|---|
-| `weight` | Its chance against the others. 0: only by command, in a pair or when due |
+| `weight` | Its chance against the others. 0: only by command, in a pair, when due or at a landmark |
 | `kind` | The code, `slop_bosses:<boss>/<name>` if left out |
 | `from_phase`, `to_phase` | From 1, or `"last"` |
 | `range`, `players` | `[least, most]`: blocks to the target, players in the fight |
 | `aim` | `main`, `farthest`, `other` or `all` |
 | `others_between` | How many others come before it does again, 1 if left out. Gives way if nothing else is left |
 | `at_latest_after` | After so many others it is due, and nothing begins before it |
+| `considers` | What speaks for it in a situation, see below |
+| `grows_to` | How many times its weight counts by the time it is due. It grows evenly while it waits |
 | `cooldown_seconds`, `first_after_seconds` | From its end; from the start of the phase |
+| `cooldown_from` | `start`: the cooldown runs from its start instead |
+| `cooldown_with` | Another attack whose cooldown it shares: after either of them, both rest |
+| `retry_seconds` | When it is asked again after it found no way to begin, 5 if left out. 0 is the next tick |
 | `first` | Goes before all others and doesn't wait for the pause, as soon as its code wants to |
 | `alone`, `never_with` | What it isn't used beside |
 | `pause_seconds` | The pause after it, instead of the phase's |
 | `settings` | Its own numbers |
+
+**Choosing by the situation.** `considers` multiplies the weight of an attack by what the boss sees when it
+chooses. Each entry measures one thing:
+
+```json
+"vortex": {"weight": 10, "considers": {
+  "together": {"radius": 5, "from": 1, "to": 4, "weight": [0.5, 3]},
+  "healing": {"from": 0, "to": 1, "weight": [1, 2]}
+}}
+```
+
+With one player by themselves it counts half, with four or more close together three times, and evenly in
+between; if somebody heals, twice that. If `from` and `to` are the same it is a step: the second weight from
+there on. An entry is named after its measure, or names one with `measure`, so that one can be used twice.
+What can't be measured changes nothing. A pair takes the mean of its two attacks (their factors multiplied,
+and the square root of that).
+
+| Measure | |
+|---|---|
+| `distance`, `angle` | To the target in blocks; how far it is from straight ahead, 0 to 180 degrees |
+| `health` | The target's, from 0 to 1 |
+| `players` | How many stand |
+| `near` | How many are within `radius` (6) of the boss |
+| `together` | How many the largest group has: within `radius` (6) of one of them |
+| `weakest` | The least health, from 0 to 1 |
+| `hiding` | How many are behind something solid |
+| `healing` | How many ate, drank or were healed by 4 or more at once in the last `seconds` (3) |
+| `shooting` | How many drew a bow or hit it with a projectile in the last `seconds` (3) |
+| `down` | How many lie on the ground, with Slop Downed. They count in none of the others but `distance`, `angle` and `health`, if the boss has nobody else to turn to |
+| `own_health` | The boss's, from 0 to 1 |
+| `followers_lost` | How many of its followers are dead or away |
+| `space` | How open it is within `reach` (12, at most 32) blocks: 1 without a wall, 0 walled in |
+
+`choice` holds for the whole file:
+
+| Setting | |
+|---|---|
+| `must_come_after` | As `at_latest_after`, for every attack with a weight that doesn't have its own (0 there: never). Only others that came while its phase and the number of players allowed it count. It has to be more than the number of attacks in a phase, and twice as many is good: when several are due they come in a fixed order, the longest wait first |
+| `grows_to` | The same for all of these |
+| `best_share` | How likely the best attack is at most where the situation has a say, 0.75 if left out. One that is likelier by its weight alone stays so |
+
+So the best attack is likely and never certain, each comes in time, and the same one never twice in a row
+unless nothing else is left. A weight of 0 at one end rules it out there, until it is due.
+
+**Moments of the fight.** `landmarks` begin something at a share of the boss's health:
+
+```json
+"landmarks": {
+  "creeps": {"at": 0.6, "attack": "portal", "every_seconds": 45, "until": 0.33},
+  "sky": {"at": 0.66, "calls": "scene", "settings": {"scene": "my_pack:sky", "hold_seconds": 8}}
+}
+```
+
+- It waits until nothing has hold of the boss and somebody is there, and then goes before everything else,
+  whatever its attack's phase, range, cooldown and the pause say. Attacks that may not be beside it end first.
+- One blow past several skips none: they come one after another, the one with the most health first. A
+  blow that kills ends the fight.
+- Each comes once, also after a restart or if the boss heals, until it gives up the fight. With
+  `every_seconds` it comes again, counted from its start, while the health is between `at` and `until`.
+- If a new phase breaks its attack off, it comes again. A weak state ends it for good, unless its kind is
+  `steadfast()` or survives that.
+- `attack` names one of the file, usually with weight 0. `calls` names what is registered in code; `scene`
+  is ours. While `hold_seconds` pass, the boss begins no attack but those with `first`.
+
+**Phases anywhere.** With `"starts_at": 0.6` in each phase from the second on, the file says at which share of
+health they begin, and `phase_health` of the config is ignored. There can be up to 20.
+
+**More of both**, while the mod starts:
+
+```java
+Measures.register(new Measure<>(id, CODEC, (around, settings) -> around.standing().size()));
+LandmarkCalls.register(new LandmarkCall<>(id, CODEC, (attacks, settings) -> change(attacks.boss())));
+```
+
+A measure's settings stand beside `from`, `to` and `weight`. It is only asked when the boss chooses, about
+attacks that are possible. A call returns false if there was no way to, and is asked again 5 seconds later.
 
 `pairs` name two attacks that are used together: `{"first": "gaze", "then": "vortex", "gap_seconds":
 0.5, "weight": 3}`. The second begins when the first lets go. `difficulty` holds changes for `easy`
@@ -565,12 +683,15 @@ nothing. A file with a mistake is left out whole, and operators are told in the 
 | Command | |
 |---|---|
 | `/slop_bosses move <attack>` | Starts one now, also with nobody in the fight. `stop` breaks all off |
-| `/slop_bosses attacks` | What could come now, and what keeps the others back |
-| `/slop_bosses attacks why` | Why the last one was chosen |
+| `/slop_bosses attacks` | What could come now with what weight and why, what keeps the others back, and the landmarks |
+| `/slop_bosses attacks why` | Why the last one was chosen, how likely it was, and how the others stood |
 | `/slop_bosses attacks show <attack>` | Its settings, each with the file it comes from. `boss` shows the boss's own |
 
 In tests, `boss.attacks().setRules(FightFiles.with(id, json))` gives one boss other settings, and
 `setChance` takes the chance out.
+
+**Moving a boss here** whose numbers were in a config: `FightFiles.carryOver` lays what owners changed there
+over the packs' files.
 
 ### Pillars
 
@@ -628,7 +749,7 @@ that no animation moves turns toward the target. Sound keyframes make a footstep
 creative tab. It needs no files.
 
 A new boss also needs a field in `BossConfig.Numbers`, its name in the language file and in the tag
-`c:bosses`, and a loot table.
+`c:bosses`, a loot table, and a bag: `slop_loot_bag/<boss>.json`, its loot table and its look.
 
 ## Force fields
 

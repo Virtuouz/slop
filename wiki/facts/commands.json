@@ -84,6 +84,52 @@
     "mod": "mob-affixes"
   },
   {
+    "name": "downed",
+    "argument": false,
+    "level": 0,
+    "runs": false,
+    "then": [
+      {
+        "name": "down",
+        "argument": false,
+        "level": 2,
+        "runs": false,
+        "then": [
+          {
+            "name": "players",
+            "argument": true,
+            "level": 2,
+            "runs": true,
+            "then": []
+          }
+        ]
+      },
+      {
+        "name": "give_up",
+        "argument": false,
+        "level": 0,
+        "runs": true,
+        "then": []
+      },
+      {
+        "name": "up",
+        "argument": false,
+        "level": 2,
+        "runs": false,
+        "then": [
+          {
+            "name": "players",
+            "argument": true,
+            "level": 2,
+            "runs": true,
+            "then": []
+          }
+        ]
+      }
+    ],
+    "mod": "downed"
+  },
+  {
     "name": "slop",
     "argument": false,
     "level": 2,

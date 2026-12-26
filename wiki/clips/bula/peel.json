@@ -1,0 +1,16 @@
+{
+  "still": "peel.webp",
+  "width": 960,
+  "height": 540,
+  "filmed": "2026-12-26",
+  "from": [
+    "mods/bosses/src/main/resources/assets/slop_bosses/animations/entity/bula.animation.json#animations/peel",
+    "mods/bosses/src/main/resources/assets/slop_bosses/geo/entity/bula_worn.geo.json",
+    "mods/bosses/src/main/resources/assets/slop_bosses/textures/entity/bula_worn.png",
+    "mods/bosses/src/main/java/io/github/virtuouz/slop/bosses/bula/PeelAttack.java"
+  ],
+  "fingerprint": "d0e2686b8d551302",
+  "video": "peel.mp4",
+  "asset": "e3b10ba282a702e0.mp4",
+  "sha256": "e3b10ba282a702e034b3bd70994af2d14b9930ea59511a7ebd1e4c3cfe97572f"
+}

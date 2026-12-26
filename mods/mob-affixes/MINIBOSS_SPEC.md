@@ -185,8 +185,8 @@ record, saved with the boss.
 - **Off until the owner agrees:** `health_percent_per_extra_player` (0, suggested 0), or with Slop
   Combat installed `combat_health_percent_per_extra_player` (0, suggested 175) instead, divides the
   damage it takes, after armor, by 1 + that share for each extra player. It only grows during a
-  fight and keeps the share of health. Heals of a fixed number of health are divided the same. `reward_min_damage_percent` (0, suggested 10) gives each
-  player who did that share of the damage a set of rewards of their own.
+  fight and keeps the share of health. Heals of a fixed number of health are divided the same.
+- It drops one set of rewards, and everyone in its fight gets a loot bag of their own from the core.
 
 ### Vulnerability states
 

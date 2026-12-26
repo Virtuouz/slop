@@ -22,6 +22,7 @@
       "io.github.virtuouz.slop.core.api.config.WikiFactsGameTest",
       "io.github.virtuouz.slop.testbed.WorldOrderGameTest",
       "io.github.virtuouz.slop.testbed.ArmorTogetherGameTest",
+      "io.github.virtuouz.slop.testbed.DownedTogetherGameTest",
       "io.github.virtuouz.slop.testbed.ArmorWeightGameTest",
       "io.github.virtuouz.slop.testbed.MaterialBlockGameTest",
       "io.github.virtuouz.slop.testbed.BenchesTogetherGameTest",

@@ -1,0 +1,7 @@
+{
+  "how": "help",
+  "item": { "items": "minecraft:paper" },
+  "seconds": 1,
+  "health_percent": 100,
+  "uses_up": false
+}

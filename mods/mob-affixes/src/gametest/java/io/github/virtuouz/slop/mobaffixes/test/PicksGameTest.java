@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.mobaffixes.test;
 
 import static io.github.virtuouz.slop.mobaffixes.test.TestMobs.same;
 
+import io.github.virtuouz.slop.core.api.combat.Downed;
 import io.github.virtuouz.slop.mobaffixes.behavior.Behaviors;
 import io.github.virtuouz.slop.mobaffixes.behavior.Summons;
 import io.github.virtuouz.slop.mobaffixes.behavior.TestPicks;
@@ -11,9 +12,12 @@ import io.github.virtuouz.slop.mobaffixes.keyword.Keywords;
 import io.github.virtuouz.slop.mobaffixes.mob.Tier;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
@@ -40,6 +44,33 @@ import net.minecraft.world.phys.Vec3;
 public final class PicksGameTest implements FabricGameTest {
     private static final int ARENAS = 9000;
     private static final Keyword ANY = Keywords.GRAVELORD;
+
+    private static final Set<UUID> DOWN = Collections.synchronizedSet(new HashSet<>());
+
+    static {
+        // As a mod that brings players down says it.
+        Downed.when(player -> DOWN.contains(player.getUUID()));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "picks_down")
+    public void whoeverIsDownIsPickedLast(GameTestHelper helper) {
+        Group group = new Group(helper, 9, 3);
+        Mob boss = group.boss(Keywords.GRAVELORD, EntityType.ZOMBIE);
+        ServerPlayer main = group.players.get(0);
+        ServerPlayer farthest = group.players.get(1);
+        ServerPlayer third = group.players.get(2);
+        DOWN.add(farthest.getUUID());
+        for (int i = 0; i < 3; i++) {
+            same(helper, third, pick(boss, main, Pick.OTHER), "other");
+        }
+        helper.assertTrue(pick(boss, main, Pick.FARTHEST) != farthest, "farthest");
+        helper.assertTrue(pick(boss, main, Pick.CLUSTER) != farthest, "cluster");
+        same(helper, 3, all(boss, main).size(), "all of them");
+        DOWN.add(third.getUUID());
+        helper.assertTrue(pick(boss, main, Pick.OTHER) != main, "they aren't spared");
+        DOWN.clear();
+        group.end(boss);
+    }
 
     @GameTest(template = EMPTY_STRUCTURE, batch = "picks_alone")
     public void aloneNothingIsDrawnOrChanged(GameTestHelper helper) {

@@ -10,4 +10,5 @@ Every fight can be won alone, and none needs a second player. With more of you, 
 
 - Some weak states take more damage to use well when more of you fight.
 - A witch's curses on everyone count together, but milk clears only your own.
+- Everyone who took part gets [a loot bag](/loot/) when a boss falls, however much they did.
 - When everyone has died or left for {minibosses.group.calm_seconds} seconds, the boss calms down and heals.

@@ -1,0 +1,14 @@
+{
+  "still": "silence.webp",
+  "width": 960,
+  "height": 540,
+  "filmed": "2026-12-26",
+  "from": [
+    "mods/armor/src/main/resources/data/slop_armor/slop_armor/trim_pattern/silence.json",
+    "mods/armor/src/main/java/io/github/virtuouz/slop/armor/impl/trim/SculkKin.java"
+  ],
+  "fingerprint": "e33551e69649d803",
+  "video": "silence.mp4",
+  "asset": "armor-silence-4bd1e51e.mp4",
+  "sha256": "4bd1e51e54a04353126663060832d9f70270577d510e9840dbf0a20a7fe535a8"
+}

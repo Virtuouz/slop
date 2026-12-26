@@ -5,10 +5,13 @@ for: server
 
 What a boss does, and how hard, can be in a file of its own instead. [This page](/makers/boss-attacks/) says how to change it.
 
+[Morwenna's](/bosses/morwenna/) numbers are in such a file now. What you changed here under `morwenna` before still counts, until the same number is in `config/slop_bosses/fights/morwenna.json`.
+
+- `config_version`: Leave it as it is. The mod uses it to bring an older file up to date.
+- `weapon_drop_percent`: How often a boss drops its weapon, in percent, with Slop Weapons. What is in the players' bags is in data files instead.
 - `group.health_percent_per_extra_player`: How much more health a boss has for each further player, in percent.
 - `group.combat_health_percent_per_extra_player`: The same with Slop Combat, instead of the line above. With it a group's hits don't get lost, so it kills faster.
 - `group.max_extra_players`: No more than these are counted.
-- `group.reward_min_damage_percent`: Everyone who did this much of the damage gets their own drops, in percent.
 - `group.calm_seconds`: How long nobody has to be left until the boss gives up and goes back.
 - `group.calm_heal_percent_per_second`: How much of its health it then gets back each second.
 - `bosses.*.health`: Its health against one player.
@@ -39,9 +42,6 @@ What a boss does, and how hard, can be in a file of its own instead. [This page]
 - `followers.*.health_per_player`: How much more it has for each further player, in percent.
 - `followers.*.revive_health`: The share of its health that a raised one comes back with.
 - `followers.*.return_seconds`: How long until one that is gone for a while comes back.
-- `morwenna.dance.**`: Morwenna's dance: its length, its beat and its pillars. [Her page](/bosses/morwenna/#dance) says what it does.
-- `morwenna.teleport.**`: How Morwenna [sinks into her pool](/bosses/morwenna/#teleport), and what the pool does.
-- `morwenna.nuns.**`: What Morwenna's nuns cast.
 - `doom.hits_per_hand`: How many hits from afar bring down one of [Celophane's](/bosses/celophane/) hands.
 - `doom.one_hand_strength`: What is left of the pull with one hand down.
 - `doom.warning_seconds`: How long the warning lasts.

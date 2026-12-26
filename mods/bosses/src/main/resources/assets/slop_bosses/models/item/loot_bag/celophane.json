@@ -1,0 +1,6 @@
+{
+  "parent": "slop_core:item/loot_bag",
+  "textures": {
+    "layer0": "slop_bosses:item/loot_bag/celophane"
+  }
+}

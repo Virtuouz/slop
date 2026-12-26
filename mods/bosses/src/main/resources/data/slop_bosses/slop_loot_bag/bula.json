@@ -1,0 +1,6 @@
+{
+  "loot_table": "slop_bosses:bags/bula",
+  "name": { "translate": "item.slop_bosses.loot_bag.bula", "fallback": "Spoils of Bula" },
+  "color": "#D8A24A",
+  "gear": { "chance": 0.6, "tiers": [4, 5] }
+}

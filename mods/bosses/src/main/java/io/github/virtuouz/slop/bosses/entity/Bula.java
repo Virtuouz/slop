@@ -214,12 +214,7 @@ public class Bula extends BossBehavior {
     public GroupRules rules(Boss boss, GroupRules usual) {
         double more = BulaNumbers.of(boss).healthPercentPerExtraPlayer();
         return new GroupRules(
-                more,
-                more,
-                usual.maxExtraPlayers(),
-                usual.rewardDamagePercent(),
-                usual.calmSeconds(),
-                usual.healPercent());
+                more, more, usual.maxExtraPlayers(), usual.calmSeconds(), usual.healPercent());
     }
 
     /** Arrows, tridents, potions, blasts and spells: all but a blow by hand. */

@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.mobaffixes.behavior;
 
+import io.github.virtuouz.slop.core.api.combat.Downed;
 import io.github.virtuouz.slop.mobaffixes.SlopMobAffixes;
 import io.github.virtuouz.slop.mobaffixes.config.Pick;
 import java.util.ArrayList;
@@ -96,19 +97,24 @@ public final class Picks {
                 return List.of(marked.getFirst());
             }
         }
+        // Aimed at those who stand, if there are any. What is meant for all spares nobody.
+        List<LivingEntity> standing = new ArrayList<>(Downed.standingFirst(players));
         switch (pick) {
             case FARTHEST -> {
+                players = standing;
                 players.sort(
                         Comparator.<LivingEntity>comparingDouble(mob::distanceToSqr).reversed());
                 skipLast(mob, players);
             }
             case OTHER -> {
                 players.remove(main);
+                players = new ArrayList<>(Downed.standingFirst(players));
                 skipLast(mob, players);
             }
             case CLUSTER -> {
                 double radius = radius(move, values);
                 List<LivingEntity> all = List.copyOf(players);
+                players = standing;
                 players.sort(
                         Comparator.<LivingEntity>comparingLong(spot ->
                                         all.stream()
@@ -173,13 +179,14 @@ public final class Picks {
         if (others.isEmpty() || mob.getRandom().nextDouble() >= values.get(chance)) {
             return main;
         }
+        others = new ArrayList<>(Downed.standingFirst(others));
         skipLast(mob, others);
         return draw(mob, Pick.OTHER, others);
     }
 
     /** The player in the fight nearest the mob, or else its target. */
     static LivingEntity nearest(Mob mob, LivingEntity main) {
-        return fighters(mob).stream()
+        return Downed.standingFirst(fighters(mob)).stream()
                 .min(Comparator.comparingDouble(mob::distanceToSqr))
                 .orElse(main);
     }

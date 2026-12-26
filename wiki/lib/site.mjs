@@ -334,7 +334,8 @@ ${secret ? `<div class="plain"><h1>A surprise</h1>${veil(body, { teaser: 'This p
       !boss && t.other_damage_multiplier !== 1 && ['Other damage', times(t.other_damage_multiplier)],
       boss && ['Armor, toughness', `${number(t.armor)}, ${number(t.toughness)}`],
       ['Experience', `${number(t.xp_multiplier)} times the usual`],
-      ['Loot', loot.length ? loot : 'The usual, and more experience'],
+      [boss ? 'It drops' : 'Loot', loot.length ? loot : 'The usual, and more experience'],
+      boss && ['In each player’s bag', facts.bags[x.tier]],
       ['Height', height(x.creature)],
     ]);
     const at = family.forms.indexOf(x);
@@ -461,8 +462,8 @@ ${mine ? `<div class="plain"><h2>Keywords only they have</h2><ul>${mine}</ul></d
   }
   for (const b of bosses) {
     const { text, settings: s } = b;
-    const say = (id, values) => fill(text.sections.get(id)?.text || '', numbersOfBoss(facts, values), `${text.file}, "${id}"`, problems, true);
-    const intro = fill(text.intro, numbersOfBoss(facts), text.file, problems, true);
+    const say = (id, values) => fill(text.sections.get(id)?.text || '', numbersOfBoss(facts, values, b.numbers), `${text.file}, "${id}"`, problems, true);
+    const intro = fill(text.intro, numbersOfBoss(facts, null, b.numbers), text.file, problems, true);
     const abilities = [];
     const add = (id, name, values, creature, usual = id) => {
       const animations = creature.animations;
@@ -490,7 +491,8 @@ ${mine ? `<div class="plain"><h2>Keywords only they have</h2><ul>${mine}</ul></d
     ['New phases at', `${s.phase_health.map(p => `${number(p * 100)}%`).join(' and ')} of its health`],
     ['Weak state', `${number(s.weak_seconds)} s, in which it takes ${number(s.weak_damage_multiplier)} times the damage`],
     ['Experience', number(s.xp)],
-    ['Loot', [...b.loot.map(l => `${l.count} ${l.name}`), weaponTiers(s)].filter(Boolean)],
+    ['It drops', [...b.loot, weaponTiers(s, facts.bossConfig.weapon_drop_percent)].filter(Boolean)],
+    ['In each player’s bag', b.bag],
     b.gate && ['Comes after', gateText(b.gate)],
     ['Height', height(b.main)],
   ])}</div>
@@ -500,7 +502,7 @@ ${coming(b.open, b.secret)}`,
     });
   }
   const bossCards = `<div class="cards">${bosses.map(b => {
-    const html = `<a href="${link(b.to)}" class="card" style="--c:${escape(b.color)}">${picture(b.main)}<b>${escape(b.name)}</b><span>${escape(plain(fill(b.text.intro, numbersOfBoss(facts), b.text.file, problems)).split('. ')[0].replace(/\.?$/, '.'))}</span>${badge(b.state)}</a>`;
+    const html = `<a href="${link(b.to)}" class="card" style="--c:${escape(b.color)}">${picture(b.main)}<b>${escape(b.name)}</b><span>${escape(plain(fill(b.text.intro, numbersOfBoss(facts, null, b.numbers), b.text.file, problems)).split('. ')[0].replace(/\.?$/, '.'))}</span>${badge(b.state)}</a>`;
     return b.secret ? veil(html, { kind: 'card' }) : html;
   }).join('')}</div>`;
 
