@@ -153,7 +153,11 @@ final class FallingGround {
             for (BlockPos pos : blocks.keySet()) {
                 own.add(Vec3.atCenterOf(pos).subtract(center).toVector3f());
             }
-            shards.add(new Shard(new BlockMesh.Model(new BlockMesh(level, blocks), center, false), own.div(blocks.size()), turn));
+            shards.add(
+                    new Shard(
+                            new BlockMesh.Model(new BlockMesh(level, blocks), center, false),
+                            own.div(blocks.size()),
+                            turn));
         }
 
         /** Whether its blocks have begun to go. */

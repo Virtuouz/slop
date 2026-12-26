@@ -91,21 +91,20 @@ record BlockMesh(ClientLevel level, Map<BlockPos, BlockState> blocks)
     /** Relative to a place. Null if there is nothing to draw. */
     @Nullable
     private MeshData build(ByteBufferBuilder memory, Vec3 origin) {
-            BufferBuilder builder =
-                    new BufferBuilder(memory, VertexFormat.Mode.QUADS, DefaultVertexFormat.BLOCK);
-            PoseStack pose = new PoseStack();
-            RandomSource random = RandomSource.create();
-            var renderer = Minecraft.getInstance().getBlockRenderer();
-            blocks.forEach((pos, state) -> {
-                if (state.getRenderShape() == RenderShape.MODEL && shows(pos)) {
-                    pose.pushPose();
-                    pose.translate(
-                            pos.getX() - origin.x, pos.getY() - origin.y, pos.getZ() - origin.z);
-                    renderer.renderBatched(state, pos, this, pose, builder, true, random);
-                    pose.popPose();
-                }
-            });
-            return builder.build();
+        BufferBuilder builder =
+                new BufferBuilder(memory, VertexFormat.Mode.QUADS, DefaultVertexFormat.BLOCK);
+        PoseStack pose = new PoseStack();
+        RandomSource random = RandomSource.create();
+        var renderer = Minecraft.getInstance().getBlockRenderer();
+        blocks.forEach((pos, state) -> {
+            if (state.getRenderShape() == RenderShape.MODEL && shows(pos)) {
+                pose.pushPose();
+                pose.translate(pos.getX() - origin.x, pos.getY() - origin.y, pos.getZ() - origin.z);
+                renderer.renderBatched(state, pos, this, pose, builder, true, random);
+                pose.popPose();
+            }
+        });
+        return builder.build();
     }
 
     /** What the graphics card gets of it. All but the building belongs to the drawing thread. */
