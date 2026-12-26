@@ -1,0 +1,13 @@
+{
+  "required": true,
+  "package": "io.github.virtuouz.slop.biomes.client.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "ClientLevelMixin",
+    "FogRendererMixin",
+    "LightTextureMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

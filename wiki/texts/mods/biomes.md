@@ -8,6 +8,11 @@ Lands of our own beside the game's: what the ground is made of, what grows and l
 
 {{biomes}}
 
+### What you see and hear
+The server sends the colors of the sky, fog, water, grass and leaves, the drifting particles, the sounds and the music. The game blends the colors at borders. Try turning up "Biome Blend" if the grass changes color too sharply.
+
+With Slop Biomes in your own game the fog can draw closer, the sky grow darker and daylight pulse slowly. Climb out of Grey Moor and the extra fog thins away. In Grey Wood it follows you up. Turn these effects off in `config/slop_biomes_client.json`. They also switch off while an Iris shader pack is active. "Hide Lightning Flashes" stops the pulse.
+
 ### Where they will be
 - At least 60 % of every kind of land stays the game's. Rivers, oceans, beaches and caves stay too.
 - Ordinary lands turn up on the way. Rare ones are a journey, but there is always one to find.
@@ -30,4 +35,4 @@ Land in one of our biomes keeps its blocks and becomes plains: the sky, the gras
 [Biomes in a data pack](/makers/biomes/) shows how to write one.
 
 ### What you need
-Only the server needs it.
+Only the server needs it. The extra fog, darker sky and pulse are optional on your side.

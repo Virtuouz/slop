@@ -1,5 +1,13 @@
 # Unreleased
 
+- Players can install the mod for thicker or low fog, a darker sky and a slow pulse of daylight
+  in biomes with `mood.client`. The effects fade across borders and stop with an active Iris shader
+  pack or when disabled in `slop_biomes_client.json`. "Hide Lightning Flashes" stops the pulse.
+- Grey Wood and Grey Moor show the extra effects and have ambient sounds. The game's biome colors,
+  particles, sounds and music still reach everyone.
+- A Fabric event, `BiomeEvents.FIRST_VISIT`, tells server mods when a player first enters a biome.
+  Visits survive death and restarts.
+- The picture tool accepts `biome_client off` and `biome_client on` for pictures of the same land.
 - Biomes from data pack files: a biome names its ground, growth, mood and life, and parts can be
   shared, laid over each other and changed in single points.
 - What grows is put into one order for all biomes, so the game never stops with "Feature order cycle

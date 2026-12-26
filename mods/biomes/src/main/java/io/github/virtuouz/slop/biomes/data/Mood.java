@@ -7,12 +7,17 @@ import java.util.Optional;
 import net.minecraft.util.ExtraCodecs;
 
 /**
- * How it feels to stand there. Only what the game itself sends to every player.
+ * How it feels to stand there. All but client goes to every player through the game.
  *
- * @param temperature below 0.15 it snows and water freezes; also colors sky, grass and leaves
+ * @param weather temperature below 0.15 brings snow and ice
  * @param particles the game's particle with its options, and {@code chance}
  */
-public record Mood(Weather weather, Colors colors, Optional<JsonElement> particles, Sounds sounds) {
+public record Mood(
+        Weather weather,
+        Colors colors,
+        Optional<JsonElement> particles,
+        Sounds sounds,
+        Atmosphere client) {
     public record Weather(float temperature, float downfall, boolean precipitation) {}
 
     /** Those left out are the game's usual ones. */
@@ -104,7 +109,12 @@ public record Mood(Weather weather, Colors colors, Optional<JsonElement> particl
                                             Fields.optional(ExtraCodecs.JSON, "particles")
                                                     .forGetter(Mood::particles),
                                             Fields.optional(Sounds.CODEC, "sounds", Sounds.NONE)
-                                                    .forGetter(Mood::sounds))
+                                                    .forGetter(Mood::sounds),
+                                            Fields.optional(
+                                                            Atmosphere.CODEC,
+                                                            "client",
+                                                            Atmosphere.NONE)
+                                                    .forGetter(Mood::client))
                                     .apply(
                                             instance,
                                             (temperature,
@@ -117,7 +127,8 @@ public record Mood(Weather weather, Colors colors, Optional<JsonElement> particl
                                                     grass,
                                                     leaves,
                                                     particles,
-                                                    sounds) ->
+                                                    sounds,
+                                                    client) ->
                                                     new Mood(
                                                             new Weather(
                                                                     temperature,
@@ -127,5 +138,6 @@ public record Mood(Weather weather, Colors colors, Optional<JsonElement> particl
                                                                     sky, fog, water, waterFog,
                                                                     grass, leaves),
                                                             particles,
-                                                            sounds))));
+                                                            sounds,
+                                                            client))));
 }

@@ -1,7 +1,8 @@
 # Slop Biomes
 
-Biomes put together from files, for Minecraft 1.21.1 with Fabric. It is server side: players don't
-need it. It needs Fabric API and nothing else, no Slop core and none of the other Slop mods.
+Biomes put together from files, for Minecraft 1.21.1 with Fabric. Only the server needs it.
+Players can install it for extra fog, darker skies and light that pulses. It needs Fabric API
+and nothing else, no Slop core and none of the other Slop mods.
 
 It turns the files of data packs into biomes of the game, which commands, tags and other mods know
 like any other, and gives them a part of the land in the Overworld, the Nether, the End and other
@@ -24,6 +25,10 @@ dimensions. **It has no biomes of its own yet**, only two examples, which are sw
 
 They only decide what new land gets. A biome that is switched off stays known to the game, and land
 that has it keeps it.
+
+**On the player's side**, `config/slop_biomes_client.json` is read when the game starts.
+Set `"enabled": false` to turn off all three extra effects. The default is `true`. An active
+Iris shader pack turns them off too. "Hide Lightning Flashes" turns off the pulse alone.
 
 ## A biome
 
@@ -197,7 +202,9 @@ Trees and rocks from parts of our own are #382. They will be a new field here.
 
 ### `mood`
 
-Everything here is the game's own and reaches players without the mod.
+These fields go into the game's own biome and reach players without the mod. The game blends
+sky and fog at borders. Its "Biome Blend" setting decides how far it mixes the colors of grass,
+leaves and water.
 
 | Field | Default | |
 |---|---|---|
@@ -208,6 +215,30 @@ Everything here is the game's own and reaches players without the mod.
 | `fog`, `water`, `water_fog` | as in plains | |
 | `particles` | none | `{ "type": "minecraft:white_ash", "chance": 0.01 }`, with the particle's options if it has any |
 | `sounds` | | `loop`, `mood` (now and then in the dark, by default the cave sounds), `extra` (`{ "sound", "chance" }`) and `music` |
+
+For a full example see [the mood of Grey Wood](src/main/resources/resourcepacks/example/data/slop_biomes_example/slop_biomes/mood/grey.json).
+The sounds are sound event ids. The chance of an extra sound is per tick. The game chooses when to
+start the music, so entering the biome needn't interrupt a piece already playing.
+
+**Optional additions** go under `mood.client`. Grey Moor builds on Grey Wood and puts a top on its fog.
+Here are all four fields together, inside `mood`:
+
+```json
+{
+  "client": { "fog": 0.75, "fog_top": 90, "darken": 0.45, "pulse": 0.7 }
+}
+```
+
+| Field | Default | What it does |
+|---|---|---|
+| `fog` | `0` | 0 to 1. At 1, fog starts at a tenth of its usual distance and hides the land at 45 % of its usual distance |
+| `fog_top` | none | Height of the camera at which the extra fog is gone. It thins over the last 16 blocks below this. Without a top it reaches every height |
+| `darken` | `0` | How much of the sky color to take away, from 0 to 1 |
+| `pulse` | `0` | 0 to 1. At 1 the daylight dims by up to 12 % and returns over eight seconds. Packs can't speed it up |
+
+These changes fade in and out as the camera crosses a border. Fog in water, lava and powder snow
+and the fog of Blindness and Darkness keep their usual distances. Light changes only in the picture,
+so it has no effect on what grows or spawns.
 
 ### `life`
 
@@ -435,6 +466,17 @@ files give the same spots, and pictures from before and after a change can be la
 needs a screen, or Xvfb. In a longer script for the picture tool the step is `biome <id>`, and
 `packs <ids>` switches packs on.
 
+To compare Grey Wood at the same spots, run without a shader pack. These are the steps for
+`BossShots` and `BiomeShots`. The switch only changes the running client. The integrated server
+keeps the example pack and the game still draws the ordinary biome in both sets.
+
+```sh
+./gradlew :testbed:runBossShots -Pshots='5 biome_client off;10 biome slop_biomes_example:grey_wood plain;15 biome_client on;20 biome slop_biomes_example:grey_wood extra'
+```
+
+The script waits for each set to finish. Compare `plain_border.png` with `extra_border.png`
+and `plain_middle.png` with `extra_middle.png` in `testbed/run/shots/screenshots/`.
+
 **Time.** How long a chunk takes with and without each biome, for all of them or for one:
 
 ```sh
@@ -469,7 +511,30 @@ computer that does nothing else, and run it twice.
 
 They can join and see the sky, colors, particles and sounds of each biome, as the server sends all
 of that at login, in full. The mod adds nothing to any list that the game compares with the player's.
-What they don't get is the biome's name in words, only its id.
+Only a client that accepts `slop_biomes:atmosphere` gets the extra settings. Without the mod or
+a translation pack the player also gets only the biome's id as its name.
+
+## First visits
+
+`io.github.virtuouz.slop.biomes.api.BiomeEvents.FIRST_VISIT` is a Fabric event on the server.
+It gives listeners the `ServerPlayer` and the `Holder<Biome>`, including its id and tags. The first
+tick standing in a loaded biome counts, including at login and in the game's biomes. Each id counts
+once per player across the dimensions of a save. The record stays with the player through death
+and restarts. Visits before the server installed Slop Biomes are unknown.
+
+A mod can keep its listener in a separate class loaded only when Fabric reports
+`isModLoaded("slop_biomes")`. In that class, for example:
+
+```java
+BiomeEvents.FIRST_VISIT.register((player, biome) -> {
+    ResourceLocation id = biome.unwrapKey().orElseThrow().location();
+    // The listener can use the id, biome tags and the player's current position here.
+});
+```
+
+The signal itself shows nothing. Slop Titles still notices biomes on the player's side, waits as
+long as its trigger says and checks its own history. There is no second card. A server listener
+such as Slop Events can act without Titles or a mod on the player's side.
 
 ## Taking biomes out
 
@@ -517,8 +582,10 @@ checkerboards and mods with a kind of biome source of their own stay as they are
 - `build/Joining` waits until the game has read all registries of a world and hasn't closed them yet.
   There `Assembler` reads the files, `Parts` lays them over each other, and `Maker` turns them into
   ordinary biomes. The files themselves are in no registry.
-- `OwnBiome` hangs on the game's `Biome` and has what that can't hold: the ground, `places` and
-  `location`. `SlopBiomes.placeable` lists those that new land may get.
+- `OwnBiome` hangs on the game's `Biome` and holds the ground, `places`, `location` and `mood.client`.
+  `SlopBiomes.placeable` lists those that new land may get.
+- `AtmosphereMessage` sends the additions at login. `BiomesClient` samples the camera's biome once
+  per client tick and `Blend` eases the effects over time. Rendering uses the values already found.
 - `layer/Layer` answers for each 4 x 4 x 4 blocks whether one of ours takes the place of the game's
   choice. `Areas` cuts the dimension into irregular areas, each of which draws a number. `Shares` says
   for each kind of land who has which number. A rare biome has places instead: one area in each square

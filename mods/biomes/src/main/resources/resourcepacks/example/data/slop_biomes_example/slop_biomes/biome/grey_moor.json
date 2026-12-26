@@ -16,7 +16,10 @@
   },
   "mood": {
     "base": "slop_biomes_example:grey",
-    "fog": "#6f7468"
+    "fog": "#6f7468",
+    "client": {
+      "fog_top": 90
+    }
   },
   "life": {
     "base": "slop_biomes:overworld_night",
