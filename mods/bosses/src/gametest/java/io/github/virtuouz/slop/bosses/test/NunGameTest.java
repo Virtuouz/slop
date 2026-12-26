@@ -14,6 +14,7 @@ import io.github.virtuouz.slop.bosses.morwenna.VeilThread;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.gametest.framework.GameTest;
@@ -23,6 +24,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -422,28 +424,181 @@ public final class NunGameTest implements FabricGameTest {
     }
 
     @GameTest(template = EMPTY_STRUCTURE, batch = "bosses", timeoutTicks = 200)
-    public void sheLeavesThemBehind(GameTestHelper helper) {
+    public void theyGoThroughThePoolWithHer(GameTestHelper helper) {
         Scene scene = new Scene(helper, 191);
         ServerPlayer player = scene.player(0, 30);
         Boss boss = morwenna(scene, 600);
-        Vec3[] knelt = new Vec3[1];
+        boss.getRandom().setSeed(353);
         Vec3[] stood = new Vec3[1];
         scene.after(
                 ARRIVED,
                 () -> {
                     boss.fight().join(player.getUUID(), scene.level.getGameTime());
                     scene.move(player, boss.position().add(0, 0, 6));
-                    knelt[0] = nun(boss, "ember").position();
+                    // A fallen one goes along too, or she couldn't raise her.
+                    fell(scene, boss, player, "chain");
                     stood[0] = boss.position();
                     scene.check(boss.behavior().perform(boss, "teleport"), "Leaves");
                 });
         scene.after(
-                ARRIVED + 40,
+                ARRIVED + 20,
                 () -> {
+                    scene.check(boss.isGone(), "She is gone");
                     Follower ember = nun(boss, "ember");
-                    scene.check(ember.position().distanceTo(knelt[0]) < 2, "Stayed behind");
-                    // From where she stood: she may well rise near one of her nuns.
+                    scene.check(ember.isInvisible(), "And so is her nun");
+                    float health = ember.getHealth();
+                    ember.hurt(scene.level.damageSources().playerAttack(player), 5);
+                    scene.near(ember.getHealth(), health, 0.01, "Out of reach");
+                });
+        scene.after(
+                ARRIVED + 55,
+                () -> {
                     scene.check(boss.position().distanceTo(stood[0]) > 4.9, "She is elsewhere");
+                    inTheirPlaces(scene, boss, boss.yBodyRot, 0.1);
+                    scene.check(!nun(boss, "ember").isInvisible(), "Seen again");
+                    scene.check(nun(boss, "chain").isDown(), "Her cloak lies there");
+                    scene.check(boss.followers().reviveNow(2), "To be raised");
+                    scene.end();
+                });
+    }
+
+    /** Where each kneels: to her right, up and ahead of her, as in {@code FollowerKinds}. */
+    private static void inTheirPlaces(Scene scene, Boss boss, float yaw, double slack) {
+        Map<String, Vec3> places =
+                Map.of(
+                        "ember", new Vec3(3.2, 0, 0.8),
+                        "chain", new Vec3(-3.2, 0, 0.8),
+                        "veil", new Vec3(-0.8, 0, 3.4));
+        Vec3 front = Vec3.directionFromRotation(0, yaw);
+        places.forEach((name, place) -> {
+            Vec3 to =
+                    boss.position()
+                            .add(front.scale(place.z))
+                            .add(-front.z * place.x, 0, front.x * place.x);
+            scene.near(nun(boss, name).position().distanceTo(to), 0, slack, "Place of " + name);
+        });
+    }
+
+    /** She turns, and they are hit, pushed and blown at: they stay where they belong. */
+    @GameTest(template = EMPTY_STRUCTURE, batch = "bosses", timeoutTicks = 200)
+    public void theyKeepTheirPlacesWhateverHappens(GameTestHelper helper) {
+        Scene scene = new Scene(helper, 488);
+        // Farther than they cast.
+        ServerPlayer player = scene.player(0, 23);
+        Boss boss = scene.still("morwenna", 0, 0);
+        quiet(boss, 600);
+        boss.getRandom().setSeed(353);
+        int[] tick = new int[1];
+        float[] yaw = new float[2];
+        helper.onEachTick(() -> {
+            // It may run once more after the end, when she is gone.
+            if (++tick[0] < ARRIVED || boss.isRemoved()) {
+                return;
+            }
+            // As this runs between two ticks of hers, they are where she looked a tick ago.
+            if (tick[0] > ARRIVED + 1) {
+                // Three degrees are a sixth of a block here.
+                inTheirPlaces(scene, boss, yaw[0], 0.2);
+            }
+            yaw[0] = boss.yBodyRot;
+            if (tick[0] < ARRIVED + 90) {
+                yaw[0] += 3;
+                boss.setYRot(yaw[0]);
+                boss.setYHeadRot(yaw[0]);
+                boss.setYBodyRot(yaw[0]);
+            }
+            for (Follower nun : boss.followers().all()) {
+                nun.knockback(2, 1, 0);
+                nun.push(player);
+                nun.push(1, 1, 1);
+                nun.setDeltaMovement(1, 0.5, 0);
+            }
+            if (tick[0] == ARRIVED + 30) {
+                Vec3 at = nun(boss, "veil").position().add(1, 0.5, 0);
+                scene.level.explode(player, at.x, at.y, at.z, 2, Level.ExplosionInteraction.NONE);
+            }
+        });
+        scene.after(
+                ARRIVED + 100,
+                () -> {
+                    scene.check(boss.followers().up() == 3, "Three");
+                    scene.check(
+                            nun(boss, "veil").getHealth() < nun(boss, "veil").getMaxHealth(),
+                            "Their health is their own");
+                    scene.end();
+                });
+    }
+
+    /** She turns to a cloak and stoops; the cloak doesn't run from her around in a circle. */
+    @GameTest(template = EMPTY_STRUCTURE, batch = "bosses", timeoutTicks = 300)
+    public void sheTurnsToWhomSheRaises(GameTestHelper helper) {
+        Scene scene = new Scene(helper, 489);
+        // Farther than they cast.
+        ServerPlayer player = scene.player(0, 23);
+        Boss boss = morwenna(scene, 600);
+        boss.getRandom().setSeed(353);
+        Vec3[] lay = new Vec3[1];
+        scene.after(
+                ARRIVED,
+                () -> {
+                    fell(scene, boss, player, "ember");
+                    scene.check(boss.behavior().perform(boss, "revive"), "Raises");
+                    lay[0] = nun(boss, "ember").position();
+                });
+        scene.after(
+                ARRIVED + 50,
+                () -> {
+                    Vec3 cloak = nun(boss, "ember").position();
+                    scene.check(cloak.distanceTo(lay[0]) < 0.3, "It waits");
+                    Vec3 way = cloak.subtract(boss.position()).normalize();
+                    double ahead = way.dot(Vec3.directionFromRotation(0, boss.getYRot()));
+                    scene.check(ahead > 0.95, "Before her: " + ahead);
+                });
+        scene.after(
+                ARRIVED + 140,
+                () -> {
+                    scene.check(boss.followers().up() == 3, "Up again");
+                    inTheirPlaces(scene, boss, boss.yBodyRot, 0.1);
+                    scene.end();
+                });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "bosses", timeoutTicks = 200)
+    public void aRestartInThePoolBringsThemUpWithHer(GameTestHelper helper) {
+        Scene scene = new Scene(helper, 490);
+        ServerPlayer player = scene.player(0, 6);
+        Boss boss = morwenna(scene, 600);
+        boss.getRandom().setSeed(353);
+        CompoundTag saved = new CompoundTag();
+        Boss[] back = new Boss[1];
+        scene.after(
+                ARRIVED,
+                () -> {
+                    boss.fight().join(player.getUUID(), scene.level.getGameTime());
+                    scene.check(boss.behavior().perform(boss, "teleport"), "Leaves");
+                });
+        scene.after(
+                ARRIVED + 20,
+                () -> {
+                    scene.check(boss.isGone(), "Gone");
+                    boss.saveWithoutId(saved);
+                    boss.discard();
+                });
+        scene.after(
+                ARRIVED + 25,
+                () -> {
+                    back[0] = Bosses.type("morwenna").create(scene.level);
+                    back[0].load(saved);
+                    quiet(back[0], 600);
+                    scene.level.addFreshEntity(back[0]);
+                    scene.keep(back[0]);
+                });
+        scene.after(
+                ARRIVED + 90,
+                () -> {
+                    scene.check(!back[0].isGone(), "Risen");
+                    scene.check(back[0].followers().up() == 3, "Three");
+                    inTheirPlaces(scene, back[0], back[0].yBodyRot, 0.1);
                     scene.end();
                 });
     }

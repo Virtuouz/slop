@@ -42,16 +42,17 @@ class OldSettingsTest {
                          "phases": {"1": {"pause_seconds": 9.0}},
                          "attacks": {
                           "dance": {"range": [0, 30.0],
-                           "settings": {"seconds": 6.0, "pillar": {"damage": 4.0}}},
+                           "settings": {"seconds": 6.0, "pillar": {"damage": 4.0, "width": 3.0},
+                            "rings": {"damage": 4.0}}},
                           "answer": {"cooldown_seconds": 7.0,
-                           "settings": {"radius": 3.0, "pillar": {"damage": 4.0}}},
+                           "settings": {"rings": {"damage": 4.0}}},
                           "teleport": {"cooldown_seconds": 20.0, "settings": {"decoys": 1}}},
                          "boss": {"close_range": 5.0, "nuns": {"ember_damage": 3.0}}}
                         """),
                 changed(
                         """
                         {"dance": {"first_seconds": 5, "pause_seconds": 9, "range": 30,
-                          "seconds": 6, "pillar": {"damage": 4}},
+                          "seconds": 6, "ring_pillars": 12, "pillar": {"damage": 4, "width": 3}},
                          "teleport": {"pause_seconds": 20, "decoys": 1, "close_range": 5,
                           "answer_radius": 3, "answer_pause_seconds": 7},
                          "nuns": {"ember_damage": 3}}
@@ -59,8 +60,8 @@ class OldSettingsTest {
     }
 
     /**
-     * Every number the config had is one of her file. This compares names only, as her fight may
-     * change while the old defaults stay.
+     * Every number the config had is one of her file, but for the three of the closed rings that
+     * are no more. This compares names only, as her fight may change while the old defaults stay.
      */
     @Test
     void eachHasItsPlaceInHerFile() throws IOException {
@@ -77,8 +78,9 @@ class OldSettingsTest {
         leaves(file, "", there);
         Map<String, JsonElement> old = new TreeMap<>();
         leaves(OldSettings.all(MorwennaConfig.DEFAULT), "", old);
-        // 21 of the dance, 11 of them for the answer too, 16 of the teleport and 12 of the nuns.
-        assertEquals(60, old.size());
+        // 19 of the dance, 3 of them for both kinds of rings too, 15 of the teleport and 12 of the
+        // nuns.
+        assertEquals(52, old.size());
         old.keySet().forEach(path -> assertNotNull(there.get(path), path));
     }
 

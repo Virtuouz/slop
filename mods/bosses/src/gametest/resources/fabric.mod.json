@@ -31,6 +31,7 @@
       "io.github.virtuouz.slop.bosses.test.FollowerGameTest",
       "io.github.virtuouz.slop.bosses.test.MorwennaGameTest",
       "io.github.virtuouz.slop.bosses.test.TeleportGameTest",
+      "io.github.virtuouz.slop.bosses.test.RingGameTest",
       "io.github.virtuouz.slop.bosses.test.NunGameTest",
       "io.github.virtuouz.slop.bosses.test.SceneGameTest",
       "io.github.virtuouz.slop.bosses.test.BeamGameTest",

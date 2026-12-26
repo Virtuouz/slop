@@ -198,8 +198,8 @@ public final class MorwennaGameTest implements FabricGameTest {
                 () -> {
                     scene.check(late.isEmpty(), "Each warned first: " + late);
                     List<Long> times = seen.values().stream().toList();
-                    // Twelve waves and the ring of ten.
-                    scene.check(times.size() == 22, "Pillars: " + times.size());
+                    // Twelve waves. The rings at the end aren't made of pillars.
+                    scene.check(times.size() == 12, "Pillars: " + times.size());
                     for (int i = 1; i < 12; i++) {
                         scene.check(times.get(i) - times.get(i - 1) == 16, "On the beat: " + times);
                     }
@@ -217,7 +217,7 @@ public final class MorwennaGameTest implements FabricGameTest {
     }
 
     @GameTest(template = EMPTY_STRUCTURE, batch = "bosses", timeoutTicks = 300)
-    public void theWavesGoAroundAndAimAhead(GameTestHelper helper) {
+    public void theWavesAimAtBothAndAhead(GameTestHelper helper) {
         Scene scene = new Scene(helper, 143);
         ServerPlayer standing = scene.player(-10, 10);
         ServerPlayer running = scene.player(8, -12);
@@ -250,8 +250,8 @@ public final class MorwennaGameTest implements FabricGameTest {
                 Scene.ARRIVED + 100,
                 () -> {
                     scene.check(
-                            Math.abs(fromStanding.size() - fromRunning.size()) <= 1,
-                            "In turn: " + fromStanding + " " + fromRunning);
+                            fromStanding.size() == 5 && fromRunning.size() == 5,
+                            "Both in each wave: " + fromStanding + " " + fromRunning);
                     scene.check(fromStanding.stream().allMatch(d -> d < 0.5), "" + fromStanding);
                     scene.check(
                             fromRunning.stream().anyMatch(d -> Math.abs(d) < 0.5),
@@ -284,7 +284,7 @@ public final class MorwennaGameTest implements FabricGameTest {
                 Scene.ARRIVED + 280,
                 () -> {
                     List<Long> times = seen.values().stream().toList();
-                    scene.check(times.size() == 34, "Twice as many, and the ring: " + times.size());
+                    scene.check(times.size() == 24, "Twice as many: " + times.size());
                     scene.check(times.get(0).equals(times.get(1)), "Two at once");
                     scene.check(times.get(2) - times.get(0) == 16, "First beat: " + times);
                     scene.check(times.get(22) - times.get(20) == 13, "Last beat: " + times);

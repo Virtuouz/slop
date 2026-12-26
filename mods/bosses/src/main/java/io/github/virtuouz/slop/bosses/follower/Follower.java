@@ -19,6 +19,7 @@ import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -224,7 +225,7 @@ public class Follower extends Monster implements Animated {
             getLookControl().setLookAt(getTarget(), 10, 40);
         }
         double across = position().subtract(boss.position()).horizontalDistance();
-        if (across > kind.near() * boss.getScale()) {
+        if (!kind.fixed() && across > kind.near() * boss.getScale()) {
             if (tickCount % LOOK_AROUND_TICKS == 0) {
                 getNavigation().moveTo(boss, troop.staying() ? SLOW : 1);
             }
@@ -348,13 +349,43 @@ public class Follower extends Monster implements Animated {
 
     @Override
     public boolean isPushable() {
-        return !isDown() && super.isPushable();
+        return !isDown() && !kind.fixed() && super.isPushable();
     }
 
     @Override
     public void push(Entity other) {
-        if (!isDown()) {
+        if (!isDown() && !kind.fixed()) {
             super.push(other);
+        }
+    }
+
+    // Nothing moves a fixed one but its boss's followers: no blow, blast, stream or fall.
+
+    @Override
+    public void push(double x, double y, double z) {
+        if (!kind.fixed()) {
+            super.push(x, y, z);
+        }
+    }
+
+    @Override
+    public void knockback(double strength, double x, double z) {
+        if (!kind.fixed()) {
+            super.knockback(strength, x, z);
+        }
+    }
+
+    @Override
+    public boolean isPushedByFluid() {
+        return !kind.fixed() && super.isPushedByFluid();
+    }
+
+    @Override
+    public void travel(Vec3 input) {
+        if (kind.fixed()) {
+            setDeltaMovement(Vec3.ZERO);
+        } else {
+            super.travel(input);
         }
     }
 

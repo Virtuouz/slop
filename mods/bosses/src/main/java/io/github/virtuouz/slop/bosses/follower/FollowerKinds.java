@@ -47,6 +47,8 @@ public final class FollowerKinds {
                             0.25,
                             Map.of("", SMALL),
                             List.of(new Vec3(2.5, 0, 0)),
+                            false,
+                            false,
                             FollowerConfig::placeholderGuard,
                             Striker::new),
                     new FollowerKind(
@@ -63,6 +65,8 @@ public final class FollowerKinds {
                             0.25,
                             Map.of("", SMALL),
                             List.of(new Vec3(-2.5, 0, 0)),
+                            false,
+                            false,
                             FollowerConfig::placeholderShade,
                             Striker::new),
                     nun(
@@ -107,10 +111,12 @@ public final class FollowerKinds {
                 18,
                 30,
                 7,
-                // On her knees she is slow.
-                0.12,
+                // She never walks.
+                0,
                 Map.of("", Look.of("morwenna_nun").stages(hidden.toArray(Look.StageBones[]::new))),
                 List.of(place),
+                true,
+                true,
                 numbers,
                 () -> new NunBehavior(spell));
     }

@@ -23,7 +23,7 @@
   "phases": {
     "1": {
       "pause_seconds": 15,
-      "at_once": 2
+      "at_once": 3
     }
   },
   "attacks": {
@@ -47,21 +47,19 @@
     },
     "answer": {
       "first": true,
-      "cooldown_seconds": 8,
+      "cooldown_seconds": 11,
       "cooldown_from": "start",
       "cooldown_with": "teleport",
       "settings": {
-        "radius": 2.5,
-        "pillar": {
-          "look": "black_flame",
-          "width": 2,
-          "height": 6,
-          "warn_seconds": 0.8,
-          "rise_seconds": 0.2,
-          "burn_seconds": 1.5,
-          "fade_seconds": 0.4,
+        "rings": {
+          "start": 0,
+          "width": 3,
+          "reach": 24,
+          "height": 5,
+          "warn_seconds": 1.2,
+          "beat_seconds": 1,
+          "burn_seconds": 0.3,
           "damage": 6,
-          "hit_seconds": 0.75,
           "fire_seconds": 4,
           "fire_resistant_share": 0.4
         }
@@ -78,14 +76,13 @@
         24
       ],
       "others_between": 0,
+      "never_with": ["answer"],
       "settings": {
         "beat_seconds": 0.8,
         "fast_beat_seconds": 0.65,
         "seconds": 10,
         "recovery_seconds": 3,
         "sway_degrees": 20,
-        "ring_radius": 6,
-        "ring_pillars": 10,
         "pillar": {
           "look": "black_flame",
           "width": 2,
@@ -96,6 +93,18 @@
           "fade_seconds": 0.4,
           "damage": 6,
           "hit_seconds": 0.75,
+          "fire_seconds": 4,
+          "fire_resistant_share": 0.4
+        },
+        "rings": {
+          "start": 3,
+          "width": 3,
+          "reach": 24,
+          "height": 5,
+          "warn_seconds": 1.6,
+          "beat_seconds": 1,
+          "burn_seconds": 0.3,
+          "damage": 6,
           "fire_seconds": 4,
           "fire_resistant_share": 0.4
         }

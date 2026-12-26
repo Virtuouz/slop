@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.bosses.follower;
 
 import io.github.virtuouz.slop.bosses.Parts;
 import io.github.virtuouz.slop.bosses.SlopBosses;
+import io.github.virtuouz.slop.bosses.attack.Terrain;
 import io.github.virtuouz.slop.bosses.config.BossConfig;
 import io.github.virtuouz.slop.bosses.entity.Boss;
 import java.util.ArrayList;
@@ -15,6 +16,7 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.phys.Vec3;
@@ -34,6 +36,10 @@ public final class Followers {
     private static final int COUNT_TICKS = 10;
     private static final int ASKING_TICKS = 20;
     private static final int STREAM_TICKS = 4;
+    // In degrees a tick, faster than any boss with fixed ones turns.
+    private static final float BEARING_STEP = 8;
+    // Farther than this in a tick isn't a movement.
+    private static final double JUMP = 2;
 
     private final Boss boss;
     private final List<Slot> slots = new ArrayList<>();
@@ -51,6 +57,13 @@ public final class Followers {
     private int revivePause;
     private long tickedAt = Long.MIN_VALUE / 2;
     @Nullable private FollowerConfig testConfig;
+    // Which way the places of fixed ones are turned, and how deep they have sunk with the boss. 1
+    // is
+    // out of sight.
+    private float bearing = Float.NaN;
+    private float sunk;
+    private float sinking;
+    private float surfacing = 0.05F;
 
     public Followers(Boss boss) {
         this.boss = boss;
@@ -152,6 +165,7 @@ public final class Followers {
                 staying--;
             }
         }
+        steer();
         slots.forEach(this::step);
     }
 
@@ -178,6 +192,86 @@ public final class Followers {
             }
         }
     }
+
+    // Those that are fixed to their boss
+
+    /**
+     * The places turn as the boss does. While it raises one they wait for it instead, so that it
+     * can turn to whom it raises.
+     */
+    private void steer() {
+        if (Float.isNaN(bearing)) {
+            bearing = boss.getYRot();
+        } else if (!isReviving() && boss.isAlive()) {
+            // Its body, which is what players see turning.
+            bearing = Mth.approachDegrees(bearing, boss.yBodyRot, BEARING_STEP);
+        }
+        if (boss.isGone()) {
+            sunk = 1;
+        } else if (sinking > 0) {
+            sunk = Math.min(1, sunk + sinking);
+        } else {
+            sunk = Math.max(0, sunk - surfacing);
+        }
+        sinking = 0;
+    }
+
+    /**
+     * Fixed ones sink into the ground with the boss, to be called in each tick in which it sinks.
+     * While it is gone they are too, and then they come up around it.
+     *
+     * @param down the ticks it takes to sink
+     * @param up and to come up again
+     */
+    public void sink(int down, int up) {
+        sinking = 1F / Math.max(1, down);
+        surfacing = 1F / Math.max(1, up);
+        hold(2);
+    }
+
+    private boolean sunken(Slot slot) {
+        return slot.kind.fixed() && sunk > 0;
+    }
+
+    private void place(Slot slot, Follower follower) {
+        Vec3 to = fixedPlace(slot);
+        follower.setInvisible(boss.isGone());
+        if (follower.position().distanceTo(to) > JUMP) {
+            follower.teleportTo(to.x, to.y, to.z);
+        } else {
+            follower.setPos(to);
+        }
+        follower.setDeltaMovement(Vec3.ZERO);
+        follower.resetFallDistance();
+        if (follower.getTarget() == null) {
+            follower.setYRot(bearing);
+            follower.setYHeadRot(bearing);
+        }
+    }
+
+    /**
+     * On the ground at its place beside the boss. In front of a wall it comes nearer to the boss,
+     * and where the ground falls away it stays at the boss's height.
+     */
+    private Vec3 fixedPlace(Slot slot) {
+        Vec3 last = boss.position();
+        for (double share = 1; share > 0.2; share -= 0.2) {
+            Vec3 spot = spot(slot, bearing, share);
+            double ground = Terrain.height(boss.level(), spot.x, spot.z, spot.y, 2, 3);
+            last =
+                    new Vec3(
+                            spot.x,
+                            Double.isNaN(ground) || Math.abs(ground - spot.y) > 2 ? spot.y : ground,
+                            spot.z);
+            if (fits(slot, last)) {
+                break;
+            }
+        }
+        double deep = slot.kind.height() * boss.getScale() * 1.3;
+        return last.subtract(0, deep * sunk, 0);
+    }
+
+    // All
 
     private void step(Slot slot) {
         if (boss.isAlive()) {
@@ -206,7 +300,9 @@ public final class Followers {
     }
 
     private void appear(Slot slot) {
-        if (slot.at.distanceTo(boss.position()) > FAR) {
+        if (slot.kind.fixed()) {
+            slot.at = fixedPlace(slot);
+        } else if (slot.at.distanceTo(boss.position()) > FAR) {
             slot.at = beside(slot);
         }
         ServerLevel level = (ServerLevel) boss.level();
@@ -230,7 +326,8 @@ public final class Followers {
                     Component.Serializer.fromJson(slot.name, level.registryAccess()));
         }
         follower.setDown(slot.state != Slot.State.UP);
-        follower.setShielded(slot.state == Slot.State.UP && (boss.isArriving() || slot.rising > 0));
+        follower.setShielded(isShielded(slot));
+        follower.setInvisible(slot.kind.fixed() && boss.isGone());
         follower.setNoAi(boss.isNoAi());
         slot.entity = follower;
         slot.stuck = 0;
@@ -243,12 +340,22 @@ public final class Followers {
         }
     }
 
+    private boolean isShielded(Slot slot) {
+        return slot.state == Slot.State.UP
+                && (boss.isArriving() || slot.rising > 0 || sunken(slot));
+    }
+
     /** What has to be done for one that is in the world. */
     private void keep(Slot slot, Follower follower) {
-        follower.setShielded(slot.state == Slot.State.UP && (boss.isArriving() || slot.rising > 0));
+        follower.setShielded(isShielded(slot));
         follower.setNoAi(boss.isNoAi());
         // It dies with its boss, and then stays where it fell.
         if (!boss.isAlive()) {
+            note(slot);
+            return;
+        }
+        if (slot.kind.fixed()) {
+            place(slot, follower);
             note(slot);
             return;
         }
@@ -288,23 +395,28 @@ public final class Followers {
 
     /** Its place next to the boss, or where the boss is if that place is no good. */
     private Vec3 beside(Slot slot) {
+        Vec3 spot = spot(slot, boss.getYRot(), 1);
+        return fits(slot, spot) ? spot : boss.position();
+    }
+
+    private Vec3 spot(Slot slot, float yaw, double share) {
         Vec3 place = slot.kind.places().get(slot.number % slot.kind.places().size());
         // More than there are places stand farther out.
-        double out = boss.getScale() * (1 + slot.number / slot.kind.places().size());
-        Vec3 front = Vec3.directionFromRotation(0, boss.getYRot());
-        Vec3 spot =
-                boss.position()
-                        .add(front.scale(place.z * out))
-                        .add(-front.z * place.x * out, place.y, front.x * place.x * out);
-        boolean fits =
-                boss.level().isLoaded(BlockPos.containing(spot))
-                        && boss.level()
-                                .noCollision(
-                                        FollowerKinds.type(slot.kind.name())
-                                                .getDimensions()
-                                                .scale(boss.getScale())
-                                                .makeBoundingBox(spot));
-        return fits ? spot : boss.position();
+        double out = share * boss.getScale() * (1 + slot.number / slot.kind.places().size());
+        Vec3 front = Vec3.directionFromRotation(0, yaw);
+        return boss.position()
+                .add(front.scale(place.z * out))
+                .add(-front.z * place.x * out, place.y, front.x * place.x * out);
+    }
+
+    private boolean fits(Slot slot, Vec3 spot) {
+        return boss.level().isLoaded(BlockPos.containing(spot))
+                && boss.level()
+                        .noCollision(
+                                FollowerKinds.type(slot.kind.name())
+                                        .getDimensions()
+                                        .scale(boss.getScale())
+                                        .makeBoundingBox(spot));
     }
 
     /** Takes over what the creature in the world knows best. */
@@ -658,6 +770,8 @@ public final class Followers {
         slots.clear();
         mustered = false;
         extra = 0;
+        bearing = Float.NaN;
+        sunk = 0;
         turns.clear();
         turnPause = 0;
         held = 0;
@@ -687,6 +801,10 @@ public final class Followers {
         slots.forEach(slot -> list.add(slot.save()));
         tag.put("slots", list);
         tag.putInt("extra", extra);
+        tag.putFloat("sunk", sunk);
+        if (!Float.isNaN(bearing)) {
+            tag.putFloat("bearing", bearing);
+        }
         tag.putInt("turn_pause", turnPause);
         tag.putInt("held", held);
         tag.putInt("staying", staying);
@@ -706,6 +824,8 @@ public final class Followers {
         mustered = true;
         // First, as full health depends on it.
         extra = tag.getInt("extra");
+        sunk = tag.getFloat("sunk");
+        bearing = tag.contains("bearing") ? tag.getFloat("bearing") : Float.NaN;
         for (Tag each : tag.getList("slots", Tag.TAG_COMPOUND)) {
             CompoundTag entry = (CompoundTag) each;
             // A kind that is no more is left out.

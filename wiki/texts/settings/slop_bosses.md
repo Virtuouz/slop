@@ -34,7 +34,7 @@ What a boss does, and how hard, can be in a file of its own instead. [This page]
 - `followers.*.revive_seconds`: How long raising a fallen follower takes.
 - `followers.*.revive_break_share`: The share of the boss's health that has to be taken meanwhile to stop it.
 - `followers.*.revive_pause_seconds`: How long after that no other is raised.
-- `followers.*.stay_behind_seconds`: How long they are slow to follow after the boss was suddenly elsewhere.
+- `followers.*.stay_behind_seconds`: How long they are slow to follow after the boss was suddenly elsewhere. Morwenna's nuns are always beside her, so this and `stuck_seconds` do nothing for them.
 - `followers.*.stuck_seconds`: One that gets no nearer for this long is put beside the boss.
 - `followers.*.count`: How many of this kind a boss has.
 - `followers.*.health`: The health of one, against one player.

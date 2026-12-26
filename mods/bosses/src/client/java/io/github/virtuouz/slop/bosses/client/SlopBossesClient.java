@@ -8,6 +8,7 @@ import io.github.virtuouz.slop.bosses.client.attack.AttackEffectRenderer;
 import io.github.virtuouz.slop.bosses.client.beam.ClientBeams;
 import io.github.virtuouz.slop.bosses.client.bula.BulaPainters;
 import io.github.virtuouz.slop.bosses.client.hole.HoleClient;
+import io.github.virtuouz.slop.bosses.client.morwenna.RingsPainter;
 import io.github.virtuouz.slop.bosses.client.possession.ClientPossession;
 import io.github.virtuouz.slop.bosses.client.render.BoltRenderer;
 import io.github.virtuouz.slop.bosses.client.render.BossRenderers;
@@ -48,6 +49,7 @@ public final class SlopBossesClient implements ClientModInitializer {
         EntityRendererRegistry.register(Spells.thread(), VeilThreadRenderer::new);
         EntityRendererRegistry.register(AttackEffects.type(), AttackEffectRenderer::new);
         BulaPainters.register();
+        RingsPainter.register();
         ClientEntityEvents.ENTITY_LOAD.register((entity, level) -> LargeEntities.add(entity));
         ClientEntityEvents.ENTITY_UNLOAD.register((entity, level) -> LargeEntities.remove(entity));
         ClientPlayNetworking.registerGlobalReceiver(

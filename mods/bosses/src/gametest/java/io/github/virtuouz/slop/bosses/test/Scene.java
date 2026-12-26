@@ -189,7 +189,12 @@ final class Scene {
         bosses.forEach(Boss::discard);
         level.getEntitiesOfClass(ItemEntity.class, new AABB(floor).inflate(HALF))
                 .forEach(ItemEntity::discard);
-        chunks().forEach(chunk -> level.setChunkForced(chunk.x, chunk.z, false));
+        release();
         helper.succeed();
+    }
+
+    /** Lets its chunks be unloaded. */
+    void release() {
+        chunks().forEach(chunk -> level.setChunkForced(chunk.x, chunk.z, false));
     }
 }
