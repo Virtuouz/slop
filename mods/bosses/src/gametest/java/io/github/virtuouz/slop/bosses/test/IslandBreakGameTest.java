@@ -1435,6 +1435,22 @@ public final class IslandBreakGameTest implements FabricGameTest {
                                 boat.moveTo(8, middle.getY(), -10);
                             }
                             end.save(null, true, false);
+                            UUID stand = island.all(ArmorStand.class).getFirst().getUUID();
+                            edit(
+                                    files.resolve("changes.dat"),
+                                    tag ->
+                                            island.check(
+                                                    tag.getList("seen", Tag.TAG_COMPOUND).stream()
+                                                            .map(seen -> (CompoundTag) seen)
+                                                            .anyMatch(seen ->
+                                                                    seen.getUUID("entity")
+                                                                                    .equals(stand)
+                                                                            && seen.getLong("chunk")
+                                                                                    == new ChunkPos(
+                                                                                                    pig
+                                                                                                            .blockPosition())
+                                                                                            .toLong()),
+                                                    "Known where it rides: " + tag.get("seen")));
                             // The server is killed now. That is looked at later.
                             for (String name : List.of("land.dat", "things.dat", "changes.dat")) {
                                 killed.put(name, read(files.resolve(name)));
