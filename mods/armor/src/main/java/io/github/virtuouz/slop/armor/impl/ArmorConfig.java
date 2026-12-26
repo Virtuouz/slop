@@ -3,6 +3,7 @@ package io.github.virtuouz.slop.armor.impl;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.virtuouz.slop.armor.SlopArmor;
+import io.github.virtuouz.slop.armor.impl.trim.OresMessage;
 import io.github.virtuouz.slop.core.api.config.ConfigFile;
 import io.github.virtuouz.slop.core.api.config.Settings;
 import io.github.virtuouz.slop.core.api.gear.GearChances;
@@ -156,9 +157,17 @@ public record ArmorConfig(
     /**
      * @param enabled off, trims only look good, as without this mod
      * @param disabled patterns that do nothing
+     * @param mostLogs of one tree, whatever its trim's file says
+     * @param mostOresShown at once
+     * @param searchBlocks how many blocks a player's search for ores reads in a tick
      */
-    public record Trims(boolean enabled, List<ResourceLocation> disabled) {
-        static final Trims DEFAULT = new Trims(true, List.of());
+    public record Trims(
+            boolean enabled,
+            List<ResourceLocation> disabled,
+            int mostLogs,
+            int mostOresShown,
+            int searchBlocks) {
+        static final Trims DEFAULT = new Trims(true, List.of(), 160, 32, 4096);
 
         private static final Codec<Trims> CODEC =
                 RecordCodecBuilder.create(i ->
@@ -169,7 +178,22 @@ public record ArmorConfig(
                                                         "disabled",
                                                         ResourceLocation.CODEC.listOf(),
                                                         DEFAULT.disabled)
-                                                .forGetter(Trims::disabled))
+                                                .forGetter(Trims::disabled),
+                                        Settings.setting(
+                                                        "most_logs",
+                                                        Codec.intRange(0, 4096),
+                                                        DEFAULT.mostLogs)
+                                                .forGetter(Trims::mostLogs),
+                                        Settings.setting(
+                                                        "most_ores_shown",
+                                                        Codec.intRange(0, OresMessage.MOST),
+                                                        DEFAULT.mostOresShown)
+                                                .forGetter(Trims::mostOresShown),
+                                        Settings.setting(
+                                                        "search_blocks",
+                                                        Codec.intRange(1, 65536),
+                                                        DEFAULT.searchBlocks)
+                                                .forGetter(Trims::searchBlocks))
                                 .apply(i, Trims::new));
 
         public boolean allows(ResourceLocation pattern) {

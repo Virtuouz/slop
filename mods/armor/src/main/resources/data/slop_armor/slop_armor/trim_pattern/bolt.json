@@ -1,0 +1,4 @@
+{
+  "pattern": "minecraft:bolt",
+  "rule": {"type": "slop_armor:show_ores", "blocks": [6, 8, 10, 12, 14]}
+}

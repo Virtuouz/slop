@@ -13,7 +13,7 @@ Epic armor holds one gem and legendary armor two, and two work at once on everyt
 They lie in chests, and most places have only some of them. All eight are in ancient cities, bastion treasure rooms, end cities and stronghold libraries.
 
 ### Trims
-[Armor trims](/gear/armor/) do something. The more pieces share a pattern, the stronger it is, and under the right condition the material counts as one more piece. Twelve patterns so far.
+[Armor trims](/gear/armor/) do something. The more pieces share a pattern, the stronger it is, and under the right condition the material counts as one more piece. All eighteen patterns do.
 
 ### Weight
 With Slop Combat, armor is light, medium or heavy. The Absent is light and Dead King's Embrace is heavy. Light armor makes rolls cheaper, and heavy armor makes blocks better.

@@ -55,7 +55,10 @@
     "trade_chance": 0.25,
     "trims": {
       "disabled": [],
-      "enabled": true
+      "enabled": true,
+      "most_logs": 160,
+      "most_ores_shown": 32,
+      "search_blocks": 4096
     },
     "weight": {
       "enabled": true,
