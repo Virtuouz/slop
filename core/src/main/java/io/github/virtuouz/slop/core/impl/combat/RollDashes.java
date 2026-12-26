@@ -192,9 +192,8 @@ public final class RollDashes {
                     if (!player.isAlive() || player.isPassenger() || Held.is(player)) {
                         return true;
                     }
-                    // The player's own game does the running, as with all their walking. The last
-                    // message
-                    // stops them, or they would slide on.
+                    // The player's own game does the running. The last message stops it,
+                    // or they would slide on.
                     boolean runs = dash.left-- > 0;
                     player.setDeltaMovement(runs ? dash.step : Vec3.ZERO);
                     player.hurtMarked = true;
