@@ -88,7 +88,13 @@ public final class TrimGameTest implements FabricGameTest {
                     "bolt",
                     "raiser",
                     "silence",
-                    "wayfinder");
+                    "wayfinder",
+                    "slop_bosses:morwenna",
+                    "slop_bosses:celophane",
+                    "slop_bosses:aveline",
+                    "slop_bosses:ondine",
+                    "slop_bosses:frater",
+                    "slop_bosses:bula");
     // Does nothing for the pattern, so that only the pieces count.
     private static final String PLAIN = "slop_armor_test:plain";
     private static final Vec3 AT = new Vec3(4, 2, 4);

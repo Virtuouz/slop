@@ -560,7 +560,7 @@ vanilla:
 `io.github.virtuouz.slop.combat.api` is stable: `Movesets.of(registryAccess, stack)` tells an
 item's moveset, on the server and in the player's game, `HitShapes.register` adds a shape,
 `Stamina.get` and `Stamina.spend` read and use a player's stamina on the server. A roll fires the
-core's `CombatSignals.ROLL` once, on the server.
+core's `CombatSignals.ROLL` once, and `ROLL_END` when it is over, on the server.
 
 What a player's armor changes about rolls, stamina, blocks and knockback comes from the core's
 `ArmorWeight`. A mod about armor gives it with `ArmorWeight.provide`. What a single weapon changes

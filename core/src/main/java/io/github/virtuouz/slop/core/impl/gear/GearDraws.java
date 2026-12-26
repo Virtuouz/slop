@@ -53,7 +53,7 @@ public final class GearDraws {
         } else if (source == LootContextParamSets.FISHING) {
             from = GearSource.FISHING;
         } else if (source == LootContextParamSets.ENTITY && subject instanceof LivingEntity mob) {
-            from = from(mob);
+            from = GearSource.of(mob);
         } else {
             return consumer;
         }
@@ -66,11 +66,7 @@ public final class GearDraws {
 
     /** What a mob carried since it came, falling from it. */
     public static void dropped(Mob mob, ItemStack stack) {
-        draw(stack, from(mob), mob.registryAccess(), mob.getRandom());
-    }
-
-    private static GearSource from(LivingEntity mob) {
-        return Harm.isBoss(mob) ? GearSource.BOSS : GearSource.MOB;
+        draw(stack, GearSource.of(mob), mob.registryAccess(), mob.getRandom());
     }
 
     /** A crafting result on its way out of the grid or the crafter. */

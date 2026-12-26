@@ -6,8 +6,10 @@ import io.github.virtuouz.slop.bosses.beam.GreatBeams;
 import io.github.virtuouz.slop.bosses.bolt.Bolts;
 import io.github.virtuouz.slop.bosses.bula.BulaAttacks;
 import io.github.virtuouz.slop.bosses.bula.BulaWanders;
+import io.github.virtuouz.slop.bosses.called.CalledMobs;
+import io.github.virtuouz.slop.bosses.calling.Callings;
 import io.github.virtuouz.slop.bosses.celophane.CelophaneArrival;
-import io.github.virtuouz.slop.bosses.celophane.DoomFight;
+import io.github.virtuouz.slop.bosses.celophane.CelophaneAttacks;
 import io.github.virtuouz.slop.bosses.command.BossCommand;
 import io.github.virtuouz.slop.bosses.config.BossConfig;
 import io.github.virtuouz.slop.bosses.egg.BossEggs;
@@ -52,8 +54,10 @@ public final class SlopBosses implements ModInitializer {
     public void onInitialize() {
         BossConfig.register();
         Bosses.register();
+        BossTrims.register();
         BossEggs.register();
         FollowerKinds.register();
+        CalledMobs.register();
         Pillars.register();
         Spells.register();
         MorwennaAttacks.register();
@@ -74,8 +78,9 @@ public final class SlopBosses implements ModInitializer {
         HoldGround.register();
         BlackHoles.register();
         Bolts.register();
-        DoomFight.register();
+        CelophaneAttacks.register();
         SkyBreaks.register();
+        Callings.register();
         CelophaneArrival.register();
         CommandRegistrationCallback.EVENT.register(
                 (dispatcher, access, environment) -> BossCommand.register(dispatcher));

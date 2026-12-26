@@ -1,0 +1,16 @@
+{
+  "health": 4,
+  "width": 0.5,
+  "height": 0.4,
+  "rim": "#a45cff",
+  "gives_up_seconds": 30,
+  "moves": {"type": "slop_bosses:fly_low", "speed": 4.5},
+  "does": {
+    "type": "slop_bosses:latch",
+    "damage": 1,
+    "every_seconds": 1,
+    "hold_seconds": 6,
+    "rest_seconds": 2,
+    "most": 3
+  }
+}

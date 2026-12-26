@@ -45,6 +45,10 @@ loom.runs {
         runDir = 'run/shots'
         property 'slop.shots', (project.findProperty('shots') ?: '') as String
         property 'slop.shots.folder', file('run/shots').absolutePath
+        // -Pwithout=slop_combat leaves mods out, to see the others without them.
+        if (project.hasProperty('without')) {
+            property 'fabric.debug.disableModIds', project.findProperty('without') as String
+        }
         // The name decides which of the game's skins the player has.
         programArgs '--width', '1280', '--height', '720', '--username', 'Player'
     }

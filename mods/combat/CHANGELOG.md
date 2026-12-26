@@ -2,8 +2,11 @@
 
 - Movements of the whole body: other mods can say that a player crawls, kneels beside somebody or is
   pulled up, and Slop Combat draws it from files that resource packs can replace, also for the own
-  hands. Slop Downed uses it. `drawn_animations` turns it off. Needs Slop Core 0.31.0.
-- Whoever is down, with Slop Downed, neither swings, blocks nor rolls. Needs Slop Core 0.27.0.
+  hands. Slop Downed uses it. `drawn_animations` turns it off. Needs Slop Core 0.32.0.
+- Tells other mods who is in a roll, on the server and in the player's own game. Needs Slop Core 0.30.0.
+- Whoever is down, with Slop Downed, neither swings, blocks nor rolls.
+- A weapon's tooltip can say how much its block stops and costs, for Slop Weapons.
+- Other mods hear when a roll is over (`CombatSignals.ROLL_END`).
 - Whoever is held, such as in a possession or in Coffin Sleep of Slop Armor, neither swings, blocks
   nor rolls.
 - A weapon may block better by what it is made of, as those of bone from Slop Weapons do. A pair takes
