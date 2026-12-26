@@ -25,7 +25,8 @@
       "io.github.virtuouz.slop.core.test.JumpsGameTest",
       "io.github.virtuouz.slop.core.test.MayMoveGameTest",
       "io.github.virtuouz.slop.core.test.BenchGameTest",
-      "io.github.virtuouz.slop.core.test.LootBagGameTest"
+      "io.github.virtuouz.slop.core.test.LootBagGameTest",
+      "io.github.virtuouz.slop.core.test.RollStrikesGameTest"
     ]
   },
   "mixins": ["slop_core_test.mixins.json"]

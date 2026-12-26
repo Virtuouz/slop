@@ -11,6 +11,9 @@
   loot functions carry the source. They roll as often as other mobs' items.
 - `Range` (`api.gear.score`): something rolled between two numbers.
 - `WeaponGuard.block`: how much of a hit a block with a weapon stops and what it costs, as the engine says.
+- `RollStrikes` (`api.combat`): one place for everything that carries a player into the blow after a roll, so that
+  two of them are one step, the longer one.
+- `CombatSignals.ROLL_END`: a roll is over.
 - `StructureSearch` (`api.world`): the nearest structure, without stopping the server.
 - `Rarity` has a `form` from 1 to 5, which drawing gear of this rarity shows. Without it in the file it
   is one more than effects and gem slots together. `Rarity.form` looks it up for a piece.

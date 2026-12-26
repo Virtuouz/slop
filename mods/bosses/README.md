@@ -77,6 +77,18 @@ counted); otherwise you keep the egg. Mob spawners and dispensers don't take the
 no way to get one in survival. The middle button on a boss picks its egg. An egg is a creative tool
 like the command, so it never asks a [gate](#the-order-of-our-world).
 
+## Armor trims
+
+Aveline, Morwenna, Celophane, Ondine, Frater 474 and Bula each have an armor trim, with a smithing template
+`slop_bosses:<boss>_armor_trim_smithing_template`. They work as the game's own trims do, in any material, but
+part of each keeps the boss's own colors. A template, six diamonds and a netherite ingot make two.
+
+On their own they are only a look. With Slop Armor each does something; its README has the numbers.
+
+Until the bosses' loot bags are in, templates come from the creative tab and from
+`/give @s slop_bosses:morwenna_armor_trim_smithing_template`. The pictures are written by
+`node mods/bosses/art/scripts/trims.mjs`, and `trims_sheet.mjs` beside it shows them on armor.
+
 ## The order of our world
 
 [Gates](../../core/README.md#gates) say which boss opens what. Today only [scenes](SCENES.md) ask

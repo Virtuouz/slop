@@ -53,6 +53,7 @@ public final class Rolls {
         int ticks;
         int protectedTicks;
         int restTicks;
+        boolean over = true;
         long groundedAt = Long.MIN_VALUE / 2;
         int lastNumber;
         int refused;
@@ -158,6 +159,7 @@ public final class Rolls {
         Blocks.lower(player);
         Blocks.rolled(player, config.ticks());
         direction = direction.normalize();
+        end(player, state);
         state.lastNumber = number;
         state.refused = 0;
         state.player = player;
@@ -166,6 +168,7 @@ public final class Rolls {
         state.ticks = config.ticks();
         state.protectedTicks = config.protectedTicks();
         state.restTicks = config.restTicks();
+        state.over = false;
         reply(player, new RollReply(number, true, false));
         ActionMessage.showOthers(
                 player,
@@ -222,6 +225,9 @@ public final class Rolls {
             }
             state.groundedAt = player.server.getTickCount();
         }
+        if (state != null && (!state.rolls(player) || state.elapsed(player) >= state.ticks)) {
+            end(player, state);
+        }
         if (state == null || !state.rolls(player)) {
             return;
         }
@@ -234,6 +240,13 @@ public final class Rolls {
         long elapsed = state.elapsed(player);
         if (elapsed > 0 && elapsed < state.ticks && elapsed % 2 == 0 && !player.isInvisible()) {
             dust(player, 3);
+        }
+    }
+
+    private static void end(ServerPlayer player, State state) {
+        if (!state.over) {
+            state.over = true;
+            CombatSignals.ROLL_END.invoker().onRollEnd(player);
         }
     }
 
