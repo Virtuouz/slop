@@ -68,7 +68,7 @@ public final class PaleHorse extends AbstractHorse {
         level().addFreshEntity(this);
         mist(30);
         playSound(SoundEvents.SKELETON_HORSE_AMBIENT, 0.8F, 0.7F);
-        setStanding(true);
+        standIfPossible();
     }
 
     @Override
@@ -182,6 +182,8 @@ public final class PaleHorse extends AbstractHorse {
                 || !player.getUUID().equals(getOwnerUUID())) {
             return InteractionResult.PASS;
         }
+        // Otherwise getting on would turn the rider to where the horse looks.
+        setYRot(player.getYRot());
         doPlayerRide(player);
         return InteractionResult.SUCCESS;
     }

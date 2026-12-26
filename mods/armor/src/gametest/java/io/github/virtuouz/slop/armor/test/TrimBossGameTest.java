@@ -22,6 +22,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.stats.Stats;
+import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.AreaEffectCloud;
 import net.minecraft.world.entity.Entity;
@@ -543,7 +544,11 @@ public final class TrimBossGameTest implements FabricGameTest {
         PaleHorse horse = horses(player).getFirst();
         horse.mobInteract(other, InteractionHand.MAIN_HAND);
         helper.assertTrue(!horse.isVehicle(), "Somebody else rides it");
+        float looks = player.getYRot();
         horse.mobInteract(player, InteractionHand.MAIN_HAND);
+        helper.assertTrue(
+                Mth.degreesDifferenceAbs(looks, player.getYRot()) < 1,
+                "Getting on should not turn the rider");
         helper.assertTrue(player.getVehicle() == horse, "It can't be ridden");
         helper.runAfterDelay(
                 5,

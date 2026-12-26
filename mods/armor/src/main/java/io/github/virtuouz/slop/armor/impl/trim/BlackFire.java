@@ -216,7 +216,7 @@ public record BlackFire(List<Double> seconds, int ring, double radius, double re
     private static void draw(Ember ember) {
         Effects.cloud(
                 ember.level, BLACK, ember.at.add(0, 0.45, 0), 3, new Vec3(0.13, 0.28, 0.13), 0);
-        Effects.cloud(ember.level, RIM, ember.at.add(0, 0.2, 0), 2, new Vec3(0.2, 0.12, 0.2), 0);
+        Effects.cloud(ember.level, RIM, ember.at.add(0, 0.2, 0), 4, new Vec3(0.2, 0.12, 0.2), 0);
     }
 
     /** Where this movement goes with the fires around. */
