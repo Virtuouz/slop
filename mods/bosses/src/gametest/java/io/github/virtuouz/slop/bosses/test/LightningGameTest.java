@@ -443,17 +443,25 @@ public class LightningGameTest implements FabricGameTest {
                             // As far as the direction goes: she doesn't reach down to her feet.
                             Vec3 ring = bolt.position().subtract(boss.position());
                             Vec3 points = boss.aim(false).subtract(boss.position());
+                            // Clients are told the point in floats, and tests run anywhere in the
+                            // world: millions of blocks out it is rounded to half or whole blocks.
+                            double rounded =
+                                    Math.ulp(
+                                            (float)
+                                                    Math.max(
+                                                            Math.abs(ring.x + boss.getX()),
+                                                            Math.abs(ring.z + boss.getZ())));
                             scene.near(
                                     ring.multiply(1, 0, 1)
                                             .normalize()
                                             .distanceTo(points.multiply(1, 0, 1).normalize()),
                                     0,
-                                    0.01,
+                                    0.01 + rounded / points.horizontalDistance(),
                                     "from where she points to the ring");
                             scene.near(
                                     points.horizontalDistance(),
                                     34 * boss.getScale(),
-                                    0.01,
+                                    0.01 + rounded,
                                     "how far off");
                         }
                     }
