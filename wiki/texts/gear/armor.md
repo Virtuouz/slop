@@ -19,6 +19,8 @@ Every armor trim does something, on any armor. The more pieces share a pattern, 
 
 The tooltip of a smithing template says what its pattern would do.
 
+Flow, Vex and Spire do nothing while you are in the fight of one of our bosses.
+
 ## trim_materials
 While its condition holds, the material of a trim counts as one piece more. On four pieces that brings the last number of the table. A few sparks in its color show when it begins, and the tooltip says whether it helps just now. Several materials on one pattern help only once.
 

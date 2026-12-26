@@ -15,6 +15,12 @@ public final class TrimSetup {
         TrimRules.register(Host.ID, Host.CODEC);
         TrimRules.register(NightEyes.ID, NightEyes.CODEC);
         TrimRules.register(PiglinFriend.ID, PiglinFriend.CODEC);
+        TrimRules.register(WallPass.ID, WallPass.CODEC);
+        TrimRules.register(WingBeat.ID, WingBeat.CODEC);
+        TrimRules.register(WaterBorn.ID, WaterBorn.CODEC);
+        Leap.register();
+        LongRun.register();
+        KeyMessage.register();
         WornTrims.register();
     }
 }

@@ -1,12 +1,14 @@
 package io.github.virtuouz.slop.armor.client.mixin;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import io.github.virtuouz.slop.armor.impl.trim.UseWalk;
+import io.github.virtuouz.slop.armor.impl.trim.WaterBorn;
 import net.minecraft.client.player.LocalPlayer;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
-/** How fast the player walks while using an item. */
+/** How fast the player walks while using an item, and what they see under water. */
 @Mixin(LocalPlayer.class)
 public abstract class LocalPlayerMixin {
     // Once to the side and once forward.
@@ -22,5 +24,12 @@ public abstract class LocalPlayerMixin {
             player.setSprinting(false);
         }
         return speed;
+    }
+
+    /** Eyes that need no time to get used to the water. */
+    @ModifyReturnValue(method = "getWaterVision", at = @At("RETURN"))
+    private float slopArmor$clear(float vision) {
+        LocalPlayer player = (LocalPlayer) (Object) this;
+        return player.isUnderWater() && WaterBorn.seesClearly(player) ? 1 : vision;
     }
 }
