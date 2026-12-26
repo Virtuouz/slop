@@ -5,6 +5,7 @@
   "name": "Slop Biomes tests",
   "environment": "*",
   "entrypoints": {
+    "main": ["io.github.virtuouz.slop.biomes.BiomeTimes"],
     "fabric-gametest": [
       "io.github.virtuouz.slop.biomes.FilesGameTest",
       "io.github.virtuouz.slop.biomes.GrowthOrderGameTest",

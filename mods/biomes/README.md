@@ -272,6 +272,35 @@ finds it.
 shows sky, colors, particles and mobs. Ground and growth are made together with the land, so they
 don't change.
 
+## Judging a biome
+
+**Time.** How long a chunk takes with and without each biome, for all of them or for one:
+
+```sh
+./gradlew :mods:biomes:runBiomeTimes
+./gradlew :mods:biomes:runBiomeTimes -Pbiome=slop_biomes_example:grey_wood
+```
+
+It starts a server with the biomes of the examples and the tests, and every dimension a second time
+under an id that no biome names: the same seed makes the same land there, without ours. In up to six
+lands of each biome it makes 8 x 8 chunks on both sides and writes the table to
+`mods/biomes/build/run/times/biome_times.txt`. It is run by hand and fails nothing. To time a biome of
+your own, put it into the test data for the run.
+
+**Don't trust small differences.** Three equal runs on a computer that was busy with other builds, as
+milliseconds on the clock for a chunk, with the biome and without it:
+
+| | Run 1 | Run 2 | Run 3 |
+|---|---|---|---|
+| Grey Wood | 65 / 66 | 133 / 118 | 123 / 114 |
+| Grey Moor | 71 / 73 | 112 / 109 | 113 / 122 |
+| Ash | 27 / 29 | 48 / 51 | 87 / 102 |
+
+The same number moved by up to three times between runs, and processor time wasn't much steadier. Within
+one run, with and without were 15 % apart at most, in both directions for Grey Wood and Grey Moor. So
+these three cost nothing that such a computer can show. Compare the two columns of one run only, on a
+computer that does nothing else, and run it twice.
+
 ## Players without the mod
 
 They can join and see the sky, colors, particles and sounds of each biome, as the server sends all
