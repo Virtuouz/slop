@@ -9,5 +9,8 @@
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/zombie/zombie_netherite.png",
     "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/GravelordMoves.java#GraspingDead"
   ],
-  "fingerprint": "664cd06e836a3445"
+  "fingerprint": "664cd06e836a3445",
+  "video": "grasping_dead.mp4",
+  "asset": "zombie-netherite-grasping_dead-bf370695.mp4",
+  "sha256": "bf3706955205e3cd87af811dc502aee508597836404e1bc321266296b007ab87"
 }
