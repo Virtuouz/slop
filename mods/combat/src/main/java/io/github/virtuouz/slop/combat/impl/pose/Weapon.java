@@ -49,6 +49,14 @@ record Weapon(Channel blade, Channel flat, int hand) {
         return new double[] {Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e)};
     }
 
+    /** What says where the forearm of the hand it is in points. */
+    Channel arm() {
+        if (blade.own()) {
+            return hand > 0 ? Channel.VIEW_ARM : Channel.VIEW_OTHER_ARM;
+        }
+        return hand > 0 ? Channel.ARM : Channel.OTHER_ARM;
+    }
+
     boolean is(Channel channel) {
         return channel == blade || channel == flat;
     }
@@ -96,7 +104,7 @@ record Weapon(Channel blade, Channel flat, int hand) {
         return v.lengthSquared() < 1.0E-8F ? v.set(0, 1, 0) : v.normalize();
     }
 
-    private static void put(double[] pose, Channel channel, Vector3f v) {
+    static void put(double[] pose, Channel channel, Vector3f v) {
         int at = channel.at();
         pose[at] = v.x;
         pose[at + 1] = v.y;

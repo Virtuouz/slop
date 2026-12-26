@@ -19,6 +19,8 @@ final class Forearm {
     static final double TILTS = 28;
 
     private static final int TRIES = 9;
+    // How much it counts that a movement begins with the arm of the stance.
+    private static final double STANCE = 200;
     // How much an upper arm goes along with its neighbours in time, in pixels.
     private static final float STIFF = 2;
     // How far an elbow folds, as the cosine between the arm's two parts, and how straight it gets.
@@ -52,6 +54,11 @@ final class Forearm {
             return new Vector3f();
         }
 
+        /** How much it counts that a strike has the arm behind it. */
+        default double behind() {
+            return 0;
+        }
+
         /** Puts the hand of a pose to where the arm really has it. */
         default void place(double[] pose, Vector3f upper, Vector3f arm) {}
     }
@@ -73,7 +80,12 @@ final class Forearm {
 
     /** Plans the arm for a whole movement. */
     private Forearm(
-            Holder holder, Curve weapon, DoubleFunction<double[]> poses, Vector3f before) {
+            Holder holder,
+            Curve weapon,
+            DoubleFunction<double[]> poses,
+            Vector3f before,
+            boolean first,
+            List<Way.Started> attacks) {
         this.holder = holder;
         around =
                 new Around(
@@ -81,9 +93,16 @@ final class Forearm {
                         before,
                         (time, at, side, bad) -> {
                             Bad how = holder.bad(poses.apply(time));
+                            Edge.Lead lead = Edge.Lead.of(weapon, attacks, time);
+                            double ahead = lead.around(side, at);
+                            double behind = holder.behind() * lead.pace();
+                            boolean start = first && time < weapon.first() + 0.1;
                             for (int k = 0; k < bad.length; k++) {
                                 Vector3f one = Around.turned(side, at, Around.angle(k));
-                                bad[k] = how.of(along(one, at, tilt(how, one, at)));
+                                Vector3f arm = along(one, at, tilt(how, one, at));
+                                bad[k] = how.of(arm);
+                                bad[k] += behind * (1 - Math.cos(Around.angle(k) - ahead));
+                                bad[k] += start ? STANCE * (1 - arm.dot(before)) : 0;
                             }
                             return 1;
                         });
@@ -108,9 +127,15 @@ final class Forearm {
      * @param curves how the weapons move
      * @param poses the whole pose at some time
      * @param stance the pose before
+     * @param first whether the movement comes out of it
+     * @param attacks what the weapons do
      */
     static List<Forearm> all(
-            Map<Channel, Curve> curves, DoubleFunction<double[]> poses, double[] stance) {
+            Map<Channel, Curve> curves,
+            DoubleFunction<double[]> poses,
+            double[] stance,
+            boolean first,
+            List<Way.Started> attacks) {
         List<Forearm> all = new ArrayList<>();
         // An arm may depend on the ones before it.
         DoubleFunction<double[]> known =
@@ -122,7 +147,8 @@ final class Forearm {
         for (Holder holder : holders(stance)) {
             Curve weapon = curves.get(holder.weapon());
             if (weapon != null) {
-                all.add(new Forearm(holder, weapon, known, Weapon.get(stance, holder.arm())));
+                Vector3f arm = Weapon.get(stance, holder.arm());
+                all.add(new Forearm(holder, weapon, known, arm, first, attacks));
             }
         }
         return all;
@@ -160,7 +186,7 @@ final class Forearm {
     }
 
     /** Makes it a direction that an elbow can fold to. */
-    private static Vector3f unfold(Vector3f upper, Vector3f arm) {
+    static Vector3f unfold(Vector3f upper, Vector3f arm) {
         if (upper.lengthSquared() < 1.0E-8F) {
             return upper;
         }

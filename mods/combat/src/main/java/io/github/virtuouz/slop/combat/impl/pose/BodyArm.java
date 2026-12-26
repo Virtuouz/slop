@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.combat.impl.pose;
 
+import java.util.List;
 import org.joml.Vector3f;
 
 /**
@@ -17,14 +18,18 @@ record BodyArm(int x, boolean shaft) implements Forearm.Holder {
     // How long a weapon is that both hands hold, from its grip to its tip, about.
     private static final float LONG = 21;
     // How much it counts that the forearm needn't turn about itself.
-    private static final double WRIST = 3;
+    private static final double WRIST = 8;
     // How much it counts that the elbow stays out of the chest.
     private static final double CHEST = 4;
+    // How much it counts that a strike has the arm behind it.
+    private static final double BEHIND = 6;
     // How far an arm folds and stretches with ease, as the cosine between its two parts.
     private static final double FOLDED = -0.2;
     private static final double STRETCHED = 0.85;
     // How much it counts that it does.
     private static final double EASE = 6;
+    // And how much more on a shaft.
+    private static final double SHAFT = 4;
 
     @Override
     public Channel arm() {
@@ -36,7 +41,7 @@ record BodyArm(int x, boolean shaft) implements Forearm.Holder {
         return x > 0 || shaft ? Channel.BLADE : Channel.OTHER_BLADE;
     }
 
-    private Channel hand() {
+    Channel hand() {
         return x > 0 ? Channel.HAND : Channel.OTHER_HAND;
     }
 
@@ -51,6 +56,31 @@ record BodyArm(int x, boolean shaft) implements Forearm.Holder {
         return shaft
                 ? new Vector3f()
                 : place(pose, hand()).sub(Skeleton.shoulder(pose, x)).fma(-Skeleton.LOWER, arm);
+    }
+
+    /** The arms of a pose whose hands are where these bring them. */
+    static List<BodyArm> placed(double[] pose) {
+        BodyArm main = new BodyArm(1, false);
+        return pose[Channel.HOLD.at() + 2] > 0
+                ? List.of(main)
+                : List.of(main, new BodyArm(-1, false));
+    }
+
+    /** Where the upper arm of a pose points whose hand has its place already. */
+    Vector3f drawn(double[] pose, Vector3f arm) {
+        Vector3f round = new Vector3f();
+        Vector3f upper = new Vector3f();
+        for (int i = 0; i < 16; i++) {
+            upper.set(upper(pose, arm)).sub(round).normalize();
+            round.lerp(Bend.round(upper, arm), 0.7F);
+        }
+        return upper;
+    }
+
+    @Override
+    public double behind() {
+        // Two arms can't both be there.
+        return shaft ? 0 : BEHIND;
     }
 
     @Override
@@ -95,7 +125,7 @@ record BodyArm(int x, boolean shaft) implements Forearm.Holder {
             double off = (both.gap() + both.main().distance(main) / 2) / OFF;
             return off * off
                     + bad(natural, blade, both.otherUpper(), arm, x)
-                    + bend(both.mainUpper(), mainArm);
+                    + SHAFT * (bend(both.mainUpper(), mainArm) + bend(both.otherUpper(), arm));
         };
     }
 

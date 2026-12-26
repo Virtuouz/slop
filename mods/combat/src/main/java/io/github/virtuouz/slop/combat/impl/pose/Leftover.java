@@ -1,6 +1,10 @@
 package io.github.virtuouz.slop.combat.impl.pose;
 
 import org.jetbrains.annotations.Nullable;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
 import org.joml.Matrix3f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -23,6 +27,9 @@ final class Leftover {
     private final double ticks;
     private final Fading[] numbers = new Fading[Channel.SIZE];
     private final Fading[][] turns = new Fading[Weapon.ALL.size()][3];
+    private final Fading[][] arms = new Fading[Weapon.ALL.size()][3];
+    // Of the body's arms that hold something, whose hands go where the arms bring them.
+    private final Map<BodyArm, Fading[]> uppers = new HashMap<>();
 
     /** One number that fades away from a place, a speed and a change of speed. */
     private record Fading(double off, double pace, double bend, double ticks, double soon) {
@@ -63,7 +70,6 @@ final class Leftover {
                     switch (channel) {
                         case TURN, LEAN -> TURN;
                         case VIEW_HAND, VIEW_OTHER, HOLD, AIM -> VIEW;
-                        case ARM, OTHER_ARM, VIEW_ARM, VIEW_OTHER_ARM -> BLADE;
                         default -> PLACE;
                     };
             for (int i = channel.at(); i < channel.at() + channel.size(); i++) {
@@ -76,16 +82,58 @@ final class Leftover {
         }
         for (int i = 0; i < turns.length; i++) {
             Weapon weapon = Weapon.ALL.get(i);
-            Vector3f[] by = new Vector3f[3];
-            for (int k = 0; k < 3; k++) {
-                Quaternionf turn = frame(weapon, was[k]).mul(frame(weapon, is[k]).conjugate());
-                by[k] = around(turn, k == 0 ? null : by[0]);
-            }
-            for (int n = 0; n < 3; n++) {
-                double[] off = {by[0].get(n), by[1].get(n), by[2].get(n)};
-                turns[i][n] = Fading.of(off, little, ticks, BLADE);
+            turns[i] = turn(pose -> frame(weapon, weapon.edge(pose), pose), was, is, little);
+            arms[i] = turn(pose -> frame(weapon, arm(weapon, pose), pose), was, is, little);
+        }
+        List<BodyArm> known = BodyArm.placed(was[0]);
+        for (BodyArm arm : BodyArm.placed(is[0])) {
+            if (known.contains(arm)) {
+                uppers.put(arm, turn(pose -> frame(arm, pose), was, is, little));
+                // Breathing and the like hold a hand a little off from there.
+                for (int n = 0; n < 3; n++) {
+                    double[] off = new double[3];
+                    for (int k = 0; k < 3; k++) {
+                        off[k] = beside(arm, was[k])[n] - beside(arm, is[k])[n];
+                    }
+                    numbers[arm.hand().at() + n] = Fading.of(off, little, ticks, PLACE);
+                }
             }
         }
+    }
+
+    /** How far a hand is from where its arm brings it. */
+    private static double[] beside(BodyArm arm, double[] pose) {
+        double[] placed = pose.clone();
+        Vector3f lower = Weapon.get(pose, arm.arm());
+        arm.place(placed, arm.drawn(pose, lower), lower);
+        int at = arm.hand().at();
+        return new double[] {
+            pose[at] - placed[at], pose[at + 1] - placed[at + 1], pose[at + 2] - placed[at + 2]
+        };
+    }
+
+    private static Quaternionf frame(BodyArm arm, double[] pose) {
+        Vector3f lower = Weapon.get(pose, arm.arm());
+        return frame(arm.drawn(pose, lower), lower);
+    }
+
+    private Fading[] turn(
+            Function<double[], Quaternionf> frame, double[][] was, double[][] is, double little) {
+        Vector3f[] by = new Vector3f[3];
+        for (int k = 0; k < 3; k++) {
+            Quaternionf turn = frame.apply(was[k]).mul(frame.apply(is[k]).conjugate());
+            by[k] = around(turn, k == 0 ? null : by[0]);
+        }
+        Fading[] fading = new Fading[3];
+        for (int n = 0; n < 3; n++) {
+            double[] off = {by[0].get(n), by[1].get(n), by[2].get(n)};
+            fading[n] = Fading.of(off, little, ticks, BLADE);
+        }
+        return fading;
+    }
+
+    private static Vector3f arm(Weapon weapon, double[] pose) {
+        return Weapon.get(pose, weapon.arm());
     }
 
     double until() {
@@ -99,32 +147,64 @@ final class Leftover {
         }
         Vector3f[] blades = new Vector3f[turns.length];
         Vector3f[] edges = new Vector3f[turns.length];
+        Vector3f[] forearms = new Vector3f[turns.length];
         for (int i = 0; i < turns.length; i++) {
             blades[i] = Weapon.ALL.get(i).blade(pose);
             edges[i] = Weapon.ALL.get(i).edge(pose);
+            forearms[i] = arm(Weapon.ALL.get(i), pose);
         }
+        Map<BodyArm, Vector3f> arms = new HashMap<>();
+        Map<BodyArm, double[]> besides = new HashMap<>();
+        uppers.forEach(
+                (arm, turn) -> {
+                    Vector3f upper = arm.drawn(pose, Weapon.get(pose, arm.arm()));
+                    turn(turn, t, upper);
+                    arms.put(arm, upper);
+                    besides.put(arm, beside(arm, pose));
+                });
         for (int i = 0; i < pose.length; i++) {
             pose[i] += numbers[i].at(t);
         }
         for (int i = 0; i < turns.length; i++) {
-            Vector3f by =
-                    new Vector3f(
-                            (float) turns[i][0].at(t),
-                            (float) turns[i][1].at(t),
-                            (float) turns[i][2].at(t));
-            float angle = by.length();
-            if (angle > 1.0E-6F) {
-                by.div(angle);
-                blades[i].rotateAxis(angle, by.x, by.y, by.z);
-                edges[i].rotateAxis(angle, by.x, by.y, by.z);
-            }
+            turn(turns[i], t, blades[i], edges[i]);
+            turn(this.arms[i], t, forearms[i]);
             Weapon.ALL.get(i).write(pose, blades[i], edges[i]);
+            Weapon.put(pose, Weapon.ALL.get(i).arm(), forearms[i]);
+        }
+        arms.forEach(
+                (arm, upper) -> {
+                    Vector3f lower = Weapon.get(pose, arm.arm());
+                    lower = Forearm.held(lower, Weapon.get(pose, arm.weapon()));
+                    Weapon.put(pose, arm.arm(), lower);
+                    arm.place(pose, Forearm.unfold(upper, lower), lower);
+                    for (int n = 0; n < 3; n++) {
+                        int place = arm.hand().at() + n;
+                        pose[place] += besides.get(arm)[n] + numbers[place].at(t);
+                    }
+                });
+    }
+
+    private static void turn(Fading[] turn, double t, Vector3f... all) {
+        Vector3f by =
+                new Vector3f((float) turn[0].at(t), (float) turn[1].at(t), (float) turn[2].at(t));
+        float angle = by.length();
+        if (angle > 1.0E-6F) {
+            by.div(angle);
+            for (Vector3f one : all) {
+                one.rotateAxis(angle, by.x, by.y, by.z);
+            }
         }
     }
 
-    private static Quaternionf frame(Weapon weapon, double[] pose) {
-        Vector3f blade = weapon.blade(pose);
-        Vector3f edge = weapon.edge(pose);
+    /**
+     * @param side anything beside the weapon
+     */
+    private static Quaternionf frame(Weapon weapon, Vector3f side, double[] pose) {
+        return frame(weapon.blade(pose), side);
+    }
+
+    private static Quaternionf frame(Vector3f blade, Vector3f side) {
+        Vector3f edge = Weapon.square(side, blade);
         return new Quaternionf()
                 .setFromNormalized(new Matrix3f(edge, blade, new Vector3f(edge).cross(blade)));
     }

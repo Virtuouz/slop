@@ -93,7 +93,7 @@ public final class Flow {
         lead(Channel.OTHER_HAND, 0.1 + 0.2 * weight);
         lead(Channel.VIEW_HAND, 0.1 + 0.2 * weight);
         lead(Channel.VIEW_OTHER, 0.1 + 0.2 * weight);
-        forearms.addAll(Forearm.all(curves, this::drawn, stance));
+        forearms.addAll(Forearm.all(curves, this::drawn, stance, before == null, attacks));
         for (Weapon weapon : Weapon.ALL) {
             Curve blade = curves.get(weapon.blade());
             if (blade != null && !drawsFlat(weapon, before, now, after)) {

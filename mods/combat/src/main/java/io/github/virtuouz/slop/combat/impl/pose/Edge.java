@@ -29,6 +29,37 @@ public final class Edge {
     private final Weapon weapon;
     private final Around around;
 
+    /**
+     * Where the striking side is to point at some time.
+     *
+     * @param way where the weapon goes, or nothing while it rests
+     * @param much how much that counts
+     * @param pace how fast that is, 0 to 1
+     */
+    record Lead(Vector3f way, double much, double pace) {
+        static Lead of(Curve blade, List<Way.Started> attacks, double time) {
+            double strikes = attacks.getFirst().strike();
+            double step = Around.STEP;
+            Vector3f way =
+                    Around.pointing(blade, time + step / 2)
+                            .sub(Around.pointing(blade, time - step / 2))
+                            .div((float) step);
+            double pace = way.length();
+            if (time <= strikes) {
+                return pace < SLOW ? new Lead(new Vector3f(), 1, 0) : new Lead(way, 0, 0);
+            }
+            double much = Math.min(1, pace * pace / FAST / FAST);
+            boolean strike = attacks.stream().anyMatch(attack -> attack.strikes(time));
+            return new Lead(way, strike ? Math.max(much, BEGINS) : much * AFTER, much);
+        }
+
+        /** That as an angle around the blade, from {@code side}. */
+        double around(Vector3f side, Vector3f blade) {
+            Vector3f across = new Vector3f(blade).cross(side);
+            return way.lengthSquared() == 0 ? 0 : Math.atan2(way.dot(across), way.dot(side));
+        }
+    }
+
     /** What holds a weapon at some time, see {@link Weapon#arm}. */
     interface Holds {
         Weapon.Arm at(double time);
@@ -41,32 +72,15 @@ public final class Edge {
      * @param attacks what the weapon does. What it does before the first strike says nothing
      */
     Edge(Weapon weapon, Curve blade, Holds holds, Vector3f stance, List<Way.Started> attacks) {
-        double strikes = attacks.getFirst().strike();
-        double step = Around.STEP;
         this.weapon = weapon;
         around =
                 new Around(
                         blade,
                         stance,
                         (time, at, side, bad) -> {
-                            Vector3f way =
-                                    Around.pointing(blade, time + step / 2)
-                                            .sub(Around.pointing(blade, time - step / 2))
-                                            .div((float) step);
-                            double pace = way.length();
-                            boolean still = time <= strikes && pace < SLOW;
-                            Vector3f across = new Vector3f(at).cross(side);
-                            double ahead =
-                                    still ? 0 : Math.atan2(way.dot(across), way.dot(side));
-                            double much = 1;
-                            if (!still) {
-                                much = time <= strikes ? 0 : Math.min(1, pace * pace / FAST / FAST);
-                            }
-                            if (!still && time > strikes) {
-                                boolean strike =
-                                        attacks.stream().anyMatch(attack -> attack.strikes(time));
-                                much = strike ? Math.max(much, BEGINS) : much * AFTER;
-                            }
+                            Lead lead = Lead.of(blade, attacks, time);
+                            double ahead = lead.around(side, at);
+                            double much = lead.much();
                             Weapon.Arm arm = holds.at(time);
                             for (int k = 0; k < Around.SIDES; k++) {
                                 double angle = Around.angle(k);

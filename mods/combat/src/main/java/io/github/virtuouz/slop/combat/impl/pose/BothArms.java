@@ -15,8 +15,9 @@ import org.joml.Vector3f;
 record BothArms(
         Vector3f mainUpper, Vector3f otherUpper, Vector3f main, Vector3f other, float gap) {
     // How much the elbows go to where neither arm folds too far, in pixels.
-    private static final float UNFOLDS = 2;
+    private static final float UNFOLDS = 4;
     private static final int ROUNDS = 6;
+    private static final float MEET = 0.5F;
 
     /**
      * @param hand where the main hand was drawn
@@ -50,7 +51,9 @@ record BothArms(
             Vector3f half = shaft.reach(from, blade, to, 1.98F * upper, 1).sub(to).div(2);
             gap = Math.max(0, half.length() - upper) * 2;
             float left = (float) Math.sqrt(Math.max(0, upper * upper - half.lengthSquared()));
-            Vector3f both = Weapon.square(wanted, new Vector3f(half).normalize()).mul(left);
+            // Where the elbows meet, the way between them says nothing.
+            float says = half.dot(wanted) / (half.lengthSquared() + MEET);
+            Vector3f both = new Vector3f(wanted).fma(-says, half).normalize(left);
             mainUpper.set(both).sub(half).normalize();
             otherUpper.set(both).add(half).normalize();
             mainRound.lerp(Bend.round(mainUpper, mainForearm), 0.6F);
