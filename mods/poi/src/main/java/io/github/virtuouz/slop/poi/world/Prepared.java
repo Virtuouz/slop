@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.state.BlockState;
@@ -13,8 +14,10 @@ import net.minecraft.world.level.block.state.BlockState;
  * A saved place with its block names looked up, once when it is made or loaded.
  *
  * @param blocks the style's blocks by role, without those that no longer exist
+ * @param changes what the history does to the complete drawing, in local coordinates
  */
-public record Prepared(SavedPlace saved, Map<String, List<Choice>> blocks) {
+public record Prepared(
+        SavedPlace saved, Map<String, List<Choice>> blocks, Map<BlockPos, BlockState> changes) {
     public record Choice(BlockState state, int weight) {}
 
     static Prepared of(SavedPlace saved) {
@@ -40,6 +43,10 @@ public record Prepared(SavedPlace saved, Map<String, List<Choice>> blocks) {
                         blocks.put(role, List.copyOf(found));
                     }
                 });
-        return new Prepared(saved, Map.copyOf(blocks));
+        Prepared whole = new Prepared(saved, Map.copyOf(blocks), Map.of());
+        return saved.plan()
+                .damage()
+                .map(damage -> new Prepared(saved, whole.blocks(), Weathering.draw(whole, damage)))
+                .orElse(whole);
     }
 }

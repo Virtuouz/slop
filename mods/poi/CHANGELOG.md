@@ -23,3 +23,9 @@
 - Below a ceiling, as in the Nether, 16 positions near a spot are tried instead of 4, so a seed gets
   about twice as many places there. With several kinds of place for the Nether, a spot that had one
   can now have another. In the other dimensions every seed keeps its places.
+- Data packs can choose `slop_poi:abandoned`, `slop_poi:burned` and `slop_poi:occupied`.
+  The same house can have a leaking roof, a burned-out hearth or guards and stores. The planner
+  walks the damaged rooms again. Old histories and unfinished places keep their old look.
+- Abandoned houses keep their timbers. Plaster flakes off, moss follows the rain down the
+  masonry, and vines and leaves hang below the eaves. A rafter can still span a roof gap.
+- Naming a style or history in a review command now keeps the furniture and mob limit.

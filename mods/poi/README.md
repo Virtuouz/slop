@@ -7,7 +7,7 @@ nothing else, no Slop core and none of the other Slop mods.
 **The mod ships no places yet, so nothing new appears in a world.** A data pack with `poi` files
 gets places generated: walls, floors, doorways and stairs, rooms with furniture, chests and mobs in
 them, and for a style that says so, supports, windows and roofs. The mod ships 20
-[room types](#furnished-rooms) for such packs to use.
+[room types](#furnished-rooms) and three [histories](#historynamejson-what-happened-since) for such packs to use.
 
 ## Settings
 
@@ -236,6 +236,7 @@ The `inside` of a room file, all optional:
 | `boss` | `{ "id": ..., "width": 3, "length": 3, "height": 4 }`, see below |
 
 The entrance gets no mobs. Deeper rooms get theirs first, up to the place's `max_mobs`.
+The [history](#historynamejson-what-happened-since) can change the guards and loot.
 
 Ways to doors, chests and stairs always stay free, and nothing shuts off a part of the floor.
 
@@ -315,11 +316,44 @@ roof at every storey and a gallery around the highest.
 
 ### `history/<name>.json`: what happened since
 
+Put one or more of these in a place's `histories`, for example
+`[{ "id": "slop_poi:abandoned" }, { "id": "slop_poi:occupied", "weight": 2 }]`.
+
+| History | What a player finds |
+|---|---|
+| `slop_poi:abandoned` | A leak near a high eave, missing furniture, webs and growth creeping up the walls. Cave spiders and mineshaft loot |
+| `slop_poi:burned` | A black patch spreading up from a fireplace, or from a low wall if there is none. The roof has fallen in and rubble lies below. Skeletons and ruined portal loot |
+| `slop_poi:occupied` | The roof intact, lights burning. Each room beyond the entrance tries to fit a chest and at least one guard. Where the room gives no choice of its own, pillagers and vindicators, and barracks loot |
+
+To write another, start with [one of the files](src/main/resources/data/slop_poi/slop_poi/history).
+
 | Field | |
 |---|---|
-| `damage` | Share of the building that is broken, 0 (default) to 1 |
-| `light` | Share of its lights that still burn, 0 to 1 (default) |
-| `mobs`, `loot` | Choices of mobs and loot tables, none by default |
+| `kind` | `abandoned`, `burned` or `occupied`. Without it, old packs and saved places keep the old pattern of breaks and missing lights |
+| `damage` | Severity from 0 (default, none) to 1. An occupied house ignores it |
+| `light` | Share of lights that burn, 0 to 1 (default) |
+| `mobs`, `loot` | Choices of mobs and loot tables, empty by default. In a damaged place a nonempty list replaces the room's own. Otherwise the room chooses first |
+
+A damaged room keeps at most one ordinary guard. The boss slot, guards in place of a boss,
+`max_mobs` and the clear entrance still apply. Snow settles in the cold, sand in a desert. In
+the Nether the growth is nether wart, water cauldrons are empty and no water falls in. A place
+under rock keeps its shell closed.
+
+An abandoned house keeps its timber frame. In a mild climate, patches of plaster come off
+between the posts, exposing cobblestone and coarse dirt. Stone grows mossiest at the foot of
+the wall and below the leak. Each side gets at most one solid moss block in the masonry.
+Vines and pairs of leaves hang against the wall below the eaves. In the cold, desert and
+Nether the walls weather to snow and andesite, sandstone, or nether wart and basalt.
+
+Where both ends still rest on the roof, one rafter can survive across the gap. It uses the
+style's `support` beam and leaves the sky clear above every opening in the ceiling.
+
+The named histories start with the intact slope even for the `ruined` shape. The original
+furniture decides where windows and balconies fit. The plan saves the fire or leak's source,
+the climate at the middle of the floor, the openings and what remains in the rooms. To find
+what is still attached, the builder draws the whole house in memory once when preparing it.
+It follows touching blocks from the ground and removes detached parts. Each chunk gets the
+same changes even if it is built first or after a restart.
 
 ## In the world
 
@@ -409,6 +443,49 @@ seed isn't that of `explain <poi> <seed>`, which plans on a flat site.
 Placing goes on a chunk per tick, one job at a time. It stops if the player who asked leaves or the
 server stops, and leaves what it built.
 
+### Four pictures of one house
+
+Create a fresh **default superflat** world named `History` with commands enabled, then close it.
+From the repository root, for that world in the testbed, copy the picture recipe and the existing
+timber style. The recipe uses the mod's own furnished rooms.
+
+```sh
+pack=testbed/run/saves/History/datapacks/history
+mkdir -p "$pack/data/review/slop_poi/style"
+cp -R mods/poi/src/test/resources/history/. "$pack/"
+cp mods/poi/src/gametest/resources/outside/slop_poi/style/timber.json "$pack/data/review/slop_poi/style/"
+```
+
+Reopen the world. Run the commands in order, waiting for the placed message after each
+`place`. In this disposable world only, use `/slop_poi confirm` if asked. Seed 16 faces north.
+
+```text
+/gamemode spectator
+/difficulty normal
+/gamerule doDaylightCycle false
+/gamerule doMobSpawning false
+/weather clear
+/time set 11500
+/tp @s 0.5 -60 0.5 0 0
+/slop_poi place review:house 16 review:timber review:whole
+/tp @s 64.5 -60 0.5 0 0
+/slop_poi place review:house 16 review:timber slop_poi:abandoned
+/tp @s 128.5 -60 0.5 0 0
+/slop_poi place review:house 16 review:timber slop_poi:burned
+/tp @s 192.5 -60 0.5 0 0
+/slop_poi place review:house 16 review:timber slop_poi:occupied
+```
+
+Hide the HUD and take one picture after each teleport, in the same order. For the close view
+of the burn, follow the blackened wall down to the cold hearth.
+
+```text
+/tp @s -12.5 -48 -4.5 -30 21
+/tp @s 51.5 -48 -4.5 -30 21
+/tp @s 115.5 -48 -4.5 -30 21
+/tp @s 179.5 -48 -4.5 -30 21
+```
+
 ## `/slop_poi locate`
 
 `/locate structure` stands still the whole server while it searches. For one of our places it stops
@@ -451,6 +528,9 @@ The steps so far:
 - `furnish` fills the rooms: a marker for every block of furniture, chest and mob. A saved place
   so needs no piece files any more.
 - `walk` checks that a player gets through, see [The walk](#the-walk).
+- `history` damages the walked house and runs the walk again. Ceiling holes are openings and
+  rubble on the floor counts as solid furniture. If the walk fails, the rubble comes out and
+  the walk runs again. If it still fails, the planner tries again.
 
 ### Layout
 
@@ -482,7 +562,7 @@ known.
 
 ### The walk
 
-The last step lets a player walk the finished plan block by block (`Walkthrough`), knowing it only
+The walk step lets a player walk the finished plan block by block (`Walkthrough`), knowing it only
 by its records. A plan is kept only if
 
 - every room and the goal are reached from the way in without a fall that hurts, locked parts only
@@ -496,13 +576,19 @@ by its records. A plan is kept only if
 A player jumps one block up and falls up to 3 without harm. A chest and a piece of furniture are one
 solid block each, but `slop_poi:fence` can't be jumped, and `slop_poi:water` and `slop_poi:lava` are
 what they say. An `Opening` of kind `window` is shut, every other kind open. Damage that is not
-written as an opening is not seen. A spiral stair counts as climbable all round its post, since the
+written as an opening is not seen by the walk. The named histories cut through room ceilings
+only where they are directly under the roof, away from stairwells. A spiral stair counts as climbable all round its post, since the
 plan doesn't say how it winds.
 
 If the walk fails, up to 3 pieces of furniture are taken out. If that doesn't help, the layout is
 drawn again on the same map, then a new map. Chests, mobs and bosses are never taken out.
 `-PwalkPlans=10000` walks that many plans of each sample recipe in the unit tests and prints how
 many attempts they took and how long.
+
+`./gradlew :mods:poi:test --tests '*HistoryTest.walksDamagedHouses' -PdamagePlans=10000`
+walks 10,000 furnished houses in all, half burned, half abandoned, and prints the time.
+The usual run checks 200. `WeatheringTest` also checks the drawn blocks, where the walls wear,
+what supports the plants and rafters, and chunk order across a save and load.
 
 ### Facts about each spot
 

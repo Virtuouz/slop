@@ -130,7 +130,7 @@ record Palette(Prepared place) {
     }
 
     double damage() {
-        return place.saved().history().damage();
+        return place.saved().history().legacyDamage();
     }
 
     /** A number from 0 to 1 that belongs to this spot of this place. */

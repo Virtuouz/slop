@@ -5,6 +5,7 @@ import io.github.virtuouz.slop.poi.planner.data.Inside;
 import io.github.virtuouz.slop.poi.planner.data.Piece;
 import io.github.virtuouz.slop.poi.planner.data.RoomType;
 import io.github.virtuouz.slop.poi.planner.data.Weighted;
+import io.github.virtuouz.slop.poi.planner.plan.Damage;
 import io.github.virtuouz.slop.poi.planner.plan.Door;
 import io.github.virtuouz.slop.poi.planner.plan.Facing;
 import io.github.virtuouz.slop.poi.planner.plan.Marker;
@@ -30,6 +31,11 @@ import java.util.Set;
 final class FurnishStep implements Step {
     static final String NAME = "furnish";
 
+    /** Until the history step, keep track of which blocks belong together. */
+    record Group(List<Marker> blocks, boolean dark) {}
+
+    static final Key<List<Group>> GROUPS = new Key<>("groups");
+
     @Override
     public String name() {
         return NAME;
@@ -50,7 +56,7 @@ final class FurnishStep implements Step {
 
     @Override
     public Set<Key<?>> outputs() {
-        return Set.of(Key.MARKERS);
+        return Set.of(Key.MARKERS, GROUPS);
     }
 
     /** A room being filled. */
@@ -61,6 +67,7 @@ final class FurnishStep implements Step {
         final Optional<RoomType> type;
         final RoomSpace space;
         final Random random;
+        final List<Group> groups = new ArrayList<>();
 
         /** The cell before the door that is come through, from the room's corner. */
         int[] door;
@@ -71,6 +78,7 @@ final class FurnishStep implements Step {
         /** The first piece's columns, which the carpet leads to. */
         List<int[]> first = List.of();
 
+        boolean dry;
         boolean boss;
         int chests;
 
@@ -124,12 +132,14 @@ final class FurnishStep implements Step {
                                             .orElse(Inside.NOTHING)
                                             .clear()),
                             new Random(random.nextLong()));
+            filling.dry = context.site().climate() == Damage.Climate.NETHER;
             filling.door = door(filling, doors);
             filling.doorWall = wall(filling, doors);
             fill(recipe, context.get(Key.THEME).style(), history, map, filling, markers);
             filled.add(filling);
         }
         mobs(recipe, context.site(), history, map, filled, markers, random);
+        context.put(GROUPS, filled.stream().flatMap(f -> f.groups.stream()).toList());
         context.put(Key.MARKERS, List.copyOf(markers));
         return Optional.empty();
     }
@@ -214,7 +224,7 @@ final class FurnishStep implements Step {
         boolean first = true;
         for (String id : pieces) {
             Piece piece = recipe.pieces().get(id);
-            if (piece == null || piece.light() && dark) {
+            if (piece == null || piece.light() && dark && !history.damaged()) {
                 continue;
             }
             int count =
@@ -232,7 +242,11 @@ final class FurnishStep implements Step {
             }
         }
         Piece chest = recipe.pieces().get(Catalog.CHEST_PIECE);
-        if (goal && filling.chests == 0 && chest != null) {
+        if ((goal
+                        || history.kind() == History.Kind.OCCUPIED
+                                && filling.room.spot() != map.entrance())
+                && filling.chests == 0
+                && chest != null) {
             place(chest, filling, false, dark, history, markers);
         }
         filling.inside().carpet().ifPresent(carpet -> carpet(carpet, filling, markers));
@@ -274,7 +288,14 @@ final class FurnishStep implements Step {
             List<Spot> spots = spots(at, variant, filling, first);
             spots.sort(Comparator.comparingDouble(Spot::order));
             for (Spot spot : spots) {
+                int start = markers.size();
                 if (put(variant, at, spot, filling, first, dark, history, markers)) {
+                    if (history.damaged()) {
+                        filling.groups.add(
+                                new Group(
+                                        List.copyOf(markers.subList(start, markers.size())),
+                                        piece.light() && dark));
+                    }
                     return true;
                 }
             }
@@ -417,6 +438,17 @@ final class FurnishStep implements Step {
             }
             Pos pos = new Pos(corner.x() + x, corner.y() + y, corner.z() + z);
             String id = dark ? cell.id().replace("lit=true", "lit=false") : cell.id();
+            if (filling.dry) {
+                if (id.startsWith("minecraft:water_cauldron")) {
+                    id = "minecraft:cauldron";
+                } else if (id.equals("slop_poi:water")
+                        || id.equals("minecraft:water")
+                        || id.startsWith("minecraft:water[")) {
+                    continue;
+                } else {
+                    id = id.replace("waterlogged=true", "waterlogged=false");
+                }
+            }
             if (cell.kind() == Marker.Kind.LOOT) {
                 table = loot(filling, history);
                 if (table.isEmpty()) {
@@ -457,7 +489,7 @@ final class FurnishStep implements Step {
                         .filter(loot -> loot.minDepth() == wanted)
                         .map(loot -> new Weighted(loot.id(), loot.weight()))
                         .toList();
-        if (choices.isEmpty()) {
+        if (choices.isEmpty() || history.damaged() && !history.loot().isEmpty()) {
             choices = history.loot();
         }
         return choices.isEmpty()
@@ -600,13 +632,18 @@ final class FurnishStep implements Step {
                             .map(mob -> new Weighted(mob.id(), mob.weight()))
                             .toList();
             // Also when none of the room's own live in this dimension.
-            if (who.isEmpty()) {
+            if (who.isEmpty() || history.damaged() && !history.mobs().isEmpty()) {
                 who = history.mobs();
             }
             int count =
                     inside.guards().min()
                             + filling.random.nextInt(
                                     inside.guards().max() - inside.guards().min() + 1);
+            if (history.kind() == History.Kind.OCCUPIED) {
+                count = Math.max(1, count);
+            } else if (history.damaged()) {
+                count = Math.min(count, 1);
+            }
             // A goal too small for its boss is guarded instead.
             if (spot == map.goal() && inside.boss().isPresent()) {
                 count = Math.max(count, 2);

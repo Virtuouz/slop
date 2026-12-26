@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.testbed;
 
+import io.github.virtuouz.slop.biomes.atmosphere.AtmosphereSettings;
 import io.github.virtuouz.slop.biomes.data.Location.Spot;
 import io.github.virtuouz.slop.biomes.layer.Layer;
 import io.github.virtuouz.slop.biomes.review.Nearest;
@@ -84,6 +85,11 @@ final class BiomeShots {
     }
 
     static boolean run(Minecraft game, MinecraftServer server, String line) {
+        if (line.equals("biome_client on") || line.equals("biome_client off")) {
+            AtmosphereSettings.setEnabled(line.endsWith(" on"));
+            LOGGER.info("Extra biome effects enabled: {}", AtmosphereSettings.enabled());
+            return true;
+        }
         if (!line.startsWith("biome ")) {
             return false;
         }

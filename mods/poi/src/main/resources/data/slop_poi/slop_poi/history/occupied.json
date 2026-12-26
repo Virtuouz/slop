@@ -1,0 +1,6 @@
+{
+  "kind": "occupied",
+  "light": 1,
+  "mobs": [{ "id": "minecraft:pillager" }, { "id": "minecraft:vindicator" }],
+  "loot": [{ "id": "slop_poi:chests/barracks" }]
+}
