@@ -240,7 +240,7 @@
       "hours_between": 25.0,
       "nearest": 72.0
     },
-    "config_version": 1,
+    "config_version": 2,
     "followers": {
       "morwenna": {
         "attack_pause_seconds": 2.5,
