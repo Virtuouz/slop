@@ -1,0 +1,4 @@
+{
+  "phases": {"2": {"pause_seconds": 4}},
+  "attacks": {"fire": {"weight": 2, "settings": {"damage": 8}}}
+}

@@ -10,7 +10,7 @@ import java.util.function.Consumer;
 /**
  * The score of a weapon is its total power from 0 to 1. Effects and priced parts take a share of
  * the budget, and what is left is damage, so a weapon with effects hits less hard than a plain one
- * of the same score.
+ * of the same score. A material that takes damage pays that way for what it gives, too.
  *
  * <p>A priced part, such as a long handle, only takes its share here; what it gives is in its own
  * data.
@@ -54,7 +54,9 @@ public final class Scores {
             strengths.add(new WeaponStats.Strength(effect.price(), value));
         }
         return new WeaponStats(
-                left * base.damageFactor() / hitsPerSecond, hitsPerSecond, strengths);
+                left * base.damageFactor() * base.materialFactor() / hitsPerSecond,
+                hitsPerSecond,
+                strengths);
     }
 
     /**
@@ -80,7 +82,7 @@ public final class Scores {
      * The score of a weapon with these stats, the opposite of {@link #build}. Also rates vanilla
      * and other mods' weapons; what is weaker or stronger than the curve gives 0 or 1.
      *
-     * @param damageFactor of the weapon type, 1 for other weapons
+     * @param damageFactor of the weapon type, times that of its materials; 1 for other weapons
      */
     public static double evaluate(
             ScoreSettings settings,

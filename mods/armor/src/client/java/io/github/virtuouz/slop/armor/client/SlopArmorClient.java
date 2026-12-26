@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.armor.client;
 
 import io.github.virtuouz.slop.armor.SlopArmor;
+import io.github.virtuouz.slop.armor.client.shell.ShellRenderer;
 import io.github.virtuouz.slop.armor.impl.ArmorRegistries;
 import io.github.virtuouz.slop.armor.impl.ArmorSettings;
 import io.github.virtuouz.slop.armor.impl.ArmorTooltip;
@@ -28,6 +29,7 @@ public final class SlopArmorClient implements ClientModInitializer {
             var level = Minecraft.getInstance().level;
             return level == null ? null : level.registryAccess();
         });
+        ShellRenderer.register();
         BenchScreen.register(ArmorWorkbench.MENU, SlopArmor.id("textures/gui/armor_workbench.png"));
         SettingsReceiver.register(ArmorSettings.synced());
         ItemTooltipCallback.EVENT.register((stack, context, type, lines) -> {
@@ -46,6 +48,7 @@ public final class SlopArmorClient implements ClientModInitializer {
                 TrimsMessage.TYPE,
                 (message, context) ->
                         WornTrims.receive(message, context.player().registryAccess()));
+        TrimKeys.register();
         ClientPlayConnectionEvents.DISCONNECT.register(
                 (handler, client) -> WornTrims.receive(null, null));
         if (FabricLoader.getInstance().isModLoaded("slop_tooltips")) {

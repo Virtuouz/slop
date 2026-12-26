@@ -79,7 +79,7 @@ public class BossPart extends Entity {
             return false;
         }
         // A player's game only asks whether it was a hit.
-        return level().isClientSide || boss.hurt(source, amount);
+        return level().isClientSide || boss.struck(this, () -> boss.hurt(source, amount));
     }
 
     /** A player's blow is passed on whole, with enchantments, critical hits and all. */
@@ -87,7 +87,12 @@ public class BossPart extends Entity {
     public boolean skipAttackInteraction(Entity attacker) {
         Boss boss = boss();
         if (boss != null && attacker instanceof Player player && !level().isClientSide) {
-            player.attack(boss);
+            boss.struck(
+                    this,
+                    () -> {
+                        player.attack(boss);
+                        return true;
+                    });
         }
         return true;
     }

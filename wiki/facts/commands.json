@@ -340,6 +340,36 @@
     "runs": false,
     "then": [
       {
+        "name": "attacks",
+        "argument": false,
+        "level": 2,
+        "runs": true,
+        "then": [
+          {
+            "name": "show",
+            "argument": false,
+            "level": 2,
+            "runs": false,
+            "then": [
+              {
+                "name": "attack",
+                "argument": true,
+                "level": 2,
+                "runs": true,
+                "then": []
+              }
+            ]
+          },
+          {
+            "name": "why",
+            "argument": false,
+            "level": 2,
+            "runs": true,
+            "then": []
+          }
+        ]
+      },
+      {
         "name": "beam",
         "argument": false,
         "level": 2,
@@ -1160,6 +1190,60 @@
                 "level": 2,
                 "runs": true,
                 "then": []
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "refit",
+        "argument": false,
+        "level": 2,
+        "runs": false,
+        "then": [
+          {
+            "name": "lining",
+            "argument": false,
+            "level": 2,
+            "runs": false,
+            "then": [
+              {
+                "name": "lining",
+                "argument": true,
+                "level": 2,
+                "runs": true,
+                "then": []
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "wear",
+        "argument": false,
+        "level": 2,
+        "runs": false,
+        "then": [
+          {
+            "name": "shell",
+            "argument": true,
+            "level": 2,
+            "runs": false,
+            "then": [
+              {
+                "name": "tier",
+                "argument": true,
+                "level": 2,
+                "runs": true,
+                "then": [
+                  {
+                    "name": "lining",
+                    "argument": true,
+                    "level": 2,
+                    "runs": true,
+                    "then": []
+                  }
+                ]
               }
             ]
           }

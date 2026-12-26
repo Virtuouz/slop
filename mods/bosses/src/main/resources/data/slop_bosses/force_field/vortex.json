@@ -1,0 +1,17 @@
+{
+  "duration_ticks": 50,
+  "zones": [
+    {
+      "radius": 13,
+      "shape": "sphere",
+      "strength": [
+        { "distance": 0, "speed": 0 },
+        { "distance": 2, "speed": 0.16 },
+        { "distance": 8, "speed": 0.13 },
+        { "distance": 13, "speed": 0.04 }
+      ],
+      "flat": true
+    }
+  ],
+  "escapes": [{ "by": "ender_pearl", "free_ticks": 40 }]
+}
