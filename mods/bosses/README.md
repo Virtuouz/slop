@@ -428,25 +428,32 @@ south, about 46 blocks wide, with the exit portal in its middle.
 
 - **The warning** is on the ground for 15 seconds: hatched where it will go, a border of light where the
   safe ground begins, and cracks that run out from where the blow will fall. From the farthest rim there
-  is time to run. Whoever stays falls into the void, and so does what lies there.
+  is time to run. Whoever stays falls into the void, and so do items on the ground and wild creatures.
+  Tamed animals, villagers and whatever has a name tag are moved to the ground that stays.
 - **The wave** runs outward from the whole line that the blow strikes, as long as her arm. The End's towers
   stay up until it has passed them. Then each topples outward, snaps in two and sinks into the void as a
   whole. That is only drawn: its blocks are gone, so it hurts nobody. Players far away don't see it. When the
   island grows back, the towers grow out of the ground again, with their cages and crystals at the end.
-- **It comes back as it was**, block by block, with towers, crystals, gateways and full chests. All of it is
-  written to `slop_bosses_broken` in the dimension's `data` folder before the first block goes, and these
-  files are only deleted once the world has been saved with everything back. If one can't be read, the
-  log says so and it is kept.
+- **It comes back as it was at the blow**, block by block, with towers, crystals, gateways, full chests, item
+  frames, armor stands and carts. What somebody mines or takes before the wave gets there is theirs and doesn't
+  come back. All of it is written to `slop_bosses_broken` in the dimension's `data` folder before the first
+  block goes. These files are only deleted once the saved world has been read again and lacks nothing, so
+  not while saving is off.
+- **If a mod is missing** when it grows back, the chunks with its blocks stay as they are and the log names
+  them. They come back when the server starts with that mod again. Any other single thing that can't be put back
+  is written to `slop_bosses_kept` beside that folder. If a file can't be read at all, the log says so and it
+  is kept.
 - **It grows back by itself** ten seconds after the last sign of a fight, whether it was won, lost or
   Celophane was removed. After a restart it waits a minute for players to come back into the fight.
 - What players built there meanwhile goes as with an [arena reset](#arena-reset), by its `mode` as it was when
   the part broke. What it held is laid down on the ground that stays. With `mode` `off` nothing of theirs is
   deleted: what is in the way drops there too.
-- Whoever stands where the ground comes back is lifted on top of it.
+- Whoever stands where the ground comes back is lifted on top of it. Whoever logs in where the ground is
+  missing starts on the ground that stays, and nobody logs in buried.
 - The work is spread out by `millis_per_tick` of the arena reset, and the waves wait for it if it takes longer
   than their speed allows. Chunks are loaded for it.
 - It won't break while a dragon lives or is being summoned, while Celophane is arriving, or during an arena
-  reset.
+  reset. No reset starts before it is whole again.
 
 While Celophane's fight goes on, **the exit portal lets nobody through**, and a line above the hotbar says why.
 That includes the pause between two of her lives. Nothing about it is remembered but the end of

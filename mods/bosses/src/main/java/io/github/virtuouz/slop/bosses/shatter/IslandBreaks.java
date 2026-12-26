@@ -17,13 +17,19 @@ import java.util.Optional;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerWorldEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
@@ -74,6 +80,9 @@ public final class IslandBreaks {
     private static final List<Predicate<ServerLevel>> keepers = new ArrayList<>();
     private static final List<BiConsumer<ServerLevel, ResourceLocation>> whole = new ArrayList<>();
 
+    // With where they came in. Looked at once they are really there.
+    private static final Map<ServerPlayer, ServerLevel> arrived = new HashMap<>();
+
     private IslandBreaks() {}
 
     public static void register() {
@@ -85,10 +94,33 @@ public final class IslandBreaks {
         ServerTickEvents.END_WORLD_TICK.register(Parts.SHATTER.world(IslandBreaks::tick));
         ServerLifecycleEvents.AFTER_SAVE.register((server, flush, force) ->
                 levels.values().forEach(state -> state.parts.forEach(Part::saved)));
+        ServerLifecycleEvents.SERVER_STOPPING.register(
+                server -> levels.values().forEach(state -> state.parts.forEach(Part::stopping)));
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
             levels.values().forEach(state -> state.parts.forEach(Part::stopped));
             levels.clear();
+            arrived.clear();
         });
+        ServerChunkEvents.CHUNK_LOAD.register(
+                (level, chunk) -> parts(level).forEach(part -> part.loaded(chunk)));
+        ServerEntityEvents.ENTITY_LOAD.register(
+                (entity, level) -> parts(level).forEach(part -> part.entityLoaded(entity)));
+        ServerEntityEvents.ENTITY_UNLOAD.register((entity, level) -> {
+            Entity.RemovalReason reason = entity.getRemovalReason();
+            if (reason != null
+                    && (reason.shouldDestroy()
+                            || reason == Entity.RemovalReason.CHANGED_DIMENSION
+                            // Saved with who rides it from now on.
+                            || reason == Entity.RemovalReason.UNLOADED_WITH_PLAYER)) {
+                parts(level).forEach(part -> part.entityRemoved(entity));
+            }
+        });
+        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) ->
+                arrived.put(handler.player, handler.player.serverLevel()));
+        ArenaReset.refuseWhile(level ->
+                parts(level).stream().anyMatch(Part::isOpen)
+                        ? Optional.of("a part of the arena is broken and has to grow back first")
+                        : Optional.empty());
     }
 
     /**
@@ -162,6 +194,8 @@ public final class IslandBreaks {
             }
             if (part.isOpen()) {
                 others.add(part.shape());
+            } else if (same && part.isKept()) {
+                throw new JsonParseException("not all of " + id + " could grow back, see the log");
             } else if (same && part.stage() == Part.Stage.SAVING) {
                 before = part;
             } else if (same) {
@@ -290,6 +324,11 @@ public final class IslandBreaks {
                     continue;
                 }
                 Part part = Part.load(level, vault);
+                if (part.stage() == Part.Stage.GONE) {
+                    // Nothing of it is missing.
+                    part.settle();
+                    continue;
+                }
                 levels.computeIfAbsent(level, key -> new State()).parts.add(part);
                 keep(level, RETURN_TICKS);
                 SlopBosses.LOGGER.info("{} is broken and will grow back", part.shape().id());
@@ -303,7 +342,74 @@ public final class IslandBreaks {
         }
     }
 
+    /** Not for others to call: a block of the level has become another one. */
+    public static void blockChanged(ServerLevel level, BlockPos pos, BlockState now) {
+        if (!levels.isEmpty()) {
+            parts(level).forEach(part -> part.blockChanged(pos, now));
+        }
+    }
+
+    /** Not for others to call: false if this chunk may not be saved yet. */
+    public static boolean beforeSave(ServerLevel level, ChunkPos chunk) {
+        boolean ready = true;
+        for (Part part : parts(level)) {
+            ready &= part.beforeSave(chunk);
+        }
+        return ready;
+    }
+
+    /** Not for others to call: the entities of a chunk are about to be saved. */
+    public static void beforeSave(ServerLevel level, ChunkPos chunk, List<Entity> entities) {
+        parts(level).forEach(part -> part.beforeSave(chunk, entities));
+    }
+
+    /** The ground may have gone, or come back, since they left. */
+    private static void arrive(ServerLevel level, ServerPlayer player) {
+        if (!player.isAlive() || !Rescue.walks(player)) {
+            return;
+        }
+        BlockPos pos = player.blockPosition();
+        for (Part part : parts(level)) {
+            if (part.lacks(pos)) {
+                Rescue.put(player, part.safe(player.position()));
+                return;
+            }
+        }
+        if (Rescue.buried(player) && breaks(level, pos)) {
+            Rescue.unstick(player);
+        }
+    }
+
+    /** Whether it is where parts of this dimension break off. */
+    private static boolean breaks(ServerLevel level, BlockPos pos) {
+        for (ResourceLocation id : BreakShapes.names()) {
+            try {
+                BreakShape shape = BreakShapes.get(id);
+                if (shape.contains(pos.getX(), pos.getY(), pos.getZ())
+                        && ArenaRules.now(level, shape.area())
+                                .area()
+                                .dimension()
+                                .equals(level.dimension())) {
+                    return true;
+                }
+            } catch (JsonParseException e) {
+                // Logged when it was read.
+            }
+        }
+        return false;
+    }
+
     private static void tick(ServerLevel level) {
+        arrived.entrySet()
+                .removeIf(entry -> {
+                    if (entry.getValue() != level) {
+                        return false;
+                    }
+                    if (entry.getKey().serverLevel() == level) {
+                        arrive(level, entry.getKey());
+                    }
+                    return true;
+                });
         State state = levels.get(level);
         if (state == null || state.parts.isEmpty()) {
             return;

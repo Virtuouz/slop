@@ -1,7 +1,9 @@
 package io.github.virtuouz.slop.bosses.shatter;
 
+import io.github.virtuouz.slop.bosses.SlopBosses;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderGetter;
@@ -11,6 +13,7 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.Tag;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.TheEndGatewayBlockEntity;
@@ -46,6 +49,19 @@ record Things(Map<BlockPos, Held> blocks, Map<UUID, CompoundTag> entities) {
         }
     }
 
+    /** A block that has room for data and none, such as the second half of one. */
+    void add(BlockPos pos, BlockState state) {
+        blocks.put(pos.immutable(), new Held(state, new CompoundTag()));
+    }
+
+    /** The chunk that an entity was in. */
+    static ChunkPos chunk(CompoundTag entity) {
+        ListTag place = entity.getList("Pos", Tag.TAG_DOUBLE);
+        return new ChunkPos(
+                (int) Math.floor(place.getDouble(0)) >> 4,
+                (int) Math.floor(place.getDouble(2)) >> 4);
+    }
+
     CompoundTag save(UUID part) {
         CompoundTag tag = new CompoundTag();
         tag.putUUID("part", part);
@@ -64,18 +80,28 @@ record Things(Map<BlockPos, Held> blocks, Map<UUID, CompoundTag> entities) {
         return tag;
     }
 
-    static Things load(CompoundTag tag, HolderGetter<Block> known) {
+    /**
+     * @param strange gets the chunks in which a block has a name that nobody knows
+     */
+    static Things load(
+            CompoundTag tag, HolderGetter<Block> known, int version, Set<ChunkPos> strange) {
         Things things = new Things();
         for (Tag entry : tag.getList("blocks", Tag.TAG_COMPOUND)) {
             CompoundTag saved = (CompoundTag) entry;
+            BlockPos pos = BlockPos.of(saved.getLong("at"));
+            CompoundTag state = Upgrade.state(saved.getCompound("state"), version);
+            if (!Upgrade.known(state)) {
+                strange.add(new ChunkPos(pos));
+                SlopBosses.LOGGER.error("There is no block {}", state.getString("Name"));
+            }
             things.blocks.put(
-                    BlockPos.of(saved.getLong("at")),
+                    pos,
                     new Held(
-                            NbtUtils.readBlockState(known, saved.getCompound("state")),
-                            saved.getCompound("data")));
+                            NbtUtils.readBlockState(known, state),
+                            Upgrade.blockEntity(saved.getCompound("data"), version)));
         }
         for (Tag entry : tag.getList("entities", Tag.TAG_COMPOUND)) {
-            CompoundTag saved = (CompoundTag) entry;
+            CompoundTag saved = Upgrade.entity((CompoundTag) entry, version);
             things.entities.put(saved.getUUID("UUID"), saved);
         }
         return things;

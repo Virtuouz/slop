@@ -8,14 +8,17 @@ import io.github.virtuouz.slop.bosses.reset.ArenaRules;
 import io.github.virtuouz.slop.bosses.reset.Contents;
 import io.github.virtuouz.slop.bosses.reset.PathNotices;
 import io.github.virtuouz.slop.bosses.shatter.BreakMessages.Piece;
+import io.github.virtuouz.slop.bosses.shatter.Things.Held;
 import io.github.virtuouz.slop.bosses.shatter.Tiles.Tile;
 import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -25,6 +28,7 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -32,21 +36,24 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.Container;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.FallingBlockEntity;
 import net.minecraft.world.entity.item.PrimedTnt;
+import net.minecraft.world.entity.vehicle.ContainerEntity;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.Fallable;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.ShulkerBoxBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
@@ -58,6 +65,9 @@ import org.jetbrains.annotations.Nullable;
  * a mark from the moment of the blow until it is whole again, and the game saves that mark together
  * with the chunk's blocks. So whatever a crash leaves on the disk, each chunk itself says whether
  * it still has to be mended, and one that doesn't is left alone.
+ *
+ * <p>Whatever players take out of it in between is taken off the list, and no chunk is saved before
+ * that is on the disk. The files go once the disk has been read again and lacks nothing.
  */
 final class Part {
     enum Stage {
@@ -103,6 +113,8 @@ final class Part {
     /** Whether it is a preview, which looks, marks the ground and changes nothing. */
     private final boolean dry;
 
+    private record Change(BlockState state, boolean placed) {}
+
     private Stage stage = Stage.WARNING;
     private Land land = new Land();
     private Things things = new Things();
@@ -131,11 +143,21 @@ final class Part {
     private final List<Piece> pieces = new ArrayList<>();
     private final Set<Tower> fallen = new HashSet<>();
 
+    // What has changed since the ground was written down, for a file of its own.
+    private UUID run = UUID.randomUUID();
+    private final Set<BlockPos> touched = new HashSet<>();
+    private final Map<BlockPos, Change> changes = new HashMap<>();
+    private final Set<UUID> gone = new HashSet<>();
+    private final Map<UUID, ChunkPos> seen = new HashMap<>();
+    private boolean unwritten;
+    // Whether what happens to blocks and entities now is its own doing.
+    private boolean working;
+    private final List<Entity> stale = new ArrayList<>();
+
     // While the game saves it.
-    private final Set<ChunkPos> unsaved = new HashSet<>();
-    private boolean chunksSaved;
-    @Nullable private CompletableFuture<Void> flushing;
-    private int saves;
+    @Nullable private CompletableFuture<Boolean> checking;
+    // Something could be neither put back nor written elsewhere.
+    private boolean lacking;
 
     private long changed;
     private int ticks;
@@ -211,6 +233,34 @@ final class Part {
         return !dry && stage != Stage.SAVING && stage != Stage.GONE;
     }
 
+    /** Whether its files are needed for longer, as not all of it could be put back. */
+    boolean isKept() {
+        return lacking || !land.strange().isEmpty();
+    }
+
+    /** Whether the ground there has gone and isn't back yet. */
+    boolean lacks(BlockPos pos) {
+        return !dry
+                && stage != Stage.WARNING
+                && mine(pos)
+                && (isOpen() || lacks(new ChunkPos(pos)));
+    }
+
+    /** What the chunk itself says, or the disk while it isn't loaded. */
+    private boolean lacks(ChunkPos at) {
+        LevelChunk in = level.getChunkSource().getChunkNow(at.x, at.z);
+        if (in != null) {
+            return BreakMarks.has(in, id);
+        }
+        try {
+            return BreakMarks.has(SavedToDisk.chunk(level, at), id);
+        } catch (RuntimeException e) {
+            // Whatever is wrong with it, the files are still needed.
+            SlopBosses.LOGGER.error("Can't read chunk {}", at, e);
+            return true;
+        }
+    }
+
     /** Whether the wave has run through all of it. */
     boolean isBroken() {
         return stage == Stage.BROKEN;
@@ -256,7 +306,7 @@ final class Part {
     }
 
     /** On the ground that stays, for what must not fall into the void. */
-    private Vec3 safe(Vec3 was) {
+    Vec3 safe(Vec3 was) {
         Vec3 at = shape.safe(was);
         int y =
                 level.getHeight(
@@ -271,12 +321,19 @@ final class Part {
     void tick(long deadline) {
         long start = ArenaReset.nanos();
         int before = ticks;
-        switch (stage) {
-            case WARNING -> warning(deadline);
-            case BREAKING -> breaking(deadline);
-            case RESTORING -> restoring(deadline);
-            case SAVING -> saving();
-            default -> {}
+        working = true;
+        try {
+            stale.forEach(this::remove);
+            stale.clear();
+            switch (stage) {
+                case WARNING -> warning(deadline);
+                case BREAKING -> breaking(deadline);
+                case RESTORING -> restoring(deadline);
+                case SAVING -> saving();
+                default -> {}
+            }
+        } finally {
+            working = false;
         }
         if (ticks > before) {
             long took = ArenaReset.nanos() - start;
@@ -319,7 +376,14 @@ final class Part {
         boolean loaded = chunks.hold();
         if (loaded && !counted()) {
             ticks++;
-            read(deadline);
+            try {
+                read(deadline);
+            } catch (RuntimeException e) {
+                // What can't be written down can't be put back.
+                SlopBosses.LOGGER.error("{} stays as it is", shape.id(), e);
+                callOff();
+                return;
+            }
             if (counted() && !dry) {
                 write();
             }
@@ -401,9 +465,19 @@ final class Part {
                         at.getMinBlockZ() + (i >> 4 & 15));
                 if (mine(pos) && !goesForGood(from, pos, state)) {
                     land.set(pos, state, PlacedBlocks.isPlaced(from, pos));
+                    if (isBare(from, pos, state)) {
+                        things.add(pos, state);
+                    }
                 }
             }
         }
+    }
+
+    /**
+     * Such as the second half of something from another mod. It has to come back with the first.
+     */
+    private static boolean isBare(LevelChunk in, BlockPos pos, BlockState state) {
+        return state.hasBlockEntity() && in.getBlockEntity(pos) == null;
     }
 
     /** What players built during a fight. It goes as with a reset, and doesn't come back. */
@@ -421,19 +495,21 @@ final class Part {
         entities(from.getPos()).forEach(into::add);
     }
 
+    private AABB chunkBox(ChunkPos of) {
+        return new AABB(
+                of.getMinBlockX(),
+                shape.minY(),
+                of.getMinBlockZ(),
+                of.getMaxBlockX() + 1,
+                shape.maxY() + 1,
+                of.getMaxBlockZ() + 1);
+    }
+
     /** The entities of a chunk that come back. */
     private List<Entity> entities(ChunkPos in) {
-        AABB box =
-                new AABB(
-                        in.getMinBlockX(),
-                        shape.minY(),
-                        in.getMinBlockZ(),
-                        in.getMaxBlockX() + 1,
-                        shape.maxY() + 1,
-                        in.getMaxBlockZ() + 1);
         return level.getEntities(
                 (Entity) null,
-                box,
+                chunkBox(in),
                 entity ->
                         rules.concerns(entity)
                                 && !(entity instanceof FallingBlockEntity)
@@ -462,8 +538,10 @@ final class Part {
             before.add(saved);
         }
         tag.put("others", before);
-        CompoundTag held = things.save(id);
-        // The land last: with it, all of it counts. It isn't changed any more from here on.
+        tag.putUUID("run", run);
+        Upgrade.stamp(tag);
+        CompoundTag held = held(things, false);
+        // The land last: with it, all of it counts. It isn't changed before that is done.
         writing =
                 CompletableFuture.runAsync(
                         () -> {
@@ -478,6 +556,87 @@ final class Part {
                             }
                         },
                         Util.ioPool());
+    }
+
+    private CompoundTag held(Things what, boolean struck) {
+        CompoundTag tag = what.save(id);
+        tag.putBoolean("struck", struck);
+        // Then the disk may still lack what went the last time.
+        tag.putBoolean("again", again);
+        Upgrade.stamp(tag);
+        return tag;
+    }
+
+    /** False if it can't be written. */
+    private boolean writeChanges() {
+        CompoundTag tag = new CompoundTag();
+        tag.putUUID("run", run);
+        ListTag blocks = new ListTag();
+        changes.forEach((pos, change) -> {
+            CompoundTag saved = new CompoundTag();
+            saved.putLong("at", pos.asLong());
+            saved.put("state", NbtUtils.writeBlockState(change.state));
+            saved.putBoolean("placed", change.placed);
+            blocks.add(saved);
+        });
+        tag.put("blocks", blocks);
+        ListTag removed = new ListTag();
+        gone.forEach(entity -> removed.add(NbtUtils.createUUID(entity)));
+        tag.put("gone", removed);
+        ListTag moved = new ListTag();
+        seen.forEach((entity, at) -> {
+            CompoundTag saved = new CompoundTag();
+            saved.putUUID("entity", entity);
+            saved.putLong("chunk", at.toLong());
+            moved.add(saved);
+        });
+        tag.put("seen", moved);
+        Upgrade.stamp(tag);
+        try {
+            vault.write(Vault.CHANGES, tag);
+            unwritten = false;
+            return true;
+        } catch (IOException e) {
+            SlopBosses.LOGGER.error("Can't write {}", vault.folder(), e);
+            return false;
+        }
+    }
+
+    private void readChanges() throws IOException {
+        if (!vault.holds(Vault.CHANGES)) {
+            return;
+        }
+        CompoundTag tag = vault.read(Vault.CHANGES);
+        int version = Upgrade.version(tag);
+        if (!tag.getUUID("run").equals(run)) {
+            // Of an earlier break.
+            return;
+        }
+        var known = level.holderLookup(Registries.BLOCK);
+        for (Tag entry : tag.getList("blocks", Tag.TAG_COMPOUND)) {
+            CompoundTag saved = (CompoundTag) entry;
+            BlockPos pos = BlockPos.of(saved.getLong("at"));
+            CompoundTag state = Upgrade.state(saved.getCompound("state"), version);
+            if (!Upgrade.known(state)) {
+                land.strange().add(new ChunkPos(pos));
+            }
+            change(pos, NbtUtils.readBlockState(known, state), saved.getBoolean("placed"));
+        }
+        for (Tag entry : tag.getList("gone", Tag.TAG_INT_ARRAY)) {
+            gone.add(NbtUtils.loadUUID(entry));
+        }
+        things.entities().keySet().removeAll(gone);
+        for (Tag entry : tag.getList("seen", Tag.TAG_COMPOUND)) {
+            CompoundTag saved = (CompoundTag) entry;
+            seen.put(saved.getUUID("entity"), new ChunkPos(saved.getLong("chunk")));
+        }
+        unwritten = false;
+    }
+
+    private void change(BlockPos pos, BlockState state, boolean placed) {
+        land.change(pos, state, placed);
+        changes.put(pos.immutable(), new Change(state, placed));
+        unwritten = true;
     }
 
     private void order() {
@@ -499,29 +658,161 @@ final class Part {
                             ResourceLocation.parse(saved.getString("id")),
                             saved.getString("shape")));
         }
+        BreakShape shape =
+                BreakShape.parse(
+                        ResourceLocation.parse(tag.getString("id")), tag.getString("shape"));
+        ArenaRules rules;
+        try {
+            rules = ArenaRules.load(level, tag.getCompound("rules"));
+        } catch (RuntimeException e) {
+            // Such as when they name a block whose mod is gone. That mustn't keep the island broken.
+            SlopBosses.LOGGER.warn("{} goes by today's rules of its arena", shape.id(), e);
+            rules = ArenaRules.now(level, shape.area());
+        }
         Part part =
                 new Part(
                         level,
                         tag.getUUID("part"),
-                        BreakShape.parse(
-                                ResourceLocation.parse(tag.getString("id")),
-                                tag.getString("shape")),
-                        ArenaRules.load(level, tag.getCompound("rules")),
+                        shape,
+                        rules,
                         tag.getBoolean("clears_built"),
                         new Vec3(tag.getDouble("x"), tag.getDouble("y"), tag.getDouble("z")),
                         others,
                         false);
         var known = level.holderLookup(Registries.BLOCK);
-        part.land = Land.load(tag, known);
+        part.land = Land.load(tag, known, Upgrade.version(tag));
+        part.run = tag.getUUID("run");
         CompoundTag held = vault.read(Vault.THINGS);
         if (!held.getUUID("part").equals(part.id)) {
             throw new IllegalStateException("the two files don't belong together");
         }
-        part.things = Things.load(held, known);
+        part.things = Things.load(held, known, Upgrade.version(held), part.land.strange());
+        part.readChanges();
         part.chunk = part.chunks.all().size();
-        part.order();
         part.stage = Stage.BROKEN;
+        if (!held.getBoolean("struck") && !held.getBoolean("again")) {
+            // It stopped during the warning.
+            part.drop();
+            return part;
+        }
+        if (part.chunks.all().stream().noneMatch(part::lacks)
+                && part.things.entities().keySet().stream().allMatch(part::exists)) {
+            part.drop();
+            return part;
+        }
+        part.order();
+        for (ChunkPos at : part.chunks.all()) {
+            LevelChunk in = level.getChunkSource().getChunkNow(at.x, at.z);
+            if (in != null) {
+                part.loaded(in);
+            }
+        }
         return part;
+    }
+
+    // What happens to it meanwhile that isn't its own doing.
+
+    /** A chunk has come from the disk. After a crash the wave may not have got to all of it. */
+    void loaded(LevelChunk in) {
+        if (!dry && isOpen() && stage != Stage.WARNING && BreakMarks.has(in, id)) {
+            land.compare(in);
+        }
+    }
+
+    /** What is mined or burns before the wave takes it doesn't come back. */
+    void blockChanged(BlockPos pos, BlockState now) {
+        if (dry || working || !isOpen() || !mine(pos)) {
+            return;
+        }
+        if (stage == Stage.WARNING) {
+            // Looked at when the blow falls: until then the list is being written.
+            touched.add(pos.immutable());
+        } else if (land.stands(pos) && !things.blocks().containsKey(pos)) {
+            LevelChunk in = level.getChunkAt(pos);
+            if (BreakMarks.has(in, id)) {
+                standsNow(in, pos, now);
+            }
+        }
+    }
+
+    private void standsNow(LevelChunk in, BlockPos pos, BlockState now) {
+        boolean stays = !now.isAir() && !now.hasBlockEntity() && !goesForGood(in, pos, now);
+        change(pos, stays ? now : AIR, stays && PlacedBlocks.isPlaced(in, pos));
+    }
+
+    /** The disk had one that is on the list too: only the one on the list counts. */
+    void entityLoaded(Entity entity) {
+        CompoundTag held = isListed(entity);
+        if (held != null && lacks(Things.chunk(held))) {
+            stale.add(entity);
+        }
+    }
+
+    /** One that was back is gone for good, and may not come back once more after a crash. */
+    void entityRemoved(Entity entity) {
+        CompoundTag held = working ? null : isListed(entity);
+        if (held != null && !lacks(Things.chunk(held))) {
+            things.entities().remove(entity.getUUID());
+            gone.add(entity.getUUID());
+            unwritten = true;
+        }
+    }
+
+    @Nullable
+    private CompoundTag isListed(Entity entity) {
+        return dry || stage == Stage.WARNING ? null : things.entities().get(entity.getUUID());
+    }
+
+    /** False if the chunk may not be saved yet: the disk must know first what was taken from it. */
+    boolean beforeSave(ChunkPos at) {
+        return stage == Stage.GONE || !unwritten || writeChanges() || !chunks.all().contains(at);
+    }
+
+    /** These are about to be saved. So one that has moved is found again. */
+    void beforeSave(ChunkPos at, List<Entity> entities) {
+        for (Entity entity : entities) {
+            CompoundTag held = isListed(entity);
+            if (held != null && !at.equals(where(entity.getUUID())) && !lacks(Things.chunk(held))) {
+                seen.put(entity.getUUID(), at);
+                unwritten = true;
+            }
+        }
+        if (unwritten && stage != Stage.GONE) {
+            writeChanges();
+        }
+    }
+
+    /** The chunk that the disk should have it in. */
+    private ChunkPos where(UUID entity) {
+        ChunkPos moved = seen.get(entity);
+        return moved != null ? moved : Things.chunk(things.entities().get(entity));
+    }
+
+    private boolean exists(UUID entity) {
+        if (level.getEntity(entity) != null) {
+            return true;
+        }
+        try {
+            return SavedToDisk.entities(level, where(entity)).contains(entity);
+        } catch (RuntimeException e) {
+            // Then the game can't read it either.
+            SlopBosses.LOGGER.error("Can't read the entities of {}", where(entity), e);
+            return false;
+        }
+    }
+
+    /** Without dropping anything. What it holds is on the list. */
+    private void remove(Entity entity) {
+        if (entity instanceof ContainerEntity container) {
+            // Before the rest, or looking into it would fill it.
+            container.setLootTable(null);
+        }
+        if (entity instanceof Container container) {
+            // The game drops what is in these however they go.
+            container.clearContent();
+        }
+        entity.ejectPassengers();
+        entity.discard();
     }
 
     // The blow.
@@ -534,19 +825,46 @@ final class Part {
     private void strike() {
         long start = ArenaReset.nanos();
         Things now = new Things();
-        for (ChunkPos at : chunks.all()) {
-            collect(level.getChunk(at.x, at.z), now);
-        }
-        if (!now.equals(things)) {
-            try {
-                // Here and now: a chunk could be saved without its chest at any later moment.
-                vault.write(Vault.THINGS, now.save(id));
-            } catch (IOException e) {
-                SlopBosses.LOGGER.error("{} stays as it is", shape.id(), e);
-                callOff();
-                return;
+        try {
+            for (ChunkPos at : chunks.all()) {
+                collect(level.getChunk(at.x, at.z), now);
             }
-            things = now;
+        } catch (RuntimeException e) {
+            SlopBosses.LOGGER.error("{} stays as it is", shape.id(), e);
+            callOff();
+            return;
+        }
+        touched.addAll(things.blocks().keySet());
+        for (BlockPos pos : touched) {
+            LevelChunk in = level.getChunkAt(pos);
+            BlockState state = in.getBlockState(pos);
+            boolean stays = !state.isAir() && !goesForGood(in, pos, state);
+            if (stays && isBare(in, pos, state)) {
+                now.add(pos, state);
+            }
+            if (land.get(pos) != (stays ? state : AIR)) {
+                change(pos, stays ? state : AIR, stays && PlacedBlocks.isPlaced(in, pos));
+            }
+        }
+        touched.clear();
+        // Here and now: a chunk could be saved without its chest at any later moment.
+        boolean written = !unwritten || writeChanges();
+        try {
+            if (written) {
+                vault.write(Vault.THINGS, held(now, true));
+            }
+        } catch (IOException e) {
+            SlopBosses.LOGGER.error("Can't write {}", vault.folder(), e);
+            written = false;
+        }
+        if (!written) {
+            SlopBosses.LOGGER.error("{} stays as it is", shape.id());
+            callOff();
+            return;
+        }
+        things = now;
+        for (ChunkPos at : chunks.all()) {
+            rescue(chunkBox(at));
         }
         for (ChunkPos at : chunks.all()) {
             BreakMarks.set(level.getChunk(at.x, at.z), id, true);
@@ -568,8 +886,7 @@ final class Part {
                         0.6,
                         0.6,
                         0);
-                found.ejectPassengers();
-                found.discard();
+                remove(found);
             }
         }
         tiles = outward;
@@ -583,6 +900,18 @@ final class Part {
                 "The blow on {} took {} ms",
                 shape.id(),
                 (ArenaReset.nanos() - start) / 1_000_000.0);
+    }
+
+    /** Pets, villagers and whatever has a name don't fall with the ground. */
+    private void rescue(AABB box) {
+        for (Entity entity :
+                level.getEntities(
+                        (Entity) null,
+                        box,
+                        entity -> Rescue.cared(entity) && mine(entity.blockPosition()))) {
+            entity.stopRiding();
+            Rescue.put((LivingEntity) entity, safe(entity.position()));
+        }
     }
 
     private void sound(SoundEvent event, float volume, float pitch) {
@@ -673,6 +1002,10 @@ final class Part {
     /** False if it isn't done: out of time, or enough items dropped for one tick. */
     private boolean breakTile(Tile tile, long deadline) {
         LevelChunk in = level.getChunk(tile.x() >> 4, tile.z() >> 4);
+        if (layer == top(tile) && cell == 0) {
+            // Whoever has walked there since the blow.
+            rescue(tile.box());
+        }
         if (clearsBuilt && layer == top(tile) && cell == 0) {
             for (Entity entity :
                     level.getEntities(
@@ -708,13 +1041,15 @@ final class Part {
                     if (seen) {
                         piece(at, state);
                     }
-                } else if (!contents.empty(at, state)) {
+                } else if (!drop(at, state, !rules.goes(in, at, state))) {
+                    // Built since the blow, and not ours to delete.
                     return false;
-                } else if (!rules.goes(in, at, state)) {
-                    // Built since the warning, and not ours to delete.
-                    asItem(at, state);
                 }
                 put(at, AIR);
+                Land.Section was = land.section(at.getX(), layer, at.getZ());
+                if (was != null) {
+                    was.take(Land.cell(at.getX(), layer, at.getZ()), true);
+                }
             }
             cell = 0;
             if (ArenaReset.nanos() >= deadline) {
@@ -730,12 +1065,30 @@ final class Part {
             level.removeBlockEntity(pos);
         }
         level.setBlock(pos, state, SILENTLY);
+        if (state.getBlock() instanceof Fallable) {
+            // It would fall at once if what is below comes later, or if it stood on nothing.
+            level.getBlockTicks().clearArea(new BoundingBox(pos));
+        }
         changed++;
     }
 
-    private void asItem(BlockPos pos, BlockState state) {
-        Block.getDrops(state, level, pos, level.getBlockEntity(pos))
-                .forEach(stack -> contents.drop(Vec3.atCenterOf(pos), stack));
+    /**
+     * Drops what a block holds, and if asked for, the block too.
+     *
+     * @return false if some of it has to wait for the next tick
+     */
+    private boolean drop(BlockPos pos, BlockState state, boolean itself) {
+        // One that isn't empty drops with all that is in it.
+        boolean box =
+                level.getBlockEntity(pos) instanceof ShulkerBoxBlockEntity it && !it.isEmpty();
+        if (!contents.empty(pos, state)) {
+            return false;
+        }
+        if (itself && !box) {
+            Block.getDrops(state, level, pos, level.getBlockEntity(pos))
+                    .forEach(stack -> contents.drop(Vec3.atCenterOf(pos), stack));
+        }
+        return true;
     }
 
     // Blocks that fly, for the eye only.
@@ -877,6 +1230,7 @@ final class Part {
             Tile tile = tiles.get(announced++);
             if (tile.falls()
                     || !near(tile)
+                    || land.isStrange(tile.chunk())
                     || !BreakMarks.has(level.getChunk(tile.x() >> 4, tile.z() >> 4), id)) {
                 continue;
             }
@@ -906,8 +1260,8 @@ final class Part {
     /** From the bottom up. False if it isn't done. */
     private boolean restoreTile(Tile tile, long deadline) {
         LevelChunk in = level.getChunk(tile.x() >> 4, tile.z() >> 4);
-        if (!BreakMarks.has(in, id)) {
-            // As it was, or already mended.
+        if (!BreakMarks.has(in, id) || land.isStrange(tile.chunk())) {
+            // As it was, or already mended, or some of its blocks are unknown now.
             return true;
         }
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
@@ -940,6 +1294,7 @@ final class Part {
                 }
                 if (!then.isAir()) {
                     put(at, then);
+                    was.take(Land.cell(x, layer, z), false);
                 }
             }
             cell = 0;
@@ -965,11 +1320,8 @@ final class Part {
         if (!goes && !inTheWay) {
             return true;
         }
-        if (!contents.empty(pos, now)) {
+        if (!drop(pos, now, !goes)) {
             return false;
-        }
-        if (!goes) {
-            asItem(pos, now);
         }
         put(pos, AIR);
         return true;
@@ -984,37 +1336,8 @@ final class Part {
         for (LivingEntity living :
                 level.getEntitiesOfClass(
                         LivingEntity.class, box, one -> !one.isSpectator() && !one.noPhysics)) {
-            lift(living);
+            Rescue.lift(living);
         }
-    }
-
-    private void lift(LivingEntity living) {
-        Entity stuck = living.getRootVehicle();
-        if (free(stuck, stuck.getBoundingBox())) {
-            if (living instanceof ServerPlayer player
-                    && !player.isFallFlying()
-                    && !player.getAbilities().flying
-                    && free(player, player.getBoundingBox().move(0, -1.5, 0))) {
-                player.resetFallDistance();
-                player.addEffect(
-                        new MobEffectInstance(MobEffects.SLOW_FALLING, 60, 0, true, false));
-            }
-            return;
-        }
-        for (int y = stuck.getBlockY() + 1; y <= level.getMaxBuildHeight() + 1; y++) {
-            if (free(stuck, stuck.getBoundingBox().move(0, y - stuck.getY(), 0))) {
-                stuck.teleportTo(stuck.getX(), y, stuck.getZ());
-                stuck.setDeltaMovement(Vec3.ZERO);
-                stuck.hurtMarked = true;
-                stuck.resetFallDistance();
-                living.resetFallDistance();
-                break;
-            }
-        }
-    }
-
-    private boolean free(Entity entity, AABB box) {
-        return !level.getBlockCollisions(entity, box.deflate(1.0E-4)).iterator().hasNext();
     }
 
     /**
@@ -1022,22 +1345,20 @@ final class Part {
      * never saved with a chest and with the mark that would bring the chest once more.
      */
     private void finish(ChunkPos at) {
+        if (land.isStrange(at)) {
+            return;
+        }
         LevelChunk in = level.getChunk(at.x, at.z);
-        if (BreakMarks.has(in, id)) {
+        boolean lacked = BreakMarks.has(in, id);
+        if (lacked) {
             things.blocks()
                     .forEach((pos, held) -> {
-                        if (pos.getX() >> 4 != at.x || pos.getZ() >> 4 != at.z) {
-                            return;
-                        }
-                        contents.allow(Integer.MAX_VALUE);
-                        clear(in, pos, in.getBlockState(pos), true);
-                        put(pos, held.state());
-                        BlockEntity entity = level.getBlockEntity(pos);
-                        if (entity != null) {
-                            entity.loadWithComponents(held.data(), level.registryAccess());
-                            entity.setChanged();
-                            level.sendBlockUpdated(
-                                    pos, held.state(), held.state(), Block.UPDATE_CLIENTS);
+                        if (pos.getX() >> 4 == at.x && pos.getZ() >> 4 == at.z) {
+                            try {
+                                putBack(in, pos, held);
+                            } catch (RuntimeException e) {
+                                aside(held.data(), held.state() + " at " + pos.toShortString(), e);
+                            }
                         }
                     });
             for (BlockPos pos : land.placedIn(at)) {
@@ -1049,25 +1370,85 @@ final class Part {
             contents.allow(ArenaReset.maxStacksPerTick());
         }
         // Entities are saved apart from their chunk, so each is asked for by its own name.
-        for (CompoundTag held : things.entities().values()) {
-            ListTag place = held.getList("Pos", Tag.TAG_DOUBLE);
-            if ((int) Math.floor(place.getDouble(0)) >> 4 == at.x
-                    && (int) Math.floor(place.getDouble(2)) >> 4 == at.z
-                    && level.getEntity(held.getUUID("UUID")) == null) {
-                Entity entity = EntityType.loadEntityRecursive(held.copy(), level, one -> one);
-                if (entity != null) {
-                    level.addFreshEntity(entity);
+        for (CompoundTag held : List.copyOf(things.entities().values())) {
+            if (Things.chunk(held).equals(at)) {
+                try {
+                    putBack(held, lacked);
+                } catch (RuntimeException e) {
+                    forget(held, e);
                 }
             }
         }
     }
 
+    private void putBack(LevelChunk in, BlockPos pos, Held held) {
+        contents.allow(Integer.MAX_VALUE);
+        clear(in, pos, in.getBlockState(pos), true);
+        put(pos, held.state());
+        if (held.data().isEmpty()) {
+            return;
+        }
+        BlockEntity entity = level.getBlockEntity(pos);
+        if (entity == null) {
+            throw new IllegalStateException("it doesn't hold anything any more");
+        }
+        entity.loadWithComponents(held.data(), level.registryAccess());
+        entity.setChanged();
+        level.sendBlockUpdated(pos, held.state(), held.state(), Block.UPDATE_CLIENTS);
+    }
+
+    private void putBack(CompoundTag held, boolean lacked) {
+        UUID name = held.getUUID("UUID");
+        if (lacked) {
+            // Whatever the world or the disk still has of it is from before the blow.
+            Entity old = level.getEntity(name);
+            if (old != null) {
+                remove(old);
+            }
+        } else if (exists(name)) {
+            return;
+        }
+        Entity entity = EntityType.loadEntityRecursive(held.copy(), level, one -> one);
+        if (entity == null) {
+            throw new IllegalStateException("there is no such entity any more");
+        }
+        level.addFreshEntity(entity);
+    }
+
+    private void forget(CompoundTag held, RuntimeException why) {
+        aside(held, held.getString("id"), why);
+        things.entities().remove(held.getUUID("UUID"));
+        gone.add(held.getUUID("UUID"));
+        unwritten = true;
+    }
+
+    /** One thing that won't come back must not keep the rest from it, now and at every start. */
+    private void aside(CompoundTag held, String what, RuntimeException why) {
+        try {
+            vault.aside(held);
+            SlopBosses.LOGGER.error(
+                    "Can't put back {}. What is known of it is in slop_bosses_kept", what, why);
+        } catch (IOException e) {
+            lacking = true;
+            // The log may be all that is left of it.
+            SlopBosses.LOGGER.error("Can't put back {}, and can't write it: {}", what, held, why);
+        }
+    }
+
     private void restored() {
         enter(Stage.SAVING);
-        unsaved.addAll(chunks.all());
+        chunks.release();
+        if (isKept()) {
+            SlopBosses.LOGGER.error(
+                    "{} isn't whole: a mod is missing whose blocks stood in {}. They come back when"
+                            + " the server starts with it. Please keep {}",
+                    shape.id(),
+                    land.strange(),
+                    vault.folder());
+        }
         for (ServerPlayer player : level.players()) {
             if (mine(player.blockPosition())) {
-                lift(player);
+                Rescue.lift(player);
             }
         }
         IslandBreaks.whole(level, shape.id());
@@ -1076,46 +1457,67 @@ final class Part {
     // Until the disk knows.
 
     private void saving() {
-        if (flushing != null) {
-            if (flushing.isCompletedExceptionally()) {
-                // The files stay, and the next time the world is saved it is tried again.
-                flushing = null;
-            } else if (flushing.isDone()) {
-                drop();
-            }
+        if (checking == null || !checking.isDone()) {
             return;
         }
-        if (chunksSaved) {
-            return;
+        boolean safe = false;
+        try {
+            safe = checking.join();
+        } catch (RuntimeException e) {
+            SlopBosses.LOGGER.warn("Can't read back what was saved of {}", shape.id(), e);
         }
-        unsaved.removeIf(at -> {
-            LevelChunk in = level.getChunkSource().getChunkNow(at.x, at.z);
-            return in == null || !in.isUnsaved();
-        });
-        if (unsaved.isEmpty()) {
-            chunksSaved = true;
-            chunks.release();
-        }
-    }
-
-    /** The game has just saved the world. */
-    void saved() {
-        if (stage != Stage.SAVING || flushing != null) {
-            return;
-        }
-        saving();
-        // A chunk that changes all the time was saved by the second time, too.
-        if (chunksSaved || ++saves > 1) {
-            chunks.release();
-            flushing = SavedToDisk.flush(level);
-        }
-    }
-
-    /** The world was saved for good, as the server stops. */
-    void stopped() {
-        if (stage == Stage.SAVING || stage == Stage.WARNING) {
+        checking = null;
+        if (safe) {
             drop();
         }
+    }
+
+    /**
+     * The game says that it has saved the world. That can be half true: it leaves out chunks that
+     * it has only just saved, and only logs it when the disk is full. So the disk is asked. If it
+     * lacks anything, the files stay until the next time.
+     */
+    void saved() {
+        if (stage != Stage.SAVING
+                || checking != null
+                || isKept()
+                || level.noSave
+                || !level.getServer().isRunning()) {
+            return;
+        }
+        Map<UUID, ChunkPos> expected = new HashMap<>();
+        for (UUID name : things.entities().keySet()) {
+            Entity entity = level.getEntity(name);
+            expected.put(name, entity == null ? where(name) : entity.chunkPosition());
+        }
+        checking =
+                SavedToDisk.flush(level)
+                        .thenApplyAsync(
+                                flushed ->
+                                        chunks.all().stream()
+                                                        .noneMatch(at ->
+                                                                BreakMarks.has(
+                                                                        SavedToDisk.chunk(
+                                                                                level, at),
+                                                                        id))
+                                                && expected.entrySet().stream()
+                                                        .allMatch(entry ->
+                                                                SavedToDisk.entities(
+                                                                                level,
+                                                                                entry.getValue())
+                                                                        .contains(entry.getKey())),
+                                Util.ioPool());
+    }
+
+    /** The world can still be read, but not for much longer. */
+    void stopping() {
+        if (checking != null) {
+            checking.handle((done, failed) -> null).join();
+        }
+    }
+
+    /** Its files stay. The next start finds out whether they are still needed. */
+    void stopped() {
         settle();
     }
 
@@ -1130,7 +1532,7 @@ final class Part {
     private void callOff() {
         if (again && !dry) {
             over();
-            unsaved.addAll(chunks.all());
+            chunks.release();
             stage = Stage.SAVING;
         } else {
             drop();
@@ -1174,6 +1576,10 @@ final class Part {
     /** For tests: as if the server had stopped at this moment. */
     void forget() {
         settle();
+        stopping();
+        if (unwritten) {
+            writeChanges();
+        }
         over();
         chunks.release();
     }

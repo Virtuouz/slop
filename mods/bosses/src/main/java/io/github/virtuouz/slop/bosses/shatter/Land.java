@@ -1,11 +1,15 @@
 package io.github.virtuouz.slop.bosses.shatter;
 
+import io.github.virtuouz.slop.bosses.SlopBosses;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
 import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
 import java.util.ArrayList;
+import java.util.BitSet;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderGetter;
 import net.minecraft.nbt.CompoundTag;
@@ -16,6 +20,7 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
 import org.jetbrains.annotations.Nullable;
 
 /** The blocks of a part as they stood. What isn't in here was air. */
@@ -27,8 +32,14 @@ final class Land {
         private final List<BlockState> palette = new ArrayList<>(List.of(AIR));
         private final Object2IntOpenHashMap<BlockState> places = new Object2IntOpenHashMap<>();
         private final short[] cells = new short[4096];
+        // Which of them are missing in the world now.
+        private final BitSet taken = new BitSet();
 
         void set(int cell, BlockState state) {
+            if (state.isAir()) {
+                cells[cell] = 0;
+                return;
+            }
             int place = places.getOrDefault(state, -1);
             if (place < 0) {
                 place = palette.size();
@@ -41,11 +52,16 @@ final class Land {
         BlockState get(int cell) {
             return palette.get(cells[cell]);
         }
+
+        void take(int cell, boolean on) {
+            taken.set(cell, on);
+        }
     }
 
     private final Long2ObjectMap<Section> sections = new Long2ObjectOpenHashMap<>();
     // The marks of blocks that somebody was seen placing.
     private final LongArrayList placed = new LongArrayList();
+    private final Set<ChunkPos> strange = new HashSet<>();
     private int blocks;
 
     static int cell(int x, int y, int z) {
@@ -63,6 +79,53 @@ final class Land {
         if (byPlayer) {
             placed.add(pos.asLong());
         }
+    }
+
+    /** Something else, or air, is to come back there instead. */
+    void change(BlockPos pos, BlockState state, boolean byPlayer) {
+        if (!get(pos).isAir()) {
+            blocks--;
+        }
+        placed.rem(pos.asLong());
+        if (!state.isAir()) {
+            set(pos, state, byPlayer);
+        } else if (section(pos.getX(), pos.getY(), pos.getZ()) != null) {
+            section(pos.getX(), pos.getY(), pos.getZ())
+                    .set(cell(pos.getX(), pos.getY(), pos.getZ()), AIR);
+        }
+    }
+
+    /** Whether one of its blocks is still there, or there again. */
+    boolean stands(BlockPos pos) {
+        Section section = section(pos.getX(), pos.getY(), pos.getZ());
+        int cell = cell(pos.getX(), pos.getY(), pos.getZ());
+        return section != null && !section.get(cell).isAir() && !section.taken.get(cell);
+    }
+
+    /** Looks at a chunk that a crash may have left half broken. */
+    void compare(LevelChunk chunk) {
+        for (int index = 0; index < chunk.getSectionsCount(); index++) {
+            int y = chunk.getSectionYFromSectionIndex(index);
+            Section was = sections.get(BlockPos.asLong(chunk.getPos().x, y, chunk.getPos().z));
+            if (was == null) {
+                continue;
+            }
+            var now = chunk.getSection(index);
+            for (int cell = 0; cell < was.cells.length; cell++) {
+                if (now.getBlockState(cell & 15, cell >> 8, cell >> 4 & 15) != was.get(cell)) {
+                    was.take(cell, true);
+                }
+            }
+        }
+    }
+
+    /** Whether a block in this chunk has a name that nobody knows, as its mod is gone. */
+    boolean isStrange(ChunkPos chunk) {
+        return strange.contains(chunk);
+    }
+
+    Set<ChunkPos> strange() {
+        return strange;
     }
 
     /** The section around a place, or null if nothing stood there. */
@@ -114,14 +177,23 @@ final class Land {
         tag.putInt("blocks", blocks);
     }
 
-    static Land load(CompoundTag tag, HolderGetter<Block> known) {
+    static Land load(CompoundTag tag, HolderGetter<Block> known, int version) {
         Land land = new Land();
         for (Tag entry : tag.getList("sections", Tag.TAG_COMPOUND)) {
             CompoundTag saved = (CompoundTag) entry;
             Section section = new Section();
             section.palette.clear();
             for (Tag state : saved.getList("palette", Tag.TAG_COMPOUND)) {
-                section.palette.add(NbtUtils.readBlockState(known, (CompoundTag) state));
+                CompoundTag named = Upgrade.state((CompoundTag) state, version);
+                if (!Upgrade.known(named)) {
+                    long at = saved.getLong("at");
+                    land.strange.add(new ChunkPos(BlockPos.getX(at), BlockPos.getZ(at)));
+                    SlopBosses.LOGGER.error("There is no block {}", named.getString("Name"));
+                }
+                section.palette.add(NbtUtils.readBlockState(known, named));
+            }
+            for (int i = 1; i < section.palette.size(); i++) {
+                section.places.put(section.palette.get(i), i);
             }
             byte[] cells = saved.getByteArray("cells");
             for (int i = 0; i < section.cells.length; i++) {

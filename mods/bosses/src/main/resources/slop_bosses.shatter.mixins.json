@@ -3,9 +3,12 @@
   "package": "io.github.virtuouz.slop.bosses.shatter.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
+    "ChunkMapMixin",
     "EntityManagerAccessor",
     "EntityStorageAccessor",
-    "ServerLevelAccessor"
+    "EntityStorageMixin",
+    "ServerLevelAccessor",
+    "ServerLevelMixin"
   ],
   "injectors": {
     "defaultRequire": 1

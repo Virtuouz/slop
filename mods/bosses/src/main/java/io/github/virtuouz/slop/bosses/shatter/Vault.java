@@ -9,6 +9,7 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
 import java.util.List;
+import java.util.UUID;
 import java.util.stream.Stream;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtAccounter;
@@ -31,6 +32,11 @@ record Vault(Path folder) {
 
     /** What was in and on it at the moment of the blow: block entities and entities. */
     static final String THINGS = "things.dat";
+
+    /**
+     * What has changed since: mined between the blow and the wave, or destroyed once it was back.
+     */
+    static final String CHANGES = "changes.dat";
 
     private static Path root(ServerLevel level) {
         return DimensionType.getStorageFolder(
@@ -97,6 +103,15 @@ record Vault(Path folder) {
         } catch (IOException e) {
             // Nothing is lost by it but this extra care.
         }
+    }
+
+    /**
+     * Keeps what couldn't be put back, for somebody to look at. Nothing here reads or deletes it.
+     */
+    void aside(CompoundTag tag) throws IOException {
+        Upgrade.stamp(tag);
+        String name = folder.getFileName() + "-" + UUID.randomUUID() + ".dat";
+        new Vault(folder.getParent().resolveSibling("slop_bosses_kept")).write(name, tag);
     }
 
     /** The ground first: without it the rest means nothing. */
