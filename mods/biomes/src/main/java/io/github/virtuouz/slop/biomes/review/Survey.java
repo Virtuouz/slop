@@ -172,7 +172,7 @@ public record Survey(Layer layer, int side, int step, Holder<Biome>[] usual, Hol
                 .orElseGet(() -> biome.unwrapKey().orElseThrow().location().toString());
     }
 
-    static String percent(double part) {
+    public static String percent(double part) {
         return String.format(Locale.ROOT, "%.1f %%", 100 * part);
     }
 }

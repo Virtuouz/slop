@@ -9,6 +9,7 @@
     "ChunkGeneratorStructureStateMixin",
     "ChunkMapMixin",
     "ClimateSamplerMixin",
+    "EndBiomeSourceMixin",
     "FeatureSorterMixin",
     "NoiseBasedChunkGeneratorMixin",
     "RegistryDataLoaderMixin"

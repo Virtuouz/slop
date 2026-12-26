@@ -369,6 +369,132 @@ public final class MapGameTest implements FabricGameTest {
         return scraps;
     }
 
+    /** A land should be more than a few trees, also when there are many that want land. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 4000)
+    public void landsAreLargeEnough(GameTestHelper helper) {
+        List<Holder<Biome>> ours = new ArrayList<>(choosy(50));
+        ours.add(rare("rare", 4000));
+        Map<String, List<Integer>> pieces = new HashMap<>();
+        for (int seed = 0; seed < 2; seed++) {
+            addPieces(new World(helper, Level.OVERWORLD, seed).layer(ours), pieces);
+        }
+        double ordinary = inSmallPieces("ordinary", pieces);
+        double rare = inSmallPieces("rare", pieces);
+        helper.assertTrue(ordinary < 0.12, "Ordinary land in small pieces: " + ordinary);
+        helper.assertTrue(rare < 0.05, "Rare land in small pieces: " + rare);
+
+        Map<String, List<Integer>> isles = new HashMap<>();
+        String three = END + ", \"minecraft:small_end_islands\": false";
+        addPieces(
+                new World(helper, Level.END, 0)
+                        .layer(List.of(biome("isles", Level.END, three, "\"share\": 0.15"))),
+                isles);
+        double inTheEnd = inSmallPieces("ordinary", isles);
+        helper.assertTrue(inTheEnd < 0.12, "Land of the End in small pieces: " + inTheEnd);
+        helper.succeed();
+    }
+
+    /** How much of the land is in pieces less than 100 blocks across. */
+    private static double inSmallPieces(String who, Map<String, List<Integer>> pieces) {
+        List<Integer> sizes = pieces.get(who);
+        double all = sizes.stream().mapToLong(size -> size).sum();
+        double small = sizes.stream().filter(size -> across(size) < 100).mapToLong(i -> i).sum();
+        SlopBiomes.LOGGER.info(
+                "{} pieces of {} land, {} of it in ones under 100 blocks",
+                sizes.size(),
+                who,
+                Survey.percent(small / all));
+        return small / all;
+    }
+
+    /** The side of a square of the same area, in blocks. */
+    private static double across(int points) {
+        return 8 * Math.sqrt(points);
+    }
+
+    /** Adds the sizes of our lands around the middle, without those that the map's edge cuts. */
+    private static void addPieces(Layer layer, Map<String, List<Integer>> pieces) {
+        int side = 1000;
+        Holder<Biome>[] map = Survey.of(layer, 0, 0, side, 8).now();
+        boolean[] seen = new boolean[map.length];
+        int[] piece = new int[map.length];
+        for (int start = 0; start < map.length; start++) {
+            var own = OwnBiome.of(map[start].value());
+            if (seen[start] || own.isEmpty()) {
+                continue;
+            }
+            int size = 1;
+            piece[0] = start;
+            seen[start] = true;
+            boolean cut = false;
+            for (int i = 0; i < size; i++) {
+                int x = piece[i] % side;
+                int z = piece[i] / side;
+                if (x == 0 || z == 0 || x == side - 1 || z == side - 1) {
+                    cut = true;
+                    continue;
+                }
+                for (int around = 0; around < 9; around++) {
+                    int next = piece[i] + around % 3 - 1 + (around / 3 - 1) * side;
+                    if (!seen[next] && map[next] == map[start]) {
+                        seen[next] = true;
+                        piece[size++] = next;
+                    }
+                }
+            }
+            if (!cut) {
+                String who = own.get().id().getPath().equals("rare") ? "rare" : "ordinary";
+                pieces.computeIfAbsent(who, name -> new ArrayList<>()).add(size);
+            }
+        }
+    }
+
+    /** Ordinary biomes that each want only some kinds of land, as real ones do. */
+    private static List<Holder<Biome>> choosy(int count) {
+        List<String> lands =
+                List.of(
+                        "\"#minecraft:is_forest\": true, \"#minecraft:is_taiga\": true",
+                        "\"minecraft:plains\": true, \"#minecraft:is_hill\": true",
+                        "\"minecraft:plains\": true, \"#minecraft:is_forest\": true",
+                        "\"minecraft:snowy_plains\": true, \"#minecraft:is_taiga\": true",
+                        "\"#minecraft:is_savanna\": true, \"minecraft:desert\": true");
+        List<Holder<Biome>> all = new ArrayList<>();
+        for (int i = 0; i < count; i++) {
+            String size = List.of("small", "medium", "large").get(i % 3);
+            all.add(
+                    biome(
+                            "c" + i,
+                            Level.OVERWORLD,
+                            lands.get(i % lands.size()),
+                            "\"share\": 0.06, \"size\": \"" + size + "\""));
+        }
+        return all;
+    }
+
+    /** Highlands, midlands and barrens lie in rings, so a land should take all or none. */
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void whoeverCutsTheEndsIslandsIsTold(GameTestHelper helper) {
+        Registry<Biome> registry =
+                helper.getLevel().registryAccess().registryOrThrow(Registries.BIOME);
+        Map<String, Boolean> warned =
+                Map.of(
+                        END,
+                        false,
+                        "\"minecraft:small_end_islands\": true",
+                        false,
+                        "\"minecraft:end_highlands\": true",
+                        true,
+                        END + ", \"minecraft:end_barrens\": false",
+                        true);
+        warned.forEach((insteadOf, expected) -> {
+            Holder<Biome> biome = biome("isles", Level.END, insteadOf, "\"share\": 0.1");
+            String note =
+                    LayerMaker.cutsIslands(registry, OwnBiome.of(biome.value()).orElseThrow());
+            helper.assertTrue((note != null) == expected, insteadOf + ": " + note);
+        });
+        helper.succeed();
+    }
+
     /** A rare land is a journey away, but it is always there. */
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 4000)
     public void rareOnesAreNeitherNearNorMissing(GameTestHelper helper) {
@@ -465,32 +591,42 @@ public final class MapGameTest implements FabricGameTest {
         helper.succeed();
     }
 
-    /** As `/locate biome` and structures ask, by way of the game's own source. */
+    /**
+     * As `/locate biome`, structures and new chunks ask, by way of the game's own source. Other
+     * mods change that too, Fabric API for one in the End, and may not keep it from asking us.
+     */
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 2000)
     public void theGameKnowsAndFindsThem(GameTestHelper helper) {
-        World world = new World(helper, Level.OVERWORLD, 2);
-        Holder<Biome> rare = rare("rare", 4000);
-        Layer layer = world.layer(List.of(rare));
-        BiomeSource source = world.source();
-        Climate.Sampler climate = world.state().sampler();
-        ((Layer.Carrier) (Object) climate).slopBiomes$layer(layer);
-        ((Layers.Possible) source).slopBiomes$add(layer.biomes());
-        helper.assertTrue(source.possibleBiomes().contains(rare), "Not possible");
-        var found =
-                source.findClosestBiome3d(
-                        BlockPos.ZERO,
-                        6400,
-                        32,
-                        64,
-                        biome -> biome == rare,
-                        climate,
-                        helper.getLevel());
-        helper.assertTrue(found != null, "Not found");
-        BlockPos at = found.getFirst();
-        helper.assertTrue(
-                source.getNoiseBiome(at.getX() >> 2, at.getY() >> 2, at.getZ() >> 2, climate)
-                        == rare,
-                "Not there");
+        for (ResourceKey<Level> key : List.of(Level.OVERWORLD, Level.NETHER, Level.END)) {
+            String land = key == Level.OVERWORLD ? LAND : key == Level.NETHER ? NETHER : END;
+            World world = new World(helper, key, 2);
+            Holder<Biome> rare = biome("rare", key, land, "\"every\": 4000");
+            Layer layer = world.layer(List.of(rare));
+            BiomeSource source = world.source();
+            Climate.Sampler climate = world.state().sampler();
+            ((Layer.Carrier) (Object) climate).slopBiomes$layer(layer);
+            ((Layers.Possible) source).slopBiomes$add(layer.biomes());
+            helper.assertTrue(source.possibleBiomes().contains(rare), key + ": not possible");
+            var found =
+                    source.findClosestBiome3d(
+                            BlockPos.ZERO,
+                            6400,
+                            32,
+                            64,
+                            biome -> biome == rare,
+                            climate,
+                            helper.getLevel());
+            helper.assertTrue(found != null, key + ": not found");
+            int differ = 0;
+            for (int x = -1000; x < 1000; x += 7) {
+                for (int z = -1000; z < 1000; z += 7) {
+                    Holder<Biome> asked = source.getNoiseBiome(x, 16, z, climate);
+                    differ += asked == ask(layer, new BlockPos(x, 16, z)) ? 0 : 1;
+                }
+            }
+            // The game's own ties, as above.
+            helper.assertTrue(differ <= 40, key + ": the game has other land at " + differ);
+        }
         helper.succeed();
     }
 

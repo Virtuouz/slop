@@ -13,6 +13,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.QuartPos;
@@ -156,12 +157,7 @@ public final class LayerMaker {
     }
 
     private boolean[] takes(OwnBiome own, Spot spot) {
-        Set<Holder<Biome>> yes = new HashSet<>();
-        Set<Holder<Biome>> no = new HashSet<>();
-        for (Map.Entry<String, Boolean> entry : spot.insteadOf().entrySet()) {
-            (entry.getValue() ? yes : no).addAll(named(entry.getKey()));
-        }
-        yes.removeAll(no);
+        Set<Holder<Biome>> yes = named(registry, spot);
         boolean[] takes = new boolean[kinds.size()];
         for (int kind = 0; kind < takes.length; kind++) {
             Holder<Biome> land = kinds.get(kind);
@@ -173,7 +169,41 @@ public final class LayerMaker {
         return takes;
     }
 
-    private List<Holder<Biome>> named(String name) {
+    /**
+     * The End's islands have highlands inside, midlands around them and barrens at the rim. A land
+     * that takes only some of these gets rings and specks.
+     *
+     * @return what whoever wrote the file should know, or null
+     */
+    public static @Nullable String cutsIslands(Registry<Biome> registry, OwnBiome own) {
+        Spot spot = own.location().dimensions().get(Level.END.location().toString());
+        if (spot == null) {
+            return null;
+        }
+        Set<Holder<Biome>> takes = named(registry, spot);
+        List<String> missing =
+                Stream.of(Biomes.END_HIGHLANDS, Biomes.END_MIDLANDS, Biomes.END_BARRENS)
+                        .filter(part -> takes.stream().noneMatch(land -> land.is(part)))
+                        .map(part -> part.location().toString())
+                        .toList();
+        return missing.isEmpty() || missing.size() == 3
+                ? null
+                : own.id()
+                        + " gets only parts of the End's islands, as instead_of doesn't name "
+                        + String.join(" and ", missing);
+    }
+
+    private static Set<Holder<Biome>> named(Registry<Biome> registry, Spot spot) {
+        Set<Holder<Biome>> yes = new HashSet<>();
+        Set<Holder<Biome>> no = new HashSet<>();
+        for (Map.Entry<String, Boolean> entry : spot.insteadOf().entrySet()) {
+            (entry.getValue() ? yes : no).addAll(named(registry, entry.getKey()));
+        }
+        yes.removeAll(no);
+        return yes;
+    }
+
+    private static List<Holder<Biome>> named(Registry<Biome> registry, String name) {
         if (!name.startsWith("#")) {
             return registry.getHolder(ResourceLocation.parse(name)).stream()
                     .map(holder -> (Holder<Biome>) holder)

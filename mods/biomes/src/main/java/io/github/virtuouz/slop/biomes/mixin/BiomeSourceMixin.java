@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.biomes.mixin;
 
-import com.llamalad7.mixinextras.injector.ModifyReturnValue;
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import io.github.virtuouz.slop.biomes.layer.Layers;
 import java.util.List;
 import java.util.Set;
@@ -10,7 +11,6 @@ import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeSource;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
-import org.spongepowered.asm.mixin.injection.At;
 
 /** The biomes that a dimension can have include ours, for structures, growth and commands. */
 @Mixin(BiomeSource.class)
@@ -31,8 +31,9 @@ abstract class BiomeSourceMixin implements Layers.Possible {
         slopBiomes$together = new Together(Set.of(), Set.of());
     }
 
-    @ModifyReturnValue(method = "possibleBiomes", at = @At("RETURN"))
-    private Set<Holder<Biome>> slopBiomes$withOurs(Set<Holder<Biome>> usual) {
+    @WrapMethod(method = "possibleBiomes")
+    private Set<Holder<Biome>> slopBiomes$withOurs(Operation<Set<Holder<Biome>>> game) {
+        Set<Holder<Biome>> usual = game.call();
         if (slopBiomes$ours.isEmpty()) {
             return usual;
         }

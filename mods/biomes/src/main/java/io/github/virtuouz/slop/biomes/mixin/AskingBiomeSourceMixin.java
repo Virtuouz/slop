@@ -8,17 +8,15 @@ import net.minecraft.core.Holder;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.Climate;
 import net.minecraft.world.level.biome.MultiNoiseBiomeSource;
-import net.minecraft.world.level.biome.TheEndBiomeSource;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
 /**
- * After the game's choice, and after what other mods make of it, hence the late priority. Worlds
- * with any other kind of source, such as superflat ones, stay as they are.
+ * After the game's choice, and after what other mods make of it, hence the late priority. The End
+ * has {@link EndBiomeSourceMixin}. Worlds with any other kind of source, such as superflat ones,
+ * stay as they are.
  */
-@Mixin(
-        value = {MultiNoiseBiomeSource.class, TheEndBiomeSource.class},
-        priority = 1500)
+@Mixin(value = MultiNoiseBiomeSource.class, priority = 1500)
 abstract class AskingBiomeSourceMixin implements Layers.Asking {
     @ModifyReturnValue(
             method =

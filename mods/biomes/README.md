@@ -171,6 +171,12 @@ contains them. A biome gets them by naming them alone: `minecraft:lush_caves` or
 `#minecraft:is_river`. The list is the tag `slop_biomes:stays`. `minecraft:the_end` always stays, and
 in the End everything within 1100 blocks of the middle.
 
+**In the End** each island has highlands inside, midlands around them and barrens at the rim. Name all
+three, or `minecraft:small_end_islands` alone. `/slop_biomes check` warns about the rest: with only the
+highlands, two thirds of a land were specks under 100 blocks across. The small islands also stand for
+the space between the large ones. A biome that names them too, or simply `#minecraft:is_end`, is one
+land with one sky; without them it is many islands with the game's sky between.
+
 **How to choose `every`.** With 5000 and `from_middle` 1500, the nearest place was 1100 to 6700 blocks
 from the middle of the world in 100 worlds, mostly about 2300. The border can be nearer than
 `from_middle`, which counts to the middle of the area. In a square that has little of the land the
@@ -278,7 +284,14 @@ comes, goes or changes, or a setting does, only land made afterwards follows the
 meets the old one there can be a hard border. The log then has one line that says what changed.
 
 - **A new biome** takes mostly land that was the game's. In a test with 16 others,
-  98 % of their land stayed the same. Rare biomes only lose or gain places if together they go over `rare_at_most`, or if two want the same one.
+  98 % of their land stayed the same. Rare biomes only lose or gain places if together they go over
+  `rare_at_most`, or if two want the same one.
+- **What grows** gets a number in the game, which decides where it stands. Usually one new plant shifts
+  the numbers of all others. The mod gives the game's own growth the numbers it has without us and ours
+  the ones after that. So in the game's biomes new land gets the same trees and ores whether the mod is
+  there or not, also after a biome is added and after the mod is taken out. Two things remain: beside
+  our land crowns and caves reach over the border, and in **our own** lands a new biome can shift the
+  growth of land that isn't made yet. Land that is made never changes.
 - **A world that existed before the mod** is treated the same: nothing in it changes, new land gets
   our biomes. Its strongholds stay where they are, as the mod leaves the game's search for them alone.
 - **`at_most` holds on average**, over tens of thousands of blocks. In a single valley more can be

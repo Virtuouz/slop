@@ -11,6 +11,7 @@
 - At least 60 % of every kind of land stays the game's, however many biomes there are. Rare ones have
   a part of their own. Rivers, oceans, beaches, caves and the middle of the End stay.
 - Trees and ores in the game's own biomes are where they would be without the mod.
+- `/slop_biomes check` warns about biomes that take only parts of the End's islands.
 - `/slop_biomes map` draws a dimension as a picture and lists the shares.
 - The log says when a world's map changed because biomes or settings did.
 - The settings `enabled`, `common`, `left_out`, `at_most`, `rare_at_most` and `dimensions`, read when

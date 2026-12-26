@@ -27,6 +27,8 @@ Write `base` and only what is different. `null` takes something out: this moor h
 
 `size` is `small`, `medium` or `large`. Rivers, oceans, beaches and caves stay unless you name them.
 
+In the End name `end_highlands`, `end_midlands` and `end_barrens` together, as every island has all three. With `small_end_islands` as well, the space between the islands belongs to your land too.
+
 ### Trying it out
 - `/slop_biomes map` draws where your biomes are, without making any land.
 - `/slop_biomes check` lists every mistake, with the file and the field.

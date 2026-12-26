@@ -5,6 +5,7 @@ import io.github.virtuouz.slop.biomes.layer.Areas.Area;
 import io.github.virtuouz.slop.biomes.layer.Areas.Rares;
 import it.unimi.dsi.fastutil.objects.Reference2IntMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.stream.IntStream;
 import net.minecraft.core.Holder;
 import net.minecraft.core.QuartPos;
@@ -148,7 +149,7 @@ public final class Layer {
         Placed one = find(biome);
         return one.rare()
                 ? "one every " + Math.round(one.every()) + " blocks"
-                : 100 * one.spot().share().orElseThrow() + " %";
+                : String.format(Locale.ROOT, "%.1f %%", 100 * one.spot().share().orElseThrow());
     }
 
     /** Whether one of ours may take the place of what the game has there. */

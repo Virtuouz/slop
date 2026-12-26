@@ -10,20 +10,24 @@ import io.github.virtuouz.slop.biomes.SlopBiomes;
 import io.github.virtuouz.slop.biomes.assemble.Assembler;
 import io.github.virtuouz.slop.biomes.data.Problem;
 import io.github.virtuouz.slop.biomes.layer.Layer;
+import io.github.virtuouz.slop.biomes.layer.LayerMaker;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.MappedRegistry;
 import net.minecraft.core.Registry;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.biome.Biome;
 
 /** {@code /slop_biomes}, for those who write biomes. */
 public final class BiomeCommands {
@@ -152,6 +156,12 @@ public final class BiomeCommands {
                         });
         List<String> lines = new ArrayList<>();
         result.problems().stream().map(Problem::describe).forEach(lines::add);
+        Registry<Biome> registry = server.registryAccess().registryOrThrow(Registries.BIOME);
+        result.biomes().values().stream()
+                .filter(made -> made.own().whole())
+                .map(made -> LayerMaker.cutsIslands(registry, made.own()))
+                .filter(Objects::nonNull)
+                .forEach(lines::add);
         long whole = result.biomes().values().stream().filter(made -> made.own().whole()).count();
         lines.add(whole + " of " + result.biomes().size() + " biomes from files can be used.");
         lines.add("The world takes over changed files when it is started again.");
