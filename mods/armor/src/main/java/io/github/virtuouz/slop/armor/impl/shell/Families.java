@@ -3,6 +3,7 @@ package io.github.virtuouz.slop.armor.impl.shell;
 import com.google.gson.JsonObject;
 import com.mojang.serialization.JsonOps;
 import io.github.virtuouz.slop.armor.SlopArmor;
+import io.github.virtuouz.slop.core.api.combat.Downed;
 import io.github.virtuouz.slop.core.api.combat.Held;
 import io.github.virtuouz.slop.core.api.combat.Jumps;
 import io.github.virtuouz.slop.core.api.gear.effect.Action;
@@ -111,6 +112,9 @@ public final class Families {
 
     /** The bonus of this kind that the player's pieces give now. */
     private static <T extends Bonus> Optional<T> bonus(ServerPlayer player, Class<T> kind) {
+        if (Downed.is(player)) {
+            return Optional.empty();
+        }
         for (var worn : Shells.worn(player).entrySet()) {
             Optional<Shell> shell = Shells.shell(player.registryAccess(), worn.getKey());
             if (shell.isPresent()) {
@@ -139,7 +143,11 @@ public final class Families {
     public static void tick(ServerPlayer player) {
         Linings.tick(player);
         State state = STATES.get(player);
-        boolean worn = player.isAlive() && !player.isSpectator() && !Shells.worn(player).isEmpty();
+        boolean worn =
+                player.isAlive()
+                        && !Downed.is(player)
+                        && !player.isSpectator()
+                        && !Shells.worn(player).isEmpty();
         if (state == null) {
             if (!worn) {
                 return;

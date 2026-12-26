@@ -22,4 +22,4 @@ A cauldron that every titled witch boss leaves when a player kills it. It names 
 A book that every titled evoker boss leaves when a player kills it. It names the boss and who killed it.
 
 ## gravemaker
-A legendary hammer that zombie bosses sometimes drop. Every fifth hit on the same enemy pins it to the ground for a moment. A boss takes more damage from that hit instead.
+A legendary hammer that zombie bosses sometimes drop. It is never in a loot bag. Every fifth hit on the same enemy pins it to the ground for a moment. A boss takes more damage from that hit instead.

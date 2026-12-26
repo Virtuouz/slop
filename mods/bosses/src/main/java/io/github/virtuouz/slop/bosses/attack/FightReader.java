@@ -28,6 +28,10 @@ final class FightReader implements FightLayers.Reader {
     private static final int MOST = 1000;
     private static final double LONGEST = 3600;
     private static final int FIRST_PAUSE = 40;
+
+    /** One that couldn't begin isn't asked again for so long. */
+    private static final int RETRY_TICKS = 100;
+
     private static final List<Difficulty> CHANGED = List.of(Difficulty.EASY, Difficulty.HARD);
 
     private final ResourceLocation fight;
@@ -88,6 +92,7 @@ final class FightReader implements FightLayers.Reader {
         JsonFields root = new JsonFields(json, "the file");
         int firstPause =
                 root.has("first_pause_seconds") ? ticks(root, "first_pause_seconds") : FIRST_PAUSE;
+        boolean steady = root.has("steady_pauses") && root.bool("steady_pauses");
         JsonObject attacks = object(root.get("attacks"), "attacks");
         List<PairEntry> pairs =
                 root.has("pairs") ? pairs(object(root.get("pairs"), "pairs")) : List.of();
@@ -134,7 +139,8 @@ final class FightReader implements FightLayers.Reader {
                 fields.done();
             }
             FightTable table =
-                    new FightTable(firstPause, pause, atOnce, attacks(attacks), pairs, boss);
+                    new FightTable(
+                            firstPause, steady, pause, atOnce, attacks(attacks), pairs, boss);
             check(table);
             tables.add(table);
         }
@@ -191,6 +197,12 @@ final class FightReader implements FightLayers.Reader {
                         count(fields, "others_between", first ? 0 : 1),
                         count(fields, "at_latest_after", 0),
                         fields.has("cooldown_seconds") ? ticks(fields, "cooldown_seconds") : 0,
+                        fields.has("cooldown_from") && fromStart(fields),
+                        fields.has("cooldown_with") ? fields.string("cooldown_with") : name,
+                        // It is asked again in the next tick at the earliest.
+                        fields.has("retry_seconds")
+                                ? Math.max(1, ticks(fields, "retry_seconds"))
+                                : RETRY_TICKS,
                         fields.has("first_after_seconds")
                                 ? ticks(fields, "first_after_seconds")
                                 : 0,
@@ -230,6 +242,15 @@ final class FightReader implements FightLayers.Reader {
 
     private static int count(JsonFields fields, String name, int usual) {
         return fields.has(name) ? fields.integer(name, 0, MOST) : usual;
+    }
+
+    private static boolean fromStart(JsonFields fields) {
+        String from = fields.string("cooldown_from");
+        if (!from.equals("start") && !from.equals("end")) {
+            throw new JsonParseException(
+                    fields.where("cooldown_from") + " must be start or end: " + from);
+        }
+        return from.equals("start");
     }
 
     private static int phase(JsonFields fields, String name) {
@@ -362,6 +383,7 @@ final class FightReader implements FightLayers.Reader {
                 throw new JsonParseException(
                         where + ": one with first can't have weight or at_latest_after");
             }
+            exists(table, attack.restsWith(), where + ".cooldown_with");
             for (String other : attack.neverWith()) {
                 exists(table, other, where + ".never_with");
             }

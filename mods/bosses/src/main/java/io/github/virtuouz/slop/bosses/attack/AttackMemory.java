@@ -18,6 +18,9 @@ final class AttackMemory {
         int refused;
     }
 
+    /** Nothing has happened yet, or it gave up since. Only of use with {@code steady_pauses}. */
+    boolean fresh = true;
+
     /** Until the next attack that isn't {@code first}. */
     int pause;
 
@@ -41,6 +44,11 @@ final class AttackMemory {
     /** While it fights and could act. */
     void tick() {
         phaseTicks++;
+        rest();
+    }
+
+    /** What rests gets nearer to its next time. */
+    void rest() {
         for (Past one : past.values()) {
             one.cooldown = Math.max(0, one.cooldown - 1);
             one.refused = Math.max(0, one.refused - 1);
@@ -48,6 +56,7 @@ final class AttackMemory {
     }
 
     void clear() {
+        fresh = true;
         pause = 0;
         opening = 0;
         phaseTicks = 0;
@@ -56,6 +65,7 @@ final class AttackMemory {
 
     CompoundTag save() {
         CompoundTag tag = new CompoundTag();
+        tag.putBoolean("fresh", fresh);
         tag.putInt("pause", pause);
         tag.putInt("opening", opening);
         tag.putInt("phase_ticks", phaseTicks);
@@ -74,6 +84,7 @@ final class AttackMemory {
 
     void load(CompoundTag tag) {
         clear();
+        fresh = !tag.contains("fresh") || tag.getBoolean("fresh");
         pause = tag.getInt("pause");
         opening = tag.getInt("opening");
         phaseTicks = tag.getInt("phase_ticks");

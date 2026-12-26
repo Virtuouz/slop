@@ -287,4 +287,17 @@ class ChoiceTest {
             }
         }
     }
+
+    @Test
+    void twoCanShareACooldown() {
+        FightTable table =
+                table(
+                        "'a': {'weight': 1}, 'b': {'weight': 9, 'cooldown_with': 'a'}"
+                                .replace('\'', '"'),
+                        "");
+        memory.past("a").cooldown = 1;
+        assertEquals(null, chosen(table, NEVER_ASKED));
+        memory.rest();
+        assertEquals("b", chosen(table, most -> most - 1));
+    }
 }

@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.bosses.attack;
 
+import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import com.google.gson.JsonParser;
 import io.github.virtuouz.slop.bosses.SlopBosses;
@@ -17,6 +18,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.function.Supplier;
 import java.util.stream.Stream;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
@@ -45,6 +47,11 @@ public final class FightFiles implements SimpleSynchronousResourceReloadListener
     private static final int USUAL_PHASES = 3;
     private static final int TOLD = 5;
 
+    /** Settings from before a boss had a file. */
+    private record Older(ResourceLocation fight, String name, Supplier<JsonObject> settings) {}
+
+    private static final List<Older> OLDER = new ArrayList<>();
+
     private static Map<ResourceLocation, List<Layer>> packs = Map.of();
     private static Map<ResourceLocation, List<Layer>> layers = Map.of();
     private static Map<ResourceLocation, FightRules> fights = Map.of();
@@ -65,6 +72,19 @@ public final class FightFiles implements SimpleSynchronousResourceReloadListener
                 tell(handler.getPlayer());
             }
         });
+    }
+
+    /**
+     * For a boss whose numbers were somewhere else before it had a file: what a server's owner
+     * changed there still counts. It lies over the packs, and under the owner's own file. While the
+     * mod starts.
+     *
+     * @param name where that is, for {@code attacks show} and for mistakes
+     * @param changes in the form of the boss's file, or empty. Asked with each reload
+     */
+    public static void carryOver(
+            ResourceLocation fight, String name, Supplier<JsonObject> changes) {
+        OLDER.add(new Older(fight, name, changes));
     }
 
     /** What a boss has, or null if there is no file for it that can be read. */
@@ -151,6 +171,12 @@ public final class FightFiles implements SimpleSynchronousResourceReloadListener
     private static void read() {
         Map<ResourceLocation, List<Layer>> all = new TreeMap<>();
         packs.forEach((fight, own) -> all.put(fight, new ArrayList<>(own)));
+        for (Older older : OLDER) {
+            JsonObject changes = older.settings().get();
+            if (all.containsKey(older.fight()) && !changes.isEmpty()) {
+                all.get(older.fight()).add(new Layer(older.name(), changes));
+            }
+        }
         List<String> wrong = new ArrayList<>();
         for (Path file : owners(wrong)) {
             String name = file.getFileName().toString();

@@ -10,7 +10,7 @@ public enum Ending {
     PHASE,
     /** The boss left the world for a moment. */
     VANISHED,
-    /** An operator stopped it, or it went on for longer than its kind may. */
+    /** An operator or the attack itself stopped it, or it went on for longer than its kind may. */
     STOPPED,
     DIED,
     /** Nobody was left, and the boss gave up. */

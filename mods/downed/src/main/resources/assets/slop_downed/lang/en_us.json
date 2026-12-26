@@ -1,0 +1,20 @@
+{
+  "key.categories.slop_downed": "Slop Downed",
+  "key.slop_downed.give_up": "Give up while down",
+  "hud.slop_downed.bleeding": "Bleeding out",
+  "hud.slop_downed.helped": "%s helps you up",
+  "hud.slop_downed.give_up": "%s: give up",
+  "hud.slop_downed.hold_give_up": "Hold %s: give up",
+  "hud.slop_downed.where": "%s · %s m",
+  "hud.slop_downed.help": "Hold %s to help %s up",
+  "hud.slop_downed.helping": "Helping %s up",
+  "message.slop_downed.down": "You are down and bleeding out.",
+  "message.slop_downed.give_up": "[Give up]",
+  "message.slop_downed.other_down": "%s is down. Hold the use key on them to help them up.",
+  "message.slop_downed.left": "Bleeding out: %s s",
+  "message.slop_downed.helped": "%s helps you up %s",
+  "message.slop_downed.helping": "Helping %s up %s",
+  "message.slop_downed.up": "You are back on your feet.",
+  "commands.slop_downed.done": "Players: %s",
+  "commands.slop_downed.nobody": "That changes nothing"
+}

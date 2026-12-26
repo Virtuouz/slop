@@ -24,6 +24,7 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
@@ -79,13 +80,12 @@ public final class Fight {
 
     static void register() {
         ServerLivingEntityEvents.AFTER_DAMAGE.register((victim, source, base, damage, blocked) -> {
-            if (!blocked
-                    && victim instanceof ServerPlayer player
-                    && source.getEntity() instanceof Mob mob
-                    && isBoss(mob)) {
-                add(mob, player.getUUID(), 0);
+            if (!blocked) {
+                hurt(victim, source);
             }
         });
+        // The event above leaves out a hit that kills.
+        ServerLivingEntityEvents.AFTER_DEATH.register(Fight::hurt);
         // Looked for each tick: no event covers every way to change dimension.
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             for (ServerPlayer player : server.getPlayerList().getPlayers()) {
@@ -98,6 +98,16 @@ public final class Fight {
         // Before the player is saved.
         ServerPlayConnectionEvents.DISCONNECT.register(
                 (handler, server) -> release(handler.player));
+    }
+
+    /** Whom a boss hurts is in its fight. */
+    private static void hurt(LivingEntity victim, DamageSource source) {
+        if (victim instanceof ServerPlayer player
+                && source.getEntity() instanceof Mob mob
+                && mob.isAlive()
+                && isBoss(mob)) {
+            add(mob, player.getUUID(), 0);
+        }
     }
 
     public static GroupRules rules() {
@@ -200,23 +210,6 @@ public final class Fight {
      */
     static double threshold(Mob mob) {
         return (1 + rules().thresholdPerExtraPlayer() / 100 * extra(mob)) / healthFactor(mob);
-    }
-
-    /**
-     * The share of the damage each player did, from 0 to 1. It is empty if nobody is known to have
-     * done any.
-     */
-    public static Map<UUID, Float> shares(Mob mob) {
-        Record record = mob.getAttached(RECORD);
-        if (record == null) {
-            return Map.of();
-        }
-        float total = (float) record.dealt.values().stream().mapToDouble(d -> d).sum();
-        Map<UUID, Float> shares = new HashMap<>();
-        if (total > 0) {
-            record.dealt.forEach((player, dealt) -> shares.put(player, dealt / total));
-        }
-        return shares;
     }
 
     /** One tick of a boss: notices that everybody has gone, and lets it recover. */

@@ -2,6 +2,8 @@ package io.github.virtuouz.slop.bosses.test;
 
 import static io.github.virtuouz.slop.bosses.test.TrialAttacks.log;
 
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import io.github.virtuouz.slop.bosses.attack.AttackEffect;
 import io.github.virtuouz.slop.bosses.attack.Attacks;
 import io.github.virtuouz.slop.bosses.attack.FightFiles;
@@ -12,6 +14,7 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.fabricmc.loader.api.FabricLoader;
@@ -461,6 +464,117 @@ public final class AttackGameTest implements FabricGameTest {
             throw new UncheckedIOException(e);
         }
         scene.check(FightFiles.mistakes().isEmpty(), "All is well: " + FightFiles.mistakes());
+        scene.end();
+    }
+
+    /** Weak or not, the first attack comes as long after the arrival. */
+    @GameTest(template = EMPTY_STRUCTURE, batch = "bosses", timeoutTicks = 400)
+    public void steadyPausesRunOnThroughAWeakState(GameTestHelper helper) {
+        Scene scene = new Scene(helper, 431);
+        sturdy(scene, 0, 8);
+        Boss weak = scene.boss("placeholder", -8, 0);
+        Boss other = scene.boss("placeholder", 8, 0);
+        for (Boss boss : List.of(weak, other)) {
+            TrialAttacks.give(
+                    boss,
+                    ONE.replaceFirst("\\{", "{'steady_pauses': true, 'first_pause_seconds': 5, "));
+        }
+        scene.after(READY, () -> scene.check(weak.expose(40), "Weak"));
+        long[] began = new long[2];
+        helper.onEachTick(() -> {
+            for (int i = 0; i < 2; i++) {
+                if (began[i] == 0 && !begun(i == 0 ? weak : other).isEmpty()) {
+                    began[i] = scene.level.getGameTime();
+                }
+            }
+        });
+        scene.after(
+                READY + 60,
+                () -> scene.check(began[0] == 0 && began[1] == 0, "Not before the first pause"));
+        scene.after(
+                READY + 120,
+                () -> {
+                    scene.check(began[1] > 0, "It begins");
+                    scene.near(began[0], began[1], 0, "The weak one at the same time");
+                    scene.end();
+                });
+    }
+
+    /** One finds no way to begin, and the other steps in and rests for both. */
+    @GameTest(template = EMPTY_STRUCTURE, batch = "bosses", timeoutTicks = 400)
+    public void aSharedCooldownCountsFromTheStart(GameTestHelper helper) {
+        Scene scene = new Scene(helper, 432);
+        sturdy(scene, 0, 8);
+        Boss boss = scene.boss("placeholder", 0, 0);
+        TrialAttacks.give(
+                boss,
+                "{'steady_pauses': true, 'phases': {'1': {'pause_seconds': 1}}, 'attacks': {"
+                        + "'a': {'kind': 'slop_bosses:trial/plain', 'first': true,"
+                        + " 'retry_seconds': 0, 'settings': {'refuses': true}},"
+                        + "'b': {'kind': 'slop_bosses:trial/plain', 'first': true,"
+                        + " 'cooldown_seconds': 2, 'cooldown_from': 'start',"
+                        + " 'cooldown_with': 'a'},"
+                        + "'c': {'kind': 'slop_bosses:trial/plain', 'weight': 1,"
+                        + " 'range': [90, 99]}}}");
+        List<Long> began = new ArrayList<>();
+        helper.onEachTick(() -> {
+            if (begun(boss).size() > began.size()) {
+                began.add(scene.level.getGameTime());
+            }
+        });
+        scene.after(
+                READY + 130,
+                () -> {
+                    scene.check(began.size() >= 3, "Again and again: " + began);
+                    for (int i = 1; i < began.size(); i++) {
+                        scene.near(began.get(i) - began.get(i - 1), 40, 0, "From its start");
+                    }
+                    long asked = log(boss).stream().filter("a undone 0"::equals).count();
+                    scene.near(asked, began.size(), 0, "The other is only asked after the rest");
+                    scene.end();
+                });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "bosses", timeoutTicks = 400)
+    public void oneThatOverlapsBeginsBesideItsLeftovers(GameTestHelper helper) {
+        Scene scene = new Scene(helper, 433);
+        Boss boss = scene.still("placeholder", 0, 0);
+        Attacks attacks =
+                TrialAttacks.give(
+                        boss,
+                        "{'phases': {'1': {'pause_seconds': 1}}, 'attacks': {"
+                                + "'a': {'kind': 'slop_bosses:trial/twice', 'weight': 1,"
+                                + " 'settings': {'free': 5, 'end': 100}}}}");
+        scene.after(READY, () -> scene.check(attacks.cast("a") == null, "It begins"));
+        scene.after(
+                READY + 2, () -> scene.check(attacks.cast("a") != null, "Not while it is busy"));
+        scene.after(
+                READY + 10,
+                () -> {
+                    scene.check(attacks.cast("a") == null, "But once it is free");
+                    same(scene, attacks.running(), "a", "a");
+                    scene.end();
+                });
+    }
+
+    /** What an owner set before a boss had a file lies over the packs. */
+    @GameTest(template = EMPTY_STRUCTURE, batch = "bosses", timeoutTicks = 100)
+    public void olderSettingsStillCount(GameTestHelper helper) {
+        Scene scene = new Scene(helper, 434);
+        Boss boss = scene.still("placeholder", 0, 0);
+        boss.useAttacks(TrialAttacks.FIGHT);
+        JsonObject all =
+                JsonParser.parseString("{\"a\": {\"settings\": {\"hit\": 3}}}").getAsJsonObject();
+        TrialAttacks.OLDER.add("attacks", all);
+        reload(scene);
+        List<String> with = boss.attacks().settings("a");
+        TrialAttacks.OLDER.remove("attacks");
+        reload(scene);
+        scene.check(
+                with.contains("attacks.a.settings.hit = 3 (an older config)"), "Counts: " + with);
+        scene.check(
+                boss.attacks().settings("a").stream().noneMatch(line -> line.contains("older")),
+                "Until it is gone");
         scene.end();
     }
 
