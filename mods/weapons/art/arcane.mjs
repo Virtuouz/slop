@@ -11,11 +11,11 @@ const steel = (w) => (u, v) => (v > w * 0.52 ? 4 : v > 0 ? 3 : 2);
 const round = (u, v) => (v > 1 ? 4 : v > -0.8 ? 2 : 1);
 const bright = { ...flat(4), small: 2.4 };
 /** A line of light, white in the middle. */
-const beam = (a, b, w, d = 3) => [
+export const beam = (a, b, w, d = 3) => [
     line('light', [[...a, w], [...b, w]], d, { ...flat(2), small: 3 }), line('light', [[...a, w * 0.4], [...b, w * 0.4]], d, bright),
 ];
 /** Small marks cut along a weapon, each a slanting stroke. */
-const runes = (at, v, d) => at.map((u, i) => stroke('light', [[u, v + 0.6, 1], [u + 0.9, v - 0.6, 1]], d, i % 2 ? 2 : 3));
+export const runes = (at, v, d) => at.map((u, i) => stroke('light', [[u, v + 0.6, 1], [u + 0.9, v - 0.6, 1]], d, i % 2 ? 2 : 3));
 
 /**
  * Cuts a weapon in pieces and shows the light inside.
@@ -27,7 +27,7 @@ const runes = (at, v, d) => at.map((u, i) => stroke('light', [[u, v + 0.6, 1], [
  * @param o.heart where the light is white
  * @param o.push how far a piece has moved, by its number
  */
-function shatter(body, t, gaps, { gone = () => false, heart = () => false, push = () => [0, 0], thick = 3, rim = 0.7 } = {}) {
+export function shatter(body, t, gaps, { gone = () => false, heart = () => false, push = () => [0, 0], thick = 3, rim = 0.7 } = {}) {
     const ends = [[-99, -99], ...gaps, [99, 99]];
     return [
         inside(body, rim, 'light', { d: thick, small: 3, shade: (u, v) => (heart(u, v) ? 4 : inner(body, u, v) ? 3 : 2) }),
