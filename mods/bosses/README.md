@@ -523,8 +523,8 @@ south, about 46 blocks wide, with the exit portal in its middle.
   reset. No reset starts before it is whole again.
 
 While Celophane's fight goes on, **the exit portal lets nobody through**, and a line above the hotbar says why.
-That includes the pause between two of her lives. Nothing about it is remembered but the end of
-such a pause, so it can't stay shut. Meanwhile, and while part of the island is missing, no dragon
+That includes the time between two of her lives, when she isn't there. It opens once the fight is won, lost
+or called off, and nothing of its own is remembered, so it can't stay shut. Meanwhile, and while part of the island is missing, no dragon
 can be summoned: its towers would be raised over nothing. Crystals can't be placed on the portal.
 
 A part is `data/<namespace>/arena_break/<name>.json`. All of its settings are needed:
@@ -544,8 +544,7 @@ A part is `data/<namespace>/arena_break/<name>.json`. All of its settings are ne
 
 From code: `IslandBreaks.breakOff(level, part, blow, true)` warns and breaks; `true` lets what players
 built on it during the fight go for good. It stays broken while a fight given to `IslandBreaks.keptBy`
-goes on, and for Celophane that is `CelophaneBattle.goesOn`. Between two of her lives call
-`CelophaneBattle.pause(end, ticks)`.
+goes on, and for Celophane that is `CelophaneBattle.goesOn`, also between two of her lives.
 
 ## Configuration
 

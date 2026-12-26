@@ -1,11 +1,12 @@
 package io.github.virtuouz.slop.bosses.test;
 
-import io.github.virtuouz.slop.bosses.celophane.SkyShard;
 import io.github.virtuouz.slop.bosses.SlopBosses;
 import io.github.virtuouz.slop.bosses.celophane.CelophaneBattle;
+import io.github.virtuouz.slop.bosses.celophane.SkyShard;
 import io.github.virtuouz.slop.bosses.config.GroupRules;
 import io.github.virtuouz.slop.bosses.entity.Boss;
 import io.github.virtuouz.slop.bosses.entity.Bosses;
+import io.github.virtuouz.slop.bosses.lives.BetweenLives;
 import io.github.virtuouz.slop.bosses.placed.PlacedBlocks;
 import io.github.virtuouz.slop.bosses.reset.ArenaReset;
 import io.github.virtuouz.slop.bosses.reset.Sweep;
@@ -61,6 +62,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Marker;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.animal.Pig;
 import net.minecraft.world.entity.animal.Wolf;
 import net.minecraft.world.entity.boss.enderdragon.EndCrystal;
@@ -217,7 +219,6 @@ public final class IslandBreakGameTest implements FabricGameTest {
                 Scenes.running(end).forEach(run -> Scenes.stop(end, run));
                 ArenaReset.cancel(end);
                 end.getDragons().forEach(EnderDragon::discard);
-                CelophaneBattle.pause(end, 0);
                 end.getEntitiesOfClass(ItemEntity.class, ALL).forEach(ItemEntity::discard);
                 end.getEntitiesOfClass(Boss.class, ALL).forEach(Boss::discard);
             }
@@ -443,7 +444,7 @@ public final class IslandBreakGameTest implements FabricGameTest {
 
         void finish() {
             IslandBreaks.restore(end);
-            CelophaneBattle.pause(end, 0);
+            all(Boss.class).forEach(Entity::discard);
             end.getEntitiesOfClass(ItemEntity.class, ALL).forEach(ItemEntity::discard);
             end.setDragonFight(fight);
             chunks().forEach(c -> end.setChunkForced(c.x, c.z, false));
@@ -819,12 +820,16 @@ public final class IslandBreakGameTest implements FabricGameTest {
     public void itGrowsBackByItselfOnceHerFightIsOver(GameTestHelper helper) {
         Island island = new Island(helper, 398);
         ServerLevel end = island.end;
+        ServerPlayer[] player = new ServerPlayer[1];
         Boss[] her = new Boss[1];
+        int[] paused = new int[1];
         island.first(
                         () -> {
-                            her[0] = island.celophane();
-                            her[0].setRules(new GroupRules(0, 0, 0, 100_000, 5));
-                            her[0].fight().join(her[0].getUUID(), end.getGameTime());
+                            BlockPos at = island.surface(8, -20);
+                            player[0] = island.player(8.5, at.getY(), -19.5);
+                            player[0].getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000);
+                            player[0].setHealth(1000);
+                            her[0] = fighting(island, player[0]);
                             island.check(CelophaneBattle.goesOn(end), "It goes on");
                             IslandBreaks.breakOff(end, WEST, null, true)
                                     .ifPresent(reason -> island.check(false, reason));
@@ -834,20 +839,60 @@ public final class IslandBreakGameTest implements FabricGameTest {
                         900,
                         () -> {
                             island.check(island.broken(WEST), "As long as she fights");
-                            // She seems dead: it stays broken, and the way out stays shut.
-                            CelophaneBattle.pause(end, 600);
-                            her[0].discard();
+                            strike(island, her[0], player[0]);
                         })
-                .after(
-                        500,
+                // She seems dead: it stays broken, and the way out stays shut.
+                .when(
                         () -> {
                             island.check(island.broken(WEST), "Between two lives");
-                            island.check(CelophaneBattle.goesOn(end), "Still");
-                            CelophaneBattle.pause(end, 0);
-                            island.check(!CelophaneBattle.goesOn(end), "Over");
+                            island.check(CelophaneBattle.blocksExit(end, player[0]), "Shut");
+                            if (BetweenLives.of(end).isPaused("celophane")) {
+                                paused[0]++;
+                            }
+                            for (Boss boss : island.all(Boss.class)) {
+                                boss.setNoAi(true);
+                                if (boss.lifeNumber() == 1 && !boss.isArriving()) {
+                                    her[0] = boss;
+                                }
+                            }
+                            return her[0].lifeNumber() == 1
+                                    && !BetweenLives.of(end).isPaused("celophane");
+                        },
+                        () -> island.check(paused[0] > 60, "Paused for " + paused[0]))
+                .after(
+                        300,
+                        () -> {
+                            island.check(island.broken(WEST), "In her second life");
+                            island.check(CelophaneBattle.blocksExit(end, player[0]), "Shut");
+                            strike(island, her[0], player[0]);
+                            island.check(!CelophaneBattle.goesOn(end), "Won");
                         })
                 .after(220, () -> island.check(!island.broken(WEST), "Nobody had to say so"))
-                .when(island::whole, island::finish);
+                .when(
+                        island::whole,
+                        () -> {
+                            Boss other = fighting(island, player[0]);
+                            strike(island, other, player[0]);
+                            island.check(CelophaneBattle.goesOn(end), "Between two lives");
+                            other.kill();
+                            island.check(!CelophaneBattle.goesOn(end), "Called off");
+                            island.finish();
+                        });
+    }
+
+    /** Her with two lives, which no file of hers has yet. */
+    private static Boss fighting(Island island, ServerPlayer player) {
+        Boss her = island.celophane();
+        her.useLives(ResourceLocation.fromNamespaceAndPath("slop_bosses_test", "celophane_visit"));
+        her.setRules(new GroupRules(0, 0, 0, 100_000, 5));
+        her.fight().join(player.getUUID(), island.end.getGameTime());
+        return her;
+    }
+
+    private static void strike(Island island, Boss her, ServerPlayer by) {
+        her.invulnerableTime = 0;
+        her.hurt(island.end.damageSources().playerAttack(by), 1_000_000);
+        island.check(her.isDeadOrDying(), "She falls");
     }
 
     @GameTest(template = EMPTY_STRUCTURE, batch = "break_exit", timeoutTicks = LONG)
@@ -858,6 +903,7 @@ public final class IslandBreakGameTest implements FabricGameTest {
         BlockPos rim = new BlockPos(3, 120, 0);
         ServerPlayer[] player = new ServerPlayer[1];
         ItemEntity[] thing = new ItemEntity[1];
+        Boss[] her = new Boss[1];
         int[] shut = new int[1];
         island.first(
                         () -> {
@@ -867,7 +913,9 @@ public final class IslandBreakGameTest implements FabricGameTest {
                             player[0].seenCredits = true;
                             thing[0] =
                                     new ItemEntity(end, 2.5, 120.2, 0.5, new ItemStack(Items.DIRT));
-                            CelophaneBattle.pause(end, 200);
+                            her[0] = island.celophane();
+                            her[0].setRules(new GroupRules(0, 0, 0, 100_000, 5));
+                            her[0].fight().join(player[0].getUUID(), end.getGameTime());
                         })
                 .when(
                         () -> {
@@ -877,13 +925,16 @@ public final class IslandBreakGameTest implements FabricGameTest {
                             end.getBlockState(portal).entityInside(end, portal, thing[0]);
                             if (goesOn) {
                                 shut[0]++;
+                                if (shut[0] == 200) {
+                                    her[0].discard();
+                                }
                                 island.check(player[0].portalProcess == null, "Shut");
                                 island.check(thing[0].portalProcess == null, "For things too");
                             }
                             return !goesOn;
                         },
                         () -> {
-                            island.check(shut[0] >= 199, "Shut for " + shut[0]);
+                            island.check(shut[0] == 200, "Shut for " + shut[0]);
                             island.check(player[0].portalProcess != null, "Open again");
                             player[0].portalProcess = null;
                             String line =
@@ -1179,7 +1230,10 @@ public final class IslandBreakGameTest implements FabricGameTest {
                             pets.add(wolf.getUUID());
                             pets.add(island.put(EntityType.VILLAGER, at).getUUID());
                             for (int i = 0; i < 30; i++) {
-                                Husk husk = island.put(EntityType.HUSK, at);
+                                // Not so many in one spot that they hurt each other already.
+                                Husk husk =
+                                        island.put(
+                                                EntityType.HUSK, island.surface(-51 - i % 8, -22));
                                 husk.setCustomName(Component.literal("Rosie " + i));
                                 pets.add(husk.getUUID());
                             }

@@ -1214,13 +1214,15 @@ final class Part {
         }
         if (cursor >= tiles.size()) {
             enter(Stage.BROKEN);
-            SlopBosses.LOGGER.info(
-                    "{} changes noted, in {} files beside the game and {} for which it waited, at"
-                            + " most {} ms",
-                    changes.size(),
-                    written,
-                    waitedFor,
-                    longestWait / 1_000_000.0);
+            if (!changes.isEmpty()) {
+                SlopBosses.LOGGER.info(
+                        "{} changes noted, in {} files beside the game and {} for which it waited, at"
+                                + " most {} ms",
+                        changes.size(),
+                        written,
+                        waitedFor,
+                        longestWait / 1_000_000.0);
+            }
             // They have walked on since.
             saveRescued(rescued);
             chunks.release();
