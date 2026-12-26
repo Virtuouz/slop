@@ -117,7 +117,11 @@ public final class CalledGameTest implements FabricGameTest {
                     scene.near(portal.getHealth(), 15, 0.01, "Its health");
                     portal.invulnerableTime = 0;
                     Vec3 before = portal.position();
-                    Vec3 from = portal.getBoundingBox().getCenter().add(0, 0, -4);
+                    // From the player's side, as the boss may stand behind it, and with nobody in
+                    // the way. Who comes out just now can't be hit yet.
+                    called(boss).creatures().forEach(CalledCreature::discard);
+                    Vec3 way = Vec3.directionFromRotation(0, portal.getYRot()).reverse();
+                    Vec3 from = portal.getBoundingBox().getCenter().subtract(way.scale(3));
                     Arrow arrow =
                             new Arrow(
                                     scene.level,
@@ -127,7 +131,7 @@ public final class CalledGameTest implements FabricGameTest {
                                     new ItemStack(Items.ARROW),
                                     null);
                     arrow.setOwner(player);
-                    arrow.shoot(0, 0, 1, 1.5F, 0);
+                    arrow.shoot(way.x, 0, way.z, 1.5F, 0);
                     scene.level.addFreshEntity(arrow);
                     helper.runAfterDelay(
                             10,
