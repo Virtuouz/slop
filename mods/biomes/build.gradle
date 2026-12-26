@@ -10,3 +10,42 @@ tasks.named('processGametestResources') {
         into 'data'
     }
 }
+
+// How long a chunk takes with and without each biome. Only by hand, see BiomeTimes and the README.
+// ./gradlew :mods:biomes:runBiomeTimes [-Pbiome=<id>]
+// Like the game tests, it accepts Minecraft's EULA for its own throwaway server.
+loom.runs {
+    register('biomeTimes') {
+        inherit server
+        configName = 'Biome times'
+        source sourceSets.gametest
+        runDir = 'build/run/times'
+        property 'slop.biomes.times', (project.findProperty('biome') ?: 'all') as String
+        // One thread for the chunks, which makes the clock steadier.
+        property 'max.bg.threads', '1'
+        vmArg '-Xmx2g'
+    }
+}
+
+def timesDir = layout.buildDirectory.dir('run/times').get().asFile
+def timesPack = file('src/gametest/resources/times_pack')
+tasks.named('runBiomeTimes') {
+    doFirst {
+        // The same new world every time.
+        new File(timesDir, 'world').deleteDir()
+        new File(timesDir, 'config').deleteDir()
+        copy {
+            from timesPack
+            into new File(timesDir, 'world/datapacks/times')
+        }
+        new File(timesDir, 'eula.txt').text = 'eula=true\n'
+        new File(timesDir, 'server.properties').text = """\
+            level-seed=380
+            online-mode=false
+            server-ip=127.0.0.1
+            server-port=0
+            generate-structures=false
+            max-tick-time=-1
+            """.stripIndent()
+    }
+}

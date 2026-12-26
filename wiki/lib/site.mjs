@@ -3,6 +3,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { Creature } from '../site/model.js';
+import { biomeColors, biomeFacts, readBiomes } from './biomes.mjs';
 import { readClips } from './clips.mjs';
 import { draw } from './draw.mjs';
 import { abilityNumbers, isBoss, numbersOf, numbersOfBoss, readFacts, rewards, bossWeapon, words } from './facts.mjs';
@@ -38,6 +39,9 @@ export function buildSite(options) {
   const link = to => base + to;
   const facts = readFacts(root, problems);
   const spoilers = readSpoilers(options.spoilers || path.join(root, 'wiki/spoilers.json'));
+  // Rare biomes are a find, so their names are kept like the words of spoilers.json, also in issues.
+  const biomes = readBiomes(root, problems);
+  spoilers.words.push(...biomes.filter(b => b.rare).map(b => b.name));
   const clips = readClips(root, options.clips || path.join(root, 'wiki/clips'), options.media, problems);
   const usedClips = new Set();
   const byNumber = new Map(issues.map(i => [i.number, i]));
@@ -84,7 +88,7 @@ export function buildSite(options) {
   const filmed = (id, name, secret = false) => (clips.has(id) ? clipBox([id], name, secret) : '');
 
   /** @param secret whether it is behind a veil, so that its address must not say what it shows */
-  function clipBox(ids, name, secret = false) {
+  function clipBox(ids, name, secret = false, { still: alone = false } = {}) {
     const id = ids.find(i => clips.has(i));
     ids.forEach(i => usedClips.add(i));
     const c = id && clips.get(id);
@@ -103,7 +107,7 @@ export function buildSite(options) {
     const shown = c.videoFile
       ? `<video src="${put(c.videoFile, c.video)}" poster="${still}" ${size} muted loop playsinline controls preload="none" aria-label="${escape(name)}, filmed in the game"></video>`
       : `<a href="${still}"><img src="${still}" ${size} loading="lazy" alt="${escape(name)}, as it looks in the game"></a>`;
-    const says = [c.outdated && `<b class="old">Outdated</b> Filmed on ${escape(c.filmed)}. It has changed since.`, !c.videoFile && 'The clip follows.'].filter(Boolean);
+    const says = [c.outdated && `<b class="old">Outdated</b> Filmed on ${escape(c.filmed)}. It has changed since.`, !c.videoFile && !alone && 'The clip follows.'].filter(Boolean);
     return `<figure class="clip">${shown}${says.length ? `<figcaption>${says.join(' ')}</figcaption>` : ''}</figure>`;
   }
 
@@ -587,6 +591,40 @@ ${coming(b.open, b.secret)}`,
     });
     return p;
   }
+  const cardOf = p => {
+    const html = `<a href="${link(p.to)}" class="card wide"><b>${escape(p.title)}</b><span>${escape(plain(p.text).replace(/\{\{.*?\}\}/g, '').split('. ')[0].replace(/\.?$/, '.'))}</span>${badge(p.state)}</a>`;
+    return p.secret ? veil(html, { kind: 'card', teaser: p.teaser || undefined }) : html;
+  };
+  // Biomes. No pictures or places are told of those there are none of.
+
+  const biomeTexts = readFolder(texts, 'biomes', problems);
+  for (const id of biomeTexts.keys()) if (!biomes.some(b => b.short === id)) problems.add(`wiki/texts/biomes/${id}.md`, `no mod has a biome "${id}" in its data`);
+  const VIEWS = { middle: 'In its middle', border: 'At its border', above: 'From above', night: 'At night' };
+  const biomePages = biomes.flatMap(b => {
+    const text = biomeTexts.get(b.short);
+    if (!text) { problems.add(`wiki/texts/biomes/${b.short}.md`, `the text about the biome ${b.id} is missing`); return []; }
+    checkFields(text.head, COMMON, text.file, problems);
+    if (!text.intro) problems.add(text.file, 'the text is missing');
+    const secret = b.rare || text.head.spoiler != null;
+    if (secret) secrets.push(b.name);
+    const p = {
+      title: b.name, secret, teaser: text.head.spoiler || 'A rare land', to: secret ? `surprise/${hiddenName(`biomes/${b.short}`)}/` : `biomes/${b.short}/`,
+      state: stateFor({ state: 'done', ...text.head }, text.file), text: fill(text.intro, anyNumber, text.file, problems, true), ...issuesOf(text.head, text.file),
+    };
+    const colors = biomeColors(b).map(([label, c]) => `<li><span class="swatch" style="background:${c}"></span> ${label}</li>`).join('');
+    const pictures = Object.entries(VIEWS).map(([view, label]) => {
+      const id = `biome/${b.short}/${view}`;
+      return clips.has(id) ? clipBox([id], `${b.name}: ${label.toLowerCase()}`, secret, { still: true }) : '';
+    }).join('');
+    page({
+      to: p.to, title: b.name, about: plain(p.text).slice(0, 200), color: text.head.color || b.mood?.fog, state: p.state, secret,
+      body: `<div class="plain"><h1>${escape(b.name)}</h1>${headLine(p.state)}${cut(p.text, text.file)}${list(biomeFacts(b))}${colors ? `<ul class="colors">${colors}</ul>` : ''}</div>${pictures ? `<section class="part"><h2>Pictures</h2>${pictures}</section>` : ''}${coming(p.open, secret)}`,
+    });
+    return [p];
+  });
+  if (biomePages.length) page({ to: 'biomes/', title: 'Biomes', about: 'The lands of Slop Biomes.', state: 'work', body: `<section class="part"><h1>Biomes</h1><p>The lands that Slop Biomes adds. A rare one is a surprise.</p><div class="cards">${biomePages.map(p => cardOf(p)).join('')}</div></section>` });
+  TABLES.biomes = () => (biomePages.length ? `<p><a href="${link('biomes/')}">All the lands, one by one</a></p>` : '');
+
   const modTexts = readFolder(texts, 'mods', problems);
   for (const id of modTexts.keys()) if (!facts.mods.includes(id)) problems.add(`wiki/texts/mods/${id}.md`, `there is no folder mods/${id}. Known: ${facts.mods.join(', ')}`);
   const mods = facts.mods.flatMap(id => {
@@ -595,10 +633,6 @@ ${coming(b.open, b.secret)}`,
   });
   const makers = [...readFolder(texts, 'makers', problems)].map(([id, t]) => free('makers', id, t, x => `makers/${x}/`));
   const pages = [...readFolder(texts, 'pages', problems)].map(([id, t]) => free('pages', id, t, x => `${x}/`));
-  const cardOf = p => {
-    const html = `<a href="${link(p.to)}" class="card wide"><b>${escape(p.title)}</b><span>${escape(plain(p.text).replace(/\{\{.*?\}\}/g, '').split('. ')[0].replace(/\.?$/, '.'))}</span>${badge(p.state)}</a>`;
-    return p.secret ? veil(html, { kind: 'card', teaser: p.teaser || undefined }) : html;
-  };
   const card = (to, title, about) => `<a href="${link(to)}" class="card wide"><b>${escape(title)}</b><span>${escape(about)}</span></a>`;
   page({ to: 'mods/', title: 'Mods', about: 'The mods of the project and the core they share.', state: 'work', body: `<section class="part"><h1>Mods</h1><p>One project, several mods for Fabric on Minecraft 1.21.1. Each can be installed by itself.</p><div class="cards">${mods.map(cardOf).join('')}</div><h2>For makers and servers</h2><div class="cards">${card('makers/', 'For makers', 'What data packs and other mods can build on.')}${card('settings/', 'Settings', 'Every setting with its default.')}${card('commands/', 'Commands', 'Every command, and who may use it.')}</div></section>` });
 
@@ -642,7 +676,7 @@ ${groups.map(([s, name, about], n) => { const l = counts[n][2].slice().sort((a, 
 
   // Start, search, surprises, not found
 
-  const secretPages = [...pages, ...mods, ...makers].filter(p => p.secret);
+  const secretPages = [...pages, ...mods, ...makers, ...biomePages].filter(p => p.secret);
   page({
     to: 'surprises/', title: 'Surprises', about: 'What is better found out while playing.', state: 'planned',
     body: `<section class="part"><h1>Surprises</h1><p>Some things are better found out while playing. They are here too, for those who want to know now. Nothing on this page is shown before you ask for it.</p><div class="cards">${secretPages.map(cardOf).join('')}${bosses.filter(b => b.secret).map(b => veil(`<a href="${link(b.to)}" class="card" style="--c:${escape(b.color)}">${picture(b.main)}<b>${escape(b.name)}</b></a>`, { kind: 'card' })).join('')}</div></section>`,
@@ -662,7 +696,7 @@ ${viewer(star.name, `<a href="${link(star.to)}">${escape(star.name.split(',')[0]
     });
   }
 
-  for (const id of clips.keys()) if (!usedClips.has(id)) problems.add(`wiki/clips/${id}.json`, 'no ability belongs to this clip. Its path is <mob or boss>/<ability>.json, <mob>/<tier>/<ability>.json, keywords/<keyword>.json, armor/<trim, lining or bonus of a set>.json or gem/<gem>.json');
+  for (const id of clips.keys()) if (!usedClips.has(id)) problems.add(`wiki/clips/${id}.json`, 'no ability belongs to this clip. Its path is <mob or boss>/<ability>.json, <mob>/<tier>/<ability>.json, biome/<biome>/<middle, border, above or night>.json, keywords/<keyword>.json, armor/<trim, lining or bonus of a set>.json or gem/<gem>.json');
   problems.stop();
 
   search.sort((a, b) => a.t.localeCompare(b.t));
