@@ -13,6 +13,7 @@
       "io.github.virtuouz.slop.core.test.SlopCommandGameTest",
       "io.github.virtuouz.slop.core.test.FactGameTest",
       "io.github.virtuouz.slop.core.test.GateGameTest",
+      "io.github.virtuouz.slop.core.test.DownedGameTest",
       "io.github.virtuouz.slop.core.test.DragonMemoryGameTest",
       "io.github.virtuouz.slop.core.test.SharedInterfaceGameTest",
       "io.github.virtuouz.slop.core.test.PerfGameTest",

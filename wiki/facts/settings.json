@@ -395,6 +395,17 @@
     "gates": true,
     "vanilla_effect_packets": 16
   },
+  "slop_downed": {
+    "again_factor": 2.0,
+    "again_minutes": 5.0,
+    "bleed_seconds": 30.0,
+    "crawl_speed_percent": 20.0,
+    "downed_health": 20.0,
+    "enabled": true,
+    "give_up_seconds": 1.0,
+    "help_seconds": 4.0,
+    "risen_health_percent": 30.0
+  },
   "slop_mob_affixes": {
     "aggro": {
       "boss_hold_seconds": 6.0,

@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.bosses.possession;
 
 import io.github.virtuouz.slop.bosses.SlopBosses;
+import io.github.virtuouz.slop.core.api.combat.Downed;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
@@ -329,8 +330,7 @@ public final class Puppet extends PathfinderMob {
                                                 && player.distanceToSqr(this) <= radius * radius)
                                 .sorted(Comparator.comparingDouble(this::distanceToSqr))
                                 .toList();
-        return near.stream()
-                .filter(this::hasLineOfSight)
+        return Downed.standingFirst(near.stream().filter(this::hasLineOfSight).toList()).stream()
                 .findFirst()
                 .or(() -> near.stream().findFirst());
     }

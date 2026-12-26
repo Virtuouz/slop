@@ -3,6 +3,7 @@ package io.github.virtuouz.slop.bosses.fight;
 import io.github.virtuouz.slop.bosses.config.GroupRules;
 import io.github.virtuouz.slop.bosses.possession.Possessions;
 import io.github.virtuouz.slop.core.api.combat.CombatSignals;
+import io.github.virtuouz.slop.core.api.combat.Downed;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -151,6 +152,8 @@ public final class Fight {
         if (!seen.isEmpty()) {
             fighters = seen;
         }
+        // Those who are down are left to bleed, as long as somebody stands.
+        fighters = Downed.standingFirst(fighters);
         ServerPlayer best =
                 fighters.stream()
                         .min(
@@ -180,12 +183,15 @@ public final class Fight {
     public List<ServerPlayer> picks(Mob boss, double range, Pick pick) {
         List<ServerPlayer> fighters = targets(boss, range);
         LivingEntity main = boss.getTarget();
-        List<ServerPlayer> others = fighters.stream().filter(player -> player != main).toList();
+        List<ServerPlayer> others =
+                Downed.standingFirst(fighters.stream().filter(player -> player != main).toList());
         List<ServerPlayer> mains = fighters.stream().filter(player -> player == main).toList();
         return switch (pick) {
             case MAIN -> mains;
             case FARTHEST ->
-                    fighters.stream().max(Comparator.comparingDouble(boss::distanceToSqr)).stream()
+                    Downed.standingFirst(fighters).stream()
+                            .max(Comparator.comparingDouble(boss::distanceToSqr))
+                            .stream()
                             .toList();
             case OTHER ->
                     others.isEmpty()

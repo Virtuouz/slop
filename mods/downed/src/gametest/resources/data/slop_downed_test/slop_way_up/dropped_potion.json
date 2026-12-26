@@ -1,0 +1,5 @@
+{
+  "how": "drop",
+  "item": { "items": "minecraft:glowstone_dust" },
+  "health_percent": 40
+}
