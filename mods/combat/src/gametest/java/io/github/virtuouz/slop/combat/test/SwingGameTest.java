@@ -660,6 +660,25 @@ public final class SwingGameTest implements FabricGameTest {
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
+    public void othersSeeAHeavyAttackHeldOnlyWhenThereIsOne(GameTestHelper helper) {
+        ServerPlayer player = player(helper, PLAYER, sword());
+        ServerPlayer bare = player(helper, NEAR, ItemStack.EMPTY);
+        helper.runAfterDelay(
+                1,
+                () -> {
+                    helper.assertFalse(Swings.hold(bare, true), "Held with an empty hand");
+                    helper.assertFalse(Swings.hold(player, false), "Let go without holding");
+                    helper.assertTrue(Swings.hold(player, true), "Holding refused");
+                    helper.assertFalse(Swings.hold(player, true), "Told twice");
+                    expectStamina(helper, player, 100);
+                    helper.assertFalse(slowed(player), "Slowed by holding");
+                    helper.assertTrue(heavy(player, 1), "Heavy attack refused");
+                    helper.assertTrue(Swings.hold(player, false), "Letting go not told");
+                    end(helper, player, bare);
+                });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
     public void aHeavyAttackCostsStaminaAndLandsAfterItsWindUp(GameTestHelper helper) {
         ServerPlayer player = player(helper, PLAYER, sword());
         Mob creeper = mob(helper, EntityType.CREEPER, NEAR);
