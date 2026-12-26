@@ -172,6 +172,14 @@ final class ShellCommand {
         }
         int tier = IntegerArgumentType.getInteger(context, TIER);
         putOn(player, tier, piece -> Shells.create(registries, piece, parts, lining, tier));
+        source.sendSuccess(
+                () ->
+                        Component.translatable(
+                                "commands.slop_armor.assemble",
+                                player.getDisplayName(),
+                                Refit.material(parts.material()),
+                                Refit.cut(parts.cut())),
+                true);
         return 1;
     }
 

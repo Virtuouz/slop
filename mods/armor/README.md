@@ -324,9 +324,10 @@ players in them take more than this.
 
 ## Tooltips
 
-The roll's lines come under the name. With [Slop Tooltips](../tooltips/README.md) the tooltip is
-short and shows its details while Shift is held, and rolled armor gets the same frames as weapons: a
-style `slop_armor:tier/5` for tier V, else `<namespace>:rarity/<name>`.
+The roll's lines come under the name; the tier isn't named. With
+[Slop Tooltips](../tooltips/README.md) the tooltip is short and shows its details while Shift is held,
+and rolled armor gets the same frames as weapons: a style `slop_armor:tier/5` for tier V, else
+`<namespace>:rarity/<name>`.
 
 ## Settings
 

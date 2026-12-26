@@ -11,6 +11,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentUtils;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -46,9 +47,7 @@ final class Outfit {
         }
         List<Component> says = new ArrayList<>();
         WeightSettings weights = settings.config().weight();
-        if (settings.engine() && weights.enabled()) {
-            says.add(Component.translatable(KEY + ".weight", Weight.worn(viewer, weights).title()));
-        }
+        boolean weighs = settings.engine() && weights.enabled();
         List<Component> trade = TradeText.all(Shells.trade(viewer), settings.engine());
         if (!trade.isEmpty()) {
             says.add(
@@ -70,10 +69,16 @@ final class Outfit {
                             KEY + ".bonuses",
                             ComponentUtils.formatList(bonuses, Component.literal(", "))));
         }
-        if (says.isEmpty()) {
+        if (says.isEmpty() && !weighs) {
             return;
         }
-        TooltipLines.add(lines, Component.translatable(KEY).withStyle(ChatFormatting.GRAY));
+        // On one line: without Slop Tooltips all of it has to fit on the screen.
+        MutableComponent title =
+                weighs
+                        ? Component.translatable(
+                                KEY + ".weight", Weight.worn(viewer, weights).title())
+                        : Component.translatable(KEY);
+        TooltipLines.add(lines, title.withStyle(ChatFormatting.GRAY));
         for (Component line : says) {
             TooltipLines.add(
                     lines, Component.literal(" ").append(line).withStyle(ChatFormatting.DARK_GRAY));
