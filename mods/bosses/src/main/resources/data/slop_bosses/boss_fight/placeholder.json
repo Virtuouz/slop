@@ -1,0 +1,116 @@
+{
+  "first_pause_seconds": 3,
+  "phases": {
+    "1": {
+      "pause_seconds": 8
+    }
+  },
+  "attacks": {
+    "portal": {
+      "kind": "slop_bosses:call",
+      "weight": 10,
+      "first_after_seconds": 20,
+      "settings": {
+        "animation": "phase",
+        "cast_seconds": 1.5,
+        "creatures": {
+          "slop_bosses:placeholder_creep": 3,
+          "slop_bosses:placeholder_leech": 1
+        },
+        "from": "portal",
+        "warn_seconds": 2,
+        "nearest": 6,
+        "farthest": 12,
+        "portal": {
+          "health": 60,
+          "health_per_player": 50,
+          "width": 2.4,
+          "height": 3,
+          "rim": "#ff6a1e",
+          "takes_them_along": true
+        },
+        "waves": {
+          "count": 0,
+          "seconds": 5,
+          "per_player": 50,
+          "per_wave": 25,
+          "at_once": 14,
+          "at_once_per_player": 6
+        },
+        "most_sources": 1,
+        "rest_seconds": 20,
+        "stays_in_next_life": false
+      }
+    },
+    "ambush": {
+      "kind": "slop_bosses:call",
+      "weight": 5,
+      "first_after_seconds": 40,
+      "settings": {
+        "animation": "phase",
+        "cast_seconds": 1.5,
+        "creatures": {
+          "slop_bosses:placeholder_hopper": 2
+        },
+        "from": "around_players",
+        "warn_seconds": 1.5,
+        "nearest": 4,
+        "farthest": 7,
+        "portal": {
+          "health": 60,
+          "health_per_player": 50,
+          "width": 2.4,
+          "height": 3,
+          "rim": "#ff6a1e",
+          "takes_them_along": true
+        },
+        "waves": {
+          "count": 2,
+          "seconds": 4,
+          "per_player": 50,
+          "per_wave": 0,
+          "at_once": 8,
+          "at_once_per_player": 4
+        },
+        "most_sources": 1,
+        "rest_seconds": 20,
+        "stays_in_next_life": false
+      }
+    },
+    "rising": {
+      "kind": "slop_bosses:call",
+      "weight": 5,
+      "first_after_seconds": 40,
+      "settings": {
+        "animation": "phase",
+        "cast_seconds": 1.5,
+        "creatures": {
+          "slop_bosses:placeholder_creep": 4
+        },
+        "from": "ground",
+        "warn_seconds": 1.5,
+        "nearest": 3,
+        "farthest": 7,
+        "portal": {
+          "health": 60,
+          "health_per_player": 50,
+          "width": 2.4,
+          "height": 3,
+          "rim": "#ff6a1e",
+          "takes_them_along": true
+        },
+        "waves": {
+          "count": 1,
+          "seconds": 5,
+          "per_player": 50,
+          "per_wave": 0,
+          "at_once": 8,
+          "at_once_per_player": 4
+        },
+        "most_sources": 1,
+        "rest_seconds": 20,
+        "stays_in_next_life": false
+      }
+    }
+  }
+}

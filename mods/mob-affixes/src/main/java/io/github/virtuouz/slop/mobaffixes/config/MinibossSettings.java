@@ -14,8 +14,8 @@ import java.util.List;
  * @param staggerBar what fills its stagger bar, for one player: Slop Combat makes it larger for a
  *     group
  * @param combatHealth percent more that each health point counts for while Slop Combat is
- *     installed, which makes a player hit harder. It lowers the damage it takes, as health can't
- *     pass 1024.
+ *     installed, which makes a player's swings stronger. It lowers the damage it takes from them,
+ *     as health can't pass 1024.
  */
 public record MinibossSettings(
         double chance,

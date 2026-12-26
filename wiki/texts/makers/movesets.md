@@ -45,7 +45,7 @@ If every attack of the light combo hits an enemy, the weapon can hit a little ha
 
 {{example mods/combat/src/gametest/resources/data/slop_combat_test/slop_combat/moveset/colossus.json#full_combo}}
 
-Here that is 4% for each, at most five times, and all of it ends 7 seconds after the last one.
+Here that is 4% for each, at most five times, and all of it ends 7 seconds after the last one. The time must be longer than the whole combo takes with the weapon, or it never adds up: that is all `duration`s together, divided by the attack speed.
 
 ### Which item uses it
 A file `data/<pack>/slop_combat/weapon/<name>.json` names the items, or what their speed and damage have to be.

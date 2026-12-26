@@ -2,5 +2,5 @@
   "loot_table": "slop_bosses:bags/aveline",
   "name": { "translate": "item.slop_bosses.loot_bag.aveline", "fallback": "Spoils of Aveline" },
   "color": "#C9BFA5",
-  "gear": { "chance": 0.6, "tiers": [4, 5] }
+  "gear": { "chance": 0.6, "score": [170, 265] }
 }

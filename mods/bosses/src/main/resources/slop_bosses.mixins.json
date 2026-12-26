@@ -12,6 +12,7 @@
     "EndDragonFightAccessor",
     "EndDragonFightMixin",
     "LevelMixin",
+    "ProjectileHits",
     "ProjectileMixin",
     "ThrownPotionMixin"
   ],

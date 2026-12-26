@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.weapons.test;
 
 import io.github.virtuouz.slop.weapons.impl.OtherTooltip;
+import io.github.virtuouz.slop.weapons.impl.WeaponComponent;
 import io.github.virtuouz.slop.weapons.impl.WeaponItem;
 import io.github.virtuouz.slop.weapons.impl.Weapons;
 import io.github.virtuouz.slop.weapons.impl.gem.Gems;
@@ -8,6 +9,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
@@ -20,6 +22,7 @@ import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.nbt.TagParser;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -32,7 +35,8 @@ import net.minecraft.world.item.TooltipFlag;
  *
  * <p>The file is never rewritten to make this pass. A change of the shipped data may change what
  * stands next to an item, but never the item. Since materials have a price (issue #305), those of
- * bone do a tenth less damage and give armor, and nothing else about them differs.
+ * bone do a tenth less damage and give armor, and nothing else about them differs. The place on the
+ * power curve that the file says too is what the effects go by, so it is checked with them.
  */
 public final class SavedWeaponsGameTest implements FabricGameTest {
     private static final String FILE = "/saved-weapons.snbt";
@@ -50,17 +54,65 @@ public final class SavedWeaponsGameTest implements FabricGameTest {
             ItemStack stack = ItemStack.parse(level.registryAccess(), item).orElseThrow();
             same(helper, name + " saved again", item, stack.save(level.registryAccess()));
             CompoundTag now = describe(level, stack);
+            if (stack.getItem() instanceof WeaponItem && !stack.has(WeaponComponent.PREVIEW)) {
+                withoutNewNumbers(helper, name, saved, now);
+            }
             if (item.toString().contains("material:\"slop_weapons:bone\"")
                     && !Weapons.isBroken(stack)) {
                 asBeforeBonesPrice(helper, name, saved, now);
                 bones++;
             }
+            withoutTier(saved, level.registryAccess());
             for (String key : now.getAllKeys()) {
                 same(helper, name + " " + key, saved.get(key), now.get(key));
             }
         }
         helper.assertTrue(bones > 20, "Only " + bones + " of bone");
         helper.succeed();
+    }
+
+    /**
+     * The tooltip says reach and durability since issue #329, and no longer in vanilla's line what
+     * is added to the reach. Without Slop Combat there is no block.
+     */
+    private static void withoutNewNumbers(
+            GameTestHelper helper, String name, CompoundTag saved, CompoundTag now) {
+        ListTag lines = now.getList("tooltip", Tag.TAG_STRING);
+        for (String number : List.of("reach", "durability")) {
+            helper.assertTrue(
+                    lines.removeIf(line ->
+                            line.getAsString().contains("tooltip.slop_weapons.base." + number)),
+                    name + " doesn't say its " + number);
+        }
+        saved.getList("tooltip", Tag.TAG_STRING)
+                .removeIf(line ->
+                        line.getAsString()
+                                .contains("attribute.name.player.entity_interaction_range"));
+    }
+
+    /** Since issue #330 the first line says only the rarity, and there is none without one. */
+    private static void withoutTier(CompoundTag saved, RegistryAccess registries) {
+        ListTag lines = saved.getList("tooltip", Tag.TAG_STRING);
+        for (int i = lines.size() - 1; i >= 0; i--) {
+            if (!lines.getString(i).contains("tooltip.slop_weapons.tier")) {
+                continue;
+            }
+            Component line = Component.Serializer.fromJson(lines.getString(i), registries);
+            List<Component> rest = new ArrayList<>(line.getSiblings());
+            if (rest.isEmpty()) {
+                lines.remove(i);
+                continue;
+            }
+            // The dash after the tier is gone too.
+            if (rest.getFirst().getString().equals(" - ")) {
+                rest.removeFirst();
+            } else {
+                rest.set(0, Component.literal("???"));
+            }
+            MutableComponent now = Component.empty().withStyle(line.getStyle());
+            rest.forEach(now::append);
+            lines.set(i, StringTag.valueOf(json(now, registries)));
+        }
     }
 
     /** Checks what bone changes, and puts back what was there before. */
@@ -91,9 +143,6 @@ public final class SavedWeaponsGameTest implements FabricGameTest {
 
         ListTag lines = now.getList("tooltip", Tag.TAG_STRING);
         ListTag old = saved.getList("tooltip", Tag.TAG_STRING);
-        helper.assertTrue(
-                lines.removeIf(line -> line.getAsString().contains("trade.damage.less")),
-                name + " doesn't say its price");
         lines.removeIf(line ->
                 line.getAsString().contains("attribute.name.generic.armor")
                         || line.getAsString()
@@ -128,7 +177,6 @@ public final class SavedWeaponsGameTest implements FabricGameTest {
         Weapons.refresh(ticked, registries);
         CompoundTag found = new CompoundTag();
         found.put("refreshed", ticked.save(registries));
-        found.putDouble("score", Weapons.score(ticked, registries));
         ListTag effects = new ListTag();
         Weapons.effects(ticked, registries)
                 .forEach(effect ->

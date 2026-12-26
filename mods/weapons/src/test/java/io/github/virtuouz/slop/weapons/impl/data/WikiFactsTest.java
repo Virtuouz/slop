@@ -10,22 +10,22 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.JsonOps;
 import io.github.virtuouz.slop.core.api.gear.effect.PriceType;
 import io.github.virtuouz.slop.core.api.gear.score.EffectShare;
-import io.github.virtuouz.slop.core.api.gear.score.Tiers;
 import io.github.virtuouz.slop.core.impl.gear.EffectHooks;
 import io.github.virtuouz.slop.core.impl.gear.EffectTypes;
+import io.github.virtuouz.slop.weapons.api.score.EnchantmentPower;
 import io.github.virtuouz.slop.weapons.api.score.PowerCurve;
 import io.github.virtuouz.slop.weapons.api.score.ScoreSettings;
 import io.github.virtuouz.slop.weapons.api.score.Scores;
 import io.github.virtuouz.slop.weapons.api.score.WeaponBase;
 import io.github.virtuouz.slop.weapons.api.score.WeaponStats;
 import io.github.virtuouz.slop.weapons.impl.LesserSpells;
-import io.github.virtuouz.slop.weapons.impl.Sizes;
 import io.github.virtuouz.slop.weapons.impl.WeaponConfig;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.TreeMap;
 import java.util.stream.Stream;
 import net.minecraft.SharedConstants;
@@ -67,35 +67,40 @@ class WikiFactsTest {
         Map<String, WeaponType> types = read("weapon_type", WeaponType.CODEC);
         Map<String, WeaponSize> sizes = read("size", WeaponSize.CODEC);
 
+        Map<String, Material> materials = read("material", Material.CODEC);
+
+        // Of a crafted weapon that is all of one material, before what the material gives and
+        // takes.
         JsonObject damage = new JsonObject();
         JsonObject held = new JsonObject();
         types.forEach((name, type) -> {
             WeaponBase base = new WeaponBase(type.attackSpeed(), 1, type.damageFactor());
-            JsonArray tiers = new JsonArray();
-            JsonArray factors = new JsonArray();
-            for (int tier = 1; tier <= Tiers.COUNT; tier++) {
-                tiers.add(
-                        range(
-                                plain(settings, base, Tiers.score(tier, tier, 0)).damage(),
-                                plain(settings, base, Tiers.score(tier, tier, 1)).damage()));
-                String size = type.sizes().get(Integer.toString(tier));
-                factors.add(
-                        round(
-                                type.heldSize()
-                                        * (size == null
-                                                ? Sizes.ofTier(tier)
-                                                : sizes.get(size.replaceFirst("^.*:", ""))
-                                                        .factor(type.item(), tier))));
-            }
-            damage.add(name, tiers);
-            held.add(name, factors);
+            JsonObject ofMaterials = new JsonObject();
+            materials.forEach((material, data) ->
+                    ofMaterials.addProperty(
+                            material,
+                            round(plain(settings, base, place(curve, data.level())).damage())));
+            damage.add(name, ofMaterials);
+            held.addProperty(name, held(sizes, type, type.size()));
         });
+        JsonObject heldNamed = new JsonObject();
+        read("named", Named.CODEC)
+                .forEach((name, named) -> {
+                    WeaponType type = types.get(named.type().getPath());
+                    heldNamed.addProperty(name, held(sizes, type, named.size().or(type::size)));
+                });
 
         JsonObject strengths = new JsonObject();
         for (Map.Entry<String, JsonObject> effect : files("effect").entrySet()) {
             JsonObject ofTypes = new JsonObject();
             types.forEach((name, type) ->
-                    ofTypes.add(name, strengths(settings, effect.getValue(), type)));
+                    ofTypes.add(
+                            name,
+                            strengths(
+                                    settings,
+                                    effect.getValue(),
+                                    type,
+                                    place(curve, materials.get("netherite").level()))));
             strengths.add(effect.getKey(), ofTypes);
         }
 
@@ -105,16 +110,32 @@ class WikiFactsTest {
         facts.addProperty("spells", LesserSpells.exist());
         facts.add("damage", damage);
         facts.add("held", held);
+        facts.add("held_named", heldNamed);
         facts.add("effects", strengths);
         return facts;
+    }
+
+    /** Where a crafted weapon of this level is on the power curve. */
+    private static double place(PowerCurve curve, double level) {
+        return curve.score(level * EnchantmentPower.SWORD_SPEED);
+    }
+
+    private static double held(
+            Map<String, WeaponSize> sizes, WeaponType type, Optional<String> size) {
+        return round(
+                type.heldSize()
+                        * size.map(id -> sizes.get(id.replaceFirst("^.*:", "")))
+                                .map(found -> found.factor(type.item()))
+                                .orElse(1.0));
     }
 
     private static WeaponStats plain(ScoreSettings settings, WeaponBase base, double score) {
         return Scores.build(settings, score, base, List.of(), List.of());
     }
 
-    /** The weakest and strongest roll at each tier, on a weapon with no other effect. */
-    private static JsonArray strengths(ScoreSettings settings, JsonObject effect, WeaponType type) {
+    /** The weakest and strongest roll on a crafted weapon of netherite with no other effect. */
+    private static JsonArray strengths(
+            ScoreSettings settings, JsonObject effect, WeaponType type, double place) {
         PriceType price =
                 EffectTypes.PRICES
                         .codec()
@@ -126,27 +147,18 @@ class WikiFactsTest {
                         : Double.POSITIVE_INFINITY;
         JsonArray share = effect.getAsJsonArray("share");
         WeaponBase base = new WeaponBase(type.attackSpeed(), 1, type.damageFactor());
-        JsonArray tiers = new JsonArray();
-        for (int tier = 1; tier <= Tiers.COUNT; tier++) {
-            double[] ends = new double[2];
-            for (int i = 0; i < 2; i++) {
-                EffectShare rolled =
-                        EffectShare.rolled(share.get(i).getAsDouble(), price.price())
-                                .withMaximum(maximum);
-                ends[i] =
-                        Scores.build(
-                                        settings,
-                                        Tiers.score(tier, tier, i),
-                                        base,
-                                        List.of(),
-                                        List.of(rolled))
-                                .effects()
-                                .getFirst()
-                                .value();
-            }
-            tiers.add(range(ends[0], ends[1]));
+        double[] ends = new double[2];
+        for (int i = 0; i < 2; i++) {
+            EffectShare rolled =
+                    EffectShare.rolled(share.get(i).getAsDouble(), price.price())
+                            .withMaximum(maximum);
+            ends[i] =
+                    Scores.build(settings, place, base, List.of(), List.of(rolled))
+                            .effects()
+                            .getFirst()
+                            .value();
         }
-        return tiers;
+        return range(ends[0], ends[1]);
     }
 
     private static JsonArray range(double low, double high) {

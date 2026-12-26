@@ -535,6 +535,10 @@ A light combo from its first attack to its last, each of which hurts an enemy, e
 stack adds `damage` (0 to 1) to the damage of this moveset's blows, up to `stacks` (1 to 10). All of
 them end `seconds` (0.5 to 60) after the last full combo.
 
+The next combo must be over within that time, or there is never more than one stack. A combo takes
+the sum of its `duration`s divided by the weapon's attack speed: 6.6 at a speed of 0.8, as hammers
+of Slop Weapons have, is 8.25 seconds, so 7 would be too few.
+
 - **What counts** is an enemy as a swing [takes it along](#attacking): no animals, villagers or
   armor stands.
 - A miss earns none, but takes none away. The combo starts over after a heavy attack, a roll that
@@ -592,7 +596,7 @@ vanilla:
 `io.github.virtuouz.slop.combat.api` is stable: `Movesets.of(registryAccess, stack)` tells an
 item's moveset, on the server and in the player's game, `HitShapes.register` adds a shape,
 `Stamina.get` and `Stamina.spend` read and use a player's stamina on the server. A roll fires the
-core's `CombatSignals.ROLL` once, on the server.
+core's `CombatSignals.ROLL` once, and `ROLL_END` when it is over, on the server.
 
 What a player's armor changes about rolls, stamina, blocks and knockback comes from the core's
 `ArmorWeight`. A mod about armor gives it with `ArmorWeight.provide`. What a single weapon changes

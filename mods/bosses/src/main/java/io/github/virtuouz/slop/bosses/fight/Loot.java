@@ -1,10 +1,13 @@
 package io.github.virtuouz.slop.bosses.fight;
 
+import io.github.virtuouz.slop.bosses.called.CalledMob;
 import io.github.virtuouz.slop.bosses.config.BossConfig;
 import io.github.virtuouz.slop.bosses.config.BossSettings;
 import io.github.virtuouz.slop.bosses.entity.Boss;
+import io.github.virtuouz.slop.bosses.entity.Bosses;
 import io.github.virtuouz.slop.bosses.follower.Follower;
 import io.github.virtuouz.slop.bosses.possession.Puppet;
+import io.github.virtuouz.slop.core.api.gear.GearSource;
 import io.github.virtuouz.slop.core.api.loot.LootBags;
 import io.github.virtuouz.slop.core.api.loot.LootRequest;
 import io.github.virtuouz.slop.core.api.loot.LootRequests;
@@ -28,7 +31,10 @@ import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import org.jetbrains.annotations.Nullable;
 
-/** One set of drops for whoever takes it, and a bag of their own for everyone who took part. */
+/**
+ * One set of drops for whoever takes it, and a bag of their own for everyone who took part. After
+ * several lives they are those of the boss the fight began with.
+ */
 public final class Loot {
     private Loot() {}
 
@@ -57,6 +63,7 @@ public final class Loot {
         return switch (by) {
             case Boss boss -> boss;
             case Follower follower -> follower.boss();
+            case CalledMob called -> called.boss();
             case Puppet puppet -> puppet.caster() instanceof Boss boss ? boss : null;
             case null, default -> null;
         };
@@ -76,7 +83,7 @@ public final class Loot {
             return;
         }
         dropSet(boss, source, killer);
-        ResourceLocation bag = EntityType.getKey(boss.getType());
+        ResourceLocation bag = EntityType.getKey(boss.began());
         if (LootBags.exists(bag)) {
             participants.forEach(player -> LootBags.give(boss.getServer(), player, bag));
         }
@@ -84,8 +91,7 @@ public final class Loot {
 
     private static void dropSet(Boss boss, DamageSource source, @Nullable ServerPlayer killer) {
         ServerLevel level = (ServerLevel) boss.level();
-        LootTable table =
-                level.getServer().reloadableRegistries().getLootTable(boss.getLootTable());
+        LootTable table = level.getServer().reloadableRegistries().getLootTable(boss.lootOfAll());
         LootParams params =
                 new LootParams.Builder(level)
                         .withParameter(LootContextParams.THIS_ENTITY, boss)
@@ -95,18 +101,17 @@ public final class Loot {
                         .withLuck(killer == null ? 0 : killer.getLuck())
                         .create(LootContextParamSets.ENTITY);
         table.getRandomItems(params, boss.getRandom()).forEach(stack -> drop(boss, stack));
-        BossSettings settings = boss.settings();
-        if (settings.weaponMinTier() > 0
-                && settings.weaponMaxTier() > 0
+        BossSettings settings = Bosses.kind(boss.began()).settings();
+        if (settings.weaponScore().max() > 0
                 && boss.getRandom().nextDouble() * 100 < BossConfig.get().weaponDropPercent()) {
             // Without a weapon mod nothing answers, and nothing drops.
             LootRequest request =
                     new LootRequest(
-                            Math.min(settings.weaponMinTier(), settings.weaponMaxTier()),
-                            settings.weaponMaxTier(),
+                            Optional.of(settings.weaponScore()),
                             Optional.empty(),
                             Optional.empty(),
-                            Optional.empty());
+                            Optional.empty(),
+                            Optional.of(GearSource.BOSS));
             LootRequests.create(request, level, killer, boss.getRandom())
                     .forEach(stack -> drop(boss, stack));
         }

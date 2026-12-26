@@ -12,14 +12,17 @@ import io.github.virtuouz.slop.bosses.entity.BossKind;
 import io.github.virtuouz.slop.bosses.entity.BossProp;
 import io.github.virtuouz.slop.bosses.entity.BossSummoning;
 import io.github.virtuouz.slop.bosses.entity.Bosses;
+import io.github.virtuouz.slop.bosses.lives.LivesFiles;
 import java.util.Comparator;
 import java.util.stream.StreamSupport;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.arguments.ResourceLocationArgument;
 import net.minecraft.commands.arguments.coordinates.Vec3Argument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.phys.Vec3;
@@ -42,8 +45,10 @@ public final class BossCommand {
                         .then(bone("hide", true))
                         .then(bone("show", false))
                         .then(prop())
+                        .then(lives())
                         .then(BeamCommand.node())
                         .then(FollowerCommand.followers())
+                        .then(FollowerCommand.called())
                         .then(BulaCommand.node())
                         .then(AttackCommand.node())
                         .then(move()));
@@ -153,6 +158,34 @@ public final class BossCommand {
                                     }
                                     // For looking at it; a fight removes its own.
                                     prop.removeAfter(20 * 30);
+                                    return 1;
+                                }));
+    }
+
+    private static LiteralArgumentBuilder<CommandSourceStack> lives() {
+        return Commands.literal("lives")
+                .then(
+                        Commands.argument("file", ResourceLocationArgument.id())
+                                .suggests((context, builder) ->
+                                        SharedSuggestionProvider.suggestResource(
+                                                LivesFiles.all(), builder))
+                                .executes(context -> {
+                                    CommandSourceStack source = context.getSource();
+                                    ResourceLocation file =
+                                            ResourceLocationArgument.getId(context, "file");
+                                    if (LivesFiles.get(file).isEmpty()) {
+                                        source.sendFailure(
+                                                Component.translatableWithFallback(
+                                                        "commands.slop_bosses.unknown_lives",
+                                                        "There is no file of lives called %s",
+                                                        file.toString()));
+                                        return 0;
+                                    }
+                                    Boss boss = nearest(source);
+                                    if (boss == null) {
+                                        return 0;
+                                    }
+                                    boss.useLives(file);
                                     return 1;
                                 }));
     }

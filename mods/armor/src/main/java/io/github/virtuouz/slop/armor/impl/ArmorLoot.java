@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.armor.impl;
 
 import io.github.virtuouz.slop.armor.SlopArmor;
 import io.github.virtuouz.slop.core.api.gear.GearLoot;
+import io.github.virtuouz.slop.core.api.gear.score.ScoreRange;
 import io.github.virtuouz.slop.core.api.loot.LootRequest;
 import io.github.virtuouz.slop.core.api.loot.LootRequests;
 import java.util.List;
@@ -19,9 +20,6 @@ import net.minecraft.world.level.storage.loot.predicates.LootItemRandomChanceCon
 
 /** Where whole pieces come from: the strongest bosses, the deepest chests, and who asks. */
 public final class ArmorLoot {
-    private static final int TOP_TIER = 5;
-    private static final int RAISED = 4;
-
     /** What a deep chest holds, if it does. */
     private static final ResourceKey<LootTable> DEEP =
             ResourceKey.create(Registries.LOOT_TABLE, SlopArmor.id("deep"));
@@ -48,20 +46,20 @@ public final class ArmorLoot {
                         withWeapon(request, level.registryAccess(), random).stream().toList());
         LootTableEvents.MODIFY.register((key, table, source, registries) -> {
             ArmorConfig config = ArmorConfig.file().get();
-            if (config.enabled() && config.tiers().deepChests().contains(key.location())) {
+            if (config.enabled() && config.found().deepChests().contains(key.location())) {
                 table.withPool(
                         LootPool.lootPool()
                                 .when(
                                         LootItemRandomChanceCondition.randomChance(
-                                                (float) config.tiers().deepChestChance()))
+                                                (float) config.found().deepChestChance()))
                                 .add(NestedLootTable.lootTableReference(DEEP)));
             }
         });
     }
 
     /**
-     * What comes with a boss's weapon now and then. Whoever gives a weapon of tier V is one of the
-     * strongest, whichever mod it is from.
+     * What comes with a boss's weapon now and then. Whoever may give a weapon as good as the best
+     * armor is one of the strongest, whichever mod it is from.
      */
     static Optional<ItemStack> withWeapon(
             LootRequest request, HolderLookup.Provider registries, RandomSource random) {
@@ -70,17 +68,20 @@ public final class ArmorLoot {
                 // Someone who asks for one kind of item wants only that.
                 || request.type().isPresent()
                 || request.pool().isPresent()
-                || request.maxTier() < TOP_TIER
-                || random.nextDouble() >= config.tiers().bossChance()) {
+                || request.range().max() < Armor.BEST
+                || random.nextDouble() >= config.found().bossChance()) {
             return Optional.empty();
         }
         return ArmorRoller.create(
                 new LootRequest(
-                        Math.max(RAISED, request.minTier()),
-                        TOP_TIER,
+                        Optional.of(
+                                new ScoreRange(
+                                        Math.max(Armor.RAISED, request.range().min()),
+                                        request.range().max())),
                         Optional.empty(),
                         Optional.empty(),
-                        Optional.empty()),
+                        Optional.empty(),
+                        request.source()),
                 registries,
                 random);
     }
