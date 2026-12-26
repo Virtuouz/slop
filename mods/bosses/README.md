@@ -27,8 +27,8 @@ For operators.
 | `/slop_bosses followers` | Lists its followers; `defeat` and `revive` with a number |
 | `/slop_bosses move <name>` | Starts one of its moves: `dance`, `teleport` or `revive` for Morwenna |
 
-The boss `placeholder` is a plain figure for trying these out. `morwenna_beast` is Morwenna's last form, in
-preparation: its model and clips are there, its moves are not. Only `/slop_bosses spawn` brings it.
+The boss `placeholder` is a plain figure for trying these out. `morwenna_beast` is Morwenna's last form, with
+[a fight of her own](#the-eclipses-beast). Only `/slop_bosses spawn` brings it.
 
 `/slop_bosses scene` plays [scenes](SCENES.md), timelines for entrances and other big moments.
 `/slop_bosses sky` breaks [the sky](SKY.md) like glass.
@@ -171,6 +171,32 @@ While somebody is in the fight, nothing throws them into the air or takes them t
 armor trim of Slop Armor. Rolls, ender pearls and chorus fruit work as always. It ends with the fight, and
 for whoever dies, leaves `calm_range`, the world or the game. In code this is a rule of the core's
 `MayMove`.
+
+## The eclipse's beast
+
+`morwenna_beast` fights with her blades and is on her prey all the time: she runs in, stops dead, goes
+round it and comes again. Which attack comes when, and every number, is in
+`data/slop_bosses/boss_fight/morwenna_beast.json` ([how](#attacks)). `/slop_bosses move <attack>` starts
+one now. No order is fixed, but none stays away for long.
+
+- `swipes`: one to three in a row, with one scythe or both. She closes in while she raises it. For the
+  last 0.45 seconds she neither moves nor turns, and the edge of what she will reach (4.6 blocks, before
+  her) lies on the ground. The blow leaves a slash in the air there. It hurts only for its first 3 ticks.
+- `pool`: she dives into a pool, two to four times in a row. It hunts one player, slightly faster than a
+  sprint: a burning thread runs to them, and a small eclipse is over their head. Then it lies still for
+  about a second and shows what comes. `uppercut`: a circle fills around it, with fire on all sides.
+  `swipe`: one side of it fills. `dash`: it closes, and a portal opens 7.5 blocks beside them, with the
+  lane she will fly down. Each of the three comes as often as the others.
+- `volley`: she rises at a distance, with a ring of gold around her, and throws orbs all around, and one
+  at each player outside. The answer is to run to her: nobody in the ring is hurt. Outside, every
+  splash is marked, and whatever is solid stops an orb. Then she is weak for 6 seconds.
+- `reach` is a single dive out of its turn, if she has had no way to her prey for 1.5 seconds.
+
+With several players each dive and each attack goes to another one: whoever she has hunted least, and
+nobody who is down while others stand. How she moves between her attacks is under `boss` in that file.
+She comes up only where there is ground under her and room for all of her, never in lava, deep water
+or a wall. A dash ends before a wall or a drop. If the server stops while she is under the ground, she
+rises where she dived.
 
 ## Bula
 

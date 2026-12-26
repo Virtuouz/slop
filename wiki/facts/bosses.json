@@ -85,6 +85,37 @@
         }
       }
     },
+    "morwenna_beast": {
+      "looks": {
+        "": {
+          "model": "morwenna_beast",
+          "texture": "morwenna_beast",
+          "animations": "morwenna_beast",
+          "viewer_skin": false,
+          "scale": 1.0,
+          "stages": [],
+          "dying": []
+        }
+      },
+      "settings": {
+        "bar_range": 48.0,
+        "aggro_range": 32.0,
+        "calm_range": 64.0,
+        "death_seconds": 3.4,
+        "stagger_bar": 250.0,
+        "xp": 0,
+        "weapon_min_tier": 0,
+        "weapon_max_tier": 0,
+        "phase_health": [],
+        "weak_seconds": 6.0,
+        "weak_damage_multiplier": 1.5,
+        "weak_min_gap_seconds": 25.0,
+        "health": 800.0,
+        "armor": 8.0,
+        "scale": 1.0,
+        "arrival_seconds": 1.6
+      }
+    },
     "celophane": {
       "looks": {
         "": {

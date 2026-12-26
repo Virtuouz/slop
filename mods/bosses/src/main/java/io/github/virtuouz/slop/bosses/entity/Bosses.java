@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.bosses.entity;
 
 import io.github.virtuouz.slop.bosses.SlopBosses;
+import io.github.virtuouz.slop.bosses.beast.BeastBehavior;
 import io.github.virtuouz.slop.bosses.celophane.CelophaneFight;
 import io.github.virtuouz.slop.bosses.config.BossConfig;
 import io.github.virtuouz.slop.bosses.morwenna.MorwennaBehavior;
@@ -134,8 +135,7 @@ public final class Bosses {
                                     BossBarColor.RED,
                                     14,
                                     10,
-                                    // As she stands. A move has to take the scythes along with
-                                    // movePart.
+                                    // As she stands. Her attacks take the scythes along.
                                     List.of(
                                             new PartSpec("head", 0, 3.6, 0.5, 1.3F, 1.7F),
                                             new PartSpec("scythe_right", 1.7, 0.1, 1.9, 1.7F, 2.5F),
@@ -161,7 +161,7 @@ public final class Bosses {
                                             2.5F),
                                     0,
                                     numbers -> BossConfig.MORWENNA_BEAST,
-                                    BossBehavior::new)
+                                    BeastBehavior::new)
                             .withOwnDeath(),
                     new BossKind(
                                     "celophane",

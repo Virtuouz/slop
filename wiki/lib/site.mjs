@@ -428,7 +428,9 @@ ${mine ? `<div class="plain"><h2>Keywords only they have</h2><ul>${mine}</ul></d
       ...looks.filter(([n]) => n).map(([n]) => [`look_${n}`, `the model "${n}"`]),
     ]), problems);
     const secret = text.head.spoiler != null;
-    if (secret) secrets.push(b.name, b.name.split(',')[0]);
+    // Another boss may be known by the same first name.
+    const first = b.name.split(',')[0];
+    if (secret) secrets.push(b.name, ...[...facts.bosses.values()].some(x => x !== b && x.name.split(',')[0] === first && bossTexts.get(x.id)?.head.spoiler == null) ? [] : [first]);
     const hidden = [...text.sections.values()].filter(s => s.fields.spoiler != null).map(s => s.fields.animation || s.id);
     const make = (key, l, name) => creature(key, BOSS_ASSETS, [`entity/${l.model}`, `entity/${l.animations}`, l.texture], name, bones => bossLook(l, bones), { secret, without: hidden });
     const models = looks.map(([n, l]) => [n, make(n ? `${b.id}-${n}` : b.id, l, n ? text.sections.get(`look_${n}`)?.name || words(n) : b.name)]);
@@ -488,11 +490,11 @@ ${mine ? `<div class="plain"><h2>Keywords only they have</h2><ul>${mine}</ul></d
 <h2>In numbers</h2>${list([
     ['Health', `${number(s.health)} for one player`],
     ['Armor', number(s.armor)],
-    ['New phases at', `${s.phase_health.map(p => `${number(p * 100)}%`).join(' and ')} of its health`],
+    s.phase_health.length > 0 && ['New phases at', `${s.phase_health.map(p => `${number(p * 100)}%`).join(' and ')} of its health`],
     ['Weak state', `${number(s.weak_seconds)} s, in which it takes ${number(s.weak_damage_multiplier)} times the damage`],
-    ['Experience', number(s.xp)],
+    s.xp > 0 && ['Experience', number(s.xp)],
     ['It drops', [...b.loot, weaponTiers(s, facts.bossConfig.weapon_drop_percent)].filter(Boolean)],
-    ['In each player’s bag', b.bag],
+    b.bag.length > 0 && ['In each player’s bag', b.bag],
     b.gate && ['Comes after', gateText(b.gate)],
     ['Height', height(b.main)],
   ])}</div>

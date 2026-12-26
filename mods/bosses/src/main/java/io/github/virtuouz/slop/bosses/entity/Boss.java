@@ -1391,7 +1391,16 @@ public class Boss extends Monster implements Animated {
     protected BodyRotationControl createBodyControl() {
         // Asked before the fields of this class are set.
         if (!Bosses.kind(getType()).rooted()) {
-            return super.createBodyControl();
+            return new BodyRotationControl(this) {
+                @Override
+                public void clientTick() {
+                    if (behavior.facesAhead()) {
+                        yBodyRot = getYRot();
+                    } else {
+                        super.clientTick();
+                    }
+                }
+            };
         }
         return new BodyRotationControl(this) {
             @Override
