@@ -33,7 +33,7 @@ import org.jetbrains.annotations.Nullable;
 /** Works out who gets which land in a dimension, from the files and the settings. */
 public final class LayerMaker {
     /** What only those replace that name it: water, shores, caves. */
-    private static final TagKey<Biome> STAYS =
+    public static final TagKey<Biome> STAYS =
             TagKey.create(
                     Registries.BIOME,
                     ResourceLocation.fromNamespaceAndPath(SlopBiomes.MOD_ID, "stays"));

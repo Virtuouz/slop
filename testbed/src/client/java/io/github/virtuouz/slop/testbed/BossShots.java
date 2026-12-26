@@ -57,7 +57,8 @@ import org.slf4j.LoggerFactory;
 
 /**
  * Opens a new flat world, spawns a miniboss, runs commands and takes pictures, then quits. Does
- * nothing unless started with {@code :testbed:runBossShots}.
+ * nothing unless started with {@code :testbed:runBossShots}. {@code -Pworld=<name>} opens that
+ * folder of {@code run/shots/saves} instead, to see land that a server has made.
  *
  * <p>{@code slop.shots} is a list of steps separated by semicolons, or {@code @} and the path of a
  * file with one, as a long list doesn't fit on a command line. Each is a tick and then a command or
@@ -459,6 +460,11 @@ public final class BossShots implements ClientModInitializer {
     }
 
     private static void open(Minecraft game) {
+        String world = System.getProperty("slop.shots.world", "");
+        if (!world.isEmpty()) {
+            game.createWorldOpenFlows().openWorld(world, game::stop);
+            return;
+        }
         GameRules rules = new GameRules();
         rules.getRule(GameRules.RULE_DOMOBSPAWNING).set(false, null);
         rules.getRule(GameRules.RULE_DAYLIGHT).set(false, null);

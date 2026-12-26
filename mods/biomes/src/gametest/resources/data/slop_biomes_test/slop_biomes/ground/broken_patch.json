@@ -1,0 +1,8 @@
+{
+  "patches": {
+    "minecraft:mud": {
+      "share": 0.1,
+      "shape": "round"
+    }
+  }
+}
