@@ -1,13 +1,16 @@
 package io.github.virtuouz.slop.armor.client.shell;
 
+import com.google.gson.Gson;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Stream;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.texture.OverlayTexture;
+import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
@@ -78,10 +81,12 @@ final class ShellModel {
     };
 
     private final float[][] faces;
+    private final float[][][] gems;
     private final boolean[] has = new boolean[Layer.values().length * PIECES];
 
-    private ShellModel(float[][] faces) {
+    private ShellModel(float[][] faces, float[][][] gems) {
         this.faces = faces;
+        this.gems = gems;
         int each = faces.length / has.length;
         for (int i = 0; i < faces.length; i++) {
             has[i / each] |= faces[i].length > 0;
@@ -128,7 +133,28 @@ final class ShellModel {
                 System.arraycopy(group.get(j), 0, faces[i], j * FACE, FACE);
             }
         }
-        return new ShellModel(faces);
+        return new ShellModel(faces, gems(file));
+    }
+
+    private static float[][][] gems(JsonObject file) {
+        if (!file.has("gems")) {
+            return new float[0][][];
+        }
+        float[][][] gems = new Gson().fromJson(file.get("gems"), float[][][].class);
+        if (gems.length != PIECES
+                || !Stream.of(gems).flatMap(Stream::of).allMatch(place -> place.length == 3)) {
+            throw new IllegalArgumentException("Gems need x, y and z for each of four pieces");
+        }
+        return gems;
+    }
+
+    /**
+     * Where a gem sits, in the pixels of the part it is on, or null if the model doesn't say.
+     *
+     * @param place 0 for the first gem, 1 for the second
+     */
+    float @Nullable [] gem(int piece, int place) {
+        return piece < gems.length && place < gems[piece].length ? gems[piece][place] : null;
     }
 
     private static void add(float[] n, int wide, int high, List<List<float[]>> to) {

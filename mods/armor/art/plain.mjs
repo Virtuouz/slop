@@ -5,7 +5,7 @@ import { mix, sh, wearer } from './suit.mjs';
 
 export const UNDER = [57, 54, 60], SOLE = [58, 46, 42], VIOLET = [168, 76, 244], LILAC = [206, 150, 255], HOT = [248, 236, 255];
 // Straps and cloth by rarity, as on the grips of weapons: leather, then black, then oxblood.
-export const strap = (form) => (form >= 4 ? [104, 34, 38] : form >= 3 ? [47, 44, 58] : [104, 66, 46]);
+export const strap = (form) => [[104, 66, 46], [80, 56, 50], [47, 44, 58], [84, 34, 42], [104, 34, 38]][form - 1];
 
 /** Forged metal: clean, lit from above, with a rolled edge. rivets: at the corners. flute: ridges. */
 const forged = (light, dark, bright) => ({ rivets = 0, flute = 0 } = {}) => (f, w, h, r) => {
@@ -31,15 +31,25 @@ export const dim = forged([74, 73, 88], [40, 38, 50], [124, 122, 146]);
 export const old = forged([128, 132, 154], [66, 69, 92], [184, 190, 208]);
 export const gold = () => forged([216, 174, 88], [146, 102, 44], [246, 227, 160])();
 
-/** Rings in rows: a glint on every other ring, moved by one from row to row, and the shadow between the rows. */
-export const mail = ({ hem, points = 0, k = 1 } = {}) => (f, w, h) => (x, y) => {
-    const wide = f !== 'up' && f !== 'down', row = y >> 1;
-    let c = y % 2 ? ((x + row) % 2 ? [84, 86, 98] : [96, 99, 111]) : (x + row) % 2 ? [146, 149, 161] : [114, 117, 130];
-    c = sh(c, k * (1.08 - 0.24 * (h > 1 ? y / (h - 1) : 0)));
-    const gap = points && x % 4 > 1;
-    if (wide && hem && y === h - (gap ? 2 : 1)) c = hem;
+// Of rings: lit side, shaded side, what lies between them, and the hole.
+export const IRON = [[178, 181, 192], [116, 119, 132], [92, 95, 107], [44, 44, 54]];
+export const HUSK = [[146, 150, 174], [94, 97, 122], [74, 77, 102], [34, 33, 50]];
+const RING = ['###.', '#o#.', '.###', '.#o#'];
+/**
+ * Rings three pixels wide round a dark hole, each row moved by half a ring: from afar the holes still show.
+ *
+ * @param points the lower edge is ragged
+ * @param lit for how many rows above the lower edge light stands in the holes, and the edge itself is light
+ */
+export const mail = ({ of = IRON, hem = of[0], points = 0, k = 1, lit = 0 } = {}) => (f, w, h) => (x, y) => {
+    const wide = f !== 'up' && f !== 'down', gap = points && x % 4 > 1, low = h - (gap ? 2 : 1), at = RING[y % 4][(x + 1) % 4];
+    let c = at === 'o' ? of[3] : at === '#' ? (y % 2 ? of[1] : of[0]) : of[2];
+    c = sh(c, k * (1.06 - 0.2 * (h > 1 ? y / (h - 1) : 0)));
+    if (gap && wide && y > low) return [0, 0, 0, 0, 0];
+    if (wide && lit && (y === low || (at === 'o' && y > low - lit))) return [...(y === low && x % 3 ? LILAC : VIOLET), 1];
+    if (wide && hem && y === low) c = sh(hem, 0.94);
     if (f === 'down') c = sh(c, 0.5);
-    return [...c, 0, gap && wide && y === h - 1 ? 0 : 1];
+    return [...c, 0];
 };
 
 /** One turn of a strip of cloth: a lit upper edge, a dark lower one, a weave. */
@@ -87,16 +97,26 @@ export const tiles = (f, w, h, r) => {
         return [...sh(c, f === 'down' ? 0.6 : 1), 0];
     };
 };
+/** Strings of knucklebones beside each other. loose: how many rows above the lower edge they hang apart. */
+export const beads = ({ k = 1, loose = 0 } = {}) => (f, w, h, r) => {
+    const g = [...Array(w)].map(() => 0.9 + r() * 0.16), end = [...Array(w)].map(() => (loose ? Math.floor(r() * 2) : 0));
+    return (x, y) => {
+        const wide = f !== 'up' && f !== 'down', odd = x % 2, at = (y + 2 * odd) % 4;
+        if (wide && loose && (y >= h - end[x] || (odd && y >= h - loose))) return [0, 0, 0, 0, 0];
+        if (at === 3) return [...sh([124, 84, 70], k * (odd ? 0.72 : 0.95)), 0];
+        return [...sh(mix(IVORY, HORN, (odd ? 0.45 : 0) + at * 0.2), k * g[x] * (f === 'down' ? 0.6 : 1) * (1 - 0.16 * (y / h))), 0];
+    };
+};
 const SINEW = [156, 84, 78];
 export const sinew = strip(SINEW);
 export const dark = () => () => () => [15, 13, 19, 0];
 
-/** Light that has weight: it drifts, white at heart, violet where it thins. */
+/** Light that has weight: it drifts, pale at heart, violet where it thins. */
 export const light = (f, w, h, r) => {
     const a = r() * 6, b = r() * 6;
     return (x, y) => {
-        const v = 0.5 + 0.5 * Math.sin(x * 0.75 + a + 1.3 * Math.sin(y * 0.55 + b));
-        return [...(v > 0.97 ? HOT : mix([138, 58, 226], LILAC, v * v)), 1];
+        const v = 0.5 + 0.5 * Math.sin(x * 0.42 + a + Math.sin(y * 0.4 + b));
+        return [...(v > 0.985 ? mix(LILAC, HOT, 0.3) : mix([128, 52, 214], LILAC, v * v * 0.8)), 1];
     };
 };
 export const rim = () => () => () => [...VIOLET, 1];

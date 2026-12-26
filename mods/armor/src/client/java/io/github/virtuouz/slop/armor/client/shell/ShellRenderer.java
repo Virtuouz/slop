@@ -114,7 +114,8 @@ public final class ShellRenderer implements ArmorRenderer {
         }
     }
 
-    private static ShellModels.Look look(ItemStack stack) {
+    @Nullable
+    static ShellModels.Look look(ItemStack stack) {
         var level = Minecraft.getInstance().level;
         long now = level == null ? 0 : level.getGameTime();
         Known known = KNOWN.get(stack);

@@ -1,6 +1,10 @@
 {
   "weight": "medium",
-  "look": "slop_armor:bone_set",
+  "look": "slop_armor:mail_metal",
+  "looks": {
+    "slop_core:bone": "slop_armor:mail_bone",
+    "slop_core:arcane": "slop_armor:mail_arcane"
+  },
   "cost": 6,
   "found": 10,
   "materials": {

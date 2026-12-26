@@ -33,8 +33,9 @@ function deepest(m, pose) {
     return found;
 }
 
-const suits = { bone, rift, wrap: wrap.metal, mail: mailcoat.metal, plate: plate.metal, plate_bone: plate.bone, plate_arcane: plate.arcane };
-for (const [name, make] of Object.entries(suits)) for (const tier of [1, 3, 5]) for (const slim of [false, true]) {
+const suits = { bone, rift };
+for (const [cut, make] of Object.entries({ wrap, mail: mailcoat, plate })) for (const k of ['metal', 'bone', 'arcane']) suits[`${cut}_${k}`] = make[k];
+for (const [name, make] of Object.entries(suits)) for (const tier of [1, 2, 3, 4, 5]) for (const slim of [false, true]) {
     const m = make(tier, slim), bare = Object.fromEntries(Object.keys(poses).map((k) => [k, null])), still = deepest(m, null), plain = make(tier, slim);
     // The wearer alone also runs into himself in these poses; that is not the armor's doing.
     for (const b of plain.bones) b.cubes = b.cubes.slice(0, b.name.startsWith('skirt') ? 0 : 1);

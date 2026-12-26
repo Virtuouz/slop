@@ -1,5 +1,5 @@
-// node export.mjs [family]: writes the models and textures of the families into the mod. The ordinary shells, such as
-// plate_metal, are a sample so far (#315) and are only written when named; sample: all of them.
+// node export.mjs [family]: writes the models and textures of all families into the mod, or of one, such as bone_set or
+// plate_metal.
 //
 // A model is a list of boxes in the pixels of the player model's own parts, the way the game counts them: x to the
 // wearer's left, y down, z backward. Boxes are whole cubes; only the faces somebody can see are drawn.
@@ -15,7 +15,7 @@ import * as wrap from './wrap.mjs';
 
 const assets = fileURLToPath(new URL('../src/main/resources/assets/slop_armor/', import.meta.url));
 const families = { bone_set: bone, rift_set: rift };
-const sample = { wrap_metal: wrap.metal, mail_metal: mailcoat.metal, plate_metal: plate.metal, plate_bone: plate.bone, plate_arcane: plate.arcane };
+for (const [cut, make] of Object.entries({ wrap, mail: mailcoat, plate })) for (const k of ['metal', 'bone', 'arcane']) families[`${cut}_${k}`] = make[k];
 const named = process.argv[2];
 const PIECES = ['helmet', 'chestplate', 'leggings', 'boots'];
 // Order and names as in ShellModel.Limb. A joint is where the limb bends, down from the part's own top.
@@ -25,6 +25,32 @@ const PARTS = {
     leg_r: { at: [2, 12], top: 12, joint: 6 }, leg_l: { at: [-2, 12], top: 12, joint: 6 },
     skirt_front: { at: [0, 13, -2], top: 13 }, skirt_back: { at: [0, 13, 2], top: 13 },
 };
+// Where gems sit on the ordinary shells, as the game counts, with x to the wearer's left: on what lies frontmost there,
+// whichever that is in each form. The named sets have their places in ShellGems.
+const GEMS = {
+    helmet: { part: 'head', at: [[0, 31.5], [0, 33.4]] }, chestplate: { part: 'body', at: [[0, 21], [0, 17]] },
+    leggings: { part: 'body', at: [[-2.6, 11.4], [2.6, 11.4]], any: true }, boots: { part: 'leg', at: [[-2, 4], [2, 4]] },
+};
+/** The z of the frontmost face that a ray from the front meets at x, y, or null. */
+function front(quads, x, y) {
+    let best = null;
+    for (const { p, n } of quads) {
+        if (Math.abs(n[2]) < 0.3) continue;
+        const z = p[0][2] - (n[0] * (x - p[0][0]) + n[1] * (y - p[0][1])) / n[2], d = [x - p[0][0], y - p[0][1], z - p[0][2]];
+        const on = [p[1], p[3]].every((q) => { const e = q.map((v, i) => v - p[0][i]), t = d.reduce((s, v, i) => s + v * e[i], 0) / e.reduce((s, v) => s + v * v, 0); return t >= 0 && t <= 1; });
+        if (on && (best === null || z < best)) best = z;
+    }
+    return best;
+}
+function gems(quads) {
+    return PIECES.map((piece) => GEMS[piece].at.map(([x, y]) => {
+        const { part: name, any } = GEMS[piece], own = quads.filter((q) => q.c.piece === piece && q.c.only !== 2 && (any || part(q.c).startsWith(name)));
+        // There may be a gap just there; then a little higher or lower.
+        const at = [0, -0.4, 0.4, -0.8, 0.8].map((up) => [y + up, front(own, -x, y + up)]).find(([, z]) => z !== null);
+        if (!at) throw new Error(`no place for a gem on the ${piece}`);
+        return [name === 'leg' ? 0 : x, PARTS[name === 'leg' ? 'leg_r' : name].top - at[0], at[1]].map(r2);
+    }));
+}
 const NAMES = Object.keys(PARTS), SIDES = Object.keys(FACES);
 const r2 = (v) => Math.round(v * 100) / 100 + 0;
 
@@ -52,8 +78,8 @@ function level(c, y) {
     return joint ? Math.max(0, Math.min(4, Math.round(top - y - (joint - 2)))) : 0;
 }
 
-for (const [name, suit] of Object.entries(named ? { ...families, ...sample } : families)) {
-    if (named && (named === 'sample' ? !sample[name] : name.replace('_set', '') !== named)) continue;
+for (const [name, suit] of Object.entries(families)) {
+    if (named && name !== named) continue;
     for (let tier = 1; tier <= 5; tier++) {
         const m = boxes((slim) => suit(tier, slim)), quads = m.quads(), by = new Map();
         for (const q of quads) by.set(q.c, [...(by.get(q.c) ?? []), q]);
@@ -102,7 +128,7 @@ for (const [name, suit] of Object.entries(named ? { ...families, ...sample } : f
         const dir = `${assets}shell_models/`, tex = `${assets}textures/entity/shell/`;
         fs.mkdirSync(dir, { recursive: true });
         fs.mkdirSync(tex, { recursive: true });
-        fs.writeFileSync(`${dir}${name}_${tier}.json`, `{"texture":[${m.tw},${m.th}],"boxes":[\n${list.map((b) => JSON.stringify(b)).join(',\n')}\n]}\n`);
+        fs.writeFileSync(`${dir}${name}_${tier}.json`, `{"texture":[${m.tw},${m.th}],${name.endsWith('_set') ? '' : `"gems":${JSON.stringify(gems(quads))},`}"boxes":[\n${list.map((b) => JSON.stringify(b)).join(',\n')}\n]}\n`);
         fs.writeFileSync(`${tex}${name}_${tier}.png`, png(m.tw, m.th, m.tex));
         const glow = new Uint8ClampedArray(m.glow.length);
         for (let i = 0; i < glow.length; i += 4) if (m.glow[i + 3] > 90) { const k = m.glow[i + 3] / 255; glow.set([m.glow[i] * k, m.glow[i + 1] * k, m.glow[i + 2] * k, 255], i); }
