@@ -17,7 +17,7 @@ At a workbench, pick the tab Lining and pay with the lining's material. The old 
 The tooltip of a piece you wear also sums up everything you wear.
 
 ## bone_set
-Heavy armor, dug up rather than forged. Common, it is hide with ribs tied over it. The rarer it is, the more it lives: a skull closes over your face, an eye opens in your chest, and the arms on your back begin to move. Heavy armor makes blocks better and rolls dearer.
+Heavy armor, dug up rather than forged. Common, it is hide with ribs tied over it. The rarer it is, the more it lives: a skull closes over your face, an eye opens in your chest, the arms on your back begin to move, and the embers in its bones glow up and fade. Heavy armor makes blocks better and rolls dearer.
 
 ## bone_set_two
 A hit that takes {hit%} of your health knocks a rib off you, and it lands a few steps away. Reach it within {lies} s and step on it: your next blow pins what it hits to the ground for {pins} s. A boss is only slowed.

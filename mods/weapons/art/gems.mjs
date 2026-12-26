@@ -4,6 +4,7 @@ import path from 'node:path';
 import url from 'node:url';
 import zlib from 'node:zlib';
 import { stone } from './stone.mjs';
+import { embers, save as saveMoving } from '../../../core/art/moving.mjs';
 
 const assets = path.join(path.dirname(url.fileURLToPath(import.meta.url)), '../src/main/resources/assets/slop_weapons/textures');
 
@@ -142,9 +143,7 @@ save('particle/shade.png', 32, (x, y) => {
 });
 
 // A wither skeleton's bone: charred, snapped off into a splinter, embers still in its cracks.
-map('item/wither_bone.png', {
-    o: [24, 20, 24], d: [44, 39, 44], m: [66, 59, 63], l: [94, 86, 86], h: [130, 120, 114], r: [142, 48, 22], g: [236, 128, 44],
-}, [
+const witherBone = [
     '..............o.',
     '.............oho',
     '............ohlo',
@@ -161,7 +160,14 @@ map('item/wither_bone.png', {
     '...odmmrdoo.....',
     '..ohlmdodmlo....',
     '...ooo..ooo.....',
-]);
+];
+map('item/wither_bone.png', {
+    o: [24, 20, 24], d: [44, 39, 44], m: [66, 59, 63], l: [94, 86, 86], h: [130, 120, 114], r: [142, 48, 22], g: [236, 128, 44],
+}, witherBone);
+// The glow runs down through the marrow. Wide cracks get hot, narrow ones only smolder.
+const inCracks = (letter, hot) =>
+    witherBone.flatMap((row, y) => [...row].flatMap((c, x) => (c === letter ? [[x, y, hot, y * 0.045]] : [])));
+saveMoving(path.join(assets, '..'), 'wither_bone', embers(16, [...inCracks('r', 0.6), ...inCracks('g', 0.95)]));
 
 // A boss's bone: a thick knuckled joint, grown over with thorns and torn sinew.
 map('item/boss_bone.png', {

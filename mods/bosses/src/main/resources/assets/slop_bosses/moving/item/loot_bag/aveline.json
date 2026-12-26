@@ -1,0 +1,9 @@
+{
+  "still": "slop_bosses:item/loot_bag/aveline",
+  "loops": [
+    {
+      "frames": "slop_bosses:item/loot_bag/aveline_moving",
+      "millis": 180
+    }
+  ]
+}

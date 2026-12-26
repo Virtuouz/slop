@@ -1,5 +1,5 @@
 // One of our weapons, put together from its drawn layers the way the game does it: the layers and
-// colors as in WeaponLook.java and MaterialColors.java, the shape as in WeaponModel.java. The page
+// colors as in WeaponLook.java and MaterialColors.java, the shape as in PixelMesh.java. The page
 // and the build, which draws the small pictures, share it.
 const GRAYS = [40, 90, 140, 190, 240], FLECK = 115, DARK = [0x0e, 0x0a, 0x12], SHINE = [0xff, 0xfa, 0xeb], WHITE = [255, 255, 255];
 const parts = color => [color >> 16, (color >> 8) & 255, color & 255];

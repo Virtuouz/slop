@@ -1,5 +1,9 @@
 # Unreleased
 
+- Looks that move (`assets/<namespace>/moving`, `core.client.look`): items with loops of frames and pixels that
+  shine in the dark, blocks with faces that shine, and one clock for all of it (`LookClock`), which stands still
+  while the game is paused. The model of a picture (`PixelMesh`, `api.look.Picture`) moved here from Slop Weapons.
+  This is 0.35.0.
 - New in 0.34.0:
   - `GearScore` and `ScoreRange` (`api.gear.score`): one hidden number for how good a piece of gear is, which loot
     asks for. `GearMod.score` answers for a mod's pieces. `Tiers` and `TierRange` are gone, and a `LootRequest`

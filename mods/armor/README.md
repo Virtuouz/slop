@@ -558,11 +558,12 @@ or `brake`.
 **Looks** are for resource packs: for each form, `assets/<pack>/shell_models/<look>_<form>.json` with
 `textures/entity/shell/<look>_<form>.png` and `..._glow.png`. The number is the form that the piece's rarity names, 1 to 5. The files are the same. `mods/armor/art/export.mjs` writes ours.
 Every look keeps to the same seams at neck, waist, wrist and ankle (`SEAMS` in `art/suit.mjs`), so that
-pieces of different shells can be worn together.
+pieces of different shells can be worn together. A box with a 23rd number is an ember and breathes: the number
+is how much later than others, as a part of a breath. In `art/looks.mjs` a material is one with `ember = true`.
 
 A model file may name `gems`: for helmet, chest, leggings and boots two places each, in pixels from the
 joint (to the wearer's left, down, back). Without it a gem sits where the two sets have theirs. With
-`"pulses": true` its light swells and fades slowly.
+`"pulses": true` its light swells and fades slowly, by `LookClock` like everything else that moves by itself.
 
 A piece's parts are its component `slop_armor:fit`: a `shell`, or a `cut` and a `material`, and a `lining`.
 `spell` is kept for later:
