@@ -2,7 +2,7 @@
   "slop_armor": {
     "boss_chance": 1.0,
     "chest_chance": 0.25,
-    "config_version": 1,
+    "config_version": 2,
     "crafted_chance": 0.25,
     "crafted_max_rarity": "rare",
     "effects": {
@@ -33,7 +33,7 @@
         2
       ]
     },
-    "free_pieces": false,
+    "free_pieces": true,
     "gem_chests": {
       "minecraft:chests/abandoned_mineshaft": "slop_armor:gems/webs",
       "minecraft:chests/ancient_city": "slop_armor:gems/deep",
