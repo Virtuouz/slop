@@ -1,0 +1,16 @@
+{
+  "still": "rift_step.webp",
+  "width": 960,
+  "height": 540,
+  "filmed": "2026-12-26",
+  "from": [
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/animations/look/enderman/enderman_iron.animation.json#animations/rift_step",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/geo/look/enderman/enderman_iron.geo.json",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/enderman/enderman_iron.png",
+    "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/EndermanAbilities.java#RiftStep"
+  ],
+  "fingerprint": "686b7cd36c12ee7f",
+  "video": "rift_step.mp4",
+  "asset": "enderman-rift_step-71611cbd.mp4",
+  "sha256": "71611cbd2bcf6d76c6ac24ae26ee88ec4a100e5ad4fac637c0af6a9276cfb3dd"
+}

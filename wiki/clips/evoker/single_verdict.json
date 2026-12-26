@@ -1,0 +1,16 @@
+{
+  "still": "single_verdict.webp",
+  "width": 960,
+  "height": 540,
+  "filmed": "2026-12-26",
+  "from": [
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/animations/look/evoker/evoker_diamond.animation.json#animations/single_verdict",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/geo/look/evoker/evoker_diamond.geo.json",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/evoker/evoker_diamond.png",
+    "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/EvokerAbilities.java#SingleVerdict"
+  ],
+  "fingerprint": "16e0b16346bf5ebb",
+  "video": "single_verdict.mp4",
+  "asset": "evoker-single_verdict-62523aff.mp4",
+  "sha256": "62523afff75f53913b744c20b4badecd2e0a5eb8fe5bde496cab80ecf532408a"
+}

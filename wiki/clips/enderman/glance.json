@@ -1,0 +1,16 @@
+{
+  "still": "glance.webp",
+  "width": 960,
+  "height": 540,
+  "filmed": "2026-12-26",
+  "from": [
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/animations/look/enderman/enderman_diamond.animation.json#animations/glance",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/geo/look/enderman/enderman_diamond.geo.json",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/enderman/enderman_diamond.png",
+    "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/EndermanAbilities.java#Glance"
+  ],
+  "fingerprint": "5f7d83852a27e879",
+  "video": "glance.mp4",
+  "asset": "enderman-glance-1e5aa66c.mp4",
+  "sha256": "1e5aa66c5a2c63265d3ba57f61b9697cbd0dfc0a2734a832ef944fdd4f47746f"
+}

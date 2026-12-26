@@ -1,0 +1,16 @@
+{
+  "still": "ash_step.webp",
+  "width": 960,
+  "height": 540,
+  "filmed": "2026-12-26",
+  "from": [
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/animations/look/witch/witch_diamond.animation.json#animations/ash_step",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/geo/look/witch/witch_diamond.geo.json",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/witch/witch_diamond.png",
+    "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/WitchAbilities.java#AshStep"
+  ],
+  "fingerprint": "4996b39080154aae",
+  "video": "ash_step.mp4",
+  "asset": "witch-ash_step-462ce14f.mp4",
+  "sha256": "462ce14f9d4127c14c2ea01a6518fcf78f14ecdcbb24d99fa2ebc6526f51bef3"
+}

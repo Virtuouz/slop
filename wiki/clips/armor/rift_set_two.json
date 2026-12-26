@@ -1,0 +1,14 @@
+{
+  "still": "rift_set_two.webp",
+  "width": 960,
+  "height": 540,
+  "filmed": "2026-12-26",
+  "from": [
+    "mods/armor/src/main/resources/data/slop_armor/slop_armor/shell/rift_set.json",
+    "mods/armor/src/main/java/io/github/virtuouz/slop/armor/impl/shell/Families.java"
+  ],
+  "fingerprint": "22935ae6fcd9ffd1",
+  "video": "rift_set_two.mp4",
+  "asset": "armor-rift_set_two-cc192a81.mp4",
+  "sha256": "cc192a8164b48d84b5e9b6e17448f416ab6cdab50aafd31bdbd4218d45f19b44"
+}

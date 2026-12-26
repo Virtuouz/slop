@@ -1,0 +1,16 @@
+{
+  "still": "fang_cross.webp",
+  "width": 960,
+  "height": 540,
+  "filmed": "2026-12-26",
+  "from": [
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/animations/look/evoker/evoker_iron.animation.json#animations/fang_cross",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/geo/look/evoker/evoker_iron.geo.json",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/evoker/evoker_iron.png",
+    "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/EvokerAbilities.java#FangCross"
+  ],
+  "fingerprint": "7bdf2c85b6acac69",
+  "video": "fang_cross.mp4",
+  "asset": "evoker-fang_cross-9942d044.mp4",
+  "sha256": "9942d0444de3c88824526143cf6550b04f76f0c369f645ecd567fe97ab5ac98a"
+}

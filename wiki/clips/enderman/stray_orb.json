@@ -1,0 +1,16 @@
+{
+  "still": "stray_orb.webp",
+  "width": 960,
+  "height": 540,
+  "filmed": "2026-12-26",
+  "from": [
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/animations/look/enderman/enderman_iron.animation.json#animations/stray_orb",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/geo/look/enderman/enderman_iron.geo.json",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/enderman/enderman_iron.png",
+    "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/EndermanAbilities.java#StrayOrb"
+  ],
+  "fingerprint": "ec32e909c1c50d20",
+  "video": "stray_orb.mp4",
+  "asset": "enderman-stray_orb-54d467a1.mp4",
+  "sha256": "54d467a132ff4f5f087ee7fc59f48b4f8362bb8d16e24b80a2eadc217e354dde"
+}

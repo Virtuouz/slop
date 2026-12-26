@@ -1,0 +1,16 @@
+{
+  "still": "lantern_thread.webp",
+  "width": 960,
+  "height": 540,
+  "filmed": "2026-12-26",
+  "from": [
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/animations/look/witch/witch_diamond.animation.json#animations/lantern_thread",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/geo/look/witch/witch_diamond.geo.json",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/witch/witch_diamond.png",
+    "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/WitchAbilities.java#LanternThread"
+  ],
+  "fingerprint": "aecedf5afd82f438",
+  "video": "lantern_thread.mp4",
+  "asset": "witch-lantern_thread-c055e80d.mp4",
+  "sha256": "c055e80d15a893d4ac25aac79ed5cea5015ed9088362e8b70a4bc7ded9c228e3"
+}

@@ -1,0 +1,16 @@
+{
+  "still": "silk_strand.webp",
+  "width": 960,
+  "height": 540,
+  "filmed": "2026-12-26",
+  "from": [
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/animations/look/spider/spider_iron.animation.json#animations/silk_strand",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/geo/look/spider/spider_iron.geo.json",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/spider/spider_iron.png",
+    "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/SpiderAbilities.java#SilkStrand"
+  ],
+  "fingerprint": "6857a654ae442cc0",
+  "video": "silk_strand.mp4",
+  "asset": "spider-silk_strand-cb96c66a.mp4",
+  "sha256": "cb96c66a846dcf3fedf96f3f77dc4ef19a3a8c9cf3bafbff8b18bd4c4a18a3ba"
+}

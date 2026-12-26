@@ -1,0 +1,16 @@
+{
+  "still": "second_fuse.webp",
+  "width": 960,
+  "height": 540,
+  "filmed": "2026-12-26",
+  "from": [
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/animations/look/creeper/creeper_diamond.animation.json#animations/burnt_out",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/geo/look/creeper/creeper_diamond.geo.json",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/creeper/creeper_diamond.png",
+    "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/CreeperAbilities.java#SecondFuse"
+  ],
+  "fingerprint": "30151876f4b46323",
+  "video": "second_fuse.mp4",
+  "asset": "creeper-second_fuse-18a0e8fa.mp4",
+  "sha256": "18a0e8fada13b59598a42766212843a8afdd4859e0bdc573a738e35ded0c650f"
+}
