@@ -1,7 +1,7 @@
 // The ultra greatsword's great blades: slabs longer than their bearer is tall, dragged over the ground.
-// The coulter is drawn in full, steel, bone and arcane, each in five forms; the lid and the stump are
-// drafts in steel (#360). The game has none of this yet. Same space as pix.mjs, but on a field of 64
-// units, 64 pixels wide, so that its pixels stay about as large as those of the other weapons.
+// The Coulter is drawn in steel, bone and arcane, each in five forms. The Lid and the Stump are
+// drafts in steel (#360). Same space as pix.mjs, but on a field of 64 units, 64 pixels wide,
+// so that its pixels stay about as large as those of the other weapons.
 //
 // THE JOINT. Head and handle are parts of their own, drawn around u 0, v 0. The handle ends there,
 // JOINT.wide across and JOINT.thick deep, and every head begins with a collar or guard that covers it

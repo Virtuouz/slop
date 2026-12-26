@@ -1,5 +1,8 @@
 # Unreleased
 
+- A drawn pose can drag a blade over the ground. Its back follows the steps behind the player.
+  Needs Slop Core 0.39.0.
+
 - With Slop Titles the stagger bar of a boss lies inside its styled boss bar.
 - An attack can carry the player over the ground, as part of the swing, and the movement keys can
   direct it: ahead, back or to a side, each with its own distance, hop, shape, timing and look. It

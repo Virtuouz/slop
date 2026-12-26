@@ -178,7 +178,8 @@ public final class TwoHandedPairGameTest implements FabricGameTest {
     @GameTest(template = EMPTY_STRUCTURE)
     public void onlyTwoHandedWeaponsRollIt(GameTestHelper helper) {
         var registries = helper.getLevel().registryAccess();
-        for (String type : new String[] {"hammer", "sword", "dagger"}) {
+        var random = net.minecraft.util.RandomSource.create(361);
+        for (String type : new String[] {"hammer", "sword", "dagger", "ultra_greatsword"}) {
             boolean rolled = false;
             for (int i = 0; i < 600; i++) {
                 ItemStack stack =
@@ -189,13 +190,15 @@ public final class TwoHandedPairGameTest implements FabricGameTest {
                                                 Optional.empty(),
                                                 Optional.empty()),
                                         registries,
-                                        helper.getLevel().getRandom())
+                                        random)
                                 .orElseThrow();
                 rolled |=
                         Weapons.data(stack).effects().stream()
                                 .anyMatch(effect -> effect.id().equals(id(LIGHT)));
             }
-            helper.assertTrue(rolled == type.equals("hammer"), type + ": " + rolled);
+            helper.assertTrue(
+                    rolled == (type.equals("hammer") || type.equals("ultra_greatsword")),
+                    type + ": " + rolled);
         }
         helper.succeed();
     }

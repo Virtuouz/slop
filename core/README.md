@@ -328,6 +328,9 @@ For items that are vanilla's or another mod's, there is more:
   commands for it share.
 - `LootRequests.addTo` adds items to what other mods ask for, such as a boss's reward.
 - `SyncedSettings` (`api.config`) sends the settings that tooltips need to players.
+- A held item model can implement `BladeModel` (`api.combat`). Its optional outline gives the grip
+  from the center of the picture, the length from there to the tip, and points along the back of
+  the blade, all in widths of the picture. Slop Combat uses them to rest the blade on the ground.
 - `ArmorWeight.provide` (`api.combat`) tells the combat engine what a player's armor changes about
   rolls, stamina, blocks and knockback. Without the engine nobody asks.
 - `WeaponGuard.provide` (`api.combat`) does the same for what a single weapon changes about blocks.

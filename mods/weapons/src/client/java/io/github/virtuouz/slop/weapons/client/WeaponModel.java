@@ -1,9 +1,11 @@
 package io.github.virtuouz.slop.weapons.client;
 
+import io.github.virtuouz.slop.core.api.combat.BladeModel;
 import io.github.virtuouz.slop.weapons.impl.look.Picture;
 import io.github.virtuouz.slop.weapons.impl.look.WeaponLook;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.OptionalDouble;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.block.model.BakedQuad;
@@ -23,7 +25,7 @@ import org.joml.Vector3f;
  * One weapon as a model: every pixel of its picture a box as thick as the picture says, in one
  * plain sprite tinted to the pixel's color.
  */
-public final class WeaponModel implements BakedModel {
+public final class WeaponModel implements BakedModel, BladeModel {
     /** One that shines in the dark. */
     public static final class GlowingQuad extends BakedQuad {
         private GlowingQuad(int[] data, int color, Direction side, TextureAtlasSprite sprite) {
@@ -39,18 +41,26 @@ public final class WeaponModel implements BakedModel {
     private final TextureAtlasSprite sprite;
     private final BakedModel base;
     private final WeaponModel icon;
+    private final Optional<Outline> outline;
+
+    @Override
+    public Optional<Outline> outline() {
+        return outline;
+    }
 
     private WeaponModel(
             List<BakedQuad> quads,
             ItemTransforms transforms,
             TextureAtlasSprite sprite,
             BakedModel base,
-            WeaponModel icon) {
+            WeaponModel icon,
+            Optional<Outline> outline) {
         this.quads = quads;
         this.transforms = transforms;
         this.sprite = sprite;
         this.base = base;
         this.icon = icon;
+        this.outline = outline;
     }
 
     /**
@@ -69,8 +79,8 @@ public final class WeaponModel implements BakedModel {
         // How far the drawn grip is from where hands hold.
         Vector3f delta =
                 new Vector3f(
-                        GRIP - (float) (look.gripX() / WeaponLook.SIZE - 0.5),
-                        GRIP - (float) (0.5 - look.gripY() / WeaponLook.SIZE),
+                        GRIP - (float) (look.gripX() / look.picture().size() - 0.5),
+                        GRIP - (float) (0.5 - look.gripY() / look.picture().size()),
                         0);
         float third = (float) size.orElse(1);
         ItemTransforms held =
@@ -83,8 +93,11 @@ public final class WeaponModel implements BakedModel {
                         from.gui,
                         from.ground,
                         from.fixed);
-        WeaponModel icon = new WeaponModel(quads(look.icon(), sprite), held, sprite, base, null);
-        return new WeaponModel(quads(look.picture(), sprite), held, sprite, base, icon);
+        WeaponModel icon =
+                new WeaponModel(
+                        quads(look.icon(), sprite), held, sprite, base, null, Optional.empty());
+        return new WeaponModel(
+                quads(look.picture(), sprite), held, sprite, base, icon, look.outline());
     }
 
     /** For the smallest inventory size. */
@@ -272,8 +285,8 @@ public final class WeaponModel implements BakedModel {
             float x1 = (float) (x + width) / size;
             float y1 = 1 - (float) y / size;
             float y0 = 1 - (float) (y + height) / size;
-            float z0 = 0.5F - depth(x, y) / 64.0F;
-            float z1 = 0.5F + depth(x, y) / 64.0F;
+            float z0 = 0.5F - depth(x, y) / (2.0F * Math.max(32, size));
+            float z1 = 0.5F + depth(x, y) / (2.0F * Math.max(32, size));
             float[] corners =
                     switch (side) {
                         case SOUTH -> new float[] {x0, y1, z1, x0, y0, z1, x1, y0, z1, x1, y1, z1};

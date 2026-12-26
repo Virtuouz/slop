@@ -1,5 +1,8 @@
 # Unreleased
 
+- New in 0.39.0, a held model can tell Slop Combat where its grip and the back of its blade are
+  through `BladeModel` in `api.combat`.
+
 - New in 0.34.0:
   - `GearScore` and `ScoreRange` (`api.gear.score`): one hidden number for how good a piece of gear is, which loot
     asks for. `GearMod.score` answers for a mod's pieces. `Tiers` and `TierRange` are gone, and a `LootRequest`
