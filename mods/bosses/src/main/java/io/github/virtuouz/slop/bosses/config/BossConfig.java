@@ -45,7 +45,22 @@ public record BossConfig(
      * the file once she is part of the fight.
      */
     public static final BossSettings MORWENNA_BEAST =
-            new BossSettings(800, 8, 1, 1.6, List.of(), 6, 1.5, 25, 250, 0, 0, 0, 48, 32, 64, 3.4);
+            new BossSettings(
+                    800,
+                    8,
+                    1,
+                    1.6,
+                    List.of(),
+                    6,
+                    1.5,
+                    25,
+                    250,
+                    0,
+                    new ScoreRange(0, 0),
+                    48,
+                    32,
+                    64,
+                    3.4);
 
     /** A field for each boss, so that each has its own defaults. */
     public record Numbers(

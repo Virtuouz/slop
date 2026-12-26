@@ -1,32 +1,43 @@
 // Morwenna's last form (#393): the beast of the eclipse that was inside her, on the bones the game moves. The look is the
-// one the owner chose in the sixth round (#354), "the hands": the scythes grew out of the arms of a woman.
+// one the owner chose from the sixth round (#354), "the gown": her wedding gown, burned into her. Her skirt, sleeves and veil
+// hang in strips, each a bone or a chain of them.
 // `node morwenna_beast.mjs` writes the finished files into the mod's assets and morwenna_beast.bbmodel beside the scripts.
 // morwenna_beast_anims.mjs moves her. Model units, 16 to a block. She faces -z and +x is her right.
 //
 // Every bone stands along the axes of the world while she is at rest, so a turn of a bone is a turn away from this pose.
 import fs from'node:fs';import{pathToFileURL}from'node:url';
 import{png}from'../../../mob-affixes/art/scripts/lib.mjs';import{sh,mix}from'../../../mob-affixes/art/scripts/kit.mjs';import{hb}from'./morwenna_lib.mjs';import{geo,hair,thorn}from'./morwenna.mjs';
-import{Frame,RIM,reach,add,sub,mul,cross,len,unit,lerp,hot,ember,both}from'./morwenna_beast_ideas.mjs';
-import{facet,tip}from'./morwenna_beast2_ideas.mjs';import{Bride,face,TEAR,BREAKS}from'./morwenna_beast4_ideas.mjs';
-import{animate}from'./morwenna_beast_anims.mjs';
+import{Frame,RIM,reach,add,sub,mul,cross,len,unit,lerp,hot,both}from'./morwenna_beast_ideas.mjs';
+import{facet,tip,tone}from'./morwenna_beast2_ideas.mjs';import{Bride,face,metal,TEAR,BREAKS}from'./morwenna_beast4_ideas.mjs';
+import{animate,steps}from'./morwenna_beast_anims.mjs';
 
-const R=Math.PI/180,WHITE=[255,240,214],NONE=[0,0,0,0,0],noise=(w,h,r)=>[...Array(w*h)].map(()=>r()),flat=f=>f=='up'||f=='down';
+const R=Math.PI/180,WHITE=[255,240,214],SILVER=[118,114,122],NONE=[0,0,0,0,0],noise=(w,h,r)=>[...Array(w*h)].map(()=>r()),flat=f=>f=='up'||f=='down';
 export const side=s=>s>0?'right':'left';
 /** How she stands. Points of the body, feet and hands; the limbs between them follow from their lengths. */
 export const REST={hip:[0,34,9],waist:[0,40.4,7.4],chest:[.6,51.4,.8],head:[0,72.4,-9.6],turn:[-2,7,-12],foot:[[6,3,-9],[-6,3,7]],heel:[[0,4.4,4],[0,4.4,5]],leg:[18.6,18.6],pole:.16,
  hand:[[21,42.5,-17],[-24,48,-14]],arm:[[-.35,.5],[-.1,.5]],blade:[[[.3,-1,-.15],[-.7,-.1,-.75]],[[-.62,-.55,-.2],[.55,-.75,-.35]]]};
+/** The strips of her skirt: at which angle from her front, and the name of the bone or the chain. */
+export const SKIRT={short:[...['a','b','c'].flatMap((q,i)=>[1,-1].map(s=>[s*[50,88,130][i],`tier_${side(s)}_${q}`])),[180,'tier_back']],
+ long:[...['a','b','c','d'].flatMap((q,i)=>[1,-1].map(s=>[s*[62,94,126,156][i],`skirt_${side(s)}_${q}`])),[180,'skirt_back']]};
 /** How far the burning outline stands off the body. */
 const EDGE=.6;
 /** Texels of the patch that all outlines take their light from. */
 const PATCH=[48,48];
 
-/** Her skin, the same charcoal as her face, with cracks that lead to the blade. burn 0 to 1. */
-const skin=(burn=.3)=>(f,w,h,r)=>{const g=noise(w,h,r),a=r()*w,s=(r()-.5)*.9,on=r()<burn;return(x,y)=>{const d=Math.abs(x+.5-a-s*(y-h/2)-Math.sin(y*.9)*.7);if(on&&h>5&&!flat(f)&&d<.55)return[...RIM[g[y*w+x]>.4?0:1],1];
- const k=(f=='north'||f=='up'?1:.84)*(.93+g[y*w+x]*.1);return[...sh([102,84,90],k),1]}};
-/** What is left of her gown at the hips: charred strips with a torn edge that still burns. */
-const rag=(f,w,h,r)=>{const g=noise(w,h,r),o=Math.floor(r()*4),torn=[...Array(w)].map((_,x)=>Math.floor(r()*10+(x%5<2?5:0)));
- return(x,y)=>{if(flat(f))return[20,14,18,0];const left=h-1-torn[x]-y;if(left<0)return NONE;if(left<1)return[...(g[y*w+x]>.6?RIM[1]:RIM[2]),1];if(x==0||x==w-1)return[...sh(RIM[y>h*.6?2:3],y%13>10?.6:1),1];if(left<2)return[92,24,22,1];
-  return[...sh(mix([9,7,10],[66,49,56],[.78,.42,.12,.3][((x>>1)+o)%4]),(y==0?1.3:1)*(.88+g[y*w+x]*.22)),0]}};
+/** The cloth of her gown, charred: deep folds, the row of old silver thread from the bride's hem, and below it a torn edge that
+ * still burns. hem: how much of it is torn; thread: with the silver row. */
+const dress=(hem=3,thread=1)=>(f,w,h,r)=>{const g=noise(w,h,r),o=Math.floor(r()*4),torn=[...Array(w)].map((_,x)=>hem?Math.floor(r()*hem*2+(x%5<2?hem:0)):0);
+ return(x,y)=>{if(flat(f))return hem?NONE:[...tone(.2),0];const left=h-1-torn[x]-y;if(hem&&left<0)return NONE;if(hem&&left<1)return[...(g[y*w+x]>.6?RIM[1]:RIM[2]),1];if(hem&&(x==0||x==w-1))return[...sh(RIM[y>h*.6?2:3],y%13>10?.6:1),1];if(hem&&left<2)return[92,24,22,1];
+  if(thread&&h>9&&h-y>>1==hem+5&&x%7<5)return[...sh(SILVER,.75+g[y*w+x]*.2),0];return[...sh(tone([.78,.42,.12,.3][((x>>1)+o)%4]),(y==0?1.3:1)*(.88+g[y*w+x]*.22)),0]}};
+/** The bodice: closed up to the throat, two seams that follow the waist, and a lacing in front through which the fire shows. */
+const bodice=(y0,lace=1)=>(f,w,h,r,c)=>{const base=dress(0,0)(f,w,h,r),g=noise(w,h,r);return(i,j)=>{if(f!='north'){const v=base(i,j);return f=='south'||flat(f)||j?v:[...sh(SILVER,.6),0]}
+  const x=c.size[0]*(1-(i+.5)/w)-c.size[0]/2,a=Math.abs(x),y=y0+c.size[1]*(1-(j+.5)/h),n=g[j*w+i],z=((y/2.1)%1+1)%1,s=Math.abs(z*2-1);
+  if(lace&&a<1.5){if(Math.abs(s-a/1.5)<.2)return[...sh(SILVER,.95),0];if(a<.95)return[...(a<.35?(n>.5?RIM[0]:RIM[1]):RIM[3]),1]}if(lace&&a<1.95)return[...sh(SILVER,a<1.7?.8:.5),0];
+  const line=c.size[0]*.33+Math.abs(z-.5)*.2;if(Math.abs(a-line)<.22)return[126,34,32,1];const v=(x*x*.05+y*.55+Math.sin(a*1.7)*.6)%2.4;return Math.abs(v-1.2)<.16&&a>2.3?[...sh([86,64,70],.9+n*.3),0]:[...sh(tone(.42+(a<line?.2:0)),.88+n*.24),0]}};
+/** What is left of her veil: thin dark gauze with holes burned into it. burn: how far the holes reach up. */
+const gauze=(burn=.3,end=1)=>(f,w,h,r)=>{const g=noise(w,h,r),o=Math.floor(r()*3),holes=[...Array(5)].map(()=>[r()*w,h*(1-r()*burn*1.6),1+r()*w*.17]),torn=[...Array(w)].map(()=>end?Math.floor(r()*h*.16):0);
+ return(x,y)=>{if(flat(f))return NONE;const left=h-1-torn[x]-y;if(left<0)return NONE;if(end&&left<1)return[...RIM[2],1];if(burn)for(const[a,b,q]of holes){const d=Math.hypot(x+.5-a,(y+.5-b)*.7);if(d<q)return NONE;if(d<q+.7)return[...RIM[g[y*w+x]>.5?2:3],1]}
+  const e=x==0||x==w-1;return[...sh([58,46,50],(e?1.35:[1,.72,.86][(x+o)%3])*(.9+g[y*w+x]*.16)),0]}};
 
 class Beast extends Bride{
  constructor(id,seed){super(id,seed);this.rig={};Object.assign(this.m,{tw:512,th:512,tex:new Uint8ClampedArray(512*512*4),glow:new Uint8ClampedArray(512*512*4)});this.m.bones=[];this.bone('root',null,[0,0,0])}
@@ -55,52 +66,55 @@ class Beast extends Bride{
    this.bar(a,b,1.6,facet,{d:w,front:f,rim:2,over:.9});this.bar(add(a,e),add(b,e),.9,i>5?()=>()=>[...WHITE,1]:hot,{hd:1,d:1.4,front:f,over:.5});
    if(i<7){const o=mul(f,-w*.24);this.bar(add(a,o),add(b,o),2.8,facet,{d:w*.45,front:f,over:.8})}
    if(i==2||i==5){const q=add(lerp(a,b,.5),mul(f,-w*.4)),t=unit(sub(a,b));this.blade(q,add(add(q,mul(f,-6)),mul(t,5)),3.6,unit(cross(t,f)),{edge:1,point:.3})}}}
- /** Her hand at the root of the blade. f: at the wrist, y towards the fingers, x out of the back of the hand. On her right
-  * the blade tears out of the palm; on her left the fingers have grown into its back. */
- herHand(f,s,path){const n=side(s),rings=()=>()=>[176,172,182,0];this.bar(f.at(0,-1,0),f.at(0,4.6,0),4.6,skin(.6),{d:1.9,front:f.x,hd:2});this.box(f,[0,4.6,0],[2.8,.8,3.2],ember);this.rig['fold_'+n]=f.z;
-  const finger=(name,a,b,c,w,ring)=>{this.bone(name,'hand_'+n,a).bar(a,b,w,skin(0),{hd:2,d:w,front:f.x});if(ring)this.box(Frame.along(a,b,f.x),[0,len(sub(b,a))*.5,0],[1.7,.8,1.7],rings,{hd:2});
-   this.bone(name+'_tip',name,b).bar(b,c,w*.8,skin(s<0&&name!='thumb_left'?1:0),{hd:2,d:w*.82,front:f.x});this.on('hand_'+n)};
-  [-1.65,-.55,.55,1.65].forEach((q,i)=>{const l=[6,7.4,7,5.2][i],a=f.at(.3,4.2,q);let b,c;
-   if(s<0){const u=lerp(path[0],path[1],.75),e=lerp(path[1],path[2],i*.25);b=add(u,f.dir([1.5,0,q*1.15]));c=add(e,f.dir([1.1,0,q*1.3]))}
-   else{b=f.at(2.2,4.2+l*.42,q*1.9);c=f.at(3.6+(i%2),4.2+l*.82,q*2.7)}
-   finger(`finger_${n}_${i+1}`,a,b,c,1.15,i==2&&s>0)});
-  finger('thumb_'+n,f.at(.2,1.2,-2.2),f.at(1.2,4.4,-4.4),f.at(1.8,6.8,-4.6),1.2)}
- /** Hair along points, one bone for each piece. */
- strand(names,parent,all){const pts=all[0].p;names.forEach((n,i)=>{this.bone(n,i?names[i-1]:parent,pts[i]);for(const{p,w}of all)i<names.length-1?this.bar(p[i],p[i+1],w,hair,{d:1.3,rim:2}):this.ribbon([p[i],p[i+1]],[w*1.1,0],[0,0,p[i+1][2]>REST.waist[2]?1:-1],{edge:.4,tn:.3,full:1})});this.rig[names[0]]=pts}
+ /** Something that hangs from a bone in a chain, one bone for each piece between two points. draw(i, a, b) draws a piece. */
+ chain(name,parent,p,draw){const n=p.length-1,names=n>1?p.slice(1).map((_,i)=>name+'_'+(i+1)):[name];names.forEach((b,i)=>{this.bone(b,i?names[i-1]:parent,p[i]);draw(i,p[i],p[i+1])});this.rig[names[0]]=p}
+ /** One lock of her hair. */
+ lock(name,parent,p,w){this.chain(name,parent,p,(i,a,b)=>i<p.length-2?this.bar(a,b,w,hair,{d:1.3,rim:2}):this.ribbon([a,b],[w*1.1,0],[0,0,-1],{edge:.4,tn:.3,full:1}))}
 }
 
 export function build(){const k=new Beast('morwenna_beast',61),J=REST,G=k.rig;k.cracks=[TEAR,...BREAKS];k.wild=1;
  const F=[0,0,-1],T=Frame.along(J.waist,J.chest,[0,-.2,-1]),L=len(sub(J.chest,J.waist)),C=T.move(0,L,0),H=new Frame(J.head).turn(...J.turn),ribs=T.at(0,4.6,0);
  // a model with this bone has all its light even: the outline burns alike on every side
  k.bone('even_glow','root',[0,0,0]);
- // ---- the narrow waist and the fitted body, with the cleft of light down the breast
+ // ---- the narrow waist and the bodice, through whose lacing the fire shows
  k.bone('hips','root',J.hip).flesh(J.hip,J.waist,9.4,6.4,{n:1,front:F});
- k.bone('waist','hips',J.waist).flesh(T.at(0,-.5,0),T.at(0,6,0),6.2,8,{n:1,k:.85,front:F});
- k.bone('flinch_body','waist',ribs).bone('chest','flinch_body',ribs).flesh(T.at(0,5,0),C.at(0,3.4,0),10.4,10.8,{n:1,k:.66,front:F});
- both(s=>{k.blade(C.at(s*5.4,3.6,-3.2),T.at(s*1,-2.5,-3.4),6.4,T.dir([s*.35,.1,-1]),{bend:T.dir([s*.9,0,-1.3]),edge:.6,tn:.7});k.blade(C.at(s*5.6,2.4,1.6),T.at(s*3,-3,1.6),6,T.dir([s,0,.3]),{bend:T.dir([s*.8,0,0]),edge:.4,tn:.5});k.box(C.turn(0,0,-s*21),[s*5.2,3.6,.2],[6.6,2.2,4.8],facet,{hd:2,rim:1})});
- const cr=[C.at(.5,2,-4.9),C.at(-.6,-2.4,-5.3),C.at(.4,-6,-4.9),C.at(0,-10,-4)];for(let i=1;i<4;i++)k.bar(cr[i-1],cr[i],.9-i*.12,i==1?()=>()=>[...WHITE,1]:hot,{hd:2,d:.6});
- // ---- a long bare neck, and the head. The bone look is turned by the game towards whom she hunts
- const nk=C.at(0,2,.6),nh=k.pt(H,0,4,4.6);k.bone('flinch','chest',nk).bone('neck','flinch',nk).bar(nk,nh,3.4,skin(1),{hd:2,rim:2,front:F});
+ const lace=(y,h,w,d,open=1)=>k.box(T,[0,y+h/2,0],[w,h,d],bodice(y,open),{hd:3,rim:2});
+ k.blade(T.at(0,-.6,-3),T.at(0,-9,-4.4),7,F,{at:.2,root:.9,edge:.8,tn:.5});
+ k.bone('waist','hips',J.waist);lace(-1.6,5.4,6.4,5.6);lace(3.4,5,8.2,6.2);
+ k.bone('flinch_body','waist',ribs).bone('chest','flinch_body',ribs);lace(8,L-5.5,10.8,7);lace(L+2,2.6,11.4,6.2,0);
+ both(s=>k.box(C.turn(0,0,-s*19),[s*5.4,3.6,.2],[7,2.4,5.6],dress(0,0),{hd:2,rim:1}));
+ // ---- a long neck in the high collar of the gown, and the head. The bone look is turned by the game towards whom she hunts
+ const nk=C.at(0,2,.6),nh=k.pt(H,0,4,4.6);k.bone('flinch','chest',nk).bone('neck','flinch',nk).bar(nk,nh,3.4,facet,{rim:2,front:F});
+ {const N=Frame.along(nk,nh,F);k.box(N,[0,3.4,0],[5.4,4.6,5.4],bodice(0,0),{hd:3,rim:1});k.box(N,[0,5.8,0],[5.9,.7,5.9],metal,{hd:2})}
  k.bone('look','neck',nh).bone('head','look',nh);k.bone('throat','head',k.pt(H,0,5,-.35)).bone('jaw','head',k.pt(H,0,5.2,1)).on('head');
  head(k,H);
- // ---- long loose hair: down her back to the knees, and over one shoulder
- const down=(x,l,w)=>({w,p:[k.pt(H,x*.8,6,6.4),C.at(x*1.25,1,7),C.at(x*1.4+Math.sin(l)*1.1,1-l*.42,8.6),C.at(x*1.55,1-l*.76,9),C.at(x*1.4,1-l*1.12,8.4)]}),chain=(n,c)=>[...Array(c)].map((_,i)=>n+'_'+(i+1));
- k.strand(chain('hair_right',4),'head',[down(3.4,27,3.4),down(.8,34,3.8)]);k.strand(chain('hair_left',4),'head',[down(-4.8,22,3.4),down(-2.2,31,3.8)]);
- k.strand(chain('hair_front',3),'head',[[5.4,3.4,0],[4,5.4,-6]].map(([x,z,l])=>({w:3,p:[k.pt(H,5,6,3.4),C.at(x+1,4,-4.4),C.at(x,-5,-6-z*.1),C.at(x-.6,-14+l,-5.6)]})));
+ // ---- the veil down her back in three parts, full of burned holes, and one lock over her shoulder
+ for(const[name,cols]of[['veil_right',[[5,21,4.6],[2.6,25,4.8]]],['veil_back',[[0,31,5]]],['veil_left',[[-5,19,4.6],[-2.6,27,4.8]]]]){const P=cols.map(([x,l,w])=>{const c=C.at(x*.62,6,6.6-Math.abs(x)*.3),d=C.at(x*1.05,2.5-l,9.6);return{x,w,p:[k.pt(H,x*.8,12.9,3),k.pt(H,x*1.12,8.5,8.4-Math.abs(x)*.25),c,lerp(c,d,.45),d]}}),way=x=>[x*.12,.2,1];
+  k.on('head');for(const{x,w,p}of P)k.drape(p[0],p[1],w,[x*.12,1.2,1],gauze(0,0));
+  // the bones run along the middle of the part
+  const mid=P[0].p.slice(1).map((_,i)=>mul(P.reduce((s,q)=>add(s,q.p[i+1]),[0,0,0]),1/P.length));
+  k.chain(name,'head',mid,i=>{for(const{x,w,p}of P)k.drape(p[i+1],p[i+2],w*[.9,1,1.08][i],way(x),gauze([.1,.2,.34][i],i==2?1:0))})}
+ k.lock('hair_front','head',[k.pt(H,5,6,3.4),C.at(6,4,-4.4),C.at(5,-5,-6.5),C.at(4.4,-17,-5.6)],3);
+ // ---- the skirt in two tiers as on the bride, a short one over the hips and a long one to the ground, open before the legs
+ {const W=add(J.waist,[0,-.6,.6]),at=(th,r,drop)=>{const a=th*R;return[W[0]+Math.sin(a)*r,Math.max(1+Math.abs(th)%7*.08,W[1]-drop),W[2]-Math.cos(a)*r*.9]},out=th=>[Math.sin(th*R),.25,-Math.cos(th*R)];
+  for(const[th,name]of SKIRT.short)k.chain(name,'hips',[at(th,3,0),at(th,9.4,12+Math.abs(th)%5)],(i,a,b)=>k.drape(a,b,8.4,out(th),dress(3,1)));
+  for(const[th,name]of SKIRT.long){const b=Math.abs(th),e=J.waist[1]-4+b%9*.3,p=[at(th,8,9),at(th,12.6,9+(e-9)*.5),at(th,16.5+b*.02,e)];
+   if(b>125){const l=b>170?22:b>150?17:11;p.push(add(p[2],[Math.sin(th*R)*l*.7,-.3,l]))}
+   k.chain(name,'hips',p,(i,a,c)=>k.drape(a,c,10,i==2?[0,1,0]:out(th),i==0?dress(0,0):i==1?dress(b>125?0:5,b<=125):dress(6,1)))}}
  both(s=>{const n=side(s),i=s>0?0:1;
-  // ---- the rags at her hips
-  for(const[name,x,z,l]of[['cloth_',5,0,13],['cloth_back_',2.6,5,25]]){const a=add(J.hip,[s*x,2,z]),b=add(a,[s*2.2,-l,z*.5]);k.bone(name+n,'hips',a).drape(a,b,4.6,[s,0,z*.25],rag);G[name+n]=[a,b]}
   // ---- long tapering legs, on the tips of her toes as in her dance
   const hp=add(J.hip,[s*3.6,-1,0]),foot=J.foot[i],[kn,an]=reach(hp,add(foot,J.heel[i]),...J.leg,[s*J.pole,.15,-1]),toe=unit([s*.12,-.75,-.62]),o=unit([s*.5,0,-.8]),ball=add(an,mul(toe,6.5)),end=add(ball,mul(unit([s*.1,-.5,-.85]),4.6)),mid=lerp(hp,kn,.45),calf=lerp(kn,an,.36);
   k.bone('thigh_'+n,'hips',hp).flesh(hp,mid,6.4,5.2,{n:1});k.bar(mid,kn,3.7,facet,{rim:2,d:4});k.blade(add(hp,add(mul(o,1.7),[s*.6,1.5,0])),add(kn,mul(o,1.6)),4.4,o,{bend:mul(o,.9),edge:.7,tn:.7});
   k.bone('shin_'+n,'thigh_'+n,kn).bar(kn,calf,3.6,facet,{rim:2,d:4});k.bar(calf,an,2.4,facet,{rim:2,d:2.6});k.seam(kn,sub(an,kn),3.9);k.blade(add(kn,add(mul(unit(sub(hp,kn)),2),mul(o,1.2))),add(an,mul(o,.7)),3.2,o,{bend:mul(o,.6),edge:.7,tn:.6});
   k.bone('foot_'+n,'shin_'+n,an).bar(an,ball,2.3,facet,{rim:2,d:2.6});k.bone('toes_'+n,'foot_'+n,ball).ribbon([ball,end],[3.4,0],[0,1,-.6],{fold:30,edge:.9,point:.35,hd:3,full:1});
-  // ---- arms: black above, her own skin from the elbow down
+  // ---- arms: sleeves down to the elbow and torn open there, black glass below
   const sh0=C.at(s*7.2,2.2,0),[e,h]=reach(sh0,J.hand[i],16,16,[s,...J.arm[i]]),g=Frame.along(h,add(h,J.blade[i][0]),J.blade[i][1]);
-  k.bone('arm_'+n,'chest',sh0).flesh(sh0,e,4.4,3.2,{n:1});k.blade(add(sh0,[s*1.2,1,0]),add(e,[s*1,0,-.4]),4,unit([s,.2,-.3]),{edge:.7,tn:.6});
-  k.bone('forearm_'+n,'arm_'+n,e).bar(e,lerp(e,h,.55),3.2,skin(.6),{hd:2,d:2.9});k.bar(lerp(e,h,.5),h,2.5,skin(1),{hd:2,d:2.2});
+  k.bone('arm_'+n,'chest',sh0).bar(sh0,lerp(sh0,e,.86),4.3,dress(0,0),{rim:2,hd:2});k.bar(lerp(sh0,e,.74),add(e,mul(unit(sub(e,sh0)),1.4)),4.9,dress(2,0),{rim:2,hd:2});
+  k.bone('forearm_'+n,'arm_'+n,e).flesh(e,h,3.6,2.6,{n:1});k.seam(e,unit(sub(h,e)),3.8);k.blade(add(e,[s*1.2,0,-.6]),add(h,[s*.8,0,-.6]),3.8,unit([s,.2,-.4]),{edge:.8,tn:.6});
+  k.chain('sleeve_'+n,'forearm_'+n,[e,add(e,[s*.4,-11,1]),add(e,[s*.9,-23,.8])],q=>{for(const[t,l,w,z]of[[-.28,11,4.4,1],[-.04,19,5.4,1.4],[.16,23,5,.6],[.34,14,3.8,.2]]){const a=add(t<0?lerp(e,sh0,-t):lerp(e,h,t),[0,-1,z]),b=add(a,[s*1.2,-l,0]),long=l>15;
+   if(long||!q)k.drape(q?lerp(a,b,.5):a,q||!long?b:lerp(a,b,.5),w,[s*.55,0,-1],dress(q||!long?5:0,0))}});
   const rad=22.5,b=g.move(0,2.6,0),p=[];for(let q=0;q<=8;q++){const a=(-28+q*19)*R;p.push(b.at(0,rad*(Math.sin(a)+.47),rad*(Math.cos(a)-Math.cos(28*R))))}
-  k.bone('hand_'+n,'forearm_'+n,h);const f=g.x[2]<0?1:-1;k.herHand(new Frame(g.at(f*1.1,-.6,0),mul(g.x,f),g.y,mul(g.z,f)),s,p);k.scythe(p,b.at(0,rad*.47,-rad*Math.cos(28*R)),n);
+  k.bone('hand_'+n,'forearm_'+n,h).box(g,[0,1,0],[3.8,5,3.8],facet,{rim:1});k.scythe(p,b.at(0,rad*.47,-rad*Math.cos(28*R)),n);
   Object.assign(G,{['leg_'+n]:{hip:hp,knee:kn,ankle:an,ball,toe:end},['arm_'+n]:{shoulder:sh0,elbow:e,wrist:h,grip:g,blade:p}})});
  const m=k.m;Object.assign(G,{hips:J.hip,waist:J.waist,ribs,chest:C.o,neck:nk,head:nh,face:k.pt(H,0,7,0)});m.rig=G;
  for(const b of m.bones)for(const c of b.cubes)c.name=b.name;
@@ -140,5 +154,6 @@ if(process.argv[1]&&import.meta.url==pathToFileURL(process.argv[1]).href){
  const m=build(),assets=new URL('../../src/main/resources/assets/slop_bosses/',import.meta.url).pathname,w=(f,d)=>fs.writeFileSync(assets+f,typeof d=='string'?d+'\n':d);
  w('geo/entity/morwenna_beast.geo.json',JSON.stringify(geo(m,14,10)));w('animations/entity/morwenna_beast.animation.json',JSON.stringify(m.gecko()));
  w('textures/entity/morwenna_beast.png',png(m.tw,m.th,m.tex));w('textures/entity/morwenna_beast_glowmask.png',png(m.tw,m.th,m.glow));
+ fs.mkdirSync(assets+'steps',{recursive:true});w('steps/morwenna_beast.json',JSON.stringify(steps(m),null,1).replace(/\[\s+([\d.]+),\s+([\d.]+)\s+\]/g,'[$1, $2]'));
  fs.writeFileSync(new URL('../morwenna_beast.bbmodel',import.meta.url),JSON.stringify(m.bbmodel()));
  console.log('bounds',JSON.stringify(m.bounds()),'boxes',m.bones.flatMap(b=>b.cubes).length,'outlines',m.shells.length,'bones',m.bones.length,'rows',m.used)}

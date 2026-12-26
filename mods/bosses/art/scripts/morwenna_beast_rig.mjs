@@ -1,5 +1,5 @@
 // What moves Morwenna's last form: poses are given as places of hands and feet and turns of the spine, and this finds the
-// turn of every bone. Limbs are bent by their lengths, so a planted foot stays where it is. Hair, lanterns and rags are not
+// turn of every bone. Limbs are bent by their lengths, so a planted foot stays where it is. The veil, lanterns, sleeves and skirt are not
 // posed at all: they hang from the body as weights and follow it.
 import{Frame,reach,add,sub,mul,dot,cross,len,unit,lerp}from'./morwenna_beast_ideas.mjs';
 
@@ -49,28 +49,35 @@ export function solve(G,P){const g={},at={},r={},put=(b,parent,m)=>{g[b]=m;r[b]=
   const limb=(a,b,c,x,y,z)=>{const rb=sub(b,lerp(a,c,.5)),pb=sub(y,lerp(x,z,.5));return[[sub(b,a),sub(y,x)],[sub(c,b),sub(z,y)]].map(([u,v])=>mm(basis(Frame.along([0,0,0],v,pb)),tr(basis(Frame.along([0,0,0],u,rb)))))};
   const[ga,gf]=limb(A.shoulder,A.elbow,A.wrist,sh0,e,h);put('arm_'+n,'chest',ga);put('forearm_'+n,'arm_'+n,gf);const gh=mm(unquat(P['blade_'+n]),tr(basis(A.grip)));put('hand_'+n,'forearm_'+n,gh);at['hand_'+n]=h;at['elbow_'+n]=e;at['shoulder_'+n]=sh0;
   at['blade_'+n]=A.blade.map(p=>add(h,mv(gh,sub(p,A.wrist))));at['edge_'+n]=mv(gh,mul(A.grip.z,-1));
-  const fold=G['fold_'+n],k=P['grip_'+n][0];for(const f of[1,2,3,4]){r[`finger_${n}_${f}`]=about(fold,k*(1+(f%3)*.12));r[`finger_${n}_${f}_tip`]=about(fold,k*1.2)}r['thumb_'+n]=about(fold,k*.6);
   const B=G['leg_'+n],hp=from('hips',G.hips,B.hip),foot=turn([P['foot_'+n][3],P['foot_'+n][4],0]),want=add(P['foot_'+n].slice(0,3),mv(foot,sub(B.ankle,B.toe)));
   const[kn,an]=reach(hp,want,len(sub(B.knee,B.hip)),len(sub(B.ankle,B.knee)),P['knee_'+n]),[gt,gs]=limb(B.hip,B.knee,B.ankle,hp,kn,an);put('thigh_'+n,'hips',gt);put('shin_'+n,'thigh_'+n,gs);put('foot_'+n,'shin_'+n,foot);
   at['knee_'+n]=kn;at['ankle_'+n]=an;at['toe_'+n]=add(an,mv(foot,sub(B.toe,B.ankle)));at['hip_'+n]=hp;at['miss_'+n]=len(sub(want,an))}
  return{g,at,r}}
 
 // ---- what hangs from it: bones, whom from, how stiff, how much it turns with what it hangs from
-const HANGS=[['hair_right',4,'neck',70,.35],['hair_left',4,'neck',62,.35],['hair_front',3,'neck',80,.4],['lantern_right',0,'head',55,0],['lantern_left',0,'head',48,0],
- ['cloth_right',0,'hips',90,.55],['cloth_left',0,'hips',80,.55],['cloth_back_right',0,'hips',55,.4],['cloth_back_left',0,'hips',50,.4]];
-const PIVOT={neck:'neck',head:'head',hips:'hips'};
+const HANGS=[['veil_right',3,'neck',62,.35],['veil_back',3,'neck',52,.35],['veil_left',3,'neck',58,.35],['hair_front',3,'neck',80,.4],['lantern_right',0,'head',55,0],['lantern_left',0,'head',48,0],
+ ['sleeve_right',2,'forearm_right',60,.12],['sleeve_left',2,'forearm_left',54,.12],
+ ...[['a',120,.7],['b',105,.6],['c',95,.55]].flatMap(([q,k,w])=>SIDES.map(n=>[`tier_${n}_${q}`,0,'hips',k,w])),['tier_back',0,'hips',90,.55],
+ ...[['a',2,75,.45],['b',2,66,.4],['c',3,56,.3],['d',3,50,.25]].flatMap(([q,c,k,w])=>SIDES.map(n=>[`skirt_${n}_${q}`,c,'hips',k,w])),['skirt_back',3,'hips',46,.25]];
+/** The point of a body part that its bone turns about, and the same in the pose at rest. */
+const PIVOT={neck:['neck',G=>G.neck],head:['head',G=>G.head],hips:['hips',G=>G.hips],forearm_right:['elbow_right',G=>G.arm_right.elbow],forearm_left:['elbow_left',G=>G.arm_left.elbow]};
+/** What cloth must stay outside of: limbs from one point to another, and how thick they are with some air. */
+const LIMBS=SIDES.flatMap(n=>[['hip_'+n,'knee_'+n,4.6],['knee_'+n,'ankle_'+n,3.4],['ankle_'+n,'toe_'+n,2.6]]);
 class Weights{
  constructor(G){this.G=G;this.all=HANGS.map(([name,n,on,k,with_])=>({name,on,k,with:with_,bones:n?[...Array(n)].map((_,i)=>name+'_'+(i+1)):[name],rest:G[n?name+'_1':name]}))}
  /** Moves by dt towards where a body in this state lets them hang. first: they hang still. */
  step(S,sink,wind,dt,first,rises=.1){const{g,at}=S,floor=1.2;
-  for(const c of this.all){const base=this.G[c.on],a=add(add(at[PIVOT[c.on]],mv(g[c.on],sub(c.rest[0],base))),sink);if(first){c.p=c.rest.map(q=>add(a,sub(q,c.rest[0])));c.v=c.p.map(()=>[0,0,0])}
+  for(const c of this.all){const[pin,base_]=PIVOT[c.on],base=base_(this.G),a=add(add(at[pin],mv(g[c.on],sub(c.rest[0],base))),sink);if(first){c.p=c.rest.map(q=>add(a,sub(q,c.rest[0])));c.v=c.p.map(()=>[0,0,0])}
    c.p[0]=a;for(let i=1;i<c.p.length;i++){const d=sub(c.rest[i],c.rest[i-1]),l=len(d),goal=add(c.p[i-1],lerp(d,mv(g[c.on],d),c.with)),k=c.k/(1+(i-1)*.25),old=c.p[i];
      const v=c.v[i],f=sub(add(mul(sub(goal,old),k),wind),mul(v,2*Math.sqrt(k)*.55));let q=add(old,mul(add(v,mul(f,dt)),dt));
      // not through her back, and not through the ground
-     if(c.name.startsWith('hair'))for(const[x,y,w]of[['hips','chest',6.6],['chest','neck',5.4]]){const A=add(at[x],sink),B=add(at[y],sink),u=sub(B,A),t=Math.max(0,Math.min(1,dot(sub(q,A),u)/dot(u,u))),m=add(A,mul(u,t)),o=sub(q,m),e=len(o);if(e<w)q=add(m,mul(o,w/(e||1)))}
+     if(/^(hair|veil)/.test(c.name))for(const[x,y,w]of[['hips','chest',6.6],['chest','neck',5.4]]){const A=add(at[x],sink),B=add(at[y],sink),u=sub(B,A),t=Math.max(0,Math.min(1,dot(sub(q,A),u)/dot(u,u))),m=add(A,mul(u,t)),o=sub(q,m),e=len(o);if(e<w)q=add(m,mul(o,w/(e||1)))}
+     // her legs push the strips of her skirt outward, at their ends as in their middle
+     if(/^(skirt|tier)/.test(c.name)){const out=unit(mul(mv(g.hips,[c.rest[0][0]-this.G.hips[0],0,c.rest[0][2]-this.G.hips[2]]),1));for(const u of[.5,1])for(const[x,y,w]of LIMBS){const A=add(at[x],sink),B=add(at[y],sink),z=sub(B,A),s=lerp(c.p[i-1],q,u),t=Math.max(0,Math.min(1,dot(sub(s,A),z)/dot(z,z))),m=add(A,mul(z,t)),o=sub(s,m),e=len(o),inside=dot(o,out);
+      if(e<w||inside<0&&e<w*1.6){const to=add(m,mul(unit(add(o,mul(out,w*(inside<0?2:.8)))),w));q=add(q,mul(sub(to,s),1/u))}}}
      // hair flies out to the side at most, unless she herself falls or rises out of a pool
      const up=c.name.startsWith('lantern')?.5:rises;q=add(c.p[i-1],mul(unit(sub(q,c.p[i-1])),l));if(q[1]-c.p[i-1][1]>up*l){const m=[q[0]-c.p[i-1][0],0,q[2]-c.p[i-1][2]],e=len(m)||1;q=add(c.p[i-1],add(mul(m,l*Math.sqrt(1-up*up)/e),[0,up*l,0]))}
-     if(q[1]<floor&&sink[1]>-1)q=[q[0],floor,q[2]];
+     if(q[1]<floor&&sink[1]>-1){const y=floor-c.p[i-1][1],m=[q[0]-c.p[i-1][0],0,q[2]-c.p[i-1][2]],e=len(m)||1;q=add(c.p[i-1],add(mul(m,Math.sqrt(Math.max(0,l*l-y*y))/e),[0,y,0]))}
      c.v[i]=first?[0,0,0]:mul(sub(q,old),1/dt);c.p[i]=q}}}
  turns(S,r){for(const c of this.all){let m=S.g[c.on];c.bones.forEach((b,i)=>{const d=mv(m,sub(c.rest[i+1],c.rest[i])),n=mm(align(d,sub(c.p[i+1],c.p[i])),m);r[b]=mm(tr(m),n);m=n})}}}
 
