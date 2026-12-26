@@ -169,6 +169,8 @@ public final class WornTrims {
             judge(state);
             if (patterns.isEmpty()) {
                 STATES.remove(player.getUUID());
+                // Nobody asks for this player each tick any more, so what runs has to end now.
+                move(player);
             }
         } finally {
             PERF.exit();
@@ -192,6 +194,16 @@ public final class WornTrims {
                 pattern.pieces++;
                 TrimData.id(trim.material()).ifPresent(pattern.materials::add);
             }
+        }
+        for (Pattern pattern : patterns.values()) {
+            pattern.data
+                    .rule()
+                    .ifPresent(rule ->
+                            pattern.pieces =
+                                    Math.clamp(
+                                            rule.pieces(pattern.pieces, player.getArmorSlots()),
+                                            pattern.pieces,
+                                            4));
         }
         return patterns;
     }
@@ -339,7 +351,15 @@ public final class WornTrims {
                 judge(state);
             }
             Magnet.tick(player, turn);
+            move(player);
         }
+    }
+
+    private static void move(ServerPlayer player) {
+        Leap.tick(player);
+        WallPass.tick(player);
+        WingBeat.tick(player);
+        LongRun.tick(player);
     }
 
     private static void forget(ServerPlayer player) {

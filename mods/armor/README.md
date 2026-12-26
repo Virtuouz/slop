@@ -127,7 +127,7 @@ any armor and rolls, takes gems, trims and enchantments in the same way. It has 
 | | Dead King's Embrace | The Absent |
 |---|---|---|
 | Weight | Heavy | Light |
-| 2 pieces | **Loose Rib:** a hit that takes 15% of your health knocks a rib off you, about 3 blocks away. Step on it within 5 s, and your next blow pins what it hits for 1 s | **Thin Place:** sneak and jump, and you come out up to 4 blocks further the way you move. Not through walls; rests 10 s |
+| 2 pieces | **Loose Rib:** a hit that takes 15% of your health knocks a rib off you, about 3 blocks away. Step on it within 5 s, and your next blow pins what it hits for 1 s | **Thin Place:** sneak and jump, and you come out up to 4 blocks further the way you move. Not through walls; rests 10 s. If a [Flow trim](#trims) is ready, it has the jump, and Thin Place doesn't rest for it |
 | 4 pieces | **The Embrace:** after three ribs, the arms on your back seize the next enemy that hits you up close, and hold it for 1.5 s | **Open Rift:** the place you stepped out of stays open for 4 s, and shots that fly into it come back out at whoever fired them |
 | Repaired with | Bones | Ender pearls |
 
@@ -173,8 +173,23 @@ stronger it is. Patterns can be mixed: each counts its own pieces. None adds dam
 | Host | 40% | 60% | 80% | 100% | 120% | Good effects of potions you drink last this much longer. Players within 8 blocks get half of that time, except those of another team |
 | Eye | 40% | 55% | 70% | 85% | 100% | You see in the dark, this much of Night Vision, but not in Darkness or Blindness. Endermen don't mind your look |
 | Snout | every 4th | every 3rd | every 2nd | all | all, every 4th triple | Piglins stay calm, also when you open chests or mine gold, and these barters pay double. With four pieces brutes leave you alone until you strike |
+| Flow | 4 | 5 | 6.5 | 8 | 9 | Sneak for a second, then jump: wind throws you this many blocks up. The fall counts from where you started. Rests 8, 6, 5, 4 or 3 s |
+| Vex | 1 | 2 | 3 | 4 | 5 | Sneak and walk against a wall for a second to slip through, if it is at most this many blocks thick. Rests 30, 22, 15, 10 or 8 s |
+| Spire | 12 s | 9 s | 7 s | 5 s | 4 s | Jump while gliding: your elytra beat and push you like a rocket, then rest this long. Three pieces and elytra count as four |
+| Dune | 15% | 20% | 30% | 40% | 45% | After 4 s of sprinting you run this much faster, until you stop, strike or are hit |
+| Tide | 50% | 65% | 80% | 100% | 120% | You swim this much faster and see clearly under water. Your air lasts 2, 3 or 4 times as long, and with four pieces without end |
 
 The other patterns still only look good.
+
+**Flow, Vex and Spire** ask the core's `MayMove` first, so in a boss's fight they do nothing. Nor do they
+while something else holds your body, such as a possession. A refusal costs no rest.
+
+**Vex** never ends in a block. It needs room for a standing body behind the wall and a floor at most 3 blocks
+below, and never leads into water, lava or fire. Nobody gets through blocks that can't be broken, nor
+through those in the tag `slop_armor:not_passed`: obsidian, reinforced deepslate, vaults and spawners. Mods
+that protect land are asked as if the player broke each block of the wall and the floor on both sides, through
+Fabric's `PlayerBlockBreakEvents.BEFORE`. Nothing is broken, but a mod that writes down refused attempts may
+write one down. To switch Vex off on a server, put `minecraft:vex` into `trims.disabled`.
 
 **The material** counts as one piece more while its condition holds, and up to 3 s longer. A few sparks
 in its color show when that begins. Several materials on one pattern help only once.
@@ -352,6 +367,11 @@ pieces, and for four with the help of the material. It names either a rule:
 | `shorten_harmful` | `part` (steps), `bosses` (how much of it counts against bosses) |
 | `share_potions` | `more` (steps), `share` (part that others get), `blocks` |
 | `night_eyes` | `sight` (steps) |
+| `leap` | `height`, `rest` (steps), `gather` (seconds of sneaking) |
+| `pass_walls` | `blocks`, `rest` (steps), `press` (seconds) |
+| `beat_wings` | `rest` (steps), `push` (seconds) |
+| `long_run` | `faster` (steps), `after` (seconds of sprinting) |
+| `water_born` | `faster`, `air` (steps; how many times as long, 0 for without end) |
 | `piglin_friend` | `double_every`, `triple_every` (steps; 0 for never), `brutes_from` (step) |
 
 or an effect like those above, without `price` and `share`, with its strength in steps:
