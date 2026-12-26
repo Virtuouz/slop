@@ -317,65 +317,6 @@
       "volley_phase": 1,
       "warning_seconds": 0.8,
       "width": 2.5
-    },
-    "morwenna": {
-      "dance": {
-        "beat_seconds": 0.8,
-        "fast_beat_seconds": 0.65,
-        "first_seconds": 3.0,
-        "pause_seconds": 15.0,
-        "pillar": {
-          "burn_seconds": 1.5,
-          "damage": 6.0,
-          "fade_seconds": 0.4,
-          "fire_resistant_share": 0.4,
-          "fire_seconds": 4.0,
-          "height": 6.0,
-          "hit_seconds": 0.75,
-          "look": "black_flame",
-          "rise_seconds": 0.2,
-          "warn_seconds": 0.8,
-          "width": 2.0
-        },
-        "range": 24.0,
-        "recovery_seconds": 3.0,
-        "ring_pillars": 10,
-        "ring_radius": 6.0,
-        "seconds": 10.0,
-        "sway_degrees": 20.0
-      },
-      "nuns": {
-        "chain_radius": 2.0,
-        "chain_rest_seconds": 5.0,
-        "chain_slow_seconds": 2.0,
-        "chain_warn_seconds": 1.2,
-        "ember_damage": 5.0,
-        "ember_fire_seconds": 3.0,
-        "ember_speed": 8.0,
-        "revive_delay_seconds": 10.0,
-        "spell_range": 20.0,
-        "veil_rest_seconds": 8.0,
-        "veil_seconds": 10.0,
-        "veil_share": 0.5
-      },
-      "teleport": {
-        "answer_pause_seconds": 8.0,
-        "answer_radius": 2.5,
-        "arena_radius": 24.0,
-        "close_damage_share": 0.06,
-        "close_range": 7.0,
-        "close_seconds": 4.0,
-        "decoys": 2,
-        "down_seconds": 0.8,
-        "gone_seconds": 0.6,
-        "max_distance": 16.0,
-        "min_distance": 10.0,
-        "pause_seconds": 12.0,
-        "pool_damage": 2.0,
-        "pool_radius": 3.0,
-        "pool_seconds": 4.0,
-        "up_seconds": 1.0
-      }
     }
   },
   "slop_bosses_arrival": {

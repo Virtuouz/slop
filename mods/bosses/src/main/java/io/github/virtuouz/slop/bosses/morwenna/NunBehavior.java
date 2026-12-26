@@ -48,7 +48,7 @@ public final class NunBehavior extends FollowerBehavior {
         if (boss == null || troop == null || !(boss.behavior() instanceof MorwennaBehavior hers)) {
             return;
         }
-        NunSettings settings = hers.nuns();
+        NunSettings settings = MorwennaBehavior.nuns(boss);
         long now = follower.level().getGameTime();
         if (thread != null && thread.isRemoved()) {
             thread = null;
