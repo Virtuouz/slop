@@ -53,7 +53,14 @@ public final class ArenaReset {
             this.chunks = chunks;
             this.notLoaded = notLoaded;
             this.done = done;
-            job = new ResetJob(level, area, mode, stays, chunks, notLoaded, centre(area), true);
+            job =
+                    new ResetJob(
+                            level,
+                            new ArenaRules(level, area, mode, stays),
+                            chunks,
+                            notLoaded,
+                            centre(area),
+                            true);
         }
 
         public boolean counted() {
@@ -77,7 +84,14 @@ public final class ArenaReset {
             return refusing(() -> {
                 ResetSettings settings = ResetSettings.read();
                 check(mode, settings);
-                run(new ResetJob(level(), area, mode, stays, chunks, notLoaded, sweep, false));
+                run(
+                        new ResetJob(
+                                level(),
+                                new ArenaRules(level(), area, mode, stays),
+                                chunks,
+                                notLoaded,
+                                sweep,
+                                false));
             });
         }
     }
@@ -219,6 +233,20 @@ public final class ArenaReset {
      */
     public static void useClock(LongSupplier nanos) {
         ResetJob.clock = nanos == null ? System::nanoTime : nanos;
+    }
+
+    /** The time that a tick's share of the work is measured by. */
+    public static long nanos() {
+        return ResetJob.clock.getAsLong();
+    }
+
+    /** How long work of this kind may take in a tick, in milliseconds. */
+    public static double millisPerTick() {
+        return ResetSettings.get().millisPerTick();
+    }
+
+    public static int maxStacksPerTick() {
+        return ResetSettings.get().maxStacksPerTick();
     }
 
     /** For the fluids of an area that is being cleared. */

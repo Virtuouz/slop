@@ -44,6 +44,10 @@ Most of these are for trying things out. They mean the boss nearest to you.
 - `slop_bosses reset confirm`: Clears it, within a minute of your own preview. **It deletes for good.**
 - `slop_bosses reset cancel`: Stops it. What is gone stays gone.
 - `slop_bosses reset status`: How far it is.
+- `slop_bosses island preview` (surprise): Marks the side of the End's island that would break off and counts its blocks. Changes nothing.
+- `slop_bosses island break` (surprise): Breaks that side off after a warning. It grows back after two minutes, or after so many seconds.
+- `slop_bosses island restore` (surprise): Lets everything grow back now.
+- `slop_bosses island status` (surprise): Says what is broken and how far it is.
 - `slop_bosses possess` (surprise): Has a player's body fight for a caster, as Bula does.
 - `slop_bosses possess alone` (surprise): The same for a player who has nobody near.
 - `slop_bosses bula peel`: Lets the surface of the nearest Bula break, or sets how far it has broken, from 0 to 1, at once or over some seconds.

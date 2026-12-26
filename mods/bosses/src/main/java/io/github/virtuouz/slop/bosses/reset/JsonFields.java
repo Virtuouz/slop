@@ -59,7 +59,7 @@ public final class JsonFields {
         return id(string(name), where(name));
     }
 
-    static ResourceLocation id(String text, String where) {
+    public static ResourceLocation id(String text, String where) {
         ResourceLocation id = ResourceLocation.tryParse(text);
         if (id == null) {
             throw new JsonParseException(where + ": " + text + " is not an id");

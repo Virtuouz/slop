@@ -11,6 +11,8 @@
     "ForceFieldPearlMixin",
     "EndDragonFightAccessor",
     "EndDragonFightMixin",
+    "EndCrystalItemMixin",
+    "EndPortalBlockMixin",
     "LevelMixin",
     "ProjectileMixin",
     "ThrownPotionMixin"

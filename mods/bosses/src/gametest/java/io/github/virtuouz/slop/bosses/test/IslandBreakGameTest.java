@@ -1,0 +1,821 @@
+package io.github.virtuouz.slop.bosses.test;
+
+import io.github.virtuouz.slop.bosses.SlopBosses;
+import io.github.virtuouz.slop.bosses.celophane.CelophaneBattle;
+import io.github.virtuouz.slop.bosses.config.GroupRules;
+import io.github.virtuouz.slop.bosses.entity.Boss;
+import io.github.virtuouz.slop.bosses.entity.Bosses;
+import io.github.virtuouz.slop.bosses.placed.PlacedBlocks;
+import io.github.virtuouz.slop.bosses.reset.ArenaReset;
+import io.github.virtuouz.slop.bosses.scene.Scenes;
+import io.github.virtuouz.slop.bosses.shatter.BreakShape;
+import io.github.virtuouz.slop.bosses.shatter.IslandBreaks;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.lang.management.ManagementFactory;
+import java.lang.management.ThreadMXBean;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.locks.LockSupport;
+import java.util.function.BooleanSupplier;
+import java.util.stream.Collectors;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestAssertException;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.locale.Language;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.boss.enderdragon.EndCrystal;
+import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
+import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.ChestBlock;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.dimension.end.EndDragonFight;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.feature.SpikeFeature;
+import net.minecraft.world.level.storage.LevelResource;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * Breaking the sides of a real End island off and having them back. Each test has a batch of its
+ * own, as they share the island. How fast the computer is only decides how many ticks they take.
+ */
+public final class IslandBreakGameTest implements FabricGameTest {
+    private static final ResourceLocation WEST = SlopBosses.id("end_west");
+    private static final ResourceLocation EAST = SlopBosses.id("end_east");
+    private static final int REACH = 10;
+    private static final AABB ALL = new AABB(-176, 0, -176, 176, 256, 176);
+    private static final int LONG = 60_000;
+
+    private record Step(BooleanSupplier until, Runnable then) {}
+
+    /** How long whole ticks of the server take, with the light and what is sent to players. */
+    private static final class Ticks {
+        private static final ThreadMXBean CPU = ManagementFactory.getThreadMXBean();
+        private static List<Double> took;
+        private static long began;
+
+        static {
+            ServerTickEvents.START_SERVER_TICK.register(
+                    server -> began = CPU.getCurrentThreadCpuTime());
+            ServerTickEvents.END_SERVER_TICK.register(server -> {
+                if (took != null && began != 0) {
+                    took.add((CPU.getCurrentThreadCpuTime() - began) / 1e6);
+                }
+            });
+        }
+
+        static void start() {
+            took = new ArrayList<>();
+            // From the next one on: this one has the test's own work in it.
+            began = 0;
+        }
+
+        static void stop(String what) {
+            List<Double> all = took.stream().sorted().toList();
+            took = null;
+            SlopBosses.LOGGER.info(
+                    "MEASURED {}: {} whole ticks, processor time: half below {} ms, 99 of 100"
+                            + " below {} ms, longest {} ms",
+                    what,
+                    all.size(),
+                    all.get(all.size() / 2),
+                    all.get(all.size() * 99 / 100),
+                    all.getLast());
+        }
+    }
+
+    /** The whole island, loaded, with a dragon fight that keeps to itself. */
+    @SuppressWarnings("deprecation") // the dragon fight is only ever set by tests
+    private static final class Island {
+        final GameTestHelper helper;
+        final ServerLevel end;
+        final Scene scene;
+        final BreakShape west;
+        final BreakShape east;
+        private final EndDragonFight fight;
+        private final List<Step> steps = new ArrayList<>();
+        private boolean ready;
+
+        Island(GameTestHelper helper, int number) {
+            this.helper = helper;
+            end = helper.getLevel().getServer().getLevel(Level.END);
+            scene = new Scene(helper, number);
+            west = shape(end, WEST);
+            east = shape(end, EAST);
+            chunks().forEach(c -> end.setChunkForced(c.x, c.z, true));
+            long giveUp = System.nanoTime() + TimeUnit.SECONDS.toNanos(180);
+            while (!chunks().stream()
+                    .allMatch(c -> end.isPositionEntityTicking(c.getWorldPosition()))) {
+                if (System.nanoTime() > giveUp) {
+                    throw new GameTestAssertException("the End didn't load");
+                }
+                if (!end.getChunkSource().pollTask()) {
+                    LockSupport.parkNanos(100_000);
+                }
+            }
+            fight = end.getDragonFight();
+            end.setDragonFight(
+                    new EndDragonFight(
+                            end,
+                            0,
+                            new EndDragonFight.Data(
+                                    false,
+                                    true,
+                                    true,
+                                    false,
+                                    Optional.empty(),
+                                    Optional.of(new BlockPos(0, 60, 0)),
+                                    Optional.empty())));
+            helper.onEachTick(this::tick);
+        }
+
+        static List<ChunkPos> chunks() {
+            return ChunkPos.rangeClosed(new ChunkPos(-REACH, -REACH), new ChunkPos(REACH, REACH))
+                    .toList();
+        }
+
+        private void tick() {
+            if (!ready) {
+                if (!chunks().stream().allMatch(c -> end.areEntitiesLoaded(c.toLong()))) {
+                    // Ticks of a test don't wait for a slow disk.
+                    LockSupport.parkNanos(TimeUnit.MILLISECONDS.toNanos(20));
+                    return;
+                }
+                ready = true;
+                Scenes.running(end).forEach(run -> Scenes.stop(end, run));
+                ArenaReset.cancel(end);
+                end.getDragons().forEach(EnderDragon::discard);
+                CelophaneBattle.pause(end, 0);
+                end.getEntitiesOfClass(ItemEntity.class, ALL).forEach(ItemEntity::discard);
+                end.getEntitiesOfClass(Boss.class, ALL).forEach(Boss::discard);
+            }
+            while (!steps.isEmpty() && steps.getFirst().until.getAsBoolean()) {
+                steps.removeFirst().then.run();
+            }
+        }
+
+        /** Runs the step once the one before has run and this is true. */
+        Island when(BooleanSupplier until, Runnable then) {
+            steps.add(new Step(until, then));
+            return this;
+        }
+
+        Island first(Runnable then) {
+            return when(() -> true, then);
+        }
+
+        /** After so many ticks more. */
+        Island after(int ticks, Runnable then) {
+            int[] left = {ticks};
+            return when(() -> left[0]-- <= 0, then);
+        }
+
+        void check(boolean that, String message) {
+            scene.check(that, message);
+        }
+
+        void breakOff(ResourceLocation part, boolean clearsBuilt) {
+            IslandBreaks.breakOff(end, part, null, clearsBuilt)
+                    .ifPresent(reason -> check(false, reason));
+            // Until the test says otherwise.
+            IslandBreaks.keep(end, LONG);
+        }
+
+        boolean broken(ResourceLocation part) {
+            return IslandBreaks.isBroken(end, part);
+        }
+
+        boolean whole() {
+            return !IslandBreaks.isOpen(end);
+        }
+
+        String stage(ResourceLocation part) {
+            return IslandBreaks.status(end).stream()
+                    .filter(report -> report.shape().equals(part))
+                    .map(IslandBreaks.Report::stage)
+                    .findFirst()
+                    .orElse("");
+        }
+
+        long changed(ResourceLocation part) {
+            return IslandBreaks.status(end).stream()
+                    .filter(report -> report.shape().equals(part))
+                    .mapToLong(IslandBreaks.Report::changed)
+                    .findFirst()
+                    .orElse(0);
+        }
+
+        BlockPos surface(int x, int z) {
+            return new BlockPos(x, end.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z), z);
+        }
+
+        Map<BlockPos, BlockState> blocks() {
+            Map<BlockPos, BlockState> found = new HashMap<>();
+            for (ChunkPos chunk : chunks()) {
+                var loaded = end.getChunk(chunk.x, chunk.z);
+                for (int index = 0; index < loaded.getSectionsCount(); index++) {
+                    var section = loaded.getSection(index);
+                    if (section.hasOnlyAir()) {
+                        continue;
+                    }
+                    int bottom = end.getSectionYFromSectionIndex(index) << 4;
+                    for (int i = 0; i < 4096; i++) {
+                        BlockState state = section.getBlockState(i & 15, i >> 8, i >> 4 & 15);
+                        if (!state.isAir()) {
+                            found.put(
+                                    new BlockPos(
+                                            chunk.getMinBlockX() + (i & 15),
+                                            bottom + (i >> 8),
+                                            chunk.getMinBlockZ() + (i >> 4 & 15)),
+                                    state);
+                        }
+                    }
+                }
+            }
+            return found;
+        }
+
+        Set<String> crystals() {
+            return end.getEntitiesOfClass(EndCrystal.class, ALL).stream()
+                    .map(crystal -> crystal.position() + " " + crystal.showsBottom())
+                    .collect(Collectors.toCollection(TreeSet::new));
+        }
+
+        int items() {
+            return end.getEntitiesOfClass(ItemEntity.class, ALL).stream()
+                    .mapToInt(item -> item.getItem().getCount())
+                    .sum();
+        }
+
+        void same(Map<BlockPos, BlockState> before, String when) {
+            Map<BlockPos, BlockState> now = blocks();
+            List<String> wrong = new ArrayList<>();
+            before.forEach((pos, state) -> {
+                // Fire on the towers grows older by itself.
+                if (!state.is(Blocks.FIRE) && now.get(pos) != state) {
+                    wrong.add("not " + state + " at " + pos.toShortString());
+                }
+            });
+            now.forEach((pos, state) -> {
+                if (!before.containsKey(pos)) {
+                    wrong.add("too much: " + state + " at " + pos.toShortString());
+                }
+            });
+            check(
+                    wrong.isEmpty(),
+                    when
+                            + ", "
+                            + wrong.size()
+                            + ": "
+                            + wrong.subList(0, Math.min(8, wrong.size())));
+        }
+
+        ServerPlayer player(double x, double y, double z) {
+            ServerPlayer player = scene.player(0, 0);
+            player.setGameMode(GameType.SURVIVAL);
+            player.teleportTo(end, x, y, z, 0, 0);
+            player.hasChangedDimension();
+            return player;
+        }
+
+        Boss celophane() {
+            Boss boss = Bosses.type("celophane").create(end);
+            BlockPos at = surface(0, -28);
+            boss.moveTo(at.getX(), at.getY(), at.getZ(), 0, 0);
+            boss.setNoAi(true);
+            end.addFreshEntity(boss);
+            return boss;
+        }
+
+        /** The world is saved for good, as it is every few minutes. */
+        void save() {
+            end.getServer().saveEverything(true, true, true);
+        }
+
+        Path files() {
+            return end.getServer()
+                    .getWorldPath(LevelResource.ROOT)
+                    .resolve("DIM1/data/slop_bosses_broken");
+        }
+
+        void finish() {
+            IslandBreaks.restore(end);
+            CelophaneBattle.pause(end, 0);
+            end.getEntitiesOfClass(ItemEntity.class, ALL).forEach(ItemEntity::discard);
+            end.setDragonFight(fight);
+            chunks().forEach(c -> end.setChunkForced(c.x, c.z, false));
+            scene.end();
+        }
+    }
+
+    static BreakShape shape(ServerLevel level, ResourceLocation id) {
+        ResourceLocation file = id.withPath(path -> "arena_break/" + path + ".json");
+        try (var in = level.getServer().getResourceManager().getResourceOrThrow(file).open()) {
+            return BreakShape.parse(id, new String(in.readAllBytes(), StandardCharsets.UTF_8));
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    private static ChestBlockEntity chest(ServerLevel end, BlockPos pos) {
+        return (ChestBlockEntity) end.getBlockEntity(pos);
+    }
+
+    private static int diamonds(ServerLevel end, BlockPos pos) {
+        return chest(end, pos).countItem(Items.DIAMOND);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "break_both", timeoutTicks = LONG)
+    public void bothSidesGoAndComeBackAcrossRestarts(GameTestHelper helper) {
+        Island island = new Island(helper, 395);
+        ServerLevel end = island.end;
+        Map<BlockPos, BlockState> before = new HashMap<>();
+        Set<String> crystals = new TreeSet<>();
+        BlockPos[] chest = new BlockPos[1];
+        BlockPos[] placed = new BlockPos[1];
+        ArmorStand[] stand = new ArmorStand[1];
+        island.first(
+                        () -> {
+                            // What stood there before all this comes back too, whoever built it.
+                            chest[0] = island.surface(-60, 10);
+                            Arena.fill(
+                                    end,
+                                    chest[0],
+                                    Blocks.CHEST
+                                            .defaultBlockState()
+                                            .setValue(ChestBlock.FACING, Direction.EAST),
+                                    new ItemStack(Items.DIAMOND, 2));
+                            placed[0] = island.surface(60, -10);
+                            PlacedBlocks.placing(() ->
+                                    end.setBlockAndUpdate(
+                                            placed[0], Blocks.TORCH.defaultBlockState()));
+                            stand[0] = EntityType.ARMOR_STAND.create(end);
+                            BlockPos at = island.surface(-50, -20);
+                            stand[0].moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+                            stand[0].setItemInHand(
+                                    InteractionHand.MAIN_HAND, new ItemStack(Items.EMERALD));
+                            end.addFreshEntity(stand[0]);
+                            before.putAll(island.blocks());
+                            crystals.addAll(island.crystals());
+                            island.check(
+                                    crystals.size() == SpikeFeature.getSpikesForLevel(end).size(),
+                                    "Crystals " + crystals.size());
+                            island.breakOff(WEST, false);
+                            island.check(
+                                    IslandBreaks.breakOff(end, WEST, null, false).isPresent(),
+                                    "Only once");
+                        })
+                .after(
+                        200,
+                        () -> {
+                            island.same(before, "Only warned");
+                            // Taken out during the warning, so it may not come back.
+                            chest(end, chest[0]).setItem(0, ItemStack.EMPTY);
+                        })
+                .when(() -> island.stage(WEST).equals("breaking"), Ticks::start)
+                .when(
+                        () -> island.changed(WEST) > 5000 || island.broken(WEST),
+                        () -> {
+                            island.check(!island.broken(WEST), "A wave, not a cut");
+                            island.check(end.getBlockState(chest[0]).isAir(), "The chest is gone");
+                        })
+                // Each tower stands a little longer than the ground around it.
+                .when(
+                        () -> standsAlone(island) || island.broken(WEST),
+                        () -> island.check(!island.broken(WEST), "Towers go with their ground"))
+                .when(
+                        () -> island.broken(WEST),
+                        () -> {
+                            Ticks.stop("break");
+                            measure(end, "break");
+                            // The second side while the first is missing.
+                            island.breakOff(EAST, false);
+                        })
+                .when(
+                        () -> island.broken(EAST),
+                        () -> {
+                            Map<BlockPos, BlockState> now = island.blocks();
+                            int gone = 0;
+                            for (var block : before.entrySet()) {
+                                BlockPos pos = block.getKey();
+                                boolean goes =
+                                        island.west.contains(pos.getX(), pos.getY(), pos.getZ())
+                                                || island.east.contains(
+                                                        pos.getX(), pos.getY(), pos.getZ());
+                                gone += goes ? 1 : 0;
+                                if (!block.getValue().is(Blocks.FIRE)) {
+                                    island.check(
+                                            goes
+                                                    ? !now.containsKey(pos)
+                                                    : now.get(pos) == block.getValue(),
+                                            (goes ? "Left at " : "Lost at ") + pos.toShortString());
+                                }
+                            }
+                            island.check(gone > 20_000, "Blocks gone: " + gone);
+                            island.check(island.items() == 0, "Nothing drops");
+                            towers(island, now);
+                            // The server stops and starts. The dead game never got to say anything.
+                            IslandBreaks.reload(end);
+                            island.check(island.broken(WEST) && island.broken(EAST), "Known again");
+                            island.check(IslandBreaks.restore(end), "Restored");
+                            Ticks.start();
+                        })
+                // In the middle of growing back, twice.
+                .when(() -> island.changed(WEST) > 3000, () -> IslandBreaks.reload(end))
+                .first(() -> IslandBreaks.restore(end))
+                .when(() -> island.changed(EAST) > 9000, () -> IslandBreaks.reload(end))
+                .first(() -> IslandBreaks.restore(end))
+                .when(
+                        island::whole,
+                        () -> {
+                            Ticks.stop("restore both");
+                            measure(end, "restore");
+                            island.same(before, "Back");
+                            island.check(
+                                    island.crystals().equals(crystals), "" + island.crystals());
+                            island.check(island.items() == 0, "Items: " + island.items());
+                            island.check(
+                                    diamonds(end, chest[0]) == 52,
+                                    "Diamonds " + diamonds(end, chest[0]));
+                            island.check(
+                                    PlacedBlocks.isPlaced(end, placed[0]),
+                                    "Whose torch it is, is known");
+                            var stands = end.getEntitiesOfClass(ArmorStand.class, ALL);
+                            island.check(
+                                    stands.size() == 1
+                                            && stands.getFirst()
+                                                    .getMainHandItem()
+                                                    .is(Items.EMERALD),
+                                    "Armor stands: " + stands);
+                            island.check(
+                                    Files.exists(island.files()), "Kept until the world is saved");
+                            island.save();
+                        })
+                .when(
+                        () -> IslandBreaks.status(end).isEmpty(),
+                        () -> {
+                            try (var left = Files.list(island.files())) {
+                                List<Path> found = left.toList();
+                                island.check(found.isEmpty(), "Files left: " + found);
+                            } catch (IOException e) {
+                                throw new UncheckedIOException(e);
+                            }
+                            end.getEntitiesOfClass(ArmorStand.class, ALL)
+                                    .forEach(ArmorStand::discard);
+                            chest(end, chest[0]).clearContent();
+                            Arena.set(end, chest[0], Blocks.AIR.defaultBlockState());
+                            Arena.set(end, placed[0], Blocks.AIR.defaultBlockState());
+                            island.finish();
+                        });
+    }
+
+    private static boolean standsAlone(Island island) {
+        return SpikeFeature.getSpikesForLevel(island.end).stream()
+                .anyMatch(tower -> {
+                    BlockPos top =
+                            new BlockPos(
+                                    tower.getCenterX(), tower.getHeight() - 1, tower.getCenterZ());
+                    return island.end.getBlockState(top).is(Blocks.OBSIDIAN)
+                            && Direction.Plane.HORIZONTAL.stream()
+                                    .map(side -> top.relative(side, tower.getRadius() + 3))
+                                    .allMatch(beside ->
+                                            island.surface(beside.getX(), beside.getZ()).getY()
+                                                    <= island.end.getMinBuildHeight());
+                });
+    }
+
+    private static void measure(ServerLevel end, String what) {
+        for (IslandBreaks.Report report : IslandBreaks.status(end)) {
+            SlopBosses.LOGGER.info(
+                    "MEASURED {} {}: {} blocks stood there, {}, longest tick {} ms",
+                    what,
+                    report.shape(),
+                    report.blocks(),
+                    report.stage(),
+                    report.longestNanos() / 1e6);
+        }
+    }
+
+    /** Each tower is there whole or gone whole. */
+    private static void towers(Island island, Map<BlockPos, BlockState> now) {
+        int gone = 0;
+        for (SpikeFeature.EndSpike tower : SpikeFeature.getSpikesForLevel(island.end)) {
+            Set<Boolean> found = new TreeSet<>();
+            int radius = tower.getRadius();
+            for (int x = -radius; x <= radius; x++) {
+                for (int z = -radius; z <= radius; z++) {
+                    if (x * x + z * z <= radius * radius + 1) {
+                        for (int y = 66; y < tower.getHeight(); y++) {
+                            found.add(
+                                    now.containsKey(
+                                            new BlockPos(
+                                                    tower.getCenterX() + x,
+                                                    y,
+                                                    tower.getCenterZ() + z)));
+                        }
+                    }
+                }
+            }
+            island.check(
+                    found.size() == 1,
+                    "Half a tower at " + tower.getCenterX() + ", " + tower.getCenterZ());
+            gone += found.contains(false) ? 1 : 0;
+        }
+        island.check(gone >= 4 && gone <= 8, "Towers gone: " + gone);
+    }
+
+    /** The disk has some chunks as they were before the blow and some from after it. */
+    @GameTest(template = EMPTY_STRUCTURE, batch = "break_crash", timeoutTicks = LONG)
+    public void afterACrashEachChunkIsMendedOnlyIfItNeedsIt(GameTestHelper helper) {
+        Island island = new Island(helper, 396);
+        ServerLevel end = island.end;
+        Map<BlockPos, BlockState> before = new HashMap<>();
+        BlockPos[] chests = new BlockPos[2];
+        CompoundTag[] held = new CompoundTag[1];
+        island.first(
+                        () -> {
+                            chests[0] = island.surface(-70, 5);
+                            chests[1] = island.surface(-40, 5);
+                            for (BlockPos pos : chests) {
+                                Arena.fill(
+                                        end,
+                                        pos,
+                                        Blocks.CHEST.defaultBlockState(),
+                                        new ItemStack(Items.DIAMOND));
+                            }
+                            before.putAll(island.blocks());
+                            held[0] =
+                                    chest(end, chests[0])
+                                            .saveWithFullMetadata(end.registryAccess());
+                            island.breakOff(WEST, false);
+                        })
+                .when(
+                        () -> island.changed(WEST) > 100_000 || island.broken(WEST),
+                        () -> {
+                            island.check(!island.broken(WEST), "In the middle of the wave");
+                            // This chunk was last saved before the blow: whole, and without the
+                            // mark.
+                            ChunkPos old = new ChunkPos(chests[0]);
+                            IslandBreaks.unmark(end, old);
+                            before.forEach((pos, state) -> {
+                                if (new ChunkPos(pos).equals(old)) {
+                                    Arena.set(end, pos, state);
+                                }
+                            });
+                            chest(end, chests[0]).loadWithComponents(held[0], end.registryAccess());
+                            // And since the restart somebody has taken something out.
+                            chest(end, chests[0]).setItem(0, ItemStack.EMPTY);
+                            IslandBreaks.reload(end);
+                            // Nobody comes back into the fight: it mends itself.
+                        })
+                .when(() -> island.stage(WEST).equals("restoring"), () -> {})
+                .when(
+                        island::whole,
+                        () -> {
+                            island.same(before, "Back");
+                            island.check(island.items() == 0, "Items: " + island.items());
+                            island.check(
+                                    diamonds(end, chests[0]) == 26,
+                                    "Not once more, and nothing lost");
+                            island.check(diamonds(end, chests[1]) == 27, "From the file");
+                            for (BlockPos pos : chests) {
+                                chest(end, pos).clearContent();
+                                Arena.set(end, pos, Blocks.AIR.defaultBlockState());
+                            }
+                            island.finish();
+                        });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "break_players", timeoutTicks = LONG)
+    public void nobodyIsBuriedAndWhatWasBuiltGoesAsWithAReset(GameTestHelper helper) {
+        Island island = new Island(helper, 397);
+        ServerLevel end = island.end;
+        Map<BlockPos, BlockState> before = new HashMap<>();
+        BlockPos[] early = new BlockPos[1];
+        BlockPos[] late = new BlockPos[1];
+        ServerPlayer[] deep = new ServerPlayer[1];
+        ServerPlayer[] high = new ServerPlayer[1];
+        ServerPlayer[] middle = new ServerPlayer[1];
+        island.first(
+                        () -> {
+                            before.putAll(island.blocks());
+                            // Built in the fight, before the blow.
+                            early[0] = island.surface(45, 8);
+                            PlacedBlocks.placing(() -> {
+                                Arena.fill(
+                                        end,
+                                        early[0],
+                                        Blocks.CHEST.defaultBlockState(),
+                                        new ItemStack(Items.DIAMOND));
+                                return true;
+                            });
+                            BlockPos safe = island.surface(8, 30);
+                            middle[0] = island.player(8.5, safe.getY(), 30.5);
+                            island.breakOff(EAST, true);
+                        })
+                .when(
+                        () -> island.broken(EAST),
+                        () -> {
+                            island.check(island.items() == 27, "Its contents: " + island.items());
+                            end.getEntitiesOfClass(ItemEntity.class, ALL)
+                                    .forEach(item ->
+                                            island.check(
+                                                    !island.east.contains(
+                                                            item.getBlockX(),
+                                                            item.getBlockY() - 1,
+                                                            item.getBlockZ()),
+                                                    "It lies where the ground stays"));
+                            // Where the ground was, with a chest beside, and far above it.
+                            BlockPos ground = island.surface(8, 30);
+                            late[0] = new BlockPos(45, ground.getY() - 12, 8);
+                            PlacedBlocks.placing(() -> {
+                                for (BlockPos pos :
+                                        BlockPos.betweenClosed(
+                                                late[0].offset(-1, -1, -1),
+                                                late[0].offset(1, -1, 1))) {
+                                    Arena.set(end, pos, Blocks.COBBLESTONE.defaultBlockState());
+                                }
+                                Arena.fill(
+                                        end,
+                                        late[0].east(),
+                                        Blocks.CHEST.defaultBlockState(),
+                                        new ItemStack(Items.EMERALD));
+                                Arena.set(
+                                        end,
+                                        new BlockPos(60, 90, 0),
+                                        Blocks.COBBLESTONE.defaultBlockState());
+                                return true;
+                            });
+                            deep[0] = island.player(45.5, late[0].getY(), 8.5);
+                            high[0] = island.player(60.5, 91, 0.5);
+                            IslandBreaks.restore(end);
+                        })
+                .when(
+                        island::whole,
+                        () -> {
+                            for (ServerPlayer player : List.of(deep[0], high[0], middle[0])) {
+                                island.check(player.isAlive(), "Alive");
+                                island.check(
+                                        end.noCollision(
+                                                player, player.getBoundingBox().deflate(0.01)),
+                                        "Stuck at " + player.position());
+                            }
+                            island.check(
+                                    deep[0].getY() >= island.surface(45, 8).getY(),
+                                    "Lifted to " + deep[0].position());
+                            island.check(
+                                    high[0].hasEffect(MobEffects.SLOW_FALLING),
+                                    "Comes down gently");
+                            island.same(before, "Back, and nothing of theirs");
+                            island.check(island.items() == 54, "Each once: " + island.items());
+                            island.finish();
+                        });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "break_fight", timeoutTicks = LONG)
+    public void itGrowsBackByItselfOnceHerFightIsOver(GameTestHelper helper) {
+        Island island = new Island(helper, 398);
+        ServerLevel end = island.end;
+        Boss[] her = new Boss[1];
+        island.first(
+                        () -> {
+                            her[0] = island.celophane();
+                            her[0].setRules(new GroupRules(0, 0, 0, 100_000, 5));
+                            her[0].fight().join(her[0].getUUID(), end.getGameTime());
+                            island.check(CelophaneBattle.goesOn(end), "It goes on");
+                            IslandBreaks.breakOff(end, WEST, null, true)
+                                    .ifPresent(reason -> island.check(false, reason));
+                        })
+                .when(() -> island.broken(WEST), () -> {})
+                .after(
+                        900,
+                        () -> {
+                            island.check(island.broken(WEST), "As long as she fights");
+                            // She seems dead: it stays broken, and the way out stays shut.
+                            CelophaneBattle.pause(end, 600);
+                            her[0].discard();
+                        })
+                .after(
+                        500,
+                        () -> {
+                            island.check(island.broken(WEST), "Between two lives");
+                            island.check(CelophaneBattle.goesOn(end), "Still");
+                            CelophaneBattle.pause(end, 0);
+                            island.check(!CelophaneBattle.goesOn(end), "Over");
+                        })
+                .after(220, () -> island.check(!island.broken(WEST), "Nobody had to say so"))
+                .when(island::whole, island::finish);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "break_exit", timeoutTicks = LONG)
+    public void theExitIsShutAndNoDragonComes(GameTestHelper helper) {
+        Island island = new Island(helper, 399);
+        ServerLevel end = island.end;
+        BlockPos portal = new BlockPos(2, 120, 0);
+        BlockPos rim = new BlockPos(3, 120, 0);
+        ServerPlayer[] player = new ServerPlayer[1];
+        ItemEntity[] thing = new ItemEntity[1];
+        int[] shut = new int[1];
+        island.first(
+                        () -> {
+                            Arena.set(end, portal, Blocks.END_PORTAL.defaultBlockState());
+                            Arena.set(end, rim, Blocks.BEDROCK.defaultBlockState());
+                            player[0] = island.player(2.5, 120.2, 0.5);
+                            player[0].seenCredits = true;
+                            thing[0] =
+                                    new ItemEntity(end, 2.5, 120.2, 0.5, new ItemStack(Items.DIRT));
+                            CelophaneBattle.pause(end, 200);
+                        })
+                .when(
+                        () -> {
+                            boolean goesOn = CelophaneBattle.goesOn(end);
+                            // As the game does for whoever is in it.
+                            end.getBlockState(portal).entityInside(end, portal, player[0]);
+                            end.getBlockState(portal).entityInside(end, portal, thing[0]);
+                            if (goesOn) {
+                                shut[0]++;
+                                island.check(player[0].portalProcess == null, "Shut");
+                                island.check(thing[0].portalProcess == null, "For things too");
+                            }
+                            return !goesOn;
+                        },
+                        () -> {
+                            island.check(shut[0] >= 199, "Shut for " + shut[0]);
+                            island.check(player[0].portalProcess != null, "Open again");
+                            player[0].portalProcess = null;
+                            String line =
+                                    Language.getInstance()
+                                            .getOrDefault("message.slop_bosses.celophane.exit");
+                            long said =
+                                    island.scene.heard(player[0]).stream()
+                                            .filter(line::equals)
+                                            .count();
+                            // At once, and then every three seconds of ten.
+                            island.check(said == 4, "Said " + said + " times");
+
+                            // A crystal on the portal's rim, while part of the island is missing.
+                            island.breakOff(WEST, false);
+                            ItemStack crystal = new ItemStack(Items.END_CRYSTAL, 2);
+                            player[0].setItemInHand(InteractionHand.MAIN_HAND, crystal);
+                            use(player[0], rim);
+                            island.check(crystal.getCount() == 2, "They keep it");
+                            IslandBreaks.restore(end);
+                            use(player[0], rim);
+                            island.check(crystal.getCount() == 1, "Now it can be placed");
+                            end.getEntitiesOfClass(EndCrystal.class, new AABB(rim).inflate(3))
+                                    .forEach(EndCrystal::discard);
+
+                            // Not with a dragon about, whose towers it would take.
+                            EnderDragon dragon = EntityType.ENDER_DRAGON.create(end);
+                            dragon.moveTo(0, 128, 0, 0, 0);
+                            dragon.setNoAi(true);
+                            end.addFreshEntity(dragon);
+                            island.check(
+                                    IslandBreaks.breakOff(end, EAST, null, true).isPresent(),
+                                    "Not during a dragon fight");
+                            dragon.discard();
+                            Arena.set(end, portal, Blocks.AIR.defaultBlockState());
+                            Arena.set(end, rim, Blocks.AIR.defaultBlockState());
+                            island.finish();
+                        });
+    }
+
+    private static void use(ServerPlayer player, BlockPos on) {
+        player.getMainHandItem()
+                .useOn(
+                        new UseOnContext(
+                                player,
+                                InteractionHand.MAIN_HAND,
+                                new BlockHitResult(Vec3.atCenterOf(on), Direction.UP, on, false)));
+    }
+}

@@ -1,0 +1,13 @@
+{
+  "required": true,
+  "package": "io.github.virtuouz.slop.bosses.shatter.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "EntityManagerAccessor",
+    "EntityStorageAccessor",
+    "ServerLevelAccessor"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

@@ -17,6 +17,7 @@ import io.github.virtuouz.slop.bosses.reset.Sweep;
 import io.github.virtuouz.slop.bosses.scene.EndReason;
 import io.github.virtuouz.slop.bosses.scene.SceneStep;
 import io.github.virtuouz.slop.bosses.scene.StepContext;
+import io.github.virtuouz.slop.bosses.shatter.IslandBreaks;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -137,7 +138,8 @@ record BeamClearStep(
             boss = placed;
         }
         if (fired == null || fired.over()) {
-            if (dragonAbout(level) || waitsForIsland(context)) {
+            // The island grows back first: nobody would see where it is safe.
+            if (dragonAbout(level) || waitsForIsland(context) || IslandBreaks.isOpen(level)) {
                 return false;
             }
             Optional<BeamHandle> handle = fire(context, boss);

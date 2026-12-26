@@ -407,6 +407,69 @@ island. All of its settings are needed, and a file with a mistake is refused:
 types, `ArenaReset` starts a reset from code along a `Sweep`, and `PlacedBlocks.isPlaced` answers
 whether a player placed a block.
 
+## The island that breaks
+
+For Celophane's last phase: a side of the End's main island breaks away, then the other, and all of it
+grows back after the fight. **Her fight doesn't use it yet**, only this command does. It needs
+permission level 3.
+
+| Command | What it does |
+| --- | --- |
+| `/slop_bosses island preview <part>` | Marks the ground and counts what would go. Changes nothing |
+| `/slop_bosses island break <part> [seconds]` | Warns, then breaks it off. After so many seconds (120) it grows back |
+| `/slop_bosses island restore` | Lets everything grow back now |
+| `/slop_bosses island status` | What is broken, how far it is, and the longest tick |
+
+The parts are `slop_bosses:end_west` and `slop_bosses:end_east`. What stays is a strip from north to
+south, about 46 blocks wide, with the exit portal in its middle.
+
+- **The warning** is on the ground for 15 seconds: hatched where it will go, a border of light where the
+  safe ground begins, and cracks that run out from where the blow will fall. From the farthest rim there
+  is time to run. Whoever stays falls into the void, and so does what lies there.
+- **The wave** runs outward from the whole line that the blow strikes, as long as her arm. The End's towers
+  stay up until it has passed them. Then each topples outward, snaps in two and sinks into the void as a
+  whole. That is only drawn: its blocks are gone, so it hurts nobody. Players far away don't see it. When the
+  island grows back, the towers grow out of the ground again, with their cages and crystals at the end.
+- **It comes back as it was**, block by block, with towers, crystals, gateways and full chests. All of it is
+  written to `slop_bosses_broken` in the dimension's `data` folder before the first block goes, and these
+  files are only deleted once the world has been saved with everything back. If one can't be read, the
+  log says so and it is kept.
+- **It grows back by itself** ten seconds after the last sign of a fight, whether it was won, lost or
+  Celophane was removed. After a restart it waits a minute for players to come back into the fight.
+- What players built there meanwhile goes as with an [arena reset](#arena-reset), by its `mode` as it was when
+  the part broke. What it held is laid down on the ground that stays. With `mode` `off` nothing of theirs is
+  deleted: what is in the way drops there too.
+- Whoever stands where the ground comes back is lifted on top of it.
+- The work is spread out by `millis_per_tick` of the arena reset, and the waves wait for it if it takes longer
+  than their speed allows. Chunks are loaded for it.
+- It won't break while a dragon lives or is being summoned, while Celophane is arriving, or during an arena
+  reset.
+
+While Celophane's fight goes on, **the exit portal lets nobody through**, and a line above the hotbar says why.
+That includes the pause between two of her lives. Nothing about it is remembered but the end of
+such a pause, so it can't stay shut. Meanwhile, and while part of the island is missing, no dragon
+can be summoned: its towers would be raised over nothing. Crystals can't be placed on the portal.
+
+A part is `data/<namespace>/arena_break/<name>.json`. All of its settings are needed:
+
+| Setting | Meaning |
+| --- | --- |
+| `area` | The `arena_reset` area it is in, for the dimension and for what belongs there |
+| `center`, `radius`, `min_y`, `max_y` | An upright cylinder, as in that area |
+| `toward`, `from` | The direction `[x, z]` the part lies in, and how far from the center it begins |
+| `middle` | Around the center, never broken |
+| `ragged`, `seed` | How far the edge wanders to both sides, and another number for another edge |
+| `blow` | How far from the center the blow falls, if the fight doesn't say where |
+| `blow_length` | How long the line is that it strikes, across `toward`. 0 for a point |
+| `warning_seconds` | How long players are warned |
+| `break_blocks_per_second`, `restore_blocks_per_second` | How fast the waves run |
+| `spares` | Boxes `from`, `to` that stay, such as the platform on which players arrive |
+
+From code: `IslandBreaks.breakOff(level, part, blow, true)` warns and breaks; `true` lets what players
+built on it during the fight go for good. It stays broken while a fight given to `IslandBreaks.keptBy`
+goes on, and for Celophane that is `CelophaneBattle.goesOn`. Between two of her lives call
+`CelophaneBattle.pause(end, ticks)`.
+
 ## Configuration
 
 `config/slop_bosses.json` is written on the first start, and `/slop reload` reads it again. Under
