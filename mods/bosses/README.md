@@ -27,7 +27,8 @@ For operators.
 | `/slop_bosses followers` | Lists its followers; `defeat` and `revive` with a number |
 | `/slop_bosses move <name>` | Starts one of its moves: `dance`, `teleport` or `revive` for Morwenna |
 
-The boss `placeholder` is a plain figure for trying these out.
+The boss `placeholder` is a plain figure for trying these out. `morwenna_beast` is Morwenna's last form, in
+preparation: its model and clips are there, its moves are not. Only `/slop_bosses spawn` brings it.
 
 `/slop_bosses scene` plays [scenes](SCENES.md), timelines for entrances and other big moments.
 `/slop_bosses sky` breaks [the sky](SKY.md) like glass.
@@ -659,8 +660,13 @@ turn in it. How our bosses should move, and how to film a move, is in
 
 A hurt animation must not switch lights off and on, as fast weapons would make them flicker. The
 mod keeps the glow from turning red with each hit. Animations blend in over 4 ticks and `hurt`
-at once; `Look.blendTicks` has the value for each. A bone called `look` or `head_look`
+at once; `Look.blendTicks` has the value for each. A clip waits while it blends in, so its blow
+lands that much later. A bone called `look` or `head_look`
 that no animation moves turns toward the target. Sound keyframes make a footstep.
+
+A box with a negative width is turned inside out. Light is drawn without the backs of faces, so a
+slightly larger box of that kind that glows all over is a burning outline: `outline` in
+`morwenna_beast.mjs`.
 
 `.withEgg(shell, spots)` on its line in `entity/Bosses` puts a spawn egg of those colors in the
 creative tab. It needs no files.

@@ -34,6 +34,13 @@ public record BossConfig(
         WanderSettings bula) {
     private static final List<Double> TWO_PHASES = List.of(0.66, 0.33);
 
+    /**
+     * Those of Morwenna's last form, which is only summoned by command as yet. They get a place in
+     * the file once she is part of the fight.
+     */
+    public static final BossSettings MORWENNA_BEAST =
+            new BossSettings(400, 8, 1, 1.6, TWO_PHASES, 6, 1.5, 25, 250, 0, 0, 0, 48, 32, 64, 3.4);
+
     /** A field for each boss, so that each has its own defaults. */
     public record Numbers(
             BossSettings aveline,

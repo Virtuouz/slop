@@ -121,6 +121,48 @@ public final class Bosses {
                                     BossConfig.Numbers::morwenna,
                                     MorwennaBehavior::new)
                             .withEgg(0x141018, 0xa01030),
+                    // The beast of the eclipse that is left of her (#393). Only the command summons
+                    // it: it has no egg, no gate and no bag.
+                    new BossKind(
+                                    "morwenna_beast",
+                                    1.6F,
+                                    4.5F,
+                                    4.4F,
+                                    false,
+                                    0,
+                                    true,
+                                    BossBarColor.RED,
+                                    14,
+                                    10,
+                                    // As she stands. A move has to take the scythes along with
+                                    // movePart.
+                                    List.of(
+                                            new PartSpec("head", 0, 3.6, 0.5, 1.3F, 1.7F),
+                                            new PartSpec("scythe_right", 1.7, 0.1, 1.9, 1.7F, 2.5F),
+                                            new PartSpec(
+                                                    "scythe_left", -2.3, 0.2, 1.5, 1.7F, 2.7F)),
+                                    Map.of(
+                                            "",
+                                            Look.of("morwenna_beast")
+                                                    .gaits(List.of(2.35), List.of(7.2))),
+                                    2,
+                                    // On one knee, her face low and ahead of her, the scythes flat
+                                    // before it.
+                                    new WeakPose(
+                                            List.of(
+                                                    new PartSpec("head", 0, 1.3, 1.8, 1.4F, 1.7F),
+                                                    new PartSpec(
+                                                            "scythe_right", 2.1, 0, 2.3, 2, 1.6F),
+                                                    new PartSpec(
+                                                            "scythe_left", -2.1, 0, 2.1, 2, 1.6F)),
+                                            false,
+                                            16,
+                                            20,
+                                            2.5F),
+                                    0,
+                                    numbers -> BossConfig.MORWENNA_BEAST,
+                                    BossBehavior::new)
+                            .withOwnDeath(),
                     new BossKind(
                                     "celophane",
                                     6,

@@ -15,6 +15,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
 import org.junit.jupiter.api.Test;
 
@@ -43,8 +44,8 @@ class WikiFactsTest {
     private static JsonObject facts() {
         JsonObject bosses = new JsonObject();
         for (BossKind kind : Bosses.kinds()) {
-            // Only for trying things out.
-            if (!kind.name().equals("placeholder")) {
+            // Only for trying things out, and a surprise that isn't in the game yet.
+            if (!Set.of("placeholder", "morwenna_beast").contains(kind.name())) {
                 JsonObject one = new JsonObject();
                 one.add("looks", looks(kind.looks()));
                 bosses.add(kind.name(), one);
