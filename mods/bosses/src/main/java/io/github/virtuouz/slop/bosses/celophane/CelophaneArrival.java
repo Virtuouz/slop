@@ -163,7 +163,7 @@ public final class CelophaneArrival {
         if (isArrivalRun(level, run)) {
             ArrivalSaved saved = ArrivalSaved.get(level);
             saved.seen = true;
-            saved.her = boss.getUUID();
+            saved.her = boss.fightId();
             saved.herPlace = boss.blockPosition();
             set(saved, State.DONE, null);
         }
