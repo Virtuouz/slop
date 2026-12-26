@@ -5,6 +5,7 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.virtuouz.slop.poi.SlopPoi;
 import io.github.virtuouz.slop.poi.impl.Settings;
+import io.github.virtuouz.slop.poi.locate.ServerWait;
 import io.github.virtuouz.slop.poi.planner.Planner;
 import io.github.virtuouz.slop.poi.planner.Recipe;
 import io.github.virtuouz.slop.poi.planner.plan.Box;
@@ -109,6 +110,7 @@ public final class PoiStructure extends Structure {
      */
     @Override
     protected Optional<GenerationStub> findGenerationPoint(GenerationContext context) {
+        ServerWait.check();
         Settings settings = SlopPoi.settings();
         List<Recipe> left =
                 new ArrayList<>(
