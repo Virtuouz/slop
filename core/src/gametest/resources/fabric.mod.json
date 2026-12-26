@@ -22,6 +22,7 @@
       "io.github.virtuouz.slop.core.test.FreeEffectGameTest",
       "io.github.virtuouz.slop.core.test.JumpsGameTest",
       "io.github.virtuouz.slop.core.test.MayMoveGameTest",
+      "io.github.virtuouz.slop.core.test.HitPausesGameTest",
       "io.github.virtuouz.slop.core.test.BenchGameTest"
     ]
   }

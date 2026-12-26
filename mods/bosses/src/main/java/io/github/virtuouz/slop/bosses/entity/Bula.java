@@ -203,12 +203,6 @@ public class Bula extends BossBehavior {
         return glances ? (float) (amount * BulaNumbers.of(boss).shotWorth()) : amount;
     }
 
-    /** His health grows with the number of players, so the blows of all of them have to count. */
-    @Override
-    public boolean pausesForEach() {
-        return true;
-    }
-
     /** As all their blows count, two do twice as much as one. */
     @Override
     public GroupRules rules(Boss boss, GroupRules usual) {

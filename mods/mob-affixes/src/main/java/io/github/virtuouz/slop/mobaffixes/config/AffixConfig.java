@@ -42,10 +42,11 @@ public record AffixConfig(
      * Raise the number when an older file has something to take over. Files from before version 2
      * get new {@code tiers} and {@code rewards}. Later ones keep theirs, and only get the weapons
      * that version 3 added. Every older file gets the new sizes of bosses, and since version 10 the
-     * new values that make them tougher, where it still has the old ones.
+     * new values that make them tougher, where it still has the old ones. Since version 12 their
+     * health grows with the group in the same way.
      */
     public static final ConfigFile.Upgrade UPGRADE =
-            new ConfigFile.Upgrade(11, Set.of("tiers", "rewards"), 2, AffixConfig::change);
+            new ConfigFile.Upgrade(12, Set.of("tiers", "rewards"), 2, AffixConfig::change);
 
     private static void change(JsonObject file) {
         if (!(file.get("config_version") instanceof JsonPrimitive version

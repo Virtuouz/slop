@@ -1,5 +1,9 @@
 # Unreleased
 
+- On Netherite and Nether Star bosses the blows of several players all count. Before, one player's hit
+  blocked everybody's for half a second. A boss's health now counts for more in a group: 100% for each further player.
+  Config files that still had 0 there get the new numbers. Ordinary mobs are as they were. Needs Slop
+  Core 0.23.0.
 - A creative tab with spawn eggs for the seven mobs at every tier from Leather to Nether Star.
   Players without the mod can still join. The middle button on a tiered mob picks its egg.
 - Attacks and keywords send far fewer particle packets. What warns of an attack is now seen from up

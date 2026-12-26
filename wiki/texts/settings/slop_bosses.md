@@ -6,7 +6,7 @@ for: server
 What a boss does, and how hard, can be in a file of its own instead. [This page](/makers/boss-attacks/) says how to change it.
 
 - `group.health_percent_per_extra_player`: How much more health a boss has for each further player, in percent.
-- `group.combat_health_percent_per_extra_player`: The same with Slop Combat, instead of the line above. With it a group's hits don't get lost, so it kills faster.
+- `group.combat_health_percent_per_extra_player`: The same with Slop Combat, instead of the line above.
 - `group.max_extra_players`: No more than these are counted.
 - `group.reward_min_damage_percent`: Everyone who did this much of the damage gets their own drops, in percent.
 - `group.calm_seconds`: How long nobody has to be left until the boss gives up and goes back.

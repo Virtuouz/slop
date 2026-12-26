@@ -152,7 +152,9 @@ caster.
   whoever did the most damage lately.
 - At 66% and 33% of its health a new phase starts (Celophane: 66% and 30%).
 - In a weak state it stands still, its bar turns white and it takes half as much damage again.
-- Each further player who has hurt it adds 50% health (75% with Slop Combat), up to four.
+- After a hit there is the game's pause of half a second, but each player has it for themselves, so
+  nobody's blow blocks another's. A player's weapons, shots and pets share one.
+- Each further player who has hurt it adds 100% health, up to four.
 - Everyone who did 10% of the damage gets their own drops, and so does whoever lands the last hit.
 - It never despawns. When nobody is left for 30 seconds it heals and goes back to its place.
 - A restart or an unloaded chunk changes nothing: the fight goes on where it was.
@@ -214,10 +216,9 @@ each one for its attack.
   nothing solid is between them and the cross after 2.2 seconds, their body [fights for
   him](POSSESSION.md).
 
-Between two attacks he sinks to 2.5 blocks, where a sword reaches his cloud. With several players each has
-their own half second of pause after a hit, so all their blows count, and his health grows by 100 %
-for each player after the first, instead of the usual 50 %. These
-numbers are under `boss` in his file.
+Between two attacks he sinks to 2.5 blocks, where a sword reaches his cloud. His health grows by
+100 % for each player after the first, whatever `group` says for the other bosses. These numbers are
+under `boss` in his file.
 
 While he hovers, arrows, tridents, potions and spells glance off his crust, with sparks and a dull
 sound, and are worth half (`shot_worth`). While he kneels or is weak they

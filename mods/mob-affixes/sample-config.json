@@ -1795,8 +1795,8 @@
       "calm_seconds": 30.0,
       "calm_range": 64.0,
       "calm_heal_percent_per_second": 5.0,
-      "health_percent_per_extra_player": 0.0,
-      "combat_health_percent_per_extra_player": 0.0,
+      "health_percent_per_extra_player": 100.0,
+      "combat_health_percent_per_extra_player": 100.0,
       "max_extra_players": 4,
       "threshold_percent_per_extra_player": 60.0
     },
@@ -1804,7 +1804,7 @@
     "spacing": 128.0,
     "area_cooldown_minutes": 10.0
   },
-  "config_version": 11,
+  "config_version": 12,
   "enabled": true,
   "specific_keyword_chance": 0.3,
   "excluded_entities": [

@@ -8,6 +8,8 @@ Another player takes over with {aggro.switch_ratio} times the damage of its pres
 ### In a group
 Every fight can be won alone, and none needs a second player. With more of you, a boss aims some moves at the player farthest away, at another one, or where most stand together. A short chime tells you when it is you.
 
+- Nobody's blow blocks another's on a boss, so strike when you can. Your own weapons, shots and pets get in each other's way as on any other mob.
+- A boss's health counts for {minibosses.group.health_percent_per_extra_player} percent more for each further player, up to {minibosses.group.max_extra_players} of them.
 - Some weak states take more damage to use well when more of you fight.
 - A witch's curses on everyone count together, but milk clears only your own.
 - When everyone has died or left for {minibosses.group.calm_seconds} seconds, the boss calms down and heals.

@@ -5,6 +5,8 @@ others have none yet. Aveline, Morwenna, Celophane, Ondine,
 Frater 474 and Bula have their models.
 
 - A creative tab with a spawn egg for each boss.
+- On every boss the blows of several players all count. Before, one player's hit blocked everybody's
+  for half a second. Needs Slop Core 0.23.0.
 - Other Slop mods know who is possessed, so nothing they wear acts for them.
 - Nothing throws players about or takes them through walls while they are in a boss's fight, such as
   Slop Armor's trims. Rolls, ender pearls and chorus fruit work as before.

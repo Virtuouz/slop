@@ -3,6 +3,7 @@ package io.github.virtuouz.slop.mobaffixes.behavior;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.virtuouz.slop.core.api.combat.CombatSignals;
+import io.github.virtuouz.slop.core.api.combat.HitPauses;
 import io.github.virtuouz.slop.mobaffixes.SlopMobAffixes;
 import io.github.virtuouz.slop.mobaffixes.config.GroupRules;
 import io.github.virtuouz.slop.mobaffixes.mob.AffixedMobs;
@@ -13,6 +14,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.BooleanSupplier;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
@@ -24,6 +26,7 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
@@ -66,6 +69,9 @@ public final class Fight {
     private static final AttachmentType<Record> RECORD =
             AttachmentRegistry.createPersistent(SlopMobAffixes.id("fight"), Record.CODEC);
 
+    private static final AttachmentType<HitPauses> PAUSES =
+            AttachmentRegistry.create(SlopMobAffixes.id("hit_pauses"));
+
     /** The effects bosses gave a player, and in which dimension. */
     private record Given(ResourceKey<Level> where, Set<Holder<MobEffect>> effects) {}
 
@@ -107,6 +113,13 @@ public final class Fight {
 
     private static boolean isBoss(Mob mob) {
         return AffixedMobs.get(mob).tier().isMiniboss();
+    }
+
+    /** A mob is hit. On a boss nobody's blow is in the way of another's. */
+    public static boolean hit(Mob mob, DamageSource source, BooleanSupplier hurt) {
+        return mob.level().isClientSide || !isBoss(mob)
+                ? hurt.getAsBoolean()
+                : mob.getAttachedOrCreate(PAUSES, HitPauses::new).hurt(mob, source, hurt);
     }
 
     /** A player took this much health from a mob. */

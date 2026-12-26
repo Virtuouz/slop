@@ -12,6 +12,9 @@ final class OldDefaults {
     static void forget(JsonObject file) {
         forget(file, 300, "tiers", "netherite", "health");
         forget(file, 600, "tiers", "nether_star", "health");
+        // Version 12, as the blows of a group no longer block each other.
+        forget(file, 0, "minibosses", "group", "health_percent_per_extra_player");
+        forget(file, 0, "minibosses", "group", "combat_health_percent_per_extra_player");
         value(file, "walking_cataclysm", "vulnerable_seconds", 8);
         value(file, "walking_cataclysm", "vulnerable_damage_multiplier", 1.75);
         value(file, "gravelord", "vulnerable_after_moves", 5);

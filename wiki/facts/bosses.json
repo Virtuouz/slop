@@ -398,8 +398,8 @@
       "reward_min_damage_percent": 10.0,
       "calm_seconds": 30.0,
       "calm_heal_percent_per_second": 5.0,
-      "health_percent_per_extra_player": 50.0,
-      "combat_health_percent_per_extra_player": 75.0,
+      "health_percent_per_extra_player": 100.0,
+      "combat_health_percent_per_extra_player": 100.0,
       "max_extra_players": 4
     },
     "bosses": {

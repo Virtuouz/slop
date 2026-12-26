@@ -8,9 +8,9 @@ import io.github.virtuouz.slop.core.api.config.Settings;
  * A fight with more than one player, and what happens when everyone is gone. The extra players are
  * those beyond the first who have hurt the boss and are still there.
  *
- * @param healthPerExtraPlayer percent more health for each
- * @param combatHealthPerExtraPlayer the same with Slop Combat installed, instead of the one above:
- *     there players don't lose hits to each other, so a group kills far faster
+ * @param healthPerExtraPlayer percent more health for each. None loses blows to another, so four do
+ *     about four times the damage of one
+ * @param combatHealthPerExtraPlayer the same with Slop Combat installed, instead of the one above
  * @param maxExtraPlayers no more than these count
  * @param rewardDamagePercent everyone who did this share of the damage gets their own drops, as
  *     does the one with the last hit
@@ -25,7 +25,7 @@ public record GroupRules(
         double calmSeconds,
         double healPercent) {
 
-    public static final GroupRules DEFAULT = new GroupRules(50, 75, 4, 10, 30, 5);
+    public static final GroupRules DEFAULT = new GroupRules(100, 100, 4, 10, 30, 5);
 
     static final Codec<GroupRules> CODEC =
             RecordCodecBuilder.create(i ->

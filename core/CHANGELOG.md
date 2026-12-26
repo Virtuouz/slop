@@ -1,5 +1,7 @@
 # Unreleased
 
+- `HitPauses` (`api.combat`): each player's own pause after a hit on one entity, so that in a group
+  nobody's blow blocks another's. A player's weapons, shots and pets share one. For bosses.
 - For gems: `attacked` (every attack, also a miss or a shot), `friendDamaged` (a friend of the owner
   is about to lose health) and `sneakSkill` (the skill key only while sneaking, and then for that gem
   alone). Combat engines tell of each swing with `CombatSignals.SWING`.

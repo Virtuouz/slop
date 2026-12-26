@@ -80,12 +80,14 @@ Every fight can be won alone, and none needs a second player. In a group:
 - When everyone in the fight has died or left for 30 s, the boss calms down: what it called goes,
   it heals 5% of its health a second and counts its moves from the start.
 
-Extra health and rewards for everyone are **off** by default. Two
-settings make a boss's health count for more for each further player, up to four of them. It never
-shrinks during a fight. Without Slop Combat it is `health_percent_per_extra_player`; a group hardly
-kills faster there, so it is best left at 0. With Slop Combat installed only
-`combat_health_percent_per_extra_player` counts: each player's hits land, and 175 makes five
-players take about half as long again as one. Set
+On a boss nobody's blow blocks another's. Each player has the half second after a hit for
+themselves, and a player's weapons, shots and pets share it. Ordinary mobs have one pause for all, as
+in the game.
+
+So that a group needs about as long as one good player, a boss's health counts for more for each
+further player, up to four of them: `health_percent_per_extra_player` (100) percent, or
+`combat_health_percent_per_extra_player` (100) with Slop Combat installed. It never shrinks during a
+fight, and 0 switches it off. Rewards for everyone are **off** by default. Set
 `reward_min_damage_percent` (10 is the suggestion) to give everyone who did that share of the damage
 their own set of rewards, weapon included. The trophy stays single.
 

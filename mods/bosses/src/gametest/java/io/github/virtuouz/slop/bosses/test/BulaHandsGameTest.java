@@ -490,7 +490,7 @@ public final class BulaHandsGameTest implements FabricGameTest {
                     wolf.setOwnerUUID(two.getUUID());
                     counts(scene, boss, from.mobAttack(wolf), true, "The wolf of another");
                     counts(scene, boss, from.playerAttack(two), false, "And its owner");
-                    counts(scene, boss, from.magic(), true, "What nobody dealt");
+                    counts(scene, boss, from.magic(), false, "What nobody dealt");
                     counts(scene, boss, from.cactus(), false, "More that nobody dealt");
                     counts(scene, boss, from.playerAttack(one), false, "The first one, still");
                     scene.end();

@@ -9,6 +9,7 @@ import io.github.virtuouz.slop.mobaffixes.behavior.Aggro;
 import io.github.virtuouz.slop.mobaffixes.behavior.Behaviors;
 import io.github.virtuouz.slop.mobaffixes.behavior.Summons;
 import io.github.virtuouz.slop.mobaffixes.behavior.TestExposure;
+import io.github.virtuouz.slop.mobaffixes.behavior.TestFight;
 import io.github.virtuouz.slop.mobaffixes.keyword.Keyword;
 import io.github.virtuouz.slop.mobaffixes.keyword.Keywords;
 import io.github.virtuouz.slop.mobaffixes.mob.AffixedMobs;
@@ -292,6 +293,8 @@ public final class AggroGameTest implements FabricGameTest {
 
     @GameTest(template = EMPTY_STRUCTURE, batch = "aggro_pillar", timeoutTicks = 400)
     public void aBossGivesUpOnSomeoneOnAPillar(GameTestHelper helper) {
+        // In plain health, not more of it for a group.
+        TestFight.rules(0, 0);
         Fight fight = new Fight(helper, Tier.NETHERITE, 2);
         Mob boss = fight.mob;
         for (int y = 2; y < 8; y++) {
@@ -324,6 +327,7 @@ public final class AggroGameTest implements FabricGameTest {
                 375,
                 () -> {
                     same(helper, high, boss.getTarget(), "down again");
+                    TestFight.configRules();
                     for (int y = 2; y < 8; y++) {
                         helper.setBlock(new BlockPos(1, y, 1), Blocks.AIR);
                     }
