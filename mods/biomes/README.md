@@ -272,7 +272,85 @@ finds it.
 shows sky, colors, particles and mobs. Ground and growth are made together with the land, so they
 don't change.
 
+## A new biome, from nothing
+
+This is Rust Heath, a dry heath in place of some plains and savannas, as `mine:rust_heath`. Steps 1 to
+4 were followed in the game to write this.
+
+**1. A data pack.** In a world's folder make `datapacks/my_biomes`, with the file `pack.mcmeta`:
+
+```json
+{ "pack": { "pack_format": 48, "description": "My biomes" } }
+```
+
+**2. The biome**, in `datapacks/my_biomes/data/mine/slop_biomes/biome/rust_heath.json`. `mine` and
+`rust_heath` are the two halves of its id.
+
+```json
+{
+  "ground": {
+    "top": "minecraft:coarse_dirt",
+    "below": "minecraft:dirt",
+    "cliff": "minecraft:terracotta",
+    "patches": { "minecraft:red_sand": { "min": 0.3 } }
+  },
+  "growth": {
+    "base": "slop_biomes:overworld",
+    "features": {
+      "minecraft:patch_dead_bush_badlands": "vegetal_decoration",
+      "minecraft:forest_rock": "local_modifications"
+    }
+  },
+  "mood": { "sky": "#a08a7a", "fog": "#b59c86", "grass": "#8a6a3a", "precipitation": false },
+  "life": "slop_biomes:overworld_night",
+  "location": {
+    "minecraft:overworld": {
+      "instead_of": { "minecraft:plains": true, "minecraft:savanna": true },
+      "share": 0.15
+    }
+  }
+}
+```
+
+`growth` builds on the mod's own `slop_biomes:overworld`, which brings caves, ores and springs.
+
+**3. Its tags**, so that the game counts it to the Overworld, in
+`datapacks/my_biomes/data/minecraft/tags/worldgen/biome/is_overworld.json`:
+
+```json
+{ "values": [{ "id": "mine:rust_heath", "required": false }] }
+```
+
+**4. Start the world** again (or the server: its world folder is `world`). Then, as an operator:
+
+```
+/slop_biomes check                      "1 of 1 biomes from files can be used", or what is wrong
+/slop_biomes list                       mine:rust_heath: used
+/slop_biomes nearest mine:rust_heath    where it is, with [Teleport] to click
+/slop_biomes here                       once there: it, the game's choice, and your file
+```
+
+Click `[Teleport]`, and you stand in it. In a world you had before, only land that nobody has visited
+gets it, so go far enough. `/slop_biomes map` shows how much land it got.
+
+**5. Change and look again.** After a change to the files, `/slop_biomes check` says at once if they are
+right, and the world takes them over when it is started again. Land that was made stays as it was.
+
 ## Judging a biome
+
+**Pictures.** In this project, one command opens a new world, finds the biome, draws the map around it
+and takes four pictures from the real game, in the middle, across the border, from above and at night:
+
+```sh
+./gradlew :testbed:runBossShots -Pbiome=slop_biomes_example:grey_wood
+```
+
+For a biome of your own pack, put the pack's folder into `testbed/run/shots/datapacks/` and add
+`-Ppacks=file/my_biomes`. The pictures are in `testbed/run/shots/screenshots`, named after the biome:
+`rust_heath_map.png`, `rust_heath_middle.png` and so on. The world's seed is always 1, so the same
+files give the same spots, and pictures from before and after a change can be laid side by side. It
+needs a screen, or Xvfb. In a longer script for the picture tool the step is `biome <id>`, and
+`packs <ids>` switches packs on.
 
 **Time.** How long a chunk takes with and without each biome, for all of them or for one:
 

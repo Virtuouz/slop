@@ -29,9 +29,19 @@ Write `base` and only what is different. `null` takes something out: this moor h
 
 In the End name `end_highlands`, `end_midlands` and `end_barrens` together, as every island has all three. With `small_end_islands` as well, the space between the islands belongs to your land too.
 
+### A first one, step by step
+1. In a world's folder, make `datapacks/my_biomes` with a `pack.mcmeta` whose pack format is 48.
+2. Write `data/mine/slop_biomes/biome/rust_heath.json` in it, such as the wood above with blocks, colors and places of your own.
+3. Name it in the tag `data/minecraft/tags/worldgen/biome/is_overworld.json`, with `"required": false`.
+4. Start the world again. `/slop_biomes check` lists mistakes.
+5. `/slop_biomes nearest mine:rust_heath` finds it. Click "Teleport", and you stand in it. `/slop_biomes here` says which file it is from.
+
+The README of the mod has every file of this example.
+
 ### Trying it out
 - `/slop_biomes map` draws where your biomes are, without making any land.
 - `/slop_biomes check` lists every mistake, with the file and the field.
+- `/slop_biomes list` says which biomes the world gets, and why not the others.
 - `/fillbiome` puts a biome over land that is there already. That shows its sky, colors and mobs, but not its ground and growth, as those are made with the land.
 - For all of it, make a world of nothing else: choose the world type "Single Biome", then "Customize".
 
