@@ -2,7 +2,7 @@ package io.github.virtuouz.slop.weapons.test;
 
 import io.github.virtuouz.slop.core.api.combat.CombatSignals;
 import io.github.virtuouz.slop.core.api.gear.RolledEffect;
-import io.github.virtuouz.slop.core.api.gear.score.Tiers;
+import io.github.virtuouz.slop.core.api.gear.score.ScoreRange;
 import io.github.virtuouz.slop.core.api.loot.LootRequest;
 import io.github.virtuouz.slop.core.api.loot.LootRequests;
 import io.github.virtuouz.slop.weapons.impl.Rework;
@@ -40,12 +40,12 @@ public final class NamedWeaponGameTest implements FabricGameTest {
     @GameTest(template = EMPTY_STRUCTURE)
     public void gravemakerIsAskedForById(GameTestHelper helper) {
         ServerPlayer player = player(helper, ItemStack.EMPTY);
-        // Its own score counts, not the tiers asked for.
+        // It is as strong as its file says, whatever score is asked for.
         ItemStack hammer = request(helper, Optional.empty(), GRAVEMAKER).getFirst();
         WeaponData data = Weapons.data(hammer);
         helper.assertTrue(hammer.is(WeaponItems.HAMMER), "A hammer, not " + hammer);
         double score = data.score().orElseThrow();
-        helper.assertTrue(score >= 0.9 && score <= 0.97 && Tiers.of(score) == 5, "Score " + score);
+        helper.assertTrue(score >= 0.9 && score <= 0.97, "Score " + score);
         helper.assertTrue(data.named().equals(Optional.of(GRAVEMAKER)), "Named");
         helper.assertTrue(
                 data.effects().equals(List.of(new RolledEffect(GRAVEMAKER, 0.15))),
@@ -252,7 +252,7 @@ public final class NamedWeaponGameTest implements FabricGameTest {
     private static List<ItemStack> request(
             GameTestHelper helper, Optional<ResourceLocation> type, ResourceLocation named) {
         return LootRequests.create(
-                new LootRequest(1, 1, type, Optional.empty(), Optional.of(named)),
+                new LootRequest(new ScoreRange(0, 115), type, Optional.empty(), Optional.of(named)),
                 helper.getLevel(),
                 null,
                 helper.getLevel().getRandom());

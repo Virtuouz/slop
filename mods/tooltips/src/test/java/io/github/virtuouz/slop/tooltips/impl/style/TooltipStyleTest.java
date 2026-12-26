@@ -64,7 +64,7 @@ class TooltipStyleTest {
                                                                         + texture.getPath())
                                                 != null,
                                         texture.toString()));
-                // Only the highest tier and named weapons move, and the mod has neither.
+                // Only the highest grade moves, and the mod has neither.
                 assertTrue(style.arts().allMatch(art -> art.frames() == 1));
             }
         }

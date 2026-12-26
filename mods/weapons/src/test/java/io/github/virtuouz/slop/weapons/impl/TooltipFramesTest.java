@@ -23,23 +23,22 @@ class TooltipFramesTest {
 
     @Test
     void anOrdinaryItemWearsNone() {
-        for (int tier = 1; tier <= 5; tier++) {
-            assertEquals(List.of(), TooltipFrames.of(Optional.empty(), Optional.empty(), tier));
-        }
+        assertEquals(List.of(), TooltipFrames.of(Optional.empty(), Optional.empty()));
     }
 
     @Test
     void aRolledWeaponWearsItsRarity() {
-        assertEquals(ids("rarity/epic"), TooltipFrames.of(Optional.empty(), EPIC, 4));
+        assertEquals(ids("rarity/epic"), TooltipFrames.of(Optional.empty(), EPIC));
     }
 
     @Test
-    void theTopTierComesBeforeTheRarityAndANameBeforeBoth() {
-        assertEquals(ids("tier/5", "rarity/epic"), TooltipFrames.of(Optional.empty(), EPIC, 5));
+    void aNamedWeaponWearsItsOwnOrTheGrandestThereIs() {
         assertEquals(
-                ids("named/gravemaker", "tier/5", "rarity/epic"),
-                TooltipFrames.of(HAMMER, EPIC, 5));
-        assertEquals(ids("named/gravemaker", "rarity/epic"), TooltipFrames.of(HAMMER, EPIC, 3));
+                ids("named/gravemaker", "rarity/legendary", "rarity/epic"),
+                TooltipFrames.of(HAMMER, EPIC));
+        assertEquals(
+                ids("named/gravemaker", "rarity/legendary"),
+                TooltipFrames.of(HAMMER, Optional.of(id("legendary"))));
     }
 
     @Test
@@ -50,16 +49,17 @@ class TooltipFramesTest {
         assertEquals(
                 List.of(
                         ResourceLocation.parse("pack:named/spoon"),
+                        id("rarity/legendary"),
                         ResourceLocation.parse("pack:rarity/cursed")),
-                TooltipFrames.of(named, rarity, 1));
+                TooltipFrames.of(named, rarity));
     }
 
     @Test
-    void onlyTheTopTierAndTheNamedWeaponMove() throws IOException {
-        for (String still : List.of("common", "uncommon", "rare", "epic", "legendary")) {
+    void onlyLegendaryAndTheNamedWeaponMove() throws IOException {
+        for (String still : List.of("common", "uncommon", "rare", "epic")) {
             assertEquals(1, frames("rarity/" + still), still);
         }
-        assertTrue(frames("tier/5") > 1);
+        assertTrue(frames("rarity/legendary") > 1);
         assertTrue(frames("named/gravemaker") > 1);
     }
 
