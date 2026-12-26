@@ -11,6 +11,7 @@ import io.github.virtuouz.slop.armor.impl.ArmorRegistries;
 import io.github.virtuouz.slop.armor.impl.ArmorRoll;
 import io.github.virtuouz.slop.armor.impl.ArmorRoller;
 import io.github.virtuouz.slop.core.api.gear.RolledEffect;
+import io.github.virtuouz.slop.core.api.gear.score.ScoreRange;
 import io.github.virtuouz.slop.core.api.loot.LootRequest;
 import io.github.virtuouz.slop.core.api.loot.LootRequests;
 import io.netty.buffer.Unpooled;
@@ -370,7 +371,7 @@ public final class ArmorRollGameTest implements FabricGameTest {
         int added = 0;
         for (int i = 0; i < 4000; i++) {
             List<ItemStack> reward =
-                    LootRequests.create(request(4, 5), level, null, level.getRandom());
+                    LootRequests.create(request(170, 265), level, null, level.getRandom());
             helper.assertTrue(reward.getFirst().is(Items.STICK), "The weapon is gone");
             for (ItemStack extra : reward.subList(1, reward.size())) {
                 added++;
@@ -379,7 +380,8 @@ public final class ArmorRollGameTest implements FabricGameTest {
                         "Added " + extra);
             }
             helper.assertTrue(
-                    LootRequests.create(request(3, 4), level, null, level.getRandom()).size() == 1,
+                    LootRequests.create(request(145, 210), level, null, level.getRandom()).size()
+                            == 1,
                     "A weaker boss added armor");
         }
         // One in ten; so far off by chance is one in many millions.
@@ -387,8 +389,7 @@ public final class ArmorRollGameTest implements FabricGameTest {
         helper.assertTrue(
                 LootRequests.create(
                                 new LootRequest(
-                                        4,
-                                        5,
+                                        new ScoreRange(170, 265),
                                         Optional.empty(),
                                         Optional.empty(),
                                         Optional.of(TestArmor.id("nobody_has_this"))),
@@ -401,8 +402,7 @@ public final class ArmorRollGameTest implements FabricGameTest {
             ItemStack made =
                     ArmorRoller.create(
                                     new LootRequest(
-                                            1,
-                                            5,
+                                            new ScoreRange(0, 265),
                                             Optional.of(SlopArmor.id(type)),
                                             Optional.empty(),
                                             Optional.empty()),
@@ -415,8 +415,9 @@ public final class ArmorRollGameTest implements FabricGameTest {
         helper.succeed();
     }
 
-    private static LootRequest request(int min, int max) {
-        return new LootRequest(min, max, Optional.empty(), Optional.empty(), Optional.empty());
+    private static LootRequest request(double min, double max) {
+        return new LootRequest(
+                new ScoreRange(min, max), Optional.empty(), Optional.empty(), Optional.empty());
     }
 
     @GameTest(template = EMPTY_STRUCTURE)

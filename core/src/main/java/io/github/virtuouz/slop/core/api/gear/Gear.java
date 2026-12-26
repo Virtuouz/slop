@@ -5,6 +5,7 @@ import io.github.virtuouz.slop.core.impl.gear.ActiveGems;
 import io.github.virtuouz.slop.core.impl.gear.GearMods;
 import java.util.List;
 import java.util.Optional;
+import java.util.OptionalDouble;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
@@ -30,6 +31,18 @@ public final class Gear {
     /** The gem this item is, if it is some gear mod's gem item. */
     public static Optional<ResourceLocation> gemOf(ItemStack stack) {
         return GearMods.all().stream().flatMap(mod -> mod.gemOf(stack).stream()).findFirst();
+    }
+
+    /**
+     * How good this piece is as a whole, from whichever gear mod knows it, or empty if none does.
+     * For loot and operators: players never see it.
+     */
+    public static OptionalDouble score(ItemStack stack, HolderLookup.Provider registries) {
+        return GearMods.all().stream()
+                .map(mod -> mod.score(stack, registries))
+                .filter(OptionalDouble::isPresent)
+                .findFirst()
+                .orElse(OptionalDouble.empty());
     }
 
     /** The effect of this ID, from whichever gear mod has it. */

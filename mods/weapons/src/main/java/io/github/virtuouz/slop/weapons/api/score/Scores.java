@@ -75,8 +75,8 @@ public final class Scores {
     }
 
     /**
-     * Like {@link #ofPower}, but a broken weapon becomes a plain tier I weapon of its type and
-     * {@code log} hears why.
+     * Like {@link #ofPower}, but a broken weapon becomes a plain weapon of its type and {@code log}
+     * hears why.
      */
     public static WeaponStats buildOrPlain(
             ScoreSettings settings,

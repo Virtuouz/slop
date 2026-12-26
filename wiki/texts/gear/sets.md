@@ -1,7 +1,7 @@
 title: Named armor sets
 state: done
 
-Dead King's Embrace and The Absent are named sets: wear two or four pieces of one and you gain something no other armor has. Both come in five tiers. Their pieces roll effects, take gems, trims and enchantments, and wear out like any other armor. A piece has two parts.
+Dead King's Embrace and The Absent are named sets: wear two or four pieces of one and you gain something no other armor has. Their pieces roll effects, take gems, trims and enchantments, and wear out like any other armor. A piece has two parts.
 
 The rarer a piece, the grander it looks. Each piece goes by its own rarity, so a legendary helmet towers over common boots. A piece you just made is plain until it gets a rarity, and a new roll at the anvil can change its look again. That is only for the eye.
 
@@ -9,10 +9,10 @@ The rarer a piece, the grander it looks. Each piece goes by its own rarity, so a
 - **The lining** is inside and does one thing of its own. Any lining fits any shell, and a workbench swaps it.
 
 ### Where it comes from
-Craft the first tier: Dead King's Embrace from bone blocks and leather, The Absent from obsidian, ender pearls and black wool. The second takes diamonds with bone blocks or ender pearls. The three higher tiers are only found, in the same places as other armor of that worth, and come with a lining.
+As strong as iron, you craft them: Dead King's Embrace from bone blocks and leather, The Absent from obsidian, ender pearls and black wool. As strong as diamond, they take diamonds with bone blocks or ender pearls. Stronger ones are only found, in the same places as other armor of that worth, and come with a lining.
 
 ### Changing it
-At a workbench, pick the tab Lining and pay with the lining's material. The old lining is lost. Tier, effects, gems, trim, enchantments and name stay.
+At a workbench, pick the tab Lining and pay with the lining's material. The old lining is lost. Strength, effects, gems, trim, enchantments and name stay.
 
 The tooltip of a piece you wear also sums up everything you wear.
 

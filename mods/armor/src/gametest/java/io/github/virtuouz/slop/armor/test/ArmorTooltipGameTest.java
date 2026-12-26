@@ -70,9 +70,9 @@ public final class ArmorTooltipGameTest implements FabricGameTest {
                         "tooltip.slop_armor.cost")) {
             helper.assertTrue(all.contains(key), "No " + key + " in " + all);
         }
-        helper.assertFalse(all.contains("tooltip.slop_weapons.tier"), "The tier in " + all);
+        helper.assertFalse(all.contains("tier"), "The tier in " + all);
         helper.assertTrue(
-                ArmorTooltip.frames(five).getFirst().getPath().equals("tier/5"), "The frame");
+                ArmorTooltip.frames(five).getFirst().getPath().equals("rarity/epic"), "The frame");
         helper.assertFalse(
                 lines(helper, rolled(Items.NETHERITE_HELMET, "{rarity:'slop_armor:common'}"))
                         .toString()

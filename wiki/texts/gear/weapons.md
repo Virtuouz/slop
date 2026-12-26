@@ -6,10 +6,10 @@ Every weapon of ours is put together from a blade or head and a handle, each of 
 
 You can swap the blade and the handle, set gems and see the result first at a [workbench](/mods/weapons/). A dagger's blade on a sword's grip makes it a dagger, and everything else on it stays.
 
-## tiers
-The tier is the whole power of a weapon, effects included. Tier II is about as strong as diamond and tier III as netherite. Tier V is about half as strong again as netherite.
+## strength
+Nothing on a weapon says how good it is as a whole. The tooltip has the bare numbers, and what a good one looks like you learn by finding many. The table is for weapons made by hand. The best found ones do up to half as much damage again.
 
-The highest ones are held larger. That is only for the look.
+Hammers are held larger than other weapons. That is only for the look.
 
 ## rarity
 Rarity is not strength. It says how many effects a weapon has and how many gems it can hold.
@@ -17,7 +17,7 @@ Rarity is not strength. It says how many effects a weapon has and how many gems 
 It also decides how a weapon looks. A common one is plain, and with each rarity head and handle become grander, up to a legendary one that nobody mistakes. That is only for the eye. A new roll at the anvil can make it grander or plainer, and you don't see which before you take it. Named weapons have a look of their own, and the game's own weapons and those of other mods always keep theirs. The page of each kind shows all of them.
 
 ## effects
-Effects are paid for with damage, at most {weapons.max_share%} of the weapon's power. A weapon with three effects hits less hard than a plain one of the same tier. They work while the weapon is in your main hand.
+Effects are paid for with damage, at most {weapons.max_share%} of the weapon's power. A weapon with three effects hits less hard than a plain one that is as good. They work while the weapon is in your main hand.
 
 ## materials
 What a weapon is made of sets how strong it is: a plain sword of iron, diamond or netherite does as much damage as the game's own. The head counts two thirds and the handle one third, for the damage and for the durability. So a cheap handle on a dear blade costs you some of its strength. The material also gives a part its look and its color. Metal is forged, bone has grown and is still alive, and an arcane weapon is an old one in pieces, held together by purple light that glows in the dark. The head's repairs the weapon at an anvil. Found weapons are mostly of one material; at a workbench you make a new part of whatever you put in.
@@ -36,7 +36,6 @@ A new roll at the anvil doesn't change these numbers, and nothing else raises th
 ## others
 Swords, axes and everything else that hits harder than a bare hand can roll too, also from other mods. They keep their look and their enchantments. Found ones roll their damage, speed, reach and durability as ours do.
 
-- Their tier follows from their damage and speed.
 - Effects have {weapons.other_weapons.effect_power%} of their usual strength, because the damage isn't lowered for them. Gems work fully.
 - Pickaxes, shovels and hoes don't roll.
 - Most stay as they are. [Where to find gear](/gear/finding/) says how often they roll.

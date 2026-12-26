@@ -15,7 +15,10 @@ A file `data/<pack>/slop_loot_bag/<name>.json` makes a kind:
 | `name` | Its name, as a text of the game. Players without the mods see the `fallback` |
 | `color` | The color of the name, such as `"#E04A3A"` or `"gold"` |
 | `look` | Its model, `models/item/loot_bag/<name>.json` in a resource pack. Without it that of the kind's own name, and if there is none a plain sack |
-| `gear` | A weapon of these tiers, this often. Without a mod that has any, nothing |
+| `gear` | A weapon with a `score` in this range, this often. Without a `score` it is one as bosses usually give. Without a mod that has any, nothing |
+
+### How good its weapon is
+A score is one number for a whole piece of gear: its material, what it rolled, its effects and gems. Players never see it. 100 is crafted iron, 117 diamond and 133 netherite. Bosses in Netherite give 145 to 210 and those in Nether Star 170 to 265, so a good find of one is better than a poor one of the other. The loot function `slop_weapons:weapon` takes the same `score`, and so do the rewards of Mob Affixes. `/slopweapons score` says what the weapon in your hand has.
 
 ### What is inside
 An ordinary loot table of the type `minecraft:gift`. A data pack changes a boss's bag by having a file at the same place:

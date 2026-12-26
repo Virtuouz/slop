@@ -136,9 +136,9 @@ public final class FormGameTest implements FabricGameTest {
                         Armor.form(worn, player.registryAccess()) == 4 && Armor.tier(worn) == 3,
                         "Wears " + worn + worn.getComponentsPatch());
             }
-            run(helper, player, "sloparmor give 2 slop_armor:feet slop_armor:fabled");
+            run(helper, player, "sloparmor give 115-130 slop_armor:feet slop_armor:fabled");
             helper.assertTrue(player.getInventory().getItem(0).isEmpty(), "Unknown");
-            run(helper, player, "sloparmor give 2 slop_armor:feet slop_armor:legendary");
+            run(helper, player, "sloparmor give 115-130 slop_armor:feet slop_armor:legendary");
             ItemStack given = player.getInventory().getItem(0);
             helper.assertTrue(
                     Armor.rarityOf(given).equals(Optional.of(SlopArmor.id("legendary"))),

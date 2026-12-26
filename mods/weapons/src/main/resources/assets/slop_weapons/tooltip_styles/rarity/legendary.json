@@ -12,7 +12,7 @@
     "art": {
       "texture": "slop_weapons:textures/tooltip/rarity/legendary_frame.png",
       "accent_texture": "slop_weapons:textures/tooltip/rarity/legendary_frame_accent.png",
-      "frames": 1,
+      "frames": 8,
       "frame_ticks": 4
     }
   },
@@ -22,7 +22,7 @@
     "art": {
       "texture": "slop_weapons:textures/tooltip/rarity/legendary_crest.png",
       "accent_texture": "slop_weapons:textures/tooltip/rarity/legendary_crest_accent.png",
-      "frames": 1,
+      "frames": 8,
       "frame_ticks": 4
     },
     "width": 40,
@@ -33,7 +33,7 @@
     "art": {
       "texture": "slop_weapons:textures/tooltip/rarity/legendary_foot.png",
       "accent_texture": "slop_weapons:textures/tooltip/rarity/legendary_foot_accent.png",
-      "frames": 1,
+      "frames": 8,
       "frame_ticks": 4
     },
     "width": 24,

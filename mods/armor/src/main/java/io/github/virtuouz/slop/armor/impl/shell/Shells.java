@@ -102,10 +102,9 @@ public final class Shells {
         ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.COMBAT)
                 .register(entries -> {
                     for (ResourceLocation shell : ids(entries.getContext().holders(), SHELLS)) {
-                        for (int tier = 1; tier <= 3; tier++) {
-                            for (ShellArmor piece : PIECES) {
-                                entries.accept(create(piece, shell, Optional.empty(), tier));
-                            }
+                        // The best there is without a roll.
+                        for (ShellArmor piece : PIECES) {
+                            entries.accept(create(piece, shell, Optional.empty(), 3));
                         }
                     }
                 });
@@ -245,9 +244,11 @@ public final class Shells {
         }
     }
 
-    /** Gives the piece what its tier is worth: durability, armor and the rest. */
-    private static void make(ItemStack stack, int tier) {
-        ShellArmor piece = (ShellArmor) stack.getItem();
+    /** Gives a piece of ours what its tier is worth: durability, armor and the rest. */
+    public static void make(ItemStack stack, int tier) {
+        if (!(stack.getItem() instanceof ShellArmor piece)) {
+            return;
+        }
         int step = Math.clamp(tier, 1, 3) - 1;
         if (step == 0) {
             return;

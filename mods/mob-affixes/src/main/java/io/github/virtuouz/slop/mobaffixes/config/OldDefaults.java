@@ -19,6 +19,8 @@ final class OldDefaults {
         forget(file, 60, "minibosses", "group", "threshold_percent_per_extra_player");
         forget(file, 0, "minibosses", "group", "health_percent_per_extra_player");
         forget(file, 0, "minibosses", "group", "combat_health_percent_per_extra_player");
+        // Version 15, as it counts for swings only.
+        forget(file, 25, "tiers", "nether_star", "combat_health_percent");
         value(file, "walking_cataclysm", "vulnerable_seconds", 8);
         value(file, "walking_cataclysm", "vulnerable_damage_multiplier", 1.75);
         value(file, "gravelord", "vulnerable_after_moves", 5);

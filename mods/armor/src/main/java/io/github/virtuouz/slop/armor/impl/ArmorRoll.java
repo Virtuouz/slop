@@ -13,7 +13,8 @@ import net.minecraft.world.item.ItemStack;
 /**
  * What was rolled on a piece of armor, never what it comes to; see {@link StoredRoll}.
  *
- * @param tier IV or V, if it was found as such. Otherwise the tier follows from the item
+ * @param tier 4 or 5, if it was found raised. Players never see it. Otherwise the tier follows from
+ *     the item
  */
 public record ArmorRoll(
         Optional<Integer> tier,

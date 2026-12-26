@@ -6,6 +6,5 @@
   "damage_factor": 1.0,
   "blades": "#slop_weapons:sword_blades",
   "handles": "#slop_weapons:short_handles",
-  "weight": 10,
-  "sizes": { "4": "slop_weapons:large", "5": "slop_weapons:large" }
+  "weight": 10
 }

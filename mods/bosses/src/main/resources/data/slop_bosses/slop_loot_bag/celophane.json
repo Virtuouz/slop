@@ -2,5 +2,5 @@
   "loot_table": "slop_bosses:bags/celophane",
   "name": { "translate": "item.slop_bosses.loot_bag.celophane", "fallback": "Spoils of Celophane" },
   "color": "#9B7BFF",
-  "gear": { "chance": 0.6, "tiers": [4, 5] }
+  "gear": { "chance": 0.6, "score": [170, 265] }
 }

@@ -4,6 +4,7 @@ import io.github.virtuouz.slop.core.api.gear.GearDraw;
 import io.github.virtuouz.slop.core.api.gear.GearSource;
 import io.github.virtuouz.slop.core.api.gear.RolledEffect;
 import io.github.virtuouz.slop.core.api.gear.score.Range;
+import io.github.virtuouz.slop.core.api.gear.score.ScoreRange;
 import io.github.virtuouz.slop.core.api.loot.LootRequest;
 import io.github.virtuouz.slop.core.api.loot.LootRequests;
 import io.github.virtuouz.slop.weapons.impl.Enchanting;
@@ -97,7 +98,7 @@ public final class FoundBaseGameTest implements FabricGameTest {
             Base high = new Base(0.01, 0.01, 0.01, 0.01, 0.01);
             for (int i = 0; i < ROLLS; i++) {
                 Base base =
-                        Weapons.data(roll(registries, 1, 5, source, random)).base().orElseThrow();
+                        Weapons.data(roll(registries, 0, 265, source, random)).base().orElseThrow();
                 within(helper, found, base, source);
                 low = each(low, base, true);
                 high = each(high, base, false);
@@ -198,15 +199,17 @@ public final class FoundBaseGameTest implements FabricGameTest {
         RandomSource random = RandomSource.create(5);
         double iron = damage(new ItemStack(Items.IRON_SWORD));
         for (int i = 0; i < ROLLS; i++) {
-            ItemStack star = roll(registries, 4, 5, GearSource.BOSS, random);
-            helper.assertTrue(Weapons.score(star, registries) >= 0.6, "Star " + star);
-            ItemStack netherite = roll(registries, 3, 4, GearSource.BOSS, random);
-            double score = Weapons.score(netherite, registries);
-            helper.assertTrue(score >= 0.4 && score <= 0.8 + 1e-6, "Netherite boss " + score);
+            ItemStack star = roll(registries, 170, 265, GearSource.BOSS, random);
+            double best = Weapons.score(star, registries).orElseThrow();
+            helper.assertTrue(best >= 170 - 1e-6 && best <= 265 + 1e-6, "Nether Star " + best);
+            ItemStack netherite = roll(registries, 145, 210, GearSource.BOSS, random);
+            double score = Weapons.score(netherite, registries).orElseThrow();
+            helper.assertTrue(
+                    score >= 145 - 1e-6 && score <= 210 + 1e-6, "Netherite boss " + score);
 
             // No ordinary mob has something that good, so it gives its best instead.
             Base most =
-                    Weapons.data(roll(registries, 5, 5, GearSource.MOB, random))
+                    Weapons.data(roll(registries, 205, 265, GearSource.MOB, random))
                             .base()
                             .orElseThrow();
             near(helper, 1.15, most.damage(), "The best of a mob");
@@ -442,7 +445,10 @@ public final class FoundBaseGameTest implements FabricGameTest {
         for (GearSource source : List.of(GearSource.BOSS, GearSource.STRONG_MOB)) {
             List<ItemStack> loot =
                     LootRequests.create(
-                            request(3, 4, source), helper.getLevel(), null, RandomSource.create(3));
+                            request(145, 210, source),
+                            helper.getLevel(),
+                            null,
+                            RandomSource.create(3));
             boolean bones =
                     loot.stream()
                             .anyMatch(stack ->
@@ -518,14 +524,17 @@ public final class FoundBaseGameTest implements FabricGameTest {
     }
 
     private static ItemStack roll(
-            RegistryAccess registries, int min, int max, GearSource source, RandomSource random) {
+            RegistryAccess registries,
+            double min,
+            double max,
+            GearSource source,
+            RandomSource random) {
         return WeaponRoller.roll(request(min, max, source), registries, random).orElseThrow();
     }
 
-    private static LootRequest request(int min, int max, GearSource source) {
+    private static LootRequest request(double min, double max, GearSource source) {
         return new LootRequest(
-                min,
-                max,
+                Optional.of(new ScoreRange(min, max)),
                 Optional.empty(),
                 Optional.empty(),
                 Optional.empty(),

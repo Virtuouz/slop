@@ -2,12 +2,12 @@ title: Slop Weapons
 state: work
 label: mod:weapons
 
-Weapons with random effects whose whole power is still known, shown as a tier from I to V. Strong effects are paid for with damage, so no roll is simply the best.
+Weapons with random effects whose whole power is still known to the game. Strong effects are paid for with damage, so no roll is simply the best.
 
 ### What there is
 - [Weapons of our own](/gear/weapons/) put together from parts that change how they feel.
 - Effects such as bleeding, cold, more health or a faster step.
-- Larger weapons in the hand for the highest tiers. That is only for the look.
+- Hammers held larger than other weapons. That is only for the look.
 - [Gems](/gear/gems/) for epic and legendary weapons, which change how you fight.
 - Named weapons made by hand, such as [Gravemaker](/items/#gravemaker).
 - The game's own melee weapons, and those of other mods, can roll effects too.

@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.weapons.test;
 
 import io.github.virtuouz.slop.core.api.gear.RolledEffect;
+import io.github.virtuouz.slop.core.api.gear.score.ScoreRange;
 import io.github.virtuouz.slop.core.api.loot.LootRequest;
 import io.github.virtuouz.slop.weapons.impl.TwoHanded;
 import io.github.virtuouz.slop.weapons.impl.WeaponComponent;
@@ -30,7 +31,10 @@ public final class OneHandedAloneGameTest implements FabricGameTest {
         var registries = helper.getLevel().registryAccess();
         var request =
                 new LootRequest(
-                        1, 5, Optional.of(id("hammer")), Optional.empty(), Optional.empty());
+                        new ScoreRange(0, 265),
+                        Optional.of(id("hammer")),
+                        Optional.empty(),
+                        Optional.empty());
         for (int i = 0; i < 600; i++) {
             ItemStack stack =
                     WeaponRoller.roll(request, registries, helper.getLevel().getRandom())
