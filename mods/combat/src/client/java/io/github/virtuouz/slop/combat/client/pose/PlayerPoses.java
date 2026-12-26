@@ -30,6 +30,7 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -321,6 +322,7 @@ public final class PlayerPoses {
                         && !player.isFallFlying()
                         && !player.isAutoSpinAttack();
         if (set != null || state.amount == 0) {
+            state.body.eyes(player instanceof LocalPlayer);
             state.body.use(ticks, set);
         }
         Holding holding = held == null ? state.holding : held.holding();

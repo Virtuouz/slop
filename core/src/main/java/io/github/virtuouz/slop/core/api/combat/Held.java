@@ -6,8 +6,8 @@ import java.util.function.Predicate;
 import net.minecraft.server.level.ServerPlayer;
 
 /**
- * Players who don't move their own body just now, such as the possessed. What a player sets off by
- * how they stand, run or land asks here first.
+ * Players who don't move their own body just now, such as the possessed and those who are {@link
+ * Downed}. What a player sets off by how they stand, run or land asks here first.
  */
 public final class Held {
     private static final List<Predicate<ServerPlayer>> RULES = new CopyOnWriteArrayList<>();
@@ -20,6 +20,6 @@ public final class Held {
     }
 
     public static boolean is(ServerPlayer player) {
-        return RULES.stream().anyMatch(rule -> rule.test(player));
+        return Downed.is(player) || RULES.stream().anyMatch(rule -> rule.test(player));
     }
 }

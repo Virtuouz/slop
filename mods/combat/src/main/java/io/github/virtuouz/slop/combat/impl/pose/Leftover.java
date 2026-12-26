@@ -1,6 +1,8 @@
 package io.github.virtuouz.slop.combat.impl.pose;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.function.DoubleFunction;
 import java.util.function.Function;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix3f;
@@ -25,10 +27,15 @@ final class Leftover {
     private final double[] is;
     private final double now;
     private final double ticks;
+    private final double armTicks;
     private final Fading[] numbers = new Fading[Channel.SIZE];
     private final Fading[][] turns = new Fading[Weapon.ALL.size()][3];
-    // The arms in one's own view.
+    // How each weapon goes around the arm that holds it, or null where it needn't.
+    private final Past[] past = new Past[Weapon.ALL.size()];
+    // The arms in one's own view, and how each gets from the old movement into the new one.
     private final List<SeenArm> seen;
+    private final List<ArmWay> arms = new ArrayList<>();
+    private final List<ArmWay> theirs = new ArrayList<>();
 
     /** One number that fades away from a place, a speed and a change of speed. */
     private record Fading(double off, double pace, double bend, double ticks, double soon) {
@@ -60,17 +67,30 @@ final class Leftover {
      * @param is the new movement's at the same times
      * @param little how far apart these are
      * @param ticks how long it takes to fade
+     * @param armTicks how long the arms in one's own view take, at least as long
+     * @param next the new movement at any time, as far as it is known, or null if nobody sees the
+     *     arms
+     * @param over whether a weapon in one's own view that would cross its arm's line goes around
+     *     that, over the arm
      */
-    Leftover(double[][] was, double[][] is, double little, double now, double ticks) {
+    Leftover(
+            double[][] was,
+            double[][] is,
+            double little,
+            double now,
+            double ticks,
+            double armTicks,
+            @Nullable DoubleFunction<double[]> next,
+            boolean over) {
         this.is = is[0];
         this.now = now;
         this.ticks = ticks;
+        this.armTicks = armTicks;
         for (Channel channel : Channel.values()) {
             double far =
                     switch (channel) {
                         case TURN, LEAN, SPIN -> TURN;
                         case VIEW_HAND, VIEW_OTHER, HOLD, AIM, WALK -> VIEW;
-                        case VIEW_ARM, VIEW_OTHER_ARM -> BLADE;
                         default -> PLACE;
                     };
             for (int i = channel.at(); i < channel.at() + channel.size(); i++) {
@@ -92,7 +112,61 @@ final class Leftover {
             Weapon weapon = Weapon.ALL.get(i);
             turns[i] = turn(pose -> frame(weapon.blade(pose), weapon.edge(pose)), was, is, little);
         }
-        seen = Forearm.arms(is[0]);
+        seen = next == null ? List.of() : Forearm.arms(is[0]);
+        if (next == null) {
+            return;
+        }
+        if (over) {
+            double[] halfway = next.apply(now + ticks / 2).clone();
+            fade(halfway, ticks / 2);
+            for (int i = 0; i < turns.length; i++) {
+                past[i] = past(Weapon.ALL.get(i), was[0], is[0], halfway);
+            }
+        }
+        // Straight from the one to the other an arm would whip around, if they are far apart: it
+        // goes a way of its own.
+        double[][] steps = new double[(int) Math.ceil(armTicks / ArmWay.STEP) + 2][];
+        double[][] blended = new double[steps.length][];
+        for (int i = 0; i < steps.length; i++) {
+            steps[i] = next.apply(now + i * ArmWay.STEP);
+            blended[i] = steps[i].clone();
+            if (i * ArmWay.STEP < ticks) {
+                fade(blended[i], i * ArmWay.STEP);
+            }
+        }
+        for (SeenArm arm : seen) {
+            theirs.add(ArmWay.along(steps, arm.arm()));
+            arms.add(ArmWay.between(arm, was, little, blended, steps));
+        }
+    }
+
+    /**
+     * A weapon on its way past the arm that holds it, which no closed fist allows straight across.
+     *
+     * @param arm where that arm points meanwhile, more or less
+     * @param by how far the weapon keeps away from there, halfway and in radians
+     */
+    private record Past(Vector3f arm, double by) {}
+
+    @Nullable
+    private static Past past(Weapon weapon, double[] was, double[] is, double[] halfway) {
+        if (!weapon.blade().own()) {
+            return null;
+        }
+        Channel holds = weapon.hand() > 0 ? Channel.VIEW_ARM : Channel.VIEW_OTHER_ARM;
+        Vector3f arm = Weapon.get(was, holds).add(Weapon.get(is, holds)).normalize();
+        double tilt = Math.PI / 2 - arm.angle(weapon.blade(halfway));
+        double by = tilt - Math.toRadians(Forearm.TILTS);
+        return by > 0 ? new Past(arm, by) : null;
+    }
+
+    /** Whether a weapon in one's own view comes past the arm that holds it between two poses. */
+    static boolean passes(double[] was, double[] is) {
+        double[] halfway = was.clone();
+        for (int i = 0; i < halfway.length; i++) {
+            halfway[i] += is[i];
+        }
+        return Weapon.ALL.stream().anyMatch(weapon -> past(weapon, was, is, halfway) != null);
     }
 
     private Fading[] turn(
@@ -116,9 +190,26 @@ final class Leftover {
 
     void add(double[] pose, double at) {
         double t = at - now;
-        if (t >= ticks) {
+        if (t >= armTicks) {
             return;
         }
+        Vector3f[] to = new Vector3f[seen.size()];
+        for (int i = 0; i < to.length; i++) {
+            to[i] = Weapon.get(pose, seen.get(i).arm());
+        }
+        if (t < ticks) {
+            fade(pose, t);
+        }
+        for (int i = 0; i < to.length; i++) {
+            // The new movement may go on a little differently from how it looked then.
+            SeenArm arm = seen.get(i);
+            Vector3f forearm = arms.get(i).at(t).add(to[i]).sub(theirs.get(i).at(t)).normalize();
+            Weapon.put(pose, arm.arm(), Forearm.held(forearm, Weapon.get(pose, arm.weapon())));
+        }
+    }
+
+    /** All but the arms in one's own view. */
+    private void fade(double[] pose, double t) {
         Vector3f[] blades = new Vector3f[turns.length];
         Vector3f[] edges = new Vector3f[turns.length];
         for (int i = 0; i < turns.length; i++) {
@@ -131,14 +222,14 @@ final class Leftover {
         Forearm.keepHold(pose, is);
         for (int i = 0; i < turns.length; i++) {
             turn(turns[i], t, blades[i], edges[i]);
+            if (past[i] != null) {
+                double u = t / ticks;
+                double by = past[i].by * 16 * u * u * (1 - u) * (1 - u);
+                Vector3f line = new Vector3f(past[i].arm).cross(blades[i]).normalize();
+                blades[i].rotateAxis((float) by, line.x, line.y, line.z);
+                edges[i].rotateAxis((float) by, line.x, line.y, line.z);
+            }
             Weapon.ALL.get(i).write(pose, blades[i], edges[i]);
-        }
-        // An arm goes straight from the one to the other: what is between two places where its
-        // elbow
-        // can be is another one.
-        for (SeenArm arm : seen) {
-            Vector3f forearm = Weapon.get(pose, arm.arm()).normalize();
-            Weapon.put(pose, arm.arm(), Forearm.held(forearm, Weapon.get(pose, arm.weapon())));
         }
     }
 

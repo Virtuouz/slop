@@ -46,7 +46,10 @@ class ChoicesTest {
     }
 
     @Test
-    void theKeysHeldChoose() {
+    void theKeysHeldChoose() throws Exception {
+        Attack dash = colossus().light().getLast();
+        assertEquals(StepWay.FORWARD, dash.choose(Steering.NONE));
+        assertEquals(StepWay.BACK, dash.choose(Steering.of(-1, 0)));
         assertEquals(StepWay.FORWARD, DIRECTED.choose(Steering.NONE));
         assertEquals(StepWay.BACK, DIRECTED.choose(Steering.of(-1, 0)));
         assertEquals(StepWay.LEFT, DIRECTED.choose(Steering.of(0, 1)));

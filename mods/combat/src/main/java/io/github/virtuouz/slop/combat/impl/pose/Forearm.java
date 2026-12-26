@@ -11,7 +11,7 @@ import org.joml.Vector3f;
  * to let a weapon tip forward, so the weapon stays across the forearm, give or take what a wrist
  * does. Where a movement needs it to point elsewhere, the whole arm turns with it.
  *
- * <p>On which side of the weapon the elbow then goes is chosen for the whole movement at once, so
+ * <p>Where the elbow then goes is chosen for the whole movement at once, see {@link ArmWay}, so
  * that the arm doesn't whirl around.
  */
 final class Forearm {
@@ -20,13 +20,9 @@ final class Forearm {
 
     private static final int TRIES = 9;
     private static final double LET_GO = 0.01;
-    // How much it counts that a movement begins with the arm of the stance.
-    private static final double STANCE = 200;
 
     private final SeenArm seen;
-    private final Around around;
-    // How far the weapon tilts in the fist at every step.
-    private final double[] tilts;
+    private final ArmWay way;
 
     /** How bad it is for a forearm to point somewhere. */
     interface Bad {
@@ -36,37 +32,28 @@ final class Forearm {
     /**
      * Plans the arm for a whole movement.
      *
-     * @param first whether the movement comes out of the stance
+     * @param still until when the body stands in the stance, before it moves
      */
     private Forearm(
             SeenArm seen,
             Curve weapon,
             DoubleFunction<double[]> poses,
             double[] stance,
-            boolean first) {
+            double still) {
         this.seen = seen;
         Vector3f before = Weapon.get(stance, seen.arm());
-        around =
-                new Around(
-                        weapon,
+        double from = weapon.first();
+        way =
+                new ArmWay(
+                        from,
+                        (int) Math.ceil((weapon.last() - from) / ArmWay.STEP) + 1,
                         before,
-                        (time, at, side, bad) -> {
-                            Bad how = seen.bad(poses.apply(time));
-                            boolean start = first && time < weapon.first() + 0.1;
-                            for (int k = 0; k < bad.length; k++) {
-                                Vector3f one = Around.turned(side, at, Around.angle(k));
-                                Vector3f arm = along(one, at, tilt(how, one, at));
-                                bad[k] = how.of(arm);
-                                bad[k] += start ? STANCE * (1 - arm.dot(before)) : 0;
-                            }
-                            return 1;
-                        });
-        tilts = new double[around.steps()];
-        for (int i = 0; i < tilts.length; i++) {
-            double time = around.time(i);
-            Vector3f blade = Around.pointing(weapon, time);
-            tilts[i] = tilt(seen.bad(poses.apply(time)), around.at(i, blade), blade);
-        }
+                        step -> {
+                            double time = from + step * ArmWay.STEP;
+                            Vector3f blade = Around.pointing(weapon, time);
+                            return new ArmWay.Moment(blade, seen.bad(poses.apply(time)));
+                        },
+                        step -> from + step * ArmWay.STEP <= still ? before : null);
     }
 
     /**
@@ -94,18 +81,18 @@ final class Forearm {
      * @param curves how the weapons move
      * @param poses the whole pose at some time
      * @param stance the pose before
-     * @param first whether the movement comes out of it
+     * @param still until when the body stands so
      */
     static List<Forearm> all(
             Map<Channel, Curve> curves,
             DoubleFunction<double[]> poses,
             double[] stance,
-            boolean first) {
+            double still) {
         List<Forearm> all = new ArrayList<>();
         for (SeenArm arm : arms(stance)) {
             Curve weapon = curves.get(arm.weapon());
             if (weapon != null) {
-                all.add(new Forearm(arm, weapon, poses, stance, first));
+                all.add(new Forearm(arm, weapon, poses, stance, still));
             }
         }
         return all;
@@ -114,8 +101,7 @@ final class Forearm {
     /** Turns the arm of a pose whose weapon is there already as it is at that time. */
     void write(double time, double[] pose) {
         Vector3f blade = Weapon.get(pose, seen.weapon());
-        double tilt = around.blend(time, (step, part) -> tilts[step]);
-        Weapon.put(pose, seen.arm(), along(around.at(time, blade), blade, tilt));
+        Weapon.put(pose, seen.arm(), held(way.at(time), blade));
     }
 
     /** The same for a still pose. */
@@ -145,7 +131,7 @@ final class Forearm {
      * @param side on which side of the weapon, across from it
      * @param tilt how far the weapon tilts in the fist, in degrees
      */
-    private static Vector3f along(Vector3f side, Vector3f blade, double tilt) {
+    static Vector3f along(Vector3f side, Vector3f blade, double tilt) {
         double angle = Math.toRadians(tilt);
         return new Vector3f(side).mul((float) Math.cos(angle)).fma((float) Math.sin(angle), blade);
     }

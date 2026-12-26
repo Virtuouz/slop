@@ -2,13 +2,17 @@
 
 - An attack can carry the player over the ground, as part of the swing, and the movement keys can
   direct it: ahead, back or to a side, each with its own distance, hop, shape, timing and look. It
-  can be a dash, in which the legs don't walk.
+  can be a dash, in which the legs don't walk. A direction held at the click still counts if the keys
+  are let go before the attack begins.
 - A drawn attack can turn the whole body about itself, and hold back the walking of the legs. The
   own view doesn't turn with it.
 - A moveset can reward a light combo in which every attack hits an enemy with a little more damage,
   which adds up and quickly runs out. Small fields below the crosshair show it.
-- Both are for data packs. None of the engine's own weapons does either yet, and without the new
-  fields a moveset works as before.
+- In your own view a heavy weapon goes over the arm on its way into a block, instead of
+  whipping the arm around.
+- Steps and rewards are for data packs. None of the engine's own weapons does either yet, and without
+  the new fields a moveset works as before.
+- Whoever is down, with Slop Downed, neither swings, blocks nor rolls. Needs Slop Core 0.27.0.
 - Whoever is held, such as in a possession or in Coffin Sleep of Slop Armor, neither swings, blocks
   nor rolls.
 - A weapon may block better by what it is made of, as those of bone from Slop Weapons do. A pair takes
@@ -34,7 +38,8 @@
 - In your own view a sword stands upright where the game shows it, now with the arm that holds it. It
   tips over to strike, points outward as it passes, and comes back up. The heavier a weapon is, the
   further it lags behind when you turn. The fist stays closed around the grip: the whole arm turns
-  with the weapon instead of letting it tip forward, and comes in from its own side.
+  with the weapon instead of letting it tip forward, and comes in from its own side. It moves only as
+  much as the weapon needs, also when you roll or block out of a swing.
 - The first blow with a weapon doesn't make the picture stop: its attacks are worked out in the
   background as you take it into your hand.
 - With drawn animations a combo is one flowing movement. The follow-through of one strike is the

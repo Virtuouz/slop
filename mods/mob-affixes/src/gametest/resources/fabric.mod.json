@@ -14,6 +14,7 @@
       "io.github.virtuouz.slop.mobaffixes.test.GroupGameTest",
       "io.github.virtuouz.slop.mobaffixes.test.GroupLoadGameTest",
       "io.github.virtuouz.slop.mobaffixes.test.MinibossRulesGameTest",
+      "io.github.virtuouz.slop.mobaffixes.test.BagGameTest",
       "io.github.virtuouz.slop.mobaffixes.test.WeaponRewardGameTest",
       "io.github.virtuouz.slop.mobaffixes.test.MinibossPrefixKeywordsGameTest",
       "io.github.virtuouz.slop.mobaffixes.test.MinibossEndingKeywordsGameTest",

@@ -18,6 +18,8 @@ public record OwnArm(List<Quad> quads, Vector3f forearm, Vector3f fist) {
     static final float PIXEL = 0.8F / 16;
     // From the middle of the grip to the arm's end, in pixels: as deep as in the hand of others.
     private static final float END = 2;
+    // How far the arm goes on behind the shoulder, in blocks, so that its end is never seen.
+    private static final float MORE = 0.7F;
     // How long the arm on the skin is, in pixels.
     private static final float LONG = 12;
 
@@ -45,7 +47,7 @@ public record OwnArm(List<Quad> quads, Vector3f forearm, Vector3f fist) {
         Vector3f back = new Vector3f(along).cross(thumb).mul(side);
         Vector3f end = new Vector3f(grip).fma(END * PIXEL, along);
         Vector3f start = new Vector3f(end).fma(-LONG * PIXEL, along);
-        Vector3f root = new Vector3f(end).fma(-Math.max(LONG * PIXEL, far + 0.2F), along);
+        Vector3f root = new Vector3f(end).fma(-Math.max(LONG * PIXEL, far + MORE), along);
         List<Quad> quads = new ArrayList<>();
         Skin skin = new Skin(side, slim, along, back, thumb);
         for (int layer = 0; layer < 2; layer++) {

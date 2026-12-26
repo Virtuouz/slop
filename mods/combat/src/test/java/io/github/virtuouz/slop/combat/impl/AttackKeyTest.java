@@ -9,6 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import io.github.virtuouz.slop.combat.api.Arc;
 import io.github.virtuouz.slop.combat.api.Attack;
 import io.github.virtuouz.slop.combat.api.Moveset;
+import io.github.virtuouz.slop.combat.api.Steering;
 import io.github.virtuouz.slop.combat.impl.pose.Frame;
 import io.github.virtuouz.slop.combat.impl.pose.HandPose;
 import io.github.virtuouz.slop.combat.impl.pose.SwingPose;
@@ -320,5 +321,48 @@ class AttackKeyTest {
             }
             assertNull(hand.at(at + HandPose.BLEND));
         }
+    }
+
+    /** A click a moment before the attack can begin, and where the attack goes then. */
+    private static Steering clicked(Steering before, Steering click, Steering start) {
+        AttackKey key = new AttackKey();
+        key.steering(before);
+        key.press(2, 1, () -> false, false);
+        key.steering(click);
+        key.steering(Steering.NONE);
+        return key.steering(start);
+    }
+
+    @Test
+    void whatIsHeldAsTheAttackBeginsDirectsIt() {
+        Steering left = Steering.of(0, 1);
+        Steering back = Steering.of(-1, 0);
+        assertEquals(back, clicked(Steering.NONE, left, back));
+        assertEquals(back, clicked(Steering.NONE, Steering.NONE, back));
+    }
+
+    @Test
+    void withNothingHeldThenTheClickDirectsIt() {
+        Steering left = Steering.of(0, 1);
+        assertEquals(left, clicked(Steering.NONE, left, Steering.NONE));
+        // What was held before the click is long over.
+        assertEquals(left, clicked(Steering.of(-1, 0), left, Steering.NONE));
+    }
+
+    @Test
+    void withNothingHeldAtAllNothingDirectsIt() {
+        assertEquals(Steering.NONE, clicked(Steering.NONE, Steering.NONE, Steering.NONE));
+        assertEquals(Steering.NONE, clicked(Steering.of(0, 1), Steering.NONE, Steering.NONE));
+    }
+
+    @Test
+    void anotherClickForgetsTheLastDirection() {
+        AttackKey key = new AttackKey();
+        key.press(2, 1, () -> false, false);
+        key.steering(Steering.of(0, 1));
+        key.forget();
+        key.tick(3, false, false, HOLD);
+        key.press(4, 1, () -> false, false);
+        assertEquals(Steering.NONE, key.steering(Steering.NONE));
     }
 }

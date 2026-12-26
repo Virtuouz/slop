@@ -123,7 +123,7 @@ final class ClientSwings {
     private static final class Pending {
         Held weapon;
         SwingTimer.Swing swing;
-        // The movement keys held as it began.
+        // The movement keys that direct it.
         Steering keys;
         boolean heavy;
         int number;
@@ -286,6 +286,7 @@ final class ClientSwings {
                 client.options.keyAttack.isDown(),
                 client.screen != null,
                 stamina.holdTicks());
+        Steering steering = key.steering(keys(player));
         if (pending != null) {
             hit(client, player, pending);
         }
@@ -296,10 +297,10 @@ final class ClientSwings {
                 key.forget();
             } else if (!ClientRolls.rolling() && timer.free(ticks, 0)) {
                 key.forget();
-                swing(client, player, weapon.get(), wanted == AttackKey.Kind.HEAVY);
+                swing(client, player, weapon.get(), wanted == AttackKey.Kind.HEAVY, steering);
             }
         }
-        hold(client, player);
+        hold(client, player, steering);
         held(player).ifPresent(weapon -> prepare(player, weapon));
     }
 
@@ -318,7 +319,7 @@ final class ClientSwings {
      * Shows the weapon going back from the tick the key goes down: for the light attack that a tap
      * would swing, and further into the heavy attack while the key stays down.
      */
-    private void hold(Minecraft client, LocalPlayer player) {
+    private void hold(Minecraft client, LocalPlayer player, Steering keys) {
         Optional<Held> weapon = key.coming() ? weapon(client, player) : Optional.empty();
         holding = weapon.isEmpty() ? 0 : holding + 1;
         // A tap that waits for its turn stays a tap.
@@ -334,7 +335,7 @@ final class ClientSwings {
         }
         Held held = weapon.get();
         int step = timer.nextStep(ticks, held.found().id(), held.moveset());
-        show(player, 0, held, step, heavy, keys(player));
+        show(player, 0, held, step, heavy, keys);
     }
 
     private void tellOthers(boolean heavy) {
@@ -371,14 +372,14 @@ final class ClientSwings {
         }
     }
 
-    private void swing(Minecraft client, LocalPlayer player, Held weapon, boolean heavy) {
+    private void swing(
+            Minecraft client, LocalPlayer player, Held weapon, boolean heavy, Steering keys) {
         // The server decides. This only spares a swing that it is sure to refuse.
         if (heavy && !stamina.enough(player)) {
             stamina.refused(client);
             return;
         }
         double speed = weapon.speed();
-        Steering keys = keys(player);
         Optional<SwingTimer.Swing> started =
                 heavy
                         ? timer.startHeavy(ticks, 0, weapon.moveset(), speed, keys)

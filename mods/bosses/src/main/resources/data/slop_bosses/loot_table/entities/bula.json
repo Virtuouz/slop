@@ -3,23 +3,55 @@
   "pools": [
     {
       "rolls": 1,
-      "entries": [{ "type": "minecraft:item", "name": "minecraft:netherite_scrap", "functions": [{ "function": "minecraft:set_count", "count": { "min": 2, "max": 4 } }] }]
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:netherite_scrap",
+          "functions": [{ "function": "minecraft:set_count", "count": { "min": 1, "max": 2 } }]
+        }
+      ]
     },
     {
       "rolls": 1,
-      "entries": [{ "type": "minecraft:item", "name": "minecraft:diamond", "functions": [{ "function": "minecraft:set_count", "count": { "min": 4, "max": 8 } }] }]
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:diamond",
+          "functions": [{ "function": "minecraft:set_count", "count": { "min": 2, "max": 4 } }]
+        }
+      ]
     },
     {
       "rolls": 1,
+      "conditions": [{ "condition": "minecraft:random_chance", "chance": 0.8 }],
       "entries": [{ "type": "minecraft:item", "name": "minecraft:enchanted_golden_apple" }]
     },
     {
       "rolls": 1,
-      "entries": [{ "type": "minecraft:item", "name": "minecraft:book", "functions": [{ "function": "minecraft:enchant_with_levels", "levels": 39, "options": "#minecraft:on_random_loot" }] }]
+      "conditions": [{ "condition": "minecraft:random_chance", "chance": 0.5 }],
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:book",
+          "functions": [
+            {
+              "function": "minecraft:enchant_with_levels",
+              "levels": 39,
+              "options": "#minecraft:on_random_loot"
+            }
+          ]
+        }
+      ]
     },
     {
       "rolls": 1,
-      "entries": [{ "type": "minecraft:item", "name": "minecraft:experience_bottle", "functions": [{ "function": "minecraft:set_count", "count": { "min": 8, "max": 16 } }] }]
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:experience_bottle",
+          "functions": [{ "function": "minecraft:set_count", "count": { "min": 4, "max": 8 } }]
+        }
+      ]
     }
   ]
 }

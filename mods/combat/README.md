@@ -245,7 +245,11 @@ shoulder instead of standing upright or pointing forward. Cuts from the far side
 Where an arm has to pass from behind its fist to below it, as when a hammer starts to strike, let the
 hands dip out of the picture for that moment.
 
-Tests hold every drawn weapon to both rules. Seen by others, an arm can still be nearly in line with
+And **the arm stays calm**: it never swings out or spins while its weapon hardly moves. The code plans
+the way of the forearm for a whole movement, and once more when a roll, a block, a late click or
+another weapon breaks one off. There is nothing to draw for it.
+
+Tests hold every drawn weapon to these rules. Seen by others, an arm can still be nearly in line with
 its weapon in a blow.
 
 Feet and hips go ahead of the chest, that of the hands, and those of the weapon, by themselves. What
@@ -500,7 +504,8 @@ begins can direct it:
 
 In `choices` there are one to four ways, and `usual` names the one for whoever holds no key, or one
 without a choice. A choice changes what it names of the attack (any field but `choices`), and leaves
-the rest as it is. Of two keys, the one to the side counts.
+the rest as it is. Of two keys, the one to the side counts. The keys held as the swing begins count.
+If there are none, those held at the click do, which may come a moment before.
 
 - **It is one movement with the swing.** A step takes over the speed the body has, pushes off quickly,
   and runs out into walking. Walking and running count toward the distance, so nobody gets further

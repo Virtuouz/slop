@@ -82,7 +82,7 @@ class FlowTest {
     }
 
     /** A kind of weapon that only files add, which the game tests' pack does. */
-    private static AnimationSet added(String name) throws Exception {
+    static AnimationSet added(String name) throws Exception {
         Path at =
                 Path.of(
                         "../../../src/gametest/resources/assets/slop_combat_test/slop_combat/animation");
@@ -90,7 +90,7 @@ class FlowTest {
         return AnimationSet.read(JsonParser.parseString(json).getAsJsonObject());
     }
 
-    private static Moveset colossus() throws Exception {
+    static Moveset colossus() throws Exception {
         Path at =
                 Path.of(
                         "../../../src/gametest/resources/data/slop_combat_test/slop_combat/moveset",

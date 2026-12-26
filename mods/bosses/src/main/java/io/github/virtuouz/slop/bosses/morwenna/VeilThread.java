@@ -3,6 +3,7 @@ package io.github.virtuouz.slop.bosses.morwenna;
 import io.github.virtuouz.slop.bosses.Parts;
 import io.github.virtuouz.slop.bosses.entity.Boss;
 import io.github.virtuouz.slop.bosses.follower.Follower;
+import io.github.virtuouz.slop.core.api.combat.Downed;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -121,6 +122,7 @@ public class VeilThread extends Entity {
         for (ServerPlayer player : level.getEntitiesOfClass(ServerPlayer.class, way)) {
             AABB box = player.getBoundingBox().inflate(GIRTH);
             if (player.isAlive()
+                    && !Downed.is(player)
                     && !player.isSpectator()
                     && !player.isCreative()
                     && (box.contains(from) || box.clip(from, to).isPresent())) {

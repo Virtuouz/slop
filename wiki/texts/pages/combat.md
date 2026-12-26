@@ -15,7 +15,7 @@ Hold the key for {slop_combat.heavy_hold_seconds} s and let the weapon go. It co
 {{clip combat/heavy A heavy attack}}
 
 ### Attacks that move you
-Some weapons can carry you with the swing: a step forward, a lunge, a dash to a side or back. If an attack can go several ways, it goes where you hold the movement keys as it begins. It stops at walls, at enemies and at a ledge, and it doesn't protect you. None of the weapons does this yet. Large two-handed swords are meant to be the first.
+Some weapons can carry you with the swing: a step forward, a lunge, a dash to a side or back. If an attack can go several ways, it goes where you hold the movement keys as it begins. If you have let go by then, the keys you held at the click count. It stops at walls, at enemies and at a ledge, and it doesn't protect you. None of the weapons does this yet. Large two-handed swords are meant to be the first.
 
 ### Full combos
 Such a weapon can also reward you when every attack of a light combo hits an enemy: a little more damage, which adds up and quickly runs out. Small fields below the crosshair show how much you have and for how long. A miss earns nothing, but takes nothing away.

@@ -24,7 +24,11 @@ public final class BodyMotion {
     private static final double HELD = -0.25;
 
     private static final double BLEND = 2.5;
+    // How long a weapon of so much weight takes to come up into a block past its own arm.
+    private static final double OVER = 5;
+    private static final double HEAVY = 0.5;
     private static final double SEAM = 5;
+    private static final double ARMS = 5;
     private static final double EVEN = 3;
     // How long the weapon waits, drawn back, for an attack that was asked for.
     private static final double WAITS = 3;
@@ -142,8 +146,15 @@ public final class BodyMotion {
     private double sprintBefore;
     private double ticked;
 
+    private boolean own = true;
+
     // What is left of the pose and the speed that the last change found, still fading.
     @Nullable private Leftover leftover;
+
+    /** Whether somebody looks through these eyes. If not, no work goes into the arms they'd see. */
+    public void eyes(boolean own) {
+        this.own = own;
+    }
 
     /** Another weapon, or null for one without drawn animations. */
     public void use(double now, @Nullable AnimationSet next) {
@@ -260,10 +271,13 @@ public final class BodyMotion {
     public static void prepare(
             AnimationSet set, List<List<Blow>> combo, @Nullable Blow heavy, double holdTicks) {
         int count = combo.size();
-        for (Blow first : combo.get(0)) {
-            new Planned(set, null, first, null, PRESS).flow();
-            for (Blow after : combo.get(1 % count)) {
-                new Planned(set, null, first, after, PRESS).flow();
+        // The first one comes out of the stance, and so does any other that is asked for late.
+        for (int i = 0; i < count; i++) {
+            for (Blow attack : combo.get(i)) {
+                new Planned(set, null, attack, null, PRESS).flow();
+                for (Blow after : combo.get((i + 1) % count)) {
+                    new Planned(set, null, attack, after, PRESS).flow();
+                }
             }
         }
         for (int i = 0; i < count; i++) {
@@ -445,7 +459,9 @@ public final class BodyMotion {
         }
         fight(now);
         if (up && doing != Doing.BLOCKING) {
-            change(now, BLEND, () -> doing = Doing.BLOCKING);
+            // A light weapon is out of the arm's way at once. A heavy one goes over the arm.
+            boolean over = own && set.weight() >= HEAVY && Leftover.passes(pose(now), set.block());
+            change(now, over ? OVER : BLEND, over, () -> doing = Doing.BLOCKING);
         } else if (!up && doing == Doing.BLOCKING) {
             stand(now, 4);
         }
@@ -508,7 +524,8 @@ public final class BodyMotion {
      * @param swing how far it is, 0 to 1
      */
     public static void tap(double[] pose, double swing) {
-        double how = Math.sin(Math.PI * Math.sqrt(Math.clamp(swing, 0.0, 1.0)));
+        // Quicker there than back, as in the game, but without its jerk as it begins.
+        double how = smooth(Math.sin(Math.PI * Math.pow(Math.clamp(swing, 0.0, 1.0), 0.7)));
         pose[Channel.HAND.at() + 1] += 3 * how;
         pose[Channel.HAND.at() + 2] += 5 * how;
         pose[Channel.TURN.at() + 1] -= 14 * how;
@@ -546,6 +563,13 @@ public final class BodyMotion {
     }
 
     private void change(double now, double ticks, Runnable to) {
+        change(now, ticks, false, to);
+    }
+
+    /**
+     * @param over whether a weapon goes over the arm that is in its way
+     */
+    private void change(double now, double ticks, boolean over, Runnable to) {
         if (set == null) {
             to.run();
             return;
@@ -553,7 +577,11 @@ public final class BodyMotion {
         double[][] was = {pose(now), pose(now + LITTLE), pose(now + 2 * LITTLE)};
         to.run();
         double[][] is = {aimed(now), aimed(now + LITTLE), aimed(now + 2 * LITTLE)};
-        leftover = new Leftover(was, is, LITTLE, now, Math.max(0.5, ticks));
+        double whole = Math.max(0.5, ticks);
+        // An arm that has no strike to be in time for may settle after its weapon.
+        boolean strikes = doing == Doing.PRESSING || doing == Doing.SWINGING;
+        double arms = strikes ? whole : Math.max(whole, ARMS);
+        leftover = new Leftover(was, is, LITTLE, now, whole, arms, own ? this::aimed : null, over);
     }
 
     private static double[] mix(double[] a, double[] b, double part) {
