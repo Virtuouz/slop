@@ -1,0 +1,15 @@
+{
+  "still": "coven.webp",
+  "width": 960,
+  "height": 540,
+  "filmed": "2026-12-26",
+  "from": [
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/geo/look/witch/witch_iron.geo.json",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/witch/witch_iron.png",
+    "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/WildKeywords.java#WildKeywords"
+  ],
+  "fingerprint": "440849c3841dfa53",
+  "video": "coven.mp4",
+  "asset": "keywords-coven-ee9c1bc1.mp4",
+  "sha256": "ee9c1bc182e7a95e672b65b935dfadcea875dee4592e172181ddbf48330e73f0"
+}

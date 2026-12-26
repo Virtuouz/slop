@@ -1,0 +1,15 @@
+{
+  "still": "plagued.webp",
+  "width": 960,
+  "height": 540,
+  "filmed": "2026-12-26",
+  "from": [
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/geo/look/witch/witch_iron.geo.json",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/witch/witch_iron.png",
+    "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/WildKeywords.java#WildKeywords"
+  ],
+  "fingerprint": "440849c3841dfa53",
+  "video": "plagued.mp4",
+  "asset": "keywords-plagued-588c3897.mp4",
+  "sha256": "588c3897efe683b46e154a821381b12b9eec440a88ffcf410a7142fa52de342b"
+}

@@ -1,0 +1,15 @@
+{
+  "still": "titanic.webp",
+  "width": 960,
+  "height": 540,
+  "filmed": "2026-12-26",
+  "from": [
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/geo/look/zombie/zombie_netherite.geo.json",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/zombie/zombie_netherite.png",
+    "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/MinibossPrefixKeywords.java#Titanic"
+  ],
+  "fingerprint": "2554b56e46e13877",
+  "video": "titanic.mp4",
+  "asset": "keywords-titanic-fea25ce4.mp4",
+  "sha256": "fea25ce475f8ab2271fa99555877bec7cc91bd83b3ff03c81c09521832c602b1"
+}

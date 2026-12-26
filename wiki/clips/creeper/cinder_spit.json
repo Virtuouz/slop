@@ -1,0 +1,16 @@
+{
+  "still": "cinder_spit.webp",
+  "width": 960,
+  "height": 540,
+  "filmed": "2026-12-26",
+  "from": [
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/animations/look/creeper/creeper_iron.animation.json#animations/cinder_spit",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/geo/look/creeper/creeper_iron.geo.json",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/creeper/creeper_iron.png",
+    "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/CreeperAbilities.java#CinderSpit"
+  ],
+  "fingerprint": "681517a0b7aa863b",
+  "video": "cinder_spit.mp4",
+  "asset": "creeper-cinder_spit-dd960529.mp4",
+  "sha256": "dd96052900f4fd70ce8a9c2bf729069c2c2a64df170bc9cd1d8b153354c50824"
+}
