@@ -268,7 +268,7 @@ public class DoomFight extends BossBehavior {
 
     private void idle(Boss boss) {
         waitsForHands = false;
-        List<Double> phases = boss.settings().phaseHealth();
+        List<Double> phases = boss.phaseHealth();
         if (phases.isEmpty()
                 || boss.phase() < phases.size()
                 || !boss.fight().engaged()
@@ -618,7 +618,7 @@ public class DoomFight extends BossBehavior {
 
     @Override
     public void phaseChanged(Boss boss, int phase) {
-        if (state == State.IDLE && phase >= boss.settings().phaseHealth().size()) {
+        if (state == State.IDLE && phase >= boss.phaseHealth().size()) {
             wait = AFTER_PHASE;
         }
     }

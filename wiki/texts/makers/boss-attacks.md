@@ -25,13 +25,15 @@ After each attack there is a pause. Then one is drawn by weight from all that ar
 
 | Setting | What it says |
 |---|---|
-| `weight` | Its chance against the others. With 0 it only comes by command, in a pair or when it is due |
+| `weight` | Its chance against the others. With 0 it only comes by command, in a pair, when it is due or at a share of health |
 | `from_phase`, `to_phase` | In which phases, from 1, or `"last"` |
 | `range` | How near and how far the target may be, as `[2, 30]` |
 | `players` | How few and how many players there may be |
 | `aim` | Who it goes for: `main`, `farthest`, `other` or `all` |
 | `others_between` | How many others come before it does again |
 | `at_latest_after` | After so many others it is due, and nothing else begins before it |
+| `considers` | What speaks for it in a situation, see below |
+| `grows_to` | How many times its weight counts by the time it is due |
 | `cooldown_seconds` | How long it rests after its end |
 | `cooldown_from` | `start` if it rests from its start on instead |
 | `cooldown_with` | The attack whose rest it shares: after either of them, both rest |
@@ -49,11 +51,35 @@ The whole boss has these:
 | `first_pause_seconds` | How long it waits whenever a fight begins, so that nobody is hit on arrival |
 | `steady_pauses` | With `true`, pauses and rests run on also while the boss is weak or nobody is there. The first pause then begins with its arrival, and attacks with `first` don't wait for it |
 | `phases` | From which phase on what changes: `pause_seconds`, `at_once` for how many attacks may go on together, and `attacks` |
+| `choice` | For all attacks: `must_come_after`, `grows_to` and `best_share`, see below |
+| `landmarks` | What comes at a share of the boss's health, see below |
 | `pairs` | Two attacks used together: `first`, `then`, `gap_seconds`, `weight` |
 | `boss` | Numbers of the boss itself, if it has any |
 | `difficulty` | Changes for `easy` and `hard`, in the same form |
 
 A file after which a boss could have nothing to do in some phase, or for some number of players, is refused.
+
+### The move that fits
+A boss can look around before it chooses. No boss of the mod does so yet. The file says what makes an attack likelier or rarer:
+
+{{example mods/bosses/src/test/resources/boss_fight/example_situation.json}}
+
+Here the claw counts double when three players are near, and hardly at all when nobody is. The fire likes players who stand close together or heal. The number changes evenly from `from` to `to`.
+
+What it can measure:
+- **The target:** `distance`, `angle`, `health`.
+- **The players who stand:** `players`, `near`, `together`, `weakest`, `hiding`, `healing`, `shooting`.
+- **Players on the ground:** `down`. They are counted apart.
+- **Itself:** `own_health`, `followers_lost`, and `space` for how open it is around it.
+
+The best move is likely, but never certain: at most 75 %, or what `best_share` says. With `must_come_after`, every attack comes at the latest after so many others, and gets heavier while it waits. Twice the number of attacks is a good value.
+
+`/slop_bosses attacks why` shows how likely the last one was, and what spoke for each.
+
+### Moments of the fight
+`landmarks` tie an attack or a scene to a share of the boss's health. It waits until the running attack is over. A blow that jumps over several skips none, and none comes twice, unless `every_seconds` says so.
+
+With `starts_at`, each phase begins where the file says, and there can be as many as twenty.
 
 ### An attack of your own
 It is a class in Java. It says when it hits, and everything else is counted back from there: the warning, its sound, and the animation, so that the blow falls when it hurts. The [mod's description](https://github.com/Virtuouz/slop/blob/main/mods/bosses/README.md) explains it.

@@ -18,6 +18,7 @@
       "io.github.virtuouz.slop.bosses.test.SavingGameTest",
       "io.github.virtuouz.slop.bosses.test.SetupGameTest",
       "io.github.virtuouz.slop.bosses.test.AttackGameTest",
+      "io.github.virtuouz.slop.bosses.test.SituationGameTest",
       "io.github.virtuouz.slop.bosses.test.BulaFightGameTest",
       "io.github.virtuouz.slop.bosses.test.BulaGameTest",
       "io.github.virtuouz.slop.bosses.test.BulaHandsGameTest",
