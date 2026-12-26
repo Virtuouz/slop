@@ -16,6 +16,7 @@ import io.github.virtuouz.slop.combat.impl.net.HoldMessage;
 import io.github.virtuouz.slop.combat.impl.net.SwingReply;
 import io.github.virtuouz.slop.combat.mixin.LivingEntityAccessor;
 import io.github.virtuouz.slop.core.api.combat.CombatSignals;
+import io.github.virtuouz.slop.core.api.combat.Held;
 import io.github.virtuouz.slop.core.api.combat.Stagger;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -229,6 +230,7 @@ public final class Swings {
         state.previous = last;
         state.swing = swing;
         slow(player, swing.moveSpeed);
+        CombatSignals.SWING.invoker().onSwing(player, heavy);
         reply(player, new SwingReply(number, true, swing.step, (float) swing.length, false));
         ActionMessage.showOthers(
                 player,
@@ -392,7 +394,8 @@ public final class Swings {
         return player.isAlive()
                 && !player.isRemoved()
                 && !player.isSpectator()
-                && !player.isSleeping();
+                && !player.isSleeping()
+                && !Held.is(player);
     }
 
     // Read from the inventory: during a hit the hands answer for each other.

@@ -26,6 +26,24 @@ final class BlockRules {
     }
 
     /**
+     * The part of a hit that a weapon's block lets through. Whatever makes blocks better comes
+     * together here, and more than {@code max_reduction} is never prevented, except by a weapon
+     * whose moveset does so by itself.
+     *
+     * @param reduction what the moveset prevents
+     * @param better factor on what gets through, from armor and weapon together
+     */
+    static double leak(BlockSettings settings, double reduction, double better) {
+        double own = 1 - reduction;
+        return Math.clamp(own * better, Math.min(own, 1 - settings.maxReduction()), 1);
+    }
+
+    /** What a weapon's block costs with the factor of armor and weapon together. */
+    static double weaponCost(BlockSettings settings, double prevented, double cheaper) {
+        return cost(settings, prevented) * Math.max(cheaper, settings.minCostFactor());
+    }
+
+    /**
      * Whether the source is within the opening in front. Height doesn't count, and a source right
      * where the defender stands is in front of nothing, as with vanilla's shields.
      *

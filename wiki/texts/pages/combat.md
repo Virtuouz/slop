@@ -25,7 +25,7 @@ Press R to roll the way you move, or backward if you stand still. It costs {slop
 {{clip combat/roll A roll}}
 
 ### Blocking
-Hold the use key. A weapon stops most of a hit, a shield all of it. Each block costs stamina, more for a harder hit. If you have too little, your guard breaks and the hit lands in full.
+Hold the use key. A weapon stops most of a hit, a shield all of it. Each block costs stamina, more for a harder hit. If you have too little, your guard breaks and the hit lands in full. [Weapons of bone](/gear/weapons/) block better.
 
 Raise a weapon at most {slop_combat.block.perfect_seconds} s before the hit, or a shield {slop_combat.block.shield_perfect_seconds} s, and it is a **perfect block**. It lets nothing through, costs nothing, and staggers the attacker.
 

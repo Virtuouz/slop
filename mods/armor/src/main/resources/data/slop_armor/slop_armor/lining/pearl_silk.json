@@ -1,0 +1,8 @@
+{
+  "does": "spare_pearls",
+  "amount": 0.4,
+  "material": {
+    "item": "minecraft:string"
+  },
+  "cost": 12
+}

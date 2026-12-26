@@ -1,0 +1,8 @@
+{
+  "does": "night_work",
+  "amount": 0.25,
+  "material": {
+    "item": "minecraft:phantom_membrane"
+  },
+  "cost": 4
+}

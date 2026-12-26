@@ -10,6 +10,22 @@ import net.minecraft.world.entity.projectile.Projectile;
  * world gets its own object. All of this runs on the server.
  */
 public class BossBehavior {
+    /**
+     * Whether its attacks come from its file and the {@code attack} package. If not, its {@link
+     * #tick} is all there is.
+     */
+    public boolean hasFightFile() {
+        return false;
+    }
+
+    /**
+     * An attack was cut short by a restart, so that what it had changed was saved and nobody undoes
+     * it. Puts the boss into the state it rests in.
+     */
+    public void tidy(Boss boss) {
+        boss.loop("");
+    }
+
     /** Whether it walks up to its target. */
     public boolean chases(Boss boss) {
         return true;
@@ -26,6 +42,22 @@ public class BossBehavior {
 
     /** Every tick, also while it arrives or is weak. */
     public void tick(Boss boss) {}
+
+    /**
+     * It flies: the behavior moves it by itself in {@link #tick}, and it stays in the air as it
+     * dies.
+     */
+    public boolean hovers() {
+        return false;
+    }
+
+    /**
+     * For a model with worn parts: how far it has come apart as it dies, or not yet come together
+     * as it arrives, from 0 to 1. Asked by the drawing, in a player's game.
+     */
+    public float scattered(Boss boss, float partialTick) {
+        return 0;
+    }
 
     /** It has finished arriving. */
     public void arrived(Boss boss) {}

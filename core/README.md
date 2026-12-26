@@ -274,8 +274,10 @@ For items that are vanilla's or another mod's, there is more:
 - `SyncedSettings` (`api.config`) sends the settings that tooltips need to players.
 - `ArmorWeight.provide` (`api.combat`) tells the combat engine what a player's armor changes about
   rolls, stamina, blocks and knockback. Without the engine nobody asks.
+- `WeaponGuard.provide` (`api.combat`) does the same for what a single weapon changes about blocks.
 - `Held.is(player)` (`api.combat`) says that a player doesn't move their own body, as in a
-  possession. Don't set off an effect of moving then.
+  possession. Don't set off an effect of moving then. `Held.when` adds a rule; Slop Combat then lets
+  them neither swing, block nor roll.
 
 `GearGameTest` and `TestGear` in the core's tests are a small mod of this kind.
 
@@ -292,6 +294,13 @@ All pieces act at once. The same effect on several pieces acts once: the stronge
 every other one half, up to the effect's `maximum`. The same gem works once. Gems on weapons are
 limited by `active_gems` in `config/slop_weapons.json`, those on worn gear by `armor_gems` (2) in
 `config/slop_core.json`.
+
+### What a gem hears
+
+`GemBehavior` is asked while its gem is at work: `attacked` (every attack, also a miss or a shot),
+`hit`, `damaged`, `friendDamaged` (a friend is about to lose health) and `skill`. A gem with
+`sneakSkill` hears the skill key only while its owner sneaks, and then nothing else does. Friends are
+in one team, or both in none and haven't hurt each other for a minute.
 
 ### Free effects
 
@@ -331,6 +340,23 @@ MayMove.rule(MY_ID, request -> inMyArena(request.player()) ? Optional.of(WHY) : 
 refuse others. A rule that fails counts as a no. Whoever is `Held` is never moved. Walking, rolling,
 ender pearls and chorus fruit don't ask. With Slop Bosses, nobody in the fight of a boss may be moved.
 
+### One jump, one use
+
+Several things may want to make more of a jump: a leap, a step through a rift. They don't listen for
+jumps themselves but register here while their mod starts:
+
+```java
+Jumps.use(MY_ID, 100, player -> ready(player) ? () -> leap(player) : null);
+```
+
+For every jump from the ground they are asked in the order of the number, lower ones first, and the first
+that answers with something has the jump. The others don't hear of it and spend nothing. What a player has
+to prepare goes first: Slop Armor's Flow has 0, and what any jump while sneaking sets off should have 100.
+Whoever isn't worn, rests, or is refused by `MayMove` answers `null` and leaves the jump to the next.
+
+The answer runs at the end of the tick. Before that the game still checks the player's movement and would
+put them back.
+
 ### Benches
 
 At a bench players change their gear: a new blade, another gem. The core has the slots, the screen,
@@ -365,18 +391,19 @@ BenchScreen.register(MENU, id("textures/gui/bench.png"));  // in the player's ga
 
 What an item keeps (each of these is a test, for weapons and for armor):
 
-| | New blade or handle | New gem in a weapon | New gem in armor |
-|---|---|---|---|
-| Tier or power score, rarity, effects | stays | stays | stays |
-| Blade, handle | the chosen one is new, the old one breaks | stays | |
-| Kind of weapon | follows blade and handle: a scythe with a short handle is a sickle | stays | |
-| Gems | stay | that slot's is new, the old one breaks | that slot's is new, the old one breaks |
-| Damage, speed, reach, what effects do | worked out again | stays | stays |
-| Enchantments, trim, name, lore | stay | stay | stay |
-| Size in the hand | stays | stays | |
-| Damage taken, repair cost, unbreakable | stays | stays | stays |
-| What other mods put on it | stays | stays | stays |
-| Costs | 4 of the material for the new part | the gem | the gem |
+| | New blade or handle | New gem in a weapon | New gem in armor | New lining |
+|---|---|---|---|---|
+| Tier or power score, rarity, effects | stays | stays | stays | stays |
+| Blade, handle | the chosen one is new, the old one breaks | stays | | |
+| Kind of weapon | follows blade and handle: a scythe with a short handle is a sickle | stays | | |
+| Shell, lining | | | stay | the lining is new, the old one is lost; the shell stays |
+| Gems | stay | that slot's is new, the old one breaks | that slot's is new, the old one breaks | stay |
+| Damage, speed, reach, what effects do | worked out again | stays | stays | stays |
+| Enchantments, trim, name, lore | stay | stay | stay | stay |
+| Size in the hand | stays | stays | | |
+| Damage taken, repair cost, unbreakable | stays | stays | stays | stays |
+| What other mods put on it | stays | stays | stays | stays |
+| Costs | 4 of the material for the new part | the gem | the gem | what the lining is made of |
 
 ### Names that start with `slop_weapons`
 

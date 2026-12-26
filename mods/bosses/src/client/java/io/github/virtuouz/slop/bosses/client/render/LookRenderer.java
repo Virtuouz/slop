@@ -32,6 +32,8 @@ final class LookRenderer<E extends Entity & Animated>
     private final BossModel bossModel;
     // Whether what is drawn now is the second pass. All drawing is on one thread.
     private boolean overlayPass;
+    // For a model with worn parts, which draws its boxes by itself; or null.
+    @Nullable private final WornRenderer worn;
     // Whether what is drawn now is light that no side of the world dims.
     private boolean evenLight;
 
@@ -67,6 +69,11 @@ final class LookRenderer<E extends Entity & Animated>
         }
         if (files.overlay() != null && BossFiles.glows(files.overlay())) {
             addRenderLayer(new Glow(this, files.overlay(), true));
+        }
+        WornParts parts = WornParts.of(look.model());
+        worn = parts == null ? null : new WornRenderer(this, parts);
+        if (worn != null) {
+            addRenderLayer(new WornLight(this, worn, files.texture()));
         }
         withScale(files.drawScale());
         shadowRadius = width * 0.6F;
@@ -107,6 +114,47 @@ final class LookRenderer<E extends Entity & Animated>
                         && bossModel.animation(animatable, "farewell", stage) == null
                 ? super.getDeathMaxRotation(animatable)
                 : 0;
+    }
+
+    /**
+     * What the boxes of a model with worn parts depend on is asked once for each time it is drawn.
+     */
+    @Override
+    public void preRender(
+            PoseStack pose,
+            BossAnimatable animatable,
+            BakedGeoModel model,
+            @Nullable MultiBufferSource buffers,
+            @Nullable VertexConsumer buffer,
+            boolean isReRender,
+            float partialTick,
+            int light,
+            int overlay,
+            int color) {
+        super.preRender(
+                pose,
+                animatable,
+                model,
+                buffers,
+                buffer,
+                isReRender,
+                partialTick,
+                light,
+                overlay,
+                color);
+        if (worn != null && !isReRender) {
+            worn.begin(getCurrentEntity(), partialTick);
+        }
+    }
+
+    /** How large the model is drawn now. */
+    float shownScale() {
+        E entity = getCurrentEntity();
+        return files.drawScale() * (entity instanceof LivingEntity living ? living.getScale() : 1);
+    }
+
+    void drawEvenly(boolean even) {
+        evenLight = even;
     }
 
     /** Bones the stage or the fight hides are left out with all on them. */
@@ -158,6 +206,10 @@ final class LookRenderer<E extends Entity & Animated>
             int overlay,
             int color) {
         Vector3f lit = evenLight ? new Vector3f(0, 1, 0) : normal;
+        if (worn != null && worn.fades()) {
+            worn.fadeIn(quad, pose, lit, buffer, light, overlay);
+            return;
+        }
         super.createVerticesOfQuad(quad, pose, lit, buffer, light, overlay, color);
     }
 
@@ -170,7 +222,9 @@ final class LookRenderer<E extends Entity & Animated>
             int light,
             int overlay,
             int color) {
-        if (look.draws(bone.getName(), overlayPass) && !turnedOff(bone.getName())) {
+        if (worn != null) {
+            worn.draw(pose, bone, buffer, light, overlay, color);
+        } else if (look.draws(bone.getName(), overlayPass) && !turnedOff(bone.getName())) {
             super.renderCubesOfBone(pose, bone, buffer, light, overlay, color);
         }
     }

@@ -214,6 +214,28 @@
           "dying": []
         }
       }
+    },
+    "bula": {
+      "looks": {
+        "": {
+          "model": "bula_worn",
+          "texture": "bula_worn",
+          "animations": "bula",
+          "viewer_skin": false,
+          "scale": 2.0,
+          "stages": [],
+          "dying": []
+        },
+        "pristine": {
+          "model": "bula",
+          "texture": "bula",
+          "animations": "bula",
+          "viewer_skin": false,
+          "scale": 2.0,
+          "stages": [],
+          "dying": []
+        }
+      }
     }
   },
   "followers": {
@@ -460,6 +482,27 @@
         "armor": 4.0,
         "scale": 1.0,
         "arrival_seconds": 2.5
+      },
+      "bula": {
+        "bar_range": 64.0,
+        "aggro_range": 32.0,
+        "calm_range": 64.0,
+        "death_seconds": 3.4,
+        "stagger_bar": 250.0,
+        "xp": 500,
+        "weapon_min_tier": 4,
+        "weapon_max_tier": 5,
+        "phase_health": [
+          0.66,
+          0.33
+        ],
+        "weak_seconds": 6.0,
+        "weak_damage_multiplier": 1.5,
+        "weak_min_gap_seconds": 25.0,
+        "health": 700.0,
+        "armor": 6.0,
+        "scale": 1.0,
+        "arrival_seconds": 4.2
       },
       "placeholder": {
         "bar_range": 48.0,

@@ -1,0 +1,17 @@
+{
+  "behavior": {
+    "type": "slop_armor:swallowed_arrow",
+    "rest": 8,
+    "part": 0.5,
+    "seconds": 10
+  },
+  "color": "#6FA3C8",
+  "weight": 10,
+  "model": 6,
+  "slots": [
+    "head",
+    "chest",
+    "legs",
+    "feet"
+  ]
+}

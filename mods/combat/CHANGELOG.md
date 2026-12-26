@@ -1,5 +1,10 @@
 # Unreleased
 
+- Whoever is held, such as in a possession or in Coffin Sleep of Slop Armor, neither swings, blocks
+  nor rolls.
+- A weapon may block better by what it is made of, as those of bone from Slop Weapons do. A pair takes
+  the average of both. New settings `block.max_reduction` (0.8) and `block.min_cost_factor` (0.5) limit
+  what armor and weapon do together. Needs Slop Core 0.20.0.
 - The weight of armor from Slop Armor changes what rolls and blocks cost. Needs Slop Core 0.10.0.
 - Weapons with a moveset now swing: a click with a sword, an axe or another such weapon plays the next
   attack of the combo, and it hits every enemy in its shape at the hit moment. Damage per second is

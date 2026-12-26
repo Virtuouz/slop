@@ -27,9 +27,14 @@ An effect without a trigger can change an attribute instead, such as your health
 {{example core/src/gametest/resources/data/slop_core_test/slop_core_test/effect/vigor.json}}
 
 ### A gem
-A gem names what it does and where it fits. What it does is written in Java.
+A gem names what it does and where it fits. What it does is written in Java. It can listen to every attack of its owner, to hits on them and on friends nearby, and to the skill key, also only while they sneak.
 
 {{example core/src/gametest/resources/data/slop_core_test/slop_core_test/gem/first.json}}
+
+### An armor set
+A shell says how armor looks, what it weighs and what several pieces of it do. Without `two_pieces` and `four_pieces` it is armor that belongs to no set.
+
+{{example mods/armor/src/main/resources/data/slop_armor/slop_armor/shell/rift_set.json}}
 
 Files are read when the world starts. One with a mistake is left out, and the server's log names it.
 

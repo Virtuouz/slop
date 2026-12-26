@@ -14,6 +14,21 @@
     "enabled": true,
     "excluded": [],
     "fishing_chance": 0.25,
+    "gem_chests": {
+      "minecraft:chests/abandoned_mineshaft": "slop_armor:gems/webs",
+      "minecraft:chests/ancient_city": "slop_armor:gems/deep",
+      "minecraft:chests/bastion_other": "slop_armor:gems/blood",
+      "minecraft:chests/bastion_treasure": "slop_armor:gems/deep",
+      "minecraft:chests/desert_pyramid": "slop_armor:gems/tombs",
+      "minecraft:chests/end_city_treasure": "slop_armor:gems/deep",
+      "minecraft:chests/jungle_temple": "slop_armor:gems/raiders",
+      "minecraft:chests/nether_bridge": "slop_armor:gems/bones",
+      "minecraft:chests/pillager_outpost": "slop_armor:gems/raiders",
+      "minecraft:chests/shipwreck_treasure": "slop_armor:gems/gallows",
+      "minecraft:chests/simple_dungeon": "slop_armor:gems/bones",
+      "minecraft:chests/stronghold_library": "slop_armor:gems/deep",
+      "minecraft:chests/woodland_mansion": "slop_armor:gems/gallows"
+    },
     "gems_per_piece": 2,
     "mob_chance": 0.1,
     "reroll_levels": 10,
@@ -72,6 +87,27 @@
         "calm_range": 64.0,
         "death_seconds": 3.0,
         "health": 600.0,
+        "phase_health": [
+          0.66,
+          0.33
+        ],
+        "scale": 1.0,
+        "stagger_bar": 250.0,
+        "weak_damage_multiplier": 1.5,
+        "weak_min_gap_seconds": 25.0,
+        "weak_seconds": 6.0,
+        "weapon_max_tier": 5,
+        "weapon_min_tier": 4,
+        "xp": 500
+      },
+      "bula": {
+        "aggro_range": 32.0,
+        "armor": 6.0,
+        "arrival_seconds": 4.2,
+        "bar_range": 64.0,
+        "calm_range": 64.0,
+        "death_seconds": 3.4,
+        "health": 700.0,
         "phase_health": [
           0.66,
           0.33
@@ -349,6 +385,8 @@
       "cost_max": 40.0,
       "cost_per_damage": 1.0,
       "guard_break_seconds": 1.0,
+      "max_reduction": 0.8,
+      "min_cost_factor": 0.5,
       "move_speed": 0.5,
       "perfect_seconds": 0.25,
       "perfect_stagger": 15.0,

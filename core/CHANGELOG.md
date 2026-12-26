@@ -1,5 +1,14 @@
 # Unreleased
 
+- For gems: `attacked` (every attack, also a miss or a shot), `friendDamaged` (a friend of the owner
+  is about to lose health) and `sneakSkill` (the skill key only while sneaking, and then for that gem
+  alone). Combat engines tell of each swing with `CombatSignals.SWING`.
+- The server's `armor_gems` reaches players, so their game shows the right gems as asleep.
+- `Jumps` (`api.combat`): one place for everything that makes more of a player's jump, so that two of
+  them never share one.
+- `WeaponGuard` (`api.combat`): a mod about weapons says how much better or worse a weapon blocks, a
+  combat engine does it.
+- `ConfigReload`: mods hear of `/slop reload`, for settings that aren't in a config file of the core.
 - A bench tab may turn an item into another one (`BenchTab.makes`). The core still refuses an offer
   that loses anything stored on the item.
 - The bench's button and text show everything that will happen as their tooltip, and no tooltip of the

@@ -5,7 +5,9 @@ import io.github.virtuouz.slop.bosses.entity.Boss;
 import io.github.virtuouz.slop.bosses.entity.Bosses;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.TimeUnit;
@@ -17,6 +19,7 @@ import net.minecraft.network.Connection;
 import net.minecraft.network.DisconnectionDetails;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.network.protocol.game.ClientboundSystemChatPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
@@ -31,7 +34,7 @@ import net.minecraft.world.phys.Vec3;
 
 /** A bedrock floor of its own, high and far from other tests, with real players and bosses. */
 final class Scene {
-    /** Longer than every arrival. */
+    /** Longer than every arrival but Bula's. */
     static final int ARRIVED = 55;
 
     private static final int HALF = 24;
@@ -44,6 +47,7 @@ final class Scene {
     final BlockPos floor;
     private final List<ServerPlayer> players = new ArrayList<>();
     private final List<Boss> bosses = new ArrayList<>();
+    private final Map<ServerPlayer, EmbeddedChannel> channels = new HashMap<>();
 
     /**
      * @param number a place of its own, farther from the others than any boss notices
@@ -98,10 +102,11 @@ final class Scene {
                 new ServerPlayer(
                         level.getServer(), level, cookie.gameProfile(), cookie.clientInformation());
         Connection connection = new Connection(PacketFlow.SERVERBOUND);
-        new EmbeddedChannel(connection);
+        EmbeddedChannel channel = new EmbeddedChannel(connection);
         level.getServer().getPlayerList().placeNewPlayer(connection, player, cookie);
         player.setGameMode(GameType.SURVIVAL);
         players.add(player);
+        channels.put(player, channel);
         move(player, spot(x, z));
         return player;
     }
@@ -109,6 +114,14 @@ final class Scene {
     void move(ServerPlayer player, Vec3 to) {
         player.teleportTo(level, to.x, to.y, to.z, 0, 0);
         player.setOnGround(true);
+    }
+
+    /** Every line that the chat has shown them. */
+    List<String> heard(ServerPlayer player) {
+        return channels.get(player).outboundMessages().stream()
+                .filter(ClientboundSystemChatPacket.class::isInstance)
+                .map(packet -> ((ClientboundSystemChatPacket) packet).content().getString())
+                .toList();
     }
 
     void leave(ServerPlayer player) {

@@ -69,7 +69,8 @@ Put a weapon with a moveset into the off hand and both fight. Nothing to switch 
   that weapon's own numbers, so a weak weapon in the other hand lowers the pair's damage, and no
   pair does more than 15% above its stronger weapon.
 - **Speed** is the average of both attack speeds.
-- **Blocking** prevents 40% instead of 60% (`dual.block_reduction`).
+- **Blocking** prevents 40% instead of 60% (`dual.block_reduction`). If the weapons themselves block
+  better, such as those of bone, the average of both counts.
 - **Gems:** a hit sets off only the gems in the weapon that lands it. What gems and effects do on
   other occasions (a block, a roll, being hurt, the skill key, Blood Debt holding damage back) stays
   as with one weapon: effects act from the main hand, gems from both.
@@ -332,6 +333,8 @@ The `block` setting holds the values of blocking:
 | In `block` | Meaning | Default |
 |---|---|---|
 | `cost_base`, `cost_per_damage`, `cost_max` | What a block costs | `5`, `1`, `40` |
+| `max_reduction` | The most a weapon's block prevents with the help of armor and material (0 to 1). A moveset that prevents more by itself keeps that | `0.8` |
+| `min_cost_factor` | The least they leave of its cost (0 to 1) | `0.5` |
 | `shield_cost_factor` | The part of it a shield pays (0 to 1) | `0.5` |
 | `shield_angle` | A shield's angle in front (180 to 360) | `180` |
 | `perfect_seconds`, `shield_perfect_seconds` | How long before a hit a perfect block is raised | `0.25`, `0.35` |
@@ -492,7 +495,8 @@ item's moveset, on the server and in the player's game, `HitShapes.register` add
 core's `CombatSignals.ROLL` once, on the server.
 
 What a player's armor changes about rolls, stamina, blocks and knockback comes from the core's
-`ArmorWeight`. A mod about armor gives it with `ArmorWeight.provide`.
+`ArmorWeight`. A mod about armor gives it with `ArmorWeight.provide`. What a single weapon changes
+about blocking with it comes from `WeaponGuard` in the same way.
 
 `DualWielding.of(player)` tells the pair a player fights with. `DualWielding.ALLOW` adds a rule for
 who may (register it on both sides), `DualWielding.grip()` is the grip attribute and

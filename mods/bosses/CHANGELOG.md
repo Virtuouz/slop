@@ -1,7 +1,8 @@
 # Unreleased
 
-The base for five bosses of their own. Morwenna has the first of her fight; the others have none
-yet. Aveline, Morwenna, Celophane, Ondine and Frater 474 have their models.
+The base for six bosses of their own. Morwenna has the first of her fight; the others have none
+yet. Aveline, Morwenna, Celophane, Ondine,
+Frater 474 and Bula have their models.
 
 - A creative tab with a spawn egg for each boss.
 - Other Slop mods know who is possessed, so nothing they wear acts for them.
@@ -10,11 +11,26 @@ yet. Aveline, Morwenna, Celophane, Ondine and Frater 474 have their models.
 - An order between the bosses: scenes can't bring Aveline or Ondine before three great horrors of
   different families have fallen, Morwenna before both of those, or Celophane before the Ender
   Dragon. A player who is near learns why. Data packs can change it.
-- `/slop_bosses spawn <boss>` summons one: Aveline, Morwenna, Celophane, Ondine or Frater 474.
+- `/slop_bosses spawn <boss>` summons one: Aveline, Morwenna, Celophane, Ondine, Frater 474 or Bula.
 - What they share: an arrival in which they can't be hurt, phases, a weak state, a boss bar, more
   health for a group, a set of drops for everyone who did enough damage, no despawning, and the way
   back to their place when nobody is left. A fight goes on after a restart.
 - Frater 474 has his look, with his two shadow brothers. His attacks are still to come.
+- Bula has his model, twenty blocks tall. He hovers and wanders, comes down to the ground in his
+  weak state, and has the animations for his staff, throw, binding and possession, which the fight
+  will use.
+- Bula wears what this world does to him: half faded and frayed as he wanders, and in his fight his
+  surface breaks and flakes away. His nine instruments are dull until each wakes. He moves more slowly and
+  heavily, and his arrival, weak state and death are new. `/slop_bosses bula` tries it; nothing in a
+  world does it by itself yet.
+- Bula has his first two attacks: the All-Seeing Gaze, a ray that hunts one player, and the Vortex
+  of Will, a spiral that draws in and bursts.
+- A shared engine for the attacks of bosses, which Bula is the first to use. A data file per boss says
+  which attacks it has, when each comes and how hard it hits. Data packs can change parts of it, and
+  so can a server's owner in `config/slop_bosses/fights/<boss>.json`. Operators are told in the game
+  about a file with a mistake.
+- `/slop_bosses move <attack>` starts an attack, and `/slop_bosses attacks` says what a boss could do
+  now and why it chose the last one.
 - What players carried when Doom takes them falls straight down from the hole, not far and wide.
 - Large bodies have several hitboxes that move with them.
 - Numbers are in `config/slop_bosses.json`.

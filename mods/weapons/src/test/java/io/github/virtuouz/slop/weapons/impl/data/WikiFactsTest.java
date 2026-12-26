@@ -18,6 +18,7 @@ import io.github.virtuouz.slop.weapons.api.score.ScoreSettings;
 import io.github.virtuouz.slop.weapons.api.score.Scores;
 import io.github.virtuouz.slop.weapons.api.score.WeaponBase;
 import io.github.virtuouz.slop.weapons.api.score.WeaponStats;
+import io.github.virtuouz.slop.weapons.impl.LesserSpells;
 import io.github.virtuouz.slop.weapons.impl.Sizes;
 import io.github.virtuouz.slop.weapons.impl.WeaponConfig;
 import java.io.IOException;
@@ -100,6 +101,8 @@ class WikiFactsTest {
 
         JsonObject facts = new JsonObject();
         facts.add("config", WeaponConfig.CODEC.encodeStart(JsonOps.INSTANCE, config).getOrThrow());
+        // Arcane materials gain and pay only once this is true.
+        facts.addProperty("spells", LesserSpells.exist());
         facts.add("damage", damage);
         facts.add("held", held);
         facts.add("effects", strengths);

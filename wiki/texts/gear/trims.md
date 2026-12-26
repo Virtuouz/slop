@@ -20,3 +20,18 @@ You see in the dark, up to as well as with Night Vision, and endermen don't mind
 
 ## snout
 Piglins take you for one of them, without any gold on you. They stay calm even if you open their chests or mine their gold, and some barters pay double. With four pieces brutes leave you alone too, until you strike.
+
+## flow
+Sneak for a moment until the wind has wound around you, then jump. It throws you high up, and the fall back down doesn't hurt. If you land lower than you started, only that part counts. In rift armor too, a ready leap goes before the step. The more pieces, the sooner it is ready again: after {rest.0} s with one and {rest.3} s with four.
+
+## vex
+Sneak and walk against a wall. Your outline comes up in it, and then you are through. It doesn't work on what can't be broken, on obsidian, or where there is no room for you behind the wall. Where you may break nothing, you don't get in or out either. It rests {rest.0} s with one piece and {rest.3} s with four.
+
+## spire
+Press jump while you glide. Your elytra beat once and push you as a rocket would. Elytra can't be trimmed, so with three trimmed pieces they count as the fourth.
+
+## dune
+Once you have sprinted for {after} s, you run faster. It ends when you stop, strike or are hit.
+
+## tide
+You swim faster and see clearly under water at once. Your air lasts {air.0} times as long with one piece, {air.1} times with two and {air.2} times with three. With four it never runs out.

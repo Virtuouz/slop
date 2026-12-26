@@ -1,6 +1,7 @@
 // Everything the wiki knows from the project's own files: settings, names, loot, what exists.
 import fs from 'node:fs';
 import path from 'node:path';
+import { readArmor } from './armor.mjs';
 import { readJson } from './models.mjs';
 
 export const TIERS = ['leather', 'gold', 'iron', 'diamond', 'netherite', 'nether_star'];
@@ -24,6 +25,7 @@ export function readFacts(root, problems) {
     ...readJson(mob('src/main/resources/assets/slop_mob_affixes/lang/en_us.json')),
     ...readJson(boss('src/main/resources/assets/slop_bosses/lang/en_us.json')),
     ...readJson(at('mods/weapons/src/main/resources/assets/slop_weapons/lang/en_us.json')),
+    ...readJson(at('mods/armor/src/main/resources/assets/slop_armor/lang/en_us.json')),
   };
   const name = key => {
     if (!lang[key]) problems.add('language file', `the name ${key} is missing`);
@@ -71,6 +73,13 @@ export function readFacts(root, problems) {
     else if (OWNERS[group]) owner.abilities.set(group, settings);
     else for (const [id, values] of Object.entries(settings)) owner.abilities.set(id, values);
   }
+  // Bosses on the attack engine have their numbers in a file of their own. A weight of 0 isn't used yet.
+  for (const b of own.values()) {
+    const fight = boss(`src/main/resources/data/slop_bosses/boss_fight/${b.id}.json`);
+    if (!fs.existsSync(fight)) continue;
+    const { attacks, pairs = {} } = readJson(fight), paired = new Set(Object.values(pairs).flatMap(p => [p.first, p.then]));
+    for (const [id, x] of Object.entries(attacks)) if (x.weight || x.first || x.at_latest_after || paired.has(id)) b.abilities.set(id, x.settings);
+  }
   for (const b of own.values()) {
     b.settings = bosses.config.bosses[b.id];
     b.loot = lootTable(readJson(boss(`src/main/resources/data/slop_bosses/loot_table/entities/${b.id}.json`)));
@@ -93,7 +102,7 @@ export function readFacts(root, problems) {
   }
 
   const mods = ['core', ...fs.readdirSync(at('mods')).filter(m => fs.existsSync(at('mods', m, 'build.gradle'))).sort()];
-  return { lang, config, keywords, tiers, families, bosses: own, bossConfig: bosses.config, items, mods };
+  return { lang, config, keywords, tiers, families, bosses: own, bossConfig: bosses.config, items, armor: readArmor(root, lang), mods };
 }
 
 function lootTable(json) {

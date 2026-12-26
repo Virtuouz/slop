@@ -152,6 +152,16 @@ test('trims show the numbers of their files, and are gone when switched off', ()
 
 test('a material that is gone and a planned text without a page are named', () => {
   assert.throws(() => build({ change: t => {
-    for (const [f, a, b] of [['gear/weapons.md', 'material: iron', 'material: cheese'], ['gear/planned.md', 'page: gems', 'page: nowhere']]) fs.writeFileSync(path.join(t, f), fs.readFileSync(path.join(t, f), 'utf8').replace(a, b));
+    for (const [f, a, b] of [['gear/weapons.md', 'material: iron', 'material: cheese'], ['gear/planned.md', 'page: armor', 'page: nowhere']]) fs.writeFileSync(path.join(t, f), fs.readFileSync(path.join(t, f), 'utf8').replace(a, b));
   } }), /needs "page:"[\s\S]*gear\/weapons\.md: needs "material:"/);
+});
+
+test('a material says what it gives and takes, and arcane only once there are spells', () => {
+  const row = (s, name) => s.read('gear/weapons/index.html').match(new RegExp(`<tr>\\s*<t[hd][^>]*>${name}</t[hd]>[\\s\\S]*?</tr>`))[0];
+  const bone = at => change(at, 'mods/weapons/src/main/resources/data/slop_core/slop_weapons/material_family/bone.json', f => { f.damage = 0.83; f.armor = 3; });
+  const now = build({ data: bone });
+  assert.match(row(now, 'Bone'), /83%[\s\S]*\+3/);
+  assert.match(now.read('gear/weapons/index.html'), /does 17% less damage/);
+  assert.doesNotMatch(row(now, 'Lapis Lazuli'), /88%/);
+  assert.match(row(build({ data: at => change(at, 'wiki/facts/weapons.json', f => { f.spells = true; }) }), 'Lapis Lazuli'), /88%/);
 });

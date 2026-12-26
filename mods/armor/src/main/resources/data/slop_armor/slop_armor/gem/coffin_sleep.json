@@ -1,0 +1,17 @@
+{
+  "behavior": {
+    "type": "slop_armor:coffin_sleep",
+    "seconds": 2,
+    "less": 0.6,
+    "rest": 12
+  },
+  "color": "#A9AEB8",
+  "weight": 10,
+  "model": 4,
+  "slots": [
+    "head",
+    "chest",
+    "legs",
+    "feet"
+  ]
+}
