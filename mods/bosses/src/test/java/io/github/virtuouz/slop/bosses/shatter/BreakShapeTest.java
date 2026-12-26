@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.bosses.shatter;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -167,6 +168,39 @@ class BreakShapeTest {
                 }) {
             assertThrows(
                     JsonParseException.class, () -> BreakShape.parse(SlopBosses.id("bad"), bad));
+        }
+    }
+
+    @Test
+    void theGroundFallsInSlabsThatGoWithTheWave() throws IOException {
+        for (String name : List.of("end_west", "end_east")) {
+            BreakShape shape = shape(name);
+            Blow blow = shape.line(shape.blow());
+            Slabs slabs = new Slabs(shape, blow);
+            Slabs again = new Slabs(shape, blow);
+            for (int x = -ISLAND; x <= ISLAND; x += 3) {
+                for (int z = -ISLAND; z <= ISLAND; z += 3) {
+                    for (int y = 10; y <= 70; y += 20) {
+                        if (!shape.contains(x, y, z)) {
+                            continue;
+                        }
+                        Slabs.Slab slab = slabs.of(x, y, z);
+                        assertNotNull(slab, "Nothing falls at " + x + ", " + y + ", " + z);
+                        // The wave asks for the middle of its square.
+                        double away =
+                                blow.away(
+                                        Math.floorDiv(x, Tiles.SIZE) * Tiles.SIZE + 2,
+                                        Math.floorDiv(z, Tiles.SIZE) * Tiles.SIZE + 2);
+                        assertEquals(away, slab.away(), Slabs.TOGETHER, "Another time than its");
+                        assertEquals(slab, again.of(x, y, z), "Not the same for everyone");
+                    }
+                }
+            }
+            double last = 0;
+            for (Slabs.Slab slab : slabs.all()) {
+                assertTrue(slab.away() >= last, "Not in the order of the wave");
+                last = slab.away();
+            }
         }
     }
 }

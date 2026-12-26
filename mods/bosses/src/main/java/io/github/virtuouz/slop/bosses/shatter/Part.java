@@ -511,7 +511,8 @@ final class Part {
                                 blow,
                                 age,
                                 shape.warningTicks(),
-                                stage == Stage.WARNING ? -1 : since));
+                                stage == Stage.WARNING ? -1 : since,
+                                towers));
             }
         }
     }
@@ -1309,7 +1310,6 @@ final class Part {
                     }
                 });
         saveRescued(justRescued);
-        fly(false);
         if (ticks % 8 == 0) {
             sound(SoundEvents.GENERIC_EXPLODE.value(), 6, 0.5F + 0.1F * (ticks % 3));
             ShakeMessage.send(level, blow, 160, 0.5F, 12);
@@ -1398,8 +1398,6 @@ final class Part {
                 entity.discard();
             }
         }
-        // A tower is drawn as a whole.
-        boolean seen = !tile.falls() && near(tile);
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         for (; layer >= bottom(tile); layer--) {
             LevelChunkSection blocks = in.getSection(level.getSectionIndex(layer));
@@ -1416,11 +1414,7 @@ final class Part {
                     continue;
                 }
                 BlockPos at = pos.immutable();
-                if (land.get(at) == state) {
-                    if (seen) {
-                        piece(at, state);
-                    }
-                } else if (!drop(at, state, !rules.goes(in, at, state))) {
+                if (land.get(at) != state && !drop(at, state, !rules.goes(in, at, state))) {
                     // Built since the blow, and not ours to delete.
                     return false;
                 }
@@ -1470,7 +1464,7 @@ final class Part {
         return true;
     }
 
-    // Blocks that fly, for the eye only.
+    // Blocks that come back, for the eye only.
 
     private boolean near(Tile tile) {
         for (ServerPlayer player : level.players()) {
@@ -1483,16 +1477,7 @@ final class Part {
         return false;
     }
 
-    /** Some of the surface, and a few from within. */
-    private void piece(BlockPos pos, BlockState state) {
-        boolean surface = land.get(pos.above()).isAir();
-        int dice = (int) (pos.asLong() * 0x9E3779B97F4A7C15L >>> 40) & 255;
-        if (dice < (surface ? 36 : 2)) {
-            pieces.add(new Piece(pos, state));
-        }
-    }
-
-    private void fly(boolean rising) {
+    private void fly() {
         if (pieces.isEmpty()) {
             return;
         }
@@ -1512,8 +1497,7 @@ final class Part {
                 close = some;
             }
             if (!close.isEmpty()) {
-                BreakMessages.send(
-                        player, new BreakMessages.Pieces(shape.line(blow), rising, close));
+                BreakMessages.send(player, new BreakMessages.Pieces(close));
             }
         }
         pieces.clear();
@@ -1631,7 +1615,7 @@ final class Part {
                         begin();
                     }
                 });
-        fly(true);
+        fly();
         if (ticks % 10 == 0 && pass == 0) {
             Vec3 at = shape.center();
             level.playSound(

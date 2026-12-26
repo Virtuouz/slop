@@ -1,13 +1,5 @@
 package io.github.virtuouz.slop.bosses.client.shatter;
 
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.ByteBufferBuilder;
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.blaze3d.vertex.MeshData;
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexBuffer;
-import com.mojang.blaze3d.vertex.VertexFormat;
 import io.github.virtuouz.slop.bosses.shatter.BreakMessages;
 import io.github.virtuouz.slop.bosses.shatter.Tower;
 import java.util.ArrayList;
@@ -17,20 +9,11 @@ import java.util.Map;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.util.RandomSource;
-import net.minecraft.world.level.BlockAndTintGetter;
-import net.minecraft.world.level.ColorResolver;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.RenderShape;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.lighting.LevelLightEngine;
-import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
@@ -47,88 +30,15 @@ final class FallingTowers {
     // It turns about the height at which the ground was.
     private static final int FOOT = 56;
 
-    /** The blocks of one half, as if there were nothing else in the world. */
-    private record Half(ClientLevel level, Map<BlockPos, BlockState> blocks)
-            implements BlockAndTintGetter {
-        @Override
-        public float getShade(Direction side, boolean shaded) {
-            return level.getShade(side, shaded);
-        }
-
-        @Override
-        public LevelLightEngine getLightEngine() {
-            return level.getLightEngine();
-        }
-
-        @Override
-        public int getBlockTint(BlockPos pos, ColorResolver color) {
-            return level.getBlockTint(pos, color);
-        }
-
-        @Override
-        public BlockEntity getBlockEntity(BlockPos pos) {
-            return null;
-        }
-
-        @Override
-        public BlockState getBlockState(BlockPos pos) {
-            return blocks.getOrDefault(pos, Blocks.AIR.defaultBlockState());
-        }
-
-        @Override
-        public FluidState getFluidState(BlockPos pos) {
-            return getBlockState(pos).getFluidState();
-        }
-
-        @Override
-        public int getHeight() {
-            return level.getHeight();
-        }
-
-        @Override
-        public int getMinBuildHeight() {
-            return level.getMinBuildHeight();
-        }
-
-        /** Relative to the tower's foot. Null if there is nothing to draw. */
-        VertexBuffer build(Vec3 foot) {
-            try (ByteBufferBuilder memory = new ByteBufferBuilder(1 << 18)) {
-                BufferBuilder builder =
-                        new BufferBuilder(
-                                memory, VertexFormat.Mode.QUADS, DefaultVertexFormat.BLOCK);
-                PoseStack pose = new PoseStack();
-                RandomSource random = RandomSource.create();
-                var renderer = Minecraft.getInstance().getBlockRenderer();
-                blocks.forEach((pos, state) -> {
-                    if (state.getRenderShape() == RenderShape.MODEL) {
-                        pose.pushPose();
-                        pose.translate(
-                                pos.getX() - foot.x, pos.getY() - foot.y, pos.getZ() - foot.z);
-                        renderer.renderBatched(state, pos, this, pose, builder, true, random);
-                        pose.popPose();
-                    }
-                });
-                MeshData mesh = builder.build();
-                if (mesh == null) {
-                    return null;
-                }
-                VertexBuffer buffer = new VertexBuffer(VertexBuffer.Usage.STATIC);
-                buffer.bind();
-                buffer.upload(mesh);
-                VertexBuffer.unbind();
-                return buffer;
-            }
-        }
-    }
-
     private static final class Falling {
         final ClientLevel level;
         final Vec3 foot;
         final int cut;
         final Vector3f axis;
         final Vec3 way;
-        final VertexBuffer lower;
-        final VertexBuffer upper;
+        final BlockMesh.Model lower;
+        final BlockMesh.Model upper;
+        final boolean empty;
         int age;
 
         Falling(ClientLevel level, Tower tower, Vec3 from) {
@@ -156,12 +66,9 @@ final class FallingTowers {
                     (pos.getY() < cut + jag ? below : above).put(pos.immutable(), state);
                 }
             }
-            lower = new Half(level, below).build(foot);
-            upper = new Half(level, above).build(foot);
-        }
-
-        boolean isEmpty() {
-            return lower == null && upper == null;
+            empty = below.isEmpty() && above.isEmpty();
+            lower = new BlockMesh.Model(new BlockMesh(level, below), foot, true);
+            upper = new BlockMesh.Model(new BlockMesh(level, above), foot, true);
         }
 
         private Matrix4f place(double t, boolean top) {
@@ -213,12 +120,8 @@ final class FallingTowers {
         }
 
         void close() {
-            if (lower != null) {
-                lower.close();
-            }
-            if (upper != null) {
-                upper.close();
-            }
+            lower.close();
+            upper.close();
         }
     }
 
@@ -238,7 +141,7 @@ final class FallingTowers {
         }
         Falling falling = new Falling(level, message.tower(), message.from());
         // Too far away to be known here.
-        if (!falling.isEmpty()) {
+        if (!falling.empty) {
             TOWERS.add(falling);
         }
     }
@@ -260,30 +163,15 @@ final class FallingTowers {
         }
         float partial = context.tickCounter().getGameTimeDeltaPartialTick(true);
         Vec3 camera = context.camera().getPosition();
-        RenderType layer = RenderType.cutout();
-        layer.setupRenderState();
+        BlockMesh.Drawing drawing = new BlockMesh.Drawing(context);
         for (Falling tower : TOWERS) {
             if (tower.level != context.world()) {
                 continue;
             }
             Vec3 at = tower.foot.subtract(camera);
-            draw(context, tower.lower, at, tower.place(tower.age + partial, false));
-            draw(context, tower.upper, at, tower.place(tower.age + partial, true));
+            drawing.draw(tower.lower, at, tower.place(tower.age + partial, false));
+            drawing.draw(tower.upper, at, tower.place(tower.age + partial, true));
         }
-        VertexBuffer.unbind();
-        layer.clearRenderState();
-    }
-
-    private static void draw(
-            WorldRenderContext context, VertexBuffer buffer, Vec3 at, Matrix4f place) {
-        if (buffer == null) {
-            return;
-        }
-        Matrix4f view =
-                new Matrix4f(context.positionMatrix())
-                        .translate((float) at.x, (float) at.y, (float) at.z)
-                        .mul(place);
-        buffer.bind();
-        buffer.drawWithShader(view, context.projectionMatrix(), RenderSystem.getShader());
+        drawing.end();
     }
 }

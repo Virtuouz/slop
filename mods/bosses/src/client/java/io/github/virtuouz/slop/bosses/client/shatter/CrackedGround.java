@@ -28,6 +28,8 @@ final class CrackedGround {
     private static final int REACH = 80;
     private static final int LOOK_AGAIN = 20;
     private static final double STEP = 1.5;
+    // This long before the blow the first pieces are made.
+    private static final int SOON = 80;
 
     private record Top(int x, int y, int z, double away, int borders) {}
 
@@ -47,6 +49,7 @@ final class CrackedGround {
     private final List<Crack> cracks = new ArrayList<>();
     private double farthest = 1;
     private double[] heights = new double[0];
+    private final FallingGround falling;
 
     CrackedGround(ClientLevel level, BreakShape shape, BreakMessages.Warning message) {
         this.level = level;
@@ -55,6 +58,7 @@ final class CrackedGround {
         total = message.total();
         set(message.age(), message.struck());
         crack();
+        falling = new FallingGround(level, shape, message);
     }
 
     void set(int newAge, int newStruck) {
@@ -67,11 +71,25 @@ final class CrackedGround {
         if (struck >= 0) {
             struck++;
         }
+        falling.tick(player, gone(0), total - age < SOON);
         if (lookIn-- <= 0 || player.distanceToSqr(looked) > 12 * 12) {
             lookIn = LOOK_AGAIN;
             looked = player;
             look();
         }
+    }
+
+    /** How far the wave has run from the blow, or -1 before it. */
+    private double gone(float partial) {
+        return struck < 0 ? -1 : (struck + partial) * shape.breakSpeed() / 20;
+    }
+
+    void over() {
+        falling.over();
+    }
+
+    void close() {
+        falling.close();
     }
 
     private int height(int x, int z) {
@@ -167,7 +185,7 @@ final class CrackedGround {
     void draw(Mesh mesh, float partial, boolean soft) {
         double now = age + partial;
         double share = Math.clamp(now / total, 0, 1);
-        double gone = struck < 0 ? -1 : (struck + partial) * shape.breakSpeed() / 20;
+        double gone = gone(partial);
         double fade = Math.min(1, now / 15);
         // It breathes slowly, and a little faster toward the end.
         double breath = soft ? 0.85 : 0.8 + 0.2 * Math.sin(now * (0.12 + 0.1 * share));

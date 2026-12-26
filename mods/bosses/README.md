@@ -496,9 +496,14 @@ south, about 46 blocks wide, with the exit portal in its middle.
   safe ground begins, and cracks that run out from where the blow will fall. From the farthest rim there
   is time to run. Whoever stays falls into the void, and so do items on the ground and wild creatures.
   Tamed animals, villagers and whatever has a name tag are moved to the ground that stays.
-- **The wave** runs outward from the whole line that the blow strikes, as long as her arm. The End's towers
-  stay up until it has passed them. Then each topples outward, snaps in two and sinks into the void as a
-  whole. That is only drawn: its blocks are gone, so it hurts nobody. Players far away don't see it. When the
+- **The wave** runs outward from the whole line that the blow strikes, as long as her arm. The ground comes
+  apart in slabs of all sizes: near the blow they are thrown up, elsewhere they tip into the gap, and they turn,
+  snap and tumble into the void, with dust and single blocks coming loose. The rim goes last. This is only
+  drawn, by each player's game from the ground it has, and a slab begins to fall when its real blocks go. At
+  most 700 pieces fall at once, fewer with the game's particle setting: half with fewer particles, a quarter
+  with the least. Far away the slabs are thicker, so there are fewer.
+- **The End's towers** stay up until it has passed them. Then each topples outward, snaps in two and sinks into the void as a
+  whole. That is only drawn too: its blocks are gone, so it hurts nobody. Players far away don't see it. When the
   island grows back, the towers grow out of the ground again, with their cages and crystals at the end.
 - **It comes back as it was at the blow**, block by block, with towers, crystals, gateways, full chests, item
   frames, armor stands and carts. What somebody mines or takes before the wave gets there is theirs and doesn't

@@ -2,7 +2,6 @@ package io.github.virtuouz.slop.bosses.client.shatter;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
-import io.github.virtuouz.slop.bosses.shatter.Blow;
 import io.github.virtuouz.slop.bosses.shatter.BreakMessages;
 import java.util.ArrayList;
 import java.util.List;
@@ -14,15 +13,14 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.BlockParticleOption;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 
 /**
- * Blocks torn out of the ground, and those that come back to it. They are only drawn: no entities,
- * so nothing of them can land, be saved or be left behind.
+ * Single blocks that come loose from what falls, and those that come back to the ground. They are
+ * only drawn: no entities, so nothing of them can land, be saved or be left behind.
  */
 final class FlyingBlocks {
     private static final int MOST = 600;
@@ -41,14 +39,13 @@ final class FlyingBlocks {
         final int light;
         int age;
 
-        Flying(ClientLevel level, BreakMessages.Piece piece, Blow struck, boolean rising) {
-            Random random = new Random(piece.pos().asLong() * 31 + 7);
-            state = piece.state();
-            this.rising = rising;
-            Vec3 at = Vec3.atCenterOf(piece.pos());
-            Vec3 blow = struck.nearest(at.x, at.z);
-            Vec3 out = new Vec3(at.x - blow.x, 0, at.z - blow.z);
-            out = out.lengthSqr() < 1 ? Vec3.ZERO : out.normalize();
+        /**
+         * @param with the speed of what it comes loose from, or null if it comes back to its place
+         */
+        Flying(ClientLevel level, BlockPos pos, Vec3 at, BlockState state, @Nullable Vec3 with) {
+            Random random = new Random(pos.asLong() * 31 + 7);
+            this.state = state;
+            rising = with == null;
             // Mostly single blocks, and here and there a boulder.
             size =
                     random.nextInt(5) == 0
@@ -56,7 +53,7 @@ final class FlyingBlocks {
                             : 0.55F + 0.6F * random.nextFloat();
             axis = List.of(Axis.XP, Axis.YP, Axis.ZP, Axis.XN, Axis.ZN).get(random.nextInt(5));
             turn = 2 + 7 * random.nextFloat();
-            light = LevelRenderer.getLightColor(level, piece.pos().above());
+            light = LevelRenderer.getLightColor(level, pos.above());
             if (rising) {
                 life = RISE_TICKS;
                 from =
@@ -68,15 +65,13 @@ final class FlyingBlocks {
             } else {
                 life = 60 + random.nextInt(30);
                 from = at;
-                double strength = 0.12 + 0.28 * random.nextDouble();
                 // The heavy ones hardly leave the ground.
-                double up = (0.25 + 0.6 * random.nextDouble()) / Math.max(1, size);
+                double up = (0.1 + 0.3 * random.nextDouble()) / Math.max(1, size);
                 speed =
-                        out.scale(strength)
-                                .add(
-                                        (random.nextDouble() - 0.5) * 0.12,
-                                        up,
-                                        (random.nextDouble() - 0.5) * 0.12);
+                        with.add(
+                                (random.nextDouble() - 0.5) * 0.3,
+                                up,
+                                (random.nextDouble() - 0.5) * 0.3);
             }
         }
 
@@ -105,47 +100,38 @@ final class FlyingBlocks {
         in = null;
     }
 
+    /** One of how many is there, by the player's particle setting. */
+    static int each() {
+        ParticleStatus wanted = Minecraft.getInstance().options.particles().get();
+        return wanted == ParticleStatus.ALL ? 1 : wanted == ParticleStatus.DECREASED ? 2 : 4;
+    }
+
     static void add(BreakMessages.Pieces message) {
-        Minecraft game = Minecraft.getInstance();
-        if (game.level == null) {
+        ClientLevel level = Minecraft.getInstance().level;
+        if (level == null) {
             return;
         }
-        if (in != game.level) {
-            BLOCKS.clear();
-            in = game.level;
-        }
-        ParticleStatus wanted = game.options.particles().get();
-        int each = wanted == ParticleStatus.ALL ? 1 : wanted == ParticleStatus.DECREASED ? 2 : 4;
         List<BreakMessages.Piece> pieces = message.pieces();
-        for (int i = 0; i < pieces.size(); i += each) {
+        for (int i = 0; i < pieces.size(); i += each()) {
             BreakMessages.Piece piece = pieces.get(i);
-            BlockPos pos = piece.pos();
-            if (BLOCKS.size() < MOST / each
-                    && piece.state().getRenderShape() == RenderShape.MODEL) {
-                BLOCKS.add(new Flying(game.level, piece, message.from(), message.rising()));
-            }
-            if (!message.rising()) {
-                for (int dust = 0; dust < 3; dust++) {
-                    game.level.addParticle(
-                            new BlockParticleOption(ParticleTypes.BLOCK, piece.state()),
-                            pos.getX() + game.level.random.nextDouble(),
-                            pos.getY() + 1,
-                            pos.getZ() + game.level.random.nextDouble(),
-                            0,
-                            0.2,
-                            0);
-                }
-                if (i % 4 == 0) {
-                    game.level.addParticle(
-                            ParticleTypes.REVERSE_PORTAL,
-                            pos.getX() + 0.5,
-                            pos.getY() + 1,
-                            pos.getZ() + 0.5,
-                            0,
-                            0.15,
-                            0);
-                }
-            }
+            Vec3 at = Vec3.atCenterOf(piece.pos());
+            add(level, piece.pos(), at, piece.state(), null);
+        }
+    }
+
+    /** One that breaks off from something that falls. */
+    static void loose(ClientLevel level, Vec3 at, BlockState state, Vec3 with) {
+        add(level, BlockPos.containing(at), at, state, with);
+    }
+
+    private static void add(
+            ClientLevel level, BlockPos pos, Vec3 at, BlockState state, @Nullable Vec3 with) {
+        if (in != level) {
+            BLOCKS.clear();
+            in = level;
+        }
+        if (BLOCKS.size() < MOST / each() && state.getRenderShape() == RenderShape.MODEL) {
+            BLOCKS.add(new Flying(level, pos, at, state, with));
         }
     }
 

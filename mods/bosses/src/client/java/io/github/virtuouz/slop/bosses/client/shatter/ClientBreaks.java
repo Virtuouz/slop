@@ -26,19 +26,28 @@ public final class ClientBreaks {
         ClientPlayNetworking.registerGlobalReceiver(
                 BreakMessages.Warning.TYPE, (message, context) -> warned(message));
         ClientPlayNetworking.registerGlobalReceiver(
-                BreakMessages.Over.TYPE, (message, context) -> GROUNDS.remove(message.part()));
+                BreakMessages.Over.TYPE,
+                (message, context) -> {
+                    CrackedGround over = GROUNDS.remove(message.part());
+                    if (over != null) {
+                        over.over();
+                    }
+                });
         ClientPlayNetworking.registerGlobalReceiver(
                 BreakMessages.Pieces.TYPE, (message, context) -> FlyingBlocks.add(message));
         ClientPlayNetworking.registerGlobalReceiver(
                 BreakMessages.Topple.TYPE, (message, context) -> FallingTowers.add(message));
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
+            GROUNDS.values().forEach(CrackedGround::close);
             GROUNDS.clear();
+            FallingGround.clear();
             FlyingBlocks.clear();
             FallingTowers.clear();
         });
         ClientTickEvents.END_CLIENT_TICK.register(ClientBreaks::tick);
         WorldRenderEvents.AFTER_ENTITIES.register(FlyingBlocks::render);
         WorldRenderEvents.AFTER_ENTITIES.register(FallingTowers::render);
+        WorldRenderEvents.AFTER_ENTITIES.register(FallingGround::render);
         WorldRenderEvents.LAST.register(ClientBreaks::render);
     }
 
@@ -64,10 +73,18 @@ public final class ClientBreaks {
         if (game.isPaused() || game.player == null) {
             return;
         }
-        GROUNDS.values().removeIf(ground -> ground.level != game.level);
+        GROUNDS.values()
+                .removeIf(ground -> {
+                    boolean left = ground.level != game.level;
+                    if (left) {
+                        ground.close();
+                    }
+                    return left;
+                });
         GROUNDS.values().forEach(ground -> ground.tick(game.player.position()));
         FlyingBlocks.tick(game);
         FallingTowers.tick(game);
+        FallingGround.tick(game);
     }
 
     private static void render(WorldRenderContext context) {

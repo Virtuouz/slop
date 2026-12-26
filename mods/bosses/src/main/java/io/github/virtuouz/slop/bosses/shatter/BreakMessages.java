@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.bosses.shatter;
 
 import io.github.virtuouz.slop.bosses.SlopBosses;
+import io.netty.buffer.ByteBuf;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -9,6 +10,7 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
@@ -23,6 +25,20 @@ public final class BreakMessages {
     static final int MOST_PIECES = 64;
 
     private static final int LONGEST_SHAPE = 1 << 16;
+    private static final int MOST_TOWERS = 64;
+
+    private static final StreamCodec<ByteBuf, Tower> TOWER =
+            StreamCodec.composite(
+                    ByteBufCodecs.VAR_INT,
+                    Tower::x,
+                    ByteBufCodecs.VAR_INT,
+                    Tower::z,
+                    ByteBufCodecs.VAR_INT.map(
+                            radius -> Math.clamp(radius, 0, 16), radius -> radius),
+                    Tower::radius,
+                    ByteBufCodecs.VAR_INT,
+                    Tower::height,
+                    Tower::new);
 
     private BreakMessages() {}
 
@@ -32,9 +48,17 @@ public final class BreakMessages {
      * @param shape the shape's file, from which the ground follows
      * @param age how many ticks ago the warning began
      * @param struck how many ticks ago the blow fell, or -1 as long as it hasn't
+     * @param towers those on it, which don't go with the ground
      */
     public record Warning(
-            UUID part, ResourceLocation id, String shape, Vec3 blow, int age, int total, int struck)
+            UUID part,
+            ResourceLocation id,
+            String shape,
+            Vec3 blow,
+            int age,
+            int total,
+            int struck,
+            List<Tower> towers)
             implements CustomPacketPayload {
         public static final Type<Warning> TYPE = new Type<>(SlopBosses.id("break_warning"));
         static final StreamCodec<RegistryFriendlyByteBuf, Warning> CODEC =
@@ -47,6 +71,7 @@ public final class BreakMessages {
                             buf.writeVarInt(m.age);
                             buf.writeVarInt(m.total);
                             buf.writeVarInt(m.struck);
+                            TOWER.apply(ByteBufCodecs.list(MOST_TOWERS)).encode(buf, m.towers);
                         },
                         buf ->
                                 new Warning(
@@ -56,7 +81,8 @@ public final class BreakMessages {
                                         buf.readVec3(),
                                         buf.readVarInt(),
                                         buf.readVarInt(),
-                                        buf.readVarInt()));
+                                        buf.readVarInt(),
+                                        TOWER.apply(ByteBufCodecs.list(MOST_TOWERS)).decode(buf)));
 
         @Override
         public Type<Warning> type() {
@@ -76,22 +102,14 @@ public final class BreakMessages {
         }
     }
 
-    /** A block that flies off, or comes back to its place. Only to look at. */
+    /** A block that comes back to its place. Only to look at. */
     public record Piece(BlockPos pos, BlockState state) {}
 
-    /**
-     * @param from where the blow fell nearest to them, away from which they fly
-     * @param rising whether they come back
-     */
-    public record Pieces(Blow from, boolean rising, List<Piece> pieces)
-            implements CustomPacketPayload {
+    public record Pieces(List<Piece> pieces) implements CustomPacketPayload {
         public static final Type<Pieces> TYPE = new Type<>(SlopBosses.id("break_pieces"));
         static final StreamCodec<RegistryFriendlyByteBuf, Pieces> CODEC =
                 StreamCodec.of(
                         (buf, m) -> {
-                            buf.writeVec3(m.from.at());
-                            buf.writeVec3(m.from.half());
-                            buf.writeBoolean(m.rising);
                             buf.writeVarInt(m.pieces.size());
                             for (Piece piece : m.pieces) {
                                 buf.writeBlockPos(piece.pos);
@@ -99,15 +117,13 @@ public final class BreakMessages {
                             }
                         },
                         buf -> {
-                            Blow from = new Blow(buf.readVec3(), buf.readVec3());
-                            boolean rising = buf.readBoolean();
                             int size = Math.min(buf.readVarInt(), MOST_PIECES);
                             List<Piece> pieces = new ArrayList<>();
                             for (int i = 0; i < size; i++) {
                                 BlockPos pos = buf.readBlockPos();
                                 pieces.add(new Piece(pos, Block.stateById(buf.readVarInt())));
                             }
-                            return new Pieces(from, rising, pieces);
+                            return new Pieces(pieces);
                         });
 
         @Override
@@ -122,20 +138,10 @@ public final class BreakMessages {
         static final StreamCodec<RegistryFriendlyByteBuf, Topple> CODEC =
                 StreamCodec.of(
                         (buf, m) -> {
-                            buf.writeVarInt(m.tower.x());
-                            buf.writeVarInt(m.tower.z());
-                            buf.writeVarInt(m.tower.radius());
-                            buf.writeVarInt(m.tower.height());
+                            TOWER.encode(buf, m.tower);
                             buf.writeVec3(m.from);
                         },
-                        buf ->
-                                new Topple(
-                                        new Tower(
-                                                buf.readVarInt(),
-                                                buf.readVarInt(),
-                                                Math.clamp(buf.readVarInt(), 0, 16),
-                                                buf.readVarInt()),
-                                        buf.readVec3()));
+                        buf -> new Topple(TOWER.decode(buf), buf.readVec3()));
 
         @Override
         public Type<Topple> type() {
