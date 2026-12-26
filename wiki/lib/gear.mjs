@@ -62,8 +62,8 @@ export function gearPages(site) {
   const trimTexts = text('trims', listed(gear.trims, 'trim pattern')), trimMaterialTexts = text('trim_materials', listed(gear.trimMaterials, 'trim material'));
   const gemTexts = text('gems', names(gear.gems, 'gem'));
   const weaponPage = text('weapons', new Map([['strength', 'how strong weapons are'], ['rarity', 'the rarities'], ['effects', 'the effects'], ['materials', 'the materials'], ['found', 'what found weapons roll'], ['others', 'the weapons of the game and of other mods'], ['named', 'the named weapons']]), { fields: ['material'] });
-  const armorPage = text('armor', new Map([['found', 'what found armor has more'], ['rarity', 'the rarities'], ['effects', 'the effects'], ['trims', 'the trims'], ['trim_materials', 'the materials of trims'], ['weight', 'the weight']]));
-  const findPage = text('finding', new Map([['rolls', 'what rolls by chance'], ['weapons', 'our own weapons'], ['strongest_armor', 'the strongest armor'], ['gems', 'the gems'], ['anvil', 'the anvil']]));
+  const armorPage = text('armor', new Map([['found', 'how found armor varies'], ['rarity', 'the rarities'], ['effects', 'the effects'], ['trims', 'the trims'], ['trim_materials', 'the materials of trims'], ['weight', 'the weight']]));
+  const findPage = text('finding', new Map([['rolls', 'what rolls by chance'], ['weapons', 'our own weapons'], ['strongest_armor', 'extra armor'], ['gems', 'the gems'], ['anvil', 'the anvil']]));
   const setsPage = text('sets', setTexts(facts.armor));
   const hub = text('gear', new Map());
   const part = (t, id, ...lookups) => { const s = t.sections.get(id); return s ? say(s.text, `${t.file}, "${id}"`, ...lookups) : ''; };
@@ -388,7 +388,7 @@ ${planned('armor')}`,
     body: `${head(findPage)}
 ${section('Any weapon or armor', html(findPage, 'rolls') + table(['Where it comes from', 'Weapons', 'Armor'], Object.entries(SOURCES).map(([id, name], i) => [name, percent(forWeapons[i]) + (id === 'crafted' ? best(others.crafted_max_rarity) : ''), percent(forArmor[i]) + (id === 'crafted' ? best(worn.crafted_max_rarity) : '')])), 'rolls')}
 ${section('Our own weapons', html(findPage, 'weapons') + table(['Who drops it', 'How often', 'In each player’s bag'], [...mobRows, ...bossRows]), 'weapons')}
-${section('The strongest armor', html(findPage, 'strongest_armor') + table(['Where', 'How often'], [['With a weapon from the strongest bosses', percent(worn.found.boss_chance)], ...worn.found.deep_chests.map(c => [`Chests: ${escape(chestName(c))}`, percent(worn.found.deep_chest_chance)])]), 'strongest-armor')}
+${section('Extra armor', html(findPage, 'strongest_armor') + table(['Where', 'How often'], [['With a weapon from the strongest bosses', percent(worn.found.boss_chance)], ...worn.found.deep_chests.map(c => [`Chests: ${escape(chestName(c))}`, percent(worn.found.deep_chest_chance)])]), 'strongest-armor')}
 ${section('Gems', html(findPage, 'gems') + table(['Chests', 'How often'], gemPlaces.map(c => [escape(c), percent(gear.gemChance)])), 'gems')}
 ${section('A new roll at the anvil', html(findPage, 'anvil') + table(['', 'Takes', 'Levels'], [['Weapons', price(ours.reroll_materials, 'slop_weapons:reroll_material'), ours.reroll_levels], ['Armor', price(worn.reroll_materials, 'slop_armor:reroll_material'), worn.reroll_levels]]), 'anvil')}
 ${planned('finding')}`,

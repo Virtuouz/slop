@@ -11,6 +11,7 @@ import io.github.virtuouz.slop.armor.impl.shell.Fit;
 import io.github.virtuouz.slop.armor.impl.shell.ShellArmor;
 import io.github.virtuouz.slop.armor.impl.shell.Shells;
 import io.github.virtuouz.slop.core.api.gear.Rarity;
+import io.github.virtuouz.slop.core.client.look.LookClock;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
@@ -19,7 +20,6 @@ import java.util.WeakHashMap;
 import net.fabricmc.fabric.api.client.rendering.v1.ArmorRenderer;
 import net.fabricmc.fabric.api.client.rendering.v1.BuiltinItemRendererRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
-import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelPart;
@@ -186,9 +186,8 @@ public final class ShellRenderer implements ArmorRenderer {
     }
 
     /** A breath every seven seconds, never darker than three quarters. */
-    // The shared clock for moving looks (#400) is to give the time here, once it is in.
     private static int pulse() {
-        double turn = (Util.getMillis() % PULSE) * 2 * Math.PI / PULSE;
+        double turn = (LookClock.millis() % PULSE) * 2 * Math.PI / PULSE;
         float bright = 0.875F + 0.125F * (float) Math.sin(turn);
         return FastColor.ARGB32.colorFromFloat(1, bright, bright, bright);
     }
@@ -233,7 +232,16 @@ public final class ShellRenderer implements ArmorRenderer {
                 int light) {
             int piece = Shells.PIECES.indexOf(item);
             RenderType whole = RenderType.armorCutoutNoCull(look.picture());
-            layer(look, near ? Layer.NEAR : Layer.FAR, piece, buffers.getBuffer(whole), light, -1);
+            // Here and not only in the glow: that lies behind this picture, which the game draws a
+            // little nearer to the eye.
+            int shine = look.model().pulses() ? pulse() : -1;
+            layer(
+                    look,
+                    near ? Layer.NEAR : Layer.FAR,
+                    piece,
+                    buffers.getBuffer(whole),
+                    light,
+                    shine);
             ArmorTrim trim = stack.get(DataComponents.TRIM);
             if (trim != null && look.model().has(Layer.TRIM, piece)) {
                 TextureAtlas atlas =
@@ -273,6 +281,7 @@ public final class ShellRenderer implements ArmorRenderer {
                 VertexConsumer out,
                 int light,
                 int color) {
+            Embers.of(wearer == null ? 0 : wearer.getId());
             for (Limb limb : LIMBS.get(piece)) {
                 PoseStack.Pose[] levels = limbs.computeIfAbsent(limb, this::place);
                 look.model()

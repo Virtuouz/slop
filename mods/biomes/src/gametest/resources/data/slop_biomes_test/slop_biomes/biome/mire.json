@@ -47,5 +47,6 @@
       }
     }
   },
+  "life": "slop_biomes_test:residents",
   "growth": "slop_biomes:overworld"
 }

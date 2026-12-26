@@ -611,6 +611,12 @@ ${coming(b.open, b.secret)}`,
       title: b.name, secret, teaser: text.head.spoiler || 'A rare land', to: secret ? `surprise/${hiddenName(`biomes/${b.short}`)}/` : `biomes/${b.short}/`,
       state: stateFor({ state: 'done', ...text.head }, text.file), text: fill(text.intro, anyNumber, text.file, problems, true), ...issuesOf(text.head, text.file),
     };
+    const residents = biomeFacts(b);
+    if (b.life?.boss) {
+      const boss = bosses.find(one => `slop_bosses:${one.id}` === b.life.boss);
+      const name = boss?.name || words(b.life.boss);
+      residents.push(['Preferred by', boss?.secret ? veil(escape(name)) : [name]]);
+    }
     const colors = biomeColors(b).map(([label, c]) => `<li><span class="swatch" style="background:${c}"></span> ${label}</li>`).join('');
     const pictures = Object.entries(VIEWS).map(([view, label]) => {
       const id = `biome/${b.short}/${view}`;
@@ -618,7 +624,7 @@ ${coming(b.open, b.secret)}`,
     }).join('');
     page({
       to: p.to, title: b.name, about: plain(p.text).slice(0, 200), color: text.head.color || b.mood?.fog, state: p.state, secret,
-      body: `<div class="plain"><h1>${escape(b.name)}</h1>${headLine(p.state)}${cut(p.text, text.file)}${list(biomeFacts(b))}${colors ? `<ul class="colors">${colors}</ul>` : ''}</div>${pictures ? `<section class="part"><h2>Pictures</h2>${pictures}</section>` : ''}${coming(p.open, secret)}`,
+      body: `<div class="plain"><h1>${escape(b.name)}</h1>${headLine(p.state)}${cut(p.text, text.file)}${list(residents)}${colors ? `<ul class="colors">${colors}</ul>` : ''}</div>${pictures ? `<section class="part"><h2>Pictures</h2>${pictures}</section>` : ''}${coming(p.open, secret)}`,
     });
     return [p];
   });

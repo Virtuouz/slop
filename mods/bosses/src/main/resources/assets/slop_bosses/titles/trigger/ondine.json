@@ -1,0 +1,11 @@
+{
+  "on": "slop_titles:boss_bar",
+  "of": [
+    "slop_bosses:ondine"
+  ],
+  "card": {
+    "style": "slop_bosses:ondine",
+    "importance": 90
+  },
+  "again_after_seconds": 300
+}

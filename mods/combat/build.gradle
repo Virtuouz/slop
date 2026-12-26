@@ -1,4 +1,12 @@
 plugins { id 'slop.publish' }
 
+// Slop Titles is optional: compiled against, never needed to run. See SlopTitlesSupport.
+def titles = evaluationDependsOn(':mods:titles')
+
+dependencies {
+    clientCompileOnly project(path: ':mods:titles', configuration: 'namedElements')
+    clientCompileOnly titles.sourceSets.client.output
+}
+
 // Some tests also check the kind of weapon that the game tests' pack adds.
 tasks.named('test') { inputs.dir('src/gametest/resources') }

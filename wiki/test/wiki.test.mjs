@@ -7,6 +7,7 @@ import { after, before, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import crypto from 'node:crypto';
 import { changesWiki, judge, reason } from '../check-pr.mjs';
+import { biomeFacts } from '../lib/biomes.mjs';
 import { contentOf, fetchClips, fingerprint, readClips } from '../lib/clips.mjs';
 import { blocks, escape } from '../lib/html.mjs';
 import { pick, readSample, stateOf, together } from '../lib/issues.mjs';
@@ -101,6 +102,17 @@ const biomeTexts = t => {
   for (const [id, text] of [['grey_wood', 'Old trees under a grey sky.'], ['grey_moor', 'Bare and wet.'], ['ash', 'Nothing grows.']]) fs.writeFileSync(path.join(t, `biomes/${id}.md`), `${text}\n`);
 };
 
+test('a missing mob list has the life of its dimension and an empty one stays empty', () => {
+  const facts = life => Object.fromEntries(biomeFacts({ location: {}, life }));
+  assert.deepEqual(facts({}).Mobs, ['As in plains']);
+  assert.deepEqual(facts({})['In the Nether'], ['As in Nether wastes']);
+  assert.deepEqual(facts({})['In the End'], ['As in End highlands']);
+  const rows = facts({ mobs: { 'minecraft:cow': { limit: 2 } }, day: {}, end: { 'minecraft:witch': { weight: 0 } } });
+  assert.deepEqual(rows['By day'], ['None']);
+  assert.match(rows['At night'][0], /Cow .*limit 2 per chunk/);
+  assert.deepEqual(rows['In the End'], ['None']);
+});
+
 test('there is no page about biomes while the mods have none', () => {
   assert.ok(!fs.existsSync(path.join(site.out, 'biomes')));
   assert.doesNotMatch(site.read('mods/biomes/index.html'), /href="\/slop\/biomes\/"/);
@@ -109,6 +121,9 @@ test('there is no page about biomes while the mods have none', () => {
 test('a biome gets a page from its files, and a rare one only after a click', () => {
   const copy = withBiomes('biomes');
   assert.throws(() => build({ root: copy }), /the text about the biome slop_biomes_example:grey_wood is missing/);
+  const file = path.join(copy, 'mods/biomes/src/main/resources/data/slop_biomes_example/slop_biomes/biome/grey_wood.json');
+  const life = readJson(path.join(root, 'mods/biomes/src/gametest/resources/data/slop_biomes_test/slop_biomes/life/residents.json'));
+  fs.writeFileSync(file, JSON.stringify({ ...readJson(file), life }));
   const s = build({ root: copy, change: biomeTexts });
   const wood = s.read('biomes/grey_wood/index.html');
   assert.match(wood, /<h1>Grey Wood<\/h1>/);
@@ -118,6 +133,12 @@ test('a biome gets a page from its files, and a rare one only after a click', ()
   assert.match(wood, /On top: Podzol/);
   assert.match(wood, /On cliffs: Tuff, Stone/);
   assert.match(wood, /background:#8f969c/);
+  assert.match(wood, /By day.*Blaze .*weight 3/);
+  assert.match(wood, /At night.*Cow .*limit 2 per chunk/);
+  assert.match(wood, /Hoglin ×4/);
+  assert.match(wood, /Preferred by/);
+  assert.doesNotMatch(wood, /Bula/);
+  assert.ok([...wood.matchAll(/data-veil="([^"]*)"/g)].some(m => Buffer.from(m[1], 'base64').toString('utf8').includes('Bula')));
   assert.match(s.read('mods/biomes/index.html'), /href="\/slop\/biomes\/"/);
   // The rare ones are in no address, list or search.
   for (const name of ['grey_moor', 'ash']) assert.ok(!fs.existsSync(path.join(s.out, 'biomes', name)));

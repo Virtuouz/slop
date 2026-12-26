@@ -15,6 +15,15 @@ dependencies {
     modLocalRuntime libs.geckolib
 }
 
+// Count the same population as the standalone Biomes tests, this time with Mob Affixes.
+tasks.named('processGametestResources') {
+    from(rootProject.file('mods/biomes/src/gametest/resources/data')) {
+        include 'slop_biomes_test/slop_biomes/biome/mire.json'
+        include 'slop_biomes_test/slop_biomes/life/residents.json'
+        into 'data'
+    }
+}
+
 // The stress test brings the POI engine's example places with it.
 tasks.named('processResources') {
     from(rootProject.file('mods/poi/src/gametest/resources/data')) {

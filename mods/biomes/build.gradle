@@ -1,5 +1,12 @@
 plugins { id 'slop.publish' }
 
+// Like POI, only use the core when another mod brings it.
+evaluationDependsOn(':core')
+
+dependencies {
+    compileOnly project(path: ':core', configuration: 'namedElements')
+}
+
 loom {
     accessWidenerPath = file('src/main/resources/slop_biomes.accesswidener')
 }

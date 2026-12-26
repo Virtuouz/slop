@@ -9,7 +9,7 @@ The rarer a piece, the grander it looks. Each piece goes by its own rarity, so a
 - **The lining** is inside and does one thing of its own. Any lining fits any shell, and a workbench swaps it.
 
 ### Where it comes from
-As strong as iron, you craft them: Dead King's Embrace from bone blocks and leather, The Absent from obsidian, ender pearls and black wool. As strong as diamond, they take diamonds with bone blocks or ender pearls. Stronger ones are only found, in the same places as other armor of that worth, and come with a lining.
+Each piece has one recipe and protects like iron when you make it. Dead King's Embrace takes bone blocks and leather. The Absent takes obsidian and ender pearls, with black wool for everything but the boots. You can [find stronger pieces](/gear/armor/#found) with a lining already sewn in.
 
 ### Changing it
 At a workbench, pick the tab Lining and pay with the lining's material. The old lining is lost. Strength, effects, gems, trim, enchantments and name stay.
@@ -17,7 +17,7 @@ At a workbench, pick the tab Lining and pay with the lining's material. The old 
 The tooltip of a piece you wear also sums up everything you wear.
 
 ## bone_set
-Heavy armor, dug up rather than forged. Common, it is hide with ribs tied over it. The rarer it is, the more it lives: a skull closes over your face, an eye opens in your chest, and the arms on your back begin to move. Heavy armor makes blocks better and rolls dearer.
+Heavy armor, dug up rather than forged. Common, it is hide with ribs tied over it. The rarer it is, the more it lives: a skull closes over your face, an eye opens in your chest, the arms on your back begin to move, and the embers in its bones glow up and fade. Heavy armor makes blocks better and rolls dearer.
 
 ## bone_set_two
 A hit that takes {hit%} of your health knocks a rib off you, and it lands a few steps away. Reach it within {lies} s and step on it: your next blow pins what it hits to the ground for {pins} s. A boss is only slowed.

@@ -4,6 +4,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.virtuouz.slop.core.api.gear.DataCodecs;
+import java.util.Optional;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.crafting.Ingredient;
 
@@ -15,10 +16,12 @@ import net.minecraft.world.item.crafting.Ingredient;
  *
  * @param repair what repairs a piece of it and pays for a new shell
  * @param found how often it comes up in loot, compared with other materials
+ * @param level the crafted level if the material sets one, otherwise the piece keeps its own
  * @param trade what one piece gains and pays
  * @param onlyWithSpells whether the trade waits until there are spells for armor
  */
-public record ShellMaterial(Ingredient repair, int found, Trade trade, boolean onlyWithSpells) {
+public record ShellMaterial(
+        Ingredient repair, int found, Optional<Double> level, Trade trade, boolean onlyWithSpells) {
     /**
      * What pieces gain and pay. All of it adds up over the pieces, so 0.98 on each of four is 0.92.
      *
@@ -90,6 +93,9 @@ public record ShellMaterial(Ingredient repair, int found, Trade trade, boolean o
                                             Codec.intRange(0, 1_000_000)
                                                     .optionalFieldOf("found", 10)
                                                     .forGetter(ShellMaterial::found),
+                                            DataCodecs.number("level", 1, 3)
+                                                    .optionalFieldOf("level")
+                                                    .forGetter(ShellMaterial::level),
                                             Trade.CODEC.forGetter(ShellMaterial::trade),
                                             Codec.BOOL
                                                     .optionalFieldOf("only_with_spells", false)
@@ -97,6 +103,7 @@ public record ShellMaterial(Ingredient repair, int found, Trade trade, boolean o
                                     .apply(i, ShellMaterial::new)),
                     "repair",
                     "found",
+                    "level",
                     "armor",
                     "durability",
                     "knockback_resistance",
