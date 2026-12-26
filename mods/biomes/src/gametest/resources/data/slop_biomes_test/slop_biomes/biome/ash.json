@@ -22,9 +22,13 @@
     }
   },
   "location": {
-    "dimensions": [
-      "minecraft:the_nether"
-    ]
+    "minecraft:the_nether": {
+      "instead_of": {
+        "#minecraft:is_nether": true
+      },
+      "every": 2500,
+      "size": "large"
+    }
   },
   "places": {
     "slop_poi:crypt": true

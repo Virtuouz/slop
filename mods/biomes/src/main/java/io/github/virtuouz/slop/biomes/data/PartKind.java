@@ -16,14 +16,14 @@ public final class PartKind<T> {
     public static final PartKind<Mood> MOOD = new PartKind<>("mood", Mood.CODEC);
     public static final PartKind<Life> LIFE = new PartKind<>("life", Life.CODEC);
 
+    public static final PartKind<Location> LOCATION = new PartKind<>("location", Location.CODEC);
+
     /**
-     * Which places stand there (#385) and where the biome is (#379). Nothing reads these yet. They
-     * are put together like every part and kept with the biome, but their fields aren't checked:
-     * give each a record and a codec like the others when it is built.
+     * Which places stand there (#385). Nothing reads this yet. It is put together like every part
+     * and kept with the biome, but its fields aren't checked: give it a record and a codec like the
+     * others when it is built.
      */
     public static final PartKind<JsonObject> PLACES = new PartKind<>("places", null);
-
-    public static final PartKind<JsonObject> LOCATION = new PartKind<>("location", null);
 
     public static final List<PartKind<?>> ALL =
             List.of(GROUND, GROWTH, MOOD, LIFE, PLACES, LOCATION);

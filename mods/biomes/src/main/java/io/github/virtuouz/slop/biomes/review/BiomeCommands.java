@@ -1,23 +1,42 @@
 package io.github.virtuouz.slop.biomes.review;
 
+import static com.mojang.brigadier.arguments.IntegerArgumentType.getInteger;
+import static com.mojang.brigadier.arguments.IntegerArgumentType.integer;
+import static net.minecraft.commands.Commands.argument;
 import static net.minecraft.commands.Commands.literal;
 
 import com.mojang.brigadier.Command;
 import io.github.virtuouz.slop.biomes.SlopBiomes;
 import io.github.virtuouz.slop.biomes.assemble.Assembler;
 import io.github.virtuouz.slop.biomes.data.Problem;
+import io.github.virtuouz.slop.biomes.layer.Layer;
+import io.github.virtuouz.slop.biomes.layer.LayerMaker;
+import java.io.IOException;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.MappedRegistry;
 import net.minecraft.core.Registry;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.biome.Biome;
 
 /** {@code /slop_biomes}, for those who write biomes. */
 public final class BiomeCommands {
+    /** How many points a map has across. */
+    private static final int SIDE = 1024;
+
+    private static final int USUAL_SIZE = 8 * SIDE;
+    private static final int LARGEST = 128 * SIDE;
+
     private BiomeCommands() {}
 
     public static void register() {
@@ -25,7 +44,94 @@ public final class BiomeCommands {
                 dispatcher.register(
                         literal(SlopBiomes.MOD_ID)
                                 .requires(source -> source.hasPermission(2))
-                                .then(literal("check").executes(c -> check(c.getSource())))));
+                                .then(literal("check").executes(c -> check(c.getSource())))
+                                .then(
+                                        literal("map")
+                                                .executes(c -> map(c.getSource(), USUAL_SIZE))
+                                                .then(
+                                                        argument("blocks", integer(SIDE, LARGEST))
+                                                                .executes(c ->
+                                                                        map(
+                                                                                c.getSource(),
+                                                                                getInteger(
+                                                                                        c,
+                                                                                        "blocks")))))));
+    }
+
+    /** Draws the dimension around the one who asks, and says what is on the map. */
+    private static int map(CommandSourceStack source, int blocks) {
+        ServerLevel level = source.getLevel();
+        String dimension = level.dimension().location().toString();
+        Layer layer = Layer.of(level.getChunkSource().randomState().sampler());
+        if (layer == null) {
+            source.sendFailure(Component.literal("No biome from files is in " + dimension + "."));
+            return 0;
+        }
+        int x = (int) source.getPosition().x;
+        int z = (int) source.getPosition().z;
+        source.sendSuccess(() -> Component.literal("Drawing " + dimension + " ..."), false);
+        // Takes seconds, which the world shouldn't wait for.
+        Thread.ofPlatform()
+                .daemon()
+                .name("Slop Biomes map")
+                .start(() -> {
+                    Survey survey = Survey.of(layer, x, z, SIDE, blocks / SIDE);
+                    Path file =
+                            FabricLoader.getInstance()
+                                    .getGameDir()
+                                    .resolve(SlopBiomes.MOD_ID)
+                                    .resolve(
+                                            String.join(
+                                                            "_",
+                                                            dimension.replaceAll("[:/]", "_"),
+                                                            "" + level.getSeed(),
+                                                            "" + x,
+                                                            "" + z,
+                                                            "" + blocks)
+                                                    + ".png");
+                    List<Component> lines = new ArrayList<>(describe(survey));
+                    try {
+                        survey.draw(file);
+                        lines.add(Component.literal(file.toString()));
+                    } catch (IOException e) {
+                        SlopBiomes.LOGGER.error("Could not write {}", file, e);
+                        lines.add(Component.literal("Could not write " + file));
+                    }
+                    source.getServer()
+                            .execute(() -> lines.forEach(l -> source.sendSuccess(() -> l, false)));
+                });
+        return Command.SINGLE_SUCCESS;
+    }
+
+    /** One line per biome of ours, in its color on the map. */
+    static List<Component> describe(Survey survey) {
+        List<Component> lines = new ArrayList<>();
+        for (Survey.Found found : survey.found()) {
+            String nearest =
+                    found.nearest() < 0
+                            ? "not on this map"
+                            : "nearest " + found.nearest() + " blocks from its middle";
+            lines.add(
+                    Component.literal("\u25A0 ")
+                            .withColor(survey.color(found.biome()))
+                            .append(
+                                    Component.literal(
+                                                    Survey.name(found.biome())
+                                                            + ": "
+                                                            + Survey.percent(found.ofAll())
+                                                            + " of the map, "
+                                                            + Survey.percent(found.ofItsLand())
+                                                            + " of the land it may take (file: "
+                                                            + survey.layer().asked(found.biome())
+                                                            + "), "
+                                                            + nearest)
+                                            .withStyle(ChatFormatting.WHITE)));
+        }
+        lines.add(
+                Component.literal(
+                        "All of ours: " + Survey.percent(survey.ours()) + " of the land."));
+        survey.layer().notes().forEach(note -> lines.add(Component.literal(note)));
+        return lines;
     }
 
     private static int check(CommandSourceStack source) {
@@ -50,6 +156,12 @@ public final class BiomeCommands {
                         });
         List<String> lines = new ArrayList<>();
         result.problems().stream().map(Problem::describe).forEach(lines::add);
+        Registry<Biome> registry = server.registryAccess().registryOrThrow(Registries.BIOME);
+        result.biomes().values().stream()
+                .filter(made -> made.own().whole())
+                .map(made -> LayerMaker.cutsIslands(registry, made.own()))
+                .filter(Objects::nonNull)
+                .forEach(lines::add);
         long whole = result.biomes().values().stream().filter(made -> made.own().whole()).count();
         lines.add(whole + " of " + result.biomes().size() + " biomes from files can be used.");
         lines.add("The world takes over changed files when it is started again.");
