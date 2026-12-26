@@ -89,12 +89,12 @@ const noise = (x, y) => {
     return n - Math.floor(n);
 };
 
-/** Which shape each pixel shows, 32 or 16 pixels wide. */
-export const cells = (shapes, size = N) => raster(shapes, size, size === N ? 7 : 6);
+/** Which shape each pixel shows, 32 or 16 pixels wide, or 64 for a great blade on its larger field. */
+export const cells = (shapes, size = N, field = N) => raster(shapes, size, size === field ? 7 : 6, field);
 
 /** RGBA. Gray stands for the material's color as in pix.mjs, and gray without green for its light. */
-export function paint(shapes, size = N) {
-    const icon = size < N, grid = cells(shapes, size), px = new Uint8ClampedArray(size * size * 4);
+export function paint(shapes, size = N, field = N) {
+    const icon = size < N, grid = cells(shapes, size, field), px = new Uint8ClampedArray(size * size * 4);
     const at = (x, y) => (x < 0 || y < 0 || x >= size || y >= size ? null : grid[y * size + x]);
     for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
         const c = at(x, y), i = (y * size + x) * 4;
@@ -104,8 +104,8 @@ export function paint(shapes, size = N) {
         }
         const up = at(x, y - 1), left = at(x - 1, y), down = at(x, y + 1), right = at(x + 1, y);
         const s = shapes[c.id], glow = glowing(c);
-        const mx = ((x + 0.5) * N) / size, my = ((y + 0.5) * N) / size;
-        let level = s.shade ? s.shade((mx + N - my) * Math.SQRT1_2, (N - my - mx) * Math.SQRT1_2)
+        const mx = ((x + 0.5) * field) / size, my = ((y + 0.5) * field) / size;
+        let level = s.shade ? s.shade((mx + field - my) * Math.SQRT1_2, (field - my - mx) * Math.SQRT1_2)
             : up && left && up.id === c.id && left.id === c.id ? 2 : 3;
         if (glow) {
             if (!down || !right) level = Math.max(icon ? 2 : 0, level - 1);

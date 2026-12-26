@@ -230,6 +230,7 @@ after.
 | `view_hand`, `view_blade`, `view_flat` | The main hand and its weapon in the player's own view. `view_hand` is in blocks from the eyes |
 | `view_other`, `view_other_blade`, `view_other_flat` | The same for the other hand |
 | `aim` | How far the upper body follows the look, 0 to 1 |
+| `drag` | How far to lower a trailing blade to the ground, from 0 (usual) to 1 (rests on its back). Seen from outside |
 | `walk` | How much walking shows in legs and hips while the body moves, 0 to 1. At 0 they stay as drawn. 1 without it |
 
 In your own view **a fist never opens**: a weapon tilts in it by at most 28 degrees either way from
@@ -254,6 +255,12 @@ its weapon in a blow.
 
 Feet and hips go ahead of the chest, that of the hands, and those of the weapon, by themselves. What
 is hit stops the weapon for a moment in the attacker's own game.
+
+For `drag`, the held model supplies a `BladeModel` outline. The blade turns about the fist,
+edge up, until its back touches a collision shape along its length. This can be the lip of a
+step nearer the player than the tip. The ground under the feet alone would leave it hanging
+when you walk uphill and buried when you walk downhill. Set `drag` to 0 as the blade lifts for an attack or
+block. It fades out in the air. A model without an outline keeps the drawn angle.
 
 Walking, sprinting, sneaking, jumping and landing are added to the pose. Whatever begins goes on
 from the pose and the speed the body has. A long blade stays above the ground, and rolling, the
@@ -584,8 +591,9 @@ stack adds `damage` (0 to 1) to the damage of this moveset's blows, up to `stack
 them end `seconds` (0.5 to 60) after the last full combo.
 
 The next combo must be over within that time, or there is never more than one stack. A combo takes
-the sum of its `duration`s divided by the weapon's attack speed: 6.6 at a speed of 0.8, as hammers
-of Slop Weapons have, is 8.25 seconds, so 7 would be too few.
+the sum of its `duration`s divided by the weapon's attack speed: the ultra greatsword
+of Slop Weapons takes 6.6 at a speed of 0.8, or 8.25 seconds. It gives you 12 seconds to finish
+another combo.
 
 - **What counts** is an enemy as a swing [takes it along](#attacking): no animals, villagers or
   armor stands.
