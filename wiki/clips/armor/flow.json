@@ -1,0 +1,14 @@
+{
+  "still": "flow.webp",
+  "width": 960,
+  "height": 540,
+  "filmed": "2026-12-26",
+  "from": [
+    "mods/armor/src/main/resources/data/slop_armor/slop_armor/trim_pattern/flow.json",
+    "mods/armor/src/main/java/io/github/virtuouz/slop/armor/impl/trim/Leap.java"
+  ],
+  "fingerprint": "4dd9f4e0557d29f5",
+  "video": "flow.mp4",
+  "asset": "armor-flow-a0f4759a.mp4",
+  "sha256": "a0f4759a71c84fe0048af816e02eabf4bb56a0e4d5aae7ac5c60b088de81f168"
+}

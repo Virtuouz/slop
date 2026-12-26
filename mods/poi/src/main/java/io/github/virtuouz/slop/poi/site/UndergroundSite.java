@@ -30,6 +30,8 @@ final class UndergroundSite implements SiteKind<UndergroundSite.Settings> {
 
     private static final int DEPTHS = 3;
 
+    private static final String WET = "the way up ends in water";
+
     private static final Codec<Settings> SETTINGS =
             Fields.<Settings>strict(
                             RecordCodecBuilder.mapCodec(instance ->
@@ -60,6 +62,10 @@ final class UndergroundSite implements SiteKind<UndergroundSite.Settings> {
     @Override
     public Verdict judge(Footprint area, Terrain terrain, Settings settings, Random random) {
         Grid grid = new Grid(area);
+        // Asks for 4 columns; the rest can need almost 100.
+        if (settings.shaft() && everyWayUpIsWet(grid, terrain)) {
+            return SiteKind.refused(WET);
+        }
         List<Grid.Point> points = grid.points();
         int surface = Integer.MAX_VALUE;
         for (Grid.Point point : points) {
@@ -92,7 +98,7 @@ final class UndergroundSite implements SiteKind<UndergroundSite.Settings> {
                     Grid.Point up = grid.outside(entrance, MARGIN).get(0);
                     Terrain.Column column = terrain.column(up.x(), up.z());
                     if (column.top() > column.ground()) {
-                        return SiteKind.refused("the way up ends in water");
+                        return SiteKind.refused(WET);
                     }
                 }
                 return new Spot(
@@ -103,6 +109,27 @@ final class UndergroundSite implements SiteKind<UndergroundSite.Settings> {
             }
         }
         return SiteKind.refused(reason);
+    }
+
+    /**
+     * Whether the way up has to end in water, wherever the floor will be. All four sides must be
+     * higher than the place, so the entrance is on the lowest, as that is closest to the floor.
+     */
+    private static boolean everyWayUpIsWet(Grid grid, Terrain terrain) {
+        int lowest = Integer.MAX_VALUE;
+        boolean wet = true;
+        for (Facing side : Facing.values()) {
+            Grid.Point up = grid.outside(side, MARGIN).get(0);
+            Terrain.Column column = terrain.column(up.x(), up.z());
+            boolean water = column.top() > column.ground();
+            if (column.ground() < lowest) {
+                lowest = column.ground();
+                wet = water;
+            } else if (column.ground() == lowest) {
+                wet &= water;
+            }
+        }
+        return wet;
     }
 
     /** Why the rock at this height won't do, or null. */
