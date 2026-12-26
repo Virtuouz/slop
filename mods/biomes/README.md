@@ -365,8 +365,9 @@ lands of each biome it makes 8 x 8 chunks on both sides and writes the table to
 `mods/biomes/build/run/times/biome_times.txt`. It is run by hand and fails nothing. To time a biome of
 your own, put it into the test data for the run.
 
-**Don't trust small differences.** Three equal runs on a computer that was busy with other builds, as
-milliseconds on the clock for a chunk, with the biome and without it:
+**Don't trust small differences.** Three runs on a computer that was busy with other builds, as
+milliseconds on the clock for a chunk, with the biome and without it. Runs 2 and 3 were equal; run 1
+still kept the chunks of earlier squares in memory, which the game ran out of when it stopped.
 
 | | Run 1 | Run 2 | Run 3 |
 |---|---|---|---|
@@ -374,8 +375,9 @@ milliseconds on the clock for a chunk, with the biome and without it:
 | Grey Moor | 71 / 73 | 112 / 109 | 113 / 122 |
 | Ash | 27 / 29 | 48 / 51 | 87 / 102 |
 
-The same number moved by up to three times between runs, and processor time wasn't much steadier. Within
-one run, with and without were 15 % apart at most, in both directions for Grey Wood and Grey Moor. So
+Between the two equal runs the same number moved by up to 1.8 times (Ash, 48 and 87), and run 1 was
+three times as fast as run 3 there. Processor time wasn't much steadier. Within one run, with and without
+were 15 % apart at most, in both directions for Grey Wood and Grey Moor. So
 these three cost nothing that such a computer can show. Compare the two columns of one run only, on a
 computer that does nothing else, and run it twice.
 
