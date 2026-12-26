@@ -49,7 +49,7 @@ that has it keeps it.
 | `ground` | The blocks of the land | What the dimension has |
 | `growth` | Trees, plants, ores, caves | Bare land without ores or caves |
 | `mood` | Weather, colors, particles, sounds | As in plains |
-| `life` | Which mobs appear | None |
+| `life` | Which mobs appear | As in plains, Nether wastes or End highlands |
 | `places` | Which places stand there. **Read, but without effect** until #385 | |
 | `location` | Where in the world it is | Nowhere, but commands and dimensions can use it |
 
@@ -211,13 +211,56 @@ Everything here is the game's own and reaches players without the mod.
 
 ### `life`
 
-| Field | Default | |
-|---|---|---|
-| `mobs` | `{}` | `"<mob>": { "weight": 10, "group": { "min": 1, "max": 4 }, "cost": { "budget", "charge" } }` |
-| `animals` | `0.1` | The chance of a new chunk to have animals |
+A biome without a mob list gets the game's mobs of **plains**, **Nether wastes** or **End
+highlands**. The level decides at the spawn site, so the same biome can have different inhabitants
+in different dimensions. A dimension using the game's Nether or End type gets that list too.
+Other dimensions follow the Overworld.
 
-The weight counts among mobs of the same kind: monsters, animals, bats, fish. `cost` is optional and
-keeps a mob rare, as ghasts are in soul sand valleys. Weight 0 or `null` takes a mob out.
+```json
+{
+  "mobs": {},
+  "day": {
+    "minecraft:sheep": { "weight": 3, "group": { "min": 2, "max": 3 }, "limit": 6 },
+    "minecraft:cow": { "weight": 1 }
+  },
+  "night": { "minecraft:skeleton": { "group": { "min": 2 } } },
+  "nether": { "minecraft:ghast": { "cost": { "budget": 0.12, "charge": 0.7 } } },
+  "end": { "minecraft:enderman": { "weight": 10 } },
+  "animals": 0.1,
+  "elites": 0.5,
+  "families": { "minecraft:skeleton": 4 },
+  "boss": "slop_bosses:bula"
+}
+```
+
+- Each of `day`, `night`, `nether` and `end` is a **complete list**. A missing list uses `mobs`,
+  which works everywhere as before. If that is missing too, the dimension decides. An empty
+  object means none. Write `"life": { "mobs": {} }` to keep a land empty.
+- Night follows the game's sky darkness, even underground. The Nether and End use their own
+  lists around the clock. In other lands with fixed time the day list applies. Mobs already there
+  stay when the list changes. Structures with their own lists keep them.
+- `animals` (0 to 0.99, usually 0.1) is the chance to try a group of animals in a new chunk.
+  The game draws again after each group. The list at generation time applies.
+
+| Per mob | Default | What it does |
+|---|---|---|
+| `weight` | 10 | 0 to 10000. Among its kind, such as monsters or animals. Here three out of four daytime groups are sheep. Zero skips the entry. Use `null` to remove it from a shared list |
+| `group` | 1 to 4 | `min` and `max` from 1 to 64 inclusive. How many the game tries to place |
+| `limit` | none | 1 to 10000. Stop natural spawns of this type when this many are alive in the target chunk, at any height. In new chunks it counts animals placed during generation. Mobs may still walk in |
+| `cost` | none | The game's density limit, as for ghasts in soul sand valleys. Nearby mobs with a `charge` use up the `budget` sooner the nearer they are. Both numbers must be nonnegative |
+
+Light, ground, space, mob caps and each creature's own rules still apply. A failed attempt can
+leave a smaller group. Spawners, eggs and commands draw from none of these lists.
+
+**With Mob Affixes**, `elites` multiplies the chance of getting any tier. `families` multiplies
+it again for individual entity ids. Both factors default to 1 and take 0 to 100. Here a mob that
+usually has a 28% chance gets 14%, and a skeleton gets 56%. The chance stops at 100%.
+The proportions between tiers and the rules for unlocking them stay the same.
+
+**With Slop Bosses**, `boss` is an entity id. Bula gives a possible arrival site in a biome
+that names him three times the weight. He can still appear elsewhere. Naming him never summons
+him or changes how often he comes. A fixed event such as Celophane's landing has no site to pick.
+Both integrations are optional. Without the other mods these fields have no effect.
 
 ### `location`
 
@@ -534,7 +577,15 @@ checkerboards and mods with a kind of biome source of their own stay as they are
 - A chunk is made before its neighbors, so the ground can't ask what is beside it. That is why pools
   lie level with the sea, and why the sides of islands and the Nether's walls are `rock`, the whole
   inside, and not only what shows.
+- `LifeMaker` builds the lists once. `SpawnTables` keeps them on the biome's spawn settings. The
+  chunk generator uses the same entries for drawing and checking a group. The natural spawner
+  also looks up density costs and animals for new chunks there. `CoreLife` shares preferences
+  when another mod brings Slop Core 0.37.0 or newer.
 - `GrowthOrder` is the one order for all growth.
 - A new part of the format gets a record with a codec in `data/` and a line in `PartKind`.
 
-`./gradlew :mods:biomes:test :mods:biomes:runGameTest` runs the tests.
+`./gradlew :mods:biomes:test :mods:biomes:runGameTest` runs the tests without the core.
+`:testbed:runGameTest` counts the same [residents](src/gametest/resources/data/slop_biomes_test/slop_biomes/life/residents.json)
+with Mob Affixes. For a share *p* in *n* independent draws, the expected count is *np* and
+the variance is *np(1 − p)*. The tests allow five standard deviations either way and fix the seeds.
+For elites, *n* is the count of that family.

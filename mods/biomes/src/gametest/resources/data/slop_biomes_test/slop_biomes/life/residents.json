@@ -1,0 +1,23 @@
+{
+  "day": {
+    "minecraft:blaze": { "weight": 3, "group": { "max": 1 }, "limit": 2 },
+    "minecraft:hoglin": { "weight": 1, "group": { "max": 1 }, "limit": 1 }
+  },
+  "night": {
+    "minecraft:blaze": { "weight": 1, "group": { "max": 1 } },
+    "minecraft:hoglin": { "weight": 4, "group": { "max": 1 } },
+    "minecraft:cow": { "group": { "min": 4 }, "limit": 2 }
+  },
+  "nether": {
+    "minecraft:magma_cube": { "weight": 1, "group": { "min": 2, "max": 5 } },
+    "minecraft:ghast": { "weight": 2, "cost": { "budget": 0.12, "charge": 0.7 } }
+  },
+  "end": {
+    "minecraft:enderman": { "weight": 2 },
+    "minecraft:endermite": { "weight": 3 }
+  },
+  "animals": 0.95,
+  "elites": 0.5,
+  "families": { "minecraft:hoglin": 4 },
+  "boss": "slop_bosses:bula"
+}

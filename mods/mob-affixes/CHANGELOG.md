@@ -1,5 +1,7 @@
 # Unreleased
 
+- Slop Biomes can raise or lower the share of elites at a spawn site, also for individual
+  families. Without it the chances stay as before. Needs Slop Core 0.37.0.
 - Rewards ask for a weapon by `score` in place of `tiers`. Your file is moved over (version 15), and what
   bosses give is about as good as before. Needs Slop Core 0.34.0.
 - With Slop Combat, arrows and other projectiles do their full damage to Netherite and Nether Star bosses, as

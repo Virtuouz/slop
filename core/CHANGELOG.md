@@ -1,5 +1,7 @@
 # Unreleased
 
+- New in 0.37.0, `api.biome.BiomeLife` lets mods ask a biome about elite chances and preferred
+  boss arrival sites. Without a provider both answers leave the game unchanged.
 - New in 0.34.0:
   - `GearScore` and `ScoreRange` (`api.gear.score`): one hidden number for how good a piece of gear is, which loot
     asks for. `GearMod.score` answers for a mod's pieces. `Tiers` and `TierRange` are gone, and a `LootRequest`

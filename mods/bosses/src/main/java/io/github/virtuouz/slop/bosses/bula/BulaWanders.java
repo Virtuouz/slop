@@ -6,13 +6,17 @@ import io.github.virtuouz.slop.bosses.entity.Boss;
 import io.github.virtuouz.slop.bosses.entity.Bosses;
 import io.github.virtuouz.slop.bosses.entity.Bula;
 import io.github.virtuouz.slop.bosses.lives.BetweenLives;
+import io.github.virtuouz.slop.core.api.biome.BiomeLife;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Predicate;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.Difficulty;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.Level;
@@ -69,6 +73,7 @@ public final class BulaWanders {
     @Nullable
     public static Boss appear(
             ServerLevel level, WanderSettings settings, RandomSource random, ServerPlayer player) {
+        List<BlockPos> sites = new ArrayList<>();
         for (int attempt = 0; attempt < TRIES; attempt++) {
             double turn = random.nextDouble() * Math.PI * 2;
             double far = settings.nearest() + random.nextDouble() * SPREAD;
@@ -80,17 +85,40 @@ public final class BulaWanders {
             if (!level.isPositionEntityTicking(at) || !level.getWorldBorder().isWithinBounds(at)) {
                 continue;
             }
-            BlockPos ground = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, at);
-            Boss boss = Bosses.type("bula").create(level);
-            boss.moveTo(ground, random.nextFloat() * 360, 0);
-            boss.finalizeSpawn(
-                    level, level.getCurrentDifficultyAt(ground), MobSpawnType.EVENT, null);
-            if (boss.behavior() instanceof Bula bula) {
-                bula.leaveAt(level.getGameTime() + (long) (settings.daysHeStays() * DAY));
-            }
-            level.addFreshEntity(boss);
-            return boss;
+            sites.add(level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, at));
         }
-        return null;
+        if (sites.isEmpty()) {
+            return null;
+        }
+        BlockPos ground =
+                choose(
+                        sites,
+                        pos ->
+                                BiomeLife.prefers(
+                                        level, pos, EntityType.getKey(Bosses.type("bula"))),
+                        random);
+        Boss boss = Bosses.type("bula").create(level);
+        boss.moveTo(ground, random.nextFloat() * 360, 0);
+        boss.finalizeSpawn(level, level.getCurrentDifficultyAt(ground), MobSpawnType.EVENT, null);
+        if (boss.behavior() instanceof Bula bula) {
+            bula.leaveAt(level.getGameTime() + (long) (settings.daysHeStays() * DAY));
+        }
+        level.addFreshEntity(boss);
+        return boss;
+    }
+
+    /** One ticket for every possible site, three where the land names him. */
+    static BlockPos choose(
+            List<BlockPos> sites, Predicate<BlockPos> preferred, RandomSource random) {
+        List<BlockPos> tickets = new ArrayList<>(sites);
+        for (BlockPos site : sites) {
+            if (preferred.test(site)) {
+                tickets.add(site);
+                tickets.add(site);
+            }
+        }
+        return tickets.size() == sites.size()
+                ? sites.getFirst()
+                : tickets.get(random.nextInt(tickets.size()));
     }
 }
