@@ -1,8 +1,33 @@
 {
   "ground": {
     "top": "minecraft:purpur_block",
-    "below": "minecraft:obsidian",
-    "depth": 2,
-    "cliff": "minecraft:end_stone_bricks"
+    "below": {
+      "minecraft:obsidian": 2
+    },
+    "rock": [
+      {
+        "minecraft:end_stone": 4
+      },
+      {
+        "minecraft:purple_terracotta": 1
+      },
+      {
+        "minecraft:end_stone": 2
+      },
+      {
+        "minecraft:purple_terracotta": 2
+      }
+    ],
+    "underside": {
+      "minecraft:crying_obsidian": 1,
+      "minecraft:obsidian": 2
+    },
+    "cliff": "minecraft:end_stone_bricks",
+    "patches": {
+      "minecraft:white_concrete_powder": {
+        "share": 0.3,
+        "size": 20
+      }
+    }
   }
 }

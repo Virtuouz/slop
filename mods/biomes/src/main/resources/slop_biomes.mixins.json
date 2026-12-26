@@ -11,8 +11,11 @@
     "ClimateSamplerMixin",
     "EndBiomeSourceMixin",
     "FeatureSorterMixin",
+    "NetherWorldCarverMixin",
     "NoiseBasedChunkGeneratorMixin",
-    "RegistryDataLoaderMixin"
+    "RandomStateMixin",
+    "RegistryDataLoaderMixin",
+    "WorldCarverMixin"
   ],
   "injectors": {
     "defaultRequire": 1
