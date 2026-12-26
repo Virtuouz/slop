@@ -42,6 +42,8 @@ After each attack there is a pause. Then one is drawn by weight from all that ar
 | `first` | It goes before all others and doesn't wait for the pause |
 | `alone`, `never_with` | What it is never used beside |
 | `pause_seconds` | The pause after it |
+| `during` | The attack it belongs to: it comes only while that one goes on and lets it, and ends with it. It needs `first`, and `at_once` of 2 or more |
+| `off` | With `true` it never comes by itself, only by command |
 | `settings` | Its own numbers, such as damage |
 
 The whole boss has these:
@@ -50,6 +52,7 @@ The whole boss has these:
 |---|---|
 | `first_pause_seconds` | How long it waits whenever a fight begins, so that nobody is hit on arrival |
 | `steady_pauses` | With `true`, pauses and rests run on also while the boss is weak or nobody is there. The first pause then begins with its arrival, and attacks with `first` don't wait for it |
+| `first_pause_from` | With `ready` the first pause begins when the boss has arrived, and again after each weak state, instead of when it notices someone |
 | `phases` | From which phase on what changes: `pause_seconds`, `at_once` for how many attacks may go on together, and `attacks` |
 | `choice` | For all attacks: `must_come_after`, `grows_to` and `best_share`, see below |
 | `landmarks` | What comes at a share of the boss's health, see below |
