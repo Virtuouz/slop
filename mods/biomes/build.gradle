@@ -1,0 +1,12 @@
+plugins { id 'slop.publish' }
+
+loom {
+    accessWidenerPath = file('src/main/resources/slop_biomes.accesswidener')
+}
+
+// The tests load the example pack too, which players have to switch on.
+tasks.named('processGametestResources') {
+    from('src/main/resources/resourcepacks/example/data') {
+        into 'data'
+    }
+}

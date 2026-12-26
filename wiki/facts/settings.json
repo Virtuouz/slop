@@ -81,6 +81,11 @@
       "pieces": 3
     }
   },
+  "slop_biomes": {
+    "common": 1.0,
+    "enabled": true,
+    "left_out": []
+  },
   "slop_bosses": {
     "bosses": {
       "aveline": {

@@ -1,5 +1,7 @@
 # Unreleased
 
+- The followers of Slop Bosses' bosses, and what these bosses call into a fight, never become elites.
+  Needs Slop Core 0.29.0.
 - Everyone who took part in the fight of a Netherite or Nether Star boss gets a loot bag of their own,
   and the boss drops one set for whoever takes it. What is in a bag is luck. The boss itself drops less
   than before, so that a lone player gets about the same. This replaces `reward_min_damage_percent`.
