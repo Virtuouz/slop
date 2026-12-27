@@ -1,0 +1,86 @@
+{
+  "ground": {
+    "top": "minecraft:grass_block"
+  },
+  "growth": {
+    "base": "slop_biomes:overworld",
+    "things": {
+      "slop_biomes:turf_boulder": {
+        "apart": 27,
+        "share": 0.79,
+        "room": 7,
+        "slope": {
+          "min": 0,
+          "max": 4
+        }
+      },
+      "slop_biomes:leaf_cushion": {
+        "apart": 10,
+        "share": 0.71,
+        "room": 2,
+        "groves": {
+          "share": 0.55,
+          "size": 30
+        }
+      },
+      "slop_biomes:alliums": {
+        "apart": 8,
+        "groves": {
+          "share": 0.55,
+          "size": 24
+        }
+      },
+      "slop_biomes:grass": {
+        "apart": 5
+      },
+      "slop_biomes:tall_grass": {
+        "apart": 10,
+        "groves": {
+          "share": 0.36,
+          "size": 19
+        }
+      }
+    },
+    "features": {
+      "minecraft:lake_lava_surface": null
+    }
+  },
+  "mood": {
+    "grass": "#9e8da8",
+    "leaves": "#694f65",
+    "sky": "#9195b9",
+    "fog": "#c0bccc",
+    "water": "#526184",
+    "water_fog": "#252c4a",
+    "temperature": 0.55,
+    "downfall": 0.6
+  },
+  "life": {
+    "base": "slop_biomes:overworld_night",
+    "mobs": {
+      "minecraft:sheep": {
+        "weight": 12,
+        "group": {
+          "min": 3,
+          "max": 4
+        }
+      },
+      "minecraft:horse": {
+        "weight": 5,
+        "group": {
+          "min": 2,
+          "max": 5
+        }
+      }
+    }
+  },
+  "location": {
+    "minecraft:overworld": {
+      "instead_of": {
+        "minecraft:plains": true,
+        "minecraft:windswept_hills": true
+      },
+      "share": 0.24
+    }
+  }
+}

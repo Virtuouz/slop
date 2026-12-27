@@ -6,8 +6,26 @@ and nothing else, no Slop core and none of the other Slop mods.
 
 It turns the files of data packs into biomes of the game, which commands, tags and other mods know
 like any other, and gives them a part of the land in the Overworld, the Nether, the End and other
-dimensions. **It has no biomes of its own yet**, only two examples, which are switched off.
-[Trying it out](#trying-it-out) says how to see them.
+dimensions. Two ordinary lands appear in new Overworld terrain by default. The two
+[examples](#trying-it-out) still need their data pack switched on.
+
+## In the Overworld
+
+- [Rustwood](src/main/resources/data/slop_biomes/slop_biomes/biome/rustwood.json) takes 16% of
+  forest and taiga. Tall oaks stay rust red. Look for mushrooms under the ferns, fallen logs,
+  foxes and wolves. The clearings leave room for a house.
+- [Sleepers' Heath](src/main/resources/data/slop_biomes/slop_biomes/biome/sleepers_heath.json)
+  takes 24% of plains and windswept hills. Low, grass-covered boulders rise out of violet
+  grass. Sheep, horses and plains villages share the open ground. Bring wood. The dark leaf
+  cushions have no trunks, though a village can bring its own trees.
+
+Each share aims at about 4% of **land**, excluding oceans and rivers. A small map can differ
+quite a bit. These are the game's blocks and biome colors. You can see them without a client mod.
+Leaves carried home take the color of their new biome.
+
+With commands enabled, use `/slop_biomes nearest slop_biomes:rustwood` or
+`/slop_biomes nearest slop_biomes:sleepers_heath` and click the teleport link.
+Existing chunks keep their biomes.
 
 ## Settings
 

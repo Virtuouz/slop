@@ -1,0 +1,10 @@
+{
+  "patch": {
+    "block": "minecraft:tall_grass",
+    "size": {
+      "min": 2,
+      "max": 4
+    },
+    "share": 0.24
+  }
+}

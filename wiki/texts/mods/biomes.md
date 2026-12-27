@@ -2,9 +2,7 @@ title: Slop Biomes
 state: work
 label: mod:biomes
 
-Lands of our own beside the game's: what the ground is made of, what grows and lives there, and the color of the sky. A few will be rare finds and others ordinary country, and most of the world stays as the game makes it.
-
-**The mod brings no lands of its own yet.** The machine that builds them from files is done, the one that finds each a place in the world too, and now also the ground: its layers, cliffs, shores, pools and patches, in the Nether with walls and ceiling and in the End down to the underside of the islands. The lands themselves come next.
+Look for the rust-red crowns of Rustwood or the low violet hills of Sleepers' Heath in new Overworld land. Both use the game's blocks. Most of the world stays as the game makes it.
 
 {{biomes}}
 
@@ -19,14 +17,14 @@ A land can have different mobs by day and at night. In the Nether and the End it
 ### What stands there
 With [Slop POI](/mods/poi/) and Slop Core, a land can favor certain places and styles from a data pack. The same house might have timber walls in one land and stone in another.
 
-### Where they will be
+### Where to look
 - At least 60 % of every kind of land stays the game's. Rivers, oceans, beaches and caves stay too.
-- Ordinary lands turn up on the way. Rare ones are a journey, but there is always one to find.
-- The Overworld, the Nether and the outer End all get some. The dragon's island is never touched.
+- Use `/slop_biomes nearest slop_biomes:rustwood` or `/slop_biomes nearest slop_biomes:sleepers_heath` to find the nearest one.
+- Data packs can add lands in the Nether and the outer End too. The dragon's island is never touched.
 - In a world you already have, only land that nobody has visited yet gets them. Where it meets the old land, there can be a hard border.
 - `/locate biome` finds them.
 
-### Trying it out
+### Trying the examples
 Two example biomes come with the mod, switched off. When you create a world:
 
 1. Open "More" and then "Data Packs", and select "Slop Biomes: example".

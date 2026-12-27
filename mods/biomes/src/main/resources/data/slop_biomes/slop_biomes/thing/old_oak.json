@@ -1,0 +1,30 @@
+{
+  "base": [
+    "slop_biomes:tall_oak",
+    "slop_biomes:roots/flare"
+  ],
+  "trunk": {
+    "width": 2,
+    "height": {
+      "min": 13,
+      "max": 18
+    }
+  },
+  "crown": {
+    "size": {
+      "min": 5,
+      "max": 6
+    },
+    "from": 0.46
+  },
+  "roots": {
+    "length": {
+      "min": 1,
+      "max": 3
+    },
+    "count": {
+      "min": 2,
+      "max": 4
+    }
+  }
+}
