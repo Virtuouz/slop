@@ -16,6 +16,7 @@ import io.github.virtuouz.slop.combat.impl.move.MoveData;
 import io.github.virtuouz.slop.combat.impl.move.creature.CreatureMoves;
 import io.github.virtuouz.slop.combat.impl.move.engine.Engine;
 import io.github.virtuouz.slop.combat.impl.move.engine.PlayerMoves;
+import io.github.virtuouz.slop.combat.impl.move.hit.PlayerStrikes;
 import io.github.virtuouz.slop.combat.impl.move.net.MoveMessages;
 import io.github.virtuouz.slop.combat.impl.net.Messages;
 import io.github.virtuouz.slop.core.api.combat.DualWield;
@@ -34,7 +35,9 @@ public final class SlopCombat implements ModInitializer {
         CombatConfig.register();
         CombatData.register();
         Dual.register();
-        DualWield.provide(player -> DualWielding.of(player).isPresent(), Swings::striking);
+        DualWield.provide(
+                player -> DualWielding.of(player).isPresent(),
+                player -> Swings.striking(player).or(() -> PlayerStrikes.striking(player)));
         WeaponKinds.provide(CombatData::choose);
         WeaponGuard.provideBlocks(Blocks::about);
         DualWield.provideTwoHanded(Dual::twoHanded);
@@ -52,6 +55,7 @@ public final class SlopCombat implements ModInitializer {
         // Before the engine, so that a press that waited still counts in the tick that ends a node.
         PlayerMoves.register();
         Engine.register();
+        PlayerStrikes.register();
         CreatureMoves.register();
     }
 }

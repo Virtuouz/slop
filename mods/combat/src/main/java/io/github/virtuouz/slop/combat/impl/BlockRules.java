@@ -21,8 +21,17 @@ final class BlockRules {
     }
 
     static double cost(BlockSettings settings, double prevented) {
+        return cost(settings, prevented, 1);
+    }
+
+    /**
+     * @param share how much of a whole swing the blow is, so that several small ones don't each
+     *     cost what every hit costs
+     */
+    static double cost(BlockSettings settings, double prevented, double share) {
         return Math.min(
-                settings.costMax(), settings.costBase() + settings.costPerDamage() * prevented);
+                settings.costMax(),
+                settings.costBase() * Math.min(1, share) + settings.costPerDamage() * prevented);
     }
 
     /**
@@ -40,7 +49,12 @@ final class BlockRules {
 
     /** What a weapon's block costs with the factor of armor and weapon together. */
     static double weaponCost(BlockSettings settings, double prevented, double cheaper) {
-        return cost(settings, prevented) * Math.max(cheaper, settings.minCostFactor());
+        return weaponCost(settings, prevented, cheaper, 1);
+    }
+
+    static double weaponCost(
+            BlockSettings settings, double prevented, double cheaper, double share) {
+        return cost(settings, prevented, share) * Math.max(cheaper, settings.minCostFactor());
     }
 
     /**

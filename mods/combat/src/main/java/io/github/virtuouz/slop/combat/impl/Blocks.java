@@ -4,11 +4,13 @@ import io.github.virtuouz.slop.combat.SlopCombat;
 import io.github.virtuouz.slop.combat.api.DualWielding;
 import io.github.virtuouz.slop.combat.api.Guard;
 import io.github.virtuouz.slop.combat.api.Movesets;
+import io.github.virtuouz.slop.combat.impl.move.hit.PlayerStrikes;
 import io.github.virtuouz.slop.combat.impl.net.GuardMessage;
 import io.github.virtuouz.slop.combat.mixin.LivingEntityAccessor;
 import io.github.virtuouz.slop.core.api.combat.ArmorWeight;
 import io.github.virtuouz.slop.core.api.combat.CombatSignals;
 import io.github.virtuouz.slop.core.api.combat.Held;
+import io.github.virtuouz.slop.core.api.combat.HitShare;
 import io.github.virtuouz.slop.core.api.combat.Stagger;
 import io.github.virtuouz.slop.core.api.combat.WeaponGuard;
 import java.util.HashMap;
@@ -304,7 +306,7 @@ public final class Blocks {
         }
         // A shield never breaks, as in vanilla: it takes what stamina there is.
         double cost =
-                BlockRules.cost(settings, damage)
+                BlockRules.cost(settings, damage, share(source))
                         * settings.shieldCostFactor()
                         * ArmorWeight.of(player).blockCost();
         Staminas.spend(player, Math.min(cost, Staminas.get(player)));
@@ -350,7 +352,11 @@ public final class Blocks {
         }
         float prevented = damage - left;
         double cost =
-                BlockRules.weaponCost(settings, prevented, weight.blockCost() * weapon.blockCost());
+                BlockRules.weaponCost(
+                        settings,
+                        prevented,
+                        weight.blockCost() * weapon.blockCost(),
+                        share(source));
         if (!Staminas.spend(player, cost)) {
             state.brokenUntil = now(player) + BlockRules.ticks(settings.guardBreakSeconds());
             guardBroke(player);
@@ -401,11 +407,19 @@ public final class Blocks {
         }
         long now = now(player);
         Long last = state.blocked.get(by.getUUID());
-        if (last != null && now - last < SAME_HIT_TICKS) {
+        // The blows of a move come one by one, each only once.
+        if (last != null
+                && now - last < SAME_HIT_TICKS
+                && PlayerStrikes.now(source.getEntity()) == null) {
             return false;
         }
         state.blocked.put(by.getUUID(), now);
         return true;
+    }
+
+    /** How much of a whole swing the hit is. */
+    private static double share(DamageSource source) {
+        return HitShare.of(source.getEntity());
     }
 
     private static void perfect(

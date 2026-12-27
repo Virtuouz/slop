@@ -15,6 +15,12 @@
   ledges, walls and before others, and a difference is walked off instead of jumping. A leap never lands in
   somebody. Players with a slow connection strike creatures where they saw them, up to 0.2 seconds back, but
   never bosses or other players.
+  them yet, and fights are as before. Server and players need the same version. Needs Slop Core 0.50.0.
+  - Their blows hurt with the weapon of the hand that strikes. What a whole attack does once, such as pushing,
+    wearing the weapon or setting fire, several small blows do once together.
+  - A heavy blow can break off what an ordinary creature is doing, never a boss. New setting
+    `stagger.interrupt_seconds` (0.5).
+  - Each moment of a blow shows on the enemy as a swing's hit does, along the way the blade really goes.
 - Movesets and pairs can name such moves for a tap and for holding, with the new optional field `moves`.
   Files without it work as before.
 

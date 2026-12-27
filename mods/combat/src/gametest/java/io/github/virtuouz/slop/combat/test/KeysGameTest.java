@@ -362,6 +362,42 @@ public final class KeysGameTest implements FabricGameTest {
                 });
     }
 
+    /** A click counts from 4 ticks before a roll's end, and 3 more are kept for a late line. */
+    private static void beforeARollEnds(GameTestHelper helper, int ticks, boolean counts) {
+        Fight fight = fight(helper);
+        helper.assertTrue(Rolls.roll(fight.player, 1, 0, 2), "Roll refused");
+        double end = Rolls.endsAt(fight.player);
+        int over = (int) Math.ceil(end - fight.now());
+        fight.after(
+                over - ticks,
+                () ->
+                        helper.assertTrue(
+                                fight.tap() == counts,
+                                ticks + " ticks before, it counts: " + !counts));
+        fight.after(over - 1, () -> fight.expectNode("none"));
+        fight.after(
+                over + 1,
+                () -> {
+                    fight.expectNode(counts ? "rise" : "none");
+                    if (counts) {
+                        double start = fight.run().start();
+                        helper.assertTrue(
+                                start >= end && start < end + 1, "At " + start + ", not " + end);
+                    }
+                    fight.end();
+                });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void aClickSevenTicksBeforeARollEndsWaitsForThat(GameTestHelper helper) {
+        beforeARollEnds(helper, 7, true);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void aClickEightTicksBeforeARollEndsIsRefused(GameTestHelper helper) {
+        beforeARollEnds(helper, 8, false);
+    }
+
     @GameTest(template = EMPTY_STRUCTURE)
     public void outOfAPerfectBlock(GameTestHelper helper) {
         Fight fight = fight(helper);

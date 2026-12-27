@@ -1,5 +1,7 @@
 # Unreleased
 
+- With Slop Fortune, everybody inside one of our places counts together, and stores have poorer finds than treasuries
+  and hoards.
 - With Slop Core 0.43.0 or newer, biomes can thin out places, limit their kinds, favor styles
   and supply the ground by the walls. Without preferences the same seeds give the same places.
 - The base of the POI engine: data pack files for places, purposes, rooms, styles and histories,
