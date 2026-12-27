@@ -467,9 +467,9 @@ start, and the shaped land around the place counts too: the widest ones fit only
 - The land is shaped to the place: hills are cut away down to the yard under the open sky, and in
   the Nether or below ground a cave with an uneven roof is opened. Low ground is filled, over a deep
   drop with a thick floor on pillars, in the End with an island. Outside the wall the ground goes
-  over into the land in an uneven slope of about `rim` blocks, more against a high hillside. What is
-  filled in matches the biome in the middle of the place: nylium, soul soil, basalt, sand, grass. Around what was opened, water and lava
-  become rock.
+  over into the land in an uneven slope of about `rim` blocks, more against a high hillside. What
+  is filled in matches the biome in the middle of the place: nylium, soul soil, basalt, sand,
+  grass. Around what was opened, water and lava become rock.
 - Shaping looks only at the block it changes and at what was measured when the place was planned, so
   chunks can come in any order.
 
