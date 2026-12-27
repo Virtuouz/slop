@@ -16,7 +16,7 @@ export const ARM=outline([[21.2,.62,.7,.6],[23,.72,.8,.7],[25.5,.95,1,.95],[27.4
 export const LEGX=2.3,ARMX=4.05;
 
 export function build(){
-const m=new Fine('aveline',1024,512,505);m.stage=3;                     // every bone passes the old filter; ours is `shows`
+const m=new Fine('aveline',1024,512,505);m.shown=()=>true;
 m.show=1;const quads=m.quads.bind(m);m.quads=()=>quads().filter(q=>shows(q.b,m.show)&&!(m.hide&&m.hide(q.b)));
 const B=(n,p,v,r)=>{m.bone(n,p,v,r);return n},bone=n=>m.bones.find(b=>b.name==n),C=(b,f,s,mat,o)=>m.cube(b,f,s,mat,o);
 /** A part of a bone that only some stages have. */

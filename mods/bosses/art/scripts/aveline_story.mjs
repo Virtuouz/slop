@@ -1,6 +1,6 @@
 // Aveline's story: how she arrives, is hurt, is brought low, changes and dies. Made like the movements in
 // aveline_anims.mjs, from held poses; a change of stage also sizes the bones that grow, break or fall away.
-import{IDLE,AIM,STILL,hang,stream,at,between,sampled,add,ease,short,phrase,stride,align}from'./aveline_anims.mjs';
+import{IDLE,AIM,STILL,hang,stream,at,between,sampled,add,ease,short,phrase,stride,align,making}from'./aveline_anims.mjs';
 const S=Math.sin,TAU=Math.PI*2;
 const over=(d,o)=>({...d,...o});
 /** d with its angles and hips pushed by these amounts. */
@@ -25,26 +25,24 @@ function play(m,len,body,{hair,coat,sizes,breathe,steps=[]}={}){
 const named=(m,re)=>m.bones.filter(b=>re.test(b.name)).map(b=>b.name);
 /** 0 before `from`, a swelling a little past full size, then 1. */
 const swell=(t,from,len=.4)=>{const u=(t-from)/len;return u<=0?0:u>=1?1:+(ease(Math.min(1,u*1.35))*(1+.18*S(Math.PI*u))).toFixed(3)};
-/** The sizes over a change to `stage`: its growth comes out bone after bone between a and b, the armor breaks at
- * `crack`, and the clean tail of hair is taken from the root down. */
-function change(m,stage,a,b,crack){const face=named(m,new RegExp(`^growth_${stage}_face$`)),hair=named(m,new RegExp(`^growth_${stage}_hair_`)),
-  body=named(m,new RegExp(`^growth_${stage}_`)).filter(n=>!face.includes(n)&&!hair.includes(n)),
-  old=named(m,new RegExp(`^armor_${stage-1}_`)),next=named(m,new RegExp(`^armor_${stage}_`));
+const only=(m,has,lacks)=>named(m,/^s\d+_/).filter(n=>{const g=n.match(/^s(\d+)_/)[1];return g.includes(has)&&!g.includes(lacks)});
+/** Of what only the new stage has, her growth: it comes out bone after bone. The rest is there or not. */
+const grows=/_(claw|sail|shred|ash|glove|arm|forearm|hand|leg|shin|f1|f2|thumb)/;
+/** The sizes over a change to `stage`: its growth comes out between a and b, and what belonged to the old stage alone
+ * breaks away at `crack`. */
+function change(m,stage,a,b,crack){const next=only(m,stage,stage-1),body=next.filter(n=>grows.test(n)),rest=next.filter(n=>!grows.test(n)),old=only(m,stage-1,stage);
  return t=>{const o={};body.forEach((n,i)=>o[n]=swell(t,a+(b-a-.4)*i/Math.max(1,body.length-1)));
   // The shin grows from its knee. Overshooting there would put its point underground.
   for(const n of body)if(n.includes('_shin_'))o[n]=Math.min(1,o[n]);
-  for(const n of face)o[n]=t<crack?0:1;
-  for(const n of old)o[n]=t<crack?1:0;for(const n of next)o[n]=t<crack?0:1;
-  hair.forEach(n=>{const i=+n.match(/\d+$/)[0],when=a+i*(b-a)/9;o[n]=swell(t,when,.25);o[n.replace(`growth_${stage}`,'clean')]=+Math.max(0,1-swell(t,when,.25)).toFixed(3)});
-  return o}}
-/** Death: the growth draws back into her between a and b and her own hair and eyes come back. */
-function release(m,a,b){const growth=named(m,/^growth_\d_/),clean=named(m,/^clean_/),whole=named(m,/^armor_0_/);
+  for(const n of rest)o[n]=t<crack?0:1;for(const n of old)o[n]=t<crack?1:0;return o}}
+/** Death: the growth draws back into her between a and b and she is there as she was. */
+function release(m,a,b){const growth=only(m,3,0),herself=only(m,0,3);
  return t=>{const o={};growth.forEach((n,i)=>{const from=a+(b-a-.2)*((i*7)%growth.length)/growth.length,u=Math.max(0,Math.min(1,(t-from)/.2));o[n]=+(1-ease(u)).toFixed(3)});
-  for(const n of clean)o[n]=swell(t,a+.08,.25);for(const n of whole)o[n]=0;return o}}
+  for(const n of herself)o[n]=swell(t,a+.08,.25);return o}}
 
 // ---------------------------------------------------------------- arrival
 /** On one knee behind her planted scythe, head bowed over it: a knight at her oath. */
-const KNEEL={wing:[0,0,0],hips:[0,-10,3],hipsR:[-3,-4,0],waist:[-7,0,0],chest:[-10,2,0],head:[-30,0,0],
+const KNEEL={hips:[0,-10,3],hipsR:[-3,-4,0],waist:[-7,0,0],chest:[-10,2,0],head:[-30,0,0],
  feet:{right:foot(2.6,0,-7,[.15,.3,-1]),left:foot(-2.4,0,12,[-.1,-.3,-1])},
  scythe:{at:[6.5,21.3,-10],up:[.02,1,.03],blade:[.96,0,.28]},hands:{right:holds(3,[1,-.6,.3]),left:holds(-1,[-1,-.6,.3])}};
 function arrival(m){const stand=IDLE[0](0),kneel={...stand,...KNEEL};
@@ -70,7 +68,8 @@ function hurt(s){
  ][s];
  const rest=[0,0,0],plate=[-5-s*2,4,8+s];
  return {length:.55,loop:'hold',keys:{
-  ['armor_'+s+'_pauldron']:{r:[[0,rest],[.05,plate],[.14,plate],[.34,rest],[.55,rest]]},
+  // in the last stage nothing of her armor is on her any more
+  ...(s<3&&{[(s<2?'s01':'s2')+'_arm_right_plate']:{r:[[0,rest],[.05,plate],[.14,plate],[.34,rest],[.55,rest]]}}),
   neck:{r:[[0,rest],[.04,recoil.map(x=>x*.16)],[.12,recoil],[.17,recoil],[.31,answer],[.41,answer.map(x=>x*.42)],[.5,rest],[.55,rest]]}}}}
 
 // ---------------------------------------------------------------- the weak state
@@ -86,7 +85,7 @@ const WEAK=[
   feet:{right:foot(4,0,-6,[.4,.2,-1]),left:foot(-4.5,0,5,[-.7,0,-1])},
   scythe:{at:[10,14,-3],up:[.35,-.12,.93],blade:[1,0,-.35]},hands:{right:holds(-1,[1,.2,.4]),left:free(-11,13.6,-9,.15,[-1,.4,.4])}}),
  // on everything she has, the wing dragging down
- stand=>({...stand,wing:[-8,-6,-16],hips:[0,-13,3],hipsR:[-16,-4,6],waist:[-18,2,5],chest:[-14,4,5],head:[46,8,-18],
+ stand=>({...stand,hips:[0,-13,3],hipsR:[-16,-4,6],waist:[-18,2,5],chest:[-14,4,5],head:[46,8,-18],
   feet:{right:foot(7,0,6,[.8,.2,-.6]),left:foot(-7,0,5,[-.8,.2,-.6])},
   scythe:short([11,11,-8],[.41,-.04,-.91],[.8,-.22,.54],17),hands:{right:holds(17,[1,.6,.4]),left:free(-10,11.5,-12,.1,[-1,.6,.4])}}),
 ];
@@ -97,7 +96,7 @@ function weak(m,s){
  const breath=t=>{
   const b=strain(t,0),c=strain(t,.11),h=strain(t,.22),lift=[1.1,1.4,.9,1.65][s];
   const d=push(low,{hips:[b*.45,b*lift,0],hipsR:[b*2,0,-b*2],waist:[c*3,0,c],
-   chest:[c*(5+s),0,c*(s+1)],head:[h*4,h*(3+s),-h*3],wing:[h*7,h*4,-h*6]});
+   chest:[c*(5+s),0,c*(s+1)],head:[h*4,h*(3+s),-h*3]});
   if(s===1)d.hands={...low.hands,left:{...free(-4+h,27+2*c,-9+h,.45,[-1,-.6,0]),eye:.8-.15*h}};
   if(s>=2)d.scythe={...low.scythe,at:add(low.scythe.at,[0,1.4*h,-c])};
   d.cloth=hang((i,v)=>v*strain(t,.16+i*.08)).cloth;
@@ -144,16 +143,16 @@ function second(m){const a=IDLE[1](0),b=IDLE[2](0);
 /** 2 to 3: she is bent the wrong way, the wing tears out of her back, and she comes down on the claw as an animal. */
 function third(m){const a=IDLE[2](0),b=IDLE[3](0);
  const brace=push(a,{hips:[0,-4,0],chest:[-14,0,0],head:[-20,0,0]});
- const arch={...a,wing:[-28,0,0],hips:[0,-2,0],hipsR:[10,0,0],waist:[18,0,0],chest:[22,0,0],head:[30,0,-6],
+ const arch={...a,hips:[0,-2,0],hipsR:[10,0,0],waist:[18,0,0],chest:[22,0,0],head:[30,0,-6],
   feet:{right:foot(5,0,4,[.6,0,-1]),left:foot(-5,0,-3,[-.6,0,-1])},
   scythe:{at:[13,24,3],up:[.7,-.2,.68],blade:[.7,0,-.7]},hands:{right:holds(0,[1,-.3,.3]),left:free(-15,33,4,0,[-1,-.4,.4])}};
  const slam={...b,hips:[0,-13,2],hipsR:[-20,-4,5],waist:[-24,2,5],chest:[-18,4,5],head:[26,0,-8],
   feet:{right:foot(7.5,0,5,[.8,0,-1]),left:foot(-7,0,-5,[-.8,0,-1])},hands:{right:b.hands.right,left:free(-11,14,-13,.1,[-1,.6,.4])},scythe:short([12,15.5,-4],[.41,-.04,-.91],[.8,-.22,.54],17)};
- const roar=push(b,{chest:[8,0,0],waist:[4,0,0],head:[14,0,10],wing:[18,0,0]});
+ const roar=push(b,{chest:[8,0,0],waist:[4,0,0],head:[14,0,10]});
  // on the way down the scythe comes over, not through the floor
- const swing={...between(arch,slam,.5),wing:[0,0,0],scythe:short([13,27,-4],[.08,.9,-.25],[.7,-.7,-.1],3),
+ const swing={...between(arch,slam,.5),scythe:short([13,27,-4],[.08,.9,-.25],[.7,-.7,-.1],3),
   hands:{right:holds(3,[1,.3,.4]),left:free(-14,24,-5,.1,[-1,.3,.4])}};
- const tear=push(arch,{hips:[0,-1,2],chest:[4,0,-5],head:[-8,-12,4],wing:[-12,-5,-6]});
+ const tear=push(arch,{hips:[0,-1,2],chest:[4,0,-5],head:[-8,-12,4]});
  const body=[[0,a],[.32,brace],[.72,arch],[1.08,tear],[1.29,swing],[1.5,slam],[1.64,slam],[2,roar],[2.5,b]];
  const up=stream(0,0,1).tails,raised={face:[0,1,.2],right:AIM.right.map(v=>[v[0]+.6,-.1,v[2]*.5+.2]),left:AIM.left.map(v=>[v[0]-.6,-.1,v[2]*.5+.2])};
  return play(m,2.5,body,{sizes:change(m,3,.55,1.45,.75),
@@ -168,12 +167,12 @@ function third(m){const a=IDLE[2](0),b=IDLE[3](0);
 // ---------------------------------------------------------------- death
 /** 3 s. Struck, she reels; the growth lets go of her; she draws herself up as herself, sets the scythe upright as she
  * did when she arrived, goes down on one knee behind it and bows her head. She stays so. */
-function death(m){const a=IDLE[3](0),knight=IDLE[0](0),oath={...knight,...KNEEL,wing:[0,0,0],scythe:{at:[10,21.3,-7],up:[.02,1,.03],blade:[.96,0,.28]},hands:{right:holds(3,[1,-.6,.3]),left:free(-.5,19,-6,.5,[-1,-.5,.2])}};
+function death(m){const a=IDLE[3](0),knight=IDLE[0](0),oath={...knight,...KNEEL,scythe:{at:[10,21.3,-7],up:[.02,1,.03],blade:[.96,0,.28]},hands:{right:holds(3,[1,-.6,.3]),left:free(-.5,19,-6,.5,[-1,-.5,.2])}};
  const struck=push(a,{hips:[0,-1,-.5],chest:[16,8,-6],waist:[8,4,0],head:[18,-12,12]});
- const reel={...between(a,knight,.45),wing:[-6,0,-10],hips:[0,-6,1],chest:[-14,0,4],head:[-16,0,-8],scythe:{at:[11,22,-3],up:[.1,1,0],blade:[.95,0,.35]},
+ const reel={...between(a,knight,.45),hips:[0,-6,1],chest:[-14,0,4],head:[-16,0,-8],scythe:{at:[11,22,-3],up:[.1,1,0],blade:[.95,0,.35]},
   feet:{right:foot(3.5,0,4,[.4,0,-1]),left:foot(-3,0,-3,[-.4,0,-1])},hands:{right:holds(6,[1,-.4,.4]),left:free(-9,21,-6,.5,[-1,-.3,.4])}};
  // herself again: she lifts her face
- const self={...knight,wing:[0,0,0],hips:[0,-1,0],hipsR:[0,-4,0],waist:[2,0,0],chest:[5,2,0],head:[12,0,0],
+ const self={...knight,hips:[0,-1,0],hipsR:[0,-4,0],waist:[2,0,0],chest:[5,2,0],head:[12,0,0],
   scythe:{at:[10,21.3,-5],up:[.02,1,0],blade:[.95,0,.35]},hands:{right:holds(7,[1,-.4,.5]),left:free(-2,31,-5,.3,[-1,-.6,.1])}};
  const going={...between(self,oath,.55),head:[-8,0,0]};
  const rest={...oath,head:[-27,-3,3],chest:[-13,2,0],waist:[-9,0,0],hips:[0,-10.6,3]};
@@ -185,10 +184,11 @@ function death(m){const a=IDLE[3](0),knight=IDLE[0](0),oath={...knight,...KNEEL,
   hair:[[0,a.tails],[.45,slack(a.tails)],[1.25,knight.tails],[1.6,knight.tails],[2.3,hung],[3,hung]],
   coat:[[0,a.cloth],[1.2,knight.cloth],[3,knight.cloth]]})}
 
-export function story(m){const A=m.anims;A.arrival=arrival(m);A.death=death(m);A.change_0_1=first(m);A.change_1_2=second(m);A.change_2_3=third(m);
+export function story(m){const A=m.anims,make=(fn,...stages)=>{making(...stages);return fn(m)};
+ A.arrival=make(arrival,0);A.death=make(death,3,0);A.change_0_1=make(first,1,0);A.change_1_2=make(second,2,1);A.change_2_3=make(third,3,2);
  align(A.arrival,-1,A.idle_0,0);
  for(const s of [0,1,2,3]){
-  A['hurt_'+s]=hurt(s);weak(m,s);
+  A['hurt_'+s]=hurt(s);making(s);weak(m,s);
   const idle=A['idle_'+s];
   if(s>0){
    const change=A['change_'+(s-1)+'_'+s];
