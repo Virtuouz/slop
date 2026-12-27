@@ -37,7 +37,7 @@ function saved(f,S){const o=pic(),t=f/S.fps,a=f/12,swing=a<2?0:Math.sin((a-2)*5)
  if(a<.62){const g=sm(.05,.5,a);fill(o,(x,Y)=>shade(field(x,Y-sm(.3,.62,a)*4,t+5,0,{thin:sm(.3,.62,a)*.8,short:sm(.3,.62,a)*16}),g));}
  const rise=Math.round(sm(2.25,3.5,a)*37),slim=1-sm(3.15,3.55,a),k=sm(.55,.95,a),in_=sm(1.05,1.7,a),low=6+rise,base=a<1.7?8-2*0:low+2;
  if(a>=.55&&slim>.12)upright(o,15.5+swing*.7,a<1.9?mix([20],[8],sm(.55,1.1,a))[0]:low+2,(4+11*k-7.6*in_)*Math.max(.2,slim),(5+25*k-19*in_),t);
- if(a>=1&&slim>.01)lamp(o,15.5,a<1.75?low+Math.round((1-sm(1,1.72,a))*36):low,swing,1-sm(1.72,1.95,a),slim,t);
+ if(a>=1&&slim>.01)lamp(o,15.5,a<1.75?low+Math.round((1-sm(1.1,1.72,a))*34):low,swing,1-sm(1.72,1.95,a),Math.min(slim,.05+sm(1,1.2,a)),t);
  for(let i=0;i<14;i++){const q=a*1.1-.5-hash(i,2)*1.5;if(q>0&&q<1)dot(o,15.5+(hash(i,1)*2-1)*11*(1-q*.6),4+q*40+hash(i,3)*10,mix([255,246,206],AMBER,q),q<.4&&i%3==0?2:1)}
  if(a>=1.95)for(let x=-4;x<=4;x++)if(rise<9)dot(o,15.5+x,0,[...GOLD,.35*(1-rise/9)]);return o}
 export const frame=(name,f)=>{const S=STATES[name];return name=='pop'?pop(f,S):name=='saved'?saved(f,S):burning(f,S,{calm:0,uneasy:.34,restless:.67,ending:1}[name])};

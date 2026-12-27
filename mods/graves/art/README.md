@@ -53,14 +53,14 @@ The boots in its stirrups are of two different men, and backward, as for a dead 
 | `lamp` | 2.2, loop | The fire. **On a controller of its own, always.** It touches only `flame_0` to `flame_5` |
 | `idle` | 12, loop | Breath, an ear, a head that follows it, the weight off one hind leg and back |
 | `walk` | 1.9, loop | |
-| `arrive` | 11.1 | Out of a slit in the air behind its place: the lamp, the mask, the hooves. The entity stands where it will end |
+| `arrive` | 11.1 | Out of a slit in the air behind its place: the lamp, the mask, the hooves. The entity stands where it will end. Start it in the first tick and without blending, or the whole horse shows for a moment |
 | `kneel`, `kneel_idle`, `rise` | 2.8, 6 loop, 2.6 | Kneels when somebody comes to trade |
 | `trade` | 2.4 | While it kneels, after each trade: it bows, and the lamp burns higher |
 | `smell` | 7 | Smells your hand (stand 2.5 blocks ahead of its middle), and turns its face away |
 | `leave` | 11.8, holds | Turns round and walks out of the world. Remove it at the end |
 | `hurt` | 4.4 | It can't be killed. A blow feels like heels: it looks round whether its rider is back. Don't start it again while it runs |
 
-Every clip but `lamp` keys all moving bones and starts and ends as `idle` starts, or kneeling. The scripts check how far a standing hoof slides.
+Seen in the real game through GeckoLib, in the place of another boss (`game_film.mjs`). Every clip but `lamp` keys all moving bones and starts and ends as `idle` starts, or kneeling. The scripts check how far a standing hoof slides.
 
 ## Kept for later
 
