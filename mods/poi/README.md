@@ -454,8 +454,8 @@ with `PoiWorld.use`, and the `Builder` that turns a plan into blocks. A builder 
 
 ### Large places
 
-A place with `parts` is up to 160 blocks wide and long, though the game only builds 8 chunks out
-from the start: about 200 less twice the `rim` fits, and only near the middle of the start chunk.
+A place with `parts` is up to 160 blocks wide and long. The game only builds 8 chunks out from the
+start, and the shaped land around the place counts too: the widest ones fit only right at the start.
 
 - The search compares 9 positions up to 24 blocks from the middle and several heights at each. The
   first one with few blocks to move is taken, else the one with the fewest. Beyond `most_moved`, in
@@ -467,7 +467,8 @@ from the start: about 200 less twice the `rim` fits, and only near the middle of
 - The land is shaped to the place: hills are cut away down to the yard under the open sky, and in
   the Nether or below ground a cave with an uneven roof is opened. Low ground is filled, over a deep
   drop with a thick floor on pillars, in the End with an island. Outside the wall the ground goes
-  over into the land in an uneven slope of about `rim` blocks. Around what was opened, water and lava
+  over into the land in an uneven slope of about `rim` blocks, more against a high hillside. What is
+  filled in matches the biome in the middle of the place: nylium, soul soil, basalt, sand, grass. Around what was opened, water and lava
   become rock.
 - Shaping looks only at the block it changes and at what was measured when the place was planned, so
   chunks can come in any order.
