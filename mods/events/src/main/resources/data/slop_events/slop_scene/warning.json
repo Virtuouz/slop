@@ -1,0 +1,6 @@
+{
+  "steps": [
+    { "at": 0, "type": "slop_bosses:title", "title": "Something stirs" },
+    { "at": 1, "type": "slop_bosses:sound", "sound": "minecraft:entity.spider.ambient" }
+  ]
+}

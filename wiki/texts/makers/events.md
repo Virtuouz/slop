@@ -1,0 +1,26 @@
+title: Events in a data pack
+state: done
+label: mod:events
+
+An event can be a short encounter on the road or last through the night. The same file describes both.
+
+### Try the example
+Remove `slop_events:example` from `disabled` in `config/slop_events.json` and run `/slop reload`. Stand near a wall in the Overworld with flat ground behind it. Run `/slop_events why slop_events:example`, then `/slop_events start slop_events:example`.
+
+{{example mods/events/src/main/resources/data/slop_events/slop_event/example.json}}
+
+### Make your own
+Copy that file to `data/watch/slop_event/path.json` in your pack. Remove `trigger` to start it only by hand. Change `count` or the phase lengths, run `/reload`, then `/slop_events start watch:path`. You can use the example's other files even with its event switched off.
+
+- `trigger` listens for a [signal](/makers/facts/). The first eligible player it names becomes the center. If it names nobody, any eligible player can start it.
+- `conditions` can check [facts and a gate](/makers/facts/), `dimension`, `biome`, `min_y`, `max_y`, the `floor` below the player (`placed` or `natural`), nearby `players`, time of day (`from` and `to`), `moon` and `weather`.
+- `radius` is the distance in blocks from the starting place. The event ends if everyone leaves.
+- Each phase needs a `name` and `ticks`. Add a `title`, a [scene](/makers/scenes/) of titles and sounds, or `actions` by ID. A missing action leaves just that event off.
+- A wave tries to place its creatures on clear ground behind cover. Use `minecraft:spider`, `minecraft:cave_spider` or `minecraft:endermite`. No safe spot means fewer creatures. The limit includes those waiting for a place.
+- `until` advances early when a fact condition holds, or with `clear` when no creatures remain. The last phase or the total limit in `end.ticks` finishes the event.
+- `reward` is a [loot bag](/makers/loot-bags/) ID. The signal in `end.signal` carries the event ID, the outcome `survived` and everyone who took part.
+
+### Remember the result
+This file records the example's completion for the world and each participant. Change the event ID in `where` and the fact name for your own event.
+
+{{example mods/events/src/main/resources/data/slop_events/slop_fact/example.json}}

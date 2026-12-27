@@ -1,0 +1,5 @@
+{
+  "signal": "slop_events:event_ended",
+  "where": { "event": "slop_events:example" },
+  "facts": ["slop_events:survived_example"]
+}

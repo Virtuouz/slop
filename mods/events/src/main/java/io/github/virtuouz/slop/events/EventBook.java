@@ -1,0 +1,222 @@
+package io.github.virtuouz.slop.events;
+
+import com.google.gson.Gson;
+import com.google.gson.JsonObject;
+import com.google.gson.stream.JsonReader;
+import com.google.gson.stream.JsonToken;
+import io.github.virtuouz.slop.core.api.loot.LootBags;
+import io.github.virtuouz.slop.core.api.memory.Signal;
+import io.github.virtuouz.slop.core.api.memory.Signals;
+import io.github.virtuouz.slop.core.api.perf.Perf;
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+import java.util.UUID;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.resources.FileToIdConverter;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.saveddata.SavedData;
+import org.jetbrains.annotations.Nullable;
+
+/** One book per server. Files are resolved after all core data has loaded. */
+final class EventBook extends SavedData {
+    private static final Perf.Part COST = Perf.part("slop_events", "running events");
+    private static final Gson GSON = new Gson();
+    private final MinecraftServer server;
+    final Map<ResourceLocation, EventDefinition> definitions = new TreeMap<>();
+    final Map<ResourceLocation, EventRun> running = new LinkedHashMap<>();
+    final Map<ResourceLocation, String> problems = new TreeMap<>();
+    private final Map<ResourceLocation, List<ResourceLocation>> triggers = new HashMap<>();
+    private boolean stopping;
+
+    EventBook(MinecraftServer server, CompoundTag saved) {
+        this.server = server;
+        reload();
+        var list = saved.getList("runs", Tag.TAG_COMPOUND);
+        for (int i = 0; i < list.size(); i++) {
+            var tag = list.getCompound(i);
+            var id = ResourceLocation.tryParse(tag.getString("event"));
+            if (id == null) continue;
+            try {
+                var event = definitions.get(id);
+                if (!matches(event, tag.getString("source"))) continue;
+                var dimension =
+                        ResourceKey.create(
+                                Registries.DIMENSION,
+                                ResourceLocation.parse(tag.getString("dimension")));
+                var level = server.getLevel(dimension);
+                if (level == null)
+                    throw new IllegalArgumentException("Missing dimension " + dimension.location());
+                running.put(id, EventRun.load(event, level, tag));
+            } catch (RuntimeException error) {
+                SlopEvents.LOG.error("Cannot resume {}", id, error);
+            }
+        }
+        if (!list.isEmpty()) setDirty();
+    }
+
+    static EventBook of(MinecraftServer server) {
+        return server.overworld()
+                .getDataStorage()
+                .computeIfAbsent(
+                        new SavedData.Factory<>(
+                                () -> new EventBook(server, new CompoundTag()),
+                                (tag, registries) -> new EventBook(server, tag),
+                                null),
+                        "slop_events");
+    }
+
+    private boolean matches(@Nullable EventDefinition event, String source) {
+        return event != null
+                && event.source().equals(source)
+                && !SlopEvents.CONFIG.get().disabled().contains(event.id());
+    }
+
+    void reload() {
+        definitions.clear();
+        triggers.clear();
+        var old = new HashMap<>(problems);
+        problems.clear();
+        var names = FileToIdConverter.json("slop_event");
+        names.listMatchingResources(server.getResourceManager())
+                .forEach((file, resource) -> {
+                    var id = names.fileToId(file);
+                    try (var reader = new JsonReader(resource.openAsReader())) {
+                        var json = GSON.getAdapter(JsonObject.class).read(reader);
+                        if (reader.peek() != JsonToken.END_DOCUMENT)
+                            throw new IllegalArgumentException("Trailing text");
+                        add(EventDefinition.read(server, id, json));
+                    } catch (IOException | RuntimeException error) {
+                        var message = error.toString();
+                        problems.put(id, message);
+                        if (!message.equals(old.get(id)))
+                            SlopEvents.LOG.error("Event {} disabled: {}", file, message);
+                    }
+                });
+        for (var run : List.copyOf(running.values())) {
+            if (!matches(definitions.get(run.event.id()), run.event.source())) stop(run, false);
+        }
+    }
+
+    void add(EventDefinition event) {
+        definitions.put(event.id(), event);
+        if (event.trigger() != null && !SlopEvents.CONFIG.get().disabled().contains(event.id()))
+            triggers.computeIfAbsent(event.trigger(), ignored -> new ArrayList<>()).add(event.id());
+    }
+
+    @Nullable
+    String reason(ResourceLocation id, @Nullable ServerPlayer anchor) {
+        if (stopping) return "Server is stopping";
+        if (problems.containsKey(id)) return problems.get(id);
+        var event = definitions.get(id);
+        if (event == null) return "Unknown event " + id;
+        if (SlopEvents.CONFIG.get().disabled().contains(id)) return "Disabled in slop_events.json";
+        if (running.containsKey(id)) return "Already running";
+        if (anchor == null) return "Needs an online player";
+        return event.conditions().reason(anchor, event.radius());
+    }
+
+    boolean start(ResourceLocation id, ServerPlayer anchor) {
+        if (reason(id, anchor) != null) return false;
+        running.put(
+                id,
+                new EventRun(
+                        definitions.get(id),
+                        UUID.randomUUID(),
+                        anchor.serverLevel(),
+                        anchor.blockPosition(),
+                        anchor.getUUID()));
+        setDirty();
+        return true;
+    }
+
+    void signal(Signal signal) {
+        var ids = triggers.get(signal.id());
+        if (ids == null || stopping) return;
+        for (var id : ids) {
+            for (var player : server.getPlayerList().getPlayers()) {
+                if (!signal.players().isEmpty() && !signal.players().contains(player.getUUID()))
+                    continue;
+                if (start(id, player)) break;
+            }
+        }
+    }
+
+    void fought(UUID run, ServerPlayer player) {
+        if (player.isSpectator()) return;
+        for (var current : running.values())
+            if (current.run.equals(run) && current.level == player.serverLevel()) {
+                current.fought(player.getUUID());
+                setDirty();
+            }
+    }
+
+    void tick() {
+        if (running.isEmpty() || stopping || !server.tickRateManager().runsNormally()) return;
+        COST.enter();
+        try {
+            for (var run : List.copyOf(running.values())) {
+                try {
+                    var result = run.tick();
+                    if (result != EventRun.Result.RUNNING)
+                        stop(run, result == EventRun.Result.COMPLETE);
+                } catch (RuntimeException error) {
+                    var id = run.event.id();
+                    if (problems.putIfAbsent(id, error.toString()) == null)
+                        SlopEvents.LOG.error("Event {} disabled", id, error);
+                    stop(run, false);
+                }
+            }
+            setDirty();
+        } finally {
+            COST.exit();
+        }
+    }
+
+    void skip(EventRun run) {
+        if (run.advance() == EventRun.Result.COMPLETE) stop(run, true);
+        setDirty();
+    }
+
+    void stop(EventRun run, boolean success) {
+        if (!running.remove(run.event.id(), run)) return;
+        setDirty();
+        run.release();
+        if (success) {
+            var participants = run.participants();
+            if (run.event.reward() != null)
+                for (var player : participants) LootBags.give(server, player, run.event.reward());
+            Signals.send(
+                    server,
+                    new Signal(
+                            run.event.signal(),
+                            Map.of("event", run.event.id().toString(), "outcome", "survived"),
+                            participants));
+        }
+    }
+
+    void shutdown() {
+        stopping = true;
+        running.values().forEach(EventRun::release);
+        if (!running.isEmpty()) setDirty();
+    }
+
+    @Override
+    public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
+        var list = new ListTag();
+        running.values().forEach(run -> list.add(run.save()));
+        tag.put("runs", list);
+        return tag;
+    }
+}

@@ -1,0 +1,13 @@
+{
+  "radius": 8,
+  "phases": [
+    {
+      "name": "Fight", "ticks": 500, "until": "clear",
+      "actions": [
+        { "id": "slop_events:wave", "mob": "minecraft:spider", "count": 128 },
+        { "id": "test:sky" }
+      ]
+    }
+  ],
+  "reward": "slop_events:example"
+}

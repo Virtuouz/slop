@@ -413,6 +413,13 @@
     "help_seconds": 4.0,
     "risen_health_percent": 30.0
   },
+  "slop_events": {
+    "disabled": [
+      "slop_events:example"
+    ],
+    "max_mobs": 16,
+    "participation_ticks": 100
+  },
   "slop_magic": {
     "blow": 6.0,
     "bolt": {

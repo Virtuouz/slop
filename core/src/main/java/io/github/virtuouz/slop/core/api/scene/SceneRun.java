@@ -52,6 +52,7 @@ public final class SceneRun {
     // Read from a save, and nobody has been near since: after a restart nobody has joined yet.
     private boolean awaited;
     private boolean over;
+    boolean transientScene;
     private int sinceSync;
     private long told = -1;
     private ServerLevel level;
@@ -370,7 +371,7 @@ public final class SceneRun {
 
     /** Where it would disturb another. */
     boolean sharesPlace(SceneDefinition other, Vec3 at) {
-        return origin.distanceTo(at) <= Math.max(scene.area(), other.area());
+        return !transientScene && origin.distanceTo(at) <= Math.max(scene.area(), other.area());
     }
 
     private final class Context implements StepContext {

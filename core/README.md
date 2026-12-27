@@ -8,6 +8,39 @@ other (`api.combat`, `api.loot`, `api.poi`), [loot bags](#loot-bags), the world'
 open once it remembers something (`api.gate`). And it has what all gear shares: rarity, effects,
 gems, rolling and re-rolling (`api.gear`).
 
+## Event actions
+
+From 0.46.0 a mod can offer [Slop Events](../mods/events/README.md) an action through
+`api.event.EventActions`. Only depend on the core. Register during startup.
+
+```java
+EventActions.register(id("spiders"), options -> () -> (context, resumed) -> {
+    if (!resumed) context.wave(EntityType.SPIDER, 2);
+});
+```
+
+The reader gets the action object without its `id`. Validate options there. Throwing
+an exception disables only the event that asked. Return a supplier of fresh
+`EventActions.Action` instances. On the server thread the engine calls these methods.
+
+- `open(context, resumed)` starts the phase or restores it. Store progress in
+  `context.data()`. The run UUID, level, origin and elapsed phase ticks belong to the context.
+- `view(player, true)` shows current effects to each player, including late arrivals.
+  Undo them on `view(player, false)`. Keep sky, light and bars temporary, keyed by run.
+- `tick(context)` runs while the phase is active. Use [jobs](#jobs-heavy-work-beside-the-server-thread)
+  for heavy calculations. Check that the action still owns the result before applying it.
+- `close()` releases everything, including on server shutdown and after a partial start.
+
+Use `context.wave(type, count)` for spawns. The engine caps and places them, remembers
+survivors and discards them at the end. A mod can opt in a safe type with
+`EventActions.offerMob(type)` after registration. It must work without spawn initialization
+and tolerate rebuilding with its remaining health. No block damage, conversions, inventory,
+additional spawns or chunk tickets. An action must never break or fill a container.
+
+`Gates.exists(id)` distinguishes a loaded gate from an unknown one. `Scenes.present`
+plays sound and title steps alongside other scenes, without an independent save. The caller
+owns the saved clock and stops the scene on cleanup.
+
 ## Scenes
 
 From 0.42.0 a mod can play a scene without Slop Bosses. Put it in
