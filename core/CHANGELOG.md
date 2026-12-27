@@ -3,6 +3,10 @@
 - New in 0.47.0: `MoveDriver` (`api.combat`) lets a boss or a creature do a move of the combat engine by its ID, `MoveView`
   shows it in players' games, and
   `HitShare` says how much a hit counts for effects. Nothing uses either yet.
+  - Effects go by that share: small blows set off together what one whole swing does. An action of another mod
+    multiplies what adds up by the new `EffectContext.share()`. For whole swings nothing changes.
+  - `OneBlow` (`api.combat`) says which hits belong to one blow, and `CombatSignals.INTERRUPTED` that a heavy
+    blow broke off what a creature was doing.
 
 - In 0.46.0, mods can offer phase actions and safe creatures through `EventActions`, check
   for a loaded gate with `Gates.exists` and play temporary scenes with `Scenes.present`.

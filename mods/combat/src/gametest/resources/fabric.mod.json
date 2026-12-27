@@ -8,6 +8,7 @@
     "fabric-gametest": [
       "io.github.virtuouz.slop.combat.test.BlockGameTest",
       "io.github.virtuouz.slop.combat.test.DualWieldGameTest",
+      "io.github.virtuouz.slop.combat.test.FightTimes",
       "io.github.virtuouz.slop.combat.test.JoinCheckGameTest",
       "io.github.virtuouz.slop.combat.test.MoveGameTest",
       "io.github.virtuouz.slop.combat.test.MovesetGameTest",

@@ -138,6 +138,14 @@ public final class StrikeGameTest implements FabricGameTest {
         return player;
     }
 
+    static int hits(Entity target) {
+        return HITS.getOrDefault(target, List.of()).size();
+    }
+
+    static void forget(Entity target) {
+        HITS.remove(target);
+    }
+
     private static ServerPlayer player(GameTestHelper helper) {
         return player(helper, PLAYER, sword(), ItemStack.EMPTY);
     }

@@ -2,6 +2,10 @@
 
 - The groundwork for new attacks: moves as files, with blade paths that the server follows. No weapon uses
   them yet, and fights are as before. Server and players need the same version. Needs Slop Core 0.47.0.
+  - Their blows hurt with the weapon of the hand that strikes. What a whole attack does once, such as pushing,
+    wearing the weapon or setting fire, several small blows do once together.
+  - A heavy blow can break off what an ordinary creature is doing, never a boss. New setting
+    `stagger.interrupt_seconds` (0.5).
 
 - A drawn pose can drag a blade over the ground. Its back follows the steps behind the player.
   Needs Slop Core 0.39.0.
