@@ -34,6 +34,7 @@ public final class SlopEvents implements ModInitializer {
         ConfigReload.EVENT.register(source -> EventBook.of(source.getServer()).reload());
         ServerTickEvents.END_SERVER_TICK.register(server -> EventBook.of(server).tick());
         ServerLifecycleEvents.SERVER_STOPPING.register(server -> EventBook.of(server).shutdown());
+        ServerLifecycleEvents.SERVER_STOPPED.register(server -> EventBook.forgetReports());
         Signals.SENT.register((server, signal) -> EventBook.of(server).signal(signal));
         ServerLivingEntityEvents.AFTER_DAMAGE.register((entity, source, base, taken, blocked) -> {
             if (taken > 0 && !blocked) fought(entity, source);

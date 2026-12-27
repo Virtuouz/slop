@@ -33,6 +33,12 @@ import org.jetbrains.annotations.Nullable;
 final class EventBook extends SavedData {
     private static final Perf.Part COST = Perf.part("slop_events", "running events");
     private static final Gson GSON = new Gson();
+    private static final Map<ResourceLocation, String> REPORTED = new HashMap<>();
+
+    static void forgetReports() {
+        REPORTED.clear();
+    }
+
     private final MinecraftServer server;
     final Map<ResourceLocation, EventDefinition> definitions = new TreeMap<>();
     final Map<ResourceLocation, EventRun> running = new LinkedHashMap<>();
@@ -86,7 +92,6 @@ final class EventBook extends SavedData {
     void reload() {
         definitions.clear();
         triggers.clear();
-        var old = new HashMap<>(problems);
         problems.clear();
         var names = FileToIdConverter.json("slop_event");
         names.listMatchingResources(server.getResourceManager())
@@ -100,7 +105,7 @@ final class EventBook extends SavedData {
                     } catch (IOException | RuntimeException error) {
                         var message = error.toString();
                         problems.put(id, message);
-                        if (!message.equals(old.get(id)))
+                        if (!message.equals(REPORTED.put(id, message)))
                             SlopEvents.LOG.error("Event {} disabled: {}", file, message);
                     }
                 });
@@ -173,7 +178,8 @@ final class EventBook extends SavedData {
                         stop(run, result == EventRun.Result.COMPLETE);
                 } catch (RuntimeException error) {
                     var id = run.event.id();
-                    if (problems.putIfAbsent(id, error.toString()) == null)
+                    problems.put(id, error.toString());
+                    if (!error.toString().equals(REPORTED.put(id, error.toString())))
                         SlopEvents.LOG.error("Event {} disabled", id, error);
                     stop(run, false);
                 }

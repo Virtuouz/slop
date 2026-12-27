@@ -132,3 +132,9 @@ the affected run. Use `/reload` after fixing a file. Check the log for the path 
 Only active events tick. Use `/slop perf start`, `/slop perf report` and `/slop perf stop`
 to see their cost. Run `./gradlew :mods:events:runGameTest --rerun` and look for
 `MEASURED events` in the server log to repeat the timing test.
+
+On a shared machine, ten definitions with one running hold phase and 30 mock players took
+**4.99 µs median, 8.82 µs p95** per event loop in the standalone run. During a full build the
+same test took **8.47 µs median, 20.24 µs p95**. Each run timed 1,000 calls after 200 warmups.
+This includes checking viewers, counting participation and advancing the run. It excludes
+spawn searches, other mods' actions, scene playback and the rest of the server tick.

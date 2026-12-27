@@ -268,6 +268,9 @@ public final class EventsGameTest implements FabricGameTest {
         var level = h.getLevel();
         var book = reset(level);
         var player = join(h, h.absolutePos(new BlockPos(2, 2, 2)));
+        var errors = Map.copyOf(book.problems);
+        book.reload();
+        h.assertTrue(errors.equals(book.problems), "Reload changed the broken files");
         for (String name : List.of("missing", "malformed", "dangerous", "broken")) {
             var id = ResourceLocation.parse("test:" + name);
             h.assertTrue(
