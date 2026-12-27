@@ -177,9 +177,8 @@ export function matriarchMoves(m){
  const HURT=.95,jolt=flow([0,0],[.11,1],[.36,.25],[.6,-.22],[HURT,0]);
  const flinch=t=>({abdomen:{p:[0,-1.2*jolt(t-.1),1.5*jolt(t-.08)],r:[8*jolt(t-.09),-7*jolt(t-.1),-5*jolt(t-.07)],s:1-.04*jolt(t-.05)},head:{r:[9*jolt(t-.02),-9*jolt(t-.03),10*jolt(t-.02)]},...jaws(Math.max(0,jolt(t-.04)),Math.max(0,jolt(t-.09))),...petals(.3*Math.max(0,jolt(t-.03)))});
  make('hurt',HURT,'once',t=>({body:{p:[-4.5*jolt(t),-3.5*jolt(t-.03),5*jolt(t)],r:[7*jolt(t),4*jolt(t),-8*jolt(t-.02)]},feet:steps({leg_1_left:way(O,[.1,.3,[-5,0,3],{h:9}],[.6,.84,O,{h:5}]),blade_right:way(O,[.04,.22,[2,13,6],{tip:24}],[.22,.42,O,{hit:1.6}])})(t),bones:{...flinch(t),...brood(t,1.6,1/HURT)}}));
- A.shrug=g.bake('shrug',HURT,'once',t=>({bones:flinch(t)}),{only:1});
- A.shrug_cocoon=g.bake('shrug_cocoon',.7,'once',t=>{const k=flow([0,0],[.09,1],[.24,-.45],[.42,.2],[.7,0])(t);return{bones:egg({grow:-.05*k,tall:-.02*k,face:k,lean:[7*k,3*k]})}},{only:1});
- A.shrug_back=g.bake('shrug_back',.8,'once',t=>{const k=flow([0,0],[.1,1],[.3,-.3],[.5,.1],[.8,0])(t);return{bones:{abdomen:{p:[0,1.5*k,0],r:[7*k,6*k,0],s:1-.05*k},...petals(.55+.35*k)}}},{only:1});
+ // inside the cocoon it is the silk that gives
+ Object.assign(A.hurt.keys,g.bake('hurt',HURT,'once',t=>{const k=flow([0,0],[.09,1],[.24,-.45],[.42,.2],[.7,0],[HURT,0])(t);return{bones:egg({grow:-.05*k,tall:-.02*k,face:k,lean:[7*k,3*k]})}},{only:1}).keys);
 
  // ---- dying. The scream; the legs fail one by one; she gets up once more; then she rolls over and they close, one
  // finger after another, and last the face shuts and is asleep

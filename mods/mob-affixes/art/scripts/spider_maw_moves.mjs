@@ -118,18 +118,19 @@ export function mawMoves(m){
    knot:{p:[4*sin(TAU*t/CY-.8)*q,low(t),-16*q+5*sin(Math.PI*Math.min(1,Math.max(0,(t-1)/.35)))],r:[-14*q,0,6*sin(TAU*t/CY-1)*q]},
    bones:{...faces(.3*q),...jaws(.5*q),...shell(.05*(1-ease((t-1)/.45)),flow([0,.25],[.5,.4],[1.45,1.03],[1.5,1])(t))}}},'hold');}
  const inside=(t,o={})=>({body:{p:[o.x??0,SIT+(o.y??0),0],r:[0,0,-(o.roll??0)*.4]},feet:tucked(),knot:{p:[o.x??0,LOW+(o.up??0),o.z??0],r:[o.pitch??0,o.yaw??0,o.roll??0]},bones:{...faces(o.face??0),...shell(o.apart??0,1+(o.big??0),o.shake??0)}});
- make('cocoon',2,'loop',t=>{const w=TAU*t/2;return inside(t,{big:.03*Math.max(0,sin(w))**3,x:1.8*sin(w),y:1.5*cos(w),up:.8+.8*cos(w-.6),roll:3*sin(w-.5),yaw:2*sin(w+1)})});
+ // it breathes in there, and swings on its strand; now and then something kicks
+ make('cocoon',3,'loop',t=>{const w=TAU*t/3,kick=sin(Math.PI*Math.min(1,Math.max(0,(t-1.9)/.4)))**2;return inside(t,{big:.05*(.5-.5*cos(2*w))+.07*kick,x:6*sin(w)+3*kick,y:-3*(1-cos(w)),up:1.6-1.6*cos(w),roll:9*sin(w)-8*kick,yaw:5*sin(2*w)})});
  make('cocoon_heal',.7,'once',t=>{const k=flow([0,0],[.2,1],[.44,-.15],[.7,0])(t);return inside(t,{big:.14*k,y:-5*k,up:1.6*(1-Math.min(1,k))*0,face:0})});
  make('cocoon_frayed',.8,'loop',t=>{const w=TAU*t/.8;return inside(t,{big:.03*sin(2*w),apart:.09+.03*sin(w),shake:sin(4*w)*.7,x:2.5*sin(w),roll:5*sin(w-.4),yaw:4*sin(2*w),face:.25+.2*sin(w),y:1.5*sin(2*w)})});
  // the faces press out from inside, the shell gives and closes again, gives further, and the legs set themselves
  const brace=map(g.legs,n=>{const i=ORDER.indexOf(n);return way(out(n,TUCK),[.18+i*.1,.38+i*.1,out(n,-6),{h:16}])});
  const strain=flow([0,.05],[.18,.8],[.32,.2],[.52,1.2],[.66,.4],[.86,1.7],[.98,1],[1.2,2.4]);
- const hatching=t=>{const k=strain(t),P=inside(t,{apart:.13*k,big:.03*k,shake:tremble(t,.1,1.2,7)*.9,x:tremble(t,.1,1.2,3)*4,roll:tremble(t,.1,1.2,3.4)*7,pitch:-5*k,face:.35*k,y:-6*ease(t/1.2)-3*k});P.feet=map(g.legs,n=>brace[n](t));P.bones={...P.bones,...jaws(.5*k)};return P};
+ const hatching=t=>{const k=strain(t),P=inside(t,{apart:.2*k,big:.05*k,shake:tremble(t,.1,1.2,7)*1.4,x:tremble(t,.1,1.2,3)*9,roll:tremble(t,.1,1.2,3.4)*16,pitch:-9*k,face:.45*k,y:-6*ease(t/1.2)-6*k});P.feet=map(g.legs,n=>brace[n](t));P.bones={...P.bones,...jaws(.5*k)};return P};
  once('cocoon_hatch',hatching,'hold');
  // the shell is flung off; the hub heaves up on one leg after another and hauls the knot after it, last of all
- {const T=TIMES.cocoon_burst[1],y=flow([0,SIT-13.2],[.1,-38],[.42,10],[.62,13],[.86,-10],[1.12,3],[T,0]),h=flow([0,LOW],[.16,2],[.34,8],[.78,70],[.98,56],[1.2,67],[T,DROP]),H=hatching(1.2),rz=flow([0,H.knot.r[2]],[.33,-12],[.74,14],[1.1,-6],[T,0]),bx=flow([0,H.body.p[0]],[.3,0],[T,0]),bz=flow([0,H.body.r[2]],[.3,-3.6],[.7,4.2],[1.05,-1.8],[T,0]),sx=flow([0,H.knot.p[0]],[.3,-6],[.7,7],[1.05,-3],[T,0]);
- once('cocoon_burst',t=>({body:{p:[bx(t),y(t),0],r:[0,0,bz(t)]},feet:map(g.legs,n=>way(out(n,-6),[.06+ORDER.indexOf(n)*.055,.3+ORDER.indexOf(n)*.055,O,{h:26}])(t)),knot:{p:[sx(t),h(t)-(DROP-lowered('cocoon_burst',t)),0],r:[-12*flow([0,1],[.3,-1],[.8,1],[1.1,-.3],[T,0])(t),0,rz(t)]},
-  bones:{...faces(i=>flow([0,.84],[.16,1.7],[.6,1.3],[1,.3],[T,0])(t-.01*i)),...jaws(flow([0,1.2],[.14,1.7],[.6,1.3],[.9,0],[T,0])(t)),...shell(flow([0,.31],[.2,1.3],[.6,1.8],[T,1.8])(t),flow([0,1.07],[.2,1.12],[.42,.9],[.7,0],[T,0])(t))}}));}
+ {const T=TIMES.cocoon_burst[1],y=flow([0,SIT-20.4],[.1,-42],[.42,10],[.62,13],[.86,-10],[1.12,3],[T,0]),h=flow([0,LOW],[.16,2],[.34,8],[.78,70],[.98,56],[1.2,67],[T,DROP]),H=hatching(1.2),rz=flow([0,H.knot.r[2]],[.33,-12],[.74,14],[1.1,-6],[T,0]),bx=flow([0,H.body.p[0]],[.3,0],[T,0]),bz=flow([0,H.body.r[2]],[.3,-3.6],[.7,4.2],[1.05,-1.8],[T,0]),sx=flow([0,H.knot.p[0]],[.3,-6],[.7,7],[1.05,-3],[T,0]);
+ once('cocoon_burst',t=>({body:{p:[bx(t),y(t),0],r:[0,0,bz(t)]},feet:map(g.legs,n=>way(out(n,-6),[.06+ORDER.indexOf(n)*.055,.3+ORDER.indexOf(n)*.055,O,{h:26}])(t)),knot:{p:[sx(t),h(t)-(DROP-lowered('cocoon_burst',t)),0],r:[flow([0,H.knot.r[0]],[.3,12],[.8,-12],[1.1,4],[T,0])(t),0,rz(t)]},
+  bones:{...faces(i=>flow([0,1.08],[.16,1.8],[.6,1.3],[1,.3],[T,0])(t-.01*i)),...jaws(flow([0,1.2],[.14,1.7],[.6,1.3],[.9,0],[T,0])(t)),...shell(flow([0,.48],[.2,1.3],[.6,1.8],[T,1.8])(t),flow([0,1.12],[.2,1.15],[.42,.9],[.7,0],[T,0])(t))}}));}
 
  // ---- torn out: all eight legs give way outward, and the knot lies on its side beneath them and gasps
  const FLAT=-50,LIE={z:-13,pitch:24,roll:52},SPREAD=22,PAW=1.6;
@@ -151,11 +152,6 @@ export function mawMoves(m){
  const HURT=1.15,jolt=flow([0,0],[.13,1],[.42,-.55],[.74,.26],[HURT,0]);
  make('hurt',HURT,'once',t=>({body:{p:[-6*jolt(t),-16*Math.max(0,jolt(t)),13*flow([0,0],[.12,1],[.5,.2],[HURT,0])(t)],r:[-5*jolt(t),0,4*jolt(t)]},feet:steps({leg_1_left:way(O,[.12,.38,[-12,0,9],{h:20}],[.7,1.02,O,{h:12}]),blade_right:way(O,[.2,.46,[9,0,10],{h:24}],[.8,1.1,O,{h:13}])})(t),knot:{p:[-10*jolt(t-.04),0,30*jolt(t-.04)],r:[-34*jolt(t-.06),20*jolt(t-.1),12*jolt(t-.06)]},
   bones:{...faces(i=>1.1*Math.max(0,jolt(t-.04-.015*i))),...jaws(1.4*Math.max(0,jolt(t-.06)))}}));
- // on top of walking, only what hangs is thrown: the legs keep their step
- const thrown=['abdomen','head','strand',...PART.map((_,i)=>'face_'+(i+1)),'jaw_right','jaw_left'];
- A.shrug={...A.hurt,keys:Object.fromEntries(thrown.map(n=>[n,A.hurt.keys[n]]))};
- A.shrug_cocoon=g.bake('shrug_cocoon',.7,'once',t=>{const k=flow([0,0],[.09,1],[.24,-.45],[.42,.2],[.7,0])(t);return{bones:{shell_right:{r:[0,0,-6*Math.max(0,k)],p:[2*k,0,0]},shell_left:{r:[0,0,6*Math.max(0,k)],p:[-2*k,0,0]}}}},{only:1});
- A.shrug_back=g.bake('shrug_back',.8,'once',t=>{const k=flow([0,0],[.1,1],[.3,-.3],[.5,.1],[.8,0])(t);return{bones:{...faces(i=>.4+.8*k*(1-.06*i)),...jaws(.7+.9*k)}}},{only:1});
 
  // ---- arriving: a heap on the ground. The legs open one by one, it gets up on them, and then hauls up its weight
  {const T=ARRIVE,CURL=70,y=flow([0,-58],[.5,-60],[1.0,-46],[1.7,-8],[1.95,8],[2.2,-3],[T,0]),h=flow([0,-54],[1.15,-54],[1.5,-44],[1.98,7],[2.2,-6],[T,0]);

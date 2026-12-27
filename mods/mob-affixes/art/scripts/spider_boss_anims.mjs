@@ -14,7 +14,7 @@ const CHAINS={netherite:[['cocoon_spin','cocoon'],['cocoon','cocoon_hatch'],['co
 const REST=['slash','web_pounce','silk_spit','silk_lash','ambush_drop','enrage','cocoon_burst','cocoon_rise','hurt'];
 
 export function check(m,g){const kind=g.star?'star':'netherite',bad=[];
- for(const[name,A]of Object.entries(m.anims)){if(/^shrug|^climb/.test(name))continue;
+ for(const[name,A]of Object.entries(m.anims)){if(/^climb/.test(name))continue;
   const r=g.check(name,{speed:name=='walk'?m.speeds.walk*16:0,drop:g.star?t=>lowered(name,t):undefined}),say=(what,v,at)=>bad.push(`${m.id} ${name}: ${what} ${v.toFixed(2)} (${at})`);
   if(r.slide>SLIDE&&!RUNS.test(name))say('foot slides',r.slide,r.slideAt);
   if(r.foot<-SINK)say('foot sinks in',r.foot,r.footAt);if(r.floor<-SINK)say('body sinks in',r.floor,r.floorAt);
