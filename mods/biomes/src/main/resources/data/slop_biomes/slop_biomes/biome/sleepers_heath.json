@@ -77,10 +77,10 @@
     }
   },
   "mood": {
-    "grass": "#aa7fbd",
-    "leaves": "#9b7489",
-    "sky": "#80899b",
-    "fog": "#b1afb9",
+    "grass": "#986fa3",
+    "leaves": "#896470",
+    "sky": "#777e8e",
+    "fog": "#a39fa9",
     "water": "#526184",
     "water_fog": "#252c4a",
     "temperature": 0.55,
