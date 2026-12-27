@@ -2,15 +2,15 @@
   "still": "headbutt.webp",
   "width": 960,
   "height": 540,
-  "filmed": "2026-12-26",
+  "filmed": "2026-12-27",
   "from": [
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/animations/look/creeper/creeper_nether_star.animation.json#animations/headbutt",
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/geo/look/creeper/creeper_nether_star.geo.json",
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/creeper/creeper_nether_star.png",
     "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/CataclysmMoves.java#Headbutt"
   ],
-  "fingerprint": "861fafc376409fb1",
+  "fingerprint": "be2ea09753c408e1",
   "video": "headbutt.mp4",
-  "asset": "creeper-nether_star-headbutt-de0169b5.mp4",
-  "sha256": "de0169b51789e4b62fab3edc82bca71bf8ff5b5518dc3efa6adc93fc68192376"
+  "asset": "creeper-nether_star-headbutt-36694050.mp4",
+  "sha256": "3669405000b2d913ed399fda22f099921308b8884aa7d2368a10bb6c55e47924"
 }

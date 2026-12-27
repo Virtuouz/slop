@@ -1,5 +1,11 @@
 # Unreleased
 
+- The Bloodfire Behemoth and World-Ender gather for a headbutt for at least 0.9 and
+  1.1 seconds respectively, up from half a second. They take longer to recover from that
+  blow, Ember Spit, their roar and rekindling. Damage per hit stays the same.
+- Both creeper bosses breathe through their warnings, brace on their fists and draw fire
+  up from the chest. You can see both pulses after the blast. They stagger on a hit and
+  take 3.4 and 4 seconds to fall when killed.
 - The custom models of Netherite and Nether Star bosses flash red about half as strongly on a hit.
 - Slop Biomes can raise or lower the share of elites at a spawn site, also for individual
   families. Without it the chances stay as before. Needs Slop Core 0.37.0.

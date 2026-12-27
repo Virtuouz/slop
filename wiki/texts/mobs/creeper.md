@@ -36,7 +36,7 @@ animation: burnt_out
 It survives its first blast with {health%} of its health. Then it stands burnt out for {burnt_out_seconds} s and takes {damage_multiplier} times the damage. The next blast is its last.
 
 ## headbutt
-Its normal attack, straight ahead at whoever is close.
+The Behemoth shifts its weight onto one fist. World-Ender pulls its whole back into an arch. Step to the side as it draws back. The head comes down fast.
 
 ## cataclysm
 A huge blast all around it, which it survives. A ring on the ground shows how far it reaches. Get out of it, then attack: the blast uses up all its fire.
@@ -48,14 +48,14 @@ It leaps at a marked spot, usually at the player farthest away, and burns whoeve
 A short, wide cone of fire from its jaws. It stops turning well before the fire comes, so go to its side or behind it.
 
 ## ember_spit
-It lobs up to {count} gobs of magma at marked places. They stay as burning pools for {zone_seconds} s and take away your room.
+It draws one long breath and lobs up to {count} gobs of magma at marked places. They stay as burning pools for {zone_seconds} s and take away your room.
 
 ## fissure
 It stamps, and a crack runs toward its target and erupts block by block. Step out of its line. Enraged, the crack forks into {enraged_cracks}.
 
 ## enrage
-The core breaks open further. From now on two smaller pulses follow each great blast, and its fissures fork.
+The core breaks open further. From now on its fissures fork. After each great blast it draws breath twice more. Stay clear through both pulses.
 
 ## weak: Burnt Out
 animation: burnout
-Each move burns up some of its fire, and the great blast burns all of it. Then it goes cold, takes {vulnerable_damage_multiplier} times the damage and crawls to the nearest flame. Nothing relights it for the first {burnt_out_grace_seconds} s. After that, keep it away from fire, or pour water on it to keep it cold for longer.
+Each move burns up some of its fire, and the great blast burns all of it. Then it goes cold, takes {vulnerable_damage_multiplier} times the damage and crawls to the nearest flame. Nothing relights it for the first {burnt_out_grace_seconds} s. After that, keep it away from fire, or pour water on it to keep it cold for longer. When the fire catches behind its ribs, step outside the ring before it flares.

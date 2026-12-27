@@ -12,13 +12,13 @@ Made by `testbed/film/measure.py`: don't edit it here, but `testbed/film/verdict
   guess: too short, no echo, all at once, doesn't come home. Numbers can't see beauty or character, so film the move
   before working on it.
 
-The looks from Leather to Netherite were not filmed. Their `attack` and `death` keep to the times of the game.
+The two giant creepers have their own death times. The smaller looks from Leather to Diamond still use the game’s timing.
 
 | Verdict | Seen on film | From numbers only |
 | --- | --- | --- |
-| Fine | 86 | 468 |
-| Touch up | 27 | 159 |
-| Make anew | 2 | 8 |
+| Fine | 103 | 589 |
+| Touch up | 27 | 202 |
+| Make anew | 1 | 13 |
 
 ## Aveline
 
@@ -185,6 +185,7 @@ The looks from Leather to Netherite were not filmed. Their `attack` and `death` 
 | `face_open` | 2.5 s | 0.95, 1.55 | 4 of 255 | 0.03 | 0 s | 83 | Fine | numbers |  |
 | `farewell` | 5 s | 0.9, 3 | 49 of 255 | 1.74 | 0.6 s | 48 | Fine | film | the crossed arms are hers alone |
 | `death` | 0.9 s | 0.2, 0.25 | 308 of 255 | 0.08 | 0 s |  | Touch up | numbers | all bones set off at once |
+| `rise` | 4 s | 1.6, 1.7 | 227 of 255 | 1.4 | 1.5 s |  | Fine | numbers |  |
 
 ## Celophane arm
 
@@ -202,6 +203,216 @@ The looks from Leather to Netherite were not filmed. Their `attack` and `death` 
 | `rest_right` | 2 s | loop | 14 of 80 | 0.54 | 0.55 s |  | Fine | numbers | its fingers tap once |
 | `fist_right` | 2.7 s | 1.4, 1.2 | 16 of 80 | 5.06 | 0.28 s |  | Fine | numbers | closes from the little finger, one blow, opens where it lies |
 | `back_right` | 1.7 s | 1.3, 0.35 | 35 of 80 | 3.23 | 0.5 s |  | Fine | numbers | the wrist goes first, the fingers are drawn in last |
+
+## Celophane cosmos
+
+40 blocks tall.
+
+| Move | Length | Before, after | Bones | Pace | Spread | Left out | Verdict | From | Why |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `doom_start` | 3 s | 0.25, 2.3 | 103 of 99 | 2.61 | 0.7 s |  | Fine | numbers |  |
+| `doom` | 4 s | loop | 73 of 99 | 0.27 | 0.55 s | 1 | Fine | numbers |  |
+| `doom_limp_left` | 4 s | loop | 54 of 99 | 0.27 | 1.15 s | 4 | Fine | numbers |  |
+| `doom_limp_right` | 4 s | loop | 54 of 99 | 0.27 | 1.15 s | 3 | Fine | numbers |  |
+| `doom_hit_left` | 1.3 s | 0.15, 1.05 | 19 of 99 | 0.6 | 0.1 s | 23 | Fine | numbers |  |
+| `doom_last_hit_left` | 1.3 s | 0.15, 1.05 | 19 of 99 | 0.6 | 0.1 s | 23 | Fine | numbers |  |
+| `doom_down_left` | 2.2 s | 0.8, 0.2 | 83 of 99 | 2.45 | 0.98 s |  | Fine | numbers |  |
+| `doom_down_left_beam` | 2.2 s | 0.8, 0.2 | 83 of 99 | 2.46 | 0.98 s |  | Fine | numbers |  |
+| `doom_limp_left_beam_wait` | 4 s | loop | 54 of 99 | 0.27 | 1.15 s | 4 | Fine | numbers |  |
+| `doom_hit_right` | 1.3 s | 0.15, 1.05 | 19 of 99 | 0.64 | 0.1 s | 23 | Fine | numbers |  |
+| `doom_last_hit_right` | 1.3 s | 0.15, 1.05 | 19 of 99 | 0.64 | 0.1 s | 23 | Fine | numbers |  |
+| `doom_down_right` | 2.2 s | 0.8, 0.2 | 83 of 99 | 2.44 | 0.98 s |  | Fine | numbers |  |
+| `doom_down_right_beam` | 2.2 s | 0.8, 0.2 | 83 of 99 | 2.44 | 0.98 s |  | Fine | numbers |  |
+| `doom_limp_right_beam_wait` | 4 s | loop | 54 of 99 | 0.27 | 1.15 s | 3 | Fine | numbers |  |
+| `doom_broken` | 2.5 s | 0.95, 1.1 | 113 of 99 | 2.87 | 0.83 s |  | Fine | numbers |  |
+| `doom_broken_left` | 2.5 s | 0.95, 1.1 | 112 of 99 | 2.86 | 0.83 s |  | Fine | numbers |  |
+| `doom_broken_right` | 2.5 s | 0.95, 1.25 | 112 of 99 | 2.13 | 0.83 s |  | Fine | numbers |  |
+| `doom_hurt` | 0.9 s | 0.05, 0.85 | 2 of 99 | 0.1 | 0 s | 41 | Fine | numbers |  |
+| `doom_face_open` | 2.5 s | 2.3, 0.2 | 77 of 99 | 0.27 | 0.6 s | 1 | Fine | numbers |  |
+| `doom_beam_charge` | 8 s | 7.95, 0.05 | 80 of 99 | 0.44 | 1.2 s | 1 | Fine | numbers |  |
+| `doom_beam_fire` | 1 s | loop | 36 of 99 | 1.03 | 0 s | 2 | Fine | numbers |  |
+| `doom_beam_end` | 2.8 s | 2.3, 0.5 | 80 of 99 | 0.27 | 1 s | 1 | Fine | numbers |  |
+| `doom_limp_left_face_open` | 2.5 s | 2.35, 0.15 | 58 of 99 | 0.27 | 1.15 s | 4 | Fine | numbers |  |
+| `doom_limp_left_beam_charge` | 8 s | 7.95, 0.05 | 61 of 99 | 0.44 | 1.3 s | 4 | Fine | numbers |  |
+| `doom_limp_left_beam_fire` | 1 s | loop | 21 of 99 | 1.03 | 0 s | 4 | Fine | numbers |  |
+| `doom_limp_left_beam_end` | 2.8 s | 2.35, 0.45 | 61 of 99 | 0.27 | 1.15 s | 4 | Fine | numbers |  |
+| `doom_limp_right_face_open` | 2.5 s | 2.25, 0.25 | 58 of 99 | 0.27 | 1.05 s | 3 | Fine | numbers |  |
+| `doom_limp_right_beam_charge` | 8 s | 7.95, 0.05 | 61 of 99 | 0.44 | 1.25 s | 3 | Fine | numbers |  |
+| `doom_limp_right_beam_fire` | 1 s | loop | 21 of 99 | 1.03 | 0 s | 3 | Fine | numbers |  |
+| `doom_limp_right_beam_end` | 2.8 s | 2.25, 0.55 | 61 of 99 | 0.27 | 1.05 s | 3 | Fine | numbers |  |
+| `bowed` | 4 s | loop | 21 of 99 | 0.02 | 0.1 s |  | Fine | numbers |  |
+| `always` | 16 s | loop | 21 of 99 | 0.06 | 2.67 s | 42 | Fine | numbers |  |
+| `idle` | 16 s | loop | 49 of 99 | 0.02 | 1.5 s |  | Fine | numbers |  |
+| `walk` | 8 s | loop | 22 of 99 | 0.05 | 1.5 s | 32 | Fine | numbers |  |
+| `weak_start` | 2.5 s | 1.25, 1.15 | 71 of 99 | 0.81 | 0.5 s |  | Fine | numbers |  |
+| `weak` | 4 s | loop | 21 of 99 | 0.02 | 0.1 s |  | Fine | numbers |  |
+| `weak_end` | 2.5 s | 1.1, 1.3 | 71 of 99 | 0.81 | 0.6 s |  | Fine | numbers |  |
+| `phase` | 4.5 s | 3.6, 0.6 | 79 of 99 | 1.65 | 1.77 s |  | Touch up | numbers | no echo |
+| `beam_charge` | 12 s | 0.2, 2.3 | 81 of 99 | 2.96 | 1.15 s |  | Fine | numbers |  |
+| `beam_fire` | 1 s | loop | 6 of 99 | 1.03 | 0 s |  | Fine | numbers |  |
+| `beam_end` | 2.8 s | 0.25, 2.35 | 81 of 99 | 1.13 | 1.43 s |  | Fine | numbers |  |
+| `hurt` | 0.9 s | 0.05, 0.85 | 4 of 99 | 0.08 | 0 s | 41 | Fine | numbers |  |
+| `weak_hurt` | 0.9 s | 0.05, 0.85 | 4 of 99 | 0.08 | 0 s | 41 | Fine | numbers |  |
+| `arm_in_left` | 2.6 s | 0.6, 1.6 | 68 of 99 | 2.21 | 0.47 s |  | Fine | numbers |  |
+| `arm_held_left` | 4 s | loop | 24 of 99 | 0.01 | 0 s |  | Fine | numbers |  |
+| `arm_out_left` | 2.6 s | 1.45, 0.55 | 67 of 99 | 1.81 | 0.93 s |  | Fine | numbers |  |
+| `arm_in_right` | 2.6 s | 0.2, 1.9 | 68 of 99 | 2.87 | 0.5 s |  | Fine | numbers |  |
+| `arm_held_right` | 4 s | loop | 24 of 99 | 0.01 | 0 s |  | Fine | numbers |  |
+| `arm_out_right` | 2.6 s | 1.8, 0.2 | 67 of 99 | 2.08 | 0.9 s |  | Fine | numbers |  |
+| `lightning_wave_left` | 1.5 s | 0.45, 0.8 | 62 of 99 | 2.22 | 0.33 s |  | Touch up | numbers | short for 40 blocks, no echo |
+| `lightning_reach_left` | 1.5 s | 0.5, 0.8 | 62 of 99 | 2.22 | 0.42 s |  | Touch up | numbers | short for 40 blocks, no echo |
+| `lightning_lift_left` | 0.8 s | 0.5, 0.3 | 66 of 99 | 0.51 | 0.33 s |  | Touch up | numbers | short for 40 blocks, no echo |
+| `lightning_down_left` | 2.1 s | 1.75, 0.2 | 66 of 99 | 2.1 | 0.75 s |  | Fine | numbers |  |
+| `lightning_again_left` | 0.8 s | 0.45, 0.35 | 69 of 99 | 1.05 | 0.25 s |  | Make anew | numbers | short for 40 blocks, no echo, all bones set off at once |
+| `lightning_upbeat_left` | 1.5 s | 1.1, 0.2 | 62 of 99 | 1.19 | 0.65 s |  | Touch up | numbers | short for 40 blocks, no echo |
+| `lightning_rise_left` | 0.8 s | 0.5, 0.3 | 65 of 99 | 0.51 | 0.25 s |  | Touch up | numbers | short for 40 blocks, all bones set off at once |
+| `lightning_inward_left` | 0.8 s | 0.35, 0.45 | 55 of 99 | 0.58 | 0.15 s |  | Touch up | numbers | short for 40 blocks, all bones set off at once |
+| `lightning_outward_left` | 0.8 s | 0, 0.8 | 52 of 99 | 0.49 | 0.22 s |  | Touch up | numbers | short for 40 blocks, all bones set off at once |
+| `lightning_last_left_out` | 0.8 s | 0.3, 0.5 | 70 of 99 | 1.42 | 0.28 s |  | Touch up | numbers | short for 40 blocks, all bones set off at once |
+| `lightning_last_left_in` | 0.8 s | 0.3, 0.5 | 67 of 99 | 1.41 | 0.28 s |  | Touch up | numbers | short for 40 blocks, all bones set off at once |
+| `lightning_fade_left` | 3.6 s | 2.75, 0.6 | 69 of 99 | 0.85 | 0.4 s |  | Touch up | numbers | no echo |
+| `lightning_wave_right` | 1.5 s | 0.3, 0.95 | 62 of 99 | 2.1 | 0.3 s |  | Touch up | numbers | short for 40 blocks |
+| `lightning_reach_right` | 1.5 s | 0.15, 1.15 | 62 of 99 | 2.64 | 0.3 s |  | Touch up | numbers | short for 40 blocks |
+| `lightning_lift_right` | 0.8 s | 0.5, 0.3 | 66 of 99 | 0.52 | 0.33 s |  | Touch up | numbers | short for 40 blocks, no echo |
+| `lightning_down_right` | 2.1 s | 1.6, 0.35 | 66 of 99 | 1.59 | 0.75 s |  | Fine | numbers |  |
+| `lightning_again_right` | 0.8 s | 0.45, 0.35 | 69 of 99 | 1.1 | 0.25 s |  | Make anew | numbers | short for 40 blocks, no echo, all bones set off at once |
+| `lightning_upbeat_right` | 1.5 s | 0.3, 0.95 | 62 of 99 | 2.1 | 0.55 s |  | Touch up | numbers | short for 40 blocks |
+| `lightning_rise_right` | 0.8 s | 0.5, 0.3 | 65 of 99 | 0.52 | 0.28 s |  | Touch up | numbers | short for 40 blocks, all bones set off at once |
+| `lightning_inward_right` | 0.8 s | 0.35, 0.45 | 55 of 99 | 0.61 | 0.15 s |  | Touch up | numbers | short for 40 blocks, all bones set off at once |
+| `lightning_outward_right` | 0.8 s | 0, 0.8 | 52 of 99 | 0.51 | 0.22 s |  | Touch up | numbers | short for 40 blocks, all bones set off at once |
+| `lightning_last_right_out` | 0.8 s | 0.3, 0.5 | 70 of 99 | 1.54 | 0.28 s |  | Touch up | numbers | short for 40 blocks, all bones set off at once |
+| `lightning_last_right_in` | 0.8 s | 0.3, 0.5 | 67 of 99 | 1.53 | 0.28 s |  | Touch up | numbers | short for 40 blocks, all bones set off at once |
+| `lightning_fade_right` | 3.6 s | 2.85, 0.5 | 69 of 99 | 0.88 | 0.4 s |  | Touch up | numbers | no echo |
+| `lightning_hurt` | 0.4 s | 0, 0.4 | 1 of 99 | 0.13 | 0 s | 41 | Fine | numbers |  |
+| `spawn` | 2.5 s | 1.9, 0.55 | 49 of 99 | 1.29 | 0.15 s | 5 | Touch up | numbers | all bones set off at once |
+| `face_open` | 2.5 s | 0.95, 1.55 | 4 of 99 | 0.02 | 0 s | 42 | Fine | numbers |  |
+| `farewell` | 5 s | 0.45, 0.95 | 55 of 99 | 1.44 | 0.6 s | 3 | Fine | numbers |  |
+| `death` | 0.9 s | 0.25, 0.65 | 151 of 99 | 0.07 | 0 s | 3 | Touch up | numbers | all bones set off at once |
+| `rise` | 4 s | 3.2, 0.05 | 60 of 99 | 1.15 | 1.23 s | 1 | Fine | numbers |  |
+| `descend` | 4 s | 3.45, 0.35 | 55 of 99 | 1.38 | 1.67 s | 1 | Fine | numbers |  |
+| `false_death` | 6.4 s | 0.15, 0.65 | 231 of 99 | 2.38 | 0.57 s | 3 | Fine | numbers |  |
+
+## Celophane cosmos arm
+
+4.1 blocks tall.
+
+| Move | Length | Before, after | Bones | Pace | Spread | Left out | Verdict | From | Why |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `out_left` | 1.6 s | 0.25, 1.3 | 35 of 80 | 2.63 | 0.32 s |  | Fine | numbers |  |
+| `strike_left` | 2.2 s | 1.2, 0.4 | 16 of 80 | 9.3 | 0.1 s |  | Touch up | numbers | all bones set off at once |
+| `rest_left` | 2 s | loop | 14 of 80 | 0.71 | 0.55 s |  | Fine | numbers |  |
+| `fist_left` | 2.7 s | 1.4, 1.2 | 16 of 80 | 5.48 | 0.28 s |  | Fine | numbers |  |
+| `back_left` | 1.7 s | 1.3, 0.35 | 35 of 80 | 3.27 | 0.5 s |  | Touch up | numbers | no echo |
+| `out_right` | 1.6 s | 0.25, 1.3 | 35 of 80 | 2.63 | 0.32 s |  | Fine | numbers |  |
+| `strike_right` | 2.2 s | 1.1, 0.4 | 16 of 80 | 10.24 | 0.1 s |  | Touch up | numbers | all bones set off at once |
+| `rest_right` | 2 s | loop | 14 of 80 | 0.71 | 0.55 s |  | Fine | numbers |  |
+| `fist_right` | 2.7 s | 1.4, 1.2 | 16 of 80 | 6.33 | 0.28 s |  | Fine | numbers |  |
+| `back_right` | 1.7 s | 1.35, 0.35 | 35 of 80 | 3.27 | 0.5 s |  | Touch up | numbers | no echo |
+
+## Celophane veil
+
+40 blocks tall.
+
+| Move | Length | Before, after | Bones | Pace | Spread | Left out | Verdict | From | Why |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `doom_start` | 3 s | 0.2, 2.45 | 118 of 121 | 2.02 | 1.5 s |  | Fine | numbers |  |
+| `doom` | 4 s | loop | 82 of 121 | 0.42 | 0.8 s | 1 | Fine | numbers |  |
+| `doom_limp_left` | 4 s | loop | 63 of 121 | 0.42 | 0.95 s | 4 | Fine | numbers |  |
+| `doom_limp_right` | 4 s | loop | 63 of 121 | 0.42 | 0.85 s | 3 | Fine | numbers |  |
+| `doom_hit_left` | 1.3 s | 0.15, 1.05 | 19 of 121 | 0.6 | 0.1 s | 48 | Fine | numbers |  |
+| `doom_last_hit_left` | 1.3 s | 0.15, 1.05 | 19 of 121 | 0.62 | 0.1 s | 48 | Fine | numbers |  |
+| `doom_down_left` | 2.2 s | 0.75, 0.3 | 106 of 121 | 2.12 | 0.98 s |  | Fine | numbers |  |
+| `doom_down_left_beam` | 2.2 s | 0.75, 0.35 | 106 of 121 | 2.12 | 0.98 s |  | Fine | numbers |  |
+| `doom_limp_left_beam_wait` | 4 s | loop | 63 of 121 | 0.42 | 0.95 s | 4 | Fine | numbers |  |
+| `doom_hit_right` | 1.3 s | 0.15, 1.05 | 19 of 121 | 0.61 | 0.1 s | 48 | Fine | numbers |  |
+| `doom_last_hit_right` | 1.3 s | 0.15, 1.05 | 19 of 121 | 0.63 | 0.1 s | 48 | Fine | numbers |  |
+| `doom_down_right` | 2.2 s | 0.8, 0.25 | 105 of 121 | 2.06 | 0.98 s |  | Fine | numbers |  |
+| `doom_down_right_beam` | 2.2 s | 0.8, 0.3 | 105 of 121 | 2.06 | 0.98 s |  | Fine | numbers |  |
+| `doom_limp_right_beam_wait` | 4 s | loop | 63 of 121 | 0.42 | 0.85 s | 3 | Fine | numbers |  |
+| `doom_broken` | 2.5 s | 0.55, 1.75 | 128 of 121 | 2.12 | 0.9 s |  | Fine | numbers |  |
+| `doom_broken_left` | 2.5 s | 0.55, 1.75 | 127 of 121 | 2.1 | 0.87 s |  | Fine | numbers |  |
+| `doom_broken_right` | 2.5 s | 1.25, 1.05 | 127 of 121 | 2.03 | 0.83 s |  | Fine | numbers |  |
+| `doom_hurt` | 0.9 s | 0.05, 0.85 | 2 of 121 | 0.29 | 0 s | 66 | Fine | numbers |  |
+| `doom_face_open` | 2.5 s | 0.55, 1.95 | 86 of 121 | 0.42 | 0.7 s | 1 | Fine | numbers |  |
+| `doom_beam_charge` | 8 s | 3.85, 4.15 | 89 of 121 | 0.7 | 0.85 s | 1 | Fine | numbers |  |
+| `doom_beam_fire` | 1 s | loop | 35 of 121 | 1.68 | 0 s | 1 | Fine | numbers |  |
+| `doom_beam_end` | 2.8 s | 0.55, 2.25 | 89 of 121 | 0.42 | 0.85 s | 1 | Fine | numbers |  |
+| `doom_limp_left_face_open` | 2.5 s | 0.5, 2 | 67 of 121 | 0.42 | 0.95 s | 4 | Fine | numbers |  |
+| `doom_limp_left_beam_charge` | 8 s | 3.75, 4.25 | 70 of 121 | 0.71 | 1.05 s | 4 | Fine | numbers |  |
+| `doom_limp_left_beam_fire` | 1 s | loop | 20 of 121 | 1.68 | 0 s | 4 | Fine | numbers |  |
+| `doom_limp_left_beam_end` | 2.8 s | 0.5, 2.3 | 70 of 121 | 0.42 | 0.95 s | 4 | Fine | numbers |  |
+| `doom_limp_right_face_open` | 2.5 s | 0.5, 2 | 67 of 121 | 0.42 | 0.85 s | 3 | Fine | numbers |  |
+| `doom_limp_right_beam_charge` | 8 s | 3.7, 4.3 | 70 of 121 | 0.7 | 0.95 s | 3 | Fine | numbers |  |
+| `doom_limp_right_beam_fire` | 1 s | loop | 20 of 121 | 1.68 | 0 s | 3 | Fine | numbers |  |
+| `doom_limp_right_beam_end` | 2.8 s | 0.5, 2.3 | 70 of 121 | 0.42 | 0.85 s | 3 | Fine | numbers |  |
+| `bowed` | 4 s | loop | 45 of 121 | 0.21 | 1.3 s |  | Fine | numbers |  |
+| `always` | 16 s | loop | 11 of 121 | 0.11 | 2.67 s | 67 | Fine | numbers |  |
+| `idle` | 16 s | loop | 77 of 121 | 0.03 | 1.5 s |  | Fine | numbers |  |
+| `walk` | 8 s | loop | 49 of 121 | 0.07 | 1.5 s | 35 | Fine | numbers |  |
+| `weak_start` | 2.5 s | 1, 1.3 | 86 of 121 | 1.29 | 0.5 s |  | Fine | numbers |  |
+| `weak` | 4 s | loop | 45 of 121 | 0.21 | 1.3 s |  | Fine | numbers |  |
+| `weak_end` | 2.5 s | 1.25, 1.05 | 86 of 121 | 1.29 | 0.6 s |  | Fine | numbers |  |
+| `phase` | 4.5 s | 2.35, 1.75 | 93 of 121 | 2.24 | 1.77 s |  | Fine | numbers |  |
+| `beam_charge` | 12 s | 0.2, 11.7 | 95 of 121 | 2.03 | 0.9 s |  | Fine | numbers |  |
+| `beam_fire` | 1 s | loop | 5 of 121 | 1.68 | 0 s |  | Fine | numbers |  |
+| `beam_end` | 2.8 s | 2.25, 0.35 | 95 of 121 | 0.98 | 0.9 s |  | Fine | numbers |  |
+| `hurt` | 0.9 s | 0.05, 0.85 | 4 of 121 | 0.28 | 0 s | 66 | Fine | numbers |  |
+| `weak_hurt` | 0.9 s | 0.05, 0.85 | 4 of 121 | 0.25 | 0 s | 66 | Fine | numbers |  |
+| `arm_in_left` | 2.6 s | 0.55, 1.85 | 78 of 121 | 1.58 | 0.5 s |  | Fine | numbers |  |
+| `arm_held_left` | 4 s | loop | 24 of 121 | 0.06 | 0.3 s |  | Fine | numbers |  |
+| `arm_out_left` | 2.6 s | 1.8, 0.6 | 69 of 121 | 1.18 | 0.95 s |  | Fine | numbers |  |
+| `arm_in_right` | 2.6 s | 0.2, 1.85 | 78 of 121 | 2.27 | 0.38 s |  | Fine | numbers |  |
+| `arm_held_right` | 4 s | loop | 24 of 121 | 0.06 | 0.3 s |  | Fine | numbers |  |
+| `arm_out_right` | 2.6 s | 2.15, 0.2 | 69 of 121 | 2.01 | 1.02 s |  | Fine | numbers |  |
+| `lightning_wave_left` | 1.5 s | 0.4, 0.95 | 69 of 121 | 1.64 | 0.52 s |  | Touch up | numbers | short for 40 blocks |
+| `lightning_reach_left` | 1.5 s | 0.4, 0.95 | 69 of 121 | 1.64 | 0.45 s |  | Touch up | numbers | short for 40 blocks |
+| `lightning_lift_left` | 0.8 s | 0.15, 0.65 | 65 of 121 | 0.69 | 0.23 s |  | Make anew | numbers | short for 40 blocks, no echo, all bones set off at once |
+| `lightning_down_left` | 2.1 s | 0.75, 1.2 | 76 of 121 | 1.18 | 0.4 s |  | Fine | numbers |  |
+| `lightning_again_left` | 0.8 s | 0.3, 0.5 | 82 of 121 | 2.72 | 0.18 s |  | Make anew | numbers | short for 40 blocks, no echo, all bones set off at once |
+| `lightning_upbeat_left` | 1.5 s | 0.5, 0.95 | 69 of 121 | 0.63 | 0.6 s |  | Touch up | numbers | short for 40 blocks |
+| `lightning_rise_left` | 0.8 s | 0.15, 0.65 | 64 of 121 | 0.69 | 0.25 s |  | Touch up | numbers | short for 40 blocks, all bones set off at once |
+| `lightning_inward_left` | 0.8 s | 0.35, 0.45 | 68 of 121 | 0.66 | 0.12 s |  | Touch up | numbers | short for 40 blocks, all bones set off at once |
+| `lightning_outward_left` | 0.8 s | 0.6, 0.2 | 65 of 121 | 0.56 | 0.22 s |  | Touch up | numbers | short for 40 blocks, all bones set off at once |
+| `lightning_last_left_out` | 0.8 s | 0.3, 0.5 | 84 of 121 | 1.65 | 0.3 s |  | Touch up | numbers | short for 40 blocks |
+| `lightning_last_left_in` | 0.8 s | 0.3, 0.5 | 80 of 121 | 1.57 | 0.3 s |  | Touch up | numbers | short for 40 blocks |
+| `lightning_fade_left` | 3.6 s | 0.25, 3.1 | 82 of 121 | 0.82 | 0.43 s |  | Fine | numbers |  |
+| `lightning_wave_right` | 1.5 s | 0.35, 1 | 69 of 121 | 1.6 | 0.33 s |  | Touch up | numbers | short for 40 blocks |
+| `lightning_reach_right` | 1.5 s | 0.2, 1.15 | 69 of 121 | 2.37 | 0.33 s |  | Touch up | numbers | short for 40 blocks |
+| `lightning_lift_right` | 0.8 s | 0.15, 0.65 | 65 of 121 | 0.67 | 0.23 s |  | Make anew | numbers | short for 40 blocks, no echo, all bones set off at once |
+| `lightning_down_right` | 2.1 s | 0.75, 1.2 | 76 of 121 | 1.17 | 0.4 s |  | Fine | numbers |  |
+| `lightning_again_right` | 0.8 s | 0.3, 0.5 | 82 of 121 | 2.74 | 0.18 s |  | Make anew | numbers | short for 40 blocks, no echo, all bones set off at once |
+| `lightning_upbeat_right` | 1.5 s | 0.35, 1 | 69 of 121 | 1.6 | 0.55 s |  | Touch up | numbers | short for 40 blocks |
+| `lightning_rise_right` | 0.8 s | 0.15, 0.65 | 64 of 121 | 0.67 | 0.27 s |  | Touch up | numbers | short for 40 blocks, all bones set off at once |
+| `lightning_inward_right` | 0.8 s | 0.35, 0.45 | 68 of 121 | 0.66 | 0.12 s |  | Touch up | numbers | short for 40 blocks, all bones set off at once |
+| `lightning_outward_right` | 0.8 s | 0.6, 0.2 | 65 of 121 | 0.57 | 0.22 s |  | Touch up | numbers | short for 40 blocks, all bones set off at once |
+| `lightning_last_right_out` | 0.8 s | 0.3, 0.5 | 84 of 121 | 1.65 | 0.33 s |  | Touch up | numbers | short for 40 blocks |
+| `lightning_last_right_in` | 0.8 s | 0.3, 0.5 | 80 of 121 | 1.56 | 0.3 s |  | Touch up | numbers | short for 40 blocks |
+| `lightning_fade_right` | 3.6 s | 0.3, 3.05 | 82 of 121 | 0.8 | 0.43 s |  | Fine | numbers |  |
+| `lightning_hurt` | 0.4 s | 0, 0.4 | 1 of 121 | 0.35 | 0 s | 66 | Fine | numbers |  |
+| `spawn` | 2.5 s | 1.9, 0.55 | 76 of 121 | 2.11 | 0.15 s | 8 | Touch up | numbers | all bones set off at once |
+| `face_open` | 2.5 s | 0.95, 1.55 | 4 of 121 | 0.03 | 0 s | 67 | Fine | numbers |  |
+| `farewell` | 5 s | 1.2, 2.8 | 56 of 121 | 0.81 | 0.6 s | 24 | Fine | numbers |  |
+| `death` | 0.9 s | 0.2, 0.7 | 173 of 121 | 0.08 | 0 s |  | Touch up | numbers | all bones set off at once |
+| `rise` | 4 s | 3.25, 0.65 | 87 of 121 | 1.98 | 1.63 s | 1 | Fine | numbers |  |
+| `descend` | 4 s | 0, 3.8 | 85 of 121 | 2.99 | 0.83 s |  | Fine | numbers |  |
+| `false_death` | 6.4 s | 0.15, 5.05 | 253 of 121 | 0.85 | 0.57 s |  | Fine | numbers |  |
+
+## Celophane veil arm
+
+4.1 blocks tall.
+
+| Move | Length | Before, after | Bones | Pace | Spread | Left out | Verdict | From | Why |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `out_left` | 1.6 s | 0.25, 1.3 | 35 of 80 | 2.62 | 0.32 s |  | Fine | numbers |  |
+| `strike_left` | 2.2 s | 0.9, 0.2 | 16 of 80 | 8.44 | 0.1 s |  | Touch up | numbers | no echo, all bones set off at once |
+| `rest_left` | 2 s | loop | 14 of 80 | 0.55 | 0.55 s |  | Fine | numbers |  |
+| `fist_left` | 2.7 s | 1.4, 1.2 | 16 of 80 | 5.38 | 0.28 s |  | Fine | numbers |  |
+| `back_left` | 1.7 s | 1.3, 0.35 | 35 of 80 | 3.26 | 0.5 s |  | Touch up | numbers | no echo |
+| `out_right` | 1.6 s | 0.25, 1.3 | 35 of 80 | 2.62 | 0.32 s |  | Fine | numbers |  |
+| `strike_right` | 2.2 s | 0.9, 0.2 | 16 of 80 | 8.56 | 0.1 s |  | Touch up | numbers | no echo, all bones set off at once |
+| `rest_right` | 2 s | loop | 14 of 80 | 0.55 | 0.55 s |  | Fine | numbers |  |
+| `fist_right` | 2.7 s | 1.4, 1.2 | 16 of 80 | 5.49 | 0.28 s |  | Fine | numbers |  |
+| `back_right` | 1.7 s | 1.3, 0.35 | 35 of 80 | 3.26 | 0.5 s |  | Touch up | numbers | no echo |
 
 ## Frater
 
@@ -466,19 +677,20 @@ The looks from Leather to Netherite were not filmed. Their `attack` and `death` 
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `idle` | 8 s | loop | 29 of 41 | 1.79 | 4.9 s |  | Fine | numbers |  |
 | `walk` | 1.9 s | loop | 31 of 41 | 7.27 | 0.2 s |  | Fine | numbers |  |
-| `cataclysm` | 3 s | 1.2, 0.1 | 29 of 41 | 5.75 | 0.25 s |  | Fine | film | the fire climbs for 3 s while it swells; no doubt what comes |
-| `pulse` | 1.8 s | 1.35, 0.4 | 28 of 41 | 2.06 | 0.2 s |  | Touch up | numbers | no echo; the game refused it in the film |
 | `magma_breath` | 4.3 s | 1.25, 2.8 | 29 of 41 | 3.31 | 0.65 s |  | Fine | film | the head goes back and the fan follows its sweep |
 | `fissure` | 2.5 s | 1.35, 0.1 | 29 of 41 | 6.19 | 0.15 s |  | Touch up | film | the slam is good, but it goes back at once; let the hands stay in the ground for a moment |
-| `hurt` | 0.4 s | 0.05, 0.35 | 25 of 41 | 1.28 | 0.05 s |  | Touch up | numbers | a jerk of 0.4 s for 8 blocks |
-| `death` | 0.9 s | 0.05, 0.8 | 31 of 41 | 1.61 | 0.05 s |  | Touch up | numbers | all bones set off at once |
 | `lunge` | 2.5 s | 1.3, 1.05 | 30 of 41 | 4.52 | 0.4 s |  | Fine | film | crouches, leaps, lands with its whole weight |
-| `ember_spit` | 1.8 s | 0.85, 0.65 | 29 of 41 | 3.96 | 0.25 s |  | Fine | film | rears up and spits |
-| `headbutt` | 0.95 s | 0.35, 0.5 | 30 of 41 | 7.03 | 0.05 s |  | Make anew | film | 8 blocks of stone throw the head in 0.35 s like a ram; the shoulders should wind up first and catch it |
-| `enrage` | 1.8 s | 0.25, 0.9 | 29 of 41 | 6.24 | 0.5 s |  | Fine | film | the head is thrown back, fire out of the open back |
-| `relight` | 2 s | 0.55, 0.8 | 30 of 41 | 5.24 | 1.1 s |  | Fine | numbers |  |
-| `burnout` | 3.2 s | loop | 28 of 41 | 0.82 | 0.55 s |  | Fine | numbers |  |
 | `spawn` | 2.5 s | 0.1, 1.7 | 31 of 41 | 6.48 | 1.1 s |  | Fine | numbers |  |
+| `cataclysm` | 3 s | 1.85, 0.15 | 31 of 41 | 2.42 | 0.21 s |  | Fine | film | the open back arches up and folds down onto the blast |
+| `burnout` | 3.2 s | loop | 31 of 41 | 0.33 | 0.24 s |  | Fine | film | the spent chest still heaves under the hanging jaw |
+| `crawl` | 3.2 s | loop | 31 of 41 | 0.45 | 0.26 s |  | Fine | film | the front claws drag with the weight of the head |
+| `headbutt` | 2.3 s | 1, 1.3 | 31 of 41 | 2.98 | 0.28 s |  | Fine | film | the spine arches, the jaw falls through the hit at 1.1 s |
+| `pulse` | 2 s | 1.5, 0.15 | 31 of 41 | 1.63 | 0.14 s |  | Fine | film | the huge jaw rocks back through two rising waves of fire |
+| `ember_spit` | 2.6 s | 0.85, 1.75 | 31 of 41 | 1.95 | 0.27 s |  | Fine | film | the back spans the whole volley, the neck drives each shot |
+| `enrage` | 2.4 s | 0.9, 1.5 | 31 of 41 | 2.33 | 0.28 s |  | Fine | film | the belly opens between two planted hands, the roar carries the head past one shoulder |
+| `relight` | 2.75 s | 1.1, 1.55 | 31 of 41 | 1.25 | 0.23 s |  | Fine | film | the first glow lifts the ribs before it reaches the lips |
+| `hurt` | 1.55 s | 0.35, 1.2 | 31 of 41 | 0.8 | 0.1 s |  | Fine | film | the body sags, one shoulder sinks, the chin swings back |
+| `death` | 4 s | 2.1, 1.75 | 31 of 41 | 1.17 | 0.85 s |  | Fine | film | one long arch, then the weight of the jaw pulls it down as the last coal goes dark |
 | `swell` | 1.5 s | 0, 0.05 | 1 of 41 | 0 | 0 s | 24 | Fine | numbers |  |
 
 ## Creeper netherite
@@ -489,19 +701,20 @@ The looks from Leather to Netherite were not filmed. Their `attack` and `death` 
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `idle` | 6 s | loop | 29 of 41 | 0.93 | 3.65 s |  | Fine | numbers |  |
 | `walk` | 1.3 s | loop | 30 of 41 | 2.57 | 0.2 s |  | Fine | numbers |  |
-| `cataclysm` | 3 s | 1.8, 0.9 | 28 of 41 | 4 | 0.2 s |  | Fine | numbers |  |
-| `pulse` | 1.8 s | 1.4, 0.35 | 27 of 41 | 1.6 | 0 s |  | Touch up | numbers | no echo, all bones set off at once |
 | `magma_breath` | 4.3 s | 1.25, 2.85 | 28 of 41 | 2.36 | 0.65 s |  | Fine | numbers |  |
 | `fissure` | 2.5 s | 1.35, 0.1 | 28 of 41 | 4.26 | 0.2 s |  | Touch up | numbers | no echo |
-| `hurt` | 0.4 s | 0.05, 0.35 | 24 of 41 | 0.74 | 0.05 s |  | Touch up | numbers | a jerk of 0.4 s for 5.7 blocks |
-| `death` | 0.9 s | 0.05, 0.8 | 28 of 41 | 1.02 | 0.05 s |  | Touch up | numbers | all bones set off at once |
 | `lunge` | 2.5 s | 1.3, 1.05 | 29 of 41 | 4.84 | 0.95 s |  | Fine | numbers |  |
-| `ember_spit` | 1.8 s | 0.85, 0.8 | 28 of 41 | 2.09 | 0.2 s |  | Fine | numbers |  |
-| `headbutt` | 0.95 s | 0.35, 0.5 | 29 of 41 | 5.98 | 0.11 s |  | Make anew | numbers | short for 5.7 blocks, no echo, all bones set off at once |
-| `enrage` | 1.8 s | 0.6, 0.9 | 28 of 41 | 3.91 | 0.35 s |  | Fine | numbers |  |
-| `relight` | 2 s | 0.5, 0.75 | 27 of 41 | 3.42 | 1 s |  | Fine | numbers |  |
-| `burnout` | 2.4 s | loop | 27 of 41 | 0.43 | 0.4 s |  | Fine | numbers |  |
 | `spawn` | 2.5 s | 2.15, 0.25 | 28 of 41 | 1.17 | 0.95 s |  | Fine | numbers |  |
+| `cataclysm` | 3 s | 1.85, 0.15 | 30 of 41 | 1.48 | 0.26 s |  | Fine | film | the grate contracts before it heaves up, then it drops on both fists |
+| `burnout` | 2.4 s | loop | 30 of 41 | 0.18 | 0.1 s |  | Fine | film | even at rest the head swings between the planted arms |
+| `crawl` | 2.4 s | loop | 30 of 41 | 0.56 | 0.21 s |  | Fine | film | drags the left fist towards the fire |
+| `headbutt` | 1.9 s | 0.75, 1.15 | 30 of 41 | 2.07 | 0.26 s |  | Fine | film | coils over one arm and lashes low at 0.9 s, then the far shoulder takes the weight |
+| `pulse` | 1.95 s | 1.4, 0.15 | 30 of 41 | 0.99 | 0.14 s |  | Fine | film | the back catches light again through the smoke with each of the two breaths |
+| `ember_spit` | 2.4 s | 1.3, 1.1 | 30 of 41 | 1.24 | 0.28 s |  | Fine | film | one long intake, the chin sweeps across three releases |
+| `enrage` | 2.1 s | 0.9, 1.2 | 30 of 41 | 1.54 | 0.25 s |  | Fine | film | a hand comes up with the fire and stamps back down |
+| `relight` | 2.5 s | 1, 1.4 | 30 of 41 | 0.8 | 0.3 s |  | Fine | film | the grate catches twice before the chimneys flare |
+| `hurt` | 1.25 s | 1.05, 0.2 | 30 of 41 | 0.49 | 0.13 s |  | Fine | film | the answering shrug lasts past the red flash |
+| `death` | 3.4 s | 2.3, 1.05 | 30 of 41 | 0.81 | 0.33 s |  | Fine | film | one hand tries to rise again, then the chest sinks between both arms |
 | `swell` | 1.5 s | 0, 0.05 | 1 of 41 | 0 | 0 s | 22 | Fine | numbers |  |
 
 ## Enderman diamond
