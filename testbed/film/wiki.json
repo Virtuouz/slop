@@ -80,24 +80,24 @@
       "nether_star/weak": {"move": "vulnerable", "class": "Unstrung", "animation": "unstrung", "ticks": 180, "away": 5.5, "camera": {"turn": 62, "lift": 14, "far": 5.4, "at": [0, 1.1, 1.4]}, "still": 2.9, "clip": [-0.2, 5.4]}
     } },
     { "wiki": "creeper", "arena": "forge", "spawn": "affix spawn creeper netherite walking_cataclysm", "type": "creeper", "height": 4, "settle": 110, "model": "creeper/creeper_netherite", "code": "CataclysmMoves", "entries": {
-      "netherite/cataclysm": {"ticks": 120, "away": 6.0, "still": 3.55, "clip": [-0.4, 5.5]},
+      "netherite/cataclysm": {"ticks": 120, "away": 6.0, "camera": {"turn": 60, "lift": 8, "far": 8.3, "at": [0, 2.8, 1.9]}, "still": 2.83, "clip": [-0.4, 5.5]},
       "netherite/lunge": {"ticks": 90, "away": 7.0, "camera": {"turn": 60, "lift": 9, "far": 7.4, "at": [0, 1.4, 4.2]}, "still": 2.2, "clip": [-0.4, 3.4]},
       "netherite/magma_breath": {"ticks": 110, "away": 6.0, "still": 2.3, "clip": [-0.4, 5.2]},
       "netherite/ember_spit": {"ticks": 120, "away": 7.0, "camera": {"turn": 112, "lift": 10, "far": 8.2, "at": [0, 1.6, 2.6]}, "still": 2.6, "clip": [-0.3, 3.2]},
       "netherite/fissure": {"ticks": 110, "away": 7.5, "still": 2.0, "clip": [-0.4, 3.9]},
-      "netherite/headbutt": {"ticks": 60, "away": 3.5, "still": 0.95, "clip": [-0.8, 2.25]},
+      "netherite/headbutt": {"ticks": 70, "away": 3.5, "still": 1.12, "clip": [-0.8, 2.9]},
       "netherite/enrage": {"class": "Eruption", "ticks": 70, "away": 9, "camera": {"turn": 28, "lift": 4, "far": 6.7, "at": [0, 1.9, 0]}, "still": 1.65, "clip": [-0.5, 3.1]},
-      "netherite/weak": {"move": "vulnerable", "class": "BurntOut", "animation": "burnout", "ticks": 160, "away": 4.5, "camera": {"turn": 48, "lift": 13, "far": 5.6, "at": [0, 1.1, 1.5]}, "still": 3.0, "clip": [-0.4, 6.2]}
+      "netherite/weak": {"move": "vulnerable", "class": "BurntOut", "animation": "burnout", "from": ["mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/animations/look/creeper/creeper_netherite.animation.json#animations/crawl"], "ticks": 160, "away": 4.5, "camera": {"turn": 48, "lift": 13, "far": 5.6, "at": [0, 1.1, 1.5]}, "still": 3.0, "clip": [-0.4, 6.2]}
     } },
-    { "wiki": "creeper", "arena": "forge", "spawn": "affix spawn creeper nether_star walking_cataclysm", "type": "creeper", "height": 7, "settle": 110, "model": "creeper/creeper_nether_star", "code": "CataclysmMoves", "entries": {
-      "nether_star/cataclysm": {"ticks": 120, "away": 8.5, "still": 3.55, "clip": [-0.4, 5.5]},
+    { "wiki": "creeper", "arena": "forge", "spawn": "affix spawn creeper nether_star walking_cataclysm", "type": "creeper", "height": 7, "settle": 240, "model": "creeper/creeper_nether_star", "code": "CataclysmMoves", "entries": {
+      "nether_star/cataclysm": {"ticks": 120, "away": 8.5, "camera": {"turn": 60, "lift": 8, "far": 13.1, "at": [0, 4.35, 2.6]}, "still": 2.83, "clip": [-0.4, 5.5]},
       "nether_star/lunge": {"ticks": 90, "away": 9.5, "camera": {"turn": 60, "lift": 9, "far": 11.0, "at": [0, 2.4, 5.7]}, "still": 2.2, "clip": [-0.4, 3.3]},
       "nether_star/magma_breath": {"ticks": 110, "away": 8.5, "still": 2.3, "clip": [-0.4, 5.2]},
       "nether_star/ember_spit": {"ticks": 120, "away": 9.5, "camera": {"turn": 112, "lift": 10, "far": 11.4, "at": [0, 2.8, 2.6]}, "still": 2.75, "clip": [-0.3, 3.2]},
       "nether_star/fissure": {"ticks": 110, "away": 10.0, "still": 2.3, "clip": [-0.4, 4.2]},
-      "nether_star/headbutt": {"ticks": 60, "away": 5.0, "still": 0.95, "clip": [-0.8, 2.25]},
+      "nether_star/headbutt": {"ticks": 70, "away": 6.0, "camera": {"turn": 60, "lift": 9, "far": 10.4, "at": [0, 2.7, 2.45]}, "still": 1.32, "clip": [-0.8, 2.9]},
       "nether_star/enrage": {"class": "Eruption", "ticks": 70, "away": 13, "camera": {"turn": 28, "lift": 4, "far": 10.6, "at": [0, 3.4, 0]}, "still": 1.75, "clip": [-0.5, 3.1]},
-      "nether_star/weak": {"move": "vulnerable", "class": "BurntOut", "animation": "burnout", "ticks": 160, "away": 5.5, "camera": {"turn": 48, "lift": 13, "far": 7.8, "at": [0, 1.9, 2.2]}, "still": 3.0, "clip": [-0.4, 6.1]}
+      "nether_star/weak": {"move": "vulnerable", "class": "BurntOut", "animation": "burnout", "from": ["mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/animations/look/creeper/creeper_nether_star.animation.json#animations/crawl"], "ticks": 160, "away": 5.5, "camera": {"turn": 48, "lift": 13, "far": 7.8, "at": [0, 1.9, 2.2]}, "still": 3.0, "clip": [-0.4, 6.1]}
     } },
     { "wiki": "spider", "arena": "den", "spawn": "affix spawn spider netherite silk_tyrant", "type": "spider", "height": 3.5, "settle": 110, "model": "spider/spider_netherite", "code": "SilkTyrantMoves", "entries": {
       "netherite/slash": {"ticks": 60, "away": 4.5, "before": ["kill @e[type=skeleton]"], "still": 0.8, "clip": [-0.8, 2.4]},
