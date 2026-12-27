@@ -45,4 +45,12 @@ class HaltTest {
         halt.bite(5, 0);
         assertEquals(0, halt.behind(5.3));
     }
+
+    @Test
+    void itWaitsForABladeThatIsNotThereYet() {
+        Halt halt = new Halt();
+        halt.bite(6, 1);
+        assertEquals(0, halt.behind(5.5));
+        assertEquals(6, shown(halt, 6.5), 1.0E-9);
+    }
 }

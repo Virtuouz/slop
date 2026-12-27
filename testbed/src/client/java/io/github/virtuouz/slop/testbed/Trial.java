@@ -5,7 +5,6 @@ import io.github.virtuouz.slop.combat.api.StepWay;
 import io.github.virtuouz.slop.combat.client.ClientSettings;
 import io.github.virtuouz.slop.combat.client.move.ClientRuns;
 import io.github.virtuouz.slop.combat.client.pose.MovePoses;
-import io.github.virtuouz.slop.combat.client.pose.PlayerPoses;
 import io.github.virtuouz.slop.combat.impl.Steps;
 import io.github.virtuouz.slop.combat.impl.move.Ask;
 import io.github.virtuouz.slop.combat.impl.move.Contact;
@@ -264,11 +263,10 @@ final class Trial {
     }
 
     /** A hit stops the weapon in the picture, as the message about it will. */
-    private static void bite() {
+    private static void bite(double at) {
         Minecraft game = Minecraft.getInstance();
         if (game.player != null) {
-            float partial = game.getTimer().getGameTimeDeltaPartialTick(false);
-            PlayerPoses.bite(game.player, partial, ClientSettings.get().stop());
+            MovePoses.contact(game.player, at, ClientSettings.get().stop());
         }
     }
 
@@ -291,7 +289,8 @@ final class Trial {
                             body.damageSources().playerAttack(body),
                             DAMAGE * (float) blow.damage());
             if (hurt) {
-                Minecraft.getInstance().execute(Trial::bite);
+                double at = contact.time() - run.start();
+                Minecraft.getInstance().execute(() -> bite(at));
             }
             return hurt;
         }

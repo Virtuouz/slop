@@ -238,11 +238,28 @@ public final class MovePoses {
         return state == null ? now : now - state.halt.behind(now);
     }
 
-    /** What the weapon hit holds it for a moment. Nothing else waits, least of all the server. */
+    /** The weapon hit something now, by a message that doesn't say when. */
     static void bite(Player player, float partial, double amount) {
         State state = state(player);
         if (state != null) {
             state.halt.bite(ClientRuns.now() - 1 + partial, amount);
+        }
+    }
+
+    /**
+     * What the weapon hit holds it for a moment. Nothing else waits, least of all the server. The
+     * server is a little ahead of the picture, so the blade first goes on until it is there.
+     *
+     * @param at when it hit, in ticks since the start of the node, as the server's message says
+     * @param amount 0 not at all, 1 fully
+     */
+    public static void contact(Player player, double at, double amount) {
+        State state = state(player);
+        Seen seen = ClientRuns.of(player.getId());
+        if (state != null && seen != null) {
+            float partial = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
+            double now = ClientRuns.now() - 1 + partial;
+            state.halt.bite(Math.max(now, seen.run().start() + at), amount);
         }
     }
 
