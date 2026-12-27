@@ -42,6 +42,9 @@ final class LookRenderer<E extends Entity & Animated>
     private boolean orbits;
     // Whether what is drawn now is light that no side of the world dims.
     private boolean evenLight;
+    // Whether what is drawn now is the glow in burned cloth, and at what time.
+    private boolean embersPass;
+    private float embersTime;
     // How the follower now drawn gives way to a hit, or null.
     @Nullable private MobRecoil recoil;
 
@@ -77,6 +80,10 @@ final class LookRenderer<E extends Entity & Animated>
         }
         if (files.overlay() != null && BossFiles.glows(files.overlay())) {
             addRenderLayer(new Glow(this, files.overlay(), true));
+        }
+        ResourceLocation embers = files.viewerSkin() ? null : BossFiles.embers(files.texture());
+        if (embers != null) {
+            addRenderLayer(new EmberLayer(this, embers));
         }
         WornParts parts = WornParts.of(look.model());
         worn = parts == null ? null : new WornRenderer(this, parts);
@@ -235,6 +242,10 @@ final class LookRenderer<E extends Entity & Animated>
             int light,
             int overlay,
             int color) {
+        if (embersPass) {
+            Embers.draw(quad, pose, buffer, embersTime);
+            return;
+        }
         Vector3f lit = evenLight ? new Vector3f(0, 1, 0) : normal;
         if (worn != null && worn.fades()) {
             worn.fadeIn(quad, pose, lit, buffer, light, overlay);
@@ -252,6 +263,9 @@ final class LookRenderer<E extends Entity & Animated>
             int light,
             int overlay,
             int color) {
+        if (embersPass && !Embers.glimmers(bone.getName())) {
+            return;
+        }
         if (worn != null) {
             worn.draw(pose, bone, buffer, light, overlay, color);
         } else if (look.draws(bone.getName(), overlayPass) && !turnedOff(bone.getName())) {
@@ -328,6 +342,50 @@ final class LookRenderer<E extends Entity & Animated>
                     overlay,
                     renderer.getRenderColor(animatable, partialTick, light).argbInt());
             renderer.overlayPass = false;
+        }
+    }
+
+    /** The glow that wanders through burned cloth, added to what is drawn already. */
+    private static final class EmberLayer extends GeoRenderLayer<BossAnimatable> {
+        private final LookRenderer<?> renderer;
+        private final RenderType type;
+
+        EmberLayer(LookRenderer<?> renderer, ResourceLocation texture) {
+            super(renderer);
+            this.renderer = renderer;
+            this.type = RenderType.eyes(texture);
+        }
+
+        @Override
+        public void render(
+                PoseStack pose,
+                BossAnimatable animatable,
+                BakedGeoModel model,
+                @Nullable RenderType baseType,
+                MultiBufferSource buffers,
+                @Nullable VertexConsumer base,
+                float partialTick,
+                int light,
+                int overlay) {
+            Entity entity = renderer.getCurrentEntity();
+            // As with the glowmask: what can't be seen has no glow.
+            if (entity == null || entity.isInvisible()) {
+                return;
+            }
+            renderer.embersTime = entity.tickCount + partialTick;
+            renderer.embersPass = true;
+            renderer.reRender(
+                    model,
+                    pose,
+                    buffers,
+                    animatable,
+                    type,
+                    buffers.getBuffer(type),
+                    partialTick,
+                    light,
+                    overlay,
+                    -1);
+            renderer.embersPass = false;
         }
     }
 

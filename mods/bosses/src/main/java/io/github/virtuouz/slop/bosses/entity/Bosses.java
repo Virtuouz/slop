@@ -22,22 +22,19 @@ import net.minecraft.world.entity.MobCategory;
  * BossBehavior} named in the kind.
  */
 public final class Bosses {
-    // Made at four times her size. Her growth comes out in three stages, which also take her hair.
+    // Made at four times her size, and drawn 1.27 times as large as she was made. The first stage is
+    // shown as two of the fight's four: she stands there in all her armor.
     private static final Look AVELINE =
             Look.of("aveline")
-                    .drawn(0.25F)
+                    .drawn(0.3175F)
                     .stages(
-                            Look.StageBones.from("growth_1_", 1),
-                            Look.StageBones.from("growth_2_", 2),
-                            Look.StageBones.from("growth_3_", 3),
-                            Look.StageBones.until("clean_hair_", 1),
-                            // Her armor is a set for each stage.
-                            new Look.StageBones("armor_0_", 0, 0),
-                            new Look.StageBones("armor_1_", 1, 1),
-                            new Look.StageBones("armor_2_", 2, 2),
-                            new Look.StageBones("armor_3_", 3, 3))
+                            Look.StageBones.until("s01_", 1),
+                            Look.StageBones.until("s012_", 2),
+                            new Look.StageBones("s2_", 2, 2),
+                            Look.StageBones.from("s23_", 2),
+                            Look.StageBones.from("s3_", 3))
                     .dying(3, 0)
-                    .gaits(List.of(1.94, 2.43, 1.5, 2.46), List.of(3.71, 4.46, 3.63, 4.5));
+                    .gaits(List.of(2.46, 3.09, 1.91, 3.12), List.of(4.71, 5.66, 4.61, 5.72));
 
     private static final Look ONDINE = Look.of("ondine").gaits(List.of(1.64), List.of());
 
@@ -70,28 +67,29 @@ public final class Bosses {
             List.of(
                     new BossKind(
                                     "aveline",
-                                    0.8F,
-                                    2.9F,
-                                    2.6F,
+                                    1,
+                                    3.5F,
+                                    3.25F,
                                     false,
                                     0,
                                     false,
                                     BossBarColor.RED,
-                                    7,
-                                    5,
+                                    8,
+                                    // In the last stage the banner stands this high over her.
+                                    8.5F,
                                     // Standing it is inside her own box.
-                                    List.of(new PartSpec("head", 0, 2.35, 0, 0.6F, 0.6F)),
+                                    List.of(new PartSpec("head", 0, 2.95, 0, 0.7F, 0.7F)),
                                     Map.of("", AVELINE),
                                     1.5F,
                                     // Four ticks to blend and sixteen to kneel or stand.
                                     new WeakPose(
                                             List.of(
                                                     new PartSpec(
-                                                            "head", -0.1, 1.45, 0.4, 0.6F, 0.6F)),
+                                                            "head", -0.13, 1.84, 0.5, 0.7F, 0.7F)),
                                             false,
                                             20,
                                             20,
-                                            2.2F),
+                                            2.8F),
                                     0,
                                     BossConfig.Numbers::aveline,
                                     BossBehavior::new)
