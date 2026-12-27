@@ -2,16 +2,15 @@ package io.github.virtuouz.slop.magic.impl.spell;
 
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import io.github.virtuouz.slop.core.api.effect.Effects;
 import io.github.virtuouz.slop.core.api.gear.DataCodecs;
 import io.github.virtuouz.slop.magic.SlopMagic;
 import io.github.virtuouz.slop.magic.api.Cast;
 import io.github.virtuouz.slop.magic.api.Grows;
 import io.github.virtuouz.slop.magic.api.SpellAction;
+import io.github.virtuouz.slop.magic.api.SpellShape;
 import io.github.virtuouz.slop.magic.api.Spells;
 import io.github.virtuouz.slop.magic.api.Standing;
 import java.util.Set;
-import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -69,16 +68,11 @@ record Skin(double seconds, double radius) implements SpellAction {
 
     private final class Left extends Standing {
         final SkinEntity body;
-        final Vec3 right;
-        final Vec3 ahead;
-        final DustParticleOptions dust;
+        final int number = SpellShape.next();
 
         Left(Cast cast, Vec3 at, SkinEntity body) {
             super(cast, at, cast.grown().ticks(seconds), 0);
             this.body = body;
-            ahead = cast.ahead();
-            right = new Vec3(-ahead.z, 0, ahead.x);
-            dust = cast.dust(0.9F);
             sound(1.2F);
         }
 
@@ -86,7 +80,7 @@ record Skin(double seconds, double radius) implements SpellAction {
         protected void stand() {
             if (age() % REDRAW == 0) {
                 fool();
-                draw();
+                draw(cast.grown().ticks(seconds) - age());
             }
         }
 
@@ -117,28 +111,20 @@ record Skin(double seconds, double radius) implements SpellAction {
             }
         }
 
-        /** The outline of somebody who isn't in there: hollow, with the head hanging. */
-        private void draw() {
-            part(-0.14, 0, 0.1, 0.72);
-            part(0.14, 0, 0.1, 0.72);
-            part(0, 0.75, 0.25, 0.68);
-            part(-0.38, 0.65, 0.09, 0.75);
-            part(0.38, 0.65, 0.09, 0.75);
-            Vec3 neck = at.add(ahead.scale(0.18));
-            box(neck, 0, 1.4, 0.2, 0.36);
-        }
-
-        private void part(double aside, double low, double half, double tall) {
-            box(at, aside, low, half, tall);
-        }
-
-        private void box(Vec3 from, double aside, double low, double half, double tall) {
-            Vec3 left = from.add(right.scale(aside - half)).add(0, low, 0);
-            Vec3 other = from.add(right.scale(aside + half)).add(0, low, 0);
-            Vec3 up = new Vec3(0, tall, 0);
-            Effects.line(cast.level(), dust, left, left.add(up), 0.18);
-            Effects.line(cast.level(), dust, other, other.add(up), 0.18);
-            Effects.line(cast.level(), dust, left.add(up), other.add(up), 0.18);
+        private void draw(int left) {
+            new SpellShape(
+                            number,
+                            cast.painter("hide"),
+                            at,
+                            cast.ahead(),
+                            0,
+                            body.getBbWidth(),
+                            body.getBbHeight(),
+                            1,
+                            0,
+                            age(),
+                            left)
+                    .show(cast);
         }
 
         private void sound(float pitch) {
@@ -173,7 +159,7 @@ record Skin(double seconds, double radius) implements SpellAction {
                 }
             }
             body.discard();
-            Effects.cloud(cast.level(), dust, at.add(0, 0.2, 0), 24, new Vec3(0.3, 0.1, 0.3), 0);
+            draw(0);
             sound(0.8F);
         }
     }

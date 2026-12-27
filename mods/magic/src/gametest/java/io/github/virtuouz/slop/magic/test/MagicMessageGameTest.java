@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.magic.test;
 
+import io.github.virtuouz.slop.magic.api.SpellShape;
 import io.github.virtuouz.slop.magic.impl.Messages;
 import io.github.virtuouz.slop.magic.impl.data.MagicData;
 import io.github.virtuouz.slop.magic.impl.trace.Judge;
@@ -11,10 +12,43 @@ import java.util.Random;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.VarInt;
+import net.minecraft.world.phys.Vec3;
 
 /** What comes over the line, and the data. */
 public final class MagicMessageGameTest implements FabricGameTest {
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void aDrawingKeepsItsPlaceAndSide(GameTestHelper helper) {
+        Vec3 at = new Vec3(14_999_999.03125, 88.5, -14_999_999.0625);
+        SpellShape shape =
+                new SpellShape(
+                        SpellShape.next(),
+                        Casters.spell("ribs"),
+                        at,
+                        new Vec3(0, 0, -1),
+                        0,
+                        5,
+                        3,
+                        .75F,
+                        2,
+                        11,
+                        109);
+        FriendlyByteBuf buffer = new FriendlyByteBuf(Unpooled.buffer());
+        try {
+            for (SpellShape.Side side : SpellShape.Side.values()) {
+                var view = new SpellShape.View(shape, 137, 0xab78ff, side);
+                SpellShape.View.CODEC.encode(buffer, view);
+                helper.assertTrue(
+                        SpellShape.View.CODEC.decode(buffer).equals(view), "Changed the drawing");
+                helper.assertTrue(!buffer.isReadable(), "Trailing bytes");
+            }
+        } finally {
+            buffer.release();
+        }
+        helper.succeed();
+    }
+
     private static Messages.Trace read(ByteBuf buffer) {
         Messages.Trace trace = Messages.Trace.CODEC.decode(buffer);
         if (buffer.isReadable()) {

@@ -1,7 +1,8 @@
 {
   "sigil": "slop_magic:many_hands",
   "kind": "control",
-  "color": "#8FA08A",
+  "color": "#B768FF",
+  "painters": {"warning": "slop_magic:summon", "hands": "slop_magic:hands"},
   "cooldown": 20,
   "charge": 1.5,
   "grows": ["time"],

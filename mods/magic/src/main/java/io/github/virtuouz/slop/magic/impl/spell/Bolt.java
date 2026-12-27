@@ -2,7 +2,6 @@ package io.github.virtuouz.slop.magic.impl.spell;
 
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import io.github.virtuouz.slop.core.api.effect.Effects;
 import io.github.virtuouz.slop.core.api.gear.DataCodecs;
 import io.github.virtuouz.slop.magic.SlopMagic;
 import io.github.virtuouz.slop.magic.api.Cast;
@@ -11,12 +10,12 @@ import io.github.virtuouz.slop.magic.api.Grows;
 import io.github.virtuouz.slop.magic.api.Running;
 import io.github.virtuouz.slop.magic.api.SpellAction;
 import io.github.virtuouz.slop.magic.api.SpellActions;
+import io.github.virtuouz.slop.magic.api.SpellShape;
 import io.github.virtuouz.slop.magic.api.Spells;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
@@ -104,7 +103,7 @@ public record Bolt(double speed, double range, double thickness, List<SpellActio
         final Cast cast;
         final double range;
         final Vec3 wand;
-        final DustParticleOptions dust;
+        final int number = SpellShape.next();
         Vec3 at;
         double flown;
 
@@ -123,7 +122,6 @@ public record Bolt(double speed, double range, double thickness, List<SpellActio
                                     .add(0, -0.35, 0)
                                     // Nearer to the eye it would hide half the view.
                                     .add(look.scale(1.3));
-            dust = cast.dust((float) thickness);
         }
 
         /**
@@ -191,11 +189,38 @@ public record Bolt(double speed, double range, double thickness, List<SpellActio
             double before = flown;
             flown += from.distanceTo(to);
             at = to;
-            Effects.line(cast.level(), dust, seen(from, before), seen(to, flown), 0.25);
+            Vec3 start = seen(from, before);
+            new SpellShape(
+                            number,
+                            cast.painter("bolt"),
+                            start,
+                            seen(to, flown).subtract(start),
+                            0,
+                            (float) thickness,
+                            0,
+                            1,
+                            0,
+                            0,
+                            1)
+                    .show(cast);
             if (struck == null && !blocked) {
                 return flown < range - 1.0E-6;
             }
-            Effects.cloud(cast.level(), dust, at, 8, new Vec3(0.12, 0.12, 0.12), 0);
+            if (struck == null && cast.painters().containsKey("wall")) {
+                new SpellShape(
+                                SpellShape.next(),
+                                cast.painter("wall"),
+                                at,
+                                cast.look(),
+                                0,
+                                (float) thickness,
+                                0,
+                                1,
+                                0,
+                                0,
+                                20)
+                        .show(cast);
+            }
             Cast there = cast.at(at);
             SpellAction.runAll(
                     inside, struck == null ? there : there.on(living(struck.getEntity())));

@@ -1,7 +1,8 @@
 {
   "sigil": "slop_magic:forked_tongue",
   "kind": "buff",
-  "color": "#FF5C7A",
+  "color": "#FFBB24",
+  "painters": {"tongue": "slop_magic:tongue", "bolt": "slop_magic:fang"},
   "cooldown": 20,
   "charge": 1,
   "grows": ["time"],

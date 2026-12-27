@@ -89,7 +89,8 @@ public final class Release {
                 eye,
                 look,
                 place,
-                Optional.empty());
+                Optional.empty(),
+                spell.painters());
     }
 
     static boolean mayCast(ServerPlayer player) {

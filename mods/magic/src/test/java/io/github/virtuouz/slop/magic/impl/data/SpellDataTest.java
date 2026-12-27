@@ -64,6 +64,17 @@ class SpellDataTest {
     }
 
     @Test
+    void paintersAreOptionalAndMayBelongToAnotherMod() {
+        String plain = spell("['damage']", bolt(HURT));
+        assertTrue(Shipped.read(Spell.CODEC, plain).getOrThrow().painters().isEmpty());
+        String custom = plain.replaceFirst("\\{", "{\"painters\":{\"bolt\":\"other:thorn\"},");
+        assertEquals(
+                "other:thorn",
+                Shipped.read(Spell.CODEC, custom).getOrThrow().painters().get("bolt").toString());
+        refused(custom.replace("other:thorn", "Not an ID"), "painters");
+    }
+
+    @Test
     void mistakesAreNamed() {
         refused(spell("['damage']", HURT), "needs somebody to act on");
         refused(spell("['time']", bolt(HURT)), "no action of this spell has any time");
