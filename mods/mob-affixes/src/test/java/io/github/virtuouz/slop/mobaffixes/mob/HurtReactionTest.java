@@ -33,14 +33,14 @@ class HurtReactionTest {
     }
 
     @Test
-    void aMoveOrAWalkTakesOver() {
+    void aMoveTakesOver() {
         assertTrue(plays(10));
         assertFalse(reaction.plays(9, false, false));
         assertFalse(plays(8), "not again for the same hit");
     }
 
     @Test
-    void aHitOnTheWayShowsIfItStopsInTime() {
+    void aHitDuringAMoveShowsIfThatEndsInTime() {
         assertFalse(reaction.plays(10, false, false));
         assertTrue(plays(8));
         HurtReaction late = new HurtReaction();

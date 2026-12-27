@@ -35,7 +35,7 @@ It runs up a thread and is gone for {hidden_seconds} s. Then a mark follows its 
 Below {health%} health it wraps itself in silk for {wrap_seconds} s and heals. One hit of {break_damage} damage or more tears the silk open.
 
 ## slash
-Her normal attack: the two forelegs cut whatever is in front of her. She hits {prey_damage_multiplier} times as hard whoever is in a web or slowed by silk.
+Her normal attack: the two forelegs cut whatever is in front of her, one shortly after the other. She hits {prey_damage_multiplier} times as hard whoever is in a web or slowed by silk. The Thousandfold Maw swings later and harder, so prey only takes {slash_maw_prey_damage_multiplier} times as much from it.
 
 ## web_pounce: Web and Pounce
 She marks a spot, usually at the player farthest away, throws webs over it and leaps onto it. Leave the mark before the webs hold you.
@@ -54,4 +54,4 @@ She shrieks. Her pounce comes back sooner, and she stays out of sight for less t
 
 ## weak: Cocoon
 animation: cocoon
-She wraps herself in silk to heal, and takes {vulnerable_damage_multiplier} times the damage meanwhile. Hit her enough and the cocoon tears: she lies on her back for {cocoon_stun_seconds} s. Fire stops the healing. Left alone, the cocoon bursts and throws webs.
+She wraps herself in silk to heal, and takes {vulnerable_damage_multiplier} times the damage meanwhile. Hit her enough and the cocoon tears: she lies on her back for {cocoon_stun_seconds} s. Fire stops the healing. Left alone, the cocoon bulges, one leg breaks through, and then it bursts and throws webs.
