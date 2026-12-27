@@ -3,6 +3,7 @@ package io.github.virtuouz.slop.armor.impl.gem;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.virtuouz.slop.armor.SlopArmor;
+import io.github.virtuouz.slop.core.api.combat.HitShare;
 import io.github.virtuouz.slop.core.api.effect.Effects;
 import io.github.virtuouz.slop.core.api.gear.DataCodecs;
 import io.github.virtuouz.slop.core.api.gear.gem.GemBehavior;
@@ -69,6 +70,7 @@ public record PatientShell(double seconds, double plates, double part) implement
         state.calm = 0;
         if (state.plates > 0) {
             state.plates = 0;
+            state.worn = 0;
             GemSigns.around(player, player, COLOR, 14);
             GemSigns.sound(player, SoundEvents.AMETHYST_BLOCK_BREAK, 0.8F, 0.7F);
             GemSigns.message(player, ID, "shed");
@@ -82,7 +84,12 @@ public record PatientShell(double seconds, double plates, double part) implement
         if (state.plates == 0 || !(amount > 0) || !GemSigns.isHit(source)) {
             return amount;
         }
-        state.plates--;
+        // Of blows that are only a part of a swing, one plate takes as many as make a whole one.
+        state.worn += Math.min(1, HitShare.of(source.getEntity()));
+        if (state.worn > 1 - 1e-6) {
+            state.worn = Math.max(0, state.worn - 1);
+            state.plates--;
+        }
         state.calm = 0;
         GemSigns.around(player, player, COLOR, 8);
         GemSigns.sound(player, SoundEvents.AMETHYST_BLOCK_BREAK, 1, 1);

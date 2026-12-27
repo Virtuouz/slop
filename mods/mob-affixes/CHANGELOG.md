@@ -10,6 +10,8 @@
   tier stays, and three new fields of a look's settings file change its reaction to a hit, how long a
   dying body is red and the speed after a strike. See [art/TIERS.md](art/TIERS.md). The two enderman
   bosses use them.
+- With Slop Fortune, the chances of tiers follow how well the players nearby are equipped. Without it they stay as
+  before. Needs Slop Core 0.49.0.
 - With Slop Combat, a hit bends the head, chest and arms of mobs with a model of their own.
   Minibosses keep their stagger. Needs Slop Core 0.48.0.
 - The Marrow King gives his orders with a sweep of the arm. A wave runs down the Ossuary

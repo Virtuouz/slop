@@ -20,7 +20,8 @@ import net.fabricmc.api.ModInitializer;
 /**
  * A fixed set of things for the placement tests, in place of the furnishing: two chests, two
  * spiders, and lanterns and fences on what floor is left, away from doors and stairs. The walk step
- * may take a few of the lanterns and fences out again.
+ * may take a few of the lanterns and fences out again. Places of parts keep their real furnishing:
+ * their test walks them, and counts no chests.
  */
 public final class TestMarkers implements ModInitializer, Step {
     @Override
@@ -36,7 +37,7 @@ public final class TestMarkers implements ModInitializer, Step {
 
     @Override
     public Set<Key<?>> inputs() {
-        return Set.of(Key.ROOMS, Key.DOORS, Key.STAIRS);
+        return Set.of(Key.ROOMS, Key.DOORS, Key.STAIRS, Key.MARKERS);
     }
 
     @Override
@@ -46,6 +47,9 @@ public final class TestMarkers implements ModInitializer, Step {
 
     @Override
     public Optional<String> run(StepContext context) {
+        if (context.grounds().isPresent()) {
+            return Optional.empty();
+        }
         List<Room> rooms = new ArrayList<>(context.get(Key.ROOMS));
         rooms.sort(Comparator.comparingInt(r -> -r.box().width() * r.box().length()));
         // The middles of the rooms first, then their other cells.

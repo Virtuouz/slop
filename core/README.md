@@ -528,6 +528,13 @@ For items that are vanilla's or another mod's, there is more:
   and where a blade is and was, for a thrown weapon and its trail.
 - `HitShare.of(attacker)` (`api.combat`) says how much the hit being done counts, where a whole swing is
   1. Scale by it what a hit sets off, or weapons with many small blows get stronger.
+  Effects do so already: one that counts hits, or rests afterwards, waits for a whole swing's worth, a chance
+  shrinks, and everything else acts each time with `EffectContext.share()`. An action of yours multiplies by
+  that whatever adds up: damage, healing, seconds. `EffectContext.damage()` has it in already.
+- `OneBlow.now()` (`api.combat`) is the same for all hits of one blow, which may meet its victims over
+  several ticks, and null if the engine doesn't say.
+- `CombatSignals.INTERRUPTED`: a heavy blow broke off what an ordinary creature was doing. The engine stops
+  its goals; stop there whatever else your creature began. It never comes for a boss.
 - `HitPauses` (`api.combat`) is for bosses: pass every hit on one through `hurt`, and each player has
   the half second after a hit for themselves. For one player alone nothing changes.
 
@@ -588,6 +595,23 @@ a score with what its source rolls, and the closest if nothing can.
   as a bow, counts as iron, as that is about what it does in a second.
 - `/slopweapons score` and `/sloparmor score` tell operators the score of the piece in their hand.
 - `"tiers": [4, 5]` in older loot tables and bags is still read, as the scores those steps gave.
+
+### Finds and mobs that follow the players
+
+`Fortune` (`api.fortune`) lets one mod decide how good finds are and how strong mobs, such as
+[Slop Fortune](../mods/fortune/README.md). Without one, everything is as it is by itself.
+
+- `Fortune.provide(provider)` is for that mod. For a chest and its like (tables of the kinds `chest`, `vault` and
+  `archaeology`) it is asked once, with the place, the opener and the table, and then about each item. A loot
+  function of a gear mod gets the score from it too, within what the file asks for.
+- Whoever has tiers of mobs asks `Fortune.tiers(level, mob)` as a mob appears and multiplies its chances with the
+  answer, by the tier's name. It is empty if nobody knows how the mob came. `Fortune.provideDice` lets commands
+  try the dice.
+- `Gear.roll` gives an item its roll for sure, where `Gear.draw` goes by the chances. A `GearDraw` implements `roll`
+  for that.
+- `SharedPlace.at(level, pos)` is the place around a spot whose visitors belong together, however large. It is a
+  structure of the tag `slop_core:shared_place`. A mod adds its own with a file and needs neither the core nor
+  anything else.
 
 ### Slots
 

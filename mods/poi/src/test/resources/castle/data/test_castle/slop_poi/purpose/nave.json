@@ -1,0 +1,61 @@
+{
+ "rooms": {
+  "required": [
+   {
+    "id": "test_castle:vestibule",
+    "count": 1
+   },
+   {
+    "id": "test_castle:nave",
+    "count": 1
+   },
+   {
+    "id": "test_castle:choir",
+    "count": 1
+   }
+  ],
+  "optional": []
+ },
+ "shape": "slop_poi:line",
+ "room_count": {
+  "min": 3,
+  "max": 3
+ },
+ "route_length": {
+  "min": 3,
+  "max": 3
+ },
+ "branches": {
+  "min": 0,
+  "max": 0
+ },
+ "loops": {
+  "min": 0,
+  "max": 0
+ },
+ "rules": [
+  {
+   "rooms": [
+    "test_castle:vestibule"
+   ],
+   "requires": [
+    {
+     "rooms_from_entrance": {
+      "min": 0,
+      "max": 0
+     }
+    }
+   ]
+  },
+  {
+   "rooms": [
+    "test_castle:choir"
+   ],
+   "requires": [
+    {
+     "end_of_main_route": true
+    }
+   ]
+  }
+ ]
+}
