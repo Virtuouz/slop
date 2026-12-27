@@ -14,8 +14,11 @@ import io.github.virtuouz.slop.combat.impl.move.Stand;
 import io.github.virtuouz.slop.combat.impl.pose.Bend;
 import io.github.virtuouz.slop.combat.impl.pose.Limb;
 import io.github.virtuouz.slop.combat.impl.pose.Stance;
+import io.github.virtuouz.slop.core.api.combat.BladeModel;
+import io.github.virtuouz.slop.core.client.BossTrails;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.function.DoubleFunction;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
@@ -58,6 +61,8 @@ public final class MovePoses {
     // Faster than its step by this, in blocks a tick, a body begins to walk, and walks.
     private static final double STROLLS = 0.03;
     private static final double WALKS = 0.12;
+    // What is hit is slimmer than the box that counts. So much later the blade is really in it.
+    private static final double INSIDE = 0.4;
 
     private static final Map<Integer, State> PLAYERS = new HashMap<>();
 
@@ -68,8 +73,6 @@ public final class MovePoses {
         Stand before;
         Stand now;
         final Halt halt = new Halt();
-        final MoveTrails mainTrail = new MoveTrails();
-        final MoveTrails otherTrail = new MoveTrails();
         // How much the legs walk by themselves.
         float walkBefore;
         float walk;
@@ -259,7 +262,7 @@ public final class MovePoses {
         if (state != null && seen != null) {
             float partial = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
             double now = ClientRuns.now() - 1 + partial;
-            state.halt.bite(Math.max(now, seen.run().start() + at), amount);
+            state.halt.bite(Math.max(now, seen.run().start() + at + INSIDE), amount);
         }
     }
 
@@ -589,6 +592,12 @@ public final class MovePoses {
         }
     }
 
+    /** What a weapon in a move leaves in the air. Every one of them comes through here. */
+    static void trail(MoveTrails.Moving weapon, MultiBufferSource buffers) {
+        MoveTrails.draw(weapon, buffers);
+    }
+
+    /** Along the path in the world, where the server strikes. */
     private static void trail(
             State state,
             Player player,
@@ -600,11 +609,36 @@ public final class MovePoses {
             MultiBufferSource buffers) {
         Seen seen = ClientRuns.of(player.getId());
         Playing.Now now = state.playing.at(time);
-        if (seen != null && now != null && now.kind() == Playing.Kind.RUNS) {
-            float size = 0.9375F * player.getScale();
-            (main ? state.mainTrail : state.otherTrail)
-                    .world(player, stack, item, size, now.run(), seen, track, time, buffers);
+        BladeModel.Edge edge = item.edge().orElse(null);
+        if (seen == null
+                || now == null
+                || now.kind() != Playing.Kind.RUNS
+                || edge == null
+                || !Trail.shows(player)) {
+            return;
         }
+        // The path counts from the grip, with the blade along z and its flat side along x.
+        Matrix4f held =
+                new Matrix4f()
+                        .rotate(item.turn(new Vector3f(0, 0, 1), new Vector3f(1, 0, 0)))
+                        .scale(0.9375F * player.getScale())
+                        .translate(-item.grip().x, -item.grip().y, -item.grip().z)
+                        .mul(item.display());
+        Vec3 inside = new Vec3(held.transformPosition(new Vector3f(edge.x(), edge.y(), 0)));
+        Vec3 tip = new Vec3(held.transformPosition(new Vector3f(edge.tipX(), edge.tipY(), 0)));
+        if (seen.at(track, tip, time) == null) {
+            return;
+        }
+        DoubleFunction<BossTrails.Edge> path =
+                then -> {
+                    // Further back than anybody remembers, it is where it is now.
+                    double at = seen.at(track, tip, then) == null ? time : then;
+                    return new BossTrails.Edge(seen.at(track, inside, at), seen.at(track, tip, at));
+                };
+        trail(
+                new MoveTrails.Moving(
+                        player, stack, main, now.run(), track, edge.family(), time, false, path),
+                buffers);
     }
 
     /** Whether a hand's weapon is on a way of its own now. */

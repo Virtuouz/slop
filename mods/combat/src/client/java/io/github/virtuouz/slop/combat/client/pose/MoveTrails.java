@@ -1,116 +1,75 @@
 package io.github.virtuouz.slop.combat.client.pose;
 
-import io.github.virtuouz.slop.combat.client.ClientSettings;
 import io.github.virtuouz.slop.combat.impl.move.Graph;
 import io.github.virtuouz.slop.combat.impl.move.Run;
-import io.github.virtuouz.slop.combat.impl.move.Seen;
-import io.github.virtuouz.slop.core.api.combat.BladeModel;
 import io.github.virtuouz.slop.core.api.gear.Gear;
 import io.github.virtuouz.slop.core.client.BossTrails;
+import java.util.Map;
+import java.util.WeakHashMap;
 import java.util.function.DoubleFunction;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
-import org.joml.Matrix4f;
-import org.joml.Vector3f;
 
-/** What a hand's weapon leaves in the air in a move. Its edge goes where the server strikes. */
+/**
+ * A simple stand-in for the trails of moves, with the trail of today's swings. {@link
+ * MovePoses#trail} alone calls it.
+ */
 final class MoveTrails {
+    private static final Map<Player, MoveTrails> MAIN = new WeakHashMap<>();
+    private static final Map<Player, MoveTrails> OTHER = new WeakHashMap<>();
+
     private final Trail trail = new Trail();
     @Nullable private Trail.Stroke last;
 
+    private MoveTrails() {}
+
     /**
-     * Along the path in the world, as others see it.
+     * A weapon that is being drawn in a move.
      *
-     * @param item how the weapon is held outside
-     * @param size how large a block of its model is
+     * @param track what carries it: its hand's, or its own if it is thrown
+     * @param family what its edge is made of
+     * @param now the moment that is shown, on the clock of the run
+     * @param own whether it is in the own view. Then places are seen from the eye, else they are in
+     *     the world
+     * @param edge where the edge is at a moment up to {@code now}
      */
-    void world(
+    record Moving(
             Player player,
             ItemStack stack,
-            ItemGrip item,
-            float size,
-            Run run,
-            Seen seen,
-            String track,
-            double now,
-            MultiBufferSource buffers) {
-        BladeModel.Edge edge = item.edge().orElse(null);
-        if (edge == null || !Trail.shows(player)) {
-            return;
-        }
-        // The path counts from the grip, with the blade along z and its flat side along x.
-        Matrix4f held =
-                new Matrix4f()
-                        .rotate(item.turn(new Vector3f(0, 0, 1), new Vector3f(1, 0, 0)))
-                        .scale(size)
-                        .translate(-item.grip().x, -item.grip().y, -item.grip().z)
-                        .mul(item.display());
-        Vec3 inside = point(held, edge.x(), edge.y());
-        Vec3 tip = point(held, edge.tipX(), edge.tipY());
-        if (seen.at(track, tip, now) == null) {
-            return;
-        }
-        draw(
-                stack,
-                edge,
-                run,
-                track,
-                now,
-                false,
-                Trail.near(player),
-                time -> {
-                    // Further back than anybody remembers, it is where it is now.
-                    double at = seen.at(track, tip, time) == null ? now : time;
-                    return new BossTrails.Edge(seen.at(track, inside, at), seen.at(track, tip, at));
-                },
-                buffers);
-    }
-
-    /** Along the own view's drawing. Places are seen from the eye. */
-    void own(
-            ItemStack stack,
-            ItemGrip item,
-            Matrix4f drawn,
-            DoubleFunction<Matrix4f> pose,
+            boolean main,
             Run run,
             String track,
-            double now,
-            MultiBufferSource buffers) {
-        BladeModel.Edge edge = item.edge().orElse(null);
-        if (edge == null || ClientSettings.get().trail() <= 0) {
-            return;
-        }
-        DrawnEdge path = new DrawnEdge(Vec3.ZERO, now, drawn, pose, item, edge);
-        draw(stack, edge, run, track, now, true, true, path, buffers);
-    }
-
-    private void draw(
-            ItemStack stack,
-            BladeModel.Edge edge,
-            Run run,
-            String track,
+            String family,
             double now,
             boolean own,
-            boolean near,
-            DoubleFunction<BossTrails.Edge> path,
-            MultiBufferSource buffers) {
+            DoubleFunction<BossTrails.Edge> edge) {}
+
+    static void draw(Moving weapon, MultiBufferSource buffers) {
+        (weapon.main ? MAIN : OTHER)
+                .computeIfAbsent(weapon.player, player -> new MoveTrails())
+                .follow(weapon, buffers);
+    }
+
+    private void follow(Moving weapon, MultiBufferSource buffers) {
+        double now = weapon.now;
+        boolean own = weapon.own;
+        boolean near = own || Trail.near(weapon.player);
+        Run run = weapon.run;
         int number = 0;
         Trail.Stroke stroke = null;
         for (Graph.Blow blow : run.part().blows()) {
             number++;
             double hit = (run.time(blow.at().first()) + run.time(blow.at().end())) / 2;
-            if (blow.track().equals(track) && now >= hit - Trail.BEFORE) {
+            if (blow.track().equals(weapon.track) && now >= hit - Trail.BEFORE) {
                 // One number for each blow of each node of each action.
                 long swing = 31L * (31L * run.action() + run.node().hashCode()) + number;
+                var identity = Gear.identity(weapon.stack);
                 stroke =
                         new Trail.Stroke(
-                                trail.style(
-                                        swing,
-                                        () -> TrailFiles.styles().player(Gear.identity(stack))),
-                                edge.family(),
+                                trail.style(swing, () -> TrailFiles.styles().player(identity)),
+                                weapon.family,
                                 swing,
                                 now,
                                 hit,
@@ -126,11 +85,7 @@ final class MoveTrails {
         }
         last = stroke;
         if (stroke != null) {
-            trail.draw(stroke, path, buffers);
+            trail.draw(stroke, weapon.edge, buffers);
         }
-    }
-
-    private static Vec3 point(Matrix4f held, float x, float y) {
-        return new Vec3(held.transformPosition(new Vector3f(x, y, 0)));
     }
 }

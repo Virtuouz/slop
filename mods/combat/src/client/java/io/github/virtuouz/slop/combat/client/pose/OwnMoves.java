@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.combat.client.pose;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import io.github.virtuouz.slop.combat.client.ClientSettings;
 import io.github.virtuouz.slop.combat.impl.clip.Clip;
 import io.github.virtuouz.slop.combat.impl.clip.Drawing;
 import io.github.virtuouz.slop.combat.impl.clip.Playing;
@@ -10,6 +11,7 @@ import io.github.virtuouz.slop.combat.impl.move.Track;
 import io.github.virtuouz.slop.combat.impl.pose.Holding;
 import io.github.virtuouz.slop.combat.impl.pose.OwnHold;
 import io.github.virtuouz.slop.combat.impl.pose.OwnView;
+import io.github.virtuouz.slop.core.api.combat.BladeModel;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.util.Mth;
@@ -17,6 +19,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
@@ -36,8 +39,6 @@ final class OwnMoves {
     static final class State {
         final MovePoses.Mending<OwnHold> main = new MovePoses.Mending<>();
         final MovePoses.Mending<OwnHold> other = new MovePoses.Mending<>();
-        final MoveTrails mainTrail = new MoveTrails();
-        final MoveTrails otherTrail = new MoveTrails();
     }
 
     /**
@@ -127,8 +128,6 @@ final class OwnMoves {
             float usual = before != null ? FirstPerson.length(player, stack, left) : item.length();
             float length = Mth.lerp(how, usual, FirstPerson.length(player, stack, left));
             float scale = length / item.length();
-            MoveTrails trails = main ? state.own.mainTrail : state.own.otherTrail;
-            String track = (main ? Graph.Side.MAIN : Graph.Side.OFF).track();
             FirstPerson.item(
                     player,
                     stack,
@@ -144,19 +143,44 @@ final class OwnMoves {
                     light,
                     at -> {
                         if (now.kind() == Playing.Kind.RUNS) {
-                            trails.own(
-                                    stack,
-                                    item,
-                                    new Matrix4f(at.last().pose()),
-                                    then -> held(run, clip, then, main, side, item, scale),
-                                    run,
-                                    track,
-                                    time,
+                            trail(
+                                    player, stack, item, at, run, clip, main, side, scale, time,
                                     buffers);
                         }
                     });
         }
         return true;
+    }
+
+    private static void trail(
+            AbstractClientPlayer player,
+            ItemStack stack,
+            ItemGrip item,
+            PoseStack drawn,
+            Run run,
+            @Nullable Clip clip,
+            boolean main,
+            int side,
+            float scale,
+            double time,
+            MultiBufferSource buffers) {
+        BladeModel.Edge edge = item.edge().orElse(null);
+        if (edge == null || ClientSettings.get().trail() <= 0) {
+            return;
+        }
+        DrawnEdge path =
+                new DrawnEdge(
+                        Vec3.ZERO,
+                        time,
+                        new Matrix4f(drawn.last().pose()),
+                        then -> held(run, clip, then, main, side, item, scale),
+                        item,
+                        edge);
+        String track = (main ? Graph.Side.MAIN : Graph.Side.OFF).track();
+        MovePoses.trail(
+                new MoveTrails.Moving(
+                        player, stack, main, run, track, edge.family(), time, true, path),
+                buffers);
     }
 
     /** Where the drawing alone has a weapon at a moment of the run. */
