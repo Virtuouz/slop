@@ -83,10 +83,10 @@ export function mawMoves(m){
   bones:{...faces(i=>flow([0,0],[.18,.4],[.3,.1],[.48,.75],[.6,.25],[.9,1.1],[1.03,1.5],[1.25,1.2],[1.45,.1],[T,0])(t-.012*i)+.6*gulp(t,1.55)(i)),...jaws(flow([0,0],[.18,.5],[.3,0],[.48,.9],[.6,.1],[.9,1.2],[1.05,1.6],[1.3,1],[1.5,-.1],[1.7,.3],[T,0])(t))}}});}
 
  // ---- lash: the knot is drawn out to one side and swung round like a wrecking ball; the front legs step over it
- {const T=TIMES.silk_lash[1],sweep=flow([0,0],[.5,-24],[1.25,-64],[1.5,-60],[2.25,2],[3.0,60],[3.18,66],[3.6,-14],[3.85,5],[T,0]),far=flow([0,0],[.5,6],[1.3,34],[1.5,37],[3.0,38],[3.2,30],[3.45,3],[T,0]),lean=flow([0,0],[1.3,1],[1.6,.9],[3,-1],[3.25,-.9],[3.7,.15],[T,0]);
- const hop=(a,to,b)=>way(O,[a,a+.36,to,{h:34,bend:16}],[b,b+.3,O,{h:12}]);
+ {const T=TIMES.silk_lash[1],sweep=flow([0,0],[.5,-24],[1.25,-74],[1.5,-68],[2.25,2],[3.0,68],[3.18,76],[3.6,-14],[3.85,5],[T,0]),far=flow([0,0],[.5,9],[1.3,52],[1.5,56],[3.0,58],[3.2,46],[3.5,-6],[3.8,3],[T,0]),lean=flow([0,0],[1.3,1],[1.6,.9],[3,-1],[3.25,-.9],[3.7,.15],[T,0]);
+ const hop=(a,to,b)=>way(O,[a,a+.36,to,{h:52,bend:20}],[b,b+.3,O,{h:12}]);
  const ways={leg_1_right:hop(1.34,[4,0,6],3.4),blade_right:hop(1.76,[5,0,3],3.52),blade_left:hop(2.34,[-5,0,3],3.64),leg_1_left:hop(2.72,[-4,0,6],3.46),leg_3_left:way(O,[.5,.8,out('leg_3_left',9),{h:12}],[3.3,3.6,O,{h:12}]),leg_2_right:way(O,[2.05,2.35,out('leg_2_right',8),{h:12}],[3.6,3.9,O,{h:12}])};
- once('silk_lash',t=>{const a=sweep(t)*Math.PI/180,f=far(t),b=lean(t);return{body:{p:[-13*b,-9*ease(t/.9)*(1-ease((t-3.2)/.6)),5*Math.abs(b)],r:[0,0,-9*b]},feet:steps(ways)(t),
+ once('silk_lash',t=>{const a=sweep(t)*Math.PI/180,f=far(t),b=lean(t);return{body:{p:[-24*b,-15*ease(t/.9)*(1-ease((t-3.2)/.6)),8*Math.abs(b)],r:[0,0,-15*b]},feet:steps(ways)(t),
   knot:{p:[-sin(a)*f,low(t)+.14*f+tremble(t,.9,1.45,9)*1.2,-cos(a)*f*.8+f*.25],r:[.5*f*cos(a),.9*sweep(t-.04),-.7*f*sin(a)]},
   bones:{...faces(i=>flow([0,0],[1.2,.6],[1.6,1],[3.0,1],[3.3,.2],[T,0])(t)*(1+.2*sin(TAU*1.5*t+i))),...jaws(flow([0,0],[1.1,.8],[1.5,1.4],[3.0,1.3],[3.3,0],[T,0])(t))}}});}
 
@@ -95,7 +95,7 @@ export function mawMoves(m){
  {const T=TIMES.ambush[1],up=flow([0,0],[1.34,0],[1.42,10],[1.56,95],[T,270]),y=flow([0,0],[.9,7],[1.24,5],[1.37,-16],[1.45,0],[T,0]);
  const ways=map(g.legs,n=>{const i=ORDER.indexOf(n),f=way(O,[.08+i*.105,.34+i*.105,out(n,-26),{h:16}]);return t=>{const a=f(t),k=ease((t-1.385-i*.01)/.2);return{...a,l:add(out(n,-42),[0,14+(i%3)*4,0]),k,up:.5*k}}});
  once('ambush',t=>{const u=up(t),snatch=ease((t-1.22)/.2);return{body:{p:[tremble(t,1.05,1.37,11)*1.2,y(t)+u,0]},feet:map(g.legs,n=>ways[n](t)),knot:{p:[0,low(t)+(lowered('ambush',t)-LOW-7)*snatch+u,0],r:[0,50*ease((t-.2)/1)+60*snatch,0]},
-  bones:{...faces(i=>flow([0,0],[.9,.15],[1.2,.05],[1.35,.8],[T,.5])(t-.02*i)),...jaws(flow([0,0],[.5,.5],[.7,0],[.95,.6],[1.15,.1],[1.35,1.3],[T,1])(t),flow([0,0],[.55,.6],[.75,0],[1,.7],[1.2,.1],[1.35,1.3],[T,1])(t))}}});}
+  bones:{...faces(i=>flow([0,0],[.9,.15],[1.2,.05],[1.35,.8],[T,.5])(t-.02*i)),...jaws(flow([0,0],[.5,.5],[.7,0],[.95,.6],[1.15,.1],[1.35,1.3],[T,1])(t),flow([0,0],[.55,.6],[.75,0],[1,.7],[1.2,.1],[1.35,1.3],[T,1])(t))}}},'hold');}
  // ---- the drop: the legs strike first, all round; the knot falls through them and hits the ground after
  {const T=TIMES.ambush_drop[1],fall=t=>{const u=Math.min(1,Math.max(0,(t-1.04)/.46));return 270*(1-u**1.7)},y=flow([0,0],[1.48,0],[1.62,-38],[1.76,-36],[2.2,3],[2.5,-2],[T,0]);
  const ky=flow([0,38],[1.3,38],[1.5,30],[1.6,-4],[1.72,15],[1.86,-3],[1.97,4],[2.07,0],[T,0]),kz=flow([0,0],[1.6,0],[1.8,-9],[2.1,7],[2.4,-2],[T,0]);
@@ -148,9 +148,9 @@ export function mawMoves(m){
   P.knot={p:[P.knot.p[0]*k,h(t)-LOW*ease(1-t/.3)-(DROP-lowered('cocoon_rise',t)),P.knot.p[2]*k+7*flow([0,0],[.7,0],[.95,1],[1.2,-.5],[T,0])(t)],r:P.knot.r.map(v=>v*k)};P.bones={...faces(i=>k*(.4+.35*sin(2*TAU*t/PAW-i*.7))),...jaws(k*(.7+.6*sin(2*TAU*t/PAW)),k*(.7+.6*sin(2*TAU*t/PAW-.8))),...shell(1.6,0)};return P});}
 
  // ---- being hit: the hub gives a little; the knot swings on for a while
- const HURT=.95,jolt=flow([0,0],[.12,1],[.36,-.5],[.6,.25],[HURT,0]);
- make('hurt',HURT,'once',t=>({body:{p:[-3*jolt(t),-7*Math.max(0,jolt(t)),6*flow([0,0],[.1,1],[.4,.2],[HURT,0])(t)]},feet:steps({leg_1_left:way(O,[.1,.34,[-7,0,4],{h:14}],[.6,.86,O,{h:9}])})(t),knot:{p:[-6*jolt(t-.03),0,17*jolt(t-.03)],r:[-20*jolt(t-.05),12*jolt(t-.08),7*jolt(t-.05)]},
-  bones:{...faces(i=>.7*Math.max(0,jolt(t-.03-.015*i))),...jaws(Math.max(0,jolt(t-.05)))}}));
+ const HURT=1.15,jolt=flow([0,0],[.13,1],[.42,-.55],[.74,.26],[HURT,0]);
+ make('hurt',HURT,'once',t=>({body:{p:[-6*jolt(t),-16*Math.max(0,jolt(t)),13*flow([0,0],[.12,1],[.5,.2],[HURT,0])(t)],r:[-5*jolt(t),0,4*jolt(t)]},feet:steps({leg_1_left:way(O,[.12,.38,[-12,0,9],{h:20}],[.7,1.02,O,{h:12}]),blade_right:way(O,[.2,.46,[9,0,10],{h:24}],[.8,1.1,O,{h:13}])})(t),knot:{p:[-10*jolt(t-.04),0,30*jolt(t-.04)],r:[-34*jolt(t-.06),20*jolt(t-.1),12*jolt(t-.06)]},
+  bones:{...faces(i=>1.1*Math.max(0,jolt(t-.04-.015*i))),...jaws(1.4*Math.max(0,jolt(t-.06)))}}));
  // on top of walking, only what hangs is thrown: the legs keep their step
  const thrown=['abdomen','head','strand',...PART.map((_,i)=>'face_'+(i+1)),'jaw_right','jaw_left'];
  A.shrug={...A.hurt,keys:Object.fromEntries(thrown.map(n=>[n,A.hurt.keys[n]]))};
