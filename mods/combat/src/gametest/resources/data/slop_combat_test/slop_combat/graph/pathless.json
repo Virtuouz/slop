@@ -1,0 +1,4 @@
+{
+  "ways": [{"to": "cut"}],
+  "nodes": {"cut": {"ticks": 20, "clip": "slop_combat_test:nowhere"}}
+}

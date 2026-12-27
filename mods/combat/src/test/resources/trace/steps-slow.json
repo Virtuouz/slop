@@ -1,0 +1,14 @@
+{
+  "about": "The same with a slower weapon, whose nodes begin at other parts of a tick.",
+  "move": "steps",
+  "speed": 1.3,
+  "press": [[14, "light"], [29, "light"]],
+  "stands": true,
+  "expect": {
+    "end": [47, "done"],
+    "nodes": [[0, "one"], [15.38, "two"], [30.77, "three"]],
+    "contacts": [],
+    "presses": [true, true],
+    "stands": [0.25, 1.2]
+  }
+}
