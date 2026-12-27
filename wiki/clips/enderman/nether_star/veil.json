@@ -9,7 +9,7 @@
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/enderman/enderman_nether_star.png",
     "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/VoidHeraldMoves.java#Veil"
   ],
-  "fingerprint": "7bdbc851b6da8421",
+  "fingerprint": "5daaa7e4d5ddafec",
   "video": "veil.mp4",
   "asset": "enderman-nether_star-veil-ba0b948b.mp4",
   "sha256": "ba0b948b4287d9d53001a885cacabc4935d8a021642ead878cc0f513936e070e"

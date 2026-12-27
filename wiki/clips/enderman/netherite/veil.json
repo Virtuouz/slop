@@ -9,7 +9,7 @@
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/enderman/enderman_netherite.png",
     "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/VoidHeraldMoves.java#Veil"
   ],
-  "fingerprint": "f4bbb5c11b023422",
+  "fingerprint": "2e8dac3f3ce1e903",
   "video": "veil.mp4",
   "asset": "enderman-netherite-veil-a0b975d9.mp4",
   "sha256": "a0b975d91939a890080e18e4356a42e7e1854c10f3afc1ed33c39ea94e2faa72"
