@@ -73,6 +73,23 @@ class FlowTest {
         }
     }
 
+    @Test
+    void contactStopsOnlyThePictureAndCatchesUp() throws Exception {
+        var set = shipped("sword");
+        var pose = new BodyMotion();
+        var normal = new BodyMotion();
+        for (var body : List.of(normal, pose)) {
+            body.use(0, set);
+            body.swing(10, new BodyMotion.Blow(Hands.MAIN, 0, false, 2, 13), null);
+        }
+        var contact = pose.at(12.25);
+        pose.bite(12.25, 1);
+        normal.bite(12.25, 0);
+        assertTrue(Arrays.equals(contact, pose.at(12.75)));
+        assertTrue(!Arrays.equals(contact, normal.at(12.75)));
+        assertTrue(Arrays.equals(normal.at(16.25), pose.at(16.25)));
+    }
+
     private static AnimationSet shipped(String name) throws Exception {
         String at = "/assets/slop_combat/slop_combat/animation/" + name + ".json";
         try (var in = FlowTest.class.getResourceAsStream(at)) {

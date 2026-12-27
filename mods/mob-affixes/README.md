@@ -297,3 +297,9 @@ It is never in a bag.
 - Minibosses despawn like other monsters when no player is near.
 - An Unstable creeper blows up before its flashing looks finished, because the player's game doesn't
   know about the shorter fuse.
+
+## Hit reactions
+
+With Slop Combat a hit bends a mob's model. In our own models it moves the bones that the core's
+`MobRecoil` knows by name: `head`, `top`, `torso`, `chest`, `abdomen`, `hips` and the arms.
+Minibosses keep their stagger.

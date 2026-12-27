@@ -1,5 +1,7 @@
 # Unreleased
 
+- With Slop Combat, a hit bends the head, chest and arms of mobs with a model of their own.
+  Minibosses keep their stagger. Needs Slop Core 0.48.0.
 - The Marrow King gives his orders with a sweep of the arm. A wave runs down the Ossuary
   Leviathan before it strikes. Both stagger under a blow, fall apart bone by bone and take
   longer to die. Attack timings and damage stay the same.
