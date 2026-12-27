@@ -1,5 +1,12 @@
 # Unreleased
 
+- New in 0.40.0:
+  - `Immovable` (`api.combat`) and the tag `slop_core:immovable`: the one place that says which creatures no gem,
+    effect or spell of a player throws, pulls or holds: bosses, and what belongs to a boss's fight. The actions
+    `pin` and `shove` ask it, so called creatures and a boss's followers are now slowed instead of pinned, and
+    not shoved.
+  - `Effects.hold`, `Effects.areFriends`, and `Effects.damage` with a kind of damage of one's own
+    (`api.gear.effect`), for spells.
 - New in 0.39.0, a held model can tell Slop Combat where its grip and the back of its blade are
   through `BladeModel` in `api.combat`.
 

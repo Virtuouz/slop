@@ -8,6 +8,7 @@ import io.github.virtuouz.slop.bosses.entity.Bosses;
 import io.github.virtuouz.slop.bosses.follower.FollowerKind;
 import io.github.virtuouz.slop.bosses.follower.FollowerKinds;
 import io.github.virtuouz.slop.core.api.combat.Downed;
+import io.github.virtuouz.slop.core.api.combat.Immovable;
 import io.github.virtuouz.slop.core.api.gear.GearSource;
 import io.github.virtuouz.slop.mobaffixes.mob.AffixedMobs;
 import io.netty.channel.embedded.EmbeddedChannel;
@@ -46,11 +47,13 @@ public final class CalledTogetherGameTest implements FabricGameTest {
         for (EntityType<?> type : types) {
             Mob mob = (Mob) type.create(helper.getLevel());
             helper.assertFalse(AffixedMobs.isEligible(mob), type + " may become an elite");
+            helper.assertTrue(Immovable.is(mob), type + " can be thrown and held");
             mob.addTag(mark);
             helper.assertTrue(GearSource.of(mob) == GearSource.MOB, type + " is a strong mob");
         }
         Mob zombie = EntityType.ZOMBIE.create(helper.getLevel());
         helper.assertTrue(AffixedMobs.isEligible(zombie), "No zombie");
+        helper.assertFalse(Immovable.is(zombie), "A zombie can't be thrown");
         zombie.addTag(mark);
         helper.assertTrue(GearSource.of(zombie) == GearSource.STRONG_MOB, "No strong zombie");
         helper.succeed();

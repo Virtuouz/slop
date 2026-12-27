@@ -1,6 +1,8 @@
 package io.github.virtuouz.slop.magic.impl;
 
 import io.github.virtuouz.slop.magic.SlopMagic;
+import io.github.virtuouz.slop.magic.api.Source;
+import io.github.virtuouz.slop.magic.impl.data.MagicData;
 import java.util.List;
 import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
 import net.minecraft.core.Registry;
@@ -32,9 +34,11 @@ public final class MagicItems {
                             .component(
                                     PAGES,
                                     List.of(
-                                            SlopMagic.id("gust"),
-                                            SlopMagic.id("ember_lance"),
-                                            SlopMagic.id("ward"))));
+                                            SlopMagic.id("long_nail"),
+                                            SlopMagic.id("shed_skin"),
+                                            SlopMagic.id("forked_tongue"),
+                                            SlopMagic.id("bone_fence"),
+                                            SlopMagic.id("many_hands"))));
 
     private MagicItems() {}
 
@@ -53,10 +57,27 @@ public final class MagicItems {
         return player.getMainHandItem().is(WAND);
     }
 
-    /** The spells the player can cast with what is in their hands: none without wand and book. */
+    /**
+     * What a traced spell is cast with. The one wand and book count as crafted ones of the material
+     * that the settings say, until they are made of parts.
+     *
+     * @param trace what the trace was worth
+     */
+    public static Source source(Player player, double trace) {
+        return Source.book(trace, 1, MagicConfig.get().blow());
+    }
+
+    /**
+     * The spells the player can cast with what is in their hands: none without wand and book. A
+     * page whose spell no data pack has any more stays in the book, but doesn't count.
+     */
     public static List<ResourceLocation> pages(Player player) {
-        return holdsWand(player) && player.getOffhandItem().is(SPELL_BOOK)
-                ? player.getOffhandItem().getOrDefault(PAGES, List.of())
-                : List.of();
+        if (!holdsWand(player) || !player.getOffhandItem().is(SPELL_BOOK)) {
+            return List.of();
+        }
+        List<ResourceLocation> pages = player.getOffhandItem().getOrDefault(PAGES, List.of());
+        return pages.stream()
+                .filter(spell -> MagicData.spell(player.registryAccess(), spell).isPresent())
+                .toList();
     }
 }
