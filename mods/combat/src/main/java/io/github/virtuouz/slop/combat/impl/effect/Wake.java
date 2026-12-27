@@ -23,9 +23,10 @@ public final class Wake {
     /** After this part of a full turn the light is gone, so that it never closes to a disc. */
     static final double OPEN = 0.72;
 
-    // As with swings: slower than this, in blocks a tick, leaves nothing, and a little more all.
-    private static final double SLOW = 0.055;
-    private static final double RISES = 3.6;
+    // Slower than this, in blocks a tick, leaves nothing, and about twice as much all. So a cut
+    // has its light from its very start, but not the end of a wind-up or the way back to rest.
+    private static final double SLOW = 0.3;
+    private static final double RISES = 2.6;
     // Faster than this it was put somewhere else.
     private static final double JUMPS = 15;
     // Light comes up no faster than this a tick, so that it begins as thin as it ends.

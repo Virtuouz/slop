@@ -266,13 +266,10 @@ class EffectsTest {
     }
 
     @Test
-    void theWindUpLeavesNothing() {
-        Run run = run("pair");
-        double first = run.part().blows().getFirst().at().first();
-        Strokes strokes = new Strokes(Graph.Side.MAIN);
-        strokes.follow(run);
-        assertEquals(0, strokes.glow(run.time(first) - 1));
-        assertEquals(1, strokes.glow(run.time(first)));
+    void onlyAFastBladeLeavesLight() {
+        // A blade raised and turned at the end of a wind-up, and one that cuts.
+        assertTrue(filmed(spin(8), 3, 0.3).isEmpty(), "Light from the wind-up");
+        assertEquals(1, filmed(spin(50), 3, 0.3).getLast().to.lit(), 1e-6);
     }
 
     @Test

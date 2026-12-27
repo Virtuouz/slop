@@ -19,8 +19,6 @@ MOVES = film.ROOT / "mods/combat/src/gametest/resources/data/slop_combat_test/sl
 PACK = "move_trails"
 WIDE, HIGH, LEAD = 960, 540, 6
 VIEWS = {"side": "view -4.1 -58.5 2.0 0.5 -58.95 1.9", "own": "view own"}
-# A boss hides whoever stands behind its arm.
-BESIDE_BOSS = "view 2.2 -57.4 -1.6 0.2 -59.0 2.4"
 AIR, ZOMBIE, BOSS = None, "zombie", "boss"
 
 
@@ -95,12 +93,12 @@ def script(names, rate, measure):
                 step("summon zombie 0.5 -60 2.5 {Rotation:[180f,0f],NoAI:1b,Silent:1b,PersistenceRequired:1b,Fire:-3000s,"
                      'Health:200f,attributes:[{id:"minecraft:generic.max_health",base:200.0d}],ArmorItems:[{},{},{},{id:"minecraft:stone_button"}]}')
             elif whom == BOSS:
-                step("execute positioned 0.5 -60 4.2 run affix spawn zombie netherite gravelord", 120)
-                step("execute as @e[type=zombie] run data merge entity @s {NoAI:1b,Silent:1b}", 1)
-                step("tp @e[type=zombie] 0.5 -60 3.4 180 0", 6)
+                step("execute positioned 0.5 -60 4.2 run affix spawn enderman netherite void_herald", 120)
+                step("execute as @e[type=enderman] run data merge entity @s {NoAI:1b,Silent:1b}", 1)
+                step("tp @e[type=enderman] 0.5 -60 2.8 180 0", 6)
                 step("tp @a 0.5 -60 0.5 0 5", 1)
             step("hud on" if view == "own" else "hud off")
-            step(BESIDE_BOSS if whom == BOSS and view == "side" else camera, 30)
+            step(camera, 30)
             step(f"tick rate {rate}", 3)
             step(f"film {name}/{view} {ticks}")
             for press in presses:
@@ -113,8 +111,8 @@ def script(names, rate, measure):
 
 def measured(tick):
     """Thirty players who do the combo again and again, with trails off and on by turns."""
-    steps = [f"{tick} item replace entity @a weapon.mainhand with {weapon('sword', 'legendary')}", f"{tick} players 29",
-             f"{tick} hud off", f"{tick} view 0.5 -56 -9 0.5 -59 3", f"{tick} duels 30"]
+    steps = [f"{tick} item replace entity @a weapon.mainhand with {weapon('sword', 'legendary')}",
+             f"{tick} hud off", f"{tick} view 0.5 -55 -26 0.5 -60 -6", f"{tick} duels 30"]
     tick += 60
     for turn in range(12):
         on = turn % 2

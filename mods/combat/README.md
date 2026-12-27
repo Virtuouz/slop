@@ -306,7 +306,8 @@ that the server strikes with, at least 32 places a turn, at any frame rate. They
 long a weapon spins, go on from one attack to the next, and fade by themselves after a move ends or is
 called off. A thrust, which moves the edge along itself, leaves a thin streak off the point instead,
 with one or two finer lines beside it from Epic on. A thrown weapon trails along its own way, fainter
-while it can't hurt. Sparks fly from the exact place of the hit. The weapon is held at the first hit of
+while it can't hurt. Sparks fly as the blade is seen to arrive, on the side
+of the enemy that it met. The weapon is held at the first hit of
 an attack, and again at a last blow that interrupts.
 
 A resource pack can replace `assets/slop_combat/textures/trail/metal.png`, `bone.png` and
