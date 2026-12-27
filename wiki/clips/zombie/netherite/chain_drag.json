@@ -2,15 +2,15 @@
   "still": "chain_drag.webp",
   "width": 960,
   "height": 540,
-  "filmed": "2026-12-25",
+  "filmed": "2026-12-27",
   "from": [
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/animations/look/zombie/zombie_netherite.animation.json#animations/chain_drag",
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/geo/look/zombie/zombie_netherite.geo.json",
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/zombie/zombie_netherite.png",
     "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/GravelordMoves.java#ChainDrag"
   ],
-  "fingerprint": "be4b18c7e9320025",
+  "fingerprint": "cee2a1efee74b4a7",
   "video": "chain_drag.mp4",
-  "asset": "zombie-netherite-chain_drag-9d70390f.mp4",
-  "sha256": "9d70390fb79d0f84505cf9d0ade534a532746d9a17693fee983ef481501c636b"
+  "asset": "zombie-netherite-chain_drag-dc690454.mp4",
+  "sha256": "dc690454e5c57f018871d5cf90c7a8cb68b84a1e14ae359eba7ed19dce74d022"
 }
