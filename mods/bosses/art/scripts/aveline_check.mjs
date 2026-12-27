@@ -125,10 +125,11 @@ for(const [name,clip] of Object.entries(m.anims)){
   m.pose=m.sample(name,clip.speed?(t+clip.steps[0])%clip.length:t);
   if(name.startsWith('hurt_'))m.pose={...m.sample('idle_'+stage,t),...m.pose};
   clearance(limbs,where,stage);
-  // In the last stage her glove holds the shaft, and she glides: nothing of her may touch the ground.
+  // In the last stage she glides: nothing of her may touch the ground.
   const glides=stage===3&&/^(idle|walk|run)/.test(name);
   const shaft=bones.get('scythe'),M=m.matrix(shaft),g=point(M,shaft.pivot);
-  const grip=spot(glides?'s3_glove':'grip_right');
+  // Then her empty glove holds the shaft, from the moment it is there.
+  const grip=spot(stage===3&&(m.pose.s3_glove?.s??0)>.9?'s3_glove':'grip_right');
   const u=[M[1],M[5],M[9]],along=u.reduce((v,x,j)=>v+x*(grip[j]-g[j]),0);
   limit('grip',distance(grip,g.map((x,j)=>x+along*u[j])),.55,where);
   if(name==='run_0'){
