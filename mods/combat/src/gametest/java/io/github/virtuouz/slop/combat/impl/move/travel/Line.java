@@ -364,9 +364,18 @@ final class Line {
     double nearestHere = 10;
     double nearestThere = 10;
 
+    /** The last distance in their own game, and for how many ticks in a row two bodies overlapped. */
+    double lastThere = 10;
+
+    int longest;
+    private int overlaps;
+
     void nearest(double here, double there) {
         nearestHere = Math.min(nearestHere, here);
         nearestThere = Math.min(nearestThere, there);
+        lastThere = there;
+        overlaps = there < 0 ? overlaps + 1 : 0;
+        longest = Math.max(longest, overlaps);
     }
 
     private void deliver(Deque<Sent> line, java.util.function.Consumer<Object> to) {
