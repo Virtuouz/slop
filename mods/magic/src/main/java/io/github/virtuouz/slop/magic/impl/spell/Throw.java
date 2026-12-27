@@ -13,6 +13,7 @@ import io.github.virtuouz.slop.magic.api.Grows;
 import io.github.virtuouz.slop.magic.api.Running;
 import io.github.virtuouz.slop.magic.api.SpellAction;
 import io.github.virtuouz.slop.magic.api.SpellActions;
+import io.github.virtuouz.slop.magic.api.SpellShape;
 import io.github.virtuouz.slop.magic.api.Spells;
 import java.util.List;
 import java.util.Optional;
@@ -106,6 +107,7 @@ record Throw(double blocks, List<SpellAction> inside) implements SpellAction {
         final Vec3 way;
         final double far;
         final Vec3 from;
+        final int number = SpellShape.next();
         double gone;
         int left;
 
@@ -120,6 +122,21 @@ record Throw(double blocks, List<SpellAction> inside) implements SpellAction {
         }
 
         void push(double lift) {
+            if (cast.painters().containsKey("thrown")) {
+                new SpellShape(
+                                number,
+                                cast.painter("thrown"),
+                                target.position(),
+                                way,
+                                target.getId(),
+                                target.getBbWidth(),
+                                target.getBbHeight(),
+                                1,
+                                0,
+                                0,
+                                2)
+                        .show(cast);
+            }
             double step = Math.min(SPEED, far - gone);
             double up = lift > 0 ? lift : target.getDeltaMovement().y;
             target.setDeltaMovement(way.x * step, up, way.z * step);
