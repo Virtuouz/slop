@@ -2,12 +2,10 @@ package io.github.virtuouz.slop.fortune.impl;
 
 import io.github.virtuouz.slop.core.api.gear.score.ScoreRange;
 import io.github.virtuouz.slop.fortune.SlopFortune;
-import java.util.stream.IntStream;
 import java.util.Arrays;
-import net.minecraft.world.level.GameType;
-import net.minecraft.world.entity.MobSpawnType;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.IntStream;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
@@ -19,9 +17,11 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.storage.loot.LootTable;
@@ -183,10 +183,7 @@ public final class FindsGameTest implements FabricGameTest {
             }
             helper.assertTrue(
                     new Odds()
-                            .tiers(
-                                    helper.getLevel(),
-                                    player.blockPosition(),
-                                    MobSpawnType.NATURAL)
+                            .tiers(helper.getLevel(), player.blockPosition(), MobSpawnType.NATURAL)
                             .isEmpty(),
                     "Mobs still follow the player");
         } finally {
