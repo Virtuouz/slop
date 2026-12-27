@@ -15,6 +15,7 @@
       "io.github.virtuouz.slop.combat.test.StaggerFightGameTest",
       "io.github.virtuouz.slop.combat.test.StaggerGameTest",
       "io.github.virtuouz.slop.combat.test.StepGameTest",
+      "io.github.virtuouz.slop.combat.test.StrikeGameTest",
       "io.github.virtuouz.slop.combat.test.SwingGameTest"
     ]
   }
