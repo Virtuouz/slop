@@ -33,7 +33,7 @@ final class OldDefaults {
         value(file, "silk_tyrant", "cocoon_heal_percent", 3);
         value(file, "silk_tyrant", "cocoon_break_percent", 8);
         value(file, "silk_tyrant", "cocoon_heal_cap_percent", 30);
-        // Version 16 gave the spider bosses new movements, slower and as much harder.
+        // Version 17 gave the spider bosses new movements, slower and as much harder.
         value(file, "silk_tyrant", "slash_windup_seconds", 0.5);
         value(file, "silk_tyrant", "slash_damage", 0.7);
         value(file, "silk_tyrant", "web_pounce_damage", 10);

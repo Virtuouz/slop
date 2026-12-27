@@ -1812,7 +1812,7 @@
     "spacing": 128.0,
     "area_cooldown_minutes": 10.0
   },
-  "config_version": 16,
+  "config_version": 17,
   "enabled": true,
   "specific_keyword_chance": 0.3,
   "excluded_entities": [
