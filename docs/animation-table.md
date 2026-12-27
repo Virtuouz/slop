@@ -12,12 +12,12 @@ Made by `testbed/film/measure.py`: don't edit it here, but `testbed/film/verdict
   guess: too short, no echo, all at once, doesn't come home. Numbers can't see beauty or character, so film the move
   before working on it.
 
-The Bloodfire Behemoth, the Charnel Titan and the Marrow King were filmed and have their own death times. The looks from Leather to Diamond were not filmed. Their `attack` and `death` keep to the times of the game.
+The Bloodfire Behemoth, the Charnel Titan, the Rift Colossus and the Marrow King were filmed and have their own death times. The looks from Leather to Diamond were not filmed. Their `attack` and `death` keep to the times of the game.
 
 | Verdict | Seen on film | From numbers only |
 | --- | --- | --- |
-| Fine | 175 | 555 |
-| Touch up | 21 | 172 |
+| Fine | 187 | 559 |
+| Touch up | 18 | 163 |
 | Make anew | 1 | 13 |
 
 ## Aveline
@@ -789,25 +789,27 @@ The Bloodfire Behemoth, the Charnel Titan and the Marrow King were filmed and ha
 
 | Move | Length | Before, after | Bones | Pace | Spread | Left out | Verdict | From | Why |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `idle` | 10 s | loop | 22 of 56 | 0.32 | 1.52 s |  | Fine | numbers |  |
-| `walk` | 1.17 s | loop | 24 of 56 | 1.2 | 0.24 s | 5 | Fine | numbers |  |
-| `run` | 1.14 s | loop | 24 of 56 | 1.23 | 0.24 s | 5 | Fine | numbers |  |
-| `angry` | 1.6 s | loop | 6 of 56 | 0.1 | 0 s | 5 | Fine | numbers |  |
-| `attack` | 1.15 s | 0.45, 0.7 | 25 of 56 | 9.44 | 0.1 s | 5 | Touch up | numbers | short for 9.1 blocks, all bones set off at once |
-| `swipe` | 1.15 s | 0.45, 0.7 | 25 of 56 | 9.44 | 0.1 s | 5 | Fine | film | one arm far back, then the whole body goes down with it |
-| `veil` | 2.3 s | 1.45, 0.85 | 32 of 56 | 5.12 | 1.15 s | 5 | Fine | film | covers its face and is gone |
-| `void_pull` | 2.5 s | 1.45, 1.05 | 33 of 56 | 5.02 | 0 s | 5 | Touch up | film | the arms open and beckon, but the body stands like a post |
-| `hurt` | 0.4 s | 0, 0.4 | 7 of 56 | 1.73 | 0 s | 4 | Touch up | numbers | a jerk of 0.4 s for 9.1 blocks |
-| `death` | 0.9 s | 0, 0.9 | 13 of 56 | 2.82 | 0.6 s | 5 | Fine | numbers |  |
-| `void_gaze` | 4.2 s | 4.15, 0.05 | 14 of 56 | 0.34 | 0.1 s | 4 | Touch up | film | unmistakable, but 2 s without any movement; let the ribs breathe and the hands tremble |
-| `rift_orbs` | 3 s | 2.95, 0.05 | 25 of 56 | 3.68 | 0.3 s | 5 | Fine | film | the hands gather the orbs one by one |
-| `enrage` | 1.8 s | 0.05, 0.85 | 29 of 56 | 8.43 | 0.2 s | 5 | Touch up | film | curls up and tears open; good poses, too little time between them |
-| `eye_seals` | 0.8 s | 0, 0.4 | 10 of 56 | 3.46 | 0 s | 5 | Touch up | numbers | short for 9.1 blocks, all bones set off at once |
-| `sightless` | 2.4 s | loop | 2 of 56 | 0.66 | 0 s | 5 | Fine | numbers |  |
-| `sightless_walk` | 1.17 s | loop | 24 of 56 | 1.2 | 0.53 s | 5 | Fine | numbers |  |
-| `eye_opens` | 1 s | 0.15, 0.05 | 10 of 56 | 6.37 | 0 s | 5 | Touch up | numbers | all bones set off at once |
-| `carry` | 1 s | loop | 0 of 56 | 0 | 0 s | 6 | Fine | numbers |  |
-| `spawn` | 2 s | 1.5, 0.5 | 12 of 56 | 2.38 | 0.42 s | 5 | Fine | numbers |  |
+| `idle` | 12 s | loop | 32 of 56 | 0.12 | 3.77 s |  | Fine | numbers |  |
+| `walk` | 1.21 s | loop | 32 of 56 | 1.29 | 0.36 s |  | Fine | numbers |  |
+| `run` | 1.06 s | loop | 32 of 56 | 1.69 | 0.44 s |  | Fine | numbers |  |
+| `swipe` | 2.55 s | 0.8, 1.2 | 35 of 56 | 8.6 | 0.82 s |  | Fine | film | the arm drifts far behind, hip and chest follow, and it comes round as one long curve; head arrives last |
+| `attack` | 2.55 s | 0.8, 1.2 | 35 of 56 | 8.6 | 0.82 s |  | Fine | numbers |  |
+| `veil` | 3.05 s | 1.65, 1.15 | 38 of 56 | 6.95 | 1.07 s |  | Fine | film | opens its arms wide, folds them over its face and is gone; unfolds behind its target |
+| `void_pull` | 3.1 s | 0.65, 2.25 | 37 of 56 | 3.24 | 0.95 s |  | Fine | film | reaches up into the sky and draws a piece of it down and behind itself |
+| `void_gaze` | 4.9 s | 1.05, 3.8 | 40 of 56 | 1.28 | 1.55 s |  | Fine | film | stretches its neck out low, both arms wide like a mantis; the hands go on moving |
+| `rift_orbs` | 3.7 s | 1.35, 1.7 | 36 of 56 | 3.9 | 1.12 s |  | Fine | film | picks each one from above, first one hand, then the other |
+| `rift_orbs_enraged` | 4.9 s | 2.55, 1.7 | 36 of 56 | 3.93 | 1.4 s |  | Fine | numbers |  |
+| `enrage` | 3 s | 1.25, 1.5 | 40 of 56 | 4.54 | 1.05 s |  | Fine | film | folds to the ground, then rises to its full height with both arms |
+| `eye_seals` | 1.8 s | 0.4, 0.9 | 38 of 56 | 2.51 | 0.52 s |  | Fine | numbers |  |
+| `sightless` | 5 s | loop | 29 of 56 | 0.1 | 1.48 s |  | Fine | numbers |  |
+| `sightless_swipe` | 2.55 s | 1, 1.45 | 36 of 56 | 8.61 | 0.8 s |  | Fine | numbers | ends in `sightless`, with the hands at the face, and not in `idle` |
+| `sightless_walk` | 1.21 s | loop | 33 of 56 | 1.33 | 0.41 s |  | Fine | numbers |  |
+| `eye_opens` | 2 s | 0.95, 1 | 38 of 56 | 2.61 | 0.83 s |  | Fine | numbers |  |
+| `hurt` | 1.7 s | 0.4, 1.2 | 35 of 56 | 1.49 | 0.5 s |  | Fine | numbers |  |
+| `death` | 4.6 s | 0.15, 3.15 | 40 of 56 | 1.57 | 1.42 s |  | Fine | film | opens its face, sinks to its knees, tips over and folds up on the ground like a spider |
+| `spawn` | 3.2 s | 2, 1.15 | 40 of 56 | 0.87 | 1.18 s |  | Fine | numbers |  |
+| `angry` | 1.6 s | loop | 6 of 56 | 0.1 | 0 s | 26 | Fine | numbers |  |
+| `carry` | 1 s | loop | 0 of 56 | 0 | 0 s | 21 | Fine | numbers |  |
 
 ## Enderman netherite
 
@@ -815,25 +817,27 @@ The Bloodfire Behemoth, the Charnel Titan and the Marrow King were filmed and ha
 
 | Move | Length | Before, after | Bones | Pace | Spread | Left out | Verdict | From | Why |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `idle` | 8 s | loop | 14 of 48 | 0.79 | 0 s |  | Fine | numbers |  |
-| `walk` | 1.17 s | loop | 22 of 48 | 1.79 | 0.24 s | 1 | Fine | numbers |  |
-| `run` | 0.95 s | loop | 22 of 48 | 1.98 | 0.2 s | 1 | Fine | numbers |  |
-| `angry` | 1.6 s | loop | 6 of 48 | 0.15 | 0 s | 2 | Fine | numbers |  |
-| `attack` | 1.15 s | 0.4, 0.75 | 13 of 48 | 7.17 | 0.1 s | 1 | Touch up | numbers | short for 6.1 blocks, all bones set off at once |
-| `swipe` | 1.15 s | 0.4, 0.75 | 13 of 48 | 7.17 | 0.1 s | 1 | Touch up | numbers | short for 6.1 blocks, all bones set off at once |
-| `veil` | 2.3 s | 1.35, 0.95 | 20 of 48 | 5.11 | 0.45 s | 1 | Fine | numbers |  |
-| `void_pull` | 2.5 s | 1.45, 1.05 | 21 of 48 | 3.62 | 0 s | 1 | Touch up | numbers | all bones set off at once |
-| `hurt` | 0.4 s | 0, 0.4 | 7 of 48 | 1.62 | 0 s | 1 | Touch up | numbers | a jerk of 0.4 s for 6.1 blocks |
-| `death` | 0.9 s | 0.65, 0.25 | 13 of 48 | 3.22 | 0.6 s | 2 | Fine | numbers |  |
-| `void_gaze` | 4.2 s | 1.4, 2.8 | 12 of 48 | 0.38 | 0.4 s |  | Fine | numbers |  |
-| `rift_orbs` | 3 s | 0.95, 2.05 | 19 of 48 | 6.56 | 0.3 s | 1 | Fine | numbers |  |
-| `enrage` | 1.8 s | 0.9, 0.9 | 23 of 48 | 11.02 | 0.2 s | 1 | Fine | numbers |  |
-| `eye_seals` | 0.8 s | 0, 0.4 | 10 of 48 | 1.33 | 0 s | 1 | Touch up | numbers | short for 6.1 blocks, all bones set off at once |
-| `sightless` | 2.4 s | loop | 2 of 48 | 1.02 | 0 s | 1 | Fine | numbers |  |
-| `sightless_walk` | 1.17 s | loop | 22 of 48 | 1.79 | 0.53 s | 1 | Fine | numbers |  |
-| `eye_opens` | 1 s | 0.15, 0.25 | 10 of 48 | 2.54 | 0 s | 1 | Touch up | numbers | all bones set off at once |
-| `carry` | 1 s | loop | 0 of 48 | 0 | 0 s | 3 | Fine | numbers |  |
-| `spawn` | 2 s | 1.55, 0.45 | 12 of 48 | 1.96 | 0.42 s | 2 | Fine | numbers |  |
+| `idle` | 8 s | loop | 24 of 48 | 0.47 | 1.87 s |  | Fine | numbers |  |
+| `walk` | 1.17 s | loop | 24 of 48 | 3.56 | 0.13 s |  | Fine | numbers |  |
+| `run` | 0.95 s | loop | 24 of 48 | 5.26 | 0.12 s |  | Fine | numbers |  |
+| `swipe` | 1.9 s | 0.7, 0.9 | 26 of 48 | 14.24 | 0.28 s |  | Fine | film | steps in, the whole arm sweeps past and swings out behind it |
+| `attack` | 1.9 s | 0.7, 0.9 | 26 of 48 | 14.24 | 0.28 s |  | Fine | numbers |  |
+| `veil` | 2.6 s | 1.4, 0.8 | 30 of 48 | 9.38 | 0.45 s |  | Fine | film | crosses its arms before itself like a curtain and tears them open behind its target |
+| `void_pull` | 2.6 s | 1.4, 1 | 29 of 48 | 5.39 | 0.42 s |  | Fine | film | takes hold of the air, heaves with back and hips, and the air gives way late |
+| `void_gaze` | 4.2 s | 3.8, 0.35 | 30 of 48 | 1.88 | 0.38 s |  | Fine | film | stands low on both hands, only neck and head reach out; the back carries them |
+| `rift_orbs` | 3 s | 0.95, 1.5 | 26 of 48 | 9.06 | 0.7 s |  | Fine | film | tears each one out behind its shoulder and throws it with the whole arm |
+| `rift_orbs_enraged` | 4.2 s | 0.95, 2.7 | 26 of 48 | 9.06 | 0.7 s |  | Fine | film | the same five times, hand after hand, without a stop |
+| `enrage` | 2.5 s | 0.9, 1.25 | 30 of 48 | 8.09 | 0.78 s |  | Fine | film | folds over its fists, rears up screaming and sinks back onto its hands |
+| `eye_seals` | 1.2 s | 0.2, 0.9 | 27 of 48 | 2.55 | 0.18 s |  | Touch up | numbers | all bones set off at once |
+| `sightless` | 2.8 s | loop | 24 of 48 | 1.22 | 0.45 s |  | Fine | numbers |  |
+| `sightless_swipe` | 1.9 s | 0.7, 0.95 | 27 of 48 | 14.21 | 0.28 s |  | Fine | numbers | ends in `sightless`, with a hand on the face, and not in `idle` |
+| `sightless_walk` | 1.17 s | loop | 25 of 48 | 4.01 | 0.13 s |  | Fine | numbers |  |
+| `eye_opens` | 1.3 s | 0.65, 0.55 | 27 of 48 | 3.89 | 0.7 s |  | Fine | numbers |  |
+| `hurt` | 1.15 s | 0.35, 0.75 | 28 of 48 | 1.42 | 0.1 s |  | Fine | numbers |  |
+| `death` | 3.7 s | 1.45, 1.1 | 30 of 48 | 1.83 | 0.48 s |  | Fine | film | the arms give way one after the other, then hips and head; it lies there for a second |
+| `spawn` | 2.4 s | 1.55, 0.7 | 31 of 48 | 3.91 | 1.23 s |  | Fine | numbers |  |
+| `angry` | 1.6 s | loop | 6 of 48 | 0.15 | 0 s | 17 | Fine | numbers |  |
+| `carry` | 1 s | loop | 0 of 48 | 0 | 0 s | 15 | Fine | numbers |  |
 
 ## Evoker diamond
 
