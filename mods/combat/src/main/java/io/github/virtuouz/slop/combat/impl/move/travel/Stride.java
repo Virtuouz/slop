@@ -43,6 +43,9 @@ public final class Stride {
     private double fall;
     private double ground;
     private boolean cut;
+    // What the node that began then keeps.
+    private double keptFor = Double.NaN;
+    private double distance;
 
     /**
      * @param fall the speed upward that the body has, below 0 if it falls
@@ -102,6 +105,7 @@ public final class Stride {
         } else {
             wanted = wanted.multiply(slowness(), 1, slowness());
             move = new Vec3(wanted.x, wanted.y != 0 ? wanted.y : fall, wanted.z);
+            move = keep(run, move);
             move = stop(Steps.stayUp(body, move, lowest()));
         }
         Vec3 from = body.position();
@@ -119,6 +123,26 @@ public final class Stride {
     /** Ground below this counts as none: a step climbs down what walking climbs up. */
     private double lowest() {
         return ground - body.maxUpStep();
+    }
+
+    /**
+     * As far from whoever stands ahead as the move wants it. Only what brings it nearer is cut: if
+     * they are nearer already, it stays where it is.
+     */
+    private Vec3 keep(Run run, Vec3 move) {
+        if (run.start() != keptFor) {
+            keptFor = run.start();
+            distance = Distance.of(run);
+        }
+        double length = move.horizontalDistance();
+        if (distance == 0 || length < 1.0E-6) {
+            return move;
+        }
+        AABB own = body.getBoundingBox();
+        double far = 1 + (distance + 1) / length;
+        AABB way = own.expandTowards(move.x * far, 0, move.z * far);
+        double part = Distance.part(own, body.position(), move, distance, crowd.near(way, false));
+        return new Vec3(move.x * part, move.y, move.z * part);
     }
 
     /** In front of whoever stands in the way. */

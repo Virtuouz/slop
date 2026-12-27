@@ -1,6 +1,8 @@
 package io.github.virtuouz.slop.combat.impl.move.travel;
 
 import io.github.virtuouz.slop.combat.SlopCombat;
+import io.github.virtuouz.slop.combat.impl.move.Run;
+import io.github.virtuouz.slop.combat.impl.move.engine.Engine;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -15,6 +17,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MoverType;
@@ -389,6 +392,133 @@ public final class PredictionGameTest implements FabricGameTest {
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 600)
     public void itFollowsAnEnemyWhoLeaves(GameTestHelper helper) {
         toward(helper, "enemy who leaves", new Vec3(3.5, 2, 3), new Vec3(0, 0, 0.12), 0.8, 0.0);
+    }
+
+    /** From the middle of a body to somebody's edge, seen from above. */
+    private static double away(Vec3 at, AABB other) {
+        double x = Math.max(0, Math.max(other.minX - at.x, at.x - other.maxX));
+        double z = Math.max(0, Math.max(other.minZ - at.z, at.z - other.maxZ));
+        return Math.hypot(x, z);
+    }
+
+    /** Three cuts that each want to end 1 block from whoever stands ahead. */
+    private static void keeps(
+            GameTestHelper helper,
+            String name,
+            EntityType<? extends Mob> type,
+            Vec3 at,
+            double walks,
+            double went) {
+        floor(helper, Blocks.STONE);
+        Map<Trial, double[]> nearest = new LinkedHashMap<>();
+        each(
+                helper,
+                name,
+                trial -> {
+                    Mob enemy = helper.spawnWithNoFreeWill(type, at);
+                    enemy.setNoAi(true);
+                    enemy.setSilent(true);
+                    Line line =
+                            new Line(
+                                    helper,
+                                    START,
+                                    trial.delay,
+                                    trial.uneven,
+                                    Line.phrase(tick -> STILL));
+                    line.move = ResourceLocation.parse("slop_combat_test:keeps");
+                    line.others = List.of(enemy);
+                    double[] found = {10, 10, 0, 0};
+                    nearest.put(trial, found);
+                    Vec3[] last = {line.player.position(), line.twin.position()};
+                    line.world =
+                            () -> {
+                                Vec3 here = line.player.position();
+                                Vec3 there = line.twin.position();
+                                // After the step the server goes by their word again.
+                                Run run = Engine.of(line.player).orElse(null);
+                                boolean steps =
+                                        run != null
+                                                && Stride.carries(run, line.server())
+                                                && Stride.carries(run, line.server() - 1);
+                                // Only a tick that brings it nearer has to keep the distance.
+                                if (steps && here.z > last[0].z + 1.0E-4) {
+                                    found[0] =
+                                            Math.min(found[0], away(here, enemy.getBoundingBox()));
+                                }
+                                if (there.z > last[1].z + 1.0E-4) {
+                                    for (AABB box : line.seenNow()) {
+                                        found[1] = Math.min(found[1], away(there, box));
+                                    }
+                                }
+                                if (steps) {
+                                    found[2] = Math.max(found[2], last[0].z - here.z);
+                                }
+                                found[3] = Math.max(found[3], last[1].z - there.z);
+                                last[0] = here;
+                                last[1] = there;
+                                if (away(here, enemy.getBoundingBox()) > 0.5) {
+                                    enemy.setPos(enemy.position().add(0, 0, -walks));
+                                }
+                            };
+                    return line;
+                },
+                (trial, line) -> {
+                    line.others.getFirst().discard();
+                    double[] found = nearest.get(trial);
+                    boolean beside = at.x != START.x;
+                    double way = went(helper, line).z;
+                    String told =
+                            String.format(
+                                    Locale.ROOT,
+                                    "%s, %s: it went %.3f, and stepped up to %.3f from them, %.3f"
+                                            + " in their own game, and back by %.3f and %.3f."
+                                            + " %d corrections, up to %.3f",
+                                    name,
+                                    trial,
+                                    way,
+                                    found[0],
+                                    found[1],
+                                    found[2],
+                                    found[3],
+                                    line.corrections,
+                                    line.greatest);
+                    SlopCombat.LOGGER.info("STEP {}", told);
+                    // They walk on in the same tick.
+                    double least = beside ? 0.4 : 1 - walks - 0.001;
+                    helper.assertTrue(found[0] >= least && found[1] >= least, told);
+                    helper.assertTrue(found[2] < 1.0E-4, told);
+                    // Who comes is seen late, so their game may have to come back a little.
+                    helper.assertTrue(
+                            walks > 0 || line.corrections == 0 && found[3] < 1.0E-4, told);
+                    if (went >= 0 && !trial.uneven) {
+                        near(helper, way, went, "Ahead");
+                    }
+                });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 600)
+    public void threeCutsLeaveTheBladeRoom(GameTestHelper helper) {
+        keeps(helper, "room", EntityType.HUSK, new Vec3(3.5, 2, 4.5), 0, 2.2);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 600)
+    public void beforeSomebodyWideItEndsSooner(GameTestHelper helper) {
+        keeps(helper, "room, wide", EntityType.RAVAGER, new Vec3(3.5, 2, 4.5), 0, 1.525);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 600)
+    public void nobodyIsPushedBackForTheRoom(GameTestHelper helper) {
+        keeps(helper, "room, near", EntityType.HUSK, new Vec3(3.5, 2, 2), 0, 0);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 600)
+    public void thereIsRoomForWhoComesToo(GameTestHelper helper) {
+        keeps(helper, "room, comes", EntityType.HUSK, new Vec3(3.5, 2, 6.5), 0.12, -1);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 600)
+    public void whoStandsBesideTheWayShortensNothing(GameTestHelper helper) {
+        keeps(helper, "room, beside", EntityType.HUSK, new Vec3(4.5, 2, 3), 0, 3.5);
     }
 
     private static final int FIGHTS = 12;
