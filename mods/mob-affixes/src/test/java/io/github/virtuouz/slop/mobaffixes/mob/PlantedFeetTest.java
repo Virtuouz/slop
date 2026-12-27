@@ -20,8 +20,8 @@ import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 
 /**
- * Plays the walks of the bosses over ground that passes at the speed they were made for. A foot on it stays where it is
- * put down, and never goes under it.
+ * Plays the walks of the bosses over ground that passes at the speed they were made for. A foot on
+ * it stays where it is put down, and never goes under it.
  */
 class PlantedFeetTest {
     /** Blocks a foot may slide in one step, and sink. */
@@ -32,7 +32,10 @@ class PlantedFeetTest {
 
     private static final int PER_SECOND = 120;
 
-    /** What a look walks on, the clips it does it in, and how many pixels the ground is above the model's zero. */
+    /**
+     * What a look walks on, the clips it does it in, and how many pixels the ground is above the
+     * model's zero.
+     */
     private record Walker(String look, String feet, List<String> clips, double ground) {}
 
     private static final List<Walker> BOSSES =
@@ -40,10 +43,7 @@ class PlantedFeetTest {
                     new Walker("creeper_netherite", "leg_\\w+_foot", List.of("walk", "crawl"), 0),
                     new Walker("creeper_nether_star", "leg_\\w+_foot", List.of("walk", "crawl"), 0),
                     new Walker(
-                            "zombie_netherite",
-                            "palm_\\w+",
-                            List.of("walk", "unburdened_walk"),
-                            0),
+                            "zombie_netherite", "palm_\\w+", List.of("walk", "unburdened_walk"), 0),
                     new Walker(
                             "zombie_nether_star",
                             "seg_\\d+_leg_\\w+_lower",
@@ -71,12 +71,11 @@ class PlantedFeetTest {
         for (Walker walker : BOSSES) {
             for (String clip : walker.clips) {
                 steps(walker, clip)
-                        .forEach(
-                                (foot, step) -> {
-                                    if (step.slide > SLIDE || step.low < -SINK) {
-                                        wrong.add(walker.look + " " + clip + " " + foot + step);
-                                    }
-                                });
+                        .forEach((foot, step) -> {
+                            if (step.slide > SLIDE || step.low < -SINK) {
+                                wrong.add(walker.look + " " + clip + " " + foot + step);
+                            }
+                        });
             }
         }
         assertEquals(List.of(), wrong);
@@ -101,9 +100,14 @@ class PlantedFeetTest {
         String mob = walker.look.substring(0, walker.look.indexOf('_'));
         String at = "look/" + mob + "/" + walker.look;
         double speed =
-                read("looks/" + mob + "/" + walker.look).getAsJsonObject("speeds").get(name).getAsDouble();
+                read("looks/" + mob + "/" + walker.look)
+                        .getAsJsonObject("speeds")
+                        .get(name)
+                        .getAsDouble();
         JsonObject clip =
-                read("animations/" + at + ".animation").getAsJsonObject("animations").getAsJsonObject(name);
+                read("animations/" + at + ".animation")
+                        .getAsJsonObject("animations")
+                        .getAsJsonObject(name);
         double length = clip.get("animation_length").getAsDouble();
         Model model = new Model(read("geo/" + at + ".geo"), clip.getAsJsonObject("bones"));
         Map<String, Step> steps = new TreeMap<>();
@@ -144,8 +148,7 @@ class PlantedFeetTest {
             }
             steps.put(
                     foot.name,
-                    new Step(
-                            (low - walker.ground) / 16, (high - walker.ground) / 16, slide / 16));
+                    new Step((low - walker.ground) / 16, (high - walker.ground) / 16, slide / 16));
         }
         assertTrue(steps.size() > 0, walker.look + " has no " + walker.feet);
         return steps;
@@ -164,7 +167,8 @@ class PlantedFeetTest {
     private static JsonObject read(String file) throws IOException {
         String path = "/assets/slop_mob_affixes/" + file + ".json";
         try (InputStream in = PlantedFeetTest.class.getResourceAsStream(path)) {
-            return JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
+            return JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8))
+                    .getAsJsonObject();
         }
     }
 
@@ -194,7 +198,8 @@ class PlantedFeetTest {
                     }
                 }
             }
-            double[] at = of(new double[] {pivot[0] + move[0], pivot[1] + move[1], pivot[2] + move[2]});
+            double[] at =
+                    of(new double[] {pivot[0] + move[0], pivot[1] + move[1], pivot[2] + move[2]});
             double[] back = new Place(both, new double[3]).of(pivot);
             return new Place(
                     both, new double[] {at[0] - back[0], at[1] - back[1], at[2] - back[2]});
@@ -229,7 +234,10 @@ class PlantedFeetTest {
         Model(JsonObject geo, JsonObject clip) {
             this.clip = clip;
             for (JsonElement element :
-                    geo.getAsJsonArray("minecraft:geometry").get(0).getAsJsonObject().getAsJsonArray("bones")) {
+                    geo.getAsJsonArray("minecraft:geometry")
+                            .get(0)
+                            .getAsJsonObject()
+                            .getAsJsonArray("bones")) {
                 JsonObject bone = element.getAsJsonObject();
                 String name = bone.get("name").getAsString();
                 String parent = bone.has("parent") ? bone.get("parent").getAsString() : null;
@@ -240,7 +248,9 @@ class PlantedFeetTest {
                     }
                 }
                 double[] turn =
-                        TRAIL.matcher(name).matches() ? new double[3] : vector(bone.get("rotation"));
+                        TRAIL.matcher(name).matches()
+                                ? new double[3]
+                                : vector(bone.get("rotation"));
                 bones.put(name, new Bone(name, parent, mirrored(bone.get("pivot")), turn, corners));
             }
         }
@@ -251,7 +261,9 @@ class PlantedFeetTest {
             double inflate = cube.has("inflate") ? cube.get("inflate").getAsDouble() : 0;
             Place place =
                     NOWHERE.with(
-                            mirrored(cube.get("pivot")), vector(cube.get("rotation")), new double[3]);
+                            mirrored(cube.get("pivot")),
+                            vector(cube.get("rotation")),
+                            new double[3]);
             for (int i = 0; i < 8; i++) {
                 double[] p = new double[3];
                 for (int k = 0; k < 3; k++) {
