@@ -96,7 +96,7 @@ right, front and back are as seen by someone who stands before the way in. The
 | `parts` | | By name, see below. A part comes after those it names |
 | `joins` | none | More ways between two parts: `{ "from", "to", "mark": "open" / "secret" / "shortcut", "chance": 1 }`. Left out where no spot for one is found |
 | `rules` | none | Room rules held against the map of the whole place, as in a purpose |
-| `land` | | `most_moved` (400000): blocks that may be cut away and filled in; where it would take more the place isn't built. `headroom` (8): free height over the buildings. `rim` (14): about how far out the land is shaped |
+| `land` | | `most_moved` (400000): blocks that may be cut away and filled in; where it would take more the place isn't built. `headroom` (8): free height over the buildings. `rim` (14, at most 20): about how far out the land is shaped |
 | `entrance`, `goal` | | The part with the way in, and the one whose goal is the place's |
 
 A part:

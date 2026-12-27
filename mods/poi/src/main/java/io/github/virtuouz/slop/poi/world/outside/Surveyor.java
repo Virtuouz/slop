@@ -26,8 +26,11 @@ public final class Surveyor {
     /** The most blocks a path goes out from the door. */
     static final int LONGEST = 24;
 
-    /** The same for a place of parts, which can lie far inside of what was solid rock. */
-    static final int LONGEST_OF_LARGE = 48;
+    /**
+     * Beyond the land that is shaped around a large place. With its end it is as far as chunks are
+     * asked to build.
+     */
+    static final int LONGEST_OF_LARGE = 27;
 
     private static final int SHORTEST = 6;
 
@@ -169,7 +172,7 @@ public final class Surveyor {
         int met = 0;
         int sea = land.sea();
         // The land that is shaped around a large place is left behind first.
-        int enough = longest > LONGEST ? 8 : 2;
+        int enough = longest > LONGEST ? 5 : 2;
         for (int away = 1; away <= longest && met < enough; away++) {
             int x = way.x(away, 0);
             int z = way.z(away, 0);

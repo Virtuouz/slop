@@ -302,7 +302,7 @@ public record Parts(
                                                                 USUAL.headroom)
                                                         .forGetter(Land::headroom),
                                                 Fields.optional(
-                                                                Codec.intRange(4, 24),
+                                                                Codec.intRange(4, 20),
                                                                 "rim",
                                                                 USUAL.rim)
                                                         .forGetter(Land::rim))
