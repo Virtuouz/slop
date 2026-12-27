@@ -14,7 +14,7 @@
     "  guess: too short, no echo, all at once, doesn't come home. Numbers can't see beauty or character, so film the move",
     "  before working on it.",
     "",
-    "The Bloodfire Behemoth, the Charnel Titan and the Marrow King were filmed and have their own death times. The looks from Leather to Diamond were not filmed. Their `attack` and `death` keep to the times of the game."
+    "The Bloodfire Behemoth, the Charnel Titan, the Rift Colossus and the Marrow King were filmed and have their own death times. The looks from Leather to Diamond were not filmed. Their `attack` and `death` keep to the times of the game."
   ],
   "about": {"celophane_arm": "Her hand that comes through the crack. The height is that of the part one sees."},
   "moves": {
@@ -252,21 +252,52 @@
       "hurt": ["fine", "film", "the arm buckles into a step and the opposite shoulder takes up the recoil"],
       "death": ["fine", "film", "the legs give way in turn, the last breath fails and the open jaw stays on the ground"]
     },
+    "spider_netherite": {
+      "slash": ["fine", "film", "rears up on its last legs and falls into the cut, one blade after the other"],
+      "web_pounce": ["fine", "film", "the sac rises over the head, then the leap; all legs land one by one"],
+      "silk_spit": ["fine", "film", "draws up and back, then throws head and forelegs after the silk"],
+      "silk_lash": ["fine", "film", "the whole body turns with the strand, a foreleg points the way"],
+      "ambush": ["fine", "film", "almost still but for one tapping claw, then gone up the thread"],
+      "ambush_drop": ["fine", "film", "the closed legs open just above the ground, the body lands after them"],
+      "enrage": ["fine", "film", "stands up, four legs open round it like a crown"],
+      "cocoon_hatch": ["fine", "film", "bulges, then one leg comes through"],
+      "cocoon_burst": ["fine", "film", "unfolds from small to full size"],
+      "hurt": ["fine", "film", "a stagger from the shoulder to the sac, one leg gives"],
+      "death": ["fine", "film", "rears up, rolls onto its back, the legs close one by one"]
+    },
     "spider_nether_star": {
-      "slash": ["touch", "film", "the two raised legs are clear, the body drops with them; but the legs are back at once"],
-      "web_pounce": ["fine", "film", "the body sinks on its thread, then the leap"],
-      "silk_spit": ["touch", "film", "the ball grows well; the legs don't take part"],
-      "silk_lash": ["fine", "film", "the body swings on its thread like a pendulum, nobody else could do it"],
-      "ambush": ["fine", "film", "lets itself down and fades away"],
-      "enrage": ["touch", "film", "all masks spread at once; one after the other would be more frightening"]
+      "slash": ["fine", "film", "the hub lifts, then the legs cut one after another and the knot comes after them"],
+      "web_pounce": ["fine", "film", "it folds up small, leaps, and its weight lands last"],
+      "silk_spit": ["fine", "film", "rears back and throws the whole knot after the spit"],
+      "silk_lash": ["fine", "film", "the knot swings round like a wrecking ball, the front legs step over it"],
+      "ambush": ["fine", "film", "the legs come in until it stands on a point; only the mouth moves"],
+      "ambush_drop": ["fine", "film", "the legs strike first, the knot falls through them"],
+      "enrage": ["fine", "film", "the faces spread one after another while the knot is thrown about"],
+      "cocoon_hatch": ["fine", "film", "the halves are pressed apart, wider each time"],
+      "cocoon_burst": ["fine", "film", "one leg after another heaves the knot up"],
+      "hurt": ["fine", "film", "the knot is thrown and two legs catch it"],
+      "death": ["fine", "film", "the knot falls first, the legs slide out one by one"]
+    },
+    "enderman_netherite": {
+      "swipe": ["fine", "film", "steps in, the whole arm sweeps past and swings out behind it"],
+      "veil": ["fine", "film", "crosses its arms before itself like a curtain and tears them open behind its target"],
+      "void_pull": ["fine", "film", "takes hold of the air, heaves with back and hips, and the air gives way late"],
+      "void_gaze": ["fine", "film", "stands low on both hands, only neck and head reach out; the back carries them"],
+      "rift_orbs": ["fine", "film", "tears each one out behind its shoulder and throws it with the whole arm"],
+      "rift_orbs_enraged": ["fine", "film", "the same five times, hand after hand, without a stop"],
+      "enrage": ["fine", "film", "folds over its fists, rears up screaming and sinks back onto its hands"],
+      "sightless_swipe": ["fine", "numbers", "ends in `sightless`, with a hand on the face, and not in `idle`"],
+      "death": ["fine", "film", "the arms give way one after the other, then hips and head; it lies there for a second"]
     },
     "enderman_nether_star": {
-      "swipe": ["fine", "film", "one arm far back, then the whole body goes down with it"],
-      "veil": ["fine", "film", "covers its face and is gone"],
-      "void_pull": ["touch", "film", "the arms open and beckon, but the body stands like a post"],
-      "void_gaze": ["touch", "film", "unmistakable, but 2 s without any movement; let the ribs breathe and the hands tremble"],
-      "rift_orbs": ["fine", "film", "the hands gather the orbs one by one"],
-      "enrage": ["touch", "film", "curls up and tears open; good poses, too little time between them"]
+      "swipe": ["fine", "film", "the arm drifts far behind, hip and chest follow, and it comes round as one long curve; head arrives last"],
+      "veil": ["fine", "film", "opens its arms wide, folds them over its face and is gone; unfolds behind its target"],
+      "void_pull": ["fine", "film", "reaches up into the sky and draws a piece of it down and behind itself"],
+      "void_gaze": ["fine", "film", "stretches its neck out low, both arms wide like a mantis; the hands go on moving"],
+      "rift_orbs": ["fine", "film", "picks each one from above, first one hand, then the other"],
+      "enrage": ["fine", "film", "folds to the ground, then rises to its full height with both arms"],
+      "sightless_swipe": ["fine", "numbers", "ends in `sightless`, with the hands at the face, and not in `idle`"],
+      "death": ["fine", "film", "opens its face, sinks to its knees, tips over and folds up on the ground like a spider"]
     },
     "witch_nether_star": {
       "potion_bolt": ["fine", "film", "the cauldron flares above her before the throw"],

@@ -149,6 +149,8 @@ def script(jobs, data, rate):
         step("gamemode creative @a")
         step("kill @e[type=!player]", 1)
         step("kill @e[type=!player]", 1)
+        # A boss can lie there for longer than the next one takes to come.
+        step("tag @e[type=!player] add gone")
         for line in entry.get("config", ["slop_bosses {}", "slop_mob_affixes {}"]):
             step("config " + line, 1)
         # The numbers of a boss's fight are only read again with this.
@@ -164,7 +166,7 @@ def script(jobs, data, rate):
         step(stand, 30)
         step(fill(f"execute positioned 0.5 {GROUND} 0.5 rotated {entry['yaw']} 0 run {entry['spawn']}"), 2)
         if "type" in entry:
-            step(f"tag @e[type={entry['type']},limit=1] add actor")
+            step(f"tag @e[type={entry['type']},tag=!gone,limit=1] add actor")
             if entry["holds"]:
                 step(f"attribute {ACTOR} generic.movement_speed base set 0")
         tick += entry["settle"]
