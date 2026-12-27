@@ -14,6 +14,7 @@ import java.util.UUID;
 import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
@@ -66,6 +67,7 @@ public final class Walk {
     // The step that lasts or lasted just now, until both sides agree again.
     @Nullable private Stride stride;
     private long carriedAt = Long.MIN_VALUE / 2;
+    private long ranAt = Long.MIN_VALUE / 2;
     private long toldAt = Long.MIN_VALUE / 2;
     private final Deque<Vec3> way = new ArrayDeque<>();
     // Where their game says that the body is, and said last at all.
@@ -112,6 +114,7 @@ public final class Walk {
 
     void rests() {
         run = null;
+        ranAt = done;
     }
 
     /** One tick of the body in a move. */
@@ -310,13 +313,13 @@ public final class Walk {
             return still(packet);
         }
         if (stride == null) {
-            return packet;
+            return beside(at, packet);
         }
         claim = at;
         long since = done - carriedAt;
         if (since > PATIENCE + ping() || near(at, player.position())) {
             settle();
-            return packet;
+            return beside(at, packet);
         }
         if (since < SILENT && passed(at)) {
             return still(packet);
@@ -324,7 +327,7 @@ public final class Walk {
         Vec3 allowed = stride.toward(at);
         if (near(allowed, at)) {
             settle();
-            return packet;
+            return beside(at, packet);
         }
         correct(done, false);
         return new ServerboundMovePlayerPacket.PosRot(
@@ -334,6 +337,22 @@ public final class Walk {
                 packet.getYRot(player.getYRot()),
                 packet.getXRot(player.getXRot()),
                 packet.isOnGround());
+    }
+
+    /**
+     * Their game shows others a little late, so in a move and right after it a place may be in the
+     * middle of somebody. The body isn't put there. Whoever walks on comes out again.
+     */
+    private ServerboundMovePlayerPacket beside(Vec3 at, ServerboundMovePlayerPacket packet) {
+        boolean moves = run != null || done - ranAt <= PATIENCE + ping();
+        return moves && enters(at) ? still(packet) : packet;
+    }
+
+    private boolean enters(Vec3 at) {
+        AABB here = player.getBoundingBox();
+        AABB there = here.move(at.subtract(player.position()));
+        return Crowd.of(player).near(there, false).stream()
+                .anyMatch(other -> there.intersects(other) && !here.intersects(other));
     }
 
     /** Whether the step went by here: the word is an older one that comes late. */
