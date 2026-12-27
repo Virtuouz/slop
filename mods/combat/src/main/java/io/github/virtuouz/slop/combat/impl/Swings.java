@@ -185,7 +185,7 @@ public final class Swings {
                     shown = pair.handStep(step, heavy);
                 }
                 aim =
-                        new Impacts.Aim(
+                        Impacts.Aim.of(
                                 yRot,
                                 xRot,
                                 SwingPose.of(attack, shown, heavy, length, false).orElse(null),
@@ -579,7 +579,7 @@ public final class Swings {
         // What this swing earns counts from the next one on.
         strikeAll(state, swing, state.stacks.factor(swing.moveset, now));
         swing.impacts.forEach((target, damage) ->
-                Impacts.send(player, swing.number, target, damage, swing.aim()));
+                Impacts.send(player, swing.number, 0, target, damage, swing.aim()));
         swing.impacts.clear();
         if (swing.struck && swing.run != null && player.isAlive() && swing.run.hit(swing.step)) {
             earn(player, swing.moveset, swing.reward);
