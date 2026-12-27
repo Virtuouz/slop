@@ -10,7 +10,7 @@ export const isBoss = tier => tier === 'netherite' || tier === 'nether_star';
 const OWNERS = {};
 // What `<move>_damage` means: a share of the mob's melee hit, or points of damage. Points are seldom
 // this small, so a small number has to be in one of the two lists.
-const MELEE = new Set(['cleave', 'enraged_cleave', 'swipe', 'veil', 'rift_step', 'slash', 'snare_leap', 'ceiling_drop', 'lunge', 'headbutt', 'grave_slam']);
+const MELEE = new Set(['cleave', 'swipe', 'veil', 'rift_step', 'slash', 'snare_leap', 'ceiling_drop', 'lunge', 'headbutt', 'grave_slam']);
 const POINTS = new Set(['silk_strand', 'rusted_halo', 'smoke_step', 'lantern_thread']);
 
 export const words = id => id.replace(/^.*:/, '').split(/[_/]/).filter(Boolean).map(w => w[0].toUpperCase() + w.slice(1)).join(' ');

@@ -30,6 +30,7 @@ final class EventRun {
     }
 
     final EventDefinition event;
+    final EventBook book;
     final UUID run;
     final ServerLevel level;
     final BlockPos origin;
@@ -51,16 +52,23 @@ final class EventRun {
     private boolean active;
     private boolean awaiting;
 
-    EventRun(EventDefinition event, UUID run, ServerLevel level, BlockPos origin, UUID anchor) {
+    EventRun(
+            EventBook book,
+            EventDefinition event,
+            UUID run,
+            ServerLevel level,
+            BlockPos origin,
+            UUID anchor) {
         this.event = event;
+        this.book = book;
         this.run = run;
         this.level = level;
         this.origin = origin;
         this.anchor = anchor;
-        waves = new Waves(level, run, origin, event.radius());
+        waves = new Waves(this);
     }
 
-    private final class Effect implements EventActions.Context {
+    private final class Effect implements Swarm.Context {
         private final EventActions.Action action;
         private final CompoundTag state;
 
@@ -96,8 +104,21 @@ final class EventRun {
         }
 
         @Override
+        public void swarm(
+                EntityType<? extends Mob> type, int count, int extra, int blocks, int duration) {
+            int players = (int) level.players().stream().filter(EventRun.this::nearby).count();
+            int requested = count + extra * Math.max(0, players - 1);
+            waves.request(
+                    type, scaled(requested), new Swarm(EventRun.this, type, blocks, duration));
+        }
+
+        private int scaled(int count) {
+            return (int) Math.min(128, Math.round(count * (1 + pressure / 100.0)));
+        }
+
+        @Override
         public void wave(EntityType<? extends Mob> type, int count) {
-            waves.request(type, (int) Math.min(128, Math.round(count * (1 + pressure / 100.0))));
+            waves.request(type, scaled(count), null);
         }
     }
 
@@ -116,7 +137,7 @@ final class EventRun {
                         : "");
     }
 
-    private boolean nearby(ServerPlayer player) {
+    boolean nearby(ServerPlayer player) {
         return player.serverLevel() == level
                 && player.isAlive()
                 && !player.isSpectator()
@@ -142,6 +163,7 @@ final class EventRun {
             return true;
         });
         if (players.stream().noneMatch(this::nearby)) {
+            waves.pause();
             if (awaiting && (absent == 0 || online.getPlayerCount() == 0)) return Result.RUNNING;
             if (online.getPlayerCount() == 0 || ++absent >= event.graceSeconds() * 20)
                 return Result.EMPTY;
@@ -273,9 +295,11 @@ final class EventRun {
         return tag;
     }
 
-    static EventRun load(EventDefinition event, ServerLevel level, CompoundTag tag) {
+    static EventRun load(
+            EventBook book, EventDefinition event, ServerLevel level, CompoundTag tag) {
         var back =
                 new EventRun(
+                        book,
                         event,
                         tag.getUUID("run"),
                         level,

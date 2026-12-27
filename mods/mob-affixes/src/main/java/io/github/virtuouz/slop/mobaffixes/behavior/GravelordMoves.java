@@ -763,7 +763,15 @@ final class GravelordMoves extends MoveSet {
             Fx.burst(level, ParticleTypes.SOUL, ground.add(0, 0.3, 0), 5, 0.4, 0.03);
 
             String prefix = MoveSet.exposure(mob, Unburdened.class) == null ? "" : "unburdened_";
-            double damage = attack.values.get(prefix + name() + "_damage");
+            String kind = prefix + name() + "_";
+            double damage =
+                    attack.values.get("cleave_damage")
+                            * switch (AffixedMobs.get(mob).tier()) {
+                                case NETHERITE -> attack.values.get(kind + "netherite_multiplier");
+                                case NETHER_STAR ->
+                                        attack.values.get(kind + "nether_star_multiplier");
+                                default -> 1;
+                            };
             double reach = attack.values.get("cleave_reach");
             Vec3 front = Vec3.directionFromRotation(0, mob.getYRot());
             AABB area = mob.getBoundingBox().inflate(reach, 1, reach);

@@ -39,12 +39,12 @@ class ZombieLookFilesTest {
         }
     }
 
-    // The game removes a dead mob after 20 ticks, and the change to the animation takes two.
+    // DeathTicks says when a dead mob is removed. The change to the animation takes two ticks.
     @Test
     void eachDeathIsOverBeforeTheBodyIsGone() throws IOException {
         for (String look : LOOKS) {
             double seconds = length(look, "death");
-            assertTrue(seconds <= 0.9, look + " takes " + seconds);
+            assertTrue(seconds <= DeathTicksTest.longest(look), look + " takes " + seconds);
         }
     }
 

@@ -248,11 +248,17 @@ public final class Keywords {
                     .value("cleave_cooldown_seconds", 1.5)
                     .picks("cleave", Pick.MAIN)
                     .value("cleave_reach", 1.5)
-                    // New / old ticks per swing, including the 20 tick pause.
-                    .value("cleave_damage", 64.0 / 49)
-                    .value("enraged_cleave_damage", 52.0 / 39)
-                    .value("unburdened_cleave_damage", 56.0 / 44)
-                    .value("unburdened_enraged_cleave_damage", 46.0 / 34)
+                    .value("cleave_damage", 1)
+                    // The longer swings cost 12 to 15 ticks. These keep the old damage per second
+                    // against Protection IV netherite, including armour penetration.
+                    .value("cleave_netherite_multiplier", 1.18588)
+                    .value("cleave_nether_star_multiplier", 1.17186)
+                    .value("enraged_cleave_netherite_multiplier", 1.20137)
+                    .value("enraged_cleave_nether_star_multiplier", 1.18614)
+                    .value("unburdened_cleave_netherite_multiplier", 1.16667)
+                    .value("unburdened_cleave_nether_star_multiplier", 1.15413)
+                    .value("unburdened_enraged_cleave_netherite_multiplier", 1.21244)
+                    .value("unburdened_enraged_cleave_nether_star_multiplier", 1.19634)
                     .value("enraged_cleave_windup_seconds", 0.8)
                     .value("enraged_cleave_cooldown_seconds", 0.8)
                     .value("raise_dead_windup_seconds", 2)

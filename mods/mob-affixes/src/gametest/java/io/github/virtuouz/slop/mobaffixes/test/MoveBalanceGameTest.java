@@ -116,10 +116,10 @@ public final class MoveBalanceGameTest implements FabricGameTest {
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 120, batch = "balance_gravelord_cleave")
     public void oneCleaveAgainstBothSuitsOfArmor(GameTestHelper helper) {
         loadChunks(helper);
-        cleave(helper, LOWEST, Tier.NETHERITE, NETHERITE_ARMOR, 7.24);
-        cleave(helper, LOWEST + APART, Tier.NETHERITE, IRON_ARMOR, 34.48);
-        cleave(helper, LOWEST + 2 * APART, Tier.NETHER_STAR, NETHERITE_ARMOR, 16.98);
-        cleave(helper, LOWEST + 3 * APART, Tier.NETHER_STAR, IRON_ARMOR, 57.47);
+        cleave(helper, LOWEST, Tier.NETHERITE, NETHERITE_ARMOR, 6.207);
+        cleave(helper, LOWEST + APART, Tier.NETHERITE, IRON_ARMOR, 31.307);
+        cleave(helper, LOWEST + 2 * APART, Tier.NETHER_STAR, NETHERITE_ARMOR, 14.106);
+        cleave(helper, LOWEST + 3 * APART, Tier.NETHER_STAR, IRON_ARMOR, 51.562);
         helper.runAtTickTime(PLAYER_READY + 32, helper::succeed);
     }
 

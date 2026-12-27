@@ -6,8 +6,8 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import io.github.virtuouz.slop.mobaffixes.SlopMobAffixes;
 import io.github.virtuouz.slop.mobaffixes.behavior.Behaviors;
-import io.github.virtuouz.slop.mobaffixes.keyword.Keywords;
 import io.github.virtuouz.slop.mobaffixes.mob.AffixedMobs;
+import io.github.virtuouz.slop.mobaffixes.mob.DeathTicks;
 import io.github.virtuouz.slop.mobaffixes.mob.MobAffixes;
 import io.github.virtuouz.slop.mobaffixes.mob.Sizes;
 import io.github.virtuouz.slop.mobaffixes.mob.Tier;
@@ -18,29 +18,14 @@ import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attribute;
-import net.minecraft.world.entity.monster.Zombie;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Constant;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.ModifyConstant;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(LivingEntity.class)
 abstract class LivingEntityMixin {
-    // Leave the corpse for the two blend ticks and the full collapse. Loot still drops on death.
-    @ModifyConstant(method = "tickDeath", constant = @Constant(intValue = 20))
-    private int slop_mob_affixes$gravelordCollapse(int ticks) {
-        if ((Object) this instanceof Zombie zombie) {
-            MobAffixes affixes = AffixedMobs.get(zombie);
-            if (affixes.tier().isMiniboss() && affixes.has(Keywords.GRAVELORD)) {
-                return 72;
-            }
-        }
-        return ticks;
-    }
-
     /**
      * A hitbox of its own, set for the mob's tier. See {@code Sizes}. What rides it keeps its seat,
      * which is where players' games put it too.
@@ -71,6 +56,12 @@ abstract class LivingEntityMixin {
                 size.eyeHeight() * tall / size.height(),
                 size.attachments(),
                 size.fixed());
+    }
+
+    /** Only when the body goes. Loot and experience came with the killing blow. */
+    @ModifyExpressionValue(method = "tickDeath", at = @At(value = "CONSTANT", args = "intValue=20"))
+    private int slop_mob_affixes$stayUntilFallen(int ticks) {
+        return (Object) this instanceof Mob mob ? DeathTicks.of(mob, ticks) : ticks;
     }
 
     /** Fabric can only cancel damage, not change it. */

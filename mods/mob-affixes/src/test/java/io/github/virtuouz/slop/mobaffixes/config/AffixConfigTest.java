@@ -191,36 +191,33 @@ class AffixConfigTest {
         }
     }
 
+    // Netherite and Protection IV on Normal leave 0.36 D (0.2 + D / 125) of a blow of D.
     @Test
-    void anOldCleaveSettingCoversAllFourSwingsUnlessOverridden() throws IOException {
-        var file =
-                file(
-                        """
-                        {"config_version": 15, "keywords": {"gravelord": {"values": {
-                          "cleave_damage": 0.7, "unburdened_cleave_damage": 0.5
-                        }}}}
-                        """);
-        assertTrue(file.load());
-        assertEquals(0.7, file.get().value(Keywords.GRAVELORD, "cleave_damage"));
-        assertEquals(0.7, file.get().value(Keywords.GRAVELORD, "enraged_cleave_damage"));
-        assertEquals(0.5, file.get().value(Keywords.GRAVELORD, "unburdened_cleave_damage"));
-        assertEquals(0.7, file.get().value(Keywords.GRAVELORD, "unburdened_enraged_cleave_damage"));
-    }
-
-    @Test
-    void eachCleaveKeepsItsDamagePerTick() {
+    void eachCleaveKeepsItsDamagePerSecondThroughProtectionFour() {
+        // The kind of swing, and its ticks from one to the next before and now.
+        var kinds =
+                Map.of(
+                        "cleave", new int[] {49, 64},
+                        "enraged_cleave", new int[] {39, 52},
+                        "unburdened_cleave", new int[] {44, 56},
+                        "unburdened_enraged_cleave", new int[] {34, 46});
         var defaults = AffixConfig.DEFAULT;
-        assertEquals(1.0 / 49, defaults.value(Keywords.GRAVELORD, "cleave_damage") / 64, 1e-9);
-        assertEquals(
-                1.0 / 39, defaults.value(Keywords.GRAVELORD, "enraged_cleave_damage") / 52, 1e-9);
-        assertEquals(
-                1.0 / 44,
-                defaults.value(Keywords.GRAVELORD, "unburdened_cleave_damage") / 56,
-                1e-9);
-        assertEquals(
-                1.0 / 34,
-                defaults.value(Keywords.GRAVELORD, "unburdened_enraged_cleave_damage") / 46,
-                1e-9);
+        assertEquals(1, defaults.value(Keywords.GRAVELORD, "cleave_damage"));
+        kinds.forEach((kind, ticks) -> {
+            for (var tier : Map.of("netherite", 30, "nether_star", 50).entrySet()) {
+                double old = tier.getValue();
+                double now =
+                        old
+                                * defaults.value(
+                                        Keywords.GRAVELORD,
+                                        kind + "_" + tier.getKey() + "_multiplier");
+                assertEquals(
+                        old * (25 + old) / ticks[0],
+                        now * (25 + now) / ticks[1],
+                        1e-3,
+                        kind + " " + tier.getKey());
+            }
+        });
     }
 
     @Test

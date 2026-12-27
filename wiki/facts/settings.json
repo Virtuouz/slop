@@ -433,7 +433,8 @@
       "step_percent": 10
     },
     "disabled": [
-      "slop_events:example"
+      "slop_events:example",
+      "slop_events:swarm"
     ],
     "max_mobs": 16,
     "participation_ticks": 100
@@ -951,7 +952,9 @@
           "chain_drag_width": 1.0,
           "chain_drag_windup_seconds": 1.5,
           "cleave_cooldown_seconds": 1.5,
-          "cleave_damage": 1.3061224489795917,
+          "cleave_damage": 1.0,
+          "cleave_nether_star_multiplier": 1.17186,
+          "cleave_netherite_multiplier": 1.18588,
           "cleave_picks": "main",
           "cleave_reach": 1.5,
           "cleave_windup_seconds": 1.1,
@@ -961,7 +964,8 @@
           "enrage_health": 0.35,
           "enrage_windup_seconds": 1.0,
           "enraged_cleave_cooldown_seconds": 0.8,
-          "enraged_cleave_damage": 1.3333333333333333,
+          "enraged_cleave_nether_star_multiplier": 1.18614,
+          "enraged_cleave_netherite_multiplier": 1.20137,
           "enraged_cleave_windup_seconds": 0.8,
           "grasping_dead_cooldown_seconds": 14.0,
           "grasping_dead_damage": 10.0,
@@ -986,9 +990,11 @@
           "seal_radius": 0.9,
           "seal_seconds": 1.0,
           "unburdened_back_multiplier": 3.0,
-          "unburdened_cleave_damage": 1.2727272727272727,
+          "unburdened_cleave_nether_star_multiplier": 1.15413,
+          "unburdened_cleave_netherite_multiplier": 1.16667,
           "unburdened_cleave_speed": 1.25,
-          "unburdened_enraged_cleave_damage": 1.3529411764705883,
+          "unburdened_enraged_cleave_nether_star_multiplier": 1.19634,
+          "unburdened_enraged_cleave_netherite_multiplier": 1.21244,
           "unburdened_fall_damage": 4.0,
           "unburdened_fall_radius": 2.0,
           "unburdened_fall_windup_seconds": 1.25,

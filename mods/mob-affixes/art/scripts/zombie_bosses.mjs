@@ -154,7 +154,9 @@ const STAGES={netherite:[['warn_arm_left','warn_arm_right'],['warn_chest'],['war
  nether_star:[['warn_seg_11','warn_seg_10','warn_seg_9'],['warn_seg_8','warn_seg_7','warn_seg_6'],['warn_seg_5','warn_seg_4'],['warn_chest','warn_grave'],['warn_face']]};
 /** The settings file of TIERS.md. */
 export const settings=tier=>({size:tier=='netherite'?2.2:3.4,shadow:tier=='netherite'?2:2.2,speeds:{walk:tier=='netherite'?speeds.titan:speeds.grave,unburdened_walk:1.25*(tier=='netherite'?speeds.titan:speeds.grave)},
- tracking:{yaw:90},strikes:{...strikes,...(tier=='nether_star'?{spawn:2.5}:{})},warnings:{default:STAGES[tier],spawn:[],stone_falls:[],stone_lift:[]},parts:{playing_chain_drag:{show:['chain_long']}}});
+ tracking:{yaw:90},strikes:{...strikes,...(tier=='nether_star'?{spawn:2.5}:{})},warnings:{default:STAGES[tier],spawn:[],stone_falls:[],stone_lift:[]},parts:{playing_chain_drag:{show:['chain_long']}},
+ // The reaction to a hit moves the whole body, also while the stone is down
+ hurt:{to_end:true,loops:['unburdened']},death:{red_ticks:10}});
 export const boss=tier=>Z.solidGlow(tier=='netherite'?animateTitan(titan()):animateCentipede(centipede()));
 
 function save(file,data){fs.mkdirSync(file.replace(/[^/]*$/,''),{recursive:true});fs.writeFileSync(file,data)}

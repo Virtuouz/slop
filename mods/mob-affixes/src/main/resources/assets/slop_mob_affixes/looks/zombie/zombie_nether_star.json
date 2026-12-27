@@ -53,5 +53,14 @@
         "chain_long"
       ]
     }
+  },
+  "hurt": {
+    "to_end": true,
+    "loops": [
+      "unburdened"
+    ]
+  },
+  "death": {
+    "red_ticks": 10
   }
 }
