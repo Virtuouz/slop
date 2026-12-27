@@ -16,12 +16,27 @@ final class Draws implements GearDraw {
             GearSource source,
             HolderLookup.Provider registries,
             RandomSource random) {
-        GearChances chances = WeaponConfig.file().get().otherWeapons().chances();
-        if (!OtherKinds.canRoll(stack)
-                || OtherRoll.present(stack)
-                || random.nextDouble() >= chances.of(source)) {
+        if (canRoll(stack)
+                && random.nextDouble()
+                        < WeaponConfig.file().get().otherWeapons().chances().of(source)) {
+            roll(stack, source, registries, random);
+        }
+    }
+
+    private static boolean canRoll(ItemStack stack) {
+        return OtherKinds.canRoll(stack) && !OtherRoll.present(stack);
+    }
+
+    @Override
+    public void roll(
+            ItemStack stack,
+            GearSource source,
+            HolderLookup.Provider registries,
+            RandomSource random) {
+        if (!canRoll(stack)) {
             return;
         }
+        GearChances chances = WeaponConfig.file().get().otherWeapons().chances();
         WeaponRoller.first(
                 stack,
                 registries,

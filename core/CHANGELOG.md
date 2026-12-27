@@ -5,6 +5,9 @@
     multiplies what adds up by the new `EffectContext.share()`. For whole swings nothing changes.
   - `OneBlow` (`api.combat`) says which hits belong to one blow, and `CombatSignals.INTERRUPTED` that a heavy
     blow broke off what a creature was doing.
+- New in 0.49.0, `Fortune` (`api.fortune`) lets a mod decide how good finds and how strong mobs are, `SharedPlace`
+  and the structure tag `slop_core:shared_place` say which places' visitors belong together, and `Gear.draw`,
+  `Gear.roll` and `Gear.isRolled` roll found gear. Without such a mod nothing changes.
 - In 0.48.0 a held model can also give the striking edge of its picture to Slop Combat through
   `BladeModel.edge()`. Models that only give the outline still work. `GearMod.identity` tells a
   piece's rarity, its name if it has one and whether it was crafted. Client renderers can ask

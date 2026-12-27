@@ -54,6 +54,7 @@ public final class TestGear implements ModInitializer, GearMod {
         DynamicRegistries.registerSynced(GEMS, Loaded.codec(GemData.CODEC));
         GemBehaviors.register(Halve.ID, MapCodec.unit(new Halve()));
         Gear.register(id("armor"), this);
+        Gear.register(id("listener"), new FortuneGameTest.Listener());
     }
 
     @Override
