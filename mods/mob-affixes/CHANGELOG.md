@@ -1,5 +1,9 @@
 # Unreleased
 
+- World-Ender and the Bloodfire Behemoth no longer walk with their hind feet in the ground, and a planted
+  hand stays where it is. This also goes for their Fissure, their lunge and their arrival. The Charnel Titan
+  takes longer, heavier steps at the same speed. Iron skeletons swing their dead leg round instead of
+  dragging it. Attack timings, damage and speeds stay the same.
 - The Rift Colossus and the Star-Eater move anew from head to foot. The Colossus takes hold of the air and
   tears it with its back and hips, the Star-Eater moves in long, slow curves. Their claws are announced for
   longer, 0.85 s and 1.15 s instead of 0.5 s, and hit harder for it: through Protection IV on Netherite they
