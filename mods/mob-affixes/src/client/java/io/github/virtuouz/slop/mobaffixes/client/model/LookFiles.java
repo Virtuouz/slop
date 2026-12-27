@@ -116,18 +116,15 @@ final class LookFiles {
         float size = settings.size == null ? 1 : settings.size;
         List<ResourceLocation> animations = new ArrayList<>();
         Map<String, Float> strikes = new HashMap<>(boss.look().strikes());
-        Map<String, Float> speeds = new HashMap<>();
-        // Highest first: each look adds to the ones below it, and then to the boss.
+        Map<String, Float> speeds =
+                LookNames.merged(look, below -> has(below) ? looks.get(below).speeds : null);
+        // Lowest first: each look adds to the ones below it, and takes the place of what they say.
         for (String below : LookNames.chain(look).reversed()) {
             if (has(below)) {
                 animations.addFirst(LookSpec.animation("look/" + folder(below)));
                 Settings lower = looks.get(below);
                 if (lower.strikes != null) {
                     strikes.putAll(lower.strikes);
-                }
-                // The chain starts at this look, whose own speeds come first.
-                if (lower.speeds != null) {
-                    lower.speeds.forEach(speeds::putIfAbsent);
                 }
             }
         }

@@ -37,7 +37,7 @@ public final class VoidHeraldGameTest implements FabricGameTest {
     @GameTest(template = EMPTY_STRUCTURE, batch = BATCH, timeoutTicks = 200)
     public void swipeRakesOnlyWhatIsInFront(GameTestHelper helper) {
         Fight fight = fight(helper, 100, 2);
-        int strike = START + 10;
+        int strike = START + 17;
         fight.start(START, "swipe");
         fight.unhurt(strike - 1);
         helper.runAtTickTime(
@@ -48,9 +48,9 @@ public final class VoidHeraldGameTest implements FabricGameTest {
                 });
         fight.start(60, "swipe");
         // Behind it just before the claws come, faster than it can turn.
-        helper.runAtTickTime(69, () -> fight.put(0, -2));
-        fight.unhurt(75);
-        fight.done(76);
+        helper.runAtTickTime(76, () -> fight.put(0, -2));
+        fight.unhurt(82);
+        fight.done(83);
     }
 
     @GameTest(template = EMPTY_STRUCTURE, batch = BATCH)
