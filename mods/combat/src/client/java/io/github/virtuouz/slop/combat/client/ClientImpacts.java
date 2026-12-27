@@ -105,11 +105,16 @@ public final class ClientImpacts {
         double power = hit.force() * pulse;
         double away = size * power * (hit.reaction() == Reaction.THROW ? .38 : .06);
         double up = hit.reaction() == Reaction.LIFT ? .48 * size * power : 0;
-        stack.translate(away * hit.x(), up, away * hit.z());
+
         double angle =
                 hit.reaction() == Reaction.FALL
                         ? pulse * (50 + 30 * hit.force())
                         : pulse * (4 + 23 * hit.force());
+        // A broad body tipped about its feet would go through the ground.
+        double width = entity.getBbWidth();
+        angle *= Math.min(1, entity.getBbHeight() / width);
+        up += Math.min(.25, width * .36) * Math.sin(Math.toRadians(angle));
+        stack.translate(away * hit.x(), up, away * hit.z());
         stack.mulPose(
                 new Quaternionf()
                         .rotationAxis((float) Math.toRadians(angle), hit.z(), 0, -hit.x()));

@@ -4,6 +4,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.IntPredicate;
+import net.minecraft.resources.ResourceLocation;
 
 /** A held item model that tells a pose where its grip, tip and curved back really are. */
 public interface BladeModel {
@@ -16,7 +17,19 @@ public interface BladeModel {
     Optional<Outline> outline();
 
     /** Two points on the striking edge in the model picture, relative to its center, y up. */
-    record Edge(float x, float y, float tipX, float tipY, String family, int form) {
+    record Edge(
+            float x,
+            float y,
+            float tipX,
+            float tipY,
+            String family,
+            int form,
+            Optional<ResourceLocation> paint) {
+        /** A named weapon may have a picture of its own for the sweep. */
+        public Edge painted(Optional<ResourceLocation> texture) {
+            return new Edge(x, y, tipX, tipY, family, form, texture);
+        }
+
         /** Farthest tip and the leading pixel halfway there, measured on diagonals. */
         public static Optional<Edge> of(
                 int n, double gripX, double gripY, String family, int form, IntPredicate pixel) {
@@ -48,7 +61,8 @@ public interface BladeModel {
                             (end + front[end] - 2 * n) / (2F * n),
                             (end - front[end]) / (2F * n),
                             family,
-                            form));
+                            form,
+                            Optional.empty()));
         }
     }
 

@@ -1,5 +1,8 @@
 # Unreleased
 
+- In 0.42.0 a held model can also give the striking edge of its picture to Slop Combat through
+  `BladeModel.edge()`. Models that only give the outline still work.
+
 - New in 0.41.0: `BossFlash` on the client gives boss renderers a half-strength red flash on hits.
 - New in 0.40.0:
   - `Immovable` (`api.combat`) and the tag `slop_core:immovable`: the one place that says which creatures no gem,

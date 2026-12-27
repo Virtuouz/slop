@@ -43,7 +43,10 @@ final class Trail {
         double amount = ClientSettings.get().trail();
         BladeModel.Edge edge = item.edge().orElse(null);
         if (amount <= 0 || edge == null) return;
-        double life = (own ? 1.95 : 2.60) + .12 * edge.form();
+        int tier = Math.clamp(edge.form(), 1, 5);
+        boolean painted = edge.paint().isPresent();
+        double life = (own ? 1.65 : 2.3) + (painted ? 1.5 : .20 * tier);
+        double width = painted ? 1.35 : .32 + .12 * tier;
         Vec3 eye =
                 own
                         ? Vec3.ZERO
@@ -91,25 +94,20 @@ final class Trail {
                     default -> "metal";
                 };
         ResourceLocation id =
-                ResourceLocation.fromNamespaceAndPath(
-                        SlopCombat.MOD_ID, "textures/trail/" + texture + ".png");
+                edge.paint()
+                        .orElseGet(() ->
+                                ResourceLocation.fromNamespaceAndPath(
+                                        SlopCombat.MOD_ID, "textures/trail/" + texture + ".png"));
         VertexConsumer out = buffers.getBuffer(RenderType.entityTranslucentEmissive(id, false));
-        float opacity = (float) (amount * (own ? .69 : 1) * (.84 + .04 * edge.form()));
+        float opacity = (float) (amount * (own ? .69 : 1) * (painted ? 1 : .73 + .05 * tier));
+        Ribbon ribbon = new Ribbon(out, eye, now, life, hit, opacity, width, own);
         Cut previous = null;
         for (Cut point : path) {
-            if (previous != null) strip(out, eye, now, life, hit, opacity, previous, point);
+            if (previous != null) ribbon.strip(previous, point);
             previous = point;
         }
         if (now < hit + 3.3 && previous != null && now > previous.time + .0001) {
-            strip(
-                    out,
-                    eye,
-                    now,
-                    life,
-                    hit,
-                    opacity,
-                    previous,
-                    cut(now, eye, new Matrix4f(actual), item, edge));
+            ribbon.strip(previous, cut(now, eye, new Matrix4f(actual), item, edge));
         }
     }
 
@@ -127,40 +125,47 @@ final class Trail {
         return eye.add(p.x, p.y, p.z);
     }
 
-    private static void strip(
+    private record Ribbon(
             VertexConsumer out,
             Vec3 eye,
             double now,
             double life,
             double hit,
             float opacity,
-            Cut a,
-            Cut b) {
-        double speed = a.tip.distanceTo(b.tip) / (b.time - a.time);
-        float bright = opacity * (float) Math.clamp((speed - .055) * 3.6, 0, 1);
-        if (bright < .01F || speed > 15) return;
-        pair(out, eye, now, life, hit, bright, a, false);
-        pair(out, eye, now, life, hit, bright, b, true);
-    }
+            double width,
+            boolean own) {
+        void strip(Cut a, Cut b) {
+            Vec3 step = b.tip.subtract(a.tip);
+            double speed = step.length() / (b.time - a.time);
+            float bright = opacity * (float) Math.clamp((speed - .055) * 3.6, 0, 1);
+            if (bright < .01F || speed > 15) return;
+            pair(bright, a, false, Vec3.ZERO);
+            pair(bright, b, true, Vec3.ZERO);
+            // Seen edge on, the sheet disappears. Keep a thread of its first row on the tip.
+            if (!own) {
+                Vec3 rim = step.cross(a.tip.subtract(eye)).normalize().scale(.009);
+                pair(bright, a, false, rim);
+                pair(bright, b, true, rim);
+            }
+        }
 
-    private static void pair(
-            VertexConsumer out,
-            Vec3 eye,
-            double now,
-            double life,
-            double hit,
-            float opacity,
-            Cut cut,
-            boolean reverse) {
-        float age = (float) Math.clamp((now - cut.time) / life, 0, 1);
-        float alpha =
-                opacity
-                        * (1 - age * age)
-                        * (float) Math.clamp((3.1 - Math.abs(cut.time - hit)) * 1.4, 0, 1);
-        Vec3 tip = cut.tip.subtract(eye);
-        Vec3 inner = cut.inside.subtract(eye).lerp(tip, age * age * .42);
-        vertex(out, reverse ? tip : inner, age, reverse ? 0 : 1, alpha);
-        vertex(out, reverse ? inner : tip, age, reverse ? 1 : 0, alpha);
+        private void pair(float bright, Cut cut, boolean reverse, Vec3 rim) {
+            float age = (float) Math.clamp((now - cut.time) / life, 0, 1);
+            float alpha =
+                    bright
+                            * (1 - age * age)
+                            * (float) Math.clamp((3.1 - Math.abs(cut.time - hit)) * 1.4, 0, 1);
+            Vec3 tip = cut.tip.subtract(eye);
+            boolean thread = rim != Vec3.ZERO;
+            Vec3 inner =
+                    thread
+                            ? tip.subtract(rim)
+                            : tip.lerp(cut.inside.subtract(eye), width * (1 - age * age * .42));
+            if (thread) tip = tip.add(rim);
+            float v = thread ? .06F : 1;
+            vertex(out, reverse ? tip : inner, age, reverse ? 0 : v, alpha);
+            vertex(out, reverse ? inner : tip, age, reverse ? v : 0, alpha);
+        }
     }
 
     private static void vertex(VertexConsumer out, Vec3 v, float u, float t, float alpha) {

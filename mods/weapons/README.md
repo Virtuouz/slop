@@ -400,6 +400,15 @@ them. A weapon wears the first of these that exists:
 
 `node mods/weapons/art/tooltips.mjs` draws them.
 
+## Trails with Slop Combat
+
+The edge comes from the finished picture in the hand. Its material family gives the trail its colors.
+Each rarity's `form` gives it a little more width, light and time, from Common through Legendary.
+A named weapon gets a wider sweep if it has a picture at
+`assets/<namespace>/textures/trail/<name>.png` for its ID. Gravemaker has one. Paint from the
+tip down, with the fresh edge at the left and the fading tail at the right. Without a picture it
+keeps its ordinary trail.
+
 ## Effects
 
 A rolled weapon gets as many effects as its rarity says. Their cost comes out of its damage, so

@@ -14,6 +14,7 @@ import net.minecraft.client.renderer.block.model.ItemTransforms;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.core.Direction;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.state.BlockState;
 import org.joml.Quaternionf;
@@ -72,6 +73,7 @@ public final class WeaponModel implements BakedModel, BladeModel {
             WeaponLook.Result look,
             String family,
             int form,
+            Optional<ResourceLocation> paint,
             OptionalDouble size,
             float first,
             BakedModel base,
@@ -110,7 +112,7 @@ public final class WeaponModel implements BakedModel, BladeModel {
                 base,
                 icon,
                 look.outline(),
-                look.edge(family, form));
+                look.edge(family, form).map(line -> line.painted(paint)));
     }
 
     /** For the smallest inventory size. */

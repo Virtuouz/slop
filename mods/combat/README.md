@@ -277,6 +277,29 @@ torch, the other hand goes to `other_hand` instead. Two weapons that fight as a 
 Each player can turn drawn animations off for their own game with `drawn_animations` in
 `config/slop_combat_client.json`.
 
+### Trails and hits
+
+In the same file each player can set these from 0 (off) to 1 (full). Missing fields use the defaults.
+
+| Setting | Default | What changes |
+|---|---|---|
+| `trail` | 1 | How bright a streak follows each drawn weapon |
+| `stop` | 1 | How long your drawn swing holds on a confirmed hit, up to 29 ms for a light attack and 52.5 ms for a heavy one |
+| `sparks` | 1 | How many sparks fly from the enemy |
+| `shake` | 0.55 | A small vertical shift in first person. Distortion Effects scales it too. The view never turns |
+| `reactions` | 1 | How far a mob's model recoils |
+
+A trail follows the tip and part of the striking edge from the held model's `BladeModel.edge()`.
+Ordinary swords with a square sprite can use that picture. The game samples the drawn swing twelve
+times per tick. A resource pack can replace `assets/slop_combat/textures/trail/metal.png`,
+`bone.png` and `arcane.png`. Time runs from the left to the right, the tip along the top.
+
+The server sends one impact per enemy damaged in a swing. Direction, damage and knockback
+resistance decide the recoil. A mob may flinch, stagger, tip back, rise or fall. Bosses, creatures
+protected by `slop_core:immovable` and riders keep their own movements. The effect moves only the
+model. The mob can still act. Custom renderers that skip the game's living entity renderer miss it.
+Only the striker's own pose pauses. Attack timing, movement and hit detection stay the same.
+
 ### Body movements
 
 Other mods can have a player's whole body do something, such as crawling hurt or kneeling beside

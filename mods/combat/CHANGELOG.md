@@ -1,5 +1,9 @@
 # Unreleased
 
+- Drawn swings leave trails. A confirmed hit can give off sparks, pause the striker's pose, nudge
+  their view and show the enemy recoil. Each player can adjust each effect or turn it off.
+  Needs Slop Core 0.42.0.
+
 - A drawn pose can drag a blade over the ground. Its back follows the steps behind the player.
   Needs Slop Core 0.39.0.
 

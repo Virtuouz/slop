@@ -1,5 +1,8 @@
 # Unreleased
 
+- The held model gives Slop Combat the edge of the finished weapon, its material family and its
+  rarity's form. Gravemaker has its own trail. Needs Slop Core 0.42.0.
+
 - The ultra greatsword and its first blade, the Coulter. Find one as loot or put the blade on a
   hammer's handle at the workbench. It drags behind you. With Slop Combat it can block, sweep,
   spin, smash and dash. Landing every blow of the combo adds damage for the next one.

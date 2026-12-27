@@ -395,6 +395,10 @@ For items that are vanilla's or another mod's, there is more:
 - A held item model can implement `BladeModel` (`api.combat`). Its optional outline gives the grip
   from the center of the picture, the length from there to the tip, and points along the back of
   the blade, all in widths of the picture. Slop Combat uses them to rest the blade on the ground.
+  Its optional `edge()` gives two points on the striking side in the same units, the blade's material
+  family, the rarity's form (1 through 5) and optionally the texture of a named weapon's trail.
+  `BladeModel.Edge.of` reads a square picture with its tip at the upper right. Give it the grip in
+  pixels from the top left and a test for a filled pixel, in row order.
 - `ArmorWeight.provide` (`api.combat`) tells the combat engine what a player's armor changes about
   rolls, stamina, blocks and knockback. Without the engine nobody asks.
 - `WeaponGuard.provide` (`api.combat`) does the same for what a single weapon changes about blocks.

@@ -40,18 +40,9 @@ final class Impacts {
         double across =
                 pose == null || chop || pose.style() == Style.THRUST ? 0 : hand * pose.side() * 52;
         double angle = Math.toRadians(yaw - across);
-        double tilt =
-                Math.sin(
-                        Math.toRadians(
-                                Math.clamp(
-                                        pitch
-                                                + (chop
-                                                        ? 78
-                                                        : pose == null || hand == 0
-                                                                ? 0
-                                                                : pose.tilt()),
-                                        -90,
-                                        90)));
+        double slope = pose == null || hand == 0 ? 0 : pose.tilt();
+        if (chop) slope = 78;
+        double tilt = Math.sin(Math.toRadians(Math.clamp(pitch + slope, -90, 90)));
         boolean moves =
                 target instanceof Mob
                         && target.isAlive()
