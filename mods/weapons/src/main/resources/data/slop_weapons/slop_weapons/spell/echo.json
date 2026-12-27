@@ -1,0 +1,4 @@
+{
+  "trigger": { "type": "slop_weapons:every_n_hits", "n": 4, "same_enemy": true },
+  "actions": [{ "type": "slop_weapons:echo", "seconds": 0.5, "fraction": 0.5 }]
+}
