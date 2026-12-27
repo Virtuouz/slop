@@ -125,8 +125,9 @@ def old_tree(ref):
     return tree
 
 
-def play(tree, steps, out):
-    """Starts the game of a tree. SLOP_GRADLE may name another way to run Gradle, {tree} being the folder's name."""
+def play(tree, steps, out, settings=None):
+    """Starts the game of a tree. SLOP_GRADLE may name another way to run Gradle, {tree} being the folder's name. The settings
+    are files of the config folder and what is in them, for what a mod only reads as it starts."""
     run = tree / "testbed/run/shots"
     run.mkdir(parents=True, exist_ok=True)
     for old in ("film", "saves", "config"):
@@ -134,6 +135,9 @@ def play(tree, steps, out):
     (run / "options.txt").write_text("onboardAccessibility:false\npauseOnLostFocus:false\nrenderDistance:8\n"
                                      "simulationDistance:8\ntutorialStep:none\nmaxFps:260\nenableVsync:false\n"
                                      "guiScale:1\nsoundCategory_master:0.0\nskipMultiplayerWarning:true\n")
+    for name, text in (settings or {}).items():
+        (run / "config").mkdir(exist_ok=True)
+        (run / "config" / name).write_text(text)
     gradle = shlex.split(os.environ.get("SLOP_GRADLE", "./gradlew").replace("{tree}", tree.name))
     log = open(out / f"{tree.name}.log", "w")
     return subprocess.Popen([*gradle, ":testbed:runBossShots", f"-Pshots={steps}"], cwd=tree, stdout=log,
