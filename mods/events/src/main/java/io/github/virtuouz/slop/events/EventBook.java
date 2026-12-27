@@ -45,10 +45,12 @@ final class EventBook extends SavedData {
     final Map<ResourceLocation, String> problems = new TreeMap<>();
     private final Map<ResourceLocation, List<ResourceLocation>> triggers = new HashMap<>();
     final Map<ResourceLocation, String> lastFailures = new HashMap<>();
+    final EventDirector director;
     private boolean stopping;
 
     EventBook(MinecraftServer server, CompoundTag saved) {
         this.server = server;
+        director = new EventDirector(server, this, saved);
         reload();
         var list = saved.getList("runs", Tag.TAG_COMPOUND);
         for (int i = 0; i < list.size(); i++) {
@@ -179,7 +181,9 @@ final class EventBook extends SavedData {
     }
 
     void tick() {
-        if (running.isEmpty() || stopping || !server.tickRateManager().runsNormally()) return;
+        if (stopping || !server.tickRateManager().runsNormally()) return;
+        director.tick();
+        if (running.isEmpty()) return;
         COST.enter();
         try {
             for (var run : List.copyOf(running.values())) {
@@ -245,6 +249,7 @@ final class EventBook extends SavedData {
         var list = new ListTag();
         running.values().forEach(run -> list.add(run.save()));
         tag.put("runs", list);
+        tag.put("director", DirectorSave.write(director.clock));
         return tag;
     }
 }

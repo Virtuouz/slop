@@ -1,0 +1,241 @@
+package io.github.virtuouz.slop.events;
+
+import io.github.virtuouz.slop.core.api.gear.effect.Effects;
+import io.github.virtuouz.slop.core.api.memory.Facts;
+import io.github.virtuouz.slop.core.api.perf.Perf;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import org.jetbrains.annotations.Nullable;
+
+/** The server supplies players and facts only when a date arrives or an operator asks. */
+final class EventDirector {
+    private static final Perf.Part COST = Perf.part("slop_events", "director");
+    private final MinecraftServer server;
+    private final EventBook book;
+    final Director clock;
+    private String outcome = "";
+
+    EventDirector(MinecraftServer server, EventBook book, CompoundTag saved) {
+        this.server = server;
+        this.book = book;
+        clock = load(saved);
+    }
+
+    private Director load(CompoundTag saved) {
+        if (!saved.isEmpty()) {
+            try {
+                return DirectorSave.read(saved.getCompound("director"));
+            } catch (RuntimeException error) {
+                SlopEvents.LOG.warn(
+                        "Old or damaged director record in slop_events.dat. Starting a fresh schedule.");
+                book.setDirty();
+            }
+        }
+        return new Director(server.overworld().getSeed());
+    }
+
+    void protect(ServerPlayer player) {
+        var config = SlopEvents.CONFIG.get().director();
+        if (!config.enabled()) return;
+        clock.protectedUntil.put(player.getUUID(), clock.now + config.protection() + 1);
+        book.setDirty();
+    }
+
+    void tick() {
+        var config = SlopEvents.CONFIG.get().director();
+        if (!config.enabled() || !clock.second(server.getPlayerCount() > 0)) return;
+        COST.enter();
+        try {
+            book.setDirty();
+            if (!clock.advance()) return;
+            int pressure = pressure(config);
+            var kind = clock.schedule(config.pace(), pressure);
+            if (kind == null) return;
+            var look = new Look(config);
+            var pick = clock.choose(kind, look.groups, group -> look.candidates(kind, group));
+            if (pick != null
+                    && book.start(ResourceLocation.parse(pick.id()), look.player(pick.anchor()))) {
+                book.running.get(ResourceLocation.parse(pick.id())).pressure = pressure;
+                clock.started(pick, look.groups, config.pace());
+                outcome = "Started " + pick.id();
+            } else {
+                outcome = "Missed " + kind + " / " + look.hold;
+            }
+        } finally {
+            COST.exit();
+        }
+    }
+
+    private int pressure(DirectorSettings config) {
+        return config.pressure(Facts.world(server).get(config.pressureFact()).count());
+    }
+
+    List<String> report() {
+        var config = SlopEvents.CONFIG.get().director();
+        var look = new Look(config);
+        var lines = new ArrayList<String>();
+        lines.add(
+                "Director "
+                        + (config.enabled() ? "on" : "off")
+                        + " / played "
+                        + clock.now
+                        + "s / pressure +"
+                        + pressure(config)
+                        + "% / running "
+                        + book.running.size()
+                        + "/"
+                        + config.maxRunning()
+                        + " / groups "
+                        + look.groups.size());
+        for (var kind : Director.Kind.values()) {
+            var date = clock.dates.get(kind);
+            lines.add(
+                    kind
+                            + " / "
+                            + (date == null ? "unscheduled" : "in " + (date - clock.now) + "s")
+                            + " / last "
+                            + clock.last.getOrDefault(kind, "none"));
+        }
+        if (!outcome.isEmpty()) lines.add(outcome);
+        book.problems.forEach((id, why) -> lines.add(id + " / " + why));
+        for (var event : book.definitions.values()) {
+            if (book.problems.containsKey(event.id())) continue;
+            var entry = event.director();
+            String why = look.unavailable(event);
+            if (why == null) {
+                why = look.hold;
+                for (var group : look.groups) {
+                    var anchor = look.anchor(event, group);
+                    if (anchor != null) {
+                        why = "eligible near " + anchor.getScoreboardName();
+                        break;
+                    }
+                    why = look.hold;
+                }
+            }
+            String label = entry == null ? "" : entry.kind() + " weight " + entry.weight() + " / ";
+            lines.add(event.id() + " / " + label + why);
+        }
+        return lines;
+    }
+
+    private final class Look {
+        final DirectorSettings config;
+        final List<List<UUID>> groups;
+        final Map<UUID, Boolean> bosses = new HashMap<>();
+        String hold;
+
+        Look(DirectorSettings config) {
+            this.config = config;
+            var players = new ArrayList<Director.Member>();
+            for (var p : server.getPlayerList().getPlayers())
+                if (p.isAlive() && p.gameMode.isSurvival())
+                    players.add(
+                            new Director.Member(
+                                    p.getUUID(),
+                                    p.serverLevel().dimension().location().toString(),
+                                    p.getX(),
+                                    p.getY(),
+                                    p.getZ()));
+            groups = Director.groups(players, config.groupRadius());
+            hold =
+                    groups.isEmpty()
+                            ? "Needs a living survival or adventure player"
+                            : "No eligible event or group at rest";
+        }
+
+        ServerPlayer player(UUID id) {
+            return server.getPlayerList().getPlayer(id);
+        }
+
+        List<Director.Choice> candidates(Director.Kind kind, List<UUID> group) {
+            var choices = new ArrayList<Director.Choice>();
+            for (var event : book.definitions.values()) {
+                var entry = event.director();
+                if (entry == null || entry.kind() != kind) continue;
+                var why = unavailable(event);
+                if (why != null) {
+                    hold = why;
+                    continue;
+                }
+                var anchor = anchor(event, group);
+                if (anchor != null)
+                    choices.add(
+                            new Director.Choice(event.id().toString(), entry, anchor.getUUID()));
+            }
+            return choices;
+        }
+
+        @Nullable
+        String unavailable(EventDefinition event) {
+            var id = event.id();
+            if (SlopEvents.CONFIG.get().disabled().contains(id))
+                return "Disabled in slop_events.json";
+            if (event.director() == null) return "No director entry";
+            if (book.running.containsKey(id)) return "Already running";
+            var until = clock.pauses.get(id.toString());
+            if (until != null) return "Paused for " + (until - clock.now) + "s";
+            if (book.running.size() >= config.maxRunning()) return "Running limit reached";
+            return null;
+        }
+
+        @Nullable
+        ServerPlayer anchor(EventDefinition event, List<UUID> group) {
+            if (event.director().kind() == Director.Kind.SMALL && clock.rest(group) > 0) {
+                hold = "Group resting for " + clock.rest(group) + "s";
+                return null;
+            }
+            for (var id : group) {
+                var player = player(id);
+                var why = blocked(event, player);
+                if (why == null) return player;
+                hold = why;
+            }
+            return null;
+        }
+
+        @Nullable
+        String blocked(EventDefinition event, ServerPlayer p) {
+            var level = p.serverLevel();
+            var center = p.blockPosition();
+            for (var other : level.players()) {
+                if (!center.closerToCenterThan(
+                        other.position(), Math.max(event.radius(), config.groupRadius()))) continue;
+                var until = clock.protectedUntil.get(other.getUUID());
+                if (!other.isAlive()) return "Death nearby";
+                if (until != null) return "Player protected for " + (until - clock.now) + "s";
+            }
+            for (var run : book.running.values()) {
+                if (run.level == level
+                        && center.closerThan(run.origin, event.radius() + run.event.radius()))
+                    return "Overlaps " + run.event.id();
+            }
+            var why = book.blocked(event.id(), p);
+            if (why != null) return why;
+            if (bosses.computeIfAbsent(p.getUUID(), ignored -> bossNearby(p))) return "Boss nearby";
+            return null;
+        }
+
+        private boolean bossNearby(ServerPlayer p) {
+            return !p.serverLevel()
+                    .getEntitiesOfClass(
+                            LivingEntity.class,
+                            p.getBoundingBox().inflate(config.bossRadius()),
+                            mob ->
+                                    mob.isAlive()
+                                            && (Effects.isBoss(mob)
+                                                    || mob.getType() == EntityType.WITHER
+                                                    || mob.getType() == EntityType.ENDER_DRAGON))
+                    .isEmpty();
+        }
+    }
+}

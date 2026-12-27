@@ -6,8 +6,10 @@ import io.github.virtuouz.slop.core.api.memory.Signals;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
+import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
@@ -39,7 +41,15 @@ public final class SlopEvents implements ModInitializer {
         ServerLivingEntityEvents.AFTER_DAMAGE.register((entity, source, base, taken, blocked) -> {
             if (taken > 0 && !blocked) fought(entity, source);
         });
-        ServerLivingEntityEvents.AFTER_DEATH.register(SlopEvents::fought);
+        ServerPlayConnectionEvents.JOIN.register(
+                (handler, sender, server) -> EventBook.of(server).director.protect(handler.player));
+        ServerPlayerEvents.AFTER_RESPAWN.register((old, player, alive) ->
+                EventBook.of(player.serverLevel().getServer()).director.protect(player));
+        ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
+            fought(entity, source);
+            if (entity instanceof ServerPlayer player)
+                EventBook.of(player.serverLevel().getServer()).director.protect(player);
+        });
         CommandRegistrationCallback.EVENT.register(
                 (dispatcher, registry, environment) -> EventCommands.register(dispatcher));
     }

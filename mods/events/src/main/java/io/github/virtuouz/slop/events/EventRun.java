@@ -43,6 +43,7 @@ final class EventRun {
     private final List<Effect> effects = new ArrayList<>();
     private SceneRun scene;
     private CompoundTag data = new CompoundTag();
+    int pressure;
     int phase;
     int ticks;
     int elapsed;
@@ -96,7 +97,7 @@ final class EventRun {
 
         @Override
         public void wave(EntityType<? extends Mob> type, int count) {
-            waves.request(type, count);
+            waves.request(type, (int) Math.min(128, Math.round(count * (1 + pressure / 100.0))));
         }
     }
 
@@ -251,6 +252,7 @@ final class EventRun {
         tag.putString("dimension", level.dimension().location().toString());
         tag.putLong("origin", origin.asLong());
         tag.putInt("phase", phase);
+        tag.putInt("pressure", pressure);
         tag.putInt("ticks", ticks);
         tag.putInt("elapsed", elapsed);
         tag.putBoolean("entered", entered);
@@ -280,6 +282,7 @@ final class EventRun {
                         BlockPos.of(tag.getLong("origin")),
                         tag.getUUID("anchor"));
         back.phase = tag.getInt("phase");
+        back.pressure = Math.clamp(tag.getInt("pressure"), 0, 200);
         back.ticks = tag.getInt("ticks");
         back.elapsed = tag.getInt("elapsed");
         if (back.phase < 0

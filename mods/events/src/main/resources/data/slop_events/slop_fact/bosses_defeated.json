@@ -1,0 +1,5 @@
+{
+  "signal": "slop_core:boss_died",
+  "to": "world",
+  "facts": ["slop_events:bosses_defeated"]
+}

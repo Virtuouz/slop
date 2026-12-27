@@ -21,6 +21,7 @@ record EventDefinition(
         ResourceLocation id,
         String source,
         @Nullable ResourceLocation trigger,
+        @Nullable Director.Entry director,
         Requirements conditions,
         int radius,
         int graceSeconds,
@@ -42,6 +43,7 @@ record EventDefinition(
                 new Fields(
                         json,
                         "trigger",
+                        "director",
                         "conditions",
                         "radius",
                         "grace_seconds",
@@ -74,6 +76,7 @@ record EventDefinition(
                 id,
                 source,
                 f.optional("trigger"),
+                json.has("director") ? director(json.getAsJsonObject("director")) : null,
                 requirements,
                 f.number("radius", 8, 1024, 48),
                 f.number("grace_seconds", 0, 3600, 10),
@@ -81,6 +84,20 @@ record EventDefinition(
                 end.number("ticks", 1, 10000000, 10000000),
                 end.json().has("signal") ? end.id("signal") : SlopEvents.id("event_ended"),
                 reward);
+    }
+
+    private static Director.Entry director(JsonObject json) {
+        var fields = new Fields(json, "kind", "weight", "pause_seconds");
+        var kind =
+                switch (fields.text("kind")) {
+                    case "big" -> Director.Kind.BIG;
+                    case "small" -> Director.Kind.SMALL;
+                    default -> throw new IllegalArgumentException("Expected big or small");
+                };
+        return new Director.Entry(
+                kind,
+                fields.number("weight", 1, 1000000, 1),
+                fields.number("pause_seconds", 0, 1200000, 0));
     }
 
     private static Phase readPhase(JsonObject json) {
