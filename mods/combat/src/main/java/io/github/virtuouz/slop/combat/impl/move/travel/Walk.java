@@ -431,7 +431,7 @@ public final class Walk {
         }
         // Who stands still sends nothing, so what they said long ago still holds.
         Vec3 word = claim != null || since <= PATIENCE + ping() ? claim : heard;
-        if (word != null && !near(word, player.position()) && Steps.may(player) && !awaits()) {
+        if (word != null && Steps.may(player) && !awaits()) {
             Vec3 allowed = stride.toward(word);
             player.move(MoverType.SELF, allowed.subtract(player.position()));
             moved();
@@ -464,7 +464,9 @@ public final class Walk {
             return;
         }
         boolean agreed = near(refused, player.position()) && !enters(refused);
-        if (run != null || done - ranAt > INSISTS || agreed) {
+        boolean late = run == null && done - ranAt > INSISTS;
+        // A new step has both sides compare again by itself.
+        if (agreed || late || carries(done + 1)) {
             refused = null;
         } else if (done - refusedAt >= SILENT && Steps.may(player) && !awaits()) {
             correct(done, false);
