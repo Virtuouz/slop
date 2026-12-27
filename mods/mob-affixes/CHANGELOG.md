@@ -1,5 +1,8 @@
 # Unreleased
 
+- The rewards of ordinary mobs run dry at farms: after 40 hostile mobs killed by one player within 32 blocks and 10
+  minutes the chance falls, and after 80 there are none until they move on or wait. Bosses, event swarms and places
+  keep theirs. Set in `farm_limit`. Needs Slop Core 0.50.0.
 - With Slop Fortune, the chances of tiers follow how well the players nearby are equipped. Without it they stay as
   before. Needs Slop Core 0.49.0.
 - With Slop Combat, a hit bends the head, chest and arms of mobs with a model of their own.

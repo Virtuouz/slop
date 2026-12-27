@@ -6,6 +6,9 @@ Hostile mobs can come with prefixes and suffixes that change how they fight, in 
 
 [Some kinds of mobs](/mobs/) have their own bodies in every tier, and [keywords](/keywords/) work on other hostile mobs too, also on those of other mods.
 
+### Farms
+The special drops of ordinary mobs, such as [a weapon from a Diamond mob](/tiers/), are meant for fighting, not for farming. After very many kills at one spot within a few minutes they run dry, until you move on or wait. Bosses, swarms and the mobs of places always give theirs.
+
 ### Spawn eggs
 The creative menu has an egg for each of the mobs with their own bodies, in every tier.
 

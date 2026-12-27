@@ -24,8 +24,9 @@ import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
 
 /**
- * What one piece is worth on the scale of {@link GearScore}, enchantments included. Our own gear
- * mods know their pieces best. What they don't know goes by the item's damage or armor.
+ * What one piece is worth on the scale of {@link GearScore}, with or without its enchantments. With
+ * them they add what the config gives them, which by itself is nothing. Our own gear mods know
+ * their pieces best. What they don't know goes by the item's damage or armor.
  */
 public final class Worth {
     private static final TagKey<Enchantment> STRONG =
@@ -38,17 +39,21 @@ public final class Worth {
 
     private Worth() {}
 
-    /** The piece in the slot it belongs in, or empty if it is neither weapon nor armor. */
+    /** The piece with its enchantments, or empty if it is neither weapon nor armor. */
     public static OptionalDouble of(ItemStack stack, HolderLookup.Provider registries) {
-        Equipable worn = Equipable.get(stack);
-        OptionalDouble bare =
-                worn == null
-                        ? weapon(stack, registries)
-                        // Not a horse's.
-                        : worn.getEquipmentSlot().getType() == EquipmentSlot.Type.HUMANOID_ARMOR
-                                ? armor(stack, worn.getEquipmentSlot(), registries)
-                                : OptionalDouble.empty();
+        OptionalDouble bare = bare(stack, registries);
         return bare.isEmpty() ? bare : OptionalDouble.of(bare.getAsDouble() + enchantments(stack));
+    }
+
+    /** The piece in the slot it belongs in, its enchantments left out. */
+    public static OptionalDouble bare(ItemStack stack, HolderLookup.Provider registries) {
+        Equipable worn = Equipable.get(stack);
+        return worn == null
+                ? weapon(stack, registries)
+                // Not a horse's.
+                : worn.getEquipmentSlot().getType() == EquipmentSlot.Type.HUMANOID_ARMOR
+                        ? armor(stack, worn.getEquipmentSlot(), registries)
+                        : OptionalDouble.empty();
     }
 
     /** Whether it goes into a hand rather than on the body. */
@@ -149,7 +154,7 @@ public final class Worth {
         return sum[0];
     }
 
-    static double enchantments(ItemStack stack) {
+    private static double enchantments(ItemStack stack) {
         FortuneConfig config = SlopFortune.CONFIG.get();
         ItemEnchantments all = stack.getEnchantments();
         double points = 0;

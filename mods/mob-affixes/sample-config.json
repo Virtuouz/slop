@@ -1827,5 +1827,16 @@
     "minecraft:wither",
     "minecraft:warden",
     "minecraft:elder_guardian"
-  ]
+  ],
+  "farm_limit": {
+    "enabled": true,
+    "radius": 32.0,
+    "minutes": 10.0,
+    "free_kills": 40,
+    "fading_kills": 40,
+    "exempt_spawns": [
+      "structure",
+      "triggered"
+    ]
+  }
 }
