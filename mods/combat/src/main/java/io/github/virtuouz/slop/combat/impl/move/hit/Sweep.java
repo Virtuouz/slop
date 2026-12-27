@@ -25,6 +25,9 @@ public final class Sweep {
     /** This near, in blocks, counts as touching. */
     static final double NEAR = 1.0 / 64;
 
+    /** Boxes that only just touch don't count as meeting. */
+    private static final double TINY = 1e-6;
+
     private Sweep() {}
 
     /** The first touch of everybody near, one each. Whoever is behind a solid block isn't met. */
@@ -38,11 +41,16 @@ public final class Sweep {
             Field field,
             IntPredicate counts) {
         List<Contact> found = new ArrayList<>();
-        for (Target target : field.near(around(run, blow, footing, from, until))) {
+        List<Piece> pieces = pieces(run, blow, footing, from, until);
+        if (pieces.isEmpty()) {
+            return found;
+        }
+        AABB all = pieces.stream().map(Piece::box).reduce(AABB::minmax).orElseThrow();
+        for (Target target : field.near(all)) {
             if (!counts.test(target.id())) {
                 continue;
             }
-            Touch touch = first(run, blow, footing, from, until, target);
+            Touch touch = first(run, blow, footing, pieces, target);
             if (touch == null) {
                 continue;
             }
@@ -116,13 +124,19 @@ public final class Sweep {
 
     record Touch(double time, Vec3 place) {}
 
-    /** The first moment at which the edge touches the target, or null. */
-    static Touch first(
-            Run run, Graph.Blow blow, Footing footing, double from, double until, Target target) {
+    /**
+     * A time in which every part of the movement is even.
+     *
+     * @param speed more than any point of the edge does, in blocks a tick
+     * @param box where the edge can touch something in this time
+     */
+    private record Piece(double from, double until, double speed, AABB box) {}
+
+    private static List<Piece> pieces(
+            Run run, Graph.Blow blow, Footing footing, double from, double until) {
         Track track = run.track(blow.track());
         double clip = run.part().from();
-        // Between two of these moments every part of the movement is even.
-        TreeSet<Double> corners = new TreeSet<>(List.of(from, until));
+        TreeSet<Double> corners = new TreeSet<>(List.of(until));
         for (double corner : run.timing().real()) {
             corners.add(run.start() + corner);
         }
@@ -130,13 +144,53 @@ public final class Sweep {
         for (int i = track.before(clip + run.tick(from)); i <= last; i++) {
             corners.add(run.time(track.keys().get(i).tick() - clip));
         }
+        List<Piece> pieces = new ArrayList<>();
         double at = from;
         for (double corner : corners) {
             if (corner <= at || corner > until) {
                 continue;
             }
-            double fastest = fastest(run, blow, footing, track, at, corner, target);
-            while (at < corner) {
+            double speed = fastest(run, blow, footing, track, at, corner);
+            double middle = (at + corner) / 2;
+            // No point gets further from where it is in the middle.
+            double far = speed * (corner - at) / 2 + blow.radius() + NEAR + TINY;
+            pieces.add(
+                    new Piece(
+                            at,
+                            corner,
+                            speed,
+                            hull(run.edge(blow, footing.at(middle), middle)).inflate(far)));
+            at = corner;
+        }
+        return pieces;
+    }
+
+    private static AABB hull(List<Vec3> points) {
+        AABB box = new AABB(points.getFirst(), points.getFirst());
+        for (Vec3 point : points) {
+            box = box.minmax(new AABB(point, point));
+        }
+        return box;
+    }
+
+    /** The first moment at which the edge touches the target, or null. */
+    static Touch first(
+            Run run, Graph.Blow blow, Footing footing, double from, double until, Target target) {
+        return first(run, blow, footing, pieces(run, blow, footing, from, until), target);
+    }
+
+    private static Touch first(
+            Run run, Graph.Blow blow, Footing footing, List<Piece> pieces, Target target) {
+        AABB everywhere = target.from().minmax(target.to());
+        double shift = target.shift().length();
+        for (Piece piece : pieces) {
+            // Almost everybody in a crowd is out of reach most of the time.
+            if (!piece.box.intersects(everywhere)) {
+                continue;
+            }
+            double fastest = piece.speed + shift;
+            double at = piece.from;
+            while (at < piece.until) {
                 List<Vec3> edge = run.edge(blow, footing.at(at), at);
                 AABB box = target.at(at - (footing.tick() - 1));
                 Vec3 place = closest(edge, box);
@@ -144,26 +198,19 @@ public final class Sweep {
                 if (left <= NEAR) {
                     return new Touch(at, place);
                 }
-                at = fastest > 0 ? at + left / fastest : corner;
+                at = fastest > 0 ? at + left / fastest : piece.until;
             }
-            at = corner;
         }
         return null;
     }
 
-    /** More than any point of the edge can near the target, in blocks a tick. */
+    /** More than any point of the edge does, in blocks a tick. */
     private static double fastest(
-            Run run,
-            Graph.Blow blow,
-            Footing footing,
-            Track track,
-            double from,
-            double until,
-            Target target) {
+            Run run, Graph.Blow blow, Footing footing, Track track, double from, double until) {
         double middle = run.part().from() + run.tick((from + until) / 2);
         int i = track.before(middle);
         double radius = reach(run, blow);
-        double speed = target.shift().length();
+        double speed = 0;
         double around = 0;
         if (i + 1 < track.keys().size()) {
             Track.Key a = track.keys().get(i);
@@ -188,25 +235,6 @@ public final class Sweep {
         return run.plan().edge(blow).stream().mapToDouble(Vec3::length).max().orElse(0) * length;
     }
 
-    /** A box that the edge can't leave. */
-    private static AABB around(
-            Run run, Graph.Blow blow, Footing footing, double from, double until) {
-        Track track = run.track(blow.track());
-        double clip = run.part().from();
-        double far = 0;
-        int last = Math.min(track.keys().size() - 1, track.before(clip + run.tick(until)) + 1);
-        for (int i = track.before(clip + run.tick(from)); i <= last; i++) {
-            far = Math.max(far, track.keys().get(i).place().length());
-        }
-        // The tilt turns around the shoulders, which adds at most twice their height.
-        far += reach(run, blow) + blow.radius() + 2 * run.plan().graph().shoulders();
-        AABB feet = new AABB(footing.from().feet(), footing.to().feet());
-        if (run.lock() != null) {
-            feet = feet.minmax(new AABB(run.lock().feet(), run.lock().feet()));
-        }
-        return feet.inflate(far);
-    }
-
     /** The point of the edge that is nearest to the box. */
     static Vec3 closest(List<Vec3> edge, AABB box) {
         Vec3 best = edge.getFirst();
@@ -214,16 +242,15 @@ public final class Sweep {
         for (int i = 1; i < edge.size(); i++) {
             Vec3 a = edge.get(i - 1);
             Vec3 b = edge.get(i);
-            // The distance to a box has a single valley along a line.
+            // The distance to a box has a single valley along a line: halve toward its bottom.
             double low = 0;
             double high = 1;
             for (int k = 0; k < 24; k++) {
-                double left = (2 * low + high) / 3;
-                double right = (low + 2 * high) / 3;
-                if (box.distanceToSqr(a.lerp(b, left)) <= box.distanceToSqr(a.lerp(b, right))) {
-                    high = right;
+                double middle = (low + high) / 2;
+                if (rises(a, b, middle, box)) {
+                    high = middle;
                 } else {
-                    low = left;
+                    low = middle;
                 }
             }
             Vec3 place = a.lerp(b, (low + high) / 2);
@@ -234,6 +261,19 @@ public final class Sweep {
             }
         }
         return best;
+    }
+
+    /** Whether the distance to the box doesn't get less any more further along the line. */
+    private static boolean rises(Vec3 a, Vec3 b, double part, AABB box) {
+        return slope(a.x, b.x, part, box.minX, box.maxX)
+                        + slope(a.y, b.y, part, box.minY, box.maxY)
+                        + slope(a.z, b.z, part, box.minZ, box.maxZ)
+                >= 0;
+    }
+
+    private static double slope(double a, double b, double part, double min, double max) {
+        double at = a + (b - a) * part;
+        return (at - Math.clamp(at, min, max)) * (b - a);
     }
 
     private static Vec3 nearest(AABB box, Vec3 to) {

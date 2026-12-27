@@ -306,7 +306,7 @@ public final class EffectTypes {
                             Afflictions.bleed(
                                     context,
                                     target,
-                                    amount.get(context.strength()),
+                                    amount.get(context.strength()) * context.share(),
                                     (int) Math.round(seconds * 20),
                                     maxStacks));
         }
@@ -349,7 +349,7 @@ public final class EffectTypes {
                         Afflictions.slow(
                                 target,
                                 Math.min(amount.get(context.strength()), MOST),
-                                (int) Math.round(length * 20));
+                                (int) Math.round(length * context.share() * 20));
                     });
         }
 
@@ -378,7 +378,7 @@ public final class EffectTypes {
                             EffectEngine.damage(
                                     context.owner(),
                                     target,
-                                    (float) amount.get(context.strength())));
+                                    (float) (amount.get(context.strength()) * context.share())));
         }
 
         @Override
@@ -402,7 +402,7 @@ public final class EffectTypes {
             if (!owner.isAlive()) {
                 return;
             }
-            owner.heal((float) amount.get(context.strength()));
+            owner.heal((float) (amount.get(context.strength()) * context.share()));
             ((ServerLevel) owner.level())
                     .sendParticles(
                             ParticleTypes.SOUL,
@@ -479,7 +479,7 @@ public final class EffectTypes {
         public void run(EffectContext context) {
             context.target()
                     .filter(target -> target.isAlive() && Harm.allowed(context.owner(), target))
-                    .ifPresent(target -> hold(target, seconds));
+                    .ifPresent(target -> hold(target, seconds * context.share()));
         }
 
         @Override
@@ -506,7 +506,7 @@ public final class EffectTypes {
                     .filter(target -> target.isAlive() && Harm.allowed(context.owner(), target))
                     .ifPresent(target -> {
                         if (target instanceof Mob mob) {
-                            Stagger.add(mob, context.owner(), points);
+                            Stagger.add(mob, context.owner(), points * context.share());
                         }
                     });
         }
@@ -618,7 +618,7 @@ public final class EffectTypes {
                     .filter(target -> !Immovable.is(target))
                     .ifPresent(target -> {
                         target.knockback(
-                                amount.get(context.strength()),
+                                amount.get(context.strength()) * context.share(),
                                 owner.x - target.getX(),
                                 owner.z - target.getZ());
                         // A player's own game has to hear of it.

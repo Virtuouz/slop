@@ -528,6 +528,13 @@ For items that are vanilla's or another mod's, there is more:
   and where a blade is and was, for a thrown weapon and its trail.
 - `HitShare.of(attacker)` (`api.combat`) says how much the hit being done counts, where a whole swing is
   1. Scale by it what a hit sets off, or weapons with many small blows get stronger.
+  Effects do so already: one that counts hits, or rests afterwards, waits for a whole swing's worth, a chance
+  shrinks, and everything else acts each time with `EffectContext.share()`. An action of yours multiplies by
+  that whatever adds up: damage, healing, seconds. `EffectContext.damage()` has it in already.
+- `OneBlow.now()` (`api.combat`) is the same for all hits of one blow, which may meet its victims over
+  several ticks, and null if the engine doesn't say.
+- `CombatSignals.INTERRUPTED`: a heavy blow broke off what an ordinary creature was doing. The engine stops
+  its goals; stop there whatever else your creature began. It never comes for a boss.
 - `HitPauses` (`api.combat`) is for bosses: pass every hit on one through `hurt`, and each player has
   the half second after a hit for themselves. For one player alone nothing changes.
 

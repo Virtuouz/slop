@@ -57,6 +57,7 @@ public final class ArmorGems {
             shell.get().tick(player, state);
         } else {
             state.plates = 0;
+            state.worn = 0;
             state.calm = 0;
         }
         Patience.tick(player, state, find(gems, Patience.class).orElse(null));
