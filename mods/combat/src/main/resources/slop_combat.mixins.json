@@ -4,6 +4,7 @@
   "compatibilityLevel": "JAVA_21",
   "mixins": [
     "BlockingMixin",
+    "FootingMixin",
     "HandSwapInventoryMixin",
     "HandSwapLivingMixin",
     "HandSwapMenuMixin",

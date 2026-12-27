@@ -34,6 +34,18 @@ public interface GearMod {
         return OptionalInt.empty();
     }
 
+    /** Stable IDs of the piece, shared by its looks even on another mod's item. */
+    record Identity(
+            Optional<ResourceLocation> rarity, Optional<ResourceLocation> named, boolean crafted) {
+        public static final Identity PLAIN =
+                new Identity(Optional.empty(), Optional.empty(), false);
+    }
+
+    /** Empty if this gear mod doesn't own the roll. */
+    default Optional<Identity> identity(ItemStack stack) {
+        return Optional.empty();
+    }
+
     /** The color of the item's name, such as its rarity's, if it is one of this mod's gear. */
     default Optional<TextColor> nameColor(ItemStack stack, HolderLookup.Provider registries) {
         return Optional.empty();

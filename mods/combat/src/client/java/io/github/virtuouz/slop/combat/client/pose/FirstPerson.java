@@ -22,6 +22,7 @@ import net.minecraft.world.item.CrossbowItem;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
@@ -250,6 +251,22 @@ public final class FirstPerson {
         poseStack.mulPose(item.turn(held.blade(), held.flat()));
         poseStack.scale(scale, scale, scale);
         poseStack.translate(-item.grip().x, -item.grip().y, -item.grip().z);
+        PlayerPoses.trail(
+                player,
+                main,
+                true,
+                item,
+                poseStack,
+                buffers,
+                sample -> {
+                    OwnView at = OwnView.of(sample.pose(), side, length, body.holding(), slim);
+                    OwnView.Held weapon = main ? at.main() : at.other();
+                    return new Matrix4f()
+                            .translation(weapon.grip())
+                            .rotate(item.turn(weapon.blade(), weapon.flat()))
+                            .scale(scale)
+                            .translate(-item.grip().x, -item.grip().y, -item.grip().z);
+                });
         Minecraft.getInstance()
                 .gameRenderer
                 .itemInHandRenderer

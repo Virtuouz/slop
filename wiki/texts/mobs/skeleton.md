@@ -17,10 +17,10 @@ Half of him is bone already. He enchants his arrows and can't quite control it.
 Hardly any flesh is left. He needs no bow: he breaks splinters off himself and throws them, and pages float around him.
 
 ## netherite
-A king with runes burning between his ribs, and a servant of bones at his feet. He keeps his distance and shoots, and nothing shot at him harms him while his guards live.
+A king with runes burning between his ribs, and a servant of bones at his feet. His own spine is his bow. When he leans back and tips the arrow up, watch the ground for arrow rain. A sweep of his arm calls the guards.
 
 ## nether_star
-A great beast built out of many skeletons, with a forest of antlers on its back. It fights like the Marrow King, with more reach and far harder blows.
+A great beast built out of many skeletons, with a forest of antlers on its back. It braces one hand for a straight shot. If it dives, expect arrow rain or guards when it comes up. A run of blue fire from the tail to the jaws warns of a soul lance.
 
 ## rune_arrow
 He shoots an arrow up, where it hangs above him and gathers runes, while a ring marks his target. The ring holds still for the last {lock_seconds} s. Step out of it then, or raise a shield.
@@ -54,4 +54,4 @@ He screams and tears souls out of the ground. From now on he shoots several arro
 
 ## weak: Unstrung
 animation: unstrung
-He falls into a heap, and only his crowned skull is left. It can't attack, takes {vulnerable_damage_multiplier} times the damage and flees. Chase it: if it loses {unstrung_crack_percent} percent of his full health, the crown cracks and he takes much longer to stand up.
+The bones fall away one by one. Look for the crowned skull hopping clear of the heap. It can't attack, takes {vulnerable_damage_multiplier} times the damage and flees. Chase it: if it loses {unstrung_crack_percent} percent of his full health, the crown cracks. The bones try twice to rise before they hold together.

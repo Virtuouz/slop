@@ -56,5 +56,11 @@
         "bow"
       ]
     }
+  },
+  "hurt": {
+    "to_end": true
+  },
+  "death": {
+    "red_ticks": 10
   }
 }
