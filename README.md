@@ -12,6 +12,7 @@ Slop is a set of Fabric mods for Minecraft 1.21.1, kept in one repository: a sha
 - [Slop Titles](mods/titles/README.md): title cards for biomes, places and bosses, and boss bars in the same style
 - [Slop Downed](mods/downed/README.md): fall and bleed out instead of dying at once, until a friend helps you up
 - [Slop Fortune](mods/fortune/README.md): better gear draws stronger mobs and better finds
+- [Slop Packs](mods/packs/README.md): six backpacks, worn beside armor or an elytra
 - [Slop POI](mods/poi/README.md): generated places that make sense (in preparation)
 - [Slop Biomes](mods/biomes/README.md): biomes put together from files, and where they are (in preparation)
 - [Slop Events](mods/events/README.md) runs world events and encounters from data packs
