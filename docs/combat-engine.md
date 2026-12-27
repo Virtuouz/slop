@@ -135,7 +135,7 @@ Everybody may **call** the types above and what the table names. A file belongs 
 
 Shared by all: `SlopCombat`, `SlopCombatClient`, the mixin lists, `ClientSettings`, `CHANGELOG.md`. Add lines for your area, change nobody else's.
 
-**What is a stub now:** `PlayerMoves.input` (1) refuses everything. `PlayerStrikes.strike` (2) hurts nobody. `Past.target` (3) looks at now. `Sync` (3) sends nothing, and nothing calls `ClientRuns.set` and `end` (3), so `MoveView` is empty until then. `Travel` (3) moves creatures only, without stopping at ledges and crowds. `WorldRoom` (3) looks at blocks and fluids before a leap, but not at who stands there: a leap must never land in somebody.
+**What is a stub now:** `PlayerMoves.input` (1) refuses everything. `Past.target` (3) looks at now. `Sync` (3) sends nothing, and nothing calls `ClientRuns.set` and `end` (3), so `MoveView` is empty until then. `Travel` (3) moves creatures only, without stopping at ledges and crowds. `WorldRoom` (3) looks at blocks and fluids before a leap, but not at who stands there: a leap must never land in somebody.
 
 ## Done when
 
