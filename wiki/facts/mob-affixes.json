@@ -499,15 +499,21 @@
         "netherite": {
           "chain_drag_width": 1.83,
           "cleave_reach": 2.75,
+          "cleave_windup_seconds": 0.6,
+          "enraged_cleave_windup_seconds": 0.4,
           "grasping_dead_enraged_radius": 4.77,
-          "grasping_dead_radius": 3.67
+          "grasping_dead_radius": 3.67,
+          "unburdened_fall_windup_seconds": 1.0
         },
         "nether_star": {
           "chain_drag_width": 2.83,
           "cleave_reach": 4.25,
+          "cleave_windup_seconds": 0.6,
+          "enraged_cleave_windup_seconds": 0.4,
           "grasping_dead_enraged_radius": 7.37,
           "grasping_dead_radius": 5.67,
-          "grasping_dead_windup_seconds": 2.05
+          "grasping_dead_windup_seconds": 2.05,
+          "unburdened_fall_windup_seconds": 1.0
         }
       }
     },

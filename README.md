@@ -21,7 +21,8 @@ What all of it does, for players, is in the [wiki](https://virtuouz.github.io/sl
 from this repository.
 
 Architecture, decisions and the reasons for them are in [project-setup.md](project-setup.md). The
-agreed design of Slop Combat and Slop Weapons is in [docs/combat-and-weapons.md](docs/combat-and-weapons.md).
+agreed design of Slop Combat and Slop Weapons is in [docs/combat-and-weapons.md](docs/combat-and-weapons.md),
+the contract of the rebuilt attacks in [docs/combat-engine.md](docs/combat-engine.md).
 How bosses and mobs should move, and the tool that films them, is in [docs/animation.md](docs/animation.md).
 
 ## Requirements

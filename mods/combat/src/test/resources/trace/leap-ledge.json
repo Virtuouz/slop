@@ -1,0 +1,15 @@
+{
+  "about": "0.4 blocks lower it takes a tick longer.",
+  "move": "leap",
+  "speed": 0.8,
+  "drop": -0.4,
+  "targets": [{"at": [0, -0.4, 3.65], "size": [0.6, 1.8]}],
+  "from": ["ground"],
+  "expect": {
+    "end": [41, "done"],
+    "nodes": [[0, "vault"], [17, "crush"]],
+    "contacts": [
+      [18, "impact", "main", 1, 17]
+    ]
+  }
+}

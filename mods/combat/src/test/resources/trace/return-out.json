@@ -1,0 +1,13 @@
+{
+  "about": "Beside the first lane: struck once, on the way out.",
+  "move": "return",
+  "speed": 1,
+  "targets": [{"at": [-0.45, 0, 4], "size": [0.6, 1.8]}],
+  "expect": {
+    "end": [76, "done"],
+    "nodes": [[0, "cast"]],
+    "contacts": [
+      [29, "out", "main", 1, 28.28]
+    ]
+  }
+}

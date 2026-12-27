@@ -1,0 +1,13 @@
+{
+  "about": "The weapon is gone at tick 5: no second cut.",
+  "move": "pair",
+  "stopped": 5,
+  "targets": [{"at": [0, 0, 1.27], "size": [0.6, 1.8]}],
+  "expect": {
+    "end": [5, "stopped"],
+    "nodes": [[0, "cross"]],
+    "contacts": [
+      [3, "a", "main", 1, 2.72]
+    ]
+  }
+}

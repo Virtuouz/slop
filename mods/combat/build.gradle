@@ -10,3 +10,21 @@ dependencies {
 
 // Some tests also check the kind of weapon that the game tests' pack adds.
 tasks.named('test') { inputs.dir('src/gametest/resources') }
+
+// Drawings become what the game reads. The results are committed; a test compares them.
+['Clips': ['art/clips', 'src/main/resources'], 'TestClips': ['art/test', 'src/gametest/resources']].each { name, folders ->
+    tasks.register("compile$name", JavaExec) {
+        group = 'slop'
+        description = "Compiles the drawings in ${folders[0]} to clips and blade paths."
+        classpath = sourceSets.test.runtimeClasspath
+        mainClass = 'io.github.virtuouz.slop.combat.impl.clip.ClipCompiler'
+        args = folders.collect { file(it).path }
+        def drawings = file(folders[0])
+        onlyIf { drawings.exists() }
+    }
+}
+
+tasks.named('test') {
+    systemProperty 'slop.combat.folder', projectDir.path
+    inputs.dir('art')
+}
