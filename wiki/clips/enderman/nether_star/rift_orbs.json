@@ -9,8 +9,8 @@
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/enderman/enderman_nether_star.png",
     "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/VoidHeraldMoves.java#RiftOrbs"
   ],
-  "fingerprint": "e5503fe95d1030e9",
+  "fingerprint": "36ab215bb78f9a51",
   "video": "rift_orbs.mp4",
-  "asset": "enderman-nether_star-rift_orbs-e039ea11.mp4",
-  "sha256": "e039ea11c32ba37614469c68909888db8c18dd8f7cd2902e7ad9d129d0bae17c"
+  "asset": "enderman-nether_star-rift_orbs-3a7b50c5.mp4",
+  "sha256": "3a7b50c5676ed8f23ab69286677a1e95b9d4e56fd29f02a120181f3b9697e758"
 }
