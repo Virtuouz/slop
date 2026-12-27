@@ -9,6 +9,7 @@
     "slop_metals:tin_block",
     "slop_metals:silver_block",
     "slop_metals:bronze_block",
-    "slop_metals:steel_block"
+    "slop_metals:steel_block",
+    "slop_metals:nether_fired_furnace"
   ]
 }

@@ -42,9 +42,9 @@ also where the game would have let it break for nothing.
 |---|---|---|
 | Copper | The game's | Pickaxe, axe, shovel and hoe |
 | Tin | Ore, everywhere in the Overworld from y 0 to 112, most around 56 | Bronze |
-| Bronze | 3 copper and 1 tin ingot make 4 blends, then a furnace | Workshops, with a later update |
+| Bronze | 3 copper and 1 tin ingot make 4 blends, then a blast furnace | Workshops, with a later update |
 | Silver | Ore, only below cold mountains, and at most a chunk beside them, from y -56 to 40, most around -8 | Magic, with a later update |
-| Steel | 1 iron ingot and 2 coal or charcoal make a blend, then a furnace | Pickaxe, axe, shovel and hoe |
+| Steel | 1 iron ingot and 2 coal or charcoal make a blend, then a blast furnace | Pickaxe, axe, shovel and hoe |
 
 All of them have ingots, nuggets and blocks, tin and silver also raw metal and its blocks. Cold mountains are groves, snowy slopes, frozen and
 jagged peaks, and the windswept hills, gravelly hills and forests.
@@ -56,6 +56,21 @@ jagged peaks, and the windswept hills, gravelly hills and forests.
 | Iron | 250 | 6 | 14 | |
 | **Steel** | 700 | 7 | 12 | as iron |
 | Diamond | 1561 | 8 | 10 | |
+
+## Furnaces
+
+| Furnace | Melts |
+|---|---|
+| Furnace | Copper, tin, iron, gold |
+| **Blast furnace** | The same twice as fast, and as the first one **bronze, silver and steel** |
+| **Nether-fired furnace** | All a blast furnace does, and as the only one **ancient debris** |
+
+- **Steel** melts for 40 seconds an ingot, which takes a whole coal. Everything else is as fast as in the game.
+- **The Nether-fired furnace** is a blast furnace with five steel ingots around it and three Nether bricks (the blocks) below. Debris
+  takes 10 seconds. It burns any fuel, and a **blaze rod** lasts four minutes in it, for 24 pieces of debris.
+- **A furnace that isn't hot enough says so** in its screen, and which one is. What lies in it stays there and no fuel is lost.
+- Hoppers, comparators and the recipe book work as with every furnace.
+- What was smelted before, found or traded stays as it is. Debris that lies in a furnace when the mod is added just waits.
 
 ## New land only
 
@@ -81,6 +96,9 @@ where veins of two chunks meet, one of ours may already be there. A chunk took 6
 | Setting | Default | What it does |
 |---|---|---|
 | `pickaxe_gates` | `true` | Whether each pickaxe opens the next material. Off, every tool mines what it does in the game, and too weak a pickaxe breaks an ore for nothing again |
+| `heat_gates` | `true` | Whether bronze, silver, steel and debris need their furnace. Off, all of it melts in a furnace and a blast furnace as in the game. Needs `/reload` or a restart as well |
+| `steel_melting_seconds` | `40` | How long an ingot of steel melts, from 1 to 1638. 5 is as fast as iron. Needs `/reload` or a restart as well. Without `heat_gates` it doesn't count |
+| `nether_fuel_seconds` | `240` | How long a blaze rod burns in a Nether-fired furnace, from 1 to 1638 |
 
 ## Data packs
 
@@ -108,6 +126,13 @@ stone 1, copper and tin 2, iron 3, steel and silver 4, diamond 5 and netherite 6
 | Blocks `slop_metals:ores/copper`, `ores/iron` | What these are mined from, raw blocks included |
 | Blocks and items `c:ores/tin`, `c:ores/silver` | The same for tin and silver, for all mods |
 | Biomes `slop_metals:has_ore/tin`, `has_ore/silver` | Where new land has them |
+
+Items in `slop_metals:nether_fuels` are the long-lasting fuel of the Nether-fired furnace, at first the blaze rod.
+
+**Which furnace melts what** is decided by recipes alone. One of the type `slop_metals:nether_firing` is for the Nether-fired furnace and has the
+fields of the game's `minecraft:blasting`. A recipe that should only count with or without the gates has the load condition
+`slop_metals:heat_gates`. Furnaces of other mods that use the game's recipes obey the gates too. What happens with others is
+[in the docs](../../docs/metals.md#furnaces-of-other-mods).
 
 **Other mods fit in by themselves.** Their pickaxes have the level that the game's tags give them, and one that can do what a diamond pickaxe can counts
 as diamond. Their ores in `c:ores` keep the level of the game's `needs_…_tool` tags and don't break under too weak a tool either. Other tools and

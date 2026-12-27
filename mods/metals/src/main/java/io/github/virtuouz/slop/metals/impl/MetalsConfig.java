@@ -5,12 +5,21 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.virtuouz.slop.core.api.config.Settings;
 
 /**
- * {@code config/slop_metals.json}. The chain itself is data, see {@link Metal}.
+ * {@code config/slop_metals.json}. The chain itself is data, see {@link Metal}, and so is what melts
+ * where, see {@link Heat}.
  *
  * @param pickaxeGates whether each pickaxe opens the next material
+ * @param heatGates whether some metals need a hotter furnace; it chooses recipes, so it counts from
+ *     the next time those are read
+ * @param steelSeconds how long an ingot of steel melts, also from the next time recipes are read
+ * @param netherFuelSeconds how long a nether fuel burns in a Nether-fired furnace
  */
-public record MetalsConfig(boolean pickaxeGates) {
-    public static final MetalsConfig DEFAULT = new MetalsConfig(true);
+public record MetalsConfig(
+        boolean pickaxeGates, boolean heatGates, int steelSeconds, int netherFuelSeconds) {
+    public static final MetalsConfig DEFAULT = new MetalsConfig(true, true, 40, 240);
+
+    // Furnaces save their ticks as a short.
+    private static final Codec<Integer> FURNACE_SECONDS = Codec.intRange(1, Short.MAX_VALUE / 20);
 
     public static final Codec<MetalsConfig> CODEC =
             RecordCodecBuilder.create(i ->
@@ -19,6 +28,18 @@ public record MetalsConfig(boolean pickaxeGates) {
                                                     "pickaxe_gates",
                                                     Codec.BOOL,
                                                     DEFAULT.pickaxeGates)
-                                            .forGetter(MetalsConfig::pickaxeGates))
+                                            .forGetter(MetalsConfig::pickaxeGates),
+                                    Settings.setting("heat_gates", Codec.BOOL, DEFAULT.heatGates)
+                                            .forGetter(MetalsConfig::heatGates),
+                                    Settings.setting(
+                                                    "steel_melting_seconds",
+                                                    FURNACE_SECONDS,
+                                                    DEFAULT.steelSeconds)
+                                            .forGetter(MetalsConfig::steelSeconds),
+                                    Settings.setting(
+                                                    "nether_fuel_seconds",
+                                                    FURNACE_SECONDS,
+                                                    DEFAULT.netherFuelSeconds)
+                                            .forGetter(MetalsConfig::netherFuelSeconds))
                             .apply(i, MetalsConfig::new));
 }

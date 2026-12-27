@@ -100,6 +100,7 @@ public final class MetalContent {
         // As a stone and an iron axe, which strike as hard as each other at their own pace.
         tools("copper", MetalTier.COPPER, 7, -3.2F, -1, -2);
         tools("steel", MetalTier.STEEL, 6, -3.1F, -2, -1);
+        block("nether_fired_furnace", NetherFiredFurnace.BLOCK);
         Registry.register(
                 BuiltInRegistries.CREATIVE_MODE_TAB,
                 SlopMetals.id("metals"),
@@ -156,9 +157,11 @@ public final class MetalContent {
     }
 
     private static void block(String name, BlockBehaviour.Properties properties) {
-        Block block =
-                Registry.register(
-                        BuiltInRegistries.BLOCK, SlopMetals.id(name), new Block(properties));
+        block(name, new Block(properties));
+    }
+
+    private static void block(String name, Block block) {
+        Registry.register(BuiltInRegistries.BLOCK, SlopMetals.id(name), block);
         item(name, new BlockItem(block, new Item.Properties()));
     }
 

@@ -6,3 +6,7 @@
 - Bronze from copper and tin, steel from iron and coal.
 - Pickaxes, axes, shovels and hoes of copper and steel.
 - `pickaxe_gates` in the settings switches the chain off, also in a running world.
+- Bronze, silver and steel need a blast furnace, and steel takes 40 seconds an ingot.
+- New block: the Nether-fired furnace. Only it melts ancient debris, and a blaze rod burns four minutes in it.
+- A furnace that isn't hot enough says so in its screen, and which one it takes.
+- `heat_gates` in the settings lets everything melt as in the game.

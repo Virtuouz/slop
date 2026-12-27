@@ -11,7 +11,10 @@
     "main": ["io.github.virtuouz.slop.metals.SlopMetals"],
     "client": ["io.github.virtuouz.slop.metals.client.SlopMetalsClient"]
   },
-  "mixins": ["slop_metals.mixins.json"],
+  "mixins": [
+    "slop_metals.mixins.json",
+    { "config": "slop_metals.client.mixins.json", "environment": "client" }
+  ],
   "depends": {
     "fabricloader": ">=${loader}",
     "minecraft": "~${minecraft}",

@@ -1,5 +1,5 @@
 {
-  "type": "minecraft:blasting",
+  "type": "slop_metals:steel_blasting",
   "category": "misc",
   "group": "steel_ingot",
   "ingredient": {

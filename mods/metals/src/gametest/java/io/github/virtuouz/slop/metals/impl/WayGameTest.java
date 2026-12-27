@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.metals.impl;
 
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.core.BlockPos;
@@ -11,10 +12,10 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.CraftingRecipe;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeHolder;
-import net.minecraft.world.item.crafting.SmeltingRecipe;
+import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -35,7 +36,20 @@ public final class WayGameTest implements FabricGameTest {
                     "minecraft:emerald_ore",
                     "slop_metals:silver_ore",
                     "minecraft:diamond_ore",
+                    "minecraft:netherrack",
                     "minecraft:ancient_debris");
+
+    /** What makes each kind of recipe possible. */
+    private static final Map<RecipeType<?>, Item> PLACES =
+            Map.of(
+                    RecipeType.CRAFTING,
+                    Items.CRAFTING_TABLE,
+                    RecipeType.SMELTING,
+                    Items.FURNACE,
+                    RecipeType.BLASTING,
+                    Items.BLAST_FURNACE,
+                    NetherFiring.TYPE,
+                    NetherFiredFurnace.BLOCK.asItem());
 
     /**
      * Everything one can get there.
@@ -63,8 +77,11 @@ public final class WayGameTest implements FabricGameTest {
                 }
             }
             for (RecipeHolder<?> recipe : level.getRecipeManager().getRecipes()) {
-                if (!(recipe.value() instanceof CraftingRecipe
-                        || recipe.value() instanceof SmeltingRecipe)) {
+                Item place = PLACES.get(recipe.value().getType());
+                boolean byHand = recipe.value().canCraftInDimensions(2, 2);
+                if (place == null
+                        || !have.contains(place)
+                                && !(place == Items.CRAFTING_TABLE && byHand)) {
                     continue;
                 }
                 List<Ingredient> needed =
@@ -120,8 +137,18 @@ public final class WayGameTest implements FabricGameTest {
         helper.succeed();
     }
 
-    private static void skips(GameTestHelper helper, String pickaxe, String next) {
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void noFurnaceCanBeSkipped(GameTestHelper helper) {
+        skips(helper, "minecraft:blast_furnace", "slop_metals:bronze_ingot");
+        skips(helper, "minecraft:blast_furnace", "slop_metals:silver_ingot");
+        skips(helper, "minecraft:blast_furnace", "slop_metals:steel_ingot");
+        skips(helper, "slop_metals:steel_ingot", "slop_metals:nether_fired_furnace");
+        skips(helper, "slop_metals:nether_fired_furnace", "minecraft:netherite_ingot");
+        helper.succeed();
+    }
+
+    private static void skips(GameTestHelper helper, String without, String next) {
         helper.assertFalse(
-                reachable(helper, LAND, pickaxe).contains(next), next + " without " + pickaxe);
+                reachable(helper, LAND, without).contains(next), next + " without " + without);
     }
 }

@@ -15,14 +15,20 @@ const COLORS = {
     bronze: ['#2c1c08', '#6b4a18', '#9c7427', '#c79f43', '#ecd07a'],
     steel: ['#0f151b', '#2e3a45', '#4c5c69', '#738794', '#a9bcc4'],
     wood: ['#1f140c', '#3f2a18', '#5d4126', '#7b5936', '#97724a'],
+    brick: ['#140609', '#2a0f14', '#3f1a20', '#57282d', '#703a3c'],
+    ember: ['#2b0705', '#7a1a08', '#c8420c', '#f58a1f', '#ffd972'],
     coal: ['#0b0a0d', '#17161b', '#26242b', '#38353f', '#4d4955'],
 };
 const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 
 class Picture {
-    data = Buffer.alloc(N * N * 4);
+    /** Several frames lie below each other. */
+    constructor(frames = 1) {
+        this.height = N * frames;
+        this.data = Buffer.alloc(N * this.height * 4);
+    }
     set(x, y, color, shade) {
-        if (x < 0 || y < 0 || x >= N || y >= N) return;
+        if (x < 0 || y < 0 || x >= N || y >= this.height) return;
         this.data.set([...rgb(COLORS[color][Math.max(0, Math.min(4, shade))]), 255], (y * N + x) * 4);
     }
     has(x, y) {
@@ -42,14 +48,14 @@ class Picture {
         return this;
     }
     save(name) {
-        const raw = Buffer.concat(Array.from({ length: N }, (_, y) => Buffer.concat([Buffer.from([0]), this.data.subarray(y * N * 4, (y + 1) * N * 4)])));
+        const raw = Buffer.concat(Array.from({ length: this.height }, (_, y) => Buffer.concat([Buffer.from([0]), this.data.subarray(y * N * 4, (y + 1) * N * 4)])));
         const chunk = (type, body) => {
             const head = Buffer.concat([Buffer.from(type), body]), size = Buffer.alloc(4), sum = Buffer.alloc(4);
             size.writeUInt32BE(body.length);
             sum.writeUInt32BE(crc32(head));
             return Buffer.concat([size, head, sum]);
         };
-        const header = Buffer.from([0, 0, 0, N, 0, 0, 0, N, 8, 6, 0, 0, 0]);
+        const header = Buffer.from([0, 0, 0, N, 0, 0, 0, this.height, 8, 6, 0, 0, 0]);
         mkdirSync(OUT + name.split('/')[0], { recursive: true });
         writeFileSync(OUT + name + '.png', Buffer.concat([Buffer.from('89504e470d0a1a0a', 'hex'), chunk('IHDR', header), chunk('IDAT', deflateSync(raw)), chunk('IEND', Buffer.alloc(0))]));
     }
@@ -119,3 +125,44 @@ for (const metal of ['copper', 'steel']) for (const [tool, [left, top, head]] of
     }
     picture.rows(left, top, metal, head).outline('coal').save(`item/${metal}_${tool}`);
 }
+
+// The Nether-fired furnace: dark bricks held by bands of steel. Its embers move while it burns.
+const bricks = (picture, top = 0) => {
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+        const joint = y % 4 === 3 || (x + ((y >> 2) % 2) * 4) % 8 === 7;
+        picture.set(x, top + y, 'brick', joint ? 0 : y % 4 === 0 ? 3 : 2);
+        if (y < 2 || y > 13) picture.set(x, top + y, 'steel', y === 0 || y === 14 ? 3 : 1);
+        if ((y === 1 || y === 14) && x % 5 === 2) picture.set(x, top + y, 'steel', 4);
+    }
+    return picture;
+};
+const mouth = (picture, top, inside) => {
+    for (let y = 6; y < 13; y++) for (let x = 3; x < 13; x++) {
+        const corner = y === 6 && (x === 3 || x === 12), frame = y === 6 || x === 3 || x === 12;
+        if (corner) continue;
+        if (frame) picture.set(x, top + y, 'steel', x === 12 ? 1 : 3);
+        else inside(x, y);
+    }
+    // Bars before the fire.
+    for (let y = 7; y < 13; y++) for (const x of [6, 9]) picture.set(x, top + y, 'steel', 1);
+    return picture;
+};
+bricks(new Picture()).save('block/nether_fired_furnace_side');
+const roof = new Picture();
+for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const edge = Math.min(x, y, N - 1 - x, N - 1 - y);
+    roof.set(x, y, edge < 2 ? 'steel' : 'brick', edge === 0 ? 3 : edge === 1 ? 1 : edge === 5 ? 0 : edge > 5 ? 1 : 2);
+}
+roof.save('block/nether_fired_furnace_top');
+const cold = bricks(new Picture());
+mouth(cold, 0, (x, y) => cold.set(x, y, 'coal', y > 10 ? 2 : 0)).save('block/nether_fired_furnace_front');
+const FRAMES = 8, lit = new Picture(FRAMES);
+for (let f = 0; f < FRAMES; f++) {
+    mouth(bricks(lit, f * N), f * N, (x, y) => {
+        const height = 2.5 + 1.6 * Math.sin((x * 1.7) + (f * Math.PI * 2) / FRAMES) + 0.9 * Math.sin(x * 3.1 - (f * Math.PI * 4) / FRAMES);
+        const heat = height - (12 - y) + 2;
+        lit.set(x, f * N + y, 'ember', Math.max(0, Math.min(4, Math.round(heat))));
+    });
+}
+lit.save('block/nether_fired_furnace_front_on');
+writeFileSync(OUT + 'block/nether_fired_furnace_front_on.png.mcmeta', JSON.stringify({ animation: { frametime: 3, interpolate: true } }) + '\n');

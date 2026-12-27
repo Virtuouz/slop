@@ -1,4 +1,12 @@
 {
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:not",
+      "value": {
+        "condition": "slop_metals:heat_gates"
+      }
+    }
+  ],
   "type": "minecraft:smelting",
   "category": "misc",
   "group": "silver_ingot",

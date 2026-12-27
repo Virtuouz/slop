@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.metals;
 
 import io.github.virtuouz.slop.core.api.config.ConfigFile;
 import io.github.virtuouz.slop.metals.impl.Chain;
+import io.github.virtuouz.slop.metals.impl.Heat;
 import io.github.virtuouz.slop.metals.impl.Metal;
 import io.github.virtuouz.slop.metals.impl.MetalContent;
 import io.github.virtuouz.slop.metals.impl.MetalsConfig;
@@ -29,6 +30,7 @@ public final class SlopMetals implements ModInitializer {
         Metal.register();
         MetalsSettings.register();
         Chain.register();
+        Heat.register();
         WrongPickaxe.register();
         OreFeatures.register();
     }

@@ -40,12 +40,12 @@ public final class MiningGameTest implements FabricGameTest {
     // Longer than a bare hand needs for any ore of the game.
     private static final int LONG = 3000;
 
-    private static final class Miner implements AutoCloseable {
+    static final class Miner implements AutoCloseable {
         private final GameTestHelper helper;
         private final EmbeddedChannel sent;
         private final ServerPlayer player;
 
-        private Miner(GameTestHelper helper, String tool) {
+        Miner(GameTestHelper helper, String tool) {
             this.helper = helper;
             var server = helper.getLevel().getServer();
             GameProfile profile = new GameProfile(UUID.randomUUID(), "miner");
@@ -60,6 +60,10 @@ public final class MiningGameTest implements FabricGameTest {
             player.setPos(helper.absoluteVec(new Vec3(3.5, 2, 1.5)));
             hold(tool);
             sent.outboundMessages().clear();
+        }
+
+        ServerPlayer player() {
+            return player;
         }
 
         private void hold(String tool) {
