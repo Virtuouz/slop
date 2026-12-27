@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.poi.planner;
 
 import io.github.virtuouz.slop.poi.planner.data.Size;
 import io.github.virtuouz.slop.poi.planner.data.Weighted;
+import io.github.virtuouz.slop.poi.planner.plan.Facing;
 import io.github.virtuouz.slop.poi.planner.plan.Theme;
 import java.util.List;
 import java.util.Map;
@@ -37,8 +38,12 @@ public final class ThemeStep implements Step {
             return Optional.of("the site is " + site.kind() + ", not " + needed + " as needed");
         }
         Size size = recipe.poi().size();
-        if (site.width() < size.width().min()
-                || site.length() < size.length().min()
+        // A place of parts is turned to its front as a whole.
+        boolean turned =
+                recipe.assembly().isPresent()
+                        && (site.entrance() == Facing.EAST || site.entrance() == Facing.WEST);
+        if ((turned ? site.length() : site.width()) < size.width().min()
+                || (turned ? site.width() : site.length()) < size.length().min()
                 || site.height() < size.height().min()) {
             return Optional.of("the site is too small");
         }

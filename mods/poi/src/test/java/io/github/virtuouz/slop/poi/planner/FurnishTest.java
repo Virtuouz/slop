@@ -230,7 +230,8 @@ class FurnishTest {
                                     context.get(Key.DOORS),
                                     context.get(Key.STAIRS),
                                     context.get(Key.OPENINGS),
-                                    context.get(Key.MARKERS))
+                                    context.get(Key.MARKERS),
+                                    context.grounds())
                             .problems());
             return Optional.empty();
         }

@@ -1,0 +1,32 @@
+{
+ "purpose": "test_castle:crown",
+ "styles": [
+  {
+   "id": "test_castle:plain"
+  }
+ ],
+ "histories": [
+  {
+   "id": "test_castle:quiet"
+  }
+ ],
+ "site": {
+  "kind": "slop_poi:surface"
+ },
+ "parts": "test_castle:village",
+ "max_mobs": 60,
+ "size": {
+  "width": {
+   "min": 81,
+   "max": 81
+  },
+  "length": {
+   "min": 81,
+   "max": 81
+  },
+  "height": {
+   "min": 20,
+   "max": 40
+  }
+ }
+}

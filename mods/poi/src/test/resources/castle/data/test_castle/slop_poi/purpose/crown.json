@@ -1,0 +1,68 @@
+{
+ "rooms": {
+  "required": [
+   {
+    "id": "test_castle:trophy_hall",
+    "count": 1
+   },
+   {
+    "id": "test_castle:antechamber",
+    "count": 1
+   },
+   {
+    "id": "test_castle:throne_room",
+    "count": 1
+   },
+   {
+    "id": "test_castle:treasury",
+    "count": 1
+   }
+  ],
+  "optional": []
+ },
+ "shape": "slop_poi:line",
+ "room_count": {
+  "min": 4,
+  "max": 4
+ },
+ "route_length": {
+  "min": 3,
+  "max": 3
+ },
+ "branches": {
+  "min": 1,
+  "max": 1
+ },
+ "loops": {
+  "min": 0,
+  "max": 0
+ },
+ "rules": [
+  {
+   "rooms": [
+    "test_castle:throne_room"
+   ],
+   "requires": [
+    {
+     "end_of_main_route": true
+    },
+    {
+     "top_floor": true
+    }
+   ]
+  },
+  {
+   "rooms": [
+    "test_castle:trophy_hall"
+   ],
+   "requires": [
+    {
+     "rooms_from_entrance": {
+      "min": 0,
+      "max": 0
+     }
+    }
+   ]
+  }
+ ]
+}

@@ -43,10 +43,11 @@ look like `{ "min": 1, "max": 3 }`. A size is `width`, `length` and `height` ran
 | `purpose` | A purpose |
 | `styles`, `histories` | Choices, at least one |
 | `site` | Where it may stand, see below |
-| `size` | Size of the whole place; no more than 48 wide and long is used |
+| `size` | Size of the whole place; no more than 48 wide and long is used, 160 with `parts` |
 | `floors` | Storeys besides the entrance's: `{ "up": {min, max}, "down": {min, max} }`, 0 to 16. A half left out is none. Without `floors`: up to 8 up, none down |
 | `rarity` | 1 (default) is common; 4 is chosen a quarter as often |
 | `max_mobs` | Most mobs placed in one place, 12 by default |
+| `parts` | A [`parts` file](#partsnamejson-a-large-place-of-several-buildings), for a large place of several buildings. `purpose` is then only a name and `floors` isn't read: every part has its own |
 
 #### `site`
 
@@ -79,6 +80,52 @@ sizes, 16 below a ceiling (`SiteKind.tries`), and looks at columns about every 4
 400 in all, so a narrow crack between them can be missed. Where none of the poi's `biomes` is above
 or below the middle of a position, no column is asked for. A column of the Overworld costs a few milliseconds. Minecraft carves its caves later: what stands underground has to close
 its own walls. A height here is what the noise makes, before grass, trees and lakes.
+
+### `parts/<name>.json`: a large place of several buildings
+
+A castle, a village behind a palisade, a monastery: buildings around a yard, each planned like a
+place of its own, joined by doors, stairs and the yard into one place with one main route. Left,
+right, front and back are as seen by someone who stands before the way in. The
+[test castle and the village](src/test/resources/castle) use most of it.
+
+| Field | Default | |
+|---|---|---|
+| `storey` | 6 | Blocks from floor to floor, 4 to 12, the same in every part so that floors meet |
+| `yard` | | `room`: the type of room it counts as. `ground`: `level` (default) cuts and fills the land to one height, `slope` lets the yard follow the land and gives each part its own height. `margin` (4): fewest blocks between a part and the yard's edge |
+| `wall` | none | Around the yard. `walk`: the type of room the way along its top counts as; without it nobody gets up there. `storey` (1): the storey its top is level with. `thick` (5), at least 3 with a walk. A walk needs a level yard |
+| `parts` | | By name, see below. A part comes after those it names |
+| `joins` | none | More ways between two parts: `{ "from", "to", "mark": "open" / "secret" / "shortcut", "chance": 1 }`. Left out where no spot for one is found |
+| `rules` | none | Room rules held against the map of the whole place, as in a purpose |
+| `land` | | `most_moved` (400000): blocks that may be cut away and filled in; where it would take more the place isn't built. `headroom` (8): free height over the buildings. `rim` (14, at most 20): about how far out the land is shaped |
+| `entrance`, `goal` | | The part with the way in, and the one whose goal is the place's |
+
+A part:
+
+| Field | Default | |
+|---|---|---|
+| `purpose` | | Its rooms and their shape. Its entrance is where the way from the other parts comes in |
+| `size` | | `width` and `length` ranges, walls included |
+| `floors` | one | As in a `poi` file |
+| `place` | | `at`: `corners` (one in each corner of the wall), `wall` (on the `side` `front`, `left`, `right` or `back`), `yard`, `scatter` (anywhere in the yard), or `beside`, `above` or `below` the part named by `of`. `across` and `deep`, 0 to 1, say where in the yard, or along the other part. `storey`: which storey of the other part it is entered from. `from`: the part it is entered from, if not that one |
+| `count` | 1 | Range, for `scatter` only |
+| `like` | | Another part whose size it takes, for wings that match |
+| `top` | | The type of room its flat roof counts as. Stairs lead up there |
+| `look` | its name | The `kind` of its volume, for a builder to tell parts apart |
+
+What lies under the open sky (yard, wall walk, tops) is a spot on the map with a room type, so
+placement rules count it. Such rooms need a large `size` and enough `max_doors`. They get no
+furniture. A room higher than a storey, such as a nave with `"height": { "min": 10, "max": 11 }`,
+takes several storeys, and nothing lies over it on those.
+
+A place of parts can't come from the mod's own structures: a structure has to name it in `pois`, and
+its structure set says how often it is tried. See [Large places](#large-places).
+
+Put the structure into the tag `slop_core:shared_place` too
+(`data/slop_core/tags/worldgen/structure/shared_place.json`, no core needed). With Slop Fortune all
+who are anywhere inside, yard and wall walks included, then count as one group for loot and mobs.
+How good the finds of a room's loot table are is said in
+`data/<namespace>/slop_fortune/rooms/<name>.json`, as in our own
+[`chests.json`](src/main/resources/data/slop_poi/slop_fortune/rooms/chests.json).
 
 ### `purpose/<name>.json`: which rooms it needs
 
@@ -164,6 +211,7 @@ These are about the room itself, which the layout makes:
 | `area: {min, max}` | has this much floor, in blocks |
 | `height: {min, max}` | is this high inside |
 | `outer_wall`: true or false | has a wall with the open air beyond, or none; never below ground |
+| `top_floor`: true or false | is on the highest storey the place has, or isn't. `lowest_floor` the same for the lowest |
 | `largest_room`: true or false | has as much floor as any other, or less |
 
 Rooms are chosen before the layout exists, so these don't count while they are chosen. The layout
@@ -411,6 +459,33 @@ In the package `world`, two parts are meant to be replaced, both named in `PoiWo
 with `PoiWorld.use`, and the `Builder` that turns a plan into blocks. A builder only writes to a
 `Canvas`, which can't be read, so the order of chunks can't matter.
 
+### Large places
+
+A place with `parts` is up to 160 blocks wide and long. The game only builds 8 chunks out from the
+start, and the shaped land around the place counts too: the widest ones fit only right at the start.
+
+- The search compares 9 positions up to 24 blocks from the middle and several heights at each. The
+  first one with few blocks to move is taken, else the one with the fewest. Beyond `most_moved`, in
+  the wrong biome, with a third of it in water or where another structure will stand, there is none.
+  It looks at 400 columns at most, 12 to 17 blocks apart, so it knows the land only roughly.
+- Other structures are worked out as the game would, without a chunk. Only those with a
+  `random_spread` or `slop_poi:spread` placement are seen: strongholds, which lie in rings, are not.
+  Of two places of parts that would touch, one gives way.
+- The land is shaped to the place: hills are cut away down to the yard under the open sky, and in
+  the Nether or below ground a cave with an uneven roof is opened. Low ground is filled, over a deep
+  drop with a thick floor on pillars, in the End with an island. Outside the wall the ground goes
+  over into the land in an uneven slope of about `rim` blocks, more against a high hillside. What
+  is filled in matches the biome in the middle of the place: nylium, soul soil, basalt, sand,
+  grass. Around what was opened, water and lava become rock.
+- Shaping looks only at the block it changes and at what was measured when the place was planned, so
+  chunks can come in any order.
+
+Use the step `top_layer_modification` for such a structure: later than everything else, so that no
+tree, spring or ore vein is put into it. `terrain_adaptation` does nothing for it.
+
+A style can give blocks for the roles `rampart` (the wall), `battlement` and `yard`. Without them
+they are the style's `wall` for the first two, and the land's own soil.
+
 ### Biome preferences
 
 [Slop Biomes](../biomes/README.md#places) can supply a `places` part through Slop Core
@@ -458,6 +533,9 @@ the side of the way in too.
 | `/slop_poi check [plans]` | Every place with 200 seeds, or as many as said: broken files, rules that can't be met, rooms that never appear, places without a plan for more than one seed in ten |
 | `/slop_poi confirm` | Builds over ground that looks built up |
 | `/slop_poi cancel` | Stops placing; what was built stays |
+
+A place of parts shapes the land around it as in a generated world, and only that is cleared. It is
+put where you ask, however many blocks that moves and whatever other structure is there.
 
 A preview measures the land as the world does, so it has the same foundation, path and way down,
 foretold by the generator: what was since built or dug isn't seen.
@@ -539,6 +617,14 @@ keeps nothing: no chunk is made. It can differ from `/locate` where
 With the Slop core the search is one of its jobs, without it the mod uses a thread of its own.
 
 ## The planner
+
+A place of parts is planned by one step in place of `map`, `rooms` and `layout`: `ComposeStep` lets
+each part be planned by the usual steps, puts the parts together with the front to the south, joins
+them and turns the whole. Everything after it works on the one merged plan. What a plan has besides
+its buildings is in `Plan.grounds()`: the `open` spots with the height of feet in each column, the
+`walls`, the `parts` with their names, boxes and spots of the map, and the `posts`: places to stand
+at (`wall_walk`, `tower_top`, `gate`, `yard`) with the side they look to, for whoever puts guards
+there.
 
 The package `planner` uses no Minecraft class, and a test keeps it so. A `Planner` is a list of
 steps. It takes a `Recipe` (everything about one kind of place), a `Site` and a seed, and returns a

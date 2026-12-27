@@ -3,6 +3,7 @@ package io.github.virtuouz.slop.poi.site;
 import io.github.virtuouz.slop.poi.impl.Timing;
 import io.github.virtuouz.slop.poi.planner.Recipe;
 import io.github.virtuouz.slop.poi.planner.Site;
+import io.github.virtuouz.slop.poi.planner.data.Parts;
 import io.github.virtuouz.slop.poi.planner.data.Poi;
 import io.github.virtuouz.slop.poi.planner.data.SiteRules;
 import io.github.virtuouz.slop.poi.planner.plan.Damage.Climate;
@@ -14,6 +15,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Random;
 import java.util.WeakHashMap;
+import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
@@ -29,6 +31,7 @@ import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.dimension.LevelStem;
 import net.minecraft.world.level.levelgen.RandomState;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement;
 
@@ -71,6 +74,8 @@ public final class SiteFinder {
      * @param seed the world's
      * @param registries the server's, to tell which dimension the generator belongs to
      * @param others may be null; a poi with {@code apart} is then refused
+     * @param taken whether another structure will stand in a box of the world; only asked for
+     *     places of parts
      */
     public record Request(
             ChunkGenerator generator,
@@ -79,7 +84,23 @@ public final class SiteFinder {
             ChunkPos chunk,
             long seed,
             RegistryAccess registries,
-            Others others) {
+            Others others,
+            Predicate<BoundingBox> taken) {
+        public Request(
+                ChunkGenerator generator,
+                LevelHeightAccessor heights,
+                RandomState random,
+                ChunkPos chunk,
+                long seed,
+                RegistryAccess registries,
+                Others others) {
+            this(generator, heights, random, chunk, seed, registries, others, box -> false);
+        }
+
+        public Request besides(Predicate<BoundingBox> taken) {
+            return new Request(generator, heights, random, chunk, seed, registries, others, taken);
+        }
+
         public static Request of(Structure.GenerationContext context, Others others) {
             return new Request(
                     context.chunkGenerator(),
@@ -92,11 +113,21 @@ public final class SiteFinder {
         }
     }
 
+    /** The land around a place of parts that is put at a position without a search. */
+    public static Relief around(Request request, Recipe recipe, Site site, BlockPos origin) {
+        return LargeSite.around(request, recipe, site, origin);
+    }
+
     /**
      * @param site what the planner gets
      * @param origin the site's corner with the lowest x and z, at the entrance's floor
+     * @param relief the land around it, for a place of parts
      */
-    public record Found(Site site, BlockPos origin) {}
+    public record Found(Site site, BlockPos origin, Optional<Relief> relief) {
+        public Found(Site site, BlockPos origin) {
+            this(site, origin, Optional.empty());
+        }
+    }
 
     /**
      * A site, or why there is none.
@@ -105,7 +136,7 @@ public final class SiteFinder {
      * @param columns how many columns the generator was asked for
      */
     public record Result(Optional<Found> found, List<String> refused, int columns) {
-        private static Result none(String reason, int columns) {
+        static Result none(String reason, int columns) {
             return new Result(Optional.empty(), List.of(reason), columns);
         }
 
@@ -121,23 +152,31 @@ public final class SiteFinder {
     private SiteFinder() {}
 
     public static Result find(Request request, Recipe recipe) {
-        return find(request, recipe.id(), recipe.poi());
+        return find(
+                request, recipe.id(), recipe.poi(), recipe.assembly().map(Recipe.Assembly::file));
     }
 
     public static Result find(Request request, String id, Poi poi) {
-        return Timing.timed("site search", () -> search(request, id, poi));
+        return find(request, id, poi, Optional.empty());
     }
 
-    private static Result search(Request request, String id, Poi poi) {
+    private static Result find(Request request, String id, Poi poi, Optional<Parts> parts) {
+        return Timing.timed(
+                parts.isPresent() ? "large site search" : "site search",
+                () -> search(request, id, poi, parts));
+    }
+
+    private static Result search(Request request, String id, Poi poi, Optional<Parts> parts) {
         SiteRules rules = poi.site();
         Optional<String> wrong = SiteKinds.check(rules);
         if (wrong.isPresent()) {
             return Result.none(wrong.get(), 0);
         }
-        return find(request, id, poi, SiteKinds.get(rules.kind()).orElseThrow());
+        return find(request, id, poi, parts, SiteKinds.get(rules.kind()).orElseThrow());
     }
 
-    private static <S> Result find(Request request, String id, Poi poi, SiteKind<S> kind) {
+    private static <S> Result find(
+            Request request, String id, Poi poi, Optional<Parts> parts, SiteKind<S> kind) {
         SiteRules rules = poi.site();
         Optional<Map.Entry<ResourceLocation, LevelStem>> dimension = dimension(request);
         if (!rules.dimensions().isEmpty()) {
@@ -176,6 +215,14 @@ public final class SiteFinder {
             }
         }
 
+        if (parts.isPresent()) {
+            return LargeSite.find(
+                    request,
+                    poi,
+                    parts.get(),
+                    dimension.map(e -> e.getKey().toString()).orElse(""),
+                    new Random(mix(mix(mix(request.seed()) ^ chunk.toLong()) ^ id.hashCode())));
+        }
         S settings = SiteKinds.read(kind, rules.settings()).getOrThrow();
         Terrain terrain =
                 new Terrain(request.generator(), request.heights(), request.random(), MOST_COLUMNS);
@@ -292,8 +339,7 @@ public final class SiteFinder {
         return false;
     }
 
-    private static boolean allowedBiome(
-            Request request, SiteRules rules, SiteKind.Footprint area, int y) {
+    static boolean allowedBiome(Request request, SiteRules rules, SiteKind.Footprint area, int y) {
         if (rules.biomes().isEmpty()) {
             return true;
         }
