@@ -2,7 +2,7 @@
 
 - The held model gives Slop Combat the edge of the finished weapon and its material family.
   The roll supplies the rarity for trails, even on other weapons. Gravemaker has its own
-  painted sweep. Needs Slop Core 0.47.0.
+  painted sweep. Needs Slop Core 0.48.0.
 - A crafted weapon's roll says that it was crafted (`crafted` in its `base`), so a found one with the
   same numbers isn't taken for one. Weapons crafted before this count as found.
 

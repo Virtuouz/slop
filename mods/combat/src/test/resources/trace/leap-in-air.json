@@ -1,0 +1,9 @@
+{
+  "about": "It needs ground to begin.",
+  "move": "leap",
+  "speed": 0.8,
+  "from": ["air"],
+  "expect": {
+    "end": "refused"
+  }
+}

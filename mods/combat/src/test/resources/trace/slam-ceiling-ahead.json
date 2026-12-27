@@ -1,0 +1,17 @@
+{
+  "about": "A ceiling above the way counts too.",
+  "move": "slam",
+  "speed": 0.8,
+  "from": ["ground"],
+  "stands": true,
+  "targets": [{"at": [0, 0, 2.6], "size": [0.6, 1.8]}],
+  "walls": [[[-3, 2.5, 1.5], [3, 3, 9]]],
+  "expect": {
+    "end": [45, "done"],
+    "nodes": [[0, "smash"]],
+    "contacts": [
+      [16, "smash", "main", 1, 15]
+    ],
+    "stands": [0, 0.6]
+  }
+}

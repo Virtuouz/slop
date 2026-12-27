@@ -1,0 +1,14 @@
+{
+  "about": "Where both lanes pass: struck once on each.",
+  "move": "return",
+  "speed": 1,
+  "targets": [{"at": [-1, 0, 5], "size": [0.6, 1.8]}],
+  "expect": {
+    "end": [76, "done"],
+    "nodes": [[0, "cast"]],
+    "contacts": [
+      [29, "out", "main", 1, 28.68],
+      [45, "back", "main", 1, 44.77]
+    ]
+  }
+}

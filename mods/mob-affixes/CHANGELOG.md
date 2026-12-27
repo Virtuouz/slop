@@ -1,7 +1,7 @@
 # Unreleased
 
 - With Slop Combat, a hit bends the head, chest and arms of mobs with a model of their own.
-  Minibosses keep their stagger. Needs Slop Core 0.47.0.
+  Minibosses keep their stagger. Needs Slop Core 0.48.0.
 - The Charnel Titan hauls itself into each blow. The Grave of Nations strikes in a wave from
   tail to hands and draws its whole length in to cast the chain. Both stagger when hit and
   take 3.4 s to collapse. Loot still drops at once.

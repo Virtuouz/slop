@@ -1,7 +1,7 @@
 # Unreleased
 
 - With Slop Combat, a hit bends the head, chest and arms of the bosses' followers. Bosses keep
-  their stagger. Needs Slop Core 0.47.0.
+  their stagger. Needs Slop Core 0.48.0.
 - Scenes and the record of blocks players placed now use Slop Core 0.42.0. Commands, packs and
   old saves keep working. Arena resets also count placements recorded by the core before
   Slop Bosses was installed.

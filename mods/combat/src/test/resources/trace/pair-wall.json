@@ -1,0 +1,11 @@
+{
+  "about": "A wall between the eyes and the target stops every blow.",
+  "move": "pair",
+  "targets": [{"at": [0, 0, 1.27], "size": [0.6, 1.8]}],
+  "walls": [[[-2, 0, 0.7], [2, 3, 0.9]]],
+  "expect": {
+    "end": [20, "done"],
+    "nodes": [[0, "cross"]],
+    "contacts": []
+  }
+}
