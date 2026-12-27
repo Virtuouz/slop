@@ -104,16 +104,18 @@ export function starMoves(m){
  // someone sowing.
  const orbs=(L,list)=>{const poses=[{t:0,handR:[...R0],handL:[...L0]}];
   list.forEach((at,i)=>{const s=i%2?-1:1,k=s>0?'R':'L',H=s>0?R0:L0,first=!i,last=i==list.length-1,X=v=>s*v,before=at-(first?1.3:.86);
-   poses.push({t:before+.04,['hand'+k]:[...H],['elbow'+k]:[X(1),-.3,.4,0],['claws'+k]:0,['wrist'+k]:[0,0,0]},
+   // a hand that throws again swings through below and never hangs down first
+   const again=i>1,more=i+2<list.length;
+   poses.push(!again&&{t:before+.04,['hand'+k]:[...H],['elbow'+k]:[X(1),-.3,.4,0],['claws'+k]:0,['wrist'+k]:[0,0,0]},
     {t:at-(first?.75:.5),['hand'+k]:[X(44),70,16],['elbow'+k]:[X(1),-.3,.4,1]},
     {t:at-(first?.3:.2),hip:[X(-5),-7,7],hipR:[3,X(-10),X(3)],chest:[10,X(-20),X(-8)],neck:[-5,X(16),X(6)],['hand'+k]:[X(30),134,20],['wrist'+k]:[-30,0,0],['claws'+k]:14},
     {t:at-.1,['hand'+k]:[X(28),141,2],['claws'+k]:-52,rift:1},
     {t:at+.02,['hand'+k]:[X(28),132,-34],['wrist'+k]:[20,0,0],['claws'+k]:28,rift:4},
     {t:at+.2,hip:[X(4),-15,-8],hipR:[-4,X(10),X(-3)],chest:[-20,X(18),X(6)],neck:[18,X(-12),0],['hand'+k]:[X(20),74,-78],['elbow'+k]:[X(1),.2,.2,1],['wrist'+k]:[10,0,0],rift:2.5},
     {t:at+.42,['hand'+k]:[X(17),36,-44],['elbow'+k]:[X(1),.2,.2,.7]},
-    {t:at+.62,['hand'+k]:[...H],['elbow'+k]:[X(1),-.3,.4,0],['wrist'+k]:[0,0,0],['claws'+k]:0});
+    !more&&{t:at+.62,['hand'+k]:[...H],['elbow'+k]:[X(1),-.3,.4,0],['wrist'+k]:[0,0,0],['claws'+k]:0},more&&{t:at+.5,['wrist'+k]:[0,0,0],['claws'+k]:0});
    if(last)poses.push({t:at+.62,hip:[X(1),-9,-3],hipR:[-1,0,0],chest:[-8,X(3),0],neck:[7,0,0],rift:1})});
-  return clip(L,poses,{late:.1})};
+  return clip(L,poses.filter(Boolean),{late:.1})};
  A.rift_orbs=orbs(3.7,[1.3,1.9,2.5]);A.rift_orbs_enraged=orbs(4.9,[1.3,1.9,2.5,3.1,3.7]);
 
  // It gathers itself in, down to the ground, hands on its wound; then it opens, and goes on opening until it stands
