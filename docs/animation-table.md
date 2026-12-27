@@ -22,51 +22,51 @@ The Bloodfire Behemoth, the Charnel Titan and the Marrow King were filmed and ha
 
 ## Aveline
 
-4 blocks tall.
+5.5 blocks tall.
 
 | Move | Length | Before, after | Bones | Pace | Spread | Left out | Verdict | From | Why |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `idle_0` | 5 s | loop | 46 of 148 | 0.06 | 0.55 s |  | Fine | film | breath and balance change as the left side grows heavier |
-| `walk_0` | 0.9 s | loop | 44 of 148 | 0.73 | 0.1 s |  | Fine | film | each point bears weight for half a stride at the registered speed |
-| `run_0` | 0.64 s | loop | 45 of 148 | 1.41 | 0.08 s |  | Fine | film | both landings match the step sounds, even in the shortest stride |
-| `dash_0` | 1.4 s | 1.25, 0.15 | 53 of 148 | 6.75 | 0.52 s |  | Fine | film | the tails warn before launch at 0.55 s and the catch leads back to guard |
-| `turn_0` | 1.2 s | 0.55, 0.55 | 50 of 148 | 14.65 | 0.45 s |  | Fine | film | the left point plants on the axis and the chest unwinds into the cut |
-| `idle_1` | 6 s | loop | 50 of 148 | 0.12 | 0.9 s |  | Fine | film | breath and balance change as the left side grows heavier |
-| `walk_1` | 0.72 s | loop | 44 of 148 | 0.95 | 0.08 s |  | Fine | film | each point bears weight for half a stride at the registered speed |
-| `run_1` | 0.56 s | loop | 44 of 148 | 1.69 | 0.05 s |  | Fine | film | both landings match the step sounds, even in the shortest stride |
-| `dash_1` | 1.4 s | 1.3, 0.1 | 52 of 148 | 9.28 | 0.53 s |  | Fine | film | the tails warn before launch at 0.55 s and the catch leads back to guard |
-| `turn_1` | 1.2 s | 0.55, 0.55 | 50 of 148 | 13.62 | 0.45 s |  | Fine | film | the left point plants on the axis and the chest unwinds into the cut |
-| `idle_2` | 4 s | loop | 49 of 148 | 0.23 | 0.65 s |  | Fine | film | breath and balance change as the left side grows heavier |
-| `walk_2` | 1 s | loop | 44 of 148 | 0.67 | 0.15 s |  | Fine | film | each point bears weight for half a stride at the registered speed |
-| `run_2` | 0.62 s | loop | 44 of 148 | 1.48 | 0.05 s |  | Fine | film | both landings match the step sounds, even in the shortest stride |
-| `dash_2` | 1.4 s | 0.7, 0.6 | 52 of 148 | 6.12 | 0.52 s |  | Fine | film | the tails warn before launch at 0.55 s and the catch leads back to guard |
-| `turn_2` | 1.2 s | 0.6, 0.55 | 50 of 148 | 12.88 | 0.45 s |  | Fine | film | the left point plants on the axis and the chest unwinds into the cut |
-| `idle_3` | 2.8 s | loop | 50 of 148 | 0.87 | 0.5 s |  | Fine | film | breath and balance change as the left side grows heavier |
-| `walk_3` | 0.66 s | loop | 45 of 148 | 1.23 | 0.07 s |  | Fine | film | each point bears weight for half a stride at the registered speed |
-| `run_3` | 0.5 s | loop | 45 of 148 | 2.74 | 0.05 s |  | Fine | film | both landings match the step sounds, even in the shortest stride |
-| `dash_3` | 1.4 s | 0.7, 0.65 | 53 of 148 | 5.83 | 0.5 s |  | Fine | film | the tails warn before launch at 0.55 s and the catch leads back to guard |
-| `turn_3` | 1.2 s | 0.65, 0.5 | 50 of 148 | 11.99 | 0.45 s |  | Fine | film | the left point plants on the axis and the chest unwinds into the cut |
-| `arrival` | 2.5 s | 0.4, 1.35 | 53 of 148 | 3.11 | 1 s |  | Fine | film | rises behind the shaft, one point at a time |
-| `death` | 3 s | 0.45, 1.7 | 115 of 148 | 4.18 | 0.4 s |  | Fine | film | the last salute gives way to the bow from her arrival |
-| `change_0_1` | 2.5 s | 1.55, 0.85 | 62 of 148 | 6.44 | 0.28 s |  | Fine | film | the hand follows the burning eye before she recovers the blade |
-| `change_1_2` | 2.5 s | 2.25, 0.2 | 79 of 148 | 2.96 | 0.45 s |  | Fine | film | the growing arm pulls her down twice |
-| `change_2_3` | 2.5 s | 1.2, 1.15 | 84 of 148 | 8.38 | 0.65 s |  | Fine | film | the wing opens on the arch before she falls onto the claw |
-| `hurt_0` | 0.55 s | 0.05, 0.45 | 2 of 148 | 0.97 | 0 s | 30 | Fine | film | only the pauldron and neck take the blow over the continuing body motion |
-| `weak_start_0` | 0.8 s | 0.2, 0.6 | 44 of 148 | 2.02 | 0.35 s |  | Fine | film | steps down from the guard into the first pose of the loop |
-| `weak_0` | 2.6 s | loop | 50 of 148 | 0.35 | 0.2 s |  | Fine | film | two unequal breaths, hands braced differently in each stage |
-| `weak_end_0` | 0.8 s | 0.5, 0.25 | 44 of 148 | 2.09 | 0.3 s |  | Fine | film | stands back up in the time left after the blend |
-| `hurt_1` | 0.55 s | 0.2, 0.3 | 2 of 148 | 0.97 | 0 s | 49 | Fine | film | only the pauldron and neck take the blow over the continuing body motion |
-| `weak_start_1` | 0.8 s | 0.45, 0.25 | 50 of 148 | 3.28 | 0.35 s |  | Fine | film | steps down from the guard into the first pose of the loop |
-| `weak_1` | 2.6 s | loop | 50 of 148 | 0.31 | 0.2 s |  | Fine | film | two unequal breaths, hands braced differently in each stage |
-| `weak_end_1` | 0.8 s | 0.45, 0.3 | 50 of 148 | 3.24 | 0.3 s |  | Fine | film | stands back up in the time left after the blend |
-| `hurt_2` | 0.55 s | 0.25, 0.25 | 2 of 148 | 1.37 | 0 s | 47 | Fine | film | only the pauldron and neck take the blow over the continuing body motion |
-| `weak_start_2` | 0.8 s | 0.5, 0.2 | 49 of 148 | 2.28 | 0.33 s |  | Fine | film | steps down from the guard into the first pose of the loop |
-| `weak_2` | 2.6 s | loop | 49 of 148 | 0.31 | 0.2 s |  | Fine | film | two unequal breaths, hands braced differently in each stage |
-| `weak_end_2` | 0.8 s | 0.55, 0.2 | 48 of 148 | 1.75 | 0.35 s |  | Fine | film | stands back up in the time left after the blend |
-| `hurt_3` | 0.55 s | 0.2, 0.3 | 2 of 148 | 1.38 | 0 s | 48 | Fine | film | only the pauldron and neck take the blow over the continuing body motion |
-| `weak_start_3` | 0.8 s | 0.5, 0.2 | 51 of 148 | 3.03 | 0.38 s |  | Fine | film | steps down from the guard into the first pose of the loop |
-| `weak_3` | 2.6 s | loop | 50 of 148 | 0.35 | 2.05 s |  | Fine | film | two unequal breaths, hands braced differently in each stage |
-| `weak_end_3` | 0.8 s | 0.55, 0.2 | 51 of 148 | 2.76 | 0.38 s |  | Fine | film | stands back up in the time left after the blend |
+| `idle_0` | 5 s | loop | 58 of 274 | 0.08 | 0.55 s |  | Fine | film | breath and balance change as the left side grows heavier |
+| `walk_0` | 0.9 s | loop | 56 of 274 | 1.09 | 0.1 s |  | Fine | film | each point bears weight for half a stride at the registered speed |
+| `run_0` | 0.64 s | loop | 57 of 274 | 1.41 | 0.06 s |  | Fine | film | both landings match the step sounds, even in the shortest stride |
+| `dash_0` | 1.4 s | 1.25, 0.15 | 65 of 274 | 6.31 | 0.52 s |  | Fine | film | the tails warn before launch at 0.55 s and the catch leads back to guard |
+| `turn_0` | 1.2 s | 0.55, 0.55 | 53 of 274 | 13.47 | 0.45 s |  | Fine | film | the left point plants on the axis and the chest unwinds into the cut |
+| `idle_1` | 6 s | loop | 62 of 274 | 0.07 | 0.85 s |  | Fine | film | breath and balance change as the left side grows heavier |
+| `walk_1` | 0.72 s | loop | 56 of 274 | 1.12 | 0.08 s |  | Fine | film | each point bears weight for half a stride at the registered speed |
+| `run_1` | 0.56 s | loop | 56 of 274 | 2.32 | 0.05 s |  | Fine | film | both landings match the step sounds, even in the shortest stride |
+| `dash_1` | 1.4 s | 1.3, 0.1 | 64 of 274 | 9.75 | 0.53 s |  | Fine | film | the tails warn before launch at 0.55 s and the catch leads back to guard |
+| `turn_1` | 1.2 s | 0.55, 0.5 | 59 of 274 | 12.21 | 0.45 s |  | Fine | film | the left point plants on the axis and the chest unwinds into the cut |
+| `idle_2` | 4 s | loop | 66 of 274 | 0.15 | 0.65 s |  | Fine | film | breath and balance change as the left side grows heavier |
+| `walk_2` | 1 s | loop | 56 of 274 | 0.88 | 0.12 s |  | Fine | film | each point bears weight for half a stride at the registered speed |
+| `run_2` | 0.62 s | loop | 56 of 274 | 2.69 | 0.05 s |  | Fine | film | both landings match the step sounds, even in the shortest stride |
+| `dash_2` | 1.4 s | 0.55, 0.8 | 73 of 274 | 6.16 | 0.5 s |  | Fine | film | the tails warn before launch at 0.55 s and the catch leads back to guard |
+| `turn_2` | 1.2 s | 0.75, 0.35 | 61 of 274 | 14.02 | 0.55 s |  | Fine | film | the left point plants on the axis and the chest unwinds into the cut |
+| `idle_3` | 2.8 s | loop | 97 of 274 | 0.17 | 0.4 s |  | Fine | film | breath and balance change as the left side grows heavier |
+| `walk_3` | 2.4 s | loop | 96 of 274 | 0.11 | 0.4 s |  | Fine | film | each point bears weight for half a stride at the registered speed |
+| `run_3` | 1.6 s | loop | 97 of 274 | 0.17 | 0.25 s |  | Fine | film | both landings match the step sounds, even in the shortest stride |
+| `dash_3` | 1.4 s | 1.2, 0.15 | 89 of 274 | 12.95 | 0.52 s |  | Fine | film | the tails warn before launch at 0.55 s and the catch leads back to guard |
+| `turn_3` | 1.2 s | 0.6, 0.5 | 72 of 274 | 10.04 | 0.57 s |  | Fine | film | the left point plants on the axis and the chest unwinds into the cut |
+| `arrival` | 2.5 s | 0.55, 1.3 | 64 of 274 | 1.65 | 1.02 s |  | Fine | film | rises behind the shaft, one point at a time |
+| `death` | 3 s | 0.35, 1.7 | 228 of 274 | 7.52 | 0.55 s |  | Fine | film | the last salute gives way to the bow from her arrival |
+| `change_0_1` | 2.5 s | 1.55, 0.85 | 55 of 274 | 5.63 | 0.43 s |  | Fine | film | the hand follows the burning eye before she recovers the blade |
+| `change_1_2` | 2.5 s | 1.95, 0.45 | 140 of 274 | 2.88 | 0.47 s |  | Fine | film | the growing arm pulls her down twice |
+| `change_2_3` | 2.5 s | 1.8, 0.55 | 200 of 274 | 11.04 | 1.62 s |  | Fine | film | the wing opens on the arch before she falls onto the claw |
+| `hurt_0` | 0.55 s | 0.05, 0.45 | 2 of 274 | 0.69 | 0 s | 31 | Fine | film | only the pauldron and neck take the blow over the continuing body motion |
+| `weak_start_0` | 0.8 s | 0.2, 0.55 | 51 of 274 | 2.79 | 0.35 s |  | Fine | film | steps down from the guard into the first pose of the loop |
+| `weak_0` | 2.6 s | loop | 61 of 274 | 0.45 | 0.2 s |  | Fine | film | two unequal breaths, hands braced differently in each stage |
+| `weak_end_0` | 0.8 s | 0.5, 0.25 | 51 of 274 | 3 | 0.35 s |  | Fine | film | stands back up in the time left after the blend |
+| `hurt_1` | 0.55 s | 0.2, 0.3 | 2 of 274 | 0.69 | 0 s | 60 | Fine | film | only the pauldron and neck take the blow over the continuing body motion |
+| `weak_start_1` | 0.8 s | 0.45, 0.25 | 59 of 274 | 3.46 | 0.35 s |  | Fine | film | steps down from the guard into the first pose of the loop |
+| `weak_1` | 2.6 s | loop | 61 of 274 | 0.5 | 0.2 s |  | Fine | film | two unequal breaths, hands braced differently in each stage |
+| `weak_end_1` | 0.8 s | 0.45, 0.3 | 59 of 274 | 3.44 | 0.32 s |  | Fine | film | stands back up in the time left after the blend |
+| `hurt_2` | 0.55 s | 0.25, 0.25 | 2 of 274 | 0.97 | 0 s | 64 | Fine | film | only the pauldron and neck take the blow over the continuing body motion |
+| `weak_start_2` | 0.8 s | 0.45, 0.3 | 67 of 274 | 2.96 | 0.4 s |  | Fine | film | steps down from the guard into the first pose of the loop |
+| `weak_2` | 2.6 s | loop | 60 of 274 | 0.58 | 0.2 s |  | Fine | film | two unequal breaths, hands braced differently in each stage |
+| `weak_end_2` | 0.8 s | 0.4, 0.35 | 67 of 274 | 2.35 | 0.35 s |  | Fine | film | stands back up in the time left after the blend |
+| `hurt_3` | 0.55 s | 0.2, 0.3 | 1 of 274 | 1.03 | 0 s | 96 | Fine | film | only the pauldron and neck take the blow over the continuing body motion |
+| `weak_start_3` | 0.8 s | 0.4, 0.3 | 86 of 274 | 8.34 | 0.62 s |  | Fine | film | steps down from the guard into the first pose of the loop |
+| `weak_3` | 2.6 s | loop | 73 of 274 | 0.44 | 0.75 s |  | Fine | film | two unequal breaths, hands braced differently in each stage |
+| `weak_end_3` | 0.8 s | 0.4, 0.35 | 86 of 274 | 7.68 | 0.38 s |  | Fine | film | stands back up in the time left after the blend |
 
 ## Bula
 
