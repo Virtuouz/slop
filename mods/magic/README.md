@@ -318,29 +318,26 @@ client code in the client entrypoint only.
 
 ## What it costs
 
-With twenty scripted casters in view in the testbed, at 960 × 540 on a shared machine, the
-client measured these times in milliseconds per frame. The last column is CPU time on the
-render thread alone. These are short samples of whole scenes, including the players and mobs.
+With twenty scripted casters in view, the testbed client measured whole frames at 960 × 540 on a
+shared machine. No screenshots were taken during these samples. Times are in milliseconds per
+frame. The last column is CPU time on the render thread alone.
 
 | Scene | Frames | Median | Mean | Render thread |
 |---|---:|---:|---:|---:|
-| Nothing cast | 560 | 7.24 | 7.52 | 5.49 |
-| Long Nail, opening volley then fewer casters free to shoot | 418 | 9.07 | 9.55 | 7.24 |
-| Shed Skin | 234 | 9.24 | 9.54 | 7.22 |
-| Forked Tongue, held without shooting | 725 | 7.39 | 7.57 | 5.74 |
-| Bone Fence | 451 | 9.58 | 9.95 | 7.31 |
-| Many Hands, with twenty husks | 197 | 10.26 | 10.59 | 7.84 |
+| Idle | 182 | 22.06 | 23.15 | 9.57 |
+| Bone Fence | 224 | 18.87 | 20.05 | 11.34 |
+| Shed Skin | 127 | 14.43 | 17.53 | 9.90 |
+| Forked Tongue, held | 381 | 13.26 | 14.37 | 9.08 |
+| Idle with twenty husks | 303 | 12.33 | 13.94 | 8.24 |
+| Many Hands with twenty husks | 139 | 13.72 | 14.88 | 10.29 |
+| Idle, single row | 403 | 9.74 | 10.51 | 6.84 |
+| Long Nail, single row | 342 | 11.14 | 12.41 | 7.53 |
+| Forked Tongue, firing in a single row | 295 | 12.87 | 14.37 | 9.32 |
 
-The first Long Nail sample predates the fix for drawing two nails on the frame of impact.
-In the repeat, all twenty stood in a single row and fired four volleys in 85 ticks. Idle times
-varied too much to infer the cost of a single volley or compare the two settings.
-
-| Single row | Frames | Median | Mean | Render thread |
-|---|---:|---:|---:|---:|
-| All particles, nothing cast | 94 | 42.36 | 45.01 | 9.66 |
-| All particles, Long Nail | 108 | 37.06 | 38.95 | 9.34 |
-| Minimal particles, nothing cast | 473 | 8.52 | 8.95 | 5.92 |
-| Minimal particles, Long Nail | 536 | 7.56 | 7.91 | 5.25 |
+The first six scenes used four rows of five players. The husks stayed in place for the idle
+sample and the cast of Many Hands. For the last three scenes, all twenty players stood side by
+side so they could fire unobstructed. Each shooting sample covered four volleys in 85 ticks.
+Compare each scene with its own idle sample. Load on the machine varied between runs.
 
 These server and traffic measurements predate the shaped spells and describe the earlier particle version.
 
