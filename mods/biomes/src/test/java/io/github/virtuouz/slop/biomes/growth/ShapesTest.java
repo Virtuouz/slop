@@ -221,6 +221,52 @@ class ShapesTest {
     }
 
     @Test
+    void aSolidTrunkHasWoodInTheMiddle() {
+        Thing tree = thing("{'trunk': {'width': 5, 'lean': 0, 'height': 8}}");
+        Cells cells = Shapes.make(tree, 382, HILLS);
+        assertEquals(Role.WOOD, cells.role(0, 1, 0));
+    }
+
+    @Test
+    void stiltsCanHoldAShortTrunk() {
+        Thing tree = thing("{'trunk': {'height': 1, 'lean': 0}, 'roots': {'shape': 'stilts'}}");
+        assertEquals(Role.WOOD, Shapes.make(tree, 382, HILLS).role(0, 1, 0));
+    }
+
+    @Test
+    void aTopBlockStillHasItsFoot() {
+        Thing stump =
+                thing(
+                        "{'trunk': {'shape': 'stump', 'height': 1},"
+                                + "'cover': {'instead': true, 'share': 1}}");
+        int top = blocks(stump, 382, HILLS).get(new Pos(0, 0, 0));
+        assertEquals(Role.TOP, Cells.role(top));
+        assertTrue(Cells.foot(top));
+    }
+
+    @Test
+    void aNarrowWallStaysCenteredAndIsNeverCutOverAHole() {
+        Thing wall =
+                thing(
+                        "{'piece': {'key': {'#': 'minecraft:stone'},"
+                                + "'layers': [['#','#','#','#','#']]}}");
+        assertEquals(Role.PIECE, Shapes.make(wall, 382, HILLS).role(0, 0, 0));
+        Land island =
+                new Land() {
+                    @Override
+                    public int at(int x, int z) {
+                        return Math.abs(x) + Math.abs(z) < 2 ? -1 : NONE;
+                    }
+
+                    @Override
+                    public int above() {
+                        return 20;
+                    }
+                };
+        assertTrue(blocks(wall, 382, island).isEmpty());
+    }
+
+    @Test
     void whereThereIsNoRoomNothingGrows() {
         Land cave =
                 new Land() {

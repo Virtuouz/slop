@@ -1,15 +1,26 @@
 # Unreleased
 
+- Players can install the mod for thicker or low fog, a darker sky and a slow pulse of daylight
+  in biomes with `mood.client`. The effects fade across borders and stop with an active Iris shader
+  pack or when disabled in `slop_biomes_client.json`. "Hide Lightning Flashes" stops the pulse.
+- Grey Wood and Grey Moor show the extra effects and have ambient sounds. The game's biome colors,
+  particles, sounds and music still reach everyone.
+- A Fabric event, `BiomeEvents.FIRST_VISIT`, tells server mods when a player first enters a biome.
+  Visits survive death and restarts.
+- The picture tool accepts `biome_client off` and `biome_client on` for pictures of the same land.
+- `life` has separate day, night, Nether and End lists and a per-mob chunk limit. Without a list
+  the biome gets the usual mobs of its dimension. Use `"mobs": {}` for empty land.
+- Biomes can favor elite families and boss arrival sites through Slop Core 0.37.0 when present.
+  Biomes still runs on its own.
 - Biomes from data pack files: a biome names its ground, growth, mood and life, and parts can be
   shared, laid over each other and changed in single points.
 - What grows is put into one order for all biomes, so the game never stops with "Feature order cycle
   found" because of them.
 - A file with a mistake is left out and named in the log. `/slop_biomes check` lists the same.
-- Trees, plants, rocks, pools and small pieces from files: trunk, crown, roots and what hangs from
-  them can be mixed, in any block. A biome says how close they stand, in groves or rows, on slopes, by
-  water or beside each other.
-- They are always whole: never cut at the edge of a chunk, over a hole or in a building.
-- `/slop_biomes grow <thing> [seed]` puts one where you stand.
+- Data packs can build trees, plants, rocks, pools and small pieces from shared parts.
+  `growth.things` controls spacing, groves, rows and the ground each needs.
+- `/slop_biomes grow <thing> [seed]` tries one in the world after `/reload`.
+  `/slop_biomes check` reports missing parts and warns about dense growth.
 - An example pack with two biomes and a world type for each, switched off.
 - The ground of a biome: top, layers below, rock, cliffs, shores, the bottom of lakes, the Nether's
   ceiling and the underside of the End's islands, each with depths or bands, and other ground from a
@@ -30,3 +41,10 @@
 - The log says when a world's map changed because biomes or settings did.
 - The settings `enabled`, `common`, `left_out`, `at_most`, `rare_at_most` and `dimensions`, read when
   the server starts.
+- `/slop_biomes list`, `here` and `nearest <biome>`, the last with a place to click that teleports
+  there. It searches beside the world, without making land.
+- `/slop_biomes reload` says that biomes can't be reloaded while a world runs, and so does the log
+  after `/reload`.
+- For makers: pictures of a biome from fixed spots with the project's picture tool
+  (`-Pbiome=<id>`), the time a chunk takes with and without each biome
+  (`runBiomeTimes`), and a guide from nothing to standing in a new biome.

@@ -6,6 +6,8 @@ import static io.github.virtuouz.slop.combat.impl.data.DataCodecs.number;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.virtuouz.slop.combat.impl.data.DataCodecs;
+import java.util.List;
+import java.util.Optional;
 
 /**
  * One swing.
@@ -18,6 +20,8 @@ import io.github.virtuouz.slop.combat.impl.data.DataCodecs;
  * @param pose how it looks, where that should differ from what its shape says
  * @param hitTicks the hit comes no later than this many ticks into the swing, however slow the
  *     weapon; 0 for no such limit
+ * @param step how it carries the attacker over the ground, if it does
+ * @param choices what the player can make of it with the movement keys, if anything
  */
 public record Attack(
         HitShape shape,
@@ -26,7 +30,9 @@ public record Attack(
         double damage,
         double stagger,
         PoseHint pose,
-        int hitTicks) {
+        int hitTicks,
+        Optional<Step> step,
+        Optional<Choices> choices) {
     public static final Codec<Attack> CODEC =
             DataCodecs.strict(
                             RecordCodecBuilder.<Attack>mapCodec(i ->
@@ -51,7 +57,13 @@ public record Attack(
                                                             .forGetter(Attack::pose),
                                                     number("hit_ticks", 0, 200)
                                                             .optionalFieldOf("hit_ticks", 0.0)
-                                                            .forGetter(a -> (double) a.hitTicks()))
+                                                            .forGetter(a -> (double) a.hitTicks()),
+                                                    named("step", Step.CODEC)
+                                                            .optionalFieldOf("step")
+                                                            .forGetter(Attack::step),
+                                                    named("choices", Choices.CODEC)
+                                                            .optionalFieldOf("choices")
+                                                            .forGetter(Attack::choices))
                                             .apply(
                                                     i,
                                                     (shape,
@@ -60,7 +72,9 @@ public record Attack(
                                                             damage,
                                                             stagger,
                                                             pose,
-                                                            ticks) ->
+                                                            ticks,
+                                                            step,
+                                                            choices) ->
                                                             new Attack(
                                                                     shape,
                                                                     at,
@@ -68,7 +82,9 @@ public record Attack(
                                                                     damage,
                                                                     stagger,
                                                                     pose,
-                                                                    (int) Math.round(ticks)))))
+                                                                    (int) Math.round(ticks),
+                                                                    step,
+                                                                    choices))))
                     .codec();
 
     public Attack(HitShape shape, double hitAt, double duration, double damage, double stagger) {
@@ -83,6 +99,77 @@ public record Attack(
             double stagger,
             PoseHint pose) {
         this(shape, hitAt, duration, damage, stagger, pose, 0);
+    }
+
+    public Attack(
+            HitShape shape,
+            double hitAt,
+            double duration,
+            double damage,
+            double stagger,
+            PoseHint pose,
+            int hitTicks) {
+        this(
+                shape,
+                hitAt,
+                duration,
+                damage,
+                stagger,
+                pose,
+                hitTicks,
+                Optional.empty(),
+                Optional.empty());
+    }
+
+    /** Which of its choices the keys held stand for, or none if it has none. */
+    public StepWay choose(Steering held) {
+        return choices.map(all -> all.choose(held)).orElse(StepWay.NONE);
+    }
+
+    /**
+     * What the attack is once the player has chosen: without choices, and with the way of its step
+     * settled.
+     *
+     * @param way one of {@link #choose}
+     */
+    public Attack toward(StepWay way) {
+        if (choices.isEmpty() && step.isEmpty()) {
+            return this;
+        }
+        Choices.Choice choice = choices.map(all -> all.ways().get(way)).orElse(null);
+        if (choice == null) {
+            return new Attack(
+                    shape,
+                    hitAt,
+                    duration,
+                    damage,
+                    stagger,
+                    pose,
+                    hitTicks,
+                    step.map(s -> s.toward(way)),
+                    Optional.empty());
+        }
+        return new Attack(
+                choice.shape().orElse(shape),
+                choice.hitAt().orElse(hitAt),
+                choice.duration().orElse(duration),
+                choice.damage().orElse(damage),
+                choice.stagger().orElse(stagger),
+                choice.pose().orElse(pose),
+                choice.hitTicks().map(ticks -> (int) Math.round(ticks)).orElse(hitTicks),
+                choice.step().or(() -> step).map(s -> s.toward(way)),
+                Optional.empty());
+    }
+
+    /** The attack of whoever holds no movement key. */
+    public Attack usual() {
+        return toward(choose(Steering.NONE));
+    }
+
+    /** Everything it can be: each of its choices, or only itself. */
+    public List<Attack> variants() {
+        return choices.map(all -> all.ways().keySet().stream().map(this::toward).toList())
+                .orElseGet(() -> List.of(usual()));
     }
 
     /** The tick of a swing of {@code length} ticks in which it hits. */

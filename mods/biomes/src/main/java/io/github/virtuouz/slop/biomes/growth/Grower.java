@@ -174,8 +174,10 @@ public final class Grower {
             if (!suits(region, spot.kind().stand(), foot, null) || !firm(world, region, foot)) {
                 continue;
             }
-            Cells cells = Shapes.make(spot.kind().thing(), spot.seed(), region.around(foot, null));
-            if (cells != null && !hole(cells, region, foot) && !buildings.touch(box(cells, foot))) {
+            Land land = region.around(foot, null);
+            Cells cells = Shapes.make(spot.kind().thing(), spot.seed(), land);
+            BoundingBox box = bounds(cells, land, foot);
+            if (box != null && !buildings.touch(box)) {
                 if (spot.kind().thing().pool().isPresent()) {
                     keepFeet(cells, spot);
                 }
@@ -207,14 +209,8 @@ public final class Grower {
                                     // foot.
                                     Writer.Where mine =
                                             (x, z) ->
-                                                    home.x + Math.clamp(x - home.x, -1, 1)
-                                                                    == chunk.x
-                                                            && home.z
-                                                                            + Math.clamp(
-                                                                                    z - home.z,
-                                                                                    -1,
-                                                                                    1)
-                                                                    == chunk.z;
+                                                    writes(home.x, chunk.x, x)
+                                                            && writes(home.z, chunk.z, z);
                                     new Writer(world, region, mine, known)
                                             .write(thing.cells, spot.kind(), spot.seed(), foot);
                                 }
@@ -222,6 +218,10 @@ public final class Grower {
                 }
             }
         }
+    }
+
+    private static boolean writes(int home, int chunk, int target) {
+        return home + Math.clamp(target - home, -1, 1) == chunk;
     }
 
     private Made made(
@@ -251,9 +251,8 @@ public final class Grower {
         HeightGuess guess = new HeightGuess(generator, heights, state, ceiling);
         Land land = region.around(foot, guess);
         Cells cells = Shapes.make(spot.kind().thing(), spot.seed(), land);
-        if (cells == null
-                || hangs(cells, land)
-                || Buildings.seenByAll(world, home).touch(box(cells, foot))) {
+        BoundingBox box = bounds(cells, land, foot);
+        if (box == null || Buildings.seenByAll(world, home).touch(box)) {
             return nothing;
         }
         return new Made(spot, cells, foot.getY());
@@ -272,8 +271,9 @@ public final class Grower {
             return false;
         }
         BlockPos ground = foot.atY(land.floor(room) + 1);
-        Cells cells = Shapes.make(kind.thing(), seed, region.around(ground, null));
-        if (cells == null) {
+        Land around = region.around(ground, null);
+        Cells cells = Shapes.make(kind.thing(), seed, around);
+        if (bounds(cells, around, ground) == null) {
             return false;
         }
         Writer.Known known = new Writer.Known();
@@ -495,25 +495,19 @@ public final class Grower {
                 && !ground.is(BlockTags.SLABS);
     }
 
-    /** Whether any of its feet would stand over a hole. */
-    private static boolean hole(Cells cells, Region region, BlockPos foot) {
-        return hangs(cells, region.around(foot, null));
-    }
-
-    private static boolean hangs(Cells cells, Land land) {
-        boolean[] found = new boolean[1];
+    /** Includes the feet that Writer extends into the ground. Null over a hole. */
+    private static @Nullable BoundingBox bounds(@Nullable Cells cells, Land land, BlockPos foot) {
+        if (cells == null) {
+            return null;
+        }
+        int[] ends = new int[6];
+        boolean[] hole = new boolean[1];
         cells.each((x, y, z, cell) -> {
             if (Cells.foot(cell)) {
                 int floor = land.at(x, z);
-                found[0] |= floor == Land.NONE || y - floor > HOLE + 1;
+                hole[0] |= floor == Land.NONE || y - floor > HOLE + 1;
+                ends[1] = Math.min(ends[1], floor - 1);
             }
-        });
-        return found[0];
-    }
-
-    private static BoundingBox box(Cells cells, BlockPos foot) {
-        int[] ends = {0, 0, 0, 0, 0, 0};
-        cells.each((x, y, z, cell) -> {
             ends[0] = Math.min(ends[0], x);
             ends[1] = Math.min(ends[1], y);
             ends[2] = Math.min(ends[2], z);
@@ -521,6 +515,9 @@ public final class Grower {
             ends[4] = Math.max(ends[4], y);
             ends[5] = Math.max(ends[5], z);
         });
+        if (hole[0]) {
+            return null;
+        }
         return new BoundingBox(
                 foot.getX() + ends[0],
                 foot.getY() + ends[1],

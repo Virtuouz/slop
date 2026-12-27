@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.github.virtuouz.slop.core.api.look.Picture;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.io.InputStream;
@@ -93,6 +94,32 @@ class WeaponLookTest {
         Picture a = expected.picture();
         Picture b = actual.picture();
         assertTrue(Arrays.equals(a.colors(), b.colors()) && Arrays.equals(a.depths(), b.depths()));
+    }
+
+    @Test
+    void theCoulterHasFiveFullSizeFormsInEachFamily() {
+        String kind = "ultra_greatsword";
+        assertSame(
+                forged(kind, "coulter", "long_handle", "metal", IRON, 1),
+                look(kind, null, null, 1));
+        for (String handle : List.of("long_handle", "short_haft")) {
+            var pictures = new java.util.HashSet<Integer>();
+            for (String family : List.of("metal", "bone", "arcane")) {
+                for (int form = 1; form <= 5; form++) {
+                    var look = forged(kind, "coulter", handle, family, IRON, form);
+                    assertEquals(64, look.picture().size());
+                    assertTrue(drawn(look.icon()));
+                    assertEquals(family.equals("arcane"), glowing(look.picture()) > 0);
+                    assertTrue(
+                            pictures.add(Arrays.hashCode(look.picture().colors())), family + form);
+                    var outline = look.outline().orElseThrow();
+                    assertEquals(0.98, outline.length(), 0.05);
+                    assertTrue(
+                            outline.back().stream()
+                                    .anyMatch(p -> p.along() > 0.7 && p.across() > 0.06));
+                }
+            }
+        }
     }
 
     @Test

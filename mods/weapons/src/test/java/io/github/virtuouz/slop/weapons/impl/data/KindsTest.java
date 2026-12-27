@@ -29,7 +29,7 @@ class KindsTest {
 
     /** Take one out once there is a kind for it. */
     private static final Set<String> KNOWN_GAPS =
-            Set.of("straight + long", "short + long", "hammer + short");
+            Set.of("straight + long", "short + long", "hammer + short", "great_blade + short");
 
     private static Kinds ours;
 
@@ -66,6 +66,13 @@ class KindsTest {
         Kinds.Kind sword = ours.of(id("sword")).orElseThrow();
         Kinds.Kind dagger = ours.of(id("dagger")).orElseThrow();
         Kinds.Kind hammer = ours.of(id("hammer")).orElseThrow();
+        Kinds.Kind ultra = ours.of(id("ultra_greatsword")).orElseThrow();
+        assertTrue(ultra.twoHanded());
+        assertTrue(names(ultra, Part.Slot.BLADE).contains("coulter"));
+        assertEquals(names(hammer, Part.Slot.HANDLE), names(ultra, Part.Slot.HANDLE));
+        assertEquals(
+                Optional.of(ultra),
+                ours.with(hammer, Optional.of(id("coulter")), Optional.of(id("long_handle"))));
         assertEquals(List.of("cleaver_blade", "straight_blade"), names(sword, Part.Slot.BLADE));
         assertEquals(List.of("hook_blade", "shiv_blade"), names(dagger, Part.Slot.BLADE));
         assertEquals(List.of("long_handle", "short_haft"), names(hammer, Part.Slot.HANDLE));

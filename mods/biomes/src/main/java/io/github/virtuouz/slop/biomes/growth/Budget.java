@@ -4,17 +4,11 @@ import io.github.virtuouz.slop.biomes.growth.shape.Cells;
 import io.github.virtuouz.slop.biomes.growth.shape.Dice;
 import io.github.virtuouz.slop.biomes.growth.shape.Land;
 import io.github.virtuouz.slop.biomes.growth.shape.Shapes;
-import java.util.Comparator;
 import java.util.List;
 
-/**
- * How many blocks the things of a biome put into a chunk. The time they take grows with it, and
- * unlike the time it is the same on every computer.
- */
-public final class Budget {
-    /**
-     * More than this and new land comes noticeably slower. See the README for what was measured.
-     */
+/** Estimated blocks per chunk on flat land, and which thing contributes the most. */
+public record Budget(int blocks, String most) {
+    /** A warning for pack makers. The measurements in the README show no sharp cutoff. */
     public static final int MOST = 2500;
 
     private static final int SAMPLES = 12;
@@ -33,16 +27,19 @@ public final class Budget {
                 }
             };
 
-    private Budget() {}
-
-    /** On average, if all the land suits them. */
-    public static int inChunk(List<Kind> kinds) {
-        return (int) kinds.stream().mapToDouble(Budget::inChunk).sum();
-    }
-
-    /** The id of the thing that has the most of them. */
-    public static String most(List<Kind> kinds) {
-        return kinds.stream().max(Comparator.comparing(Budget::inChunk)).map(Kind::id).orElse("");
+    public static Budget estimate(List<Kind> kinds) {
+        double total = 0;
+        double largest = 0;
+        String most = "";
+        for (Kind kind : kinds) {
+            double blocks = inChunk(kind);
+            total += blocks;
+            if (blocks > largest) {
+                largest = blocks;
+                most = kind.id();
+            }
+        }
+        return new Budget((int) total, most);
     }
 
     private static double inChunk(Kind kind) {

@@ -1,10 +1,11 @@
 // Draws the armor workbench: its model, block textures and screen. Run: node mods/armor/art/workbench.mjs
 import path from 'node:path';
 import url from 'node:url';
+import { flame, saveBlock, saveShines } from '../../../core/art/moving.mjs';
 import { bench, brass, brassDark, brassLight, gem, ingot, ironDark, leather, leatherDark, leatherLight, stone, stoneDark, stoneLight, woodDark, woodLight } from '../../weapons/art/bench.mjs';
 
 const assets = path.join(path.dirname(url.fileURLToPath(import.meta.url)), '../src/main/resources/assets/slop_armor');
-const { image, materials, box, turn, model, screen } = bench(assets, 298);
+const { image, materials, box, cross, turn, model, screen } = bench(assets, 298);
 
 materials('armor_workbench');
 {
@@ -39,12 +40,8 @@ materials('armor_workbench');
     for (const x of [0, 13]) for (const y of [0, 13]) t.plate(x, y, 3, 3, [[1, 1]]);
     t.save('block/armor_workbench_top');
 }
-{
-    const t = image(16, 16);
-    t.rect(0, 0, 16, 16, [255, 186, 92], 16);
-    for (let i = 0; i < 16; i++) t.set(i, (i * 7) % 16, [255, 232, 168]);
-    t.save('block/armor_workbench_flame');
-}
+saveBlock(assets, 'armor_workbench_flame', flame(5, 7), 2);
+saveShines(assets, 'armor_workbench', ['slop_armor:block/armor_workbench_flame']);
 {
     const t = image(16, 16);
     t.rect(0, 0, 16, 16, [44, 122, 116], 26);
@@ -76,11 +73,12 @@ box('steel', [3.4, 14.5, 7.25], [5.5, 16.25, 11.75]);
 box('steel', [3, 13.25, 7.5], [3.75, 15.25, 11.5]);
 // The jeweler's lamp, and under it a gem in a brass cup.
 box('brass', [12.25, 9, 4.75], [15, 9.5, 7.5]);
-box('brass', [13.25, 9.5, 5.75], [14, 12, 6.5]);
-box('brass', [12.5, 12, 5], [14.75, 12.5, 7.25]);
-box('flame', [12.9, 12.5, 5.4], [14.35, 14.25, 6.85], { bright: true });
-box('brass', [12.5, 14.25, 5], [14.75, 14.75, 7.25]);
-box('brass', [13.1, 14.75, 5.6], [14.15, 15.25, 6.65]);
+box('brass', [13.25, 9.5, 5.75], [14, 10.5, 6.5]);
+box('brass', [12.1, 10.5, 4.6], [15.15, 11, 7.65]);
+for (const x of [12.1, 14.8]) for (const z of [4.6, 7.3]) box('iron', [x, 11, z], [x + 0.35, 14.75, z + 0.35]);
+cross('flame', [13.625, 11, 6.125], [2.5, 3.5], [5, 7]);
+box('brass', [12.1, 14.75, 4.6], [15.15, 15.25, 7.65]);
+box('brass', [12.95, 15.25, 5.45], [14.3, 15.85, 6.8]);
 box('brass', [11.5, 9, 1.75], [13.5, 9.75, 3.75]);
 box('gem', [12, 9.75, 2.25], [13, 10.75, 3.25], turn('y', 45, [12.5, 10, 2.75]));
 // The plate stake: a mushroom of iron, for beating plates round.

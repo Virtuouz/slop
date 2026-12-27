@@ -25,19 +25,50 @@ Leave out what you don't need, and the land keeps what its dimension usually has
 
 Sand and gravel never hang over a hole, as the lowest block becomes solid. Ores only grow in stone and its like, so `/slop_biomes check` warns if your rock takes them away.
 
+### Sky, fog, light and sound
+The `mood` of Grey Wood gives it grey skies, falling ash and sounds from a soul sand valley. The colors, particles, sounds and music belong to the game's biome, so everyone gets them.
+
+{{example mods/biomes/src/main/resources/resourcepacks/example/data/slop_biomes_example/slop_biomes/mood/grey.json}}
+
+The `client` part adds three effects for players who also install Slop Biomes. Each strength goes from 0 to 1 and starts at 0.
+
+- `fog` brings the fog closer. Set `fog_top` to a height, as in the moor below, to let players climb out of it. It thins over the last 16 blocks.
+- `darken` takes away a share of the sky's brightness.
+- `pulse` dims the daylight and brings it back over eight seconds. At full strength the dip is 12 %. This only changes the picture.
+
+Server mods can listen for `BiomeEvents.FIRST_VISIT`. It gives the player and biome once per player and biome ID in a world. Slop Titles handles its own cards, so the signal adds no announcement.
+
 ### Another biome from the same parts
 Write `base` and only what is different. `null` takes something out: this moor has no trees and no creepers.
 
 {{example mods/biomes/src/main/resources/resourcepacks/example/data/slop_biomes_example/slop_biomes/biome/grey_moor.json}}
 
 ### Trees, plants and rocks
-`thing/<name>.json` is one tree, rock, pool, patch of plants or small wall. It is put together from shapes the mod brings: a trunk, a crown, roots and what hangs down. This is a whole tree, and no two of it are alike:
+A file in `thing/<name>.json` can describe a tree, rock, pool, patch of plants or small piece built by hand. This oak combines a crooked trunk, a flat crown and flared roots.
 
 {{example mods/biomes/src/main/resources/resourcepacks/example/data/slop_biomes_example/slop_biomes/thing/grey_oak.json}}
 
-In the growth of a biome, `things` says how they stand: `apart` is how close the places are and `share` how many of them are taken. They can also stand in groves or rows, only on slopes, by water, or beside another thing.
+In `growth.things`, raise `apart` to spread trees out or lower `share` to leave gaps. You can also grow things in groves or rows, on slopes or near water. Here the ferns favor the same spots as the boulders.
 
-`/slop_biomes grow <thing>` puts one where you stand. After a change, `/reload` is enough.
+{{example mods/biomes/src/main/resources/resourcepacks/example/data/slop_biomes_example/slop_biomes/growth/old_trees.json#things}}
+
+Try `/slop_biomes grow slop_biomes_example:grey_oak 42` in an open area with the example pack enabled. After editing the file, `/reload` updates the command. Restart the world to use the changes in new chunks.
+
+### Who lives there
+In `life`, give a list called `mobs` for all times and dimensions. Each of `day`, `night`, `nether` and `end` replaces that list where it applies. An empty list keeps ordinary spawns out. With neither list the game uses the mobs of plains, Nether wastes or End highlands.
+
+Here is the day list from a test. The two monsters can appear in sunlight. The usual rules about light and ground still apply.
+
+{{example mods/biomes/src/gametest/resources/data/slop_biomes_test/slop_biomes/life/residents.json#day}}
+
+- `weight` counts among mobs of the same kind. The game draws a group, then tries to place between `min` and `max` of them.
+- `limit` stops more of that mob from appearing in the chunk. `cost` lets nearby mobs use up a budget as in soul sand valleys.
+- `animals` is the chance to try a group of animals when the chunk is made.
+- With Mob Affixes, `elites` multiplies the chance of a tier. `families` multiplies it again for the entity ids it lists.
+
+{{example mods/biomes/src/gametest/resources/data/slop_biomes_test/slop_biomes/life/residents.json#families}}
+
+The optional `boss` is an entity id. Set it to `slop_bosses:bula` and [Bula](/bosses/bula/) favors this land when choosing where to appear. He can still come elsewhere and the chance of a visit stays the same. These preferences need no other mod to load.
 
 ### Where it is
 `location` has an entry for each dimension. `instead_of` names the game's biomes whose place it may take. Then there are two kinds:
@@ -49,9 +80,19 @@ In the growth of a biome, `things` says how they stand: `apart` is how close the
 
 In the End name `end_highlands`, `end_midlands` and `end_barrens` together, as every island has all three. With `small_end_islands` as well, the space between the islands belongs to your land too.
 
+### A first one, step by step
+1. In a world's folder, make `datapacks/my_biomes` with a `pack.mcmeta` whose pack format is 48.
+2. Write `data/mine/slop_biomes/biome/rust_heath.json` in it, such as the wood above with blocks, colors and places of your own.
+3. Name it in the tag `data/minecraft/tags/worldgen/biome/is_overworld.json`, with `"required": false`.
+4. Start the world again. `/slop_biomes check` lists mistakes.
+5. `/slop_biomes nearest mine:rust_heath` finds it. Click "Teleport", and you stand in it. `/slop_biomes here` says which file it is from.
+
+The README of the mod has every file of this example.
+
 ### Trying it out
 - `/slop_biomes map` draws where your biomes are, without making any land.
 - `/slop_biomes check` lists every mistake, with the file and the field.
+- `/slop_biomes list` says which biomes the world gets, and why not the others.
 - `/fillbiome` puts a biome over land that is there already. That shows its sky, colors and mobs, but not its ground and growth, as those are made with the land.
 - For all of it, make a world of nothing else: choose the world type "Single Biome", then "Customize".
 

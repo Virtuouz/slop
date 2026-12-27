@@ -5,7 +5,7 @@ for: server
 
 What a boss does, and how hard, can be in a file of its own instead. [This page](/makers/boss-attacks/) says how to change it.
 
-The numbers of [Morwenna](/bosses/morwenna/) and [Celophane](/bosses/celophane/) are in such files now. What you changed here before, under `morwenna`, `doom` and `lightning`, still counts, until the same number is in `config/slop_bosses/fights/morwenna.json` or `celophane.json`.
+The attacks of [Bula](/bosses/bula/), [Morwenna](/bosses/morwenna/) and [Celophane](/bosses/celophane/) have files of their own. What you changed here before, under `morwenna`, `doom` and `lightning`, still counts, until the same number is in `config/slop_bosses/fights/morwenna.json` or `celophane.json`.
 
 - `config_version`: Leave it as it is. The mod uses it to bring an older file up to date.
 - `weapon_drop_percent`: How often a boss drops its weapon, in percent, with Slop Weapons. What is in the players' bags is in data files instead.
@@ -34,13 +34,13 @@ The numbers of [Morwenna](/bosses/morwenna/) and [Celophane](/bosses/celophane/)
 - `followers.*.revive_seconds`: How long raising a fallen follower takes.
 - `followers.*.revive_break_share`: The share of the boss's health that has to be taken meanwhile to stop it.
 - `followers.*.revive_pause_seconds`: How long after that no other is raised.
-- `followers.*.stay_behind_seconds`: How long they are slow to follow after the boss was suddenly elsewhere.
+- `followers.*.stay_behind_seconds`: How long they are slow to follow after the boss was suddenly elsewhere. Morwenna's nuns are always beside her, so this and `stuck_seconds` do nothing for them.
 - `followers.*.stuck_seconds`: One that gets no nearer for this long is put beside the boss.
 - `followers.*.count`: How many of this kind a boss has.
 - `followers.*.health`: The health of one, against one player.
 - `followers.*.health_per_player`: How much more it has for each further player, in percent.
 - `followers.*.revive_health`: The share of its health that a raised one comes back with.
 - `followers.*.return_seconds`: How long until one that is gone for a while comes back.
-- `bula.hours_between` (surprise): How rarely Bula comes by himself: for each hour somebody plays in the Overworld, the chance is one in this many. 0 is never.
-- `bula.nearest` (surprise): How far from a player he appears, in blocks.
-- `bula.days_he_stays` (surprise): How many days of the game before he wanders off, if nobody fights him.
+- `bula.hours_between`: On average, Bula tries to appear once in this many hours of play in the Overworld. Set it to 0 to stop his visits.
+- `bula.nearest`: How close Bula can appear to the chosen player, in blocks.
+- `bula.days_he_stays`: How many days in the game Bula stays before he can wander off. He stays longer while anyone is nearby or fighting him.

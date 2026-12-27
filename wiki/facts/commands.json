@@ -416,6 +416,20 @@
         ]
       },
       {
+        "name": "here",
+        "argument": false,
+        "level": 2,
+        "runs": true,
+        "then": []
+      },
+      {
+        "name": "list",
+        "argument": false,
+        "level": 2,
+        "runs": true,
+        "then": []
+      },
+      {
         "name": "map",
         "argument": false,
         "level": 2,
@@ -429,6 +443,36 @@
             "then": []
           }
         ]
+      },
+      {
+        "name": "nearest",
+        "argument": false,
+        "level": 2,
+        "runs": false,
+        "then": [
+          {
+            "name": "biome",
+            "argument": true,
+            "level": 2,
+            "runs": true,
+            "then": [
+              {
+                "name": "within",
+                "argument": true,
+                "level": 2,
+                "runs": true,
+                "then": []
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "reload",
+        "argument": false,
+        "level": 2,
+        "runs": true,
+        "then": []
       }
     ],
     "mod": "biomes"
@@ -791,6 +835,89 @@
                 ]
               }
             ]
+          }
+        ]
+      },
+      {
+        "name": "island",
+        "argument": false,
+        "level": 3,
+        "runs": false,
+        "then": [
+          {
+            "name": "break",
+            "argument": false,
+            "level": 3,
+            "runs": false,
+            "then": [
+              {
+                "name": "part",
+                "argument": true,
+                "level": 3,
+                "runs": true,
+                "then": [
+                  {
+                    "name": "seconds",
+                    "argument": true,
+                    "level": 3,
+                    "runs": true,
+                    "then": []
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "name": "give_up",
+            "argument": false,
+            "level": 3,
+            "runs": false,
+            "then": [
+              {
+                "name": "part",
+                "argument": true,
+                "level": 3,
+                "runs": true,
+                "then": [
+                  {
+                    "name": "confirm",
+                    "argument": false,
+                    "level": 3,
+                    "runs": true,
+                    "then": []
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "name": "preview",
+            "argument": false,
+            "level": 3,
+            "runs": false,
+            "then": [
+              {
+                "name": "part",
+                "argument": true,
+                "level": 3,
+                "runs": true,
+                "then": []
+              }
+            ]
+          },
+          {
+            "name": "restore",
+            "argument": false,
+            "level": 3,
+            "runs": true,
+            "then": []
+          },
+          {
+            "name": "status",
+            "argument": false,
+            "level": 3,
+            "runs": true,
+            "then": []
           }
         ]
       },
@@ -1318,6 +1445,77 @@
       }
     ],
     "mod": "poi"
+  },
+  {
+    "name": "slop_titles",
+    "argument": false,
+    "level": 2,
+    "runs": false,
+    "then": [
+      {
+        "name": "card",
+        "argument": false,
+        "level": 2,
+        "runs": false,
+        "then": [
+          {
+            "name": "players",
+            "argument": true,
+            "level": 2,
+            "runs": false,
+            "then": [
+              {
+                "name": "card",
+                "argument": true,
+                "level": 2,
+                "runs": true,
+                "then": []
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "show",
+        "argument": false,
+        "level": 2,
+        "runs": false,
+        "then": [
+          {
+            "name": "players",
+            "argument": true,
+            "level": 2,
+            "runs": false,
+            "then": [
+              {
+                "name": "style",
+                "argument": true,
+                "level": 2,
+                "runs": false,
+                "then": [
+                  {
+                    "name": "name",
+                    "argument": true,
+                    "level": 2,
+                    "runs": true,
+                    "then": [
+                      {
+                        "name": "line",
+                        "argument": true,
+                        "level": 2,
+                        "runs": true,
+                        "then": []
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "mod": "titles"
   },
   {
     "name": "sloparmor",

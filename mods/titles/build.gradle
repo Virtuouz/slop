@@ -1,0 +1,6 @@
+plugins { id 'slop.publish' }
+
+// The unit tests check the files that come with the mod.
+tasks.named('test') {
+    systemProperty 'slop.titles.assets', file('src/main/resources').absolutePath
+}

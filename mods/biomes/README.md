@@ -1,7 +1,8 @@
 # Slop Biomes
 
-Biomes put together from files, for Minecraft 1.21.1 with Fabric. It is server side: players don't
-need it. It needs Fabric API and nothing else, no Slop core and none of the other Slop mods.
+Biomes put together from files, for Minecraft 1.21.1 with Fabric. Only the server needs it.
+Players can install it for extra fog, darker skies and light that pulses. It needs Fabric API
+and nothing else, no Slop core and none of the other Slop mods.
 
 It turns the files of data packs into biomes of the game, which commands, tags and other mods know
 like any other, and gives them a part of the land in the Overworld, the Nether, the End and other
@@ -24,6 +25,10 @@ dimensions. **It has no biomes of its own yet**, only two examples, which are sw
 
 They only decide what new land gets. A biome that is switched off stays known to the game, and land
 that has it keeps it.
+
+**On the player's side**, `config/slop_biomes_client.json` is read when the game starts.
+Set `"enabled": false` to turn off all three extra effects. The default is `true`. An active
+Iris shader pack turns them off too. "Hide Lightning Flashes" turns off the pulse alone.
 
 ## A biome
 
@@ -49,7 +54,7 @@ that has it keeps it.
 | `ground` | The blocks of the land | What the dimension has |
 | `growth` | Trees, plants, ores, caves | Bare land without ores or caves |
 | `mood` | Weather, colors, particles, sounds | As in plains |
-| `life` | Which mobs appear | None |
+| `life` | Which mobs appear | As in plains, Nether wastes or End highlands |
 | `places` | Which places stand there. **Read, but without effect** until #385 | |
 | `location` | Where in the world it is | Nowhere, but commands and dimensions can use it |
 
@@ -180,7 +185,7 @@ game's too.
 |---|---|
 | `features` | `"<placed feature>": "<step>"`, of the game or of a data pack |
 | `caves` | `"<carver>": true`, such as `minecraft:cave`. `false` takes one out |
-| `things` | Trees, plants and rocks of our own. [See below](#things-trees-plants-and-rocks) |
+| `things` | Trees, plants and rocks of our own. [See below](#things-in-a-biome) |
 
 Steps, in the order in which the game does them: `raw_generation`, `lakes`, `local_modifications`,
 `underground_structures`, `surface_structures`, `strongholds`, `underground_ores`,
@@ -194,9 +199,9 @@ one order, which fits every other biome in the game. If biomes of two other mods
 other, the log names the features, and only if a biome of ours has both. One case is left: a mod that
 adds a feature to all biomes in code, which one of our files lists as well. Leave it out of the file.
 
-#### Things: trees, plants and rocks
+#### Things in a biome
 
-`things` in `growth` says which trees, plants and rocks of our own stand in a land, and how.
+In `growth.things`, name each [thing](#thing) by its file id and say where it can grow.
 
 ```json
 {
@@ -213,53 +218,31 @@ adds a feature to all biomes in code, which one of our files lists as well. Leav
 
 | Field | Default | What it means |
 |---|---|---|
-| `apart` | `8` | Blocks from one place to the next, on average. Two of the same are never nearer than about half of it |
-| `share` | `1` | How many of these places have one. The rest stay empty |
-| `groves` | | They only stand in groves: `share` of the land, in pieces about `size` blocks across |
-| `rows` | | They stand in straight rows, `between` blocks from each other. In a row it is `apart` |
-| `slope` | `0` to `3` | How many blocks the land rises or falls within two blocks around it. `{ "min": 3, "max": 12 }` is only on slopes |
-| `height` | | Between which heights |
-| `water` | dry land | `within`: so near there has to be water. `depth`: so deep in it one may stand |
-| `beside` | | Only next to another thing of the same land, `within` so many blocks of it |
-| `room` | what it needs | Blocks around its middle that other things keep out of. 0 lets it stand anywhere |
+| `apart` | `8` | Average spacing in blocks, from 2 to 256 |
+| `share` | `1` | Fraction of spots to try, from 0 to 1 |
+| `groves` | off | Restrict growth to patches. `share` defaults to 0.5 of the land and `size` to 40 blocks across |
+| `rows` | off | Straight rows spaced `between` blocks apart (default 8). Within a row use `apart` |
+| `slope` | 0 to 3 | Rise from lowest to highest ground within two blocks. Use `{ "min": 3, "max": 12 }` for slopes |
+| `height` | any | Allowed height of the foot, in blocks |
+| `water` | dry land | `within` limits distance to water or lava. `depth` allows a foot that many blocks under the surface |
+| `beside` | off | Only near a spot for the named thing in this biome. `within` counts from the edge of its room. Cannot be combined with `rows` |
+| `room` | by shape | Radius in blocks to reserve, up to 16. Zero ignores spacing from other kinds |
 
-`apart` is how close the places are, `share` how many of them are taken. The two are easy to confuse.
-Seen from above, 128 blocks to each side, one `o` for each tree:
+For gaps in a dense wood, lower `share`. For more space between all the trees, raise `apart`.
+The average number of attempts per chunk is `256 / apart² × share × groves.share`. In rows use
+`apart × between` in the denominator. Omit the grove factor if you leave out `groves`.
 
-```
-apart 16: close and even         | apart 16, share 0.4: gaps          | apart 25: as few, but even
----------------------------------+------------------------------------+---------------------------------
-     o   o                o      |                                  |
-             o   o   o        o  |                  o   o           |                        o
-      o o          o             |       o                          |      o         o            o
- o            o      o  o   o    |               o      o           |           o         o
-        o        o    o   o      |                           o      |  o
-  o  o       o                   |   o  o                           |                              o
-               o o               |                                  |
- o        o         o     o  o   |  o                           o   |         o          o           o
-        o     o  o               |         o     o                  |   o                          o
-                     o           |                      o           |
-       o   o              o      |                           o      |           o      o
-o            o  o     o     o    |                       o          |
-  o   o   o       o              |   o         o     o              |
-                     o    o  o   |                              o   |                 o
- o     o                      o  |  o     o                      o  |         o             o    o
-          o o   o      o o       |           o o            o       |   o                o
-```
-
-A wood looks grown with a small `apart` and a `share` below 1, or with `groves`. It gets boring with a
-large `apart` and nothing else. How many there are in a chunk is
-`256 / apart² × share × groves.share`.
-
-What needs more room chooses its place first, and the others keep out of it. Toward the edge of a land
-everything gets sparser, over about ten blocks. A thing belongs to the land its foot stands in and may
-reach into the next.
+Larger things reserve room first. A reserved spot can still fail the terrain checks, so a fern
+may grow beside a spot where the boulder never appeared. Growth thins near biome borders.
+The foot decides which biome a tree belongs to. Branches can reach into the next one.
 
 ### `thing`
 
-`data/<namespace>/slop_biomes/thing/<name>.json`. A thing has **one body**: a tree (`trunk`, `crown`
-or both), a `rock`, a `pool`, a `patch` of plants or a `piece` built by hand. `roots`, `hanging` and
-`cover` can be added. The mod has a file for each shape, to build on:
+A file under `data/<namespace>/slop_biomes/thing/<name>.json` can define a part or a whole thing.
+To stand on its own it needs one body. Choose a tree (`trunk`, `crown` or both), a `rock`, a `pool`,
+a `patch` of plants or a hand-built `piece`. Add `roots`, `hanging` or `cover` where they fit.
+
+This oak uses three of the [built-in parts](src/main/resources/data/slop_biomes/slop_biomes/thing).
 
 ```json
 {
@@ -269,10 +252,11 @@ or both), a `rock`, a `pool`, a `patch` of plants or a `piece` built by hand. `r
 }
 ```
 
-That is a whole tree, and no two of them are alike. Every number can be a single one or
-`{ "min": 3, "max": 6 }`, of which each thing takes its own. Every block can be one id, with its
-properties if need be, or several with how often each is taken:
-`{ "minecraft:stone": 3, "minecraft:andesite": 1 }`. They lie in patches, not strewn.
+For dimensions and counts, give a number or a range such as `{ "min": 3, "max": 6 }`.
+Each tree draws its own value. Fractions like `lean` and `share` take a single number from 0 to 1.
+Give a block id with optional properties, or weights such as
+`{ "minecraft:stone": 3, "minecraft:andesite": 1 }`. The blocks form patches. The fluid in a
+pool takes a single id.
 
 | Part | Field | Default | What it means |
 |---|---|---|---|
@@ -311,21 +295,26 @@ properties if need be, or several with how often each is taken:
 | | `worn` | `0` | How far it has crumbled, from the top down. Its foot is always left |
 | | `follow` | `false` | Each column stands on its own ground, as an old wall does |
 
-Which way a log lies, whether a block is in water and whether leaves fall is worked out for you. Leaves
-of a tree with real logs fall when it is felled, as the game's do. With any other trunk they stay.
+The mod turns logs and waterlogs blocks where possible. For leaves that decay after felling,
+use logs for both the trunk and roots. Bushes and trees with other trunk materials keep their leaves.
 
-A thing reaches at most 32 blocks to each side, and `check` tells you if one doesn't. It is left out
-as a whole where it would stand over a hole, reach into the empty of the End, or touch a building.
+A thing can reach up to 32 blocks to each side. `/slop_biomes check` reports larger shapes.
+During generation the mod checks for unsupported feet and nearby structures. For very large
+shapes it estimates the ground beyond the central chunk, which can miss ravines.
 
-`/slop_biomes grow <thing> [seed]` puts one where you stand, as its file is after `/reload`, so you
-don't need a new world for each try.
+Try `/slop_biomes grow slop_biomes_example:grey_oak 42` with the example pack enabled.
+**Use an empty area.** The command writes blocks directly and can change a build.
+After editing the file, use `/reload` and try the same seed on similar ground.
 
-`check` also tells you when a land has more than 2500 blocks of these things in a chunk, and which has
-the most.
+`/slop_biomes check` warns above an **estimated** 2,500 blocks per chunk and names the biggest
+contributor. It samples 12 shapes of each kind on flat ground and uses the spacing and shares
+above. Terrain, crowding and the cost of looking up heights all affect actual [speed](#speed).
 
 ### `mood`
 
-Everything here is the game's own and reaches players without the mod.
+These fields go into the game's own biome and reach players without the mod. The game blends
+sky and fog at borders. Its "Biome Blend" setting decides how far it mixes the colors of grass,
+leaves and water.
 
 | Field | Default | |
 |---|---|---|
@@ -337,15 +326,82 @@ Everything here is the game's own and reaches players without the mod.
 | `particles` | none | `{ "type": "minecraft:white_ash", "chance": 0.01 }`, with the particle's options if it has any |
 | `sounds` | | `loop`, `mood` (now and then in the dark, by default the cave sounds), `extra` (`{ "sound", "chance" }`) and `music` |
 
+For a full example see [the mood of Grey Wood](src/main/resources/resourcepacks/example/data/slop_biomes_example/slop_biomes/mood/grey.json).
+The sounds are sound event ids. The chance of an extra sound is per tick. The game chooses when to
+start the music, so entering the biome needn't interrupt a piece already playing.
+
+**Optional additions** go under `mood.client`. Grey Moor builds on Grey Wood and puts a top on its fog.
+Here are all four fields together, inside `mood`:
+
+```json
+{
+  "client": { "fog": 0.75, "fog_top": 90, "darken": 0.45, "pulse": 0.7 }
+}
+```
+
+| Field | Default | What it does |
+|---|---|---|
+| `fog` | `0` | 0 to 1. At 1, fog starts at a tenth of its usual distance and hides the land at 45 % of its usual distance |
+| `fog_top` | none | Height of the camera at which the extra fog is gone. It thins over the last 16 blocks below this. Without a top it reaches every height |
+| `darken` | `0` | How much of the sky color to take away, from 0 to 1 |
+| `pulse` | `0` | 0 to 1. At 1 the daylight dims by up to 12 % and returns over eight seconds. Packs can't speed it up |
+
+These changes fade in and out as the camera crosses a border. Fog in water, lava and powder snow
+and the fog of Blindness and Darkness keep their usual distances. Light changes only in the picture,
+so it has no effect on what grows or spawns.
+
 ### `life`
 
-| Field | Default | |
-|---|---|---|
-| `mobs` | `{}` | `"<mob>": { "weight": 10, "group": { "min": 1, "max": 4 }, "cost": { "budget", "charge" } }` |
-| `animals` | `0.1` | The chance of a new chunk to have animals |
+A biome without a mob list gets the game's mobs of **plains**, **Nether wastes** or **End
+highlands**. The level decides at the spawn site, so the same biome can have different inhabitants
+in different dimensions. A dimension using the game's Nether or End type gets that list too.
+Other dimensions follow the Overworld.
 
-The weight counts among mobs of the same kind: monsters, animals, bats, fish. `cost` is optional and
-keeps a mob rare, as ghasts are in soul sand valleys. Weight 0 or `null` takes a mob out.
+```json
+{
+  "mobs": {},
+  "day": {
+    "minecraft:sheep": { "weight": 3, "group": { "min": 2, "max": 3 }, "limit": 6 },
+    "minecraft:cow": { "weight": 1 }
+  },
+  "night": { "minecraft:skeleton": { "group": { "min": 2 } } },
+  "nether": { "minecraft:ghast": { "cost": { "budget": 0.12, "charge": 0.7 } } },
+  "end": { "minecraft:enderman": { "weight": 10 } },
+  "animals": 0.1,
+  "elites": 0.5,
+  "families": { "minecraft:skeleton": 4 },
+  "boss": "slop_bosses:bula"
+}
+```
+
+- Each of `day`, `night`, `nether` and `end` is a **complete list**. A missing list uses `mobs`,
+  which works everywhere as before. If that is missing too, the dimension decides. An empty
+  object means none. Write `"life": { "mobs": {} }` to keep a land empty.
+- Night follows the game's sky darkness, even underground. The Nether and End use their own
+  lists around the clock. In other lands with fixed time the day list applies. Mobs already there
+  stay when the list changes. Structures with their own lists keep them.
+- `animals` (0 to 0.99, usually 0.1) is the chance to try a group of animals in a new chunk.
+  The game draws again after each group. The list at generation time applies.
+
+| Per mob | Default | What it does |
+|---|---|---|
+| `weight` | 10 | 0 to 10000. Among its kind, such as monsters or animals. Here three out of four daytime groups are sheep. Zero skips the entry. Use `null` to remove it from a shared list |
+| `group` | 1 to 4 | `min` and `max` from 1 to 64 inclusive. How many the game tries to place |
+| `limit` | none | 1 to 10000. Stop natural spawns of this type when this many are alive in the target chunk, at any height. In new chunks it counts animals placed during generation. Mobs may still walk in |
+| `cost` | none | The game's density limit, as for ghasts in soul sand valleys. Nearby mobs with a `charge` use up the `budget` sooner the nearer they are. Both numbers must be nonnegative |
+
+Light, ground, space, mob caps and each creature's own rules still apply. A failed attempt can
+leave a smaller group. Spawners, eggs and commands draw from none of these lists.
+
+**With Mob Affixes**, `elites` multiplies the chance of getting any tier. `families` multiplies
+it again for individual entity ids. Both factors default to 1 and take 0 to 100. Here a mob that
+usually has a 28% chance gets 14%, and a skeleton gets 56%. The chance stops at 100%.
+The proportions between tiers and the rules for unlocking them stay the same.
+
+**With Slop Bosses**, `boss` is an entity id. Bula gives a possible arrival site in a biome
+that names him three times the weight. He can still appear elsewhere. Naming him never summons
+him or changes how often he comes. A fixed event such as Celophane's landing has no site to pick.
+Both integrations are optional. Without the other mods these fields have no effect.
 
 ### `location`
 
@@ -431,7 +487,25 @@ A mob, block, feature, sound or particle that doesn't exist is only missing, and
 taking a mod out shouldn't take biomes with it.
 
 Files are read when the world starts. `/slop_biomes check` (operators) reads them again and lists what
-is wrong; after `/reload` it sees changed files. The world only takes them over with the next start.
+is wrong; after `/reload` it sees changed files. **The world only takes them over with the next
+start**: the game fixes its biomes when it loads, and neither `/reload` nor the mod can change them in
+a running world. `/slop_biomes reload` only says so, and the log does after every `/reload`.
+
+## Commands
+
+All are for operators.
+
+| Command | |
+|---|---|
+| `/slop_biomes list` | Every biome from files: whether new land of this world gets it and if not why, in which dimensions, how much or how rare, and in place of which of the game's biomes |
+| `/slop_biomes here` | The biome you stand in, the one the game had chosen there without us, and the file and data pack it comes from. It also says if the map of today has another one there, as in land made before a file changed |
+| `/slop_biomes nearest <biome> [within]` | Where the nearest land of one of ours is, with a place to click that teleports there. It looks 16384 blocks around you, or as far as you say, up to 65536, on a thread of its own, so the world runs on. No land is made for it. For the game's biomes use `/locate biome` |
+| `/slop_biomes map [blocks]` | The dimension as a picture, see [below](#the-map) |
+| `/slop_biomes check` | What is wrong with the files |
+| `/slop_biomes grow <thing> [seed]` | Put one [thing](#thing) on the ground here. Leave out the seed to try a new shape |
+
+`here` and `nearest` answer for the dimension you are in; for another one use
+`/execute in minecraft:the_nether run slop_biomes ...`.
 
 ## The map
 
@@ -466,11 +540,184 @@ finds it.
 shows sky, colors, particles and mobs. Ground and growth are made together with the land, so they
 don't change.
 
+## A new biome, from nothing
+
+This is Rust Heath, a dry heath in place of some plains and savannas, as `mine:rust_heath`. Steps 1 to
+4 were followed in the game to write this.
+
+**1. A data pack.** In a world's folder make `datapacks/my_biomes`, with the file `pack.mcmeta`:
+
+```json
+{ "pack": { "pack_format": 48, "description": "My biomes" } }
+```
+
+**2. The biome**, in `datapacks/my_biomes/data/mine/slop_biomes/biome/rust_heath.json`. `mine` and
+`rust_heath` are the two halves of its id.
+
+```json
+{
+  "ground": {
+    "top": "minecraft:coarse_dirt",
+    "below": "minecraft:dirt",
+    "cliff": "minecraft:terracotta",
+    "patches": { "minecraft:red_sand": { "share": 0.25, "size": 16, "edge": "frayed" } }
+  },
+  "growth": {
+    "base": "slop_biomes:overworld",
+    "features": {
+      "minecraft:patch_dead_bush_badlands": "vegetal_decoration",
+      "minecraft:forest_rock": "local_modifications"
+    }
+  },
+  "mood": { "sky": "#a08a7a", "fog": "#b59c86", "grass": "#8a6a3a", "precipitation": false },
+  "life": "slop_biomes:overworld_night",
+  "location": {
+    "minecraft:overworld": {
+      "instead_of": { "minecraft:plains": true, "minecraft:savanna": true },
+      "share": 0.15
+    }
+  }
+}
+```
+
+`growth` builds on the mod's own `slop_biomes:overworld`, which brings caves, ores and springs.
+
+**3. Its tags**, so that the game counts it to the Overworld, in
+`datapacks/my_biomes/data/minecraft/tags/worldgen/biome/is_overworld.json`:
+
+```json
+{ "values": [{ "id": "mine:rust_heath", "required": false }] }
+```
+
+**4. Start the world** again (or the server: its world folder is `world`). Then, as an operator:
+
+```
+/slop_biomes check                      "1 of 1 biomes from files can be used", or what is wrong
+/slop_biomes list                       mine:rust_heath: used
+/slop_biomes nearest mine:rust_heath    where it is, with [Teleport] to click
+/slop_biomes here                       once there: it, the game's choice, and your file
+```
+
+Click `[Teleport]`, and you stand in it. In a world you had before, only land that nobody has visited
+gets it, so go far enough. `/slop_biomes map` shows how much land it got.
+
+**5. Change and look again.** After a change to the files, `/slop_biomes check` says at once if they are
+right, and the world takes them over when it is started again. Land that was made stays as it was.
+
+## Judging a biome
+
+**Pictures.** In this project, one command opens a new world, finds the biome, draws the map around it
+and takes four pictures from the real game, in the middle, across the border, from above and at night:
+
+```sh
+./gradlew :testbed:runBossShots -Pbiome=slop_biomes_example:grey_wood
+```
+
+For a biome of your own pack, put the pack's folder into `testbed/run/shots/datapacks/` and add
+`-Ppacks=file/my_biomes`. The pictures are in `testbed/run/shots/screenshots`, named after the biome:
+`rust_heath_map.png`, `rust_heath_middle.png` and so on. The world's seed is always 1, so the same
+files give the same spots, and pictures from before and after a change can be laid side by side. It
+needs a screen, or Xvfb. In a longer script for the picture tool the step is `biome <id>`, and
+`packs <ids>` switches packs on.
+
+To compare Grey Wood at the same spots, run without a shader pack. These are the steps for
+`BossShots` and `BiomeShots`. The switch only changes the running client. The integrated server
+keeps the example pack and the game still draws the ordinary biome in both sets.
+
+```sh
+./gradlew :testbed:runBossShots -Pshots='5 biome_client off;10 biome slop_biomes_example:grey_wood plain;15 biome_client on;20 biome slop_biomes_example:grey_wood extra'
+```
+
+The script waits for each set to finish. Compare `plain_border.png` with `extra_border.png`
+and `plain_middle.png` with `extra_middle.png` in `testbed/run/shots/screenshots/`.
+
+**Time.** How long a chunk takes with and without each biome, for all of them or for one:
+
+```sh
+./gradlew :mods:biomes:runBiomeTimes
+./gradlew :mods:biomes:runBiomeTimes -Pbiome=slop_biomes_example:grey_wood
+```
+
+It starts a server with the biomes of the examples and the tests, and every dimension a second time
+under an id that no biome names: the same seed makes the same land there, without ours. In up to six
+lands of each biome it makes 8 x 8 chunks on both sides and writes the table to
+`mods/biomes/build/run/times/biome_times.txt`. It is run by hand and fails nothing. To time a biome of
+your own, put it into the test data for the run.
+
+**Don't trust small differences.** These runs were made before the ground got its shares and patches, so
+the numbers only show how far runs differ. Three runs on a computer that was busy with other builds, as
+milliseconds on the clock for a chunk, with the biome and without it. Runs 2 and 3 were equal; run 1
+still kept the chunks of earlier squares in memory, which the game ran out of when it stopped.
+
+| | Run 1 | Run 2 | Run 3 |
+|---|---|---|---|
+| Grey Wood | 65 / 66 | 133 / 118 | 123 / 114 |
+| Grey Moor | 71 / 73 | 112 / 109 | 113 / 122 |
+| Ash | 27 / 29 | 48 / 51 | 87 / 102 |
+
+Between the two equal runs the same number moved by up to 1.8 times (Ash, 48 and 87), and run 1 was
+three times as fast as run 3 there. Processor time wasn't much steadier. Within one run, with and without
+were 15 % apart at most, in both directions for Grey Wood and Grey Moor. So
+these three cost nothing that such a computer can show. Compare the two columns of one run only, on a
+computer that does nothing else, and run it twice.
+
+## Speed
+
+The original run timed the `FEATURES` step after the terrain and its neighbors were ready.
+That includes the game's own decoration. Each entry is the median wall time per chunk over
+five rounds of 100 chunks, with one chunk worker on a busy computer.
+
+| Land | ms per chunk |
+|---|---:|
+| Bare land, two dimensions | 0.4 to 0.6 |
+| Minecraft forest | 4.8 |
+| Minecraft dark forest | 6.5 |
+| Rust Wood (dense test forest) | 4.6 |
+| Grey Wood (sparse test forest) | 4.6 |
+| Giants before the leaf change | 11.8 |
+| Giants after the leaf change | **TODO — measure again** |
+
+Both test forests took the same time at different densities. The block warning is a guide.
+These measurements don't establish a threshold for slow generation.
+
+To repeat the giants measurement, run
+
+```sh
+./gradlew :mods:biomes:runBiomeTimes -Pbiome=slop_biomes_test:giants
+```
+
+This test biome has no location. The timer gives it a dimension of its own, skips two warm-up
+rounds and writes the rounds, median and separate block estimates to
+`mods/biomes/build/run/times/biome_times.txt`.
+
 ## Players without the mod
 
 They can join and see the sky, colors, particles and sounds of each biome, as the server sends all
 of that at login, in full. The mod adds nothing to any list that the game compares with the player's.
-What they don't get is the biome's name in words, only its id.
+Only a client that accepts `slop_biomes:atmosphere` gets the extra settings. Without the mod or
+a translation pack the player also gets only the biome's id as its name.
+
+## First visits
+
+`io.github.virtuouz.slop.biomes.api.BiomeEvents.FIRST_VISIT` is a Fabric event on the server.
+It gives listeners the `ServerPlayer` and the `Holder<Biome>`, including its id and tags. The first
+tick standing in a loaded biome counts, including at login and in the game's biomes. Each id counts
+once per player across the dimensions of a save. The record stays with the player through death
+and restarts. Visits before the server installed Slop Biomes are unknown.
+
+A mod can keep its listener in a separate class loaded only when Fabric reports
+`isModLoaded("slop_biomes")`. In that class, for example:
+
+```java
+BiomeEvents.FIRST_VISIT.register((player, biome) -> {
+    ResourceLocation id = biome.unwrapKey().orElseThrow().location();
+    // The listener can use the id, biome tags and the player's current position here.
+});
+```
+
+The signal itself shows nothing. Slop Titles still notices biomes on the player's side, waits as
+long as its trigger says and checks its own history. There is no second card. A server listener
+such as Slop Events can act without Titles or a mod on the player's side.
 
 ## Taking biomes out
 
@@ -518,8 +765,10 @@ checkerboards and mods with a kind of biome source of their own stay as they are
 - `build/Joining` waits until the game has read all registries of a world and hasn't closed them yet.
   There `Assembler` reads the files, `Parts` lays them over each other, and `Maker` turns them into
   ordinary biomes. The files themselves are in no registry.
-- `OwnBiome` hangs on the game's `Biome` and has what that can't hold: the ground, `places` and
-  `location`. `SlopBiomes.placeable` lists those that new land may get.
+- `OwnBiome` hangs on the game's `Biome` and holds the ground, `places`, `location` and `mood.client`.
+  `SlopBiomes.placeable` lists those that new land may get.
+- `AtmosphereMessage` sends the additions at login. `BiomesClient` samples the camera's biome once
+  per client tick and `Blend` eases the effects over time. Rendering uses the values already found.
 - `layer/Layer` answers for each 4 x 4 x 4 blocks whether one of ours takes the place of the game's
   choice. `Areas` cuts the dimension into irregular areas, each of which draws a number. `Shares` says
   for each kind of land who has which number. A rare biome has places instead: one area in each square
@@ -535,24 +784,25 @@ checkerboards and mods with a kind of biome source of their own stay as they are
 - A chunk is made before its neighbors, so the ground can't ask what is beside it. That is why pools
   lie level with the sea, and why the sides of islands and the Nether's walls are `rock`, the whole
   inside, and not only what shows.
+- `LifeMaker` builds the lists once. `SpawnTables` keeps them on the biome's spawn settings. The
+  chunk generator uses the same entries for drawing and checking a group. The natural spawner
+  also looks up density costs and animals for new chunks there. `CoreLife` shares preferences
+  when another mod brings Slop Core 0.37.0 or newer.
 - `GrowthOrder` is the one order for all growth.
-- `growth/Grower` lets things grow in a chunk, after lakes, ores and structures and before the game's
-  own trees and grass. They are no features of the game, so nothing the game grows gets another number.
-  `Spots` finds the places from the seed alone, `shape/` makes the blocks of a thing without knowing the
-  game, `Palette` says which blocks these are, and `Writer` puts them into the world.
-- Chunks may be made in any order. So nothing is decided by blocks that a neighbor may have written:
-  `BareLand` notes the heights of a chunk before anything grows, and is saved with it while it is half
-  made. Of two blocks for one place the same one always wins.
-- A chunk may only write into its direct neighbors. A thing of up to 16 blocks to each side is written
-  by the chunk it stands in. A larger one is written by nine chunks together, each its own part. All of
-  them work it out alone, from what all of them can see: the noted land of the middle chunk, the
-  dimension's noise around it (`HeightGuess`) and the structures near by.
-  That the middle chunk has a note also says that none of the nine had grown before: the game only lets
-  a chunk grow once the land of its neighbors is made. In a world that ran without this mod, or with a
-  version that didn't know of things, a chunk left half made has no note. No large thing stands in it
-  then, rather than half of one. The game never finishes a chunk before its neighbors have grown, so
-  nobody writes into a finished one. One case remains: if the files change, or the mod is taken out,
-  while chunks are half made, what stands at the edge of the explored land can stay a half.
+- `growth/Grower` runs before the game's vegetation. The new shapes take no feature numbers.
+  `Spots` picks candidates from the seed, `shape/` draws them, `Palette` chooses block states
+  and `Writer` settles overlaps.
+- `BareLand` records heights after carving so neighbors can see the same ground regardless of
+  generation order. Only unfinished chunks save it.
+- A chunk can write one chunk beyond its borders. It handles things with a reach of up to 16
+  blocks alone. For larger shapes, nine chunks share the work. They use the middle chunk's
+  recorded terrain and `HeightGuess` beyond it. If an old middle chunk lacks that record, they
+  skip the large shape. Changing packs or removing the mod while chunks are unfinished can
+  still leave a partial shape at the edge of explored land.
 - A new part of the format gets a record with a codec in `data/` and a line in `PartKind`.
 
-`./gradlew :mods:biomes:test :mods:biomes:runGameTest` runs the tests.
+`./gradlew :mods:biomes:test :mods:biomes:runGameTest` runs the tests without the core.
+`:testbed:runGameTest` counts the same [residents](src/gametest/resources/data/slop_biomes_test/slop_biomes/life/residents.json)
+with Mob Affixes. For a share *p* in *n* independent draws, the expected count is *np* and
+the variance is *np(1 − p)*. The tests allow five standard deviations either way and fix the seeds.
+For elites, *n* is the count of that family.

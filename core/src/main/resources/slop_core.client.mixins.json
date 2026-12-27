@@ -4,7 +4,9 @@
   "compatibilityLevel": "JAVA_21",
   "client": [
     "BagModelMixin",
-    "GuiNameColorMixin"
+    "GlowingQuadMixin",
+    "GuiNameColorMixin",
+    "RenderSystemAccessor"
   ],
   "injectors": {
     "defaultRequire": 1

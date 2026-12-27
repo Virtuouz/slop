@@ -102,7 +102,9 @@ final class Spots {
     private boolean inGrove(int x, int z) {
         return kind.stand()
                 .groves()
-                .map(grove -> groves.at(x / grove.size(), z / grove.size()) < grove.share())
+                .map(grove ->
+                        grove.share() == 1
+                                || groves.at(x / grove.size(), z / grove.size()) < grove.share())
                 .orElse(true);
     }
 

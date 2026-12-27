@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "id": "slop_titles_test",
+  "version": "1.0.0",
+  "name": "Slop Titles tests",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["io.github.virtuouz.slop.titles.test.TestKind"],
+    "fabric-gametest": ["io.github.virtuouz.slop.titles.test.TitlesGameTest"]
+  }
+}

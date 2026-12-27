@@ -1,7 +1,5 @@
 package io.github.virtuouz.slop.bosses.reset;
 
-import com.google.gson.JsonParser;
-import io.github.virtuouz.slop.bosses.placed.PlacedBlocks;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
 import it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet;
@@ -13,34 +11,23 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.TreeMap;
 import java.util.function.LongSupplier;
+import java.util.function.UnaryOperator;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.TagKey;
-import net.minecraft.world.Container;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.entity.decoration.ArmorStand;
-import net.minecraft.world.entity.decoration.ItemFrame;
-import net.minecraft.world.entity.item.ItemEntity;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.ChestBlock;
-import net.minecraft.world.level.block.LecternBlock;
-import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.world.level.block.entity.CampfireBlockEntity;
-import net.minecraft.world.level.block.entity.LecternBlockEntity;
-import net.minecraft.world.level.block.entity.ShulkerBoxBlockEntity;
 import net.minecraft.world.level.block.piston.PistonBaseBlock;
 import net.minecraft.world.level.block.piston.PistonHeadBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -84,11 +71,7 @@ final class ResetJob {
 
     private final ServerLevel level;
     private final ArenaArea area;
-    private final ResetMode mode;
-    private final List<String> staysNames;
-    private final BlockSet stays;
-    private final List<ArenaPlace.Test> belongs = new ArrayList<>();
-    private final List<ArenaPlace.Test> belongingEntities = new ArrayList<>();
+    private final ArenaRules rules;
     private final boolean dry;
     private final Sweep sweep;
     private final LongLinkedOpenHashSet targets;
@@ -109,40 +92,27 @@ final class ResetJob {
     private final Map<ResourceLocation, Long> blocks = new TreeMap<>();
     private final Map<ResourceLocation, Long> entities = new TreeMap<>();
     private final LongOpenHashSet givenUp = new LongOpenHashSet();
-    private long containers;
-    private long stacks;
+    private final Contents contents;
     private int notLoaded;
     private int ticks;
     private long totalNanos;
     private long maxTickNanos;
-    private int stackQuota;
 
     ResetJob(
             ServerLevel level,
-            ArenaArea area,
-            ResetMode mode,
-            List<String> staysNames,
+            ArenaRules rules,
             LongLinkedOpenHashSet targets,
             int notLoaded,
             Sweep sweep,
             boolean dry) {
         this.level = level;
-        this.area = area;
-        this.mode = mode;
-        this.staysNames = staysNames;
-        this.stays = BlockSet.parse(staysNames, "always_stays");
+        this.rules = rules;
+        area = rules.area();
+        contents = new Contents(level, UnaryOperator.identity());
         this.targets = targets;
         this.notLoaded = notLoaded;
         this.sweep = sweep;
         this.dry = dry;
-        stays.checkTags("always_stays");
-        for (ArenaArea.BlockRule rule : area.belongs) {
-            rule.blocks().checkTags(area.id() + ".belongs");
-            belongs.add(rule.where() == null ? null : rule.where().in(level));
-        }
-        for (ArenaArea.EntityRule rule : area.belongingEntities) {
-            belongingEntities.add(rule.where() == null ? null : rule.where().in(level));
-        }
         for (long chunk : targets) {
             tilesOf(new ChunkPos(chunk));
         }
@@ -193,7 +163,7 @@ final class ResetJob {
     void tick(double millis, int maxStacks) {
         long start = clock.getAsLong();
         long deadline = start + (long) (millis * 1_000_000);
-        stackQuota = maxStacks;
+        contents.allow(maxStacks);
         ticks++;
         waiting = false;
         PathNotices.afterwards(level, () -> walk(deadline));
@@ -306,26 +276,10 @@ final class ResetJob {
     }
 
     private boolean goes(LevelChunk chunk, BlockPos pos, BlockState state) {
-        if (stays.matches(state)) {
-            return false;
-        }
         if (pass == 0 && !dry && sweep.last().filter(state::is).isPresent()) {
             return false;
         }
-        if (PlacedBlocks.isPlaced(chunk, pos)) {
-            return true;
-        }
-        if (mode != ResetMode.EVERYTHING) {
-            return false;
-        }
-        for (int i = 0; i < area.belongs.size(); i++) {
-            ArenaPlace.Test where = belongs.get(i);
-            if (area.belongs.get(i).blocks().matches(state)
-                    && (where == null || where.contains(pos.getX(), pos.getY(), pos.getZ()))) {
-                return false;
-            }
-        }
-        return true;
+        return rules.goes(chunk, pos, state);
     }
 
     /** The other half of a door, bed, tall plant, double chest or extended piston, or null. */
@@ -380,17 +334,17 @@ final class ResetJob {
                 return true;
             }
             otherState = level.getBlockState(other);
-            if (stays.matches(otherState)) {
+            if (rules.stays(otherState)) {
                 return true;
             }
         }
         if (dry) {
             count(state);
-            countContents(pos);
+            contents.count(pos);
             return true;
         }
         // A double chest goes at once, so both are emptied first.
-        if (!empty(pos, state) || other != null && !empty(other, otherState)) {
+        if (!contents.empty(pos, state) || other != null && !contents.empty(other, otherState)) {
             return false;
         }
         if (other == null) {
@@ -415,110 +369,6 @@ final class ResetJob {
         blocks.merge(BuiltInRegistries.BLOCK.getKey(state.getBlock()), 1L, Long::sum);
     }
 
-    private void countContents(BlockPos pos) {
-        BlockEntity found = level.getBlockEntity(pos);
-        long held = 0;
-        if (found instanceof Container container) {
-            for (int slot = 0; slot < container.getContainerSize(); slot++) {
-                held += container.getItem(slot).isEmpty() ? 0 : 1;
-            }
-            // Keeps them, and drops as one.
-            if (found instanceof ShulkerBoxBlockEntity) {
-                held = Math.min(held, 1);
-            }
-            containers++;
-        } else if (found instanceof LecternBlockEntity lectern) {
-            held = lectern.getBook().isEmpty() ? 0 : 1;
-            containers++;
-        } else if (found instanceof CampfireBlockEntity campfire) {
-            held = campfire.getItems().stream().filter(stack -> !stack.isEmpty()).count();
-            containers++;
-        }
-        stacks += held;
-    }
-
-    /**
-     * Drops what a block holds, as far as this tick's share goes. What has dropped is no longer in
-     * the block, so it can't drop twice.
-     */
-    private boolean empty(BlockPos pos, BlockState state) {
-        BlockEntity found = level.getBlockEntity(pos);
-        if (found == null) {
-            return true;
-        }
-        Vec3 at = Vec3.atCenterOf(pos);
-        boolean holds = false;
-        if (found instanceof ShulkerBoxBlockEntity box) {
-            if (!box.isEmpty()) {
-                if (stackQuota == 0) {
-                    return false;
-                }
-                Block.getDrops(state, level, pos, box).forEach(stack -> drop(at, stack));
-                box.clearContent();
-                holds = true;
-            }
-        } else if (found instanceof Container container) {
-            for (int slot = 0; slot < container.getContainerSize(); slot++) {
-                if (!container.getItem(slot).isEmpty()) {
-                    if (stackQuota == 0) {
-                        container.setChanged();
-                        return false;
-                    }
-                    drop(at, container.removeItemNoUpdate(slot));
-                    holds = true;
-                }
-            }
-        } else if (found instanceof LecternBlockEntity lectern) {
-            if (!lectern.getBook().isEmpty()) {
-                if (stackQuota == 0) {
-                    return false;
-                }
-                drop(at, lectern.getBook().copy());
-                lectern.clearContent();
-                LecternBlock.resetBookState(null, level, pos, level.getBlockState(pos), false);
-                holds = true;
-            }
-        } else if (found instanceof CampfireBlockEntity campfire) {
-            List<ItemStack> items = campfire.getItems();
-            for (int slot = 0; slot < items.size(); slot++) {
-                if (!items.get(slot).isEmpty()) {
-                    if (stackQuota == 0) {
-                        return false;
-                    }
-                    drop(at, items.set(slot, ItemStack.EMPTY));
-                    holds = true;
-                }
-            }
-        }
-        if (holds) {
-            found.setChanged();
-            containers++;
-        }
-        return true;
-    }
-
-    private void drop(Vec3 at, ItemStack stack) {
-        if (!stack.isEmpty()) {
-            ItemEntity item = new ItemEntity(level, at.x, at.y, at.z, stack, 0, 0, 0);
-            item.setDefaultPickUpDelay();
-            level.addFreshEntity(item);
-            stackQuota--;
-            stacks++;
-        }
-    }
-
-    private boolean belongs(Entity entity) {
-        BlockPos pos = entity.blockPosition();
-        for (int i = 0; i < area.belongingEntities.size(); i++) {
-            ArenaPlace.Test where = belongingEntities.get(i);
-            if (area.belongingEntities.get(i).entity() == entity.getType()
-                    && (where == null || where.contains(pos.getX(), pos.getY(), pos.getZ()))) {
-                return true;
-            }
-        }
-        return false;
-    }
-
     /** Before the blocks, or what hangs on them would break into items. */
     private boolean removeEntities(Tile tile) {
         // A reset looks one column further, for what hangs on this piece from beside it.
@@ -538,19 +388,18 @@ final class ResetJob {
                         entity -> {
                             BlockPos pos = entity.blockPosition();
                             return !entity.isRemoved()
-                                    && area.removesEntities.contains(entity.getType())
+                                    && rules.goes(entity)
                                     && pos.getX() >= tile.x() - beside
                                     && pos.getX() < tile.x() + TILE + beside
                                     && pos.getZ() >= tile.z() - beside
                                     && pos.getZ() < tile.z() + TILE + beside
                                     && area.contains(pos.getX(), pos.getY(), pos.getZ())
-                                    && targets.contains(ChunkPos.asLong(pos))
-                                    && !belongs(entity);
+                                    && targets.contains(ChunkPos.asLong(pos));
                         });
         for (Entity entity : found) {
             if (dry) {
-                countContents(entity);
-            } else if (!empty(entity)) {
+                contents.count(entity);
+            } else if (!contents.empty(entity)) {
                 return false;
             } else {
                 entity.ejectPassengers();
@@ -561,62 +410,14 @@ final class ResetJob {
         return true;
     }
 
-    private void countContents(Entity entity) {
-        if (entity instanceof Container container) {
-            containers++;
-            for (int slot = 0; slot < container.getContainerSize(); slot++) {
-                stacks += container.getItem(slot).isEmpty() ? 0 : 1;
-            }
-        } else if (entity instanceof ArmorStand stand) {
-            for (EquipmentSlot slot : EquipmentSlot.values()) {
-                stacks += stand.getItemBySlot(slot).isEmpty() ? 0 : 1;
-            }
-        } else if (entity instanceof ItemFrame frame && !frame.getItem().isEmpty()) {
-            stacks++;
-        }
-    }
-
-    private boolean empty(Entity entity) {
-        if (entity instanceof Container container) {
-            for (int slot = 0; slot < container.getContainerSize(); slot++) {
-                if (!container.getItem(slot).isEmpty()) {
-                    if (stackQuota == 0) {
-                        return false;
-                    }
-                    drop(entity.position(), container.removeItemNoUpdate(slot));
-                }
-            }
-            containers++;
-        } else if (entity instanceof ArmorStand stand) {
-            for (EquipmentSlot slot : EquipmentSlot.values()) {
-                ItemStack worn = stand.getItemBySlot(slot);
-                if (!worn.isEmpty()) {
-                    if (stackQuota == 0) {
-                        return false;
-                    }
-                    stand.setItemSlot(slot, ItemStack.EMPTY);
-                    drop(entity.position(), worn);
-                }
-            }
-        } else if (entity instanceof ItemFrame frame && !frame.getItem().isEmpty()) {
-            if (stackQuota == 0) {
-                return false;
-            }
-            ItemStack shown = frame.getItem().copy();
-            frame.setItem(ItemStack.EMPTY);
-            drop(entity.position(), shown);
-        }
-        return true;
-    }
-
     ResetReport report() {
         return new ResetReport(
                 area.id(),
-                mode,
+                rules.mode(),
                 new TreeMap<>(blocks),
                 new TreeMap<>(entities),
-                containers,
-                stacks,
+                contents.containers,
+                contents.stacks,
                 targets.size(),
                 notLoaded,
                 givenUp.size(),
@@ -626,13 +427,7 @@ final class ResetJob {
     }
 
     CompoundTag save() {
-        CompoundTag tag = new CompoundTag();
-        tag.putString("area", area.id().toString());
-        tag.putString("rules", area.json());
-        tag.putString("mode", mode.getSerializedName());
-        ListTag names = new ListTag();
-        staysNames.forEach(name -> names.add(StringTag.valueOf(name)));
-        tag.put("stays", names);
+        CompoundTag tag = rules.save();
         tag.putLongArray("chunks", targets.toLongArray());
         ListTag path = new ListTag();
         for (Vec3 point : sweep.path()) {
@@ -656,8 +451,8 @@ final class ResetJob {
         tag.put("blocks", save(blocks));
         tag.put("entities", save(entities));
         tag.putLongArray("given_up", new LongArrayList(givenUp).toLongArray());
-        tag.putLong("containers", containers);
-        tag.putLong("stacks", stacks);
+        tag.putLong("containers", contents.containers);
+        tag.putLong("stacks", contents.stacks);
         tag.putInt("not_loaded", notLoaded);
         tag.putInt("ticks", ticks);
         return tag;
@@ -678,18 +473,9 @@ final class ResetJob {
      *     mod was removed
      */
     static ResetJob load(ServerLevel level, CompoundTag tag) {
-        ArenaArea area =
-                ArenaArea.parse(
-                        ResourceLocation.parse(tag.getString("area")),
-                        JsonParser.parseString(tag.getString("rules")));
-        ResetMode mode = null;
-        for (ResetMode value : ResetMode.values()) {
-            if (value.getSerializedName().equals(tag.getString("mode"))) {
-                mode = value;
-            }
-        }
-        if (mode == null || mode == ResetMode.OFF) {
-            throw new IllegalStateException("unknown mode " + tag.getString("mode"));
+        ArenaRules rules = ArenaRules.load(level, tag);
+        if (rules.off()) {
+            throw new IllegalStateException("a reset with mode off");
         }
         List<Vec3> path = new ArrayList<>();
         for (Tag entry : tag.getList("path", Tag.TAG_COMPOUND)) {
@@ -699,11 +485,7 @@ final class ResetJob {
         ResetJob job =
                 new ResetJob(
                         level,
-                        area,
-                        mode,
-                        tag.getList("stays", Tag.TAG_STRING).stream()
-                                .map(Tag::getAsString)
-                                .toList(),
+                        rules,
                         new LongLinkedOpenHashSet(tag.getLongArray("chunks")),
                         tag.getInt("not_loaded"),
                         new Sweep(
@@ -722,8 +504,8 @@ final class ResetJob {
         for (long chunk : tag.getLongArray("given_up")) {
             job.givenUp.add(chunk);
         }
-        job.containers = tag.getLong("containers");
-        job.stacks = tag.getLong("stacks");
+        job.contents.containers = tag.getLong("containers");
+        job.contents.stacks = tag.getLong("stacks");
         job.ticks = tag.getInt("ticks");
         return job;
     }

@@ -89,7 +89,35 @@ public final class Gait {
             double rise,
             double landing,
             double sneak,
-            double sprint) {}
+            double sprint) {
+        /**
+         * The same with less of the walking.
+         *
+         * @param part how much of it is left, 0 to 1
+         */
+        public Step walking(double part) {
+            return part >= 1
+                    ? this
+                    : new Step(
+                            front,
+                            rear,
+                            frontTurn,
+                            rearTurn,
+                            frontLift,
+                            rearLift,
+                            moving * Math.max(0, part),
+                            swing,
+                            speed,
+                            forward,
+                            drop,
+                            bounce,
+                            air,
+                            rise,
+                            landing,
+                            sneak,
+                            sprint);
+        }
+    }
 
     /**
      * Once a tick.

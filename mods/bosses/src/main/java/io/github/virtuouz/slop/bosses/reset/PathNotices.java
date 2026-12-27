@@ -31,7 +31,7 @@ public final class PathNotices {
     private PathNotices() {}
 
     /** Does work that changes many blocks of a world, and then tells its mobs. */
-    static void afterwards(ServerLevel level, Runnable work) {
+    public static void afterwards(ServerLevel level, Runnable work) {
         holding = level;
         changed = false;
         minX = minY = minZ = Integer.MAX_VALUE;

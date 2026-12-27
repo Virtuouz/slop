@@ -1,0 +1,7 @@
+{
+  "kind": "abandoned",
+  "damage": 0.55,
+  "light": 0,
+  "mobs": [{ "id": "minecraft:cave_spider" }],
+  "loot": [{ "id": "minecraft:chests/abandoned_mineshaft" }]
+}

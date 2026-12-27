@@ -7,6 +7,7 @@ import static io.github.virtuouz.slop.armor.test.TestArmor.withPlayer;
 import com.mojang.datafixers.util.Pair;
 import io.github.virtuouz.slop.armor.SlopArmor;
 import io.github.virtuouz.slop.armor.impl.Armor;
+import io.github.virtuouz.slop.armor.impl.ArmorBase;
 import io.github.virtuouz.slop.armor.impl.ArmorRegistries;
 import io.github.virtuouz.slop.armor.impl.ArmorRoll;
 import io.github.virtuouz.slop.armor.impl.ArmorRoller;
@@ -32,6 +33,7 @@ import net.minecraft.network.protocol.game.ClientboundSetEquipmentPacket;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
@@ -117,6 +119,10 @@ public final class ArmorRollGameTest implements FabricGameTest {
                         .getFirst()
                         .getSecond();
         helper.assertTrue(ArmorRoll.read(seen).equals(ArmorRoll.read(stack)), "Others see " + seen);
+        helper.assertTrue(
+                Armor.score(seen).equals(Armor.score(stack))
+                        && seen.getMaxDamage() == stack.getMaxDamage(),
+                "Numbers changed on the wire");
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
@@ -360,6 +366,59 @@ public final class ArmorRollGameTest implements FabricGameTest {
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
+    public void smithingChangesTheMaterialAndTheAnvilKeepsTheBase(GameTestHelper helper) {
+        withPlayer(
+                helper,
+                player -> {
+                    player.getRandom().setSeed(332);
+                    ItemStack diamond =
+                            rolled(
+                                    Items.DIAMOND_BOOTS,
+                                    "{rarity:'slop_armor:common',base:{score:2.1d,factor:1.05d}}");
+                    diamond.setDamageValue(13);
+                    same(helper, diamond);
+                    ItemStack upgraded =
+                            smith(
+                                    helper,
+                                    player,
+                                    Items.NETHERITE_UPGRADE_SMITHING_TEMPLATE,
+                                    diamond,
+                                    Items.NETHERITE_INGOT);
+                    ArmorBase base = ArmorRoll.read(upgraded).orElseThrow().base().orElseThrow();
+                    helper.assertTrue(base.equals(ArmorBase.of(3, 1.05)), "Upgraded to " + base);
+                    helper.assertTrue(
+                            upgraded.getMaxDamage() == Math.round(481 * 1.05)
+                                    && upgraded.getDamageValue() == 13,
+                            "Wear");
+                    helper.assertTrue(
+                            Armor.score(upgraded).orElseThrow()
+                                    > Armor.score(diamond).orElseThrow(),
+                            "Score did not rise");
+                    same(helper, upgraded);
+
+                    helper.setBlock(AT, Blocks.ANVIL);
+                    AnvilMenu anvil = new AnvilMenu(1, player.getInventory(), at(helper));
+                    anvil.getSlot(0).set(upgraded.copy());
+                    anvil.getSlot(1).set(new ItemStack(Items.AMETHYST_SHARD, 8));
+                    ItemStack preview = anvil.getSlot(AnvilMenu.RESULT_SLOT).getItem();
+                    helper.assertTrue(
+                            ArmorRoll.read(preview).orElseThrow().base().orElseThrow().equals(base),
+                            "Preview lost base");
+                    anvil.clicked(AnvilMenu.RESULT_SLOT, 0, ClickType.PICKUP, player);
+                    ItemStack rerolled = anvil.getCarried();
+                    helper.assertTrue(
+                            ArmorRoll.read(rerolled)
+                                    .orElseThrow()
+                                    .base()
+                                    .orElseThrow()
+                                    .equals(base),
+                            "Rerolled base");
+                    same(helper, rerolled);
+                });
+        helper.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
     public void onlyTheStrongestBossesAddRaisedArmor(GameTestHelper helper) {
         var level = helper.getLevel();
         LootRequests.register(
@@ -368,10 +427,10 @@ public final class ArmorRollGameTest implements FabricGameTest {
                         request.type().isPresent() || request.named().isPresent()
                                 ? List.of()
                                 : List.of(new ItemStack(Items.STICK)));
+        RandomSource random = RandomSource.create(332);
         int added = 0;
         for (int i = 0; i < 4000; i++) {
-            List<ItemStack> reward =
-                    LootRequests.create(request(170, 265), level, null, level.getRandom());
+            List<ItemStack> reward = LootRequests.create(request(170, 265), level, null, random);
             helper.assertTrue(reward.getFirst().is(Items.STICK), "The weapon is gone");
             for (ItemStack extra : reward.subList(1, reward.size())) {
                 added++;
@@ -380,8 +439,7 @@ public final class ArmorRollGameTest implements FabricGameTest {
                         "Added " + extra);
             }
             helper.assertTrue(
-                    LootRequests.create(request(145, 210), level, null, level.getRandom()).size()
-                            == 1,
+                    LootRequests.create(request(145, 210), level, null, random).size() == 1,
                     "A weaker boss added armor");
         }
         // One in ten; so far off by chance is one in many millions.
@@ -395,7 +453,7 @@ public final class ArmorRollGameTest implements FabricGameTest {
                                         Optional.of(TestArmor.id("nobody_has_this"))),
                                 level,
                                 null,
-                                level.getRandom())
+                                random)
                         .isEmpty(),
                 "A named weapon nobody has was answered with armor");
         for (String type : List.of("head", "chest", "legs", "feet")) {
@@ -407,7 +465,7 @@ public final class ArmorRollGameTest implements FabricGameTest {
                                             Optional.empty(),
                                             Optional.empty()),
                                     level.registryAccess(),
-                                    level.getRandom())
+                                    random)
                             .orElseThrow();
             helper.assertTrue(
                     Armor.slot(made).orElseThrow().getName().equals(type), type + ": " + made);
@@ -422,18 +480,26 @@ public final class ArmorRollGameTest implements FabricGameTest {
 
     @GameTest(template = EMPTY_STRUCTURE)
     public void deepChestsHoldRaisedArmorNowAndThen(GameTestHelper helper) {
+        RandomSource random = RandomSource.create(332);
         ItemStack found =
-                items(helper, ResourceKey.create(Registries.LOOT_TABLE, SlopArmor.id("deep")))
+                items(
+                                helper,
+                                ResourceKey.create(Registries.LOOT_TABLE, SlopArmor.id("deep")),
+                                random)
                         .getFirst();
         helper.assertTrue(
-                Armor.tier(found) >= 4 && Armor.rarityOf(found).isPresent(), "Found " + found);
+                new ScoreRange(160, 165).contains(Armor.score(found).orElseThrow())
+                        && Armor.rarityOf(found).isPresent()
+                        && ArmorRoll.read(found).orElseThrow().base().orElseThrow().factor()
+                                <= 1.04,
+                "Found " + found);
         int raised = 0;
         for (int i = 0; i < 5000; i++) {
-            for (ItemStack stack : items(helper, BuiltInLootTables.ANCIENT_CITY)) {
-                raised += Armor.tier(stack) >= 4 ? 1 : 0;
+            for (ItemStack stack : items(helper, BuiltInLootTables.ANCIENT_CITY, random)) {
+                raised += new ScoreRange(160, 165).contains(Armor.score(stack).orElse(0)) ? 1 : 0;
             }
-            for (ItemStack stack : items(helper, BuiltInLootTables.SIMPLE_DUNGEON)) {
-                helper.assertTrue(Armor.tier(stack) < 4, "In a dungeon: " + stack);
+            for (ItemStack stack : items(helper, BuiltInLootTables.SIMPLE_DUNGEON, random)) {
+                helper.assertTrue(Armor.score(stack).orElse(0) < 160, "In a dungeon: " + stack);
             }
         }
         // One in a hundred.
@@ -459,11 +525,15 @@ public final class ArmorRollGameTest implements FabricGameTest {
     }
 
     private static ItemStack chest(GameTestHelper helper, String name) {
-        return items(helper, ResourceKey.create(Registries.LOOT_TABLE, TestArmor.id(name)))
+        return items(
+                        helper,
+                        ResourceKey.create(Registries.LOOT_TABLE, TestArmor.id(name)),
+                        RandomSource.create(332))
                 .getFirst();
     }
 
-    private static List<ItemStack> items(GameTestHelper helper, ResourceKey<LootTable> key) {
+    private static List<ItemStack> items(
+            GameTestHelper helper, ResourceKey<LootTable> key, RandomSource random) {
         return helper.getLevel()
                 .getServer()
                 .reloadableRegistries()
@@ -473,6 +543,7 @@ public final class ArmorRollGameTest implements FabricGameTest {
                                 .withParameter(
                                         LootContextParams.ORIGIN,
                                         Vec3.atCenterOf(helper.absolutePos(AT)))
-                                .create(LootContextParamSets.CHEST));
+                                .create(LootContextParamSets.CHEST),
+                        random);
     }
 }

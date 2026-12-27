@@ -762,8 +762,7 @@ public final class MapGameTest implements FabricGameTest {
                         true,
                         null,
                         new JsonObject(),
-                        PartKind.LOCATION.read(location),
-                        List.of())
+                        PartKind.LOCATION.read(location))
                 .attach(biome);
         return Holder.direct(biome);
     }

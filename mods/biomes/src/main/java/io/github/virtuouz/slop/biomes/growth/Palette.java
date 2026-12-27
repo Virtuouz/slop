@@ -52,35 +52,34 @@ final class Palette {
     private final List<Blocks> piece = new ArrayList<>();
     // For each block of a trunk the one with bark on all sides, or itself.
     private final Map<BlockState, BlockState> barks = new HashMap<>();
-    private final Consumer<String> missing;
 
     /**
      * @param missing told about each block that can't be used
      */
     Palette(Thing thing, Consumer<String> missing) {
-        this.missing = missing;
         thing.trunk()
                 .ifPresent(trunk -> {
-                    put(Role.WOOD, "trunk", trunk.block());
-                    put(Role.ROOT, "trunk", trunk.block());
+                    put(missing, Role.WOOD, "trunk", trunk.block());
+                    blocks.put(Role.ROOT, blocks.get(Role.WOOD));
                 });
-        thing.crown().ifPresent(crown -> put(Role.LEAF, "crown", crown.block()));
+        thing.crown().ifPresent(crown -> put(missing, Role.LEAF, "crown", crown.block()));
         thing.roots()
                 .flatMap(Thing.Roots::block)
-                .ifPresent(block -> put(Role.ROOT, "roots", block));
+                .ifPresent(block -> put(missing, Role.ROOT, "roots", block));
         thing.hanging()
                 .ifPresent(hanging -> {
-                    put(Role.STRAND, "hanging", hanging.block());
-                    put(Role.TIP, "hanging", hanging.tip().orElse(hanging.block()));
+                    put(missing, Role.STRAND, "hanging", hanging.block());
+                    blocks.put(Role.TIP, blocks.get(Role.STRAND));
+                    hanging.tip().ifPresent(tip -> put(missing, Role.TIP, "hanging", tip));
                 });
         thing.cover()
                 .ifPresent(cover -> {
-                    put(Role.COVER, "cover", cover.block());
-                    put(Role.TOP, "cover", cover.block());
+                    put(missing, Role.COVER, "cover", cover.block());
+                    blocks.put(Role.TOP, blocks.get(Role.COVER));
                 });
         thing.rock()
                 .ifPresent(rock -> {
-                    put(Role.ROCK, "rock", rock.block());
+                    put(missing, Role.ROCK, "rock", rock.block());
                     boolean hangs =
                             rock.shape() == Thing.RockShape.ARCH
                                     || rock.shape() == Thing.RockShape.FAN;
@@ -90,16 +89,17 @@ final class Palette {
                 });
         thing.pool()
                 .ifPresent(pool -> {
-                    put(Role.FLUID, "pool", Mix.of(pool.block()));
-                    put(Role.BED, "pool", pool.bed());
-                    pool.bank().ifPresent(bank -> put(Role.BANK, "pool", bank));
+                    put(missing, Role.FLUID, "pool", Mix.of(pool.block()));
+                    put(missing, Role.BED, "pool", pool.bed());
+                    pool.bank().ifPresent(bank -> put(missing, Role.BANK, "pool", bank));
                 });
-        thing.patch().ifPresent(patch -> put(Role.PLANT, "patch", patch.block()));
+        thing.patch().ifPresent(patch -> put(missing, Role.PLANT, "patch", patch.block()));
         thing.piece()
                 .ifPresent(made ->
                         made.key().keySet().stream()
                                 .sorted()
-                                .forEach(sign -> piece.add(blocks("piece", made.key().get(sign)))));
+                                .forEach(sign ->
+                                        piece.add(blocks(missing, "piece", made.key().get(sign)))));
     }
 
     private static boolean falls(BlockState state) {
@@ -157,7 +157,8 @@ final class Palette {
 
     /** Whether nothing of its body is left, so that there is no point in placing it. */
     boolean empty() {
-        for (Role role : new Role[] {Role.WOOD, Role.LEAF, Role.ROCK, Role.FLUID, Role.PLANT}) {
+        for (Role role :
+                new Role[] {Role.WOOD, Role.LEAF, Role.ROCK, Role.FLUID, Role.BED, Role.PLANT}) {
             Blocks some = blocks.get(role);
             if (some != null && some.states.isEmpty()) {
                 return true;
@@ -166,13 +167,13 @@ final class Palette {
         return false;
     }
 
-    private void put(Role role, String where, Mix mix) {
-        Blocks some = blocks(where, mix);
+    private void put(Consumer<String> missing, Role role, String where, Mix mix) {
+        Blocks some = blocks(missing, where, mix);
         blocks.put(role, some);
         some.states.forEach(state -> barks.put(state, bark(state)));
     }
 
-    private Blocks blocks(String where, Mix mix) {
+    private static Blocks blocks(Consumer<String> missing, String where, Mix mix) {
         List<BlockState> states = new ArrayList<>();
         List<Double> shares = new ArrayList<>();
         mix.blocks()
@@ -187,8 +188,7 @@ final class Palette {
                                         .blockState());
                         shares.add(share);
                     } catch (CommandSyntaxException e) {
-                        String told = where + ": " + e.getMessage();
-                        missing.accept(told);
+                        missing.accept(where + ": " + e.getMessage());
                     }
                 });
         double sum = shares.stream().mapToDouble(share -> share).sum();

@@ -82,13 +82,4 @@ final class Buildings {
         }
         return false;
     }
-
-    boolean contain(int x, int y, int z) {
-        for (BoundingBox room : rooms) {
-            if (room.isInside(x, y, z)) {
-                return true;
-            }
-        }
-        return false;
-    }
 }

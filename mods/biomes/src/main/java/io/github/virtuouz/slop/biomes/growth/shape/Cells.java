@@ -3,7 +3,6 @@ package io.github.virtuouz.slop.biomes.growth.shape;
 import it.unimi.dsi.fastutil.ints.Int2IntMap;
 import it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap;
 import it.unimi.dsi.fastutil.ints.IntArrayFIFOQueue;
-import it.unimi.dsi.fastutil.ints.IntArrayList;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 
 /** The blocks of one thing around its foot, which is at 0, 0, 0. */
@@ -182,58 +181,49 @@ public final class Cells {
 
     /** Takes out what holds on to nothing, and tells leaves how far they are from wood. */
     void settle(Land land) {
-        dropLoose(land);
-        IntArrayFIFOQueue open = new IntArrayFIFOQueue();
-        Int2IntOpenHashMap far = new Int2IntOpenHashMap();
-        far.defaultReturnValue(NONE);
-        boolean wood = false;
-        for (int at : sorted()) {
-            if (role(blocks.get(at)) == Role.WOOD || role(blocks.get(at)) == Role.ROOT) {
-                wood = true;
-                far.put(at, 0);
-                open.enqueue(at);
-            }
-        }
-        if (!wood) {
+        if (!dropLoose(land)) {
+            // A bush has leaves but never had wood.
             return;
         }
+        IntArrayFIFOQueue open = new IntArrayFIFOQueue();
+        for (Int2IntMap.Entry entry : blocks.int2IntEntrySet()) {
+            Role role = role(entry.getIntValue());
+            if (role == Role.WOOD || role == Role.ROOT) {
+                open.enqueue(entry.getIntKey());
+            }
+        }
+        // The first path to a leaf is the shortest. Zero means no wood within reach.
         while (!open.isEmpty()) {
             int at = open.dequeueInt();
+            int distance = number(blocks.get(at)) + 1;
             for (int side = 0; side < SIDE_X.length; side++) {
                 int next = beside(at, side);
                 int cell = blocks.get(next);
-                if (cell != NONE && role(cell) == Role.LEAF && far.get(next) == NONE) {
-                    far.put(next, far.get(at) + 1);
-                    open.enqueue(next);
+                if (cell != NONE && role(cell) == Role.LEAF && number(cell) == 0) {
+                    blocks.put(next, cell | distance << NUMBER);
+                    if (distance < LEAF_FAR) {
+                        open.enqueue(next);
+                    }
                 }
             }
         }
-        IntArrayList loose = new IntArrayList();
-        for (Int2IntMap.Entry entry : blocks.int2IntEntrySet()) {
-            if (role(entry.getIntValue()) == Role.LEAF) {
-                int distance = far.get(entry.getIntKey());
-                // So far out they would not fall with the others.
-                if (distance == NONE || distance > LEAF_FAR) {
-                    loose.add(entry.getIntKey());
-                } else {
-                    entry.setValue(entry.getIntValue() & (1 << NUMBER) - 1 | distance << NUMBER);
-                }
-            }
-        }
-        loose.forEach(blocks::remove);
+        blocks.values().removeIf((int cell) -> role(cell) == Role.LEAF && number(cell) == 0);
     }
 
-    /** A furrow, a door or a gap may have cut off a block of wood or rock. */
-    private void dropLoose(Land land) {
+    /** Removes unsupported wood and rock. Returns whether there was wood before the cut. */
+    private boolean dropLoose(Land land) {
+        boolean hadWood = false;
         IntOpenHashSet held = new IntOpenHashSet();
         IntArrayFIFOQueue open = new IntArrayFIFOQueue();
         for (Int2IntMap.Entry entry : blocks.int2IntEntrySet()) {
-            int at = entry.getIntKey();
-            if (!grown(entry.getIntValue())) {
-                // Asking for the land can take long, and leaves are most of a tree.
+            int cell = entry.getIntValue();
+            // Asking for the ground below every leaf is costly on large trees.
+            if (!grown(cell)) {
                 continue;
             }
-            if (foot(entry.getIntValue()) || y(at) <= land.at(x(at), z(at)) + 1) {
+            hadWood |= role(cell) == Role.WOOD || role(cell) == Role.ROOT;
+            int at = entry.getIntKey();
+            if (foot(cell) || y(at) <= land.at(x(at), z(at)) + 1) {
                 held.add(at);
                 open.enqueue(at);
             }
@@ -250,6 +240,7 @@ public final class Cells {
         }
         blocks.int2IntEntrySet()
                 .removeIf(entry -> grown(entry.getIntValue()) && !held.contains(entry.getIntKey()));
+        return hadWood;
     }
 
     private static boolean grown(int cell) {

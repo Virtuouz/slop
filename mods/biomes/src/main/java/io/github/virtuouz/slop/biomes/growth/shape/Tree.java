@@ -77,7 +77,7 @@ final class Tree {
         width = dice.whole(trunk.width());
         way(height);
         boolean stilts = roots != null && roots.shape() == RootShape.STILTS;
-        int lift = stilts ? Math.clamp(height / 3, 2, 6) : 0;
+        int lift = stilts ? Math.min(height, Math.clamp(height / 3, 2, 6)) : 0;
         stem(height, lift);
         if (roots != null) {
             if (stilts) {
@@ -259,7 +259,7 @@ final class Tree {
                 if (torn > 0 && noise.at(x * 0.6, 5, z * 0.6) < torn) {
                     continue;
                 }
-                if (far <= wall && y >= 0) {
+                if (wall > 0 && far <= wall && y >= 0) {
                     cells.put(x, y, z, Role.AIR, 0);
                     if (y == 0) {
                         cells.put(x, -1, z, Role.WOOD, Cells.Y);
@@ -387,6 +387,9 @@ final class Tree {
                 x = (int) Math.round(top.x());
                 z = (int) Math.round(top.z());
                 here = land.at(x, z);
+                if (here == Land.NONE) {
+                    continue;
+                }
             }
             Point knee =
                     new Point(

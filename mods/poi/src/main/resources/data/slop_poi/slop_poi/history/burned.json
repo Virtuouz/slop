@@ -1,0 +1,7 @@
+{
+  "kind": "burned",
+  "damage": 0.85,
+  "light": 0,
+  "mobs": [{ "id": "minecraft:skeleton" }],
+  "loot": [{ "id": "minecraft:chests/ruined_portal" }]
+}

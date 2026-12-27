@@ -90,6 +90,9 @@
     "left_out": [],
     "rare_at_most": 0.05
   },
+  "slop_biomes_client": {
+    "enabled": true
+  },
   "slop_bosses": {
     "bosses": {
       "aveline": {
@@ -2272,6 +2275,21 @@
     "distance": 24,
     "enabled": true,
     "left_out": []
+  },
+  "slop_titles": {
+    "biomes": true,
+    "boss_bars": true,
+    "bosses": true,
+    "cards": true,
+    "dimensions": true,
+    "duration": 1.0,
+    "less_motion": false,
+    "min_repeat_seconds": 60.0,
+    "mobs": true,
+    "others": true,
+    "places": true,
+    "position": 0,
+    "size": 1.0
   },
   "slop_tooltips": {
     "animate": true,

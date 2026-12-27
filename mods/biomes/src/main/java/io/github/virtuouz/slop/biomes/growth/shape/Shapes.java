@@ -121,11 +121,15 @@ public final class Shapes {
             }
             // In patches, as moss and snow lie. Lilies are strewn.
             double here = pool ? dice.next() : noise.at(x * 0.35, y * 0.35, z * 0.35);
-            if (here >= cover.share()) {
+            if (cover.share() < 1 && here >= cover.share()) {
                 continue;
             }
             if (cover.instead() && !pool) {
+                boolean foot = Cells.foot(cells.get(x, y, z));
                 cells.put(x, y, z, Role.TOP, Cells.Y);
+                if (foot) {
+                    cells.foot(x, y, z);
+                }
             } else {
                 cells.put(x, y + 1, z, Role.COVER, 0);
             }
@@ -180,8 +184,9 @@ public final class Shapes {
             for (int z = -far + 1; z < far; z++) {
                 if (inside(rim, wide, far, x, z)) {
                     filled++;
-                    for (int[] side : new int[][] {{0, 0}, {1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
-                        level = Math.min(level, land.at(x + side[0], z + side[1]));
+                    level = Math.min(level, land.at(x, z));
+                    for (int side = 0; side < SIDE_X.length; side++) {
+                        level = Math.min(level, land.at(x + SIDE_X[side], z + SIDE_Z[side]));
                     }
                 }
             }
@@ -263,8 +268,10 @@ public final class Shapes {
         List<Character> signs =
                 piece.key().keySet().stream().sorted().map(s -> s.charAt(0)).toList();
         Noise noise = new Noise(dice.seed());
-        int across = piece.across();
-        if (layers.size() >= land.above()) {
+        int width =
+                layers.stream().flatMap(List::stream).mapToInt(String::length).max().orElseThrow();
+        int depth = layers.stream().mapToInt(List::size).max().orElseThrow();
+        if (layers.size() > land.above()) {
             return false;
         }
         for (int y = 0; y < layers.size(); y++) {
@@ -275,8 +282,8 @@ public final class Shapes {
                     if (sign == ' ') {
                         continue;
                     }
-                    int x = i - across / 2;
-                    int z = k - rows.size() / 2;
+                    int x = i - width / 2;
+                    int z = k - depth / 2;
                     for (int r = 0; r < turn; r++) {
                         int old = x;
                         x = -z;
@@ -286,10 +293,13 @@ public final class Shapes {
                     // It has crumbled from the top, in long stretches, and its foot is still there.
                     double lost = 1.6 * piece.worn() * noise.at(x * 0.28, z * 0.28);
                     int left = Math.max(1, (int) Math.round(layers.size() * (1 - lost)));
-                    if (here == Land.NONE || Math.abs(here + 1) > 3 || y >= left) {
+                    if (y >= left) {
                         continue;
                     }
                     int at = y + (piece.follow() ? here + 1 : 0);
+                    if (here == Land.NONE || Math.abs(here + 1) > 3 || at >= land.above()) {
+                        return false;
+                    }
                     cells.put(x, at, z, Role.PIECE, turn);
                     cells.number(x, at, z, signs.indexOf(sign));
                     if (y == 0 && !piece.follow()) {

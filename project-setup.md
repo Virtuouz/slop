@@ -83,8 +83,10 @@ Every mod declares where it has to be installed, in the `custom` block of its `f
 
 - `"slop:side": "client"` means only players who want it install it, such as Slop Tooltips. These
   mods alone set Fabric's `"environment"` to `"client"`.
+- `"slop:side": "either"` means it does its part on each side alone, and more if both have it.
+  Slop Titles is the only one. The three rules below hold for it too.
 
-Keep Fabric's own `"environment"` field at `"*"` for the other two. Setting it to `"server"` would stop the mod loading in single player.
+Keep Fabric's own `"environment"` field at `"*"` for all others. Setting it to `"server"` would stop the mod loading in single player.
 
 A server-side mod must follow three rules:
 

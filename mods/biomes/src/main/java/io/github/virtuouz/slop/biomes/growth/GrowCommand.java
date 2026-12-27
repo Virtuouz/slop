@@ -6,19 +6,14 @@ import static net.minecraft.commands.Commands.argument;
 import static net.minecraft.commands.Commands.literal;
 
 import com.mojang.brigadier.Command;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
-import io.github.virtuouz.slop.biomes.SlopBiomes;
 import io.github.virtuouz.slop.biomes.assemble.Assembler;
 import io.github.virtuouz.slop.biomes.data.Mistake;
-import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.arguments.ResourceLocationArgument;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.MappedRegistry;
-import net.minecraft.core.Registry;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceKey;
-import net.minecraft.server.MinecraftServer;
 
 /**
  * {@code /slop_biomes grow}: puts a thing where one stands, as its file is now. So a tree can be
@@ -27,33 +22,20 @@ import net.minecraft.server.MinecraftServer;
 public final class GrowCommand {
     private GrowCommand() {}
 
-    public static void register() {
-        CommandRegistrationCallback.EVENT.register((dispatcher, access, environment) -> {
-            var seed =
-                    argument("seed", longArg())
-                            .executes(c -> grow(c.getSource(), id(c), getLong(c, "seed")));
-            var thing =
-                    argument("thing", ResourceLocationArgument.id())
-                            .executes(c -> grow(c.getSource(), id(c), anySeed(c.getSource())))
-                            .then(seed);
-            dispatcher.register(
-                    literal(SlopBiomes.MOD_ID)
-                            .requires(source -> source.hasPermission(2))
-                            .then(literal("grow").then(thing)));
-        });
+    public static LiteralArgumentBuilder<CommandSourceStack> command() {
+        var seed = argument("seed", longArg()).executes(c -> grow(c, getLong(c, "seed")));
+        var thing =
+                argument("thing", ResourceLocationArgument.id())
+                        .executes(c ->
+                                grow(c, c.getSource().getLevel().getRandom().nextInt(1_000_000)));
+        return literal("grow").then(thing.then(seed));
     }
 
-    private static String id(CommandContext<CommandSourceStack> context) {
-        return ResourceLocationArgument.getId(context, "thing").toString();
-    }
-
-    private static long anySeed(CommandSourceStack source) {
-        return source.getLevel().getRandom().nextInt(1_000_000);
-    }
-
-    private static int grow(CommandSourceStack source, String id, long seed) {
+    private static int grow(CommandContext<CommandSourceStack> context, long seed) {
+        CommandSourceStack source = context.getSource();
+        String id = ResourceLocationArgument.getId(context, "thing").toString();
         try {
-            Kind kind = thing(source.getServer(), id);
+            Kind kind = Assembler.thing(source.getServer().getResourceManager(), id);
             BlockPos foot = BlockPos.containing(source.getPosition());
             if (!Grower.place(source.getLevel(), kind, foot, seed)) {
                 source.sendFailure(Component.literal("There is no room for " + id + " here."));
@@ -66,17 +48,5 @@ public final class GrowCommand {
         source.sendSuccess(
                 () -> Component.literal(id + " with the seed " + seed + " stands here."), false);
         return Command.SINGLE_SUCCESS;
-    }
-
-    private static Kind thing(MinecraftServer server, String id) {
-        return Assembler.thing(
-                server.getResourceManager(),
-                new Assembler.Game() {
-                    @Override
-                    public <T> MappedRegistry<T> registry(ResourceKey<? extends Registry<T>> key) {
-                        return (MappedRegistry<T>) server.registryAccess().<T>registryOrThrow(key);
-                    }
-                },
-                id);
     }
 }

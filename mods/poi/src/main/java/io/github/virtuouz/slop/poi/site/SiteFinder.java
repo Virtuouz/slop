@@ -5,6 +5,7 @@ import io.github.virtuouz.slop.poi.planner.Recipe;
 import io.github.virtuouz.slop.poi.planner.Site;
 import io.github.virtuouz.slop.poi.planner.data.Poi;
 import io.github.virtuouz.slop.poi.planner.data.SiteRules;
+import io.github.virtuouz.slop.poi.planner.plan.Damage.Climate;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -23,6 +24,8 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.biome.BiomeSource;
+import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.dimension.LevelStem;
 import net.minecraft.world.level.levelgen.RandomState;
@@ -230,7 +233,11 @@ public final class SiteFinder {
                                 spot.height(),
                                 spot.entrance(),
                                 spot.ground(),
-                                dimension.map(e -> e.getKey().toString()).orElse(""));
+                                dimension.map(e -> e.getKey().toString()).orElse(""),
+                                climate(
+                                        request.generator().getBiomeSource(),
+                                        request.random(),
+                                        origin.offset(area.width() / 2, 0, area.length() / 2)));
                 return new Result(Optional.of(new Found(site, origin)), refusals, terrain.asked());
             }
         } catch (Terrain.OutOfColumns e) {
@@ -299,6 +306,20 @@ public final class SiteFinder {
                                 (area.z() + area.length() / 2) >> 2,
                                 request.random().sampler());
         return allows(rules, biome);
+    }
+
+    /** Sample the same column for previews and world generation, without loading it. */
+    public static Climate climate(BiomeSource source, RandomState random, BlockPos middle) {
+        Holder<Biome> biome =
+                source.getNoiseBiome(
+                        middle.getX() >> 2,
+                        middle.getY() >> 2,
+                        middle.getZ() >> 2,
+                        random.sampler());
+        if (biome.is(Biomes.DESERT)) {
+            return Climate.DESERT;
+        }
+        return biome.value().coldEnoughToSnow(middle) ? Climate.COLD : Climate.MILD;
     }
 
     private static boolean allows(SiteRules rules, Holder<Biome> biome) {

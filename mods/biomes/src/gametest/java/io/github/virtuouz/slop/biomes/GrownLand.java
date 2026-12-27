@@ -111,6 +111,7 @@ final class GrownLand implements InvocationHandler {
     }
 
     private final Plan plan;
+    private Grower grower;
     private final Map<ChunkPos, ProtoChunk> chunks = new HashMap<>();
     private final Map<ChunkPos, ProtoChunk> far = new HashMap<>();
     private final WorldGenLevel world;
@@ -121,6 +122,7 @@ final class GrownLand implements InvocationHandler {
 
     GrownLand(Plan plan) {
         this.plan = plan;
+        grower = plan.grower;
         world =
                 (WorldGenLevel)
                         Proxy.newProxyInstance(
@@ -192,6 +194,8 @@ final class GrownLand implements InvocationHandler {
 
     /** As after a restart in the middle of it. */
     void saveAndLoad() {
+        // A restart also loses the cache of large trees.
+        grower = new Grower(SEED, plan.generator, plan.state, plan.level, false);
         for (ChunkPos pos : chunks.keySet()) {
             BareLand.Carrier carrier = carrier(pos);
             carrier.slopBiomes$bareLand(BareLand.load(carrier.slopBiomes$bareLand().save()));
@@ -200,7 +204,7 @@ final class GrownLand implements InvocationHandler {
 
     void grow(ChunkPos pos) {
         growing = pos;
-        plan.grower.grow(world, pos);
+        grower.grow(world, pos);
     }
 
     void grow() {

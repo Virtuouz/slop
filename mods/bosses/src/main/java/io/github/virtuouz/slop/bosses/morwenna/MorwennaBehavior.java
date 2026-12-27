@@ -32,7 +32,7 @@ public final class MorwennaBehavior extends BossBehavior {
     static final int MADE_BEAT = 16;
     static final float TURN = 3;
     private static final float SLOW_TURN = 2;
-    // From this phase on the beat quickens, each wave calls two, all the dead are raised at once,
+    // From this phase on the beat quickens, each wave calls more, all the dead are raised at once,
     // and false pools open.
     private static final int LATE_PHASE = 2;
     // Where someone is heading is taken from the last moments.
@@ -41,7 +41,7 @@ public final class MorwennaBehavior extends BossBehavior {
     private static final int FORGET_TICKS = 100;
 
     private boolean dancing;
-    // Of the last dance. Pillars that close around her keep to it.
+    // Of the last dance.
     private int beat = MADE_BEAT;
     private int turnOf;
     private final Map<UUID, Deque<Vec3>> trails = new HashMap<>();
@@ -122,7 +122,7 @@ public final class MorwennaBehavior extends BossBehavior {
         beat = ticks;
     }
 
-    /** Whose turn it is to be aimed at. It goes on from one dance to the next. */
+    /** Whom she turns to with this wave. It goes on from one dance to the next. */
     ServerPlayer next(List<ServerPlayer> fighters) {
         return fighters.get(turnOf % fighters.size());
     }

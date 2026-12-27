@@ -8,7 +8,13 @@ import static io.github.virtuouz.slop.armor.test.TestArmor.withPlayer;
 
 import io.github.virtuouz.slop.armor.SlopArmor;
 import io.github.virtuouz.slop.armor.impl.Armor;
+import io.github.virtuouz.slop.armor.impl.ArmorBase;
+import io.github.virtuouz.slop.armor.impl.ArmorRoll;
+import io.github.virtuouz.slop.armor.impl.FoundBase;
+import io.github.virtuouz.slop.core.api.gear.GearSource;
 import java.util.List;
+import java.util.Locale;
+import java.util.Optional;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -17,6 +23,8 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
@@ -29,7 +37,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DispenserBlock;
 import net.minecraft.world.level.block.entity.DispenserBlockEntity;
 
-/** What tiers are worth, and on whom. */
+/** What new finds and old armor let through. */
 public final class ArmorValueGameTest implements FabricGameTest {
     private static final double[] HITS = {10, 20, 40, 60};
 
@@ -37,6 +45,84 @@ public final class ArmorValueGameTest implements FabricGameTest {
     private static final double[][] TAKEN = {
         {2.8, 7.2, 20.8, 40.8}, {2.0, 5.6, 17.6, 36.0}, {2.0, 4.0, 14.4, 31.2}
     };
+
+    /** The README table. Use the same raw melee hits on every suit, independent of difficulty. */
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void damageAtTheEndsOfTheFoundRange(GameTestHelper helper) {
+        var registries = helper.getLevel().registryAccess();
+        double[] factors = {
+            1,
+            FoundBase.of(registries, GearSource.CHEST).min(),
+            FoundBase.of(registries, GearSource.BOSS).max()
+        };
+        // Normal difficulty. Mob Affixes sets a Netherite boss's melee damage in Tiers.
+        int[] hits = {3, 7, 12, 30, 30, 30};
+        double[][] expected = {
+            {0.67, 0.79, 0.60},
+            {1.79, 2.08, 1.40},
+            {3.55, 4.05, 2.40},
+            {13.20, 14.49, 7.99},
+            {4.75, 5.22, 2.88},
+            {1.90, 2.09, 1.15}
+        };
+        withPlayer(
+                helper,
+                player -> {
+                    StringBuilder table = new StringBuilder("Netherite damage taken");
+                    for (int row = 0; row < hits.length; row++) {
+                        table.append("\n| ").append(hits[row]).append(" |");
+                        if (row == 5) {
+                            // Resistance III from a Potion of the Turtle Master.
+                            player.addEffect(
+                                    new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 400, 2));
+                        }
+                        for (int column = 0; column < factors.length; column++) {
+                            double factor = factors[column];
+                            for (int i = 0; i < 4; i++) {
+                                ItemStack piece = new ItemStack(NETHERITE.get(i));
+                                if (factor != 1) {
+                                    new ArmorRoll(
+                                                    Optional.empty(),
+                                                    Optional.of(SlopArmor.id("common")),
+                                                    List.of(),
+                                                    List.of(),
+                                                    Optional.of(
+                                                            ArmorBase.of(
+                                                                    ArmorBase.NETHERITE, factor)))
+                                            .write(piece);
+                                }
+                                if (row >= 4) {
+                                    piece.enchant(
+                                            registries
+                                                    .lookupOrThrow(Registries.ENCHANTMENT)
+                                                    .getOrThrow(Enchantments.PROTECTION),
+                                            4);
+                                }
+                                player.setItemSlot(SLOTS.get(i), piece);
+                            }
+                            player.doTick();
+                            near(
+                                    helper,
+                                    player.getAttributeValue(Attributes.ARMOR),
+                                    20 + 40 * (factor - 1),
+                                    "Armor");
+                            near(
+                                    helper,
+                                    player.getAttributeValue(Attributes.ARMOR_TOUGHNESS),
+                                    12 * factor,
+                                    "Toughness");
+                            player.setHealth(20);
+                            player.invulnerableTime = 0;
+                            player.hurt(helper.getLevel().damageSources().cactus(), hits[row]);
+                            double taken = 20 - player.getHealth();
+                            table.append(String.format(Locale.ROOT, " %.2f |", taken));
+                            near(helper, taken, expected[row][column], hits[row] + " at " + factor);
+                        }
+                    }
+                    SlopArmor.LOGGER.info(table.toString());
+                });
+        helper.succeed();
+    }
 
     @GameTest(template = EMPTY_STRUCTURE)
     public void damageTakenByFullSets(GameTestHelper helper) {

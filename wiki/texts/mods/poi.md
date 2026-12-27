@@ -9,6 +9,9 @@ It finds sites on the surface, underground, in the Nether and on the islands of 
 ### From outside
 A place takes its look from its style: narrow keeps with spires, tall timber houses, or wide halls with a bell tower. It stands on the land it is found on, with a path to the door. A few have a leaning spire, a broken bridge or an empty gibbet. A crypt can show nothing but a broken stone head above the ground, with a stair leading down.
 
+### The same house over time
+A pack can give the same house different histories. It can stand abandoned with snow or sand coming through its roof, burn from the hearth up, or still have lights, guards and stores.
+
 ### More
 [Generated places](/places/) shows plans of test recipes, and [places in a data pack](/makers/places/) how to write one.
 

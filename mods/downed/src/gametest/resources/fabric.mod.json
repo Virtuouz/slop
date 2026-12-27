@@ -10,6 +10,7 @@
     ],
     "fabric-gametest": [
       "io.github.virtuouz.slop.downed.test.BleedingGameTest",
+      "io.github.virtuouz.slop.downed.test.DownMovesGameTest",
       "io.github.virtuouz.slop.downed.test.GettingUpGameTest",
       "io.github.virtuouz.slop.downed.test.WhileDownGameTest"
     ]

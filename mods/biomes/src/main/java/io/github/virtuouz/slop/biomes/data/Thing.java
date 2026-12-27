@@ -1,6 +1,5 @@
 package io.github.virtuouz.slop.biomes.data;
 
-import com.mojang.datafixers.util.Either;
 import com.mojang.datafixers.util.Pair;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
@@ -10,7 +9,6 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.function.Function;
 import java.util.stream.Stream;
 
 /**
@@ -526,11 +524,6 @@ public record Thing(
      * object is the full one.
      */
     static <A> Codec<A> either(Codec<A> plain, Codec<A> full) {
-        Codec<A> both =
-                Codec.either(plain, full)
-                        .xmap(
-                                value -> value.map(Function.identity(), Function.identity()),
-                                Either::right);
         return new Codec<>() {
             @Override
             public <T> DataResult<Pair<A, T>> decode(DynamicOps<T> ops, T input) {
@@ -539,7 +532,7 @@ public record Thing(
 
             @Override
             public <T> DataResult<T> encode(A value, DynamicOps<T> ops, T prefix) {
-                return both.encode(value, ops, prefix);
+                return full.encode(value, ops, prefix);
             }
         };
     }

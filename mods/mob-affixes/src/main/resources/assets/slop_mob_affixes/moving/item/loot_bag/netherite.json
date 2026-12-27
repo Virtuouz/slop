@@ -1,0 +1,9 @@
+{
+  "still": "slop_mob_affixes:item/loot_bag/netherite",
+  "loops": [
+    {
+      "frames": "slop_mob_affixes:item/loot_bag/netherite_moving",
+      "millis": 180
+    }
+  ]
+}

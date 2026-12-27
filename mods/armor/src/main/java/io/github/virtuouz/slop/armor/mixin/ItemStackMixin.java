@@ -1,6 +1,10 @@
 package io.github.virtuouz.slop.armor.mixin;
 
+import com.llamalad7.mixinextras.injector.ModifyReturnValue;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import io.github.virtuouz.slop.armor.impl.Armor;
+import io.github.virtuouz.slop.armor.impl.ArmorTooltip;
 import java.util.function.BiConsumer;
 import net.minecraft.core.Holder;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -42,5 +46,32 @@ public abstract class ItemStackMixin {
         Armor.slot(stack)
                 .filter(slot -> EquipmentSlotGroup.bySlot(slot) == group)
                 .ifPresent(slot -> Armor.addModifiers(stack, slot, consumer));
+    }
+
+    @ModifyReturnValue(method = "getMaxDamage", at = @At("RETURN"))
+    private int slopArmor$durability(int usual) {
+        return Armor.durability((ItemStack) (Object) this, usual);
+    }
+
+    /** Add up the lines only here. Equipment needs every modifier's own ID to take it off. */
+    @WrapOperation(
+            method = "addAttributeTooltips",
+            at =
+                    @At(
+                            value = "INVOKE",
+                            target =
+                                    "Lnet/minecraft/world/item/ItemStack;forEachModifier(Lnet/minecraft/world/entity/EquipmentSlotGroup;Ljava/util/function/BiConsumer;)V"))
+    private void slopArmor$totals(
+            ItemStack stack,
+            EquipmentSlotGroup group,
+            BiConsumer<Holder<Attribute>, AttributeModifier> consumer,
+            Operation<Void> original) {
+        if (Armor.slot(stack).filter(slot -> EquipmentSlotGroup.bySlot(slot) == group).isEmpty()) {
+            original.call(stack, group, consumer);
+            return;
+        }
+        ArmorTooltip.Totals totals = new ArmorTooltip.Totals();
+        original.call(stack, group, totals);
+        totals.show(consumer);
     }
 }

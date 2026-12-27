@@ -1,6 +1,8 @@
 package io.github.virtuouz.slop.combat.client.pose;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import io.github.virtuouz.slop.core.api.combat.BladeModel;
+import java.util.Optional;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemDisplayContext;
@@ -18,23 +20,40 @@ import org.joml.Vector3f;
  *
  * @param length from the grip to the tip
  */
-record ItemGrip(Vector3f grip, Vector3f blade, Vector3f face, float length) {
+record ItemGrip(
+        Vector3f grip,
+        Vector3f blade,
+        Vector3f face,
+        float length,
+        Optional<BladeModel.Outline> outline) {
     static ItemGrip of(
             LivingEntity holder, ItemStack stack, ItemDisplayContext context, boolean left) {
         PoseStack display = new PoseStack();
-        Minecraft.getInstance()
-                .getItemRenderer()
-                .getModel(stack, holder.level(), holder, holder.getId())
-                .getTransforms()
-                .getTransform(context)
-                .apply(left, display);
+        var model =
+                Minecraft.getInstance()
+                        .getItemRenderer()
+                        .getModel(stack, holder.level(), holder, holder.getId());
+        Optional<BladeModel.Outline> outline =
+                model instanceof BladeModel blade ? blade.outline() : Optional.empty();
+        model.getTransforms().getTransform(context).apply(left, display);
         Matrix4f matrix = display.last().pose();
-        Vector3f grip = matrix.transformPosition(new Vector3f(-0.28F, -0.28F, 0));
+        Vector3f grip;
+        float length;
+        Vector3f blade = matrix.transformDirection(new Vector3f(1, 1, 0));
+        if (outline.isPresent()) {
+            var shape = outline.get();
+            grip = matrix.transformPosition(new Vector3f(shape.gripX(), shape.gripY(), 0));
+            length = blade.length() * shape.length() / (float) Math.sqrt(2);
+        } else {
+            grip = matrix.transformPosition(new Vector3f(-0.28F, -0.28F, 0));
+            length = matrix.transformPosition(new Vector3f(0.5F, 0.5F, 0)).distance(grip);
+        }
         return new ItemGrip(
                 grip,
-                matrix.transformDirection(new Vector3f(1, 1, 0)).normalize(),
+                blade.normalize(),
                 matrix.transformDirection(new Vector3f(0, 0, 1)).normalize(),
-                matrix.transformPosition(new Vector3f(0.5F, 0.5F, 0)).distance(grip));
+                length,
+                outline);
     }
 
     /** The turn that brings the blade to {@code to} and its flat side as near {@code side}. */

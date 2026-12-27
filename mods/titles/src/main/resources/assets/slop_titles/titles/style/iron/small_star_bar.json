@@ -1,0 +1,9 @@
+{
+  "parent": "slop_titles:iron/small_bar",
+  "bar": {
+    "fill": {
+      "texture": "slop_titles:textures/titles/iron/fill_small_star.png",
+      "width": 143
+    }
+  }
+}

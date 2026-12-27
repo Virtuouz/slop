@@ -1,0 +1,93 @@
+{
+  "bar": {
+    "width": 262,
+    "height": 7,
+    "top": 18,
+    "bottom": 12,
+    "name": {
+      "fonts": [
+        "slop_titles:iron_10"
+      ],
+      "ink": [
+        "#f1ead2",
+        "#d3c8a4",
+        "#a89a74",
+        "#6d6248"
+      ],
+      "cold": [
+        "#a19da3",
+        "#75727c",
+        "#4a4852",
+        "#24232a"
+      ],
+      "rim": "#0a090c"
+    },
+    "name_y": -14,
+    "max_name": 250,
+    "fill": {
+      "texture": "slop_titles:textures/titles/iron/fill_blood.png",
+      "width": 143
+    },
+    "edge": "#ffffff",
+    "front": {
+      "texture": "slop_titles:textures/titles/iron/bar.png",
+      "width": 288,
+      "height": 44,
+      "x": -13,
+      "y": -26
+    },
+    "notch": {
+      "texture": "slop_titles:textures/titles/iron/notch.png",
+      "width": 5,
+      "height": 17,
+      "y": -5
+    },
+    "second": {
+      "x": 57,
+      "y": 11,
+      "width": 147,
+      "height": 3,
+      "ink": [
+        "#d8d2c4",
+        "#98928c"
+      ],
+      "full": [
+        "#ffd7a0",
+        "#e8502f"
+      ],
+      "back": {
+        "texture": "slop_titles:textures/titles/iron/second.png",
+        "width": 163,
+        "height": 8,
+        "x": 49,
+        "y": 9
+      }
+    },
+    "weak": {
+      "front": {
+        "texture": "slop_titles:textures/titles/iron/bar_weak.png",
+        "width": 288,
+        "height": 44,
+        "x": -13,
+        "y": -26
+      },
+      "shift": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "every": 33,
+      "ink": [
+        "#ffffff",
+        "#fff2c4",
+        "#ecc868",
+        "#b88636"
+      ]
+    }
+  }
+}

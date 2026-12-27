@@ -1,7 +1,11 @@
 package io.github.virtuouz.slop.biomes;
 
+import io.github.virtuouz.slop.biomes.assemble.Assembler;
 import io.github.virtuouz.slop.biomes.growth.BareLand;
+import io.github.virtuouz.slop.biomes.growth.Budget;
 import io.github.virtuouz.slop.biomes.growth.Grower;
+import io.github.virtuouz.slop.biomes.growth.Kind;
+import io.github.virtuouz.slop.biomes.world.OwnBiome;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -61,19 +65,41 @@ public final class GrowthGameTest implements FabricGameTest {
                 .orElseThrow();
     }
 
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void theBudgetWarnsAboutCrowdedGiants(GameTestHelper helper) {
+        for (String id : List.of("rust_wood", "grey_wood")) {
+            OwnBiome wood = OwnBiome.of(biome(helper, id).value()).orElseThrow();
+            Budget budget = Budget.estimate(wood.things());
+            helper.assertTrue(
+                    budget.blocks() > 0 && budget.blocks() <= Budget.MOST,
+                    id + " estimated " + budget.blocks());
+        }
+        // At the default spacing there would be four giants per chunk.
+        var files = helper.getLevel().getServer().getResourceManager();
+        Kind giant = Assembler.thing(files, TEST + "giant");
+        Kind fern = Assembler.thing(files, TEST + "fern");
+        Budget crowded = Budget.estimate(List.of(fern, giant));
+        helper.assertTrue(crowded.blocks() > Budget.MOST, "No warning for " + crowded);
+        helper.assertTrue(crowded.most().equals(giant.id()), "Wrong contributor " + crowded);
+        helper.succeed();
+    }
+
     /** Near and large things, a border in the middle, and a restart after each number of chunks. */
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 2000)
     public void theOrderOfChunksDoesNotMatter(GameTestHelper helper) {
         Random random = new Random(382);
         for (String west : List.of("rust_wood", "giants")) {
             GrownLand land = new GrownLand(plan(helper, west, "grey_wood"));
-            List<ChunkPos> order = around(land);
+            List<ChunkPos> chunks = around(land);
+            List<ChunkPos> order = new ArrayList<>(chunks);
             Map<BlockPos, BlockState> first = grow(land, order, -1);
             helper.assertTrue(first.size() > 1000, west + ": only " + first.size() + " blocks");
             for (int i = 0; i < 60; i++) {
-                // Each chunk comes first once, and each comes last once.
+                // Each chunk comes first and last at least once.
                 Collections.shuffle(order, random);
-                Collections.swap(order, 0, order.indexOf(around(land).get(i % order.size())));
+                Collections.swap(order, 0, order.indexOf(chunks.get(i % order.size())));
+                Collections.swap(
+                        order, order.size() - 1, order.indexOf(chunks.get((i + 1) % order.size())));
                 same(helper, first, grow(land, order, i % (order.size() + 1)));
             }
         }
@@ -176,16 +202,16 @@ public final class GrowthGameTest implements FabricGameTest {
         return large;
     }
 
-    private static List<BlockPos> all(ServerLevel level, GrownLand land) {
-        List<BlockPos> all = new ArrayList<>();
-        for (ChunkPos at : land.chunks().keySet()) {
-            for (int y = 40; y < level.getMaxBuildHeight(); y++) {
-                for (int i = 0; i < 256; i++) {
-                    all.add(new BlockPos(at.getBlockX(i & 15), y, at.getBlockZ(i >> 4)));
-                }
-            }
-        }
-        return all;
+    private static Iterable<BlockPos> all(ServerLevel level, GrownLand land) {
+        ChunkPos middle = land.plan().middle();
+        int rim = 16 * (GrownLand.AROUND + 1);
+        return BlockPos.betweenClosed(
+                middle.getMinBlockX() - rim,
+                40,
+                middle.getMinBlockZ() - rim,
+                middle.getMaxBlockX() + rim,
+                level.getMaxBuildHeight() - 1,
+                middle.getMaxBlockZ() + rim);
     }
 
     private static Set<BlockPos> find(
@@ -193,7 +219,7 @@ public final class GrowthGameTest implements FabricGameTest {
         Set<BlockPos> found = new HashSet<>();
         for (BlockPos pos : all(helper.getLevel(), land)) {
             if (which.test(land.at(pos))) {
-                found.add(pos);
+                found.add(pos.immutable());
             }
         }
         return found;
@@ -290,6 +316,8 @@ public final class GrowthGameTest implements FabricGameTest {
             GrownLand with = new GrownLand(plan);
             BoundingBox room = build(helper, with);
             without.grow();
+            // The empty world must not supply cached shapes for the one with the building.
+            with.saveAndLoad();
             with.grow();
             GrownLand bare = new GrownLand(plan);
             int before = 0;
@@ -370,6 +398,9 @@ public final class GrowthGameTest implements FabricGameTest {
         CompoundTag saved = ChunkSerializer.write(level, chunk);
         helper.assertTrue(Arrays.equals(note, saved.getByteArray(BareLand.TAG)), "Not saved");
         helper.assertTrue(BareLand.load(new byte[] {9, 9}) == null, "Reads anything");
+        byte[] damaged = note.clone();
+        Arrays.fill(damaged, 1, 257, (byte) 255);
+        helper.assertTrue(BareLand.load(damaged) == null, "Room count overflow");
         helper.assertTrue(Arrays.equals(note, BareLand.load(note).save()), "Not the same again");
         helper.assertTrue(
                 Arrays.equals(note, BareLand.look(chunk, false).save()),

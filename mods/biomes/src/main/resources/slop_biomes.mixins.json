@@ -14,12 +14,16 @@
     "ClimateSamplerMixin",
     "EndBiomeSourceMixin",
     "FeatureSorterMixin",
+    "MobSpawnSettingsMixin",
+    "NaturalSpawnerMixin",
     "NetherWorldCarverMixin",
     "NoiseBasedChunkGeneratorMixin",
     "ProtoChunkMixin",
     "RandomStateMixin",
     "RegistryDataLoaderMixin",
     "ServerLevelMixin",
+    "SpawnListMixin",
+    "SpawnStateMixin",
     "WorldCarverMixin"
   ],
   "injectors": {

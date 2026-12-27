@@ -1,6 +1,6 @@
 title: Slop Armor
 
-- `sloparmor give`: Gives you a piece of armor from a source such as `boss` or `chest`, or with a score such as `150` or `150-200`. A score is one number for how good a piece is, which only loot goes by: 100 is crafted iron, 133 crafted netherite, and the best there is has about 250. The type is where it is worn, such as `slop_armor:head`. A rarity after it, such as `slop_armor:epic`, also decides the look of our own pieces.
+- `sloparmor give`: Gives you a piece of armor from a source such as `boss` or `chest`, or with a score such as `150` or `150-200`. Loot uses the score to choose a piece. Plain crafted iron scores 100 and plain crafted netherite about 133. If nothing fits, you get the closest match. The type is where it is worn, such as `slop_armor:head`. A rarity after it, such as `slop_armor:epic`, also decides the look of our own pieces.
 - `sloparmor score`: Says the score of the armor in your main hand. Players without rights to commands can't see it.
 - `sloparmor gem`: Sets a gem in the armor you hold. Say which place if the piece has two.
 - `sloparmor wear`: Puts a whole [named set](/gear/sets/) on you, such as `slop_armor:bone_set` in the look of a rarity such as `slop_armor:epic` and as strong as netherite, with a lining if you name one.

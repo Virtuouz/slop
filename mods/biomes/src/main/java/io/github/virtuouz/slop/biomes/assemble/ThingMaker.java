@@ -64,17 +64,17 @@ final class ThingMaker {
                                             + " never appears, as the biome doesn't have "
                                             + beside.thing()));
         }
-        int blocks = Budget.inChunk(kinds);
-        if (blocks > Budget.MOST) {
+        Budget budget = Budget.estimate(kinds);
+        if (budget.blocks() > Budget.MOST) {
             missing.accept(
                     "growth.things: about "
-                            + blocks
+                            + budget.blocks()
                             + " blocks in each chunk, more than "
                             + Budget.MOST
-                            + ". New land will come slowly. "
-                            + Budget.most(kinds)
+                            + ". New chunks may take longer. "
+                            + budget.most()
                             + " has the most");
         }
-        return kinds;
+        return List.copyOf(kinds);
     }
 }

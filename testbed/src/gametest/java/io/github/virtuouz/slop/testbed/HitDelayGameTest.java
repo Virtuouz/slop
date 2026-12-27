@@ -25,9 +25,25 @@ import net.minecraft.world.phys.Vec3;
  * after the press; a heavy one hits 10 after it, the hold being 6.
  */
 public final class HitDelayGameTest implements FabricGameTest {
-    // The one exception among light attacks: a hammer is wound up for a few tenths of a second,
+    // A hammer is wound up for a few tenths of a second,
     // and then strikes as fast as any weapon. StrikeTest holds the strike to that.
     private static final int HAMMER_LIGHT = 7;
+    // The stretch above the head gets seven ticks to gather and three to strike.
+    private static final String ULTRA = "slop_weapons:ultra_greatsword";
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void theUltraGreatswordOnlyNeedsTenTicksForTheSmash(GameTestHelper helper) {
+        Moveset set = moveset(helper, item(ULTRA));
+        helper.assertTrue(set.light().size() == 5, "Combo length");
+        int[] limits = {7, 7, 9, 10, 9};
+        for (int i = 0; i < limits.length; i++) {
+            for (Attack attack : set.light().get(i).variants()) {
+                check(helper, ULTRA, attack, limits[i]);
+            }
+        }
+        check(helper, ULTRA, set.heavy().orElseThrow(), 7);
+        swing(helper, ULTRA, 0, limits[0]);
+    }
 
     @GameTest(template = EMPTY_STRUCTURE)
     public void aSwordsLightAttackHits(GameTestHelper helper) {
@@ -109,7 +125,7 @@ public final class HitDelayGameTest implements FabricGameTest {
         ServerPlayer player = SwingEffectGameTest.player(helper, item(id));
         // A bare item of the weapon mod has no stats yet: give its wielder its type's speed.
         if (id.startsWith("slop_weapons:")) {
-            double speed = id.endsWith("hammer") ? 0.8 : 2.0;
+            double speed = id.endsWith("hammer") || id.equals(ULTRA) ? 0.8 : 2.0;
             player.getAttribute(Attributes.ATTACK_SPEED).setBaseValue(speed);
         }
         Mob husk = helper.spawnWithNoFreeWill(EntityType.HUSK, new Vec3(3.5, 2, 3.5));

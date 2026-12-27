@@ -228,7 +228,11 @@ public final class BareLand {
         ByteBuffer bytes = ByteBuffer.wrap(saved, 1, saved.length - 1);
         short[] starts = new short[COLUMNS + 1];
         for (int column = 0; column < COLUMNS; column++) {
-            starts[column + 1] = (short) (starts[column] + (bytes.get() & 0xFF));
+            int end = starts[column] + Byte.toUnsignedInt(bytes.get());
+            if (end > Short.MAX_VALUE) {
+                return null;
+            }
+            starts[column + 1] = (short) end;
         }
         short[] rooms = new short[3 * starts[COLUMNS]];
         if (bytes.remaining() != 2 * rooms.length + bits(rooms)) {

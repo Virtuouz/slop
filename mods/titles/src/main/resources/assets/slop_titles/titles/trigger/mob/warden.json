@@ -1,0 +1,13 @@
+{
+  "on": "slop_titles:mob",
+  "of": [
+    "minecraft:warden",
+    "minecraft:elder_guardian"
+  ],
+  "range": 24,
+  "card": {
+    "style": "slop_titles:iron/deep_card",
+    "importance": 60
+  },
+  "again_after_seconds": 900
+}
