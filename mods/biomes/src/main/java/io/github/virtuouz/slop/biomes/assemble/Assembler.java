@@ -14,6 +14,7 @@ import io.github.virtuouz.slop.biomes.data.Mistake;
 import io.github.virtuouz.slop.biomes.data.Mood;
 import io.github.virtuouz.slop.biomes.data.PartKind;
 import io.github.virtuouz.slop.biomes.data.Parts;
+import io.github.virtuouz.slop.biomes.data.Places;
 import io.github.virtuouz.slop.biomes.data.Problem;
 import io.github.virtuouz.slop.biomes.growth.Kind;
 import io.github.virtuouz.slop.biomes.world.OwnBiome;
@@ -150,9 +151,7 @@ public final class Assembler {
                             // By way of its id, to notice a file that is built on itself.
                             JsonObject whole =
                                     parts.resolve(kind, new JsonPrimitive(id), new ArrayList<>());
-                            if (kind.used()) {
-                                kind.read(whole);
-                            }
+                            kind.read(whole);
                         } catch (Mistake e) {
                             good.remove(id);
                             problems.add(
@@ -189,6 +188,7 @@ public final class Assembler {
         Optional<Growth> growth = read(PartKind.GROWTH, resolved, mistakes);
         Optional<Mood> mood = read(PartKind.MOOD, resolved, mistakes);
         Optional<Life> life = read(PartKind.LIFE, resolved, mistakes);
+        Optional<Places> places = read(PartKind.PLACES, resolved, mistakes);
         Optional<Location> location = read(PartKind.LOCATION, resolved, mistakes);
         if (!mistakes.isEmpty()) {
             problems.add(new Problem(path, String.join("; ", mistakes), true));
@@ -205,7 +205,7 @@ public final class Assembler {
                         json.has(PartKind.GROUND.folder())
                                 ? maker.ground(ground.orElseThrow(), biome)
                                 : null,
-                        resolved.get(PartKind.PLACES),
+                        places.orElseThrow(),
                         location.orElseThrow(),
                         mood.orElseThrow().client(),
                         ThingMaker.things(parts, growth.orElseThrow(), hints::add));
@@ -255,7 +255,7 @@ public final class Assembler {
                         PartKind.GROWTH.read(nothing),
                         PartKind.MOOD.read(nothing),
                         new MobSpawnSettings.Builder().build());
-        OwnBiome own = new OwnBiome(id, false, null, nothing, Location.NOWHERE);
+        OwnBiome own = new OwnBiome(id, false, null, Places.NONE, Location.NOWHERE);
         own.attach(biome);
         return new Made(biome, own);
     }

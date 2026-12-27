@@ -16,15 +16,8 @@ public final class PartKind<T> {
     public static final PartKind<Growth> GROWTH = new PartKind<>("growth", Growth.CODEC);
     public static final PartKind<Mood> MOOD = new PartKind<>("mood", Mood.CODEC);
     public static final PartKind<Life> LIFE = new PartKind<>("life", Life.CODEC);
-
+    public static final PartKind<Places> PLACES = new PartKind<>("places", Places.CODEC);
     public static final PartKind<Location> LOCATION = new PartKind<>("location", Location.CODEC);
-
-    /**
-     * Which places stand there (#385). Nothing reads this yet. It is put together like every part
-     * and kept with the biome, but its fields aren't checked: give it a record and a codec like the
-     * others when it is built.
-     */
-    public static final PartKind<JsonObject> PLACES = new PartKind<>("places", null);
 
     /** Not a part of a biome itself: {@code growth} names them. */
     public static final PartKind<Thing> THING = new PartKind<>("thing", Thing.CODEC);
@@ -47,11 +40,6 @@ public final class PartKind<T> {
 
     public String folder() {
         return name;
-    }
-
-    /** Whether something reads this part yet. */
-    public boolean used() {
-        return codec != null;
     }
 
     public T read(JsonObject json) {

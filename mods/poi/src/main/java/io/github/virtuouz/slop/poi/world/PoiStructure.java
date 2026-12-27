@@ -120,16 +120,32 @@ public final class PoiStructure extends Structure {
         if (left.isEmpty() || !biomesMayDo(context)) {
             return Optional.empty();
         }
+        BlockPos center =
+                context.chunkPos().getMiddleBlockPosition(context.chunkGenerator().getSeaLevel());
+        PlaceRules region = PlaceRules.at(context.biomeSource(), context.randomState(), center);
+        left.removeIf(recipe -> !region.allows(recipe));
+        if (left.isEmpty()) {
+            return Optional.empty();
+        }
         SiteFinder.Request request = SiteFinder.Request.of(context, others(context));
         for (int tried = 0; tried < TRIES && !left.isEmpty(); tried++) {
-            Recipe recipe = left.remove(choose(left, context.random()));
+            Recipe recipe = region.draw(left, context.random());
             Optional<SiteFinder.Found> found = SiteFinder.find(request, recipe).found();
             if (found.isPresent()) {
                 SiteFinder.Found spot = found.get();
                 BlockPos middle =
                         spot.origin().offset(spot.site().width() / 2, 0, spot.site().length() / 2);
+                PlaceRules rules =
+                        PlaceRules.at(context.biomeSource(), context.randomState(), middle);
+                if (!rules.allows(recipe)) {
+                    continue;
+                }
+                if (!rules.keeps(context.seed(), context.chunkPos())) {
+                    return Optional.empty();
+                }
                 return Optional.of(
-                        new GenerationStub(middle, pieces -> plan(context, recipe, spot, pieces)));
+                        new GenerationStub(
+                                middle, pieces -> plan(context, recipe, spot, rules, pieces)));
             }
         }
         return Optional.empty();
@@ -172,27 +188,16 @@ public final class PoiStructure extends Structure {
                 .orElse(null);
     }
 
-    /** One of them, a place with rarity 4 a quarter as often as one with 1. */
-    private static int choose(List<Recipe> recipes, RandomSource random) {
-        double total = recipes.stream().mapToDouble(r -> 1.0 / r.poi().rarity()).sum();
-        double roll = random.nextDouble() * total;
-        for (int i = 0; i < recipes.size() - 1; i++) {
-            roll -= 1.0 / recipes.get(i).poi().rarity();
-            if (roll < 0) {
-                return i;
-            }
-        }
-        return recipes.size() - 1;
-    }
-
     private void plan(
             GenerationContext context,
             Recipe recipe,
             SiteFinder.Found spot,
+            PlaceRules rules,
             StructurePiecesBuilder pieces) {
         long seed = context.random().nextLong();
         try {
-            Planner.Result result = PoiWorld.planner().plan(recipe, spot.site(), seed);
+            Planner.Result result =
+                    PoiWorld.planner().plan(recipe, spot.site().withStyles(rules.styles()), seed);
             if (result.plan().isEmpty()) {
                 SlopPoi.LOGGER.warn(
                         "No plan for {} at {}: {}", recipe.id(), spot.origin(), result.reason());
@@ -222,7 +227,7 @@ public final class PoiStructure extends Structure {
                             plan,
                             recipe.styles().get(plan.theme().style()),
                             recipe.histories().get(plan.theme().history()),
-                            Optional.of(setting));
+                            Optional.of(setting.withEdge(rules.top())));
             addPieces(context.chunkPos(), place, pieces);
         } catch (RuntimeException e) {
             // A mistake in a step costs one place, not the world.

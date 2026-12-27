@@ -55,7 +55,7 @@ Iris shader pack turns them off too. "Hide Lightning Flashes" turns off the puls
 | `growth` | Trees, plants, ores, caves | Bare land without ores or caves |
 | `mood` | Weather, colors, particles, sounds | As in plains |
 | `life` | Which mobs appear | As in plains, Nether wastes or End highlands |
-| `places` | Which places stand there. **Read, but without effect** until #385 | |
+| `places` | How often places stand there, which kinds and in which styles | The place files decide |
 | `location` | Where in the world it is | Nowhere, but commands and dimensions can use it |
 
 ### Sharing parts
@@ -402,6 +402,37 @@ The proportions between tiers and the rules for unlocking them stay the same.
 that names him three times the weight. He can still appear elsewhere. Naming him never summons
 him or changes how often he comes. A fixed event such as Celophane's landing has no site to pick.
 Both integrations are optional. Without the other mods these fields have no effect.
+
+### `places`
+
+With [Slop POI](../poi/README.md#biome-preferences) and Slop Core 0.43.0 or newer,
+a biome can choose among the places in your data packs. Both mods can run alone.
+Neither includes the core, so install it if no other mod brings it.
+
+```json
+{
+  "chance": 0.5,
+  "kinds": { "mine:crypt": 3, "mine:tower": 1 },
+  "styles": { "mine:basalt": 4, "mine:timber": 0 }
+}
+```
+
+- `chance` is the share of viable starts to keep, from 0 to 1. The default is 1.
+  Here half pass on average. Terrain and planning can still rule a place out.
+- `kinds` lists the ids of `poi` files. An empty or missing map leaves all in play.
+  Otherwise only listed places with positive weights qualify. Divide each weight by
+  that place's `rarity`. At equal rarity the crypt here gets three times the tower's
+  weight if they share a kind of site.
+- `styles` multiplies each place's own weights. Missing factors are 1. Here basalt
+  gets four times its usual weight and timber drops out. A style the place lacks
+  can't be added this way. If all its weights become zero it keeps its original choices.
+- Both maps take numbers from 0 to 100. Use full ids. A missing place or style needs
+  no matching mod to load the biome.
+
+The structure tag and the place's `site.biomes` still apply. With these preferences
+the strip by the walls takes `ground.top` at floor height, including `above`. To get
+only that effect write `"places": { "chance": 1 }`. An absent or empty part and the
+old lists such as `{ "mine:crypt": true }` change nothing.
 
 ### `location`
 

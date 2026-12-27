@@ -2,7 +2,7 @@ title: Biomes in a data pack
 state: work
 label: mod:biomes
 
-A biome is a short list of parts: its ground, its growth, its mood, its life and its location. Each part is a file that many biomes can share. The game gets an ordinary biome out of it, so its commands, tags and other mods know it.
+A biome is a short list of parts: its ground, its growth, its mood, its life, its places and its location. Each part is a file that many biomes can share. The game gets an ordinary biome out of it, so its commands, tags and other mods know it.
 
 ### A biome
 `data/<pack>/slop_biomes/biome/<name>.json` names the parts. Growth has two here, and the second is laid over the first.
@@ -10,7 +10,7 @@ A biome is a short list of parts: its ground, its growth, its mood, its life and
 {{example mods/biomes/src/main/resources/resourcepacks/example/data/slop_biomes_example/slop_biomes/biome/grey_wood.json}}
 
 ### A part
-`ground/<name>.json` says what the land is made of. The other parts have folders of their own: `growth`, `mood` and `life`.
+`ground/<name>.json` says what the land is made of. The other parts have folders of their own: `growth`, `mood`, `life`, `places` and `location`.
 
 {{example mods/biomes/src/main/resources/resourcepacks/example/data/slop_biomes_example/slop_biomes/ground/grey.json}}
 
@@ -69,6 +69,18 @@ Here is the day list from a test. The two monsters can appear in sunlight. The u
 {{example mods/biomes/src/gametest/resources/data/slop_biomes_test/slop_biomes/life/residents.json#families}}
 
 The optional `boss` is an entity id. Set it to `slop_bosses:bula` and [Bula](/bosses/bula/) favors this land when choosing where to appear. He can still come elsewhere and the chance of a visit stays the same. These preferences need no other mod to load.
+
+### Which places stand there
+With [Slop POI](/mods/poi/) and Slop Core 0.43.0 or newer, a biome can choose among the [places in a pack](/makers/places/). This test land keeps about four out of five suitable starts. Its house has two styles and the land rules out timber.
+
+{{example testbed/src/gametest/places/data/slop_places_test/slop_biomes/biome/frost.json#places}}
+
+- `chance` goes from 0 to 1. Leave it out to keep every suitable start.
+- A nonempty `kinds` lists the allowed place ids. Each weight is divided by that place's rarity.
+- `styles` multiplies the weights in the place's file. A style left out keeps its weight. If none are left, the place uses its own list.
+- Weights in both maps go from 0 to 100. The strip by the walls takes the biome's top block where the ground meets the floor.
+
+Leave out `places` to keep the old choices and ground. Both mods still work alone.
 
 ### Where it is
 `location` has an entry for each dimension. `instead_of` names the game's biomes whose place it may take. Then there are two kinds:
