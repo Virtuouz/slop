@@ -2,15 +2,15 @@
   "still": "veil.webp",
   "width": 960,
   "height": 540,
-  "filmed": "2026-12-26",
+  "filmed": "2026-12-27",
   "from": [
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/animations/look/enderman/enderman_nether_star.animation.json#animations/veil",
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/geo/look/enderman/enderman_nether_star.geo.json",
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/enderman/enderman_nether_star.png",
     "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/VoidHeraldMoves.java#Veil"
   ],
-  "fingerprint": "44fc86db274016f4",
+  "fingerprint": "5daaa7e4d5ddafec",
   "video": "veil.mp4",
-  "asset": "enderman-nether_star-veil-24395e4d.mp4",
-  "sha256": "24395e4d266b13249c7fe71ae84e9e1ce988c4014d1aab4379e61e6a8ec4ed4e"
+  "asset": "enderman-nether_star-veil-ba0b948b.mp4",
+  "sha256": "ba0b948b4287d9d53001a885cacabc4935d8a021642ead878cc0f513936e070e"
 }
