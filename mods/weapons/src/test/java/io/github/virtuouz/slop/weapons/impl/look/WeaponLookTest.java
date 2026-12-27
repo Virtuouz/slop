@@ -68,6 +68,23 @@ class WeaponLookTest {
                 }
             };
 
+    @Test
+    void strikingEdgeFindsTheLeadingCornersOfTheVisiblePixels() {
+        int[] pixels = new int[256];
+        pixels[11 * 16 + 4] = -1;
+        pixels[6 * 16 + 9] = -1;
+        pixels[1 * 16 + 14] = -1;
+        var picture = new Picture(16, pixels, new int[256], new boolean[256]);
+        var blade = new WeaponLook.Result(picture, picture, 4, 12);
+        var edge = blade.edge("bone", 3).orElseThrow();
+        assertEquals(2F / 16, edge.x());
+        assertEquals(1F / 16, edge.y());
+        assertEquals(7F / 16, edge.tipX());
+        assertEquals(7F / 16, edge.tipY());
+        assertEquals("bone", edge.family());
+        assertEquals(3, edge.form());
+    }
+
     private static final MaterialColors IRON = MaterialColors.of(0xB4B6C0);
 
     private static ResourceLocation id(String id) {
