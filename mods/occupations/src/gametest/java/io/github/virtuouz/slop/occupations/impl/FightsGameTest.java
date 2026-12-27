@@ -63,19 +63,18 @@ public final class FightsGameTest implements FabricGameTest {
                 });
     }
 
-    @GameTest(template = EMPTY_STRUCTURE, batch = "occupation_far", timeoutTicks = 200)
+    @GameTest(template = EMPTY_STRUCTURE, batch = "occupation_far", timeoutTicks = 200, skyAccess = true)
     public void aPillagerShootsFromFurtherAway(GameTestHelper helper) {
         shootsFromFar(helper, EntityType.PILLAGER);
     }
 
-    @GameTest(template = EMPTY_STRUCTURE, batch = "occupation_far_piglin", timeoutTicks = 200)
+    @GameTest(template = EMPTY_STRUCTURE, batch = "occupation_far_piglin", timeoutTicks = 200, skyAccess = true)
     public void aPiglinShootsFromFurtherAway(GameTestHelper helper) {
         shootsFromFar(helper, EntityType.PIGLIN);
     }
 
-    /** The player is above, where nobody can walk to. */
-    private static void shootsFromFar(
-            GameTestHelper helper, EntityType<? extends Mob> type) {
+    /** The player is above, where nobody can walk to. That needs a test without a ceiling. */
+    private static void shootsFromFar(GameTestHelper helper, EntityType<? extends Mob> type) {
         TestMobs.walls(helper, HIGH + 4);
         Party party = new Party(helper);
         ServerPlayer target = party.join(MIDDLE.add(0, HIGH, 0));
@@ -116,8 +115,7 @@ public final class FightsGameTest implements FabricGameTest {
     }
 
     /** At six blocks no other mob would. The player is above, to have room below. */
-    private static void backsOff(
-            GameTestHelper helper, EntityType<? extends Mob> type) {
+    private static void backsOff(GameTestHelper helper, EntityType<? extends Mob> type) {
         TestMobs.walls(helper, 9);
         Party party = new Party(helper);
         ServerPlayer target = party.join(new Vec3(1.6, 5.5, 4));
