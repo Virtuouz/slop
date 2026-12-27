@@ -89,4 +89,24 @@ class BossConfigTest {
                 bosses.celophane().weaponScore());
         assertFalse(Files.readString(path).contains("weapon_min_tier"));
     }
+
+    /** Aveline's death is longer since version 4, unless someone has set their own. */
+    @Test
+    void anOlderFileShowsAllOfAvelinesDeath() throws IOException {
+        for (double seconds : new double[] {3, 5}) {
+            Path path = dir.resolve("death" + seconds + ".json");
+            Files.writeString(
+                    path,
+                    "{\"config_version\": 3, \"bosses\": {\"aveline\": {\"death_seconds\": "
+                            + seconds
+                            + "}, \"celophane\": {\"death_seconds\": 3.0}}}");
+            ConfigFile<BossConfig> file =
+                    new ConfigFile<>(
+                            "test", path, BossConfig.CODEC, BossConfig.DEFAULT, BossConfig.UPGRADE);
+            assertTrue(file.load());
+            var bosses = file.get().bosses();
+            assertEquals(seconds == 3 ? 7.2 : 5, bosses.aveline().deathSeconds());
+            assertEquals(3, bosses.celophane().deathSeconds());
+        }
+    }
 }

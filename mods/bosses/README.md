@@ -48,6 +48,11 @@ arm pulls her sideways, and in stage 3 she hangs in the rising heat with her emp
 When the ash takes her arm, the white armor on that side breaks off and falls. In the last change what
 is left of it leaves her and drifts, and the cape stands up behind her as a sail. She dies as herself, in
 her plain coat.
+With her second and third phase she changes to the next stage, for 3.5 and 4.5 seconds. Meanwhile
+nothing hurts her and she does nothing else; dust, wind and light reach the players around her, without
+harm. If she kneels at that moment she stands up first. A blow that skips a stage shows both changes, one
+after the other. After a restart in the middle of a change she is in the new stage.
+Her death takes 7 seconds. `AvelineScenes` has the sounds and the dust to her clips.
 Try `/slop_bosses stage 2`, then `/slop_bosses weak` to see her struggle to stand.
 Her hitboxes for head, body and claw go along with what she does, tick by tick. In stage 3 she hangs so
 high that her own box ends below her face. Their places are in `assets/slop_bosses/boxes/aveline.json`,

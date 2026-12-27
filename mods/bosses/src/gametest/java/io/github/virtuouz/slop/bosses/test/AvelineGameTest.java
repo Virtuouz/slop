@@ -61,6 +61,151 @@ public class AvelineGameTest implements FabricGameTest {
         scene.after(begin + 121, scene::end);
     }
 
+    private static int length(String change) {
+        return Look.blendTicks(change) + AvelineBoxes.ticks(change);
+    }
+
+    /** A blow in the middle of a change does nothing, and neither does she. */
+    @GameTest(template = EMPTY_STRUCTURE, batch = "bosses", timeoutTicks = 300)
+    public void nothingHurtsHerWhileSheChanges(GameTestHelper helper) {
+        Scene scene = new Scene(helper, 1505);
+        ServerPlayer player = scene.player(0, 4);
+        Boss boss = scene.still("aveline", 0, 0);
+        int begin = Scene.ARRIVED;
+        float[] health = new float[2];
+        scene.after(
+                begin,
+                () -> {
+                    scene.hit(boss, player, 1);
+                    boss.setHealth(boss.getMaxHealth() * 0.6F);
+                    health[0] = player.getHealth();
+                });
+        scene.after(
+                begin + 2,
+                () -> {
+                    scene.check(boss.isChanging(), "She changes");
+                    scene.check(boss.animation().equals("change_1_2"), "Seen: " + boss.animation());
+                    scene.check(boss.stage() == 2, "To her second stage");
+                });
+        int last = length("change_1_2") - 3;
+        for (int tick : new int[] {3, last / 2, last}) {
+            scene.after(
+                    begin + tick,
+                    () -> {
+                        float before = boss.getHealth();
+                        scene.hit(boss, player, 50);
+                        scene.check(boss.getHealth() == before, "Nothing hurts her");
+                        scene.check(!boss.expose(), "Nor does she kneel");
+                    });
+        }
+        scene.after(
+                begin + length("change_1_2") + 3,
+                () -> {
+                    scene.check(!boss.isChanging() && boss.stage() == 2, "It is over");
+                    scene.check(player.getHealth() == health[0], "It hurt nobody");
+                    float before = boss.getHealth();
+                    scene.hit(boss, player, 5);
+                    scene.check(boss.getHealth() < before, "Now a blow counts again");
+                    scene.end();
+                });
+    }
+
+    /** From her first stage to below the last threshold at once: she goes through both changes. */
+    @GameTest(template = EMPTY_STRUCTURE, batch = "bosses", timeoutTicks = 400)
+    public void aBlowThatSkipsAStageShowsBothChanges(GameTestHelper helper) {
+        Scene scene = new Scene(helper, 1505);
+        ServerPlayer player = scene.player(0, 4);
+        Boss boss = scene.still("aveline", 0, 0);
+        int begin = Scene.ARRIVED;
+        scene.after(
+                begin,
+                () -> {
+                    scene.hit(boss, player, 1);
+                    boss.setHealth(boss.getMaxHealth() * 0.2F);
+                });
+        int second = begin + length("change_1_2");
+        int over = second + length("change_2_3");
+        scene.after(
+                begin + 5,
+                () -> scene.check(boss.animation().equals("change_1_2"), "First the arm"));
+        for (int tick = begin + 5; tick < over - 5; tick += 4) {
+            scene.after(
+                    tick,
+                    () -> {
+                        float before = boss.getHealth();
+                        scene.hit(boss, player, 50);
+                        scene.check(boss.getHealth() == before, "No gap between the two");
+                    });
+        }
+        scene.after(
+                second + 5,
+                () -> {
+                    scene.check(boss.animation().equals("change_2_3"), "Then the heart");
+                    scene.check(boss.stage() == 3, "To her last stage");
+                });
+        scene.after(
+                over + 4,
+                () -> {
+                    scene.check(!boss.isChanging() && boss.stage() == 3, "Both are over");
+                    scene.end();
+                });
+    }
+
+    /** On her knee she can still be hurt, and she gets up before she changes. */
+    @GameTest(template = EMPTY_STRUCTURE, batch = "bosses", timeoutTicks = 300)
+    public void sheStandsUpBeforeSheChanges(GameTestHelper helper) {
+        Scene scene = new Scene(helper, 1505);
+        ServerPlayer player = scene.player(0, 4);
+        Boss boss = scene.still("aveline", 0, 0);
+        int begin = Scene.ARRIVED;
+        int weak = 60;
+        scene.after(
+                begin,
+                () -> {
+                    scene.hit(boss, player, 1);
+                    boss.expose(weak);
+                    boss.setHealth(boss.getMaxHealth() * 0.6F);
+                });
+        scene.after(
+                begin + weak - 10,
+                () -> {
+                    scene.check(boss.isWeak() && !boss.isChanging(), "She still kneels");
+                    float before = boss.getHealth();
+                    scene.hit(boss, player, 5);
+                    scene.check(boss.getHealth() < before, "And can be hurt");
+                });
+        scene.after(
+                begin + weak + 10,
+                () -> {
+                    scene.check(boss.animation().equals("weak_end"), "Up: " + boss.animation());
+                    scene.check(boss.isChanging(), "Nobody hurts her on the way");
+                });
+        scene.after(
+                begin + weak + 30,
+                () -> {
+                    scene.check(boss.animation().equals("change_1_2"), "Then: " + boss.animation());
+                    scene.end();
+                });
+    }
+
+    /** Her bow is seen to its end. What she leaves is there from the start, as for every boss. */
+    @GameTest(template = EMPTY_STRUCTURE, batch = "bosses", timeoutTicks = 300)
+    public void herBodyStaysForHerLastBow(GameTestHelper helper) {
+        Scene scene = new Scene(helper, 1505);
+        Boss boss = scene.still("aveline", 0, 0);
+        scene.after(Scene.ARRIVED, boss::kill);
+        int stays = length("death");
+        scene.after(
+                Scene.ARRIVED + stays - 2,
+                () -> scene.check(!boss.isRemoved(), "She still kneels"));
+        scene.after(
+                Scene.ARRIVED + stays + 2,
+                () -> {
+                    scene.check(boss.isRemoved(), "Now she is gone");
+                    scene.end();
+                });
+    }
+
     /** She hangs so high that her own box ends below her face. */
     @GameTest(template = EMPTY_STRUCTURE, batch = "bosses", timeoutTicks = 200)
     public void aBlowOnHerFaceInTheAirHits(GameTestHelper helper) {
