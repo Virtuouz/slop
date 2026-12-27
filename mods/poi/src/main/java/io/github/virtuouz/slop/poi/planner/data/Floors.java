@@ -10,6 +10,9 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 public record Floors(IntRange up, IntRange down) {
     private static final IntRange NONE = new IntRange(0, 0);
 
+    /** Only the one of the entrance. */
+    static final Floors NOTHING = new Floors(NONE, NONE);
+
     /** As far up as it takes. */
     public static final Floors DEFAULT = new Floors(new IntRange(0, 8), NONE);
 

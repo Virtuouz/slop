@@ -1,0 +1,10 @@
+{
+ "type": "slop_poi:place",
+ "site": "slop_poi:below_ceiling",
+ "pois": [
+  "test_castle:castle"
+ ],
+ "biomes": "#minecraft:is_nether",
+ "step": "top_layer_modification",
+ "spawn_overrides": {}
+}

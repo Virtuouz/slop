@@ -61,11 +61,14 @@ final class LayoutRules {
         return size[spot];
     }
 
-    boolean onFloor(int spot, int level) {
+    /**
+     * @param top whether nothing is above the room, and {@code bottom} below it
+     */
+    boolean onFloor(int spot, int level, boolean top, boolean bottom) {
         if (floor.get(spot).isEmpty()) {
             return true;
         }
-        Place place = placing.at(spot, new Place.Space(0, 0, 0, level, false, false));
+        Place place = placing.at(spot, new Place.Space(0, 0, 0, level, false, false, top, bottom));
         return floor.get(spot).stream().allMatch(rule -> rule.check().holds(place));
     }
 
