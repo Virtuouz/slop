@@ -31,6 +31,7 @@ public record WeaponData(
         Optional<ResourceLocation> handle,
         List<RolledEffect> effects,
         List<ResourceLocation> gems,
+        Optional<ResourceLocation> spell,
         Optional<ResourceLocation> named,
         int version) {
     public static final int VERSION = 1;
@@ -39,6 +40,34 @@ public record WeaponData(
         if (handleMaterial.equals(material)) {
             handleMaterial = Optional.empty();
         }
+    }
+
+    /** The original component, before weapons had a spell slot. */
+    public WeaponData(
+            Optional<Double> score,
+            Optional<Base> base,
+            Optional<ResourceLocation> rarity,
+            Optional<ResourceLocation> material,
+            Optional<ResourceLocation> handleMaterial,
+            Optional<ResourceLocation> blade,
+            Optional<ResourceLocation> handle,
+            List<RolledEffect> effects,
+            List<ResourceLocation> gems,
+            Optional<ResourceLocation> named,
+            int version) {
+        this(
+                score,
+                base,
+                rarity,
+                material,
+                handleMaterial,
+                blade,
+                handle,
+                effects,
+                gems,
+                Optional.empty(),
+                named,
+                version);
     }
 
     /** A weapon that goes by its score. */
@@ -104,6 +133,7 @@ public record WeaponData(
                 handle,
                 effects,
                 gems,
+                spell,
                 named,
                 version);
     }
@@ -144,6 +174,7 @@ public record WeaponData(
                 head ? handle : Optional.of(part),
                 effects,
                 gems,
+                spell,
                 named,
                 version);
     }
@@ -158,6 +189,21 @@ public record WeaponData(
             Optional<ResourceLocation> rarity,
             List<RolledEffect> effects,
             List<ResourceLocation> gems) {
+        return rolled(rarity, effects, gems, spell);
+    }
+
+    public WeaponData withSpell(Optional<ResourceLocation> spell) {
+        if (this.spell.equals(spell)) {
+            return this;
+        }
+        return rolled(rarity, effects, gems, spell);
+    }
+
+    private WeaponData rolled(
+            Optional<ResourceLocation> rarity,
+            List<RolledEffect> effects,
+            List<ResourceLocation> gems,
+            Optional<ResourceLocation> spell) {
         return new WeaponData(
                 score,
                 base,
@@ -168,6 +214,7 @@ public record WeaponData(
                 handle,
                 effects,
                 gems,
+                spell,
                 named,
                 version);
     }
@@ -204,6 +251,9 @@ public record WeaponData(
                                                     .listOf()
                                                     .optionalFieldOf("gems", List.of())
                                                     .forGetter(WeaponData::gems),
+                                            ResourceLocation.CODEC
+                                                    .optionalFieldOf("spell")
+                                                    .forGetter(WeaponData::spell),
                                             ResourceLocation.CODEC
                                                     .optionalFieldOf("named")
                                                     .forGetter(WeaponData::named),
