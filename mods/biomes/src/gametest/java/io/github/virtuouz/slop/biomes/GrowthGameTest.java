@@ -70,6 +70,7 @@ public final class GrowthGameTest implements FabricGameTest {
         for (String id : List.of("rust_wood", "grey_wood")) {
             OwnBiome wood = OwnBiome.of(biome(helper, id).value()).orElseThrow();
             Budget budget = Budget.estimate(wood.things());
+            SlopBiomes.LOGGER.info("{} estimated blocks per chunk in {}", budget.blocks(), id);
             helper.assertTrue(
                     budget.blocks() > 0 && budget.blocks() <= Budget.MOST,
                     id + " estimated " + budget.blocks());
@@ -79,6 +80,8 @@ public final class GrowthGameTest implements FabricGameTest {
         Kind giant = Assembler.thing(files, TEST + "giant");
         Kind fern = Assembler.thing(files, TEST + "fern");
         Budget crowded = Budget.estimate(List.of(fern, giant));
+        SlopBiomes.LOGGER.info(
+                "{} estimated blocks per chunk with crowded giants", crowded.blocks());
         helper.assertTrue(crowded.blocks() > Budget.MOST, "No warning for " + crowded);
         helper.assertTrue(crowded.most().equals(giant.id()), "Wrong contributor " + crowded);
         helper.succeed();
@@ -223,6 +226,17 @@ public final class GrowthGameTest implements FabricGameTest {
             }
         }
         return found;
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void thePoolsKeepTheirBanksAmongTrees(GameTestHelper helper) {
+        GrownLand land = new GrownLand(plan(helper, "grey_wood", "grey_wood"));
+        land.grow();
+        // Only the banks use coarse dirt. The beds are mud.
+        helper.assertTrue(
+                land.grown().values().stream().anyMatch(state -> state.is(Blocks.COARSE_DIRT)),
+                "No visible bank in Grey Wood");
+        helper.succeed();
     }
 
     /** Where whole chunks around it have grown, every trunk leads to the ground. */

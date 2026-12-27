@@ -361,8 +361,8 @@ public final class Grower {
      */
     private void keepFeet(Cells cells, Spot pool) {
         int far = pool.kind().reach();
-        for (List<Spots> land : lands.values()) {
-            for (Spots spots : land) {
+        for (var land : lands.entrySet()) {
+            for (Spots spots : land.getValue()) {
                 double foot = spots.kind().footing();
                 if (foot == 0) {
                     continue;
@@ -374,7 +374,8 @@ public final class Grower {
                         pool.x() + wide,
                         pool.z() + wide,
                         other -> {
-                            if (!other.equals(pool)) {
+                            // A tree ruled out by spacing cannot stand on the bank.
+                            if (!other.equals(pool) && !yields(other, land.getKey())) {
                                 cells.keepLand(other.x() - pool.x(), other.z() - pool.z(), foot);
                             }
                         });
