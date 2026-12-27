@@ -1,0 +1,15 @@
+{
+  "clock": {"swing": 10},
+  "ways": [{"to": "only"}],
+  "edges": {"blade": [[0, 0, 0.15], [0, 0, 1]]},
+  "nodes": {
+    "only": {
+      "ticks": 10,
+      "clip": "slop_combat_test:cross",
+      "links": [{"on": "light", "to": "only"}],
+      "blows": [
+        {"id": "f", "at": [7.5, 9.4], "track": "off", "edge": "blade", "radius": 0.05, "damage": 1}
+      ]
+    }
+  }
+}

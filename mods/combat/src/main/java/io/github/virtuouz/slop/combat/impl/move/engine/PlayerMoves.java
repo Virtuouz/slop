@@ -107,6 +107,8 @@ public final class PlayerMoves {
         @Nullable Body ended;
         @Nullable Run last;
         int action;
+        // The running action and the one before: in one tick one can strike and the next begin.
+        final Map<Integer, Doing> doing = new HashMap<>();
         // A weapon that was put away in the middle of a move still has to run out.
         double lockedUntil = NEVER;
         double rollUsed = NEVER;
@@ -335,9 +337,9 @@ public final class PlayerMoves {
     /** What the action is that a run belongs to: the one that runs, or the one just before it. */
     public static Optional<Doing> doing(ServerPlayer player, Run run) {
         State state = PLAYERS.get(player.getUUID());
-        return state == null || state.body == null
+        return state == null
                 ? Optional.empty()
-                : Optional.ofNullable(state.body.doing.get(run.action()));
+                : Optional.ofNullable(state.doing.get(run.action()));
     }
 
     /** Whether a move keeps the player busy for longer than so many ticks. */
@@ -385,8 +387,6 @@ public final class PlayerMoves {
         final State state;
         final Weapon weapon;
         final Grip grip;
-        // The running action and the one before: both can have blows in one tick.
-        final Map<Integer, Doing> doing = new HashMap<>();
         @Nullable Phrase phrase;
         int click;
         // The running action, or null between two moves.
@@ -425,7 +425,7 @@ public final class PlayerMoves {
         @Override
         public void beat(Run run, Beat beat, String name) {
             // A landing goes on in the same action.
-            if (beat == Beat.NODE && !doing.containsKey(run.action())) {
+            if (beat == Beat.NODE && !state.doing.containsKey(run.action())) {
                 begins(run);
             }
         }
@@ -449,8 +449,8 @@ public final class PlayerMoves {
                             heavy,
                             heavy ? 1 : click,
                             Swings.fullCombos(player, weapon.id()));
-            doing.keySet().removeIf(action -> action < run.action() - 1);
-            doing.put(run.action(), now);
+            state.doing.keySet().removeIf(action -> action < run.action() - 1);
+            state.doing.put(run.action(), now);
             if (heavy) {
                 // There was enough at the press. Paid as it starts, and nothing comes back.
                 double cost = CombatConfig.get().heavyCost();

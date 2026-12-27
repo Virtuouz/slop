@@ -5,6 +5,7 @@ import io.github.virtuouz.slop.combat.client.move.ClientRuns;
 import io.github.virtuouz.slop.combat.impl.AttackKey;
 import io.github.virtuouz.slop.combat.impl.move.Run;
 import io.github.virtuouz.slop.combat.impl.move.Seen;
+import io.github.virtuouz.slop.combat.impl.move.engine.Presses;
 import io.github.virtuouz.slop.combat.impl.move.engine.Rules;
 import io.github.virtuouz.slop.combat.impl.move.net.InputMessage;
 import java.util.OptionalDouble;
@@ -26,9 +27,8 @@ public final class MoveKeys {
 
     @Nullable private static Sender sender;
 
-    private boolean pressed;
+    private final Presses presses = new Presses();
     private boolean moved;
-    private Steering held = Steering.NONE;
 
     MoveKeys() {}
 
@@ -92,45 +92,13 @@ public final class MoveKeys {
         }
     }
 
-    /**
-     * After the key was read in a tick.
-     *
-     * @param now the movement keys
-     * @param heavy whether there is a heavy move, and holding the key means anything
-     * @param paid whether there is enough stamina for it
-     * @return false if a heavy move was wanted that can't be paid
-     */
+    /** After the key was read in a tick, see {@link Presses#tick}. */
     boolean tick(AttackKey key, Steering now, boolean heavy, boolean paid) {
-        if (!key.coming()) {
-            pressed = false;
-            return true;
-        }
-        if (!pressed) {
-            pressed = true;
-            held = now;
-            send(InputMessage.Kind.PRESS, held);
-        }
-        AttackKey.Kind wanted = key.wanted();
-        if (wanted == null) {
-            return true;
-        }
-        key.forget();
-        pressed = false;
-        if (wanted == AttackKey.Kind.HEAVY && !paid) {
-            return false;
-        }
-        if (heavy) {
-            send(
-                    wanted == AttackKey.Kind.HEAVY
-                            ? InputMessage.Kind.HOLD
-                            : InputMessage.Kind.RELEASE,
-                    held);
-        }
-        return true;
+        return presses.tick(key, now, heavy, paid, MoveKeys::send);
     }
 
     /** Another weapon, or none: the press that was to come is off. */
     void leave() {
-        pressed = false;
+        presses.leave();
     }
 }
