@@ -7,7 +7,9 @@ import{Model}from'./kit.mjs';
 import{png}from'./lib.mjs';
 import*as Z from'./zombie_lib.mjs';
 import*as F from'./zombie_flesh.mjs';
-import{animateTitan,animateCentipede,SPEEDS}from'./zombie_boss_anims.mjs';
+import{checkMovement}from'./zombie_checks.mjs';
+import{speeds,strikes}from'./zombie_motion.mjs';
+import{animateTitan,animateCentipede}from'./zombie_boss_anims.mjs';
 import{centipede}from'./zombie_centipede.mjs';
 const{iron,green,add,strut,path,chain,stone,write}=Z;
 const rock=F.dim(Z.rock);
@@ -150,20 +152,16 @@ function warnings(m){
 // ---- the looks
 const STAGES={netherite:[['warn_arm_left','warn_arm_right'],['warn_chest'],['warn_grave'],['warn_face']],
  nether_star:[['warn_seg_11','warn_seg_10','warn_seg_9'],['warn_seg_8','warn_seg_7','warn_seg_6'],['warn_seg_5','warn_seg_4'],['warn_chest','warn_grave'],['warn_face']]};
-/** Lifts it where a moment of an animation would put a limb under the floor. Chains don't count: they may drag in it. */
-function grounded(m){for(const A of Object.values(m.anims)){const p=[];delete A.keys.root;for(let k=0;k<=48;k++){const t=+(A.length*k/48).toFixed(4);
-  m.pose=m.sample(Object.keys(m.anims).find(n=>m.anims[n]==A),t);const lo=Math.min(...m.quads().filter(q=>!/^(chain|drag|warn)/.test(q.b)).flatMap(q=>q.p.map(v=>v[1])));
-  p.push([t,[0,+Math.min(4,Math.max(0,-.5-lo)).toFixed(2),0]])}
- m.pose=null;A.keys.root={p}}return m}
 /** The settings file of TIERS.md. */
-export const settings=tier=>({size:tier=='netherite'?2.2:3.4,shadow:tier=='netherite'?2:2.2,speeds:{walk:tier=='netherite'?SPEEDS.titan:SPEEDS.centipede},
- tracking:{yaw:90},strikes:{cleave:.6,raise_dead:2,chain_drag:1.5,grasping_dead:1.5,enrage:1,stone_falls:1,stone_lift:1.5,unburdened_cleave:.6,...(tier=='nether_star'?{spawn:2.5}:{})},warnings:{default:STAGES[tier],spawn:[],stone_falls:[],stone_lift:[]},parts:{playing_chain_drag:{show:['chain_long']}}});
-export const boss=tier=>Z.solidGlow(grounded(tier=='netherite'?animateTitan(titan()):animateCentipede(centipede())));
+export const settings=tier=>({size:tier=='netherite'?2.2:3.4,shadow:tier=='netherite'?2:2.2,speeds:{walk:tier=='netherite'?speeds.titan:speeds.grave,unburdened_walk:1.25*(tier=='netherite'?speeds.titan:speeds.grave)},
+ tracking:{yaw:90},strikes:{...strikes,...(tier=='nether_star'?{spawn:2.5}:{})},warnings:{default:STAGES[tier],spawn:[],stone_falls:[],stone_lift:[]},parts:{playing_chain_drag:{show:['chain_long']}}});
+export const boss=tier=>Z.solidGlow(tier=='netherite'?animateTitan(titan()):animateCentipede(centipede()));
 
 function save(file,data){fs.mkdirSync(file.replace(/[^/]*$/,''),{recursive:true});fs.writeFileSync(file,data)}
 if(process.argv[1]?.endsWith('zombie_bosses.mjs')){fs.mkdirSync('out/looks',{recursive:true}); // install.sh copies it, and write() places the .bbmodel
  for(const tier of['netherite','nether_star']){const m=boss(tier),id=m.id,a='out/assets/',S=settings(tier),names=new Set(m.bones.map(b=>b.name));
   for(const b of[...Object.values(S.warnings).flat(2),...Object.values(S.parts).flatMap(p=>p.show??[])])if(!names.has(b))throw Error(`${id}: no bone ${b}`);
+  checkMovement(m,tier=='nether_star');
   write(m);save(`${a}looks/zombie/${id}.json`,JSON.stringify(S,null,2)+'\n');
-  save(`${a}geo/look/zombie/${id}.geo.json`,JSON.stringify(m.geo()));save(`${a}animations/look/zombie/${id}.animation.json`,JSON.stringify(m.gecko()));
+  save(`${a}geo/look/zombie/${id}.geo.json`,JSON.stringify(m.geo())+"\n");save(`${a}animations/look/zombie/${id}.animation.json`,JSON.stringify(m.gecko())+"\n");
   save(`${a}textures/entity/look/zombie/${id}.png`,png(m.tw,m.th,m.tex));save(`${a}textures/entity/look/zombie/${id}_glowmask.png`,png(m.tw,m.th,m.glow))}}

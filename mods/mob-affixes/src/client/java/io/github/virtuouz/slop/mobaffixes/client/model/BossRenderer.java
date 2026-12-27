@@ -250,6 +250,12 @@ final class BossRenderer extends GeoReplacedEntityRenderer<Mob, BossAnimations> 
         if (look.boss()) {
             return BossFlash.overlay(super.getPackedOverlay(boss, white, partialTick));
         }
+        // The long collapse outlasts the red flash of the killing blow.
+        if (mob instanceof Zombie
+                && mob.deathTime > 10
+                && look.strikes().containsKey("unburdened_cleave")) {
+            return OverlayTexture.NO_OVERLAY;
+        }
         float flash = white;
         if (mob instanceof Creeper creeper) {
             float swelling = creeper.getSwelling(partialTick);

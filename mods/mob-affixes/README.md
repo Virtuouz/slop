@@ -139,6 +139,12 @@ is 150 points in Netherite and 250 in Nether Star (`stagger_bar` in `tiers`) for
 Slop Combat makes it larger for a group. Without Slop Combat fights are unchanged, and players still
 need no mod.
 
+The Charnel Titan plants one hand and swings the other. The Grave of Nations rears up from
+the tail and dives. Watch the wind-up, then step aside when the boss stops turning. Both take
+1.1 s to cleave, or 0.8 s when enraged. Without the stone they take 0.9 s or 0.65 s. When the
+chains snap, leave the ring before the stone lands at 1.25 s, then circle round to the bare back.
+These are the defaults under `keywords.gravelord.values`. Existing settings still set the pace.
+
 Bosses are meant to take a while: about 2 to 3 minutes in Netherite and 4 to 6 in Nether Star for a
 lone player in full Netherite gear. Slop Combat makes a player's swings stronger, so while it is
 installed each health point of a boss counts for more against them: `tiers.netherite.combat_health_percent`

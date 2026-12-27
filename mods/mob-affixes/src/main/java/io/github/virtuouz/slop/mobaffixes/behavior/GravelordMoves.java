@@ -297,7 +297,8 @@ final class GravelordMoves extends MoveSet {
             }
             stoneAt = floor;
             loop("unburdened");
-            play("stone_falls", fallTicks(), fallTicks() + 4);
+            // A new cleave can interrupt the recoil once the stone has landed.
+            play("stone_falls", fallTicks(), fallTicks() + 13);
             Fx.sound(level(), mob.position(), SoundEvents.CHAIN_BREAK, 3, 0.5);
             Fx.sound(level(), mob.position(), SoundEvents.ZOMBIE_VILLAGER_CONVERTED, 1.5, 0.5);
         }
@@ -694,11 +695,11 @@ final class GravelordMoves extends MoveSet {
         }
     }
 
-    /** Slams the gravestone down in front of it. Enraged, it does so faster and more often. */
+    /** Brings its weight down on its fists. Enraged, it does so faster and more often. */
     private static final class Cleave extends Move {
         // Ticks of the animation, to keep its pace when the wind-up is changed.
-        private static final int ANIMATION_STRIKE = 12;
-        private static final int ANIMATION_RECOVERY = 17;
+        private static final int ANIMATION_STRIKE = 22;
+        private static final int ANIMATION_RECOVERY = 22;
         private static final int LOCK_TICKS = 4;
 
         private final boolean enraged;
@@ -1304,7 +1305,7 @@ final class GravelordMoves extends MoveSet {
         @Override
         void warn(Attack attack, int tick) {
             super.warn(attack, tick);
-            // Its two fists land on the stone at these points of the animation.
+            // Each downstroke makes the stone toll.
             if (tick == attack.windUp * 11 / 20 || tick == attack.windUp * 16 / 20) {
                 ServerLevel level = attack.level();
                 Vec3 stone = Aim.point(attack.mob, 0.9, 1.5, 0);

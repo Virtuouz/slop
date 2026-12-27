@@ -191,6 +191,9 @@ final class BossAnimations implements GeoReplacedEntity {
         body.moving = false;
         String loop = pose == null ? "" : pose.loop();
         if (!loop.isEmpty() && model.has(this, loop)) {
+            if (state.isMoving() && loop.equals("unburdened_walk")) {
+                body.follow(state, look, loop, entity);
+            }
             return state.setAndContinue(
                     loops.computeIfAbsent(loop, name -> RawAnimation.begin().thenLoop(name)));
         }
@@ -216,7 +219,12 @@ final class BossAnimations implements GeoReplacedEntity {
         Entity entity = state.getData(DataTickets.ENTITY);
         BossPoses.Pose pose = entity == null ? null : VisibleBosses.pose(entity);
         if (entity instanceof LivingEntity living
-                && living.hurtTime > 0
+                && (living.hurtTime > 0
+                        // The Gravelord finishes its shrug after the red flash has gone.
+                        || pose != null
+                                && pose.title().equals("gravelord")
+                                && state.getController().getAnimationState()
+                                        == AnimationController.State.RUNNING)
                 && !living.isDeadOrDying()
                 && model.has(this, "hurt")
                 && (pose == null || pose.move().isEmpty())) {
