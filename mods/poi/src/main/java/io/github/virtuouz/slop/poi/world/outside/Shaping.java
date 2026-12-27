@@ -80,7 +80,11 @@ final class Shaping {
             if (d <= wide + Relief.SEALED) {
                 int over = base + vault(inX, inZ, base) + Relief.SEALED;
                 // Under the sky only what is cut into can leak. A lake beside it stays open.
-                seal(x, z, base - Relief.SEALED, relief.closed() ? over : Math.min(over, (int) land));
+                seal(
+                        x,
+                        z,
+                        base - Relief.SEALED,
+                        relief.closed() ? over : Math.min(over, (int) land));
             }
             return;
         }

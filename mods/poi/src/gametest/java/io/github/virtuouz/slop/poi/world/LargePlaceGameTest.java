@@ -56,7 +56,8 @@ public final class LargePlaceGameTest implements FabricGameTest {
                 due.run();
             }
         });
-        next(helper, level, 0, 0);
+        // The third lies in basalt deltas, whose lava once ran into its yard from a later chunk.
+        next(helper, level, CASTLES == 1 ? 2 : 0, 0);
     }
 
     /** One castle after the other, so that few chunks are held at a time. */
@@ -266,7 +267,7 @@ public final class LargePlaceGameTest implements FabricGameTest {
                     .filter(pos ->
                             plan.markers().stream().noneMatch(fluid -> is(fluid, origin, pos)))
                     .findFirst()
-                    .ifPresent(pos -> wrong.add(level.getBlockState(pos) + " at " + pos));
+                    .ifPresent(pos -> wrong.add(fluid(level, origin, pos.immutable())));
         }
         Opening way =
                 plan.openings().stream()
@@ -307,6 +308,22 @@ public final class LargePlaceGameTest implements FabricGameTest {
                         + wrong.subList(0, Math.min(8, wrong.size())));
     }
 
+    /** Where a fluid is, counted from the place's corner, and the sources it may come from. */
+    private static String fluid(ServerLevel level, BlockPos origin, BlockPos pos) {
+        List<String> sources = new ArrayList<>();
+        for (BlockPos near : BlockPos.betweenClosed(pos.offset(-9, -1, -9), pos.offset(9, 60, 9))) {
+            if (level.getFluidState(near).isSource() && sources.size() < 8) {
+                sources.add(near.subtract(origin).toShortString());
+            }
+        }
+        return level.getBlockState(pos)
+                + " at "
+                + pos.subtract(origin).toShortString()
+                + " in "
+                + level.getBiome(pos).getRegisteredName()
+                + ", sources "
+                + sources;
+    }
 
     private static boolean is(Marker marker, BlockPos origin, BlockPos pos) {
         return marker.kind() == Marker.Kind.FURNITURE

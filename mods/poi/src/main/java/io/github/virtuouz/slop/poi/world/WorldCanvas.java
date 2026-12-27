@@ -29,13 +29,22 @@ final class WorldCanvas implements Canvas {
     private final BoundingBox area;
     private final BlockPos origin;
     private final long seed;
+
+    /** Whether all of this was drawn before, so that its mobs are there. */
+    private final boolean again;
+
     private final BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
 
     WorldCanvas(WorldGenLevel level, BoundingBox area, SavedPlace place) {
+        this(level, area, place, false);
+    }
+
+    WorldCanvas(WorldGenLevel level, BoundingBox area, SavedPlace place, boolean again) {
         this.level = level;
         this.area = area;
         this.origin = place.origin();
         this.seed = place.plan().seed();
+        this.again = again;
     }
 
     @Override
@@ -143,7 +152,7 @@ final class WorldCanvas implements Canvas {
 
     @Override
     public void mob(int x, int y, int z, Direction facing, String type) {
-        if (!at(x, y, z)) {
+        if (again || !at(x, y, z)) {
             return;
         }
         Entity entity =
