@@ -2,10 +2,13 @@
   "still": "heavy.webp",
   "width": 960,
   "height": 540,
-  "filmed": "2026-12-26",
+  "filmed": "2026-12-27",
   "from": [
     "mods/combat/src/main/resources/data/slop_combat/slop_combat/moveset/hammer.json",
     "mods/combat/src/client/java/io/github/virtuouz/slop/combat/client/pose/ThirdPerson.java"
   ],
-  "fingerprint": "00504ea7af725e80"
+  "fingerprint": "42753f9dbf54c2e5",
+  "video": "heavy.mp4",
+  "asset": "hammer-heavy-69fc4c86.mp4",
+  "sha256": "69fc4c865b100f6b47204422d97990728514baa0406bb83fe52231c28e9f0616"
 }

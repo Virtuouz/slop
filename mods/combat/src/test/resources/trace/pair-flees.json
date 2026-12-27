@@ -1,0 +1,12 @@
+{
+  "about": "A target that walks away at 0.18 blocks a tick.",
+  "move": "pair",
+  "targets": [{"at": [0, 0, 0.9], "size": [0.6, 1.8], "moves": [0, 0, 0.18]}],
+  "expect": {
+    "end": [20, "done"],
+    "nodes": [[0, "cross"]],
+    "contacts": [
+      [3, "a", "main", 1, 2.75]
+    ]
+  }
+}

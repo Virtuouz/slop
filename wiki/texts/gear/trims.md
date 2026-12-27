@@ -69,6 +69,5 @@ A trim of [Ondine](/bosses/ondine/). Splash potions you throw leave a cloud besi
 ## frater: Frater 474
 A trim of [Frater 474](/bosses/frater/). When you use up the last of a stack, a third hand passes you the next one from your inventory. Each further piece adds something: your off hand, tools that broke, shulker boxes you carry. It never passes you a totem.
 
-## bula: Pale Horse
-spoiler: A trim of someone who wanders
-Sneak and hold use for a moment with an empty hand, and a pale horse comes for you alone. With up to three pieces it leaves when its time is over, with four when you get off, and then it gallops over water too. It rests for {rest.0} s with one piece and {rest.3} s with four, and stays away from the fights of bosses.
+## bula
+A trim of [Bula](/bosses/bula/). Sneak and hold use for a moment with an empty hand to call the Pale Horse. Only you can ride it. With up to three pieces it leaves when its time is up or you get off. With four it stays until you get off and can gallop over water. It rests for {rest.0} s with one piece and {rest.3} s with four, and stays away from boss fights.

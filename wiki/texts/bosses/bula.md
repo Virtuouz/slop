@@ -1,15 +1,17 @@
 color: #1d4a42
 met: world
 issues: 229, 230, 231
-spoiler: Someone who wanders
 forms: As he wanders, All instruments awake, His surface broken
 
-A fallen angel who has stolen a magician's spirit and wanders the Overworld with it. He hovers six blocks above the land, as tall as a tower, with eight arms. The spirit lies curled up in a globe at his belly. Our world is wearing him down: the red of his robe has gone dark and its hems hang in tatters, his gold is dull, and what was white is ivory. His own teal light shows only about the globe and in a few cracks.
+Bula, a fallen angel, wanders the Overworld with the spirit he stole from a magician. Look between his eight arms and you'll see it curled up in a globe at his belly.
 
-He waits for no other boss. With [Slop Biomes](/mods/biomes/) he favors land that names him when he chooses where to appear. He can still come anywhere in the Overworld. He appears at random, and very rarely, and if nobody fights him he wanders off after a day.
+He drifts six blocks above the ground, as tall as a tower. Our world is wearing him down. His red robe has gone dark and hangs in tatters at the hem, his gold is dull, and what was white is ivory. His own teal light shows only around the globe and through a few cracks.
+
+### Where to find him
+You can meet him before you've beaten any other boss, but a sighting is rare. With [Slop Biomes](/mods/biomes/) he favors certain lands, though he can appear anywhere in the Overworld. He stays for a day, longer if anyone is nearby or fighting him.
 
 ### His instruments
-Nine things on him are muted while he is at rest: the eye, the staff, the moon, the sun, the horses, the skulls, the flowers, the stars and the raised hands. One that lights up in full color, a little larger, while the rest of him darkens, is awake. In his fight each wakes as its attack begins, so you can read on his body what comes next. Wounded deep enough, he wakes two at a time.
+Watch what lights up. At rest his eye, staff, moon, sun, horses, skulls, flowers, stars and raised hands are all dull. As each attack begins, its instrument wakes, growing a little larger and bright with color while the rest of him darkens. Wound him deeply enough and he wakes two at a time.
 
 ### When he is weak
 While he attacks, he hovers where a sword doesn't reach him. Between two attacks he sinks for a moment: get in, strike at his cloud, and get out. Up in the air, arrows, tridents and spells glance off his crust with a dull sound and do half their harm. Kneeling or weak, he feels all of it. Each time he has lost a third of his health he falls weak. Then he sinks to the ground and bows, and the globe, his feet and his lower hands are in reach.

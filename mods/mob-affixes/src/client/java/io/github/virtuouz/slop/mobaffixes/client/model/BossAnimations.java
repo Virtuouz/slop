@@ -1,8 +1,11 @@
 package io.github.virtuouz.slop.mobaffixes.client.model;
 
+import io.github.virtuouz.slop.mobaffixes.behavior.Behaviors;
 import io.github.virtuouz.slop.mobaffixes.client.Footsteps;
 import io.github.virtuouz.slop.mobaffixes.client.VisibleBosses;
 import io.github.virtuouz.slop.mobaffixes.miniboss.BossPoses;
+import io.github.virtuouz.slop.mobaffixes.mob.HurtReaction;
+import io.github.virtuouz.slop.mobaffixes.mob.Jolt;
 import io.github.virtuouz.slop.mobaffixes.mob.MoveClock;
 import io.github.virtuouz.slop.mobaffixes.mob.Pace;
 import java.util.HashMap;
@@ -15,6 +18,7 @@ import software.bernie.geckolib.animatable.GeoReplacedEntity;
 import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.animation.AnimatableManager;
 import software.bernie.geckolib.animation.AnimationController;
+import software.bernie.geckolib.animation.AnimationProcessor;
 import software.bernie.geckolib.animation.AnimationState;
 import software.bernie.geckolib.animation.PlayState;
 import software.bernie.geckolib.animation.RawAnimation;
@@ -30,17 +34,26 @@ final class BossAnimations implements GeoReplacedEntity {
     private static final RawAnimation DEATH = RawAnimation.begin().thenPlayAndHold("death");
     private static final float ENRAGED_SPEED = 1.6F;
     private static final int BLEND_TICKS = 2;
+    // Blocks a tick: less is standing, and more is a step through the world.
+    private static final double STANDS = 0.02;
+    private static final double STEPS = 1.5;
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
     private final EntityType<?> type;
     private final LookSpec look;
+    private final boolean skeletonBoss;
     private final BossGeoModel model;
     private final Map<String, RawAnimation> moves = new HashMap<>();
     private final Map<String, RawAnimation> loops = new HashMap<>();
+    // Made with the first hit that needs it.
+    private JoltedBones jolted;
 
     BossAnimations(EntityType<?> type, LookSpec look, BossGeoModel model) {
         this.type = type;
         this.look = look;
+        skeletonBoss =
+                look.model().equals(LookSpec.geo("look/skeleton/skeleton_netherite"))
+                        || look.model().equals(LookSpec.geo("look/skeleton/skeleton_nether_star"));
         this.model = model;
         look.strikes()
                 .keySet()
@@ -63,7 +76,10 @@ final class BossAnimations implements GeoReplacedEntity {
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
         controllers.add(new Body(this));
-        controllers.add(new AnimationController<>(this, "hurt", BLEND_TICKS, this::hurt));
+        // One that plays to its end moves the whole body, so the body's controller has it.
+        if (!look.motion().hurtToEnd()) {
+            controllers.add(new AnimationController<>(this, "hurt", BLEND_TICKS, this::hurt));
+        }
         MobStates.register(controllers, this, look, model);
     }
 
@@ -71,6 +87,9 @@ final class BossAnimations implements GeoReplacedEntity {
     private static final class Body extends AnimationController<BossAnimations> {
         private final Pace pace = new Pace();
         private int lastSerial;
+        private String move = "";
+        // That move or a version of it. Kept, as what decides it can change on the way.
+        private String playing = "";
         // Whether the speed follows the mob's, and so changes while the animation runs.
         private boolean paced;
         private double speedSoFar = 1;
@@ -79,7 +98,10 @@ final class BossAnimations implements GeoReplacedEntity {
         // Whether it plays a move, whose time comes from the server's and not from GeckoLib.
         private boolean moving;
         private boolean blended;
+        private boolean skull;
         private final MoveClock clock = new MoveClock();
+        private final HurtReaction reaction = new HurtReaction();
+        private final Jolt jolt = new Jolt(BLEND_TICKS);
         private Entity walker;
         private double moveSpeed;
         // What turns GeckoLib's time into ticks since the move began.
@@ -118,14 +140,27 @@ final class BossAnimations implements GeoReplacedEntity {
         }
 
         /** Keeps the move's strike on the server's tick. */
-        private void time(AnimationState<BossAnimations> state, Entity entity, float strikeAt) {
-            double strike = strikeAt * 20;
-            float passed = VisibleBosses.passed(entity, state.getPartialTick());
-            // Changed wind-up times stretch the animation, so the strike still fits the damage.
-            moveSpeed = strike / VisibleBosses.windUpTicks(entity);
-            moveOffset = passed - state.getAnimationTick();
+        private void time(
+                AnimationState<BossAnimations> state,
+                Entity entity,
+                LookSpec look,
+                String move,
+                boolean resized) {
+            double strike = look.strikes().get(move) * 20;
+            MoveClock.Timing timing =
+                    MoveClock.timing(
+                            VisibleBosses.passed(entity, state.getPartialTick()),
+                            strike,
+                            VisibleBosses.windUpTicks(entity),
+                            look.motion().ownRecovery().contains(move));
+            moveSpeed = timing.speed();
+            moveOffset = timing.passed() - state.getAnimationTick();
             if (!moving) {
-                blended = !down && MoveClock.blends(passed, moveSpeed, strike, BLEND_TICKS);
+                blended =
+                        !down
+                                && !resized
+                                && MoveClock.blends(
+                                        timing.passed(), moveSpeed, strike, BLEND_TICKS);
                 clock.start(strike, blended);
                 moving = true;
             }
@@ -155,6 +190,23 @@ final class BossAnimations implements GeoReplacedEntity {
         }
     }
 
+    /** Adds the reaction to a hit to what the mob's legs do, once the animations are done. */
+    void jolt(long id, AnimationProcessor<BossAnimations> bones) {
+        AnimationController<BossAnimations> controller =
+                cache.<BossAnimations>getManagerForId(id).getAnimationControllers().get("body");
+        if (!(controller instanceof Body body) || body.jolt.share() == 0) {
+            return;
+        }
+        if (jolted == null) {
+            jolted =
+                    new JoltedBones(
+                            model.getAnimation(this, "hurt"),
+                            bones.getRegisteredBones(),
+                            look.motion());
+        }
+        jolted.add(bones::getBone, body.jolt.at(), body.jolt.share());
+    }
+
     private PlayState body(AnimationState<BossAnimations> state, Body body) {
         Entity entity = state.getData(DataTickets.ENTITY);
         body.walker = entity;
@@ -176,25 +228,84 @@ final class BossAnimations implements GeoReplacedEntity {
         body.down = down;
         if (entity instanceof LivingEntity living && living.isDeadOrDying()) {
             body.moving = false;
+            body.jolt.update(false, false, false, state.getAnimationTick(), 0);
             return state.setAndContinue(DEATH);
         }
-        RawAnimation move = pose == null ? null : moves.get(pose.move());
-        if (move != null && model.has(this, pose.move())) {
-            if (pose.serial() != body.lastSerial) {
+        // Changing size takes one tick. Blending across it would briefly draw a giant skull.
+        boolean skull = skeletonBoss && pose != null && pose.loop().startsWith("unstrung");
+        boolean resized = skull != body.skull;
+        // The pose packet can beat the scale attribute by a tick, in either direction.
+        if (resized
+                && entity instanceof LivingEntity living
+                && skull != Behaviors.isSkull(living)) {
+            return PlayState.CONTINUE;
+        }
+        body.skull = skull;
+        if (resized) {
+            body.transitionLength(0);
+        }
+        boolean ordered =
+                pose != null && moves.containsKey(pose.move()) && model.has(this, pose.move());
+        String loop = pose == null ? "" : pose.loop();
+        boolean looping = !loop.isEmpty() && model.has(this, loop);
+        // It needs its legs, so a reaction is only added to what they do.
+        boolean walks = state.isMoving() || MobStates.is(entity, "climbing");
+        boolean reacts =
+                look.motion().hurtToEnd()
+                        && entity instanceof LivingEntity hurt
+                        && model.has(this, "hurt")
+                        && body.reaction.plays(
+                                hurt.hurtTime,
+                                !ordered && (!looping || look.motion().hurtLoops().contains(loop)),
+                                body.jolt.finished(state.getAnimationTick())
+                                        || HURT.equals(body.getCurrentRawAnimation())
+                                                && body.hasAnimationFinished());
+        body.jolt.update(
+                reacts,
+                reacts && body.reaction.begins(),
+                walks,
+                state.getAnimationTick(),
+                reacts ? model.getAnimation(this, "hurt").length() : 0);
+        if (ordered) {
+            // A command that changes the mob's data makes it count from 1 again.
+            if (pose.serial() != body.lastSerial
+                    || !pose.move().equals(body.move)
+                    || look.creeperBoss()
+                            && !moves.get(version(pose)).equals(body.getCurrentRawAnimation())) {
                 body.lastSerial = pose.serial();
+                body.move = pose.move();
+                body.playing = version(pose);
                 body.moving = false;
                 state.getController().forceAnimationReset();
             }
-            body.time(state, entity, look.strikes().get(pose.move()));
-            return state.setAndContinue(move);
+            body.time(state, entity, look, body.playing, resized);
+            return state.setAndContinue(moves.get(body.playing));
         }
         body.moving = false;
-        String loop = pose == null ? "" : pose.loop();
-        if (!loop.isEmpty() && model.has(this, loop)) {
+        if (reacts && !body.jolt.added()) {
+            if (body.reaction.begins()) {
+                body.forceAnimationReset();
+            }
+            return state.setAndContinue(HURT);
+        }
+        if (looping) {
+            if (look.speeds().containsKey(loop) && moves(state, entity)) {
+                body.follow(state, look, loop, entity);
+            }
+            // A spent creeper breathes in place until its feet have ground to cover.
+            if (look.creeperBoss()
+                    && loop.equals("burnout")
+                    && entity != null
+                    && model.has(this, "crawl")
+                    && Math.hypot(entity.getX() - entity.xOld, entity.getZ() - entity.zOld)
+                            > 0.005) {
+                loop = "crawl";
+                body.follow(state, look, loop, entity);
+            }
             return state.setAndContinue(
                     loops.computeIfAbsent(loop, name -> RawAnimation.begin().thenLoop(name)));
         }
-        RawAnimation doing = MobStates.doing(entity, state.isMoving(), this, look, model);
+        RawAnimation doing = MobStates.doing(entity, moves(state, entity), this, look, model);
         if (doing != null) {
             if (entity != null && MobStates.is(entity, "climbing")) {
                 body.follow(state, look, "climb", entity);
@@ -204,12 +315,34 @@ final class BossAnimations implements GeoReplacedEntity {
         if (pose != null && pose.enraged()) {
             state.setControllerSpeed(ENRAGED_SPEED);
         }
-        if (!state.isMoving() || entity == null) {
+        if (entity == null || !moves(state, entity)) {
             return state.setAndContinue(IDLE);
         }
         boolean run = model.has(this, "run") && MobStates.is(entity, "angry");
         body.follow(state, look, run ? "run" : "walk", entity);
         return state.setAndContinue(run ? RUN : WALK);
+    }
+
+    /**
+     * Whether it goes anywhere. GeckoLib asks its velocity, which ends some ticks before the game
+     * has brought the body to where it stopped, and it would glide there.
+     */
+    private static boolean moves(AnimationState<BossAnimations> state, Entity entity) {
+        if (state.isMoving() || entity == null || entity.isPassenger()) {
+            return state.isMoving();
+        }
+        double way = Math.hypot(entity.getX() - entity.xOld, entity.getZ() - entity.zOld);
+        return way > STANDS && way < STEPS;
+    }
+
+    /** A move while enraged or sightless can have an animation of its own. */
+    private String version(BossPoses.Pose pose) {
+        String blind = "sightless_" + pose.move();
+        if (pose.loop().startsWith("sightless") && moves.containsKey(blind)) {
+            return blind;
+        }
+        String enraged = pose.move() + "_enraged";
+        return pose.enraged() && moves.containsKey(enraged) ? enraged : pose.move();
     }
 
     private PlayState hurt(AnimationState<BossAnimations> state) {

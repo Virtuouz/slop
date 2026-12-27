@@ -99,7 +99,7 @@ public final class TradeGameTest implements FabricGameTest {
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
-    public void arcanePaysOnlyOnceThereAreSpells(GameTestHelper helper) {
+    public void arcanePaysForAnEmptySlotToo(GameTestHelper helper) {
         RegistryAccess registries = helper.getLevel().registryAccess();
         WeaponData lapis = data("lapis", "lapis");
         Trade later = Trades.of(registries, lapis, true, true);
@@ -110,18 +110,23 @@ public final class TradeGameTest implements FabricGameTest {
                         < later.spellChance(),
                 "A lapis blade alone finds as many");
 
-        // This is what the spells of issue #306 change, on purpose.
-        helper.assertFalse(LesserSpells.exist(), "There are spells: the price acts now");
-        near(helper, 0, LesserSpells.chance(registries, lapis), "Chance");
+        helper.assertTrue(LesserSpells.exist(), "Missing spells");
+        near(helper, 0.5, LesserSpells.chance(registries, lapis), "Chance");
+        near(
+                helper,
+                1.0 / 6,
+                LesserSpells.chance(registries, data("iron", "lapis")),
+                "Arcane handle");
+        near(helper, 0, LesserSpells.chance(registries, data("iron", "iron")), "Metal");
         ItemStack sword = sword(helper, "lapis", "lapis");
         ItemStack iron = sword(helper, "iron", "iron");
         helper.assertTrue(
-                sword.get(DataComponents.ATTRIBUTE_MODIFIERS)
+                !sword.get(DataComponents.ATTRIBUTE_MODIFIERS)
                                 .equals(iron.get(DataComponents.ATTRIBUTE_MODIFIERS))
-                        && sword.getMaxDamage() == iron.getMaxDamage(),
-                "Lapis pays for nothing: " + sword.getComponents());
+                        && sword.getMaxDamage() == 804,
+                "Missing price for lapis: " + sword.getComponents());
         String lines = lines(helper, sword);
-        helper.assertFalse(lines.contains("trade") || lines.contains("spell"), lines);
+        helper.assertTrue(lines.contains("tooltip.slop_weapons.spell.empty"), lines);
         helper.succeed();
     }
 

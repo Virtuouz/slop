@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.combat.client.mixin;
 
+import io.github.virtuouz.slop.combat.client.ClientImpacts;
 import io.github.virtuouz.slop.combat.client.ClientRolls;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
@@ -29,8 +30,8 @@ abstract class RollCameraMixin {
             float partialTick,
             CallbackInfo info) {
         if (!detached && entity == Minecraft.getInstance().player) {
-            float dip = ClientRolls.dip(partialTick);
-            if (dip > 0) {
+            double dip = ClientRolls.dip(partialTick) - ClientImpacts.shake(partialTick);
+            if (dip != 0) {
                 setPosition(position.add(0, -dip, 0));
             }
         }

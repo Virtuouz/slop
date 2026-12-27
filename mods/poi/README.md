@@ -7,7 +7,7 @@ nothing else, no Slop core and none of the other Slop mods.
 **The mod ships no places yet, so nothing new appears in a world.** A data pack with `poi` files
 gets places generated: walls, floors, doorways and stairs, rooms with furniture, chests and mobs in
 them, and for a style that says so, supports, windows and roofs. The mod ships 20
-[room types](#furnished-rooms) for such packs to use.
+[room types](#furnished-rooms) and three [histories](#historynamejson-what-happened-since) for such packs to use.
 
 ## Settings
 
@@ -43,10 +43,11 @@ look like `{ "min": 1, "max": 3 }`. A size is `width`, `length` and `height` ran
 | `purpose` | A purpose |
 | `styles`, `histories` | Choices, at least one |
 | `site` | Where it may stand, see below |
-| `size` | Size of the whole place; no more than 48 wide and long is used |
+| `size` | Size of the whole place; no more than 48 wide and long is used, 160 with `parts` |
 | `floors` | Storeys besides the entrance's: `{ "up": {min, max}, "down": {min, max} }`, 0 to 16. A half left out is none. Without `floors`: up to 8 up, none down |
 | `rarity` | 1 (default) is common; 4 is chosen a quarter as often |
 | `max_mobs` | Most mobs placed in one place, 12 by default |
+| `parts` | A [`parts` file](#partsnamejson-a-large-place-of-several-buildings), for a large place of several buildings. `purpose` is then only a name and `floors` isn't read: every part has its own |
 
 #### `site`
 
@@ -79,6 +80,52 @@ sizes, 16 below a ceiling (`SiteKind.tries`), and looks at columns about every 4
 400 in all, so a narrow crack between them can be missed. Where none of the poi's `biomes` is above
 or below the middle of a position, no column is asked for. A column of the Overworld costs a few milliseconds. Minecraft carves its caves later: what stands underground has to close
 its own walls. A height here is what the noise makes, before grass, trees and lakes.
+
+### `parts/<name>.json`: a large place of several buildings
+
+A castle, a village behind a palisade, a monastery: buildings around a yard, each planned like a
+place of its own, joined by doors, stairs and the yard into one place with one main route. Left,
+right, front and back are as seen by someone who stands before the way in. The
+[test castle and the village](src/test/resources/castle) use most of it.
+
+| Field | Default | |
+|---|---|---|
+| `storey` | 6 | Blocks from floor to floor, 4 to 12, the same in every part so that floors meet |
+| `yard` | | `room`: the type of room it counts as. `ground`: `level` (default) cuts and fills the land to one height, `slope` lets the yard follow the land and gives each part its own height. `margin` (4): fewest blocks between a part and the yard's edge |
+| `wall` | none | Around the yard. `walk`: the type of room the way along its top counts as; without it nobody gets up there. `storey` (1): the storey its top is level with. `thick` (5), at least 3 with a walk. A walk needs a level yard |
+| `parts` | | By name, see below. A part comes after those it names |
+| `joins` | none | More ways between two parts: `{ "from", "to", "mark": "open" / "secret" / "shortcut", "chance": 1 }`. Left out where no spot for one is found |
+| `rules` | none | Room rules held against the map of the whole place, as in a purpose |
+| `land` | | `most_moved` (400000): blocks that may be cut away and filled in; where it would take more the place isn't built. `headroom` (8): free height over the buildings. `rim` (14, at most 20): about how far out the land is shaped |
+| `entrance`, `goal` | | The part with the way in, and the one whose goal is the place's |
+
+A part:
+
+| Field | Default | |
+|---|---|---|
+| `purpose` | | Its rooms and their shape. Its entrance is where the way from the other parts comes in |
+| `size` | | `width` and `length` ranges, walls included |
+| `floors` | one | As in a `poi` file |
+| `place` | | `at`: `corners` (one in each corner of the wall), `wall` (on the `side` `front`, `left`, `right` or `back`), `yard`, `scatter` (anywhere in the yard), or `beside`, `above` or `below` the part named by `of`. `across` and `deep`, 0 to 1, say where in the yard, or along the other part. `storey`: which storey of the other part it is entered from. `from`: the part it is entered from, if not that one |
+| `count` | 1 | Range, for `scatter` only |
+| `like` | | Another part whose size it takes, for wings that match |
+| `top` | | The type of room its flat roof counts as. Stairs lead up there |
+| `look` | its name | The `kind` of its volume, for a builder to tell parts apart |
+
+What lies under the open sky (yard, wall walk, tops) is a spot on the map with a room type, so
+placement rules count it. Such rooms need a large `size` and enough `max_doors`. They get no
+furniture. A room higher than a storey, such as a nave with `"height": { "min": 10, "max": 11 }`,
+takes several storeys, and nothing lies over it on those.
+
+A place of parts can't come from the mod's own structures: a structure has to name it in `pois`, and
+its structure set says how often it is tried. See [Large places](#large-places).
+
+Put the structure into the tag `slop_core:shared_place` too
+(`data/slop_core/tags/worldgen/structure/shared_place.json`, no core needed). With Slop Fortune all
+who are anywhere inside, yard and wall walks included, then count as one group for loot and mobs.
+How good the finds of a room's loot table are is said in
+`data/<namespace>/slop_fortune/rooms/<name>.json`, as in our own
+[`chests.json`](src/main/resources/data/slop_poi/slop_fortune/rooms/chests.json).
 
 ### `purpose/<name>.json`: which rooms it needs
 
@@ -164,6 +211,7 @@ These are about the room itself, which the layout makes:
 | `area: {min, max}` | has this much floor, in blocks |
 | `height: {min, max}` | is this high inside |
 | `outer_wall`: true or false | has a wall with the open air beyond, or none; never below ground |
+| `top_floor`: true or false | is on the highest storey the place has, or isn't. `lowest_floor` the same for the lowest |
 | `largest_room`: true or false | has as much floor as any other, or less |
 
 Rooms are chosen before the layout exists, so these don't count while they are chosen. The layout
@@ -228,7 +276,7 @@ The `inside` of a room file, all optional:
 
 | Field | |
 |---|---|
-| `loot` | `[{ "id": "<loot table>", "min_depth": 0, "weight": 1 }]`. Of the tables allowed at the room's depth, those asking for the most are used. A room's first chest gets the best; further ones only what asks for less. The goal and hidden rooms count as depth 1. Without a table the history's `loot` is used, and without any, no chest is placed |
+| `loot` | `[{ "id": "<loot table>", "min_depth": 0, "weight": 1 }]`. Of the tables allowed at the room's depth, those asking for the most are used. A room's first chest gets the best; further ones only what asks for less. The goal and hidden rooms count as depth 1. Without a table the history's `loot` is used, and without any, no chest is placed. How good its finds are with Slop Fortune is in `data/<namespace>/slop_fortune/rooms` |
 | `guards` | How many mobs, `{ "min": 0, "max": 0 }` |
 | `mobs` | `[{ "id": ..., "weight": 1, "dimensions": [...] }]`, instead of the history's mobs |
 | `carpet` | A block laid from the door to the first piece |
@@ -236,6 +284,7 @@ The `inside` of a room file, all optional:
 | `boss` | `{ "id": ..., "width": 3, "length": 3, "height": 4 }`, see below |
 
 The entrance gets no mobs. Deeper rooms get theirs first, up to the place's `max_mobs`.
+The [history](#historynamejson-what-happened-since) can change the guards and loot.
 
 Ways to doors, chests and stairs always stay free, and nothing shuts off a part of the floor.
 
@@ -315,11 +364,44 @@ roof at every storey and a gallery around the highest.
 
 ### `history/<name>.json`: what happened since
 
+Put one or more of these in a place's `histories`, for example
+`[{ "id": "slop_poi:abandoned" }, { "id": "slop_poi:occupied", "weight": 2 }]`.
+
+| History | What a player finds |
+|---|---|
+| `slop_poi:abandoned` | A leak near a high eave, missing furniture, webs and growth creeping up the walls. Cave spiders and mineshaft loot |
+| `slop_poi:burned` | A black patch spreading up from a fireplace, or from a low wall if there is none. The roof has fallen in and rubble lies below. Skeletons and ruined portal loot |
+| `slop_poi:occupied` | The roof intact, lights burning. Each room beyond the entrance tries to fit a chest and at least one guard. Where the room gives no choice of its own, pillagers and vindicators, and barracks loot |
+
+To write another, start with [one of the files](src/main/resources/data/slop_poi/slop_poi/history).
+
 | Field | |
 |---|---|
-| `damage` | Share of the building that is broken, 0 (default) to 1 |
-| `light` | Share of its lights that still burn, 0 to 1 (default) |
-| `mobs`, `loot` | Choices of mobs and loot tables, none by default |
+| `kind` | `abandoned`, `burned` or `occupied`. Without it, old packs and saved places keep the old pattern of breaks and missing lights |
+| `damage` | Severity from 0 (default, none) to 1. An occupied house ignores it |
+| `light` | Share of lights that burn, 0 to 1 (default) |
+| `mobs`, `loot` | Choices of mobs and loot tables, empty by default. In a damaged place a nonempty list replaces the room's own. Otherwise the room chooses first |
+
+A damaged room keeps at most one ordinary guard. The boss slot, guards in place of a boss,
+`max_mobs` and the clear entrance still apply. Snow settles in the cold, sand in a desert. In
+the Nether the growth is nether wart, water cauldrons are empty and no water falls in. A place
+under rock keeps its shell closed.
+
+An abandoned house keeps its timber frame. In a mild climate, patches of plaster come off
+between the posts, exposing cobblestone and coarse dirt. Stone grows mossiest at the foot of
+the wall and below the leak. Each side gets at most one solid moss block in the masonry.
+Vines and pairs of leaves hang against the wall below the eaves. In the cold, desert and
+Nether the walls weather to snow and andesite, sandstone, or nether wart and basalt.
+
+Where both ends still rest on the roof, one rafter can survive across the gap. It uses the
+style's `support` beam and leaves the sky clear above every opening in the ceiling.
+
+The named histories start with the intact slope even for the `ruined` shape. The original
+furniture decides where windows and balconies fit. The plan saves the fire or leak's source,
+the climate at the middle of the floor, the openings and what remains in the rooms. To find
+what is still attached, the builder draws the whole house in memory once when preparing it.
+It follows touching blocks from the ground and removes detached parts. Each chunk gets the
+same changes even if it is built first or after a restart.
 
 ## In the world
 
@@ -377,6 +459,65 @@ In the package `world`, two parts are meant to be replaced, both named in `PoiWo
 with `PoiWorld.use`, and the `Builder` that turns a plan into blocks. A builder only writes to a
 `Canvas`, which can't be read, so the order of chunks can't matter.
 
+### Large places
+
+A place with `parts` is up to 160 blocks wide and long. The game only builds 8 chunks out from the
+start, and the shaped land around the place counts too: the widest ones fit only right at the start.
+
+- The search compares 9 positions up to 24 blocks from the middle and several heights at each. The
+  first one with few blocks to move is taken, else the one with the fewest. Beyond `most_moved`, in
+  the wrong biome, with a third of it in water or where another structure will stand, there is none.
+  It looks at 400 columns at most, 12 to 17 blocks apart, so it knows the land only roughly.
+- Other structures are worked out as the game would, without a chunk. Only those with a
+  `random_spread` or `slop_poi:spread` placement are seen: strongholds, which lie in rings, are not.
+  Of two places of parts that would touch, one gives way.
+- The land is shaped to the place: hills are cut away down to the yard under the open sky, and in
+  the Nether or below ground a cave with an uneven roof is opened. Low ground is filled, over a deep
+  drop with a thick floor on pillars, in the End with an island. Outside the wall the ground goes
+  over into the land in an uneven slope of about `rim` blocks, more against a high hillside. What
+  is filled in matches the biome in the middle of the place: nylium, soul soil, basalt, sand,
+  grass. Around what was opened, water and lava become rock.
+- Shaping looks only at the block it changes and at what was measured when the place was planned, so
+  chunks can come in any order.
+
+Use the step `top_layer_modification` for such a structure: later than everything else, so that no
+tree, spring or ore vein is put into it. `terrain_adaptation` does nothing for it.
+
+A style can give blocks for the roles `rampart` (the wall), `battlement` and `yard`. Without them
+they are the style's `wall` for the first two, and the land's own soil.
+
+### Biome preferences
+
+[Slop Biomes](../biomes/README.md#places) can supply a `places` part through Slop Core
+0.43.0 or newer. Both mods run alone. Without the core, a provider or preferences,
+POI uses the original draws and leaves the strip by the walls alone.
+
+- Before the site search the biome at the middle of the start chunk at sea level
+  gives the list of allowed `poi` ids and their weights. A weight of 3 with rarity 2
+  counts as 1.5. This draw is among places of the same kind of site.
+- The biome at the middle of the actual floor must also allow the place. This matters
+  at borders and underground. The structure's biome tag and `site.biomes` still apply.
+  One roll from the world seed and start chunk decides the biome's `chance`. A retry
+  in the same chunk gets the same roll. The spacing grid doesn't move.
+- The floor biome adjusts the recipe's style weights. The planner keeps the same history
+  draw. The saved plan also keeps the biome's top block for flat or cut ground up to
+  two blocks outside the walls. Paths and supports go over it. Falling blocks use
+  a stable substitute where available. With no suitable block, the ground stays as it is.
+- Searches use the same generator. To see biome choices use `/place structure slop_poi:surface`
+  where it qualifies. The review commands below use the recipe's own choices.
+
+To compare the same house in two flat test dimensions, run from the repository root
+with a screen or Xvfb.
+
+```sh
+./gradlew :testbed:runBossShots -Pshots="@$PWD/testbed/film/places.shots"
+```
+
+Look in `testbed/run/shots/screenshots` for `places_rust.png`, `places_frost.png`
+and their `_edge` and `_path` views. Both use seed 1 and chunk (0, 0). Rust
+qualifies by id and Frost by tag. The [proposal for shaping land](../../docs/places-and-land.md)
+covers a later step.
+
 ## Review commands
 
 For operators. A place is planned on a flat site at the height of your feet, ahead of you, whatever
@@ -393,6 +534,9 @@ the side of the way in too.
 | `/slop_poi confirm` | Builds over ground that looks built up |
 | `/slop_poi cancel` | Stops placing; what was built stays |
 
+A place of parts shapes the land around it as in a generated world, and only that is cleared. It is
+put where you ask, however many blocks that moves and whatever other structure is there.
+
 A preview measures the land as the world does, so it has the same foundation, path and way down,
 foretold by the generator: what was since built or dug isn't seen.
 
@@ -408,6 +552,49 @@ seed isn't that of `explain <poi> <seed>`, which plans on a flat site.
 
 Placing goes on a chunk per tick, one job at a time. It stops if the player who asked leaves or the
 server stops, and leaves what it built.
+
+### Four pictures of one house
+
+Create a fresh **default superflat** world named `History` with commands enabled, then close it.
+From the repository root, for that world in the testbed, copy the picture recipe and the existing
+timber style. The recipe uses the mod's own furnished rooms.
+
+```sh
+pack=testbed/run/saves/History/datapacks/history
+mkdir -p "$pack/data/review/slop_poi/style"
+cp -R mods/poi/src/test/resources/history/. "$pack/"
+cp mods/poi/src/gametest/resources/outside/slop_poi/style/timber.json "$pack/data/review/slop_poi/style/"
+```
+
+Reopen the world. Run the commands in order, waiting for the placed message after each
+`place`. In this disposable world only, use `/slop_poi confirm` if asked. Seed 16 faces north.
+
+```text
+/gamemode spectator
+/difficulty normal
+/gamerule doDaylightCycle false
+/gamerule doMobSpawning false
+/weather clear
+/time set 11500
+/tp @s 0.5 -60 0.5 0 0
+/slop_poi place review:house 16 review:timber review:whole
+/tp @s 64.5 -60 0.5 0 0
+/slop_poi place review:house 16 review:timber slop_poi:abandoned
+/tp @s 128.5 -60 0.5 0 0
+/slop_poi place review:house 16 review:timber slop_poi:burned
+/tp @s 192.5 -60 0.5 0 0
+/slop_poi place review:house 16 review:timber slop_poi:occupied
+```
+
+Hide the HUD and take one picture after each teleport, in the same order. For the close view
+of the burn, follow the blackened wall down to the cold hearth.
+
+```text
+/tp @s -12.5 -48 -4.5 -30 21
+/tp @s 51.5 -48 -4.5 -30 21
+/tp @s 115.5 -48 -4.5 -30 21
+/tp @s 179.5 -48 -4.5 -30 21
+```
 
 ## `/slop_poi locate`
 
@@ -431,6 +618,14 @@ With the Slop core the search is one of its jobs, without it the mod uses a thre
 
 ## The planner
 
+A place of parts is planned by one step in place of `map`, `rooms` and `layout`: `ComposeStep` lets
+each part be planned by the usual steps, puts the parts together with the front to the south, joins
+them and turns the whole. Everything after it works on the one merged plan. What a plan has besides
+its buildings is in `Plan.grounds()`: the `open` spots with the height of feet in each column, the
+`walls`, the `parts` with their names, boxes and spots of the map, and the `posts`: places to stand
+at (`wall_walk`, `tower_top`, `gate`, `yard`) with the side they look to, for whoever puts guards
+there.
+
 The package `planner` uses no Minecraft class, and a test keeps it so. A `Planner` is a list of
 steps. It takes a `Recipe` (everything about one kind of place), a `Site` and a seed, and returns a
 `Plan` or the reason why there is none. The same three give the same plan.
@@ -451,6 +646,9 @@ The steps so far:
 - `furnish` fills the rooms: a marker for every block of furniture, chest and mob. A saved place
   so needs no piece files any more.
 - `walk` checks that a player gets through, see [The walk](#the-walk).
+- `history` damages the walked house and runs the walk again. Ceiling holes are openings and
+  rubble on the floor counts as solid furniture. If the walk fails, the rubble comes out and
+  the walk runs again. If it still fails, the planner tries again.
 
 ### Layout
 
@@ -482,7 +680,7 @@ known.
 
 ### The walk
 
-The last step lets a player walk the finished plan block by block (`Walkthrough`), knowing it only
+The walk step lets a player walk the finished plan block by block (`Walkthrough`), knowing it only
 by its records. A plan is kept only if
 
 - every room and the goal are reached from the way in without a fall that hurts, locked parts only
@@ -496,13 +694,19 @@ by its records. A plan is kept only if
 A player jumps one block up and falls up to 3 without harm. A chest and a piece of furniture are one
 solid block each, but `slop_poi:fence` can't be jumped, and `slop_poi:water` and `slop_poi:lava` are
 what they say. An `Opening` of kind `window` is shut, every other kind open. Damage that is not
-written as an opening is not seen. A spiral stair counts as climbable all round its post, since the
+written as an opening is not seen by the walk. The named histories cut through room ceilings
+only where they are directly under the roof, away from stairwells. A spiral stair counts as climbable all round its post, since the
 plan doesn't say how it winds.
 
 If the walk fails, up to 3 pieces of furniture are taken out. If that doesn't help, the layout is
 drawn again on the same map, then a new map. Chests, mobs and bosses are never taken out.
 `-PwalkPlans=10000` walks that many plans of each sample recipe in the unit tests and prints how
 many attempts they took and how long.
+
+`./gradlew :mods:poi:test --tests '*HistoryTest.walksDamagedHouses' -PdamagePlans=10000`
+walks 10,000 furnished houses in all, half burned, half abandoned, and prints the time.
+The usual run checks 200. `WeatheringTest` also checks the drawn blocks, where the walls wear,
+what supports the plants and rafters, and chunk order across a save and load.
 
 ### Facts about each spot
 

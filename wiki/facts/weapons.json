@@ -28,7 +28,7 @@
     "power_scale": 1.0,
     "max_share": 0.4
   },
-  "spells": false,
+  "spells": true,
   "damage": {
     "dagger": {
       "amethyst": 5.04,
@@ -65,12 +65,25 @@
       "lapis": 6.0,
       "netherite": 8.0,
       "wither_bone": 7.0
+    },
+    "ultra_greatsword": {
+      "amethyst": 14.0,
+      "bone": 12.0,
+      "boss_bone": 16.0,
+      "copper": 11.0,
+      "diamond": 14.0,
+      "echo": 16.0,
+      "iron": 12.0,
+      "lapis": 12.0,
+      "netherite": 16.0,
+      "wither_bone": 14.0
     }
   },
   "held": {
     "dagger": 1.0,
     "hammer": 1.35,
-    "sword": 1.0
+    "sword": 1.0,
+    "ultra_greatsword": 2.685
   },
   "held_named": {
     "gravemaker": 1.451
@@ -88,6 +101,10 @@
       "sword": [
         0.64,
         1.12
+      ],
+      "ultra_greatsword": [
+        1.28,
+        2.24
       ]
     },
     "featherweight": {
@@ -100,6 +117,10 @@
         2.56
       ],
       "sword": [
+        1.92,
+        2.56
+      ],
+      "ultra_greatsword": [
         1.92,
         2.56
       ]
@@ -116,6 +137,10 @@
       "sword": [
         0.256,
         0.427
+      ],
+      "ultra_greatsword": [
+        0.256,
+        0.427
       ]
     },
     "gravemaker": {
@@ -128,6 +153,10 @@
         1.92
       ],
       "sword": [
+        1.92,
+        1.92
+      ],
+      "ultra_greatsword": [
         1.92,
         1.92
       ]
@@ -144,6 +173,10 @@
       "sword": [
         1.6,
         2.56
+      ],
+      "ultra_greatsword": [
+        1.6,
+        2.56
       ]
     },
     "opportunist": {
@@ -158,6 +191,10 @@
       "sword": [
         1.829,
         3.2
+      ],
+      "ultra_greatsword": [
+        3.657,
+        6.4
       ]
     },
     "swiftness": {
@@ -172,6 +209,10 @@
       "sword": [
         0.046,
         0.091
+      ],
+      "ultra_greatsword": [
+        0.046,
+        0.091
       ]
     },
     "vitality": {
@@ -184,6 +225,10 @@
         3.657
       ],
       "sword": [
+        1.829,
+        3.657
+      ],
+      "ultra_greatsword": [
         1.829,
         3.657
       ]

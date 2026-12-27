@@ -9,17 +9,32 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
+import java.util.Set;
 
-/** The mod's own sigils, and hands that trace them more or less well. */
+/** Sigils, the mod's own among them, and hands that trace them more or less well. */
 final class Hands {
-    static final List<String> SIGILS = List.of("crest", "coil", "tide");
+    /** The three of the prototype, one of them with corners and one with loops. */
+    private static final Set<String> OLD = Set.of("crest", "coil", "tide");
+
+    static final List<String> SIGILS =
+            List.of(
+                    "crest",
+                    "coil",
+                    "tide",
+                    "long_nail",
+                    "shed_skin",
+                    "forked_tongue",
+                    "bone_fence",
+                    "many_hands");
 
     private Hands() {}
 
     static Sigil sigil(String name) {
         var file =
                 Hands.class.getResourceAsStream(
-                        "/data/slop_magic/slop_magic/sigil/" + name + ".json");
+                        (OLD.contains(name) ? "/sigil/" : "/data/slop_magic/slop_magic/sigil/")
+                                + name
+                                + ".json");
         try (var reader = new InputStreamReader(file, StandardCharsets.UTF_8)) {
             return Sigil.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseReader(reader)).getOrThrow();
         } catch (IOException e) {

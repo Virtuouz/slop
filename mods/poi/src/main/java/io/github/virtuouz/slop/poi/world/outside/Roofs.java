@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.poi.world.outside;
 
 import io.github.virtuouz.slop.poi.planner.data.Exterior;
+import io.github.virtuouz.slop.poi.planner.data.History;
 import io.github.virtuouz.slop.poi.planner.data.Style;
 import io.github.virtuouz.slop.poi.planner.data.Weighted;
 import io.github.virtuouz.slop.poi.planner.plan.Box;
@@ -505,7 +506,10 @@ final class Roofs {
     private void surface(Roof roof) {
         Palette paint = job.paint();
         Pen pen = job.pen();
-        boolean ruined = roof.shape().equals(RUINED);
+        // Named histories start from the intact slope, including for the ruined shape.
+        boolean ruined =
+                roof.shape().equals(RUINED)
+                        && paint.place().saved().history().kind() == History.Kind.LEGACY;
         int most = 0;
         for (int x = roof.x0(); x <= roof.x1(); x++) {
             for (int z = roof.z0(); z <= roof.z1(); z++) {

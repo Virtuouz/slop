@@ -1,0 +1,14 @@
+{
+  "about": "Speed 0.5: strikes last three ticks at most, the rest takes the extra time.",
+  "move": "pair",
+  "speed": 0.5,
+  "targets": [{"at": [0, 0, 1.27], "size": [0.6, 1.8]}],
+  "expect": {
+    "end": [80, "done"],
+    "nodes": [[0, "cross"]],
+    "contacts": [
+      [11, "a", "main", 1, 10.32],
+      [32, "b", "off", 1, 31.71]
+    ]
+  }
+}

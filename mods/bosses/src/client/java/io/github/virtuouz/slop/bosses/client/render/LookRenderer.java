@@ -3,7 +3,10 @@ package io.github.virtuouz.slop.bosses.client.render;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import io.github.virtuouz.slop.bosses.entity.Animated;
+import io.github.virtuouz.slop.bosses.entity.Boss;
 import io.github.virtuouz.slop.bosses.entity.Look;
+import io.github.virtuouz.slop.core.client.BossFlash;
+import io.github.virtuouz.slop.core.client.MobRecoil;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -39,6 +42,8 @@ final class LookRenderer<E extends Entity & Animated>
     private boolean orbits;
     // Whether what is drawn now is light that no side of the world dims.
     private boolean evenLight;
+    // How the follower now drawn gives way to a hit, or null.
+    @Nullable private MobRecoil recoil;
 
     static <E extends Entity & Animated> LookRenderer<E> create(
             EntityRendererProvider.Context context,
@@ -103,9 +108,11 @@ final class LookRenderer<E extends Entity & Animated>
     @Override
     public int getPackedOverlay(BossAnimatable animatable, float white, float partialTick) {
         E entity = getCurrentEntity();
-        return entity != null && entity.isDying()
-                ? OverlayTexture.NO_OVERLAY
-                : super.getPackedOverlay(animatable, white, partialTick);
+        if (entity != null && entity.isDying()) {
+            return OverlayTexture.NO_OVERLAY;
+        }
+        int overlay = super.getPackedOverlay(animatable, white, partialTick);
+        return entity instanceof Boss ? BossFlash.overlay(overlay) : overlay;
     }
 
     /** A death animation already ends where the body is meant to lie. */
@@ -145,6 +152,11 @@ final class LookRenderer<E extends Entity & Animated>
                 light,
                 overlay,
                 color);
+        E entity = getCurrentEntity();
+        recoil =
+                entity instanceof LivingEntity mob && !(entity instanceof Boss)
+                        ? MobRecoil.of(mob, partialTick)
+                        : null;
         if (worn != null && !isReRender) {
             worn.begin(getCurrentEntity(), partialTick);
         }
@@ -184,18 +196,33 @@ final class LookRenderer<E extends Entity & Animated>
                                 != bone.getName().startsWith(Look.EXTRA_BONES))) {
             return;
         }
-        super.renderRecursively(
-                pose,
-                animatable,
-                bone,
-                type,
-                buffers,
-                buffer,
-                isReRender,
-                partialTick,
-                light,
-                overlay,
-                color);
+        var turn = recoil == null ? null : recoil.turn(bone.getName());
+        float x = bone.getRotX(), y = bone.getRotY(), z = bone.getRotZ();
+        try {
+            if (turn != null) {
+                bone.setRotX(x + turn.x);
+                bone.setRotY(y + turn.y);
+                bone.setRotZ(z + turn.z);
+            }
+            super.renderRecursively(
+                    pose,
+                    animatable,
+                    bone,
+                    type,
+                    buffers,
+                    buffer,
+                    isReRender,
+                    partialTick,
+                    light,
+                    overlay,
+                    color);
+        } finally {
+            if (turn != null) {
+                bone.setRotX(x);
+                bone.setRotY(y);
+                bone.setRotZ(z);
+            }
+        }
     }
 
     /** A face that looks up is lit fully, so light drawn as one shows as it was painted. */

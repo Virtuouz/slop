@@ -1,6 +1,8 @@
 package io.github.virtuouz.slop.biomes;
 
 import io.github.virtuouz.slop.biomes.data.Location.Spot;
+import io.github.virtuouz.slop.biomes.growth.Budget;
+import io.github.virtuouz.slop.biomes.growth.Grower;
 import io.github.virtuouz.slop.biomes.layer.Layer;
 import io.github.virtuouz.slop.biomes.layer.LayerMaker;
 import io.github.virtuouz.slop.biomes.layer.Layers;
@@ -78,6 +80,24 @@ public final class BiomeTimes implements ModInitializer {
     }
 
     private static void measure(MinecraftServer server, String asked) {
+        List<String> table =
+                asked.equals("slop_biomes_test:giants")
+                        ? giants(level(server, "slop_biomes_time", "giants"))
+                        : compare(server, asked);
+        table.forEach(line -> SlopBiomes.LOGGER.info("{}", line));
+        Path file =
+                FabricLoader.getInstance()
+                        .getGameDir()
+                        .resolve(SHAPE ? "shape_times.txt" : "biome_times.txt");
+        try {
+            Files.write(file, table);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        SlopBiomes.LOGGER.info("Written to {}", file.toAbsolutePath());
+    }
+
+    private static List<String> compare(MinecraftServer server, String asked) {
         List<String> table = new ArrayList<>();
         if (SHAPE) {
             table.add("Overworld with and without shape.raise, same biomes and ground");
@@ -112,15 +132,44 @@ public final class BiomeTimes implements ModInitializer {
                     .filter(biome -> asked.equals("all") || asked.equals(id(biome)))
                     .forEach(biome -> table.add(line(with, without, layer, biome)));
         }
-        table.forEach(line -> SlopBiomes.LOGGER.info("{}", line));
-        String name = SHAPE ? "shape_times.txt" : "biome_times.txt";
-        Path file = FabricLoader.getInstance().getGameDir().resolve(name);
-        try {
-            Files.write(file, table);
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
+        return table;
+    }
+
+    /** Giants have no location. Use the fixed biome and squares from the original timing run. */
+    private static List<String> giants(ServerLevel level) {
+        if (Grower.of(level).idle()) {
+            throw new IllegalStateException("No growth in the giants dimension");
         }
-        SlopBiomes.LOGGER.info("Written to {}", file.toAbsolutePath());
+        List<String> table = new ArrayList<>();
+        List<Double> times = new ArrayList<>();
+        int side = 10;
+        for (int round = -2; round < 5; round++) {
+            int x = round * 40;
+            // Decoration needs the land of the eight neighbors too.
+            square(level, x - 1, 199, side + 2, ChunkStatus.CARVERS);
+            long start = System.nanoTime();
+            square(level, x, 200, side, ChunkStatus.FEATURES);
+            double ms = (System.nanoTime() - start) / 1e6 / (side * side);
+            if (round >= 0) {
+                times.add(ms);
+                table.add(
+                        String.format(
+                                Locale.ROOT, "Giants round %d   %.2f ms/chunk", round + 1, ms));
+            }
+            forget(level);
+        }
+        times.sort(null);
+        table.add(
+                String.format(Locale.ROOT, "Giants FEATURES median   %.1f ms/chunk", times.get(2)));
+        for (String id : List.of("rust_wood", "grey_wood", "giants")) {
+            Biome biome =
+                    level.registryAccess()
+                            .registryOrThrow(Registries.BIOME)
+                            .get(ResourceLocation.fromNamespaceAndPath("slop_biomes_test", id));
+            Budget budget = Budget.estimate(OwnBiome.of(biome).orElseThrow().things());
+            table.add(id + "   estimated blocks/chunk " + budget.blocks());
+        }
+        return table;
     }
 
     /** A third layer for the search, so that finding the land warms neither side's caches. */
@@ -236,12 +285,17 @@ public final class BiomeTimes implements ModInitializer {
     private static Time make(ServerLevel level, int chunkX, int chunkZ, int side) {
         long clock = System.nanoTime();
         long processor = processor();
+        square(level, chunkX, chunkZ, side, ChunkStatus.FULL);
+        return new Time((System.nanoTime() - clock) / 1e6, (processor() - processor) / 1e6);
+    }
+
+    private static void square(
+            ServerLevel level, int chunkX, int chunkZ, int side, ChunkStatus status) {
         for (int x = chunkX; x < chunkX + side; x++) {
             for (int z = chunkZ; z < chunkZ + side; z++) {
-                level.getChunk(x, z, ChunkStatus.FULL, true);
+                level.getChunk(x, z, status, true);
             }
         }
-        return new Time((System.nanoTime() - clock) / 1e6, (processor() - processor) / 1e6);
     }
 
     /** The game saves and unloads what nobody needs, which it only does between ticks. */

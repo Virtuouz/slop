@@ -6,6 +6,7 @@
     "CameraMixin",
     "EntityRenderDispatcherMixin",
     "ItemRendererMixin",
+    "LivingEntityStepMixin",
     "MobPickMixin"
   ],
   "injectors": {

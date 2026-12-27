@@ -1,0 +1,199 @@
+{
+  "name": "Short sword",
+  "status": "borrowed",
+  "today": "mods/combat/src/main/resources/data/slop_combat/slop_combat/moveset/sword.json",
+  "two_handed": false,
+  "speed": 1.6,
+  "swings": 3.2,
+  "ticks": 40,
+  "damage": 3.2,
+  "count": "one ... two .. three-four",
+  "reach_today": [3.0, 3.2],
+  "phrase": [
+    {
+      "name": "Reaching cut",
+      "move": "falling_cut",
+      "tap": 1,
+      "hand": "main",
+      "start": 0,
+      "hit": 4,
+      "end": 11,
+      "damage": 0.9,
+      "tip": 1.5,
+      "step": { "distance": 0.8, "foot": "right", "from": 0, "to": 3 },
+      "weight": "thrown forward onto the right foot",
+      "leads": "the hand first, then the foot",
+      "how": "Falling cut from the right with a long arm: it has to bridge the gap.",
+      "next": "The rear foot closes up. The hilt lifts across the chest, the arm is already shorter."
+    },
+    {
+      "name": "Turning cut",
+      "move": "level_cut",
+      "tap": 2,
+      "hand": "main",
+      "start": 11,
+      "hit": 16,
+      "end": 21,
+      "damage": 0.8,
+      "tip": 1.45,
+      "step": { "distance": 0.4, "foot": "left", "from": 12, "to": 15 },
+      "weight": "between the feet, hips low",
+      "leads": "right elbow pulls back",
+      "how": "Level back cut from left to right, arm half bent.",
+      "next": "Elbow comes to the ribs, blade stands up close beside the head."
+    },
+    {
+      "name": "Short cut",
+      "move": "falling_cut",
+      "tap": 3,
+      "hand": "main",
+      "start": 21,
+      "hit": 25,
+      "end": 28,
+      "damage": 0.5,
+      "tip": 1.3,
+      "step": { "distance": 0.2, "foot": "right", "from": 21, "to": 24 },
+      "weight": "on the front foot",
+      "leads": "forearm and shoulder, elbow stays home",
+      "how": "A tight falling cut at the neck. Half the way of the first one.",
+      "next": "The blade stops low left with the point already forward: that is the draw."
+    },
+    {
+      "name": "Close thrust",
+      "move": "thrust",
+      "tap": 3,
+      "hand": "main",
+      "start": 28,
+      "hit": 31,
+      "end": 40,
+      "damage": 1.0,
+      "tip": 1.55,
+      "step": { "distance": 0.5, "foot": "left", "from": 28, "to": 30 },
+      "weight": "pushed off the back foot, chest almost over the hilt",
+      "leads": "back heel, then hip and fist together",
+      "how": "Straight up and in from the left hip, free hand covering.",
+      "next": "The fist comes back to the right shoulder over a small round, one step's breath."
+    }
+  ],
+  "path": {
+    "main": [
+      [0, 80, 70, 0.9],
+      [1.5, 108, 50, 1.05],
+      [4, 0, 0, 1.5],
+      [5.5, -65, -33, 1.3],
+      [9, -115, -10, 0.95],
+      [13, -122, 22, 0.95],
+      [16, 0, 8, 1.45],
+      [17.4, 65, 20, 1.25],
+      [20, 95, 55, 0.85],
+      [22.3, 88, 60, 0.85],
+      [25, 0, 0, 1.3],
+      [26.2, -35, -20, 1.05],
+      [28.5, -32, -14, 0.75],
+      [31, 0, 0, 1.55],
+      [32.6, 6, 3, 1.1],
+      [36, 45, 25, 0.75],
+      [40, 80, 70, 0.9]
+    ]
+  },
+  "steer": {
+    "forward": 0.5,
+    "back": 0.8,
+    "left": 0.6,
+    "right": 0.6
+  },
+  "heavy": {
+    "name": "Long diagonal",
+    "swings": 1.5,
+    "ticks": 18.75,
+    "hit": 4,
+    "damage": 1.7,
+    "stagger": 15,
+    "tip": 1.55,
+    "step": { "distance": 0.9, "foot": "right", "from": 0, "to": 3 },
+    "how": "Held: fist beside the brow, weight back. Let go: spring off the back leg, one long diagonal, the shoulder goes through with it.",
+    "path": [
+      [0, 85, 95, 0.95],
+      [1.5, 110, 60, 1.1],
+      [4, 0, 0, 1.55],
+      [5.6, -75, -38, 1.4],
+      [9.5, -130, 0, 1.0],
+      [14, -115, 75, 0.9],
+      [18.75, -100, 110, 0.9]
+    ]
+  },
+  "ways_in": {
+    "sprint": {
+      "name": "Upward cut on the run",
+      "instead_of_tap": 1,
+      "hand": "main",
+      "ticks": 11,
+      "hit": 4,
+      "damage": 0.9,
+      "tip": 1.5,
+      "step": { "distance": 1.1, "foot": "left", "from": 0, "to": 3 },
+      "how": "Blade low beside the leg. Brake left, the right shoulder turns up through the cut.",
+      "path": [
+        [0, 110, -45, 0.9],
+        [1.6, 114, -45, 0.95],
+        [4, 0, -5, 1.5],
+        [6, -75, 6, 1.32],
+        [11, -119, 6, 0.95]
+      ]
+    },
+    "jump": {
+      "name": "Chop onto one knee",
+      "instead_of_tap": 1,
+      "hand": "main",
+      "ticks": 11,
+      "hit": 4,
+      "damage": 0.9,
+      "tip": 1.5,
+      "step": { "distance": 0.3, "foot": "left", "from": 0, "to": 3 },
+      "how": "Rear heel tucks, short chop down, land soft on the left foot with the hilt already rising.",
+      "path": [
+        [0, 30, 115, 0.9],
+        [1.6, 31, 115, 0.95],
+        [4, 0, -5, 1.5],
+        [6, -6, -35, 1.27],
+        [11, -119, 6, 0.95]
+      ]
+    },
+    "roll": {
+      "name": "Flick out of the roll",
+      "instead_of_tap": 2,
+      "hand": "main",
+      "ticks": 10,
+      "hit": 4,
+      "damage": 0.8,
+      "tip": 1.45,
+      "step": { "distance": 0.4, "foot": "right", "from": 0, "to": 3 },
+      "how": "Unwind off the lead leg, low cut left to right. The quick pair three-four follows at once.",
+      "path": [
+        [0, -95, -40, 0.8],
+        [1.6, -99, -40, 0.84],
+        [4, 0, -3, 1.45],
+        [6, 75, 30, 1.28],
+        [10, 92, 57, 0.85]
+      ]
+    },
+    "perfect_block": {
+      "name": "Straight answer",
+      "instead_of_tap": 3,
+      "hand": "main",
+      "ticks": 19,
+      "hit": 4,
+      "damage": 1.5,
+      "tip": 1.55,
+      "step": { "distance": 0.5, "foot": "right", "from": 0, "to": 3 },
+      "how": "The guard drops, the point is already in line. A thrust over the turned weapon, no wind-up to see.",
+      "path": [
+        [0, 35, 40, 0.8],
+        [1.6, 32, 40, 0.84],
+        [4, 0, 0, 1.55],
+        [6, 24, 14, 1.12],
+        [19, 80, 70, 0.9]
+      ]
+    }
+  }
+}

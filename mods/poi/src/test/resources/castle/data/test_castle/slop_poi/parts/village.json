@@ -1,0 +1,102 @@
+{
+ "storey": 6,
+ "yard": {
+  "room": "test_castle:village_green",
+  "ground": "slope",
+  "margin": 3
+ },
+ "wall": {
+  "storey": 1,
+  "thick": 1
+ },
+ "parts": {
+  "gate": {
+   "purpose": "test_castle:gateway",
+   "size": {
+    "width": {
+     "min": 9,
+     "max": 9
+    },
+    "length": {
+     "min": 9,
+     "max": 9
+    }
+   },
+   "floors": {
+    "up": {
+     "min": 1,
+     "max": 1
+    },
+    "down": {
+     "min": 0,
+     "max": 0
+    }
+   },
+   "place": {
+    "at": "wall",
+    "side": "front"
+   },
+   "look": "gate"
+  },
+  "longhouse": {
+   "purpose": "test_castle:longhouse",
+   "size": {
+    "width": {
+     "min": 15,
+     "max": 15
+    },
+    "length": {
+     "min": 25,
+     "max": 27
+    }
+   },
+   "floors": {
+    "up": {
+     "min": 0,
+     "max": 0
+    },
+    "down": {
+     "min": 0,
+     "max": 0
+    }
+   },
+   "place": {
+    "at": "yard",
+    "across": 0.5,
+    "deep": 0.9
+   }
+  },
+  "house": {
+   "purpose": "test_castle:house",
+   "size": {
+    "width": {
+     "min": 11,
+     "max": 13
+    },
+    "length": {
+     "min": 11,
+     "max": 13
+    }
+   },
+   "floors": {
+    "up": {
+     "min": 1,
+     "max": 1
+    },
+    "down": {
+     "min": 0,
+     "max": 0
+    }
+   },
+   "place": {
+    "at": "scatter"
+   },
+   "count": {
+    "min": 4,
+    "max": 7
+   }
+  }
+ },
+ "entrance": "gate",
+ "goal": "longhouse"
+}

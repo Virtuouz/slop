@@ -1,0 +1,222 @@
+{
+  "name": "Sickle",
+  "status": "proposed",
+  "today": null,
+  "two_handed": false,
+  "speed": 1.6,
+  "swings": 3.2,
+  "ticks": 40,
+  "damage": 3.2,
+  "count": "one-two-three-four-PULL ......",
+  "phrase": [
+    {
+      "name": "High hook",
+      "move": "level_cut",
+      "tap": 1,
+      "hand": "main",
+      "start": 0,
+      "hit": 3,
+      "end": 6,
+      "damage": 0.45,
+      "tip": 1.3,
+      "step": { "distance": 0.4, "foot": "right", "from": 0, "to": 2 },
+      "weight": "on the balls of the feet",
+      "leads": "elbow ahead of the hand",
+      "how": "Right to left at the neck, curling in: the path is a comma.",
+      "next": "The curl ends at the left ribs, the point already looks right."
+    },
+    {
+      "name": "Point back",
+      "move": "level_cut",
+      "tap": 1,
+      "hand": "main",
+      "start": 6,
+      "hit": 9,
+      "end": 12,
+      "damage": 0.45,
+      "tip": 1.3,
+      "step": { "distance": 0.2, "foot": "left", "from": 6, "to": 8 },
+      "weight": "on the front foot",
+      "leads": "back of the fist",
+      "how": "Left to right with the point ahead.",
+      "next": "A small loop out right, hand dropping to the hip."
+    },
+    {
+      "name": "Low hook",
+      "move": "level_cut",
+      "tap": 2,
+      "hand": "main",
+      "start": 12,
+      "hit": 15,
+      "end": 18,
+      "damage": 0.5,
+      "tip": 1.3,
+      "step": { "distance": 0.4, "foot": "right", "from": 12, "to": 14 },
+      "weight": "knees bend, one hand lower",
+      "leads": "elbow again",
+      "how": "Same comma, at the thigh.",
+      "next": "Curls in at the belt."
+    },
+    {
+      "name": "Point up",
+      "move": "rising_cut",
+      "tap": 2,
+      "hand": "main",
+      "start": 18,
+      "hit": 21,
+      "end": 24,
+      "damage": 0.5,
+      "tip": 1.3,
+      "step": { "distance": 0.2, "foot": "left", "from": 18, "to": 20 },
+      "weight": "rises out of the knees",
+      "leads": "shoulder opens",
+      "how": "Low left to high right.",
+      "next": "The hand is already over the head."
+    },
+    {
+      "name": "Hook and pull",
+      "move": "hook_and_pull",
+      "tap": 3,
+      "hand": "main",
+      "start": 24,
+      "hit": 27,
+      "end": 40,
+      "damage": 1.3,
+      "tip": 1.35,
+      "step": { "distance": 0.7, "foot": "right", "from": 24, "to": 26 },
+      "step_after": { "distance": -0.5, "foot": "right", "from": 28, "to": 32 },
+      "weight": "lunges in, then sits back on the left foot",
+      "leads": "fist over the top, then hips and elbow",
+      "how": "Over the guard, point behind it, and draw to the belt.",
+      "next": "The pull is the breath: step back, sickle returns beside the head, free hand out in front."
+    }
+  ],
+  "path": {
+    "main": [
+      [0, 70, 48, 0.75],
+      [0.8, 74, 46, 0.8],
+      [3, 0, 8, 1.3],
+      [4.4, -45, -10, 0.9],
+      [6, -58, 6, 0.75],
+      [6.8, -60, 10, 0.8],
+      [9, 0, 12, 1.3],
+      [10.3, 45, 14, 1.0],
+      [12.4, 72, -10, 0.8],
+      [15, 0, -14, 1.3],
+      [16.4, -45, -24, 0.9],
+      [18.3, -60, -12, 0.75],
+      [21, 0, 2, 1.3],
+      [22.3, 32, 42, 1.0],
+      [24.4, 18, 108, 0.85],
+      [27, 0, 0, 1.35],
+      [28.2, -8, -12, 1.05],
+      [30.5, -10, -30, 0.55],
+      [35, 40, -10, 0.5],
+      [40, 70, 48, 0.75]
+    ]
+  },
+  "steer": {
+    "back": 1.0,
+    "left": 0.8,
+    "right": 0.8
+  },
+  "heavy": {
+    "name": "Hook and turn past",
+    "swings": 1.4,
+    "ticks": 17.5,
+    "hit": 3,
+    "damage": 1.6,
+    "stagger": 10,
+    "tip": 1.4,
+    "step": { "distance": 0.8, "foot": "left", "from": 0, "to": 2 },
+    "how": "Held: sickle behind the ear, free hand pointing. Let go: hook at the neck and turn past the enemy, pulling as the body goes by.",
+    "path": [
+      [0, 85, 60, 0.85],
+      [1, 90, 52, 0.9],
+      [3, 0, 4, 1.4],
+      [4.6, -50, -8, 1.0],
+      [8, -75, -20, 0.6],
+      [12, -30, 35, 0.6],
+      [17.5, 70, 48, 0.75]
+    ]
+  },
+  "ways_in": {
+    "sprint": {
+      "name": "Reaping in passing",
+      "instead_of_tap": 1,
+      "hand": "main",
+      "ticks": 12,
+      "hit": 4,
+      "damage": 0.9,
+      "tip": 1.3,
+      "step": { "distance": 1.1, "foot": "left", "from": 0, "to": 3 },
+      "how": "Arm out wide, blade level, the run does the cutting. Curl in as you brake.",
+      "path": [
+        [0, 95, 0, 0.9],
+        [1.6, 99, 0, 0.95],
+        [4, 0, 5, 1.3],
+        [5.3, -8, -12, 1.01],
+        [7.8, -10, -30, 0.55],
+        [12, 67, -5, 0.8380952380952382]
+      ]
+    },
+    "jump": {
+      "name": "Hook from above",
+      "instead_of_tap": 3,
+      "hand": "main",
+      "ticks": 16,
+      "hit": 4,
+      "damage": 1.3,
+      "tip": 1.35,
+      "step": { "distance": 0.2, "foot": "both", "from": 0, "to": 3 },
+      "how": "Over the guard from above. Land, pull, sit back.",
+      "path": [
+        [0, 15, 115, 0.85],
+        [1.6, 16, 115, 0.89],
+        [4, 0, -3, 1.35],
+        [5.3, -8, -12, 1.05],
+        [7.8, -10, -30, 0.57],
+        [12, 38, -10, 0.51],
+        [16, 70, 48, 0.75]
+      ]
+    },
+    "roll": {
+      "name": "Low hook from the crouch",
+      "instead_of_tap": 2,
+      "hand": "main",
+      "ticks": 12,
+      "hit": 3,
+      "damage": 1.0,
+      "tip": 1.3,
+      "step": { "distance": 0.4, "foot": "right", "from": 0, "to": 2 },
+      "how": "Stay low out of the roll and take the leg first.",
+      "path": [
+        [0, 80, -30, 0.8],
+        [1.2, 83, -30, 0.84],
+        [3, 0, -20, 1.3],
+        [5, -75, 26, 1.14],
+        [12, -159, 85, 0.8785714285714284]
+      ]
+    },
+    "perfect_block": {
+      "name": "Turn it aside, hook behind",
+      "instead_of_tap": 3,
+      "hand": "main",
+      "ticks": 16,
+      "hit": 3,
+      "damage": 1.3,
+      "tip": 1.35,
+      "step": { "distance": 0.4, "foot": "left", "from": 0, "to": 2 },
+      "how": "The curve catches the weapon and turns it outward. The point goes round behind and pulls.",
+      "path": [
+        [0, 50, 40, 0.75],
+        [1.2, 52, 40, 0.79],
+        [3, 0, 2, 1.35],
+        [4.3, -8, -12, 1.05],
+        [6.8, -10, -30, 0.57],
+        [11, 38, -10, 0.51],
+        [16, 70, 48, 0.75]
+      ]
+    }
+  }
+}

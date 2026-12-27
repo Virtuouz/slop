@@ -13,11 +13,17 @@
     "features": {
       "minecraft:dark_forest_vegetation": null,
       "minecraft:patch_dead_bush_badlands": "vegetal_decoration"
+    },
+    "things": {
+      "slop_biomes_example:grey_oak": null
     }
   },
   "mood": {
     "base": "slop_biomes_example:grey",
-    "fog": "#6f7468"
+    "fog": "#6f7468",
+    "client": {
+      "fog_top": 90
+    }
   },
   "life": {
     "base": "slop_biomes:overworld_night",

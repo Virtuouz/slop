@@ -98,6 +98,22 @@ public final class ArenaArea {
         return json;
     }
 
+    public int centerX() {
+        return centerX;
+    }
+
+    public int centerZ() {
+        return centerZ;
+    }
+
+    public int minY() {
+        return minY;
+    }
+
+    public int maxY() {
+        return maxY;
+    }
+
     public boolean contains(int x, int y, int z) {
         return y >= minY && y <= maxY && covers(x, z);
     }

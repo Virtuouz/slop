@@ -3,6 +3,7 @@ package io.github.virtuouz.slop.biomes;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import io.github.virtuouz.slop.biomes.data.PartKind;
+import io.github.virtuouz.slop.biomes.data.Places;
 import io.github.virtuouz.slop.biomes.layer.Layer;
 import io.github.virtuouz.slop.biomes.layer.LayerMaker;
 import io.github.virtuouz.slop.biomes.layer.Layers;
@@ -761,8 +762,7 @@ public final class MapGameTest implements FabricGameTest {
                         ResourceLocation.fromNamespaceAndPath("t", name),
                         true,
                         null,
-                        0,
-                        new JsonObject(),
+                        Places.NONE,
                         PartKind.LOCATION.read(location))
                 .attach(biome);
         return Holder.direct(biome);

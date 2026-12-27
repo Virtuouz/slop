@@ -9,6 +9,8 @@ import com.google.gson.JsonParser;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DynamicOps;
 import com.mojang.serialization.JsonOps;
+import io.github.virtuouz.slop.combat.api.DualStyle;
+import io.github.virtuouz.slop.combat.api.Moves;
 import io.github.virtuouz.slop.combat.api.Moveset;
 import java.io.IOException;
 import java.io.Reader;
@@ -97,10 +99,44 @@ class MovesetFormatTest {
         assertError(SWING.replace("\"angle\":90", "\"angle\":90,\"hight\":2"), "hight");
     }
 
+    private static final Codec<DualStyle> DUAL = DualStyle.CODEC;
+
     private static void assertError(String swing, String expected) {
         Loaded<Moveset> loaded = load(Moveset.CODEC, "{\"light\":[" + swing + "]}");
         assertTrue(loaded.value().isEmpty(), swing);
         assertTrue(loaded.error().contains(expected), loaded.error());
+    }
+
+    @Test
+    void movesAreOptionalAndGoThere() {
+        String swings = "{\"light\":[" + SWING + "]";
+        assertTrue(load(Moveset.CODEC, swings + "}").value().orElseThrow().moves().isEmpty());
+        Loaded<Moveset> both =
+                load(Moveset.CODEC, swings + ",\"moves\":{\"light\":\"a:b\",\"heavy\":\"a:c\"}}");
+        Moves moves = both.value().orElseThrow().moves().orElseThrow();
+        assertEquals("a:b", moves.light().toString());
+        assertEquals("a:c", moves.heavy().orElseThrow().toString());
+        Codec<Loaded<Moveset>> codec = Loaded.codec(Moveset.CODEC);
+        assertEquals(both.value(), roundTrip(NbtOps.INSTANCE, codec, both).value());
+        for (String wrong : new String[] {"{}", "{\"light\":\"a:b\",\"havy\":\"a:c\"}"}) {
+            Loaded<Moveset> loaded = load(Moveset.CODEC, swings + ",\"moves\":" + wrong + "}");
+            assertTrue(loaded.value().isEmpty(), wrong);
+            assertTrue(loaded.error().contains("moves"), loaded.error());
+        }
+    }
+
+    @Test
+    void aPairMayHaveMovesToo() {
+        String style = "{\"light\":[{\"hand\":\"off\",\"attack\":" + SWING + "}]";
+        DualStyle plain =
+                DUAL.parse(JsonOps.INSTANCE, JsonParser.parseString(style + "}")).getOrThrow();
+        assertTrue(plain.moves().isEmpty());
+        DualStyle moves =
+                DUAL.parse(
+                                JsonOps.INSTANCE,
+                                JsonParser.parseString(style + ",\"moves\":{\"light\":\"a:b\"}}"))
+                        .getOrThrow();
+        assertEquals("a:b", moves.moves().orElseThrow().light().toString());
     }
 
     @Test

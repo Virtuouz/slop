@@ -3,6 +3,7 @@ package io.github.virtuouz.slop.poi.impl;
 import io.github.virtuouz.slop.poi.SlopPoi;
 import io.github.virtuouz.slop.poi.planner.Catalog;
 import io.github.virtuouz.slop.poi.planner.data.History;
+import io.github.virtuouz.slop.poi.planner.data.Parts;
 import io.github.virtuouz.slop.poi.planner.data.Piece;
 import io.github.virtuouz.slop.poi.planner.data.Poi;
 import io.github.virtuouz.slop.poi.planner.data.Purpose;
@@ -40,6 +41,8 @@ public final class PoiRegistries {
 
     public static final ResourceKey<Registry<Loaded<Piece.File>>> PIECES = key(Catalog.PIECE);
 
+    public static final ResourceKey<Registry<Loaded<Parts>>> PARTS = key(Catalog.PARTS);
+
     private PoiRegistries() {}
 
     public static void register() {
@@ -50,6 +53,7 @@ public final class PoiRegistries {
         DynamicRegistries.register(HISTORIES, Loaded.codec(History.CODEC));
         DynamicRegistries.register(SHAPES, Loaded.codec(Shape.CODEC));
         DynamicRegistries.register(PIECES, Loaded.codec(Piece.File.CODEC));
+        DynamicRegistries.register(PARTS, Loaded.codec(Parts.CODEC));
     }
 
     private static <T> ResourceKey<Registry<T>> key(String name) {
@@ -71,7 +75,8 @@ public final class PoiRegistries {
                         entries(server, HISTORIES, problems),
                         entries(server, SHAPES, problems),
                         roomTags(server),
-                        pieces(server, problems));
+                        pieces(server, problems),
+                        entries(server, PARTS, problems));
         Set<String> lootTables = new TreeSet<>();
         server.reloadableRegistries()
                 .getKeys(Registries.LOOT_TABLE)

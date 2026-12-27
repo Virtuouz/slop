@@ -50,6 +50,35 @@ public final class WorkbenchGameTest implements FabricGameTest {
     private static final int HOTBAR = MAIN + 27;
 
     @GameTest(template = EMPTY_STRUCTURE)
+    public void aCoulterFitsBothHammerHandles(GameTestHelper helper) {
+        withBench(
+                helper,
+                (player, menu) -> {
+                    for (String handle : List.of("long_handle", "short_haft")) {
+                        WeaponData before = with(hammer(), null, handle);
+                        ItemStack hammer = weapon(WeaponItems.HAMMER, before);
+                        Weapons.refresh(hammer, player.registryAccess());
+                        hammer.setDamageValue(123);
+                        menu.getSlot(WEAPON).set(hammer.copy());
+                        menu.getSlot(MATERIAL).set(new ItemStack(Items.BONE, 8));
+                        helper.assertTrue(press(helper, player, "coulter"), "No Coulter");
+                        ItemStack made = menu.getSlot(WEAPON).getItem();
+                        helper.assertTrue(made.is(WeaponItems.ULTRA_GREATSWORD), "Made " + made);
+                        helper.assertTrue(
+                                Weapons.data(made).equals(with(before, "coulter", null)),
+                                "Lost roll");
+                        helper.assertTrue(made.getDamageValue() == 123, "Lost wear");
+                        near(helper, 0.8 - 4, sum(made, Attributes.ATTACK_SPEED), "Speed");
+                        helper.assertTrue(press(helper, player, "maul_head"), "No hammer");
+                        helper.assertTrue(
+                                ItemStack.matches(hammer, menu.getSlot(WEAPON).getItem()),
+                                "Changed");
+                        helper.assertTrue(menu.getSlot(MATERIAL).getItem().isEmpty(), "Cost");
+                    }
+                });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
     public void aSwapKeepsWhatWasRolledAndRecalculates(GameTestHelper helper) {
         withBench(
                 helper,

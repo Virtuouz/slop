@@ -65,7 +65,9 @@ final class Afflictions {
         private final LivingEntity target;
         private final UUID owner;
         private final ResourceLocation effect;
-        private final double perTick;
+        // How much of a whole stack it is.
+        private double stack;
+        private double perTick;
         private int left;
         private int age;
         private double pending;
@@ -74,6 +76,7 @@ final class Afflictions {
             this.target = target;
             this.owner = context.owner().getUUID();
             this.effect = context.effect();
+            this.stack = context.share();
             this.perTick = total / ticks;
             this.left = ticks;
         }
@@ -91,7 +94,10 @@ final class Afflictions {
 
     private record Victim(LivingEntity target, UUID owner) {}
 
-    /** One more stack. Above the most, the oldest of this player and effect ends. */
+    /**
+     * One more stack, or a part of one. Above the most, the oldest of this player and effect end,
+     * the last of them only by as much as is too much.
+     */
     static void bleed(
             EffectContext context, LivingEntity target, double total, int ticks, int maxStacks) {
         if (ticks < 1 || !(total > 0)) {
@@ -103,8 +109,19 @@ final class Afflictions {
                         .filter(b -> b.owner.equals(context.owner().getUUID()))
                         .filter(b -> b.effect.equals(context.effect()))
                         .toList();
-        if (same.size() >= maxStacks) {
-            BLEEDS.remove(same.getFirst());
+        double over = same.stream().mapToDouble(b -> b.stack).sum() + context.share() - maxStacks;
+        for (Bleed oldest : same) {
+            if (over <= 1e-6) {
+                break;
+            }
+            double part = Math.min(over, oldest.stack);
+            over -= part;
+            if (part >= oldest.stack - 1e-6) {
+                BLEEDS.remove(oldest);
+            } else {
+                oldest.perTick *= 1 - part / oldest.stack;
+                oldest.stack -= part;
+            }
         }
         BLEEDS.add(new Bleed(context, target, total, ticks));
     }

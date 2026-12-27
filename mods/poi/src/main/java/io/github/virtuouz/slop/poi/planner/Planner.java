@@ -24,6 +24,9 @@ public final class Planner {
      */
     static final int ATTEMPTS = 32;
 
+    /** For a place of parts, every one of which is planned with attempts of its own. */
+    private static final int ATTEMPTS_AT_PARTS = 12;
+
     /** A plan, or why there is none. */
     public record Result(Optional<Plan> plan, String reason) {}
 
@@ -56,7 +59,8 @@ public final class Planner {
                         new RoomStep(),
                         new LayoutStep(),
                         new FurnishStep(),
-                        new WalkStep()));
+                        new WalkStep(),
+                        new HistoryStep()));
     }
 
     public List<Step> steps() {
@@ -102,11 +106,32 @@ public final class Planner {
      * @param failed told of every attempt that failed, with the room map as far as it got
      */
     public Result plan(Recipe recipe, Site site, long seed, BiConsumer<String, RoomMap> failed) {
+        if (recipe.assembly().isPresent()) {
+            return forParts().plan(recipe, site, seed, failed, ATTEMPTS_AT_PARTS);
+        }
+        return plan(recipe, site, seed, failed, ATTEMPTS);
+    }
+
+    /** The same steps, but with the parts in place of one building's map, rooms and layout. */
+    private Planner forParts() {
+        List<Step> changed = new ArrayList<>();
+        for (Step step : steps) {
+            if (step.name().equals(LayoutStep.NAME)) {
+                changed.add(new ComposeStep());
+            } else if (!step.name().equals(MapStep.NAME) && !step.name().equals(RoomStep.NAME)) {
+                changed.add(step);
+            }
+        }
+        return new Planner(changed);
+    }
+
+    private Result plan(
+            Recipe recipe, Site site, long seed, BiConsumer<String, RoomMap> failed, int attempts) {
         String reason = "";
         // What there was before each step, to go back to.
         List<Map<Key<?>, Object>> before = new ArrayList<>(Collections.nCopies(steps.size(), null));
         int first = 0;
-        for (int attempt = 0; attempt < ATTEMPTS; attempt++) {
+        for (int attempt = 0; attempt < attempts; attempt++) {
             Map<Key<?>, Object> values = new HashMap<>(first == 0 ? Map.of() : before.get(first));
             Optional<String> failure = Optional.empty();
             Optional<String> redo = Optional.empty();
@@ -156,6 +181,8 @@ public final class Planner {
                 value(values, Key.DOORS, List.of()),
                 value(values, Key.STAIRS, List.of()),
                 value(values, Key.OPENINGS, List.of()),
-                value(values, Key.MARKERS, List.of()));
+                value(values, Key.MARKERS, List.of()),
+                value(values, Key.DAMAGE, Optional.empty()),
+                value(values, Key.GROUNDS, Optional.empty()));
     }
 }

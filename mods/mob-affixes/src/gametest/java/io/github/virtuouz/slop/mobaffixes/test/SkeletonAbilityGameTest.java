@@ -52,6 +52,42 @@ public final class SkeletonAbilityGameTest implements FabricGameTest {
     private static final int PLAYER_READY = 65;
 
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 100, batch = BATCH)
+    public void lastBonesHaveTimeToSettle(GameTestHelper helper) {
+        Skeleton king =
+                TestMobs.spawnFullSize(
+                        helper, EntityType.SKELETON, Tier.NETHERITE, Keywords.BONE_SOVEREIGN);
+        Skeleton beast =
+                TestMobs.spawnFullSize(
+                        helper, EntityType.SKELETON, Tier.NETHER_STAR, Keywords.BONE_SOVEREIGN);
+        Skeleton lesser = spawn(helper, EntityType.SKELETON, Tier.IRON);
+        helper.runAtTickTime(
+                2,
+                () -> {
+                    king.kill();
+                    beast.kill();
+                    lesser.kill();
+                });
+        helper.runAtTickTime(
+                24, () -> helper.assertTrue(lesser.isRemoved(), "ordinary skeleton lingered"));
+        helper.runAtTickTime(
+                77,
+                () -> {
+                    for (Skeleton boss : List.of(king, beast)) {
+                        helper.assertTrue(
+                                boss.isDeadOrDying() && !boss.isRemoved() && boss.deathTime >= 74,
+                                "lost the last bones");
+                    }
+                });
+        helper.runAtTickTime(
+                83,
+                () -> {
+                    helper.assertTrue(
+                            king.isRemoved() && beast.isRemoved(), "the bones stayed behind");
+                    helper.succeed();
+                });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 100, batch = BATCH)
     public void runeArrowHangsAndThenHits(GameTestHelper helper) {
         Scene scene = Scene.of(helper, Tier.IRON, 6, "rune_arrow");
         helper.runAtTickTime(

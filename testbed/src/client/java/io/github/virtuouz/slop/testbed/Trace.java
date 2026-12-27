@@ -1,0 +1,242 @@
+package io.github.virtuouz.slop.testbed;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
+import com.mojang.blaze3d.vertex.PoseStack;
+import io.github.virtuouz.slop.combat.client.pose.Bending;
+import io.github.virtuouz.slop.combat.impl.pose.OwnArm;
+import io.github.virtuouz.slop.core.api.combat.BladeModel;
+import java.io.File;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.StandardOpenOption;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Queue;
+import java.util.concurrent.ConcurrentLinkedQueue;
+import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.model.PlayerModel;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
+
+/**
+ * Writes down beside a {@link Film} where the player's joints and weapons really were in every
+ * frame, and when the server hurt somebody. It reads what is drawn, after all posing, so it doesn't
+ * matter what made the pose: keys, a whole clip or the worked-out swings. {@code
+ * testbed/film/combat_measure.py} reads it.
+ *
+ * <p>A line for each frame: {@code t} in ticks since the film began, {@code at} where the player
+ * stands, {@code body} with places in the world, {@code own} with those of one's own view (x to the
+ * right, y up and z back from the eyes), and the {@code targets}. All in blocks.
+ */
+public final class Trace {
+    private static final Queue<JsonObject> HURT = new ConcurrentLinkedQueue<>();
+    private static final List<String> LINES = new ArrayList<>();
+    @Nullable private static File file;
+    private static JsonObject body = new JsonObject();
+    private static JsonObject own = new JsonObject();
+    private static volatile double now = -1;
+
+    private Trace() {}
+
+    static void register() {
+        ServerLivingEntityEvents.AFTER_DAMAGE.register((entity, source, asked, taken, blocked) -> {
+            if (now >= 0 && entity instanceof Mob) {
+                JsonObject hurt = new JsonObject();
+                hurt.addProperty("hurt", entity.getId());
+                hurt.addProperty("t", round(now));
+                hurt.addProperty("damage", taken);
+                HURT.add(hurt);
+            }
+        });
+    }
+
+    static void start(File to) {
+        file = to;
+        LINES.clear();
+        HURT.clear();
+        body = new JsonObject();
+        own = new JsonObject();
+    }
+
+    static void stop() {
+        now = -1;
+        if (file != null) {
+            try {
+                Files.write(
+                        file.toPath(),
+                        LINES,
+                        StandardOpenOption.CREATE,
+                        StandardOpenOption.TRUNCATE_EXISTING,
+                        StandardOpenOption.WRITE);
+            } catch (IOException e) {
+                throw new UncheckedIOException(e);
+            }
+            file = null;
+        }
+    }
+
+    private static boolean isMe(LivingEntity entity) {
+        return file != null && entity == Minecraft.getInstance().player;
+    }
+
+    /** The player's model as it is about to be drawn. */
+    public static void body(LivingEntity entity, Object drawn, PoseStack poseStack) {
+        if (!isMe(entity) || !(drawn instanceof PlayerModel<?> model)) {
+            return;
+        }
+        Matrix4f pose = poseStack.last().pose();
+        point("crown", pose, model.head, 0, -8, 0);
+        point("neck", pose, model.body, 0, 0, 0);
+        limb("right", pose, model.rightArm, -1, model.rightLeg);
+        limb("left", pose, model.leftArm, 1, model.leftLeg);
+    }
+
+    private static void limb(String side, Matrix4f pose, ModelPart arm, int out, ModelPart leg) {
+        point(side + "_shoulder", pose, arm, 0, 0, 0);
+        point(side + "_elbow", pose, arm, out, 4, 0);
+        point(side + "_fist", pose, arm, out, 9, 0);
+        point(side + "_hip", pose, leg, 0, 0, 0);
+        point(side + "_knee", pose, leg, 0, 6, 0);
+        // The corners of the sole: a foot may stand on any of them.
+        for (int i = 0; i < 4; i++) {
+            float x = i % 2 == 0 ? -2 : 2;
+            point(side + "_sole" + i, pose, leg, x, 12, i < 2 ? -2 : 2);
+        }
+    }
+
+    private static void point(
+            String name, Matrix4f pose, ModelPart part, float x, float y, float z) {
+        PoseStack stack = new PoseStack();
+        stack.mulPose(pose);
+        part.translateAndRotate(stack);
+        Vector3f at = Bending.of(part).move(new Vector3f(x, y, z)).div(16);
+        body.add(name, world(stack.last().pose().transformPosition(at)));
+    }
+
+    /** The own view's hands are drawn turned as the camera is. This takes that back. */
+    private static Vector3f seen(Vector3f at) {
+        return Minecraft.getInstance().gameRenderer.getMainCamera().rotation().transformInverse(at);
+    }
+
+    private static JsonArray world(Vector3f at) {
+        Vec3 eye = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+        return array(at.x + eye.x, at.y + eye.y, at.z + eye.z);
+    }
+
+    /** An item as it is about to be drawn in a hand. */
+    public static void item(
+            LivingEntity entity,
+            ItemStack stack,
+            ItemDisplayContext context,
+            boolean left,
+            PoseStack poseStack) {
+        if (!isMe(entity) || stack.isEmpty()) {
+            return;
+        }
+        var model =
+                Minecraft.getInstance()
+                        .getItemRenderer()
+                        .getModel(stack, entity.level(), entity, entity.getId());
+        PoseStack at = new PoseStack();
+        at.mulPose(poseStack.last().pose());
+        model.getTransforms().getTransform(context).apply(left, at);
+        // As the poses count it too: a picture's weapon runs from the lower left to the upper
+        // right.
+        Vector3f grip = new Vector3f(-0.28F, -0.28F, 0);
+        Vector3f tip = new Vector3f(0.5F, 0.5F, 0);
+        var outline = model instanceof BladeModel blade ? blade.outline() : null;
+        if (outline != null && outline.isPresent()) {
+            var shape = outline.get();
+            float along = shape.length() / (float) Math.sqrt(2);
+            grip.set(shape.gripX(), shape.gripY(), 0);
+            tip.set(grip).add(along, along, 0);
+        }
+        at.last().pose().transformPosition(grip);
+        at.last().pose().transformPosition(tip);
+        String side = left ? "left" : "right";
+        if (context.firstPerson()) {
+            seen(grip);
+            seen(tip);
+            own.add(side + "_grip", array(grip.x, grip.y, grip.z));
+            own.add(side + "_tip", array(tip.x, tip.y, tip.z));
+        } else {
+            body.add(side + "_grip", world(grip));
+            body.add(side + "_tip", world(tip));
+        }
+    }
+
+    /** An arm of one's own view. */
+    public static void ownArm(OwnArm arm, HumanoidArm side, PoseStack poseStack) {
+        if (file != null) {
+            String name = side == HumanoidArm.LEFT ? "left" : "right";
+            Matrix4f pose = poseStack.last().pose();
+            Vector3f fist = seen(pose.transformPosition(new Vector3f(arm.fist())));
+            Vector3f along = seen(pose.transformDirection(new Vector3f(arm.forearm())));
+            own.add(name + "_fist", array(fist.x, fist.y, fist.z));
+            own.add(name + "_forearm", array(along.x, along.y, along.z));
+        }
+    }
+
+    /** All of a frame has been drawn. */
+    static void frame(Minecraft game, double time) {
+        now = time;
+        if (file == null || game.player == null || game.level == null) {
+            return;
+        }
+        for (JsonObject hurt = HURT.poll(); hurt != null; hurt = HURT.poll()) {
+            LINES.add(hurt.toString());
+        }
+        float partial = game.getTimer().getGameTimeDeltaPartialTick(false);
+        JsonObject line = new JsonObject();
+        line.addProperty("t", round(time));
+        line.add("at", array(game.player.getPosition(partial)));
+        if (body.size() > 0) {
+            line.add("body", body);
+        }
+        if (own.size() > 0) {
+            line.add("own", own);
+        }
+        JsonArray targets = new JsonArray();
+        for (var entity : game.level.entitiesForRendering()) {
+            if (entity instanceof Mob mob) {
+                JsonObject target = new JsonObject();
+                target.addProperty("id", mob.getId());
+                target.add("at", array(mob.getPosition(partial)));
+                target.addProperty("height", round(mob.getBbHeight()));
+                target.addProperty("red", mob.hurtTime);
+                targets.add(target);
+            }
+        }
+        line.add("targets", targets);
+        LINES.add(line.toString());
+        body = new JsonObject();
+        own = new JsonObject();
+    }
+
+    private static JsonArray array(Vec3 at) {
+        return array(at.x, at.y, at.z);
+    }
+
+    private static JsonArray array(double... numbers) {
+        JsonArray array = new JsonArray();
+        for (double number : numbers) {
+            array.add(round(number));
+        }
+        return array;
+    }
+
+    private static double round(double number) {
+        return Math.round(number * 1E5) / 1E5;
+    }
+}

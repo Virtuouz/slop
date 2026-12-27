@@ -8,6 +8,7 @@ import io.github.virtuouz.slop.core.impl.loot.Bags;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -30,7 +31,8 @@ public final class BossBagGameTest implements FabricGameTest {
         Scene scene = new Scene(helper, 43);
         ServerPlayer player = scene.player(0, 14);
         for (BossKind kind : Bosses.kinds()) {
-            if (kind.name().equals("placeholder")) {
+            // Neither has a bag: one is for tests, the other is only summoned by command as yet.
+            if (Set.of("placeholder", "morwenna_beast").contains(kind.name())) {
                 continue;
             }
             // Always the same luck, so this can't fail by chance.

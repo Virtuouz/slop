@@ -2,8 +2,10 @@ package io.github.virtuouz.slop.poi.world.outside;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import io.github.virtuouz.slop.poi.site.Relief;
 import java.util.List;
 import java.util.Optional;
+import net.minecraft.world.level.block.state.BlockState;
 
 /**
  * What the outside needs to know beyond the plan, measured once when the place is planned. Heights
@@ -16,6 +18,8 @@ import java.util.Optional;
  * @param path the height a player walks at, block by block away from the way in
  * @param lined the blocks of the path, counted from 0, that are closed against water or lava
  * @param up the height of the land where a way down starts, for a place below ground
+ * @param edge the biome's top block for the cleared ground
+ * @param relief the land that is shaped around a place of parts
  */
 public record Setting(
         String purpose,
@@ -25,9 +29,34 @@ public record Setting(
         List<Integer> ground,
         List<Integer> path,
         List<Integer> lined,
-        Optional<Integer> up) {
+        Optional<Integer> up,
+        Optional<BlockState> edge,
+        Optional<Relief> relief) {
+    public Setting(
+            String purpose,
+            List<String> categories,
+            int width,
+            int length,
+            List<Integer> ground,
+            List<Integer> path,
+            List<Integer> lined,
+            Optional<Integer> up,
+            Optional<BlockState> edge) {
+        this(purpose, categories, width, length, ground, path, lined, up, edge, Optional.empty());
+    }
+
     static final Setting NONE =
-            new Setting("", List.of(), 0, 0, List.of(), List.of(), List.of(), Optional.empty());
+            new Setting(
+                    "",
+                    List.of(),
+                    0,
+                    0,
+                    List.of(),
+                    List.of(),
+                    List.of(),
+                    Optional.empty(),
+                    Optional.empty(),
+                    Optional.empty());
 
     public static final Codec<Setting> CODEC =
             RecordCodecBuilder.create(instance ->
@@ -42,8 +71,23 @@ public record Setting(
                                     Codec.INT.listOf().fieldOf("ground").forGetter(Setting::ground),
                                     Codec.INT.listOf().fieldOf("path").forGetter(Setting::path),
                                     Codec.INT.listOf().fieldOf("lined").forGetter(Setting::lined),
-                                    Codec.INT.optionalFieldOf("up").forGetter(Setting::up))
+                                    Codec.INT.optionalFieldOf("up").forGetter(Setting::up),
+                                    BlockState.CODEC
+                                            .lenientOptionalFieldOf("edge")
+                                            .forGetter(Setting::edge),
+                                    Relief.CODEC
+                                            .optionalFieldOf("relief")
+                                            .forGetter(Setting::relief))
                             .apply(instance, Setting::new));
+
+    public Setting withEdge(Optional<BlockState> top) {
+        return new Setting(
+                purpose, categories, width, length, ground, path, lined, up, top, relief);
+    }
+
+    Setting withRelief(Optional<Relief> land) {
+        return new Setting(purpose, categories, width, length, ground, path, lined, up, edge, land);
+    }
 
     /** Of the column, or the nearest one of the site. */
     int groundAt(int x, int z) {

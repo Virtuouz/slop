@@ -1,0 +1,46 @@
+{
+  "clock": {"least": 1.6},
+  "ways": [{"from": "ground", "to": "vault"}],
+  "edges": {"head": [[0.24, 0, 1.25], [-0.24, 0, 1.25]]},
+  "nodes": {
+    "vault": {
+      "ticks": 17,
+      "clip": "trace:leap_vault",
+      "turn": [[0, 5, 8]],
+      "tilt": 0,
+      "roll_until": 5,
+      "step": [
+        [0, 0, 0, 0],
+        [5, 0, 0, 0],
+        [6, 0, 0.43, 0.19],
+        [8, 0, 1.07, 0.63],
+        [10, 0, 1.32, 1.06],
+        [11, 0, 1.32, 1.24],
+        [13, 0, 1.06, 1.58],
+        [14, 0, 0.76, 1.74],
+        [15, 0, 0.39, 1.88],
+        [16, 0, -0.03, 2],
+        [17, 0, -0.49, 2.06]
+      ],
+      "flight": {"launch": 5, "land": [16, 17], "to": "crush"}
+    },
+    "crush": {
+      "ticks": 24,
+      "clip": "trace:leap_crush",
+      "turn": [[8, 24, 7]],
+      "tilt": 0,
+      "blows": [
+        {
+          "id": "impact",
+          "at": [0, 2],
+          "track": "main",
+          "edge": "head",
+          "radius": 0.15,
+          "damage": 1.8,
+          "stagger": 22.5,
+          "cue": "trace:shock"
+        }
+      ]
+    }
+  }
+}

@@ -88,7 +88,10 @@ public final class AnvilReroll {
         @Override
         public void hide(Player player, ItemStack preview) {
             WeaponData data = Weapons.data(preview);
-            Weapons.write(preview, data.rolled(Optional.empty(), List.of(), data.gems()));
+            Weapons.write(
+                    preview,
+                    data.rolled(Optional.empty(), List.of(), data.gems())
+                            .withSpell(Optional.empty()));
             // Our own shows no numbers until it is rolled. Another weapon's stay as they are.
             if (preview.getItem() instanceof WeaponItem) {
                 preview.set(DataComponents.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.EMPTY);

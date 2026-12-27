@@ -1,9 +1,11 @@
 package io.github.virtuouz.slop.weapons.client;
 
+import io.github.virtuouz.slop.core.api.combat.BladeModel;
 import io.github.virtuouz.slop.core.client.look.PixelMesh;
 import io.github.virtuouz.slop.core.client.look.Skin;
 import io.github.virtuouz.slop.weapons.impl.look.WeaponLook;
 import java.util.List;
+import java.util.Optional;
 import java.util.OptionalDouble;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.block.model.ItemOverrides;
@@ -21,7 +23,7 @@ import org.joml.Vector3f;
  * One weapon as a model: every pixel of its picture a box as thick as the picture says, in one
  * plain sprite tinted to the pixel's color.
  */
-public final class WeaponModel implements BakedModel {
+public final class WeaponModel implements BakedModel, BladeModel {
     // Where vanilla's tools are held, from the item's middle. Slop Combat turns weapons about it.
     private static final float GRIP = -0.28F;
 
@@ -30,18 +32,34 @@ public final class WeaponModel implements BakedModel {
     private final TextureAtlasSprite sprite;
     private final BakedModel base;
     private final WeaponModel icon;
+    private final Optional<Outline> outline;
+    private final Optional<Edge> edge;
+
+    @Override
+    public Optional<Edge> edge() {
+        return edge;
+    }
+
+    @Override
+    public Optional<Outline> outline() {
+        return outline;
+    }
 
     private WeaponModel(
             List<BakedQuad> quads,
             ItemTransforms transforms,
             TextureAtlasSprite sprite,
             BakedModel base,
-            WeaponModel icon) {
+            WeaponModel icon,
+            Optional<Outline> outline,
+            Optional<Edge> edge) {
         this.quads = quads;
         this.transforms = transforms;
         this.sprite = sprite;
         this.base = base;
         this.icon = icon;
+        this.outline = outline;
+        this.edge = edge;
     }
 
     /**
@@ -52,6 +70,8 @@ public final class WeaponModel implements BakedModel {
      */
     static WeaponModel of(
             WeaponLook.Result look,
+            String family,
+            int form,
             OptionalDouble size,
             float first,
             BakedModel base,
@@ -60,8 +80,8 @@ public final class WeaponModel implements BakedModel {
         // How far the drawn grip is from where hands hold.
         Vector3f delta =
                 new Vector3f(
-                        GRIP - (float) (look.gripX() / WeaponLook.SIZE - 0.5),
-                        GRIP - (float) (0.5 - look.gripY() / WeaponLook.SIZE),
+                        GRIP - (float) (look.gripX() / look.picture().size() - 0.5),
+                        GRIP - (float) (0.5 - look.gripY() / look.picture().size()),
                         0);
         float third = (float) size.orElse(1);
         ItemTransforms held =
@@ -76,9 +96,21 @@ public final class WeaponModel implements BakedModel {
                         from.fixed);
         WeaponModel icon =
                 new WeaponModel(
-                        PixelMesh.of(look.icon(), Skin.tinted(sprite)), held, sprite, base, null);
+                        PixelMesh.of(look.icon(), Skin.tinted(sprite)),
+                        held,
+                        sprite,
+                        base,
+                        null,
+                        Optional.empty(),
+                        Optional.empty());
         return new WeaponModel(
-                PixelMesh.of(look.picture(), Skin.tinted(sprite)), held, sprite, base, icon);
+                PixelMesh.of(look.picture(), Skin.tinted(sprite)),
+                held,
+                sprite,
+                base,
+                icon,
+                look.outline(),
+                look.edge(family, form));
     }
 
     /** For the smallest inventory size. */

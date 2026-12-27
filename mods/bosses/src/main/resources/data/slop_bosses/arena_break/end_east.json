@@ -1,0 +1,20 @@
+{
+  "area": "slop_bosses:end_island",
+  "center": [0, 0],
+  "radius": 160,
+  "min_y": 0,
+  "max_y": 255,
+  "toward": [1, 0],
+  "from": 23,
+  "middle": 22,
+  "ragged": 4.5,
+  "seed": 3952,
+  "blow": 58,
+  "blow_length": 180,
+  "warning_seconds": 15,
+  "break_blocks_per_second": 10,
+  "restore_blocks_per_second": 22,
+  "spares": [
+    {"from": [96, 47, -4], "to": [104, 54, 4]}
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "sigil": "slop_magic:many_hands",
+  "kind": "control",
+  "color": "#8FA08A",
+  "cooldown": 20,
+  "charge": 1.5,
+  "grows": ["time"],
+  "aim": 16,
+  "actions": [
+    {
+      "type": "slop_magic:area",
+      "radius": 3,
+      "delay": 0.6,
+      "sound": "minecraft:block.rooted_dirt.break",
+      "actions": [{ "type": "slop_magic:hold", "seconds": 2.5, "by": "hands" }]
+    }
+  ]
+}

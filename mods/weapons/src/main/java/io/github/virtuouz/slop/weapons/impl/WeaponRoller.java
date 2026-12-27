@@ -180,6 +180,9 @@ public final class WeaponRoller {
                         WeaponData.VERSION);
         WeaponData data = made(bare, materials, request, registries, random);
         ItemStack stack = new ItemStack(BuiltInRegistries.ITEM.get(weapon.item()));
+        if (request.source().orElse(GearSource.CHEST) != GearSource.CRAFTED) {
+            data = LesserSpells.roll(registries, data, stack.getItem(), random);
+        }
         stack.set(WeaponComponent.TYPE, WeaponComponent.of(data));
         Weapons.refresh(stack, registries);
         return Optional.of(stack);
@@ -353,10 +356,14 @@ public final class WeaponRoller {
     static Optional<WeaponData> reroll(
             ItemStack stack, HolderLookup.Provider registries, RandomSource random) {
         return rerollAs(
-                stack,
-                registries,
-                random,
-                pick(all(registries, WeaponRegistries.RARITIES), e -> e.value().weight(), random));
+                        stack,
+                        registries,
+                        random,
+                        pick(
+                                all(registries, WeaponRegistries.RARITIES),
+                                e -> e.value().weight(),
+                                random))
+                .map(data -> LesserSpells.roll(registries, data, stack.getItem(), random));
     }
 
     /** The same with this rarity, or empty if there is none with this ID. */
@@ -437,7 +444,10 @@ public final class WeaponRoller {
                         rarity.get().value().effects(),
                         WeaponConfig.file().get().maxShare(),
                         random);
-        Base base = WeaponRegistries.found(registries, source).roll(random);
+        Base base =
+                source == GearSource.CRAFTED
+                        ? Base.CRAFTED
+                        : WeaponRegistries.found(registries, source).roll(random);
         new OtherRoll(rarity.map(Entry::id), effects, List.of(), Optional.of(base)).write(stack);
         // A worn one from a chest mustn't be used up by lasting less.
         if (stack.isDamaged()) {

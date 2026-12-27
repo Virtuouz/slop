@@ -1,0 +1,11 @@
+{
+  "trunk": {
+    "shape": "straight",
+    "height": {
+      "min": 9,
+      "max": 14
+    },
+    "width": 1,
+    "lean": 0.2
+  }
+}
