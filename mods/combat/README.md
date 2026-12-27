@@ -117,7 +117,9 @@ higher `priority`, then the ID in alphabetical order.
 ## Drawing a bow
 
 With Slop Weapons, hold use to draw the short bow. The arms follow the grip and
-string, also for other players. Release at full draw for extra damage and 10 stagger
+string, also for other players. As the bow rises, the arrow lines up with the
+crosshair at 20 blocks. Walking and shaking move the hands around that line.
+Arrows still drop in flight. Release at full draw for extra damage and 10 stagger
 on the first hit. Holding past full draw costs one stamina per tick. When you cannot
 pay, the bow lowers without firing. Roll to cancel the draw. Keep holding use to draw
 again as the roll ends. With `drawn_animations` off the game supplies the pose.

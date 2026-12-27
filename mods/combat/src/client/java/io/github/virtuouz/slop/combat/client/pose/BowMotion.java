@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.combat.client.pose;
 
+import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.virtuouz.slop.combat.client.ClientSettings;
 import io.github.virtuouz.slop.combat.impl.pose.Bend;
@@ -18,6 +19,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import org.joml.Matrix3f;
@@ -32,6 +34,8 @@ public final class BowMotion {
     private int using;
     private InteractionHand hand = InteractionHand.MAIN_HAND;
     private BowPose.Hands outside;
+    private BowPose.Hands sight;
+    private int sightTick;
 
     private BowMotion() {}
 
@@ -94,8 +98,19 @@ public final class BowMotion {
         HumanoidArm arm = state.arm(player);
         int side = arm == HumanoidArm.RIGHT ? 1 : -1;
         var stack = player.getItemInHand(hand);
-        var hands = move.own(side, ((DrawnBow) stack.getItem()).shape(stack));
+        var walk = player.walkAnimation;
+        float step =
+                Math.min(1, 4 * walk.speed(partial))
+                        * (float) Math.sin(.6662f * walk.position(partial));
+        var hands = move.own(side, ((DrawnBow) stack.getItem()).shape(stack), step);
+        if (player.isUsingItem() && move.lift() == 1) {
+            state.sight = hands;
+            state.sightTick = player.tickCount;
+        }
         pose.pushPose();
+        // Keep the inverse camera transform, but no trailing turn or view bob on the shaft.
+        pose.setIdentity();
+        pose.mulPose(Minecraft.getInstance().gameRenderer.getMainCamera().rotation());
         var shown = PlayerPoses.of(player, partial);
         if (shown != null && shown.roll() >= 0)
             pose.translate(0, -.85 * RollPose.duck(shown.roll()), 0);
@@ -118,6 +133,30 @@ public final class BowMotion {
         render(player, stack, hands, pose, buffers, light);
         pose.popPose();
         return true;
+    }
+
+    /** Only the shooter's own view needs the transition from hand to world coordinates. */
+    public static void flying(AbstractArrow arrow, float partial, PoseStack pose) {
+        Minecraft game = Minecraft.getInstance();
+        var camera = game.gameRenderer.getMainCamera();
+        if (arrow.tickCount > 2
+                || arrow.shakeTime > 0
+                || camera.isDetached()
+                || game.player == null
+                || arrow.getOwner() != game.player) return;
+        BowMotion state = PLAYERS.get(game.player);
+        if (state == null || state.sight == null || game.player.tickCount - state.sightTick > 6)
+            return;
+        Vector3f at = arrow.getPosition(partial).subtract(camera.getPosition()).toVector3f();
+        camera.rotation().transformInverse(at);
+        // Leave point-blank collisions, off-axis arrows and shots already downrange alone.
+        if (at.z > -.5f
+                || at.z < -5
+                || Math.abs(at.x) > -.11f * at.z
+                || Math.abs(at.y) > .16f - .11f * at.z) return;
+        Vector3f offset = state.sight.flight(at, RenderSystem.getProjectionMatrix().m11());
+        camera.rotation().transform(offset);
+        pose.translate(offset.x, offset.y, offset.z);
     }
 
     static boolean body(
