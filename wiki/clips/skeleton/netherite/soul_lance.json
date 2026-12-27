@@ -2,15 +2,15 @@
   "still": "soul_lance.webp",
   "width": 960,
   "height": 540,
-  "filmed": "2026-12-25",
+  "filmed": "2026-12-27",
   "from": [
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/animations/look/skeleton/skeleton_netherite.animation.json#animations/soul_lance",
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/geo/look/skeleton/skeleton_netherite.geo.json",
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/skeleton/skeleton_netherite.png",
     "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/BoneSovereignMoves.java#SoulLance"
   ],
-  "fingerprint": "a177561b16d2e64a",
+  "fingerprint": "3e602af4a6211441",
   "video": "soul_lance.mp4",
-  "asset": "skeleton-netherite-soul_lance-446fe79e.mp4",
-  "sha256": "446fe79e23a21bff2782be1cbb1b63cacbe01b8f83a5ab5d1ddf1d930b530a1f"
+  "asset": "skeleton-netherite-soul_lance-9bf3e396.mp4",
+  "sha256": "9bf3e396962999b5f94b044ec1e0c6365e42a188e65dcbed31c1d13d023f9822"
 }

@@ -2,15 +2,15 @@
   "still": "enrage.webp",
   "width": 960,
   "height": 540,
-  "filmed": "2026-12-25",
+  "filmed": "2026-12-27",
   "from": [
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/animations/look/zombie/zombie_netherite.animation.json#animations/enrage",
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/geo/look/zombie/zombie_netherite.geo.json",
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/zombie/zombie_netherite.png",
     "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/GravelordMoves.java#Beating"
   ],
-  "fingerprint": "940c77f5e01fc47f",
+  "fingerprint": "607de58b0c289dd0",
   "video": "enrage.mp4",
-  "asset": "zombie-netherite-enrage-f3cfbd1a.mp4",
-  "sha256": "f3cfbd1a819b21588393c911c5118d86fc0ec588f540bcbbca55a4b3caf02f81"
+  "asset": "zombie-netherite-enrage-61b5462e.mp4",
+  "sha256": "61b5462e30693668cb151198eb252c679e56ed546165a424a7d0e6ded3ae8e77"
 }

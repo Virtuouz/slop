@@ -44,6 +44,8 @@ public final class ThirdPerson {
     static final Vector3f FIST = new Vector3f(0, -0.125F, 0.0625F);
 
     private static boolean handOnly;
+    // The same aim and lengths for the samples between pictures.
+    private static float aimYaw, aimPitch, mainLength, otherLength;
     // The body drawn last, and its skeleton: the items in its hands are drawn right after it.
     @Nullable private static LivingEntity drawn;
     @Nullable private static Skeleton skeleton;
@@ -185,18 +187,11 @@ public final class ThirdPerson {
         float legs = (float) body.legs();
         ItemStack other = player.getOffhandItem();
         ItemGrip main = ItemGrip.of(player, player.getMainHandItem(), held(side < 0), side < 0);
-        Skeleton all =
-                Skeleton.of(
-                        pose,
-                        body.step(),
-                        side,
-                        (float) Math.IEEEremainder(model.head.yRot, Math.PI * 2),
-                        Math.clamp(model.head.xRot, -1.4F, 1.4F),
-                        slim,
-                        legs,
-                        body.holding(),
-                        16 * main.length(),
-                        body.holding() == Holding.PAIR ? length(player, other, side > 0) : 0);
+        aimYaw = (float) Math.IEEEremainder(model.head.yRot, Math.PI * 2);
+        aimPitch = Math.clamp(model.head.xRot, -1.4F, 1.4F);
+        mainLength = 16 * main.length();
+        otherLength = body.holding() == Holding.PAIR ? length(player, other, side > 0) : 0;
+        Skeleton all = sample(body, side, slim);
         double drag = Math.clamp(pose[Channel.DRAG.at()], 0, 1) * (1 - body.step().air()) * legs;
         if (drag > 0 && main.outline().isPresent()) {
             drag(player, all, main, -side * (slim ? 0.5F : 1), partialTick, (float) drag);
@@ -215,6 +210,20 @@ public final class ThirdPerson {
         place(side > 0 ? model.leftLeg : model.rightLeg, all.front(), how * legs);
         place(side > 0 ? model.rightLeg : model.leftLeg, all.rear(), how * legs);
         MOVED.add(model);
+    }
+
+    private static Skeleton sample(PlayerPoses.Body body, int side, boolean slim) {
+        return Skeleton.of(
+                body.pose(),
+                body.step(),
+                side,
+                aimYaw,
+                aimPitch,
+                slim,
+                (float) body.legs(),
+                body.holding(),
+                mainLength,
+                otherLength);
     }
 
     /** Follow the collision shapes under the blade, also between the player and its end. */
@@ -613,5 +622,29 @@ public final class ThirdPerson {
         poseStack.translate(grip.x, grip.y, grip.z);
         poseStack.mulPose(new Quaternionf().slerp(item.turn(blade, flat), how));
         poseStack.translate(-item.grip().x, -item.grip().y, -item.grip().z);
+        if (shown.roll() < 0 && how == 1 && player instanceof AbstractClientPlayer client) {
+            boolean slim = client.getSkin().model() == PlayerSkin.Model.SLIM;
+            int side = player.getMainArm() == HumanoidArm.RIGHT ? 1 : -1;
+            PlayerPoses.trail(
+                    player,
+                    main,
+                    false,
+                    item,
+                    poseStack,
+                    buffers,
+                    at -> {
+                        Skeleton s = sample(at, side, slim);
+                        Limb limb = main ? s.hand() : s.other();
+                        Vector3f direction = main ? s.blade() : s.otherBlade();
+                        Vector3f face = main ? s.flat() : s.otherFlat();
+                        float aside = (left ? 1 : -1) * (slim ? .5F : 1);
+                        Vector3f origin =
+                                Skeleton.fist(limb, aside).div(16).fma(-s.held() / 16, direction);
+                        return new Matrix4f()
+                                .translation(origin)
+                                .rotate(item.turn(direction, face))
+                                .translate(-item.grip().x, -item.grip().y, -item.grip().z);
+                    });
+        }
     }
 }

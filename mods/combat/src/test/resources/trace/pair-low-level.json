@@ -1,0 +1,10 @@
+{
+  "about": "Looking straight ahead, they go over it.",
+  "move": "pair",
+  "targets": [{"at": [0, 0, 1.0], "size": [0.6, 0.5]}],
+  "expect": {
+    "end": [20, "done"],
+    "nodes": [[0, "cross"]],
+    "contacts": []
+  }
+}

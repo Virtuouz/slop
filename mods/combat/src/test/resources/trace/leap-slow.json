@@ -1,0 +1,14 @@
+{
+  "about": "At speed 0.5 the recovery is longer: 1.6 swings in all.",
+  "move": "leap",
+  "speed": 0.5,
+  "targets": [{"at": [0, 0, 3.65], "size": [0.6, 1.8]}],
+  "from": ["ground"],
+  "expect": {
+    "end": [64, "done"],
+    "nodes": [[0, "vault"], [16, "crush"]],
+    "contacts": [
+      [17, "impact", "main", 1, 16]
+    ]
+  }
+}
