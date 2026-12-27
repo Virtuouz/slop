@@ -1,8 +1,8 @@
 package io.github.virtuouz.slop.poi.world.outside;
 
 import io.github.virtuouz.slop.poi.planner.data.Style;
-import io.github.virtuouz.slop.poi.planner.plan.Grounds;
 import io.github.virtuouz.slop.poi.planner.plan.Box;
+import io.github.virtuouz.slop.poi.planner.plan.Grounds;
 import io.github.virtuouz.slop.poi.site.Relief;
 import io.github.virtuouz.slop.poi.world.Builder;
 import io.github.virtuouz.slop.poi.world.Canvas;

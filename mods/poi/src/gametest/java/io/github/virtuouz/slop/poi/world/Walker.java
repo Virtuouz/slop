@@ -7,7 +7,8 @@ import java.util.List;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.block.LadderBlock;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -30,11 +31,11 @@ final class Walker {
         }
     }
 
-    private final ServerLevel level;
+    private final BlockGetter level;
     private final BoundingBox area;
     final Set<At> reached = new HashSet<>();
 
-    Walker(ServerLevel level, BoundingBox area) {
+    Walker(BlockGetter level, BoundingBox area) {
         this.level = level;
         this.area = area;
     }
@@ -78,9 +79,8 @@ final class Walker {
             for (int half : List.of(at.half() + 2, at.half() - 2)) {
                 At to = new At(at.x(), half, at.z());
                 boolean ladder =
-                        level.getBlockState(at.pos()).is(net.minecraft.tags.BlockTags.CLIMBABLE)
-                                || level.getBlockState(to.pos())
-                                        .is(net.minecraft.tags.BlockTags.CLIMBABLE);
+                        level.getBlockState(at.pos()).getBlock() instanceof LadderBlock
+                                || level.getBlockState(to.pos()).getBlock() instanceof LadderBlock;
                 if (ladder && free(at.x(), half, at.z()) && reached.add(to)) {
                     next.add(to);
                 }
@@ -93,7 +93,8 @@ final class Walker {
         AABB body =
                 new AABB(
                         x + 0.5 - WIDTH / 2,
-                        y + 0.001,
+                        // A carpet is stepped on without a jump.
+                        y + 0.1,
                         z + 0.5 - WIDTH / 2,
                         x + 0.5 + WIDTH / 2,
                         y + HEIGHT,

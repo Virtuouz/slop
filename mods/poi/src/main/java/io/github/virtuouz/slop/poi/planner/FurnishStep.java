@@ -83,8 +83,8 @@ final class FurnishStep implements Step {
 
         boolean dry;
 
-        /** Whether what is in it grows more slowly than the room once that is large. */
-        boolean sparse;
+        /** Whether it is in a place of parts. */
+        boolean large;
 
         boolean boss;
         int chests;
@@ -140,7 +140,7 @@ final class FurnishStep implements Step {
                                             .clear()),
                             new Random(random.nextLong()));
             filling.dry = context.site().climate() == Damage.Climate.NETHER;
-            filling.sparse = context.grounds().isPresent();
+            filling.large = context.grounds().isPresent();
             filling.door = door(filling, doors);
             filling.doorWall = wall(filling, doors);
             fill(recipe, context.get(Key.THEME).style(), history, map, filling, markers);
@@ -243,7 +243,7 @@ final class FurnishStep implements Step {
                 int area = filling.space.width * filling.space.length;
                 // Halls of a place of parts are meant to look wide, not to be full.
                 count +=
-                        filling.sparse && area > WIDE
+                        filling.large && area > WIDE
                                 ? (WIDE - 25) / 8 + (area - WIDE) / 50
                                 : Math.max(0, area - 25) / 8;
             }
@@ -401,7 +401,12 @@ final class FurnishStep implements Step {
             int x = spot.x() + cell.x();
             int y = spot.y() + cell.y();
             int z = spot.z() + cell.z();
-            boolean lies = at == Piece.At.FLOOR && cell.kind() == Marker.Kind.DECOR;
+            // Nobody gets from a candle or a slab through a low doorway. Single buildings can have
+            // them there, as their seeds must keep giving the same.
+            boolean lies =
+                    !filling.large
+                            && at == Piece.At.FLOOR
+                            && cell.kind() == Marker.Kind.DECOR;
             if (space.taken(x, y, z) || space.kept(x, z) && !lies) {
                 return false;
             }

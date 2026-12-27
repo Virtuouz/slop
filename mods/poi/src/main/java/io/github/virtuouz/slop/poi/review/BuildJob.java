@@ -151,7 +151,13 @@ final class BuildJob {
                         () ->
                                 spots.stream()
                                         .map(spot ->
-                                                plan(planner, spot, sites.apply(spot), top, land, relief))
+                                                plan(
+                                                        planner,
+                                                        spot,
+                                                        sites.apply(spot),
+                                                        top,
+                                                        land,
+                                                        relief))
                                         .toList(),
                         net.minecraft.Util.backgroundExecutor());
     }

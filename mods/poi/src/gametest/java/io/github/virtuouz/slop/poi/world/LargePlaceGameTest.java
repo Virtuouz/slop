@@ -105,7 +105,8 @@ public final class LargePlaceGameTest implements FabricGameTest {
                                 // Time for lava to run in, if it can.
                                 () ->
                                         later(
-                                                helper, 200,
+                                                helper,
+                                                200,
                                                 () -> {
                                                     try {
                                                         check(helper, level, place);
@@ -164,7 +165,8 @@ public final class LargePlaceGameTest implements FabricGameTest {
             long before,
             long longest) {
         later(
-                helper, 1,
+                helper,
+                1,
                 () -> {
                     long tick = Math.max(longest, millis(before));
                     if (chunks.stream()
@@ -185,10 +187,7 @@ public final class LargePlaceGameTest implements FabricGameTest {
 
     /** No structure whose blocks are placed near it may touch it. */
     private static void alone(
-            GameTestHelper helper,
-            ServerLevel level,
-            StructureStart castle,
-            SavedPlace place) {
+            GameTestHelper helper, ServerLevel level, StructureStart castle, SavedPlace place) {
         BoundingBox box = box(place.origin(), place.plan().grounds().orElseThrow().area());
         int around = 8 + 8;
         for (int x = castle.getChunkPos().x - around; x <= castle.getChunkPos().x + around; x++) {
@@ -241,8 +240,7 @@ public final class LargePlaceGameTest implements FabricGameTest {
                                 .getGeneratorState()
                                 .getPlacementsForStructure(structure(level, name))
                                 .get(0);
-        return placement.getPotentialStructureChunk(
-                level.getSeed(), spot * placement.spacing(), 0);
+        return placement.getPotentialStructureChunk(level.getSeed(), spot * placement.spacing(), 0);
     }
 
     static BoundingBox box(BlockPos origin, Box box) {

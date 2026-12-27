@@ -171,7 +171,11 @@ final class LargeSite {
                         > origin.getY() + site.height();
         LargeSite large =
                 new LargeSite(
-                        request, recipe.poi(), recipe.assembly().orElseThrow().file(), closed, terrain);
+                        request,
+                        recipe.poi(),
+                        recipe.assembly().orElseThrow().file(),
+                        closed,
+                        terrain);
         Spot spot =
                 new Spot(
                         origin.getX(),
