@@ -10,6 +10,7 @@
 - By default their cleave lands after 1.1 s (was 0.6 s), or 0.8 s when enraged (was 0.4 s).
   The stone falls after 1.25 s (was 1 s). Each cleave hits harder to keep up the same damage
   per second through Protection IV Netherite. Against plain iron it is a little less than before.
+  A config file from an earlier version now takes over the new times, unless you had changed them.
   Other moves and existing settings keep their damage.
 - The Bloodfire Behemoth crouches and lunges. World-Ender rears up and slams both
   fists down. Step aside during the warning, now at least 0.9 and 1.1 seconds

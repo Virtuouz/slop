@@ -176,6 +176,26 @@ class AffixConfigTest {
         }
     }
 
+    /** Since version 16. The new damage of its blows is made for the longer warnings. */
+    @Test
+    void anOlderFileGetsTheLongerWarningsOfTheGravelord() throws IOException {
+        String older =
+                """
+                {"config_version": 15, "keywords": {"gravelord": {"values": {
+                  "cleave_windup_seconds": %s,
+                  "enraged_cleave_windup_seconds": 0.4,
+                  "unburdened_fall_windup_seconds": 1.0}}}}\
+                """;
+        for (double[] change : new double[][] {{0.6, 1.1}, {0.7, 0.7}}) {
+            var file = file(older.formatted(change[0]));
+            assertTrue(file.load());
+            var now = file.get();
+            assertEquals(change[1], now.value(Keywords.GRAVELORD, "cleave_windup_seconds"));
+            assertEquals(0.8, now.value(Keywords.GRAVELORD, "enraged_cleave_windup_seconds"));
+            assertEquals(1.25, now.value(Keywords.GRAVELORD, "unburdened_fall_windup_seconds"));
+        }
+    }
+
     @Test
     void wrongValuesAreRefused() throws IOException {
         for (String setting :
