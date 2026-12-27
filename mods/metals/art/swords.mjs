@@ -12,15 +12,15 @@ const both = (f) => [1, -1].flatMap(f);
 /** Colors of a metal that aren't its ramp, as something to draw with. */
 for (const [name, m] of Object.entries(metals)) for (const c of Object.keys(m.more ?? {})) colors[`${name}.${c}`] = Array(5).fill(colorOf(name, c));
 /** An outline given by [u, half width], the same on both sides. */
-const even = (pts, shade, o = {}) => poly('m', [...pts, ...pts.toReversed().map(([u, v]) => [u, -v])], 2, { shade, ...o });
-const wide = (pts, u) => {
+export const even = (pts, shade, o = {}) => poly('m', [...pts, ...pts.toReversed().map(([u, v]) => [u, -v])], 2, { shade, ...o });
+export const wide = (pts, u) => {
     for (let i = 1; i < pts.length; i++) if (u <= pts[i][0]) { const [a, b] = [pts[i - 1], pts[i]]; return a[1] + ((b[1] - a[1]) * (u - a[0])) / (b[0] - a[0] || 1); }
     return 0;
 };
 /** Ground on both sides of a ridge. */
-const ground = (pts, ridge = 0.5) => (u, v) => { const w = wide(pts, u); return v > w * 0.5 ? 4 : Math.abs(v) < ridge ? 1 : v > 0 ? 3 : 2; };
+export const ground = (pts, ridge = 0.5) => (u, v) => { const w = wide(pts, u); return v > w * 0.5 ? 4 : Math.abs(v) < ridge ? 1 : v > 0 ? 3 : 2; };
 
-const blades = {
+export const blades = {
     diamond: (form) => head.straight_blade(form, 'sword'),
     netherite: (form) => head.straight_blade(form, 'sword'),
 
@@ -102,7 +102,7 @@ colors.ender_lit = Array(5).fill(colorOf('enderite', '4'));
 colors.staple = [0, 1, 2, 3, 4].map((i) => colorOf('wrathsteel', i));
 
 /** What runs through the blade, on pixels that are the metal and no outline. u counts from the guard. */
-const grain = {
+export const grain = {
     diamond: (u, v, l) => (l < 4 && l > 0 && ((u + v * 1.2) % 7 + 7) % 7 < 1 ? '4' : undefined),
     cobalt: (u, v, l) => { const s = ((u - v * 1.7) % 5.6 + 5.6) % 5.6; return l === 0 ? undefined : s < 1.1 ? '4' : s < 2.2 ? '3' : s > 4.6 ? '1' : undefined; },
     starmetal: (u, v, l, form) => {
