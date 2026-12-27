@@ -4,6 +4,7 @@
 
 Only the standard library is needed. Run it after every change in data/, then check.py.
 """
+import json
 import math
 from html import escape
 
@@ -238,7 +239,6 @@ def moves(k):
            text(20, 45, "Way of the weapon's end. Above: from the top, ahead is up. Below: from the side, ahead is right. "
                 "Thick = strike, a dot every tick.", 11.5, SOFT)]
     out.append(text(20, 60, "Dashed = gathering, ring = where it starts, arrow = where it goes on. Black arrow = step, in blocks."
-                    + (" Black square = the fists while the weapon turns by itself." if any("loose" in b for b in k["phrase"]) else "")
                     + (" Blue: weapon hand, orange: other hand." if "pair" in k else ""), 11.5, SOFT))
     y = 74
     for row in (first, second):
@@ -253,6 +253,30 @@ def moves(k):
         out += more
         y += deep
     return svg(w, y, out, f"{k['name']}: way of the blade for each blow")
+
+
+def kept(k):
+    """A move that is kept for combat abilities and is in no weapon's combo."""
+    keys = k["path"]["main"]
+    size = (32, 5.6 * 32, 3.3 * 32, 3 * 32)
+    out = [text(20, 26, f"Kept for combat abilities: {k['name'].lower()}", 16, weight=600),
+           text(20, 45, "In no weapon's combo. Black square = the fists", 11.5, SOFT),
+           text(20, 60, "while the weapon turns by itself.", 11.5, SOFT)]
+    for i, b in enumerate(k["phrase"]):
+        out += cell(12 + i * CELL, 74, size, b["name"], f"tick {n(b['start'])} · hit {n(b['hit'])} · {n(b['end'])}",
+                    [[keys, b["start"], b["hit"], b["end"], "main", False]], b["step"], b["tip"], b.get("loose"))
+    return svg(len(k["phrase"]) * CELL + 24, 74 + 36 + size[1] + size[3] + 12, out, f"{k['name']}, kept for combat abilities")
+
+
+def kept_table(k):
+    free = next(b["loose"] for b in k["phrase"] if "loose" in b)
+    out = [f"![{k['name']}, in no weapon's combo](combat-moves/pictures/loosed_ring.svg)", "",
+           f"{n(k['ticks'])} ticks and {n2(k['damage'])} damage at speed {n2(k['speed'])}. Out of the hands from tick "
+           f"{n(free['from'])} to {n(free['to'])}, its middle {n(free['ahead'])} block ahead of the fists at most.", "",
+           "| Blow | From / **hit** / to | Step | Damage | Reach | Weapon | What cuts |", "|---|---|---|---|---|---|---|"]
+    out += [f"| **{b['name']}** | {times(b)} | {stepped(b)} | {n2(b['damage'])} | {n2(b['tip'])} | {b['how']} | {b['cuts']} |"
+            for b in k["phrase"]]
+    return "\n".join(out)
 
 
 def leap(h, y0, w):
@@ -392,11 +416,16 @@ def overview(kinds):
 
 def document(kinds, said):
     """The document with its tables made new."""
-    for key, body in [("overview", overview(kinds)), *((k, table(v)) for k, v in kinds.items())]:
+    for key, body in [("overview", overview(kinds)), *((k, table(v)) for k, v in kinds.items()),
+                      ("loosed_ring", kept_table(ring()))]:
         begin, end = f"<!-- numbers:{key} -->", f"<!-- /numbers:{key} -->"
         a, b = said.index(begin) + len(begin), said.index(end)
         said = said[:a] + "\n" + body + "\n" + said[b:]
     return said
+
+
+def ring():
+    return json.loads((HERE / "kept" / "loosed_ring.json").read_text())
 
 
 def everything():
@@ -405,6 +434,7 @@ def everything():
         k["id"] = key
     files = {HERE / "pictures" / "rhythms.svg": rhythms(kinds)}
     files |= {HERE / "pictures" / f"{key}.svg": moves(k) for key, k in kinds.items()}
+    files[HERE / "pictures" / "loosed_ring.svg"] = kept(ring())
     files[DOC] = document(kinds, DOC.read_text())
     return files
 

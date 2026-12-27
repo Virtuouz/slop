@@ -10,7 +10,7 @@ import math
 import sys
 
 from body import ARM, end as flown, feet, pose
-from draw import everything
+from draw import everything, ring
 from path import HERE, gaps, load, place, tip
 
 REPO = HERE.parents[1]
@@ -126,6 +126,13 @@ def swing(key, name, keys, blow, start, whole=None):
     check(near(math.dist((0, 0, 0), (x, y, z)), blow["tip"], 0.06), key, f"{name}: other reach than its path")
     if blow.get("edge") == "hook" and blow.get("hold_before"):
         return
+    if blow.get("step_after") and key == "scythe":
+        # The pull home: it comes toward the body, hard, and floats before it instead of standing.
+        fast = max(math.dist(tip(keys, hit - i / 10), tip(keys, hit - i / 10 - 0.1)) * 10 for i in range(20))
+        check(fast >= 1, key, f"{name}: a weak pull, {fast:.1f} blocks in a tick")
+        check(tip(keys, hit - 1)[2] - tip(keys, hit + 1)[2] > 1, key, f"{name}: doesn't come toward the body")
+        slow = min(math.dist(tip(keys, blow["start"] + i / 10), tip(keys, blow["start"] + i / 10 + 0.1)) * 10 for i in range(30))
+        check(slow >= 0.1, key, f"{name}: stands still before the pull")
     before = tip(keys, max(start, hit - 3))
     check(math.dist(before, (x, y, z)) > 0.35 * blow["tip"], key, f"{name}: nothing to see before the hit")
 
@@ -163,11 +170,21 @@ def paths(key, k):
         check(gap < 0.25, key, f"{name}: ends {gap:.2f} blocks from where the phrase goes on")
     for b in k["phrase"]:
         step(key, b["name"], b)
+        check("loose" not in b, key, f"{b['name']}: leaves the hands, that is kept for combat abilities")
+
+
+def kept(key, k):
+    """What is kept for combat abilities: it adds up, and stays near while it is loose."""
+    keys = k["path"]["main"]
+    check(near(sum(b["damage"] for b in k["phrase"]), k["damage"]), key, "the blows' damage isn't the move's")
+    check(k["phrase"][0]["start"] == 0 and k["phrase"][-1]["end"] == k["ticks"] == keys[-1][0], key, "times")
+    for b in k["phrase"]:
+        step(key, b["name"], b)
+        swing(key, b["name"], keys, b, 0)
         if "loose" in b:
             free = b["loose"]
-            check(free["ahead"] <= 1 and free["to"] - free["from"] <= 12, key, f"{b['name']}: too far or too long out of the hands")
-            check(all(math.dist((0, 0, 0), tip(k["path"]["main"], t)) < 3 for t in range(free["from"], free["to"])),
-                  key, f"{b['name']}: flies away")
+            check(free["ahead"] <= 1 and free["to"] - free["from"] <= 12, key, "too far or too long out of the hands")
+            check(all(math.dist((0, 0, 0), tip(keys, t)) < 3 for t in range(free["from"], free["to"])), key, "flies away")
 
 
 def leap(key, h):
@@ -235,6 +252,7 @@ def main():
         check(max(g) >= 1.25 * min(g), key, "the beat is even")
         t = (f"{old[1] * 20 / old[0]:.4g}", f"{old[2]:.4g}") if old else ("-", "-")
         print(f"{key:18} {k['ticks']:6} {t[0]:>6} {k['damage']:7} {t[1]:>6}   {' '.join(f'{x:g}' for x in g)}")
+    kept("loosed_ring", ring())
     print("\nclosest rhythms (0 = the same)")
     for far, a, b in alike(kinds)[:6]:
         print(f"  {far:.2f}  {a} / {b}")
