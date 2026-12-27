@@ -125,8 +125,9 @@ final class EventBook extends SavedData {
     @Nullable
     String reason(ResourceLocation id, @Nullable ServerPlayer anchor) {
         var blocked = blocked(id, anchor);
-        if (blocked != null) return blocked;
-        return lastFailures.get(id);
+        var last = lastFailures.get(id);
+        if (last == null) return blocked;
+        return blocked == null ? last + " You can retry here." : blocked + " / " + last;
     }
 
     @Nullable
@@ -184,9 +185,7 @@ final class EventBook extends SavedData {
             for (var run : List.copyOf(running.values())) {
                 try {
                     var result = run.tick();
-                    if (result == EventRun.Result.NO_SITE) noSite(run);
-                    else if (result != EventRun.Result.RUNNING)
-                        stop(run, result == EventRun.Result.COMPLETE);
+                    if (result != EventRun.Result.RUNNING) finish(run, result);
                 } catch (RuntimeException error) {
                     var id = run.event.id();
                     problems.put(id, error.toString());
@@ -202,24 +201,23 @@ final class EventBook extends SavedData {
     }
 
     void skip(EventRun run) {
-        if (run.advance() == EventRun.Result.COMPLETE) stop(run, true);
+        var result = run.advance();
+        if (result != EventRun.Result.RUNNING) finish(run, result);
         setDirty();
     }
 
-    private void noSite(EventRun run) {
-        var id = run.event.id();
-        String reason =
-                "Last run cancelled: could not place the wave or return a survivor. Check ground, gates and mob limit before retrying.";
-        lastFailures.put(id, reason);
-        SlopEvents.LOG.warn("Event {} at {}: {}", id, run.origin, reason);
-        stop(run, false);
+    private void finish(EventRun run, EventRun.Result result) {
+        var failure = run.waves.failure();
+        if (result != EventRun.Result.EMPTY && failure != null) {
+            var id = run.event.id();
+            String reason = "Last run cancelled. " + failure;
+            lastFailures.put(id, reason);
+            SlopEvents.LOG.warn("Event {} at {}: {}", id, run.origin, reason);
+        }
+        stop(run, result == EventRun.Result.COMPLETE && failure == null);
     }
 
     void stop(EventRun run, boolean success) {
-        if (success && run.waves.unplaced()) {
-            noSite(run);
-            return;
-        }
         if (!running.remove(run.event.id(), run)) return;
         setDirty();
         run.release();

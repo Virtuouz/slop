@@ -149,7 +149,8 @@ final class EventRun {
         awaiting = false;
         absent = 0;
         var current = event.phases().get(phase);
-        if (!active) {
+        boolean opening = !active;
+        if (opening) {
             for (var factory : current.actions()) {
                 var effect = new Effect(factory.get(), Integer.toString(effects.size()));
                 effects.add(effect);
@@ -169,7 +170,7 @@ final class EventRun {
         }
         for (var player : players) {
             if (!nearby(player)) continue;
-            if (watching.add(player)) {
+            if (watching.add(player) || opening) {
                 player.sendSystemMessage(Component.literal(status()));
                 for (var effect : effects) effect.action.view(player, true);
             }
@@ -226,8 +227,8 @@ final class EventRun {
     }
 
     private void closePhase() {
+        // Keep the audience across phases so crossing the boundary still gives a warning.
         watching.forEach(this::leave);
-        watching.clear();
         for (var effect : effects) cleanup(effect.action::close);
         effects.clear();
         if (scene != null && !scene.isOver()) cleanup(() -> Scenes.stop(level, scene));
@@ -237,6 +238,7 @@ final class EventRun {
 
     void release() {
         closePhase();
+        watching.clear();
         waves.release();
     }
 

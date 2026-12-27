@@ -15,6 +15,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 
 /** The roster, including requests still looking for a place. Never save creatures in chunks. */
 final class Waves {
@@ -63,7 +64,7 @@ final class Waves {
     private final BlockPos origin;
     private final int radius;
     private int sequence;
-    private boolean failed;
+    private @Nullable String failure;
 
     Waves(ServerLevel level, UUID owner, BlockPos origin, int radius) {
         this.level = level;
@@ -86,7 +87,8 @@ final class Waves {
         if (EventActions.mob(EntityType.getKey(type)) != type)
             throw new IllegalArgumentException("Unsafe mob " + EntityType.getKey(type));
         int wave = ++sequence;
-        if (count > 0 && roster.size() >= SlopEvents.CONFIG.get().maxMobs()) failed = true;
+        if (count > 0 && roster.size() >= SlopEvents.CONFIG.get().maxMobs())
+            failure = "The mob limit left no room for a wave of " + EntityType.getKey(type) + ".";
         for (int i = 0; i < count && roster.size() < SlopEvents.CONFIG.get().maxMobs(); i++)
             roster.add(new Entry(type, wave));
     }
@@ -95,8 +97,15 @@ final class Waves {
         return roster.isEmpty();
     }
 
-    boolean unplaced() {
-        return failed || roster.stream().anyMatch(entry -> !entry.placed);
+    @Nullable
+    String failure() {
+        if (failure != null) return failure;
+        for (var entry : roster)
+            if (!entry.placed)
+                return "Time ran out before the wave of "
+                        + EntityType.getKey(entry.type)
+                        + " appeared.";
+        return null;
     }
 
     private void reconcile() {
@@ -119,13 +128,14 @@ final class Waves {
         while (roster.size() > SlopEvents.CONFIG.get().maxMobs()) {
             var last = roster.removeLast();
             if (last.mob != null) last.mob.discard();
-            if (!last.placed && roster.stream().noneMatch(e -> e.wave == last.wave)) failed = true;
+            if (!last.placed && roster.stream().noneMatch(e -> e.wave == last.wave))
+                failure = "The new mob limit removed an entire wave.";
         }
         for (var iterator = roster.iterator(); iterator.hasNext(); ) {
             var entry = iterator.next();
             if (entry.mob != null) continue;
-            if (!Gates.check(level.getServer(), Gates.spawnGate(entry.type)).open())
-                entry.tries = LIMIT;
+            boolean allowed = Gates.check(level.getServer(), Gates.spawnGate(entry.type)).open();
+            if (!allowed) entry.tries = LIMIT;
             for (int i = 0; i < COLUMNS && entry.tries < LIMIT; i++) {
                 var site = search(entry);
                 if (site != null && spawn(entry, site)) {
@@ -135,17 +145,25 @@ final class Waves {
             }
             if (entry.mob == null && entry.tries >= LIMIT) {
                 // Never silently count an absent survivor or a whole missing wave as beaten.
-                if (!entry.placed || entry.health > 0) failed = true;
                 iterator.remove();
+                if (entry.health > 0
+                        || !entry.placed && roster.stream().noneMatch(e -> e.wave == entry.wave)) {
+                    var what = entry.health > 0 ? "a surviving " : "the wave of ";
+                    failure =
+                            (allowed ? "No safe site for " : "The spawn gate blocked ")
+                                    + what
+                                    + EntityType.getKey(entry.type)
+                                    + ".";
+                }
             }
             break;
         }
-        return !failed;
+        return failure == null;
     }
 
     private BlockPos search(Entry entry) {
         int attempt = entry.tries++;
-        boolean edge = radius < 24 && attempt >= EDGE;
+        boolean edge = radius <= 24 && attempt >= EDGE;
         double angle =
                 edge
                         ? (attempt - EDGE) * 2 * Math.PI / (LIMIT - EDGE)

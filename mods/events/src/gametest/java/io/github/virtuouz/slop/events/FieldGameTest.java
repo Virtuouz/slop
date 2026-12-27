@@ -7,16 +7,25 @@ import static io.github.virtuouz.slop.events.EventsGameTest.mobs;
 import static io.github.virtuouz.slop.events.EventsGameTest.reset;
 import static io.github.virtuouz.slop.events.EventsGameTest.restart;
 
+import com.mojang.authlib.GameProfile;
 import io.github.virtuouz.slop.core.impl.loot.BagStore;
+import io.netty.channel.embedded.EmbeddedChannel;
+import io.netty.util.ReferenceCountUtil;
 import java.io.IOException;
 import java.util.Map;
+import java.util.UUID;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.Connection;
+import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.network.protocol.game.ClientboundSystemChatPacket;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ExperienceOrb;
@@ -94,7 +103,121 @@ public final class FieldGameTest implements FabricGameTest {
         try (var f = new Field(h, false, false)) {
             f.ticks(750);
             h.assertTrue(f.book.running.isEmpty() && bags(f.player) == 0, "Paid for empty wave");
-            h.assertTrue(f.book.reason(FIELD, f.player) != null, "No failure explanation");
+            var reason = f.book.reason(FIELD, f.player);
+            h.assertTrue(
+                    reason != null
+                            && reason.contains("No safe site")
+                            && reason.contains("minecraft:spider"),
+                    "No failure explanation");
+            h.assertTrue(
+                    f.book.start(FIELD, f.player) && !f.book.lastFailures.containsKey(FIELD),
+                    "Could not retry");
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void everyPlayerCountsForDistanceAndView(GameTestHelper h) {
+        try (var f = new Field(h, false, false)) {
+            var here = f.player.position();
+            h.assertTrue(SpawnSites.distant(f.level, here.add(0, 0, 24)), "Visible at 24");
+            h.assertTrue(!SpawnSites.distant(f.level, here.add(0, 0, 23)), "Visible at 23");
+            h.assertTrue(SpawnSites.distant(f.level, here.add(0, 0, -12)), "Unseen at 12");
+            h.assertTrue(!SpawnSites.distant(f.level, here.add(0, 0, -11)), "Too close behind");
+            var other = join(h, f.pos.north(32));
+            try {
+                h.assertTrue(
+                        !SpawnSites.distant(f.level, here.add(0, 0, -12)),
+                        "In second player's view");
+                h.assertTrue(
+                        !SpawnSites.distant(f.level, here.add(0, 0, -28)),
+                        "Too near second player");
+            } finally {
+                leave(other);
+            }
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void partialWaveFinishesNormally(GameTestHelper h) throws IOException {
+        try (var f = new Field(h, false, false)) {
+            f.level.setBlockAndUpdate(f.pos.east(7).below(), Blocks.STONE.defaultBlockState());
+            f.ticks(117);
+            var wave = mobs(f.level, f.run.run);
+            h.assertTrue(wave.size() == 1, "Wrong number on a single pad");
+            f.level.setBlockAndUpdate(f.pos.east(7).below(), Blocks.AIR.defaultBlockState());
+            wave.getFirst().hurt(f.level.damageSources().genericKill(), 100);
+            f.ticks(1);
+            f.book = restart(h, f.book, true);
+            f.ticks(30);
+            h.assertTrue(
+                    f.book.running.isEmpty() && bags(f.player) == 1,
+                    "Lost partial wave on restart");
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void shutdownDuringDeath(GameTestHelper h) throws IOException {
+        try (var f = new Field(h, true, true)) {
+            f.ticks(110);
+            var mob = mobs(f.level, f.run.run).getFirst();
+            mob.hurt(f.level.damageSources().genericKill(), 100);
+            f.ticks(1);
+            mob.baseTick();
+            h.assertTrue(!mob.isRemoved(), "Expected a falling body");
+            f.book = restart(h, f.book, false);
+            h.assertTrue(
+                    mobs(f.level, f.run.run).isEmpty() && mob.isRemoved(), "Death left behind");
+            f.ticks(30);
+            h.assertTrue(mobs(f.level, f.run.run).size() == 1, "Dead mob came back");
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void warningOnceAndSavedGrace(GameTestHelper h) throws IOException {
+        var level = h.getLevel();
+        var server = level.getServer();
+        var book = reset(level);
+        var cookie =
+                CommonListenerCookie.createInitial(
+                        new GameProfile(UUID.randomUUID(), "listener"), false);
+        var player =
+                new ServerPlayer(server, level, cookie.gameProfile(), cookie.clientInformation());
+        var connection = new Connection(PacketFlow.SERVERBOUND);
+        var sent = new EmbeddedChannel(connection);
+        server.getPlayerList().placeNewPlayer(connection, player, cookie);
+        try {
+            var id = ResourceLocation.parse("test:brief");
+            var pos = h.absolutePos(new BlockPos(1, 2, 1));
+            player.moveTo(pos.getX(), pos.getY(), pos.getZ());
+            h.assertTrue(book.start(id, player), "Custom grace event rejected");
+            book.tick();
+            player.moveTo(pos.getX() + 10, pos.getY(), pos.getZ());
+            for (int i = 0; i < 20; i++) book.tick();
+            sent.flush();
+            sent.runPendingTasks();
+            int count = 0;
+            for (Object packet = sent.readOutbound();
+                    packet != null;
+                    packet = sent.readOutbound()) {
+                if (packet instanceof ClientboundSystemChatPacket chat
+                        && chat.content().getString().contains("Leaving test:brief")
+                        && chat.content().getString().contains("2 seconds")) count++;
+                ReferenceCountUtil.release(packet);
+            }
+            h.assertTrue(count == 1, "Expected one timed warning, got " + count);
+            book = restart(h, book, false);
+            for (int i = 0; i < 19; i++) book.tick();
+            h.assertTrue(book.running.get(id).elapsed == 1, "Clock advanced during grace");
+            book.tick();
+            h.assertTrue(book.running.isEmpty(), "Lost grace progress on restart");
+        } finally {
+            leave(player);
+            sent.finishAndReleaseAll();
+            reset(level);
         }
         h.succeed();
     }
@@ -150,9 +273,7 @@ public final class FieldGameTest implements FabricGameTest {
                     f.level.getEntitiesOfClass(ExperienceOrb.class, area).stream()
                                     .mapToInt(orb ->
                                             orb.getValue()
-                                                    * orb.saveWithoutId(
-                                                                    new net.minecraft.nbt
-                                                                            .CompoundTag())
+                                                    * orb.saveWithoutId(new CompoundTag())
                                                             .getInt("Count"))
                                     .sum()
                             == 5,
