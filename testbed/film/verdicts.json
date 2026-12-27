@@ -100,6 +100,18 @@
       "revive_start": ["touch", "film", "everything sets off at once and the sun hops off her back"],
       "revive_end": ["anew", "film", "the arms are flung up in 0.1 s without any wind-up, and she is standing again at once"]
     },
+    "morwenna_beast": {
+      "idle": ["fine", "film", "a twitch runs into the next, with a tremble between them"],
+      "walk": ["fine", "numbers", "toe planted at 2.35 blocks/s, gown follows the knee, hips and chest turn against each other"],
+      "run": ["fine", "numbers", "toe planted at 7.2 blocks/s, with both feet in the air between steps"],
+      "swipe_right": ["fine", "film", "the crescent beside her head shows its broad side"],
+      "swipe_left_follow": ["fine", "film", "begins where the right swipe ends"],
+      "swipe_both_follow_left": ["fine", "film", "begins where the left swipe ends"],
+      "swipe_left": ["fine", "numbers", "not filmed, mirror of `swipe_right`"],
+      "swipe_right_follow": ["fine", "numbers", "not filmed, mirror of `swipe_left_follow`"],
+      "swipe_both": ["fine", "numbers", "not filmed, made like `swipe_both_follow_left`"],
+      "swipe_both_follow": ["fine", "numbers", "not filmed, made like `swipe_both_follow_left`"]
+    },
     "aveline": {
       "arrival": ["fine", "film", "looks up out of the kneeling pose, the hair swings out"],
       "dash_0": ["touch", "film", "wind-up and cut read well; it ends as a still pose and leaves the way back to blending"],

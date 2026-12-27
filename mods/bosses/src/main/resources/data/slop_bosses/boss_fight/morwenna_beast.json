@@ -1,0 +1,124 @@
+{
+  "boss": {
+    "prey_seconds": 8,
+    "run_speed": 7.2,
+    "circle_distance": 5,
+    "circle_seconds": 0.7,
+    "still_seconds": 0.35,
+    "stuck_seconds": 1.5
+  },
+  "first_pause_seconds": 0.5,
+  "phases": {
+    "1": {
+      "pause_seconds": 0.8
+    }
+  },
+  "attacks": {
+    "reach": {
+      "first": true,
+      "retry_seconds": 1,
+      "settings": {
+        "least": 1,
+        "most": 1,
+        "hunt_speed": 7.5,
+        "least_hunt_seconds": 0.9,
+        "most_hunt_seconds": 6,
+        "radius": 1.7,
+        "uppercut": {
+          "warn_seconds": 1.05,
+          "radius": 2.6,
+          "damage": 24,
+          "launch": 0.6
+        },
+        "swipe": {
+          "warn_seconds": 1.05,
+          "reach": 4.6,
+          "degrees": 150,
+          "damage": 22
+        },
+        "dash": {
+          "warn_seconds": 1.15,
+          "distance": 7.5,
+          "length": 11,
+          "width": 3,
+          "damage": 25
+        }
+      }
+    },
+    "swipes": {
+      "weight": 10,
+      "range": [
+        0,
+        8
+      ],
+      "others_between": 0,
+      "at_latest_after": 2,
+      "settings": {
+        "least": 1,
+        "most": 3,
+        "warn_seconds": 0.9,
+        "follow_seconds": 0.65,
+        "lock_seconds": 0.45,
+        "reach": 4.6,
+        "degrees": 130,
+        "both_degrees": 170,
+        "burst_speed": 12,
+        "stop_distance": 3.2,
+        "chain_range": 9,
+        "damage": 22,
+        "both_damage": 25
+      }
+    },
+    "pool": {
+      "weight": 5,
+      "others_between": 2,
+      "at_latest_after": 4,
+      "settings": {
+        "least": 2,
+        "most": 4,
+        "hunt_speed": 7.5,
+        "least_hunt_seconds": 0.9,
+        "most_hunt_seconds": 3.5,
+        "radius": 1.7,
+        "uppercut": {
+          "warn_seconds": 1.05,
+          "radius": 2.6,
+          "damage": 24,
+          "launch": 0.6
+        },
+        "swipe": {
+          "warn_seconds": 1.05,
+          "reach": 4.6,
+          "degrees": 150,
+          "damage": 22
+        },
+        "dash": {
+          "warn_seconds": 1.15,
+          "distance": 7.5,
+          "length": 11,
+          "width": 3,
+          "damage": 25
+        }
+      }
+    },
+    "volley": {
+      "weight": 4,
+      "others_between": 3,
+      "at_latest_after": 6,
+      "first_after_seconds": 12,
+      "settings": {
+        "min_distance": 8,
+        "max_distance": 11,
+        "away_seconds": 0.8,
+        "gather_seconds": 1.6,
+        "eye": 3.5,
+        "rings": 5,
+        "spacing": 3.8,
+        "splash": 1.6,
+        "flight_seconds": 1.1,
+        "damage": 24,
+        "weak_seconds": 6
+      }
+    }
+  }
+}

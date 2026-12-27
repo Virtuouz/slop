@@ -19,6 +19,11 @@ entity id. The default when no mod answers, or the provider fails, is neutral.
 - `BiomeLife.prefers(level, pos, bossId)` says whether to favor a possible arrival site. A false
   answer still leaves the site available.
 
+## A lighter hit
+
+Boss renderers use `BossFlash.overlay` on the client for a lighter red flash on a hit. It selects one
+spare pixel in the game's overlay texture. Ordinary mobs use the original red.
+
 ## Boss slots
 
 A generated place (Slop POI) can keep room for a boss and name it by ID. The mod with that boss

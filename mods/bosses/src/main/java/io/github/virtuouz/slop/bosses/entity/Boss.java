@@ -1692,7 +1692,12 @@ public class Boss extends Monster implements Animated {
         return new BodyRotationControl(this) {
             @Override
             public void clientTick() {
-                if (!kind.rooted()) {
+                if (kind.rooted()) {
+                    return;
+                }
+                if (behavior.facesAhead()) {
+                    yBodyRot = getYRot();
+                } else {
                     super.clientTick();
                 }
             }

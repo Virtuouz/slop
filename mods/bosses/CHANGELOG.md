@@ -5,6 +5,10 @@ The base for six bosses of their own. Morwenna has the first of her fight and Bu
 others have none yet. Aveline, Morwenna, Celophane, Ondine,
 Frater 474 and Bula have their models.
 
+- Morwenna, Eclipsed has her own fight. She strides on tiptoe in a torn, burning gown, lashes out
+  with one scythe or both, hunts from a pool and throws a volley of orbs. Her blows are marked on
+  the ground. Only `/slop_bosses spawn morwenna_beast` brings her.
+- Bosses flash red about half as strongly when hurt. Their glow keeps its own colors.
 - With Slop Biomes, Bula prefers arrival sites in land that names him. He comes just as often
   and can still appear anywhere in the Overworld. Needs Slop Core 0.37.0.
 - With Slop Titles, a new optional mod: every boss has a title card and a boss bar of its own, with

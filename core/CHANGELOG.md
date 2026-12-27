@@ -1,5 +1,6 @@
 # Unreleased
 
+- New in 0.41.0: `BossFlash` on the client gives boss renderers a half-strength red flash on hits.
 - New in 0.40.0:
   - `Immovable` (`api.combat`) and the tag `slop_core:immovable`: the one place that says which creatures no gem,
     effect or spell of a player throws, pulls or holds: bosses, and what belongs to a boss's fight. The actions

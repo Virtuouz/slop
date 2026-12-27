@@ -43,10 +43,18 @@ class WikiFactsTest {
     private static JsonObject facts() {
         JsonObject bosses = new JsonObject();
         for (BossKind kind : Bosses.kinds()) {
-            // Only for trying things out.
+            // That one is only for trying things out.
             if (!kind.name().equals("placeholder")) {
                 JsonObject one = new JsonObject();
                 one.add("looks", looks(kind.looks()));
+                if (kind.name().equals("morwenna_beast")) {
+                    // Its numbers can't be set in the config.
+                    one.add(
+                            "settings",
+                            BossSettings.codec(BossConfig.MORWENNA_BEAST)
+                                    .encodeStart(JsonOps.INSTANCE, BossConfig.MORWENNA_BEAST)
+                                    .getOrThrow());
+                }
                 bosses.add(kind.name(), one);
             }
         }

@@ -140,7 +140,7 @@ const SKIN=[221,198,187];
 let LIGHT=.55;
 const skin=(f,w,h,r)=>{const g=noise(w,h,r);return(x,y)=>{let k=.97+g[y*w+x]*.05;if(f=='east'||f=='west')k*=.82;if(f=='down')k*=.6;if(f=='up')k*=.72;if(x==0&&w>2)k*=.88;if(f!='up'&&f!='down'){const t=y/h;k*=1.04-.16*t*t;if(w>2&&x==w-1)k*=.82}return[...sh(SKIN,k*LIGHT*.9),1]}};
 const CHIN=84.6;
-function facePaint(x,y){const a=Math.abs(x);let c=SKIN,lit=0;const to=(col,t)=>c=mix(c,col,Math.max(0,Math.min(1,t)));
+export function facePaint(x,y){const a=Math.abs(x);let c=SKIN,lit=0;const to=(col,t)=>c=mix(c,col,Math.max(0,Math.min(1,t)));
  // planes of the face: temples, the soft hollow under the cheekbone, light on forehead and cheekbone
  if(a>3.2)to([160,128,132],(a-3.2)*.5);
  const hollow=Math.abs((y-4.6)+(a-3.4)*.8);if(a>2.3&&a<4.2&&hollow<.8)to([168,130,136],.3*(1-hollow/.8));
@@ -179,7 +179,7 @@ const gauze=(f,w,h,r,c)=>{const g=noise(w,h,r);return(i,j)=>{const fold=(i%4==0?
  const x=c.from[0]+c.size[0]*(1-(i+.5)/w),y=c.from[1]+c.size[1]*(1-(j+.5)/h)-CHIN;if(y<0||y>12.4||Math.abs(x)>4.3-Math.max(0,2.4-y))return[...base,0];
  const v=facePaint(x,y),eye=v[0]>150&&v[1]<60;if(eye)return[150,28,40,1];return[...mix(base,v.slice(0,3),.2),0]}};
 /** Long black hair: fine strands with a violet-grey sheen that breaks, tips thinning out. */
-const hair=(f,w,h,r)=>{const col=[...Array(w)].map(()=>r()),ph=[...Array(w)].map(()=>r()*9);return(x,y)=>{let c=mix([16,11,18],[40,29,44],col[x]);const t=Math.sin(y*.23+ph[x]*.3+x*.4);if(t>.82&&col[x]>.35)c=mix(c,[106,88,112],col[x]*.8);
+export const hair=(f,w,h,r)=>{const col=[...Array(w)].map(()=>r()),ph=[...Array(w)].map(()=>r()*9);return(x,y)=>{let c=mix([16,11,18],[40,29,44],col[x]);const t=Math.sin(y*.23+ph[x]*.3+x*.4);if(t>.82&&col[x]>.35)c=mix(c,[106,88,112],col[x]*.8);
  if(col[x]<.16)c=[8,5,10];return[...c,0]}};
 /** The bodice: dark brocade with bone embroidery, mirrored about the breastbone: ribs that curl like vines. */
 const bodice=(from,to)=>(f,w,h,r,c)=>{const base=robe()(f,w,h,r);if(f!='north')return base;return(i,j)=>{const a=Math.abs(c.from[0]+c.size[0]*(1-(i+.5)/w)-1),y=c.from[1]+c.size[1]*(1-(j+.5)/h);

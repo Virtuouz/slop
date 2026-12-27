@@ -1,5 +1,6 @@
 # Unreleased
 
+- The custom models of Netherite and Nether Star bosses flash red about half as strongly on a hit.
 - Slop Biomes can raise or lower the share of elites at a spawn site, also for individual
   families. Without it the chances stay as before. Needs Slop Core 0.37.0.
 - Coals glow in the eyes of the skull on the Netherite loot bag. Needs Slop Core 0.35.0.
