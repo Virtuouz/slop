@@ -90,12 +90,12 @@ def script(names, rate, measure):
             step(f"item replace entity @a weapon.mainhand with {weapon(kind, rarity)}")
             step("tp @a 0.5 -60 0.5 0 5", 1)
             if whom == ZOMBIE:
-                step("summon zombie 0.5 -60 3.1 {Rotation:[180f,0f],NoAI:1b,Silent:1b,PersistenceRequired:1b,Fire:-3000s,"
+                step("summon zombie 0.5 -60 2.5 {Rotation:[180f,0f],NoAI:1b,Silent:1b,PersistenceRequired:1b,Fire:-3000s,"
                      'Health:200f,attributes:[{id:"minecraft:generic.max_health",base:200.0d}],ArmorItems:[{},{},{},{id:"minecraft:stone_button"}]}')
             elif whom == BOSS:
                 step("execute positioned 0.5 -60 4.2 run affix spawn zombie netherite gravelord", 120)
                 step("execute as @e[type=zombie] run data merge entity @s {NoAI:1b,Silent:1b}", 1)
-                step("tp @e[type=zombie] 0.5 -60 3.7 180 0", 6)
+                step("tp @e[type=zombie] 0.5 -60 2.9 180 0", 6)
                 step("tp @a 0.5 -60 0.5 0 5", 1)
             step("hud on" if view == "own" else "hud off")
             step(camera, 30)

@@ -136,7 +136,7 @@ class EffectsTest {
         // Pulled back, the point leads no more.
         DoubleFunction<Cut> back =
                 time -> new Cut(time, new Vec3(0, 1, -time), new Vec3(0.05, 1, 1 - time));
-        assertEquals(0, filmed(back, 2, 0.3).getLast().to.stabs());
+        assertTrue(filmed(back, 2, 0.3).isEmpty(), "Light on the way back");
         assertEquals(0, filmed(spin(60), 2, 0.3).getLast().to.stabs());
     }
 

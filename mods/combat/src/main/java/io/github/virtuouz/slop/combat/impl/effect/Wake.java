@@ -33,6 +33,10 @@ public final class Wake {
     // From where to where an edge goes along itself rather than across.
     private static final double SLANTS = 0.8;
     private static final double STABS = 0.96;
+    // From where to where an edge is drawn back along itself, which leaves nothing: only the way in
+    // is the blow.
+    private static final double DRAWN = 0.3;
+    private static final double BACK = 0.75;
 
     /**
      * A place on the path.
@@ -166,9 +170,10 @@ public final class Wake {
         if (way > JUMPS * ticks) {
             return new Mark(cut, false, 0, 0, turned);
         }
-        double bright = Math.clamp((way / ticks - SLOW) * RISES, 0, 1) * glow;
-        double lit = Math.min(bright, before.lit + KINDLES * ticks);
         double along = way < 1e-9 ? 0 : step.dot(blade(cut)) / way;
+        double forth = 1 - Math.clamp((-along - DRAWN) / (BACK - DRAWN), 0, 1);
+        double bright = Math.clamp((way / ticks - SLOW) * RISES, 0, 1) * glow * forth;
+        double lit = Math.min(bright, before.lit + KINDLES * ticks);
         double part = Math.clamp((along - SLANTS) / (STABS - SLANTS), 0, 1);
         return new Mark(cut, true, lit, part * part * (3 - 2 * part), turned);
     }
