@@ -38,6 +38,7 @@ public record Stance(
     private static final float LOOKS = 0.6F;
     // The hips rise or sink with it by at most this far.
     private static final float RISES = 4;
+    private static final float MOST_LIFT = 2.5F;
     // The chest leans after a hand at most this far in one try, in radians.
     private static final float LEANS = 0.12F;
 
@@ -135,8 +136,14 @@ public record Stance(
                 new Quaternionf(head).slerp(to.head, how),
                 main.mix(to.main, how),
                 other.mix(to.other, how),
-                mainFoot.mix(to.mainFoot, legs),
-                otherFoot.mix(to.otherFoot, legs));
+                stepped(mainFoot, to.mainFoot, legs),
+                stepped(otherFoot, to.otherFoot, legs));
+    }
+
+    /** A foot that comes to stand somewhere else goes there and doesn't slide. */
+    private static Foot stepped(Foot from, Foot to, float how) {
+        float lift = Math.min(MOST_LIFT, 0.6F * from.sole.distance(to.sole));
+        return from.mix(to, how).moved(0, -lift * 4 * how * (1 - how), 0);
     }
 
     /**

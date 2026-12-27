@@ -127,6 +127,82 @@ def edges(marks, hold, end, per_tick=4, calm=6):
     return roll
 
 
+def forearms(end, held, side=1, per_tick=4, ways=60, tilts=(-24, -12, 0, 12, 24)):
+    """Where the forearm of the own view points, so that a closed fist can hold the weapon all along: at most 28 degrees
+    off square. Of all such ways through the movement, the one that is calm and looks most like a real arm.
+
+    held(t) gives fist and blade, both to the right, up and ahead of the eyes. Side -1 is a left arm. Gives a function
+    of the tick: where the elbow is."""
+    def unit(v):
+        far = sqrt(sum(x*x for x in v))
+        return tuple(x/far for x in v)
+
+    n = round(end*per_tick)+1
+    fists, all_ways, costs = [], [], []
+    for i in range(n):
+        fist, blade = held(i/per_tick)
+        blade = unit(blade)
+        # Two lines square to the blade. They turn along with it, and don't jump unless it points straight back.
+        x, y, z = blade
+        k = 1/(1+max(z, -.999))
+        across, over = (1-x*x*k, -x*y*k, -x), (-x*y*k, 1-y*y*k, -y)
+        usual = unit((fist[0]-side*.62, fist[1]+.8, fist[2]-.2))
+        rows, price = [], []
+        for j in range(ways):
+            a = 2*pi*j/ways
+            for tilt in tilts:
+                c, d = cos(radians(tilt)), sin(radians(tilt))
+                way = tuple(c*(cos(a)*u+sin(a)*v)+d*b for u, v, b in zip(across, over, blade))
+                elbow = tuple(f-.5*w for f, w in zip(fist, way))
+                off = 1-sum(u*v for u, v in zip(way, usual))
+                # Not ahead of the fist, not above it and not over to the other side.
+                off += 30*max(0, .3-way[2])**2 + 200*max(0, elbow[1]-fist[1]+.03)**2 + 200*max(0, min(.25, side*fist[0]+.1)-side*elbow[0])**2
+                rows.append(way)
+                price.append(off + .1*(tilt/24)**2)
+        fists.append(fist)
+        all_ways.append(rows)
+        costs.append(price)
+    m = len(tilts)
+    best, back = [costs[0]], []
+    for i in range(1, n):
+        now, came = [], []
+        for j in range(ways):
+            for k in range(m):
+                way = all_ways[i][j*m+k]
+                least, source = 1e9, 0
+                for dj in range(-6, 7):
+                    for h in range(max(0, k-1), min(m, k+2)):
+                        q = (j+dj) % ways*m+h
+                        turn = 1-sum(u*v for u, v in zip(way, all_ways[i-1][q]))
+                        price = best[-1][q] + 25*turn + 400*turn*turn
+                        if price < least:
+                            least, source = price, q
+                now.append(least+costs[i][j*m+k])
+                came.append(source)
+        best.append(now)
+        back.append(came)
+    at = min(range(ways*m), key=lambda q: best[-1][q])
+    chosen = [all_ways[-1][at]]
+    for i in range(n-1, 0, -1):
+        at = back[i-1][at]
+        chosen.append(all_ways[i-1][at])
+    chosen.reverse()
+    # The steps between the ways were coarse.
+    smooth = []
+    for i in range(n):
+        near = [(chosen[min(n-1, max(0, i+d))], w) for d, w in ((-2, 1), (-1, 2), (0, 3), (1, 2), (2, 1))]
+        smooth.append(unit(tuple(sum(v[a]*w for v, w in near) for a in range(3))))
+
+    def elbow(t):
+        i = max(0, min(n-2, int(t*per_tick)))
+        u = t*per_tick-i
+        way = unit(tuple(a*(1-u)+b*u for a, b in zip(smooth[i], smooth[i+1])))
+        fist, _ = held(t)
+        return tuple(f-.5*w for f, w in zip(fist, way))
+
+    return elbow
+
+
 def look(heading, elevation, roll=0):
     """How a weapon in the own view is turned, in the file's axes: heading to the right, and up."""
     return rot(Y(-heading), X(-elevation), Z(roll))

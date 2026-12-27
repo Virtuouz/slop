@@ -2,6 +2,9 @@
 
 - The groundwork for new attacks: moves as files, with blade paths that the server follows. No weapon uses
   them yet, and fights are as before. Server and players need the same version. Needs Slop Core 0.47.0.
+- Such a move can be drawn as a clip, which resource packs can replace. Body, weapon and the own hands
+  follow the path that the server strikes along, from any pose into the move and out of it. Without a
+  clip the usual body follows it.
 
 - A drawn pose can drag a blade over the ground. Its back follows the steps behind the player.
   Needs Slop Core 0.39.0.

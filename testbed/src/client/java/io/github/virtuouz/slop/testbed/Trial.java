@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.testbed;
 
 import io.github.virtuouz.slop.combat.api.Steering;
+import io.github.virtuouz.slop.combat.api.StepWay;
 import io.github.virtuouz.slop.combat.client.move.ClientRuns;
 import io.github.virtuouz.slop.combat.client.pose.MovePoses;
 import io.github.virtuouz.slop.combat.impl.Steps;
@@ -14,6 +15,7 @@ import io.github.virtuouz.slop.combat.impl.move.Run;
 import io.github.virtuouz.slop.combat.impl.move.engine.Engine;
 import io.github.virtuouz.slop.combat.impl.move.engine.Rules;
 import io.github.virtuouz.slop.combat.impl.move.travel.Travel;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -25,19 +27,23 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 /**
  * Shows a move that no weapon has yet: {@code trial <move> [heavy move]}, until {@code trial none}.
  * The attack key then belongs to it. The player's game and the server each run the move by the same
- * press, as they will once the moves have their messages. Until then, this is where they meet.
+ * press, as they will once the moves have their messages. Until then, this is where they meet. Every
+ * other player that {@code other} shows does the same.
  */
 final class Trial {
     private static final float DAMAGE = 5;
     private static final double SPEED = 1.6;
     // A press that is held for so long is a heavy one.
     private static final int HEAVY = 4;
+    // From the player's middle to that of an enemy, in blocks.
+    private static final double ROOM = 1.3;
 
     @Nullable private static ResourceLocation light;
     @Nullable private static ResourceLocation heavy;
@@ -83,10 +89,14 @@ final class Trial {
         if (run != null && run.end() < next - 1 + 1.0E-6 && !pressed) {
             // It may still be linked to for a while.
             ClientRuns.end(player.getId());
+            others(player).forEach(other -> ClientRuns.end(other.getId()));
         }
         if (pressed && heavy != null && held > HEAVY) {
             held--;
-            begin(player, heavy, 0).ifPresent(first -> MovePoses.hold(player, first));
+            begin(player, heavy, 0).ifPresent(first -> {
+                MovePoses.hold(player, first);
+                others(player).forEach(other -> MovePoses.hold(other, theirs(first, other)));
+            });
         } else if (pressed) {
             boolean strong = heavy != null && held == HEAVY;
             if (strong && !waits(next - 1)) {
@@ -96,6 +106,26 @@ final class Trial {
             }
         }
         carry(player, next);
+    }
+
+    /** Those that {@link BossShots} shows do the same, each with their own main hand. */
+    private static List<? extends Player> others(LocalPlayer player) {
+        return player.clientLevel.players().stream().filter(one -> one != player).toList();
+    }
+
+    private static Run theirs(Run run, Player other) {
+        Ask ask = ask(other, run.plan().id());
+        return Run.at(
+                run.action(),
+                run.plan(),
+                ask,
+                run.node(),
+                run.way(),
+                StepWay.NONE,
+                run.start(),
+                0,
+                0,
+                false);
     }
 
     private static boolean waits(double now) {
@@ -140,6 +170,10 @@ final class Trial {
         action = run.action();
         MovePoses.release(player);
         ClientRuns.set(player.getId(), run, Travel.stand(player));
+        for (Player other : others(player)) {
+            MovePoses.release(other);
+            ClientRuns.set(other.getId(), theirs(run, other), Travel.stand(other));
+        }
         String node = linked != null && before != null ? run.node() : null;
         server.execute(() -> strike(server.getPlayerList().getPlayers().getFirst(), move, node));
     }
@@ -164,7 +198,7 @@ final class Trial {
                             ask,
                             node,
                             -1,
-                            io.github.virtuouz.slop.combat.api.StepWay.NONE,
+                            StepWay.NONE,
                             player.server.getTickCount(),
                             0,
                             0,
@@ -179,9 +213,27 @@ final class Trial {
         }
         Vec3 step = Travel.wanted(run, ClientRuns.of(player.getId()).stand(), tick);
         if (step.lengthSqr() > 0) {
-            step = Steps.stopBeforeOthers(player, step);
+            step = room(player, Steps.stopBeforeOthers(player, step));
             player.setDeltaMovement(step.x, player.getDeltaMovement().y, step.z);
         }
+    }
+
+    /** A step ends where the blade still has room before whoever stands ahead. */
+    private static Vec3 room(LocalPlayer player, Vec3 step) {
+        double left = Double.POSITIVE_INFINITY;
+        for (LivingEntity other :
+                player.level()
+                        .getEntitiesOfClass(
+                                LivingEntity.class,
+                                player.getBoundingBox().inflate(3),
+                                one -> one != player && !(one instanceof Player))) {
+            Vec3 to = other.position().subtract(player.position());
+            if (to.dot(step) > 0.8 * to.length() * step.length()) {
+                left = Math.min(left, Math.max(0, to.horizontalDistance() - ROOM));
+            }
+        }
+        double length = step.horizontalDistance();
+        return length <= left ? step : step.scale(left / length);
     }
 
     private record Striker(ServerPlayer body) implements Fighter {
