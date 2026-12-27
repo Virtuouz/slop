@@ -371,6 +371,10 @@ public final class Keywords {
                     .picks("headbutt", Pick.MAIN)
                     .value("headbutt_reach", 1)
                     .value("headbutt_damage", 1)
+                    // The longer gaps between hits cost 19 and 27 ticks. Keep the old damage
+                    // per second against Protection IV netherite, including armour penetration.
+                    .value("headbutt_netherite_multiplier", 1.2863)
+                    .value("headbutt_nether_star_multiplier", 1.36275)
                     .value("cataclysm_windup_seconds", 2)
                     .value("cataclysm_cooldown_seconds", 25)
                     .value("cataclysm_range", 5)

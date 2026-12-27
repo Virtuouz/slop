@@ -55,6 +55,9 @@ class CreeperLookFilesTest {
                             .getAsJsonObject("death")
                             .get("animation_length")
                             .getAsDouble();
+            if (look.endsWith("netherite") || look.endsWith("nether_star")) {
+                assertTrue(seconds >= 3, file + " ends too soon");
+            }
             assertTrue(seconds <= DeathTicksTest.longest(look), file + " takes " + seconds);
         }
     }

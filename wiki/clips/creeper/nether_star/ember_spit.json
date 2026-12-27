@@ -2,15 +2,15 @@
   "still": "ember_spit.webp",
   "width": 960,
   "height": 540,
-  "filmed": "2026-12-26",
+  "filmed": "2026-12-27",
   "from": [
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/animations/look/creeper/creeper_nether_star.animation.json#animations/ember_spit",
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/geo/look/creeper/creeper_nether_star.geo.json",
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/creeper/creeper_nether_star.png",
     "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/CataclysmMoves.java#EmberSpit"
   ],
-  "fingerprint": "b40fc21b705df985",
+  "fingerprint": "792d43bf2a0fa37e",
   "video": "ember_spit.mp4",
-  "asset": "creeper-nether_star-ember_spit-4f6b5fc7.mp4",
-  "sha256": "4f6b5fc72e2692d94c6a7ff88b1a693906cba64d213321e48e5f2f9c56c2a837"
+  "asset": "creeper-nether_star-ember_spit-5e1f56d0.mp4",
+  "sha256": "5e1f56d0365e66ba17bcd590390dfa614ef0ec4f72eb2f41614058d22f09ee73"
 }

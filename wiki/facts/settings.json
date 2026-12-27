@@ -1736,6 +1736,8 @@
           "fissure_windup_seconds": 1.5,
           "headbutt_cooldown_seconds": 1.5,
           "headbutt_damage": 1.0,
+          "headbutt_nether_star_multiplier": 1.36275,
+          "headbutt_netherite_multiplier": 1.2863,
           "headbutt_picks": "main",
           "headbutt_reach": 1.0,
           "headbutt_windup_seconds": 0.5,

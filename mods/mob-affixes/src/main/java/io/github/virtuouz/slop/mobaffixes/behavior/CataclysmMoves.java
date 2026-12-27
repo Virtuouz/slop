@@ -54,6 +54,25 @@ final class CataclysmMoves extends MoveSet {
     private static final AttachmentType<List<Embers>> EMBERS =
             AttachmentRegistry.create(SlopMobAffixes.id("embers"));
 
+    private static boolean worldEnder(Mob mob) {
+        return AffixedMobs.get(mob).tier() == Tier.NETHER_STAR;
+    }
+
+    static double headbuttDamage(Tier tier, Values values) {
+        return values.get("headbutt_damage")
+                * switch (tier) {
+                    case NETHERITE -> values.get("headbutt_netherite_multiplier");
+                    case NETHER_STAR -> values.get("headbutt_nether_star_multiplier");
+                    default -> 1;
+                };
+    }
+
+    // Leave time for the shoulders to gather even with the old half-second setting.
+    static int headbuttWarning(Tier tier, Values values) {
+        return Math.max(
+                values.ticks("headbutt_windup_seconds"), tier == Tier.NETHER_STAR ? 22 : 18);
+    }
+
     CataclysmMoves() {
         super(
                 SIZE,
@@ -663,7 +682,7 @@ final class CataclysmMoves extends MoveSet {
             double damage = values.get("burnout_relight_damage");
             int warning = Math.max(1, values.ticks("burnout_relight_warning_seconds"));
             // The animation is stretched over the warning.
-            playAfter("relight", warning, warning + 15);
+            playAfter("relight", warning, warning + (worldEnder(boss) ? 30 : 25));
             Fx.sound(level, core(boss), SoundEvents.RESPAWN_ANCHOR_CHARGE, 3, 1.2);
             suck(level, core(boss), radius, 30);
             brace(boss, true);
@@ -734,7 +753,12 @@ final class CataclysmMoves extends MoveSet {
     /** The roar as the core breaks further open. */
     private static final class Eruption extends Enrage {
         private Eruption() {
-            super(Fx.EMBER, SoundEvents.RAVAGER_ROAR, 0.6, 16);
+            super(Fx.EMBER, SoundEvents.RAVAGER_ROAR, 0.6, 22);
+        }
+
+        @Override
+        int recovery(Attack attack) {
+            return worldEnder(attack.mob) ? 28 : super.recovery(attack);
         }
 
         @Override
@@ -1005,7 +1029,17 @@ final class CataclysmMoves extends MoveSet {
 
     private static final class Headbutt extends Move {
         private Headbutt() {
-            super("headbutt", 9);
+            super("headbutt", 20);
+        }
+
+        @Override
+        int windUp(Mob mob, Values values) {
+            return headbuttWarning(AffixedMobs.get(mob).tier(), values);
+        }
+
+        @Override
+        int recovery(Attack attack) {
+            return worldEnder(attack.mob) ? 24 : super.recovery(attack);
         }
 
         @Override
@@ -1025,18 +1059,28 @@ final class CataclysmMoves extends MoveSet {
 
         @Override
         void warn(Attack attack, int tick) {
-            suck(attack.level(), mouth(attack.mob), 1, 2);
+            // Draw embers into the rising or sinking chest. The old mouth position
+            // is out in empty air when World-Ender stands up on its hind legs.
+            Mob mob = attack.mob;
+            double loaded = Math.sin(Math.PI * Math.min(1, tick / (0.8 * attack.windUp)) / 2);
+            Vec3 ribs =
+                    worldEnder(mob) ? Aim.point(mob, 0.24, 1.4, 0) : Aim.point(mob, 0.08, 0.52, 0);
+            suck(attack.level(), core(mob).lerp(ribs, loaded * loaded), 1, 2);
         }
 
         @Override
         void strike(Attack attack) {
             attack.mob.playSound(SoundEvents.PLAYER_ATTACK_STRONG, 1.5F, 0.6F);
             attack.mob.playSound(SoundEvents.BLAZE_HURT, 1.5F, 0.5F);
-            burst(attack.level(), mouth(attack.mob), 0.6);
+            Vec3 chin = Aim.point(attack.mob, 1.8, worldEnder(attack.mob) ? 0.22 : 0.48, 0);
+            burst(attack.level(), Aim.stop(attack.mob, core(attack.mob), chin), 0.6);
             if (attack.reachable()
                     && AreaAttacks.inReach(attack.mob, attack.target, attack.get("reach"))
                     && attack.mob.hasLineOfSight(attack.target)) {
-                AreaAttacks.melee(attack.mob, attack.target, attack.get("damage"));
+                AreaAttacks.melee(
+                        attack.mob,
+                        attack.target,
+                        headbuttDamage(AffixedMobs.get(attack.mob).tier(), attack.values));
             }
         }
     }
@@ -1190,10 +1234,17 @@ final class CataclysmMoves extends MoveSet {
     static final class EmberSpit extends Move {
         private static final int LOCK_TICKS = 10;
         private static final int BETWEEN = 4;
+        // A longer recovery must not launch extra gobs with a custom count.
+        private static final int LAST_LAUNCH = 16;
         private static final double GRAVITY = 0.05;
 
         private EmberSpit() {
-            super("ember_spit", 16);
+            super("ember_spit", 28);
+        }
+
+        @Override
+        int recovery(Attack attack) {
+            return worldEnder(attack.mob) ? 32 : super.recovery(attack);
         }
 
         @Override
@@ -1254,7 +1305,7 @@ final class CataclysmMoves extends MoveSet {
 
         @Override
         void follow(Attack attack, int tick) {
-            if (tick % BETWEEN == 0) {
+            if (tick <= LAST_LAUNCH && tick % BETWEEN == 0) {
                 spit(attack, tick / BETWEEN);
             }
         }
