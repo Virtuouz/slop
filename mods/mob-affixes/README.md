@@ -131,6 +131,23 @@ Commands and the config call them `walking_cataclysm`, `gravelord`, `bone_sovere
 | Blight Matron, Mother of Plagues (witch) | Her curses pile up. Each makes her hits stronger and heals her, up to a tenth of her health in all. When her lantern goes out they all fly back to her, and each one makes her easier to hurt while she flees | Drink milk, and break her line of sight to end the lantern's tether. Carry curses into the Reckoning for a bigger opening, then chase her |
 | Marrow King, Ossuary Leviathan (skeleton) | A sniper. Projectiles can't harm it while its guards live. After a few attacks he falls apart and only his skull is left, which flees | Use walls against the Soul Lance, a roof against the arrow rain, and kill the guards or get close. Chase the skull down: hurt it enough and he is slow to get up |
 
+Watch the creeper's shoulders at close range. The Behemoth sinks low and draws its head
+back between its shoulders. World-Ender rears up on its hind legs. Step sideways
+before the Behemoth lunges or World-Ender brings both forefeet down.
+The warning lasts at least 0.9 s for the Behemoth and 1.1 s for World-Ender.
+A longer `headbutt_windup_seconds` in `keywords.walking_cataclysm.values` still applies.
+
+Only the headbutt hits harder. At the defaults on Normal, one hit costs a player
+in full Protection IV netherite about 7.07 health from the Behemoth and 18.28
+from World-Ender. Plain iron won't save a player at 20 health from either hit.
+The longer gaps between blows keep the old damage per second against that netherite
+set. To adjust it, `headbutt_damage` still multiplies both bosses' melee damage
+for this move. The same settings group has `headbutt_netherite_multiplier` and
+`headbutt_nether_star_multiplier` for the two individual bosses.
+
+After the roar, wait out **two more pulses** after each blast. When the back goes dark,
+attack while it crawls. If the chest starts glowing again, get outside the ring.
+
 With Slop Combat installed, each of them also has a stagger bar under its boss bar. Heavy attacks
 and perfect blocks fill it, and a full bar brings its weak state sooner: after the move it is making,
 and no sooner than 25 seconds after its last weak state. The creeper uses its great blast next, and

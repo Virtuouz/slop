@@ -13,12 +13,13 @@ Made by `testbed/film/measure.py`: don't edit it here, but `testbed/film/verdict
   before working on it.
 
 The Charnel Titan was filmed. The other looks from Leather to Netherite were not filmed. Their `attack` and `death` keep to the times of the game.
+The two giant creepers have their own death times. The smaller looks from Leather to Diamond still use the game’s timing.
 
 | Verdict | Seen on film | From numbers only |
 | --- | --- | --- |
-| Fine | 111 | 582 |
-| Touch up | 26 | 198 |
-| Make anew | 2 | 14 |
+| Fine | 128 | 575 |
+| Touch up | 26 | 192 |
+| Make anew | 1 | 13 |
 
 ## Aveline
 
@@ -677,19 +678,20 @@ The Charnel Titan was filmed. The other looks from Leather to Netherite were not
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `idle` | 8 s | loop | 29 of 41 | 1.79 | 4.9 s |  | Fine | numbers |  |
 | `walk` | 1.9 s | loop | 31 of 41 | 7.27 | 0.2 s |  | Fine | numbers |  |
-| `cataclysm` | 3 s | 1.2, 0.1 | 29 of 41 | 5.75 | 0.25 s |  | Fine | film | the fire climbs for 3 s while it swells; no doubt what comes |
-| `pulse` | 1.8 s | 1.35, 0.4 | 28 of 41 | 2.06 | 0.2 s |  | Touch up | numbers | no echo; the game refused it in the film |
 | `magma_breath` | 4.3 s | 1.25, 2.8 | 29 of 41 | 3.31 | 0.65 s |  | Fine | film | the head goes back and the fan follows its sweep |
 | `fissure` | 2.5 s | 1.35, 0.1 | 29 of 41 | 6.19 | 0.15 s |  | Touch up | film | the slam is good, but it goes back at once; let the hands stay in the ground for a moment |
-| `hurt` | 0.4 s | 0.05, 0.35 | 25 of 41 | 1.28 | 0.05 s |  | Touch up | numbers | a jerk of 0.4 s for 8 blocks |
-| `death` | 0.9 s | 0.05, 0.8 | 31 of 41 | 1.61 | 0.05 s |  | Touch up | numbers | all bones set off at once |
 | `lunge` | 2.5 s | 1.3, 1.05 | 30 of 41 | 4.52 | 0.4 s |  | Fine | film | crouches, leaps, lands with its whole weight |
-| `ember_spit` | 1.8 s | 0.85, 0.65 | 29 of 41 | 3.96 | 0.25 s |  | Fine | film | rears up and spits |
-| `headbutt` | 0.95 s | 0.35, 0.5 | 30 of 41 | 7.03 | 0.05 s |  | Make anew | film | 8 blocks of stone throw the head in 0.35 s like a ram; the shoulders should wind up first and catch it |
-| `enrage` | 1.8 s | 0.25, 0.9 | 29 of 41 | 6.24 | 0.5 s |  | Fine | film | the head is thrown back, fire out of the open back |
-| `relight` | 2 s | 0.55, 0.8 | 30 of 41 | 5.24 | 1.1 s |  | Fine | numbers |  |
-| `burnout` | 3.2 s | loop | 28 of 41 | 0.82 | 0.55 s |  | Fine | numbers |  |
 | `spawn` | 2.5 s | 0.1, 1.7 | 31 of 41 | 6.48 | 1.1 s |  | Fine | numbers |  |
+| `cataclysm` | 3 s | 1.85, 0.15 | 31 of 41 | 4.41 | 0.25 s |  | Fine | film | the chest dips, then heaves both arms high and wide before the fall |
+| `burnout` | 3.2 s | loop | 31 of 41 | 0.23 | 0.12 s |  | Fine | film | the spent chest still heaves under the hanging jaw |
+| `crawl` | 3.2 s | loop | 31 of 41 | 0.42 | 0.2 s |  | Fine | film | the front claws drag with the weight of the head |
+| `headbutt` | 2.3 s | 0.9, 1.4 | 31 of 41 | 2.7 | 0.27 s |  | Fine | film | rears above both forefeet and drops jaw and hands together at 1.1 s |
+| `pulse` | 2 s | 1.45, 0.2 | 31 of 41 | 2.77 | 0.16 s |  | Fine | film | the ribs arch over the heels and the hands fall through the smoke |
+| `ember_spit` | 2.6 s | 1.3, 1.3 | 31 of 41 | 2.04 | 0.25 s |  | Fine | film | plants a hand wide and lifts the jaw between the three launches |
+| `enrage` | 2.4 s | 0.85, 1.55 | 31 of 41 | 3.41 | 0.2 s |  | Fine | film | the whole front opens, hands reaching past each other as the jaw sweeps round |
+| `relight` | 2.75 s | 1.05, 1.6 | 31 of 41 | 1.48 | 0.77 s |  | Fine | film | leans out of a cold crouch and turns back through the rising flame |
+| `hurt` | 1.55 s | 0.1, 1.45 | 31 of 41 | 1.36 | 0.09 s |  | Fine | film | the arm buckles into a step and the opposite shoulder takes up the recoil |
+| `death` | 4 s | 2.35, 0.45 | 31 of 41 | 1.81 | 0.35 s |  | Fine | film | the legs give way in turn, the last breath fails and the open jaw stays on the ground |
 | `swell` | 1.5 s | 0, 0.05 | 1 of 41 | 0 | 0 s | 24 | Fine | numbers |  |
 
 ## Creeper netherite
@@ -700,19 +702,20 @@ The Charnel Titan was filmed. The other looks from Leather to Netherite were not
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `idle` | 6 s | loop | 29 of 41 | 0.93 | 3.65 s |  | Fine | numbers |  |
 | `walk` | 1.3 s | loop | 30 of 41 | 2.57 | 0.2 s |  | Fine | numbers |  |
-| `cataclysm` | 3 s | 1.8, 0.9 | 28 of 41 | 4 | 0.2 s |  | Fine | numbers |  |
-| `pulse` | 1.8 s | 1.4, 0.35 | 27 of 41 | 1.6 | 0 s |  | Touch up | numbers | no echo, all bones set off at once |
 | `magma_breath` | 4.3 s | 1.25, 2.85 | 28 of 41 | 2.36 | 0.65 s |  | Fine | numbers |  |
 | `fissure` | 2.5 s | 1.35, 0.1 | 28 of 41 | 4.26 | 0.2 s |  | Touch up | numbers | no echo |
-| `hurt` | 0.4 s | 0.05, 0.35 | 24 of 41 | 0.74 | 0.05 s |  | Touch up | numbers | a jerk of 0.4 s for 5.7 blocks |
-| `death` | 0.9 s | 0.05, 0.8 | 28 of 41 | 1.02 | 0.05 s |  | Touch up | numbers | all bones set off at once |
 | `lunge` | 2.5 s | 1.3, 1.05 | 29 of 41 | 4.84 | 0.95 s |  | Fine | numbers |  |
-| `ember_spit` | 1.8 s | 0.85, 0.8 | 28 of 41 | 2.09 | 0.2 s |  | Fine | numbers |  |
-| `headbutt` | 0.95 s | 0.35, 0.5 | 29 of 41 | 5.98 | 0.11 s |  | Make anew | numbers | short for 5.7 blocks, no echo, all bones set off at once |
-| `enrage` | 1.8 s | 0.6, 0.9 | 28 of 41 | 3.91 | 0.35 s |  | Fine | numbers |  |
-| `relight` | 2 s | 0.5, 0.75 | 27 of 41 | 3.42 | 1 s |  | Fine | numbers |  |
-| `burnout` | 2.4 s | loop | 27 of 41 | 0.43 | 0.4 s |  | Fine | numbers |  |
 | `spawn` | 2.5 s | 2.15, 0.25 | 28 of 41 | 1.17 | 0.95 s |  | Fine | numbers |  |
+| `cataclysm` | 3 s | 1.8, 0.2 | 30 of 41 | 3.05 | 0.2 s |  | Fine | film | the hind legs spring last, throwing the shoulders wide above the blast |
+| `burnout` | 2.4 s | loop | 30 of 41 | 0.17 | 0.14 s |  | Fine | film | even at rest the head swings between the planted arms |
+| `crawl` | 2.4 s | loop | 30 of 41 | 0.52 | 0.17 s |  | Fine | film | drags the left fist towards the fire |
+| `headbutt` | 1.9 s | 0.75, 1.15 | 30 of 41 | 2.91 | 0.13 s |  | Fine | film | the hips sink, the neck folds and the leading fist plants with the low blow at 0.9 s |
+| `pulse` | 1.95 s | 1.45, 0.15 | 30 of 41 | 2.16 | 0.12 s |  | Fine | film | one arm sweeps back past the rising jaw, both catch the weight at the ring |
+| `ember_spit` | 2.4 s | 1.3, 1.1 | 30 of 41 | 1.49 | 0.21 s |  | Fine | film | braces on a forward hand and turns the chin through the volley |
+| `enrage` | 2.1 s | 1.35, 0.75 | 30 of 41 | 1.91 | 0.25 s |  | Fine | film | the fire draws one arm high above the other, then the ribs fall with the fist |
+| `relight` | 2.5 s | 0.95, 1.45 | 30 of 41 | 1.68 | 0.51 s |  | Fine | film | the first spark lifts the ribs, then the hand follows the rising fire |
+| `hurt` | 1.25 s | 0.1, 1.15 | 30 of 41 | 1.46 | 0.1 s |  | Fine | film | a backward step catches the shrug and the head rolls back over the shoulder |
+| `death` | 3.4 s | 2.05, 0.55 | 30 of 41 | 1.69 | 0.33 s |  | Fine | film | tries to breathe again, rolls onto its right side and settles in the smoke |
 | `swell` | 1.5 s | 0, 0.05 | 1 of 41 | 0 | 0 s | 22 | Fine | numbers |  |
 
 ## Enderman diamond

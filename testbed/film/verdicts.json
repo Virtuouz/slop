@@ -14,7 +14,8 @@
     "  guess: too short, no echo, all at once, doesn't come home. Numbers can't see beauty or character, so film the move",
     "  before working on it.",
     "",
-    "The Charnel Titan was filmed. The other looks from Leather to Netherite were not filmed. Their `attack` and `death` keep to the times of the game."
+    "The Charnel Titan was filmed. The other looks from Leather to Netherite were not filmed. Their `attack` and `death` keep to the times of the game.",
+    "The two giant creepers have their own death times. The smaller looks from Leather to Diamond still use the game’s timing."
   ],
   "about": {"celophane_arm": "Her hand that comes through the crack. The height is that of the part one sees."},
   "moves": {
@@ -198,15 +199,32 @@
       "bone_prison": ["touch", "numbers", "in the film another shot came before it, so it wasn't properly seen"],
       "enrage": ["fine", "film", "bends like a bow and springs up"]
     },
+    "creeper_netherite": {
+      "cataclysm": ["fine", "film", "the hind legs spring last, throwing the shoulders wide above the blast"],
+      "pulse": ["fine", "film", "one arm sweeps back past the rising jaw, both catch the weight at the ring"],
+      "ember_spit": ["fine", "film", "braces on a forward hand and turns the chin through the volley"],
+      "headbutt": ["fine", "film", "the hips sink, the neck folds and the leading fist plants with the low blow at 0.9 s"],
+      "enrage": ["fine", "film", "the fire draws one arm high above the other, then the ribs fall with the fist"],
+      "burnout": ["fine", "film", "even at rest the head swings between the planted arms"],
+      "crawl": ["fine", "film", "drags the left fist towards the fire"],
+      "relight": ["fine", "film", "the first spark lifts the ribs, then the hand follows the rising fire"],
+      "hurt": ["fine", "film", "a backward step catches the shrug and the head rolls back over the shoulder"],
+      "death": ["fine", "film", "tries to breathe again, rolls onto its right side and settles in the smoke"]
+    },
     "creeper_nether_star": {
-      "cataclysm": ["fine", "film", "the fire climbs for 3 s while it swells; no doubt what comes"],
-      "pulse": ["touch", "numbers", "no echo; the game refused it in the film"],
+      "cataclysm": ["fine", "film", "the chest dips, then heaves both arms high and wide before the fall"],
+      "pulse": ["fine", "film", "the ribs arch over the heels and the hands fall through the smoke"],
       "magma_breath": ["fine", "film", "the head goes back and the fan follows its sweep"],
       "fissure": ["touch", "film", "the slam is good, but it goes back at once; let the hands stay in the ground for a moment"],
       "lunge": ["fine", "film", "crouches, leaps, lands with its whole weight"],
-      "ember_spit": ["fine", "film", "rears up and spits"],
-      "headbutt": ["anew", "film", "8 blocks of stone throw the head in 0.35 s like a ram; the shoulders should wind up first and catch it"],
-      "enrage": ["fine", "film", "the head is thrown back, fire out of the open back"]
+      "ember_spit": ["fine", "film", "plants a hand wide and lifts the jaw between the three launches"],
+      "headbutt": ["fine", "film", "rears above both forefeet and drops jaw and hands together at 1.1 s"],
+      "enrage": ["fine", "film", "the whole front opens, hands reaching past each other as the jaw sweeps round"],
+      "burnout": ["fine", "film", "the spent chest still heaves under the hanging jaw"],
+      "crawl": ["fine", "film", "the front claws drag with the weight of the head"],
+      "relight": ["fine", "film", "leans out of a cold crouch and turns back through the rising flame"],
+      "hurt": ["fine", "film", "the arm buckles into a step and the opposite shoulder takes up the recoil"],
+      "death": ["fine", "film", "the legs give way in turn, the last breath fails and the open jaw stays on the ground"]
     },
     "spider_nether_star": {
       "slash": ["touch", "film", "the two raised legs are clear, the body drops with them; but the legs are back at once"],
