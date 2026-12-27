@@ -1,5 +1,12 @@
 # Unreleased
 
+- New movements for the Crimson Matriarch and the Thousandfold Maw, for everything they do. No warning got
+  shorter. Their slash is slower (0.9 s to the blow, the Maw 1.1 s, before 0.5 s) and as much harder, so
+  that they do as much damage over time as before. After their other attacks they rest longer, too. Before
+  the ambush they wait 0.4 s longer. The cocoon shows for 1.2 s that it is about to burst, and whoever tore
+  it open sees them get up more slowly. New settings for the Maw's slash: `slash_maw_windup_seconds`,
+  `slash_maw_damage` and `slash_maw_prey_damage_multiplier`. Config version 16: values you never changed
+  move to the new ones, your own stay.
 - The custom models of Netherite and Nether Star bosses flash red about half as strongly on a hit.
 - Slop Biomes can raise or lower the share of elites at a spawn site, also for individual
   families. Without it the chances stay as before. Needs Slop Core 0.37.0.

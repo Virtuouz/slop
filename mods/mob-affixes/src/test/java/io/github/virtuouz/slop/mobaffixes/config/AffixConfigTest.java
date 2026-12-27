@@ -176,6 +176,25 @@ class AffixConfigTest {
         }
     }
 
+    /**
+     * Since version 16 the spider bosses are slower and hit harder. An owner's own number stays.
+     */
+    @Test
+    void anOlderFileGetsTheNewBlowsOfTheSpiders() throws IOException {
+        String older =
+                """
+                {"config_version": 15, "keywords": {"silk_tyrant": {"values": \
+                {"slash_windup_seconds": %s, "slash_damage": %s}}}}\
+                """;
+        for (double[] change : new double[][] {{0.5, 0.7, 0.9, 0.89}, {0.6, 0.5, 0.6, 0.5}}) {
+            var file = file(older.formatted(change[0], change[1]));
+            assertTrue(file.load());
+            var config = file.get();
+            assertEquals(change[2], config.value(Keywords.SILK_TYRANT, "slash_windup_seconds"));
+            assertEquals(change[3], config.value(Keywords.SILK_TYRANT, "slash_damage"));
+        }
+    }
+
     @Test
     void wrongValuesAreRefused() throws IOException {
         for (String setting :
