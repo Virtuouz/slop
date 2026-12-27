@@ -98,7 +98,8 @@ import org.slf4j.LoggerFactory;
  * two and two with each other, until {@code body none}. {@code friend <name> <x> <y> <z>} lets a
  * second player join the server, who stands still, and {@code helps <name> <ticks>} has them hold
  * the use key on the player. {@code shoots <name>} has them attack with a wand of Slop Magic.
- * {@code walk}, {@code hunt} and {@code halt} are those of {@link Walk}.
+ * {@code vigil} and {@code friend_vigil <name>} begin the steps of {@link Vigils}. {@code walk},
+ * {@code hunt} and {@code halt} are those of {@link Walk}.
  *
  * <p>{@code biome <id> [name]} takes the pictures of {@link BiomeShots}. Use {@code biome_client
  * off} or {@code biome_client on} before the step to compare the same land. A script with it opens
@@ -335,6 +336,14 @@ public final class BossShots implements ClientModInitializer {
             });
         } else if (line.startsWith("shoots ")) {
             server.execute(() -> Casting.attack(friends.get(line.split(" ")[1])));
+        } else if (line.startsWith("vigil ")) {
+            server.execute(() ->
+                    Vigils.run(server.getPlayerList().getPlayers().getFirst(), line.split(" ")));
+        } else if (line.startsWith("friend_vigil ")) {
+            // The friend's name comes second, as in the other steps with one.
+            String[] parts = line.split(" ", 3);
+            server.execute(
+                    () -> Vigils.run(friends.get(parts[1]), ("vigil " + parts[2]).split(" ")));
         } else if (line.equals("steady")) {
             game.options.damageTiltStrength().set(0.0);
             game.options.bobView().set(false);

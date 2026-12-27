@@ -1,5 +1,6 @@
 # Unreleased
 
+- Other mods can ask whether somebody is in the fight of a miniboss. Needs Slop Core 0.54.0.
 - The Rift Colossus and the Star-Eater move anew from head to foot. The Colossus takes hold of the air and
   tears it with its back and hips, the Star-Eater moves in long, slow curves. Their claws are announced for
   longer, 0.85 s and 1.15 s instead of 0.5 s, and hit harder for it: through Protection IV on Netherite they

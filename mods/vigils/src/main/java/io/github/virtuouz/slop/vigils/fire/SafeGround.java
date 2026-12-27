@@ -1,0 +1,76 @@
+package io.github.virtuouz.slop.vigils.fire;
+
+import java.util.Comparator;
+import java.util.Optional;
+import java.util.stream.StreamSupport;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.vehicle.DismountHelper;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.CollisionContext;
+
+/** Where somebody can stand beside a fire. */
+final class SafeGround {
+    // How far before the fire one likes to stand.
+    private static final int BEFORE = 2;
+
+    private SafeGround() {}
+
+    /**
+     * The best place: on firm ground, dry, with nothing that hurts, and with no wall between it and
+     * the fire. As close as can be to the keeper's face, or empty if there is none.
+     */
+    static Optional<Vec3> near(ServerLevel level, BlockPos fire, Direction facing, int within) {
+        Vec3 liked = Vec3.atBottomCenterOf(fire.relative(facing, BEFORE));
+        return StreamSupport.stream(
+                        BlockPos.betweenClosed(
+                                        fire.offset(-within, -2, -within),
+                                        fire.offset(within, 1, within))
+                                .spliterator(),
+                        false)
+                .map(BlockPos::immutable)
+                .sorted(
+                        Comparator.comparingDouble((BlockPos pos) -> pos.distToCenterSqr(liked))
+                                .thenComparing(pos -> pos))
+                .map(pos -> stand(level, pos))
+                .flatMap(Optional::stream)
+                .filter(at -> isOpen(level, fire, at))
+                .findFirst();
+    }
+
+    private static Optional<Vec3> stand(ServerLevel level, BlockPos pos) {
+        Vec3 at = DismountHelper.findSafeDismountLocation(EntityType.PLAYER, level, pos, true);
+        if (at == null) {
+            return Optional.empty();
+        }
+        BlockPos feet = BlockPos.containing(at);
+        boolean dry =
+                level.getFluidState(feet.below()).isEmpty()
+                        && level.getFluidState(feet).isEmpty()
+                        && level.getFluidState(feet.above()).isEmpty();
+        // The game's own look leaves out what hurts at the height of the head.
+        boolean harmless =
+                !EntityType.PLAYER.isBlockDangerous(level.getBlockState(feet.above()))
+                        && !EntityType.PLAYER.isBlockDangerous(level.getBlockState(feet.below()))
+                        && !level.getBlockState(feet).is(BlockTags.FIRE);
+        return dry && harmless ? Optional.of(at) : Optional.empty();
+    }
+
+    /** Nobody comes out on the other side of a wall, or on another floor. */
+    private static boolean isOpen(ServerLevel level, BlockPos fire, Vec3 at) {
+        Vec3 over = Vec3.atBottomCenterOf(fire).add(0, 1.2, 0);
+        ClipContext way =
+                new ClipContext(
+                        at.add(0, 1.2, 0),
+                        over,
+                        ClipContext.Block.COLLIDER,
+                        ClipContext.Fluid.NONE,
+                        CollisionContext.empty());
+        return level.clip(way).getType() == HitResult.Type.MISS;
+    }
+}
