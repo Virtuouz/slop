@@ -17,10 +17,13 @@ import java.util.List;
 import java.util.Optional;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.fabricmc.fabric.api.item.v1.EnchantingContext;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -143,6 +146,36 @@ public final class BowGameTest implements FabricGameTest {
         for (int t = 0; t < ticks; t++) player.doTick();
         player.releaseUsingItem();
         return shots(player);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void releasePacketsCannotSetTheClock(GameTestHelper h) {
+        var bow = bow("iron", false);
+        var player = archer(h, bow);
+        // The packet sequence, face and position come from the client.
+        var release =
+                new ServerboundPlayerActionPacket(
+                        ServerboundPlayerActionPacket.Action.RELEASE_USE_ITEM,
+                        new BlockPos(16, 16, 16),
+                        Direction.UP,
+                        16);
+        player.connection.handlePlayerAction(release);
+        h.assertTrue(shots(player).isEmpty(), "No draw");
+        for (int ticks : List.of(5, 16)) {
+            // Deliver both actions two ticks (100 ms) late.
+            for (int i = 0; i < 2; i++) player.doTick();
+            bow.use(player.level(), player, HAND);
+            for (int i = 2; i < ticks + 2; i++) player.doTick();
+            player.connection.handlePlayerAction(release);
+            player.connection.handlePlayerAction(release);
+            var fired = shots(player);
+            h.assertTrue(
+                    fired.size() == 1 && (fired.getFirst().getBaseDamage() > 2.4) == (ticks == 16),
+                    "Forged or repeated release at " + ticks);
+            fired.getFirst().discard();
+        }
+        remove(player);
+        h.succeed();
     }
 
     @GameTest(template = EMPTY_STRUCTURE)

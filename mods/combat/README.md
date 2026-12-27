@@ -114,6 +114,14 @@ hand's moveset says.
 The file that names both hands most exactly wins (an item over a tag over a moveset), then the
 higher `priority`, then the ID in alphabetical order.
 
+## Drawing a bow
+
+With Slop Weapons, hold use to draw the short bow. The arms follow the grip and
+string, also for other players. Release at full draw for extra damage and 10 stagger
+on the first hit. Holding past full draw costs one stamina per tick. When you cannot
+pay, the bow lowers without firing. Roll to cancel the draw. Keep holding use to draw
+again as the roll ends. With `drawn_animations` off the game supplies the pose.
+
 ## Rolling
 
 Press **R** (changeable under Controls, "Slop Combat") to roll the way you are moving, or backward if

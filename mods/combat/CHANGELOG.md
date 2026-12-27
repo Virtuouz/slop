@@ -1,5 +1,9 @@
 # Unreleased
 
+- Brace the short bow, draw to the cheek and release. Holding past full draw costs
+  stamina. Roll to cancel, keep holding use to draw again on exit. A perfect
+  release adds 10 stagger on the first hit.
+
 - A drawn pose can drag a blade over the ground. Its back follows the steps behind the player.
   Needs Slop Core 0.39.0.
 

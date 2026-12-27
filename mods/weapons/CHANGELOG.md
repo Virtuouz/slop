@@ -1,5 +1,9 @@
 # Unreleased
 
+- Craft a short bow in any weapon material. Found ones can have effects, gems and
+  lesser spells. Time the release for extra damage. Keeping the string drawn too
+  long spoils your aim. The limbs keep their shape, material and rolls.
+
 - Arcane weapons can turn up in loot with Echo, Gathering Light or Late Fire. Late Fire needs
   Slop Combat. The weapon workbench keeps the spell, and losing the last arcane part puts it to
   sleep. A new roll at the anvil can change, add or remove a spell.

@@ -35,6 +35,10 @@ import net.minecraft.world.level.Level;
 
 /** Vanilla owns the ammunition, flight, pickup and projectile enchantments. */
 public final class BowWeapon extends BowItem implements WeaponItem, DrawnBow {
+    public static final int MARGIN = 2;
+    public static final int STAGGER = 10;
+    public static final double BONUS = .2;
+
     private static final Shape SHORT = new Shape(22f / 64, 10f / 64, 16f / 64, 3f / 64);
 
     @Override
@@ -76,8 +80,11 @@ public final class BowWeapon extends BowItem implements WeaponItem, DrawnBow {
                 WeaponRegistries.typeOf(registries, this)
                         .map(type -> Weapons.base(stack, registries, type).hitsPerSecond())
                         .orElse(1.25);
-        return Math.max(
-                10, (int) Math.round((20 / rate - (bone ? 2 : 0)) / Weapons.rolled(stack).speed()));
+        return drawTicks(rate, bone, Weapons.rolled(stack).speed());
+    }
+
+    public static int drawTicks(double rate, boolean bone, double speed) {
+        return Math.max(10, (int) Math.round((20 / rate - (bone ? 2 : 0)) / speed));
     }
 
     private static boolean ready(Player player, ItemStack stack) {
@@ -110,8 +117,8 @@ public final class BowWeapon extends BowItem implements WeaponItem, DrawnBow {
         var ammo = draw(stack, player.getProjectile(stack), player);
         if (ammo.isEmpty()) return;
         int full = drawTicks(stack, level.registryAccess());
-        boolean perfect = Math.abs(ticks - full) <= 2;
-        float power = Math.min(1f, (float) ticks / (full - 2));
+        boolean perfect = Math.abs(ticks - full) <= MARGIN;
+        float power = Math.min(1f, (float) ticks / (full - MARGIN));
         float speed = 3f * power;
         float error = ticks > shakeAfter(full) ? 6 : 0;
         double damage =
@@ -123,7 +130,7 @@ public final class BowWeapon extends BowItem implements WeaponItem, DrawnBow {
                     (AbstractArrow) createProjectile(world, player, stack, ammo.get(i), false);
             // Vanilla multiplies by impact speed. A weak shot loses both speed and force.
             arrow.setBaseDamage(
-                    arrow.getBaseDamage() / 2 * damage / 3 * power * (perfect ? 1.2 : 1));
+                    arrow.getBaseDamage() / 2 * damage / 3 * power * (perfect ? 1 + BONUS : 1));
             volley.attach(arrow);
             float angle = ammo.size() == 1 ? 0 : spread * (2f * i / (ammo.size() - 1) - 1);
             shootProjectile(player, arrow, i, speed, error, angle, null);

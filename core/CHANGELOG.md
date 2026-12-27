@@ -1,5 +1,8 @@
 # Unreleased
 
+- `DrawnBow` gives the combat engine the draw time and string position.
+  `Volley` shares one hit and one weapon copy across all arrows from a release.
+
 - New in 0.41.0: `BossFlash` on the client gives boss renderers a half-strength red flash on hits.
 - New in 0.40.0:
   - `Immovable` (`api.combat`) and the tag `slop_core:immovable`: the one place that says which creatures no gem,

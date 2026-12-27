@@ -29,6 +29,15 @@
     "max_share": 0.4
   },
   "spells": true,
+  "draws": {
+    "short_bow": {
+      "full": 16,
+      "bone": 14,
+      "bonus": 0.2,
+      "margin": 2,
+      "stagger": 10
+    }
+  },
   "damage": {
     "dagger": {
       "amethyst": 5.04,
