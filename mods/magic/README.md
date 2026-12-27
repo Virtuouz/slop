@@ -1,7 +1,8 @@
 # Slop Magic
 
-Spells from a book, cast by tracing their sigils with the mouse in the middle of a fight. **A prototype:**
-one wand, one book with three spells, plain looks. It is there to find out whether tracing is fun.
+Spells from a book, cast by tracing their sigils with the mouse in the middle of a fight. So far there is one
+wand and one book with five spells, in plain looks. Staffs, wands and books from parts come next. New spells are
+[data files](#a-spell-of-your-own).
 
 For Fabric on Minecraft 1.21.1. The server and every player need it, with Slop Weapons and Fabric API. A
 player without it is told what to install when joining. The Slop core is included. It works without Slop
@@ -40,16 +41,38 @@ Take the wand in the main hand and the book in the other (F).
 | Clean | 100% | It shines in its color with a ring, a chime |
 | Flawless | 125% | It turns to gold with two rings, a chime and a bell |
 
-A spell that nobody releases is lost, with the short cooldown. So is one whose wand or book is put away.
-The cooldown belongs to player and spell: other books and wands don't change it, nor do death and leaving
-the game. It ends when the server stops, for now. The sigils in the corner show it: one that is drawn whole
-is ready.
+A spell that nobody releases is lost, with the short cooldown. So is one whose wand or book is put away, or whose
+owner dies, goes down (Slop Downed), leaves the game or changes the dimension. Being hit changes nothing.
 
-| Spell | Sigil | What it does | Strength changes | Cooldown |
-|---|---|---|---|---|
-| Gust | Crest, short | Throws the foes in front back, but no bosses | How far | 8 s |
-| Ember Lance | Coil, middle | 14 damage to the first thing in its way, half around it | Damage | 6 s |
-| Ward | Tide, long | Absorption II for 20 s, Resistance I for 12 s | How long | 30 s |
+The cooldown belongs to player and spell: other books and staffs don't change it, nor do death, leaving the game
+and a restart. It goes on while the player is away, but not while the server is. The sigils in the corner show it:
+one that is drawn whole is ready.
+
+A spell that is aimed at the ground shows its place as a line there while it waits. Only the caster sees that.
+
+## The spells
+
+Damage counts in **blows**: one light hit of a crafted sword of the same material, 6 damage for iron. The one wand
+and book count as iron (`blow` in the settings). Strength changes one thing for each spell.
+
+| Spell | What it does | Strength changes | Cooldown |
+|---|---|---|---|
+| Long Nail | 3 blows, and throws an enemy up to 4 blocks back. At a wall it is 4 blows, and it hangs there for 1.5 s | Damage | 8 s |
+| Shed Skin | You slide 6 blocks the way you walk. Your skin stays for 3 s, and the enemies after you go for it | How long the skin stands | 14 s |
+| Forked Tongue | For 8 s your basic shots split in three, each half as strong | How long | 20 s |
+| Bone Fence | A row of ribs, 5 wide and 3 high, for 6 s or 8 blows. Enemies and their shots stop there, you and your friends don't | How long, and what it takes | 22 s |
+| Many Hands | After 0.6 s hands hold all enemies within 3 blocks of a place up to 16 away, for 2.5 s. They can still shoot | How long | 20 s |
+
+**In groups and against bosses:**
+- Spells never harm villagers, your own pets, or players where PvP is off. Friends are those that gems count as
+  friends.
+- Bosses, and whatever belongs to a boss's fight, take the damage. They are never thrown, held, stopped or fooled;
+  what would hold them slows them for half as long.
+- Damage is the caster's, and armor counts. It is no hit with a weapon and sets off nothing that waits for one, but
+  a kill is a kill, also for armor. It leaves the short protection after a hit alone, so nobody's spell gets in the
+  way of another's blow.
+- Whatever a spell leaves in the world ends when its caster dies, leaves or changes the dimension, but not while the
+  caster is only down. A player has one fence and one skin at a time. They are no blocks and are never saved.
 
 ## How a trace is judged
 
@@ -61,6 +84,16 @@ a wrong order or a scribble that merely comes near everything.
 Speed counts less than accuracy: a flawless trace that takes too long is a clean one, and nothing else
 changes. The player's game judges at once by the same rules, to show the result without a delay. It sends the
 server only the points and their times, and the server's own verdict counts.
+
+**What the server checks.** The player's game never says how good a trace is, only which points it drew and when.
+The server judges them itself, looks up spell, items and cooldown itself, and aims where it knows the player looks.
+It also keeps the time: a trace that arrives sooner after its beginning than it says it took, or that no hand could
+draw so fast (12 times half the sigil's width in a second), is held back until then. A cooldown starts on the
+server when the spell leaves the hand.
+
+**What it can't check:** whether a hand drew the line. A program that moves the pen well and at a human pace gets
+125% every time. That is all it gains: a quarter more than a clean trace, at the same pace and with the same
+cooldowns.
 
 What a game sends is limited to 384 points and refused without a word if it makes no sense: too many points,
 places far outside, time that runs backwards, a sigil that wasn't begun. Each trace that is judged costs a
@@ -75,13 +108,15 @@ cooldown or puts a spell into the hand.
 | `judging.tolerance` | **The one to try first.** Multiplies all distances: 2 forgives twice as much (0.1 to 5) | `1` |
 | `judging.rough_distance`, `clean_distance`, `flawless_distance` | How far off a trace may be on average for each result, where 1 is half the sigil's width | `0.16`, `0.07`, `0.032` |
 | `judging.worst_factor` | How many times as far it may be off where it fits worst | `1.8` |
-| `judging.flawless_seconds_per_length` | The most time a flawless trace takes. The sigils are 3.7, 5.3 and 7.3 long | `0.7` |
+| `judging.flawless_seconds_per_length` | The most time a flawless trace takes. The sigils are 3.3 to 6.4 long | `0.7` |
 | `trace_seconds` | How long a sigil may take before it is judged as it is | `8` |
 | `wait_seconds` | How long the spell waits in the hand | `4` |
 | `fizzle_seconds` | The cooldown of a failed or lost spell | `1.5` |
 | `cooldown_factor` | Multiplies all cooldowns. 0 is good for practice | `1` |
 | `walk_speed` | Speed while tracing, where 1 is normal | `0.4` |
 | `rough_strength`, `clean_strength`, `flawless_strength` | What the results are worth | `0.7`, `1`, `1.25` |
+| `staff_strength` | What a spell from a staff is worth (staffs come later) | `0.75` |
+| `blow` | The damage of one blow for the one wand and book. 6 is iron, 8 netherite | `6` |
 | `bolt` | The wand's own bolt: `damage`, `seconds` between two, `speed` and `range` in blocks | `4`, `0.6`, `40`, `24` |
 
 `config/slop_magic_client.json` is each player's own:
@@ -96,33 +131,138 @@ cooldown or puts a spell into the hand.
 The pen follows the game's mouse sensitivity, but less than the view does, so that sigils can be traced at
 both ends of that setting. Size and window change nothing about how the mouse has to move.
 
-## Spells and sigils in data packs
+## A spell of your own
 
-Both are read when the world starts. A file with a mistake is skipped, and the log says which and why.
+A spell is a file in a data pack. All are read when the world starts. A file with a mistake is skipped, and the
+log says which and why. A page whose spell is gone stays in the book, but isn't shown.
 
-`data/<pack>/slop_magic/sigil/<name>.json` is a line from its first point to its last. Points go from -1 to
-1, to the right and down. `smooth` makes a curve through them.
-
-```json
-{ "smooth": true, "points": [[-0.85, 0.35], [-0.5, -0.45], [0, -0.5], [0.2, 0.05]] }
-```
-
-`data/<pack>/slop_magic/spell/<name>.json`:
+This one blows enemies in front of you back and makes them bleed. `data/mypack/slop_magic/spell/grave_wind.json`:
 
 ```json
 {
-  "sigil": "slop_magic:coil",
-  "kind": "damage",
-  "color": "#FF8A3C",
-  "cooldown": 6,
-  "action": { "type": "missile", "damage": 14, "speed": 50, "range": 40, "burst": 2.5 }
+  "sigil": "mypack:wind",
+  "kind": "control",
+  "color": "#9FE3D6",
+  "cooldown": 12,
+  "charge": 1,
+  "grows": ["damage", "range"],
+  "sound": "minecraft:entity.breeze.wind_burst",
+  "actions": [
+    {
+      "type": "slop_magic:area",
+      "radius": 6,
+      "angle": 100,
+      "actions": [
+        { "type": "slop_magic:hurt", "blows": 1 },
+        { "type": "slop_magic:throw", "blocks": 3 },
+        {
+          "type": "slop_magic:effect",
+          "effect": { "type": "slop_weapons:damage_over_time", "amount": 4, "seconds": 3 }
+        }
+      ]
+    }
+  ]
 }
 ```
 
-- `kind`: `damage`, `utility` or `buff`.
-- `action`: `missile` as above; `shove` with `range`, `angle`, `push` and `lift`; `boost` with `effects`, a
-  list of `effect`, `level` and `seconds`.
-- Its name is the text `spell.<pack>.<name>`.
+Its sigil is a line from its first point to its last, `data/mypack/slop_magic/sigil/wind.json`. Points go from -1
+to 1, to the right and down. `smooth` makes a curve through them. It is also the spell's icon.
 
-The pages of a book are its component `slop_magic:pages`, such as
-`/give @s slop_magic:spell_book[slop_magic:pages=["slop_magic:gust","mypack:frost"]]`.
+```json
+{ "smooth": true, "points": [[-0.85, 0.35], [-0.5, -0.45], [0, -0.5], [0.2, 0.05], [-0.1, 0.4], [0.4, 0.55], [0.85, 0.1]] }
+```
+
+Its texts are in a resource pack: `spell.mypack.grave_wind` and `spell.mypack.grave_wind.description`.
+
+Try it with `/slopmagic cast mypack:grave_wind 1.25 8` (strength and blow, both may be left out), or put it into a
+book: `/give @s slop_magic:spell_book[slop_magic:pages=["mypack:grave_wind"]]`. `/slopmagic rest` makes all your
+spells ready.
+
+| Field | Meaning | Default |
+|---|---|---|
+| `sigil` | Which one is traced | |
+| `kind` | `damage`, `control`, `utility` or `buff` | |
+| `color` | Of all one sees of it | |
+| `cooldown` | In seconds | |
+| `charge` | Seconds a staff takes to charge it | `1` |
+| `grows` | What a stronger cast has more of: `damage`, `time`, `range`, `size`, `toughness`. All numbers of that sort in the spell are multiplied, the others stay | |
+| `aim` | How far away a place on the ground can be aimed at. Without it the spell acts where the caster stands | |
+| `sound` | When it is released | |
+| `actions` | What it does, one after the other | |
+
+### Actions
+
+Some find whom or where and run the `actions` inside them. In the table, *(damage)* and the like is what the number
+grows with.
+
+| `type` | Fields |
+|---|---|
+| `slop_magic:bolt` | Flies ahead and strikes the first thing in its way: `speed` in blocks a second, `range` *(range)*, `thickness` of what one sees, `actions` |
+| `slop_magic:area` | Everybody in a circle around the place, the nearest first: `radius` *(size)*, `angle` for a cone, `who` (`foes` or `friends`, the caster among them), `most` at once (16), `delay` as a warning, `seconds` *(time)* and `every` to go on, `sound`, `actions` |
+| `slop_magic:hurt` | `blows` *(damage)*, `rest_after_kill`: seconds the spell rests if this kills |
+| `slop_magic:throw` | `blocks` *(range)*, `at_wall`: actions if a wall stops it |
+| `slop_magic:hold` | `seconds` *(time)*, `by`: `hands` or `nail`, only for looks |
+| `slop_magic:effect` | `effect`: any action of [weapon effects](../weapons/README.md), such as slowing or bleeding. `$strength` is the spell's |
+| `slop_magic:slide` | The caster slides over the ground: `blocks` *(range)* |
+| `slop_magic:grant` | A state for `seconds` *(time)*: `state`, `amount` *(damage)*. For the caster, or for whom an `area` found. `slop_magic:split_shots` is the one there is |
+| `slop_magic:fence` | `width` *(size)*, `height`, `seconds` *(time)*, `toughness` in blows *(toughness)* |
+| `slop_magic:skin` | `seconds` *(time)*, `radius` in which enemies are fooled (16) *(size)* |
+
+`hurt`, `throw` and `hold` need somebody to act on, so they go into a `bolt` or an `area`. Actions may be inside each
+other four deep, a spell may have 24 of them, and one may reach at most 64 creatures at once. If a file goes beyond
+that, the log says so.
+
+## For mods
+
+Everything is in `io.github.virtuouz.slop.magic.api`, on the server's thread. Register while the mod starts, on
+both sides, since players' games read the spells too.
+
+```java
+/** Lifts the target off its feet. In a file: { "type": "mymod:lift", "speed": 0.5 } */
+record Lift(double speed) implements SpellAction {
+    static final ResourceLocation TYPE = ResourceLocation.fromNamespaceAndPath("mymod", "lift");
+
+    @Override public ResourceLocation type() { return TYPE; }
+    @Override public boolean needsTarget() { return true; }
+    @Override public Set<Grows> grows() { return Set.of(Grows.RANGE); }
+
+    @Override public void run(Cast cast) {
+        cast.target()
+                .filter(target -> !Immovable.is(target))
+                .ifPresent(target -> target.push(0, cast.grown().of(Grows.RANGE, speed), 0));
+    }
+}
+
+SpellActions.register(Lift.TYPE,
+        DataCodecs.number("speed", 0, 2).fieldOf("speed").xmap(Lift::new, Lift::speed));
+```
+
+- **Casting:** `Spells.cast(player, spell, source)` for everything. A `Source` says how strong it is, how much
+  damage a blow is, and whether the spell has to be ready: `Source.book`, `Source.staff` or your own.
+  `Spells.BEFORE` can refuse a spell, `Spells.AFTER` hears of it, `Spells.rest` says how long it still rests.
+- **What goes on for a while** is a `Running`, begun with `Spells.start`. If it stands in the world, extend
+  `Standing`: that brings an owner, an end, health, and the limit of one of each spell and three in all.
+- **States** such as "the next hit does more": `SpellStates.register`, then ask `SpellStates.get` where it matters.
+- **Who may be moved** is up to the core's `Immovable`, for players `MayMove`. Ask them before you throw anybody.
+- **Damage** of all spells and shots is the kind `slop_magic:spell`. Use the action `hurt`, or the core's
+  `Effects.damage` with a kind of your own. Put that kind into the tag `slop_core:without_swing` of damage types, as
+  ours is: a boss that is tougher against the swings of Slop Combat then leaves spells alone. Leave it out if the
+  damage rides on a swing.
+- Say in `blows` what an action does to one enemy at best. The balance test adds it up.
+
+## What it costs
+
+Twenty players side by side, all casting the same spell at the same moment and again as soon as it was over, next to
+40 husks, in a game test on a busy computer. Averages over 20 seconds of the game; a tick may take 50 ms. The
+server's time includes drawing:
+
+| | Server, ms a tick | Sent to each player, KB/s |
+|---|---|---|
+| Nothing cast | 0.00 | 0.9 |
+| Only the wand's shots | 0.07 | 3.6 |
+| Long Nail | 0.03 | 2.1 |
+| Shed Skin, all 20 standing all the time | 0.44 | 14.8 |
+| Forked Tongue, with its shots | 0.16 | 12.0 |
+| Bone Fence, all 20 standing all the time | 0.33 | 24.5 |
+| Many Hands | 0.10 | 4.9 |
+| All five by their cooldowns, and shots | 0.27 | 18.4 |

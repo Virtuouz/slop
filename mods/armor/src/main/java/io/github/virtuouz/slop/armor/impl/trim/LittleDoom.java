@@ -6,6 +6,7 @@ import io.github.virtuouz.slop.armor.SlopArmor;
 import io.github.virtuouz.slop.armor.api.trim.TrimRule;
 import io.github.virtuouz.slop.armor.api.trim.TrimRules;
 import io.github.virtuouz.slop.armor.api.trim.Trims;
+import io.github.virtuouz.slop.core.api.combat.Immovable;
 import io.github.virtuouz.slop.core.api.effect.Effects;
 import io.github.virtuouz.slop.core.api.gear.effect.Foes;
 import java.util.ArrayList;
@@ -132,9 +133,7 @@ public record LittleDoom(List<Double> blocks, List<Double> seconds) implements T
     }
 
     private static void draw(Pull pull, LivingEntity foe) {
-        if (foe instanceof Player
-                || foe.isPassenger()
-                || io.github.virtuouz.slop.core.api.gear.effect.Effects.isBoss(foe)) {
+        if (foe instanceof Player || foe.isPassenger() || Immovable.is(foe)) {
             return;
         }
         double gives = 1 - foe.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE);

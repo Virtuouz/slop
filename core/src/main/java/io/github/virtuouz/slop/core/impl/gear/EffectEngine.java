@@ -172,10 +172,15 @@ public final class EffectEngine {
     }
 
     public static void damage(ServerPlayer owner, LivingEntity target, float amount) {
+        damage(owner, target, amount, DAMAGE);
+    }
+
+    public static void damage(
+            ServerPlayer owner, LivingEntity target, float amount, ResourceKey<DamageType> type) {
         if (!(amount > 0) || !target.isAlive() || !Harm.allowed(owner, target)) {
             return;
         }
-        DamageSource source = target.damageSources().source(DAMAGE, owner);
+        DamageSource source = target.damageSources().source(type, owner);
         // The hit protection stays as the weapon's own hits left it.
         LivingEntityAccessor access = (LivingEntityAccessor) target;
         int protection = target.invulnerableTime;
