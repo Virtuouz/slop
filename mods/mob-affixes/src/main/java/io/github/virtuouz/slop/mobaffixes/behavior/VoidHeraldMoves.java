@@ -46,35 +46,118 @@ final class VoidHeraldMoves extends MoveSet {
 
     // Where the drawn bodies of the two big bosses hold what a move comes out of, in blocks at
     // their
-    // default sizes: ahead, up, and to its own right.
+    // default sizes: ahead, up, and to its own right. Taken from the animations.
     private static final Spot CLAW =
-            new Spot(-0.2, 2.3, 1.1, new Vec3(1.3, 4.2, 2.45), new Vec3(-0.1, 6.2, 2.65));
+            new Spot(-0.2, 2.3, 1.1, new Vec3(0, 5, 3.3), new Vec3(-1.3, 5.7, 4.3));
     private static final Spot FACE =
-            new Spot(0.6, 2.75, 0, new Vec3(1.85, 4.2, 0.75), new Vec3(1.55, 8.7, 0.5));
+            new Spot(0.6, 2.75, 0, new Vec3(3.35, 3.75, 0.5), new Vec3(4.35, 5.1, 0.35));
     private static final Spot HAND =
-            new Spot(0.8, 2.2, 0, new Vec3(3.5, 3.2, 0.6), new Vec3(3.2, 6.8, 0.75));
+            new Spot(0.8, 2.2, 0, new Vec3(5.6, 2.7, 0.7), new Vec3(6, 4.3, 0.9));
     private static final Spot SCREAM =
-            new Spot(0.3, 2.9, 0, new Vec3(1.55, 4.05, 0), new Vec3(-0.3, 8.2, 0.75));
+            new Spot(0.3, 2.9, 0, new Vec3(0.9, 5.3, 0.55), new Vec3(0.6, 8.2, 0.4));
     // The face while it hides behind its hands.
     private static final Spot BOWED =
-            new Spot(0.3, 2.8, 0, new Vec3(1.8, 1.6, 0.25), new Vec3(2.9, 6.6, 0.4));
+            new Spot(0.3, 2.8, 0, new Vec3(1.1, 0.9, -0.4), new Vec3(3.6, 5, 0));
+    // Where a hand reaches into the dark behind it, and where that hand lets go of an orb.
+    private static final Spot TEAR =
+            new Spot(-0.5, 2.7, 1.1, new Vec3(-0.9, 5, 2.1), new Vec3(-1.2, 8.5, 1.9));
+    private static final Spot THROW =
+            new Spot(-0.5, 2.7, 1.1, new Vec3(1.5, 6, 2), new Vec3(2.4, 8.9, 1.15));
 
     /** A point of the body: for the standing size of the old body, and on the two drawn ones. */
     private record Spot(double ahead, double up, double right, Vec3 netherite, Vec3 netherStar) {
         Vec3 of(Mob mob) {
+            return of(mob, 1, 0);
+        }
+
+        /** The same for the other hand, with side -1, and so many blocks higher. */
+        Vec3 of(Mob mob, int side, double higher) {
             Tier tier = AffixedMobs.get(mob).tier();
             if (!tier.isMiniboss()) {
-                return Aim.point(mob, ahead, up, right);
+                return Aim.point(mob, ahead, up + higher, side * right);
             }
             // Aim.point grows by the scale over SIZE, so these are taken back by the default.
             boolean star = tier == Tier.NETHER_STAR;
             Vec3 at = (star ? netherStar : netherite).scale(SIZE / (star ? 3.1 : 1.8));
-            return Aim.point(mob, at.x, at.y, at.z);
+            return Aim.point(mob, at.x, at.y + higher, side * at.z);
         }
     }
 
-    // Two seconds, as long as the spawn animation.
-    private static final int ARRIVAL_TICKS = 40;
+    /**
+     * How long a warning is, in ticks. The Rift Colossus has to heave, and the Star-Eater takes its
+     * time, so the settings, which are those of the old body, last longer for them.
+     */
+    static int warning(Tier tier, Values values, String setting) {
+        double longer =
+                switch (tier) {
+                    case NETHERITE ->
+                            switch (setting) {
+                                case "swipe_windup_seconds" -> 1.7;
+                                case "sightless_swipe_windup" -> 1.2;
+                                default -> 1;
+                            };
+                    case NETHER_STAR ->
+                            switch (setting) {
+                                case "swipe_windup_seconds" -> 2.3;
+                                case "sightless_swipe_windup" -> 1.4;
+                                case "rift_orbs_windup_seconds" -> 1.3;
+                                case "enrage_windup_seconds" -> 1.4;
+                                // Its size alone makes this one longer.
+                                case "veil_windup_seconds" -> 1.03;
+                                default -> 1.2;
+                            };
+                    default -> 1;
+                };
+        return (int) Math.round(values.ticks(setting) * longer);
+    }
+
+    /** What a swipe does, as a share of its melee damage. Fewer blows, so each is harder. */
+    static double swipeDamage(Tier tier, Values values) {
+        return values.get("swipe_damage")
+                * switch (tier) {
+                    case NETHERITE -> values.get("swipe_netherite_multiplier");
+                    case NETHER_STAR -> values.get("swipe_nether_star_multiplier");
+                    default -> 1;
+                };
+    }
+
+    private static int byTier(Tier tier, int old, int colossus, int starEater) {
+        return switch (tier) {
+            case NETHERITE -> colossus;
+            case NETHER_STAR -> starEater;
+            default -> old;
+        };
+    }
+
+    private static Tier tier(Mob mob) {
+        return AffixedMobs.get(mob).tier();
+    }
+
+    /** A move whose warning and recovery are as long as the animation of the body that does it. */
+    private abstract static class Paced extends Move {
+        private final int colossus;
+        private final int starEater;
+
+        private Paced(String name, int old, int colossus, int starEater) {
+            super(name, old);
+            this.colossus = colossus;
+            this.starEater = starEater;
+        }
+
+        @Override
+        int windUp(Mob mob, Values values) {
+            return warning(tier(mob), values, name() + "_windup_seconds");
+        }
+
+        @Override
+        int recovery(Attack attack) {
+            return switch (tier(attack.mob)) {
+                case NETHERITE -> (int) Math.round(colossus / attack.speed);
+                case NETHER_STAR -> (int) Math.round(starEater / attack.speed);
+                default -> super.recovery(attack);
+            };
+        }
+    }
 
     VoidHeraldMoves() {
         super(
@@ -85,7 +168,7 @@ final class VoidHeraldMoves extends MoveSet {
 
     @Override
     protected int arrivalTicks(Mob mob) {
-        return AffixedMobs.get(mob).tier().isMiniboss() ? ARRIVAL_TICKS : 0;
+        return byTier(tier(mob), 0, 48, 64);
     }
 
     @Override
@@ -117,35 +200,40 @@ final class VoidHeraldMoves extends MoveSet {
     }
 
     /** The long claws rake everything in front of it. */
-    private static final class Swipe extends Move {
+    private static final class Swipe extends Paced {
         private static final int RECOVERY = 13;
+        private static final int COLOSSUS_RECOVERY = 21;
+        private static final int STAR_EATER_RECOVERY = 28;
         // Half its width and half a player's, at today's size.
         private static final double BODIES = 0.63;
 
         private Swipe() {
-            super("swipe", RECOVERY);
+            super("swipe", RECOVERY, COLOSSUS_RECOVERY, STAR_EATER_RECOVERY);
         }
 
         /** Without its eye it swings slower, so that whoever hit it can get away. */
         @Override
         int windUp(Mob mob, Values values) {
             return isSightless(mob)
-                    ? values.ticks("sightless_swipe_windup")
+                    ? warning(tier(mob), values, "sightless_swipe_windup")
                     : super.windUp(mob, values);
         }
 
         /** A slower swing also follows through slower, as the animation does. */
         @Override
         int recovery(Attack attack) {
-            double stretch = attack.windUp * attack.speed / Math.max(1, windUp(attack.values));
+            int usual = warning(tier(attack.mob), attack.values, "swipe_windup_seconds");
+            double stretch = attack.windUp * attack.speed / Math.max(1, usual);
             return (int) Math.round(super.recovery(attack) * Math.max(1, stretch));
         }
 
         /** How long a sweep takes while it is sightless, from start to end. */
-        private static int sightlessTicks(Values values) {
-            int windUp = values.ticks("sightless_swipe_windup");
-            double stretch = (double) windUp / Math.max(1, values.ticks("swipe_windup_seconds"));
-            return windUp + (int) Math.round(RECOVERY * Math.max(1, stretch));
+        private static int sightlessTicks(Tier tier, Values values) {
+            int windUp = warning(tier, values, "sightless_swipe_windup");
+            double stretch =
+                    (double) windUp / Math.max(1, warning(tier, values, "swipe_windup_seconds"));
+            int recovery = byTier(tier, RECOVERY, COLOSSUS_RECOVERY, STAR_EATER_RECOVERY);
+            return windUp + (int) Math.round(recovery * Math.max(1, stretch));
         }
 
         @Override
@@ -165,7 +253,10 @@ final class VoidHeraldMoves extends MoveSet {
 
         @Override
         void warn(Attack attack, int tick) {
-            // The raised claw smokes.
+            // The raised claw smokes. It is on its way up at first.
+            if (tick * 3 < attack.windUp && tier(attack.mob).isMiniboss()) {
+                return;
+            }
             Vec3 claw = CLAW.of(attack.mob);
             Fx.burst(attack.level(), ParticleTypes.REVERSE_PORTAL, claw, 3, 0.15, 0.02);
             Fx.burst(attack.level(), THEME.dust(1.1), claw, 2, 0.2, 0);
@@ -190,7 +281,7 @@ final class VoidHeraldMoves extends MoveSet {
                         && AreaAttacks.inReach(mob, victim, around)
                         && (blind == null || way.length() <= circle)
                         && mob.hasLineOfSight(victim)) {
-                    AreaAttacks.melee(mob, victim, attack.get("damage"));
+                    AreaAttacks.melee(mob, victim, swipeDamage(tier(mob), attack.values));
                 }
             }
             // Three claw marks across the whole arc.
@@ -219,7 +310,7 @@ final class VoidHeraldMoves extends MoveSet {
      * Steps out of the world and back in behind the target, claws first. When enraged it first
      * blinks beside the target, only to throw it off.
      */
-    static final class Veil extends Move {
+    static final class Veil extends Paced {
         private static final int LOCK_TICKS = 14;
         private static final double[] DISTANCES = {2, 1.5, 3};
         private static final int[] HEIGHTS = {0, 1, -1};
@@ -228,7 +319,7 @@ final class VoidHeraldMoves extends MoveSet {
         private static final float[] ASIDE = {90, -90, 40, -40};
 
         private Veil() {
-            super("veil", 16);
+            super("veil", 16, 22, 25);
         }
 
         @Override
@@ -362,6 +453,8 @@ final class VoidHeraldMoves extends MoveSet {
             Vec3 from = mob.position();
             mob.getNavigation().stop();
             mob.teleportTo(spot.x, spot.y, spot.z);
+            // Tells players now, or its claws tear at the old place for up to three ticks.
+            mob.hasImpulse = true;
             vanish((ServerLevel) mob.level(), from, mob.getBbHeight(), 1);
             vanish((ServerLevel) mob.level(), spot, mob.getBbHeight(), 1);
         }
@@ -386,12 +479,13 @@ final class VoidHeraldMoves extends MoveSet {
      * Its head opens like an eye. Whoever looks at it burns, and whoever looks away is safe. A
      * shield is no help: the harm comes in through the eyes.
      */
-    static final class VoidGaze extends Move {
+    static final class VoidGaze extends Paced {
         private static final int HURT_TICKS = 10;
         private static final int TAIL = 14;
+        private static final int STAR_EATER_TAIL = 22;
 
         private VoidGaze() {
-            super("void_gaze", TAIL);
+            super("void_gaze", TAIL, TAIL, STAR_EATER_TAIL);
         }
 
         @Override
@@ -401,7 +495,7 @@ final class VoidHeraldMoves extends MoveSet {
 
         @Override
         int recovery(Attack attack) {
-            return attack.ticks("seconds") + TAIL;
+            return attack.ticks("seconds") + super.recovery(attack);
         }
 
         /** The eye keeps turning to them, so that looking away is the only way out. */
@@ -542,13 +636,13 @@ final class VoidHeraldMoves extends MoveSet {
      * Marks a place near its target and opens a hole there that drags them in and then falls shut.
      * The tugs come apart, so someone sprinting away wins ground between them.
      */
-    static final class VoidPull extends Move {
+    static final class VoidPull extends Paced {
         private static final int LOCK_TICKS = 10;
         private static final float[] TURNS = {0, 180, 90, -90};
         private static final int DEEPEST_DROP = 4;
 
         private VoidPull() {
-            super("void_pull", 16);
+            super("void_pull", 16, 22, 26);
         }
 
         @Override
@@ -760,11 +854,11 @@ final class VoidHeraldMoves extends MoveSet {
     }
 
     /** Small tears open behind its shoulders and orbs drift out of them after the target. */
-    private static final class RiftOrbs extends Move {
+    private static final class RiftOrbs extends Paced {
         private static final int RECOVERY = 40;
 
         private RiftOrbs() {
-            super("rift_orbs", RECOVERY);
+            super("rift_orbs", RECOVERY, RECOVERY, 48);
         }
 
         @Override
@@ -783,14 +877,14 @@ final class VoidHeraldMoves extends MoveSet {
         }
 
         private static Vec3 tear(Mob mob, int index) {
-            // Left and right in turn, each a little higher.
-            double right = index % 2 == 0 ? 1.1 : -1.1;
-            return Aim.point(mob, -0.5, 2.7 + (index / 2) * 0.45, right);
+            // Right and left in turn, each a little higher.
+            return TEAR.of(mob, index % 2 == 0 ? 1 : -1, (index / 2) * 0.45);
         }
 
         @Override
         int recovery(Attack attack) {
-            return Math.max(RECOVERY, (count(attack) - 1) * interval(attack) + 8);
+            int last = (count(attack) - 1) * interval(attack);
+            return Math.max(super.recovery(attack), last + byTier(tier(attack.mob), 8, 16, 24));
         }
 
         @Override
@@ -843,7 +937,7 @@ final class VoidHeraldMoves extends MoveSet {
 
         private static void launch(Attack attack, int index) {
             Mob mob = attack.mob;
-            Vec3 from = tear(mob, index);
+            Vec3 from = THROW.of(mob, index % 2 == 0 ? 1 : -1, (index / 2) * 0.45);
             // Shared, each player gets theirs in turn.
             List<LivingEntity> players = attack.shared();
             LivingEntity meant =
@@ -923,6 +1017,16 @@ final class VoidHeraldMoves extends MoveSet {
         }
 
         @Override
+        int windUp(Mob mob, Values values) {
+            return warning(tier(mob), values, "enrage_windup_seconds");
+        }
+
+        @Override
+        int recovery(Attack attack) {
+            return byTier(tier(attack.mob), super.recovery(attack), 30, 32);
+        }
+
+        @Override
         void warn(Attack attack, int tick) {
             super.warn(attack, tick);
             Vec3 head = SCREAM.of(attack.mob);
@@ -964,8 +1068,6 @@ final class VoidHeraldMoves extends MoveSet {
     static final class Sightless extends Exposure {
         // How long a noise keeps its claim against another maker's that is no louder.
         private static final int HOLD_TICKS = 20;
-        private static final int OPENING_TICKS = 20;
-        private static final int SEAL_TICKS = 16;
         private static final int STUCK_TICKS = 30;
         private static final double EYE_HEIGHT = 2.8;
         private static final Fx.Theme BLACK = new Fx.Theme(0x050208, 0x000000);
@@ -1007,6 +1109,11 @@ final class VoidHeraldMoves extends MoveSet {
         @Nullable private Vec3 walkingTo;
         @Nullable private LivingEntity before;
 
+        /** How long the eye takes to open again. */
+        private int opening() {
+            return byTier(tier(mob), 20, 26, 40);
+        }
+
         /** Where the noise it follows came from, or null while it has heard none. */
         @Nullable
         Vec3 heard() {
@@ -1037,7 +1144,7 @@ final class VoidHeraldMoves extends MoveSet {
             listenToPlayers(); // what they were doing, so that the next tick can tell
             fresh.clear();
 
-            play("eye_seals", SEAL_TICKS / 2, SEAL_TICKS);
+            play("eye_seals", byTier(tier(mob), 8, 12, 18), byTier(tier(mob), 16, 24, 36));
             loop("sightless");
             glow(0.05F);
             Vec3 eye = eye();
@@ -1056,12 +1163,13 @@ final class VoidHeraldMoves extends MoveSet {
             choose();
             fresh.clear();
             showSealedEye(age);
-            if (remaining() <= OPENING_TICKS) {
+            if (remaining() <= opening()) {
                 open();
                 return;
             }
             showRipples(age);
-            if (!MoveSet.isAttacking(mob)) {
+            // Not while its hands are still on the way to its face.
+            if (!MoveSet.isAttacking(mob) && age >= byTier(tier(mob), 0, 24, 36)) {
                 hunt(age);
             }
         }
@@ -1130,7 +1238,7 @@ final class VoidHeraldMoves extends MoveSet {
             following = noise;
             followedAt = age();
             // More noise from the same place is worth another sweep, once the last is over.
-            if (elsewhere || age() - sweptAt > Swipe.sightlessTicks(values)) {
+            if (elsewhere || age() - sweptAt > Swipe.sightlessTicks(tier(mob), values)) {
                 swept = false;
             }
             if (!elsewhere) {
@@ -1262,7 +1370,7 @@ final class VoidHeraldMoves extends MoveSet {
             stand("sightless");
             face(spot);
             // None is started that would still run when the eye begins to open.
-            if (remaining() > OPENING_TICKS + Swipe.sightlessTicks(values)
+            if (remaining() > opening() + Swipe.sightlessTicks(tier(mob), values)
                     && useBasic("swipe", null)) {
                 swept = true;
                 sweptAt = age;
@@ -1277,8 +1385,8 @@ final class VoidHeraldMoves extends MoveSet {
 
         /** The warning that it will see again: it stops and turns to the nearest player. */
         private void open() {
-            if (remaining() == OPENING_TICKS) {
-                play("eye_opens", OPENING_TICKS - 4, OPENING_TICKS);
+            if (remaining() == opening()) {
+                play("eye_opens", byTier(tier(mob), 16, 22, 24), opening());
                 Fx.sound(level(), eye(), SoundEvents.ENDERMAN_STARE, 3, 1.2);
                 Fx.sound(level(), eye(), SoundEvents.PORTAL_TRIGGER, 0.6, 1.8);
             }
@@ -1292,7 +1400,7 @@ final class VoidHeraldMoves extends MoveSet {
             }
             // A slit that widens.
             Vec3 eye = eye();
-            double open = 1 - (double) remaining() / OPENING_TICKS;
+            double open = 1 - (double) remaining() / opening();
             Vec3 side = Fx.side(Vec3.directionFromRotation(0, mob.getYRot()));
             for (int i = -3; i <= 3; i++) {
                 double along = i / 3.0;
@@ -1309,7 +1417,7 @@ final class VoidHeraldMoves extends MoveSet {
          * lingers and would hide the whole head.
          */
         private void showSealedEye(int age) {
-            if (remaining() <= OPENING_TICKS) {
+            if (remaining() <= opening()) {
                 return;
             }
             if (age % 2 == 0) {

@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.weapons.impl.data;
 
+import com.mojang.serialization.DataResult;
 import io.github.virtuouz.slop.core.api.gear.EffectData;
 import io.github.virtuouz.slop.core.api.gear.GearSource;
 import io.github.virtuouz.slop.core.api.gear.GemData;
@@ -35,6 +36,7 @@ public final class WeaponRegistries {
     public static final ResourceKey<Registry<Loaded<PowerCurve>>> CURVES = key("power_curve");
     public static final ResourceKey<Registry<Loaded<EffectData>>> EFFECTS = key("effect");
 
+    public static final ResourceKey<Registry<Loaded<EffectData>>> SPELLS = key("spell");
     public static final ResourceKey<Registry<Loaded<GemData>>> GEMS = key("gem");
 
     public static final ResourceKey<Registry<Loaded<Named>>> NAMED = key("named");
@@ -58,6 +60,14 @@ public final class WeaponRegistries {
         DynamicRegistries.registerSynced(RARITIES, Loaded.codec(Rarity.CODEC));
         DynamicRegistries.registerSynced(CURVES, Loaded.codec(CurveData.CODEC));
         DynamicRegistries.registerSynced(EFFECTS, Loaded.codec(EffectData.CODEC));
+        DynamicRegistries.registerSynced(
+                SPELLS,
+                Loaded.codec(
+                        EffectData.CODEC.validate(spell ->
+                                spell.free() && spell.trigger().isPresent()
+                                        ? DataResult.success(spell)
+                                        : DataResult.error(
+                                                () -> "A spell needs a trigger and no price"))));
         DynamicRegistries.registerSynced(GEMS, Loaded.codec(GemData.CODEC));
         DynamicRegistries.registerSynced(NAMED, Loaded.codec(Named.CODEC));
         DynamicRegistries.registerSynced(SIZES, Loaded.codec(WeaponSize.CODEC));
@@ -115,6 +125,7 @@ public final class WeaponRegistries {
         Loaded.report(registries, RARITIES, problems);
         Loaded.report(registries, CURVES, problems);
         Loaded.report(registries, EFFECTS, problems);
+        Loaded.report(registries, SPELLS, problems);
         Loaded.report(registries, GEMS, problems);
         Loaded.report(registries, NAMED, problems);
         Loaded.report(registries, SIZES, problems);

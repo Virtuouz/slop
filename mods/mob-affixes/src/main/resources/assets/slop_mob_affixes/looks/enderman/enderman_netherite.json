@@ -2,19 +2,22 @@
   "size": 1.8,
   "shadow": 1.7,
   "strikes": {
-    "swipe": 0.5,
+    "swipe": 0.85,
+    "sightless_swipe": 0.85,
     "veil": 1.5,
     "void_pull": 1.5,
     "void_gaze": 1.5,
     "rift_orbs": 1,
+    "rift_orbs_enraged": 1,
     "enrage": 1,
-    "eye_seals": 0.4,
-    "eye_opens": 0.8,
-    "spawn": 2
+    "eye_seals": 0.6,
+    "eye_opens": 1.1,
+    "spawn": 2.4
   },
   "speeds": {
     "walk": 4.5,
-    "run": 8.75
+    "run": 8.75,
+    "sightless_walk": 4.5
   },
   "tracking": {
     "bone": "look",
@@ -61,5 +64,17 @@
     "eye_seals": [],
     "eye_opens": [],
     "spawn": []
-  }
+  },
+  "hurt": {
+    "to_end": true
+  },
+  "death": {
+    "red_ticks": 10
+  },
+  "own_recovery": [
+    "void_gaze",
+    "rift_orbs",
+    "rift_orbs_enraged",
+    "enrage"
+  ]
 }

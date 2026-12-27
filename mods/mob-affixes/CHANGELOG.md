@@ -1,5 +1,15 @@
 # Unreleased
 
+- The Rift Colossus and the Star-Eater move anew from head to foot. The Colossus takes hold of the air and
+  tears it with its back and hips, the Star-Eater moves in long, slow curves. Their claws are announced for
+  longer, 0.85 s and 1.15 s instead of 0.5 s, and hit harder for it: through Protection IV on Netherite they
+  take as much each second as before. The Star-Eater gives longer warnings for its other attacks too.
+  Both take their time to die: 3.8 s and 4.7 s instead of 1 s.
+  New settings: `swipe_netherite_multiplier` and `swipe_nether_star_multiplier`.
+- For makers of packs: `data/<namespace>/slop_death_ticks/<mob>.json` sets how long a dead mob of each
+  tier stays, and three new fields of a look's settings file change its reaction to a hit, how long a
+  dying body is red and the speed after a strike. See [art/TIERS.md](art/TIERS.md). The two enderman
+  bosses use them.
 - With Slop Fortune, the chances of tiers follow how well the players nearby are equipped. Without it they stay as
   before. Needs Slop Core 0.49.0.
 - With Slop Combat, a hit bends the head, chest and arms of mobs with a model of their own.
@@ -27,6 +37,9 @@
 - For makers of packs: `data/<namespace>/slop_death_ticks/<mob>.json` sets how long a dead mob of each
   tier stays, and three new fields of a look's settings file change its reaction to a hit, how long a
   dying body is red and the speed after a strike. See [art/TIERS.md](art/TIERS.md).
+- The Netherite and Nether Star creepers, zombies and skeletons also show their reaction to a hit
+  while they walk. Their legs go on walking. For makers of packs: every look with `hurt.to_end` does so, and
+  `hurt.steady` and `hurt.planted` name the bones that stay with the walk.
 - The custom models of Netherite and Nether Star bosses flash red about half as strongly on a hit.
 - Slop Biomes can raise or lower the share of elites at a spawn site, also for individual
   families. Without it the chances stay as before. Needs Slop Core 0.37.0.
