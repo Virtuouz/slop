@@ -23,6 +23,9 @@ final class Shaping {
     /** How far beyond the shaped land the rock is closed against fluids. */
     private static final int SEALED = 4;
 
+    /** The furthest that land is shaped, whatever the rim. Chunks further out aren't asked. */
+    private static final int WIDEST = 27;
+
     /** Fluids above the place would run down on it from this far out. */
     private static final int DRIPS = 8;
 
@@ -51,7 +54,8 @@ final class Shaping {
 
     /** How far out from the place anything is drawn. */
     static int reach(Relief relief) {
-        return (int) Math.ceil(relief.rim() * 1.35) + SEALED + 1;
+        double wide = relief.rim() * 1.35;
+        return (int) Math.ceil(relief.closed() ? wide : Math.min(WIDEST, wide * 1.35)) + SEALED + 1;
     }
 
     private void draw() {
@@ -74,6 +78,11 @@ final class Shaping {
         double wide = relief.rim() * (0.75 + 0.6 * noise(x, z, 11, 1));
         int base = floor(inX, inZ);
         double land = relief.groundAt(x, z) - 1;
+        if (!relief.closed()) {
+            // A high hillside is cut back further, so that no quarry wall is left.
+            double high = Math.max(0, Math.min(1, (land - base) / 30));
+            wide = Math.min(WIDEST, wide * (1 + 0.35 * high));
+        }
         if (d > wide) {
             if (d <= wide + SEALED) {
                 int over = base + vault(inX, inZ, base) + SEALED;
@@ -124,7 +133,7 @@ final class Shaping {
             return (int) Math.round(base - 0.3 * d - Math.abs(rough));
         }
         // Near its end the slope turns steeper, up to a wall or down over an edge.
-        double steep = Math.max(0, d - 0.7 * wide) * 2.2;
+        double steep = Math.max(0, d - 0.6 * wide) * (0.8 + 2.4 * noise(x, z, 7, 8));
         double low = base - slope - steep;
         double high = base + slope + steep;
         return (int) Math.round(Math.max(low, Math.min(high, land)));
