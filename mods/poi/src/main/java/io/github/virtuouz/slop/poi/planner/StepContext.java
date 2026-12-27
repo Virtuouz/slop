@@ -1,7 +1,9 @@
 package io.github.virtuouz.slop.poi.planner;
 
+import io.github.virtuouz.slop.poi.planner.plan.Grounds;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Random;
 
 /** What one step can see and write. It can only touch what the step said it would. */
@@ -34,6 +36,12 @@ public final class StepContext {
 
     public Site site() {
         return site;
+    }
+
+    /** The yards and walls between the buildings, if a step before this one made any. */
+    @SuppressWarnings("unchecked") // put stores only the key's type
+    public Optional<Grounds> grounds() {
+        return (Optional<Grounds>) values.getOrDefault(Key.GROUNDS, Optional.empty());
     }
 
     /** New random numbers for this step and attempt. Ask once and keep it. */

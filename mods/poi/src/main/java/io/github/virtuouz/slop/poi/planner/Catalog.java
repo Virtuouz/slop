@@ -3,6 +3,7 @@ package io.github.virtuouz.slop.poi.planner;
 import io.github.virtuouz.slop.poi.planner.data.Check;
 import io.github.virtuouz.slop.poi.planner.data.History;
 import io.github.virtuouz.slop.poi.planner.data.Inside;
+import io.github.virtuouz.slop.poi.planner.data.Parts;
 import io.github.virtuouz.slop.poi.planner.data.Piece;
 import io.github.virtuouz.slop.poi.planner.data.Poi;
 import io.github.virtuouz.slop.poi.planner.data.Purpose;
@@ -42,6 +43,7 @@ public final class Catalog {
     public static final String HISTORY = "history";
     public static final String SHAPE = "shape";
     public static final String PIECE = "piece";
+    public static final String PARTS = "parts";
 
     /** The piece that gives a goal room without one its chest. */
     static final String CHEST_PIECE = "slop_poi:chest";
@@ -55,7 +57,20 @@ public final class Catalog {
             Map<String, History> histories,
             Map<String, Shape> shapes,
             Map<String, Set<String>> roomTags,
-            Map<String, Piece> pieces) {}
+            Map<String, Piece> pieces,
+            Map<String, Parts> parts) {
+        public Files(
+                Map<String, Poi> pois,
+                Map<String, Purpose> purposes,
+                Map<String, RoomType> rooms,
+                Map<String, Style> styles,
+                Map<String, History> histories,
+                Map<String, Shape> shapes,
+                Map<String, Set<String>> roomTags,
+                Map<String, Piece> pieces) {
+            this(pois, purposes, rooms, styles, histories, shapes, roomTags, pieces, Map.of());
+        }
+    }
 
     /**
      * What the game has.
@@ -162,28 +177,94 @@ public final class Catalog {
                         problems.add(new Problem(POI, id, field + ": none is left", true));
                         return;
                     }
-                    recipes.put(
-                            id,
-                            recipe(
-                                    id,
-                                    new Poi(
-                                            poi.purpose(),
-                                            ofStyle,
-                                            ofHistory,
-                                            poi.site(),
-                                            poi.size(),
-                                            poi.rarity(),
-                                            poi.floors(),
-                                            poi.maxMobs()),
-                                    purpose,
-                                    rooms,
-                                    files.roomTags(),
-                                    files.shapes().get(purpose.shape()),
-                                    styles,
-                                    histories,
-                                    files.pieces()));
+                    Function<Purpose, Recipe> building =
+                            of ->
+                                    recipe(
+                                            id,
+                                            poi.choosing(ofStyle, ofHistory),
+                                            of,
+                                            rooms,
+                                            files.roomTags(),
+                                            files.shapes().get(of.shape()),
+                                            styles,
+                                            histories,
+                                            files.pieces());
+                    Recipe single = building.apply(purpose);
+                    if (poi.parts().isEmpty()) {
+                        recipes.put(id, single);
+                        return;
+                    }
+                    Parts parts = files.parts().get(poi.parts().get());
+                    String missing = missing(poi, parts, purposes, rooms);
+                    if (missing != null) {
+                        problems.add(new Problem(POI, id, "parts: " + missing, true));
+                        return;
+                    }
+                    Map<String, Recipe> of = new LinkedHashMap<>();
+                    parts.parts()
+                            .forEach((name, part) ->
+                                    of.put(name, building.apply(purposes.get(part.purpose()))));
+                    recipes.put(id, large(single, parts, of, rooms, files));
                 });
         return new Catalog(recipes, problems);
+    }
+
+    /** What the parts file names that isn't there, or null. */
+    private static String missing(
+            Poi poi, Parts parts, Map<String, Purpose> purposes, Map<String, RoomType> rooms) {
+        if (parts == null) {
+            return "there is no " + poi.parts().orElseThrow();
+        }
+        for (Map.Entry<String, Parts.Part> part : parts.parts().entrySet()) {
+            if (!purposes.containsKey(part.getValue().purpose())) {
+                return part.getKey() + ": there is no purpose " + part.getValue().purpose();
+            }
+        }
+        for (String room : openRooms(parts)) {
+            if (!rooms.containsKey(room)) {
+                return "there is no room " + room;
+            }
+        }
+        return null;
+    }
+
+    private static Set<String> openRooms(Parts parts) {
+        Set<String> open = new TreeSet<>(Set.of(parts.yard().room()));
+        parts.wall().flatMap(Parts.Wall::walk).ifPresent(open::add);
+        parts.parts().values().forEach(part -> part.top().ifPresent(open::add));
+        return open;
+    }
+
+    /** The recipe of a whole place of parts: all rooms of its parts, its yard and its wall. */
+    private static Recipe large(
+            Recipe single,
+            Parts parts,
+            Map<String, Recipe> of,
+            Map<String, RoomType> rooms,
+            Files files) {
+        Map<String, RoomType> all = new TreeMap<>();
+        of.values().forEach(part -> all.putAll(part.rooms()));
+        openRooms(parts).forEach(room -> all.put(room, rooms.get(room)));
+        Map<String, Set<String>> tags = new TreeMap<>();
+        files.roomTags()
+                .forEach((tag, members) -> {
+                    Set<String> here = new TreeSet<>(members);
+                    here.retainAll(all.keySet());
+                    if (!here.isEmpty()) {
+                        tags.put(tag, here);
+                    }
+                });
+        return new Recipe(
+                single.id(),
+                single.poi(),
+                single.purpose(),
+                single.shape(),
+                Collections.unmodifiableMap(all),
+                Collections.unmodifiableMap(tags),
+                single.styles(),
+                single.histories(),
+                ofRooms(all, files.pieces()),
+                Optional.of(new Recipe.Assembly(parts, Collections.unmodifiableMap(of))));
     }
 
     private static SortedMap<String, Style> styles(

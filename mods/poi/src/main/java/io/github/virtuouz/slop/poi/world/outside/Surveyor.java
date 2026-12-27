@@ -3,6 +3,7 @@ package io.github.virtuouz.slop.poi.world.outside;
 import io.github.virtuouz.slop.poi.planner.Recipe;
 import io.github.virtuouz.slop.poi.planner.Site;
 import io.github.virtuouz.slop.poi.planner.plan.Plan;
+import io.github.virtuouz.slop.poi.site.Relief;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import java.util.ArrayList;
 import java.util.List;
@@ -24,6 +25,12 @@ import net.minecraft.world.level.levelgen.RandomState;
 public final class Surveyor {
     /** The most blocks a path goes out from the door. */
     static final int LONGEST = 24;
+
+    /**
+     * Beyond the land that is shaped around a large place. With its end it is as far as chunks are
+     * asked to build.
+     */
+    static final int LONGEST_OF_LARGE = 27;
 
     private static final int SHORTEST = 6;
 
@@ -95,7 +102,20 @@ public final class Surveyor {
      */
     public static Setting survey(
             Land land, Recipe recipe, Site site, Plan plan, BiPredicate<Integer, Integer> reach) {
-        return new Surveyor(land).survey(recipe, site, plan, reach);
+        return survey(land, recipe, site, plan, Optional.empty(), reach);
+    }
+
+    /**
+     * @param relief the land around a place of parts, if it was measured
+     */
+    public static Setting survey(
+            Land land,
+            Recipe recipe,
+            Site site,
+            Plan plan,
+            Optional<Relief> relief,
+            BiPredicate<Integer, Integer> reach) {
+        return new Surveyor(land).survey(recipe, site, plan, reach).withRelief(relief);
     }
 
     private Setting survey(
@@ -117,7 +137,8 @@ public final class Surveyor {
         Optional<Integer> up = Optional.empty();
         Way way = Way.of(plan);
         if (way != null && !site.kind().equals(UNDERGROUND)) {
-            path(way, site.kind().equals(BELOW_CEILING), reach, path, lined);
+            int longest = plan.grounds().isPresent() ? LONGEST_OF_LARGE : LONGEST;
+            path(way, site.kind().equals(BELOW_CEILING), longest, reach, path, lined);
         } else if (way != null && shaft(recipe)) {
             up = up(way, reach);
         }
@@ -130,6 +151,7 @@ public final class Surveyor {
                 path,
                 lined,
                 up,
+                Optional.empty(),
                 Optional.empty());
     }
 
@@ -142,13 +164,16 @@ public final class Surveyor {
     private void path(
             Way way,
             boolean ceiling,
+            int longest,
             BiPredicate<Integer, Integer> reach,
             List<Integer> path,
             List<Integer> lined) {
         int feet = way.y();
         int met = 0;
         int sea = land.sea();
-        for (int away = 1; away <= LONGEST && met < 2; away++) {
+        // The land that is shaped around a large place is left behind first.
+        int enough = longest > LONGEST ? 5 : 2;
+        for (int away = 1; away <= longest && met < enough; away++) {
             int x = way.x(away, 0);
             int z = way.z(away, 0);
             // The end goes on for some blocks more.
