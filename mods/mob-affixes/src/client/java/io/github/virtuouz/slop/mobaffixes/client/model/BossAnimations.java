@@ -4,6 +4,7 @@ import io.github.virtuouz.slop.mobaffixes.behavior.Behaviors;
 import io.github.virtuouz.slop.mobaffixes.client.Footsteps;
 import io.github.virtuouz.slop.mobaffixes.client.VisibleBosses;
 import io.github.virtuouz.slop.mobaffixes.miniboss.BossPoses;
+import io.github.virtuouz.slop.mobaffixes.mob.HurtReaction;
 import io.github.virtuouz.slop.mobaffixes.mob.MoveClock;
 import io.github.virtuouz.slop.mobaffixes.mob.Pace;
 import java.util.HashMap;
@@ -68,7 +69,10 @@ final class BossAnimations implements GeoReplacedEntity {
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
         controllers.add(new Body(this));
-        controllers.add(new AnimationController<>(this, "hurt", BLEND_TICKS, this::hurt));
+        // One that plays to its end moves the whole body, so the body's controller has it.
+        if (!look.motion().hurtToEnd()) {
+            controllers.add(new AnimationController<>(this, "hurt", BLEND_TICKS, this::hurt));
+        }
         MobStates.register(controllers, this, look, model);
     }
 
@@ -84,9 +88,9 @@ final class BossAnimations implements GeoReplacedEntity {
         // Whether it plays a move, whose time comes from the server's and not from GeckoLib.
         private boolean moving;
         private boolean blended;
-        private int shrugUntil;
         private boolean skull;
         private final MoveClock clock = new MoveClock();
+        private final HurtReaction reaction = new HurtReaction();
         private Entity walker;
         private double moveSpeed;
         // What turns GeckoLib's time into ticks since the move began.
@@ -128,18 +132,24 @@ final class BossAnimations implements GeoReplacedEntity {
         private void time(
                 AnimationState<BossAnimations> state,
                 Entity entity,
-                float strikeAt,
+                LookSpec look,
+                String move,
                 boolean resized) {
-            double strike = strikeAt * 20;
-            float passed = VisibleBosses.passed(entity, state.getPartialTick());
-            // Changed wind-up times stretch the animation, so the strike still fits the damage.
-            moveSpeed = strike / VisibleBosses.windUpTicks(entity);
-            moveOffset = passed - state.getAnimationTick();
+            double strike = look.strikes().get(move) * 20;
+            MoveClock.Timing timing =
+                    MoveClock.timing(
+                            VisibleBosses.passed(entity, state.getPartialTick()),
+                            strike,
+                            VisibleBosses.windUpTicks(entity),
+                            look.motion().ownRecovery().contains(move));
+            moveSpeed = timing.speed();
+            moveOffset = timing.passed() - state.getAnimationTick();
             if (!moving) {
                 blended =
                         !down
                                 && !resized
-                                && MoveClock.blends(passed, moveSpeed, strike, BLEND_TICKS);
+                                && MoveClock.blends(
+                                        timing.passed(), moveSpeed, strike, BLEND_TICKS);
                 clock.start(strike, blended);
                 moving = true;
             }
@@ -206,31 +216,40 @@ final class BossAnimations implements GeoReplacedEntity {
             body.transitionLength(0);
         }
         RawAnimation move = pose == null ? null : moves.get(pose.move());
-        if (move != null && model.has(this, pose.move())) {
+        boolean ordered = move != null && model.has(this, pose.move());
+        String loop = pose == null ? "" : pose.loop();
+        boolean looping = !loop.isEmpty() && model.has(this, loop);
+        boolean reacts =
+                look.motion().hurtToEnd()
+                        && entity instanceof LivingEntity hurt
+                        && model.has(this, "hurt")
+                        && body.reaction.plays(
+                                hurt.hurtTime,
+                                !ordered
+                                        && (!looping || look.motion().hurtLoops().contains(loop))
+                                        && !state.isMoving()
+                                        && !MobStates.is(entity, "climbing"),
+                                HURT.equals(body.getCurrentRawAnimation())
+                                        && body.hasAnimationFinished());
+        if (ordered) {
             if (pose.serial() != body.lastSerial) {
                 body.lastSerial = pose.serial();
                 body.moving = false;
                 state.getController().forceAnimationReset();
             }
-            body.shrugUntil = 0;
-            body.time(state, entity, look.strikes().get(pose.move()), resized);
+            body.time(state, entity, look, pose.move(), resized);
             return state.setAndContinue(move);
         }
         body.moving = false;
-        String loop = pose == null ? "" : pose.loop();
-        if (!loop.isEmpty() && model.has(this, loop)) {
-            return state.setAndContinue(
-                    loops.computeIfAbsent(loop, name -> RawAnimation.begin().thenLoop(name)));
-        }
-        // The shoulder carries the blow past the red flash. An order always takes priority.
-        if (skeletonBoss && entity instanceof LivingEntity living && model.has(this, "hurt")) {
-            if (living.hurtTime > 0 && living.tickCount >= body.shrugUntil) {
-                body.shrugUntil = living.tickCount + 22;
+        if (reacts) {
+            if (body.reaction.begins()) {
                 body.forceAnimationReset();
             }
-            if (living.tickCount < body.shrugUntil) {
-                return state.setAndContinue(HURT);
-            }
+            return state.setAndContinue(HURT);
+        }
+        if (looping) {
+            return state.setAndContinue(
+                    loops.computeIfAbsent(loop, name -> RawAnimation.begin().thenLoop(name)));
         }
         RawAnimation doing = MobStates.doing(entity, state.isMoving(), this, look, model);
         if (doing != null) {
@@ -254,7 +273,6 @@ final class BossAnimations implements GeoReplacedEntity {
         Entity entity = state.getData(DataTickets.ENTITY);
         BossPoses.Pose pose = entity == null ? null : VisibleBosses.pose(entity);
         if (entity instanceof LivingEntity living
-                && !skeletonBoss
                 && living.hurtTime > 0
                 && !living.isDeadOrDying()
                 && model.has(this, "hurt")

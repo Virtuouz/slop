@@ -6,8 +6,8 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import io.github.virtuouz.slop.mobaffixes.SlopMobAffixes;
 import io.github.virtuouz.slop.mobaffixes.behavior.Behaviors;
-import io.github.virtuouz.slop.mobaffixes.keyword.Keywords;
 import io.github.virtuouz.slop.mobaffixes.mob.AffixedMobs;
+import io.github.virtuouz.slop.mobaffixes.mob.DeathTicks;
 import io.github.virtuouz.slop.mobaffixes.mob.MobAffixes;
 import io.github.virtuouz.slop.mobaffixes.mob.Sizes;
 import io.github.virtuouz.slop.mobaffixes.mob.Tier;
@@ -58,13 +58,10 @@ abstract class LivingEntityMixin {
                 size.fixed());
     }
 
-    // Two ticks to blend, 72 to fall and settle, four for the last frame.
+    /** Only when the body goes. Loot and experience came with the killing blow. */
     @ModifyExpressionValue(method = "tickDeath", at = @At(value = "CONSTANT", args = "intValue=20"))
-    private int slop_mob_affixes$lastBones(int ticks) {
-        if ((Object) this instanceof Mob mob && AffixedMobs.get(mob).has(Keywords.BONE_SOVEREIGN)) {
-            return 78;
-        }
-        return ticks;
+    private int slop_mob_affixes$stayUntilFallen(int ticks) {
+        return (Object) this instanceof Mob mob ? DeathTicks.of(mob, ticks) : ticks;
     }
 
     /** Fabric can only cancel damage, not change it. */
