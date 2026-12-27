@@ -1,13 +1,17 @@
 package io.github.virtuouz.slop.combat.impl.move.engine;
 
 import io.github.virtuouz.slop.combat.api.Steering;
+import io.github.virtuouz.slop.combat.impl.move.Beat;
 import io.github.virtuouz.slop.combat.impl.move.Contact;
 import io.github.virtuouz.slop.combat.impl.move.End;
 import io.github.virtuouz.slop.combat.impl.move.Field;
 import io.github.virtuouz.slop.combat.impl.move.Footing;
 import io.github.virtuouz.slop.combat.impl.move.Graph;
+import io.github.virtuouz.slop.combat.impl.move.Room;
 import io.github.virtuouz.slop.combat.impl.move.Run;
+import io.github.virtuouz.slop.combat.impl.move.Stand;
 import io.github.virtuouz.slop.combat.impl.move.hit.Sweep;
+import io.github.virtuouz.slop.combat.impl.move.travel.Leap;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
@@ -30,6 +34,9 @@ public final class Course {
 
         /** Returns whether it hurt. */
         boolean strike(Run run, Graph.Blow blow, Contact contact);
+
+        /** See {@link io.github.virtuouz.slop.combat.impl.move.Fighter#beat}. */
+        default void beat(Run run, Beat beat, String name) {}
     }
 
     private final int attacker;
@@ -43,6 +50,9 @@ public final class Course {
     private double rollAt = Double.POSITIVE_INFINITY;
     // A thrown weapon met a block: it hurts nobody any more.
     private boolean blocked;
+    // Whether this node already looked if its loose weapon has room, or its leap.
+    private boolean freed;
+    private boolean looked;
     private final Set<String> struck = new HashSet<>();
     private final Set<Integer> victims = new HashSet<>();
 
@@ -91,6 +101,19 @@ public final class Course {
         }
     }
 
+    /**
+     * Before the body moves in a tick: a leap that takes off in it looks where it can go.
+     *
+     * @param stand where the body stands
+     */
+    public void look(Stand stand, Room room, long tick) {
+        Graph.Flight flight = run.part().flight().orElse(null);
+        if (end == null && !looked && flight != null && run.time(flight.launch()) < tick) {
+            looked = true;
+            run = run.reaching(Leap.reach(run, stand, room, Math.max(tick - 1, run.start())));
+        }
+    }
+
     /** One tick, after the body has moved. Returns whom the blades met, in order. */
     public List<Contact> tick(Footing footing, Field field, Striker striker) {
         List<Contact> met = new ArrayList<>();
@@ -104,6 +127,11 @@ public final class Course {
             boolean flies = run.part().flight().isPresent();
             double until = Math.min(now, Math.min(rollAt, flies ? now : run.end()));
             if (until > at) {
+                release(footing, field, until);
+                beats(striker, at, until);
+                if (end != null) {
+                    break;
+                }
                 sweep(footing, field, striker, at, until, met);
                 at = until;
             }
@@ -117,13 +145,16 @@ public final class Course {
                     case LANDED -> {
                         run = run.landed(run.part().flight().orElseThrow().to(), now);
                         blocked = false;
+                        looked = false;
+                        freed = false;
+                        striker.beat(run, Beat.NODE, run.node());
                     }
                     case MISSED -> stop(End.FELL);
                     case FLYING -> {}
                 }
                 break;
             } else if (at >= run.end()) {
-                follow();
+                follow(striker);
             } else {
                 break;
             }
@@ -131,7 +162,7 @@ public final class Course {
         return met;
     }
 
-    private void follow() {
+    private void follow(Striker striker) {
         Run next =
                 pressed == null
                         ? null
@@ -143,8 +174,56 @@ public final class Course {
         pressed = null;
         run = next;
         blocked = false;
+        looked = false;
+        freed = false;
         struck.clear();
         victims.clear();
+        striker.beat(run, Beat.NODE, run.node());
+    }
+
+    /** Before a weapon leaves the hand: from where, or whether it can at all. */
+    private void release(Footing footing, Field field, double until) {
+        Graph.Throw thrown = run.part().thrown().orElse(null);
+        if (thrown == null) {
+            return;
+        }
+        if (thrown.lock().isPresent()) {
+            double lock = run.time(thrown.lock().get());
+            if (run.lock() == null && lock <= until) {
+                run = run.locked(footing.at(lock));
+            }
+        } else if (!freed && run.time(thrown.leave()) <= until) {
+            freed = true;
+            if (!Sweep.free(run, thrown, footing, field)) {
+                run = run.kept();
+            }
+        }
+    }
+
+    private void beats(Striker striker, double from, double until) {
+        record Due(double time, Beat beat, String name) {}
+        List<Due> due = new ArrayList<>();
+        run.part()
+                .thrown()
+                .filter(thrown -> !run.held())
+                .ifPresent(thrown -> {
+                    due.add(new Due(run.time(thrown.leave()), Beat.LEAVE, thrown.track()));
+                    due.add(new Due(run.time(thrown.back()), Beat.BACK, thrown.track()));
+                });
+        for (Graph.Blow blow : run.part().blows()) {
+            due.add(new Due(run.time(blow.at().first()), Beat.STRIKE, blow.id()));
+        }
+        due.sort(Comparator.comparingDouble(Due::time));
+        for (Due next : due) {
+            // A weapon may come back at the very end of its node, everything else begins something.
+            boolean now =
+                    next.beat == Beat.BACK
+                            ? next.time > from && next.time <= until
+                            : next.time >= from && next.time < until;
+            if (now && end == null) {
+                striker.beat(run, next.beat, next.name);
+            }
+        }
     }
 
     private void sweep(
@@ -156,11 +235,8 @@ public final class Course {
             List<Contact> met) {
         Graph.Node node = run.part();
         double flying = until;
-        if (node.thrown().isPresent()) {
+        if (node.thrown().isPresent() && node.thrown().get().lock().isPresent()) {
             Graph.Throw thrown = node.thrown().get();
-            if (run.lock() == null && run.time(thrown.lock()) <= until) {
-                run = run.locked(footing.at(run.time(thrown.lock())));
-            }
             if (!blocked) {
                 flying = Sweep.stopped(run, thrown, footing, from, until, field);
                 blocked = flying < until;
@@ -171,8 +247,8 @@ public final class Course {
         List<Contact> found = new ArrayList<>();
         for (Graph.Blow blow : node.blows()) {
             double begin = Math.max(from, run.time(blow.at().first()));
-            boolean thrown = node.thrown().filter(t -> t.track().equals(blow.track())).isPresent();
-            double stop = Math.min(thrown ? flying : until, run.time(blow.at().end()));
+            boolean flies = run.plan().flies(node, blow.track());
+            double stop = Math.min(flies ? flying : until, run.time(blow.at().end()));
             if (begin < stop) {
                 found.addAll(
                         Sweep.find(

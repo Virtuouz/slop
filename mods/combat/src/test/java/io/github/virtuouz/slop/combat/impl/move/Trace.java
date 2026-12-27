@@ -9,6 +9,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.JsonOps;
 import io.github.virtuouz.slop.combat.api.Steering;
 import io.github.virtuouz.slop.combat.impl.move.engine.Course;
+import io.github.virtuouz.slop.combat.impl.move.travel.Leap;
 import io.github.virtuouz.slop.combat.impl.move.travel.Travel;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -17,6 +18,7 @@ import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.OptionalDouble;
 import java.util.Set;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.AABB;
@@ -123,11 +125,14 @@ final class Trace {
                         from,
                         held(list("held")));
         double start = number("start", 0);
-        Run begun = Run.begin(1, plan(move), ask, start).orElse(null);
+        Run begun =
+                Run.begin(1, plan(move), ask, start, run -> Leap.room(run, stand(), room()))
+                        .orElse(null);
         JsonObject result = new JsonObject();
         JsonArray nodes = new JsonArray();
         JsonArray presses = new JsonArray();
         JsonArray contacts = new JsonArray();
+        JsonArray beats = new JsonArray();
         if (begun == null) {
             result.addProperty("end", "refused");
             return result;
@@ -143,7 +148,7 @@ final class Trace {
             }
         }
         double look = number("yaw", 0);
-        Stand stand = new Stand(Vec3.ZERO, number("facing", look), number("pitch", 0));
+        Stand stand = stand();
         double floor = 0;
         for (long tick = (long) Math.floor(start) + 1; course.end() == null; tick++) {
             for (JsonElement press : list("press")) {
@@ -162,19 +167,22 @@ final class Trace {
             if (number("roll", -1) == tick) {
                 course.roll(tick);
             }
+            course.look(stand, room(), tick);
             Run run = course.run();
             Vec3 feet = stand.feet().add(Travel.wanted(run, stand, tick));
             if (run.part().flight().isPresent()
                     && tick > run.time(run.part().flight().get().launch())) {
                 floor = number("drop", 0);
             }
-            boolean ground = feet.y <= floor + 1.0E-9;
+            // What it comes down on: a block below, or the floor.
+            double under = Math.max(floor, top(feet, stand.feet().y));
+            boolean ground = feet.y <= under + 1.0E-9;
             Stand to =
                     Travel.turned(
                             run,
                             stand,
                             new Stand(
-                                    new Vec3(feet.x, Math.max(floor, feet.y), feet.z),
+                                    new Vec3(feet.x, Math.max(under, feet.y), feet.z),
                                     look,
                                     number("pitch", 0)),
                             tick);
@@ -192,6 +200,11 @@ final class Trace {
                         @Override
                         public boolean strike(Run asked, Graph.Blow blow, Contact contact) {
                             return !guards.contains(contact.victim());
+                        }
+
+                        @Override
+                        public void beat(Run asked, Beat beat, String name) {
+                            beats.add(row(now, beat.name().toLowerCase(Locale.ROOT) + " " + name));
                         }
                     };
             for (Contact contact : course.tick(footing, field, striker)) {
@@ -213,6 +226,9 @@ final class Trace {
         if (!presses.isEmpty()) {
             result.add("presses", presses);
         }
+        if (file.has("beats")) {
+            result.add("beats", beats);
+        }
         if (file.has("stands")) {
             JsonArray feet = new JsonArray();
             feet.add(round(stand.feet().x));
@@ -223,6 +239,54 @@ final class Trace {
             result.addProperty("facing", round(stand.yaw()));
         }
         return result;
+    }
+
+    private Stand stand() {
+        return new Stand(Vec3.ZERO, number("facing", number("yaw", 0)), number("pitch", 0));
+    }
+
+    private static AABB body(Vec3 feet) {
+        return AABB.ofSize(feet.add(0, 0.9, 0), 0.6, 1.8, 0.6).deflate(1.0E-6);
+    }
+
+    /** The top of the highest block under a body, seen from so high, or nothing. */
+    private double top(Vec3 feet, double from) {
+        double top = Double.NEGATIVE_INFINITY;
+        for (JsonElement wall : list("walls")) {
+            JsonArray w = wall.getAsJsonArray();
+            AABB block = new AABB(place(w.get(0)), place(w.get(1)));
+            AABB body = body(new Vec3(feet.x, block.minY, feet.z));
+            if (block.maxY <= from + 1.0E-9 && body.intersects(block)) {
+                top = Math.max(top, block.maxY);
+            }
+        }
+        return top;
+    }
+
+    /** Before the leap. That the floor drops later is what the body can't see coming. */
+    private Room room() {
+        return new Room() {
+            @Override
+            public boolean fits(Vec3 feet) {
+                for (JsonElement wall : list("walls")) {
+                    JsonArray w = wall.getAsJsonArray();
+                    if (body(feet).intersects(new AABB(place(w.get(0)), place(w.get(1))))) {
+                        return false;
+                    }
+                }
+                return true;
+            }
+
+            @Override
+            public OptionalDouble ground(Vec3 feet, double deep) {
+                // From "ends" on there is no floor any more.
+                double floor = feet.z - 0.3 < number("ends", 1000) ? 0 : Double.NEGATIVE_INFINITY;
+                double top = Math.max(floor, top(feet, feet.y));
+                return top >= feet.y - deep - 1.0E-9
+                        ? OptionalDouble.of(top)
+                        : OptionalDouble.empty();
+            }
+        };
     }
 
     private Field field(List<JsonObject> targets, long tick) {

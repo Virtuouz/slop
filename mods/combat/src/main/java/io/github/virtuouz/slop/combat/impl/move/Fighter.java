@@ -20,6 +20,13 @@ public interface Fighter {
      */
     boolean strike(Run run, Graph.Blow blow, Contact contact, Entity victim);
 
+    /**
+     * For sounds and the like. Comes in the tick it happens in, before that part's hits.
+     *
+     * @param name the node, the blow or the thrown weapon's track
+     */
+    default void beat(Run run, Beat beat, String name) {}
+
     /** Called once, however it ended. */
     default void over(Run run, End end) {}
 }

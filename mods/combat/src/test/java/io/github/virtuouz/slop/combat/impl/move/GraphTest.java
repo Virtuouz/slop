@@ -18,7 +18,8 @@ import org.junit.jupiter.api.Test;
 
 /** The files of moves and paths, and what is said about a wrong one. */
 class GraphTest {
-    private static final List<String> MOVES = List.of("pair", "leap", "return", "phrase");
+    private static final List<String> MOVES =
+            List.of("pair", "leap", "return", "phrase", "ring", "giant", "slam", "steps");
 
     private static <D, T> T roundTrip(DynamicOps<D> ops, Codec<T> codec, T value) {
         return codec.parse(ops, codec.encodeStart(ops, value).getOrThrow()).getOrThrow();
@@ -71,6 +72,12 @@ class GraphTest {
         wrong("leap", "{\"least\":1.6}", "{\"swing\":10}", "can't follow a weapon's speed");
         wrong("phrase", "\"back\":[[0,0,0,0]", "\"back\":[[0,0,0,1]", "steer: step: must begin");
         wrong("phrase", "\"steer\":{\"forward\"", "\"steer\":{\"up\"", "must be forward, back");
+        wrong(
+                "slam",
+                "\"to\":\"flip\"",
+                "\"to\":\"smash\"",
+                "leap leads to smash, which has no flight");
+        wrong("leap", "[0,5,8]", "[0,6,8]", "turn: must end before the launch");
         wrong("return", "\"back\":58", "\"back\":20", "must lock, leave and come back");
         wrong("return", "\"at\":[43,57]", "\"at\":[43,60]", "back must lie between");
     }

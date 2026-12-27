@@ -64,6 +64,17 @@ public record Plan(ResourceLocation id, Graph graph, Map<String, BladePath> path
                                 + " has no track "
                                 + node.thrown().get().track());
             }
+            if (node.thrown().isPresent()
+                    && node.thrown().get().lock().isEmpty()
+                    && !path.tracks().containsKey(node.thrown().get().hand().track())) {
+                return DataResult.error(() ->
+                        where
+                                + "throw: "
+                                + node.clip()
+                                + " has no track "
+                                + node.thrown().get().hand().track()
+                                + ", for when a wall is in the way");
+            }
             paths.put(entry.getKey(), path);
         }
         return DataResult.success(new Plan(id, graph, Map.copyOf(paths)));
@@ -81,11 +92,18 @@ public record Plan(ResourceLocation id, Graph graph, Map<String, BladePath> path
         return graph.edges().get(blow.edge());
     }
 
+    /** Whether a track belongs to a weapon that flies on its own, away from the body. */
+    public boolean flies(Graph.Node node, String track) {
+        return node.thrown()
+                .filter(thrown -> thrown.lock().isPresent() && thrown.track().equals(track))
+                .isPresent();
+    }
+
     /** Whose weapon a blow is done with. Anything that isn't a hand's counts as the main one's. */
     public Graph.Side side(Graph.Node node, Graph.Blow blow) {
         if (node.thrown().isPresent() && node.thrown().get().track().equals(blow.track())) {
             return node.thrown().get().hand();
         }
-        return blow.track().equals("off") ? Graph.Side.OFF : Graph.Side.MAIN;
+        return blow.track().equals(Graph.Side.OFF.track()) ? Graph.Side.OFF : Graph.Side.MAIN;
     }
 }

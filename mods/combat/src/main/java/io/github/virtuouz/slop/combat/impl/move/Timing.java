@@ -62,6 +62,25 @@ public record Timing(List<Double> file, List<Double> real) {
         return new Timing(List.copyOf(file), List.copyOf(real));
     }
 
+    /**
+     * The same after an early landing: it begins so many ticks before the node and has caught up a
+     * tick later. Everything that goes by this clock then passes faster, and nothing is left out.
+     */
+    Timing behind(double ticks) {
+        if (ticks <= 0) {
+            return this;
+        }
+        List<Double> file = new ArrayList<>(List.of(-ticks, file(1)));
+        List<Double> real = new ArrayList<>(List.of(0.0, 1.0));
+        for (int i = 0; i < this.real.size(); i++) {
+            if (this.real.get(i) > 1) {
+                file.add(this.file.get(i));
+                real.add(this.real.get(i));
+            }
+        }
+        return new Timing(List.copyOf(file), List.copyOf(real));
+    }
+
     private static double strike(double length, double factor) {
         return Math.min(length * factor, Math.max(length, LONGEST_STRIKE));
     }

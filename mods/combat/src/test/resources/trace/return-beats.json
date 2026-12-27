@@ -1,0 +1,12 @@
+{
+  "about": "When the weapon leaves and comes back, and when its blows begin.",
+  "move": "return",
+  "speed": 1,
+  "beats": true,
+  "expect": {
+    "end": [76, "done"],
+    "nodes": [[0, "cast"]],
+    "contacts": [],
+    "beats": [[23, "leave reaper"], [24, "strike out"], [44, "strike back"], [58, "back reaper"]]
+  }
+}

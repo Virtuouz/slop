@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.combat.impl.move.engine;
 
 import io.github.virtuouz.slop.combat.api.Steering;
 import io.github.virtuouz.slop.combat.impl.move.Ask;
+import io.github.virtuouz.slop.combat.impl.move.Beat;
 import io.github.virtuouz.slop.combat.impl.move.Contact;
 import io.github.virtuouz.slop.combat.impl.move.End;
 import io.github.virtuouz.slop.combat.impl.move.Fighter;
@@ -11,8 +12,10 @@ import io.github.virtuouz.slop.combat.impl.move.MoveData;
 import io.github.virtuouz.slop.combat.impl.move.Run;
 import io.github.virtuouz.slop.combat.impl.move.Stand;
 import io.github.virtuouz.slop.combat.impl.move.hit.WorldField;
+import io.github.virtuouz.slop.combat.impl.move.travel.Leap;
 import io.github.virtuouz.slop.combat.impl.move.travel.Sync;
 import io.github.virtuouz.slop.combat.impl.move.travel.Travel;
+import io.github.virtuouz.slop.combat.impl.move.travel.WorldRoom;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -23,6 +26,7 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.Level;
 
 /**
  * All moves that run on the server. Each tick, in this order: whether it goes on, the movement,
@@ -41,17 +45,25 @@ public final class Engine {
     private static final class Active implements Course.Striker {
         final Fighter fighter;
         final Course course;
+        final Level level;
         Stand stand;
 
         Active(Fighter fighter, Run run) {
             this.fighter = fighter;
             course = new Course(fighter.body().getId(), run);
             stand = Travel.stand(fighter.body());
+            level = fighter.body().level();
         }
 
         @Override
         public boolean able(Run run) {
-            return Engine.able(fighter, run);
+            // Places in another dimension have nothing to do with those here.
+            return fighter.body().level() == level && Engine.able(fighter, run);
+        }
+
+        @Override
+        public void beat(Run run, Beat beat, String name) {
+            fighter.beat(run, beat, name);
         }
 
         @Override
@@ -86,19 +98,35 @@ public final class Engine {
         if (body.level().isClientSide() || ACTIVE.containsKey(body.getUUID())) {
             return Optional.empty();
         }
-        Optional<Run> run =
-                MoveData.plan(body.level().registryAccess(), ask.move())
-                        .flatMap(plan -> Run.begin(action, plan, ask, now(body)))
-                        .filter(begun -> able(fighter, begun));
-        run.ifPresent(begun -> {
-            Active active = new Active(fighter, begun);
-            ACTIVE.put(body.getUUID(), active);
-            Sync.changed(
-                    fighter,
-                    begun,
-                    new Footing(now(body), active.stand, active.stand, body.onGround()));
-        });
-        return run;
+        return MoveData.plan(body.level().registryAccess(), ask.move())
+                .flatMap(plan ->
+                        Run.begin(
+                                action,
+                                plan,
+                                ask,
+                                now(body),
+                                run -> Leap.room(run, Travel.stand(body), new WorldRoom(body))))
+                .filter(begun -> start(fighter, begun));
+    }
+
+    /**
+     * Goes on where a move ended a moment ago: with what {@link Rules#link} made of its last run.
+     *
+     * @return false if one runs already or the fighter can't
+     */
+    public static boolean start(Fighter fighter, Run run) {
+        LivingEntity body = fighter.body();
+        if (body.level().isClientSide()
+                || ACTIVE.containsKey(body.getUUID())
+                || !able(fighter, run)) {
+            return false;
+        }
+        Active active = new Active(fighter, run);
+        ACTIVE.put(body.getUUID(), active);
+        Sync.changed(
+                fighter, run, new Footing(now(body), active.stand, active.stand, body.onGround()));
+        fighter.beat(run, Beat.NODE, run.node());
+        return true;
     }
 
     /** What this body does now. */
@@ -138,18 +166,22 @@ public final class Engine {
                 continue;
             }
             Run before = active.course.run();
-            if (!able(active.fighter, before)) {
+            if (!active.able(before)) {
                 active.course.stop(End.STOPPED);
                 finish(active);
                 continue;
             }
-            Footing footing = Travel.move(body, before, active.stand, now(body));
+            active.course.look(Travel.stand(body), new WorldRoom(body), now(body));
+            Footing footing = Travel.move(body, active.course.run(), active.stand, now(body));
             active.stand = footing.to();
             active.course.tick(footing, new WorldField(active.fighter), active);
             Run after = active.course.run();
             if (active.course.end() != null) {
                 finish(active);
-            } else if (after.start() != before.start() || after.lock() != before.lock()) {
+            } else if (after.start() != before.start()
+                    || after.lock() != before.lock()
+                    || after.far() != before.far()
+                    || after.held() != before.held()) {
                 Sync.changed(active.fighter, after, footing);
             }
         }

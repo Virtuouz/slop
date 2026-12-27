@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.combat.impl.move.creature;
 
 import io.github.virtuouz.slop.combat.api.Steering;
 import io.github.virtuouz.slop.combat.impl.move.Ask;
+import io.github.virtuouz.slop.combat.impl.move.Beat;
 import io.github.virtuouz.slop.combat.impl.move.Contact;
 import io.github.virtuouz.slop.combat.impl.move.End;
 import io.github.virtuouz.slop.combat.impl.move.Fighter;
@@ -63,6 +64,16 @@ public final class CreatureMoves implements MoveDriver.Engine {
             return doer.strike(
                     new MoveDriver.Strike(
                             victim, blow.id(), blow.damage(), blow.stagger(), contact.place()));
+        }
+
+        @Override
+        public void beat(Run run, Beat beat, String name) {
+            switch (beat) {
+                case NODE -> doer.begins(name);
+                case STRIKE -> doer.strikes(name);
+                case LEAVE -> doer.leaves(name);
+                case BACK -> doer.returns(name);
+            }
         }
 
         @Override

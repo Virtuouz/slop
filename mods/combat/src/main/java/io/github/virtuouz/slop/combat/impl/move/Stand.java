@@ -13,19 +13,17 @@ import org.joml.Vector3d;
  * @param pitch how far down
  */
 public record Stand(Vec3 feet, double yaw, double pitch) {
-    /** Blades follow the look up and down around the shoulders, so many blocks above the feet. */
-    public static final double SHOULDERS = 1.23;
-
     /**
      * A place in the world.
      *
      * @param p from the feet: x to the left, y up, z forward
      * @param tilt how far the node lets blades follow the look up and down
+     * @param shoulders so many blocks above the feet they turn around for that
      */
-    public Vec3 world(Vector3d p, double tilt) {
+    public Vec3 world(Vector3d p, double tilt, double shoulders) {
         double down = Math.toRadians(Math.clamp(pitch, -tilt, tilt));
-        double up = p.y - SHOULDERS;
-        double y = SHOULDERS + up * Math.cos(down) - p.z * Math.sin(down);
+        double up = p.y - shoulders;
+        double y = shoulders + up * Math.cos(down) - p.z * Math.sin(down);
         double z = p.z * Math.cos(down) + up * Math.sin(down);
         double turn = Math.toRadians(yaw);
         double sin = Math.sin(turn);

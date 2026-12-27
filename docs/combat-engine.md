@@ -20,7 +20,7 @@ Everything is in `mods/combat`. Packages are below `io.github.virtuouz.slop.comb
 | Blade | From the middle of the fist, +z along the blade. A butt end is an edge with z below 0 |
 | Time in files | Ticks of the node's own clock. Fractions are fine everywhere |
 | Time in the game | The server's ticks as `double`. Tick `n` covers the time from `n - 1` to `n` |
-| Look up and down | Blades turn around the shoulders, 1.23 blocks up, by the look's pitch, up to the node's `tilt` |
+| Look up and down | Blades turn around the shoulders (`shoulders`) by the look's pitch, up to the node's `tilt` |
 
 Nothing in the engine is random. If something ever has to be, its seed goes into the trace.
 
@@ -31,8 +31,9 @@ Nothing in the engine is random. If something ever has to be, its seed goes into
 | Field | Meaning |
 |---|---|
 | `clock` | `{"swing": 12.5}`: so many of the file's ticks are one swing at the weapon's speed. `{"least": 1.6}`: the game's ticks, but at least so many swings in all. Left out: the game's ticks |
-| `ways` | Where it begins; the first that fits. `from`: `ground`, `sprint`, `air`, `roll`, `perfect_block`, or left out for always. `to`: a node. `step`: instead of the node's |
+| `ways` | Where it begins; the first that fits. `from`: `ground`, `sprint`, `air`, `roll`, `perfect_block`, `leap` (see below), or left out for always. `to`: a node. `step`: instead of the node's |
 | `edges` | Names for what cuts: 2 to 9 points |
+| `shoulders` | How high above the feet, 1.23 if left out as for a player. A tall boss needs its own |
 | `keep` | Ticks after a node's end in which its links still count, 10 if left out |
 | `nodes` | By name, see below |
 
@@ -49,11 +50,26 @@ A way in that stands for the second click is a node of its own whose link leads 
 | `step` | `[tick, x, y, z]`, how far from the start. Several stages and steps back are fine |
 | `steer` | Other steps for `forward`, `back`, `left`, `right`, by the key held at the press. No key, or one that isn't there: `step` |
 | `links` | `on` (`light`, `heavy`), `if` (`hurt`: this action hurt somebody), `to` |
-| `flight` | `launch`, `land` (first and last tick), `to`: the node that a landing leads into |
-| `throw` | `track`, `hand`, `lock`, `leave`, `back`: a weapon that flies. From `lock` on its path stays where the body stood then |
+| `flight` | `launch`, `land` (first and last tick), `to`: the node that a landing leads into. See below |
+| `throw` | `track`, `hand`, `leave`, `back`, and maybe `lock`: a weapon that leaves the hand. See below |
 | `blows` | `id` (once in the file), `at` (`[first, end]`), `track`, `edge`, `radius`, `damage` (a factor), `stagger` (points), `interrupts`, `cue` |
 
 `data/<pack>/slop_combat/path/<id>.json` is the blade path: keys `[tick, x, y, z, qx, qy, qz, qw]` for `main`, `off` and things of their own. `assets/<pack>/slop_combat/clip/<id>.clip` is the drawn body, without blades. The compiler writes both from one glTF, see [art](../mods/combat/art/README.md).
+
+**Two kinds of throw.** Both have a path of their own (`track`), and the blows on it lie between `leave` and `back`.
+
+- **With `lock`** it flies away. From that tick on its path stays where the body stood then and is shown as a warning. It stops at the first block.
+- **Without `lock`** it only turns loose near the hands and goes with the body and its step. No weapon's phrase does that; it is there for later abilities. As it leaves, the engine looks once whether a block is in its way. If so, it stays in the hand (`Run.held`): the blows then follow the hand's own path, `main` or `off`, so that path must have the same turns in it. A wall between the eyes and a victim protects as with any blow.
+
+`Run.track` picks the right path, so sweep, picture and trail agree. As soon as the run ends, by a roll, a guard or a hit, the weapon is in the hand again.
+
+**Leaps.** A node with a `flight` moves by its `step`, also up and down. The engine finds out by itself what no file has to say:
+
+- **May it begin?** A way in with `"from": "leap"` needs firm ground, no water or lava, and air above the leap's own path for the whole body. Put a move on the ground after it as the next way, or nothing begins. A wall or a drop ahead is no reason against a leap.
+- **How far?** In the tick of the take-off it looks again (`Leap.reach`). If something is in the way, or no safe ground is where it would land, it gets shorter, as high as before: down to the last place where it can land, or on the spot if there is none (`Run.far`). Ground counts if the step reaches down to it by the last `land` tick, so a step that ends 1.5 lower may leap down 1.5. That is why `turn` must end before the launch.
+- **Landing late:** draw the flight up to the last `land` tick, with the blade waiting.
+- **Landing early:** the next node begins at once. If both nodes are parts of **one clip**, with the landing's `from` after the flight, the blade doesn't jump: within one tick it runs through what is left of the flight and the first tick of the landing (`Run.behind`). The node's clock is below 0 until its own first tick comes. So its blow is swept whole, only faster, and what the blade passes before that hurts nobody. Sweep, trail and weapon follow by themselves. The body jumps in shape, so area 4 blends it over that tick. With two clips the blade jumps too, and area 4 blends both.
+- **Not landing** by the last `land` tick, or too early: the move is over (`FELL`), and the body falls.
 
 Graphs and paths are read as the world starts and sent to players. A wrong file is named in the log with the place and the reason, and left out.
 
@@ -69,7 +85,10 @@ Graphs and paths are read as the world starts and sent to players. A wrong file 
 8. **Balance.** With `clock.swing`, the damage of a whole phrase is worth its time within 2 %, and that of each node within a quarter. The log says so if not. A pair's bonus isn't in the file.
 9. **Order in a tick:** may it go on, movement, hits by time and then by entity number, what comes next.
 10. **Delay.** The server looks back up to 4 ticks, only for creatures. Never for players or bosses.
-11. **The server decides.** A player's game sends presses and keys, never a move, a place or a hit.
+11. **Steps are whole.** The next node begins in the middle of a tick. That tick still moves by the old one, and the next tick makes up for it (`Travel.wanted`). So a phrase goes exactly as far as its steps say. A player's game must count the same way. A node takes longer than a tick.
+12. **Put elsewhere.** If a body got more than 2 blocks further in a tick than its speed explains, the tick begins at the new place: nobody in between is struck, and the move goes on. In another dimension, or after death, the move ends (`STOPPED`).
+13. **The ended move.** A link still counts `keep` ticks after the end, but the engine forgets a run that is over. **Area 1 remembers it**, in `PlayerMoves`: the last run and its end, as `Fighter.over` gives them. After `DONE` a press goes through `Rules.link` and then `Engine.start(fighter, run)`, and otherwise begins anew with `Ask`. The action number goes on either way. Anything but `DONE`, another weapon or a roll forgets it. Area 3 remembers nothing: it sends what `Sync` is told.
+14. **The server decides.** A player's game sends presses and keys, never a move, a place or a hit.
 
 ## Types
 
@@ -83,16 +102,20 @@ In `impl.move`, all immutable:
 | `Ask` | A wish for a move: ID, speed, length of each hand's edge, mirrored, what is true of the body, keys held |
 | `Run` | A running move. `Run.world` and `Run.edge` say where a blade is in the world |
 | `Stand`, `Footing` | Where a body stands and aims; what the server accepted for one tick |
-| `Target`, `Field` | A victim's box over a tick; what a sweep asks of the world |
+| `Target`, `Field`, `Room` | A victim's box over a tick; what a sweep and what a leap ask of the world |
 | `Contact` | Who, which action, blow and hand, when, whom, where |
 | `Fighter` | Whoever does a move. The engine asks it and tells it |
 | `End` | Why it is over |
+| `Beat` | What happens by the clock alone: a node or a blow begins, a weapon leaves or comes back |
+| `Seen` | A run as a player's game sees it, with the last 10 ticks for trails |
 
-`impl.move.net`: `InputMessage` to the server; `RunMessage`, `EndMessage`, `ContactMessage` back. `impl.clip.Clip`: the drawn body and the own view. In the core: `MoveDriver` for bosses and creatures, `HitShare` for effects.
+`impl.move.net`: `InputMessage` to the server; `RunMessage`, `EndMessage`, `ContactMessage` back. `impl.clip.Clip`: the drawn body and the own view. In the core: `MoveDriver` for bosses and creatures, `MoveView` for their picture, `HitShare` for effects.
+
+**A boss's picture.** `MoveView.of(entity)` gives a boss's client code the move, the node, its tick, the times of its blows and throw, and `at(track, point, time)`: where a point is in the world, also a little in the past and across two nodes. A trail samples it at least 32 times a turn, not once a frame. It is empty without Slop Combat. On the server `MoveDriver.Doer` hears of `begins`, `strikes`, `leaves` and `returns`, for sounds and particles.
 
 ## Test traces
 
-`mods/combat/src/test/resources/trace/*.json`, played by `TraceTest`. A trace says what happens (`move`, `speed`, `from`, `held`, `press`, `roll`, `targets`, `walls`, `drop` of the floor after take-off, `yaw` and `pitch` of the look, `facing`, `stands` to ask where the feet end up) and exactly what must come of it: `nodes` with their start, `contacts` as `[tick, blow, hand, victim, time]`, `end`. Tick, blow, hand and victim must match to the letter, the time within 0.05.
+`mods/combat/src/test/resources/trace/*.json`, played by `TraceTest`. A trace says what happens (`move`, `speed`, `from`, `held`, `press`, `roll`, `targets`, `walls`, `drop` of the floor after take-off, `yaw` and `pitch` of the look, `facing`, `stands` to ask where the feet end up, `ends` for where the floor ends, `beats` to ask what the clock did) and exactly what must come of it: `nodes` with their start, `contacts` as `[tick, blow, hand, victim, time]`, `end`. Tick, blow, hand and victim must match to the letter, the time within 0.05.
 
 Never change what an existing trace expects. New ones are welcome. Whoever replaces a stub or the sweep plays all of them through the new code too.
 
@@ -105,21 +128,21 @@ Everybody may **call** the types above and what the table names. A file belongs 
 | 1 | **Engine** | `impl.move.engine`; `AttackKey`, `SwingTimer`, `Swings`, `ClientSwings`, `Rolls`; `impl.data`, `Moveset`, `DualEntry` | `Sweep`, `Travel.move`, `Sync`, `PlayerStrikes` | Damage, movement, messages |
 | 2 | **Hits** | `impl.move.hit`; `Targets`, `Blocks`, `StaggerBars`, `PlayerMixin`, `HandSwap`, `Dual`; effects in the core by share | `Past.target`, `HitShare` | Clock and links |
 | 3 | **Movement and network** | `impl.move.travel`, `client.move`; `Steps`, `ClientSteps`, `StepMotion`, movement mixins, `MoveMessages`, `JoinCheck` | `Rules`, `PlayerMoves.input`, `Engine.of` | Fields of the messages, damage |
-| 4 | **Clips and poses** | `impl.clip` except `Clip`; `impl.pose`, `client.pose`, `art/bake.py` | `ClientRuns.of`, `Run.world` | Paths: a pose follows them, never the other way round |
-| 5 | **Effects and reactions** | new `client.effect`; its textures and sounds | `ClientRuns.of`, `ClientRuns.onContact`, `Run.edge` | Poses, server code |
+| 4 | **Clips and poses** | `impl.clip` except `Clip`; `impl.pose`, `client.pose`, `art/bake.py` | `ClientRuns.of`, `Seen.at` | Paths: a pose follows them, never the other way round |
+| 5 | **Effects and reactions** | new `client.effect`; its textures and sounds | `ClientRuns.of`, `ClientRuns.onContact`, `Seen.at` | Poses, server code |
 | 6 | **Camera and lock** | new `client.camera`; `RollCameraMixin` | `ClientRuns.of` | Facing of blows: it turns the player's look, and `turn` limits the rest |
-| 7 | **Bosses and creatures** | `impl.move.creature`; attacks in `mods/bosses` and `mods/mob-affixes` | the core's `MoveDriver` | `slop_combat` from other mods |
+| 7 | **Bosses and creatures** | `impl.move.creature`; attacks in `mods/bosses` and `mods/mob-affixes` | the core's `MoveDriver` and `MoveView` | `slop_combat` from other mods |
 
 Shared by all: `SlopCombat`, `SlopCombatClient`, the mixin lists, `ClientSettings`, `CHANGELOG.md`. Add lines for your area, change nobody else's.
 
-**What is a stub now:** `PlayerMoves.input` (1) refuses everything. `PlayerStrikes.strike` (2) hurts nobody. `Past.target` (3) looks at now. `Sync` (3) sends nothing, and nothing fills `ClientRuns` (3). `Travel` (3) moves creatures only, without stopping at ledges and crowds.
+**What is a stub now:** `PlayerMoves.input` (1) refuses everything. `PlayerStrikes.strike` (2) hurts nobody. `Past.target` (3) looks at now. `Sync` (3) sends nothing, and nothing calls `ClientRuns.set` and `end` (3), so `MoveView` is empty until then. `Travel` (3) moves creatures only, without stopping at ledges and crowds. `WorldRoom` (3) looks at blocks and fluids before a leap, but not at who stands there: a leap must never land in somebody.
 
 ## Done when
 
 1. **Engine.** Movesets and pairs can name a move for light and heavy with an optional field, and old files work as before. A player with such a weapon plays a combo from the keys, with ways in, steering, holding, stamina, slowdown and full combo rewards. A press that led nowhere (`Course.unspent`) begins anew. Swapping, dying, leaving and being held end a move.
 2. **Hits.** Player's blows do damage per hand, with enchantments, wear, guard, perfect block, roll, stagger and `interrupts` (never bosses). `CombatSignals.HIT` comes once per blow and victim, and effects count by share, with a test that two kinds with the same damage over time set off the same. Parts of a dragon count as one body. 30 fighters are measured.
 3. **Movement and network.** A player's step runs on the server through normal collision, stops at ledges, walls, crowds and at the enemy, and is predicted without jerks at 0, 100 and 200 ms. Leaps and landings follow the ground. Messages are numbered, limited in size and rate; tests cover forged, repeated, late and missing ones. Looking back works as in rule 10. Who comes late sees the running move.
-4. **Clips and poses.** A clip plays in both views, blends in from any pose and out through `rest`. While a node runs, fist and weapon lie on `Run.world` within a pixel. Held back, the first frame of the heavy move is the pose. Left-handed, slim, sneaking, armored and unarmed cases look right. Without a clip the usual body follows the path.
-5. **Effects and reactions.** Trails follow `Run.edge` between frames. Sparks and the short hold come only from a `ContactMessage` that hurt. All of it has settings. Under 1 ms a frame with 30 fighters, measured.
+4. **Clips and poses.** A clip plays in both views, blends in from any pose and out through `rest`. While a node runs, fist and weapon lie on `Seen.at` within a pixel. While a weapon is loose, it lies on its own path and the closed fists on the hand's. Held back, the first frame of the heavy move is the pose. Left-handed, slim, sneaking, armored and unarmed cases look right. Without a clip the usual body follows the path.
+5. **Effects and reactions.** Trails follow `Seen.at` between frames. Sparks and the short hold come only from a `ContactMessage` that hurt. All of it has settings. Under 1 ms a frame with 30 fighters, measured.
 6. **Camera and lock.** Optional, first person stays complete. The lock picks, keeps and lets go of an enemy, never works through walls, and turns a blow no further than `turn` allows.
 7. **Bosses and creatures.** Aveline's flight runs as a move, hurts out and back at most once each, shows its way in time and cleans up after death, a restart and a player leaving. Without Slop Combat she does her own attack.

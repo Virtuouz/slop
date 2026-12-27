@@ -1,0 +1,14 @@
+{
+  "about": "Three nodes that begin in the middle of a tick and step from their first moment: 0.5, 0.4 and 0.3 forward, all of it.",
+  "move": "steps",
+  "speed": 1.6,
+  "press": [[11, "light"], [24, "light"]],
+  "stands": true,
+  "expect": {
+    "end": [38, "done"],
+    "nodes": [[0, "one"], [12.5, "two"], [25, "three"]],
+    "contacts": [],
+    "presses": [true, true],
+    "stands": [0.25, 1.2]
+  }
+}

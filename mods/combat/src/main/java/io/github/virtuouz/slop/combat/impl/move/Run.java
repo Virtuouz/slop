@@ -4,6 +4,7 @@ import io.github.virtuouz.slop.combat.api.Steering;
 import io.github.virtuouz.slop.combat.api.StepWay;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Predicate;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3d;
@@ -19,8 +20,13 @@ import org.joml.Vector3d;
  * @param steered which of the node's steps the player chose, or none
  * @param start when the node began
  * @param before how long the action took before this node
+ * @param behind how many ticks of the clip a landing came too soon. They are made up for within a
+ *     tick
  * @param timing the node's clock
  * @param lock where the body stood as a thrown weapon was locked, or null
+ * @param held whether a wall kept a weapon in the hand that was to leave it: its blows are done
+ *     with the hand's own path
+ * @param far how much of its way a leap goes, from 0 to 1: less if a wall or a drop is ahead
  * @param hurt whether this action has hurt anybody
  */
 public record Run(
@@ -32,17 +38,30 @@ public record Run(
         StepWay steered,
         double start,
         double before,
+        double behind,
         Timing timing,
         @Nullable Stand lock,
+        boolean held,
+        double far,
         boolean hurt) {
-    /** By the first way in whose condition holds, or empty. */
-    public static Optional<Run> begin(int action, Plan plan, Ask ask, double start) {
+    /**
+     * By the first way in whose condition holds, or empty.
+     *
+     * @param leaps whether there is room for the leap that a run would begin with
+     */
+    public static Optional<Run> begin(
+            int action, Plan plan, Ask ask, double start, Predicate<Run> leaps) {
         List<Graph.WayIn> ways = plan.graph().ways();
         for (int i = 0; i < ways.size(); i++) {
             Graph.WayIn way = ways.get(i);
-            if (way.from().isEmpty() || ask.from().contains(way.from().get())) {
+            Graph.From from = way.from().orElse(null);
+            boolean leap = from == Graph.From.LEAP;
+            if (from == null || ask.from().contains(leap ? Graph.From.GROUND : from)) {
                 StepWay steered = steer(plan.node(way.to()), ask.held());
-                return Optional.of(at(action, plan, ask, way.to(), i, steered, start, 0, false));
+                Run run = at(action, plan, ask, way.to(), i, steered, start, 0, 0, false);
+                if (!leap || leaps.test(run)) {
+                    return Optional.of(run);
+                }
             }
         }
         return Optional.empty();
@@ -58,9 +77,14 @@ public record Run(
             StepWay steered,
             double start,
             double before,
+            double behind,
             boolean hurt) {
-        Timing timing = Timing.of(plan.node(node), plan.graph().clock(), ask.speed(), before);
-        return new Run(action, plan, ask, node, way, steered, start, before, timing, null, hurt);
+        Timing timing =
+                Timing.of(plan.node(node), plan.graph().clock(), ask.speed(), before)
+                        .behind(behind);
+        return new Run(
+                action, plan, ask, node, way, steered, start, before, behind, timing, null, false,
+                1, hurt);
     }
 
     /** Of two keys at once the one to the side counts, as with today's attacks. */
@@ -73,20 +97,43 @@ public record Run(
 
     /** By a link: a new action. */
     public Run linked(String to, Steering held, double at) {
-        return at(action + 1, plan, ask, to, -1, steer(plan.node(to), held), at, 0, false);
+        return at(action + 1, plan, ask, to, -1, steer(plan.node(to), held), at, 0, 0, false);
     }
 
-    /** By a landing: the same action goes on. */
+    /**
+     * By a landing: the same action goes on. If both nodes are parts of one clip and the landing
+     * came early, the blade doesn't jump. It runs through what is left of the clip in a tick.
+     */
     public Run landed(String to, double at) {
-        return at(action, plan, ask, to, -1, StepWay.NONE, at, before + at - start, hurt);
+        Graph.Node next = plan.node(to);
+        double left = next.from() - part().from() - tick(at);
+        double behind = next.clip().equals(part().clip()) ? Math.max(0, left) : 0;
+        double took = before + at - start;
+        return at(action, plan, ask, to, -1, StepWay.NONE, at, took, behind, hurt);
     }
 
     public Run locked(Stand at) {
-        return new Run(action, plan, ask, node, way, steered, start, before, timing, at, hurt);
+        return new Run(
+                action, plan, ask, node, way, steered, start, before, behind, timing, at, held, far,
+                hurt);
+    }
+
+    public Run reaching(double part) {
+        return new Run(
+                action, plan, ask, node, way, steered, start, before, behind, timing, lock, held,
+                part, hurt);
+    }
+
+    public Run kept() {
+        return new Run(
+                action, plan, ask, node, way, steered, start, before, behind, timing, lock, true,
+                far, hurt);
     }
 
     public Run struck() {
-        return new Run(action, plan, ask, node, way, steered, start, before, timing, lock, true);
+        return new Run(
+                action, plan, ask, node, way, steered, start, before, behind, timing, lock, held,
+                far, true);
     }
 
     public Graph.Node part() {
@@ -102,7 +149,7 @@ public record Run(
         return own.isEmpty() ? part().step() : own;
     }
 
-    /** The node's own tick at a moment. */
+    /** The node's own tick at a moment. Below 0 while an early landing is made up for. */
     public double tick(double time) {
         return timing.file(time - start);
     }
@@ -126,23 +173,39 @@ public record Run(
         if (step.isEmpty()) {
             return Vec3.ZERO;
         }
-        double tick = tick(time);
-        Graph.Place last = step.getFirst();
-        Vec3 at = step.getLast().at();
-        for (Graph.Place next : step) {
-            if (next.tick() > tick) {
-                double part = (tick - last.tick()) / (next.tick() - last.tick());
-                at = last.at().lerp(next.at(), Math.clamp(part, 0.0, 1.0));
-                break;
-            }
-            last = next;
+        Vec3 at = place(step, tick(time));
+        if (far < 1 && part().flight().isPresent()) {
+            // Only the way through the air gets shorter, and not less high.
+            Vec3 launch = place(step, Math.min(tick(time), part().flight().get().launch()));
+            Vec3 less = launch.lerp(at, far);
+            at = new Vec3(less.x, at.y, less.z);
         }
         return ask.mirrored() && steered == StepWay.NONE ? new Vec3(-at.x, at.y, at.z) : at;
     }
 
+    private static Vec3 place(List<Graph.Place> step, double tick) {
+        Graph.Place last = step.getFirst();
+        for (Graph.Place next : step) {
+            if (next.tick() > tick) {
+                double part = (tick - last.tick()) / (next.tick() - last.tick());
+                return last.at().lerp(next.at(), Math.clamp(part, 0.0, 1.0));
+            }
+            last = next;
+        }
+        return step.getLast().at();
+    }
+
+    /** The path that a track follows in this run, or null if there is none. */
+    @Nullable
+    public Track track(String name) {
+        Graph.Throw thrown = part().thrown().orElse(null);
+        boolean hand = held && thrown != null && thrown.track().equals(name);
+        return plan.track(node, hand ? thrown.hand().track() : name);
+    }
+
     /** Where the grip of a track is and how it is turned, as the file has it: from the feet. */
     public Track.Pose pose(String track, double time) {
-        return plan.track(node, track).at(part().from() + tick(time));
+        return track(track).at(part().from() + tick(time));
     }
 
     /**
@@ -162,9 +225,9 @@ public record Run(
         }
         boolean locked =
                 lock != null
-                        && part().thrown().filter(t -> t.track().equals(track)).isPresent()
-                        && tick(time) >= part().thrown().get().lock();
-        return (locked ? lock : body).world(p, part().tilt());
+                        && plan.flies(part(), track)
+                        && tick(time) >= part().thrown().get().lock().orElseThrow();
+        return (locked ? lock : body).world(p, part().tilt(), plan.graph().shoulders());
     }
 
     /** The edge of a blow in the world, point by point. */

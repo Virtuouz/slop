@@ -15,14 +15,22 @@ import org.joml.Vector3d;
  * server; players, their prediction and what holds a step up are still to come here.
  */
 public final class Travel {
+    /** So many blocks further in a tick than its speed explains, and a body was put there. */
+    private static final double LEAP = 2;
+
     private Travel() {}
 
     public static Stand stand(LivingEntity body) {
         return new Stand(body.position(), body.getYRot(), body.getXRot());
     }
 
-    /** Moves the body for one tick and says what came of it. */
-    public static Footing move(LivingEntity body, Run run, Stand before, long tick) {
+    /**
+     * Moves the body for one tick and says what came of it. If it was put somewhere else since the
+     * last one, the tick begins there: a blade never passes over what lies in between.
+     */
+    public static Footing move(LivingEntity body, Run run, Stand last, long tick) {
+        Stand before =
+                leapt(body, last) ? new Stand(body.position(), last.yaw(), last.pitch()) : last;
         Vec3 wanted = wanted(run, before, tick);
         if (wanted.lengthSqr() > 0) {
             body.move(MoverType.SELF, wanted);
@@ -36,14 +44,24 @@ public final class Travel {
         return new Footing(tick, before, look, body.onGround());
     }
 
+    /** Whether a body got further since the last tick than it can have moved. */
+    public static boolean leapt(LivingEntity body, Stand last) {
+        double speed = body.getRootVehicle().getKnownMovement().length();
+        return body.position().distanceTo(last.feet()) > speed + LEAP;
+    }
+
     /** Which way the step goes in this tick, in the world and before anything stops it. */
     public static Vec3 wanted(Run run, Stand before, long tick) {
-        Vec3 part = run.stepped(tick).subtract(run.stepped(Math.max(tick - 1, run.start())));
-        // Level: a step doesn't follow the look up and down.
-        Vec3 level =
-                new Stand(Vec3.ZERO, before.yaw(), 0)
-                        .world(new Vector3d(part.x, part.y, part.z), 0);
-        return level;
+        // A node that began in the middle of the last tick has moved nothing yet: that tick went by
+        // the node before. This one makes up for it, or a phrase would lose a bit of each step.
+        double from = run.start() > tick - 2 ? run.start() : tick - 1;
+        Vec3 part = run.stepped(tick).subtract(run.stepped(from));
+        return level(part, before.yaw());
+    }
+
+    /** A step in the world. It doesn't follow the look up and down. */
+    static Vec3 level(Vec3 step, double yaw) {
+        return new Stand(Vec3.ZERO, yaw, 0).world(new Vector3d(step.x, step.y, step.z), 0, 0);
     }
 
     /** Toward where the body looks, as far as the move lets it turn in this tick. */

@@ -5,6 +5,7 @@ import io.github.virtuouz.slop.combat.impl.move.Field;
 import io.github.virtuouz.slop.combat.impl.move.Footing;
 import io.github.virtuouz.slop.combat.impl.move.Graph;
 import io.github.virtuouz.slop.combat.impl.move.Run;
+import io.github.virtuouz.slop.combat.impl.move.Stand;
 import io.github.virtuouz.slop.combat.impl.move.Target;
 import io.github.virtuouz.slop.combat.impl.move.Track;
 import java.util.ArrayList;
@@ -47,8 +48,7 @@ public final class Sweep {
             }
             AABB box = target.at(touch.time - (footing.tick() - 1));
             Vec3 on = nearest(box, touch.place);
-            boolean thrown =
-                    run.part().thrown().filter(t -> t.track().equals(blow.track())).isPresent();
+            boolean thrown = run.plan().flies(run.part(), blow.track());
             Vec3 eyes = footing.at(touch.time).feet().add(0, field.eyes(), 0);
             // A thrown weapon looks for blocks on its own way.
             if (thrown || field.clear(eyes, on)) {
@@ -82,6 +82,34 @@ public final class Sweep {
         return until;
     }
 
+    /**
+     * Whether a weapon that leaves the hand but goes with the body has room for its whole way.
+     * Asked once, as it leaves.
+     */
+    public static boolean free(Run run, Graph.Throw thrown, Footing footing, Field field) {
+        double begin = run.time(thrown.leave());
+        double end = run.time(thrown.back());
+        Stand stand = footing.at(begin);
+        int parts = (int) Math.ceil((end - begin) * 4);
+        Vec3 last = run.world(thrown.track(), Vec3.ZERO, stand, begin);
+        for (int i = 0; i <= parts; i++) {
+            double time = begin + (end - begin) * i / parts;
+            Vec3 grip = run.world(thrown.track(), Vec3.ZERO, stand, time);
+            if (!field.clear(last, grip)) {
+                return false;
+            }
+            for (Graph.Blow blow : run.part().blows()) {
+                if (blow.track().equals(thrown.track())
+                        && !run.edge(blow, stand, time).stream()
+                                .allMatch(point -> field.clear(grip, point))) {
+                    return false;
+                }
+            }
+            last = grip;
+        }
+        return true;
+    }
+
     private static Vec3 grip(Run run, Graph.Throw thrown, Footing footing, double time) {
         return run.world(thrown.track(), Vec3.ZERO, footing.at(time), time);
     }
@@ -91,7 +119,7 @@ public final class Sweep {
     /** The first moment at which the edge touches the target, or null. */
     static Touch first(
             Run run, Graph.Blow blow, Footing footing, double from, double until, Target target) {
-        Track track = run.plan().track(run.node(), blow.track());
+        Track track = run.track(blow.track());
         double clip = run.part().from();
         // Between two of these moments every part of the movement is even.
         TreeSet<Double> corners = new TreeSet<>(List.of(from, until));
@@ -151,7 +179,7 @@ public final class Sweep {
                 Math.toRadians(
                         Math.abs(Mth.wrapDegrees(footing.to().yaw() - footing.from().yaw()))
                                 + Math.abs(footing.to().pitch() - footing.from().pitch()));
-        return speed + walked.length() + turned * (around + 1.3);
+        return speed + walked.length() + turned * (around + run.plan().graph().shoulders());
     }
 
     /** From the grip to the furthest point of the edge. */
@@ -163,7 +191,7 @@ public final class Sweep {
     /** A box that the edge can't leave. */
     private static AABB around(
             Run run, Graph.Blow blow, Footing footing, double from, double until) {
-        Track track = run.plan().track(run.node(), blow.track());
+        Track track = run.track(blow.track());
         double clip = run.part().from();
         double far = 0;
         int last = Math.min(track.keys().size() - 1, track.before(clip + run.tick(until)) + 1);
@@ -171,7 +199,7 @@ public final class Sweep {
             far = Math.max(far, track.keys().get(i).place().length());
         }
         // The tilt turns around the shoulders, which adds at most twice their height.
-        far += reach(run, blow) + blow.radius() + 2.5;
+        far += reach(run, blow) + blow.radius() + 2 * run.plan().graph().shoulders();
         AABB feet = new AABB(footing.from().feet(), footing.to().feet());
         if (run.lock() != null) {
             feet = feet.minmax(new AABB(run.lock().feet(), run.lock().feet()));

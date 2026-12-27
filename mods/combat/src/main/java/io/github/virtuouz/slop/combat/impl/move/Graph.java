@@ -24,6 +24,7 @@ import net.minecraft.world.phys.Vec3;
  * @param clock how the file's ticks become the game's. Without it they are the game's
  * @param ways where the move begins: the first whose condition holds
  * @param edges what cuts, as points from the grip with z along the blade
+ * @param shoulders how high above the feet blades turn to follow the look up and down
  * @param keep how many of the game's ticks after a node's end its links still count
  */
 public record Graph(
@@ -31,8 +32,13 @@ public record Graph(
         List<WayIn> ways,
         Map<String, List<Vec3>> edges,
         Map<String, Node> nodes,
+        double shoulders,
         int keep) {
     public static final int KEEP = 10;
+
+    /** Those of a player. */
+    public static final double SHOULDERS = 1.23;
+
     static final int LONGEST = 400;
     private static final double FARTHEST = 32;
 
@@ -53,7 +59,12 @@ public record Graph(
         /** A roll ended a moment ago and nothing used it yet. */
         ROLL,
         /** The same for a perfect block. */
-        PERFECT_BLOCK;
+        PERFECT_BLOCK,
+        /**
+         * On firm ground, with air above all the way of the leap that this way leads to. The engine
+         * finds that out itself.
+         */
+        LEAP;
 
         static final Codec<From> CODEC = Codecs.named(values());
     }
@@ -186,12 +197,15 @@ public record Graph(
     }
 
     /**
-     * A weapon leaves the hand and comes back. From {@code lock} on its track no longer follows the
-     * body but stays where the body stood then, and the whole way is shown as a warning.
+     * A weapon leaves the hand and comes back.
      *
+     * @param lock from when on its track no longer follows the body but stays where the body stood
+     *     then, with the whole way shown as a warning. It stops at the first block. Without this it
+     *     goes with the body, and if a wall is in its way as it leaves, it stays in the hand and
+     *     follows the hand's track
      * @param hand whose weapon it is
      */
-    public record Throw(String track, Side hand, double lock, double leave, double back) {
+    public record Throw(String track, Side hand, Optional<Double> lock, double leave, double back) {
         static final Codec<Throw> CODEC =
                 Codecs.record(
                         thrown ->
@@ -202,12 +216,15 @@ public record Graph(
                                                 DataCodecs.named("hand", Side.CODEC)
                                                         .fieldOf("hand")
                                                         .forGetter(Throw::hand),
-                                                Codecs.tick("lock").forGetter(Throw::lock),
+                                                Codecs.field("lock", 0, LONGEST)
+                                                        .optionalFieldOf("lock")
+                                                        .forGetter(Throw::lock),
                                                 Codecs.tick("leave").forGetter(Throw::leave),
                                                 Codecs.tick("back").forGetter(Throw::back))
                                         .apply(thrown, Throw::new),
                         thrown ->
-                                thrown.lock <= thrown.leave && thrown.leave < thrown.back
+                                thrown.lock.orElse(0.0) <= thrown.leave
+                                                && thrown.leave < thrown.back
                                         ? null
                                         : "must lock, leave and come back in this order");
     }
@@ -216,6 +233,11 @@ public record Graph(
     public enum Side {
         MAIN,
         OFF;
+
+        /** Its name in blade paths. */
+        public String track() {
+            return this == MAIN ? "main" : "off";
+        }
 
         static final Codec<Side> CODEC = Codecs.named(values());
     }
@@ -383,6 +405,10 @@ public record Graph(
                             || flight.get().launch >= flight.get().land.first)) {
                 return "flight: must launch before it lands, and both within the node";
             }
+            if (flight.isPresent()
+                    && turn.stream().anyMatch(part -> part.end > flight.get().launch)) {
+                return "turn: must end before the launch, the way is looked at then";
+            }
             if (rollUntil.isPresent() && rollUntil.get() > ticks) {
                 return "roll_until: is after the node's end";
             }
@@ -419,6 +445,9 @@ public record Graph(
                                                                     Codecs.NAME, Node.CODEC))
                                                     .fieldOf("nodes")
                                                     .forGetter(Graph::nodes),
+                                            Codecs.field("shoulders", 0, FARTHEST)
+                                                    .optionalFieldOf("shoulders", SHOULDERS)
+                                                    .forGetter(Graph::shoulders),
                                             Codec.intRange(0, 40)
                                                     .optionalFieldOf("keep", KEEP)
                                                     .forGetter(Graph::keep))
@@ -446,6 +475,9 @@ public record Graph(
             Node to = nodes.get(way.to);
             if (to == null) {
                 return "ways: there is no node " + way.to;
+            }
+            if (way.from.equals(Optional.of(From.LEAP)) && to.flight.isEmpty()) {
+                return "ways: leap leads to " + way.to + ", which has no flight";
             }
             String problem = stepProblem(way.step, to.ticks);
             if (problem != null) {

@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import io.github.virtuouz.slop.combat.api.Steering;
 import io.github.virtuouz.slop.combat.impl.move.Ask;
 import io.github.virtuouz.slop.combat.impl.move.BladePath;
+import io.github.virtuouz.slop.combat.impl.move.Field;
 import io.github.virtuouz.slop.combat.impl.move.Footing;
 import io.github.virtuouz.slop.combat.impl.move.Graph;
 import io.github.virtuouz.slop.combat.impl.move.Plan;
@@ -13,6 +14,7 @@ import io.github.virtuouz.slop.combat.impl.move.Run;
 import io.github.virtuouz.slop.combat.impl.move.Stand;
 import io.github.virtuouz.slop.combat.impl.move.Target;
 import io.github.virtuouz.slop.combat.impl.move.Track;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -86,19 +88,29 @@ class SweepTest {
                         Optional.empty(),
                         Optional.empty(),
                         List.of(blow));
-        Graph graph =
-                new Graph(
-                        Optional.empty(),
-                        List.of(new Graph.WayIn(Optional.empty(), "n", List.of())),
-                        Map.of("edge", List.of(new Vec3(0, 0, 0.1), new Vec3(0.2, 0, 1.2))),
-                        Map.of("n", node),
-                        10);
+        // A player's shoulders, those of a giant, and those of something that crawls.
+        List<Graph> graphs = new ArrayList<>();
+        for (double shoulders : new double[] {Graph.SHOULDERS, 3, 0}) {
+            graphs.add(
+                    new Graph(
+                            Optional.empty(),
+                            List.of(new Graph.WayIn(Optional.empty(), "n", List.of())),
+                            Map.of("edge", List.of(new Vec3(0, 0, 0.1), new Vec3(0.2, 0, 1.2))),
+                            Map.of("n", node),
+                            shoulders,
+                            10));
+        }
         int touched = 0;
         for (int i = 0; i < 1000; i++) {
             BladePath path = new BladePath(Map.of("main", track(random)));
-            Plan plan = Plan.of(id, graph, name -> path).getOrThrow();
+            Plan plan = Plan.of(id, graphs.get(i % 3), name -> path).getOrThrow();
             Run run =
-                    Run.begin(1, plan, new Ask(id, 1, 1, 1, i % 2 == 0, Set.of(), Steering.NONE), 0)
+                    Run.begin(
+                                    1,
+                                    plan,
+                                    new Ask(id, 1, 1, 1, i % 2 == 0, Set.of(), Steering.NONE),
+                                    0,
+                                    leap -> true)
                             .orElseThrow();
             Footing footing =
                     new Footing(
@@ -116,6 +128,26 @@ class SweepTest {
                                     random.nextDouble() * 1.6 + 0.2,
                                     random.nextDouble() * 2.6 - 1.3);
             Target target = new Target(5, box, box.move(random.nextDouble() - 0.5, 0, 0));
+            boolean[] near = {false};
+            Field field =
+                    new Field() {
+                        @Override
+                        public List<Target> near(AABB around) {
+                            near[0] = target.from().minmax(target.to()).intersects(around);
+                            return List.of();
+                        }
+
+                        @Override
+                        public boolean clear(Vec3 from, Vec3 to) {
+                            return true;
+                        }
+
+                        @Override
+                        public double eyes() {
+                            return 1.62;
+                        }
+                    };
+            Sweep.find(1, run, blow, footing, 0, 1, field, any -> true);
             Sweep.Touch touch = Sweep.first(run, blow, footing, 0, 1, target);
             double first = Double.NaN;
             double nearest = Double.POSITIVE_INFINITY;
@@ -134,6 +166,7 @@ class SweepTest {
                 assertTrue(touch == null || nearest < Sweep.NEAR + 0.005, "Case " + i);
             } else {
                 touched++;
+                assertTrue(near[0], "Case " + i + " isn't even looked at");
                 assertTrue(touch != null, "Case " + i + " misses a touch at " + first);
                 assertEquals(first, touch.time(), 0.03, "Case " + i);
             }

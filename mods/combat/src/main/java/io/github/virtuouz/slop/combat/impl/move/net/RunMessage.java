@@ -24,6 +24,7 @@ import net.minecraft.resources.ResourceLocation;
  * @param way as in {@link Run}, and {@code steered} too
  * @param age how long the node has run, in ticks
  * @param before how long the action took before this node
+ * @param behind as in {@link Run}, and {@code held} and {@code far} too
  * @param at where the body stands, or stood as the weapon was locked
  */
 public record RunMessage(
@@ -36,11 +37,14 @@ public record RunMessage(
         StepWay steered,
         float age,
         float before,
+        double behind,
         double speed,
         float mainLength,
         float offLength,
         boolean mirrored,
         boolean locked,
+        boolean held,
+        double far,
         Stand at)
         implements CustomPacketPayload {
     public static final CustomPacketPayload.Type<RunMessage> TYPE =
@@ -65,11 +69,14 @@ public record RunMessage(
                 run.steered(),
                 (float) (now - run.start()),
                 (float) run.before(),
+                run.behind(),
                 ask.speed(),
                 (float) ask.mainLength(),
                 (float) ask.offLength(),
                 ask.mirrored(),
                 run.lock() != null,
+                run.held(),
+                run.far(),
                 run.lock() != null ? run.lock() : stand);
     }
 
@@ -85,8 +92,12 @@ public record RunMessage(
                 .filter(plan ->
                         steered == StepWay.NONE || plan.node(node).steer().containsKey(steered))
                 .map(plan ->
-                        Run.at(action, plan, ask, node, way, steered, now - age, before, false))
-                .map(run -> locked ? run.locked(at) : run);
+                        Run.at(
+                                        action, plan, ask, node, way, steered, now - age, before,
+                                        behind, false)
+                                .reaching(far))
+                .map(run -> locked ? run.locked(at) : run)
+                .map(run -> held ? run.kept() : run);
     }
 
     private static void write(FriendlyByteBuf to, RunMessage message) {
@@ -99,11 +110,14 @@ public record RunMessage(
         to.writeEnum(message.steered);
         to.writeFloat(message.age);
         to.writeFloat(message.before);
+        to.writeDouble(message.behind);
         to.writeDouble(message.speed);
         to.writeFloat(message.mainLength);
         to.writeFloat(message.offLength);
         to.writeBoolean(message.mirrored);
         to.writeBoolean(message.locked);
+        to.writeBoolean(message.held);
+        to.writeDouble(message.far);
         to.writeVec3(message.at.feet());
         to.writeFloat((float) message.at.yaw());
         to.writeFloat((float) message.at.pitch());
@@ -121,10 +135,13 @@ public record RunMessage(
                 from.readFloat(),
                 from.readFloat(),
                 from.readDouble(),
+                from.readDouble(),
                 from.readFloat(),
                 from.readFloat(),
                 from.readBoolean(),
                 from.readBoolean(),
+                from.readBoolean(),
+                from.readDouble(),
                 new Stand(from.readVec3(), from.readFloat(), from.readFloat()));
     }
 
