@@ -18,9 +18,9 @@
 - For makers of packs: `data/<namespace>/slop_death_ticks/<mob>.json` sets how long a dead mob of each
   tier stays, and three new fields of a look's settings file change its reaction to a hit, how long a
   dying body is red and the speed after a strike. See [art/TIERS.md](art/TIERS.md).
-- The Netherite and Nether Star creepers also show their reaction to a hit while they walk. Their legs go on
-  walking. For makers of packs: every look with `hurt.to_end` does so, and `hurt.steady` and `hurt.planted` name
-  the bones that stay with the walk.
+- The Netherite and Nether Star creepers and zombies also show their reaction to a hit while they
+  walk. Their legs go on walking. For makers of packs: every look with `hurt.to_end` does so, and
+  `hurt.steady` and `hurt.planted` name the bones that stay with the walk.
 - The custom models of Netherite and Nether Star bosses flash red about half as strongly on a hit.
 - Slop Biomes can raise or lower the share of elites at a spawn site, also for individual
   families. Without it the chances stay as before. Needs Slop Core 0.37.0.
