@@ -391,14 +391,14 @@ public final class MovePoses {
         Stance.Solved solved = all.solve(side, slim, armed);
         // Early on, what little the two ways of building a body differ by fades in as well.
         float built = Math.min(1, 4 * how);
-        ThirdPerson.place(model.head, new Limb(solved.neck(), solved.head(), Bend.NONE), built);
-        ThirdPerson.place(
+        into(model.head, new Limb(solved.neck(), solved.head(), Bend.NONE), built);
+        into(
                 model.body, new Limb(solved.neck(), solved.chest(), solved.waist()), built);
-        ThirdPerson.place(main, solved.main(), built);
-        ThirdPerson.place(other, solved.other(), built);
+        into(main, solved.main(), built);
+        into(other, solved.other(), built);
         if (!rides || solved.hips().distance(all.hips()) > 0.01F) {
-            ThirdPerson.place(mainLeg, solved.mainLeg(), built);
-            ThirdPerson.place(otherLeg, solved.otherLeg(), built);
+            into(mainLeg, solved.mainLeg(), built);
+            into(otherLeg, solved.otherLeg(), built);
         }
         drawn = player;
         stance = all;
@@ -506,6 +506,11 @@ public final class MovePoses {
                 Stance.turned(
                         back.transformDirection(along.subtract(grip).toVector3f()),
                         back.transformDirection(edge.subtract(grip).toVector3f())));
+    }
+
+    /** Bends included: a knee that is bent already doesn't straighten first. */
+    private static void into(ModelPart part, Limb to, float how) {
+        ThirdPerson.place(part, limb(part).mix(to, how), 1);
     }
 
     private static Limb limb(ModelPart part) {

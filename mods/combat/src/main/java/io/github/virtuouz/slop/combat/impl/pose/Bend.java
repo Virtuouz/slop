@@ -60,4 +60,15 @@ public record Bend(float angle, float joint, float twist) {
     public Bend times(float how) {
         return new Bend(angle * how, joint, twist * how);
     }
+
+    /** Part of the way from this bend to another. */
+    public Bend mix(Bend to, float how) {
+        // A box that hangs straight has no joint of its own.
+        float from = straight() ? to.joint : joint;
+        float into = to.straight() ? from : to.joint;
+        return new Bend(
+                angle + (to.angle - angle) * how,
+                from + (into - from) * how,
+                twist + (to.twist - twist) * how);
+    }
 }

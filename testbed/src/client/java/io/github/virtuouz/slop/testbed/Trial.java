@@ -44,7 +44,7 @@ final class Trial {
     // A press that is held for so long is a heavy one.
     private static final int HEAVY = 4;
     // From the player's middle to that of an enemy, in blocks.
-    private static final double ROOM = 1.3;
+    private static final double ROOM = 1.5;
 
     @Nullable private static ResourceLocation light;
     @Nullable private static ResourceLocation heavy;
