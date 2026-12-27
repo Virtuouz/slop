@@ -109,7 +109,19 @@ public final class ClientImpacts {
                 source == null
                         ? Vec3.ZERO
                         : contact.place().subtract(source.position()).multiply(1, 0, 1).normalize();
-        spark(new Burst(contact.place(), blow.at(), contact.action(), away.x, away.z, 0, PLAIN));
+        Vec3 point = seen(game, contact.attacker(), contact.victim(), contact.place());
+        spark(new Burst(point, blow.at(), contact.action(), away.x, away.z, 0, PLAIN));
+    }
+
+    private static Vec3 seen(Minecraft game, int attacker, int victim, Vec3 place) {
+        var source = game.level.getEntity(attacker);
+        var target = game.level.getEntity(victim);
+        return source == null || target == null
+                ? place
+                : Meetings.surface(
+                        target.getBoundingBox(),
+                        new Vec3(source.getX(), place.y, source.getZ()),
+                        place);
     }
 
     private static void spark(Burst burst) {
@@ -140,7 +152,10 @@ public final class ClientImpacts {
             steady(target, struck);
         }
         if (ClientSettings.get().sparks() > 0 && answer.kind() != Meetings.Kind.LATE) {
-            Vec3 point = answer.place() != null ? answer.place() : front(game, hit, target, part);
+            Vec3 point =
+                    answer.place() != null
+                            ? seen(game, hit.attacker(), hit.target(), answer.place())
+                            : front(game, hit, target, part);
             spark(new Burst(point, at, hit.number(), hit.x(), hit.z(), hit.tilt(), hit.force()));
         }
     }

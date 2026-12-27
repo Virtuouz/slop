@@ -2,10 +2,10 @@ package io.github.virtuouz.slop.testbed;
 
 import com.mojang.authlib.GameProfile;
 import io.github.virtuouz.slop.combat.api.Steering;
+import io.github.virtuouz.slop.combat.impl.Swings;
 import io.github.virtuouz.slop.combat.impl.move.engine.PlayerMoves;
 import io.github.virtuouz.slop.combat.impl.move.engine.Weapon;
 import io.github.virtuouz.slop.combat.impl.move.net.InputMessage;
-import io.github.virtuouz.slop.combat.impl.Swings;
 import io.github.virtuouz.slop.combat.impl.net.ActionMessage;
 import io.github.virtuouz.slop.core.api.body.BodyMoves;
 import io.github.virtuouz.slop.core.api.config.ConfigFile;
@@ -454,14 +454,21 @@ public final class BossShots implements ClientModInitializer {
         }
     }
 
-    /** A weapon with moves goes through its combo again and again. Presses that come early do nothing. */
+    /**
+     * A weapon with moves goes through its combo again and again. Presses that come early do
+     * nothing.
+     */
     private void press(Duel duel, int at) {
         if (elapsed < at) return;
         if (elapsed % 40 == at) {
             duel.target.setPos(duel.mark);
             duel.player.teleportTo(duel.mark.x, duel.mark.y, duel.mark.z - 1.55);
         }
-        if (duel.target.getHealth() < 200) duel.target.setHealth(1000);
+        // A blow falls between two of these, unlike a swing's.
+        if (duel.target.getHealth() < duel.target.getMaxHealth()) {
+            blows++;
+            duel.target.setHealth(duel.target.getMaxHealth());
+        }
         for (var kind : List.of(InputMessage.Kind.PRESS, InputMessage.Kind.RELEASE)) {
             PlayerMoves.input(duel.player, new InputMessage(1, kind, Steering.NONE.code()));
         }

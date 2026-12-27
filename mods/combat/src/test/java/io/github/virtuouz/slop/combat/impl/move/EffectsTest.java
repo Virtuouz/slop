@@ -17,6 +17,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.function.DoubleFunction;
 import java.util.function.IntFunction;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.Test;
 
@@ -251,6 +252,17 @@ class EffectsTest {
         assertEquals(0, Meetings.wait(hit, null, 102.25));
         assertEquals(0, Meetings.wait(contact(8, "a", 5, 0), run, 102.25));
         assertEquals(0, Meetings.wait(contact(7, "c", 5, 0), run, 102.25));
+    }
+
+    @Test
+    void sparksAreOnTheSideOfWhoStrikes() {
+        AABB body = new AABB(2, 0, -2, 6, 4, 2);
+        Vec3 deep = new Vec3(3.5, 1, 0);
+        assertEquals(new Vec3(2, 1, 0), Meetings.surface(body, new Vec3(0, 1, 0), deep));
+        // From inside it, or beside it, there is no such side.
+        assertEquals(deep, Meetings.surface(body, new Vec3(2.5, 1, 0), deep));
+        Vec3 beside = new Vec3(1.9, 1, 0);
+        assertEquals(beside, Meetings.surface(body, new Vec3(0, 1, 0), beside));
     }
 
     @Test

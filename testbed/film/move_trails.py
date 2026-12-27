@@ -20,7 +20,7 @@ PACK = "move_trails"
 WIDE, HIGH, LEAD = 960, 540, 6
 VIEWS = {"side": "view -4.1 -58.5 2.0 0.5 -58.95 1.9", "own": "view own"}
 # A boss hides whoever stands behind its arm.
-BESIDE_BOSS = "view -2.6 -58.0 -1.2 1.0 -59.0 3.2"
+BESIDE_BOSS = "view 2.2 -57.4 -1.6 0.2 -59.0 2.4"
 AIR, ZOMBIE, BOSS = None, "zombie", "boss"
 
 
@@ -97,7 +97,7 @@ def script(names, rate, measure):
             elif whom == BOSS:
                 step("execute positioned 0.5 -60 4.2 run affix spawn zombie netherite gravelord", 120)
                 step("execute as @e[type=zombie] run data merge entity @s {NoAI:1b,Silent:1b}", 1)
-                step("tp @e[type=zombie] 0.5 -60 2.9 180 0", 6)
+                step("tp @e[type=zombie] 0.5 -60 3.4 180 0", 6)
                 step("tp @a 0.5 -60 0.5 0 5", 1)
             step("hud on" if view == "own" else "hud off")
             step(BESIDE_BOSS if whom == BOSS and view == "side" else camera, 30)

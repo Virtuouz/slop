@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
@@ -141,6 +142,14 @@ public final class Meetings {
             return 0;
         }
         return Math.clamp(run.start() + contact.time() + INSIDE - now, 0, LONGEST);
+    }
+
+    /**
+     * Where sparks are seen: where the way from whoever struck to the contact goes into the body.
+     * The contact itself may be deep inside a big one.
+     */
+    public static Vec3 surface(AABB body, Vec3 from, Vec3 contact) {
+        return body.contains(from) ? contact : body.clip(from, contact).orElse(contact);
     }
 
     @Nullable
