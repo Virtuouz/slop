@@ -1,0 +1,223 @@
+package io.github.virtuouz.slop.graves.impl;
+
+import io.github.virtuouz.slop.graves.api.Grave;
+import io.github.virtuouz.slop.graves.api.GraveEvents;
+import io.github.virtuouz.slop.graves.api.Graves;
+import io.github.virtuouz.slop.graves.impl.GraveRecord.State;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
+
+/** The time of a grave and its end. */
+public final class TimeGameTest implements FabricGameTest {
+    private static final Set<UUID> SAVED = new HashSet<>();
+    private static final Set<UUID> FAILING = new HashSet<>();
+    private static final Map<UUID, List<GraveEvents.Ending>> ENDINGS = new HashMap<>();
+
+    static {
+        GraveEvents.TIME_UP.register((server, grave) -> {
+            if (FAILING.contains(grave.owner())) {
+                throw new IllegalStateException("A mod with a mistake, for a test");
+            }
+            return SAVED.contains(grave.owner());
+        });
+        GraveEvents.ENDED.register((server, grave, how) ->
+                ENDINGS.computeIfAbsent(grave.id(), id -> new ArrayList<>()).add(how));
+    }
+
+    private static ServerPlayer dead(Party party) {
+        ServerPlayer player = party.join(4, 4);
+        player.getInventory().setItem(3, new ItemStack(Items.DIAMOND, 40));
+        player.getInventory().setItem(4, new ItemStack(Items.EMERALD, 10));
+        Party.die(player);
+        return party.respawn(player);
+    }
+
+    private static void ticks(Party party, int count) {
+        for (int i = 0; i < count; i++) {
+            GraveKeeper.tick(party.level.getServer());
+        }
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void theClockStandsStillWhileTheOwnerIsAway(GameTestHelper helper) {
+        try (Party party = new Party(helper)) {
+            ServerPlayer player = dead(party);
+            GraveRecord grave = party.grave(player);
+            Clocks clocks = party.store().clocks();
+            int before = clocks.left(grave);
+            ticks(party, 10);
+            party.is(clocks.left(grave), before - 10, "Ticks left after ten");
+            party.leave(player);
+            ticks(party, 10);
+            party.is(clocks.left(grave), before - 10, "Ticks left after ten without them");
+            var registries = party.level.registryAccess();
+            Clocks again = Clocks.load(clocks.save(new CompoundTag(), registries), registries);
+            party.is(again.left(grave), before - 10, "Ticks left after a restart");
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void itPopsOnceSomebodyIsNear(GameTestHelper helper) {
+        try (Party party = new Party(helper)) {
+            ServerPlayer player = dead(party);
+            GraveRecord grave = party.grave(player);
+            player.setPos(party.at(4, 2, 4).add(0, 200, 0));
+            party.store().clocks().set(grave.id(), 1);
+            ticks(party, 1);
+            helper.assertTrue(party.grave(player).state() == State.DUE, "Its time isn't up");
+            // Other tests' players may be near, so what is asked for here is its area.
+            helper.assertTrue(
+                    party.level.isPositionEntityTicking(
+                            net.minecraft.core.BlockPos.containing(grave.pos())),
+                    "The area doesn't tick");
+            player.setPos(party.at(4, 2, 4));
+            GraveKeeper.look(party.store(), party.level, grave.id());
+            party.is(party.lying(Items.DIAMOND), 40, "Diamonds on the ground");
+            party.is(party.lying(Items.EMERALD), 10, "Emeralds on the ground");
+            party.is(party.graves(player).size(), 0, "Graves");
+            helper.assertTrue(
+                    ENDINGS.get(grave.id()).equals(List.of(GraveEvents.Ending.POPPED)),
+                    "Told " + ENDINGS.get(grave.id()));
+            GraveKeeper.look(party.store(), party.level, grave.id());
+            party.is(party.count(player, Items.DIAMOND), 40, "Diamonds after another look");
+        }
+        helper.succeed();
+    }
+
+    /** The Nether of the test server has no players and nothing loaded far out. */
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void inAnUnloadedAreaTheTimeRunsOnAndNothingDrops(GameTestHelper helper) {
+        try (Party party = new Party(helper)) {
+            ServerPlayer player = dead(party);
+            ServerLevel nether = party.level.getServer().getLevel(Level.NETHER);
+            GraveRecord grave = party.grave(player);
+            GraveRecord far =
+                    new GraveRecord(
+                            grave.id(),
+                            grave.owner(),
+                            grave.ownerName(),
+                            grave.born(),
+                            Level.NETHER,
+                            new Vec3(50_000.5, 70, 50_000.5),
+                            grave.cause(),
+                            grave.diedAt(),
+                            grave.whole(),
+                            grave.state(),
+                            grave.kept(),
+                            grave.xp(),
+                            grave.handovers());
+            party.store().put(far);
+            party.store().clocks().set(grave.id(), 5);
+            ticks(party, 60);
+            GraveRecord now = party.grave(player);
+            helper.assertTrue(now.state() == State.DUE, "The time stood still");
+            party.is(Party.in(now, Items.DIAMOND), 40, "Diamonds in the grave");
+            helper.assertFalse(nether.hasChunk(3125, 3125), "It loaded the area");
+            party.is(Party.on(player, Items.DIAMOND), 0, "Diamonds before");
+            Graves.give(player, grave.id());
+            party.is(Party.on(player, Items.DIAMOND), 40, "Diamonds taken from there");
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void anotherModCanSaveIt(GameTestHelper helper) {
+        try (Party party = new Party(helper)) {
+            ServerPlayer player = dead(party);
+            GraveRecord grave = party.grave(player);
+            SAVED.add(player.getUUID());
+            party.store().clocks().set(grave.id(), 1);
+            ticks(party, 1);
+            GraveKeeper.look(party.store(), party.level, grave.id());
+            GraveStore.forget();
+            Grave saved = Graves.get(party.level.getServer(), grave.id()).orElseThrow();
+            helper.assertTrue(saved.state() == Grave.State.SAVED, "It is " + saved.state());
+            party.is(saved.items().size(), 2, "Stacks in it");
+            party.is(party.items().size(), 0, "Items in the world");
+            helper.assertFalse(party.store().bodies().isShown(grave.id()), "It still stands");
+            Graves.give(player, grave.id());
+            party.is(Party.on(player, Items.DIAMOND), 40, "Diamonds given back");
+            helper.assertTrue(
+                    ENDINGS.get(grave.id())
+                            .equals(List.of(GraveEvents.Ending.SAVED, GraveEvents.Ending.EMPTIED)),
+                    "Told " + ENDINGS.get(grave.id()));
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void aFailingModDoesntStopIt(GameTestHelper helper) {
+        try (Party party = new Party(helper)) {
+            ServerPlayer player = dead(party);
+            GraveRecord grave = party.grave(player);
+            FAILING.add(player.getUUID());
+            party.store().clocks().set(grave.id(), 1);
+            ticks(party, 1);
+            helper.assertTrue(party.grave(player).state() == State.DUE, "Its time isn't up");
+        }
+        helper.succeed();
+    }
+
+    /** Until the host's own file is saved, a crash could still undo the death. */
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void anUnconfirmedDeathDoesntPop(GameTestHelper helper) {
+        try (Party party = new Party(helper)) {
+            ServerPlayer player = dead(party);
+            GraveRecord grave = party.grave(player);
+            GraveStore.forget();
+            party.store().clocks().set(grave.id(), 1);
+            ticks(party, 2);
+            helper.assertTrue(party.grave(player).state() == State.STANDING, "Its time is up");
+            party.store().confirm(player.getUUID(), Moves.done(player));
+            ticks(party, 1);
+            helper.assertTrue(party.grave(player).state() == State.DUE, "Its time isn't up");
+        }
+        helper.succeed();
+    }
+
+    /** For an encounter that gives back a part of what was lost for good. */
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void whatNobodyPickedUpIsRemembered(GameTestHelper helper) {
+        try (Party party = new Party(helper)) {
+            ServerPlayer player = dead(party);
+            var server = party.level.getServer();
+            Popping.pop(party.store(), party.level, party.grave(player));
+            for (ItemEntity item : party.items()) {
+                if (item.getItem().is(Items.DIAMOND)) {
+                    item.setNoPickUpDelay();
+                    item.playerTouch(player);
+                } else {
+                    // As it does when its time is over.
+                    item.discard();
+                }
+            }
+            party.is(Party.on(player, Items.DIAMOND), 40, "Diamonds picked up");
+            List<ItemStack> lost = Graves.lost(server, player.getUUID());
+            helper.assertTrue(
+                    lost.size() == 1
+                            && lost.getFirst().is(Items.EMERALD)
+                            && lost.getFirst().getCount() == 10,
+                    "Lost: " + lost);
+            party.is(Graves.takeLost(server, player.getUUID(), 0).getCount(), 10, "Emeralds back");
+            party.is(Graves.lost(server, player.getUUID()).size(), 0, "Lost after that");
+        }
+        helper.succeed();
+    }
+}

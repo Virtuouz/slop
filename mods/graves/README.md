@@ -1,0 +1,43 @@
+# Slop Graves
+
+For Minecraft 1.21.1 with Fabric. What you lose at death waits for you in a grave. It needs Slop Core,
+which its jar brings along, and none of the other Slop mods.
+
+- **The grave** stands where you died, on the first ground below. Over lava it stands above the
+  surface, and if you fell into the void, where you last stood. It is no block: nothing can break,
+  push or cover it. For now a pale flame marks it; its real look is still to come.
+- **Taking.** Use it, and everything goes back where it was. What doesn't fit stays inside.
+- **Only you** can open it. A setting lets everybody.
+- **Experience** that would have dropped is in it too.
+- **Time.** It stands for 30 minutes of your played time. While you are offline the clock stands still.
+  Then it pops as soon as somebody is near, and the items lie there for anybody, as after an ordinary death.
+- **No grave** with `keepInventory`, or if there is nothing to lose. Curse of Vanishing still destroys.
+- **With Slop Downed** only the real death counts.
+
+## Who needs it
+
+The server. Players without the mod can join, and see and use graves as everybody does: a flame, the
+death message above it, and messages in English.
+
+## Settings
+
+`config/slop_graves.json`, read again by `/slop reload`.
+
+| Setting | Default | What it does |
+|---|---|---|
+| `enabled` | `true` | Off, items drop as in vanilla. Graves that stand already stay |
+| `minutes` | `30` | How long a new grave stands, in played time of its owner |
+| `open_to_all` | `false` | Whether everybody can open every grave |
+
+## Other mods
+
+Whatever drops with you at death goes in, from other mods' slots as well, and comes back into the
+ordinary inventory. Don't use a second graves mod beside it: whichever comes first gets the items.
+
+Mods can list graves, hand them over, hear of them and save one instead of letting it pop. See
+[how it works](../../docs/graves.md).
+
+## If a server crashed
+
+Graves are files in `data/slop_graves` of the world. If a player was last saved before a death, they
+still have their items, and that grave is put aside in `data/slop_graves/undone`. The log says so.

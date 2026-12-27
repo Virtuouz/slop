@@ -1,0 +1,177 @@
+package io.github.virtuouz.slop.graves.impl;
+
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import io.github.virtuouz.slop.graves.SlopGraves;
+import io.github.virtuouz.slop.graves.api.Grave;
+import io.github.virtuouz.slop.graves.api.GraveEvents;
+import io.github.virtuouz.slop.graves.impl.GraveRecord.State;
+import io.github.virtuouz.slop.graves.mixin.EntityManagerAccessor;
+import io.github.virtuouz.slop.graves.mixin.ServerLevelAccessor;
+import java.util.List;
+import java.util.UUID;
+import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
+import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.UUIDUtil;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.ExperienceOrb;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.phys.Vec3;
+
+/** The end of a grave's time. */
+final class Popping {
+    /** Somebody this close is near, in blocks. */
+    static final double NEAR = 48;
+
+    /** On each item that came out of a grave. */
+    private record Mark(UUID grave, UUID owner) {
+        static final Codec<Mark> CODEC =
+                RecordCodecBuilder.create(i ->
+                        i.group(
+                                        UUIDUtil.CODEC.fieldOf("grave").forGetter(Mark::grave),
+                                        UUIDUtil.CODEC.fieldOf("owner").forGetter(Mark::owner))
+                                .apply(i, Mark::new));
+    }
+
+    private static final AttachmentType<Mark> MARK =
+            AttachmentRegistry.createPersistent(SlopGraves.id("from"), Mark.CODEC);
+
+    private Popping() {}
+
+    static void register() {}
+
+    /** Its time is up. Another mod may save it, else it pops once somebody is near. */
+    static void timeUp(GraveStore store, GraveRecord grave) {
+        Grave view = store.view(grave);
+        boolean save = false;
+        try {
+            save = GraveEvents.TIME_UP.invoker().save(store.server(), view);
+        } catch (RuntimeException e) {
+            SlopGraves.LOGGER.error("A mod failed to decide about the grave {}", grave.id(), e);
+        }
+        if (!store.put(grave.with(save ? State.SAVED : State.DUE)) || !save) {
+            return;
+        }
+        store.bodies().remove(grave.id());
+        Words.guarded(() ->
+                GraveEvents.ENDED.invoker().ended(store.server(), view, GraveEvents.Ending.SAVED));
+    }
+
+    /** Looks once a second at a grave whose time is up. */
+    static void look(GraveStore store, ServerLevel level, GraveRecord grave) {
+        BlockPos at = BlockPos.containing(grave.pos());
+        // Only then everything saved there is in the world.
+        if (!level.isPositionEntityTicking(at) || !level.areEntitiesLoaded(ChunkPos.asLong(at))) {
+            return;
+        }
+        if (store.isDoubtful(grave)) {
+            // None of its items came back with the area, so they never were in the world.
+            if (store.put(grave.with(State.DUE))) {
+                store.cleared(grave);
+            }
+            return;
+        }
+        boolean near =
+                level.players().stream()
+                        .anyMatch(player ->
+                                player.isAlive()
+                                        && !player.isSpectator()
+                                        && player.position().closerThan(grave.pos(), NEAR));
+        // With saving switched off, the items could not be saved with the world.
+        if (near && !level.noSave) {
+            pop(store, level, grave);
+        }
+    }
+
+    /**
+     * All within one tick, so that nobody can pick anything up before the area is on disk. If the
+     * game crashes in between, the marks on the items tell whether they got there.
+     */
+    static void pop(GraveStore store, ServerLevel level, GraveRecord grave) {
+        Vec3 place = Places.firm(level, grave.pos());
+        BlockPos at = BlockPos.containing(place);
+        Vec3 pos =
+                level.isPositionEntityTicking(at) && level.areEntitiesLoaded(ChunkPos.asLong(at))
+                        ? place
+                        : grave.pos();
+        Grave view = store.view(grave);
+        if (!store.put(grave.at(pos).with(State.POPPING))) {
+            return;
+        }
+        Step.POP_WRITTEN.reached();
+        for (Kept one : grave.kept()) {
+            if (!one.known()) {
+                continue;
+            }
+            ItemEntity item = new ItemEntity(level, pos.x, pos.y + 0.3, pos.z, one.stack().copy());
+            item.setDefaultPickUpDelay();
+            item.setAttached(MARK, new Mark(grave.id(), grave.owner()));
+            level.addFreshEntity(item);
+        }
+        if (grave.xp() > 0) {
+            ExperienceOrb.award(level, pos, grave.xp());
+        }
+        Step.POP_IN_WORLD.reached();
+        EntityManagerAccessor entities =
+                (EntityManagerAccessor) ((ServerLevelAccessor) level).slopGraves$entities();
+        entities.slopGraves$store(ChunkPos.asLong(BlockPos.containing(pos)), entity -> {});
+        entities.slopGraves$storage().flush(false);
+        Step.POP_WORLD_SAVED.reached();
+        popped(store, grave, view);
+        Look.pop(level, pos);
+    }
+
+    private static void popped(GraveStore store, GraveRecord grave, Grave view) {
+        store.clocks().popped(grave.owner(), grave.id());
+        List<Kept> unread = grave.kept().stream().filter(one -> !one.known()).toList();
+        GraveRecord now = store.find(grave.id());
+        store.put((now == null ? grave : now).with(State.DUE, unread, 0, grave.handovers()));
+        store.cleared(grave);
+        store.bodies().remove(grave.id());
+        Step.POP_DONE.reached();
+        ServerPlayer owner = store.server().getPlayerList().getPlayer(grave.owner());
+        if (owner != null) {
+            owner.sendSystemMessage(
+                    Words.text(
+                                    "message.slop_graves.popped",
+                                    "Your grave at %s %s %s has given up what it held.",
+                                    (int) Math.floor(grave.pos().x),
+                                    (int) Math.floor(grave.pos().y),
+                                    (int) Math.floor(grave.pos().z))
+                            .withStyle(ChatFormatting.GRAY));
+        }
+        Words.guarded(() ->
+                GraveEvents.ENDED.invoker().ended(store.server(), view, GraveEvents.Ending.POPPED));
+    }
+
+    /** An item came into the world, perhaps from disk. */
+    static void loaded(Entity entity, ServerLevel level) {
+        Mark mark = entity instanceof ItemEntity ? entity.getAttached(MARK) : null;
+        if (mark == null) {
+            return;
+        }
+        GraveStore store = GraveStore.of(level.getServer());
+        GraveRecord grave = store.find(mark.grave);
+        if (grave != null && store.isDoubtful(grave)) {
+            popped(store, grave, store.view(grave));
+        }
+    }
+
+    /** An item left the world. Whoever picks it up leaves an empty one behind. */
+    static void gone(Entity entity, ServerLevel level) {
+        Mark mark = entity instanceof ItemEntity ? entity.getAttached(MARK) : null;
+        if (mark != null
+                && entity.getRemovalReason() != null
+                && entity.getRemovalReason().shouldDestroy()
+                && !((ItemEntity) entity).getItem().isEmpty()) {
+            GraveStore.of(level.getServer())
+                    .clocks()
+                    .addLost(mark.owner, mark.grave, ((ItemEntity) entity).getItem());
+        }
+    }
+}

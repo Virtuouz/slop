@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "slop_graves_test",
+  "version": "1.0.0",
+  "name": "Slop Graves tests",
+  "environment": "*",
+  "mixins": ["slop_graves_test.mixins.json"],
+  "entrypoints": {
+    "fabric-gametest": [
+      "io.github.virtuouz.slop.graves.impl.CrashGameTest",
+      "io.github.virtuouz.slop.graves.impl.DeathGameTest",
+      "io.github.virtuouz.slop.graves.impl.PlaceGameTest",
+      "io.github.virtuouz.slop.graves.impl.TakeGameTest",
+      "io.github.virtuouz.slop.graves.impl.TimeGameTest"
+    ]
+  }
+}

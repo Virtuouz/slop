@@ -1,0 +1,175 @@
+package io.github.virtuouz.slop.graves.impl;
+
+import io.github.virtuouz.slop.graves.SlopGraves;
+import io.github.virtuouz.slop.graves.api.GraveEvents;
+import io.github.virtuouz.slop.graves.impl.GraveRecord.State;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import net.fabricmc.fabric.api.entity.FakePlayer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.ExperienceOrb;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.GameRules;
+import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
+
+/**
+ * Lets the game and other mods drop everything at a death as they always do, but catches it on its
+ * way into the world. So whatever they add, change or keep back is right by itself.
+ */
+public final class Deaths {
+    private static final class Catch {
+        final ServerPlayer player;
+        final List<ItemEntity> items = new ArrayList<>();
+        int xp;
+
+        Catch(ServerPlayer player) {
+            this.player = player;
+        }
+    }
+
+    @Nullable private static Catch now;
+
+    private Deaths() {}
+
+    /** Around everything a player drops at death. */
+    public static void drop(ServerPlayer player, ServerLevel level, Runnable drops) {
+        if (!SlopGraves.CONFIG.get().enabled()
+                || level.getGameRules().getBoolean(GameRules.RULE_KEEPINVENTORY)
+                || player instanceof FakePlayer) {
+            drops.run();
+            return;
+        }
+        Catch outer = now;
+        Catch own = new Catch(player);
+        Map<Integer, ItemStack> before = new HashMap<>();
+        now = own;
+        try {
+            // The game drops what is on the cursor and in the crafting grid only once the screen
+            // closes, which would be too late.
+            player.closeContainer();
+            for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
+                ItemStack stack = player.getInventory().getItem(i);
+                if (!stack.isEmpty()) {
+                    before.put(i, stack);
+                }
+            }
+            drops.run();
+        } finally {
+            now = outer;
+            bury(player, level, own, before);
+        }
+    }
+
+    /** Whether this item is caught instead of appearing in the world. */
+    public static boolean caught(ServerLevel level, Entity entity) {
+        if (now == null
+                || !(entity instanceof ItemEntity item)
+                || !level.getServer().isSameThread()) {
+            return false;
+        }
+        now.items.add(item);
+        return true;
+    }
+
+    /** Whether this experience is. */
+    public static boolean caught(Entity from, int xp) {
+        if (now == null || now.player != from) {
+            return false;
+        }
+        now.xp += xp;
+        return true;
+    }
+
+    private static void bury(
+            ServerPlayer player, ServerLevel level, Catch caught, Map<Integer, ItemStack> before) {
+        GraveStore store = GraveStore.of(level.getServer());
+        List<Kept> kept = new ArrayList<>();
+        List<ItemEntity> buried = new ArrayList<>();
+        for (ItemEntity item : caught.items) {
+            // A mod may have taken it back after it dropped.
+            ItemStack stack = item.isRemoved() ? ItemStack.EMPTY : item.getItem();
+            if (stack.isEmpty()) {
+                continue;
+            }
+            if (Kept.canBeSaved(stack, store.ops())) {
+                kept.add(new Kept(slotOf(stack, before), stack.copy()));
+                buried.add(item);
+            } else {
+                SlopGraves.LOGGER.warn("{} can't be saved and drops as usual", stack);
+                level.addFreshEntity(item);
+            }
+        }
+        if (kept.isEmpty() && caught.xp <= 0) {
+            return;
+        }
+        if (!begin(store, player, level, kept, caught.xp)) {
+            buried.forEach(level::addFreshEntity);
+            ExperienceOrb.award(level, player.position(), caught.xp);
+        }
+    }
+
+    private static int slotOf(ItemStack stack, Map<Integer, ItemStack> before) {
+        for (var entry : before.entrySet()) {
+            if (entry.getValue() == stack) {
+                return taken(before, entry.getKey());
+            }
+        }
+        for (var entry : before.entrySet()) {
+            if (ItemStack.matches(entry.getValue(), stack)) {
+                return taken(before, entry.getKey());
+            }
+        }
+        return Kept.NO_SLOT;
+    }
+
+    private static int taken(Map<Integer, ItemStack> before, int slot) {
+        before.remove(slot);
+        return slot;
+    }
+
+    private static boolean begin(
+            GraveStore store, ServerPlayer player, ServerLevel level, List<Kept> kept, int xp) {
+        List<Vec3> others =
+                store.all().stream()
+                        .filter(one -> one.inWorld() && one.level() == level.dimension())
+                        .map(GraveRecord::pos)
+                        .toList();
+        long move = Moves.next(player);
+        GraveRecord grave =
+                new GraveRecord(
+                        UUID.randomUUID(),
+                        player.getUUID(),
+                        player.getScoreboardName(),
+                        move,
+                        level.dimension(),
+                        Places.find(level, player.position(), Ground.last(player, level), others),
+                        player.getCombatTracker().getDeathMessage(),
+                        System.currentTimeMillis(),
+                        SlopGraves.CONFIG.get().ticks(),
+                        State.STANDING,
+                        List.copyOf(kept),
+                        Math.max(0, xp),
+                        List.of());
+        if (!store.put(grave)) {
+            return false;
+        }
+        Step.DEATH_WRITTEN.reached();
+        Moves.set(player, move);
+        Step.DEATH_ON_PLAYER.reached();
+        Moves.save(player);
+        if (Moves.ownFileCounts(player)) {
+            store.confirm(player.getUUID(), move);
+        }
+        Step.DEATH_DONE.reached();
+        Words.guarded(
+                () -> GraveEvents.BEGUN.invoker().begun(level.getServer(), store.view(grave)));
+        return true;
+    }
+}

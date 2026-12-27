@@ -1,0 +1,140 @@
+package io.github.virtuouz.slop.graves.impl;
+
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.Display;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Interaction;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * What stands in the world for a grave: a place to click and a line of text, both the game's own
+ * kinds, so that players without the mod have them too. They hold nothing and are never saved.
+ * Whatever removes them, they are back within a second.
+ */
+final class Bodies {
+    // A little wider than a block, so that grass or a cobweb around it doesn't catch the click.
+    private static final float WIDTH = 1.1F;
+    private static final float HEIGHT = 1.6F;
+
+    private record Body(Entity place, Entity text) {
+        boolean stands(ServerLevel level, Vec3 pos) {
+            return isAt(place, level, pos) && isAt(text, level, pos.add(0, HEIGHT, 0));
+        }
+
+        private static boolean isAt(Entity entity, ServerLevel level, Vec3 pos) {
+            return !entity.isRemoved() && entity.level() == level && entity.position().equals(pos);
+        }
+
+        void remove() {
+            place.discard();
+            text.discard();
+        }
+    }
+
+    private final Map<UUID, Body> all = new HashMap<>();
+
+    /** Whether it stands there, now if it didn't before. */
+    boolean show(ServerLevel level, GraveRecord grave) {
+        Vec3 pos = grave.pos();
+        Body body = all.get(grave.id());
+        if (body != null && body.stands(level, pos)) {
+            return true;
+        }
+        remove(grave.id());
+        BlockPos at = BlockPos.containing(pos);
+        if (!Places.isLoaded(level, at) || !level.areEntitiesLoaded(ChunkPos.asLong(at))) {
+            return false;
+        }
+        body = new Body(new Place(level, grave.id()), new Text(level, grave.cause()));
+        body.place.setPos(pos);
+        body.text.setPos(pos.add(0, HEIGHT, 0));
+        level.addFreshEntity(body.place);
+        level.addFreshEntity(body.text);
+        all.put(grave.id(), body);
+        return true;
+    }
+
+    boolean isShown(UUID grave) {
+        Body body = all.get(grave);
+        return body != null && !body.place.isRemoved();
+    }
+
+    void remove(UUID grave) {
+        Body body = all.remove(grave);
+        if (body != null) {
+            body.remove();
+        }
+    }
+
+    void clear() {
+        all.values().forEach(Body::remove);
+        all.clear();
+    }
+
+    /** What is used and clicked. */
+    static final class Place extends Interaction {
+        private final UUID grave;
+
+        Place(Level level, UUID grave) {
+            super(EntityType.INTERACTION, level);
+            this.grave = grave;
+            CompoundTag tag = new CompoundTag();
+            tag.putFloat("width", WIDTH);
+            tag.putFloat("height", HEIGHT);
+            tag.putBoolean("response", true);
+            readAdditionalSaveData(tag);
+        }
+
+        UUID grave() {
+            return grave;
+        }
+
+        @Override
+        public InteractionResult interact(Player player, InteractionHand hand) {
+            if (player instanceof ServerPlayer server) {
+                Taking.use(server, grave);
+            }
+            return InteractionResult.CONSUME;
+        }
+
+        @Override
+        public boolean skipAttackInteraction(Entity attacker) {
+            return true;
+        }
+
+        @Override
+        public boolean shouldBeSaved() {
+            return false;
+        }
+    }
+
+    private static final class Text extends Display.TextDisplay {
+        Text(Level level, Component text) {
+            super(EntityType.TEXT_DISPLAY, level);
+            CompoundTag tag = new CompoundTag();
+            tag.putString("text", Component.Serializer.toJson(text, level.registryAccess()));
+            tag.putString("billboard", "center");
+            tag.putFloat("view_range", 0.25F);
+            tag.putInt("background", 0);
+            readAdditionalSaveData(tag);
+        }
+
+        @Override
+        public boolean shouldBeSaved() {
+            return false;
+        }
+    }
+}
