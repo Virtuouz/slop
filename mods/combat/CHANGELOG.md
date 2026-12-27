@@ -3,6 +3,7 @@
 - Brace the short bow, draw to the cheek and release. Holding past full draw costs
   stamina. Roll to cancel, keep holding use to draw again on exit. A perfect
   release adds 10 stagger on the first hit.
+- Keep the forearms apart as the archer draws the string to the cheek.
 - Aim the arrow at the crosshair as the bow rises. Other players see the arrow
   follow the archer’s look, including when aiming straight up or down.
 

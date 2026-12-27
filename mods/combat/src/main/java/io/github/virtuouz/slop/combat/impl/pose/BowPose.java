@@ -86,9 +86,12 @@ public record BowPose(float lift, float reach, float pull, float kick, float sha
         Vector3f a = new Vector3f(figure.hand().at()).add(up);
         Vector3f b = new Vector3f(shoulder).sub(offset);
         Vector3f middle = new Vector3f(a).lerp(b, .5f);
+        // Draw to the string-side cheek. Keep both hands within reach on steep shots.
         Vector3f way =
                 new Vector3f(
-                                side * (.9f * level + tremor),
+                                side
+                                        * ((.9f + 4.5f * (float) Math.pow(level, 12)) * level
+                                                + tremor),
                                 -level * (2.0f - 4 * (float) Math.sin(tilt) + .5f * kick - tremor),
                                 -8)
                         .rotateY(turn);
@@ -128,16 +131,16 @@ public record BowPose(float lift, float reach, float pull, float kick, float sha
 
     /** A step moves the nock, never the sight. */
     public Hands own(int side, DrawnBow.Shape shape, float step) {
-        float sway = shake * .014f;
+        float sway = .004f * shake;
         Vector3f nock =
                 new Vector3f(
-                        side * (.38f - .18f * lift + sway) + .012f * step,
-                        -.43f + .24f * lift + .022f * kick + sway - .008f * step * step,
-                        -.54f - .25f * lift + .35f * pull);
-        // Converge at a point on the sight line, twenty blocks from the eye.
+                        side * (.32f - .195f * lift + sway) + .004f * step,
+                        -.5f + .122f * lift + .012f * kick - .016f * shake,
+                        -.72f - .36f * lift + .275f * pull);
+        // Sight the nock on a point twenty blocks ahead as the bow rises.
         Vector3f back = new Vector3f(nock).add(-side * 9 * (1 - lift), 0, 20).normalize();
-        Vector3f up = Weapon.square(new Vector3f(side * .265f, 1, 0), back);
-        float width = 1.72f;
+        Vector3f up = Weapon.square(new Vector3f(side * .19f, 1, 0), back);
+        float width = 1.36f;
         Vector3f grip =
                 new Vector3f(nock)
                         .fma(-width * shape.string(pull), back)
@@ -149,12 +152,19 @@ public record BowPose(float lift, float reach, float pull, float kick, float sha
     }
 
     public OwnArm arm(Hands hands, int side, boolean slim, boolean bow) {
-        // Hold below the shaft so the top of the blocky fist supports it.
+        // Start at the contact on the inside of the fist. Place the block around it,
+        // then run the arm back to its own side of the picture.
+        int hand = bow ? side : -side;
+        Vector3f along =
+                new Vector3f(-hand * (bow ? .73f : .55f), bow ? .275f : .21f, bow ? -.67f : -.82f)
+                        .normalize();
+        Vector3f thumb = Weapon.square(bow ? new Vector3f(-hand * .32f, 1, 0) : hands.up, along);
+        Vector3f across = new Vector3f(along).cross(thumb);
         Vector3f fist =
-                new Vector3f(bow ? hands.grip : hands.draw).fma(bow ? -.068f : -.096f, hands.up);
-        Vector3f root =
-                new Vector3f(
-                        side * (bow ? .56f : -.7f), fist.y - (bow ? .285f : .22f), fist.z + .64f);
-        return OwnArm.of(root, fist, hands.up, bow ? side : -side, slim);
+                new Vector3f(bow ? hands.grip : hands.draw)
+                        .fma(-.099f, along)
+                        .fma(bow ? -.04f : -.096f, thumb)
+                        .fma(hand * (slim ? .071f : .096f), across);
+        return OwnArm.of(new Vector3f(fist).sub(along), fist, thumb, hand, slim);
     }
 }

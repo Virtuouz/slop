@@ -312,7 +312,7 @@ export function shortBow(family, form, row, icon = false) {
         parts.strings[0][1][0] = 3;
         parts.cover = [
             stroke('wood', [[3, n, 1.4], [3, tip, 1.4]], 2, 4),
-            poly('old', [[3, tip], [5, tip + 4], [1, tip + 4]], 3, bright),
+            poly('old', [[3, tip], [5, tip + 4], [1, tip + 4]], 6, bright),
             poly('linen', [[3, n], [5, n - 1], [4, n - 6], [3, n - 5]], 2, bright),
         ];
     }

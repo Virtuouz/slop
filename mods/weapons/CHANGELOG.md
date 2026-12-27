@@ -1,5 +1,6 @@
 # Unreleased
 
+- Give the nocked arrow a thicker point so it shows past the grip.
 - Craft a short bow in any weapon material. Found ones can have effects, gems and
   lesser spells. Time the release for extra damage. Keeping the string drawn too
   long spoils your aim. The limbs keep their shape, material and rolls.

@@ -130,7 +130,8 @@ public final class BowMotion {
                     buffers,
                     light);
         }
-        render(player, stack, hands, pose, buffers, light);
+        // Seen almost edge-on, the raised grip would otherwise hide the arrowhead.
+        render(player, stack, hands, pose, buffers, light, .34f);
         pose.popPose();
         return true;
     }
@@ -212,7 +213,7 @@ public final class BowMotion {
         if (state == null || state.outside == null) return false;
         if (arm == state.arm(player)) {
             if (!(stack.getItem() instanceof DrawnBow)) return false;
-            render(player, stack, state.outside, pose, buffers, light);
+            render(player, stack, state.outside, pose, buffers, light, 1);
         }
         return true;
     }
@@ -223,7 +224,8 @@ public final class BowMotion {
             BowPose.Hands hands,
             PoseStack pose,
             MultiBufferSource buffers,
-            int light) {
+            int light,
+            float depth) {
         pose.pushPose();
         Vector3f grip = hands.grip();
         pose.translate(grip.x, grip.y, grip.z);
@@ -231,7 +233,7 @@ public final class BowMotion {
                 new Matrix3f(
                         hands.back(), hands.up(), new Vector3f(hands.back()).cross(hands.up()));
         pose.mulPose(new Quaternionf().setFromNormalized(basis));
-        pose.scale(hands.width(), hands.width(), hands.width());
+        pose.scale(hands.width(), hands.width(), hands.width() * depth);
         pose.translate(.5f - ((DrawnBow) stack.getItem()).shape(stack).gripX(), 0, 0);
         var items = Minecraft.getInstance().getItemRenderer();
         items.render(

@@ -17,7 +17,9 @@ Hold use for at least four ticks. An iron bow draws in 16 ticks, bone in 14.
 Release within two ticks either way for 20% extra damage before rounding.
 The server counts use ticks. A second past full draw the arm shakes and the
 arrow can stray. Slop Combat adds the body movement, stamina cost for holding,
-roll cancel and 10 stagger on a perfect shot. Without it the usual bow pose works.
+roll cancel and 10 stagger on a perfect shot. The bow stays in the hand you
+use it with. The other hand draws the string. Without Slop Combat the usual
+bow pose works.
 
 A found bow can roll effects, a rarity and an arcane spell. Socket gems as usual.
 The first damaging hit of the whole shot can trigger them once, even with piercing
