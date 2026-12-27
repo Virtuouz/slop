@@ -202,7 +202,11 @@ def body(trace, hits, press, hands=()):
         for s in armed:
             nearest[s] = trace.index(hit)
             if goal:
-                through = [i for i in range(a, b + 1) if enters(p[s + "_grip"][i], p[s + "_tip"][i], *torso(goal[i], tall)) is not None]
+                inside = lambda i: enters(p[s + "_grip"][i], p[s + "_tip"][i], *torso(goal[i], tall)) is not None
+                through = [i for i in range(a, b + 1) if inside(i)]
+                if not through:
+                    # The box that the server strikes is wider, so a blade may be seen to arrive only now.
+                    through = [i for i in range(b + 1, trace.index(hit + 3) + 1) if inside(i)][:1]
                 if through:
                     nearest[s] = max(through, key=lambda i: tips[s][i])
                 else:

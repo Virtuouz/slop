@@ -100,6 +100,13 @@ class Measures(unittest.TestCase):
         track = measure.turned([around(t, 1) for t in times], [around(t, -1) for t in times])
         self.assertAlmostEqual(math.degrees(9.9), abs(track[-1][0] - track[0][0]), delta=0.01)
 
+    def test_an_edge_that_arrives_well_after_the_servers_word_is_measured_there(self):
+        found = trace([frame(t, blade=swing(t, 22.3)) for t in TIMES])
+        blow = measure.body(found, measure.blows(found, 1), 6)[0][0]
+        self.assertGreater(blow["passes"], 21)
+        self.assertGreater(blow["contact"], 1)
+        self.assertEqual(0, blow["miss"])
+
     def test_the_own_view(self):
         held = lambda tilt, x=0.4: {"right_fist": [x, -0.4, -0.8], "right_forearm": [0, 0, -1], "right_grip": [x, -0.4, -0.8],
                                     "right_tip": [x, -0.4 + math.cos(math.radians(tilt)), -0.8 - math.sin(math.radians(tilt))]}
