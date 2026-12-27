@@ -2,15 +2,15 @@
   "still": "silk_spit.webp",
   "width": 960,
   "height": 540,
-  "filmed": "2026-12-26",
+  "filmed": "2026-12-27",
   "from": [
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/animations/look/spider/spider_netherite.animation.json#animations/silk_spit",
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/geo/look/spider/spider_netherite.geo.json",
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/spider/spider_netherite.png",
     "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/SilkTyrantMoves.java#SilkSpit"
   ],
-  "fingerprint": "3350e8bd20fd3fdb",
+  "fingerprint": "89eafd3fe7ea2cde",
   "video": "silk_spit.mp4",
-  "asset": "spider-netherite-silk_spit-8fc36449.mp4",
-  "sha256": "8fc364490b7ad74ed127fba663808fd304e2f69b8a9c4b8fceef6e34aa56b232"
+  "asset": "spider-netherite-silk_spit-250e53e0.mp4",
+  "sha256": "250e53e0c3e5290da0133ce24288c1687d870782ce163da3cf1bcf5941c37db7"
 }

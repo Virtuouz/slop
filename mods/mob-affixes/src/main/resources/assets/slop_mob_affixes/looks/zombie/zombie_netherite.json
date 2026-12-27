@@ -48,7 +48,17 @@
   "hurt": {
     "to_end": true,
     "loops": [
-      "unburdened"
+      "unburdened",
+      "unburdened_walk"
+    ],
+    "steady": [],
+    "planted": [
+      "arm_right",
+      "arm_left",
+      "leg_right",
+      "leg_left",
+      "dead_3",
+      "dead_4"
     ]
   },
   "death": {
