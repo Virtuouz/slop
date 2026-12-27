@@ -1,6 +1,20 @@
 {
   "size": 2.6,
   "shadow": 2.2,
+  "hurt": {
+    "to_end": true
+  },
+  "death": {
+    "red_ticks": 10
+  },
+  "own_recovery": [
+    "slash",
+    "web_pounce",
+    "silk_spit",
+    "silk_lash",
+    "ambush_drop",
+    "enrage"
+  ],
   "speeds": {
     "walk": 1.4,
     "climb": 1.4

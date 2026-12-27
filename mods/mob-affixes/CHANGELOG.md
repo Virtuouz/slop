@@ -6,10 +6,11 @@
   the ambush they wait 0.4 s longer. The cocoon shows for 1.2 s that it is about to burst, and whoever tore
   it open sees them get up more slowly. New settings for the Maw's slash: `slash_maw_windup_seconds`,
   `slash_maw_damage` and `slash_maw_prey_damage_multiplier`. Config version 16: values you never changed
-  move to the new ones, your own stay.
+  move to the new ones, your own stay. They die for 4.5 and 4.9 s instead of 1 s, and a hit makes them
+  stagger to the end. What they leave still falls with the killing blow.
 - For makers of packs: `data/<namespace>/slop_death_ticks/<mob>.json` sets how long a dead mob of each
   tier stays, and three new fields of a look's settings file change its reaction to a hit, how long a
-  dying body is red and the speed after a strike. See [art/TIERS.md](art/TIERS.md). Nothing uses them yet.
+  dying body is red and the speed after a strike. See [art/TIERS.md](art/TIERS.md). The spider bosses use them.
 - The custom models of Netherite and Nether Star bosses flash red about half as strongly on a hit.
 - Slop Biomes can raise or lower the share of elites at a spawn site, also for individual
   families. Without it the chances stay as before. Needs Slop Core 0.37.0.

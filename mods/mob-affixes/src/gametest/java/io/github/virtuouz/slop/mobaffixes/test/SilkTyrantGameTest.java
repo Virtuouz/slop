@@ -551,6 +551,20 @@ public final class SilkTyrantGameTest implements FabricGameTest {
                 });
     }
 
+    /** Long enough for their deaths to be seen to the end. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 160)
+    public void theirBodiesStayAsLongAsTheyDie(GameTestHelper helper) {
+        Mob matriarch = spawn(helper, EntityType.SPIDER, Tier.NETHERITE, Keywords.SILK_TYRANT);
+        Mob maw = spawn(helper, EntityType.SPIDER, Tier.NETHER_STAR, Keywords.SILK_TYRANT);
+        matriarch.kill();
+        maw.kill();
+        helper.succeedWhen(() -> {
+            helper.assertTrue(matriarch.isRemoved() && maw.isRemoved(), "still there");
+            same(helper, 90, matriarch.deathTime, "ticks of the Matriarch");
+            same(helper, 98, maw.deathTime, "ticks of the Maw");
+        });
+    }
+
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 100)
     public void deathMidSweepStopsTheLash(GameTestHelper helper) {
         floor(helper);

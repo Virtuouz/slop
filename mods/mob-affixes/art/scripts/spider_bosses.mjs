@@ -103,7 +103,7 @@ export function settings(star,m){
    silk_spit:[['warn_glow_1'],['warn_glow_2'],['warn_glow_3','warn_maw']],...quiet}
   :{default:[FACE,['warn_seam_1',...CORE2],['warn_seam_2','warn_seam_core2',...CORE3],['warn_maw','warn_seam_core3']],
    slash:[[...BLADES,...FACE],['warn_seam_1',...CORE2],['warn_maw','warn_seam_2','warn_seam_core2',...CORE3]],...quiet};
- return{size:star?4.2:2.6,shadow:star?3.5:2.2,speeds:Object.fromEntries(Object.entries(m.speeds).map(([k,v])=>[k,+v.toFixed(2)])),strikes:{...Object.fromEntries(Object.entries((star?MAW:QUEEN).TIMES).map(([k,v])=>[k,v[0]])),...(star?{spawn:MAW.ARRIVE}:{})},warnings,
+ return{size:star?4.2:2.6,shadow:star?3.5:2.2,hurt:{to_end:true},death:{red_ticks:10},own_recovery:['slash','web_pounce','silk_spit','silk_lash','ambush_drop','enrage'],speeds:Object.fromEntries(Object.entries(m.speeds).map(([k,v])=>[k,+v.toFixed(2)])),strikes:{...Object.fromEntries(Object.entries((star?MAW:QUEEN).TIMES).map(([k,v])=>[k,v[0]])),...(star?{spawn:MAW.ARRIVE}:{})},warnings,
   parts:star?{playing_cocoon:{show:['shell'],hide:[]}}
   // the server marks her as wrapped and how far it is broken; the two are never drawn together
   :{wrapped:{show:['pod'],hide:['body']},cocoon_split_1:{show:['pod_split_1'],hide:['pod_bands_a']},cocoon_split_2:{show:['pod_split_2'],hide:['pod_bands_b']},
