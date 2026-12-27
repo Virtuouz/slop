@@ -26,9 +26,23 @@ final class Pen {
                     inside.add(door.box());
                     inside.addAll(door.passage());
                 });
-        plan.openings().forEach(opening -> inside.add(opening.box()));
+        plan.openings().stream()
+                .filter(opening -> plan.damage().isEmpty() || !opening.kind().equals("breach"))
+                .forEach(opening -> inside.add(opening.box()));
         plan.stairs().forEach(flight -> stairs.add(flight.box()));
         inside.addAll(stairs);
+        // A place of parts has hundreds of them, and each block that is drawn asks all.
+        inside.removeIf(box -> !near(box));
+        stairs.removeIf(box -> !near(box));
+    }
+
+    /** Whether a box, or a wall around it, is in the columns that can be drawn on. */
+    private boolean near(Box box) {
+        Pos from = box.from();
+        return from.x() - 1 <= canvas.maxX()
+                && from.x() + box.width() >= canvas.minX()
+                && from.z() - 1 <= canvas.maxZ()
+                && from.z() + box.length() >= canvas.minZ();
     }
 
     Canvas canvas() {

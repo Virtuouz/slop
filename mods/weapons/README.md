@@ -1,8 +1,7 @@
 # Slop Weapons
 
-Weapons with random effects whose total power is still known, which only loot goes by. **It is in
-development: there are three weapons with seven effects, three gems and one named weapon. Only bosses of
-Mob Affixes drop these three yet; vanilla's and other mods' weapons roll too.**
+Weapons with random effects whose total power is still known, which only loot goes by. There are four
+kinds of weapons. Bosses of Mob Affixes drop them. Vanilla's and other mods' weapons roll too.
 
 For Fabric on Minecraft 1.21.1. The server and every player need it. It works without Slop Combat
 and gets better with it. Fabric API is required, and the Slop core is included.
@@ -42,11 +41,12 @@ Players see it nowhere. They compare the numbers in the tooltip.
 
 ## The weapons
 
-Sword, dagger and hammer are in the Combat tab. A weapon given without anything else is a plain one, one with a
+Sword, dagger, hammer and ultra greatsword are in the Combat tab. A weapon given without anything else is a plain one, one with a
 `base` is as strong as its materials, and one with a `score` as strong as that:
 
 ```
 /give @s slop_weapons:hammer
+/give @s slop_weapons:ultra_greatsword[slop_weapons:weapon={base:{damage:1.0d},rarity:"slop_weapons:rare",material:"slop_weapons:iron",blade:"slop_weapons:coulter",handle:"slop_weapons:long_handle"}]
 /give @s slop_weapons:sword[slop_weapons:weapon={base:{damage:1.1,reach:1.02},material:"slop_weapons:diamond",blade:"slop_weapons:straight_blade",handle:"slop_weapons:short_grip"}]
 /give @s slop_weapons:hammer[slop_weapons:weapon={score:0.72,rarity:"slop_weapons:rare",material:"slop_weapons:bone",blade:"slop_weapons:maul_head",handle:"slop_weapons:long_handle"}]
 ```
@@ -59,6 +59,7 @@ them makes one kind of weapon, or none yet:
 | Straight blade | Sword | none |
 | Short blade | Dagger | none |
 | Hammer head | none | Hammer |
+| Great blade | none | Ultra greatsword |
 
 The parts, each rolled as often as the other:
 
@@ -67,6 +68,7 @@ The parts, each rolled as often as the other:
 | Sword | `straight_blade`, `cleaver_blade` (slower, harder) | `short_grip`, `long_grip` (+0.25 reach, costs 4% power) |
 | Dagger | `shiv_blade`, `hook_blade` (slower, harder) | `short_grip`, `long_grip` |
 | Hammer | `maul_head`, `grave_slab` (slower, harder) | `long_handle` (+0.5 reach, costs 6% power), `short_haft` (Stout Haft) |
+| Ultra greatsword | `coulter` (balanced) | `long_handle`, `short_haft` |
 
 **Each part has its own material,** from which it gets its color. Durability is two thirds of the
 head's and one third of the handle's.
@@ -117,12 +119,65 @@ config) and what you make at the workbench. On the item, `material` is the head'
 `handle_material` the handle's, if it is another.
 
 - Loading a weapon never changes its kind, whatever its parts are. Only the workbench does.
-- The hammer is two-handed: while it is in the main hand, the off hand does nothing.
+- A hammer or ultra greatsword in the main hand takes both hands.
 - With Slop Combat each has its own moveset, attached by data files in
   `data/slop_weapons/slop_combat/weapon/`.
 - They take enchantments, see below.
 - At 0 durability a weapon stays, but does 1 damage until it is repaired at an anvil with its
   head's material. A weapon without a material can't be repaired that way.
+
+### The Coulter
+
+The workbench recipe is a `great_blade` on a `long` handle. Choose the Coulter on an ordinary
+hammer and pay the blade material's usual swap cost. It also rolls in the same pool as the other
+three kinds. A new great blade only needs a part of that class, its name and pictures. Give it
+weight 10 for the same chance as the Coulter. Change its `speed_factor`, `share` or `reach` there.
+
+The balanced blade has a base speed of 0.8 and a damage factor of 1. Its `held_size` of 2.685
+makes the steel picture about 2.6 blocks from pommel to point on a standing player. With Slop
+Combat's drawn animations the back of the blade rests on the ground behind the hand. The contact
+comes from the [picture](art/README.md) of that blade in its material and form.
+
+The [moveset](src/main/resources/data/slop_weapons/slop_combat/moveset/ultra_greatsword.json)
+and [poses](src/main/resources/assets/slop_weapons/slop_combat/animation/ultra_greatsword.json)
+belong to the kind. The first four blows carry you forward. Hold a direction on the fifth click.
+
+| Blow | Hit by tick | Movement |
+|---|---:|---|
+| Sweep out | 7 | Half a block |
+| Sweep back | 7 | Half a block |
+| Whirlwind | 9 | Half a block |
+| Overhead smash | 10 | 0.6 blocks |
+| Dash and cut | 9 | Two blocks in five ticks, forward by default. Back gives a small hop |
+
+Only the smash needs ten ticks from the start of the swing. Seven lift the blade to full
+stretch with about four blocks of headroom and the last three strike into a deep crouch.
+The combo takes 165 ticks (8.25 seconds) at base speed. Hurt an enemy with every blow for
+4% more damage, up to five times. The last complete combo starts the 12 seconds of
+`full_combo.seconds` anew. Missing earns nothing and leaves the old stacks on their clock.
+Hold attack for a straight thrust. The weapon's own block covers 120 degrees and takes
+60% off incoming damage before material and other changes.
+
+#### Checking the movement
+
+`CoulterTest` plays the files through both views and checks all four endings, including the
+return to the first sweep. It also checks the steel picture against the tread under it.
+In first person it samples the blade beyond the fist every tenth of a tick, using the game's
+70° hand view at 16:9. The blade can leave the frame for at most four ticks in a row, even
+across the change from one light attack to the next.
+On a stationary wide player the steel point rises to about 3.57
+blocks. The front knee bends about 113 degrees at the hit. In samples 0.05 ticks apart the
+point moved at most 0.22 model pixels across a change of blows. The dash leans about 46
+degrees forward, 32 back or 42 to the side with walking turned off. `BladeGroundTest` checks
+the support under the blade on a flat floor, a flight of steps and an earlier tread.
+
+From the repository root, [these BossShots lines](../../testbed/film/coulter.shots) film the
+idle, the whole combo from the side and through the player's eyes, each dash separately and
+a walk up and down half steps. They leave the pictures in `testbed/run/shots/film/coulter_*`.
+
+```sh
+./gradlew :testbed:runBossShots -Pshots="@$PWD/testbed/film/coulter.shots"
+```
 
 ## Enchantments
 
@@ -171,7 +226,7 @@ material takes the `color` in its data. How to change or add looks is in [art](a
 
 ### Size in the hand
 
-A weapon is held raised, so that it shows from the front and side. How large it looks there is its
+Most weapons are held raised so they show from the front and side. How large it looks there is its
 size; reach, damage and hit areas don't change, nor does the inventory.
 
 | Size | Factor | Dagger | Who has it |
@@ -269,7 +324,7 @@ weapon rolled as its base (or its stored score) stay; damage, speed, reach, dura
 If blade and handle now belong to another kind, the weapon becomes one; the screen says so before.
 What isn't meant for the new kind stays on it: effects fall asleep and cost no damage until
 another swap wakes them, and enchantments go on working. A pair that makes no kind isn't offered.
-With the mod's own parts a sword and a dagger become each other; nothing else becomes a hammer yet.
+Swap blades to turn a sword into a dagger or a hammer into an ultra greatsword and back.
 
 The line under the slots says why something can't be done, such as a weapon too worn for a weaker
 part. A weapon without a material, such as one
@@ -344,6 +399,18 @@ them. A weapon wears the first of these that exists:
 | `<namespace>:rarity/<name>` | The rarity with this ID |
 
 `node mods/weapons/art/tooltips.mjs` draws them.
+
+## Trails with Slop Combat
+
+The finished weapon gives the edge and the material gives the color and grain. Rarity sets the
+width, light and duration through [trail styles](../combat/README.md#trails-and-hits). This works
+on other rolled weapons too. No rarity gives Common. The trail of a crafted weapon reaches at most
+Rare, even after an anvil roll: `crafted` in its stored `base` says that it is one. Weapons crafted
+before that was stored count as found.
+
+In `assets/slop_weapons/slop_combat/trail`, `rarity/rare.json` chooses `slop_combat:rare`.
+The override in `named/gravemaker.json` chooses `slop_weapons:shallow_grave`. Its picture,
+`assets/slop_weapons/textures/trail/gravemaker.png`, leaves pale grave markers in turned earth.
 
 ## Effects
 
@@ -489,7 +556,7 @@ It takes no code. A glaive with a head of its own on our long handles:
 | `part/glaive_blade.json` | `{ "slot": "blade", "class": "<pack>:glaive", "weight": 10 }` |
 | `weapon_type/glaive.json` | `{ "item": "<pack>:glaive", "head": "<pack>:glaive", "handle": "slop_weapons:long", "attack_speed": 1.0, "damage_factor": 1.0, "weight": 10 }` |
 
-- **Classes and lengths:** ours are `straight`, `short` and `hammer`, and `short` and `long`. A new
+- **Classes and lengths:** our heads are `straight`, `short`, `hammer` and `great_blade`. Handles are `short` or `long`. A new
   length is `handle_length/<name>.json` with `{ "two_handed": true }`; kinds with such a handle take both
   hands unless they say `two_handed` themselves.
 - **Parts:** a blade has a `class`, a handle a `length`. `speed_factor` (1), `reach` (0), `share` (0) and

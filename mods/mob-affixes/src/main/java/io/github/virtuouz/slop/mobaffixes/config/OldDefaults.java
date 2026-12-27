@@ -21,6 +21,10 @@ final class OldDefaults {
         forget(file, 0, "minibosses", "group", "combat_health_percent_per_extra_player");
         // Version 15, as it counts for swings only.
         forget(file, 25, "tiers", "nether_star", "combat_health_percent");
+        // Version 16. Its longer swings also hit harder, so the two belong together.
+        value(file, "gravelord", "cleave_windup_seconds", 0.6);
+        value(file, "gravelord", "enraged_cleave_windup_seconds", 0.4);
+        value(file, "gravelord", "unburdened_fall_windup_seconds", 1);
         value(file, "walking_cataclysm", "vulnerable_seconds", 8);
         value(file, "walking_cataclysm", "vulnerable_damage_multiplier", 1.75);
         value(file, "gravelord", "vulnerable_after_moves", 5);

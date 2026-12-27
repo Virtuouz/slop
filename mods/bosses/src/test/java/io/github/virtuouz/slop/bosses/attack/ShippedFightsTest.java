@@ -11,6 +11,7 @@ import com.google.gson.JsonParser;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.JsonOps;
 import io.github.virtuouz.slop.bosses.SlopBosses;
+import io.github.virtuouz.slop.bosses.beast.BeastAttacks;
 import io.github.virtuouz.slop.bosses.bula.BulaAttacks;
 import io.github.virtuouz.slop.bosses.called.CalledMobs;
 import io.github.virtuouz.slop.bosses.celophane.CelophaneAttacks;
@@ -29,7 +30,7 @@ import org.junit.jupiter.api.Test;
 /** The files for bosses that come with the mod, and the kinds they are made of. */
 class ShippedFightsTest {
     private static final List<String> FIGHTS =
-            List.of("bula", "celophane", "morwenna", "placeholder");
+            List.of("bula", "celophane", "morwenna", "morwenna_beast", "placeholder");
 
     /** Those whose attacks take their clips from a file. */
     private static final List<String> CLIPS = List.of("bula");
@@ -41,6 +42,7 @@ class ShippedFightsTest {
         BulaAttacks.register();
         CelophaneAttacks.register();
         MorwennaAttacks.register();
+        BeastAttacks.register();
         CalledMobs.registerAttack();
     }
 

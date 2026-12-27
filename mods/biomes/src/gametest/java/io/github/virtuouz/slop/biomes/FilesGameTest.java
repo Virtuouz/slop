@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.biomes;
 
 import io.github.virtuouz.slop.biomes.data.Location;
+import io.github.virtuouz.slop.biomes.data.Places;
 import io.github.virtuouz.slop.biomes.review.BiomeCommands;
 import io.github.virtuouz.slop.biomes.world.OwnBiome;
 import java.util.HashMap;
@@ -14,6 +15,7 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.RegistrySynchronization;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
@@ -25,6 +27,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.packs.repository.KnownPack;
 import net.minecraft.server.packs.resources.ResourceProvider;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.BiomeTags;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
@@ -103,6 +106,12 @@ public final class FilesGameTest implements FabricGameTest {
                 "biome/missing_things.json: life.mobs: minecraft:armor_stand never appears by"
                         + " itself");
         expected.add("biome/missing_things.json: life: null takes nothing out");
+        String things = "biome/missing_things.json: growth.things: ";
+        expected.add("thing/broken_shape.json is left out: trunk: shape: not one of straight,");
+        expected.add(things + "there is no usable thing file slop_biomes_test:no_such_thing");
+        expected.add(things + "slop_biomes:roots/flare: it is only a part");
+        expected.add(things + "slop_biomes_test:missing_block: crown: ");
+        expected.add(things + "slop_biomes_test:fern never appears, as the biome doesn't have");
         for (String line :
                 List.of(
                         "ground/broken_shares.json is left out: patches: the shares on top add up to"
@@ -155,10 +164,13 @@ public final class FilesGameTest implements FabricGameTest {
                         WOOD,
                         MOOR,
                         TEST + "ash",
+                        TEST + "giants",
+                        TEST + "grey_wood",
                         TEST + "isles",
                         TEST + "mire",
                         TEST + "missing_things",
-                        TEST + "odd_ground"));
+                        TEST + "odd_ground",
+                        TEST + "rust_wood"));
         helper.assertTrue(
                 OwnBiome.of(biome(helper, TEST + "ordinary")).isEmpty(),
                 "The ordinary biome was replaced");
@@ -166,9 +178,10 @@ public final class FilesGameTest implements FabricGameTest {
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
-    public void whatNobodyReadsYetIsKept(GameTestHelper helper) {
+    public void oldPlaceListsDoNotChangeGeneration(GameTestHelper helper) {
         OwnBiome ash = OwnBiome.of(biome(helper, TEST + "ash")).orElseThrow();
-        equal(helper, "places", ash.places().toString(), "{\"slop_poi:crypt\":true}");
+        helper.assertTrue(ash.whole(), "The old list broke the biome");
+        equal(helper, "places", ash.places(), Places.NONE);
         helper.succeed();
     }
 
@@ -224,6 +237,41 @@ public final class FilesGameTest implements FabricGameTest {
         equal(helper, "sky", wood.getSkyColor(), 0x7D8791);
         equal(helper, "water", wood.getWaterColor(), 0x4B5A52);
         helper.assertTrue(wood.getAmbientParticle().isPresent(), "No particles");
+        equal(helper, "fog", wood.getFogColor(), 0x8F969C);
+        equal(helper, "water fog", wood.getWaterFogColor(), 0x1A211D);
+        equal(helper, "grass", wood.getGrassColor(0, 0), 0x6B7059);
+        equal(helper, "leaves", wood.getFoliageColor(), 0x5A5F4A);
+        equal(
+                helper,
+                "ash",
+                wood.getAmbientParticle().orElseThrow().getOptions().getType(),
+                ParticleTypes.WHITE_ASH);
+        equal(
+                helper,
+                "loop",
+                wood.getAmbientLoop().orElseThrow(),
+                SoundEvents.AMBIENT_SOUL_SAND_VALLEY_LOOP);
+        equal(
+                helper,
+                "mood",
+                wood.getAmbientMood().orElseThrow().getSoundEvent(),
+                SoundEvents.AMBIENT_SOUL_SAND_VALLEY_MOOD);
+        equal(
+                helper,
+                "extra",
+                wood.getAmbientAdditions().orElseThrow().getSoundEvent(),
+                SoundEvents.AMBIENT_SOUL_SAND_VALLEY_ADDITIONS);
+        equal(
+                helper,
+                "extra chance",
+                wood.getAmbientAdditions().orElseThrow().getTickChance(),
+                0.001);
+        equal(
+                helper,
+                "music",
+                wood.getBackgroundMusic().orElseThrow().getEvent(),
+                SoundEvents.MUSIC_BIOME_OLD_GROWTH_TAIGA);
+        helper.assertTrue(OwnBiome.of(wood).isEmpty(), "The biome needed more than the game sends");
         // Chunks name biomes by number.
         Registry<Biome> ours = server.registryAccess().registryOrThrow(Registries.BIOME);
         equal(

@@ -3,8 +3,10 @@ package io.github.virtuouz.slop.combat.client.pose;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import io.github.virtuouz.slop.combat.impl.pose.Bend;
+import io.github.virtuouz.slop.combat.impl.pose.BladeGround;
 import io.github.virtuouz.slop.combat.impl.pose.Channel;
 import io.github.virtuouz.slop.combat.impl.pose.Frame;
+import io.github.virtuouz.slop.combat.impl.pose.Gait;
 import io.github.virtuouz.slop.combat.impl.pose.Holding;
 import io.github.virtuouz.slop.combat.impl.pose.Limb;
 import io.github.virtuouz.slop.combat.impl.pose.RollPose;
@@ -20,11 +22,13 @@ import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.resources.PlayerSkin;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
@@ -40,6 +44,8 @@ public final class ThirdPerson {
     static final Vector3f FIST = new Vector3f(0, -0.125F, 0.0625F);
 
     private static boolean handOnly;
+    // The same aim and lengths for the samples between pictures.
+    private static float aimYaw, aimPitch, mainLength, otherLength;
     // The body drawn last, and its skeleton: the items in its hands are drawn right after it.
     @Nullable private static LivingEntity drawn;
     @Nullable private static Skeleton skeleton;
@@ -104,7 +110,7 @@ public final class ThirdPerson {
         Matrix4f before = placed(model.body);
         float upright = model.body.xRot;
         if (shown.body() != null) {
-            whole(model, player, shown.body());
+            whole(model, player, shown.body(), partialTick);
         }
         if (!player.isFallFlying() && !player.isVisuallySwimming()) {
             arms(model, player, shown, partialTick);
@@ -168,7 +174,8 @@ public final class ThirdPerson {
     }
 
     /** A body with drawn animations, on top of the game's own pose. */
-    private static void whole(PlayerModel<?> model, Player player, PlayerPoses.Body body) {
+    private static void whole(
+            PlayerModel<?> model, Player player, PlayerPoses.Body body, float partialTick) {
         if (body.amount() <= 0) {
             return;
         }
@@ -179,18 +186,16 @@ public final class ThirdPerson {
         double[] pose = body.pose();
         float legs = (float) body.legs();
         ItemStack other = player.getOffhandItem();
-        Skeleton all =
-                Skeleton.of(
-                        pose,
-                        body.step(),
-                        side,
-                        (float) Math.IEEEremainder(model.head.yRot, Math.PI * 2),
-                        Math.clamp(model.head.xRot, -1.4F, 1.4F),
-                        slim,
-                        legs,
-                        body.holding(),
-                        length(player, player.getMainHandItem(), side < 0),
-                        body.holding() == Holding.PAIR ? length(player, other, side > 0) : 0);
+        ItemGrip main = ItemGrip.of(player, player.getMainHandItem(), held(side < 0), side < 0);
+        aimYaw = (float) Math.IEEEremainder(model.head.yRot, Math.PI * 2);
+        aimPitch = Math.clamp(model.head.xRot, -1.4F, 1.4F);
+        mainLength = 16 * main.length();
+        otherLength = body.holding() == Holding.PAIR ? length(player, other, side > 0) : 0;
+        Skeleton all = sample(body, side, slim);
+        double drag = Math.clamp(pose[Channel.DRAG.at()], 0, 1) * (1 - body.step().air()) * legs;
+        if (drag > 0 && main.outline().isPresent()) {
+            drag(player, all, main, -side * (slim ? 0.5F : 1), partialTick, (float) drag);
+        }
         skeleton = all;
         float how = (float) body.amount();
         // Seen from outside the head goes around with the body, by the shortest way.
@@ -205,6 +210,54 @@ public final class ThirdPerson {
         place(side > 0 ? model.leftLeg : model.rightLeg, all.front(), how * legs);
         place(side > 0 ? model.rightLeg : model.leftLeg, all.rear(), how * legs);
         MOVED.add(model);
+    }
+
+    private static Skeleton sample(PlayerPoses.Body body, int side, boolean slim) {
+        return Skeleton.of(
+                body.pose(),
+                body.step(),
+                side,
+                aimYaw,
+                aimPitch,
+                slim,
+                (float) body.legs(),
+                body.holding(),
+                mainLength,
+                otherLength);
+    }
+
+    /** Follow the collision shapes under the blade, also between the player and its end. */
+    private static void drag(
+            Player player, Skeleton all, ItemGrip item, float aside, float partial, float how) {
+        Vector3f blade = all.blade();
+        Vector3f along = new Vector3f(blade.x, 0, blade.z);
+        if (along.lengthSquared() < 1E-6F) {
+            return;
+        }
+        along.normalize();
+        float yaw = -Mth.rotLerp(partial, player.yBodyRotO, player.yBodyRot) * Mth.DEG_TO_RAD;
+        Vec3 way = new Vec3(along.x, 0, -along.z).yRot(yaw);
+        Vec3 feet = player.getPosition(partial);
+        double pixel = player.getScale() / Gait.PIXELS;
+        Vector3f fist = Skeleton.fist(all.hand(), aside);
+        double up = (24.016 - fist.y) * pixel - (player.isCrouching() ? player.getScale() / 8 : 0);
+        Vec3 grip = feet.add(new Vec3(fist.x * pixel, up, -fist.z * pixel).yRot(yaw));
+        var outline = item.outline().orElseThrow();
+        double width = 16 * item.length() * pixel / outline.length();
+        Vec3 end = grip.add(way.scale(Math.min(8, 1.5 * width)));
+        AABB area =
+                new AABB(grip.x, feet.y - 2, grip.z, end.x, feet.y + 1.25, end.z).inflate(0.001);
+        double angle =
+                BladeGround.angle(
+                        outline,
+                        width,
+                        grip,
+                        way,
+                        player.level().getBlockCollisions(player, area),
+                        -0.3);
+        all.flat().lerp(new Vector3f(-along.z, 0, along.x), how).normalize();
+        blade.lerp(along.mul((float) Math.cos(angle)).add(0, -(float) Math.sin(angle), 0), how)
+                .normalize();
     }
 
     /** A held weapon's length in the model's pixels. */
@@ -556,7 +609,10 @@ public final class ThirdPerson {
         // The forearm comes from the back here, and points forward. With both hands on the weapon
         // it stays where they have it.
         boolean both = body.holding() == Holding.BOTH;
-        float along = both ? -skeleton.held() / 16 : Skeleton.slide(-blade.z);
+        float along =
+                both || item.outline().isPresent()
+                        ? -skeleton.held() / 16
+                        : Skeleton.slide(-blade.z);
         Vector3f fist = new Vector3f(blade).mul(along).add(FIST);
         Vector3f grip = new Vector3f(item.grip()).lerp(fist, how);
         if (flash > 0) {
@@ -566,5 +622,29 @@ public final class ThirdPerson {
         poseStack.translate(grip.x, grip.y, grip.z);
         poseStack.mulPose(new Quaternionf().slerp(item.turn(blade, flat), how));
         poseStack.translate(-item.grip().x, -item.grip().y, -item.grip().z);
+        if (shown.roll() < 0 && how == 1 && player instanceof AbstractClientPlayer client) {
+            boolean slim = client.getSkin().model() == PlayerSkin.Model.SLIM;
+            int side = player.getMainArm() == HumanoidArm.RIGHT ? 1 : -1;
+            PlayerPoses.trail(
+                    player,
+                    main,
+                    false,
+                    item,
+                    poseStack,
+                    buffers,
+                    at -> {
+                        Skeleton s = sample(at, side, slim);
+                        Limb limb = main ? s.hand() : s.other();
+                        Vector3f direction = main ? s.blade() : s.otherBlade();
+                        Vector3f face = main ? s.flat() : s.otherFlat();
+                        float aside = (left ? 1 : -1) * (slim ? .5F : 1);
+                        Vector3f origin =
+                                Skeleton.fist(limb, aside).div(16).fma(-s.held() / 16, direction);
+                        return new Matrix4f()
+                                .translation(origin)
+                                .rotate(item.turn(direction, face))
+                                .translate(-item.grip().x, -item.grip().y, -item.grip().z);
+                    });
+        }
     }
 }

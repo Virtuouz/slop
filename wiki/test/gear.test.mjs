@@ -25,7 +25,7 @@ function build({ data, change, ...options } = {}) {
   fs.cpSync(path.join(root, 'wiki/texts'), texts, { recursive: true });
   if (data) {
     from = path.join(at, 'project');
-    for (const mod of ['core', ...fs.readdirSync(path.join(root, 'mods')).map(m => `mods/${m}`)]) {
+    for (const mod of ['core', 'testbed', ...fs.readdirSync(path.join(root, 'mods')).map(m => `mods/${m}`)]) {
       for (const part of ['src', 'sample-config.json', 'build.gradle', 'gradle.properties']) if (fs.existsSync(path.join(root, mod, part))) fs.cpSync(path.join(root, mod, part), path.join(from, mod, part), { recursive: true });
     }
     for (const part of ['facts', 'site', 'spoilers.json']) fs.cpSync(path.join(root, 'wiki', part), path.join(from, 'wiki', part), { recursive: true });
@@ -83,6 +83,25 @@ test('a weapon put together here is the one in the item texture', () => {
     for (let i = 3; i < colors.length; i += 4) if (colors[i] || real.data[i]) { all++; if (!!colors[i] !== real.data[i] >= 128) shape++; }
     assert.ok(all > 50 && shape === 0, `${id}: ${shape} of ${all} pixels are elsewhere`);
   }
+});
+
+test('the Coulter keeps all fifteen large drawings and the moveset bonus', () => {
+  const { kit, moves, data } = gear.types.get('ultra_greatsword');
+  assert.equal(kit.size, 64);
+  const seen = new Set();
+  for (const material of ['iron', 'bone', 'lapis']) {
+    for (const form of [1, 2, 3, 4, 5]) {
+      const { colors, size } = compose(kit, { blade: 'coulter', handle: 'long_handle', material, form });
+      seen.add(String(colors));
+      // Project the painted corners onto the shaft, in blocks on a standing player.
+      const along = [];
+      for (let i = 0; i < size * size; i++) if (colors[4 * i + 3]) along.push(i % size - Math.floor(i / size));
+      const length = (Math.max(...along) - Math.min(...along) + 2) / Math.SQRT2 / size * data.held_size * 0.85 * 0.9375;
+      assert.ok(Math.abs(length - 2.6) < 0.03, `${material} ${form}: ${length}`);
+    }
+  }
+  assert.equal(seen.size, 15);
+  assert.ok(site.read('gear/weapons/ultra_greatsword/index.html').includes(`${moves.full_combo.seconds} seconds`));
 });
 
 test('each rarity shows its own form, and a pack may say which', () => {

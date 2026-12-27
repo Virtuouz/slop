@@ -32,6 +32,49 @@ public final class TooltipViewsGameTest implements FabricGameTest {
     private static final String DETAIL = "slop_weapons_test:detail";
 
     @GameTest(template = EMPTY_STRUCTURE)
+    public void theCoulterNamesItsPartsInTheDetails(GameTestHelper helper) {
+        ItemStack stack = new ItemStack(WeaponItems.ULTRA_GREATSWORD);
+        stack.set(
+                WeaponComponent.TYPE,
+                WeaponComponent.of(
+                        new WeaponData(
+                                0.72,
+                                Optional.of(id("rare")),
+                                Optional.of(id("iron")),
+                                Optional.of(id("coulter")),
+                                Optional.of(id("long_handle")),
+                                List.of(),
+                                List.of(),
+                                Optional.empty(),
+                                WeaponData.VERSION)));
+        Weapons.refresh(stack, helper.getLevel().registryAccess());
+        marked(() -> {
+            List<Component> lines =
+                    stack.getTooltipLines(
+                            Item.TooltipContext.of(helper.getLevel()), null, TooltipFlag.NORMAL);
+            String shown = view(lines, false);
+            String details = view(lines, true);
+            for (String part :
+                    List.of(
+                            "item.slop_weapons.ultra_greatsword",
+                            "rarity.slop_weapons.rare",
+                            "tooltip.slop_weapons.two_handed")) {
+                helper.assertTrue(shown.contains(part), "Missing " + part + " in " + shown);
+            }
+            for (String part :
+                    List.of(
+                            "part.slop_weapons.coulter",
+                            "part.slop_weapons.long_handle",
+                            "material.slop_weapons.iron")) {
+                helper.assertTrue(
+                        details.contains(part) && !shown.contains(part), "Missing detail " + part);
+            }
+        });
+        frames(helper, stack, "rarity/rare");
+        helper.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
     public void theShortViewNamesThingsAndTheDetailsExplainThem(GameTestHelper helper) {
         ItemStack hammer = new ItemStack(WeaponItems.HAMMER);
         hammer.set(

@@ -4,6 +4,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import io.github.virtuouz.slop.core.api.combat.Immovable;
 import io.github.virtuouz.slop.core.api.combat.Stagger;
 import io.github.virtuouz.slop.core.api.combat.WeakStates;
 import io.github.virtuouz.slop.core.api.gear.effect.Action;
@@ -305,7 +306,7 @@ public final class EffectTypes {
                             Afflictions.bleed(
                                     context,
                                     target,
-                                    amount.get(context.strength()),
+                                    amount.get(context.strength()) * context.share(),
                                     (int) Math.round(seconds * 20),
                                     maxStacks));
         }
@@ -348,7 +349,7 @@ public final class EffectTypes {
                         Afflictions.slow(
                                 target,
                                 Math.min(amount.get(context.strength()), MOST),
-                                (int) Math.round(length * 20));
+                                (int) Math.round(length * context.share() * 20));
                     });
         }
 
@@ -377,7 +378,7 @@ public final class EffectTypes {
                             EffectEngine.damage(
                                     context.owner(),
                                     target,
-                                    (float) amount.get(context.strength())));
+                                    (float) (amount.get(context.strength()) * context.share())));
         }
 
         @Override
@@ -401,7 +402,7 @@ public final class EffectTypes {
             if (!owner.isAlive()) {
                 return;
             }
-            owner.heal((float) amount.get(context.strength()));
+            owner.heal((float) (amount.get(context.strength()) * context.share()));
             ((ServerLevel) owner.level())
                     .sendParticles(
                             ParticleTypes.SOUL,
@@ -450,7 +451,21 @@ public final class EffectTypes {
         }
     }
 
-    /** Holds the target where it stands. A boss is only slowed, and half as long. */
+    public static void holdFoe(ServerPlayer owner, LivingEntity target, double seconds) {
+        if (target.isAlive() && Harm.allowed(owner, target)) {
+            hold(target, seconds);
+        }
+    }
+
+    private static void hold(LivingEntity target, double seconds) {
+        if (Immovable.is(target)) {
+            Afflictions.slow(target, Slow.MOST, (int) Math.round(seconds * 10));
+        } else {
+            Afflictions.pin(target, (int) Math.round(seconds * 20));
+        }
+    }
+
+    /** Holds the target where it stands. What can't be moved is only slowed, and half as long. */
     record Pin(double seconds) implements Action {
         static final MapCodec<Pin> CODEC =
                 number("seconds", 0.05, 60).fieldOf("seconds").xmap(Pin::new, Pin::seconds);
@@ -464,13 +479,7 @@ public final class EffectTypes {
         public void run(EffectContext context) {
             context.target()
                     .filter(target -> target.isAlive() && Harm.allowed(context.owner(), target))
-                    .ifPresent(target -> {
-                        if (Harm.isBoss(target)) {
-                            Afflictions.slow(target, Slow.MOST, (int) Math.round(seconds * 10));
-                        } else {
-                            Afflictions.pin(target, (int) Math.round(seconds * 20));
-                        }
-                    });
+                    .ifPresent(target -> hold(target, seconds * context.share()));
         }
 
         @Override
@@ -497,7 +506,7 @@ public final class EffectTypes {
                     .filter(target -> target.isAlive() && Harm.allowed(context.owner(), target))
                     .ifPresent(target -> {
                         if (target instanceof Mob mob) {
-                            Stagger.add(mob, context.owner(), points);
+                            Stagger.add(mob, context.owner(), points * context.share());
                         }
                     });
         }
@@ -606,9 +615,10 @@ public final class EffectTypes {
             context.target()
                     // From another world there is no direction, as on a trail left there.
                     .filter(target -> target.level() == context.owner().level())
+                    .filter(target -> !Immovable.is(target))
                     .ifPresent(target -> {
                         target.knockback(
-                                amount.get(context.strength()),
+                                amount.get(context.strength()) * context.share(),
                                 owner.x - target.getX(),
                                 owner.z - target.getZ());
                         // A player's own game has to hear of it.

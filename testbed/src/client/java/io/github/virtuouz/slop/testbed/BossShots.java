@@ -1,9 +1,11 @@
 package io.github.virtuouz.slop.testbed;
 
 import com.mojang.authlib.GameProfile;
+import io.github.virtuouz.slop.combat.impl.Swings;
 import io.github.virtuouz.slop.combat.impl.net.ActionMessage;
 import io.github.virtuouz.slop.core.api.body.BodyMoves;
 import io.github.virtuouz.slop.core.api.config.ConfigFile;
+import io.github.virtuouz.slop.magic.impl.cast.Casting;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.io.File;
 import java.io.IOException;
@@ -24,6 +26,8 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
+import net.fabricmc.fabric.api.resource.ResourcePackActivationType;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
@@ -43,9 +47,12 @@ import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.monster.Husk;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.level.DataPackConfig;
@@ -56,6 +63,7 @@ import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 import org.lwjgl.glfw.GLFWCursorPosCallback;
@@ -75,24 +83,26 @@ import org.slf4j.LoggerFactory;
  * block the player looks at and moves the first {@code n} hotbar items into its first slots, and
  * {@code gui <scale> <width> <height>} resizes the window and its screens. {@code point <x> <y>}
  * and {@code click <x> <y>} do that in the open screen, counted from its middle. {@code hud off}
- * hides the hud and the hand, {@code flashes off} turns off the game's flashes, {@code steady}
- * keeps the camera still when the player is hurt or slowed, and shows the dark brightly. {@code
- * view} and {@code film} are those of {@link Film}, {@code press} that of {@link Keys} and {@code
- * trace} that of {@link Hand}. {@code players <n>} shows that many other players in rows of five
- * around 0, 0, who wear what the player wears, every other one with slim arms; {@code inventory}
- * opens the player's inventory, {@code pause} pauses the game and {@code close} closes any screen.
- * {@code pack <name> <on|off>} adds or removes a resource pack. {@code hold <forward|sneak|jump>
- * <0|1>} presses or lets go of a key. {@code other <x> <z> <yaw> <wide|slim> [cape] [left]} adds
- * one more who holds and wears what the player does at that moment, and {@code pose
- * <stand|walk|sneak|swing>} is what they all do from then on. {@code act <kind> <step> <ticks>} has
- * them all do one of Slop Combat's moves, by the numbers of its message, and {@code body <movement>
- * <other movement> <0 to 1>} puts them into body movements, two and two with each other, until
- * {@code body none}. {@code friend <name> <x> <y> <z>} lets a second player join the server, who
- * stands still, and {@code helps <name> <ticks>} has them hold the use key on the player.
+ * hides the hud and the hand, {@code boxes on} shows the boxes in which creatures are hit, {@code
+ * flashes off} turns off the game's flashes, {@code steady} keeps the camera still when the player
+ * is hurt or slowed, and shows the dark brightly. {@code view} and {@code film} are those of {@link
+ * Film}, {@code press} that of {@link Keys} and {@code trace} that of {@link Hand}. {@code players
+ * <n>} shows that many other players in rows of five around 0, 0, who wear what the player wears,
+ * every other one with slim arms; {@code inventory} opens the player's inventory, {@code pause}
+ * pauses the game and {@code close} closes any screen. {@code pack <name> <on|off>} adds or removes
+ * a resource pack. {@code hold <forward|sneak|jump> <0|1>} presses or lets go of a key. {@code
+ * other <x> <z> <yaw> <wide|slim> [cape] [left]} adds one more who holds and wears what the player
+ * does at that moment, and {@code pose <stand|walk|sneak|swing>} is what they all do from then on.
+ * {@code act <kind> <step> <ticks>} has them all do one of Slop Combat's moves, by the numbers of
+ * its message, and {@code body <movement> <other movement> <0 to 1>} puts them into body movements,
+ * two and two with each other, until {@code body none}. {@code friend <name> <x> <y> <z>} lets a
+ * second player join the server, who stands still, and {@code helps <name> <ticks>} has them hold
+ * the use key on the player. {@code shoots <name>} has them attack with a wand of Slop Magic.
  *
- * <p>{@code biome <id>} takes the pictures of {@link BiomeShots}. A script with it opens a new
- * world of the usual kind instead of a flat one. {@code packs <id,id>} switches data packs on for
- * that world; {@code file/<name>} is a folder or zip in {@code run/shots/datapacks}.
+ * <p>{@code biome <id> [name]} takes the pictures of {@link BiomeShots}. Use {@code biome_client
+ * off} or {@code biome_client on} before the step to compare the same land. A script with it opens
+ * a new world of the usual kind instead of a flat one. {@code packs <id,id>} switches data packs on
+ * for either; {@code file/<name>} is a folder or zip in {@code run/shots/datapacks}.
  */
 public final class BossShots implements ClientModInitializer {
     private static final int SETTLE_TICKS = 60;
@@ -130,6 +140,11 @@ public final class BossShots implements ClientModInitializer {
             String[] parts = step.strip().split(" ", 2);
             steps.merge(Integer.valueOf(parts[0]), parts[1], (a, b) -> a + "\n" + b);
         }
+        ResourceManagerHelper.registerBuiltinResourcePack(
+                ResourceLocation.fromNamespaceAndPath("slop_testbed", "places"),
+                FabricLoader.getInstance().getModContainer("slop_testbed").orElseThrow(),
+                ResourcePackActivationType.NORMAL);
+        Trace.register();
         ClientTickEvents.END_CLIENT_TICK.register(this::tick);
         WorldRenderEvents.END.register(context -> {
             frame();
@@ -248,6 +263,8 @@ public final class BossShots implements ClientModInitializer {
             } else {
                 game.options.hideLightningFlash().set(line.endsWith("off"));
             }
+        } else if (line.startsWith("boxes ")) {
+            game.getEntityRenderDispatcher().setRenderHitBoxes(line.endsWith("on"));
         } else if (line.startsWith("other ")) {
             String[] parts = line.split(" ");
             addPlayer(
@@ -302,6 +319,9 @@ public final class BossShots implements ClientModInitializer {
             game.reloadResourcePacks();
         } else if (line.equals("pause")) {
             game.pauseGame(false);
+        } else if (line.startsWith("duels ")) {
+            int count = Integer.parseInt(line.substring(6));
+            server.execute(() -> duels(server, count));
         } else if (line.startsWith("friend ")) {
             server.execute(() -> join(server, line.split(" ")));
         } else if (line.startsWith("helps ")) {
@@ -310,6 +330,8 @@ public final class BossShots implements ClientModInitializer {
                 helper = parts[1];
                 helps = Integer.parseInt(parts[2]);
             });
+        } else if (line.startsWith("shoots ")) {
+            server.execute(() -> Casting.attack(friends.get(line.split(" ")[1])));
         } else if (line.equals("steady")) {
             game.options.damageTiltStrength().set(0.0);
             game.options.bobView().set(false);
@@ -349,6 +371,7 @@ public final class BossShots implements ClientModInitializer {
     private void friends() {
         friends.values().removeIf(ServerPlayer::isRemoved);
         friends.values().forEach(ServerPlayer::doTick);
+        if (!duels.isEmpty()) fight();
         ServerPlayer friend = friends.get(helper);
         // A held key acts again every four ticks.
         if (helps > 0 && helps-- % 4 == 0 && friend != null) {
@@ -357,6 +380,69 @@ public final class BossShots implements ClientModInitializer {
             UseEntityCallback.EVENT
                     .invoker()
                     .interact(friend, friend.level(), InteractionHand.MAIN_HAND, player, null);
+        }
+    }
+
+    private record Duel(ServerPlayer player, Husk target, Vec3 mark) {}
+
+    private final List<Duel> duels = new ArrayList<>();
+    private int elapsed;
+    private int blows;
+    private long work;
+
+    /** duels N gives N friends the player's weapons and one training dummy each. */
+    private void duels(MinecraftServer server, int count) {
+        ServerPlayer owner = server.getPlayerList().getPlayers().getFirst();
+        for (int i = 0; i < count; i++) {
+            String name = "Duel" + i;
+            int x = (i % 5 - 2) * 3;
+            int z = -4 * (i / 5);
+            join(
+                    server,
+                    new String[] {"friend", name, Integer.toString(x), "-60", Integer.toString(z)});
+            ServerPlayer player = friends.get(name);
+            player.setYRot(0);
+            player.setYHeadRot(0);
+            player.setYBodyRot(0);
+            player.setItemSlot(EquipmentSlot.MAINHAND, owner.getMainHandItem().copy());
+            player.setItemSlot(EquipmentSlot.OFFHAND, owner.getOffhandItem().copy());
+            Husk target = new Husk(EntityType.HUSK, server.overworld());
+            target.setNoAi(true);
+            target.setSilent(true);
+            target.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000);
+            target.setHealth(1000);
+            target.moveTo(x, -60, z + 1.55, 180, 0);
+            server.overworld().addFreshEntity(target);
+            duels.add(new Duel(player, target, target.position()));
+        }
+    }
+
+    private void fight() {
+        long begin = System.nanoTime();
+        for (int i = 0; i < duels.size(); i++) {
+            Duel duel = duels.get(i);
+            int phase = elapsed - i % 16;
+            if (phase < 0) continue;
+            int number = 1 + phase / 16;
+            if (phase % 16 == 0) {
+                duel.target.setPos(duel.mark);
+                if (duel.target.getHealth() < 200) duel.target.setHealth(1000);
+                duel.target.setDeltaMovement(Vec3.ZERO);
+                Swings.attack(duel.player, number, 0);
+            } else if (phase % 16 == 2) {
+                float before = duel.target.getHealth();
+                Swings.hits(duel.player, number, List.of(duel.target.getId()));
+                if (duel.target.getHealth() < before) blows++;
+            }
+        }
+        work += System.nanoTime() - begin;
+        if (++elapsed % 160 == 0) {
+            LOGGER.info(
+                    "Duels: {} hits in 160 ticks, {} ms per tick inside fight",
+                    blows,
+                    work / 160e6);
+            blows = 0;
+            work = 0;
         }
     }
 
@@ -588,7 +674,9 @@ public final class BossShots implements ClientModInitializer {
                                 Difficulty.NORMAL,
                                 true,
                                 rules,
-                                biomes ? packs(game, world) : WorldDataConfiguration.DEFAULT),
+                                biomes || !asked("packs").isEmpty()
+                                        ? packs(game, world)
+                                        : WorldDataConfiguration.DEFAULT),
                         new WorldOptions(1, false, false),
                         registries ->
                                 registries

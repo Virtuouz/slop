@@ -3,6 +3,7 @@ package io.github.virtuouz.slop.bosses.client;
 import io.github.virtuouz.slop.bosses.field.FieldMessages;
 import io.github.virtuouz.slop.bosses.field.FieldMotion;
 import io.github.virtuouz.slop.bosses.field.Grip;
+import io.github.virtuouz.slop.core.api.scene.Scenes;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -60,7 +61,7 @@ public final class ForceFieldClient {
                     }
                 });
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> FIELDS.clear());
-        ClientTickEvents.END_CLIENT_TICK.register(ForceFieldClient::tick);
+        ClientTickEvents.END_CLIENT_TICK.register(Scenes.BEFORE, ForceFieldClient::tick);
     }
 
     private static void tick(Minecraft client) {

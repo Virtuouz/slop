@@ -135,20 +135,32 @@ public final class CalledGameTest implements FabricGameTest {
                                     called(boss).creatures().size() <= 5,
                                     "More than may live at once"));
         }
+        // Adding a delayed step can put off another step due this tick. Count before breaking.
         scene.after(
                 READY + 240,
                 () -> {
                     scene.near(called(boss).creatures().size(), 5, 0, "Creatures");
-                    long blows = wounds.stream().filter("slop_bosses.called_hit"::equals).count();
-                    scene.check(blows >= 5, "They leave the player alone: " + wounds);
-                    CalledPortal portal = called(boss).portals().getFirst();
-                    scene.check(strike(scene, portal, player, 5), "A blow doesn't hurt it");
-                    scene.near(portal.getHealth(), 15, 0.01, "Its health");
-                    strike(scene, portal, player, 100);
-                    scene.check(called(boss).portals().isEmpty(), "It stands");
+                    // Walkers start by entity ID. Even with a fixed seed the fifth hit can be
+                    // later.
+                    when(
+                            scene,
+                            100,
+                            "They leave the player alone",
+                            () ->
+                                    wounds.stream().filter("slop_bosses.called_hit"::equals).count()
+                                            >= 5,
+                            () -> breakPortal(scene, boss, player));
                 });
-        scene.after(
-                READY + 300,
+    }
+
+    private static void breakPortal(Scene scene, Boss boss, ServerPlayer player) {
+        CalledPortal portal = called(boss).portals().getFirst();
+        scene.check(strike(scene, portal, player, 5), "A blow doesn't hurt it");
+        scene.near(portal.getHealth(), 15, 0.01, "Its health");
+        strike(scene, portal, player, 100);
+        scene.check(called(boss).portals().isEmpty(), "It stands");
+        scene.helper.runAfterDelay(
+                60,
                 () -> {
                     scene.check(all(scene).isEmpty(), "Something is left: " + all(scene));
                     scene.end();
@@ -413,9 +425,11 @@ public final class CalledGameTest implements FabricGameTest {
                                 + " 'creatures': {'slop_bosses:placeholder_leech': 5},"
                                 + " 'waves': {'count': 1}");
         scene.after(READY, () -> call(scene, boss));
-        for (int i = 15; i < 300; i++) {
-            scene.after(READY + i, () -> scene.check(holding(boss) <= 3, "More hold on than may"));
-        }
+        // Check every tick, even when the wait below schedules another step.
+        helper.startSequence()
+                .thenIdle(READY + 15)
+                .thenExecuteFor(
+                        300 - 15, () -> scene.check(holding(boss) <= 3, "More hold on than may"));
         scene.after(
                 READY + 15,
                 () ->

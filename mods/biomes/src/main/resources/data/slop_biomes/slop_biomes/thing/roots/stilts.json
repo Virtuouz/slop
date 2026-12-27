@@ -1,0 +1,13 @@
+{
+  "roots": {
+    "shape": "stilts",
+    "length": {
+      "min": 2,
+      "max": 4
+    },
+    "count": {
+      "min": 4,
+      "max": 6
+    }
+  }
+}

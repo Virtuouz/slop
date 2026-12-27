@@ -4,11 +4,11 @@ import io.github.virtuouz.slop.bosses.SlopBosses;
 import io.github.virtuouz.slop.bosses.entity.Boss;
 import io.github.virtuouz.slop.bosses.entity.Bosses;
 import io.github.virtuouz.slop.bosses.reset.ArenaReset;
-import io.github.virtuouz.slop.bosses.scene.EndReason;
-import io.github.virtuouz.slop.bosses.scene.SceneRun;
-import io.github.virtuouz.slop.bosses.scene.SceneSteps;
-import io.github.virtuouz.slop.bosses.scene.Scenes;
 import io.github.virtuouz.slop.core.api.gate.Gates;
+import io.github.virtuouz.slop.core.api.scene.EndReason;
+import io.github.virtuouz.slop.core.api.scene.SceneRun;
+import io.github.virtuouz.slop.core.api.scene.SceneSteps;
+import io.github.virtuouz.slop.core.api.scene.Scenes;
 import java.util.UUID;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
@@ -67,6 +67,7 @@ public final class CelophaneArrival {
         SceneSteps.register(ArrivedStep.TYPE, ArrivedStep.CODEC);
         BeamClearStep.register();
         IslandChunks.register();
+        CelophaneBattle.register();
         ServerTickEvents.END_WORLD_TICK.register(CelophaneArrival::tick);
         ServerEntityEvents.ENTITY_UNLOAD.register((entity, level) -> {
             Entity.RemovalReason reason = entity.getRemovalReason();

@@ -171,6 +171,16 @@ public final class Paint {
             }
         }
 
+        /** Four corners in turn, each with its own place in the picture. */
+        public void quad(Vec3[] at, double[][] uv, int color) {
+            for (int i = 0; i < 4; i++) {
+                corner(at[i], uv[i][0], uv[i][1], color);
+            }
+            for (int i = 3; twice && i >= 0; i--) {
+                corner(at[i], uv[i][0], uv[i][1], color);
+            }
+        }
+
         /** The whole picture, turned to the viewer. */
         public void sprite(Vec3 at, double half, int color) {
             Vec3 to = camera.subtract(at).normalize();

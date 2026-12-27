@@ -1,0 +1,8 @@
+{
+  "radius": 8,
+  "grace_seconds": 2,
+  "phases": [
+    { "name": "Ready", "ticks": 1 },
+    { "name": "Wait", "ticks": 1200 }
+  ]
+}

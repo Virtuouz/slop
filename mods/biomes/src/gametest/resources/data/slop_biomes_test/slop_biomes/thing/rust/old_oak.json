@@ -1,0 +1,29 @@
+{
+  "base": [
+    "slop_biomes:trunk/straight",
+    "slop_biomes:crown/round",
+    "slop_biomes:roots/flare"
+  ],
+  "trunk": {
+    "height": {
+      "min": 17,
+      "max": 23
+    },
+    "width": {
+      "min": 2,
+      "max": 3
+    }
+  },
+  "crown": {
+    "size": {
+      "min": 7,
+      "max": 9
+    }
+  },
+  "roots": {
+    "length": {
+      "min": 3,
+      "max": 5
+    }
+  }
+}

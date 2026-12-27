@@ -2,7 +2,7 @@
 
 A boss should move grandly and like nobody else. This page has the rules, the example we measure by, the
 tool that films a move in the real game, and how to work on one. What every move looks like today is in
-[animation-table.md](animation-table.md).
+[animation-table.md](animation-table.md). The player's own blows have a [bar of their own](combat-bar.md).
 
 ## The example: Morwenna's dance
 
@@ -26,7 +26,7 @@ her raised hands, left and right in turn. Why it works:
    way back. Nothing snaps back into standing. The way back takes at least as long as getting ready.
 2. **The whole body takes part, one thing after the other.** The weight shifts first, then hips, chest,
    shoulder, upper arm, forearm, hand, fingers. Hair and cloth follow last.
-3. **Size sets the pace.** Something large never twitches. A bolt may be fast while the one who calls it
+3. **Size sets the pace.** Large bodies usually move slowly. Morwenna, Eclipsed is the exception. A bolt may be fast while the one who calls it
    is calm: start the body long before the effect rather than hurry it.
 4. **It belongs to this boss.** Say in one sentence who is moving and how, before setting a key. If
    another boss could do the same movement, look for a better one. See
@@ -82,6 +82,44 @@ These are for finding what is wrong, not proof that something is right. Look at 
 - The server decides when a move strikes. Where that happens in a clip is written in both places, so
   change both.
 
+### Long deaths and staggers
+
+For mobs with a look (`mods/mob-affixes`) this takes only data. Without these fields everything is as in the
+normal game: a body lies for 20 ticks and is red all the while, and `hurt` is cut off with the red flash.
+
+**How long a dead body stays** is the server's: `data/<namespace>/slop_death_ticks/<mob>.json` in
+`mods/mob-affixes/src/main/resources`, such as `data/minecraft/slop_death_ticks/creeper.json`:
+
+```json
+{ "netherite": 70, "nether_star": 82 }
+```
+
+- 20 to 1200 ticks for each tier. A tier that isn't there keeps 20. Data packs can change it.
+- Two ticks go into the blend, so it takes at least the length of `death` in seconds times 20, plus 2. `DeathTicksTest`
+  checks this for every look but the evokers', which are cut 0.1 s short today.
+- It counts for every mob of that kind and tier, whatever its title, as they all have the same look.
+- Loot, experience and advancements still come with the killing blow.
+
+**The rest** is in the look's settings file, `looks/<mob>/<look>.json`. Each look needs its own, also if
+it shares the animation of a lower one:
+
+```json
+{
+  "hurt": { "to_end": true, "loops": ["unburdened"] },
+  "death": { "red_ticks": 10 },
+  "own_recovery": ["headbutt", "ember_spit"]
+}
+```
+
+| Field | What it does |
+| --- | --- |
+| `hurt.to_end` | `hurt` moves the whole body and plays to its end. A move, a walk or a climb takes over at once, and it doesn't come back after that. A new hit doesn't break into it. If the body still flashes from one when it ends, it plays again |
+| `hurt.loops` | It doesn't play during a loop of the server, such as a weak state, unless that is named here. Only for loops in which the body stands as in `idle`, since `hurt` begins and ends there |
+| `death.red_ticks` | The body is red for so many ticks after its death |
+| `own_recovery` | The warning still stretches to the server's time, but after the strike the move goes on at the speed it was made for. For moves whose recovery on the server has a fixed length |
+
+A wrong value is named in the game's log and counts as left out. `LookMotionTest` fails on one in our own files.
+
 ## Players: a fist never opens, an elbow stays home
 
 Players' weapons keep rule 8, and two more. A player's hand is a closed block. It can't open its fingers
@@ -121,6 +159,7 @@ These two are the owner's:
 | Boss | Language |
 | --- | --- |
 | Morwenna | **She dances.** Her whole body calls: hips against arms, turns, a train that follows |
+| Morwenna, Eclipsed | **Something wears a dancer and doesn't know how.** Her weight snaps from toe to toe and one scythe scrapes the ground. Her head twitches back toward her prey. Even between fits she trembles. Every turn runs smoothly through the snap and its recoil. |
 | Celophane | **She conducts, and all of it is elegant.** The hand comes from below, palm up, and offers the strike. See [below](#celophane-elegance) |
 
 These are suggestions, taken from who they are, until the owner has judged them:
@@ -224,6 +263,12 @@ In `testbed/build/film` (or `--out`) it leaves:
 | A move of `testbed/film/moves.json` | `celophane_conduct` |
 | Any animation of our own bosses | `morwenna:phase` |
 | A move of a mob's Nether Star boss, as a fight starts it | `zombie_nether_star:cleave` |
+
+For [Morwenna's last form](../testbed/film/README.md#morwenna-eclipsed), film the walk and run over a
+striped floor at their own speeds. The art script checks each step at 120 samples a second. A planted toe
+must stay within 0.2 model units of its landing place (1/80 block). The hips must drop more than 4 units
+and turn through more than 28°, the chest through more than 24° in opposition. The front strip beside the
+leading knee must move more than 7 units and stay within 4 of the knee along the line of travel.
 
 Several names in one call share one start of the game. `--views front` leaves the others out, and `--views beside` looks from
 a little to the side, near the ground.

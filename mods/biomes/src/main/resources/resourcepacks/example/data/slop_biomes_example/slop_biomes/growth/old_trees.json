@@ -5,5 +5,29 @@
     "minecraft:patch_grass_forest": "vegetal_decoration",
     "minecraft:brown_mushroom_normal": "vegetal_decoration",
     "minecraft:forest_rock": "local_modifications"
+  },
+  "things": {
+    "slop_biomes_example:grey_oak": {
+      "apart": 13,
+      "share": 0.9,
+      "slope": {
+        "min": 0,
+        "max": 5
+      }
+    },
+    "slop_biomes_example:boulder": {
+      "apart": 26,
+      "slope": {
+        "min": 0,
+        "max": 5
+      }
+    },
+    "slop_biomes_example:fern": {
+      "apart": 7,
+      "beside": {
+        "thing": "slop_biomes_example:boulder",
+        "within": 5
+      }
+    }
   }
 }

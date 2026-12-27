@@ -1,0 +1,37 @@
+{
+ "category": "service",
+ "size": {
+  "width": {
+   "min": 9,
+   "max": 23
+  },
+  "length": {
+   "min": 9,
+   "max": 23
+  },
+  "height": {
+   "min": 5,
+   "max": 5
+  }
+ },
+ "pieces": {
+  "slop_poi:any": [
+   "slop_poi:larder_shelf",
+   "slop_poi:chest",
+   "slop_poi:toppled_barrel",
+   "slop_poi:sacks",
+   "slop_poi:cobweb"
+  ]
+ },
+ "inside": {
+  "clear": 2,
+  "loot": [
+   {
+    "id": "slop_poi:chests/pantry"
+   }
+  ]
+ },
+ "count": {
+  "max": 3
+ }
+}

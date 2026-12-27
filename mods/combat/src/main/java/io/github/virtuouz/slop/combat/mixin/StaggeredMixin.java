@@ -10,8 +10,8 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 
 /**
- * A mob whose stagger bar stopped it: it can't act, and takes more. Nothing is set on the mob, so
- * nothing is saved with it.
+ * A mob whose stagger bar stopped it: it can't act, and takes more. One that a heavy blow
+ * interrupted only can't act for a moment. Nothing is set on the mob, so nothing is saved with it.
  */
 @Mixin(LivingEntity.class)
 public abstract class StaggeredMixin {
@@ -23,7 +23,9 @@ public abstract class StaggeredMixin {
                             value = "INVOKE",
                             target = "Lnet/minecraft/world/entity/LivingEntity;isImmobile()Z"))
     private boolean slop_combat$stunned(boolean immobile) {
-        return immobile || StaggerBars.stunned((LivingEntity) (Object) this);
+        return immobile
+                || StaggerBars.stunned((LivingEntity) (Object) this)
+                || StaggerBars.interrupted((LivingEntity) (Object) this);
     }
 
     @ModifyVariable(method = "actuallyHurt", at = @At("HEAD"), argsOnly = true)

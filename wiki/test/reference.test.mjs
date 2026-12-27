@@ -64,9 +64,9 @@ test('commands say who may use them', () => {
 
 test('a command that names a surprise is hidden from the page and the search', () => {
   const page = read('commands/index.html'), open = page.replace(/data-veil="[^"]*"/g, '');
-  assert.doesNotMatch(open, /possess/);
-  assert.doesNotMatch(read('search.json'), /possess/);
-  assert.ok([...page.matchAll(/data-veil="([^"]*)"/g)].some(m => Buffer.from(m[1], 'base64').toString().includes('slop_bosses possess')));
+  assert.doesNotMatch(open, /slop_bosses lives/);
+  assert.doesNotMatch(read('search.json'), /slop_bosses lives/);
+  assert.ok([...page.matchAll(/data-veil="([^"]*)"/g)].some(m => Buffer.from(m[1], 'base64').toString().includes('slop_bosses lives')));
 });
 
 test('settings of a hidden boss are hidden', () => {

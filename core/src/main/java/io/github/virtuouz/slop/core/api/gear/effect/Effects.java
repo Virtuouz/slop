@@ -1,11 +1,15 @@
 package io.github.virtuouz.slop.core.api.gear.effect;
 
 import io.github.virtuouz.slop.core.impl.gear.EffectEngine;
+import io.github.virtuouz.slop.core.impl.gear.EffectTypes;
+import io.github.virtuouz.slop.core.impl.gear.Friends;
 import io.github.virtuouz.slop.core.impl.gear.Harm;
 import net.fabricmc.fabric.api.event.Event;
 import net.fabricmc.fabric.api.event.EventFactory;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.LivingEntity;
 
 /** For mods with their own triggers and actions. Everything here happens on the server. */
@@ -55,6 +59,32 @@ public final class Effects {
      */
     public static void damage(ServerPlayer owner, LivingEntity target, float amount) {
         EffectEngine.damage(owner, target, amount);
+    }
+
+    /**
+     * The same as damage of another kind, which says by its tags what it ignores and whether it
+     * pushes. It still leaves the hit protection as it was, so put the kind into {@code
+     * minecraft:bypasses_cooldown}, or it does nothing right after another hit.
+     */
+    public static void damage(
+            ServerPlayer owner, LivingEntity target, float amount, ResourceKey<DamageType> type) {
+        EffectEngine.damage(owner, target, amount, type);
+    }
+
+    /**
+     * Holds the target where it stands. What can't be moved ({@code Immovable}) is only slowed, and
+     * half as long. Does nothing to targets that may not be harmed.
+     */
+    public static void hold(ServerPlayer owner, LivingEntity target, double seconds) {
+        EffectTypes.holdFoe(owner, target, seconds);
+    }
+
+    /**
+     * Whether these two help each other: those of one team, and without teams all who didn't hurt
+     * each other lately. Nobody is their own friend.
+     */
+    public static boolean areFriends(ServerPlayer one, ServerPlayer other) {
+        return Friends.are(one, other);
     }
 
     @FunctionalInterface

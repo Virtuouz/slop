@@ -12,6 +12,9 @@ The usual blade for a dagger. It doesn't slow you down.
 ## hook_blade
 A little slower, with more in each hit.
 
+## coulter
+A balanced great blade. Its point trails along the ground behind you.
+
 ## maul_head
 The usual head. It doesn't slow you down any further.
 

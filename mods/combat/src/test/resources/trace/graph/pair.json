@@ -1,0 +1,84 @@
+{
+  "clock": {"swing": 10},
+  "ways": [
+    {"from": "perfect_block", "to": "lift"},
+    {"from": "air", "to": "lift"},
+    {
+      "from": "roll",
+      "to": "cross",
+      "step": [[0, 0, 0, 0], [3, 0.25, 0, 0.1], [5, 0.35, 0, 0.15]]
+    },
+    {
+      "from": "sprint",
+      "to": "cross",
+      "step": [[0, 0, 0, 0], [2, 0, 0, 0.3], [5, 0, 0, 0.65]]
+    },
+    {"to": "cross"}
+  ],
+  "edges": {"short": [[0, 0, 0.14], [-0.04, 0, 0.64], [0, 0, 0.96]]},
+  "nodes": {
+    "cross": {
+      "ticks": 20,
+      "clip": "trace:pair_cross",
+      "turn": [[0, 2, 12], [11, 20, 8]],
+      "links": [{"on": "light", "to": "lift"}],
+      "blows": [
+        {
+          "id": "a",
+          "at": [2, 4],
+          "track": "main",
+          "edge": "short",
+          "radius": 0.07,
+          "damage": 0.95
+        },
+        {
+          "id": "b",
+          "at": [8, 10],
+          "track": "off",
+          "edge": "short",
+          "radius": 0.08,
+          "damage": 1.05
+        }
+      ]
+    },
+    "lift": {
+      "ticks": 10,
+      "clip": "trace:pair_lift",
+      "turn": [[0, 1, 10], [5, 10, 8]],
+      "links": [{"on": "light", "if": "hurt", "to": "turn"}],
+      "blows": [
+        {
+          "id": "c",
+          "at": [1, 3],
+          "track": "main",
+          "edge": "short",
+          "radius": 0.06,
+          "damage": 1
+        }
+      ]
+    },
+    "turn": {
+      "ticks": 20,
+      "clip": "trace:pair_turn",
+      "turn": [[14, 20, 9]],
+      "blows": [
+        {
+          "id": "d",
+          "at": [2, 4],
+          "track": "off",
+          "edge": "short",
+          "radius": 0.075,
+          "damage": 0.9
+        },
+        {
+          "id": "e",
+          "at": [10, 12],
+          "track": "main",
+          "edge": "short",
+          "radius": 0.09,
+          "damage": 1.1
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "sigil": "slop_magic:long_nail",
+  "kind": "damage",
+  "color": "#8E93A6",
+  "cooldown": 8,
+  "charge": 1,
+  "grows": ["damage"],
+  "sound": "minecraft:item.trident.throw",
+  "actions": [
+    {
+      "type": "slop_magic:bolt",
+      "speed": 40,
+      "range": 24,
+      "thickness": 1.1,
+      "actions": [
+        { "type": "slop_magic:hurt", "blows": 3 },
+        {
+          "type": "slop_magic:throw",
+          "blocks": 4,
+          "at_wall": [
+            { "type": "slop_magic:hurt", "blows": 1 },
+            { "type": "slop_magic:hold", "seconds": 1.5, "by": "nail" }
+          ]
+        }
+      ]
+    }
+  ]
+}

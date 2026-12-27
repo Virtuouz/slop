@@ -2,10 +2,11 @@ title: Slop Bosses
 state: work
 label: mod:bosses
 
-[Bosses with their own stories](/bosses/), each with a body, a fight and a place in [the order of the world](/order/). It is in the making: a spawn egg from the creative menu or an operator's command summons them, and [Celophane](/bosses/celophane/) comes after the dragon. You may also meet a wanderer in the Overworld.
+[Bosses with their own stories](/bosses/), each with a body, a fight and a place in [the order of the world](/order/). A spawn egg from the creative menu or an operator's command summons them. [Celophane](/bosses/celophane/) comes after the dragon, and [Bula](/bosses/bula/) wanders the Overworld.
 
 ### A fight
 - A boss arrives before it can be hurt, and changes as it loses health.
+- A hit makes it flash red at about half the usual strength, so you can still see its markings.
 - Heavy blows can bring it into a weak state, in which it stands still and takes more damage.
 - Nobody's blow blocks another's. Your own weapons, shots and pets get in each other's way as on any other mob.
 - Each further player who hurts it adds {bosses.group.health_percent_per_extra_player} percent health, for up to {bosses.group.max_extra_players} of them.

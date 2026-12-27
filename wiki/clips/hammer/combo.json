@@ -2,10 +2,13 @@
   "still": "combo.webp",
   "width": 960,
   "height": 540,
-  "filmed": "2026-12-26",
+  "filmed": "2026-12-27",
   "from": [
     "mods/combat/src/main/resources/data/slop_combat/slop_combat/moveset/hammer.json",
     "mods/combat/src/client/java/io/github/virtuouz/slop/combat/client/pose/ThirdPerson.java"
   ],
-  "fingerprint": "00504ea7af725e80"
+  "fingerprint": "42753f9dbf54c2e5",
+  "video": "combo.mp4",
+  "asset": "hammer-combo-2012b04e.mp4",
+  "sha256": "2012b04ec02868556b915c3bd2cd2e072df5770f421c91ab40e24e5b6a08deb3"
 }

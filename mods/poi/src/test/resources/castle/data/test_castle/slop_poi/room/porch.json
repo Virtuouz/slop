@@ -1,0 +1,32 @@
+{
+ "category": "passage",
+ "size": {
+  "width": {
+   "min": 5,
+   "max": 13
+  },
+  "length": {
+   "min": 5,
+   "max": 7
+  },
+  "height": {
+   "min": 5,
+   "max": 5
+  }
+ },
+ "pieces": {
+  "slop_poi:any": [
+   "slop_poi:warning_wall",
+   "slop_poi:warding_candles",
+   "slop_poi:candelabrum",
+   "slop_poi:waiting_bench",
+   "slop_poi:blood_trail"
+  ]
+ },
+ "inside": {
+  "guards": {
+   "min": 0,
+   "max": 1
+  }
+ }
+}

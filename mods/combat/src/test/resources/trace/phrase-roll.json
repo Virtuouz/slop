@@ -1,0 +1,19 @@
+{
+  "about": "Out of a roll a blow of its own stands for the second click. The last one follows.",
+  "move": "phrase",
+  "speed": 1.6,
+  "from": ["roll"],
+  "press": [[15, "light"]],
+  "targets": [{"at": [0, 0, 1.6], "size": [0.6, 1.8]}],
+  "stands": true,
+  "expect": {
+    "end": [30, "done"],
+    "nodes": [[0, "low"], [17, "last"]],
+    "contacts": [
+      [5, "low", "main", 1, 4.1],
+      [22, "e", "main", 1, 21.52]
+    ],
+    "presses": [true],
+    "stands": [0.4, 0.5]
+  }
+}

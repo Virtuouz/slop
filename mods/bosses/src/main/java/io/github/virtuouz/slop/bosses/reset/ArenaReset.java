@@ -3,12 +3,14 @@ package io.github.virtuouz.slop.bosses.reset;
 import com.google.gson.JsonParseException;
 import io.github.virtuouz.slop.bosses.Parts;
 import io.github.virtuouz.slop.bosses.SlopBosses;
+import io.github.virtuouz.slop.core.api.scene.Scenes;
 import it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.function.LongSupplier;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
@@ -53,7 +55,14 @@ public final class ArenaReset {
             this.chunks = chunks;
             this.notLoaded = notLoaded;
             this.done = done;
-            job = new ResetJob(level, area, mode, stays, chunks, notLoaded, centre(area), true);
+            job =
+                    new ResetJob(
+                            level,
+                            new ArenaRules(level, area, mode, stays),
+                            chunks,
+                            notLoaded,
+                            centre(area),
+                            true);
         }
 
         public boolean counted() {
@@ -77,7 +86,14 @@ public final class ArenaReset {
             return refusing(() -> {
                 ResetSettings settings = ResetSettings.read();
                 check(mode, settings);
-                run(new ResetJob(level(), area, mode, stays, chunks, notLoaded, sweep, false));
+                run(
+                        new ResetJob(
+                                level(),
+                                new ArenaRules(level(), area, mode, stays),
+                                chunks,
+                                notLoaded,
+                                sweep,
+                                false));
             });
         }
     }
@@ -85,14 +101,22 @@ public final class ArenaReset {
     private static final List<Preview> counting = new ArrayList<>();
     private static final List<BiConsumer<ServerLevel, ResetReport>> finished = new ArrayList<>();
 
+    private static final List<Function<ServerLevel, Optional<String>>> refusals = new ArrayList<>();
+
     private ArenaReset() {}
 
     public static void register() {
         ResetSettings.register();
         ArenaAreas.register();
         ResetCommand.register();
-        ServerTickEvents.END_WORLD_TICK.register(Parts.ARENA_RESET.world(ArenaReset::tick));
+        ServerTickEvents.END_WORLD_TICK.register(
+                Scenes.BEFORE, Parts.ARENA_RESET.world(ArenaReset::tick));
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> counting.clear());
+    }
+
+    /** No reset starts in a level for which any of these has a reason. */
+    public static void refuseWhile(Function<ServerLevel, Optional<String>> refusal) {
+        refusals.add(refusal);
     }
 
     /** Spreading outward from the middle of the area. */
@@ -226,6 +250,20 @@ public final class ArenaReset {
         ResetJob.clock = nanos == null ? System::nanoTime : nanos;
     }
 
+    /** The time that a tick's share of the work is measured by. */
+    public static long nanos() {
+        return ResetJob.clock.getAsLong();
+    }
+
+    /** How long work of this kind may take in a tick, in milliseconds. */
+    public static double millisPerTick() {
+        return ResetSettings.get().millisPerTick();
+    }
+
+    public static int maxStacksPerTick() {
+        return ResetSettings.get().maxStacksPerTick();
+    }
+
     /** For the fluids of an area that is being cleared. */
     public static boolean holdsFluids(ServerLevel level, BlockPos pos) {
         ResetJob job = ResetSaved.get(level).job;
@@ -252,6 +290,12 @@ public final class ArenaReset {
     }
 
     private static void run(ResetJob job) {
+        for (var refusal : refusals) {
+            refusal.apply(job.level())
+                    .ifPresent(reason -> {
+                        throw new JsonParseException(reason);
+                    });
+        }
         ResetSaved saved = ResetSaved.get(job.level());
         if (saved.job != null) {
             throw new JsonParseException("a reset is already running there");

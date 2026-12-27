@@ -1,0 +1,32 @@
+{
+  "clock": {"swing": 20},
+  "ways": [{"to": "ring"}],
+  "edges": {"blade": [[0, 0, 0.3], [0, 0, 1.6]]},
+  "nodes": {
+    "ring": {
+      "ticks": 28,
+      "clip": "trace:ring",
+      "step": [[0, 0, 0, 0], [4, 0, 0, 0], [7, 0, 0, 0.6]],
+      "steer": {"left": [[0, 0, 0, 0], [4, 0, 0, 0], [7, 0.8, 0, 0]]},
+      "throw": {"track": "ring", "hand": "main", "leave": 7, "back": 16},
+      "blows": [
+        {
+          "id": "out",
+          "at": [7, 9],
+          "track": "ring",
+          "edge": "blade",
+          "radius": 0.05,
+          "damage": 0.7
+        },
+        {
+          "id": "home",
+          "at": [13, 15],
+          "track": "ring",
+          "edge": "blade",
+          "radius": 0.05,
+          "damage": 0.7
+        }
+      ]
+    }
+  }
+}

@@ -68,6 +68,23 @@ class WeaponLookTest {
                 }
             };
 
+    @Test
+    void strikingEdgeFindsTheLeadingCornersOfTheVisiblePixels() {
+        int[] pixels = new int[256];
+        pixels[11 * 16 + 4] = -1;
+        pixels[6 * 16 + 9] = -1;
+        pixels[1 * 16 + 14] = -1;
+        var picture = new Picture(16, pixels, new int[256], new boolean[256]);
+        var blade = new WeaponLook.Result(picture, picture, 4, 12);
+        var edge = blade.edge("bone", 3).orElseThrow();
+        assertEquals(2F / 16, edge.x());
+        assertEquals(1F / 16, edge.y());
+        assertEquals(7F / 16, edge.tipX());
+        assertEquals(7F / 16, edge.tipY());
+        assertEquals("bone", edge.family());
+        assertEquals(3, edge.form());
+    }
+
     private static final MaterialColors IRON = MaterialColors.of(0xB4B6C0);
 
     private static ResourceLocation id(String id) {
@@ -94,6 +111,32 @@ class WeaponLookTest {
         Picture a = expected.picture();
         Picture b = actual.picture();
         assertTrue(Arrays.equals(a.colors(), b.colors()) && Arrays.equals(a.depths(), b.depths()));
+    }
+
+    @Test
+    void theCoulterHasFiveFullSizeFormsInEachFamily() {
+        String kind = "ultra_greatsword";
+        assertSame(
+                forged(kind, "coulter", "long_handle", "metal", IRON, 1),
+                look(kind, null, null, 1));
+        for (String handle : List.of("long_handle", "short_haft")) {
+            var pictures = new java.util.HashSet<Integer>();
+            for (String family : List.of("metal", "bone", "arcane")) {
+                for (int form = 1; form <= 5; form++) {
+                    var look = forged(kind, "coulter", handle, family, IRON, form);
+                    assertEquals(64, look.picture().size());
+                    assertTrue(drawn(look.icon()));
+                    assertEquals(family.equals("arcane"), glowing(look.picture()) > 0);
+                    assertTrue(
+                            pictures.add(Arrays.hashCode(look.picture().colors())), family + form);
+                    var outline = look.outline().orElseThrow();
+                    assertEquals(0.98, outline.length(), 0.05);
+                    assertTrue(
+                            outline.back().stream()
+                                    .anyMatch(p -> p.along() > 0.7 && p.across() > 0.06));
+                }
+            }
+        }
     }
 
     @Test

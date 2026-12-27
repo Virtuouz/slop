@@ -2,12 +2,12 @@ package io.github.virtuouz.slop.bosses.test;
 
 import com.google.gson.JsonParser;
 import com.mojang.serialization.JsonOps;
-import io.github.virtuouz.slop.bosses.scene.SceneDefinition;
-import io.github.virtuouz.slop.bosses.scene.SceneTimeline;
 import io.github.virtuouz.slop.bosses.sky.SkyBreak;
 import io.github.virtuouz.slop.bosses.sky.SkyBreaks;
 import io.github.virtuouz.slop.bosses.sky.SkyPane;
 import io.github.virtuouz.slop.bosses.sky.SkyStep;
+import io.github.virtuouz.slop.core.api.scene.SceneDefinition;
+import io.github.virtuouz.slop.core.api.scene.SceneTimeline;
 import java.util.List;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.gametest.framework.GameTest;

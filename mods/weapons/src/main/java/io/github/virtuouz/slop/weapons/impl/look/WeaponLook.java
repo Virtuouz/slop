@@ -5,8 +5,12 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import com.google.gson.JsonParser;
 import com.google.gson.JsonPrimitive;
+import io.github.virtuouz.slop.core.api.combat.BladeModel;
 import io.github.virtuouz.slop.core.api.look.Picture;
 import io.github.virtuouz.slop.weapons.SlopWeapons;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Stream;
@@ -19,8 +23,10 @@ import net.minecraft.resources.ResourceLocation;
  * material's family. One that nobody drew shows as a plain blank.
  */
 public final class WeaponLook {
-    /** The size of the big picture, and of the icon for the smallest inventory. */
+    /** The usual picture, its larger form and the smallest inventory icon. */
     public static final int SIZE = 32;
+
+    private static final int LARGE = 64;
 
     public static final int ICON = SIZE / 2;
 
@@ -40,7 +46,8 @@ public final class WeaponLook {
             Map.of(
                     "sword", new String[] {"straight_blade", "short_grip"},
                     "dagger", new String[] {"shiv_blade", "short_grip"},
-                    "hammer", new String[] {"maul_head", "long_handle"});
+                    "hammer", new String[] {"maul_head", "long_handle"},
+                    "ultra_greatsword", new String[] {"coulter", "long_handle"});
 
     /** Where the files come from. */
     public interface Files {
@@ -67,7 +74,54 @@ public final class WeaponLook {
      * @param gripX where the hand takes it, in pixels of the big picture from the left
      * @param gripY the same from the top
      */
-    public record Result(Picture picture, Picture icon, double gripX, double gripY) {}
+    public record Result(Picture picture, Picture icon, double gripX, double gripY) {
+        /** Sample the leading corners of the finished pixels, after growth and recoloring. */
+        public Optional<BladeModel.Edge> edge(String family, int form) {
+            return BladeModel.Edge.of(
+                    picture.size(), gripX, gripY, family, form, i -> picture.colors()[i] != 0);
+        }
+
+        /** The back of a large blade, including the corners of its pixels. */
+        public Optional<BladeModel.Outline> outline() {
+            int n = picture.size();
+            if (n != LARGE) {
+                return Optional.empty();
+            }
+            // On each diagonal across the blade, keep the point furthest from the edge.
+            int[] back = new int[2 * n + 1];
+            Arrays.fill(back, Integer.MIN_VALUE);
+            for (int y = 0; y < n; y++) {
+                for (int x = 0; x < n; x++) {
+                    if (picture.colors()[y * n + x] != 0) {
+                        int u = x + n - y;
+                        int v = n - y - x;
+                        back[u] = Math.max(back[u], v);
+                        back[u + 1] = Math.max(back[u + 1], v - 1);
+                        back[u - 1] = Math.max(back[u - 1], v - 1);
+                    }
+                }
+            }
+            List<BladeModel.Point> points = new ArrayList<>();
+            double unit = 1 / (Math.sqrt(2) * n);
+            for (int u = 0; u < back.length; u++) {
+                double along = (u - gripX - n + gripY) * unit;
+                if (along > 0 && back[u] != Integer.MIN_VALUE) {
+                    points.add(
+                            new BladeModel.Point(
+                                    (float) along, (float) ((back[u] - n + gripY + gripX) * unit)));
+                }
+            }
+            if (points.isEmpty()) {
+                return Optional.empty();
+            }
+            return Optional.of(
+                    new BladeModel.Outline(
+                            (float) (gripX / n - 0.5),
+                            (float) (0.5 - gripY / n),
+                            points.getLast().along(),
+                            List.copyOf(points)));
+        }
+    }
 
     /**
      * What a part is made of.
@@ -113,24 +167,29 @@ public final class WeaponLook {
                         madeHandle.family(),
                         request.handle().orElse(own(plain[1])),
                         "missing_handle");
-        // A part drawn by a resource pack without growth of its own takes the blank's.
+        int field =
+                files.image(handle.file("", ".png"))
+                        .map(image -> image.argb().length / image.width())
+                        .filter(height -> height == LARGE)
+                        .orElse(SIZE);
+        // Only the usual size takes the blank's growth. Large parts have all five forms.
         Drawing growth =
-                files.image(blade.file(GROWTH, ".png")).isPresent()
+                field == LARGE || files.image(blade.file(GROWTH, ".png")).isPresent()
                         ? blade
                         : blank(files, item, "missing_blade");
         Optional<Drawing> named = request.named().flatMap(id -> find(files, item, "", id, NAMED));
 
         JsonObject at = json(files, handle.file("", ".json"));
-        double[] grip = pair(at, "grip", 7, SIZE - 7);
+        double[] grip = pair(at, "grip", 7, field - 7);
         double[] offset = pair(at, "blade_offset", 0, 0);
 
         Picture[] pictures = new Picture[2];
         for (int i = 0; i < 2; i++) {
-            int size = i == 0 ? SIZE : ICON;
+            int size = i == 0 ? field : ICON;
             String suffix = i == 0 ? "" : "_icon";
             Canvas canvas = new Canvas(files, size, suffix);
-            int dx = (int) Math.round(offset[0] * size / SIZE);
-            int dy = (int) Math.round(offset[1] * size / SIZE);
+            int dx = (int) Math.round(offset[0] * size / field);
+            int dy = (int) Math.round(offset[1] * size / field);
             int form = Math.clamp(request.form(), 1, FORMS);
             canvas.draw(growth, GROWTH, ofBlade, form, 0, dx, dy);
             // Few handles grow. One without such a file stays as it is.
@@ -228,18 +287,23 @@ public final class WeaponLook {
                 return;
             }
             Image image = found.get();
-            int column = image.width() >= FORMS * size ? form - 1 : 0;
+            int field = image.argb().length / image.width() / (kind.equals(GROWTH) ? 2 : 1);
+            if (field != LARGE && field != SIZE && field != ICON) {
+                return;
+            }
+            int column = image.width() >= FORMS * field ? form - 1 : 0;
             Optional<Image> thickness =
                     suffix.isEmpty()
                             ? files.image(drawing.file(kind, "_depth.png"))
                             : Optional.empty();
             for (int y = 0; y < size; y++) {
                 for (int x = 0; x < size; x++) {
-                    int from = (row * size + y) * image.width() + column * size + x;
+                    int sourceX = column * field + x * field / size;
+                    int from = (row * field + y * field / size) * image.width() + sourceX;
                     int toX = x + dx;
                     int toY = y + dy;
                     if (from >= image.argb().length
-                            || column * size + x >= image.width()
+                            || sourceX >= image.width()
                             || toX < 0
                             || toY < 0
                             || toX >= size

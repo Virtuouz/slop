@@ -1,0 +1,13 @@
+{
+  "about": "Shoulders 12 blocks up: looking down 45 degrees the blade comes to the ground, and only there.",
+  "move": "giant",
+  "pitch": 45,
+  "targets": [{"at": [0, 0, 10.9], "size": [0.6, 1.8]}, {"at": [0, 0, 16], "size": [0.6, 1.8]}, {"at": [0, 0, 5], "size": [0.6, 1.8]}],
+  "expect": {
+    "end": [20, "done"],
+    "nodes": [[0, "reap"]],
+    "contacts": [
+      [6, "reap", "main", 1, 5.95]
+    ]
+  }
+}
