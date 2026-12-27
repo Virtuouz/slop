@@ -2,8 +2,10 @@ package io.github.virtuouz.slop.testbed;
 
 import io.github.virtuouz.slop.combat.api.Steering;
 import io.github.virtuouz.slop.combat.api.StepWay;
+import io.github.virtuouz.slop.combat.client.ClientSettings;
 import io.github.virtuouz.slop.combat.client.move.ClientRuns;
 import io.github.virtuouz.slop.combat.client.pose.MovePoses;
+import io.github.virtuouz.slop.combat.client.pose.PlayerPoses;
 import io.github.virtuouz.slop.combat.impl.Steps;
 import io.github.virtuouz.slop.combat.impl.move.Ask;
 import io.github.virtuouz.slop.combat.impl.move.Contact;
@@ -35,8 +37,8 @@ import org.jetbrains.annotations.Nullable;
 /**
  * Shows a move that no weapon has yet: {@code trial <move> [heavy move]}, until {@code trial none}.
  * The attack key then belongs to it. The player's game and the server each run the move by the same
- * press, as they will once the moves have their messages. Until then, this is where they meet. Every
- * other player that {@code other} shows does the same.
+ * press, as they will once the moves have their messages. Until then, this is where they meet.
+ * Every other player that {@code other} shows does the same.
  */
 final class Trial {
     private static final float DAMAGE = 5;
@@ -114,10 +116,12 @@ final class Trial {
         }
         if (pressed && heavy != null && held > HEAVY) {
             held--;
-            begin(player, heavy, 0).ifPresent(first -> {
-                MovePoses.hold(player, first);
-                others(player).forEach(other -> MovePoses.hold(other, theirs(first, other)));
-            });
+            begin(player, heavy, 0)
+                    .ifPresent(first -> {
+                        MovePoses.hold(player, first);
+                        others(player)
+                                .forEach(other -> MovePoses.hold(other, theirs(first, other)));
+                    });
         } else if (pressed) {
             boolean strong = heavy != null && held == HEAVY;
             if (strong && !waits(next - 1)) {
@@ -259,6 +263,15 @@ final class Trial {
         return length <= left ? step : step.scale(left / length);
     }
 
+    /** A hit stops the weapon in the picture, as the message about it will. */
+    private static void bite() {
+        Minecraft game = Minecraft.getInstance();
+        if (game.player != null) {
+            float partial = game.getTimer().getGameTimeDeltaPartialTick(false);
+            PlayerPoses.bite(game.player, partial, ClientSettings.get().stop());
+        }
+    }
+
     private record Striker(ServerPlayer body) implements Fighter {
         @Override
         public boolean able(Run run) {
@@ -273,8 +286,14 @@ final class Trial {
         @Override
         public boolean strike(Run run, Graph.Blow blow, Contact contact, Entity victim) {
             victim.invulnerableTime = 0;
-            return victim.hurt(
-                    body.damageSources().playerAttack(body), DAMAGE * (float) blow.damage());
+            boolean hurt =
+                    victim.hurt(
+                            body.damageSources().playerAttack(body),
+                            DAMAGE * (float) blow.damage());
+            if (hurt) {
+                Minecraft.getInstance().execute(Trial::bite);
+            }
+            return hurt;
         }
     }
 }

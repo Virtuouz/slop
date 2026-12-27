@@ -8,6 +8,7 @@ import io.github.virtuouz.slop.combat.impl.pose.Holding;
 import io.github.virtuouz.slop.combat.impl.pose.OwnArm;
 import io.github.virtuouz.slop.combat.impl.pose.OwnView;
 import io.github.virtuouz.slop.combat.impl.pose.RollPose;
+import java.util.function.Consumer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -252,7 +253,31 @@ public final class FirstPerson {
                 left,
                 poseStack,
                 buffers,
-                light);
+                light,
+                at ->
+                        PlayerPoses.trail(
+                                player,
+                                main,
+                                true,
+                                item,
+                                at,
+                                buffers,
+                                sample -> {
+                                    OwnView moment =
+                                            OwnView.of(
+                                                    sample.pose(),
+                                                    side,
+                                                    length,
+                                                    body.holding(),
+                                                    slim);
+                                    OwnView.Held weapon = main ? moment.main() : moment.other();
+                                    return new Matrix4f()
+                                            .translation(weapon.grip())
+                                            .rotate(item.turn(weapon.blade(), weapon.flat()))
+                                            .scale(scale)
+                                            .translate(
+                                                    -item.grip().x, -item.grip().y, -item.grip().z);
+                                }));
         if (flash > 0) {
             Vector3f spot = new Vector3f(held.blade()).mul(0.6F * length).add(grip);
             Flash.draw(poseStack, buffers, spot, 0.34F, (float) flash);
@@ -275,7 +300,11 @@ public final class FirstPerson {
         return Math.min((both ? TWO_HANDED : ONE_HANDED) * outside(player, stack, left), LONGEST);
     }
 
-    /** A weapon with its grip at a place, pointing and facing as asked. */
+    /**
+     * A weapon with its grip at a place, pointing and facing as asked.
+     *
+     * @param trail draws what it leaves behind, given where the weapon is
+     */
     static void item(
             AbstractClientPlayer player,
             ItemStack stack,
@@ -288,28 +317,14 @@ public final class FirstPerson {
             boolean left,
             PoseStack poseStack,
             MultiBufferSource buffers,
-            int light) {
+            int light,
+            Consumer<PoseStack> trail) {
         poseStack.pushPose();
         poseStack.translate(grip.x, grip.y, grip.z);
         poseStack.mulPose(item.turn(blade, flat));
         poseStack.scale(scale, scale, scale);
         poseStack.translate(-item.grip().x, -item.grip().y, -item.grip().z);
-        PlayerPoses.trail(
-                player,
-                main,
-                true,
-                item,
-                poseStack,
-                buffers,
-                sample -> {
-                    OwnView at = OwnView.of(sample.pose(), side, length, body.holding(), slim);
-                    OwnView.Held weapon = main ? at.main() : at.other();
-                    return new Matrix4f()
-                            .translation(weapon.grip())
-                            .rotate(item.turn(weapon.blade(), weapon.flat()))
-                            .scale(scale)
-                            .translate(-item.grip().x, -item.grip().y, -item.grip().z);
-                });
+        trail.accept(poseStack);
         Minecraft.getInstance()
                 .gameRenderer
                 .itemInHandRenderer

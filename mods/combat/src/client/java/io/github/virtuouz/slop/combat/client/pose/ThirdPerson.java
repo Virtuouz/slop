@@ -550,7 +550,7 @@ public final class ThirdPerson {
         holdWeapon(model, player, stack, context, arm, usual, buffers, partialTick);
         Matrix4f weapon = new Matrix4f(poseStack.last().pose()).invert().mul(usual.last().pose());
         if (moves) {
-            MovePoses.holdItem(model, player, stack, context, arm, poseStack, weapon);
+            MovePoses.holdItem(model, player, stack, context, arm, poseStack, buffers, weapon);
         } else {
             Bodies.holdItem(model, player, stack, context, arm, poseStack, weapon, partialTick);
         }

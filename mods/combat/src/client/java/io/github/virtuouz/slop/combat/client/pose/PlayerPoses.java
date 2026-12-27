@@ -490,6 +490,7 @@ public final class PlayerPoses {
         if (state != null) {
             state.body.bite(ticks + partial, amount);
         }
+        MovePoses.bite(player, partial, amount);
     }
 
     /** The running swing turned out to be another attack of the combo, or to take longer. */

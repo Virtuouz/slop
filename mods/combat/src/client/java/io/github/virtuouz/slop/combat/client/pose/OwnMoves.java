@@ -18,6 +18,7 @@ import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
+import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3d;
 import org.joml.Vector3f;
@@ -35,6 +36,8 @@ final class OwnMoves {
     static final class State {
         final MovePoses.Mending<OwnHold> main = new MovePoses.Mending<>();
         final MovePoses.Mending<OwnHold> other = new MovePoses.Mending<>();
+        final MoveTrails mainTrail = new MoveTrails();
+        final MoveTrails otherTrail = new MoveTrails();
     }
 
     /**
@@ -51,7 +54,7 @@ final class OwnMoves {
             MultiBufferSource buffers,
             int light) {
         MovePoses.State state = MovePoses.state(player);
-        double time = MovePoses.time(partial);
+        double time = MovePoses.time(state, partial);
         Playing.Now now = state == null ? null : state.playing.at(time);
         if (now == null || now.weight() <= 0 || player.isUsingItem() || player.isScoping()) {
             return false;
@@ -123,6 +126,9 @@ final class OwnMoves {
             // From the size that the game shows it in to the one that fits the arm.
             float usual = before != null ? FirstPerson.length(player, stack, left) : item.length();
             float length = Mth.lerp(how, usual, FirstPerson.length(player, stack, left));
+            float scale = length / item.length();
+            MoveTrails trails = main ? state.own.mainTrail : state.own.otherTrail;
+            String track = (main ? Graph.Side.MAIN : Graph.Side.OFF).track();
             FirstPerson.item(
                     player,
                     stack,
@@ -131,13 +137,45 @@ final class OwnMoves {
                     held.fist(),
                     held.blade(),
                     held.flat(),
-                    length / item.length(),
+                    scale,
                     left,
                     poseStack,
                     buffers,
-                    light);
+                    light,
+                    at -> {
+                        if (now.kind() == Playing.Kind.RUNS) {
+                            trails.own(
+                                    stack,
+                                    item,
+                                    new Matrix4f(at.last().pose()),
+                                    then -> held(run, clip, then, main, side, item, scale),
+                                    run,
+                                    track,
+                                    time,
+                                    buffers);
+                        }
+                    });
         }
         return true;
+    }
+
+    /** Where the drawing alone has a weapon at a moment of the run. */
+    private static Matrix4f held(
+            Run run,
+            @Nullable Clip clip,
+            double time,
+            boolean main,
+            int side,
+            ItemGrip item,
+            float scale) {
+        double tick = run.part().from() + run.tick(time);
+        OwnHold[] drawn = clip == null ? null : Drawing.own(clip, tick, run.ask().mirrored());
+        OwnHold at = drawn != null ? drawn[main ? 0 : 1] : usual(run, tick, main, side);
+        return new Matrix4f()
+                .translation(at.fist())
+                .rotate(item.turn(at.blade(), at.flat()))
+                .scale(scale)
+                .translate(-item.grip().x, -item.grip().y, -item.grip().z);
     }
 
     private static OwnHold resting(Vector3f fist, int side, Quaternionf weapon) {

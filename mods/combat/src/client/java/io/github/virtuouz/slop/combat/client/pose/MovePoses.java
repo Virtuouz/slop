@@ -5,6 +5,7 @@ import com.mojang.math.Axis;
 import io.github.virtuouz.slop.combat.client.move.ClientRuns;
 import io.github.virtuouz.slop.combat.impl.clip.Clip;
 import io.github.virtuouz.slop.combat.impl.clip.Drawing;
+import io.github.virtuouz.slop.combat.impl.clip.Halt;
 import io.github.virtuouz.slop.combat.impl.clip.Playing;
 import io.github.virtuouz.slop.combat.impl.move.Graph;
 import io.github.virtuouz.slop.combat.impl.move.Run;
@@ -24,6 +25,7 @@ import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.HumanoidArm;
@@ -65,6 +67,9 @@ public final class MovePoses {
         final Playing playing = new Playing();
         Stand before;
         Stand now;
+        final Halt halt = new Halt();
+        final MoveTrails mainTrail = new MoveTrails();
+        final MoveTrails otherTrail = new MoveTrails();
         // How much the legs walk by themselves.
         float walkBefore;
         float walk;
@@ -227,8 +232,18 @@ public final class MovePoses {
         return PLAYERS.isEmpty() ? null : PLAYERS.get(player.getId());
     }
 
-    static double time(float partial) {
-        return ClientRuns.now() - 1 + partial;
+    /** The moment that this picture shows of a body: now, or a little earlier after a hit. */
+    static double time(@Nullable State state, float partial) {
+        double now = ClientRuns.now() - 1 + partial;
+        return state == null ? now : now - state.halt.behind(now);
+    }
+
+    /** What the weapon hit holds it for a moment. Nothing else waits, least of all the server. */
+    static void bite(Player player, float partial, double amount) {
+        State state = state(player);
+        if (state != null) {
+            state.halt.bite(ClientRuns.now() - 1 + partial, amount);
+        }
     }
 
     static Stand stand(State state, float partial) {
@@ -265,7 +280,7 @@ public final class MovePoses {
             float partial) {
         placed = null;
         State state = state(player);
-        double time = time(partial);
+        double time = time(state, partial);
         Playing.Now now = state == null ? null : state.playing.at(time);
         if (now == null) {
             return;
@@ -348,7 +363,7 @@ public final class MovePoses {
         State state = state(player);
         // What the model is told of the time is only roughly right.
         float partial = placed == player ? placedPartial : about;
-        double time = time(partial);
+        double time = time(state, partial);
         Playing.Now now = state == null ? null : state.playing.at(time);
         if (now == null || now.weight() <= 0) {
             return false;
@@ -392,8 +407,7 @@ public final class MovePoses {
         // Early on, what little the two ways of building a body differ by fades in as well.
         float built = Math.min(1, 4 * how);
         into(model.head, new Limb(solved.neck(), solved.head(), Bend.NONE), built);
-        into(
-                model.body, new Limb(solved.neck(), solved.chest(), solved.waist()), built);
+        into(model.body, new Limb(solved.neck(), solved.chest(), solved.waist()), built);
         into(main, solved.main(), built);
         into(other, solved.other(), built);
         if (!rides || solved.hips().distance(all.hips()) > 0.01F) {
@@ -470,7 +484,9 @@ public final class MovePoses {
         if (runs && !paper && Math.abs(player.getScale() - 1) < 0.01) {
             Seen seen = ClientRuns.of(player.getId());
             if (seen != null) {
-                Vec3 from = player.getPosition(partial).add(offset(player));
+                // Where the body was at the moment that is shown.
+                float behind = (float) (ClientRuns.now() - 1 + partial - time);
+                Vec3 from = player.getPosition(partial - behind).add(offset(player));
                 shown =
                         shown.hands(
                                 there(seen, Graph.Side.MAIN, shown.main(), from, time),
@@ -530,6 +546,7 @@ public final class MovePoses {
             ItemDisplayContext context,
             HumanoidArm arm,
             PoseStack poseStack,
+            MultiBufferSource buffers,
             Matrix4f usual) {
         boolean main = arm == player.getMainArm();
         if (!main && !pair) {
@@ -548,6 +565,29 @@ public final class MovePoses {
         Vector3f at = grip.sub(turn.transform(new Vector3f(item.grip())));
         poseStack.translate(at.x, at.y, at.z);
         poseStack.mulPose(turn);
+        State state = state(player);
+        if (state != null && !paper) {
+            String track = (main ? Graph.Side.MAIN : Graph.Side.OFF).track();
+            trail(state, player, stack, item, main, track, time(state, placedPartial), buffers);
+        }
+    }
+
+    private static void trail(
+            State state,
+            Player player,
+            ItemStack stack,
+            ItemGrip item,
+            boolean main,
+            String track,
+            double time,
+            MultiBufferSource buffers) {
+        Seen seen = ClientRuns.of(player.getId());
+        Playing.Now now = state.playing.at(time);
+        if (seen != null && now != null && now.kind() == Playing.Kind.RUNS) {
+            float size = 0.9375F * player.getScale();
+            (main ? state.mainTrail : state.otherTrail)
+                    .world(player, stack, item, size, now.run(), seen, track, time, buffers);
+        }
     }
 
     /** Whether a hand's weapon is on a way of its own now. */
@@ -558,7 +598,7 @@ public final class MovePoses {
             return false;
         }
         float partial = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
-        return loose(state, time(partial), main ? Graph.Side.MAIN : Graph.Side.OFF) != null;
+        return loose(state, time(state, partial), main ? Graph.Side.MAIN : Graph.Side.OFF) != null;
     }
 
     /** The run in which a hand's weapon is loose, or null. */
@@ -593,12 +633,13 @@ public final class MovePoses {
                 continue;
             }
             for (Graph.Side side : Graph.Side.values()) {
-                Run run = loose(one.getValue(), time(partial), side);
+                double time = time(one.getValue(), partial);
+                Run run = loose(one.getValue(), time, side);
                 ItemStack stack =
                         side == Graph.Side.MAIN ? p.getMainHandItem() : p.getOffhandItem();
                 if (run != null && !stack.isEmpty()) {
                     String track = run.part().thrown().orElseThrow().track();
-                    loose(context, p, stack, side, seen, track, time(partial));
+                    loose(context, p, stack, side, seen, track, time);
                 }
             }
         }
@@ -626,6 +667,11 @@ public final class MovePoses {
                         ? ItemDisplayContext.THIRD_PERSON_LEFT_HAND
                         : ItemDisplayContext.THIRD_PERSON_RIGHT_HAND;
         ItemGrip item = ItemGrip.of(player, stack, hand, left);
+        State state = state(player);
+        if (state != null) {
+            boolean main = side == Graph.Side.MAIN;
+            trail(state, player, stack, item, main, track, time, context.consumers());
+        }
         PoseStack poseStack = new PoseStack();
         Vec3 at = grip.subtract(context.camera().getPosition());
         poseStack.translate(at.x, at.y, at.z);

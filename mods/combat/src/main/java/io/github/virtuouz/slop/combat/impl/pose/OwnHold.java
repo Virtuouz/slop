@@ -83,8 +83,8 @@ public record OwnHold(Vector3f fist, Vector3f forearm, Quaternionf weapon) {
     }
 
     /**
-     * The whole arm turns with the weapon where the fist couldn't hold it. Nor may the elbow come to
-     * lie ahead of the fist: one would see the arm from its wrong end.
+     * The whole arm turns with the weapon where the fist couldn't hold it. Nor may the elbow come
+     * to lie ahead of the fist: one would see the arm from its wrong end.
      */
     private OwnHold gripped() {
         Vector3f blade = blade();

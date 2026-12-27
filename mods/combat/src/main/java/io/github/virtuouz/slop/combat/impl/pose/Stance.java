@@ -310,7 +310,11 @@ public record Stance(
         }
         Vector3f here = neck(hips, chest, waist(pelvis, chest)).add(0, 2, 0);
         Vector3f way =
-                new Vector3f(here).sub(0, SHOULDERS, 0).rotateX(down).add(0, SHOULDERS, 0).sub(here);
+                new Vector3f(here)
+                        .sub(0, SHOULDERS, 0)
+                        .rotateX(down)
+                        .add(0, SHOULDERS, 0)
+                        .sub(here);
         Vector3f back = here.sub(hips);
         Vector3f leaning = new Vector3f(0, -back.z, back.y);
         float most = LOOKS * Math.abs(down);
