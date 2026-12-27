@@ -4,6 +4,7 @@ import io.github.virtuouz.slop.core.api.combat.Rolling;
 import io.github.virtuouz.slop.magic.impl.MagicConfig;
 import io.github.virtuouz.slop.magic.impl.MagicItems;
 import io.github.virtuouz.slop.magic.impl.Messages;
+import io.github.virtuouz.slop.magic.impl.cast.Channel;
 import io.github.virtuouz.slop.magic.impl.data.MagicData;
 import io.github.virtuouz.slop.magic.impl.trace.Course;
 import io.github.virtuouz.slop.magic.impl.trace.Follower;
@@ -235,7 +236,10 @@ public final class Tracer {
             return false;
         }
         // A click while tracing, in a roll or long before the next bolt does nothing.
-        if (clicks > 0 && phase != Phase.TRACING && !Rolling.is(player)) {
+        if (clicks > 0
+                && !Channel.active(player)
+                && phase != Phase.TRACING
+                && !Rolling.is(player)) {
             if (phase == Phase.WAITING) {
                 release(player);
             } else {
@@ -319,6 +323,7 @@ public final class Tracer {
                 || !client.options.keyUse.isDown()
                 || player.isSpectator()
                 || player.isUsingItem()
+                || Channel.active(player)
                 || Rolling.is(player)
                 || !ClientPlayNetworking.canSend(Messages.Begin.TYPE)) {
             return;

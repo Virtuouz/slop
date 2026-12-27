@@ -6,6 +6,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.virtuouz.slop.core.api.combat.Downed;
 import io.github.virtuouz.slop.core.api.effect.Shape;
 import io.github.virtuouz.slop.core.api.gear.DataCodecs;
+import io.github.virtuouz.slop.core.api.gear.effect.Effects;
 import io.github.virtuouz.slop.core.api.gear.effect.Foes;
 import io.github.virtuouz.slop.magic.SlopMagic;
 import io.github.virtuouz.slop.magic.api.Cast;
@@ -20,6 +21,8 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Stream;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
@@ -29,6 +32,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
@@ -50,11 +54,13 @@ record Area(
         double delay,
         double seconds,
         double every,
+        boolean openSky,
         Optional<Holder<SoundEvent>> sound,
         List<SpellAction> inside)
         implements SpellAction {
     enum Who implements StringRepresentable {
         FOES("foes"),
+        ENEMIES("enemies"),
         /** The caster and those who help each other with them. */
         FRIENDS("friends");
 
@@ -96,6 +102,9 @@ record Area(
                                     DataCodecs.number("every", 0.25, 60)
                                             .optionalFieldOf("every", 1.0)
                                             .forGetter(Area::every),
+                                    Codec.BOOL
+                                            .optionalFieldOf("open_sky", false)
+                                            .forGetter(Area::openSky),
                                     BuiltInRegistries.SOUND_EVENT
                                             .holderByNameCodec()
                                             .optionalFieldOf("sound")
@@ -112,6 +121,7 @@ record Area(
 
     @Override
     public void run(Cast cast) {
+        if (openSky && !exposed(cast, cast.place())) return;
         Work work = new Work(cast);
         if (work.tick()) {
             Spells.start(cast, work);
@@ -155,20 +165,44 @@ record Area(
         return new Shape.Arc(place.add(0, 0.1, 0), radius, start, open, points);
     }
 
-    private List<? extends LivingEntity> found(Cast cast, double radius) {
+    List<? extends LivingEntity> found(Cast cast, double radius) {
         Vec3 place = cast.place();
-        List<? extends LivingEntity> near =
-                who == Who.FOES
-                        ? Foes.near(cast.caster(), cast.level(), place, radius, Optional.empty())
-                        : friends(cast, radius);
+        Stream<? extends LivingEntity> near =
+                who == Who.FRIENDS
+                        ? friends(cast, radius).stream()
+                        : Foes.near(cast.caster(), cast.level(), place, radius, Optional.empty())
+                                .stream();
+        if (who == Who.ENEMIES) {
+            near =
+                    Stream.concat(
+                            near,
+                            cast
+                                    .level()
+                                    .getPlayers(player ->
+                                            player.isAlive()
+                                                    && !player.isSpectator()
+                                                    && player.getBoundingBox().distanceToSqr(place)
+                                                            <= radius * radius
+                                                    && Effects.mayHarm(cast.caster(), player)
+                                                    && !Effects.areFriends(cast.caster(), player))
+                                    .stream());
+        }
         Vec3 ahead = cast.ahead();
         double cone = Math.cos(Math.toRadians(angle / 2));
-        return near.stream()
+        return near.filter(one -> !openSky || exposed(cast, one.position()))
                 .filter(one -> angle >= 360 || inCone(place, ahead, cone, one))
                 .filter(one -> who == Who.FRIENDS || sees(cast, one))
                 .sorted(Comparator.comparingDouble(one -> one.distanceToSqr(place)))
                 .limit(most)
                 .toList();
+    }
+
+    // Sky light alone would let teeth fall through a glass roof.
+    private static boolean exposed(Cast cast, Vec3 at) {
+        BlockPos feet = BlockPos.containing(at.add(0, 0.001, 0));
+        return cast.level().isLoaded(feet)
+                && cast.level().getHeight(Heightmap.Types.MOTION_BLOCKING, feet.getX(), feet.getZ())
+                        <= Math.ceil(at.y);
     }
 
     private static List<ServerPlayer> friends(Cast cast, double radius) {
@@ -227,6 +261,8 @@ record Area(
 
         @Override
         public boolean tick() {
+            if (!cast.level().isLoaded(BlockPos.containing(cast.place()))
+                    || openSky && !exposed(cast, cast.place())) return false;
             int working = age - warning;
             if (age % REDRAW == 0) {
                 draw(warning + lasts - age);
@@ -253,7 +289,7 @@ record Area(
                             (float) radius,
                             (float) angle,
                             1,
-                            0,
+                            warning,
                             age,
                             left)
                     .show(cast);

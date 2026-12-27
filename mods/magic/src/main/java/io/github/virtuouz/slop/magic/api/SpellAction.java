@@ -47,6 +47,11 @@ public interface SpellAction {
         return 0;
     }
 
+    /** Seconds the casting hand stays busy after release, for the balance check. */
+    default double channelSeconds(Grown grown) {
+        return 0;
+    }
+
     /** What the caster sees of it on the ground while they aim. In the player's game. */
     default List<Shape> outline(Vec3 place, Vec3 ahead, Grown grown) {
         return List.of();

@@ -1,0 +1,18 @@
+{
+  "sigil": "slop_magic:second_mouth",
+  "kind": "damage",
+  "color": "#FF3449",
+  "texture": "slop_magic:maw",
+  "painters": {"bite": "slop_magic:bite"},
+  "cooldown": 14,
+  "charge": 1,
+  "grows": ["damage"],
+  "sound": "minecraft:entity.fox.bite",
+  "actions": [
+    {
+      "type": "slop_magic:bite",
+      "reach": 3.5,
+      "actions": [{ "type": "slop_magic:hurt", "blows": 3.5, "rest_after_kill": 3 }]
+    }
+  ]
+}

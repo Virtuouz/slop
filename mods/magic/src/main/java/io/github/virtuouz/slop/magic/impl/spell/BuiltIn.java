@@ -23,6 +23,7 @@ public final class BuiltIn {
 
     public static void register() {
         SkinEntity.register();
+        Wick.register();
         registerTypes();
     }
 
@@ -35,6 +36,9 @@ public final class BuiltIn {
     public static void registerTypes() {
         SpellStates.register(SPLIT_SHOTS, new SplitShots());
 
+        SpellActions.register(Bite.TYPE, Bite.CODEC);
+        SpellActions.register(Beam.TYPE, Beam.CODEC);
+        SpellActions.register(Candle.TYPE, Candle.CODEC);
         SpellActions.register(Bolt.TYPE, Bolt.CODEC);
         SpellActions.register(Area.TYPE, Area.CODEC);
         SpellActions.register(Hurt.TYPE, Hurt.CODEC);

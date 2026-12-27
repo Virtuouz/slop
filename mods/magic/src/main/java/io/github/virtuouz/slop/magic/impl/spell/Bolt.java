@@ -17,10 +17,6 @@ import java.util.List;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.boss.EnderDragonPart;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
@@ -85,20 +81,6 @@ public record Bolt(double speed, double range, double thickness, List<SpellActio
         return SpellAction.blows(inside, grown, shots);
     }
 
-    private static boolean mayHit(ServerPlayer owner, Entity entity) {
-        LivingEntity living = living(entity);
-        return living != null
-                && living.isAlive()
-                && entity.canBeHitByProjectile()
-                && io.github.virtuouz.slop.core.api.gear.effect.Effects.mayHarm(owner, living);
-    }
-
-    private static LivingEntity living(Entity entity) {
-        return entity instanceof LivingEntity found
-                ? found
-                : entity instanceof EnderDragonPart part ? part.parentMob : null;
-    }
-
     private final class Flight implements Running {
         final Cast cast;
         final double range;
@@ -140,7 +122,8 @@ public record Bolt(double speed, double range, double thickness, List<SpellActio
                                             // Not what the caster rides.
                                             && entity.getRootVehicle()
                                                     != cast.caster().getRootVehicle()
-                                            && mayHit(cast.caster(), entity))
+                                            && (entity instanceof Wick
+                                                    || Sight.mayHit(cast, entity)))
                     .stream()
                     .min(
                             Comparator.comparingDouble(
@@ -153,7 +136,8 @@ public record Bolt(double speed, double range, double thickness, List<SpellActio
                                     from,
                                     to,
                                     around,
-                                    entity -> mayHit(cast.caster(), entity),
+                                    entity ->
+                                            (entity instanceof Wick || Sight.mayHit(cast, entity)),
                                     WIDTH));
         }
 
@@ -224,9 +208,13 @@ public record Bolt(double speed, double range, double thickness, List<SpellActio
                                 20)
                         .show(cast);
             }
+            if (struck != null && struck.getEntity() instanceof Wick wick) {
+                wick.hit();
+                return false;
+            }
             Cast there = cast.at(at);
             SpellAction.runAll(
-                    inside, struck == null ? there : there.on(living(struck.getEntity())));
+                    inside, struck == null ? there : there.on(Sight.body(struck.getEntity())));
             return false;
         }
     }

@@ -96,6 +96,8 @@ public final class Release {
 
     static boolean mayCast(ServerPlayer player) {
         return player.isAlive()
+                && !player.isRemoved()
+                && !Channel.active(player)
                 && !player.isSpectator()
                 && !player.isSleeping()
                 && !Held.is(player);
