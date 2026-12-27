@@ -232,6 +232,7 @@ public final class SceneRun {
         watchers.removeIf(player -> {
             boolean left =
                     !present.contains(player)
+                            || transientScene && !counts(player)
                             || player.position().distanceTo(origin) > scene.radius() + LEAVE_MARGIN;
             if (left) {
                 SceneMessages.send(player, new SceneStopMessage(uuid, false));
@@ -247,7 +248,10 @@ public final class SceneRun {
             watchers.forEach(player -> SceneMessages.send(player, message));
         }
         for (ServerPlayer player : present) {
-            if (player.position().distanceTo(origin) <= scene.radius() && watchers.add(player)) {
+            if ((transientScene
+                            ? counts(player)
+                            : player.position().distanceTo(origin) <= scene.radius())
+                    && watchers.add(player)) {
                 SceneMessages.send(player, start());
             }
         }

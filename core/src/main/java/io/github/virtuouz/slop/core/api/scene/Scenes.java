@@ -4,6 +4,7 @@ import io.github.virtuouz.slop.core.SlopCore;
 import io.github.virtuouz.slop.core.api.gate.Gates;
 import io.github.virtuouz.slop.core.api.perf.Perf;
 import io.github.virtuouz.slop.core.api.scene.net.SceneMessages;
+import io.github.virtuouz.slop.core.api.scene.step.SkyStep;
 import io.github.virtuouz.slop.core.api.scene.step.SoundStep;
 import io.github.virtuouz.slop.core.api.scene.step.TitleStep;
 import java.util.List;
@@ -182,7 +183,9 @@ public final class Scenes {
     /** Only steps without world state can be rebuilt from a clock alone. */
     public static void checkPresentation(List<SceneDefinition.Timed> steps) {
         for (var timed : steps) {
-            if (!(timed.step() instanceof TitleStep || timed.step() instanceof SoundStep)) {
+            if (!(timed.step() instanceof SkyStep
+                    || timed.step() instanceof TitleStep
+                    || timed.step() instanceof SoundStep)) {
                 throw new IllegalArgumentException(
                         "Not a presentation step: " + timed.step().type());
             }

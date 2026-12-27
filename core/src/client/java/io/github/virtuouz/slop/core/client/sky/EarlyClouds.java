@@ -1,4 +1,4 @@
-package io.github.virtuouz.slop.bosses.client.sky;
+package io.github.virtuouz.slop.core.client.sky;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
@@ -46,7 +46,7 @@ public final class EarlyClouds {
         if (!now
                 || game.options.getCloudsType() == CloudStatus.OFF
                 || Minecraft.useShaderTransparency()
-                || SkyClient.shaderPack()
+                || SceneSkies.shaderPack()
                 || !(camera.y < context.world().effects().getCloudHeight())) {
             return;
         }
