@@ -88,8 +88,9 @@ function pose(m,d){const R=poser(m),{set,reach,drape,at,bone,aim,orient,place,ro
  for(const s of['right','left'])drape(tail(s),d.tails[s],d.tails.face,7.5);
  const c={...hang(STILL).cloth,...d.cloth};for(const[k,[n,l]]of Object.entries(CHAINS))drape(seq(n,l),c[k]);
  if(made.some(s=>s<3))for(const[k,[n,l]]of Object.entries(CAPE))drape(seq(n,l),c[k],c.back,k=='b'?1:1.6);
+ // between lying and standing it swings out behind her: straight through her middle it would flip over
  if(made.includes(3)){const up=d.sail??1,lie=k=>c[{s:'b',s1:'br',s2:'bl',s3:'br'}[k]];
-  for(const[k,[n,l]]of Object.entries(SAIL))drape(seq(n,l),up==1?c[k]:c[k].map((v,i)=>between(lie(k)[Math.min(i,3)],unit(v),up)),up==1?c.sailBack:between(c.back,c.sailBack,up),1.5);
+  for(const[k,[n,l]]of Object.entries(SAIL))drape(seq(n,l),up==1?c[k]:c[k].map((v,i)=>add(between(lie(k)[Math.min(i,3)],unit(v),up),[0,0,.55*S(Math.PI*up)])),up==1?c.sailBack:between(c.back,c.sailBack,up),1.5);
   // whatever is loose lies on the ground, not in it
   const lift=b=>{const deep=.1-lowestOf(m,RegExp(`^${b}$`));if(deep>0)set(b,'p',add(R.P[b].p,[0,deep,0]))};
   // d.worn says how far each piece still is where it was before it took to the air: on her limb, or on the ground
@@ -112,7 +113,7 @@ function pose(m,d){const R=poser(m),{set,reach,drape,at,bone,aim,orient,place,ro
 /** Where a free hand points, and its back: as its arm goes, or as far as asked where the pose says so. */
 const free_=(h,fore,pole)=>{const k=h.aimed??1;return[h.dir?unit(between(fore,unit(h.dir),k)):fore,h.back?unit(between(unit(pole),unit(h.back),k)):pole]};
 /** The five fingers of the claw at rest: each one's turn at its root and at its joint. */
-const REST_CLAW=[[[24,0,14],[-34,0,-6]],[[12,0,3],[-26,0,0]],[[18,0,-7],[-34,0,4]],[[8,0,-18],[-26,0,10]],[[20,0,20],[-20,0,-20]]];
+export const REST_CLAW=[[[24,0,14],[-34,0,-6]],[[12,0,3],[-26,0,0]],[[18,0,-7],[-34,0,4]],[[8,0,-18],[-26,0,10]],[[20,0,20],[-20,0,-20]]];
 /** Her armor hangs around her a little larger than she wore it. */
 export const WORN=1.15;
 /** The limb each piece of her floating armor was worn on, and where those lie that broke off as her arm grew. */

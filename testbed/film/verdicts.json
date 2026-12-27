@@ -120,13 +120,13 @@
       "dash_*": ["fine", "film", "the tails warn before launch at 0.55 s and the catch leads back to guard"],
       "turn_*": ["fine", "film", "the left point plants on the axis and the chest unwinds into the cut"],
       "change_0_1": ["fine", "film", "the hand follows the burning eye before she recovers the blade"],
-      "change_1_2": ["fine", "film", "the growing arm pulls her down twice"],
-      "change_2_3": ["fine", "film", "the wing opens on the arch before she falls onto the claw"],
+      "change_1_2": ["fine", "film", "the ash climbs fingers, elbow and shoulder before the arm drags her down"],
+      "change_2_3": ["fine", "film", "she holds her heart in before it lifts her, and the glove closes last"],
       "hurt_*": ["fine", "film", "only the pauldron and neck take the blow over the continuing body motion"],
       "weak_start_*": ["fine", "film", "steps down from the guard into the first pose of the loop"],
       "weak_end_*": ["fine", "film", "stands back up in the time left after the blend"],
       "weak_*": ["fine", "film", "two unequal breaths, hands braced differently in each stage"],
-      "death": ["fine", "film", "the last salute gives way to the bow from her arrival"]
+      "death": ["fine", "film", "one try to rise, the claw falls to ash, she stands as herself and bows as she arrived"]
     },
     "ondine": {
       "spawn": ["fine", "film", "the cocoon with the two eyes opens into her; the best arrival of all"],

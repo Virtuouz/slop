@@ -1,6 +1,6 @@
 // Aveline's story: how she arrives, is hurt, is brought low, changes and dies. Made like the movements in
 // aveline_anims.mjs, from held poses; a change of stage also sizes the bones that grow, break or fall away.
-import{IDLE,AIM,STILL,hang,stream,at,between,sampled,add,ease,short,phrase,stride,align,making,shell,WORN}from'./aveline_anims.mjs';
+import{IDLE,AIM,STILL,hang,stream,at,between,sampled,add,ease,short,phrase,stride,align,making,shell,WORN,REST_CLAW}from'./aveline_anims.mjs';
 const S=Math.sin,TAU=Math.PI*2;
 const over=(d,o)=>({...d,...o});
 /** d with its angles and hips pushed by these amounts. */
@@ -10,6 +10,8 @@ const holds=(grip,pole=[1,-.3,.6])=>({grip,pole});
 const foot=(x,y,z,pole)=>({at:[x,y,z],pole});
 // Steps are independent of the passing poses. The other point bears her weight.
 function play(m,len,body,{hair,coat,sizes,breathe,steps=[]}={}){
+ // The fingers of the claw go from pose to pose too, where only some of them say how they are.
+ if(body.some(([,d])=>d.hands.left.claw))body=body.map(([t,d])=>[t,{...d,hands:{...d.hands,left:{claw:REST_CLAW,...d.hands.left}}}]);
  return sampled(m,len,'hold',t=>{
   let d=phrase(body,t);
   d.feet={...body[0][1].feet};
@@ -26,6 +28,7 @@ const named=(m,re)=>m.bones.filter(b=>re.test(b.name)).map(b=>b.name);
 /** 0 before `from`, a swelling a little past full size, then 1. */
 const swell=(t,from,len=.4)=>{const u=(t-from)/len;return u<=0?0:u>=1?1:+(ease(Math.min(1,u*1.35))*(1+.18*S(Math.PI*u))).toFixed(3)};
 const PLACES=Object.fromEntries(['shoulder_left','shoulder_right','forearm_left','hip_front_r','hip_side_r','hip_front_l','hip_side_l','shin_right','shin_left'].map(n=>[n,1]));
+const share_=0;
 const only=(m,has,lacks)=>named(m,/^s\d+_/).filter(n=>{const g=n.match(/^s(\d+)_/)[1];return g.includes(has)&&!g.includes(lacks)});
 const bare=n=>n.replace(/^s\d+_/,'');
 /** When a change that starts at `heart` reaches a bone: a at the heart, b at what is farthest from it. */
@@ -43,13 +46,16 @@ function change(m,stage,heart,a,b,own={}){const next=only(m,stage,stage-1),old=o
   for(const n of old){const w=now[bare(n)]?when[now[bare(n)]]:left[n];o[n]=plates.includes(n)?+(1-ease(Math.max(0,Math.min(1,(t-w-1)/.35)))).toFixed(3):t<w?1:0}
   return o},
   shed:t=>Object.fromEntries(plates.map(n=>[n,{t:t-left[n],seen:seen[n]}]))}}
-/** Death: what the ash made of her goes back to her heart between a and b, and she is there as she was, but for the
- * armor. `cape` is when the sail has come down and is a banner again. */
-function release(m,a,b,cape){const growth=only(m,3,0),herself=only(m,0,3),gone=spread(m,growth,[0,32.8,-2.8],b,a),back=spread(m,herself,[0,32.8,-2.8],b,a),there=Object.fromEntries(growth.map(n=>[bare(n),n]));
+const share=(t,from,to)=>Math.max(0,Math.min(1,(t-from)/(to-from)));
+/** Death: the ash leaves her claw from the fingertips up, then the rest of her from the ends in to her heart, between a
+ * and b. She is there as she was, but for the armor. `cape` is when the sail has come down and is a banner again. */
+function release(m,a,b,cape){const heart=[0,32.8,-2.8],growth=only(m,3,0),herself=only(m,0,3),gone=spread(m,growth,heart,b,a),back=spread(m,herself,heart,b,a);
+ for(const n of growth){const f=n.match(/claw_(\d)([ab])/);if(f)gone[n]=CLAW.tips+.1*(+f[1]%5)+(f[2]=='a'?.4:0);else if(ARM[bare(n)])gone[n]=ARM[bare(n)]}
+ for(const n of herself)back[n]=/_(f1|f2|thumb)_left$/.test(n)?ARM.hand_left:growth.some(g=>bare(g)==bare(n))?gone[growth.find(g=>bare(g)==bare(n))]:back[n];
  const cloth=n=>/sail|shred|banner/.test(n);
- return t=>{const o={};for(const n of growth){const w=cloth(n)?cape:gone[n],swap=herself.some(q=>bare(q)==bare(n));
-   o[n]=n=='s3_glove'?(t<1?WORN:0):/ash/.test(n)?+(WORN-WORN*ease(Math.max(0,Math.min(1,(t-1.15)/.5)))).toFixed(3):swap||cloth(n)?(t<w?1:0):+(1-ease(Math.max(0,Math.min(1,(t-w+.2)/.2)))).toFixed(3)}
-  for(const n of herself){const w=cloth(n)?cape:there[bare(n)]?gone[there[bare(n)]]:back[n];o[n]=/_plate$/.test(n)?0:t<w?0:1}
+ return t=>{const o={};for(const n of growth){const w=cloth(n)?cape:gone[n],swap=herself.some(q=>bare(q)==bare(n)),lands=DROPS[n.replace('s3_ash_','')];
+   o[n]=n=='s3_glove'?(t<TAKES?WORN:0):/ash/.test(n)?+(WORN-WORN*ease(lands?share(t,lands+1.1,lands+1.6):share(t,.5+.3*n.at(-1),1.1+.3*n.at(-1)))).toFixed(3):swap||cloth(n)?(t<w?1:0):+(1-ease(share(t,w-.3,w))).toFixed(3)}
+  for(const n of herself)o[n]=/_plate$/.test(n)?0:t<(cloth(n)?cape:back[n])?0:1;
   return o}}
 
 // ---------------------------------------------------------------- arrival
@@ -57,6 +63,8 @@ function release(m,a,b,cape){const growth=only(m,3,0),herself=only(m,0,3),gone=s
 const KNEEL={hips:[0,-9.9,3],hipsR:[-3,-4,0],waist:[-7,0,0],chest:[-10,2,0],head:[-30,0,0],
  feet:{right:foot(2.6,0,-7,[.15,.3,-1]),left:foot(-2.4,0,12,[-.1,-.3,-1])},
  scythe:{at:[6.5,21.3,-10],up:[.02,1,.03],blade:[.96,0,.28]},hands:{right:holds(3,[1,-.6,.3]),left:holds(-1,[-1,-.6,.3])}};
+/** Her banner when she is down on a knee: over her back and the heel behind her, not through them. */
+const trails=c=>({...c,b:[[-.02,-1,.42],[-.02,-1,.62],[0,-.8,.8],[0,-.45,1]],br:[[.1,-.7,.8],[.2,-.6,1],[.25,-.4,1],[.3,-.2,1]],bl:[[-.15,-.7,.8],[-.3,-.6,1],[-.45,-.4,1],[-.5,-.2,1]]});
 function arrival(m){const stand=IDLE[0](0),kneel={...stand,...KNEEL};
  const up=over(kneel,{head:[4,-4,0],chest:[2,2,0],waist:[0,0,0]});
  const rise={...stand,hips:[0,-4,1],hipsR:[-4,-6,0],waist:[-4,0,0],chest:[-2,2,0],head:[2,-4,0],
@@ -66,7 +74,7 @@ function arrival(m){const stand=IDLE[0](0),kneel={...stand,...KNEEL};
  const body=[[0,kneel],[.56,breath],[1.02,up],[1.68,rise],[2.04,proud],[2.5,stand]];
  const rest={face:[0,.15,1],right:hang(STILL).tails.right,left:hang(STILL).tails.left};
  const flare={face:[0,.3,1],right:[[.8,-.2,.4],[1,-.3,.3],[1,-.35,.35],[1,-.4,.35],[.95,-.5,.35],[.8,-.6,.4],[.6,-.75,.4]],left:[[-.8,-.2,.4],[-1,-.3,.3],[-1,-.35,.35],[-1,-.4,.35],[-.95,-.5,.35],[-.8,-.6,.4],[-.6,-.75,.4]]};
- return play(m,2.5,body,{steps:[['left',1.05,1.59,stand,4],['right',1.64,2.02,stand,2]],hair:[[0,rest],[.9,rest],[1.35,AIM],[1.95,flare],[2.5,stand.tails]],coat:[[0,stand.cloth],[1.2,stand.cloth],[1.9,stream(0,0,.4).cloth],[2.5,stand.cloth]]})}
+ return play(m,2.5,body,{steps:[['left',1.05,1.59,stand,4],['right',1.64,2.02,stand,2]],hair:[[0,rest],[.9,rest],[1.35,AIM],[1.95,flare],[2.5,stand.tails]],coat:[[0,trails(stand.cloth)],[1.1,trails(stand.cloth)],[1.9,stream(0,0,.4).cloth],[2.5,stand.cloth]]})}
 
 // ---------------------------------------------------------------- hurt
 // Hurt plays on top of her current stride with zero blend. These two bones
@@ -111,7 +119,7 @@ function weak(m,s){
    chest:[c*(5+s),0,c*(s+1)],head:[h*4,h*(3+s),-h*3]});
   if(s===1)d.hands={...low.hands,left:{...free(-4+h,27+2*c,-9+h,.45,[-1,-.6,0]),eye:.8-.15*h}};
   if(s>=2)d.scythe={...low.scythe,at:add(low.scythe.at,[0,1.4*h,-c])};
-  d.cloth=hang((i,v)=>v*strain(t,.16+i*.08)).cloth;
+  d.cloth=hang((i,v)=>v*strain(t,.16+i*.08)).cloth;if(s<2)d.cloth=trails(d.cloth);
   for(const side of ['left','right'])d.tails={...d.tails,[side]:low.tails[side].map((v,i)=>add(v,[.07*strain(t,.18+i*.065),0,0]))};
   return d};
  const down=breath(0);
@@ -141,67 +149,120 @@ function first(m){const a=IDLE[0](0),b=IDLE[1](0);
  return play(m,2.5,body,{steps:[['right',.31,.6,b,1.5],['left',1.36,1.72,b,2]],
   breathe:(d,t)=>push(d,{head:[0,3*S(t*23)*S(Math.PI*t/2.5)**2,0]}),
   hair:[[0,a.tails],[.25,AIM],[.55,slack(a.tails)],[1.3,slack(a.tails)],[1.8,AIM],[2.5,b.tails]]})}
-/** 1 to 2: the arm grows too heavy to carry. It drags her to the ground; she tries to stand as before and cannot. */
+/** 1 to 2, 3.5 s: she sees the ash take her fingers, then her elbow, then her shoulder. The plates over it burst, and
+ * the arm is too heavy to carry: it drags her to the ground. She tries to stand as before and cannot. */
 function second(m){const a=IDLE[1](0),b=IDLE[2](0);
- const yank=push(a,{hips:[-1.5,-2,0],chest:[-4,0,14],waist:[-2,0,10],head:[6,0,-22]});yank.hands={right:a.hands.right,left:free(-11.5,20,-2,.7)};
+ // the hand before her face
+ const sees={...a,hips:[.4,-.8,.3],chest:[-4,8,2],head:[-7,14,5],hands:{right:a.hands.right,left:{...free(-6.5,31.5,-10.5,.15,[-1,-.7,.2]),dir:[.1,1,-.25]}}};
+ const spreads=push(sees,{hips:[.5,-.6,.8],chest:[5,-3,-3],head:[4,4,3]});spreads.hands={right:a.hands.right,left:{...free(-9,30,-10.5,0,[-1,-.7,.2]),dir:[-.15,1,-.2]}};
+ // it reaches the elbow: she wrenches the arm away from herself
+ const wrench=push(a,{hips:[1.2,-2.2,.5],waist:[-4,-6,-5],chest:[-8,-8,-9],head:[-2,22,12]});wrench.hands={right:a.hands.right,left:{...free(-14.5,25,-6,.1,[-1,.1,.6]),dir:[-.6,-.6,-.5]}};
+ // and the shoulder
+ const cry=push(a,{hips:[0,-.6,1],waist:[5,0,4],chest:[13,4,8],head:[24,-6,-10]});cry.hands={right:a.hands.right,left:{...free(-15,33,2,0,[-.6,-.8,.6]),dir:[-.9,.1,.3]}};
  const down={...b,hips:[-2.5,-11,2],hipsR:[-8,-4,12],waist:[-18,0,14],chest:[-18,4,14],head:[-8,0,-22],
   feet:{right:foot(4.5,0,-5,[.4,.2,-1]),left:foot(-4.5,0,5,[-.7,0,-1])},hands:{right:b.hands.right,left:free(-11,13.6,-8,.1,[-1,.4,.4])},scythe:{at:[9,13,0],up:[.3,-.18,.94],blade:[.95,-.05,-.3]}};
+ const falls={...between(cry,down,.55),hands:{right:between(cry.hands.right,down.hands.right,.55),left:free(-16,21,-3,.1,[-1,-.2,.6])}};
+ const sunk=push(down,{chest:[-3,0,1],head:[-6,0,-2]});
  const tries={...a,hips:[0,-2,0],hipsR:[-2,-8,3],waist:[2,2,2],chest:[6,4,4],head:[14,0,-6],hands:{right:holds(0,[.7,0,1]),left:free(-11,24,2,.4)},scythe:{at:[8,23,-1],up:[.45,-.25,.86],blade:[.85,.2,-.4]}};
  const gives=push(b,{hips:[0,-2.5,0],chest:[-8,0,6],head:[-14,0,-6]});
- const body=[[0,a],[.35,yank],[.85,down],[1.25,down],[1.7,tries],[2.1,gives],[2.5,b]];
- // It begins in her shoulder and goes through her from there: arm and claw first, then hair, coat and banner.
- const grown=change(m,2,[-4,34,0],.2,1.5);
- return play(m,2.5,body,{sizes:grown.sizes,breathe:(d,t)=>({...d,shed:grown.shed(t)}),
-  steps:[['right',.12,.47,down,3],['left',.48,.85,down,3],['left',1.22,1.59,b,3],['right',1.6,2.06,b,4]],
-  hair:[[0,a.tails],[.4,AIM],[.9,slack(a.tails)],[1.3,slack(a.tails)],[1.75,AIM],[2.5,b.tails]]})}
-/** 2 to 3: her heart breaks open. It bends her back and lifts her by the chest out of her last armor; the banner tears
- * loose and stands up in the heat, what had fallen rises, and the scythe goes on standing without her hand. */
+ const body=[[0,a],[.36,sees],[.85,spreads],[1.18,wrench],[1.52,cry],[1.68,cry],[1.88,falls],[2.06,down],[2.36,sunk],[2.82,tries],[3.14,gives],[3.5,b]];
+ // The rest of her follows from the shoulder: hair, coat and banner.
+ const climbs={};for(const n of only(m,2,1)){const f=n.match(/claw_(\d)([ab])/),k=bare(n);if(f)climbs[n]=.36+.08*(+f[1]%5)+(f[2]=='b'?.06:0);else if(k=='hand_left')climbs[n]=.52;else if(k=='forearm_left')climbs[n]=1.02;else if(k=='arm_left')climbs[n]=1.42}
+ const grown=change(m,2,[-4,34,0],1.68,2.35,climbs);
+ // her own fingers go where the claw comes out
+ const sizes=t=>{const o=grown.sizes(t);for(const n of Object.keys(o))if(/^s01_(f1|f2|thumb)_left$/.test(n))o[n]=t<.52?1:0;return o};
+ return play(m,3.5,body,{sizes,breathe:(d,t)=>{const k=share(t,.4,.7)*(1-share(t,1.6,1.8)),h=d.hands.left;
+   if(k&&h.at)d.hands.left={...h,at:add(h.at,[.22*k*S(t*47),.22*k*S(t*39+1),0])};
+   return {...d,shed:grown.shed(t)}},
+  steps:[['right',1.7,1.98,down,3],['left',1.84,2.06,down,2],['left',2.4,2.76,b,3],['right',2.8,3.12,b,4]],
+  hair:[[0,a.tails],[1.1,a.tails],[1.5,AIM],[2.08,slack(a.tails)],[2.4,slack(a.tails)],[2.85,AIM],[3.5,b.tails]],
+  coat:[[0,a.cloth],[1.68,a.cloth],[1.88,trails(a.cloth)],[2.12,b.cloth],[3.5,b.cloth]]})}
+/** 2 to 3, 4.5 s: her heart breaks open. She presses the claw on it and forces herself upright, and for a moment it
+ * holds. Then it pulls her off the ground by the chest, and head, arms and legs hang after it. Her armor drifts away
+ * piece by piece, what had fallen rises, the banner tears loose, and at last her hand leaves its glove on the shaft. */
+export const LEAVES={shoulder_right:2.05,hip_front_r:2.3,shoulder_left:2.42,hip_side_l:2.52,forearm_left:2.66,hip_side_r:2.78,shin_left:2.92,hip_front_l:3.04,shin_right:3.2};
+const BREAKS=1.72,TEARS=2.1,LETS_GO=3.62;
 function third(m){const a=IDLE[2](0),b=IDLE[3](0),toes=(x,y,z,k=1)=>({at:[x,y,z],pole:[Math.sign(x)*.3,0,-k]});
- const clutch={...a,hips:[-1,-6.5,2],hipsR:[-10,-4,4],waist:[-18,2,6],chest:[-22,6,6],head:[-10,-4,-12],hands:{right:a.hands.right,left:{...a.hands.left,at:[-10,25,-9]}}};
+ const claw=(x,y,z)=>({...a.hands.left,at:[x,y,z]});
+ const clutch={...a,hips:[-1,-6.5,2],hipsR:[-10,-4,4],waist:[-18,2,6],chest:[-22,6,6],head:[-10,-4,-12],hands:{right:a.hands.right,left:claw(-10,25,-9)}};
+ // she will not have it: up against the pull, chin down
+ const defies={...a,hips:[.5,-2.4,1.5],hipsR:[-2,-10,2],waist:[-3,-3,3],chest:[-4,-6,4],head:[-6,8,-4],hands:{right:a.hands.right,left:claw(-9.5,29,-9)}};
+ const loses=push(clutch,{hips:[1,-1.2,.5],chest:[-4,-6,-2],head:[-6,6,6]});
  const arch={...a,hips:[0,-1,1],hipsR:[8,-4,0],waist:[14,0,0],chest:[24,2,0],head:[26,0,-4],scythe:{at:[13,22,1],up:[.85,.3,.3],blade:[.1,-.5,-.85]},
-  hands:{right:{grip:1,at:[12,25,2],pole:[1,-.3,.6]},left:{...a.hands.left,at:[-17,31,4],pole:[-1,-.4,.4]}}};
- const lifted={...b,hips:[0,9,1.5],hipsR:[18,-6,-2],waist:[10,0,-2],chest:[17,0,-3],head:[16,0,0],scythe:{at:[20,31,-3],up:[.35,1,.1],blade:[-.6,-.1,-.8]},
-  hands:{right:{at:[15,31,7],pole:[.6,-.8,.8],open:.5},left:{...b.hands.left,at:[-17,34,9],dir:[-.5,-.6,.6]}}};
- const high={...b,hips:[0,18,0],hipsR:[14,-10,-4],waist:[9,-2,-5],chest:[15,-2,-6],head:[2,2,6],hands:{right:{...b.hands.right,at:[15.5,46,-1]},left:{...b.hands.left,at:[-18,57,2]}}};
- const body=[[0,a],[.4,clutch],[.78,arch],[.92,arch],[1.4,lifted],[1.95,high],[2.5,b]];
- const grown=change(m,3,[0,32.8,-2.8],.78,1.5,Object.fromEntries([...only(m,3,2).filter(n=>/sail|shred/.test(n)).map(n=>[n,1.12]),...only(m,3,2).filter(n=>/ash_|glove/.test(n)).map(n=>[n,/flake/.test(n)?1.3:.86])]));
- // the cape becomes the sail at one moment, and each plate leaves her where its piece in the air begins
- const sizes=t=>{const o=grown.sizes(t);for(const n of Object.keys(o)){if(/^s2_banner/.test(n))o[n]=t<1.12?1:0;else if(/sail|shred/.test(n))o[n]=t<1.12?0:1;
-   else if(/^s(2|012)_.*_plate$/.test(n))o[n]=t<(/forearm/.test(n)?.98:.86)?1:0;else if(n=='s3_glove')o[n]=t<.98?0:1;else if(/ash_(shoulder|hip|shin|forearm)/.test(n))o[n]=t<.86?0:1;
+  hands:{right:{grip:1,at:[12,25,2],pole:[1,-.3,.6]},left:claw(-17,31,4)}};arch.hands.left.pole=[-1,-.4,.4];
+ // the heart goes first: chest high, everything else hangs from it, the scythe from her hand
+ const hung={...arch,hips:[0,6,3.5],hipsR:[24,-6,-2],waist:[14,0,-2],chest:[22,0,-3],head:[24,4,6],scythe:{at:[15,29,5],up:[.62,.72,.3],blade:[-.2,-.3,-.93]},
+  hands:{right:{grip:1,at:[12,24,8],pole:[1,-.3,.8]},left:{...claw(-12,24,8),pole:[-1,-.4,.8],dir:[-.2,-1,.2]}}};
+ const higher=push(hung,{hips:[0,9.5,-1],hipsR:[-2,-3,0],head:[-3,-12,-10],chest:[-2,-2,-2]});higher.scythe={at:[17,37,2],up:[.45,.88,.15],blade:[-.45,-.15,-.88]};
+ higher.hands={right:{grip:2,at:[13,33,5],pole:[1,-.4,.8]},left:{...claw(-14,33,8),pole:[-1,-.4,.8],dir:[-.3,-1,.2]}};
+ const wakes={...b,hips:[0,16.6,0],hipsR:[12,-8,-3],waist:[7,-2,-4],chest:[11,-2,-5],head:[-4,4,4],scythe:{...b.scythe,at:add(b.scythe.at,[-.6,1,0])},
+  hands:{right:{...b.hands.right,at:[14.5,42,0],grip:7},left:{...b.hands.left,at:[-18,50,3]}}};
+ const high={...b,hips:[0,17,0],hipsR:[10,-8,-3],waist:[7,-2,-4],chest:[12,-2,-5],head:[4,2,5],hands:{right:{...b.hands.right,at:[15.5,46,-1]},left:{...b.hands.left,at:[-18,58,2]}}};
+ const body=[[0,a],[.42,clutch],[.95,defies],[1.22,defies],[1.5,loses],[BREAKS,arch],[1.86,arch],[2.45,hung],[3.05,higher],[3.55,wakes],[LETS_GO+.12,wakes],[4.1,high],[4.5,b]];
+ const at_=re=>only(m,3,2).filter(n=>re.test(n)),bareHand=/_(hand|f1|f2|thumb)_right$/;
+ const grown=change(m,3,[0,32.8,-2.8],BREAKS,2.6,Object.fromEntries([...at_(/sail|shred/).map(n=>[n,TEARS]),...at_(/flake/).map(n=>[n,1.8+.2*n.at(-1)]),...at_(bareHand).map(n=>[n,LETS_GO])]));
+ // A piece in the air begins on the limb where its plate was, or on the ground where that fell.
+ const lies=/shoulder_left|forearm_left|shin_left/,plate={arm:LEAVES.shoulder_right,hips:LEAVES.hip_front_r,shin:LEAVES.shin_right};
+ const sizes=t=>{const o=grown.sizes(t);for(const n of Object.keys(o)){const piece=n.replace('s3_ash_','');
+   if(/^s2_banner/.test(n))o[n]=t<TEARS?1:0;else if(/sail|shred/.test(n))o[n]=t<TEARS?0:1;
+   else if(/^s(2|012)_.*_plate$/.test(n))o[n]=t<(/forearm/.test(n)?LETS_GO:plate[n.match(/_(arm|hips|shin)_/)?.[1]]??BREAKS)?1:0;
+   else if(n=='s3_glove')o[n]=t<LETS_GO?0:1+.22*(1-share(t,LETS_GO,LETS_GO+.16));
+   else if(LEAVES[piece])o[n]=lies.test(piece)?ease(share(t,BREAKS,BREAKS+.3)):t<(piece.startsWith('hip')?plate.hips:LEAVES[piece])?0:1;
    if(/ash_|glove/.test(n))o[n]=+(o[n]*WORN).toFixed(3)}return o};
- const out=(from,to,t)=>1-ease(Math.max(0,Math.min(1,(t-from)/(to-from))));
  const swept={...b.tails,right:AIM.right.map(v=>[v[0]+.6,-.1,v[2]*.5+.2]),left:AIM.left.map(v=>[v[0]-.6,-.1,v[2]*.5+.2])};
- return play(m,2.5,body,{sizes,
-  breathe:(d,t)=>{const w={};Object.keys(PLACES).forEach((n,i)=>w[n]=out(.86+i*.035,1.9+i*.06,t));d.worn=w;d.shell=b.shell;d.sail=1-out(1.05,2.1,t);
-   d.scythe=between(...at([[0,a.scythe],[.4,{...a.scythe,at:add(a.scythe.at,[0,-.6,1])}],[.78,arch.scythe],[1.3,lifted.scythe],[2.1,{...b.scythe,at:add(b.scythe.at,[0,1.6,0])}],[2.5,b.scythe]],t));
-   d.hands.right.hold=out(.98,1.15,t);return d},
-  steps:[['right',.92,1.4,{feet:{right:toes(3,11,5)}},0],['left',.84,1.32,{feet:{left:toes(-3,12.5,6)}},0],['right',1.4,2.2,b,0],['left',1.32,2.2,b,0]],
-  hair:[[0,a.tails],[.4,slack(a.tails)],[.85,swept],[1.4,swept],[2.5,b.tails]],
-  coat:[[0,a.cloth],[.8,a.cloth],[1.4,stream(0,0,.6).cloth],[2.5,b.cloth]]})}
+ return play(m,4.5,body,{sizes,
+  breathe:(d,t)=>{d.worn=Object.fromEntries(Object.entries(LEAVES).map(([n,w])=>[n,1-ease(share(t,w,w+1.15))]));d.shell=b.shell;d.sail=ease(share(t,TEARS-.05,3.5));
+   d.hands.right.hold=1-ease(share(t,LETS_GO,LETS_GO+.2));
+   // the strain of holding it in
+   const k=share(t,.45,.9)*(1-share(t,1.35,1.6));return k?push(d,{chest:[.9*k*S(t*41),0,.8*k*S(t*33)],head:[1.1*k*S(t*37+1),0,0]}):d},
+  steps:[['right',1.92,2.4,{feet:{right:toes(3,5,7)}},0],['left',1.82,2.36,{feet:{left:toes(-3,7,8)}},0],['right',2.4,3.7,b,0],['left',2.36,3.6,b,0]],
+  hair:[[0,a.tails],[.42,slack(a.tails)],[1.5,slack(a.tails)],[BREAKS+.1,swept],[2.05,swept],[3,b.tails],[4.5,b.tails]],
+  coat:[[0,a.cloth],[1.65,a.cloth],[2.4,stream(0,0,.6).cloth],[4.5,b.cloth]]})}
 
 // ---------------------------------------------------------------- death
-/** 3 s. Struck, she reels; the growth lets go of her; she draws herself up as herself, sets the scythe upright as she
- * did when she arrived, goes down on one knee behind it and bows her head. She stays so. */
-function death(m){const a=IDLE[3](0),knight=IDLE[0](0),oath={...knight,...KNEEL,scythe:{at:[10,21.3,-7],up:[.02,1,.03],blade:[.96,0,.28]},hands:{right:holds(3,[1,-.6,.3]),left:free(-.5,19,-6,.5,[-1,-.5,.2])}};
+/** When each piece of her armor strikes the ground, in seconds. AvelineScenes has the sounds to it. */
+export const DROPS={shoulder_right:1.85,forearm_left:2.2,shoulder_left:2.5,hip_front_l:2.75,hip_side_l:3.05,hip_side_r:3.4,shin_left:3.7,hip_front_r:3.95,shin_right:4.15};
+/** The claw crumbles from its tips, and then her arm comes back out of the ash. */
+const CLAW={tips:2.75},ARM={hand_left:3.45,forearm_left:3.7,arm_left:3.95};
+/** Her hand takes the shaft again from the empty glove, and the sail has come down and is a banner. */
+const TAKES=1.12,CAPE=4.1;
+/** 7 s. The heat goes out from under her. She takes the scythe and tries once to get up with it, and her knee gives. She
+ * sees the claw fall to ash and her own hand come out of it, while her armor drops around her. Then she stands for a
+ * breath as who she was, looks at her empty hand, sets the scythe upright as she did when she arrived, and bows. */
+function death(m){const a=IDLE[3](0),knight=IDLE[0](0),upright={at:[10,21.3,-7],up:[.02,1,.03],blade:[.96,0,.28]};
+ const oath={...knight,...KNEEL,scythe:upright,hands:{right:holds(3,[1,-.6,.3]),left:free(-.5,19,-6,.5,[-1,-.5,.2])}};
  const struck=push(a,{hips:[0,1.5,1],chest:[18,8,-6],waist:[8,4,0],head:[18,-12,12]});
- // the heat that carried her is gone
+ const falters=push(a,{hips:[0,-3,0],chest:[-14,0,4],waist:[-6,0,2],head:[-16,0,-10]});
  const reel={...knight,hips:[0,-8,1],hipsR:[-10,-4,3],waist:[-16,0,3],chest:[-20,4,4],head:[-14,0,-8],scythe:{at:[12.5,25.7,-3],up:[.06,1,0],blade:[.6,0,-.6]},
   feet:{right:foot(3.5,0,4,[.4,0,-1]),left:foot(-3,0,-3,[-.4,0,-1])},hands:{right:{...a.hands.right,at:[9,27,-4],grip:7},left:free(-10,20,-7,.4,[-1,-.3,.4])}};delete reel.hands.right.dir;
+ // on the scythe, hand over hand in will if not in truth
+ const rises={...reel,hips:[1.2,-2.6,-.5],hipsR:[-4,-8,-2],waist:[-6,-2,-2],chest:[-4,-4,-3],head:[16,4,2],scythe:{at:[11.5,25.6,-5],up:[.05,1,.02],blade:[.75,0,-.4]},
+  hands:{right:holds(9,[1,-.4,.4]),left:free(-10.5,22,-4,.4,[-1,-.2,.5])}};
+ const slips={...oath,hips:[-.6,-11.2,3],chest:[-20,2,6],waist:[-12,0,4],head:[-20,0,-6],hands:{right:holds(6,[1,-.6,.3]),left:free(-9,19,-9,.3,[-1,-.3,.4])}};
+ const open_=REST_CLAW.map(([u,v],i)=>[[-6-3*i,0,u[2]*.8],[10,0,v[2]*.5]]);
+ const watches={...oath,hips:[0,-10,3],chest:[-9,8,2],waist:[-7,2,2],head:[-10,17,4],hands:{right:holds(5,[1,-.6,.3]),left:{...free(-6.5,24.5,-11.5,.15,[-1,-.6,.3]),dir:[-.05,1,-.2],claw:open_}}};
+ const lighter=push(watches,{hips:[0,.6,0],chest:[5,-1,-1],head:[3,2,-1]});lighter.hands={right:holds(5,[1,-.6,.3]),left:{...free(-6.2,26,-11,.5,[-1,-.6,.3]),dir:[-.05,1,-.2],claw:open_}};
  // herself again: she lifts her face
  const self={...knight,hips:[0,-1,0],hipsR:[0,-4,0],waist:[2,0,0],chest:[5,2,0],head:[12,0,0],
-  scythe:{at:[10,21.3,-5],up:[.02,1,0],blade:[.95,0,.35]},hands:{right:holds(7,[1,-.4,.5]),left:free(-2,31,-5,.3,[-1,-.6,.1])}};
- const going={...between(self,oath,.55),head:[-8,0,0]};
+  scythe:{at:[10,21.3,-5],up:[.02,1,0],blade:[.95,0,.35]},hands:{right:holds(7,[1,-.4,.5]),left:free(-9,24,-3,.3,[-1,-.3,.4])}};
+ const empty={...self,hips:[0,-.6,0],chest:[0,6,1],waist:[0,2,0],head:[-16,16,5],hands:{right:holds(7,[1,-.4,.5]),left:{...free(-5,27.5,-10.5,.1,[-1,-.8,.2]),dir:[.15,.35,-1],back:[0,-1,-.2]}}};
+ const closes=push(empty,{head:[-2,-1,0],chest:[-1,0,0]});closes.hands={right:holds(7,[1,-.4,.5]),left:{...free(-4.4,28,-9.5,.85,[-1,-.8,.2]),dir:[.15,.45,-1],back:[0,-1,-.2]}};
+ const salute=push(self,{hips:[.3,.4,0],chest:[2,0,0],head:[3,-4,0]});salute.hands={right:holds(7,[1,-.4,.5]),left:free(-2,31,-5,.3,[-1,-.6,.1])};
+ const going={...between(salute,oath,.55),head:[-8,0,0]};
  const rest={...oath,head:[-27,-3,3],chest:[-13,2,0],waist:[-9,0,0],hips:[0,-10.6,3]};
- const salute=push(self,{hips:[.3,.4,0],chest:[2,0,0],head:[3,-4,0]});
- const body=[[0,a],[.18,struck],[.56,reel],[.72,reel],[1.13,self],[1.4,salute],[1.77,going],[2.06,oath],[2.5,rest],[3,rest]];
+ const body=[[0,a],[.2,struck],[.5,falters],[.92,reel],[1.12,reel],[1.7,rises],[1.98,rises],[2.32,slips],[2.72,watches],[3.42,watches],[3.9,lighter],[4.5,self],[4.62,self],[4.98,empty],[5.2,empty],[5.42,closes],[5.7,salute],[5.98,going],[6.24,oath],[6.6,rest],[7,rest]];
  const hung=hang(STILL).tails;
- return play(m,3,body,{sizes:release(m,.35,1.1,.92),
-  breathe:(d,t)=>{const k=Math.max(0,Math.min(1,(t-.2)/.45));d.sail=1-ease(Math.max(0,Math.min(1,(t-.2)/.6)));d.shell=a.shell;d.dropping=true;d.worn=Object.fromEntries(Object.keys(PLACES).map((n,i)=>[n,Math.max(0,Math.min(1,(t-.2-i*.02)/.45))**2]));
-   d.hands.right.hold=ease(Math.max(0,Math.min(1,(t-.72)/.28)));return d},
-  steps:[['right',.18,.58,reel,0],['left',.22,.62,reel,0],['right',.72,.98,self,2],['left',.86,1.13,self,2],['right',1.4,1.72,oath,2],['left',1.73,2.12,oath,4]],
-  hair:[[0,a.tails],[.45,slack(a.tails)],[1.25,knight.tails],[1.6,knight.tails],[2.3,hung],[3,hung]],
-  coat:[[0,a.cloth],[1.2,knight.cloth],[3,knight.cloth]]})}
-
+ return play(m,7,body,{sizes:release(m,3.55,4.3,CAPE),
+  breathe:(d,t)=>{
+   // what carried her gutters, catches once more as she tries to rise, and goes out
+   d.sail=Math.max(0,1-.36*ease(share(t,.08,.85))+.18*ease(share(t,1.2,1.65))-.82*ease(share(t,2,CAPE)));
+   d.shell=a.shell;d.dropping=true;d.worn=Object.fromEntries(Object.entries(DROPS).map(([n,w])=>[n,share(t,w-.42,w)**2]));
+   d.hands.right.hold=ease(share(t,TAKES-.28,TAKES));
+   const k=share(t,1.3,1.75)*(1-share(t,1.98,2.15));
+   return k?push(d,{hips:[0,.25*k*S(t*31),0],chest:[1.1*k*S(t*37),0,k*S(t*29)],head:[1.4*k*S(t*33+1),0,0]}):d},
+  steps:[['right',.3,.92,reel,0],['left',.36,.94,reel,0],['right',2,2.2,oath,1.5],['left',2.06,2.34,oath,1.5],['left',3.98,4.24,self,3],['right',4.24,4.5,self,2],['right',5.7,5.96,oath,2],['left',5.94,6.26,oath,4]],
+  hair:[[0,a.tails],[.75,slack(a.tails)],[2.7,slack(a.tails)],[4.4,knight.tails],[5.9,knight.tails],[6.5,hung],[7,hung]],
+  coat:[[0,a.cloth],[2,a.cloth],[2.4,trails(knight.cloth)],[4,trails(knight.cloth)],[4.6,knight.cloth],[5.7,knight.cloth],[6.2,trails(knight.cloth)],[7,trails(knight.cloth)]]})}
 export function story(m){const A=m.anims,make=(fn,...stages)=>{making(...stages);return fn(m)};
  A.arrival=make(arrival,0);A.death=make(death,3,0);A.change_0_1=make(first,1,0);A.change_1_2=make(second,2,1);A.change_2_3=make(third,3,2);
  align(A.arrival,-1,A.idle_0,0);

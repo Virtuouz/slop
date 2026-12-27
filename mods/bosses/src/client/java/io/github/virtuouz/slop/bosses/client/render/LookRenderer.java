@@ -197,8 +197,12 @@ final class LookRenderer<E extends Entity & Animated>
         if (entity != null
                 && (look.hides(
                                 bone.getName(),
-                                look.shownStages(
-                                        entity.stage(), entity.animation(), entity.isDying()))
+                                animatable.blending(getInstanceId(animatable))
+                                        ? look.stagesBefore(entity.stage(), entity.animation())
+                                        : look.shownStages(
+                                                entity.stage(),
+                                                entity.animation(),
+                                                entity.isDying()))
                         || entity.hiddenBones().contains(bone.getName())
                                 != bone.getName().startsWith(Look.EXTRA_BONES))) {
             return;

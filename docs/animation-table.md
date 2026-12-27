@@ -46,27 +46,27 @@ The Bloodfire Behemoth, the Charnel Titan and the Marrow King were filmed and ha
 | `run_3` | 1.6 s | loop | 97 of 274 | 0.17 | 0.25 s |  | Fine | film | both landings match the step sounds, even in the shortest stride |
 | `dash_3` | 1.4 s | 0.85, 0.45 | 98 of 274 | 7.28 | 0.55 s |  | Fine | film | the tails warn before launch at 0.55 s and the catch leads back to guard |
 | `turn_3` | 1.2 s | 0.6, 0.5 | 72 of 274 | 10.04 | 0.55 s |  | Fine | film | the left point plants on the axis and the chest unwinds into the cut |
-| `arrival` | 2.5 s | 0.55, 1.3 | 64 of 274 | 1.65 | 1.02 s |  | Fine | film | rises behind the shaft, one point at a time |
-| `death` | 3 s | 0.25, 0.75 | 220 of 274 | 13.86 | 0.55 s |  | Fine | film | the last salute gives way to the bow from her arrival |
+| `arrival` | 2.5 s | 0.55, 1.3 | 65 of 274 | 1.65 | 0.57 s |  | Fine | film | rises behind the shaft, one point at a time |
+| `death` | 7 s | 0.8, 5.45 | 222 of 274 | 3.43 | 1.88 s |  | Fine | film | one try to rise, the claw falls to ash, she stands as herself and bows as she arrived |
 | `change_0_1` | 2.5 s | 1.55, 0.85 | 55 of 274 | 5.63 | 0.43 s |  | Fine | film | the hand follows the burning eye before she recovers the blade |
-| `change_1_2` | 2.5 s | 1.95, 0.45 | 140 of 274 | 2.88 | 0.47 s |  | Fine | film | the growing arm pulls her down twice |
-| `change_2_3` | 2.5 s | 1.4, 0.4 | 206 of 274 | 7.07 | 0.95 s |  | Fine | film | the wing opens on the arch before she falls onto the claw |
+| `change_1_2` | 3.5 s | 1.8, 1.5 | 141 of 274 | 4.78 | 1.65 s |  | Fine | film | the ash climbs fingers, elbow and shoulder before the arm drags her down |
+| `change_2_3` | 4.5 s | 1.65, 2.7 | 206 of 274 | 3.37 | 3.07 s |  | Fine | film | she holds her heart in before it lifts her, and the glove closes last |
 | `hurt_0` | 0.55 s | 0.05, 0.45 | 2 of 274 | 0.69 | 0 s | 31 | Fine | film | only the pauldron and neck take the blow over the continuing body motion |
-| `weak_start_0` | 0.8 s | 0.45, 0.3 | 51 of 274 | 2.58 | 0.35 s |  | Fine | film | steps down from the guard into the first pose of the loop |
-| `weak_0` | 2.6 s | loop | 61 of 274 | 0.45 | 0.2 s |  | Fine | film | two unequal breaths, hands braced differently in each stage |
-| `weak_end_0` | 0.8 s | 0.25, 0.5 | 51 of 274 | 2.34 | 0.35 s |  | Fine | film | stands back up in the time left after the blend |
+| `weak_start_0` | 0.8 s | 0.45, 0.3 | 54 of 274 | 2.58 | 0.33 s |  | Fine | film | steps down from the guard into the first pose of the loop |
+| `weak_0` | 2.6 s | loop | 50 of 274 | 0.45 | 0.2 s |  | Fine | film | two unequal breaths, hands braced differently in each stage |
+| `weak_end_0` | 0.8 s | 0.25, 0.5 | 54 of 274 | 2.34 | 0.33 s |  | Fine | film | stands back up in the time left after the blend |
 | `hurt_1` | 0.55 s | 0.2, 0.3 | 2 of 274 | 0.69 | 0 s | 60 | Fine | film | only the pauldron and neck take the blow over the continuing body motion |
-| `weak_start_1` | 0.8 s | 0.45, 0.25 | 59 of 274 | 3.47 | 0.32 s |  | Fine | film | steps down from the guard into the first pose of the loop |
-| `weak_1` | 2.6 s | loop | 61 of 274 | 0.5 | 0.2 s |  | Fine | film | two unequal breaths, hands braced differently in each stage |
-| `weak_end_1` | 0.8 s | 0.45, 0.3 | 59 of 274 | 3.44 | 0.32 s |  | Fine | film | stands back up in the time left after the blend |
+| `weak_start_1` | 0.8 s | 0.45, 0.25 | 60 of 274 | 3.47 | 0.28 s |  | Fine | film | steps down from the guard into the first pose of the loop |
+| `weak_1` | 2.6 s | loop | 50 of 274 | 0.5 | 0.2 s |  | Fine | film | two unequal breaths, hands braced differently in each stage |
+| `weak_end_1` | 0.8 s | 0.45, 0.3 | 60 of 274 | 3.44 | 0.32 s |  | Fine | film | stands back up in the time left after the blend |
 | `hurt_2` | 0.55 s | 0.25, 0.25 | 2 of 274 | 0.97 | 0 s | 64 | Fine | film | only the pauldron and neck take the blow over the continuing body motion |
 | `weak_start_2` | 0.8 s | 0.45, 0.3 | 67 of 274 | 2.96 | 0.4 s |  | Fine | film | steps down from the guard into the first pose of the loop |
 | `weak_2` | 2.6 s | loop | 60 of 274 | 0.58 | 0.2 s |  | Fine | film | two unequal breaths, hands braced differently in each stage |
 | `weak_end_2` | 0.8 s | 0.4, 0.35 | 67 of 274 | 2.35 | 0.35 s |  | Fine | film | stands back up in the time left after the blend |
 | `hurt_3` | 0.55 s | 0.2, 0.3 | 1 of 274 | 1.03 | 0 s | 96 | Fine | film | only the pauldron and neck take the blow over the continuing body motion |
-| `weak_start_3` | 0.8 s | 0.45, 0.25 | 101 of 274 | 3.19 | 0.62 s |  | Fine | film | steps down from the guard into the first pose of the loop |
+| `weak_start_3` | 0.8 s | 0.45, 0.2 | 101 of 274 | 3.22 | 0.28 s |  | Fine | film | steps down from the guard into the first pose of the loop |
 | `weak_3` | 2.6 s | loop | 72 of 274 | 0.77 | 0.2 s |  | Fine | film | two unequal breaths, hands braced differently in each stage |
-| `weak_end_3` | 0.8 s | 0.4, 0.35 | 101 of 274 | 2.72 | 0.35 s |  | Fine | film | stands back up in the time left after the blend |
+| `weak_end_3` | 0.8 s | 0.4, 0.35 | 101 of 274 | 2.8 | 0.35 s |  | Fine | film | stands back up in the time left after the blend |
 
 ## Bula
 
