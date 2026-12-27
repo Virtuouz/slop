@@ -41,8 +41,11 @@ import org.jetbrains.annotations.Nullable;
  * or how long it keeps the player busy, is asked here too.
  */
 public final class PlayerMoves {
-    /** A press may come so many ticks too early, for an uneven line. It then waits its turn. */
-    private static final double EARLY = 1;
+    /**
+     * A press may come so many ticks too early, for an uneven line. It is only kept until its turn
+     * comes, so nothing begins any sooner for it.
+     */
+    private static final double EARLY = 3;
 
     /** So many ticks after a roll the next move still begins out of it. */
     public static final int AFTER_ROLL = 10;

@@ -372,6 +372,41 @@ public final class KeysGameTest implements FabricGameTest {
         fight.end();
     }
 
+    /** A press counts from 16 on, and the next node begins at 20, however early the press came. */
+    private static void early(GameTestHelper helper, int ticks, boolean counts) {
+        Fight fight = fight(helper);
+        fight.watch();
+        fight.tap();
+        fight.after(
+                16 - ticks,
+                () ->
+                        helper.assertTrue(
+                                fight.tap() == counts,
+                                ticks + " ticks early, it counts: " + !counts));
+        fight.after(
+                23,
+                () -> {
+                    List<String> nodes = counts ? List.of("one 0", "two 20") : List.of("one 0");
+                    helper.assertTrue(fight.nodes.equals(nodes), "Nodes: " + fight.nodes);
+                    fight.end();
+                });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void aClickTwoTicksEarlyIsKept(GameTestHelper helper) {
+        early(helper, 2, true);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void aClickThreeTicksEarlyIsKept(GameTestHelper helper) {
+        early(helper, 3, true);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void aClickFourTicksEarlyIsRefused(GameTestHelper helper) {
+        early(helper, 4, false);
+    }
+
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200)
     public void theKeysAtThePressSteer(GameTestHelper helper) {
         Fight fight = fight(helper);
