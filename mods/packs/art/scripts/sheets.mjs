@@ -13,10 +13,10 @@ if(!process.argv[2]||process.argv[2]=='1'){const c=new Canvas(W,2250);c.text('SI
  const land=moor(3,{bare:true}),far=async env=>{const q=[...land.q],t=[...land.tex,p.texture()];ORDER.forEach((n,i)=>{const M=tr((i-2.5)*33,0,0);q.push(...p.quads(M),...packs[n].quads(M));t.push(packs[n].texture())});return T.draw(W/2-30,300,{eye:[0,26,240],to:[0,20,0],fov:2*Math.atan(Math.tan(35*Math.PI/180)*300/1080)*180/Math.PI},{quads:q,tex:t,env},3)};
  c.put(await far({...DUSK,sun:[-.6,.7,.7]}),20,1870).put(await far({...NIGHT,sun:[-.4,.6,.6]}),W/2+10,1870);c.text('15 BLOCKS AWAY, TRUE SIZE, DAY AND NIGHT',W/2,2195,4);c.save(OUT+'/send/1-packs.png')}
 // ---- 2
-if(!process.argv[2]||process.argv[2]=='2'){const c=new Canvas(W,2560),A=armor(),A2=armor({chest:false}),w=wings();c.text('WITH ARMOR AND WITH ELYTRA',W/2,30,7);
+if(!process.argv[2]||process.argv[2]=='2'){const c=new Canvas(W,2400),A=armor(),A2=armor({chest:false}),w=wings();c.text('WITH ARMOR AND WITH ELYTRA',W/2,30,7);
  for(const[i,n]of ORDER.entries()){const a=build(n,{g:1}),b=build(n,{d:1.6});const put=async(y,h,yaw,q,t,o=24,to=17.6,ey=75)=>c.put(await T.draw(CW,h,{eye:[2,ey,300],to:[2,to,0],ortho:o},{quads:[C.q,...q],tex:[C.t,p.texture(),...t]},3),X(i),y);
   const M=rot([0,26,0]);await put(100,700,26,[...p.quads(M),...A.quads(M),...a.quads(M)],[A.texture(),a.texture()]);
   await put(880,700,26,[...p.quads(M),...A2.quads(M),...w.quads(M,wingPose(0)),...b.quads(M)],[A2.texture(),w.texture(),b.texture()]);
-  const F=chain(tr(0,16,0),rot([0,24,0]),rot([-62,0,0]),tr(0,-14,0)),fly={arm_r:{r:[-12,0,8]},arm_l:{r:[-12,0,-8]},leg_r:{r:[-6,0,3]},leg_l:{r:[-6,0,-3]},head:{r:[42,0,0]}};await put(1670,700,24,[...p.quads(F,fly),...A2.quads(F,fly),...w.quads(F,wingPose(1)),...b.quads(F)],[A2.texture(),w.texture(),b.texture()],27,9,190);c.text(LAB[n][0],X(i)+CW/2,2480,4)}
- c.text('FULL ARMOR',W/2,815,5).text('ELYTRA FOLDED: THE WINGS PART AROUND THE PACK',W/2,1600,5).text('ELYTRA OPEN, IN FLIGHT',W/2,2395,5);c.save(OUT+'/send/2-packs-with-armor-and-elytra.png')}
+  const F=chain(tr(0,16,0),rot([0,24,0]),rot([-62,0,0]),tr(0,-14,0)),fly={arm_r:{r:[-12,0,8]},arm_l:{r:[-12,0,-8]},leg_r:{r:[-6,0,3]},leg_l:{r:[-6,0,-3]},head:{r:[42,0,0]}};await put(1670,580,24,[...p.quads(F,fly),...A2.quads(F,fly),...w.quads(F,wingPose(1)),...b.quads(F)],[A2.texture(),w.texture(),b.texture()],24,21,190);c.text(LAB[n][0],X(i)+CW/2,2350,4)}
+ c.text('FULL ARMOR',W/2,815,5).text('ELYTRA FOLDED: THE WINGS PART AROUND THE PACK',W/2,1600,5).text('ELYTRA OPEN, IN FLIGHT',W/2,2275,5);c.save(OUT+'/send/2-packs-with-armor-and-elytra.png')}
 T.end();

@@ -7,8 +7,8 @@ export const obol=(size=32,side=0,t=0)=>{const s=size/32,c=size/2-.5,small=size<
  // struck by hand: not round, and somebody has bitten a piece out of it
  const R=13.6+(noise(a*1.7+9,side)-.5)*1.6,bx=side?-9.6:9.6;if(d>R||near(X,Y,bx,10.8)<3.1)return;const lit=-(X+Y)/(d||1)*.71;let v;
  if(d>R-1.15||near(X,Y,bx,10.8)<4.2)v=.12+.1*lit;else if(d>R-3)v=.68+lit*.3;else if(d>R-4)v=.26-lit*.12;
- else if(!side){v=.40;const hood=Math.hypot(X/7.6,(Y+.2)/9.2),f=Math.hypot(X/5,(Y-1)/6.6),e=Math.min(near(X,Y,2.6,-.4),near(X,Y,-2.6,-.4)),ex=X>0?2.6:-2.6;
-  if(hood<1&&Y<8)v=.62+lit*.16;if(hood<1&&hood>.86)v=.2;if(hood<.86&&Y>1)v=.24;if(f<1.0)v=.14;if(f<.86)v=.52-X*.02;if(e<2.35)v=.16;if(e<1.75)v=.95-((X-ex)+(Y+.4))*.07;if(Math.abs(X)<.6&&Y>1.2&&Y<3.4)v=.72;if(Math.abs(Y-5)<.55&&Math.abs(X)<1.8)v=.08}
+ else if(!side){v=.40;const hood=Math.hypot(X/7.6,(Y+.2)/9.2),f=Math.hypot(X/5.2,(Y-1)/7.8),e=Math.min(near(X,Y,2.6,-.4),near(X,Y,-2.6,-.4)),ex=X>0?2.6:-2.6;
+  if(hood<1&&Y<8)v=.62+lit*.16;if(hood<1&&hood>.86)v=.2;if(hood<.86&&Y>1)v=.24;if(f<1.0)v=.14;if(f<.86)v=.52-X*.02;if(e<2.35)v=.16;if(e<1.75)v=.95-((X-ex)+(Y+.4))*.07;if(Math.abs(X)<.6&&Y>1.2&&Y<3.4)v=.72;if(Math.abs(Y-5)<.5&&Math.abs(X)<1.1)v=.1;if(f<.86&&Y>6)v=.34}
  else{v=.38;const p=X+(Y+3)*.36,blade=Y>-9.4&&Y<-2.6,on=blade?Math.abs(p)<2.5-(Y<-8?1:0):Math.abs(p)<.9&&Y<=2.6;const edge=blade?Math.abs(p)<3.4&&Y>-10.2:Math.abs(p)<1.9&&Y<=2.6;if(edge&&Y<2.6)v=.14;if(on)v=.8-p*.09-(blade&&Math.abs(p)<.4?.35:0);for(const[k,y0]of[[0,3.2],[1.7,5.9],[3.1,8.4]]){const w=Y-y0-Math.sin(X*.9+k+t*2.4)*.8;if(Math.abs(w)<.6&&d<9.4)v=.78;else if(w>0&&w<1.5&&d<9.4)v=.18}}
  v+=(noise(i*.8+side*5,j*.8)-.5)*(small?.08:.16);const q=pick(SILVER,v),old=noise(X*.3+3,Y*.3+side*9);return old>.62&&v<.75&&(side||Math.hypot(X/8,(Y+.2)/9.6)>1)?mix(q,[62,86,78],.4):[...q]})};
 const HEAT=hex('#1c1210 #4a1710 #8f2611 #d85a16 #ff9a34 #ffd77a #fff3c8');
