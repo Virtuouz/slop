@@ -106,6 +106,12 @@ public final class FilesGameTest implements FabricGameTest {
                 "biome/missing_things.json: life.mobs: minecraft:armor_stand never appears by"
                         + " itself");
         expected.add("biome/missing_things.json: life: null takes nothing out");
+        String things = "biome/missing_things.json: growth.things: ";
+        expected.add("thing/broken_shape.json is left out: trunk: shape: not one of straight,");
+        expected.add(things + "there is no usable thing file slop_biomes_test:no_such_thing");
+        expected.add(things + "slop_biomes:roots/flare: it is only a part");
+        expected.add(things + "slop_biomes_test:missing_block: crown: ");
+        expected.add(things + "slop_biomes_test:fern never appears, as the biome doesn't have");
         for (String line :
                 List.of(
                         "ground/broken_shares.json is left out: patches: the shares on top add up to"
@@ -158,10 +164,13 @@ public final class FilesGameTest implements FabricGameTest {
                         WOOD,
                         MOOR,
                         TEST + "ash",
+                        TEST + "giants",
+                        TEST + "grey_wood",
                         TEST + "isles",
                         TEST + "mire",
                         TEST + "missing_things",
-                        TEST + "odd_ground"));
+                        TEST + "odd_ground",
+                        TEST + "rust_wood"));
         helper.assertTrue(
                 OwnBiome.of(biome(helper, TEST + "ordinary")).isEmpty(),
                 "The ordinary biome was replaced");

@@ -1,0 +1,26 @@
+{
+  "rock": {
+    "shape": "arch",
+    "size": {
+      "min": 6,
+      "max": 8
+    },
+    "height": {
+      "min": 8,
+      "max": 11
+    },
+    "width": {
+      "min": 2,
+      "max": 3
+    },
+    "gap": 0.22,
+    "count": {
+      "min": 4,
+      "max": 6
+    },
+    "apart": {
+      "min": 4,
+      "max": 5
+    }
+  }
+}

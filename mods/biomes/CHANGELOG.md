@@ -19,6 +19,10 @@
 - What grows is put into one order for all biomes, so the game never stops with "Feature order cycle
   found" because of them.
 - A file with a mistake is left out and named in the log. `/slop_biomes check` lists the same.
+- Data packs can build trees, plants, rocks, pools and small pieces from shared parts.
+  `growth.things` controls spacing, groves, rows and the ground each needs.
+- `/slop_biomes grow <thing> [seed]` tries one in the world after `/reload`.
+  `/slop_biomes check` reports missing parts and warns about dense growth.
 - An example pack with two biomes and a world type for each, switched off.
 - The ground of a biome: top, layers below, rock, cliffs, shores, the bottom of lakes, the Nether's
   ceiling and the underside of the End's islands, each with depths or bands, and other ground from a
