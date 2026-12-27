@@ -1,5 +1,9 @@
 # Unreleased
 
+- The Marrow King gives his orders with a sweep of the arm. A wave runs down the Ossuary
+  Leviathan before it strikes. Both stagger under a blow, fall apart bone by bone and take
+  longer to die. Attack timings and damage stay the same.
+
 - The custom models of Netherite and Nether Star bosses flash red about half as strongly on a hit.
 - Slop Biomes can raise or lower the share of elites at a spawn site, also for individual
   families. Without it the chances stay as before. Needs Slop Core 0.37.0.

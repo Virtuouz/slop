@@ -6,6 +6,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import io.github.virtuouz.slop.mobaffixes.SlopMobAffixes;
 import io.github.virtuouz.slop.mobaffixes.behavior.Behaviors;
+import io.github.virtuouz.slop.mobaffixes.keyword.Keywords;
 import io.github.virtuouz.slop.mobaffixes.mob.AffixedMobs;
 import io.github.virtuouz.slop.mobaffixes.mob.MobAffixes;
 import io.github.virtuouz.slop.mobaffixes.mob.Sizes;
@@ -55,6 +56,15 @@ abstract class LivingEntityMixin {
                 size.eyeHeight() * tall / size.height(),
                 size.attachments(),
                 size.fixed());
+    }
+
+    // Two ticks to blend, 72 to fall and settle, four for the last frame.
+    @ModifyExpressionValue(method = "tickDeath", at = @At(value = "CONSTANT", args = "intValue=20"))
+    private int slop_mob_affixes$lastBones(int ticks) {
+        if ((Object) this instanceof Mob mob && AffixedMobs.get(mob).has(Keywords.BONE_SOVEREIGN)) {
+            return 78;
+        }
+        return ticks;
     }
 
     /** Fabric can only cancel damage, not change it. */

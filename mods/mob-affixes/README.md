@@ -131,6 +131,12 @@ Commands and the config call them `walking_cataclysm`, `gravelord`, `bone_sovere
 | Blight Matron, Mother of Plagues (witch) | Her curses pile up. Each makes her hits stronger and heals her, up to a tenth of her health in all. When her lantern goes out they all fly back to her, and each one makes her easier to hurt while she flees | Drink milk, and break her line of sight to end the lantern's tether. Carry curses into the Reckoning for a bigger opening, then chase her |
 | Marrow King, Ossuary Leviathan (skeleton) | A sniper. Projectiles can't harm it while its guards live. After a few attacks he falls apart and only his skull is left, which flees | Use walls against the Soul Lance, a roof against the arrow rain, and kill the guards or get close. Chase the skull down: hurt it enough and he is slow to get up |
 
+Watch the Marrow King's bow. He sights along it for a single shot and tips it up for arrow
+rain. The Ossuary Leviathan braces one hand for a single shot and dives before arrow rain
+or a call to its guards. When either boss falls apart, look for the moving skull. A cracked
+crown takes two tries to lift the bones before they come together. On the final blow the
+jaw comes away and the bones stay on the ground for over a second.
+
 With Slop Combat installed, each of them also has a stagger bar under its boss bar. Heavy attacks
 and perfect blocks fill it, and a full bar brings its weak state sooner: after the move it is making,
 and no sooner than 25 seconds after its last weak state. The creeper uses its great blast next, and
