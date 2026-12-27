@@ -49,6 +49,9 @@ public final class Walk {
 
     private static final int MOST_WAITING = 64;
 
+    /** So long after a move they are told where the body is, as long as they stand elsewhere. */
+    private static final int INSISTS = 60;
+
     /** So many of the last places are kept, to know an older word that comes late. */
     private static final int KEPT = 20;
 
@@ -73,6 +76,9 @@ public final class Walk {
     // Where their game says that the body is, and said last at all.
     @Nullable private Vec3 claim;
     @Nullable private Vec3 heard;
+    // Where their game has the body and it can't be, and since when they said nothing else.
+    @Nullable private Vec3 refused;
+    private long refusedAt;
 
     /** What waits for its tick: a word about the place, or a press. */
     private record Waiting(long due, Runnable word) {}
@@ -344,8 +350,14 @@ public final class Walk {
      * middle of somebody. The body isn't put there. Whoever walks on comes out again.
      */
     private ServerboundMovePlayerPacket beside(Vec3 at, ServerboundMovePlayerPacket packet) {
-        boolean moves = run != null || done - ranAt <= PATIENCE + ping();
-        return moves && enters(at) ? still(packet) : packet;
+        // Also as long as they are on their way back from such a place.
+        boolean moves = run != null || done - ranAt <= PATIENCE + ping() || refused != null;
+        if (moves && enters(at)) {
+            refuse(at);
+            return still(packet);
+        }
+        refused = null;
+        return packet;
     }
 
     private boolean enters(Vec3 at) {
@@ -408,6 +420,7 @@ public final class Walk {
                 walk.release(done);
             }
             walk.agree();
+            walk.insist();
         }
     }
 
@@ -423,14 +436,38 @@ public final class Walk {
             player.move(MoverType.SELF, allowed.subtract(player.position()));
             moved();
             // Not as long as they are still on their way back out of somebody.
-            if (near(allowed, word) || since > PATIENCE + ping()) {
+            if (near(allowed, word)) {
                 settle();
+            } else if (since > PATIENCE + ping()) {
+                settle();
+                refuse(word);
             } else {
                 // Who stands still says nothing more that could be answered.
                 correct(done, false);
             }
         } else if (claim != null || since > PATIENCE + ping()) {
             settle();
+        }
+    }
+
+    private void refuse(Vec3 at) {
+        refused = at;
+        refusedAt = done;
+    }
+
+    /**
+     * Whoever walks on after a refused word is right again with the next one. Who stands still
+     * would stay elsewhere in their own game than here, so they are told.
+     */
+    private void insist() {
+        if (refused == null) {
+            return;
+        }
+        boolean agreed = near(refused, player.position()) && !enters(refused);
+        if (run != null || done - ranAt > INSISTS || agreed) {
+            refused = null;
+        } else if (done - refusedAt >= SILENT && Steps.may(player) && !awaits()) {
+            correct(done, false);
         }
     }
 
