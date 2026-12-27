@@ -21,7 +21,7 @@ const close=(yaw,name,{S=34,W=475,H=560,y=41,stage=0,dark=0}={})=>{const o=new U
  scene(o,W,H,[{m,x:W/2/S-(Math.cos(a)*c[0]+Math.sin(a)*c[2]),anim:'idle_'+stage,t:0,stage}],{yaw,pitch:0,scale:S,base:H/2+c[1]*S,...(dark?NIGHT:{floor:[92,98,108]})});text(o,W,name,W/2,14,2);return o};
 if(want('face'))out('face',1900,[beside(475,[close(180,'FRONT'),close(212,'THREE QUARTER'),close(270,'SIDE'),close(180,'NIGHT',{dark:1})]),beside(475,[0,1,2,3].map(s=>close(180,NAME[s],{stage:s})))]);
 // her armor, from the front and from her left, with nothing in front of it
-if(want('armor')){const bare=Object.create(m);bare.bones=m.bones.map(b=>/^(scythe|tail|clean_hair|growth_\d_(hair|scythe|wing))/.test(b.name)?{...b,cubes:[]}:b);
+if(want('armor')){const bare=Object.create(m);bare.bones=m.bones.map(b=>/scythe|tail|banner|sail|shred|glove/.test(b.name)?{...b,cubes:[]}:b);
  const view=(s,yaw,name)=>{const o=new Uint8ClampedArray(475*520*4);bare.stage=s;bare.pose=bare.sample('idle_0',0);scene(o,475,520,[{m:bare,x:475/2/13,anim:'idle_0',t:0,stage:s}],{yaw,pitch:6,scale:13,base:520+13*13,floor:[92,98,108]});bare.pose=null;text(o,475,name,237,14,2);return o};
  out('armor',1900,[[195,'FRONT'],[250,'HER LEFT'],[130,'HER RIGHT']].map(([yaw,v])=>beside(475,[0,1,2,3].map(s=>view(s,yaw,NAME[s]+'  '+v)))))}
 // one strip for each animation

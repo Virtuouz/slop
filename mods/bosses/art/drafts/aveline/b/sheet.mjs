@@ -4,5 +4,5 @@ for(const s of st.split(',')){const m=build(+s);m.pose=pose(m,POSES[s]);const e=
 let x=20;for(const i of items){i.x=x-i.e[0]*sc;x+=(i.e[1]-i.e[0])*sc+30}
 const top=Math.max(...items.map(i=>i.e[3]))*sc+15,low=Math.max(4,...items.map(i=>-i.e[2]))*sc,W=Math.ceil(x),H=Math.ceil(top+low+10);items.forEach(i=>i.y=top);
 const im=scene(W,H,items,{yaw:+yaw,pitch:+pitch,scale:+sc,mode});
-if(crop){const[a,b,w,h]=crop.split(',').map(Number),o=new Uint8ClampedArray(w*h*4);for(let y=0;y<h;y++)o.set(im.subarray(((y+b)*W+a)*4,((y+b)*W+a+w)*4),y*w*4);fs.writeFileSync('/tmp/claude-1000/s/583644040673/scratchpad/t.png',png(w,h,o))}
-else fs.writeFileSync('/tmp/claude-1000/s/583644040673/scratchpad/t.png',png(W,H,im));console.log(W,H);
+if(crop){const[a,b,w,h]=crop.split(',').map(Number),o=new Uint8ClampedArray(w*h*4);for(let y=0;y<h;y++)o.set(im.subarray(((y+b)*W+a)*4,((y+b)*W+a+w)*4),y*w*4);fs.writeFileSync((process.env.OUT||'build/')+'t.png',png(w,h,o))}
+else fs.writeFileSync((process.env.OUT||'build/')+'t.png',png(W,H,im));console.log(W,H);

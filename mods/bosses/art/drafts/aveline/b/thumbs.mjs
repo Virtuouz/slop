@@ -1,6 +1,6 @@
 // Outline thumbnails: three ways to carry the concept, all three stages, beside a player, Morwenna and today's Aveline.
 import fs from'node:fs';import{png}from'../../../../../mob-affixes/art/scripts/lib.mjs';import{load,scene,extent}from'./render.mjs';import{steve,text}from'../../../scripts/aveline_lib.mjs';import{build}from'../../../scripts/aveline.mjs';
-const OUT='/home/dev/slop-work/scratch/avre/b/',W=2000,RH=640,H=RH*3+30,b=new Uint8ClampedArray(W*H*4).fill(255);for(let i=0;i<W*H;i++)b.set([222,222,218,255],i*4);
+const OUT=process.env.OUT||'build/',W=2000,RH=640,H=RH*3+30,b=new Uint8ClampedArray(W*H*4).fill(255);for(let i=0;i<W*H;i++)b.set([222,222,218,255],i*4);
 const s=4.1,ink=[18,18,22,255];
 const poly=(P,ox,oy)=>{const q=P.map(([x,y])=>[ox+x*s,oy-y*s]),y0=Math.floor(Math.min(...q.map(p=>p[1]))),y1=Math.ceil(Math.max(...q.map(p=>p[1])));
  for(let y=Math.max(0,y0);y<=Math.min(H-1,y1);y++){const X=[];q.forEach((a,i)=>{const c=q[(i+1)%q.length];if((a[1]<=y+.5)!=(c[1]<=y+.5))X.push(a[0]+(y+.5-a[1])/(c[1]-a[1])*(c[0]-a[0]))});X.sort((m,n)=>m-n);for(let i=0;i+1<X.length;i+=2)for(let x=Math.max(0,Math.round(X[i]));x<Math.min(W,X[i+1]);x++)b.set(ink,(y*W+x)*4)}};

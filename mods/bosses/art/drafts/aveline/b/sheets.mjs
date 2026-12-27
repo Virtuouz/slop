@@ -1,6 +1,6 @@
 // Writes the models and the sheets of concept B. node sheets.mjs [1 2 3 4]
 import fs from'node:fs';import{png,FACES as FACE}from'../../../../../mob-affixes/art/scripts/lib.mjs';import{scene,extent,load}from'./render.mjs';import{steve,text}from'../../../scripts/aveline_lib.mjs';import{build as today}from'../../../scripts/aveline.mjs';import{build}from'./model.mjs';import{pose,POSES}from'./poses.mjs';
-const OUT='/home/dev/slop-work/scratch/avre/b/',HERE=new URL('./',import.meta.url),want=process.argv.slice(2),W_=n=>!want.length||want.includes(n);
+const OUT=process.env.OUT||'build/',HERE=new URL('./',import.meta.url),want=process.argv.slice(2),W_=n=>!want.length||want.includes(n);
 const BG=[222,222,218],DARK=[32,32,36],S={};for(const s of[1,2,3]){const m=build(s);m.anims={};fs.writeFileSync(new URL(`aveline_b_${s}.bbmodel`,HERE),JSON.stringify(m.bbmodel()));fs.writeFileSync(new URL(`aveline_b_${s}.png`,HERE),png(m.tw,m.th,m.tex));m.pose=pose(m,POSES[s]);S[s]=m}
 const man=steve(),mor=load(new URL('../../../morwenna.bbmodel',import.meta.url).pathname);
 const canvas=(W,H,bg=BG)=>{const b=new Uint8ClampedArray(W*H*4);for(let i=0;i<W*H;i++)b.set([...bg,255],i*4);return b};

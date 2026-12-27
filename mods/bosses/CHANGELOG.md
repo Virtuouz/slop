@@ -1,5 +1,9 @@
 # Unreleased
 
+- Aveline has a new body: pale ceremonial armor that burns away, a banner for a cape, a broken
+  circlet and a new face. She stands about a quarter taller, and her hitboxes with her. In her last
+  stage she floats, her empty armor around her. A dull glow wanders through the burned edge of her
+  banner.
 - With Slop Combat, a hit bends the head, chest and arms of the bosses' followers. Bosses keep
   their stagger. Needs Slop Core 0.48.0.
 - Scenes and the record of blocks players placed now use Slop Core 0.42.0. Commands, packs and

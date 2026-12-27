@@ -7,44 +7,30 @@
           "texture": "aveline",
           "animations": "aveline",
           "viewer_skin": false,
-          "scale": 0.25,
+          "scale": 0.3175,
           "stages": [
             {
-              "bones": "growth_1_",
-              "first": 1
-            },
-            {
-              "bones": "growth_2_",
-              "first": 2
-            },
-            {
-              "bones": "growth_3_",
-              "first": 3
-            },
-            {
-              "bones": "clean_hair_",
+              "bones": "s01_",
               "first": 0,
               "last": 1
             },
             {
-              "bones": "armor_0_",
+              "bones": "s012_",
               "first": 0,
-              "last": 0
+              "last": 2
             },
             {
-              "bones": "armor_1_",
-              "first": 1,
-              "last": 1
-            },
-            {
-              "bones": "armor_2_",
+              "bones": "s2_",
               "first": 2,
               "last": 2
             },
             {
-              "bones": "armor_3_",
-              "first": 3,
-              "last": 3
+              "bones": "s23_",
+              "first": 2
+            },
+            {
+              "bones": "s3_",
+              "first": 3
             }
           ],
           "dying": [

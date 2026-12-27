@@ -42,14 +42,17 @@ steps such as sky breaks, beams and boss animations. Existing files and saved sc
 
 ### Aveline
 
-She starts upright with the scythe planted beside her. In stage 1 she balances on one point,
-in stage 2 the grown arm pulls her sideways, and in stage 3 she runs low behind the claw.
+A knight in pale ceremonial armor, with a burned banner for a cape and a broken circlet. She starts
+upright with the scythe planted beside her. In stage 1 she balances on one point, in stage 2 the grown
+arm pulls her sideways, and in stage 3 she hangs in the rising heat with her empty armor around her.
+Only standing, walking and running in stage 3 are made for this body so far; her other moves were made
+for the one before it and still have to be fitted.
 Try `/slop_bosses stage 2`, then `/slop_bosses weak` to see her struggle to stand.
 Her head and body hitboxes lower and rise over a second each, following the kneel.
 Her dash and turning cut are animation studies. She has no attacks in her fight yet.
 
 From the repository root, `node mods/bosses/art/scripts/aveline_check.mjs` checks foot plants,
-both grips on the charge, ground clearance and joins. It starts each change of gait at
+both grips on the charge, ground clearance and joins. `ONLY=idle,walk` checks these kinds alone. It starts each change of gait at
 16 points in the previous cycle. During the four ticks of a blend, the client raises her
 hips and scythe together if straightening a knee would drive a point through the floor.
 To regenerate the clips and preview sheets, run
