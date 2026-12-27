@@ -502,6 +502,18 @@ For items that are vanilla's or another mod's, there is more:
 - A held item model can implement `BladeModel` (`api.combat`). Its optional outline gives the grip
   from the center of the picture, the length from there to the tip, and points along the back of
   the blade, all in widths of the picture. Slop Combat uses them to rest the blade on the ground.
+  Its optional `edge()` gives two points on the striking side in the same units, the blade's material
+  family and its drawing's form (1 through 5).
+  `BladeModel.Edge.of` reads a square picture with its tip at the upper right. Give it the grip in
+  pixels from the top left and a test for a filled pixel, in row order.
+- `GearMod.identity` tells the IDs of a piece's rarity and name and whether it was crafted, also for
+  gear rolled on another mod's item. `Gear.identity(stack)` asks all gear mods and returns
+  `GearMod.Identity.PLAIN` if none knows the piece. Slop Combat chooses trails by it.
+- `MobRecoil.of(mob, partialTick)` on the client gives the current response to a hit, or null.
+  Add `turn(boneName)` when present for this draw only. The angles are in radians for GeckoLib.
+- A boss renderer can call `BossTrails.draw` on the client with a style ID, move age and contact
+  time in ticks, a function returning the world positions of the edge at a fractional tick and
+  the buffers. Slop Combat draws it when present. Without a renderer the call does nothing.
 - `ArmorWeight.provide` (`api.combat`) tells the combat engine what a player's armor changes about
   rolls, stamina, blocks and knockback. Without the engine nobody asks.
 - `WeaponGuard.provide` (`api.combat`) does the same for what a single weapon changes about blocks.
@@ -509,6 +521,13 @@ For items that are vanilla's or another mod's, there is more:
 - `Held.is(player)` (`api.combat`) says that a player doesn't move their own body, as in a
   possession. Don't set off an effect of moving then. `Held.when` adds a rule; Slop Combat then lets
   them neither swing, block nor roll.
+- `MoveDriver.start(mob, id, speed, doer)` (`api.combat`) lets a boss or a creature do a move of the
+  combat engine. The engine times it and says whom its blades met; the damage is yours. It is false
+  without the engine: then do your own attack.
+- `MoveView.of(entity)` (`api.combat`) is that move in a player's game: when its blows and its throw come,
+  and where a blade is and was, for a thrown weapon and its trail.
+- `HitShare.of(attacker)` (`api.combat`) says how much the hit being done counts, where a whole swing is
+  1. Scale by it what a hit sets off, or weapons with many small blows get stronger.
 - `HitPauses` (`api.combat`) is for bosses: pass every hit on one through `hurt`, and each player has
   the half second after a hit for themselves. For one player alone nothing changes.
 
@@ -569,6 +588,23 @@ a score with what its source rolls, and the closest if nothing can.
   as a bow, counts as iron, as that is about what it does in a second.
 - `/slopweapons score` and `/sloparmor score` tell operators the score of the piece in their hand.
 - `"tiers": [4, 5]` in older loot tables and bags is still read, as the scores those steps gave.
+
+### Finds and mobs that follow the players
+
+`Fortune` (`api.fortune`) lets one mod decide how good finds are and how strong mobs, such as
+[Slop Fortune](../mods/fortune/README.md). Without one, everything is as it is by itself.
+
+- `Fortune.provide(provider)` is for that mod. For a chest and its like (tables of the kinds `chest`, `vault` and
+  `archaeology`) it is asked once, with the place, the opener and the table, and then about each item. A loot
+  function of a gear mod gets the score from it too, within what the file asks for.
+- Whoever has tiers of mobs asks `Fortune.tiers(level, mob)` as a mob appears and multiplies its chances with the
+  answer, by the tier's name. It is empty if nobody knows how the mob came. `Fortune.provideDice` lets commands
+  try the dice.
+- `Gear.roll` gives an item its roll for sure, where `Gear.draw` goes by the chances. A `GearDraw` implements `roll`
+  for that.
+- `SharedPlace.at(level, pos)` is the place around a spot whose visitors belong together, however large. It is a
+  structure of the tag `slop_core:shared_place`. A mod adds its own with a file and needs neither the core nor
+  anything else.
 
 ### Slots
 

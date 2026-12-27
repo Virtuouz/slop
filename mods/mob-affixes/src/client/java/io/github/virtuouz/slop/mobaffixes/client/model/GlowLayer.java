@@ -99,6 +99,19 @@ final class GlowLayer extends AutoGlowingGeoLayer<BossAnimations> {
         }
         BossPoses.Pose said = VisibleBosses.pose(mob);
         float glow = said == null ? 1 : said.glow();
+        // The blast spends the last heat, but the pulse warning must still shine.
+        // On death let the last coal fade behind the grate.
+        if (look.creeperBoss()
+                && (mob.isDeadOrDying() || said != null && said.move().equals("pulse"))) {
+            GeoBone core = model.getBone("core").orElse(null);
+            if (core != null) {
+                float heat = core.getScaleX();
+                glow =
+                        mob.isDeadOrDying()
+                                ? Math.min(1, heat)
+                                : Math.clamp((heat - 0.6F) * 1.8F, 0, 1);
+            }
+        }
         float bright = DARKEST + (1 - DARKEST) * glow;
         int color = renderer.getRenderColor(boss, partialTick, light).argbInt();
         // GeckoLib's own type sorts its faces every frame. They lie on the surface and write their
