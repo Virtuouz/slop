@@ -12,12 +12,13 @@ Made by `testbed/film/measure.py`: don't edit it here, but `testbed/film/verdict
   guess: too short, no echo, all at once, doesn't come home. Numbers can't see beauty or character, so film the move
   before working on it.
 
+The Charnel Titan was filmed. The other looks from Leather to Netherite were not filmed. Their `attack` and `death` keep to the times of the game.
 The two giant creepers have their own death times. The smaller looks from Leather to Diamond still use the game’s timing.
 
 | Verdict | Seen on film | From numbers only |
 | --- | --- | --- |
-| Fine | 103 | 589 |
-| Touch up | 27 | 202 |
+| Fine | 128 | 575 |
+| Touch up | 26 | 192 |
 | Make anew | 1 | 13 |
 
 ## Aveline
@@ -1317,21 +1318,21 @@ The two giant creepers have their own death times. The smaller looks from Leathe
 
 | Move | Length | Before, after | Bones | Pace | Spread | Left out | Verdict | From | Why |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `idle` | 6 s | loop | 54 of 100 | 0.81 | 3.8 s |  | Touch up | numbers | jumps where the loop begins again |
-| `walk` | 1.2 s | loop | 54 of 100 | 1.38 | 0.1 s |  | Fine | numbers |  |
-| `cleave` | 1.6 s | 0.45, 0.7 | 17 of 100 | 18.45 | 0.27 s |  | Fine | film | rises to its full height and slams the ball down; heavy wind-up, fast blow |
-| `raise_dead` | 2.75 s | 1.75, 0.8 | 54 of 100 | 10.07 | 1.15 s |  | Fine | film | both arms drag the dead out of the ground, and they come as it bows |
-| `chain_drag` | 2.4 s | 1.3, 0.6 | 16 of 100 | 20.97 | 0.25 s |  | Fine | film | the chain circles overhead and is thrown from the hip |
-| `hurt` | 0.4 s | 0, 0.4 | 14 of 100 | 1.03 | 0 s | 2 | Touch up | numbers | a jerk of 0.4 s for 5.6 blocks |
-| `death` | 0.9 s | 0.5, 0.4 | 44 of 100 | 2.79 | 0.37 s |  | Fine | numbers |  |
-| `grasping_dead` | 2.3 s | 1.3, 0.75 | 18 of 100 | 5.97 | 0.6 s |  | Touch up | film | clear, but the arms come up again and stay half raised, as if it waited |
-| `enrage` | 1.8 s | 0.45, 1.35 | 55 of 100 | 3.21 | 1.43 s |  | Fine | film | folds in, bursts open, the ring leaves with the arms |
-| `stone_falls` | 1.2 s | 0.85, 0.35 | 18 of 100 | 0.91 | 0.27 s |  | Fine | numbers |  |
-| `unburdened` | 1.4 s | loop | 15 of 100 | 0.22 | 0.07 s |  | Fine | numbers |  |
-| `unburdened_walk` | 1 s | loop | 54 of 100 | 1.51 | 0.1 s |  | Fine | numbers |  |
-| `unburdened_cleave` | 1.45 s | 0.4, 0.8 | 18 of 100 | 18.83 | 0.26 s |  | Touch up | numbers | short for 5.6 blocks, doesn't come home |
-| `stone_lift` | 1.5 s | 1.25, 0.2 | 17 of 100 | 7.1 | 0.15 s |  | Touch up | numbers | all bones set off at once |
-| `spawn` | 2.5 s | 1.3, 1.2 | 54 of 100 | 2.21 | 0.37 s |  | Fine | numbers |  |
+| `idle` | 6 s | loop | 70 of 100 | 0.72 | 0.5 s |  | Fine | film | a slow swell travels the length of the backs |
+| `walk` | 1.2 s | loop | 72 of 100 | 3.21 | 0.15 s |  | Fine | film | each pair of feet steps behind the next as the backs roll forward |
+| `hurt` | 1.2 s | 0.45, 0.75 | 72 of 100 | 2.78 | 0.28 s |  | Fine | film | the shoulder turns away and the flinch runs down the spine |
+| `cleave` | 2.2 s | 0.95, 0.85 | 72 of 100 | 15.63 | 0.35 s |  | Fine | film | the tail sends a crest up to the hands and a smaller wave travels back |
+| `raise_dead` | 2.75 s | 1.75, 0.6 | 72 of 100 | 13.91 | 0.55 s |  | Fine | film | each back rises slowly and stamps down before the hands land |
+| `grasping_dead` | 2.3 s | 1.25, 0.95 | 72 of 100 | 6.86 | 0.57 s |  | Fine | film | a surge overtakes the low reach and hauls the dead up |
+| `chain_drag` | 2.4 s | 1.25, 1.05 | 72 of 100 | 8.24 | 0.43 s |  | Fine | film | each pair of feet plants closer to the head until the cast releases the tail |
+| `enrage` | 1.8 s | 0.85, 0.9 | 72 of 100 | 5.33 | 0.45 s |  | Fine | film | the first toll sends a shiver from throat to tail |
+| `stone_falls` | 1.9 s | 1.05, 0.75 | 72 of 100 | 8.4 | 0.42 s |  | Fine | film | arches against the stone and sends the shock back down the legs |
+| `unburdened` | 2.4 s | loop | 71 of 100 | 0.32 | 0.4 s |  | Fine | film | the head comes up and the body ripples faster |
+| `unburdened_walk` | 1 s | loop | 72 of 100 | 3.87 | 0.14 s |  | Fine | film | the feet take turns faster with the weight gone |
+| `unburdened_cleave` | 2.2 s | 0.9, 1.15 | 72 of 100 | 9 | 0.25 s |  | Fine | film | the backs push up in turn into a wide sweep |
+| `stone_lift` | 1.5 s | 1, 0.5 | 72 of 100 | 4.89 | 0.32 s |  | Fine | film | a rolling arch levers the front under the returning stone |
+| `death` | 3.4 s | 2.1, 0.9 | 72 of 100 | 5.74 | 0.32 s |  | Fine | film | the dead fall in turn before the trunk gives way and the last legs fold |
+| `spawn` | 2.5 s | 1.05, 1.15 | 72 of 100 | 2.33 | 0.53 s |  | Fine | film | the legs wake in turn before the first head rises |
 
 ## Zombie netherite
 
@@ -1339,17 +1340,17 @@ The two giant creepers have their own death times. The smaller looks from Leathe
 
 | Move | Length | Before, after | Bones | Pace | Spread | Left out | Verdict | From | Why |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `idle` | 6 s | loop | 21 of 40 | 1.71 | 1.3 s |  | Touch up | numbers | jumps where the loop begins again |
-| `walk` | 2 s | loop | 30 of 40 | 2.94 | 0.43 s |  | Fine | numbers |  |
-| `cleave` | 1.6 s | 0.5, 1.05 | 15 of 40 | 19.75 | 0.23 s | 11 | Touch up | numbers | doesn't come home |
-| `raise_dead` | 2.75 s | 1.85, 0.25 | 23 of 40 | 14.22 | 0.8 s | 3 | Fine | numbers |  |
-| `chain_drag` | 2.4 s | 1.35, 0.7 | 14 of 40 | 17.75 | 0.29 s | 11 | Touch up | numbers | doesn't come home |
-| `hurt` | 0.4 s | 0, 0.4 | 12 of 40 | 0.87 | 0.03 s | 11 | Fine | numbers |  |
-| `death` | 0.9 s | 0.4, 0.45 | 29 of 40 | 5.77 | 0.47 s |  | Fine | numbers |  |
-| `grasping_dead` | 2.3 s | 1.35, 0.9 | 22 of 40 | 4.56 | 0.2 s | 3 | Touch up | numbers | doesn't come home |
-| `enrage` | 1.8 s | 0.85, 0.95 | 23 of 40 | 6.52 | 0.16 s | 3 | Touch up | numbers | doesn't come home |
-| `stone_falls` | 1.2 s | 0.95, 0.25 | 24 of 40 | 1.44 | 0.27 s |  | Fine | numbers |  |
-| `unburdened` | 1.4 s | loop | 22 of 40 | 0.33 | 0.07 s |  | Fine | numbers |  |
-| `unburdened_walk` | 1.6 s | loop | 29 of 40 | 3.2 | 0.35 s |  | Fine | numbers |  |
-| `unburdened_cleave` | 1.45 s | 0.45, 0.5 | 21 of 40 | 19.48 | 0.13 s | 3 | Touch up | numbers | all bones set off at once, doesn't come home |
-| `stone_lift` | 1.5 s | 1.3, 0.1 | 25 of 40 | 21.36 | 0.2 s |  | Fine | numbers |  |
+| `idle` | 6 s | loop | 29 of 40 | 0.19 | 0.17 s |  | Fine | film | rocks between planted hands, the smaller heads stir behind it |
+| `walk` | 2 s | loop | 29 of 40 | 2.94 | 0.12 s |  | Fine | film | hauls the hips over each hand, dragging the dead behind |
+| `hurt` | 1.2 s | 0.55, 0.65 | 29 of 40 | 1.25 | 0.09 s |  | Fine | film | rolls a shoulder under the blow and sinks back over the hands |
+| `cleave` | 2.2 s | 0.55, 0.15 | 29 of 40 | 17.43 | 0.31 s |  | Fine | film | one hand props up the whole body as the other swings down |
+| `raise_dead` | 2.75 s | 1.2, 0.55 | 29 of 40 | 17.09 | 0.29 s |  | Fine | film | pulls against the ground, one shoulder rising before the other |
+| `grasping_dead` | 2.3 s | 1.15, 0.75 | 29 of 40 | 7.61 | 0.23 s |  | Fine | film | reaches low, then wrenches both hands up |
+| `chain_drag` | 2.4 s | 1.15, 0.9 | 29 of 40 | 7.41 | 0.35 s |  | Fine | film | leans into the throw and hauls back with the crook of the elbow |
+| `enrage` | 1.8 s | 0.3, 1.15 | 29 of 40 | 15.34 | 0.27 s |  | Fine | film | two downstrokes before it throws its head back |
+| `stone_falls` | 1.9 s | 1.05, 0.85 | 29 of 40 | 4.5 | 0.19 s |  | Fine | film | bucks against the chains and sags as the stone lands |
+| `unburdened` | 2.4 s | loop | 29 of 40 | 0.33 | 0.12 s |  | Fine | film | searches from side to side with the weight gone |
+| `unburdened_walk` | 1.6 s | loop | 29 of 40 | 3.43 | 0.12 s |  | Fine | film | hands take shorter turns carrying the load |
+| `unburdened_cleave` | 2.2 s | 0.65, 0.15 | 29 of 40 | 16.44 | 0.39 s |  | Fine | film | arms sweep wide and land together, then come back one by one |
+| `stone_lift` | 1.5 s | 1.25, 0.15 | 29 of 40 | 5.79 | 0.15 s |  | Fine | film | one palm holds firm as the back turns under the slab |
+| `death` | 3.4 s | 0.75, 1.8 | 29 of 40 | 4.92 | 0.6 s |  | Fine | film | one arm fails, then the other, and the face rolls onto its side |
