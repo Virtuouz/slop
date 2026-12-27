@@ -93,6 +93,7 @@ final class EventBook extends SavedData {
     }
 
     void reload() {
+        director.reload();
         definitions.clear();
         lastFailures.clear();
         triggers.clear();

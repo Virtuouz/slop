@@ -4,8 +4,8 @@ World events and small encounters for Minecraft 1.21.1 with Fabric API. The serv
 Slop Events, which includes Slop Core 0.46.0. Players with the core see scene titles and hear
 scene sounds. Everyone nearby gets the event name, phase and ticks remaining in chat.
 
-The only bundled event is a small **disabled** example. There is no automatic schedule.
-An operator or a signal starts an event around a living player. Different events can run
+The only bundled event is a small **disabled** example. Automatic starts are off too.
+An operator or a signal can start an event around a living player. Different events can run
 at once. Each ID runs once at a time across the world.
 
 ## Try it
@@ -22,11 +22,86 @@ the center. From the console use `execute as <player> run slop_events start <id>
 
 | Command after `/slop_events` | Result |
 |---|---|
+| `director` | Shows the schedule, holds and eligibility across the server |
 | `list` | Lists events, disabled files, errors, failed placements and current phases |
 | `why <id>` | Checks eligibility here and reports the last failed placement |
 | `start <id>` | Starts if those checks pass |
 | `skip <id>` | Goes to the next phase, or finishes the last one with rewards |
 | `stop <id>` | Cancels without rewards |
+
+## Automatic starts
+
+The director and the example are both **off** in a new installation. In
+`config/slop_events.json` set `director.enabled` to `true` to start scheduling or `false`
+to pause it. Run `/slop reload` to apply either change in game. Running events continue.
+Remove the example from `disabled` separately if you want it in the draw.
+
+To try a short wait in a fresh world, use this config and stand in the Overworld in survival.
+Run `/slop reload`, then `/slop_events director`. Watch the small countdown. Existing dates
+survive a reload, so a change in pace affects the next gap drawn.
+
+```json
+{
+  "disabled": [],
+  "director": {
+    "enabled": true,
+    "protection_seconds": 5,
+    "pace": { "small_seconds": 20, "spread_percent": 0 }
+  }
+}
+```
+
+### Give an event a place in the draw
+
+Add a top-level field such as `"director": {"kind":"big","weight":3,"pause_seconds":2400}`
+to an event. Use `big` or `small`. Omit this field to keep the event out of the schedule.
+Use `conditions.facts` for required facts. All regular conditions still apply.
+`weight` (1 to 1,000,000, default 1) gives the relative chance within its kind. With a
+choice, 19 draws in 20 leave out the previous winner of that kind. `pause_seconds`
+(0 to 1,200,000, default 0) keeps that ID out of later draws worldwide from the time it starts.
+Commands and signals retain their own start checks. They count toward the director's limit.
+
+The command shows time until each draw in played seconds, pressure, the previous winners,
+running count and a reason or an eligible player for each file. It checks the whole server.
+The actual choice waits until the date. Only one event can win. If both dates coincide,
+big goes first and the small date expires. A blocked date expires too.
+
+### Clock, groups and pressure
+
+One day is 24,000 normal server ticks with somebody online, or 1,200 played seconds.
+Sleeping counts the ticks spent in bed. The night skipped at dawn counts zero.
+Changing daylight with `/time set` can affect an event's conditions but never advances
+the schedule. Empty servers and frozen ticks add nothing. Dates are checked once per 20
+played ticks. The director looks at players and events only on a date or on request.
+
+Each kind has one date for the whole server. Players linked by short distances in the
+same dimension form a group. Each eligible group has the same chance, whatever its size.
+A small encounter rests everyone in its group. The rest follows players when groups split
+or merge. More groups share the same supply of dates. Only living survival and adventure
+players can serve as centers. Events cannot overlap another run. The director avoids nearby
+dead or protected players and living bosses recognized by the core, including stagger bars.
+It checks for a boss even before the first blow.
+
+| Setting under `director` | Default and meaning |
+|---|---|
+| `enabled` | `false`. Switch on to draw dates |
+| `pace.big_seconds`, `pace.small_seconds` | 9600 and 1800, mean gaps of 8 and 1½ played days before pressure. Range 1 to 1,200,000 |
+| `pace.spread_percent` | 50, uniform spread either side of the mean, so initially 4–12 days for big events. Range 0 to 95 |
+| `pace.group_rest_seconds` | 1200 after a small start. Range 0 to 1,200,000 |
+| `group_radius`, `boss_radius` | 96 blocks between players, 128 to check for bosses in each direction. Both 1 to 512. Protection and boss checks cover at least the event radius |
+| `protection_seconds` | 120 after joining, dying, respawning or switching the director on in game. Range 1 to 86,400 |
+| `max_running` | 2 across all dimensions. Range 1 to 64 |
+| `pressure_fact` | `slop_events:bosses_defeated`, a world count from the [core boss death signal](src/main/resources/data/slop_events/slop_fact/bosses_defeated.json) |
+| `step_percent`, `ceiling_percent` | 10 per fact count (0 to 100) up to 50 total (0 to 200) |
+
+At +50% pressure, divide new gaps by 1.5 and multiply wave requests by 1.5, rounding
+to the nearest whole second or creature. The mob limit still applies. Strength stays
+with the run. The bundled fact counts signals received since installation, even while
+scheduling is off. Pick another world fact in the config or replace the fact file.
+
+The Overworld event book saves played seconds, both dates, random state, last winners,
+group rests and player and event pauses. A missing, old or invalid director record in
+an existing book gets one warning and a fresh schedule. Saved runs load independently.
 
 ## Make your own event without code
 
@@ -72,7 +147,7 @@ its [gate](src/main/resources/data/slop_events/slop_gate/example.json),
 
 - `trigger` is an optional [core signal](../../core/README.md#the-worlds-memory) ID.
   An incoming signal tries the first eligible online player it names, or any eligible player if
-  it names none. A missed signal expires. Omit it for command-only use. Signals and facts are
+  it names none. A missed signal expires. Omit both `trigger` and `director` for command-only use. Signals and facts are
   open names. The example's `try_example` signal is for other mods to send.
 - `radius` is in blocks, 8 to 1024, default 48. The center stays where the player started.
 - `grace_seconds` (0 to 3600, default 10) is the time to return when nobody is nearby.
@@ -142,7 +217,7 @@ chunks, and the core never saves the event's scenes separately. A crash rolls ba
 last world save. A changed or missing event, disabled ID or lost action provider cancels
 the affected run. Use `/reload` after fixing a file. Check the log for the path and reason.
 
-Only active events tick. Use `/slop perf start`, `/slop perf report` and `/slop perf stop`
+Only active events advance their phases. Use `/slop perf start`, `/slop perf report` and `/slop perf stop`
 to see their cost. Run `./gradlew :mods:events:runGameTest --rerun` and look for
 `MEASURED events` in the server log to repeat the timing test.
 
@@ -151,3 +226,10 @@ On a shared machine, ten definitions with one running hold phase and 30 mock pla
 The test timed 1,000 calls after 200 warmups.
 This includes checking viewers, counting participation and advancing the run. It excludes
 spawn searches, other mods' actions, scene playback and the rest of the server tick.
+
+The separate `director` timing test uses 40 small definitions and 30 mock players in
+three groups. It forces a draw every second, starts one event and stops it outside the
+measurement. On the shared machine, over 1,000 seconds after 200 warmups, the cost per
+tick averaged over each 20-tick window was **5.45 µs median, 8.64 µs p95**. The draw tick
+alone took **108.07 µs median, 171.55 µs p95**. This measures the director through start,
+excluding phases, cleanup and the rest of the server. Normal gaps are much longer.

@@ -6,6 +6,6 @@
   "environment": "*",
   "entrypoints": {
     "main": ["io.github.virtuouz.slop.events.TestEffects"],
-    "fabric-gametest": ["io.github.virtuouz.slop.events.EventsGameTest", "io.github.virtuouz.slop.events.FieldGameTest"]
+    "fabric-gametest": ["io.github.virtuouz.slop.events.EventsGameTest", "io.github.virtuouz.slop.events.FieldGameTest", "io.github.virtuouz.slop.events.DirectorGameTest"]
   }
 }

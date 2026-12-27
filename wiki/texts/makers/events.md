@@ -10,7 +10,7 @@ Remove `slop_events:example` from `disabled` in `config/slop_events.json` and ru
 {{example mods/events/src/main/resources/data/slop_events/slop_event/example.json}}
 
 ### Make your own
-Copy that file to `data/watch/slop_event/path.json` in your pack. Remove `trigger` to start it only by hand. Change `count` or the phase lengths, run `/reload`, then `/slop_events start watch:path`. You can use the example's other files even with its event switched off.
+Copy that file to `data/watch/slop_event/path.json` in your pack. Remove `trigger` and `director` to start it only by hand. Change `count` or the phase lengths, run `/reload`, then `/slop_events start watch:path`. You can use the example's other files even with its event switched off.
 
 - `trigger` listens for a [signal](/makers/facts/). The first eligible player it names becomes the center. If it names nobody, any eligible player can start it.
 - `conditions` can check [facts and a gate](/makers/facts/), `dimension`, `biome`, `min_y`, `max_y`, the `floor` below the player (`placed` or `natural`), nearby `players`, time of day (`from` and `to`), `moon` and `weather`.
@@ -19,6 +19,16 @@ Copy that file to `data/watch/slop_event/path.json` in your pack. Remove `trigge
 - A wave tries to place its creatures on clear ground behind cover. Use `minecraft:spider`, `minecraft:cave_spider` or `minecraft:endermite`. After 20 attempts a creature can also appear at least 24 blocks from everyone, or at least 12 blocks away and behind everyone. A small circle can use the farthest edge. A partial wave continues. If none can appear, the event ends without rewards. Check `/slop_events why` for the reason. The limit includes those waiting for a place.
 - `until` advances early when a fact condition holds, or with `clear` when no creatures remain. The last phase or the total limit in `end.ticks` finishes the event.
 - `reward` is a [loot bag](/makers/loot-bags/) ID. Players qualify by dealing damage, or by spending enough time nearby and being there during the finishing phase. The signal in `end.signal` carries the event ID, the outcome `survived` and everyone who took part.
+
+### Let the director choose
+Set `director.enabled` in `config/slop_events.json` to `true` to start or `false` to pause. Run `/slop reload` in game. Use `/slop_events director` to see the schedule and check eligibility. Only events with a `director` entry enter the draw.
+
+- `kind` is `big` for a world event or `small` for an encounter.
+- `weight` gives the relative chance among eligible events of that kind. The previous winner usually sits out if another event fits.
+- `pause_seconds` keeps this event out for that many played seconds after a start anywhere.
+- Use `conditions.facts` to require progress. To change what adds pressure, pick a different world fact in the settings or replace this rule.
+
+{{example mods/events/src/main/resources/data/slop_events/slop_fact/bosses_defeated.json}}
 
 ### Remember the result
 This file records the example's completion for the world and each participant. Change the event ID in `where` and the fact name for your own event.

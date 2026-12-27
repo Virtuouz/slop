@@ -50,7 +50,10 @@ record EventDefinition(
                         "phases",
                         "end",
                         "reward");
-        String source = json.toString();
+        // Scheduling edits do not change a run already in progress.
+        var content = json.deepCopy();
+        content.remove("director");
+        String source = content.toString();
         if (source.length() > 20000) throw new IllegalArgumentException("Event too large");
         var requirements =
                 Requirements.read(

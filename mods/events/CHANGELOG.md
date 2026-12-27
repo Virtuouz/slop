@@ -1,3 +1,12 @@
+# Unreleased
+
+- Let the server schedule big events and small encounters from data packs. Both the
+  director and the spider example start switched off.
+- Count played time, share dates across groups, protect players after joining or dying,
+  and avoid nearby bosses and running events. Save dates and pauses with the world.
+- Let a world fact raise the pace and wave size up to a configured ceiling.
+  Inspect the schedule and each event with `/slop_events director`.
+
 # 0.1.0
 
 - Describe world events and encounters in data packs. Try the optional spider example.

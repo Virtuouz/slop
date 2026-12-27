@@ -23,11 +23,13 @@ final class EventDirector {
     private final EventBook book;
     final Director clock;
     private String outcome = "";
+    private boolean enabled;
 
     EventDirector(MinecraftServer server, EventBook book, CompoundTag saved) {
         this.server = server;
         this.book = book;
         clock = load(saved);
+        enabled = SlopEvents.CONFIG.get().director().enabled();
     }
 
     private Director load(CompoundTag saved) {
@@ -43,10 +45,18 @@ final class EventDirector {
         return new Director(server.overworld().getSeed());
     }
 
+    void reload() {
+        boolean previous = enabled;
+        enabled = SlopEvents.CONFIG.get().director().enabled();
+        // Somebody could have joined, died or respawned while the clock was off.
+        if (enabled && !previous) server.getPlayerList().getPlayers().forEach(this::protect);
+    }
+
     void protect(ServerPlayer player) {
         var config = SlopEvents.CONFIG.get().director();
         if (!config.enabled()) return;
-        clock.protectedUntil.put(player.getUUID(), clock.now + config.protection() + 1);
+        clock.protectedUntil.merge(
+                player.getUUID(), clock.now + config.protection() + 1, Math::max);
         book.setDirty();
     }
 
@@ -62,9 +72,10 @@ final class EventDirector {
             if (kind == null) return;
             var look = new Look(config);
             var pick = clock.choose(kind, look.groups, group -> look.candidates(kind, group));
-            if (pick != null
-                    && book.start(ResourceLocation.parse(pick.id()), look.player(pick.anchor()))) {
-                book.running.get(ResourceLocation.parse(pick.id())).pressure = pressure;
+            if (pick != null) {
+                var id = ResourceLocation.parse(pick.id());
+                if (!book.start(id, look.player(pick.anchor()))) return;
+                book.running.get(id).pressure = pressure;
                 clock.started(pick, look.groups, config.pace());
                 outcome = "Started " + pick.id();
             } else {
@@ -131,7 +142,7 @@ final class EventDirector {
     private final class Look {
         final DirectorSettings config;
         final List<List<UUID>> groups;
-        final Map<UUID, Boolean> bosses = new HashMap<>();
+        final Map<UUID, Map<Integer, Boolean>> bosses = new HashMap<>();
         String hold;
 
         Look(DirectorSettings config) {
@@ -150,7 +161,7 @@ final class EventDirector {
             hold =
                     groups.isEmpty()
                             ? "Needs a living survival or adventure player"
-                            : "No eligible event or group at rest";
+                            : "No matching event or all groups resting";
         }
 
         ServerPlayer player(UUID id) {
@@ -221,15 +232,17 @@ final class EventDirector {
             }
             var why = book.blocked(event.id(), p);
             if (why != null) return why;
-            if (bosses.computeIfAbsent(p.getUUID(), ignored -> bossNearby(p))) return "Boss nearby";
+            int radius = Math.max(config.bossRadius(), event.radius());
+            if (bosses.computeIfAbsent(p.getUUID(), ignored -> new HashMap<>())
+                    .computeIfAbsent(radius, range -> bossNearby(p, range))) return "Boss nearby";
             return null;
         }
 
-        private boolean bossNearby(ServerPlayer p) {
+        private boolean bossNearby(ServerPlayer p, int radius) {
             return !p.serverLevel()
                     .getEntitiesOfClass(
                             LivingEntity.class,
-                            p.getBoundingBox().inflate(config.bossRadius()),
+                            p.getBoundingBox().inflate(radius),
                             mob ->
                                     mob.isAlive()
                                             && (Effects.isBoss(mob)
