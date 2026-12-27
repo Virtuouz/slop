@@ -156,15 +156,18 @@ public final class Network {
         Integer last = PRESSED.get(player);
         if (last == null || now - last >= SKILL_TICKS || now < last) {
             PRESSED.put(player, now);
-            // With a gem that wants it, sneaking and the key are that gem's alone.
-            if (!ActiveGems.sneakSkill(player)) {
-                Effects.fire(
-                        ResourceLocation.fromNamespaceAndPath(SlopWeapons.MOD_ID, "use"),
-                        player,
-                        null);
-            }
-            ActiveGems.skill(player);
+            tap(player);
         }
+    }
+
+    // When a spell needs the key, choose tap or hold above, before either can act.
+    private static void tap(ServerPlayer player) {
+        // With a gem that wants it, sneaking and the key are that gem's alone.
+        if (!ActiveGems.sneakSkill(player)) {
+            Effects.fire(
+                    ResourceLocation.fromNamespaceAndPath(SlopWeapons.MOD_ID, "use"), player, null);
+        }
+        ActiveGems.skill(player);
     }
 
     private static <T extends CustomPacketPayload> CustomPacketPayload.Type<T> payload(

@@ -85,13 +85,13 @@ glowing light holds together.
 | Bone | bone | 6 | 900 | 4 | yes |
 | Wither Bone | bone | 7 | 1200 | 2 | yes |
 | Boss Bone | bone | 8 | 1550 | 1 | yes |
-| Lapis Lazuli | arcane | 6 | 1200 | 4 | not yet; the workbench makes parts of it |
-| Amethyst | arcane | 7 | 1561 | 4 | not yet, the same |
-| Echo Shard | arcane | 8 | 2031 | 1 | not yet, the same |
+| Lapis Lazuli | arcane | 6 | 804 | 4 | yes |
+| Amethyst | arcane | 7 | 1046 | 4 | yes |
+| Echo Shard | arcane | 8 | 1361 | 1 | yes |
 
-The level is the damage of a plain sword of it, before what its family takes. Wither skeletons that
-a player kills drop a Wither Bone one time in three. The Wither and the bosses of other Slop mods
-drop one or two Boss Bones.
+Durability above includes the family's cost. The level is the damage of a plain sword before
+that cost. Wither skeletons that a player kills drop a Wither Bone one time in three. The Wither
+and the bosses of other Slop mods drop one or two Boss Bones.
 
 **What it is made of has an advantage and a price,** by family:
 
@@ -99,7 +99,7 @@ drop one or two Boss Bones.
 |---|---|---|
 | Metal | Full damage, the most durability | nothing |
 | Bone | Blocks let 20% less through and cost 25% less stamina, +2 armor while held | 10% less damage |
-| Arcane | nothing yet | nothing yet |
+| Arcane | Can carry an active [lesser spell](#lesser-spells) | 12% less damage and 33% less durability even with an empty slot |
 
 - The head counts for two thirds and the handle for one. An iron blade on a bone handle does 3% less
   damage, and its blocks let 7% less through.
@@ -318,7 +318,7 @@ planks under them, two planks as legs). An axe mines it quickest.
 
 Put a weapon in the upper slot and a material in the lower one, choose Blade or Handle, pick a
 part and press Swap. The new part is made of that material and takes 4 of it; the old part breaks. The
-same part of another material is a swap too. Rarity, effects, gems, enchantments, name, wear and what the
+same part of another material is a swap too. Rarity, effects, gems, spell, enchantments, name, wear and what the
 weapon rolled as its base (or its stored score) stay; damage, speed, reach, durability and the effects' numbers are worked out again.
 
 If blade and handle now belong to another kind, the weapon becomes one; the screen says so before.
@@ -456,10 +456,47 @@ Effect and gem files may name `slots`, where they can be; without it they are fo
 Other mods add triggers, conditions, actions and prices through
 `io.github.virtuouz.slop.core.api.gear.effect`.
 
+## Lesser spells
+
+Each weapon of ours has one spell slot beside its effects and gems. A fully arcane weapon has a
+50% chance to fill it when found or re-rolled. With only an arcane head the chance is one in three,
+with only an arcane handle one in six. The other materials give no chance by default. The eligible
+spells are equally likely, whatever the rarity.
+
+| Spell | What it does |
+|---|---|
+| Echo | Every fourth hit on the same enemy, a pale weapon strikes again half a second later for half the damage of that hit. Another enemy starts the count over. |
+| Gathering Light | After 4 seconds without hitting anyone, your next hit flashes and throws its target about 5 blocks on level ground. A boss stays put and takes 15 stagger instead. |
+| Late Fire | A heavy hit marks an enemy for 4 seconds. The rune bursts for 30% of the damage your subsequent hits dealt to that enemy, up to 1.5 times the planting blow. Other enemies within 2.5 blocks take half the burst. It rests 10 seconds from planting. |
+
+- A spell sleeps when the weapon breaks or loses its last arcane part. The workbench keeps the
+  slot as it was. A re-roll replaces it and can leave it empty, even if it held a spell.
+- In a pair, the striking weapon sets off its spell. Both hands share counts and rests, even
+  across swaps. Either hand can feed an existing rune. Damage from effects and spells never counts.
+- Without Slop Combat, fully ready swings count, bosses have no stagger bar and Late Fire
+  sleeps and doesn't roll.
+- Existing weapons start with the slot empty. Arcane parts already on them pay the same price.
+  Wear is clipped if necessary so the change alone cannot break a weapon.
+
+The optional `spell` in `slop_weapons:weapon` holds only the ID. A missing spell file leaves the ID
+on the weapon. For example, give yourself Echo with
+
+```
+/give @s slop_weapons:sword[slop_weapons:weapon={base:{damage:1.0d},material:"slop_weapons:amethyst",blade:"slop_weapons:straight_blade",handle:"slop_weapons:short_grip",spell:"slop_weapons:echo"}]
+```
+
+Pack files in `data/<pack>/slop_weapons/spell/<name>.json` use the [effect](#own-effects) format
+with a trigger and actions. Leave out price and share. Use a distinct ID from other effects and
+name it with `effect.<pack>.<name>`. See the [three files](src/main/resources/data/slop_weapons/slop_weapons/spell)
+for the `after_pause` condition and the `echo`, `flash`, `throw` and `late_fire` actions.
+Times, including `cooldown`, are in seconds. For Late Fire, `cap` counts heavy blows and
+`splash` is the fraction of the burst that nearby enemies take.
+
 ## Re-roll at an anvil
 
 Put a weapon on the left and 8 amethyst shards on the right. For 10 levels you get the same weapon
-with a new rarity and new effects. Base or stored score, type, parts, material, name and wear stay.
+with a new rarity, new effects and another roll for the spell slot. Base or stored score, type,
+parts, material, name and wear stay.
 
 - The result slot shows `???`: nothing is rolled until you take the weapon, so there is no looking
   first. Each roll is as likely as for a new weapon, so you may get the same or a worse one.
@@ -525,7 +562,7 @@ that already exist are updated when they are next in a player's inventory.
 head.
 
 Data packs change `data/<pack>/slop_weapons/` `weapon_type`, `head_class`, `handle_length`, `part`,
-`material`, `material_family`, `found_base`, `rarity`, `effect`, `gem`, `named`, `size` and `power_curve`, read when the world starts. A file
+`material`, `material_family`, `found_base`, `rarity`, `effect`, `spell`, `gem`, `named`, `size` and `power_curve`, read when the world starts. A file
 with a mistake is skipped and the log names it.
 
 ### Own rarities
@@ -566,8 +603,8 @@ It takes no code. A glaive with a head of its own on our long handles:
   `block_leak` (what a block lets through) and `block_cost` are factors, armor is at most 8, and
   what is left out changes nothing. `without_combat` takes the place of `armor` and the blocks
   without Slop Combat. A material with a `trade` of the same fields replaces single numbers of its
-  family. `spell_chance` does nothing yet, and a family with `only_with_spells`, as arcane, neither
-  gains nor pays until there are spells.
+  family. `spell_chance` is the chance from 0 to 1 of filling the spell slot. Head and handle
+  contribute in the same proportions as for damage. The trades marked `only_with_spells` now apply.
 - **The item** has to be there before data is read, so the pack must be a mod: a jar whose
   `fabric.mod.json` names it, still without code. The kind's item is then `<mod ID>:glaive`.
 
