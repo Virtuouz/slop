@@ -425,6 +425,9 @@ public final class Walk {
             // Not as long as they are still on their way back out of somebody.
             if (near(allowed, word) || since > PATIENCE + ping()) {
                 settle();
+            } else {
+                // Who stands still says nothing more that could be answered.
+                correct(done, false);
             }
         } else if (claim != null || since > PATIENCE + ping()) {
             settle();

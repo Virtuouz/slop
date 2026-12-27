@@ -48,6 +48,7 @@ A way in that stands for the second click is a node of its own whose link leads 
 | `tilt` | How far blades follow the look up and down, 45 degrees if left out |
 | `roll_until` | Until when a roll may call it off. Left out: always. 0: never |
 | `step` | `[tick, x, y, z]`, how far from the start. Several stages and steps back are fine |
+| `distance` | How near a player's step comes to whoever stands ahead, 0 to 8 blocks from the middle of the body to their edge. Left out: 0.7 of how far ahead the blade reaches in the node's blows, the shortest of them. See below |
 | `steer` | Other steps for `forward`, `back`, `left`, `right`, by the key held at the press. No key, or one that isn't there: `step` |
 | `links` | `on` (`light`, `heavy`), `if` (`hurt`: this action hurt somebody), `to` |
 | `flight` | `launch`, `land` (first and last tick), `to`: the node that a landing leads into. See below |
@@ -62,6 +63,13 @@ A way in that stands for the second click is a node of its own whose link leads 
 - **Without `lock`** it only turns loose near the hands and goes with the body and its step. No weapon's phrase does that; it is there for later abilities. As it leaves, the engine looks once whether a block is in its way. If so, it stays in the hand (`Run.held`): the blows then follow the hand's own path, `main` or `off`, so that path must have the same turns in it. A wall between the eyes and a victim protects as with any blow.
 
 `Run.track` picks the right path, so sweep, picture and trail agree. As soon as the run ends, by a roll, a guard or a hit, the weapon is in the hand again.
+
+**Distance.** A step that ends in the enemy's face leaves the blade no room, and in first person they hide it. So a player's step ends at `distance` from the first one it would run into, big or small, friends too, but not one's own pets.
+
+- If they are nearer already, it doesn't go forward, and it never pushes back. Steps past somebody, back or aside are free.
+- The default grows with the weapon's length. A thrown weapon doesn't count for it. Without a blow, and in a leap, the step stops only right before them.
+- `0` does the same, for a dash. A step still doesn't go through anybody.
+- Nothing is sent for it: both games reckon it from the move and the bodies around. Theirs shows an enemy who comes a little later, so there it may end a little nearer, and that counts.
 
 **Leaps.** A node with a `flight` moves by its `step`, also up and down. The engine finds out by itself what no file has to say:
 

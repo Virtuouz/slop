@@ -192,6 +192,7 @@ final class Line {
     private final List<EndMessage> refused = new ArrayList<>();
     private boolean paused;
     boolean leaps;
+    ResourceLocation move = MOVE;
     Vec3 keys = Vec3.ZERO;
 
     // What is measured.
@@ -270,7 +271,7 @@ final class Line {
 
     Ask ask(Steering held) {
         Graph.From from = leaps ? Graph.From.SPRINT : Graph.From.GROUND;
-        return new Ask(MOVE, 1, 1, 1, false, Set.of(from), held);
+        return new Ask(move, 1, 1, 1, false, Set.of(from), held);
     }
 
     /** The time in their own game. */

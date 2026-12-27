@@ -27,6 +27,12 @@
 - Such moves leave the same trails by rarity as swings, along the exact way of the blade, and a thrust a
   thin streak off its point. Their hits spark where the blade met the enemy. The settings are the same.
 - An enemy that is hit again while it still recoils bends on from there instead of jumping back first.
+- More groundwork for them: a move's step runs on the server and at once in the player's own game, stops at
+  ledges, walls and before others, and a difference is walked off instead of jumping. A leap never lands in
+  somebody. Players with a slow connection strike creatures where they saw them, up to 0.2 seconds back, but
+  never bosses or other players.
+  A step ends so far from whoever stands ahead that the blade has room, big or small. A move's file can say
+  how far.
 - Movesets and pairs can name such moves for a tap and for holding, with the new optional field `moves`.
   Files without it work as before.
 

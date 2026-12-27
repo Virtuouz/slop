@@ -13,6 +13,7 @@ import io.github.virtuouz.slop.core.api.combat.Held;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -510,5 +511,66 @@ public final class MoveNetGameTest implements FabricGameTest {
     @GameTest(template = EMPTY_STRUCTURE)
     public void aLeapLandsBesideWhoHasJustCome(GameTestHelper helper) {
         leaps(helper, new Vec3(1.5, 2, 4), 6, 1.5);
+    }
+
+    /**
+     * Whoever comes to where a leap lands is seen late in the player's own game, so it may land on
+     * another side of them there. Many times and places, so that not rounding decides the side.
+     */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 3000)
+    public void aLeapThatLandsElsewhereInTheirGameIsPutRight(GameTestHelper helper) {
+        floor(helper);
+        List<String> wrong = new ArrayList<>();
+        int start = 1;
+        for (int delay : new int[] {2, 4}) {
+            for (int comes = 4; comes <= 10; comes++) {
+                for (double aside : new double[] {-0.04, 0.04, 0.1, 0.18}) {
+                    int when = comes;
+                    helper.runAfterDelay(start, () -> elsewhere(helper, delay, when, aside, wrong));
+                    start += 52;
+                }
+            }
+        }
+        helper.runAfterDelay(
+                start,
+                () -> {
+                    helper.assertTrue(wrong.isEmpty(), wrong.size() + " wrong: " + wrong);
+                    helper.succeed();
+                });
+    }
+
+    private static void elsewhere(
+            GameTestHelper helper, int delay, int comes, double aside, List<String> wrong) {
+        Mob husk = helper.spawnWithNoFreeWill(EntityType.HUSK, new Vec3(1.5 + aside, 2, 4));
+        husk.setNoAi(true);
+        husk.setSilent(true);
+        double stops = helper.absoluteVec(START).x - 0.05;
+        Line line = new Line(helper, START, delay, false, Line.phrase(tick -> Vec3.ZERO));
+        line.leaps = true;
+        line.others = List.of(husk);
+        int[] tick = {0};
+        line.world =
+                () -> {
+                    if (++tick[0] >= comes && husk.getX() < stops) {
+                        husk.setPos(husk.getX() + 0.25, husk.getY(), husk.getZ());
+                    }
+                };
+        helper.runAfterDelay(
+                50,
+                () -> {
+                    line.close();
+                    husk.discard();
+                    if (line.apart() >= 0.12 || line.teleports > 0) {
+                        wrong.add(
+                                String.format(
+                                        Locale.ROOT,
+                                        "delay %d, comes %d, aside %.2f: %.2f apart, %d put back",
+                                        delay,
+                                        comes,
+                                        aside,
+                                        line.apart(),
+                                        line.teleports));
+                    }
+                });
     }
 }
