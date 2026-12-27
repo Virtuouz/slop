@@ -8,8 +8,9 @@ computer, or one without a graphics card, makes no difference.
 |---|---|
 | `film.py` | For working on an animation: one move from three sides, and beside an older version. `docs/animation.md` explains it, once #278 is in |
 | `wiki.py` | For the wiki: every attack and ability once, with a target, in a place that suits it |
+| `castle.py` | For places of the POI engine made of parts: the plain test castle in the Nether, on a hill and in the End, from outside, above and cut open. Its head says how |
 
-Both need a screen (or Xvfb) and ffmpeg. If they aren't found by themselves, name them in `DISPLAY` and
+They need a screen (or Xvfb), the first two ffmpeg as well. If they aren't found by themselves, name them in `DISPLAY` and
 `FFMPEG`. `SLOP_GRADLE` is another command for Gradle.
 
 ## Morwenna, Eclipsed
