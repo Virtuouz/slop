@@ -80,8 +80,7 @@ public final class WayGameTest implements FabricGameTest {
                 Item place = PLACES.get(recipe.value().getType());
                 boolean byHand = recipe.value().canCraftInDimensions(2, 2);
                 if (place == null
-                        || !have.contains(place)
-                                && !(place == Items.CRAFTING_TABLE && byHand)) {
+                        || !have.contains(place) && !(place == Items.CRAFTING_TABLE && byHand)) {
                     continue;
                 }
                 List<Ingredient> needed =

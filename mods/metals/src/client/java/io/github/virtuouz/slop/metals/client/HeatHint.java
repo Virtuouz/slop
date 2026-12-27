@@ -39,7 +39,8 @@ public final class HeatHint {
             float scale = Math.min(1, (float) WIDTH / width);
             graphics.pose().pushPose();
             graphics.pose()
-                    .translate(left + RIGHT - width * scale, top + TOP + 10 * i + 4 * (1 - scale), 0);
+                    .translate(
+                            left + RIGHT - width * scale, top + TOP + 10 * i + 4 * (1 - scale), 0);
             graphics.pose().scale(scale, scale, 1);
             graphics.drawString(font, lines.get(i), 0, 0, COLOR, false);
             graphics.pose().popPose();

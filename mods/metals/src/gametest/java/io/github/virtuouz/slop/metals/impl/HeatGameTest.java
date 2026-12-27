@@ -49,11 +49,7 @@ public final class HeatGameTest implements FabricGameTest {
     private static final int RESULT = 2;
 
     private static final List<Block> FURNACES =
-            List.of(
-                    Blocks.FURNACE,
-                    Blocks.SMOKER,
-                    Blocks.BLAST_FURNACE,
-                    NetherFiredFurnace.BLOCK);
+            List.of(Blocks.FURNACE, Blocks.SMOKER, Blocks.BLAST_FURNACE, NetherFiredFurnace.BLOCK);
 
     /** What each of {@link #FURNACES} makes of it in how many ticks, or which one it asks for. */
     private static final Map<String, List<String>> MELTS = new LinkedHashMap<>();
@@ -62,7 +58,8 @@ public final class HeatGameTest implements FabricGameTest {
         String nothing = "";
         String blast = "needs minecraft:blast_furnace";
         String nether = "needs slop_metals:nether_fired_furnace";
-        for (String metal : List.of("minecraft:%siron", "minecraft:%scopper", "slop_metals:%stin")) {
+        for (String metal :
+                List.of("minecraft:%siron", "minecraft:%scopper", "slop_metals:%stin")) {
             String slow = metal.formatted("") + "_ingot 200";
             String fast = metal.formatted("") + "_ingot 100";
             MELTS.put(metal.formatted("raw_"), List.of(slow, nothing, fast, fast));
@@ -81,7 +78,11 @@ public final class HeatGameTest implements FabricGameTest {
                 List.of(nether, nether, nether, "minecraft:netherite_scrap 200"));
         MELTS.put(
                 "minecraft:beef",
-                List.of("minecraft:cooked_beef 200", "minecraft:cooked_beef 100", nothing, nothing));
+                List.of(
+                        "minecraft:cooked_beef 200",
+                        "minecraft:cooked_beef 100",
+                        nothing,
+                        nothing));
         MELTS.put(
                 "minecraft:cobblestone", List.of("minecraft:stone 200", nothing, nothing, nothing));
         MELTS.put("minecraft:stick", List.of(nothing, nothing, nothing, nothing));
@@ -165,14 +166,17 @@ public final class HeatGameTest implements FabricGameTest {
     /** The recipes as they would be after a reload with these settings. */
     private static RecipeManager recipes(GameTestHelper helper, MetalsConfig config) {
         RecipeManager recipes = new RecipeManager(helper.getLevel().registryAccess());
-        ChainGameTest.with(config, () -> recipes.reload(
-                        CompletableFuture::completedFuture,
-                        helper.getLevel().getServer().getResourceManager(),
-                        InactiveProfiler.INSTANCE,
-                        InactiveProfiler.INSTANCE,
-                        Runnable::run,
-                        Runnable::run)
-                .join());
+        ChainGameTest.with(
+                config,
+                () ->
+                        recipes.reload(
+                                        CompletableFuture::completedFuture,
+                                        helper.getLevel().getServer().getResourceManager(),
+                                        InactiveProfiler.INSTANCE,
+                                        InactiveProfiler.INSTANCE,
+                                        Runnable::run,
+                                        Runnable::run)
+                                .join());
         return recipes;
     }
 
@@ -203,10 +207,8 @@ public final class HeatGameTest implements FabricGameTest {
         expected.put("minecraft:netherite_scrap_from_blasting", "minecraft:blasting 100");
         expected.put(
                 "slop_metals:bronze_ingot_from_smelting_bronze_blend", "minecraft:smelting 200");
-        expected.put(
-                "slop_metals:steel_ingot_from_smelting_steel_blend", "minecraft:smelting 200");
-        expected.put(
-                "slop_metals:steel_ingot_from_blasting_steel_blend", "minecraft:blasting 100");
+        expected.put("slop_metals:steel_ingot_from_smelting_steel_blend", "minecraft:smelting 200");
+        expected.put("slop_metals:steel_ingot_from_blasting_steel_blend", "minecraft:blasting 100");
         for (String from : List.of("raw_silver", "silver_ore", "deepslate_silver_ore")) {
             expected.put(
                     "slop_metals:silver_ingot_from_smelting_" + from, "minecraft:smelting 200");
@@ -351,13 +353,15 @@ public final class HeatGameTest implements FabricGameTest {
         hopper(helper, PLACE.below(), Direction.DOWN);
         hopper(helper, PLACE.above(), Direction.DOWN, new ItemStack(Items.ANCIENT_DEBRIS, 2));
         hopper(helper, PLACE.east(), Direction.WEST, new ItemStack(Items.COAL, 2));
-        helper.runAfterDelay(150, () -> {
-            helper.assertValueEqual(
-                    inside(helper, PLACE),
-                    Map.of("minecraft:ancient_debris", 2, "minecraft:coal", 2),
-                    "in the furnace");
-            helper.succeed();
-        });
+        helper.runAfterDelay(
+                150,
+                () -> {
+                    helper.assertValueEqual(
+                            inside(helper, PLACE),
+                            Map.of("minecraft:ancient_debris", 2, "minecraft:coal", 2),
+                            "in the furnace");
+                    helper.succeed();
+                });
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
@@ -368,8 +372,7 @@ public final class HeatGameTest implements FabricGameTest {
             furnace.setItem(INPUT, new ItemStack(Items.ANCIENT_DEBRIS, count));
             BlockState state = helper.getBlockState(PLACE);
             helper.assertTrue(state.hasAnalogOutputSignal(), "It has a signal");
-            signals.add(
-                    state.getAnalogOutputSignal(helper.getLevel(), helper.absolutePos(PLACE)));
+            signals.add(state.getAnalogOutputSignal(helper.getLevel(), helper.absolutePos(PLACE)));
         }
         helper.assertValueEqual(signals, List.of(0, 1, 5), "signals");
         furnace.clearContent();
@@ -453,7 +456,9 @@ public final class HeatGameTest implements FabricGameTest {
                 "on the ground");
         int experience = 0;
         for (var orb : helper.getLevel().getEntitiesOfClass(ExperienceOrb.class, around)) {
-            experience += orb.getValue();
+            // Equal ones lie together in one.
+            CompoundTag orbs = orb.saveWithoutId(new CompoundTag());
+            experience += orbs.getInt("Value") * orbs.getInt("Count");
             orb.discard();
         }
         helper.assertValueEqual(experience, 2, "experience");

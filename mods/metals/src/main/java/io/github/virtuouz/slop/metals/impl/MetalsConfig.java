@@ -5,8 +5,8 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.virtuouz.slop.core.api.config.Settings;
 
 /**
- * {@code config/slop_metals.json}. The chain itself is data, see {@link Metal}, and so is what melts
- * where, see {@link Heat}.
+ * {@code config/slop_metals.json}. The chain itself is data, see {@link Metal}, and so is what
+ * melts where, see {@link Heat}.
  *
  * @param pickaxeGates whether each pickaxe opens the next material
  * @param heatGates whether some metals need a hotter furnace; it chooses recipes, so it counts from
