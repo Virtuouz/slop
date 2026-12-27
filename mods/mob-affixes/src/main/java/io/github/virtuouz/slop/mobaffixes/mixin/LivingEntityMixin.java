@@ -17,14 +17,30 @@ import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.world.entity.monster.Creeper;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Constant;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyConstant;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(LivingEntity.class)
 abstract class LivingEntityMixin {
+    /** Allow the last breath and the two ticks blending into it before vanilla removes the body. */
+    @ModifyConstant(method = "tickDeath", constant = @Constant(intValue = 20))
+    private int slop_mob_affixes$lastBreath(int ticks) {
+        if ((Object) this instanceof Creeper creeper && !creeper.level().isClientSide()) {
+            return switch (AffixedMobs.get(creeper).tier()) {
+                case NETHERITE -> 70;
+                case NETHER_STAR -> 82;
+                default -> ticks;
+            };
+        }
+        return ticks;
+    }
+
     /**
      * A hitbox of its own, set for the mob's tier. See {@code Sizes}. What rides it keeps its seat,
      * which is where players' games put it too.

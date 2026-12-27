@@ -573,6 +573,7 @@
           "fissure_radius": 2.1,
           "fissure_range": 22.96,
           "headbutt_reach": 1.91,
+          "headbutt_windup_seconds": 0.9,
           "magma_breath_range": 11.48,
           "pulse_windup_seconds": 1.7
         },
@@ -583,6 +584,7 @@
           "fissure_radius": 3.35,
           "fissure_range": 36.52,
           "headbutt_reach": 3.04,
+          "headbutt_windup_seconds": 1.1,
           "magma_breath_range": 18.26,
           "magma_breath_windup_seconds": 1.85,
           "pulse_windup_seconds": 1.7

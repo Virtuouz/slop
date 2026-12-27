@@ -31,6 +31,15 @@ record LookSpec(
         Map<String, String> standIns,
         Map<String, Anchor> anchors) {
 
+    boolean creeperBoss() {
+        return switch (model.getPath()) {
+            case "geo/look/creeper/creeper_netherite.geo.json",
+                    "geo/look/creeper/creeper_nether_star.geo.json" ->
+                    true;
+            default -> false;
+        };
+    }
+
     record Part(List<String> show, List<String> hide) {}
 
     record Tracking(String bone, float range, float yaw, float pitch) {}

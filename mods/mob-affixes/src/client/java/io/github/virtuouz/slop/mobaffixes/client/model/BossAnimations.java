@@ -63,7 +63,9 @@ final class BossAnimations implements GeoReplacedEntity {
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
         controllers.add(new Body(this));
-        controllers.add(new AnimationController<>(this, "hurt", BLEND_TICKS, this::hurt));
+        if (!look.creeperBoss()) {
+            controllers.add(new AnimationController<>(this, "hurt", BLEND_TICKS, this::hurt));
+        }
         MobStates.register(controllers, this, look, model);
     }
 
@@ -118,11 +120,21 @@ final class BossAnimations implements GeoReplacedEntity {
         }
 
         /** Keeps the move's strike on the server's tick. */
-        private void time(AnimationState<BossAnimations> state, Entity entity, float strikeAt) {
+        private void time(
+                AnimationState<BossAnimations> state,
+                Entity entity,
+                float strikeAt,
+                boolean fixedRecovery) {
             double strike = strikeAt * 20;
             float passed = VisibleBosses.passed(entity, state.getPartialTick());
             // Changed wind-up times stretch the animation, so the strike still fits the damage.
-            moveSpeed = strike / VisibleBosses.windUpTicks(entity);
+            int warning = VisibleBosses.windUpTicks(entity);
+            moveSpeed = strike / warning;
+            // A longer warning must not also stretch the volley or cut the recovery short.
+            if (fixedRecovery && passed >= warning) {
+                passed += (float) (strike - warning);
+                moveSpeed = 1;
+            }
             moveOffset = passed - state.getAnimationTick();
             if (!moving) {
                 blended = !down && MoveClock.blends(passed, moveSpeed, strike, BLEND_TICKS);
@@ -180,19 +192,46 @@ final class BossAnimations implements GeoReplacedEntity {
         }
         RawAnimation move = pose == null ? null : moves.get(pose.move());
         if (move != null && model.has(this, pose.move())) {
-            if (pose.serial() != body.lastSerial) {
+            // Reloading a creeper's data can reuse the serial while the old move is still playing.
+            if (pose.serial() != body.lastSerial
+                    || look.creeperBoss() && !move.equals(body.getCurrentRawAnimation())) {
                 body.lastSerial = pose.serial();
                 body.moving = false;
                 state.getController().forceAnimationReset();
             }
-            body.time(state, entity, look.strikes().get(pose.move()));
+            boolean fixedRecovery =
+                    look.creeperBoss()
+                            && switch (pose.move()) {
+                                case "headbutt", "ember_spit", "enrage", "relight", "pulse" -> true;
+                                default -> false;
+                            };
+            body.time(state, entity, look.strikes().get(pose.move()), fixedRecovery);
             return state.setAndContinue(move);
         }
         body.moving = false;
         String loop = pose == null ? "" : pose.loop();
+        // A spent creeper breathes in place until its feet have ground to cover.
+        if (look.creeperBoss()
+                && loop.equals("burnout")
+                && entity != null
+                && model.has(this, "crawl")
+                && Math.hypot(entity.getX() - entity.xOld, entity.getZ() - entity.zOld) > 0.005) {
+            loop = "crawl";
+            body.follow(state, look, loop, entity);
+        }
         if (!loop.isEmpty() && model.has(this, loop)) {
             return state.setAndContinue(
                     loops.computeIfAbsent(loop, name -> RawAnimation.begin().thenLoop(name)));
+        }
+        // Their shrug moves the legs too. Let it finish after the flash, unless a move takes over.
+        if (look.creeperBoss()
+                && entity instanceof LivingEntity living
+                && !state.isMoving()
+                && (living.hurtTime > 0
+                        || HURT.equals(body.getCurrentRawAnimation())
+                                && !body.hasAnimationFinished())
+                && model.has(this, "hurt")) {
+            return state.setAndContinue(HURT);
         }
         RawAnimation doing = MobStates.doing(entity, state.isMoving(), this, look, model);
         if (doing != null) {

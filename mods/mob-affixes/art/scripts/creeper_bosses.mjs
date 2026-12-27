@@ -5,13 +5,21 @@ import{Model,tooth}from'./kit.mjs';
 import{strut,knuckle,lumps as clots,embers,tongue,tongueSkin}from'./boss_kit.mjs';
 import{rim,bank,face,ground,writeLook,soot,fire}from'./creeper_lib.mjs';
 import{crust,grain,banded,furnace}from'./creeper_boss_skin.mjs';
+import {strikes,crawlSpeed} from './creeper_pressure.mjs';
 import{animate,SPEEDS}from'./creeper_boss_anims.mjs';
 const hide=rim(crust([46,41,42],{ember:.012,ash:.05}),.14,0),coldSlag=rim(crust([51,46,46],{size:7,ash:.1,ember:.006}),.15,0),
  iron=rim(banded([52,48,51]),.15,0),relic=rim(grain([90,80,71],[50,43,40]),.12,0);
 function make(id,seed){const m=new Model(id,512,id.endsWith('star')?512:256,seed);m.bone('root',null,[0,0,0]);return m}
 const lumps=(m,bone,from,size,n,s,seed)=>clots(m,bone,from,size,n,s,seed,[coldSlag,iron]);
 /** The low fire that burns out of a chimney even at rest. It goes out when the boss is Burnt Out. */
-function plume(m,n,x,y,z,s,h){tongue(m,'torso',`fire_rest_${n}`,[x+s/2,y+h-2,z+s/2].map(Math.round),[Math.max(3,Math.min(5,s)),Math.min(15,Math.round(s*1.6)+3)])}
+function plume(m,n,x,y,z,s,h,o){
+ const name='fire_rest_'+n,foot=[x+s/2,y+h-2,z+s/2].map(Math.round);
+ tongue(m,'torso',name,foot,[Math.max(3,Math.min(5,s)),Math.min(15,Math.round(s*1.6)+3)]);
+ // The chimney leans about its base. Move the flame to the mouth without shifting the bone.
+ const [a,,c]=o.rot.map(v=>v*Math.PI/180),up=(h-1)*Math.cos(a);
+ const v=[-up*Math.sin(c),up*Math.cos(c),(h-1)*Math.sin(a)];
+ (m.vents??={})[name]=o.pivot.map((p,i)=>p+v[i]-foot[i]);
+}
 /** The warning fire, in three stages. stages: per stage [x, y, z, width, height] per tongue. */
 function blaze(m,stages){stages.forEach((spots,i)=>{const stage='warn_fire_'+(i+1);m.bone(stage,'torso',spots[0].slice(0,3));
   spots.forEach(([x,y,z,w,h],j)=>tongue(m,stage,`fire_${i+1}_${j}`,[x,y,z],[w,h]))})}
@@ -148,7 +156,7 @@ export function settings(star){
  const n=star?4:3,
   warn=[['warn_mouth','warn_jaw','warn_fire_1'],['warn_ribs','warn_fire_2'],['warn_fire_3']],
   fuse=[['warn_core','warn_fire_1'],['warn_ribs','warn_fire_2'],['warn_fire_3','warn_mouth','warn_jaw']];
- return{size:star?3.5:2.2,shadow:star?3.2:2,speeds:{walk:SPEEDS[+star]},strikes:{cataclysm:2,pulse:1.5,magma_breath:1.5,fissure:1.5,lunge:1.5,ember_spit:1,headbutt:.5,enrage:1,relight:1.25,spawn:2.5},
+ return{size:star?3.5:2.2,shadow:star?3.2:2,speeds:{walk:SPEEDS[+star],crawl:crawlSpeed},strikes:{cataclysm:2,magma_breath:1.5,fissure:1.5,lunge:1.5,ember_spit:1,...strikes(star),enrage:1,relight:1.25,spawn:2.5},
   warnings:{default:low(warn),fuse,cataclysm:fuse,pulse:fuse,enrage:fuse,
   // a blow and the catching of its fire aren't made of fire
   headbutt:[['warn_mouth','warn_jaw']],relight:low(fuse),spawn:[[],['warn_mouth','warn_jaw'],['warn_fire_1','warn_fire_2']]},parts:{playing_burnout:{hide:[...Array(n)].map((_,i)=>'fire_rest_'+(i+1))}}};

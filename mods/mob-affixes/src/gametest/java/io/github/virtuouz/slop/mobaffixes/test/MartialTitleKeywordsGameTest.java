@@ -140,6 +140,73 @@ public final class MartialTitleKeywordsGameTest implements FabricGameTest {
                 });
     }
 
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 270)
+    public void bothCreepersFinishEachBlowBeforeResting(GameTestHelper helper) {
+        Creeper blood = creeper(helper, BOSS_HEIGHT, Tier.NETHERITE, Keywords.WALKING_CATACLYSM);
+        Creeper world = creeper(helper, PULSE_HEIGHT, Tier.NETHER_STAR, Keywords.WALKING_CATACLYSM);
+        blood.setNoGravity(true);
+        world.setNoGravity(true);
+        checkMove(helper, blood, "headbutt", 60, 18, 20);
+        checkMove(helper, world, "headbutt", 60, 22, 24);
+        checkMove(helper, blood, "enrage", 120, 20, 22);
+        checkMove(helper, world, "enrage", 120, 20, 28);
+        checkMove(helper, blood, "ember_spit", 180, 20, 28);
+        checkMove(helper, world, "ember_spit", 180, 20, 32);
+        helper.runAtTickTime(
+                240,
+                () -> {
+                    blood.discard();
+                    world.discard();
+                    helper.succeed();
+                });
+    }
+
+    private static void checkMove(
+            GameTestHelper helper, Creeper boss, String name, int start, int warning, int tail) {
+        helper.runAtTickTime(
+                start,
+                () -> {
+                    helper.assertTrue(Behaviors.startMove(boss, name), name);
+                    BossPoses.Pose pose = BossPoses.pose(boss, Keywords.WALKING_CATACLYSM);
+                    same(helper, warning, pose.strikeIn(), name + " strike");
+                    same(helper, warning, pose.windUp(), name + " warning");
+                });
+        int end = start + warning + tail;
+        helper.runAtTickTime(
+                end - 1, () -> helper.assertTrue(Behaviors.isAttacking(boss), name + " recovery"));
+        helper.runAtTickTime(
+                end + 1, () -> helper.assertTrue(!Behaviors.isAttacking(boss), name + " finished"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 110)
+    public void onlyGiantCreepersStayForTheirLastBreath(GameTestHelper helper) {
+        Creeper ordinary = helper.spawnWithNoFreeWill(EntityType.CREEPER, POS);
+        Creeper blood = creeper(helper, BOSS_HEIGHT, Tier.NETHERITE, Keywords.WALKING_CATACLYSM);
+        Creeper world = creeper(helper, PULSE_HEIGHT, Tier.NETHER_STAR, Keywords.WALKING_CATACLYSM);
+        helper.runAtTickTime(
+                2,
+                () -> {
+                    ordinary.kill();
+                    blood.kill();
+                    world.kill();
+                });
+        helper.runAtTickTime(24, () -> helper.assertTrue(ordinary.isRemoved(), "ordinary death"));
+        helper.runAtTickTime(
+                70, () -> helper.assertTrue(!blood.isRemoved(), "Behemoth still falling"));
+        helper.runAtTickTime(
+                82,
+                () -> {
+                    helper.assertTrue(blood.isRemoved(), "Behemoth gone");
+                    helper.assertTrue(!world.isRemoved(), "World-Ender still falling");
+                });
+        helper.runAtTickTime(
+                86,
+                () -> {
+                    helper.assertTrue(world.isRemoved(), "World-Ender gone");
+                    helper.succeed();
+                });
+    }
+
     /** The main blast and two pulses, each with its own warning. */
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200)
     public void enragedCataclysmPulsesTwice(GameTestHelper helper) {
@@ -190,7 +257,7 @@ public final class MartialTitleKeywordsGameTest implements FabricGameTest {
         float full = cow.getHealth();
         helper.runAtTickTime(2, () -> boss.setTarget(cow));
         helper.runAtTickTime(
-                9,
+                19,
                 () -> {
                     BossPoses.Pose pose = BossPoses.pose(boss, Keywords.WALKING_CATACLYSM);
                     same(helper, "headbutt", pose.move(), "animation");
@@ -198,23 +265,23 @@ public final class MartialTitleKeywordsGameTest implements FabricGameTest {
                     near(helper, full, cow.getHealth(), "no damage before the strike");
                 });
         helper.runAtTickTime(
-                16,
+                22,
                 () -> {
                     near(helper, full - 30, cow.getHealth(), "one melee hit");
                     helper.assertTrue(cow.hasEffect(MobEffects.POISON), "Venomous too");
                     cow.removeAllEffects();
                     cow.setHealth(full);
                 });
-        // The second one is dodged: 10 + 9 ticks of the first, then a second of rest.
+        // The second one is dodged: 18 + 20 ticks of the first, then a second of rest.
         helper.onEachTick(() -> {
-            if (helper.getTick() > 25 && Behaviors.isAttacking(boss)) {
+            if (helper.getTick() > 50 && Behaviors.isAttacking(boss)) {
                 cow.setPos(cow.getX(), cow.getY(), helper.absolutePos(POS).getZ() + 3.9);
             }
         });
         helper.runAtTickTime(
-                30, () -> helper.assertTrue(!Behaviors.isAttacking(boss), "a second between"));
+                50, () -> helper.assertTrue(!Behaviors.isAttacking(boss), "a second between"));
         helper.runAtTickTime(
-                65,
+                87,
                 () -> {
                     helper.assertTrue(cow.getZ() > helper.absolutePos(POS).getZ() + 3, "moved");
                     near(helper, full, cow.getHealth(), "dodged");
