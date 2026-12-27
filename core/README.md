@@ -392,6 +392,9 @@ For items that are vanilla's or another mod's, there is more:
   commands for it share.
 - `LootRequests.addTo` adds items to what other mods ask for, such as a boss's reward.
 - `SyncedSettings` (`api.config`) sends the settings that tooltips need to players.
+- A held item model can implement `BladeModel` (`api.combat`). Its optional outline gives the grip
+  from the center of the picture, the length from there to the tip, and points along the back of
+  the blade, all in widths of the picture. Slop Combat uses them to rest the blade on the ground.
 - `ArmorWeight.provide` (`api.combat`) tells the combat engine what a player's armor changes about
   rolls, stamina, blocks and knockback. Without the engine nobody asks.
 - `WeaponGuard.provide` (`api.combat`) does the same for what a single weapon changes about blocks.
@@ -518,6 +521,10 @@ MayMove.rule(MY_ID, request -> inMyArena(request.player()) ? Optional.of(WHY) : 
 `by` says what wants to move them and `to` where to, if that is known, so a rule can allow some and
 refuse others. A rule that fails counts as a no. Whoever is `Held` is never moved. Walking, rolling,
 ender pearls and chorus fruit don't ask. With Slop Bosses, nobody in the fight of a boss may be moved.
+
+For mobs it is `Immovable.is(mob)`: bosses and whatever belongs to a boss's fight are never thrown, pulled or
+held. Name your own in the tag `slop_core:immovable` of entity types. `Effects.hold` asks by itself and slows
+them instead.
 
 ### One jump, one use
 

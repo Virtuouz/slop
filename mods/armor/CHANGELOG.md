@@ -1,5 +1,9 @@
 # Unreleased
 
+- The pull where an ender pearl lands (Celophane's trim) leaves alone what belongs to a boss's fight, like the
+  boss itself. Needs Slop Core 0.35.0.
+- Armor has no tier anymore. Pieces that protect better than netherite are still found, and the tooltip says by
+  how much. Armor you have protects as before.
 - Fire moves. The lamp on the armor workbench has a real flame that flickers and shines at night, the embers in
   the bones of Dead King's Embrace breathe, and so does the one in Old Grudge, in the slot and on
   armor. Needs Slop Core 0.35.0.

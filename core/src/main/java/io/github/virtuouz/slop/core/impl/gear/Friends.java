@@ -6,7 +6,7 @@ import java.util.UUID;
 import net.minecraft.server.level.ServerPlayer;
 
 /** Which players help each other: those of one team, and without teams all who don't fight. */
-final class Friends {
+public final class Friends {
     private static final int QUARREL = 20 * 60;
 
     // When two players last hurt each other.
@@ -23,7 +23,7 @@ final class Friends {
         }
     }
 
-    static boolean are(ServerPlayer a, ServerPlayer b) {
+    public static boolean are(ServerPlayer a, ServerPlayer b) {
         if (a == b) {
             return false;
         }
