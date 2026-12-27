@@ -11,6 +11,9 @@
   struck enemy no longer fly apart.
 - The groundwork for new attacks: moves as files, with blade paths that the server follows. No weapon uses
   them yet, and fights are as before. Server and players need the same version. Needs Slop Core 0.47.0.
+- Such moves leave the same trails by rarity as swings, along the exact way of the blade, and a thrust a
+  thin streak off its point. Their hits spark where the blade met the enemy. The settings are the same.
+- An enemy that is hit again while it still recoils bends on from there instead of jumping back first.
 - Movesets and pairs can name such moves for a tap and for holding, with the new optional field `moves`.
   Files without it work as before.
 

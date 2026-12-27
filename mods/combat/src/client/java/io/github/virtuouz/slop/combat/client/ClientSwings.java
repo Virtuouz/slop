@@ -175,15 +175,19 @@ final class ClientSwings {
         ClientImpacts.register();
         ClientPlayNetworking.registerGlobalReceiver(
                 ImpactMessage.TYPE,
-                (hit, context) -> {
-                    boolean first =
-                            context.player().getId() == hit.attacker()
-                                    && swings.last != null
-                                    && swings.last.number == hit.number()
-                                    && swings.confirmed != hit.number();
-                    if (first) swings.confirmed = hit.number();
-                    ClientImpacts.receive(context.client(), hit, first);
-                });
+                (hit, context) ->
+                        ClientImpacts.receive(
+                                context.client(),
+                                hit,
+                                () -> {
+                                    boolean first =
+                                            context.player().getId() == hit.attacker()
+                                                    && swings.last != null
+                                                    && swings.last.number == hit.number()
+                                                    && swings.confirmed != hit.number();
+                                    if (first) swings.confirmed = hit.number();
+                                    return first;
+                                }));
         return swings;
     }
 

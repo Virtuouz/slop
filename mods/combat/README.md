@@ -301,6 +301,14 @@ pose are rounded off. Only the sixteen closest players in front of the camera an
 leave trails. Beyond twelve blocks the strokes merge into one band and there are fewer sparks.
 Beyond 32 there are none.
 
+The moves of the new engine use the same styles and settings, but their trails follow the blade path
+that the server strikes with, at least 32 places a turn, at any frame rate. They stay open however
+long a weapon spins, go on from one attack to the next, and fade by themselves after a move ends or is
+called off. A thrust, which moves the edge along itself, leaves a thin streak off the point instead,
+with one or two finer lines beside it from Epic on. A thrown weapon trails along its own way, fainter
+while it can't hurt. Sparks fly from the exact place of the hit. The weapon is held at the first hit of
+an attack, and again at a last blow that interrupts.
+
 A resource pack can replace `assets/slop_combat/textures/trail/metal.png`, `bone.png` and
 `arcane.png`. Time runs from the left to the right, the tip along the top.
 
