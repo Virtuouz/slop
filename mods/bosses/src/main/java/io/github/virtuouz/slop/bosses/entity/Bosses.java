@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.bosses.entity;
 
 import io.github.virtuouz.slop.bosses.SlopBosses;
+import io.github.virtuouz.slop.bosses.aveline.AvelineBehavior;
 import io.github.virtuouz.slop.bosses.beast.BeastBehavior;
 import io.github.virtuouz.slop.bosses.celophane.CelophaneFight;
 import io.github.virtuouz.slop.bosses.config.BossConfig;
@@ -77,22 +78,18 @@ public final class Bosses {
                                     8,
                                     // In the last stage the banner stands this high over her.
                                     8.5F,
-                                    // Standing it is inside her own box.
-                                    List.of(new PartSpec("head", 0, 2.95, 0, 0.7F, 0.7F)),
+                                    // As she stands at first. AvelineBoxes takes them along.
+                                    List.of(
+                                            new PartSpec("head", 0, 2.68, 0, 0.5F, 0.92F),
+                                            new PartSpec("torso", 0, 1.58, 0, 0.78F, 1.28F),
+                                            new PartSpec("claw", 0, 1.58, 0, 0.78F, 1.28F)),
                                     Map.of("", AVELINE),
                                     1.5F,
                                     // Four ticks to blend and sixteen to kneel or stand.
-                                    new WeakPose(
-                                            List.of(
-                                                    new PartSpec(
-                                                            "head", -0.13, 1.84, 0.5, 0.7F, 0.7F)),
-                                            false,
-                                            20,
-                                            20,
-                                            2.8F),
+                                    new WeakPose(List.of(), false, 20, 20, 2.8F),
                                     0,
                                     BossConfig.Numbers::aveline,
-                                    BossBehavior::new)
+                                    AvelineBehavior::new)
                             // She ends kneeling: no puff covers her.
                             .withOwnDeath()
                             .withEgg(0x3c2c3c, 0xf08428),

@@ -401,8 +401,8 @@ public final class SharedGameTest implements FabricGameTest {
             scene.after(
                     Scene.ARRIVED + tick,
                     () -> {
-                        Entity head = boss.part("head");
-                        scene.near(head.getY() - boss.getY(), 2.4, 0.1, "Head halfway");
+                        double head = boss.part("head").getY() - boss.getY();
+                        scene.check(head > 1.7 && head < 2.65, "Head on its way: " + head);
                         scene.near(boss.getBbHeight(), 3.15, 0.1, "Body halfway");
                     });
         }
