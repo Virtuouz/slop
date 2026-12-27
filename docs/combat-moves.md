@@ -370,17 +370,55 @@ Steered last blow, in blocks: forward 0.5, back 0.7, left 0.7, right 0.7.
 
 | | Move | Stands for | Hit / end | Step | How |
 |---|---|---|---|---|---|
-| Heavy | **Deep thrust with a long step** | - | 7 / 45 | 1.5 right | Held: hilt at the shoulder, pommel braced. Let go: the rear leg drives everything behind the point. Turn it out low right and let it drag. |
+| Heavy | **Front flip slam** | - | 16 / 45 | 2.6 both | Held: a deep crouch, chest on the knee, the blade dragged as far out behind as the arms go. Let go: the blade starts alone, comes up from behind and over the head, and takes the body with it. The body tucks and goes over the hilt while the blade passes under it. Both feet land together, the blade a tick later, knees deep. It lies in the ground for 14 ticks. Then the body rises, walks round it and drags it low behind the right side. |
 | Out of a sprint | **Dragged up** | click 1 | 8 / 31 | 1.1 right | The blade ploughs behind the run. Brake wide on the right, it swings past the body. |
-| Out of a jump | **Falling smash** | click 4 | 8 / 34 | 0.3 both | Blade behind the back in the air. The feet land, the knees fold, then the blade. |
+| Out of a jump | **Falling cleave** | click 4 | 8 / 34 | 0.3 left | In the air the body is wound up to the right, the blade high behind the right shoulder. Land, left foot ahead, and unwind: it falls slantwise through the front, never sticks, and runs on round the back into the drag. |
 | After a roll | **Rising horizontal** | click 2 | 9 / 39 | 0.5 right | The roll leaves the blade behind on the left. Stand up and let it follow. The whirlwind comes next. |
 | After a perfect block | **Yield and whirl** | click 3 | 8 / 20 | 0.5 left | Give way with the blow, turn with it, and come out of the other side as the whirlwind. |
+
+| Front flip slam | Tick | |
+|---|---|---|
+| Let go | 0 | out of the deep crouch |
+| Last moment to roll | 3 | the blade is coming up behind, the feet still stand |
+| Take-off | 5 | both feet |
+| First pass cuts | 5.4 to 7 | damage 0.3 |
+| Top | 10 | 1.2 blocks up, body upside down |
+| Feet land | 15 | 2.6 blocks ahead |
+| **Blade in the ground** | **16** | damage 1.7, its end 5.4 blocks from the start |
+| Blade comes out | 30 | it has rested 14 ticks |
+| Free again | 45 | blade low behind the right side |
 
 Steered last blow, in blocks: forward 2, back 2, left 2, right 2.
 <!-- /numbers:ultra_greatsword -->
 
+**The heavy attack: a front flip slam.** The mass is in the blade. It starts first, and the body only hangs on to it.
+
+- **The weight shows at the top.** For two ticks, just before it, the blade hangs nearly still under the body, its end just over the ground, and the body goes over it as over a pole. The hilt is at the belly, the knees at the chest. With straight arms the blade would plough the ground. Then everything opens at once.
+- **Where it hurts.** Only ahead, and only twice: a light first pass as the blade comes down in front of the leap (0.3), and the slam (1.7). The slam cuts in the last tick alone, from a hand over a creature's head down to the ground. Going up, under the body and behind, the blade hurts nobody, so it has no trail there either. Only the slam interrupts, and it carries all the stagger.
+- **Unlike its neighbours.** In its last quarter the body lies in the air with its back to the ground, and then both feet land side by side. The phrase's overhead smash never leaves the ground, comes out of a whirl and lands on the left foot. The jump attack was too close, so it changed: it now falls slantwise, left foot ahead, and runs on round the back without sticking.
+- **First person.** The view never turns over and never tilts. Held: the hilt low at the right edge. Let go: the blade rises past on the right and is gone over the top. At take-off the view dips a little (not with view bobbing off, as with a roll). The blade flashes down through the middle, hilt and fists pass close under the eye, and for a moment there is only the ground ahead and the height. Then the blade comes down through the middle from above. The hit: one short knock downward, and the blade lies in the picture until it is pulled out to the right.
+- **A roll** counts while it is held and up to tick 3. Then the blade has you: in the air a roll does nothing. As soon as the slam is over, a roll leaves the blade's rest early.
+- **Hit in the air:** the damage counts in full, and the flip goes on. A push moves the landing. Whoever aims at the leaper hits an upright body at the height of the leap, not the turning picture. What stops every move stops this one too: the body turns on forward to its feet, never back, and there is no slam.
+
+| Where | What happens |
+|---|---|
+| Less than 3 blocks of air anywhere on the way | A smash with both feet on the ground: the blade comes up behind, once over the head and down. Same ticks, one blow of 2 damage, 0.6 blocks ahead. A usual room 3 blocks high is enough for the flip |
+| In water or lava, or let go in the air | The same smash |
+| No room ahead, or an enemy close | The flip goes up and over as far as there is room, on the spot if need be. It never lands in somebody. A wall between eyes and victim protects |
+| An edge | As with every step it stops there, and turns over on the spot. It only leaps down where there is ground up to 1.5 blocks lower |
+| Up to 1.5 blocks down | Lands up to 3 ticks later. The blade waits over the head, just before the slam, and the whole attack takes that much longer |
+| Up a slab or one block | Lands up to 3 ticks sooner. The blade makes up for the rest of its way in the first tick on the ground |
+| The ground is gone, or water where it should land | No slam. The body comes upright and falls |
+
+It counts for the full combo as today's heavy attack does: not at all, and it breaks a running one.
+
+**In the engine** it is a move of its own with `least` 1.8, because a leap can't follow a weapon's speed: a faster weapon rests less and leaps the same. Leap and landing are two nodes: `launch` 5, `land` 12 to 18, first pass in the one, slam in the other. Three things don't fit yet:
+- `ways` can't ask for air above. It needs a condition like `low` for the smash on the ground.
+- An early landing starts the second node with the blade ahead of where it was. The picture has to blend that within a tick.
+- A leap must be looked at before take-off for its headroom, and for ground at its end.
+
 **You know it by** two huge slow beats, then the whirl that tumbles into the smash: 18 ticks instead of 40. **First person:** the turn doesn't move the view, the hilt passes.
-**Must not happen:** a dash that looks like quick walking (the body leans flat into it, back foot trailing, no steps); a slow strike; a blade carried instead of dragged; the player waiting for the smash to end before the body moves.
+**Must not happen:** a dash that looks like quick walking (the body leans flat into it, back foot trailing, no steps); a slow strike; a blade carried instead of dragged; the player waiting for the smash to end before the body moves; a flip that looks like an acrobat's jump with a sword in hand.
 **Stays as today:** the bonus for full combos, and the ways of the dash: ahead, back with a small hop, left, right.
 
 ## Spear
@@ -620,6 +658,7 @@ Steered last blow, in blocks: forward 0.9, back 0.8, left 0.8, right 0.8.
 | File | What it is |
 |---|---|
 | `combat-moves/data/<kind>.json` | All numbers and words of a kind. **Change them here only** |
+| `combat-moves/body.py` | Works out the body in a leap, for the drawing and the checks |
 | `combat-moves/draw.py` | Draws the pictures and writes the tables above. Run it after a change |
 | `combat-moves/check.py` | Checks time, damage and heavy attacks against the shipped movesets, the damage of each hand in a pair, the clicks, the steps, that each path passes the front at its hit, never stands still unless it is stuck, and closes into a loop, how alike two rhythms are, that the scythe stays near while it is loose, and that tables and pictures are up to date |
 
@@ -637,6 +676,7 @@ Both need only Python, no packages. In the data:
 | `path` | For each hand: `[tick, side, up, out]`. Side and up in degrees seen from the player, + is the weapon's side; up beyond 90 is over the head to behind. Out is in blocks from the shoulders. Side keeps counting through full turns |
 | `steer` | How far the last blow goes each way |
 | `heavy` | Its ticks begin when the key is let go. `second_hit`: the other hand's |
+| `flight`, `body`, `blows` of a heavy attack | One that leaves the ground. `way`: `[tick, ahead, up]` of the feet. `body`: `[tick, lean, hip over the feet, tuck]`, where 360 degrees of lean are a whole flip and tuck goes to 1. `blows`: when it cuts and for how much |
 | `ways_in` | `instead_of_tap` is the click it stands for; ticks count from its own start |
 
 The final format is made in #469. These files are the script, not that format.

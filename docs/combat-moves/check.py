@@ -9,6 +9,7 @@ import json
 import math
 import sys
 
+from body import ARM, end as flown, feet, pose
 from draw import everything
 from path import HERE, gaps, load, place, tip
 
@@ -82,7 +83,8 @@ def totals(key, k):
         check(near(h["ticks"], heavy["duration"] * 20 / speed), key, "heavy time")
         check(near(h["damage"], heavy_damage), key, "heavy damage")
         check(h["stagger"] == heavy["stagger"], key, "heavy stagger")
-        check(h["hit"] <= heavy["hit_ticks"], key, "the heavy blow lands later than today")
+        # One that leaves the ground takes as long as a leap does.
+        check("flight" in h or h["hit"] <= heavy["hit_ticks"], key, "the heavy blow lands later than today")
     else:
         check(0.98 <= k["damage"] / k["swings"] <= 1.02, key, "damage over time")
         check(near(k["heavy"]["swings"] * 20 / k["speed"], k["heavy"]["ticks"]), key, "heavy time")
@@ -155,6 +157,8 @@ def paths(key, k):
         hand = move.get("hand", "main")
         end = k["ticks"] if name == "heavy" else [
             b for b in k["phrase"] if b["tap"] == move["instead_of_tap"]][-1]["end"]
+        if "flight" in move:
+            leap(key, move)
         gap = math.dist(place(move["path"][-1][1:]), tip(k["path"][hand], end))
         check(gap < 0.25, key, f"{name}: ends {gap:.2f} blocks from where the phrase goes on")
     for b in k["phrase"]:
@@ -164,6 +168,32 @@ def paths(key, k):
             check(free["ahead"] <= 1 and free["to"] - free["from"] <= 12, key, f"{b['name']}: too far or too long out of the hands")
             check(all(math.dist((0, 0, 0), tip(k["path"]["main"], t)) < 3 for t in range(free["from"], free["to"])),
                   key, f"{b['name']}: flies away")
+
+
+def leap(key, h):
+    """A heavy attack through the air: in order, a leap a body can do, and a blade that two arms can hold."""
+    f, blows = h["flight"], h["blows"]
+    order = [0, f["roll_until"], f["launch"], blows[0]["at"][0], blows[0]["at"][1], f["top"], f["land"], h["hit"]]
+    check(order == sorted(order) and h["hit"] + h["hold_after"] < h["ticks"], key, "leap: moments out of order")
+    check(blows[0]["at"][0] - f["roll_until"] >= 2, key, "leap: the engine makes a roll wait for the first pass")
+    check(blows[1]["at"][0] >= f["land"] and blows[1]["at"][1] - blows[1]["at"][0] <= 3, key, "leap: slam cuts in the air")
+    check(near(sum(b["damage"] for b in blows), h["damage"]), key, "leap: the blows' damage isn't the attack's")
+    check(near(feet(h, f["land"])[0], h["step"]["distance"]) and near(feet(h, f["top"])[1], f["up"]), key, "leap: way and step")
+    check(near(feet(h, f["launch"])[1], 0) and near(feet(h, f["land"])[1], 0), key, "leap: feet aren't on the ground")
+    check(f["land_window"][0] <= f["land"] <= f["land_window"][1], key, "leap: lands outside its window")
+    lean = [k[1] for k in h["body"] if k[0] <= h["hit"]]
+    check(330 <= max(lean) - min(lean) <= 420, key, "leap: not one whole flip")
+    air = [k[1] for k in h["body"] if f["launch"] <= k[0] <= h["hit"]]
+    check(air == sorted(air), key, "leap: the body turns back in the air")
+    ticks = [i / 10 for i in range(h["ticks"] * 10)]
+    check(min(flown(h, t)[1] for t in ticks) > -0.02, key, "leap: the blade goes through the ground")
+    # Later it comes round the side, which a view from the side can't tell.
+    check(max(pose(h, t)["arm"] for t in ticks if t <= h["hit"] + h["hold_after"]) <= ARM + 0.05, key, "leap: the arms are too short for the path")
+    check(max(math.dist(flown(h, t), flown(h, t + 0.1)) * 10 for t in ticks) < 3.2, key, "leap: too fast to see")
+    for t in ticks:
+        if any(b["at"][0] <= t <= b["at"][1] for b in blows):
+            z, y, _ = (flown(h, t)[0] - feet(h, t)[0], *flown(h, t))
+            check(z > 0, key, f"leap: cuts behind the body at {t}")
 
 
 def alike(kinds):

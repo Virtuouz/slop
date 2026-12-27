@@ -7,6 +7,7 @@ Only the standard library is needed. Run it after every change in data/, then ch
 import math
 from html import escape
 
+from body import end as flown, feet, pose
 from path import HERE, curve, gaps, load, place, tip
 
 INK, SOFT, FAINT, GRID = "#191919", "#666666", "#b9b9b9", "#e6e6e6"
@@ -207,7 +208,8 @@ def n2(v):
 
 
 def moves(k):
-    every = [m["path"] for m in (k["heavy"], *k["ways_in"].values())] + list(k["path"].values())
+    leaps = "flight" in k["heavy"]
+    every = [m["path"] for m in (*([] if leaps else [k["heavy"]]), *k["ways_in"].values())] + list(k["path"].values())
     spots = [place(curve(keys, i / 4)) for keys in every for i in range(int(keys[-1][0] * 4) + 1)]
     aside = max(abs(p[0]) for p in spots)
     behind = max(0.9, *(-p[2] for p in spots), *(b["step"]["distance"] + .3 for b in k["phrase"]))
@@ -222,8 +224,9 @@ def moves(k):
                       [[k["path"][b["hand"]], b["start"], b["hit"], b["end"], b["hand"], b.get("edge") == "butt"]],
                       b["step"], b["tip"], b.get("loose")))
     h = k["heavy"]
-    second.append(("Heavy", f"{h['name']} · hit {n(h['hit'])}",
-                   [[h["path"], 0, h["hit"], h["ticks"], "main", False]], h["step"], h["tip"]))
+    if not leaps:
+        second.append(("Heavy", f"{h['name']} · hit {n(h['hit'])}",
+                       [[h["path"], 0, h["hit"], h["ticks"], "main", False]], h["step"], h["tip"]))
     for key, m in k["ways_in"].items():
         second.append((WAYS[key], f"{m['name']} · hit {n(m['hit'])}",
                        [[m["path"], 0, m["hit"], m["ticks"], m["hand"], m.get("edge") == "butt"]],
@@ -244,7 +247,81 @@ def moves(k):
         y += height
         if row is first:
             out.append(line(20, y - 8, w - 20, y - 8, GRID))
+    if leaps:
+        out.append(line(20, y - 8, w - 20, y - 8, GRID))
+        more, deep = leap(h, y, w)
+        out += more
+        y += deep
     return svg(w, y, out, f"{k['name']}: way of the blade for each blow")
+
+
+def leap(h, y0, w):
+    """A heavy attack that leaves the ground: the body at its moments, and below the whole way."""
+    f, hit, cuts = h["flight"], h["hit"], [b["at"] for b in h["blows"]]
+    out = [text(20, y0 + 16, f"Heavy: {h['name']}", 13, weight=600),
+           text(20, y0 + 33, "The body from the side, ahead is right. Blue = the blade cuts, grey = it doesn't. "
+                "Dotted: how high the leap is, in blocks.", 11.5, SOFT)]
+    moments = [(0, "let go"), (f["launch"] - 1.5, "the blade pulls"), (6.2, "first pass cuts"),
+               (f["top"], "top, blade under it"), (12.6, "blade behind and up"), (f["land"], "feet land"),
+               (hit, "blade in the ground")]
+    wide, s = (w - 24) / len(moments), 33
+    ground = y0 + 208
+    for i, (t, name) in enumerate(moments):
+        ahead, up = feet(h, t)
+        q = pose(h, t)
+        middle = 12 + wide * (i + .5) - (q["tip"][0] + min(ahead - .3, q["head"][0])) / 2 * s
+        at = lambda p: (middle + p[0] * s, ground - p[1] * s)
+        out.append(line(12 + wide * i + 8, ground, 12 + wide * (i + 1) - 8, ground, FAINT))
+        out.append(text(12 + wide * (i + .5), ground + 18, f"tick {n(t)}", 11.5, anchor="middle", weight=600))
+        out.append(text(12 + wide * (i + .5), ground + 33, name, 10.5, SOFT, "middle"))
+        if up:
+            x, _ = at((ahead, 0))
+            out.append(line(x, ground, x, ground - up * s, FAINT, 1, 'stroke-dasharray="2 2"'))
+            out.append(text(x + 4, ground - 4, n(up), 10, SOFT))
+        out += figure(q, at, any(a <= t <= b for a, b in cuts), s)
+    # The whole way in one picture, and from above.
+    y1 = ground + 56
+    s, left, floor = 44, 150, y1 + 24 + 4.5 * 44
+    side = lambda p: (left + p[0] * s, floor - p[1] * s)
+    out.append(text(20, y1 + 4, "Way of the blade's end from the side, a dot every tick. Pale: the hip's.", 11.5, SOFT))
+    out.append(line(20, floor, left + 6.1 * s, floor, FAINT))
+
+    def way(point, a, b, color, width, more=""):
+        count = max(2, int((b - a) * 10))
+        d = " L".join("{} {}".format(*map(n, point(a + (b - a) * i / count))) for i in range(count + 1))
+        return f'<path d="M{d}" fill="none" stroke="{color}" stroke-width="{width}" {more}/>'
+
+    out.append(way(lambda t: side(pose(h, t)["hip"]), 0, hit, FAINT, 5, 'stroke-opacity="0.55" stroke-linecap="round"'))
+    plan = lambda t: (left + 6.7 * s + (feet(h, t)[0] + place(curve(h["path"], t))[2] + 2.6) * s,
+                      y1 + 24 + 2.4 * s + place(curve(h["path"], t))[0] * s)
+    for view, last in ((lambda t: side(flown(h, t)), hit), (plan, h["ticks"])):
+        out.append(way(view, 0, last, SOFT, 1.2, 'stroke-dasharray="3 3"'))
+        out += [way(view, a, b, HAND["main"], 4, 'stroke-linecap="round"') for a, b in cuts]
+        for t in range(0, last + 1):
+            x, y = view(t)
+            out.append(f'<circle cx="{n(x)}" cy="{n(y)}" r="1.7" fill="{HAND["main"] if any(a <= t <= b for a, b in cuts) else SOFT}"/>')
+        for t in (0, *(t for t, _ in moments[1:])) if last == hit else (0, 5, 10, hit, 38, h["ticks"]):
+            x, y = view(t)
+            out.append(text(x + 6, y - 5, n(t), 10.5, INK))
+    x = left + 6.7 * s
+    out.append(text(x + .3 * s, y1 + 4, "The same from above, to the end at tick " + n(h["ticks"]), 11.5, SOFT))
+    for t, name in ((0, "from"), (hit, "to")):
+        cx, cy = x + (feet(h, t)[0] + 2.6) * s, y1 + 24 + 2.4 * s
+        out.append(f'<rect x="{n(cx - .13 * s)}" y="{n(cy - .28 * s)}" width="{n(.26 * s)}" height="{n(.56 * s)}" fill="#d9d9d9"/>')
+        out.append(text(cx, cy + .28 * s + 12, name, 10, SOFT, "middle"))
+    return out, floor + 24 - y0
+
+
+def figure(q, at, cuts, s):
+    out = []
+    for a, b in (("hip", "neck"), ("hip", "knee"), ("knee", "foot"), ("neck", "fists")):
+        out.append(line(*at(q[a]), *at(q[b]), INK, 3.4, 'stroke-linecap="round"'))
+    out.append(line(*at(q["fists"]), *at(q["tip"]), HAND["main"] if cuts else "#8a8a8a", 4.5, 'stroke-linecap="round"'))
+    x, y = at(q["head"])
+    out.append(f'<circle cx="{n(x)}" cy="{n(y)}" r="{n(.2 * s)}" fill="{INK}"/>')
+    x, y = at(q["fists"])
+    out.append(f'<circle cx="{n(x)}" cy="{n(y)}" r="2.6" fill="#ffffff" stroke="{INK}" stroke-width="1.4"/>')
+    return out
 
 
 # ------------------------------------------------------------------ tables
@@ -275,6 +352,20 @@ def table(k):
     for key, m in k["ways_in"].items():
         out.append(f"| {WAYS[key]} | **{m['name']}** | click {m['instead_of_tap']} | {n(m['hit'])} / {n2(m['ticks'])} | "
                    f"{stepped(m)} | {m['how']} |")
+    if "flight" in h:
+        f, (first, second) = h["flight"], h["blows"]
+        free = h["hit"] + h["hold_after"]
+        out += ["", f"| {h['name']} | Tick | |", "|---|---|---|",
+                "| Let go | 0 | out of the deep crouch |",
+                f"| Last moment to roll | {n(f['roll_until'])} | the blade is coming up behind, the feet still stand |",
+                f"| Take-off | {n(f['launch'])} | both feet |",
+                f"| First pass cuts | {n(first['at'][0])} to {n(first['at'][1])} | damage {n2(first['damage'])} |",
+                f"| Top | {n(f['top'])} | {n2(f['up'])} blocks up, body upside down |",
+                f"| Feet land | {n(f['land'])} | {n2(h['step']['distance'])} blocks ahead |",
+                f"| **Blade in the ground** | **{n(h['hit'])}** | damage {n2(second['damage'])}, "
+                f"its end {n(flown(h, h['hit'])[0])} blocks from the start |",
+                f"| Blade comes out | {n(free)} | it has rested {n(h['hold_after'])} ticks |",
+                f"| Free again | {n2(h['ticks'])} | blade low behind the right side |"]
     cuts = [(b["name"], b["cuts"]) for b in k["phrase"] if "cuts" in b]
     cuts += [(m["name"], m["cuts"]) for m in (h, *k["ways_in"].values()) if "cuts" in m]
     if cuts:
