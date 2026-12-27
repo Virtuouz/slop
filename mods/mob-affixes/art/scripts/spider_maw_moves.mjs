@@ -120,7 +120,8 @@ export function mawMoves(m){
  const inside=(t,o={})=>({body:{p:[o.x??0,SIT+(o.y??0),0],r:[0,0,-(o.roll??0)*.4]},feet:tucked(),knot:{p:[o.x??0,LOW+(o.up??0),o.z??0],r:[o.pitch??0,o.yaw??0,o.roll??0]},bones:{...faces(o.face??0),...shell(o.apart??0,1+(o.big??0),o.shake??0)}});
  // it breathes in there, and swings on its strand; now and then something kicks
  make('cocoon',3,'loop',t=>{const w=TAU*t/3,kick=sin(Math.PI*Math.min(1,Math.max(0,(t-1.9)/.4)))**2;return inside(t,{big:.05*(.5-.5*cos(2*w))+.07*kick,x:6*sin(w)+3*kick,y:-3*(1-cos(w)),up:1.6-1.6*cos(w),roll:9*sin(w)-8*kick,yaw:5*sin(2*w)})});
- make('cocoon_heal',.7,'once',t=>{const k=flow([0,0],[.2,1],[.44,-.15],[.7,0])(t);return inside(t,{big:.14*k,y:-5*k,up:1.6*(1-Math.min(1,k))*0,face:0})});
+ // with every gulp of life it swings
+ make('cocoon_heal',.7,'once',t=>{const k=flow([0,0],[.2,1],[.44,-.15],[.7,0])(t);const q=flow([0,0],[.24,1],[.5,-.8],[.7,0])(t);return inside(t,{big:.17*k,y:-9*k,x:7*q,roll:13*q,yaw:-6*q})});
  make('cocoon_frayed',.8,'loop',t=>{const w=TAU*t/.8;return inside(t,{big:.03*sin(2*w),apart:.09+.03*sin(w),shake:sin(4*w)*.7,x:2.5*sin(w),roll:5*sin(w-.4),yaw:4*sin(2*w),face:.25+.2*sin(w),y:1.5*sin(2*w)})});
  // the faces press out from inside, the shell gives and closes again, gives further, and the legs set themselves
  const brace=map(g.legs,n=>{const i=ORDER.indexOf(n);return way(out(n,TUCK),[.18+i*.1,.38+i*.1,out(n,-6),{h:16}])});
