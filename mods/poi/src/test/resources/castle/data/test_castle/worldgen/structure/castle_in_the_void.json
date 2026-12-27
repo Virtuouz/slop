@@ -1,0 +1,10 @@
+{
+ "type": "slop_poi:place",
+ "site": "slop_poi:floating_island",
+ "pois": [
+  "test_castle:castle_in_the_void"
+ ],
+ "biomes": "#minecraft:is_end",
+ "step": "top_layer_modification",
+ "spawn_overrides": {}
+}

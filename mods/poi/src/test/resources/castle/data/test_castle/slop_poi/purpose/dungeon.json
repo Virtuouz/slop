@@ -1,0 +1,79 @@
+{
+ "rooms": {
+  "required": [
+   {
+    "id": "test_castle:cellar_stairs",
+    "count": 1
+   },
+   {
+    "id": "test_castle:kegs",
+    "count": 2
+   },
+   {
+    "id": "test_castle:cellar_guard",
+    "count": 1
+   },
+   {
+    "id": "test_castle:cells",
+    "count": 2
+   }
+  ],
+  "optional": [
+   {
+    "id": "test_castle:kegs",
+    "weight": 2
+   },
+   {
+    "id": "test_castle:forgotten_cells",
+    "weight": 3
+   },
+   {
+    "id": "test_castle:hidden_vault",
+    "weight": 5
+   }
+  ]
+ },
+ "shape": "test_castle:cellar",
+ "room_count": {
+  "min": 8,
+  "max": 11
+ },
+ "route_length": {
+  "min": 4,
+  "max": 5
+ },
+ "branches": {
+  "min": 2,
+  "max": 4
+ },
+ "loops": {
+  "min": 0,
+  "max": 1
+ },
+ "rules": [
+  {
+   "rooms": [
+    "test_castle:cellar_stairs"
+   ],
+   "requires": [
+    {
+     "rooms_from_entrance": {
+      "min": 0,
+      "max": 0
+     }
+    }
+   ]
+  },
+  {
+   "rooms": [
+    "test_castle:cells",
+    "test_castle:forgotten_cells"
+   ],
+   "requires": [
+    {
+     "lowest_floor": true
+    }
+   ]
+  }
+ ]
+}

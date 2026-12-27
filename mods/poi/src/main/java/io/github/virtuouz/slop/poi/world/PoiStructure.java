@@ -31,6 +31,7 @@ import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureSet;
+import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraft.world.level.levelgen.structure.StructureType;
 import net.minecraft.world.level.levelgen.structure.TerrainAdjustment;
 import net.minecraft.world.level.levelgen.structure.pieces.PiecesContainer;
@@ -73,7 +74,7 @@ public final class PoiStructure extends Structure {
 
     private final String site;
 
-    /** Only these, or every place of this site if empty. */
+    /** Only these, or every place of this site that is a single building if empty. */
     private final List<ResourceLocation> pois;
 
     private PoiStructure(StructureSettings settings, String site, List<ResourceLocation> pois) {
@@ -82,10 +83,15 @@ public final class PoiStructure extends Structure {
         this.pois = pois;
     }
 
-    /** Whether any {@code poi} file can ever be built here. */
+    /**
+     * Whether any {@code poi} file can ever be built here. A place of parts needs far more room
+     * than others, so it isn't thrown in with them: a structure has to name it, and its own set
+     * then says how often it comes.
+     */
     private boolean wanted(Recipe recipe) {
         return recipe.poi().site().kind().equals(site)
-                && (pois.isEmpty() || pois.contains(ResourceLocation.parse(recipe.id())));
+                && (pois.contains(ResourceLocation.parse(recipe.id()))
+                        || pois.isEmpty() && recipe.assembly().isEmpty());
     }
 
     /**
@@ -127,7 +133,9 @@ public final class PoiStructure extends Structure {
         if (left.isEmpty()) {
             return Optional.empty();
         }
-        SiteFinder.Request request = SiteFinder.Request.of(context, others(context));
+        SiteFinder.Request request =
+                SiteFinder.Request.of(context, others(context))
+                        .besides(new OtherStructures(context)::in);
         for (int tried = 0; tried < TRIES && !left.isEmpty(); tried++) {
             Recipe recipe = region.draw(left, context.random());
             Optional<SiteFinder.Found> found = SiteFinder.find(request, recipe).found();
@@ -217,6 +225,7 @@ public final class PoiStructure extends Structure {
                             recipe,
                             spot.site(),
                             plan,
+                            spot.relief(),
                             (x, z) ->
                                     Math.abs(((origin.getX() + x) >> 4) - start.x) < REACH
                                             && Math.abs(((origin.getZ() + z) >> 4) - start.z)
@@ -246,6 +255,14 @@ public final class PoiStructure extends Structure {
                 adaptation == TerrainAdjustment.BEARD_THIN
                         || adaptation == TerrainAdjustment.BEARD_BOX;
         Plan plan = place.plan();
+        if (plan.grounds().isPresent()) {
+            // The land is shaped for it by the place itself, so one piece will do.
+            BoundingBox area = bounds(place.origin(), plan.grounds().get().area(), 0);
+            if (within(start, area.inflatedBy(OVERHANG), place)) {
+                pieces.addPiece(new PlanPiece(area, place));
+            }
+            return;
+        }
         List<BoundingBox> volumes =
                 plan.volumes().stream()
                         .map(volume -> bounds(place.origin(), volume.box(), 0))
@@ -262,13 +279,7 @@ public final class PoiStructure extends Structure {
 
         List<BoundingBox> boxes = new ArrayList<>();
         for (BoundingBox bounds : all) {
-            BoundingBox drawn = bounds.inflatedBy(OVERHANG);
-            if (Math.abs((drawn.minX() >> 4) - start.x) > REACH
-                    || Math.abs((drawn.maxX() >> 4) - start.x) > REACH
-                    || Math.abs((drawn.minZ() >> 4) - start.z) > REACH
-                    || Math.abs((drawn.maxZ() >> 4) - start.z) > REACH) {
-                SlopPoi.LOGGER.warn(
-                        "{} at {} is too large to be built", plan.poi(), place.origin());
+            if (!within(start, bounds.inflatedBy(OVERHANG), place)) {
                 return;
             }
             // Cellars must not pull the ground down to their own floor.
@@ -287,6 +298,24 @@ public final class PoiStructure extends Structure {
         for (int i = 0; i < boxes.size(); i++) {
             pieces.addPiece(new PlanPiece(boxes.get(i), i == 0 ? place : null));
         }
+    }
+
+    /** Whether the game would still build all of the box, seen from the start's chunk. */
+    private static boolean within(ChunkPos start, BoundingBox drawn, SavedPlace place) {
+        if (Math.abs((drawn.minX() >> 4) - start.x) > REACH
+                || Math.abs((drawn.maxX() >> 4) - start.x) > REACH
+                || Math.abs((drawn.minZ() >> 4) - start.z) > REACH
+                || Math.abs((drawn.maxZ() >> 4) - start.z) > REACH) {
+            SlopPoi.LOGGER.warn(
+                    "{} at {} is too large to be built", place.plan().poi(), place.origin());
+            return false;
+        }
+        return true;
+    }
+
+    /** Whether it is the start of a place of parts. */
+    static boolean large(StructureStart start) {
+        return start.getPieces().get(0) instanceof PlanPiece piece && piece.large();
     }
 
     private static BoundingBox bounds(BlockPos origin, Box box, int around) {

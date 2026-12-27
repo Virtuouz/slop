@@ -44,6 +44,15 @@ In the timber style above, white terracotta, packed mud and mud bricks act as pl
 
 {{example mods/poi/src/main/resources/data/slop_poi/slop_poi/history/burned.json}}
 
+### A large place of several buildings
+A `parts` file puts buildings around a yard: a castle, a monastery, a village behind a palisade. Every part has a purpose of its own and is planned like a small place. Doors, stairs and the yard join them, and a player walks the whole before it is used. The place's own file names it in `parts`. These are the gate, longhouse and houses of a test village:
+
+{{example mods/poi/src/test/resources/castle/data/test_castle/slop_poi/parts/village.json#parts}}
+
+`place` says where a part lies: in the corners of the wall, in one side of it, in the yard, or beside, above or below another part. With `ground` as `slope` the yard follows the land, and each house stands at its own height.
+
+Room is made in the land for such a place. The engine compares nine positions and takes the one with the fewest blocks to move. Beyond the limit in `land.most_moved` nothing is built. The structure has to name the place in `pois`.
+
 ### One plan of such a recipe
 {{place keep}}
 

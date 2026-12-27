@@ -8,7 +8,8 @@
     "slop_weapons:items": ["sickle", "war_sickle", "old_sabre", "sickle", "Bad Name", 5]
   },
   "entrypoints": {
-    "main": ["io.github.virtuouz.slop.weapons.test.ArmorGemGameTest"],
+    "main": ["io.github.virtuouz.slop.weapons.test.ArmorGemGameTest",
+      "io.github.virtuouz.slop.weapons.test.SpellGameTest"],
     "fabric-gametest": ["io.github.virtuouz.slop.weapons.test.AloneGameTest",
       "io.github.virtuouz.slop.weapons.test.FormGameTest",
       "io.github.virtuouz.slop.weapons.test.SavedWeaponsGameTest",
@@ -22,12 +23,14 @@
       "io.github.virtuouz.slop.weapons.test.KindGameTest",
       "io.github.virtuouz.slop.weapons.test.GemGameTest",
       "io.github.virtuouz.slop.weapons.test.TradeGameTest",
+      "io.github.virtuouz.slop.weapons.test.SpellGameTest",
       "io.github.virtuouz.slop.weapons.test.FoundBaseGameTest",
       "io.github.virtuouz.slop.weapons.test.FindsGameTest",
       "io.github.virtuouz.slop.weapons.test.NamedWeaponGameTest",
       "io.github.virtuouz.slop.weapons.test.OtherWeaponGameTest",
       "io.github.virtuouz.slop.weapons.test.OneHandedAloneGameTest",
       "io.github.virtuouz.slop.weapons.test.TooltipViewsGameTest",
+      "io.github.virtuouz.slop.weapons.test.ShareGameTest",
       "io.github.virtuouz.slop.weapons.test.SizeGameTest",
       "io.github.virtuouz.slop.weapons.test.ArmorGemGameTest"]
   }
