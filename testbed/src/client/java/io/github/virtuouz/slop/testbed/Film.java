@@ -31,6 +31,7 @@ public final class Film {
     private static final AtomicInteger UNSAVED = new AtomicInteger();
 
     @Nullable private static View view;
+    private static boolean follow;
     @Nullable private static String name;
     private static int ticks;
     private static int frame;
@@ -47,10 +48,12 @@ public final class Film {
     static boolean run(Minecraft game, String line) {
         String[] parts = line.split(" ");
         if (line.equals("view own")) {
+            follow = false;
             view = null;
             game.options.setCameraType(CameraType.FIRST_PERSON);
             game.options.fov().set(OWN_FOV);
-        } else if (line.startsWith("view ")) {
+        } else if (line.startsWith("view ") || line.startsWith("follow ")) {
+            follow = line.startsWith("follow ");
             view = new View(point(parts, 1), point(parts, 4));
             // Any that is not the player's own: this one draws the player too.
             game.options.setCameraType(CameraType.THIRD_PERSON_BACK);
@@ -62,6 +65,7 @@ public final class Film {
             late = 0;
             frames = Integer.parseInt(parts[2]) * PER_TICK;
             folder(name).mkdirs();
+            Trace.start(new File(folder(name), "trace.jsonl"));
         } else {
             return false;
         }
@@ -85,6 +89,12 @@ public final class Film {
 
     @Nullable
     public static View view() {
+        Minecraft game = Minecraft.getInstance();
+        if (follow && view != null && game.player != null) {
+            Vec3 at =
+                    game.player.getPosition(game.getTimer().getGameTimeDeltaPartialTick(false));
+            return new View(view.eye().add(at), view.at().add(at));
+        }
         return view;
     }
 
@@ -95,6 +105,7 @@ public final class Film {
             return;
         }
         double now = ticks + game.getTimer().getGameTimeDeltaPartialTick(false);
+        Trace.frame(game, now);
         // If the last one took too long, this picture stands in for those missed.
         for (int i = 0; frame < frames && now >= frame / (double) PER_TICK; i++) {
             late += i > 0 ? 1 : 0;
@@ -103,6 +114,7 @@ public final class Film {
         if (frame >= frames) {
             LOGGER.info("filmed {}: {} pictures, {} of them doubled", name, frames, late);
             name = null;
+            Trace.stop();
         }
     }
 

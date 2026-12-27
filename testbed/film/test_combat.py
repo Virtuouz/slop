@@ -1,0 +1,150 @@
+#!/usr/bin/env python3
+"""Checks the measures of combat.py with movements whose numbers are known. python3 testbed/film/test_combat.py"""
+import json
+import math
+import unittest
+
+import combat
+import combat_measure as measure
+
+P = measure.PIXEL
+
+
+def frame(t, forward=0.0, blade=0.0, lift=0.0, foot=None):
+    """Somebody who stands upright and looks along z. The blade points `blade` degrees to the left of forward, at chest height."""
+    a = math.radians(blade)
+    at = [0, 0, forward]
+    body = {"crown": [0, 32 * P, forward], "neck": [0, 24 * P, forward]}
+    for side, x in (("right", -1), ("left", 1)):
+        body[f"{side}_shoulder"] = [x * 5 * P, 22 * P, forward]
+        body[f"{side}_elbow"] = [x * 6 * P, 18 * P, forward]
+        body[f"{side}_fist"] = [x * 6 * P, 18 * P, forward + 5 * P]
+        body[f"{side}_hip"] = [x * 2 * P, 12 * P, forward]
+        body[f"{side}_knee"] = [x * 2 * P, 6 * P, forward]
+        stands = forward if foot is None else foot
+        for i in range(4):
+            body[f"{side}_sole{i}"] = [(x * 2 + (i % 2 * 4 - 2)) * P, lift, stands + (i // 2 * 4 - 2) * P]
+    grip = body["right_fist"]
+    body["right_grip"] = grip
+    body["right_tip"] = [grip[0] + 30 * P * math.sin(a), grip[1], grip[2] + 30 * P * math.cos(a)]
+    return {"t": t, "at": at, "body": body, "targets": [{"id": 7, "at": [0, 0, 2], "height": 1.95, "red": 0}]}
+
+
+def swing(t, hit):
+    """From 90 degrees at the right to 90 at the left within 4 ticks around the hit."""
+    return -90 + 180 * max(0, min(1, (t - hit + 2) / 4))
+
+
+def trace(frames, hits=(20,)):
+    return measure.Trace([json.dumps(f) for f in [*frames, *({"hurt": 7, "t": t, "damage": 1} for t in hits)]])
+
+
+TIMES = [i / 5 for i in range(200)]
+
+
+class Measures(unittest.TestCase):
+    def one(self, frames):
+        found = trace(frames)
+        return measure.body(found, measure.blows(found, 1), 6)
+
+    def test_a_level_cut_is_seen_where_and_when_it_passes(self):
+        blows, _ = self.one([frame(t, blade=swing(t, 20)) for t in TIMES])
+        blow = blows[0]
+        self.assertEqual("left", blow["way"])
+        self.assertAlmostEqual(2, blow["strike"], delta=0.35)
+        self.assertEqual(0, blow["miss"])
+        self.assertLess(abs(blow["contact"]), 1)
+        self.assertAlmostEqual(0, blow["hip_drop"], delta=0.01)
+        self.assertAlmostEqual(0, blow["contact_slide"], delta=0.01)
+        self.assertEqual(0, blow["jump"])
+
+    def test_a_late_picture_is_late(self):
+        blows, _ = self.one([frame(t, blade=swing(t, 21)) for t in TIMES])
+        self.assertGreater(blows[0]["contact"], 0.7)
+
+    def test_a_blade_that_is_too_short_misses(self):
+        blows, _ = self.one([frame(t, forward=-1, blade=swing(t, 20)) for t in TIMES])
+        # From the fist at -1 block and 5 pixels, 30 pixels forward, to the body's front.
+        self.assertAlmostEqual((3 - 2 * P) / P - 35, blows[0]["miss"], delta=2.5)
+
+    def test_a_foot_that_goes_along_with_a_pushed_body_slides(self):
+        far = lambda t: max(0, min(1, (t - 18) / 4)) * 8 * P
+        slides, _ = self.one([frame(t, forward=far(t), blade=swing(t, 20)) for t in TIMES])
+        stands, _ = self.one([frame(t, forward=far(t), blade=swing(t, 20), foot=0) for t in TIMES])
+        air, _ = self.one([frame(t, forward=far(t), blade=swing(t, 20), lift=2 * P if t > 7 else 0) for t in TIMES])
+        self.assertAlmostEqual(8, slides[0]["slide"], delta=0.8)
+        self.assertAlmostEqual(6, slides[0]["contact_slide"], delta=0.5)
+        self.assertEqual(0, stands[0]["slide"])
+        self.assertEqual(0, air[0]["slide"])
+
+    def test_a_jump_is_found_where_it_is(self):
+        frames = [frame(t, blade=swing(t, 20)) for t in TIMES]
+        for f in frames:
+            if f["t"] > 12:
+                f["body"]["left_fist"] = [x + 6 * P for x in f["body"]["left_fist"]]
+        blows, _ = self.one(frames)
+        self.assertGreater(blows[0]["jump"], 5)
+        self.assertEqual("left_fist", blows[0]["jump_at"][0])
+        self.assertAlmostEqual(12, blows[0]["jump_at"][1], delta=0.7)
+
+    def test_an_elbow_across_the_body_is_found(self):
+        frames = [frame(t, blade=swing(t, 20)) for t in TIMES]
+        frames[100]["body"]["right_elbow"] = [3 * P, 18 * P, 0]
+        blows, _ = self.one(frames)
+        self.assertAlmostEqual(-3, blows[0]["elbow"], delta=0.1)
+
+    def test_a_turn_goes_on_after_a_whole_circle(self):
+        around = lambda t, x: [x * math.cos(t), 0, x * math.sin(t)]
+        times = [i * 0.1 for i in range(100)]
+        track = measure.turned([around(t, 1) for t in times], [around(t, -1) for t in times])
+        self.assertAlmostEqual(math.degrees(9.9), abs(track[-1][0] - track[0][0]), delta=0.01)
+
+    def test_the_own_view(self):
+        held = lambda tilt, x=0.4: {"right_fist": [x, -0.4, -0.8], "right_forearm": [0, 0, -1], "right_grip": [x, -0.4, -0.8],
+                                    "right_tip": [x, -0.4 + math.cos(math.radians(tilt)), -0.8 - math.sin(math.radians(tilt))]}
+        frames = [frame(t) | {"own": held(40 if 14 < t < 15 else 10)} for t in TIMES]
+        found = trace(frames)
+        seen = measure.own(found, [20], 6)[0]
+        self.assertAlmostEqual(40, seen["wrist"], delta=0.1)
+        self.assertEqual(0, seen["unseen"])
+        self.assertEqual(0, seen["stray"])
+        away = trace([frame(t) | {"own": held(10, 3 if 10 < t < 15 else 0.4)} for t in TIMES])
+        self.assertAlmostEqual(5, measure.own(away, [20], 6)[0]["unseen"], delta=0.5)
+        self.assertGreater(measure.strays(1, [-0.3, -0.3, -0.8], [0, 0, -1]), 0.1)
+
+
+class Bar(unittest.TestCase):
+    known = combat.read(combat.HERE / "combat.json")
+
+    def test_every_measure_of_the_bar_exists_and_has_a_reason(self):
+        for weight in ("light", "middle", "heavy"):
+            self.assertEqual(set(self.known["bar"]["light"]), set(self.known["bar"][weight]))
+        self.assertLessEqual(set(self.known["bar"]["light"]), set(combat.ROWS))
+        self.assertEqual(set(self.known["bar"]["light"]), set(self.known["why"]))
+
+    def test_the_page_has_the_bar(self):
+        self.assertIn(combat.bar_table(self.known), (combat.ROOT / "docs/combat-bar.md").read_text())
+
+    def test_what_is_outside_counts_by_how_far(self):
+        self.assertEqual(0, combat.off(2, [1, 3]))
+        self.assertEqual(1, combat.off(5, [1, 3]))
+        self.assertEqual(0.5, combat.off(3, [None, 2]))
+        self.assertEqual(0, combat.off(None, [None, 2]))
+
+    def test_every_move_is_whole(self):
+        for name, move in self.known["moves"].items():
+            blows, length = combat.combo(move)
+            self.assertEqual(sorted(b["hit"] for b in blows), [b["hit"] for b in blows], name)
+            self.assertTrue(all(b["press"] < b["hit"] < length for b in blows), name)
+            self.assertIn(move["class"], self.known["bar"])
+
+    def test_a_script_films_every_take(self):
+        jobs = [(n, m) for n, m in self.known["moves"].items()]
+        steps = combat.script(jobs, combat.TAKES, 5).split(";")
+        self.assertEqual(len(jobs) * len(combat.TAKES), sum(" film " in s for s in steps))
+        times = [int(s.split(" ", 1)[0]) for s in steps if " film " in s]
+        self.assertEqual(sorted(times), times)
+
+
+if __name__ == "__main__":
+    unittest.main()
