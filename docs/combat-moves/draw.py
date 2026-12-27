@@ -1,0 +1,310 @@
+"""Draws the pictures and writes the tables of docs/combat-moves.md from the numbers in data/.
+
+    python3 docs/combat-moves/draw.py
+
+Only the standard library is needed. Run it after every change in data/, then check.py.
+"""
+import math
+from html import escape
+
+from path import HERE, curve, gaps, load, place, tip
+
+INK, SOFT, FAINT, GRID = "#191919", "#666666", "#b9b9b9", "#e6e6e6"
+HAND = {"main": "#257de0", "off": "#f47230"}
+DOC = HERE.parent / "combat-moves.md"
+SHOULDER = 1.4
+GROUPS = [
+    ("One hand", ["sword", "short_sword", "dagger", "hatchet", "mace", "sickle"]),
+    ("Two hands", ["hammer", "battle_axe", "greatsword", "ultra_greatsword", "spear", "scythe"]),
+    ("One in each hand", ["pair_blades", "pair_daggers", "pair_heads", "pair_sword_dagger"]),
+]
+WAYS = {"sprint": "Out of a sprint", "jump": "Out of a jump", "roll": "After a roll",
+        "perfect_block": "After a perfect block"}
+
+
+def n(v):
+    return f"{v:.1f}".rstrip("0").rstrip(".")
+
+
+def text(x, y, s, size=12, color=INK, anchor="start", weight=400):
+    return (f'<text x="{n(x)}" y="{n(y)}" font-size="{size}" fill="{color}" '
+            f'text-anchor="{anchor}" font-weight="{weight}" stroke="#ffffff" stroke-width="3" '
+            f'stroke-linejoin="round" paint-order="stroke">{escape(s)}</text>')
+
+
+def line(x1, y1, x2, y2, color, width=1, more=""):
+    return (f'<line x1="{n(x1)}" y1="{n(y1)}" x2="{n(x2)}" y2="{n(y2)}" stroke="{color}" '
+            f'stroke-width="{width}" {more}/>')
+
+
+def svg(w, h, body, title):
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {n(w)} {n(h)}" width="{n(w)}" height="{n(h)}" '
+            f'font-family="system-ui, Segoe UI, Helvetica, Arial, sans-serif" role="img">\n'
+            f"<title>{escape(title)}</title>\n"
+            f'<rect width="100%" height="100%" fill="#ffffff"/>\n' + "\n".join(body) + "\n</svg>\n")
+
+
+# ------------------------------------------------------------------ rhythms
+
+def rhythms(kinds):
+    left, unit, row, top = 250, 5.6, 46, 84
+    end = 170
+    w = left + end * unit + 24
+    out = [text(20, 28, "The rhythm of every kind, on one time axis", 17, weight=600),
+           text(20, 48, "Each dot is a hit, its area the share of the phrase's damage. Numbers are the ticks between "
+                "hits, from 5 up. Pale: the phrase again without a pause. Strokes below: where a click starts the next part.",
+                12, SOFT)]
+    rows = sum(len(g[1]) for g in GROUPS)
+    h = top + rows * row + len(GROUPS) * 26 + 30
+    for t in range(0, end + 1, 10):
+        x = left + t * unit
+        out.append(line(x, top - 6, x, h - 26, GRID))
+        if t % 20 == 0:
+            out.append(text(x, top - 12, f"{t // 20} s", 11, SOFT, "middle"))
+            out.append(text(x, h - 10, str(t), 11, SOFT, "middle"))
+    out.append(text(left - 10, h - 10, "ticks", 11, SOFT, "end"))
+    y = top
+    for name, members in GROUPS:
+        y += 26
+        out.append(text(20, y - 8, name.upper(), 11, SOFT, weight=600))
+        for key in members:
+            k = kinds[key]
+            mid = y + row / 2 - 4
+            out.append(text(20, mid - 1, k["name"].replace(" (two hands)", ""), 13, weight=600))
+            out.append(text(20, mid + 14, k["count"], 10.5, SOFT))
+            ticks = k["ticks"]
+            out.append(line(left, mid, left + min(end, ticks) * unit, mid, FAINT, 1.5))
+            again = 0
+            while again * ticks < end:
+                for b in k["phrase"]:
+                    t = again * ticks + b["hit"]
+                    if t > end:
+                        break
+                    r = 3 + 11 * math.sqrt(b["damage"] / k["damage"])
+                    x = left + t * unit
+                    fill = HAND[b["hand"]]
+                    if again:
+                        out.append(f'<circle cx="{n(x)}" cy="{n(mid)}" r="{n(r)}" fill="{fill}" fill-opacity="0.16"/>')
+                    else:
+                        out.append(f'<circle cx="{n(x)}" cy="{n(mid)}" r="{n(r)}" fill="{fill}" '
+                                   'stroke="#ffffff" stroke-width="2"/>')
+                again += 1
+            hit = k["phrase"][0]["hit"]
+            for g in gaps(k):
+                if g >= 5:
+                    out.append(text(left + (hit + g / 2) * unit, mid - 9, n(g), 10, SOFT, "middle"))
+                hit += g
+            for b, before in zip(k["phrase"], [None, *k["phrase"]]):
+                if not before or before["tap"] != b["tap"]:
+                    x = left + b["start"] * unit
+                    out.append(line(x, mid + 12, x, mid + 18, INK, 1.5))
+            out.append(line(left + ticks * unit, mid - 6, left + ticks * unit, mid + 6, SOFT, 1.5))
+            y += row
+    out.append(f'<circle cx="{w - 268}" cy="24" r="6" fill="{HAND["main"]}"/>')
+    out.append(text(w - 258, 28, "weapon hand", 12))
+    out.append(f'<circle cx="{w - 150}" cy="24" r="6" fill="{HAND["off"]}"/>')
+    out.append(text(w - 140, 28, "other hand", 12))
+    return svg(w, h, out, "Rhythms of all kinds of weapons side by side")
+
+
+# ------------------------------------------------------------------ paths
+
+CELL = 212
+
+
+def stroke(keys, a, b, view, color, width, more=""):
+    count = max(2, int((b - a) * 10))
+    pts = [view(tip(keys, a + (b - a) * i / count)) for i in range(count + 1)]
+    d = "M" + " L".join(f"{n(x)} {n(y)}" for x, y in pts)
+    return f'<path d="{d}" fill="none" stroke="{color}" stroke-width="{width}" stroke-linejoin="round" {more}/>', pts
+
+
+def arrow(pts, color):
+    x, y = pts[-1]
+    i = len(pts) - 2
+    while i > 0 and math.dist(pts[i], (x, y)) < 5:
+        i -= 1
+    a = math.atan2(y - pts[i][1], x - pts[i][0])
+    p = [(x + 7 * math.cos(a), y + 7 * math.sin(a))]
+    p += [(x + 4.5 * math.cos(a + s), y + 4.5 * math.sin(a + s)) for s in (2.2, -2.2)]
+    return f'<path d="M{" L".join(f"{n(q[0])} {n(q[1])}" for q in p)} Z" fill="{color}"/>'
+
+
+def track(keys, start, hit, end, view, color, second=False):
+    """Thin and grey to the strike and after it, thick in the strike, a dot every tick."""
+    out = []
+    a, b = max(start, hit - 2.5), min(end, hit + 1.5)
+    if a > start:
+        out.append(stroke(keys, start, a, view, SOFT, 1.2, 'stroke-dasharray="3 3"')[0])
+    if b < end:
+        thin, pts = stroke(keys, b, end, view, SOFT, 1.2)
+        out += [thin, arrow(pts, SOFT)]
+    thick, _ = stroke(keys, a, b, view, color, 3.5, 'stroke-linecap="round"')
+    out.append(thick)
+    for t in range(math.ceil(start), math.floor(end) + 1):
+        x, y = view(tip(keys, t))
+        out.append(f'<circle cx="{n(x)}" cy="{n(y)}" r="1.7" fill="{color if a <= t <= b else SOFT}"/>')
+    x, y = view(tip(keys, start))
+    out.append(f'<circle cx="{n(x)}" cy="{n(y)}" r="3.4" fill="#ffffff" stroke="{SOFT}" stroke-width="1.4"/>')
+    x, y = view(tip(keys, hit))
+    out.append(f'<circle cx="{n(x)}" cy="{n(y)}" r="5" fill="{color}" stroke="#ffffff" stroke-width="2"/>')
+    return out
+
+
+def cell(x0, y0, size, title, note, moves, step, reach):
+    """moves: [keys, start, hit, end, hand, butt] of the hands that strike. size: scale, and the
+    heights of the view from above, of its middle and of the view from the side."""
+    scale, top, middle, side = size
+    out = [text(x0 + 8, y0 + 14, title, 12, weight=600), text(x0 + 8, y0 + 29, note, 10.5, SOFT)]
+    cx, cy = x0 + CELL / 2, y0 + 36 + middle
+    gx, ground = x0 + CELL * 0.42, y0 + 36 + top + side - 8
+    above = lambda p: (cx + p[0] * scale, cy - p[2] * scale)
+    beside = lambda p: (gx + p[2] * scale, ground - (p[1] + SHOULDER) * scale)
+    # From above: shoulders, head, enemy, step.
+    s = scale
+    out.append(f'<rect x="{n(cx - .28 * s)}" y="{n(cy - .13 * s)}" width="{n(.56 * s)}" height="{n(.26 * s)}" '
+               f'fill="#d9d9d9"/><rect x="{n(cx - .13 * s)}" y="{n(cy - .13 * s)}" width="{n(.26 * s)}" '
+               f'height="{n(.26 * s)}" fill="{FAINT}"/>')
+    out.append(f'<rect x="{n(cx - .3 * s)}" y="{n(cy - (reach + .45) * s)}" width="{n(.6 * s)}" '
+               f'height="{n(.6 * s)}" fill="none" stroke="{FAINT}"/>')
+    # From the side: legs and body, head, enemy, ground.
+    out.append(line(x0 + 8, ground, x0 + CELL - 8, ground, FAINT))
+    out.append(f'<rect x="{n(gx - .12 * s)}" y="{n(ground - 1.4 * s)}" width="{n(.24 * s)}" height="{n(1.4 * s)}" '
+               f'fill="#d9d9d9"/><rect x="{n(gx - .22 * s)}" y="{n(ground - 1.85 * s)}" width="{n(.44 * s)}" '
+               f'height="{n(.44 * s)}" fill="{FAINT}"/>')
+    out.append(f'<rect x="{n(gx + (reach - .15) * s)}" y="{n(ground - 1.8 * s)}" width="{n(.6 * s)}" '
+               f'height="{n(1.8 * s)}" fill="none" stroke="{FAINT}"/>')
+    d = step["distance"]
+    if d:
+        out.append(line(cx, cy + (d + .2) * s, cx, cy + .2 * s, INK, 1.6))
+        out.append(arrow([(cx, cy + (d + .2) * s), (cx, cy + .2 * s + 3)], INK))
+        out.append(text(cx + 5, cy + (d / 2 + .3) * s + 3, n2(d), 10, INK))
+    for view in (above, beside):
+        for keys, start, hit, end, hand, butt in moves:
+            if butt:
+                x, y, z = tip(keys, hit)
+                a, b = view((0, 0, 0)), view((x * -reach / math.hypot(x, y, z), y * -.6, -z * reach / math.hypot(x, y, z)))
+                out.append(line(*a, *b, HAND[hand], 3.5, 'stroke-linecap="round"'))
+                out.append(f'<circle cx="{n(b[0])}" cy="{n(b[1])}" r="5" fill="{HAND[hand]}" stroke="#ffffff" stroke-width="2"/>')
+                line_, pts = stroke(keys, start, end, view, SOFT, 1.2)
+                out += [line_, arrow(pts, SOFT)]
+                continue
+            a, b = view((0, 0, 0)), view(tip(keys, hit))
+            out.append(line(*a, *b, HAND[hand], 1.4, 'stroke-opacity="0.45"'))
+            out += track(keys, start, hit, end, view, HAND[hand])
+    return out
+
+
+def n2(v):
+    return f"{v:.2f}".rstrip("0").rstrip(".")
+
+
+def moves(k):
+    every = [m["path"] for m in (k["heavy"], *k["ways_in"].values())] + list(k["path"].values())
+    spots = [place(curve(keys, i / 4)) for keys in every for i in range(int(keys[-1][0] * 4) + 1)]
+    aside = max(abs(p[0]) for p in spots)
+    behind = max(0.9, *(-p[2] for p in spots), *(b["step"]["distance"] + .3 for b in k["phrase"]))
+    ahead = max(p[2] for p in spots) + .5
+    high = max(2.0, *(p[1] + SHOULDER for p in spots))
+    scale = min(44, (CELL / 2 - 10) / aside, CELL * .42 / (behind + .2), CELL * .56 / ahead)
+    top, side = (ahead + behind) * scale + 14, high * scale + 22
+    size = (scale, top, ahead * scale + 4, side)
+    first, second = [], []
+    for i, b in enumerate(k["phrase"]):
+        first.append((f"{i + 1} {b['name']}", f"tick {n(b['start'])} · hit {n(b['hit'])} · {n(b['end'])}",
+                      [[k["path"][b["hand"]], b["start"], b["hit"], b["end"], b["hand"], b.get("edge") == "butt"]],
+                      b["step"], b["tip"]))
+    h = k["heavy"]
+    second.append(("Heavy", f"{h['name']} · hit {n(h['hit'])}",
+                   [[h["path"], 0, h["hit"], h["ticks"], "main", False]], h["step"], h["tip"]))
+    for key, m in k["ways_in"].items():
+        second.append((WAYS[key], f"{m['name']} · hit {n(m['hit'])}",
+                       [[m["path"], 0, m["hit"], m["ticks"], m["hand"], m.get("edge") == "butt"]],
+                       m["step"], m["tip"]))
+    columns = max(len(first), len(second))
+    height = 36 + top + side + 16
+    w, y = columns * CELL + 24, 62
+    out = [text(20, 26, f"{k['name']}: {k['count']}", 16, weight=600),
+           text(20, 45, "Way of the weapon's end. Above: from the top, ahead is up. Below: from the side, ahead is right. "
+                "Thick = strike, a dot every tick.", 11.5, SOFT)]
+    out.append(text(20, 60, "Dashed = gathering, ring = where it starts, arrow = where it goes on. Black arrow = step, in blocks."
+                    + (" Blue: weapon hand, orange: other hand." if "pair" in k else ""), 11.5, SOFT))
+    y = 74
+    for row in (first, second):
+        for i, c in enumerate(row):
+            out += cell(12 + i * CELL, y, size, *c)
+        y += height
+        if row is first:
+            out.append(line(20, y - 8, w - 20, y - 8, GRID))
+    return svg(w, y, out, f"{k['name']}: way of the blade for each blow")
+
+
+# ------------------------------------------------------------------ tables
+
+def times(b):
+    return f"{n(b['start'])} / **{n(b['hit'])}** / {n(b['end'])}"
+
+
+def stepped(m):
+    s = m["step"]
+    said = f"{n2(s['distance'])} {s['foot']}" if s["distance"] else ("stands" if s["foot"] == "both" else "-")
+    if "step_after" in m:
+        said += f", then {n2(-m['step_after']['distance'])} back"
+    return said
+
+
+def table(k):
+    out = [f"![{k['name']}: the way of each blow](combat-moves/pictures/{k['id']}.svg)", "",
+           "| | Blow | From / **hit** / to | Step | Damage | Weight | Leads | Weapon | Into the next |",
+           "|---|---|---|---|---|---|---|---|---|"]
+    for i, b in enumerate(k["phrase"]):
+        name = b["name"] + (", *same click*" if i and k["phrase"][i - 1]["tap"] == b["tap"] else "")
+        out.append(f"| {i + 1} | **{name}** | {times(b)} | {stepped(b)} | {100 * b['damage'] / k['damage']:.0f} % | "
+                   f"{b['weight']} | {b['leads']} | {b['how']} | {b['next']} |")
+    h = k["heavy"]
+    out += ["", "| | Move | Stands for | Hit / end | Step | How |", "|---|---|---|---|---|---|",
+            f"| Heavy | **{h['name']}** | - | {n(h['hit'])} / {n2(h['ticks'])} | {stepped(h)} | {h['how']} |"]
+    for key, m in k["ways_in"].items():
+        out.append(f"| {WAYS[key]} | **{m['name']}** | click {m['instead_of_tap']} | {n(m['hit'])} / {n2(m['ticks'])} | "
+                   f"{stepped(m)} | {m['how']} |")
+    if "steer" in k:
+        out += ["", "Steered last blow, in blocks: " + ", ".join(f"{w} {n2(d)}" for w, d in k["steer"].items()) + "."]
+    return "\n".join(out)
+
+
+def overview(kinds):
+    out = ["| Kind | Count | Ticks between hits, last one back to the start | Phrase | Clicks | Steps | Reach: first blow, farthest |",
+           "|---|---|---|---|---|---|---|"]
+    for k in kinds.values():
+        steps = sum(b["step"]["distance"] for b in k["phrase"])
+        far = max(b["tip"] + b["step"]["distance"] for b in k["phrase"])
+        near = k["phrase"][0]["tip"] + k["phrase"][0]["step"]["distance"]
+        today = f" (today {n(k['reach_today'][0])}-{n(k['reach_today'][1])})" if "reach_today" in k else ""
+        out.append(f"| {k['name']}{'' if k['status'] != 'proposed' else ' *'} | {k['count'].replace('|', '')} | "
+                   f"{' '.join(n(g) for g in gaps(k))} | {n2(k['ticks'])} ticks, {n2(k['damage'])} | "
+                   f"{k['phrase'][-1]['tap']} | {n(steps)} | {n(near)}, {n(far)}{today} |")
+    return "\n".join(out)
+
+
+def document(kinds, said):
+    """The document with its tables made new."""
+    for key, body in [("overview", overview(kinds)), *((k, table(v)) for k, v in kinds.items())]:
+        begin, end = f"<!-- numbers:{key} -->", f"<!-- /numbers:{key} -->"
+        a, b = said.index(begin) + len(begin), said.index(end)
+        said = said[:a] + "\n" + body + "\n" + said[b:]
+    return said
+
+
+def everything():
+    kinds = load()
+    for key, k in kinds.items():
+        k["id"] = key
+    files = {HERE / "pictures" / "rhythms.svg": rhythms(kinds)}
+    files |= {HERE / "pictures" / f"{key}.svg": moves(k) for key, k in kinds.items()}
+    files[DOC] = document(kinds, DOC.read_text())
+    return files
+
+
+if __name__ == "__main__":
+    for file, content in everything().items():
+        file.write_text(content)
