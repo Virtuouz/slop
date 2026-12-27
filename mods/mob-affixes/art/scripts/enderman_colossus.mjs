@@ -48,7 +48,7 @@ export function colossusMoves(m){
   // out and round, never past its own shoulder
   {t:.8,handR:[60,44,-52]},
   {t:.85,hip:[4,-11,-14],hipR:[-6,12,-3],chest:[-16,20,6],neck:[74,-52,0],handR:[8,15,-68],elbowR:[.9,.6,0,1],clawsR:-10,wristR:[-50,0,0],rift:3},
-  {t:.94,handR:[-44,20,-58]},
+  {t:.9,handR:[-24,13,-68]},{t:.95,handR:[-46,15,-57]},
   {t:1.08,hip:[8,-12,-12],hipR:[-6,20,-5],chest:[-14,34,9],neck:[80,-62,-6],head:[0,0,-12],handR:[-60,34,-28],clawsR:-45,wristR:[-95,0,0],rift:2},
   {t:1.3,hip:[6,-9,-10],chest:[-8,20,4],neck:[62,-14,0],handR:[-34,34,-56],elbowR:[.6,1,0,1],clawsR:-20,wristR:[-60,0,0],hangR:1,footL:[0,0,-18,0]},
   {t:1.5,footL:[0,6,-9,14]},
@@ -58,7 +58,8 @@ export function colossusMoves(m){
  A.swipe=clip(1.9,rake);A.attack=A.swipe;
 
  // It takes the air on both sides like two curtains and draws them over itself. They hardly come, and then all at once.
- // Behind the target it tears them open from inside.
+ // Behind the target it tears them open from inside,
+ // down to the ground, and the claws scrape out to both sides.
  A.veil=clip(2.6,[
   {t:.22,hip:[0,-9,7],chest:[-6,0,0],neck:[-10,0,0],handR:[22,18,-34],handL:[-19,15,-28],palmR:[.3,-1,-.6,0,-.5,1],palmL:[-.3,-1,-.6,0,-.5,1],clawsR:-20,clawsL:-15},
   {t:.55,hip:[2,-3,3],hipR:[7,0,0],chest:[22,-5,3],neck:[34,0,-6],handR:[62,66,-20],handL:[-60,58,-14],hangR:1,hangL:1,wristR:[0,0,0],wristL:[0,0,0],elbowR:[.4,-1,.6,1],elbowL:[-.4,-1,.6,1],clawsR:34,clawsL:34,thumbR:-20,thumbL:-20},
@@ -67,8 +68,9 @@ export function colossusMoves(m){
   {t:1.18,hip:[0,-18,10],chest:[-2,0,0],neck:[-14,0,0],handR:[-10,40,-47],handL:[12,50,-42],elbowL:[-.6,1,0,1],elbowR:[.6,1,0,1],wristR:[-60,0,0],wristL:[-60,0,0]},
   {t:1.38,hip:[0,-20,9],hipR:[-3,0,0],chest:[-10,0,0],neck:[-18,0,0],head:[0,0,8],handR:[-17,36,-45],handL:[17,45,-42],clawsR:-60,clawsL:-60,thumbR:40,thumbL:40,rift:-1,eye:.5,footR:[0,0,0,0]},
   {t:1.44,footR:[0,5,-8,8],handR:[20,48,-74],handL:[-15,50,-72]},
-  {t:1.5,hip:[0,-10,-11],hipR:[-5,-4,0],chest:[4,-6,0],neck:[66,0,0],head:[0,0,-10],handR:[52,54,-46],handL:[-50,44,-42],wristR:[-25,0,0],wristL:[-25,0,0],elbowR:[.6,.8,.6,1],elbowL:[-.6,.8,.6,1],clawsR:36,clawsL:36,thumbR:-20,thumbL:-20,rift:7,eye:1.6,footR:[0,0,-15,0]},
-  {t:1.66,hip:[2,-14,-14],chest:[-14,-9,-3],neck:[80,6,6],handR:[66,34,-14],handL:[-55,32,-24],hangR:1,hangL:1,wristR:[-60,0,0],wristL:[-60,0,0],rift:5},
+  {t:1.5,hip:[0,-10,-11],hipR:[-5,-4,0],chest:[4,-6,0],neck:[66,0,0],head:[0,0,-10],handR:[46,38,-58],handL:[-44,33,-54],wristR:[-25,0,0],wristL:[-25,0,0],elbowR:[.6,.8,.6,1],elbowL:[-.6,.8,.6,1],clawsR:36,clawsL:36,thumbR:-20,thumbL:-20,rift:7,eye:1.6,footR:[0,0,-15,0]},
+  {t:1.56,handR:[60,13,-44],handL:[-56,13,-42]},{t:1.62,handR:[67,12,-30],handL:[-61,12,-30]},
+  {t:1.72,hip:[2,-17,-14],chest:[-16,-9,-3],neck:[80,6,6],handR:[67,18,-14],handL:[-59,17,-20],hangR:1,hangL:1,wristR:[-60,0,0],wristL:[-60,0,0],rift:5},
   {t:1.92,hip:[0,-12,-8],chest:[-9,-3,0],neck:[50,3,3],handR:[38,26,-36],handL:[-32,16,-34],palmR:FLAT,palmL:FLAT,hangR:.6,hangL:.25,elbowR:[1,.5,.6,.8],elbowL:[-1,.5,.6,.8],clawsR:0,clawsL:0},
   {t:2.08,handL:[...L0],palmL:FLAT,hangL:0,elbowL:[-1,.5,.6,0],footR:[0,0,-15,0]},
   {t:2.22,hip:[-2,-9,-3],hipR:[-1,0,0],chest:[-5,2,0],neck:[14,0,0],handR:[...R0],palmR:FLAT,hangR:0,elbowR:[1,.5,.6,0],footR:[0,5,-7,12],rift:1},

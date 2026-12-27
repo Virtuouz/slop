@@ -44,8 +44,8 @@ export function starMoves(m){
   {t:.85,hip:[-6,-6,9],hipR:[4,-16,3],chest:[10,-34,-9],neck:[-8,30,6],head:[0,0,12],handR:[56,94,30],handL:[-19,28,-14],elbowR:[.5,-.8,.6,1],wristR:[-35,0,0],clawsR:14,rift:1,footL:[0,0,0,0]},
   {t:.95,footL:[0,6,-10,8]},
   {t:1.02,handR:[62,96,0],wristR:[-20,0,0]},{t:1.09,handR:[52,58,-58]},
-  {t:1.15,hip:[2,-21,-8],hipR:[-6,8,-2],chest:[-38,18,6],neck:[26,-6,0],handR:[14,24,-80],elbowR:[1,-.1,.4,1],wristR:[-30,0,0],clawsR:-10,rift:3.5,footL:[0,0,-21,0]},
-  {t:1.26,handR:[-30,28,-72],wristR:[-45,0,0]},
+  {t:1.15,hip:[2,-21,-8],hipR:[-6,8,-2],chest:[-38,18,6],neck:[26,-6,0],handR:[14,20,-80],elbowR:[1,-.1,.4,1],wristR:[-30,0,0],clawsR:-10,rift:3.5,footL:[0,0,-21,0]},
+  {t:1.26,handR:[-30,24,-72],wristR:[-45,0,0]},
   {t:1.5,hip:[8,-22,-11],hipR:[-6,18,-5],chest:[-34,34,12],neck:[34,-30,-8],head:[0,0,-16],handR:[-56,58,-34],handL:[-30,34,4],elbowR:[.2,-1,-.3,1],wristR:[-40,0,0],clawsR:-28,rift:2},
   {t:1.8,hip:[6,-16,-7],chest:[-22,22,7],neck:[22,-18,-4],handR:[-30,50,-58],footL:[0,0,-21,0]},
   {t:2.05,footL:[0,6,-9,14],handR:[6,34,-42],elbowR:[1,-.2,.3,1]},
@@ -54,7 +54,7 @@ export function starMoves(m){
  A.swipe=clip(2.55,rake);A.attack=A.swipe;
 
  // It opens its arms to their whole width, slowly, and folds the night over itself like wings. Behind the target the
- // wings open again.
+ // wings open again, down to the ground, and the claws scrape out to both sides.
  A.veil=clip(3.05,[
   {t:.3,hip:[0,-6,4],chest:[-7,0,0],neck:[6,0,0],handR:[22,34,-16],handL:[-21,32,-14],wristR:[10,0,0],wristL:[10,0,0]},
   {t:.8,hip:[0,-1,5],hipR:[4,0,0],chest:[13,-3,2],neck:[-9,0,5],handR:[70,112,-6],handL:[-68,104,0],elbowR:[.2,-1,.5,1],elbowL:[-.2,-1,.5,1],wristR:[0,0,-6],wristL:[0,0,6],clawsR:26,clawsL:26},
@@ -62,8 +62,9 @@ export function starMoves(m){
   {t:1.42,hip:[0,-13,6],hipR:[-2,0,0],chest:[-16,0,0],neck:[-12,0,0],handR:[-11,92,-48],handL:[14,82,-42],elbowR:[1,.5,-.2,1],elbowL:[-1,.5,-.2,1],wristR:[-40,0,0],wristL:[-40,0,0],clawsR:-22,clawsL:-22,rift:0,eye:.6},
   {t:1.68,hip:[0,-18,6],chest:[-23,0,0],neck:[-15,0,0],head:[0,0,12],handR:[-20,74,-46],handL:[21,64,-40],rift:-1,eye:.35,footR:[0,0,0,0]},
   {t:1.74,footR:[0,6,-10,8],handR:[16,68,-74],handL:[-14,62,-72]},
-  {t:1.8,hip:[0,-19,-8],hipR:[-6,0,0],chest:[-26,-5,0],neck:[30,0,0],head:[0,0,-8],handR:[58,54,-52],handL:[-55,48,-50],elbowR:[1,.2,.5,1],elbowL:[-1,.2,.5,1],wristR:[-20,0,0],wristL:[-20,0,0],clawsR:30,clawsL:30,rift:7,eye:1.7,footR:[0,0,-20,0]},
-  {t:2.1,hip:[3,-21,-11],chest:[-30,-9,-3],neck:[38,8,6],handR:[72,58,-8],handL:[-69,52,-4],wristR:[-30,0,0],wristL:[-30,0,0],rift:5.5},
+  {t:1.8,hip:[0,-19,-8],hipR:[-6,0,0],chest:[-26,-5,0],neck:[30,0,0],head:[0,0,-8],handR:[50,38,-66],handL:[-48,34,-64],elbowR:[1,.2,.5,1],elbowL:[-1,.2,.5,1],wristR:[-20,0,0],wristL:[-20,0,0],clawsR:30,clawsL:30,rift:7,eye:1.7,footR:[0,0,-20,0]},
+  {t:1.88,handR:[64,13,-48],handL:[-60,13,-46]},{t:1.98,handR:[70,12,-28],handL:[-65,12,-27]},
+  {t:2.14,hip:[3,-24,-11],chest:[-30,-9,-3],neck:[38,8,6],handR:[72,32,-8],handL:[-67,29,-6],wristR:[-30,0,0],wristL:[-30,0,0],rift:5.5},
   {t:2.5,hip:[1,-14,-7],hipR:[-3,0,0],chest:[-17,-3,-1],neck:[20,3,2],handR:[40,38,-16],handL:[-37,33,-14],clawsR:4,clawsL:4,footR:[0,0,-20,0]},
   {t:2.7,footR:[0,6,-8,12],elbowR:[1,.2,.5,.6],elbowL:[-1,.2,.5,.6]},
   {t:2.86,hip:[0,-4,-1],chest:[-4,0,0],neck:[4,0,0],handR:[14,30,-10],handL:[-13,26,-9],rift:1,elbowR:[1,.2,.5,0],elbowL:[-1,.2,.5,0],footR:[0,0,0,0]},
