@@ -274,10 +274,10 @@ public final class HeatGameTest implements FabricGameTest {
                         "minecraft:magma_cream",
                         4800),
                 "how long each burns");
-        helper.assertFalse(
-                place(helper, NetherFiredFurnace.BLOCK).canPlaceItem(FUEL, stack("minecraft:stick"))
-                        != AbstractFurnaceBlockEntity.isFuel(stack("minecraft:stick")),
-                "Ordinary fuel is as elsewhere");
+        helper.assertTrue(
+                place(helper, NetherFiredFurnace.BLOCK)
+                        .canPlaceItem(FUEL, stack("minecraft:stick")),
+                "Sticks don't burn");
         helper.assertFalse(
                 place(helper, NetherFiredFurnace.BLOCK).canPlaceItem(FUEL, stack("minecraft:dirt")),
                 "Dirt burns");
