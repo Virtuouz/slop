@@ -95,7 +95,7 @@ class Script:
         self.step("tick freeze", 5)
         if "nether" in name:
             fill(at(half + 40, -half - 40), at(-half - 40, half + 40), y + 70, 127)
-        shot("above", 4, 0, 140, 0, 0, 0)
+        shot("above", 4, 0, 112, 0, 0, 0)
         fill(at(half + 30, 0), at(-half - 30, 95), max(y - 30, 1), y + 100)
         shot("cut", 0, 92, 30, 0, 0, 14)
         shot("cut_near", 0, 50, 26, 0, 0, 18)
