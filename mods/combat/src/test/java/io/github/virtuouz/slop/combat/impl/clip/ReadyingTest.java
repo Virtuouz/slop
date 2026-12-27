@@ -54,9 +54,16 @@ class ReadyingTest {
     }
 
     @Test
-    void aClickInTheMiddleOfAMoveShowsNothing() {
-        key.busyUntil(20);
-        assertTrue(press(9, true).stream().allMatch(Readying.NOTHING::equals));
+    void aSecondClickShowsNothingWhileTheFirstMoveStillRuns() {
+        List<Readying> shown = new ArrayList<>(press(1, true));
+        // Until then a click is lost; from then on it counts, though the move is still to be seen.
+        key.busyUntil(14);
+        for (int now = 10; now < 20; now++) {
+            boolean click = now == 11 || now == 15;
+            shown.add(tick(now, click, click || now == 16, true));
+            assertEquals(now == 15 || now == 16, held > 0);
+        }
+        assertTrue(shown.stream().allMatch(Readying.NOTHING::equals), shown::toString);
     }
 
     @Test
