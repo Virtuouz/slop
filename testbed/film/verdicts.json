@@ -14,8 +14,7 @@
     "  guess: too short, no echo, all at once, doesn't come home. Numbers can't see beauty or character, so film the move",
     "  before working on it.",
     "",
-    "Of the looks from Leather to Netherite only the Rift Colossus and the Charnel Titan were filmed. The two giant creepers",
-    "and the two giant endermen have their own death times. The `attack` and `death` of the others keep to the times of the game."
+    "The Bloodfire Behemoth, the Charnel Titan, the Rift Colossus and the Marrow King were filmed and have their own death times. The looks from Leather to Diamond were not filmed. Their `attack` and `death` keep to the times of the game."
   ],
   "about": {"celophane_arm": "Her hand that comes through the crack. The height is that of the part one sees."},
   "moves": {
@@ -191,13 +190,40 @@
       "stone_lift": ["fine", "film", "a rolling arch levers the front under the returning stone"],
       "death": ["fine", "film", "the dead fall in turn before the trunk gives way and the last legs fold"]
     },
+    "skeleton_netherite": {
+      "idle": ["fine", "film", "the hanging skull searches while the pages pass the shoulders"],
+      "walk": ["fine", "film", "the book drops onto each stride and the planted toes hold"],
+      "aimed_arrow": ["fine", "film", "the knees load the draw and the spine straightens to sight"],
+      "hurt": ["fine", "film", "one shoulder takes the weight and the pages follow"],
+      "arrow_rain": ["fine", "film", "arches back and sights high along the shaft"],
+      "bone_prison": ["fine", "film", "lifts a bent arm and drives the hand down from the hips"],
+      "collapse": ["fine", "film", "knees go first and the crown lands among falling pages"],
+      "unstrung": ["fine", "film", "braid whips after the hopping crown"],
+      "unstrung_rest": ["fine", "film", "small rocking motion on the chin"],
+      "rebuild": ["fine", "film", "feet return first and the pages catch up after the shoulders"],
+      "royal_guard": ["fine", "film", "opens the elbow and the pages sail out after the order"],
+      "soul_lance": ["fine", "film", "draws the lance from his own ribs"],
+      "enrage": ["fine", "film", "flings the pages wide and throws his head back"],
+      "rebuild_cracked": ["fine", "film", "two failed lifts before the arms catch"],
+      "death": ["fine", "film", "legs buckle and the last pages settle well after the hands"]
+    },
     "skeleton_nether_star": {
-      "aimed_arrow": ["touch", "film", "the bow is drawn on the ground among the legs and hard to make out; raise it"],
-      "arrow_rain": ["touch", "film", "sinks and holds still for 1 s; the bow should visibly point at the sky"],
-      "soul_lance": ["fine", "film", "the antlers light up branch by branch, then the shot"],
-      "royal_guard": ["fine", "film", "goes into the ground and comes up with its guard"],
-      "bone_prison": ["touch", "numbers", "in the film another shot came before it, so it wasn't properly seen"],
-      "enrage": ["fine", "film", "bends like a bow and springs up"]
+      "spawn": ["fine", "film", "the two hands surface in succession and the crest follows the jaw"],
+      "idle": ["fine", "film", "slow ripples up the ribs and an answering roll of the jaw"],
+      "walk": ["fine", "film", "each hand hauls the wake past the planted one"],
+      "aimed_arrow": ["fine", "film", "one hand braces as the head lunges"],
+      "hurt": ["fine", "film", "rolls onto the hooked hand and flings the other out"],
+      "arrow_rain": ["fine", "film", "antlers dive and the open jaws break the surface pointing up"],
+      "bone_prison": ["fine", "film", "raises both hands then bears down between them"],
+      "collapse": ["fine", "film", "breaks from the far end and brings the antlers in around the skull"],
+      "unstrung": ["fine", "film", "pitches in flight with the charms trailing"],
+      "unstrung_rest": ["fine", "film", "jaws open close to the floor and the antlers sway"],
+      "rebuild": ["fine", "film", "the back arches up into the skull and the last charms swing home"],
+      "royal_guard": ["fine", "film", "dives and lifts the two hands in a wide sweep"],
+      "soul_lance": ["fine", "film", "light passes down the back into wide open jaws"],
+      "enrage": ["fine", "film", "rears with arms cast back and antlers wide"],
+      "rebuild_cracked": ["fine", "film", "the back tries twice to lift the head before the horns unfurl"],
+      "death": ["fine", "film", "the spine breaks in a wave and the rack falls after the jaw"]
     },
     "creeper_netherite": {
       "cataclysm": ["fine", "film", "the hind legs spring last, throwing the shoulders wide above the blast"],

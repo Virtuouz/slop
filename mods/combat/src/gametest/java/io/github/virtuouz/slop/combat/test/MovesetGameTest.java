@@ -138,13 +138,17 @@ public final class MovesetGameTest implements FabricGameTest {
     @GameTest(template = EMPTY_STRUCTURE)
     public void brokenAndUnbalancedFilesAreReportedByName(GameTestHelper helper) {
         List<String> problems = CombatData.problems(helper.getLevel().registryAccess());
-        helper.assertTrue(problems.size() == 2, "Problems: " + problems);
+        helper.assertTrue(problems.size() == 3, "Problems: " + problems);
         String broken = "data/slop_combat_test/slop_combat/moveset/broken.json is skipped: light";
         String unbalanced = "moveset/unbalanced.json: the light combo isn't balanced";
         helper.assertTrue(
                 problems.stream().anyMatch(p -> p.startsWith(broken)), "Problems: " + problems);
         helper.assertTrue(
                 problems.stream().anyMatch(p -> p.contains(unbalanced)), "Problems: " + problems);
+        String missing =
+                "data/slop_combat_test/slop_combat/moveset/keys_missing.json: moves: there is no"
+                        + " move slop_combat_test:nowhere. It swings as without them";
+        helper.assertTrue(problems.contains(missing), "Problems: " + problems);
         helper.succeed();
     }
 

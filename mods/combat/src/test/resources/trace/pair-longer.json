@@ -1,0 +1,19 @@
+{
+  "about": "The same with blades twice as long.",
+  "move": "pair",
+  "press": [[16, "light"], [27, "light"]],
+  "length": 2,
+  "targets": [{"at": [0, 0, 2.1], "size": [0.6, 1.8]}],
+  "expect": {
+    "end": [50, "done"],
+    "nodes": [[0, "cross"], [20, "lift"], [30, "turn"]],
+    "contacts": [
+      [3, "a", "main", 1, 2.83],
+      [9, "b", "off", 1, 8.78],
+      [23, "c", "main", 1, 22.14],
+      [33, "d", "off", 1, 32.75],
+      [41, "e", "main", 1, 40.72]
+    ],
+    "presses": [true, true]
+  }
+}

@@ -12,13 +12,12 @@ Made by `testbed/film/measure.py`: don't edit it here, but `testbed/film/verdict
   guess: too short, no echo, all at once, doesn't come home. Numbers can't see beauty or character, so film the move
   before working on it.
 
-Of the looks from Leather to Netherite only the Rift Colossus and the Charnel Titan were filmed. The two giant creepers
-and the two giant endermen have their own death times. The `attack` and `death` of the others keep to the times of the game.
+The Bloodfire Behemoth, the Charnel Titan, the Rift Colossus and the Marrow King were filmed and have their own death times. The looks from Leather to Diamond were not filmed. Their `attack` and `death` keep to the times of the game.
 
 | Verdict | Seen on film | From numbers only |
 | --- | --- | --- |
-| Fine | 140 | 579 |
-| Touch up | 23 | 183 |
+| Fine | 168 | 566 |
+| Touch up | 21 | 170 |
 | Make anew | 1 | 13 |
 
 ## Aveline
@@ -791,8 +790,8 @@ and the two giant endermen have their own death times. The `attack` and `death` 
 | Move | Length | Before, after | Bones | Pace | Spread | Left out | Verdict | From | Why |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `idle` | 12 s | loop | 32 of 56 | 0.12 | 3.77 s |  | Fine | numbers |  |
-| `walk` | 1.21 s | loop | 32 of 56 | 1.25 | 0.36 s |  | Fine | numbers |  |
-| `run` | 1.06 s | loop | 32 of 56 | 1.53 | 0.44 s |  | Fine | numbers |  |
+| `walk` | 1.21 s | loop | 32 of 56 | 1.29 | 0.36 s |  | Fine | numbers |  |
+| `run` | 1.06 s | loop | 32 of 56 | 1.69 | 0.44 s |  | Fine | numbers |  |
 | `swipe` | 2.55 s | 0.8, 1.2 | 35 of 56 | 8.6 | 0.82 s |  | Fine | film | the arm drifts far behind, hip and chest follow, and it comes round as one long curve; head arrives last |
 | `attack` | 2.55 s | 0.8, 1.2 | 35 of 56 | 8.6 | 0.82 s |  | Fine | numbers |  |
 | `veil` | 3.05 s | 1.65, 1.15 | 38 of 56 | 6.95 | 1.07 s |  | Fine | film | opens its arms wide, folds them over its face and is gone; unfolds behind its target |
@@ -804,7 +803,7 @@ and the two giant endermen have their own death times. The `attack` and `death` 
 | `eye_seals` | 1.8 s | 0.4, 0.9 | 38 of 56 | 2.51 | 0.52 s |  | Fine | numbers |  |
 | `sightless` | 5 s | loop | 29 of 56 | 0.1 | 1.48 s |  | Fine | numbers |  |
 | `sightless_swipe` | 2.55 s | 1, 1.45 | 36 of 56 | 8.61 | 0.8 s |  | Fine | numbers | ends in `sightless`, with the hands at the face, and not in `idle` |
-| `sightless_walk` | 1.21 s | loop | 33 of 56 | 1.25 | 0.43 s |  | Fine | numbers |  |
+| `sightless_walk` | 1.21 s | loop | 33 of 56 | 1.33 | 0.41 s |  | Fine | numbers |  |
 | `eye_opens` | 2 s | 0.95, 1 | 38 of 56 | 2.61 | 0.83 s |  | Fine | numbers |  |
 | `hurt` | 1.7 s | 0.4, 1.2 | 35 of 56 | 1.49 | 0.5 s |  | Fine | numbers |  |
 | `death` | 4.6 s | 0.15, 3.15 | 40 of 56 | 1.57 | 1.42 s |  | Fine | film | opens its face, sinks to its knees, tips over and folds up on the ground like a spider |
@@ -819,8 +818,8 @@ and the two giant endermen have their own death times. The `attack` and `death` 
 | Move | Length | Before, after | Bones | Pace | Spread | Left out | Verdict | From | Why |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `idle` | 8 s | loop | 24 of 48 | 0.47 | 1.87 s |  | Fine | numbers |  |
-| `walk` | 1.17 s | loop | 24 of 48 | 2.03 | 0.12 s |  | Fine | numbers |  |
-| `run` | 0.95 s | loop | 24 of 48 | 2.68 | 0.47 s |  | Fine | numbers |  |
+| `walk` | 1.17 s | loop | 24 of 48 | 3.56 | 0.13 s |  | Fine | numbers |  |
+| `run` | 0.95 s | loop | 24 of 48 | 5.26 | 0.12 s |  | Fine | numbers |  |
 | `swipe` | 1.9 s | 0.7, 0.9 | 26 of 48 | 14.24 | 0.28 s |  | Fine | film | steps in, the whole arm sweeps past and swings out behind it |
 | `attack` | 1.9 s | 0.7, 0.9 | 26 of 48 | 14.24 | 0.28 s |  | Fine | numbers |  |
 | `veil` | 2.6 s | 1.4, 0.8 | 30 of 48 | 9.38 | 0.45 s |  | Fine | film | crosses its arms before itself like a curtain and tears them open behind its target |
@@ -832,7 +831,7 @@ and the two giant endermen have their own death times. The `attack` and `death` 
 | `eye_seals` | 1.2 s | 0.2, 0.9 | 27 of 48 | 2.55 | 0.18 s |  | Touch up | numbers | all bones set off at once |
 | `sightless` | 2.8 s | loop | 24 of 48 | 1.22 | 0.45 s |  | Fine | numbers |  |
 | `sightless_swipe` | 1.9 s | 0.7, 0.95 | 27 of 48 | 14.21 | 0.28 s |  | Fine | numbers | ends in `sightless`, with a hand on the face, and not in `idle` |
-| `sightless_walk` | 1.17 s | loop | 25 of 48 | 3.18 | 0.1 s |  | Fine | numbers |  |
+| `sightless_walk` | 1.17 s | loop | 25 of 48 | 4.01 | 0.13 s |  | Fine | numbers |  |
 | `eye_opens` | 1.3 s | 0.65, 0.55 | 27 of 48 | 3.89 | 0.7 s |  | Fine | numbers |  |
 | `hurt` | 1.15 s | 0.35, 0.75 | 28 of 48 | 1.42 | 0.1 s |  | Fine | numbers |  |
 | `death` | 3.7 s | 1.45, 1.1 | 30 of 48 | 1.83 | 0.48 s |  | Fine | film | the arms give way one after the other, then hips and head; it lies there for a second |
@@ -1016,22 +1015,22 @@ and the two giant endermen have their own death times. The `attack` and `death` 
 
 | Move | Length | Before, after | Bones | Pace | Spread | Left out | Verdict | From | Why |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `idle` | 8 s | loop | 11 of 66 | 0.88 | 4.35 s |  | Fine | numbers |  |
-| `walk` | 3.2 s | loop | 12 of 66 | 0.44 | 0.25 s |  | Fine | numbers |  |
-| `spawn` | 2.5 s | 1.65, 0.85 | 14 of 66 | 2.94 | 1.55 s |  | Fine | numbers |  |
-| `aimed_arrow` | 1.8 s | 0.95, 0.7 | 18 of 66 | 3.23 | 0.25 s |  | Touch up | film | the bow is drawn on the ground among the legs and hard to make out; raise it |
-| `arrow_rain` | 2.3 s | 1.3, 0.2 | 18 of 66 | 4.2 | 0.4 s |  | Touch up | film | sinks and holds still for 1 s; the bow should visibly point at the sky |
-| `soul_lance` | 2.4 s | 1.35, 0.85 | 18 of 66 | 6.02 | 0.45 s |  | Fine | film | the antlers light up branch by branch, then the shot |
-| `enrage` | 1.8 s | 0.05, 0.9 | 14 of 66 | 4.53 | 0.7 s |  | Fine | film | bends like a bow and springs up |
-| `royal_guard` | 2.8 s | 1.7, 0.85 | 14 of 66 | 3.15 | 1.7 s |  | Fine | film | goes into the ground and comes up with its guard |
-| `bone_prison` | 2.3 s | 1.3, 0.85 | 14 of 66 | 7.41 | 0.3 s |  | Touch up | numbers | in the film another shot came before it, so it wasn't properly seen |
-| `collapse` | 1 s | 0.65, 0.2 | 15 of 66 | 1.81 | 0 s |  | Touch up | numbers | all bones set off at once |
-| `death` | 0.9 s | 0.5, 0.35 | 15 of 66 | 2.05 | 0 s |  | Touch up | numbers | all bones set off at once |
-| `rebuild` | 1.5 s | 0.65, 0.55 | 15 of 66 | 2.7 | 0 s |  | Touch up | numbers | all bones set off at once |
-| `rebuild_cracked` | 4 s | 1.35, 2.15 | 15 of 66 | 2.91 | 0.05 s |  | Touch up | numbers | all bones set off at once |
-| `unstrung` | 0.4 s | loop | 3 of 66 | 3.09 | 0 s | 2 | Fine | numbers |  |
-| `unstrung_rest` | 0.8 s | loop | 3 of 66 | 0.66 | 0 s | 2 | Fine | numbers |  |
-| `hurt` | 0.45 s | 0, 0.4 | 9 of 66 | 1.74 | 0.05 s |  | Touch up | numbers | a jerk of 0.45 s for 6.9 blocks |
+| `idle` | 8 s | loop | 26 of 66 | 0.24 | 0.35 s |  | Fine | film | slow ripples up the ribs and an answering roll of the jaw |
+| `walk` | 3.2 s | loop | 26 of 66 | 0.93 | 0.23 s |  | Fine | film | each hand hauls the wake past the planted one |
+| `spawn` | 2.5 s | 1.1, 1.3 | 28 of 66 | 1.36 | 1 s |  | Fine | film | the two hands surface in succession and the crest follows the jaw |
+| `aimed_arrow` | 1.8 s | 0.95, 0.75 | 31 of 66 | 2.95 | 0.18 s |  | Fine | film | one hand braces as the head lunges |
+| `arrow_rain` | 2.3 s | 1.45, 0.75 | 31 of 66 | 3.22 | 0.3 s |  | Fine | film | antlers dive and the open jaws break the surface pointing up |
+| `soul_lance` | 2.4 s | 1.45, 0.85 | 31 of 66 | 3.17 | 0.23 s |  | Fine | film | light passes down the back into wide open jaws |
+| `bone_prison` | 2.3 s | 1.25, 0.9 | 30 of 66 | 4.44 | 0.25 s |  | Fine | film | raises both hands then bears down between them |
+| `royal_guard` | 2.8 s | 2.15, 0.6 | 30 of 66 | 2.03 | 0.38 s |  | Fine | film | dives and lifts the two hands in a wide sweep |
+| `enrage` | 1.8 s | 0.45, 1.25 | 30 of 66 | 2.7 | 0.2 s |  | Fine | film | rears with arms cast back and antlers wide |
+| `hurt` | 1.05 s | 0.15, 0.85 | 28 of 66 | 2.34 | 0.1 s |  | Fine | film | rolls onto the hooked hand and flings the other out |
+| `collapse` | 1 s | 0.35, 0.4 | 29 of 66 | 4.58 | 0.27 s |  | Fine | film | breaks from the far end and brings the antlers in around the skull |
+| `death` | 3.6 s | 1.75, 0.5 | 29 of 66 | 2.52 | 1.02 s |  | Fine | film | the spine breaks in a wave and the rack falls after the jaw |
+| `rebuild` | 1.5 s | 0.5, 0.7 | 29 of 66 | 2.39 | 0.58 s |  | Fine | film | the back arches up into the skull and the last charms swing home |
+| `rebuild_cracked` | 4 s | 1.65, 1.9 | 29 of 66 | 4.14 | 0.17 s |  | Fine | film | the back tries twice to lift the head before the horns unfurl |
+| `unstrung` | 0.8 s | loop | 18 of 66 | 2.72 | 0.12 s |  | Fine | film | pitches in flight with the charms trailing |
+| `unstrung_rest` | 0.8 s | loop | 18 of 66 | 1.8 | 0.12 s |  | Fine | film | jaws open close to the floor and the antlers sway |
 
 ## Skeleton netherite
 
@@ -1039,21 +1038,21 @@ and the two giant endermen have their own death times. The `attack` and `death` 
 
 | Move | Length | Before, after | Bones | Pace | Spread | Left out | Verdict | From | Why |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `idle` | 8 s | loop | 19 of 50 | 0.49 | 0 s |  | Fine | numbers |  |
-| `walk` | 1.4 s | loop | 24 of 50 | 2.01 | 0.15 s |  | Fine | numbers |  |
-| `aimed_arrow` | 1.8 s | 0.7, 0.35 | 33 of 50 | 2.32 | 0.75 s |  | Touch up | numbers | no echo |
-| `arrow_rain` | 2.3 s | 0.95, 0.7 | 32 of 50 | 2.31 | 1 s |  | Fine | numbers |  |
-| `soul_lance` | 2.4 s | 1.45, 0.1 | 34 of 50 | 4.37 | 1.1 s |  | Touch up | numbers | no echo |
-| `enrage` | 1.8 s | 0.85, 0.85 | 31 of 50 | 4.53 | 0.85 s |  | Fine | numbers |  |
-| `royal_guard` | 2.8 s | 1.6, 0.9 | 32 of 50 | 4.01 | 1.65 s |  | Fine | numbers |  |
-| `bone_prison` | 2.3 s | 1.2, 0.85 | 31 of 50 | 6.8 | 1.25 s |  | Fine | numbers |  |
-| `hurt` | 0.45 s | 0, 0.4 | 15 of 50 | 0.8 | 0 s | 6 | Touch up | numbers | a jerk of 0.45 s for 6.2 blocks |
-| `collapse` | 1 s | 0.65, 0.2 | 24 of 50 | 1.92 | 0 s | 5 | Touch up | numbers | all bones set off at once |
-| `death` | 0.9 s | 0.5, 0.35 | 24 of 50 | 2.17 | 0 s | 5 | Touch up | numbers | all bones set off at once |
-| `rebuild` | 1.5 s | 0.8, 0.4 | 24 of 50 | 1.5 | 0 s | 5 | Touch up | numbers | all bones set off at once |
-| `rebuild_cracked` | 4 s | 1.25, 2.15 | 24 of 50 | 2.57 | 0 s | 5 | Touch up | numbers | all bones set off at once |
-| `unstrung` | 0.4 s | loop | 3 of 50 | 2.81 | 0 s | 6 | Fine | numbers |  |
-| `unstrung_rest` | 0.8 s | loop | 3 of 50 | 0.33 | 0 s | 6 | Fine | numbers |  |
+| `idle` | 8 s | loop | 34 of 50 | 0.08 | 0.45 s |  | Fine | film | the hanging skull searches while the pages pass the shoulders |
+| `walk` | 1.4 s | loop | 35 of 50 | 0.88 | 0.1 s |  | Fine | film | the book drops onto each stride and the planted toes hold |
+| `aimed_arrow` | 1.8 s | 0.95, 0.6 | 41 of 50 | 1.88 | 0.24 s |  | Fine | film | the knees load the draw and the spine straightens to sight |
+| `arrow_rain` | 2.3 s | 1.45, 0.65 | 41 of 50 | 1.89 | 0.38 s |  | Fine | film | arches back and sights high along the shaft |
+| `soul_lance` | 2.4 s | 1.4, 0.75 | 42 of 50 | 2.78 | 0.39 s |  | Fine | film | draws the lance from his own ribs |
+| `bone_prison` | 2.3 s | 1.3, 0.75 | 39 of 50 | 6.32 | 0.73 s |  | Fine | film | lifts a bent arm and drives the hand down from the hips |
+| `royal_guard` | 2.8 s | 2.25, 0.35 | 39 of 50 | 2.45 | 0.96 s |  | Fine | film | opens the elbow and the pages sail out after the order |
+| `enrage` | 1.8 s | 0.75, 0.95 | 39 of 50 | 1.81 | 0.53 s |  | Fine | film | flings the pages wide and throws his head back |
+| `hurt` | 1.05 s | 0.15, 0.8 | 38 of 50 | 1.83 | 0.19 s |  | Fine | film | one shoulder takes the weight and the pages follow |
+| `collapse` | 1 s | 0.4, 0.5 | 37 of 50 | 4.03 | 0.32 s |  | Fine | film | knees go first and the crown lands among falling pages |
+| `death` | 3.6 s | 1, 1.25 | 37 of 50 | 1.93 | 0.77 s |  | Fine | film | legs buckle and the last pages settle well after the hands |
+| `rebuild` | 1.5 s | 0.7, 0.6 | 37 of 50 | 2.19 | 0.6 s |  | Fine | film | feet return first and the pages catch up after the shoulders |
+| `rebuild_cracked` | 4 s | 1.7, 2 | 37 of 50 | 2.91 | 0.28 s |  | Fine | film | two failed lifts before the arms catch |
+| `unstrung` | 0.4 s | loop | 14 of 50 | 3.96 | 0.07 s |  | Fine | film | braid whips after the hopping crown |
+| `unstrung_rest` | 0.8 s | loop | 14 of 50 | 0.73 | 0.12 s |  | Fine | film | small rocking motion on the chin |
 
 ## Spider diamond
 

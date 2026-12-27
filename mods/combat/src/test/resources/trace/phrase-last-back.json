@@ -1,0 +1,16 @@
+{
+  "about": "Backward: the step leads away from the target.",
+  "move": "phrase",
+  "speed": 1.6,
+  "from": ["roll"],
+  "press": [[15, "light", [-1, 0]]],
+  "targets": [{"at": [0.0, 0, 2.2], "size": [0.6, 1.8]}],
+  "stands": true,
+  "expect": {
+    "end": [30, "done"],
+    "nodes": [[0, "low"], [17, "last"]],
+    "contacts": [],
+    "presses": [true],
+    "stands": [0.4, -0.5]
+  }
+}

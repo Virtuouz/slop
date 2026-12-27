@@ -1,0 +1,119 @@
+package io.github.virtuouz.slop.combat.impl.move.engine;
+
+import io.github.virtuouz.slop.combat.api.DualWielding;
+import io.github.virtuouz.slop.combat.api.Steering;
+import io.github.virtuouz.slop.combat.impl.dual.HandSwap;
+import io.github.virtuouz.slop.combat.impl.move.Ask;
+import io.github.virtuouz.slop.combat.impl.move.Graph;
+import io.github.virtuouz.slop.combat.impl.move.MoveData;
+import io.github.virtuouz.slop.combat.impl.move.Plan;
+import java.util.EnumSet;
+import java.util.Optional;
+import java.util.Set;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.player.Player;
+
+/** Makes a player's {@link Ask}, the same on the server and in the player's game. */
+public final class Wish {
+    /** Vanilla's reach for entities. What a weapon has beyond it makes its edge longer. */
+    private static final double PLAIN_REACH = 3;
+
+    /** So near above the ground, as on the way down stairs, nobody is in the air. */
+    private static final double NEAR_GROUND = 0.6;
+
+    /** What vanilla adds in creative mode. No blade grows by that. */
+    private static final ResourceLocation CREATIVE =
+            ResourceLocation.withDefaultNamespace("creative_mode_entity_range");
+
+    private Wish() {}
+
+    /**
+     * What the player's weapon does from its beginning, or empty if it has no move for that.
+     *
+     * @param held the movement keys at the press
+     * @param rolled whether a roll ended a moment ago and nothing used it yet
+     * @param blocked the same for a perfect block
+     */
+    public static Optional<Ask> of(
+            Player player, Graph.Input input, Steering held, boolean rolled, boolean blocked) {
+        Weapon weapon = Weapon.of(player).orElse(null);
+        ResourceLocation move = weapon == null ? null : weapon.move(input).orElse(null);
+        if (move == null) {
+            return Optional.empty();
+        }
+        double speed =
+                weapon.pair()
+                        .map(DualWielding.Pair::speed)
+                        .orElseGet(() -> player.getAttributeValue(Attributes.ATTACK_SPEED));
+        double creative = creative(player);
+        double main = player.getAttributeValue(Attributes.ENTITY_INTERACTION_RANGE) - creative;
+        double off =
+                weapon.pair().isEmpty()
+                        ? PLAIN_REACH
+                        : HandSwap.swappedValue(player, Attributes.ENTITY_INTERACTION_RANGE)
+                                - creative;
+        return MoveData.plan(player.level().registryAccess(), move)
+                .map(plan ->
+                        new Ask(
+                                move,
+                                speed,
+                                length(plan, Graph.Side.MAIN, main - PLAIN_REACH),
+                                length(plan, Graph.Side.OFF, off - PLAIN_REACH),
+                                player.getMainArm() == HumanoidArm.LEFT,
+                                from(player, rolled, blocked),
+                                held));
+    }
+
+    private static double creative(Player player) {
+        AttributeInstance range = player.getAttribute(Attributes.ENTITY_INTERACTION_RANGE);
+        AttributeModifier modifier = range == null ? null : range.getModifier(CREATIVE);
+        return modifier == null ? 0 : modifier.amount();
+    }
+
+    /** The factor that makes a hand's longest edge so many blocks longer. */
+    static double length(Plan plan, Graph.Side side, double more) {
+        double tip =
+                plan.graph().nodes().values().stream()
+                        .flatMap(node ->
+                                node.blows().stream().filter(blow -> plan.side(node, blow) == side))
+                        .flatMap(blow -> plan.edge(blow).stream())
+                        .mapToDouble(point -> point.z)
+                        .max()
+                        .orElse(0);
+        return tip <= 0 ? 1 : (tip + more) / tip;
+    }
+
+    private static Set<Graph.From> from(Player player, boolean rolled, boolean blocked) {
+        EnumSet<Graph.From> from = EnumSet.noneOf(Graph.From.class);
+        if (rolled) {
+            from.add(Graph.From.ROLL);
+        }
+        if (blocked) {
+            from.add(Graph.From.PERFECT_BLOCK);
+        }
+        if (player.isPassenger()) {
+            return from;
+        }
+        if (player.onGround()
+                || !player.level()
+                        .noBlockCollision(
+                                player,
+                                player.getBoundingBox().expandTowards(0, -NEAR_GROUND, 0))) {
+            from.add(Graph.From.GROUND);
+            if (player.isSprinting()) {
+                from.add(Graph.From.SPRINT);
+            }
+        } else if (!player.isInWater()
+                && !player.isInLava()
+                && !player.onClimbable()
+                && !player.isFallFlying()
+                && !player.getAbilities().flying) {
+            from.add(Graph.From.AIR);
+        }
+        return from;
+    }
+}
