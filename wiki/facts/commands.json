@@ -1291,6 +1291,13 @@
     "runs": false,
     "then": [
       {
+        "name": "director",
+        "argument": false,
+        "level": 2,
+        "runs": true,
+        "then": []
+      },
+      {
         "name": "list",
         "argument": false,
         "level": 2,

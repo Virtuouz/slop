@@ -17,6 +17,14 @@ final class EventCommands {
     static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         var root = literal("slop_events").requires(source -> source.hasPermission(2));
         root.then(
+                literal("director")
+                        .executes(context -> {
+                            var source = context.getSource();
+                            for (var line : EventBook.of(source.getServer()).director.report())
+                                source.sendSuccess(() -> Component.literal(line), false);
+                            return 1;
+                        }));
+        root.then(
                 literal("list")
                         .executes(context -> {
                             var source = context.getSource();

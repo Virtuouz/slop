@@ -414,6 +414,24 @@
     "risen_health_percent": 30.0
   },
   "slop_events": {
+    "director": {
+      "boss_radius": 128,
+      "ceiling_percent": 50,
+      "enabled": false,
+      "group_radius": 96,
+      "max_running": 2,
+      "pace": {
+        "big_seconds": 9600,
+        "big_wait_seconds": 600,
+        "group_rest_seconds": 1200,
+        "small_seconds": 1800,
+        "small_wait_seconds": 120,
+        "spread_percent": 50
+      },
+      "pressure_fact": "slop_events:bosses_defeated",
+      "protection_seconds": 120,
+      "step_percent": 10
+    },
     "disabled": [
       "slop_events:example"
     ],

@@ -1,5 +1,6 @@
 {
   "trigger": "slop_events:try_example",
+  "director": { "kind": "small", "weight": 1, "pause_seconds": 1200 },
   "conditions": {
     "dimension": "minecraft:overworld",
     "players": 1,
