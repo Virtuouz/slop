@@ -218,7 +218,7 @@ painter ID. Use the matching kind of painter so it receives the dimensions it ex
 |---|---|---|
 | `bolt` | Each step of a flight, also shots under a split buff | `bolt` (default), `spike`, `fang` |
 | `wall` | A bolt hits a block | `embedded`, only if chosen |
-| `thrown` | A target is being thrown | `nail`, only if chosen |
+| `thrown` | A target is being thrown. If it can't be, `wall` is drawn in it for a moment | `nail`, only if chosen |
 | `nail`, `hands` | A hold with that `by` | `nail` or `hands`, matching the key by default |
 | `warning` | An area warns and acts | `warning` (default), `summon` for a ring of hands |
 | `hide`, `ribs` | A skin or fence stands | `hide` or `ribs`, matching the key by default |

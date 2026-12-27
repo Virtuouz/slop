@@ -62,6 +62,20 @@ record Throw(double blocks, List<SpellAction> inside) implements SpellAction {
 
     @Override
     public void run(Cast cast) {
+        double far = far(cast);
+        if (far > 0.1) {
+            Flung flung = new Flung(cast, cast.target().orElseThrow(), far);
+            flung.push(LIFT);
+            Spells.start(cast, flung);
+        }
+    }
+
+    /** Whether it would throw the target. */
+    boolean moves(Cast cast) {
+        return far(cast) > 0.1;
+    }
+
+    private double far(Cast cast) {
         LivingEntity target = cast.target().orElse(null);
         if (target == null
                 || !target.isAlive()
@@ -69,16 +83,11 @@ record Throw(double blocks, List<SpellAction> inside) implements SpellAction {
                 || Immovable.is(target)
                 || !Effects.mayHarm(cast.caster(), target)
                 || target instanceof ServerPlayer player && !mayMove(cast, player)) {
-            return;
+            return 0;
         }
         double resists =
                 Math.clamp(target.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE), 0, 1);
-        double far = cast.grown().of(Grows.RANGE, blocks) * (1 - resists);
-        if (far > 0.1) {
-            Flung flung = new Flung(cast, target, far);
-            flung.push(LIFT);
-            Spells.start(cast, flung);
-        }
+        return cast.grown().of(Grows.RANGE, blocks) * (1 - resists);
     }
 
     private static boolean mayMove(Cast cast, ServerPlayer player) {
