@@ -3,6 +3,8 @@ package io.github.virtuouz.slop.combat.client.pose;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import io.github.virtuouz.slop.combat.api.Steering;
+import io.github.virtuouz.slop.combat.client.effect.MoveTrails;
+import io.github.virtuouz.slop.combat.client.effect.Picture;
 import io.github.virtuouz.slop.combat.client.move.ClientRuns;
 import io.github.virtuouz.slop.combat.impl.clip.Clip;
 import io.github.virtuouz.slop.combat.impl.clip.Drawing;
@@ -19,11 +21,8 @@ import io.github.virtuouz.slop.combat.impl.pose.Bend;
 import io.github.virtuouz.slop.combat.impl.pose.Limb;
 import io.github.virtuouz.slop.combat.impl.pose.Stance;
 import io.github.virtuouz.slop.combat.mixin.LivingEntityAccessor;
-import io.github.virtuouz.slop.core.api.combat.BladeModel;
-import io.github.virtuouz.slop.core.client.BossTrails;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.function.DoubleFunction;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
@@ -133,6 +132,18 @@ public final class MovePoses {
 
     /** After {@link ClientRuns}, whose tick has to be over first. */
     public static void register() {
+        MoveTrails.provide(
+                new Picture() {
+                    @Override
+                    public double time(Player player, float partial) {
+                        return MovePoses.time(state(player), partial);
+                    }
+
+                    @Override
+                    public void hold(Player player, double at, double amount) {
+                        contact(player, at, amount);
+                    }
+                });
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             if (client.level != null && !client.isPaused()) {
                 tick(client.level);
@@ -282,7 +293,7 @@ public final class MovePoses {
      * @param at when it hit, in ticks since the start of the node, as the server's message says
      * @param amount 0 not at all, 1 fully
      */
-    public static void contact(Player player, double at, double amount) {
+    private static void contact(Player player, double at, double amount) {
         State state = state(player);
         Seen seen = ClientRuns.of(player.getId());
         if (state != null && seen != null) {
@@ -612,60 +623,6 @@ public final class MovePoses {
         Vector3f at = grip.sub(turn.transform(new Vector3f(item.grip())));
         poseStack.translate(at.x, at.y, at.z);
         poseStack.mulPose(turn);
-        State state = state(player);
-        if (state != null && !paper) {
-            String track = (main ? Graph.Side.MAIN : Graph.Side.OFF).track();
-            trail(state, player, stack, item, main, track, time(state, placedPartial), buffers);
-        }
-    }
-
-    /** What a weapon in a move leaves in the air. Every one of them comes through here. */
-    static void trail(MoveTrails.Moving weapon, MultiBufferSource buffers) {
-        MoveTrails.draw(weapon, buffers);
-    }
-
-    /** Along the path in the world, where the server strikes. */
-    private static void trail(
-            State state,
-            Player player,
-            ItemStack stack,
-            ItemGrip item,
-            boolean main,
-            String track,
-            double time,
-            MultiBufferSource buffers) {
-        Seen seen = ClientRuns.of(player.getId());
-        Playing.Now now = state.playing.at(time);
-        BladeModel.Edge edge = item.edge().orElse(null);
-        if (seen == null
-                || now == null
-                || now.kind() != Playing.Kind.RUNS
-                || edge == null
-                || !Trail.shows(player)) {
-            return;
-        }
-        // The path counts from the grip, with the blade along z and its flat side along x.
-        Matrix4f held =
-                new Matrix4f()
-                        .rotate(item.turn(new Vector3f(0, 0, 1), new Vector3f(1, 0, 0)))
-                        .scale(0.9375F * player.getScale())
-                        .translate(-item.grip().x, -item.grip().y, -item.grip().z)
-                        .mul(item.display());
-        Vec3 inside = new Vec3(held.transformPosition(new Vector3f(edge.x(), edge.y(), 0)));
-        Vec3 tip = new Vec3(held.transformPosition(new Vector3f(edge.tipX(), edge.tipY(), 0)));
-        if (seen.at(track, tip, time) == null) {
-            return;
-        }
-        DoubleFunction<BossTrails.Edge> path =
-                then -> {
-                    // Further back than anybody remembers, it is where it is now.
-                    double at = seen.at(track, tip, then) == null ? time : then;
-                    return new BossTrails.Edge(seen.at(track, inside, at), seen.at(track, tip, at));
-                };
-        trail(
-                new MoveTrails.Moving(
-                        player, stack, main, now.run(), track, edge.family(), time, false, path),
-                buffers);
     }
 
     /** Whether a hand's weapon is on a way of its own now. */
@@ -745,11 +702,6 @@ public final class MovePoses {
                         ? ItemDisplayContext.THIRD_PERSON_LEFT_HAND
                         : ItemDisplayContext.THIRD_PERSON_RIGHT_HAND;
         ItemGrip item = ItemGrip.of(player, stack, hand, left);
-        State state = state(player);
-        if (state != null) {
-            boolean main = side == Graph.Side.MAIN;
-            trail(state, player, stack, item, main, track, time, context.consumers());
-        }
         PoseStack poseStack = new PoseStack();
         Vec3 at = grip.subtract(context.camera().getPosition());
         poseStack.translate(at.x, at.y, at.z);

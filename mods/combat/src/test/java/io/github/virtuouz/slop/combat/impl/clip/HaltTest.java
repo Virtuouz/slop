@@ -40,6 +40,24 @@ class HaltTest {
     }
 
     @Test
+    void theLastBlowOfAFlurryHoldsItAgainWithoutAJump() {
+        Halt halt = new Halt();
+        halt.bite(5, 1);
+        // Known a moment ahead, and before the first is caught up.
+        assertTrue(halt.behind(6.9) > 0.1);
+        halt.bite(7.2, 1);
+        double last = shown(halt, 6.9);
+        for (double time = 6.91; time < 13; time += 0.01) {
+            double now = shown(halt, time);
+            assertTrue(now >= last - 1.0E-9, "back at " + time);
+            assertTrue(now - last < 0.02, "a jump at " + time);
+            last = now;
+        }
+        assertEquals(shown(halt, 7.2), shown(halt, 7.7), 1.0E-9);
+        assertEquals(11.2, shown(halt, 11.2), 1.0E-9);
+    }
+
+    @Test
     void turnedOffItDoesNothing() {
         Halt halt = new Halt();
         halt.bite(5, 0);

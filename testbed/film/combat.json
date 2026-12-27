@@ -18,6 +18,36 @@
       "hits": [7, 17, 35],
       "length": 48
     },
+    "sword_trial_common": {
+      "class": "light",
+      "main": "slop_weapons:sword[slop_weapons:weapon={base:{damage:1.0d,durability:1.07d},rarity:\"slop_weapons:common\",material:\"slop_weapons:iron\",blade:\"slop_weapons:straight_blade\",handle:\"slop_weapons:short_grip\"}]",
+      "speed": 1.6,
+      "setup": ["trial slop_weapons:sword slop_combat_test:sword_trial"],
+      "target": "zombie",
+      "presses": [0, 10, 23],
+      "hits": [7, 17, 35],
+      "length": 48
+    },
+    "sword_trial_rare": {
+      "class": "light",
+      "main": "slop_weapons:sword[slop_weapons:weapon={base:{damage:1.0d,durability:1.07d},rarity:\"slop_weapons:rare\",material:\"slop_weapons:iron\",blade:\"slop_weapons:straight_blade\",handle:\"slop_weapons:short_grip\"}]",
+      "speed": 1.6,
+      "setup": ["trial slop_weapons:sword slop_combat_test:sword_trial"],
+      "target": "zombie",
+      "presses": [0, 10, 23],
+      "hits": [7, 17, 35],
+      "length": 48
+    },
+    "sword_trial_legendary": {
+      "class": "light",
+      "main": "slop_weapons:sword[slop_weapons:weapon={base:{damage:1.0d,durability:1.07d},rarity:\"slop_weapons:legendary\",material:\"slop_weapons:iron\",blade:\"slop_weapons:straight_blade\",handle:\"slop_weapons:short_grip\"}]",
+      "speed": 1.6,
+      "setup": ["trial slop_weapons:sword slop_combat_test:sword_trial"],
+      "target": "zombie",
+      "presses": [0, 10, 23],
+      "hits": [7, 17, 35],
+      "length": 48
+    },
     "pair": {
       "class": "light",
       "main": "minecraft:diamond_sword",

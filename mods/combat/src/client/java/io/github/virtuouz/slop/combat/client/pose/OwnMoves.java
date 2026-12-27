@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.combat.client.pose;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.virtuouz.slop.combat.client.ClientSettings;
+import io.github.virtuouz.slop.combat.client.effect.MoveTrails;
 import io.github.virtuouz.slop.combat.impl.clip.Clip;
 import io.github.virtuouz.slop.combat.impl.clip.Drawing;
 import io.github.virtuouz.slop.combat.impl.clip.Playing;
@@ -141,20 +142,14 @@ final class OwnMoves {
                     poseStack,
                     buffers,
                     light,
-                    at -> {
-                        if (now.kind() == Playing.Kind.RUNS) {
-                            trail(
-                                    player, stack, item, at, run, clip, main, side, scale, time,
-                                    buffers);
-                        }
-                    });
+                    // Also as it runs out: what the last blow left still fades.
+                    at -> trail(player, item, at, run, clip, main, side, scale, time, buffers));
         }
         return true;
     }
 
     private static void trail(
             AbstractClientPlayer player,
-            ItemStack stack,
             ItemGrip item,
             PoseStack drawn,
             Run run,
@@ -176,11 +171,7 @@ final class OwnMoves {
                         then -> held(run, clip, then, main, side, item, scale),
                         item,
                         edge);
-        String track = (main ? Graph.Side.MAIN : Graph.Side.OFF).track();
-        MovePoses.trail(
-                new MoveTrails.Moving(
-                        player, stack, main, run, track, edge.family(), time, true, path),
-                buffers);
+        MoveTrails.own(player, main ? Graph.Side.MAIN : Graph.Side.OFF, time, path, buffers);
     }
 
     /** Where the drawing alone has a weapon at a moment of the run. */

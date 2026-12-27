@@ -24,6 +24,9 @@
   - A heavy blow can break off what an ordinary creature is doing, never a boss. New setting
     `stagger.interrupt_seconds` (0.5).
   - Each moment of a blow shows on the enemy as a swing's hit does, along the way the blade really goes.
+- Such moves leave the same trails by rarity as swings, along the exact way of the blade, and a thrust a
+  thin streak off its point. Their hits spark where the blade met the enemy. The settings are the same.
+- An enemy that is hit again while it still recoils bends on from there instead of jumping back first.
 - Movesets and pairs can name such moves for a tap and for holding, with the new optional field `moves`.
   Files without it work as before.
 

@@ -40,7 +40,9 @@ VIEWS = {"shoulder": "-1.3 2.1 -2.3 0.1 1.05 1.6", "side": "-3.4 1.3 0.8 0 1.0 0
 TARGETS = {"stand": [(0, 2)], "walk": [(0, 2)], "group": [(0, 2), (1.5, 1.6), (-1.5, 1.6)]}
 RETREAT = 0.11
 HUSK = ("{NoAI:1b,Silent:1b,PersistenceRequired:1b,Rotation:[180f,0f],Health:1000f,attributes:[{id:\"minecraft:generic.max_health\",base:1000.0d},"
-        "{id:\"minecraft:generic.knockback_resistance\",base:1.0d}]}")
+        "{id:\"minecraft:generic.knockback_resistance\",base:1.0d}],"
+        # Or a zombie would burn by day.
+        "ArmorItems:[{},{},{},{id:\"minecraft:stone_button\"}]}")
 
 
 def read(path):
@@ -120,7 +122,7 @@ def script(jobs, takes, rate):
             step(f"item replace entity @a weapon.mainhand with {move['main']}")
             step(f"item replace entity @a weapon.offhand with {move.get('off', 'air')}", 1)
             for x, z in TARGETS[whom]:
-                step(f"summon husk {x:.1f} {GROUND} {z:.1f} {HUSK}")
+                step(f"summon {move.get('target', 'husk')} {x:.1f} {GROUND} {z:.1f} {HUSK}")
             step("hud on" if view == "own" else "hud off")
             step("view own" if view == "own" else camera(view, move.get("far", 1)), 30)
             step(f"tick rate {rate}", 4)
@@ -131,7 +133,7 @@ def script(jobs, takes, rate):
             if whom == "walk":
                 step("hold forward 1")
                 for i in range(ticks):
-                    steps.append(f"{begin + i} execute as @e[type=husk] at @s run tp @s ~ ~ ~{RETREAT} 180 0")
+                    steps.append(f"{begin + i} execute as @e[type={move.get('target', 'husk')}] at @s run tp @s ~ ~ ~{RETREAT} 180 0")
             tick = begin + ticks + 1
             step("hold forward 0", 2)
     step("tick rate 20", 1)
@@ -204,7 +206,7 @@ ROWS = {
     "hip_drop": ("Hips sink, px", 1), "head_drop": ("Head sinks, px", 1), "lean": ("Lean at the hit, °", 0), "step": ("Foot goes, px", 1),
     "contact_slide": ("Standing foot slides at the hit, px", 1), "slide": ("Worst foot slides, px", 1), "jump": ("Worst jump in one picture, px", 1),
     "wrist_own": ("Wrist, own view, °", 0), "wrist": ("Wrist, seen by others, °", 0), "elbow": ("Elbow from the breastbone, px", 1),
-    "stray": ("Elbow strays, own view, blocks", 2), "unseen": ("Weapon out of the own view", 1), "cover": ("Weapon over the crosshair, not striking", 1),
+    "stray": ("Elbow strays, own view, blocks", 2), "jump_own": ("Worst jump in one picture, own view, px", 1), "unseen": ("Weapon out of the own view", 1), "cover": ("Weapon over the crosshair, not striking", 1),
     "uneven": ("Longest gap by the shortest", 2), "levels": ("Hip height between blows, px", 1), "alike": ("Blows that look alike", 0),
     "home": ("Last hit to rest", 1)}
 
@@ -220,7 +222,7 @@ def flat(blow, seen):
 
 
 def own_part(seen):
-    return {"wrist_own": seen["wrist"], "stray": seen["stray"], "unseen": seen["unseen"], "cover": seen["cover"]} if seen else {}
+    return {"wrist_own": seen["wrist"], "stray": seen["stray"], "unseen": seen["unseen"], "cover": seen["cover"], "jump_own": seen["jump"]} if seen else {}
 
 
 def off(value, limits):

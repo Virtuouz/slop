@@ -109,6 +109,10 @@ class Measures(unittest.TestCase):
         self.assertAlmostEqual(40, seen["wrist"], delta=0.1)
         self.assertEqual(0, seen["unseen"])
         self.assertEqual(0, seen["stray"])
+        self.assertAlmostEqual(0, seen["jump"], delta=0.1)
+        # Another pose for two ticks after the click, before the move begins.
+        flash = trace([frame(t) | {"own": held(10, 0.1 if 7 < t < 9 else 0.4)} for t in TIMES])
+        self.assertGreater(measure.own(flash, [20], 6)[0]["jump"], 1.5)
         away = trace([frame(t) | {"own": held(10, 3 if 10 < t < 15 else 0.4)} for t in TIMES])
         self.assertAlmostEqual(5, measure.own(away, [20], 6)[0]["unseen"], delta=0.5)
         # An empty hand beside it holds nothing, but the second hand on a haft does, also behind the first.

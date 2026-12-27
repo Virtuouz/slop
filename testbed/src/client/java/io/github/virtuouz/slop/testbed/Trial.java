@@ -2,7 +2,6 @@ package io.github.virtuouz.slop.testbed;
 
 import io.github.virtuouz.slop.combat.api.Steering;
 import io.github.virtuouz.slop.combat.api.StepWay;
-import io.github.virtuouz.slop.combat.client.ClientSettings;
 import io.github.virtuouz.slop.combat.client.move.ClientRuns;
 import io.github.virtuouz.slop.combat.client.pose.MovePoses;
 import io.github.virtuouz.slop.combat.impl.CombatConfig;
@@ -36,16 +35,6 @@ final class Trial {
         ClientTickEvents.END_CLIENT_TICK.register(game -> {
             if (on && game.player != null && !game.isPaused()) {
                 mirror(game, game.player);
-            }
-        });
-        // A hit stops the weapon in the picture. Until the impacts of moves do that.
-        ClientRuns.onContact(message -> {
-            Minecraft game = Minecraft.getInstance();
-            if (on
-                    && game.level != null
-                    && game.level.getEntity(message.contact().attacker())
-                            instanceof Player player) {
-                MovePoses.contact(player, message.contact().time(), ClientSettings.get().stop());
             }
         });
     }

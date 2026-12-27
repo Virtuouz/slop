@@ -11,27 +11,43 @@ public final class Halt {
     private static final double STANDS = 0.58;
     private static final double OVER = 4;
 
-    private double from = Double.NEGATIVE_INFINITY;
-    private double stands;
+    /**
+     * @param base how far the picture was behind as it began
+     */
+    private record Stop(double from, double stands, double base) {
+        double behind(double time) {
+            double since = time - from;
+            if (since >= OVER) {
+                return 0;
+            }
+            return since < stands
+                    ? base + since
+                    : (base + stands) * Leftover.place((since - stands) / (OVER - stands));
+        }
+    }
+
+    private static final Stop NONE = new Stop(Double.NEGATIVE_INFINITY, 0, 0);
+
+    private Stop last = NONE;
+    // A stop may be known a moment ahead. Until then this one still counts.
+    private Stop before = NONE;
 
     /**
      * @param amount 0 not at all, 1 fully
      */
     public void bite(double now, double amount) {
-        if (now - from < OVER) {
+        double stands = STANDS * Math.clamp(amount, 0.0, 1.0);
+        if (stands <= 0 || now - last.from < last.stands) {
             // The same blow hit a second one. Another stop on top of the first would jerk.
             return;
         }
-        from = now;
-        stands = STANDS * Math.clamp(amount, 0.0, 1.0);
+        double base = behind(now);
+        before = last;
+        last = new Stop(now, stands, base);
     }
 
     /** How far the picture is behind at a time. */
     public double behind(double time) {
-        double since = time - from;
-        if (stands <= 0 || since <= 0 || since >= OVER) {
-            return 0;
-        }
-        return since < stands ? since : stands * Leftover.place((since - stands) / (OVER - stands));
+        return (time < last.from ? before : last).behind(time);
     }
 }

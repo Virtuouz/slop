@@ -17,6 +17,7 @@ import io.github.virtuouz.slop.combat.impl.SwingTimer;
 import io.github.virtuouz.slop.combat.impl.Swings;
 import io.github.virtuouz.slop.combat.impl.Targets;
 import io.github.virtuouz.slop.combat.impl.VanillaAttacks;
+import io.github.virtuouz.slop.combat.impl.clip.Readying;
 import io.github.virtuouz.slop.combat.impl.dual.Dual;
 import io.github.virtuouz.slop.combat.impl.move.engine.Weapon;
 import io.github.virtuouz.slop.combat.impl.net.AttackMessage;
@@ -53,9 +54,6 @@ import org.jetbrains.annotations.Nullable;
  * way.
  */
 final class ClientSwings {
-    /** A tap seldom lasts longer, in ticks. */
-    private static final int TAP = 2;
-
     private final StaminaBar stamina;
     private SwingTimer timer = new SwingTimer();
     private long ticks;
@@ -180,15 +178,19 @@ final class ClientSwings {
         ClientImpacts.register();
         ClientPlayNetworking.registerGlobalReceiver(
                 ImpactMessage.TYPE,
-                (hit, context) -> {
-                    boolean first =
-                            context.player().getId() == hit.attacker()
-                                    && swings.last != null
-                                    && swings.last.number == hit.number()
-                                    && swings.confirmed != hit.number();
-                    if (first) swings.confirmed = hit.number();
-                    ClientImpacts.receive(context.client(), hit, first);
-                });
+                (hit, context) ->
+                        ClientImpacts.receive(
+                                context.client(),
+                                hit,
+                                () -> {
+                                    boolean first =
+                                            context.player().getId() == hit.attacker()
+                                                    && swings.last != null
+                                                    && swings.last.number == hit.number()
+                                                    && swings.confirmed != hit.number();
+                                    if (first) swings.confirmed = hit.number();
+                                    return first;
+                                }));
         return swings;
     }
 
@@ -377,16 +379,16 @@ final class ClientSwings {
                         && weapon.get().heavy()
                         && stamina.enough(player);
         tellOthers(heavy && holding > HoldMessage.AFTER);
-        if (weapon.isEmpty()) {
-            PlayerPoses.release(player);
+        Readying shown =
+                Readying.of(weapon.isPresent(), Weapon.of(player).isPresent(), heavy, holding);
+        // Sooner than the others are told, or little would be seen of it before it begins.
+        if (shown == Readying.MOVE) {
+            MovePoses.hold(player, keys);
+        } else {
             MovePoses.release(player);
-            return;
         }
-        if (Weapon.of(player).isPresent()) {
-            // Sooner than the others are told, or little would be seen of it before it begins.
-            if (heavy && holding > TAP) {
-                MovePoses.hold(player, keys);
-            }
+        if (shown != Readying.SWING) {
+            PlayerPoses.release(player);
             return;
         }
         Held held = weapon.get();
