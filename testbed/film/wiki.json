@@ -118,7 +118,7 @@
       "nether_star/weak": {"move": "vulnerable", "class": "Cocoon", "animation": "cocoon", "ticks": 160, "away": 5.5, "camera": {"turn": 56, "lift": 10, "far": 8.2, "at": [0, 2.1, -3.9]}, "before": ["kill @e[type=skeleton]"], "still": 3.6, "clip": [0.4, 6.0]}
     } },
     { "wiki": "enderman", "arena": "rift", "spawn": "affix spawn enderman netherite void_herald", "type": "enderman", "height": 5.2, "settle": 110, "model": "enderman/enderman_netherite", "code": "VoidHeraldMoves", "entries": {
-      "netherite/swipe": {"ticks": 60, "away": 4.5, "still": 0.95, "clip": [-0.8, 2.2]},
+      "netherite/swipe": {"ticks": 60, "away": 4.5, "still": 0.75, "clip": [-0.6, 2.4]},
       "netherite/veil": {"ticks": 100, "away": 6.5, "camera": {"turn": 72, "lift": 9, "far": 8.1, "at": [0, 2.0, 5.2]}, "still": 2.12, "clip": [-0.5, 3.4]},
       "netherite/void_pull": {"ticks": 140, "away": 7.0, "camera": {"turn": 10, "lift": 21, "far": 12.5, "at": [0, 1.6, 4.2]}, "still": 4.6, "clip": [0.0, 6.4]},
       "netherite/void_gaze": {"ticks": 110, "away": 6.5, "still": 2.75, "clip": [-0.4, 4.8]},
@@ -127,7 +127,7 @@
       "netherite/weak": {"move": "vulnerable", "class": "Sightless", "animation": "sightless", "ticks": 140, "away": 4.5, "camera": {"turn": 48, "lift": 13, "far": 6.5, "at": [0, 1.4, 1.5]}, "still": 2.6, "clip": [-0.5, 4.2]}
     } },
     { "wiki": "enderman", "arena": "rift", "spawn": "affix spawn enderman nether_star void_herald", "type": "enderman", "height": 9.1, "settle": 110, "model": "enderman/enderman_nether_star", "code": "VoidHeraldMoves", "entries": {
-      "nether_star/swipe": {"ticks": 60, "away": 7.0, "still": 1.1, "clip": [-0.8, 2.3]},
+      "nether_star/swipe": {"ticks": 70, "away": 7.0, "still": 1.05, "clip": [-0.6, 3.0]},
       "nether_star/veil": {"ticks": 100, "away": 9.0, "camera": {"turn": 72, "lift": 9, "far": 12.2, "at": [0, 3.5, 7.2]}, "still": 2.2, "clip": [-0.5, 3.6]},
       "nether_star/void_pull": {"ticks": 140, "away": 9.5, "camera": {"turn": 10, "lift": 21, "far": 15.4, "at": [0, 2.7, 5.7]}, "still": 4.6, "clip": [0.0, 6.4]},
       "nether_star/void_gaze": {"ticks": 110, "away": 9.0, "still": 2.75, "clip": [-0.4, 5.0]},
