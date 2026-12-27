@@ -527,9 +527,19 @@ public record Stance(
                 new Quaternionf(weapon));
     }
 
-    /** The foot at the end of a leg. */
+    /**
+     * The foot at the end of a leg. Its knee points straight away from the line between hip and
+     * sole, not along the thigh's front: with the heel high behind, that is nearly the line itself,
+     * and once the hips move the knee would turn out to the side.
+     */
     public static Foot foot(Limb leg) {
-        return new Foot(
-                leg.point(new Vector3f(0, LEG, 0)), leg.turn().transform(new Vector3f(0, 0, -1)));
+        Vector3f sole = leg.point(new Vector3f(0, LEG, 0));
+        Vector3f knee = leg.turn().transform(new Vector3f(0, 0, -1));
+        Vector3f line = new Vector3f(sole).sub(leg.at());
+        if (line.lengthSquared() > 1) {
+            line.normalize();
+            knee.sub(line.mul(knee.dot(line))).normalize();
+        }
+        return new Foot(sole, knee);
     }
 }

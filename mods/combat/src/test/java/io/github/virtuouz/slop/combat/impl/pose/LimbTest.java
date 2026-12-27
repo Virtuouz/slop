@@ -36,4 +36,22 @@ class LimbTest {
         assertEquals(0.5F, half.bend().angle(), 1.0E-6);
         assertEquals(6, leg(0, 1).mix(leg(0, 0), 0.5F).bend().joint());
     }
+
+    /** Walking after an enemy during a move: the heel swings up behind a body that has sunk. */
+    @Test
+    void aKneeStaysUnderALowBodyWhenTheHeelIsHigh() {
+        float worst = 0;
+        for (float knee = 0.6F; knee <= 2.1F; knee += 0.1F) {
+            for (float turn = 0; turn <= 0.9F; turn += 0.1F) {
+                Limb walks = leg(turn, knee);
+                Stance.Foot foot = Stance.foot(walks);
+                Vector3f hip = new Vector3f(walks.at()).add(1.5F, 2, -2);
+                Vector3f sole = new Vector3f(foot.sole()).add(-1.5F, 0, 0);
+                Limb low = Limb.reach(hip, sole, 12, 6, false, foot.knee(), 0);
+                float out = low.point(new Vector3f(0, 6, 0)).x - hip.x;
+                worst = Math.max(worst, Math.abs(out));
+            }
+        }
+        assertEquals(0, worst, 3);
+    }
 }
