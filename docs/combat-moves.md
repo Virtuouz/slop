@@ -22,7 +22,7 @@ The script for whoever draws them (#471, part of #457). Nothing here is built ye
 | Greatsword (two hands) * | one .. two ........ three-FOUR | 13 25 8 24 | 70 ticks, 4.2 | 4 | 2.4 | 3, 3.2 |
 | Ultra greatsword (two hands) | ONE ... TWO .... THREE-DOWN ... DASH | 32 40 18 36 39 | 165 ticks, 6.6 | 5 | 4.1 | 3.2, 4.7 (today 3.5-3.8) |
 | Spear (two hands) * | tick-tick ...... swish-tock-THRUST | 6 17 7 8 18 | 56 ticks, 3.5 | 3 | 2.6 | 2.9, 3.6 |
-| Scythe (two hands) * | ONE ..... two ... three-four ..... whirr-WHIRR | 20 13 7 18 6 20 | 84 ticks, 4.2 | 4 | 2.3 | 2.9, 3.4 |
+| Scythe (two hands) * | ONE ..... two ... three-four .... FAR .. HOME | 20 13 7 18 8 18 | 84 ticks, 4.2 | 4 | 2.3 | 2.9, 3.4 |
 | Paired blades | one-two .... three-four .... TA-DAM | 8 16 9 17 2.5 12.5 | 65 ticks, 5.98 | 5 | 2.8 | 2.2, 2.7 (today 3-3.2) |
 | Paired daggers | trr ..... trr ..... TRR | 3 11 3 15 2 16 | 50 ticks, 5.75 | 3 | 1.5 | 1.7, 2.3 (today 2.5-2.8) |
 | Paired hatchets or maces | drum, drum, drum, drum ....... DA-DUM | 16 16 16 26 2 24 | 100 ticks, 5.75 | 5 | 2.9 | 2, 2.4 (today 3-3) |
@@ -370,17 +370,55 @@ Steered last blow, in blocks: forward 0.5, back 0.7, left 0.7, right 0.7.
 
 | | Move | Stands for | Hit / end | Step | How |
 |---|---|---|---|---|---|
-| Heavy | **Deep thrust with a long step** | - | 7 / 45 | 1.5 right | Held: hilt at the shoulder, pommel braced. Let go: the rear leg drives everything behind the point. Turn it out low right and let it drag. |
+| Heavy | **Front flip slam** | - | 16 / 45 | 2.6 both | Held: a deep crouch, chest on the knee, the blade dragged as far out behind as the arms go. Let go: the blade starts alone, comes up from behind and over the head, and takes the body with it. The body tucks and goes over the hilt while the blade passes under it. Both feet land together, the blade a tick later, knees deep. It lies in the ground for 14 ticks. Then the body rises, walks round it and drags it low behind the right side. |
 | Out of a sprint | **Dragged up** | click 1 | 8 / 31 | 1.1 right | The blade ploughs behind the run. Brake wide on the right, it swings past the body. |
-| Out of a jump | **Falling smash** | click 4 | 8 / 34 | 0.3 both | Blade behind the back in the air. The feet land, the knees fold, then the blade. |
+| Out of a jump | **Falling cleave** | click 4 | 8 / 34 | 0.3 left | In the air the body is wound up to the right, the blade high behind the right shoulder. Land, left foot ahead, and unwind: it falls slantwise through the front, never sticks, and runs on round the back into the drag. |
 | After a roll | **Rising horizontal** | click 2 | 9 / 39 | 0.5 right | The roll leaves the blade behind on the left. Stand up and let it follow. The whirlwind comes next. |
 | After a perfect block | **Yield and whirl** | click 3 | 8 / 20 | 0.5 left | Give way with the blow, turn with it, and come out of the other side as the whirlwind. |
+
+| Front flip slam | Tick | |
+|---|---|---|
+| Let go | 0 | out of the deep crouch |
+| Last moment to roll | 3 | the blade is coming up behind, the feet still stand |
+| Take-off | 5 | both feet |
+| First pass cuts | 5.4 to 7 | damage 0.3 |
+| Top | 10 | 1.2 blocks up, body upside down |
+| Feet land | 15 | 2.6 blocks ahead |
+| **Blade in the ground** | **16** | damage 1.7, its end 5.4 blocks from the start |
+| Blade comes out | 30 | it has rested 14 ticks |
+| Free again | 45 | blade low behind the right side |
 
 Steered last blow, in blocks: forward 2, back 2, left 2, right 2.
 <!-- /numbers:ultra_greatsword -->
 
+**The heavy attack: a front flip slam.** The mass is in the blade. It starts first, and the body only hangs on to it.
+
+- **The weight shows at the top.** For two ticks, just before it, the blade hangs nearly still under the body, its end just over the ground, and the body goes over it as over a pole. The hilt is at the belly, the knees at the chest. With straight arms the blade would plough the ground. Then everything opens at once.
+- **Where it hurts.** Only ahead, and only twice: a light first pass as the blade comes down in front of the leap (0.3), and the slam (1.7). The slam cuts in the last tick alone, from a hand over a creature's head down to the ground. Going up, under the body and behind, the blade hurts nobody, so it has no trail there either. Only the slam interrupts, and it carries all the stagger.
+- **Unlike its neighbours.** In its last quarter the body lies in the air with its back to the ground, and then both feet land side by side. The phrase's overhead smash never leaves the ground, comes out of a whirl and lands on the left foot. The jump attack was too close, so it changed: it now falls slantwise, left foot ahead, and runs on round the back without sticking.
+- **First person.** The view never turns over and never tilts. Held: the hilt low at the right edge. Let go: the blade rises past on the right and is gone over the top. At take-off the view dips a little (not with view bobbing off, as with a roll). The blade flashes down through the middle, hilt and fists pass close under the eye, and for a moment there is only the ground ahead and the height. Then the blade comes down through the middle from above. The hit: one short knock downward, and the blade lies in the picture until it is pulled out to the right.
+- **A roll** counts while it is held and up to tick 3. Then the blade has you: in the air a roll does nothing. As soon as the slam is over, a roll leaves the blade's rest early.
+- **Hit in the air:** the damage counts in full, and the flip goes on. A push moves the landing. Whoever aims at the leaper hits an upright body at the height of the leap, not the turning picture. What stops every move stops this one too: the body turns on forward to its feet, never back, and there is no slam.
+
+| Where | What happens |
+|---|---|
+| Less than 3 blocks of air anywhere on the way | A smash with both feet on the ground: the blade comes up behind, once over the head and down. Same ticks, one blow of 2 damage, 0.6 blocks ahead. A usual room 3 blocks high is enough for the flip |
+| In water or lava, or let go in the air | The same smash |
+| No room ahead, or an enemy close | The flip goes up and over as far as there is room, on the spot if need be. It never lands in somebody. A wall between eyes and victim protects |
+| An edge | As with every step it stops there, and turns over on the spot. It only leaps down where there is ground up to 1.5 blocks lower |
+| Up to 1.5 blocks down | Lands up to 3 ticks later. The blade waits over the head, just before the slam, and the whole attack takes that much longer |
+| Up a slab or one block | Lands up to 3 ticks sooner. The blade makes up for the rest of its way in the first tick on the ground |
+| The ground is gone, or water where it should land | No slam. The body comes upright and falls |
+
+It counts for the full combo as today's heavy attack does: not at all, and it breaks a running one.
+
+**In the engine** it is a move of its own with `least` 1.8, because a leap can't follow a weapon's speed: a faster weapon rests less and leaps the same. Leap and landing are two nodes: `launch` 5, `land` 12 to 18, first pass in the one, slam in the other. Three things don't fit yet:
+- `ways` can't ask for air above. It needs a condition like `low` for the smash on the ground.
+- An early landing starts the second node with the blade ahead of where it was. The picture has to blend that within a tick.
+- A leap must be looked at before take-off for its headroom, and for ground at its end.
+
 **You know it by** two huge slow beats, then the whirl that tumbles into the smash: 18 ticks instead of 40. **First person:** the turn doesn't move the view, the hilt passes.
-**Must not happen:** a dash that looks like quick walking (the body leans flat into it, back foot trailing, no steps); a slow strike; a blade carried instead of dragged; the player waiting for the smash to end before the body moves.
+**Must not happen:** a dash that looks like quick walking (the body leans flat into it, back foot trailing, no steps); a slow strike; a blade carried instead of dragged; the player waiting for the smash to end before the body moves; a flip that looks like an acrobat's jump with a sword in hand.
 **Stays as today:** the bonus for full combos, and the ways of the dash: ahead, back with a small hop, left, right.
 
 ## Spear
@@ -417,7 +455,7 @@ Steered last blow, in blocks: forward 0.9, back 0.9, left 0.5, right 0.5.
 ## Scythe
 
 **Idea:** the scythe never rests. It circles the body, over the head, behind the back, from hand to hand, and every blow falls out of that circle. It is long but light, and it draws the body along.
-**Source:** Mair's scythe plays, about 1540: the blade wound behind the head and out again, and the pull. The order and the loosed ring are ours.
+**Source:** Mair's scythe plays, about 1540: the blade wound behind the head and out again, and the pull. The order is ours, and so is the wide reap before the pull.
 
 <!-- numbers:scythe -->
 ![Scythe (two hands): the way of each blow](combat-moves/pictures/scythe.svg)
@@ -428,8 +466,8 @@ Steered last blow, in blocks: forward 0.9, back 0.9, left 0.5, right 0.5.
 | 2 | **Turning reap** | 17 / **26** / 34 | 0.5 right | 21 % | turns on the left foot, both heels light, lands on the right | head and hips go under the shaft, the scythe pulls the rest along | The same way round, a hand lower, with a whole turn of the body. | Straight on past the left and up behind: it is over the right shoulder before the feet are quiet. |
 | 3 | **Right arc** | 34 / **39** / 43 | 0.3 left | 12 % | onto the left foot, right shoulder dropping | right shoulder, elbows close | Falls from high right across to low left. | Down in front, up behind: past the left hip and over the left shoulder. |
 | 4 | **Left arc, *same click*** | 43 / **46** / 56 | 0.3 right | 14 % | onto the right foot, left shoulder dropping | left shoulder, the hands cross | Falls from high left across to low right. The two arcs make a cross in front of the body. | Up behind the right side and once round over the head. The hands slide to the end of the shaft. |
-| 5 | **Loosed ring** | 56 / **64** / 67 | 0.6 left | 15 % | low, seat back, both arms long | hips throw, arms follow, fists stay | Out of the turn overhead into a level ring. The shaft leaves the fists and turns by itself, a block ahead of them, at the height of the hips. | It turns on. The fists wait for it, closed, and go round with it a little. |
-| 6 | **Ring comes home, *same click*** | 67 / **70** / 84 | -, then 0.3 back | 15 % | back onto the right heel | the back; the arms give way as the shaft arrives | A second turn, already coming back. It cuts towards you and snaps into the fists. | The pull carries it past the right hip and out behind: the first reap has begun. |
+| 5 | **Far reap** | 56 / **64** / 67.5 | 0.6 left | 13 % | a long step onto the left foot, hips low, the whole body leaning back against the blade | hips, then both arms as long as they get | The turn overhead opens like a spiral into one very wide reap, chest high, right to left. Both hands are at the end of the shaft: the longest reach of the phrase. | It does not run on round the body, for the only time. The body sits back against it, the blade floats up in a small bow and sinks in behind the enemy. |
+| 6 | **Hook home, *same click*** | 67.5 / **72** / 84 | -, then 0.3 back | 18 % | falls back off the left foot, sits down over the right heel | seat and back, then the elbows; the arms are only ropes | The blade is behind the enemy and comes home hard, through him, past the right hip. | The pull carries it on past the hip and out behind, the hands slide back up the shaft: the first reap has begun. |
 
 | | Move | Stands for | Hit / end | Step | How |
 |---|---|---|---|---|---|
@@ -445,8 +483,8 @@ Steered last blow, in blocks: forward 0.9, back 0.9, left 0.5, right 0.5.
 | Turning reap | As before: point left, edge back at you, flat up. It has not been turned over. |
 | Right arc | The point first, then the inner edge. The point looks down and left, the edge back at you, the flat up and left. |
 | Left arc | Point, then inner edge. The point looks down and right, the edge back at you, the flat up and right. That is a quarter turn of the shaft, made behind the left shoulder. |
-| Loosed ring | The point and the outer third of the inner edge. The edge looks to the middle of the ring, the flat up again: the turn overhead rolled it back. |
-| Ring comes home | The inner edge alone, drawn home. It looks straight at you, the flat up. What a scythe does best. |
+| Far reap | The point and the outer third of the inner edge. The point looks left, the edge back at you, the flat up again: the turn overhead rolled it back. |
+| Hook home | The inner edge alone, along its whole length, drawn home. It looks straight at you, the flat up. What only a scythe does. |
 | Wide harvest | Point, then the whole inner edge, flat up. |
 | Trailing reap | Point, then inner edge, flat up. |
 | Falling point | The point, straight down. The edge looks back at you, the flats to both sides. |
@@ -456,22 +494,29 @@ Steered last blow, in blocks: forward 0.9, back 0.9, left 0.5, right 0.5.
 Steered last blow, in blocks: forward 0.6, back 0.9, left 0.8, right 0.8.
 <!-- /numbers:scythe -->
 
-**You know it by** the circle that never stops, and the ring that leaves the hands. **First person:** the reaps pass the whole picture 10 degrees under the eye, the arcs cross in its middle, the ring turns ahead of the fists.
-**Must not happen:** a level stroke from left to right (the point would trail, and the edge can't bite); chopping; a pause between two blows; flying. Both feet belong to the ground, only the heels may lift for a moment.
+**You know it by** the circle that never stops, and the hook that brings it home. **First person:** the reaps pass the whole picture 10 degrees under the eye, the arcs cross in its middle, the far reap fills it chest high. Then the blade stands behind the enemy, edge toward you, and comes at you past the right hip.
+**Must not happen:** a level stroke from left to right (the point would trail, and the edge can't bite); chopping; a pause between two blows (behind the enemy the blade floats, it never stands); a pull with the arms alone; hands that open or let go; flying. Both feet belong to the ground, only the heels may lift for a moment.
 
 **Behind the back.** The scythe changes from one fist to the other in the tick in which the body hides it.
 
-**The loosed ring, drawn with closed fists**
-- From tick 63 to 72 the scythe hangs on a point of its own, not on a hand. The point starts one block ahead of the fists, never goes farther, and comes home on a curve.
-- It leaves when shaft and fists lie in one line. The shaft slides out past the thumbs, so no hand has to open. It comes back the same way, on the same line.
-- Meanwhile the fists stay closed and half a block apart. They circle a hand's width after the shaft, as if they were still leading it. The trail runs over the gap.
-- One and a half turns, no more. The blade hits only where it passes: no wave, nothing flies off.
-- A roll, a block or a hit taken puts it back into the fists within one tick. With a wall inside the ring, the same turns are made in the hands.
-- The movement keys steer the feet during click 4, and the ring goes with them.
+**The ending, blows 5 and 6**
+- The hands never leave the shaft. They slide to its end during the turn overhead and back up during the pull.
+- **Far reap:** the only stroke that stops short instead of running on round the body. That needs the whole weight: hips low, both feet on the ground, leaning back against the blade. The point is past the enemy, the shaft beside him, the blade behind his back.
+- **Hook home:** about five ticks in which the blade floats up and sinks in behind the enemy, then two in which everything comes at once. It cuts whoever stands between the blade and you. It cuts, it doesn't drag anybody along.
+- The movement keys at click 4 choose the step of the far reap. The hook always comes home to the body. Only the hook interrupts.
+
+**Unlike its neighbours**
+
+| Next to | What tells them apart |
+|---|---|
+| Reap, turning reap | They are hip high, half as wide in the arms, and run on behind the back. The far reap is chest high, half a block longer, and stops. No turn of the body |
+| Wide harvest, the heavy attack | It gathers low behind, goes round with the whole body and rises over the head. The ending comes down from over the head and goes home |
+| Battle axe | Its ring overhead ends in a falling head that runs on low. Here the turn overhead opens out level. And an axe never pulls |
+| Sickle | It also ends in a hook and a pull, but right after four quick cuts, over the guard and to the belt, at arm's length |
 
 **Trail:** the one of its rarity, as thin as on other weapons. Big glowing sweeps belong to named weapons and bosses.
 
-**A named scythe** could have two of these moves in full. *The far ring:* the scythe leaves the hands for good, circles a spot some blocks away, and comes back when called, cutting on both ways. *The great cross:* the scythe pulls its bearer off the ground, and the two arcs become wide glowing crescents that cross in the air. Both need numbers of their own.
+**A named scythe** could have the great cross in full: the scythe pulls its bearer off the ground, and the two arcs become wide glowing crescents that cross in the air. It needs numbers of its own. The far ring is [kept for abilities](#kept-for-combat-abilities).
 
 ---
 
@@ -605,12 +650,42 @@ Steered last blow, in blocks: forward 0.9, back 0.8, left 0.8, right 0.8.
 
 ---
 
+# Kept for combat abilities
+
+**No weapon has these in its combo, its heavy attack or its ways in.** A weapon that leaves the hands is reserved for abilities that may come later. They are written down so that the work isn't lost. Cost, waiting time and damage are open; the numbers below are the ones the ring had as the last click of the scythe.
+
+## The loosed ring
+
+<!-- numbers:loosed_ring -->
+![Loosed ring, in no weapon's combo](combat-moves/pictures/loosed_ring.svg)
+
+28 ticks and 1.3 damage at speed 1. Out of the hands from tick 7 to 16, its middle 1 block ahead of the fists at most.
+
+| Blow | From / **hit** / to | Step | Damage | Reach | Weapon | What cuts |
+|---|---|---|---|---|---|---|
+| **Loosed ring** | 0 / **8** / 11 | 0.6 left | 0.65 | 2.77 | Out of the turn overhead into a level ring. The shaft leaves the fists and turns by itself, a block ahead of them, at the height of the hips. | The point and the outer third of the inner edge. The edge looks to the middle of the ring, the flat up again: the turn overhead rolled it back. |
+| **Ring comes home** | 11 / **14** / 28 | -, then 0.3 back | 0.65 | 2.4 | A second turn, already coming back. It cuts towards you and snaps into the fists. | The inner edge alone, drawn home. It looks straight at you, the flat up. What a scythe does best. |
+<!-- /numbers:loosed_ring -->
+
+**Drawn with closed fists**
+- The scythe hangs on a point of its own, not on a hand. The point starts one block ahead of the fists, never goes farther, and comes home on a curve.
+- It leaves when shaft and fists lie in one line. The shaft slides out past the thumbs, so no hand has to open. It comes back the same way, on the same line.
+- Meanwhile the fists stay closed and half a block apart. They circle a hand's width after the shaft, as if they were still leading it. The trail runs over the gap.
+- One and a half turns, no more. The blade hits only where it passes: no wave, nothing flies off.
+- A roll, a block or a hit taken puts it back into the fists within one tick. With a wall inside the ring, the same turns are made in the hands.
+
+## The far ring
+
+For a named scythe. It leaves the hands for good, circles a spot some blocks away, and comes back when called, cutting on both ways. It has no numbers yet.
+
+---
+
 # Read again as a skeptic
 
 - **Short sword and hatchet felt alike.** Both began with 12 ticks and ended in a quick double, in the same 40 ticks. The short sword kept its acceleration. The hatchet lost its row of three stamps and now tears after every chop. Its blow with the back of the head moved to the way in after a roll.
 - The sickle first had two couples and a single, which is the rhythm of the paired blades at a faster pace. It got the even run of four.
 - **Closest now:** mace and hammer. Both have three blows, and the hammer's quick jab is what separates them. If the jab gets lost in drawing, they are one weapon. Next are short sword and battle axe: the same shape, but the axe is much slower and has the ring.
-- **The scythe against its neighbours, by rhythm alone.** Greatsword: clearly apart, it has one long wait in the middle where the scythe has two couples. Paired blades: apart, their couples come from the start and the last is almost one sound. **Battle axe: the first two blows are the same** (20 ticks apart, the axe's 21). Only the third tells them: it comes 8 ticks later with the axe, 13 with the scythe. Until then the look has to do it, a level circle against a falling head.
+- **The scythe against its neighbours, by rhythm alone.** Greatsword: clearly apart, it has one long wait in the middle where the scythe has two couples. Paired blades: apart, their couples come from the start and the last is almost one sound. **Battle axe: the first two blows are the same** (20 ticks apart, the axe's 21). Only the third tells them: it comes 8 ticks later with the axe, 13 with the scythe. Until then the look has to do it, a level circle against a falling head. The endings differ too: the axe's last three blows are 8 ticks apart, the scythe waits 18 and then has its far-home.
 - **Hatchet and sickle share a beat.** Every hit of the hatchet falls within a tick of one of the sickle's. The sickle has one more, and that is all the ear gets. To look at again when the sickle is drawn.
 - Greatsword and ultra greatsword both turn once. One never stops, the other drags, rests in the ground and dashes.
 - Rhythms were compared as numbers (below). Nobody has felt them in the hand yet.
@@ -620,8 +695,10 @@ Steered last blow, in blocks: forward 0.9, back 0.8, left 0.8, right 0.8.
 | File | What it is |
 |---|---|
 | `combat-moves/data/<kind>.json` | All numbers and words of a kind. **Change them here only** |
+| `combat-moves/kept/loosed_ring.json` | The same for the move kept for abilities. No kind reads it |
+| `combat-moves/body.py` | Works out the body in a leap, for the drawing and the checks |
 | `combat-moves/draw.py` | Draws the pictures and writes the tables above. Run it after a change |
-| `combat-moves/check.py` | Checks time, damage and heavy attacks against the shipped movesets, the damage of each hand in a pair, the clicks, the steps, that each path passes the front at its hit, never stands still unless it is stuck, and closes into a loop, how alike two rhythms are, that the scythe stays near while it is loose, and that tables and pictures are up to date |
+| `combat-moves/check.py` | Checks time, damage and heavy attacks against the shipped movesets, the damage of each hand in a pair, the clicks, the steps, that each path passes the front at its hit, never stands still unless it is stuck, and closes into a loop, how alike two rhythms are, that no weapon leaves the hands in a combo, and that tables and pictures are up to date |
 
 Both need only Python, no packages. In the data:
 
@@ -633,10 +710,11 @@ Both need only Python, no packages. In the data:
 | `edge` | `hook` or `butt` where it isn't the blade or face |
 | `hold_after`, `hold_before`, `bounce`, `turn` | Ticks it sticks, degrees it bounces back, degrees the body turns |
 | `cuts` | Which part cuts, and where point, edge and flat look at the hit |
-| `loose` | Ticks in which the weapon turns out of the hands, and how many blocks ahead of them its middle is |
+| `loose`, only in `kept/` | Ticks in which the weapon turns out of the hands, and how many blocks ahead of them its middle is |
 | `path` | For each hand: `[tick, side, up, out]`. Side and up in degrees seen from the player, + is the weapon's side; up beyond 90 is over the head to behind. Out is in blocks from the shoulders. Side keeps counting through full turns |
 | `steer` | How far the last blow goes each way |
 | `heavy` | Its ticks begin when the key is let go. `second_hit`: the other hand's |
+| `flight`, `body`, `blows` of a heavy attack | One that leaves the ground. `way`: `[tick, ahead, up]` of the feet. `body`: `[tick, lean, hip over the feet, tuck]`, where 360 degrees of lean are a whole flip and tuck goes to 1. `blows`: when it cuts and for how much |
 | `ways_in` | `instead_of_tap` is the click it stands for; ticks count from its own start |
 
 The final format is made in #469. These files are the script, not that format.

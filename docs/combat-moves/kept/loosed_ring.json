@@ -1,0 +1,71 @@
+{
+  "name": "Loosed ring",
+  "count": "whirr-WHIRR",
+  "speed": 1.0,
+  "ticks": 28,
+  "damage": 1.3,
+  "phrase": [
+    {
+      "name": "Loosed ring",
+      "move": "full_turn",
+      "tap": 1,
+      "hand": "main",
+      "start": 0,
+      "hit": 8,
+      "end": 11,
+      "damage": 0.65,
+      "tip": 2.77,
+      "step": { "distance": 0.6, "foot": "left", "from": 4, "to": 7 },
+      "loose": {
+        "ahead": 1.0,
+        "from": 7,
+        "to": 16
+      },
+      "cuts": "The point and the outer third of the inner edge. The edge looks to the middle of the ring, the flat up again: the turn overhead rolled it back.",
+      "weight": "low, seat back, both arms long",
+      "leads": "hips throw, arms follow, fists stay",
+      "how": "Out of the turn overhead into a level ring. The shaft leaves the fists and turns by itself, a block ahead of them, at the height of the hips.",
+      "next": "It turns on. The fists wait for it, closed, and go round with it a little."
+    },
+    {
+      "name": "Ring comes home",
+      "move": "hook_and_pull",
+      "tap": 1,
+      "hand": "main",
+      "start": 11,
+      "hit": 14,
+      "end": 28,
+      "damage": 0.65,
+      "tip": 2.4,
+      "step": { "distance": 0, "foot": "left" },
+      "edge": "hook",
+      "step_after": { "distance": -0.3, "foot": "right", "from": 15, "to": 19 },
+      "cuts": "The inner edge alone, drawn home. It looks straight at you, the flat up. What a scythe does best.",
+      "weight": "back onto the right heel",
+      "leads": "the back; the arms give way as the shaft arrives",
+      "how": "A second turn, already coming back. It cuts towards you and snaps into the fists.",
+      "next": "The pull carries it past the right hip and out behind: the first reap has begun."
+    }
+  ],
+  "path": {
+    "main": [
+      [0, -705, 66, 1.5],
+      [3, -862, 48, 1.6],
+      [5.3, -958, 0, 2.05],
+      [8, -1080.0, -7.2, 2.79],
+      [8.8, -1097.9, -7.8, 2.56],
+      [9.6, -1113.4, -10.5, 1.93],
+      [10.4, -1117.3, -19.0, 1.08],
+      [11, -1080.0, -31.3, 0.67],
+      [11.6, -1039.9, -20.1, 1.02],
+      [12.4, -1043.4, -11.3, 1.79],
+      [13.2, -1059.9, -8.7, 2.3],
+      [14, -1080.0, -8.3, 2.42],
+      [15, -1101, -12, 2.1],
+      [16.2, -1098, -18, 1.75],
+      [18.5, -1070, -20, 1.4],
+      [22.5, -1000, -17, 1.5],
+      [28, -950, -10, 1.8]
+    ]
+  }
+}

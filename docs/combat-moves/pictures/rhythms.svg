@@ -317,26 +317,26 @@
 <line x1="462.8" y1="627" x2="462.8" y2="633" stroke="#191919" stroke-width="1.5" />
 <line x1="563.6" y1="609" x2="563.6" y2="621" stroke="#666666" stroke-width="1.5" />
 <text x="20" y="660" font-size="13" fill="#191919" text-anchor="start" font-weight="600" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">Scythe</text>
-<text x="20" y="675" font-size="10.5" fill="#666666" text-anchor="start" font-weight="400" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">ONE ..... two ... three-four ..... whirr-WHIRR</text>
+<text x="20" y="675" font-size="10.5" fill="#666666" text-anchor="start" font-weight="400" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">ONE ..... two ... three-four .... FAR .. HOME</text>
 <line x1="250" y1="661" x2="720.4" y2="661" stroke="#b9b9b9" stroke-width="1.5" />
 <circle cx="283.6" cy="661" r="8.1" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
 <circle cx="395.6" cy="661" r="8.1" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
 <circle cx="468.4" cy="661" r="6.8" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
 <circle cx="507.6" cy="661" r="7.2" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
-<circle cx="608.4" cy="661" r="7.3" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
-<circle cx="642" cy="661" r="7.3" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="608.4" cy="661" r="7" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="653.2" cy="661" r="7.6" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
 <circle cx="754" cy="661" r="8.1" fill="#257de0" fill-opacity="0.16"/>
 <circle cx="866" cy="661" r="8.1" fill="#257de0" fill-opacity="0.16"/>
 <circle cx="938.8" cy="661" r="6.8" fill="#257de0" fill-opacity="0.16"/>
 <circle cx="978" cy="661" r="7.2" fill="#257de0" fill-opacity="0.16"/>
-<circle cx="1078.8" cy="661" r="7.3" fill="#257de0" fill-opacity="0.16"/>
-<circle cx="1112.4" cy="661" r="7.3" fill="#257de0" fill-opacity="0.16"/>
+<circle cx="1078.8" cy="661" r="7" fill="#257de0" fill-opacity="0.16"/>
+<circle cx="1123.6" cy="661" r="7.6" fill="#257de0" fill-opacity="0.16"/>
 <text x="339.6" y="652" font-size="10" fill="#666666" text-anchor="middle" font-weight="400" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">20</text>
 <text x="432" y="652" font-size="10" fill="#666666" text-anchor="middle" font-weight="400" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">13</text>
 <text x="488" y="652" font-size="10" fill="#666666" text-anchor="middle" font-weight="400" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">7</text>
 <text x="558" y="652" font-size="10" fill="#666666" text-anchor="middle" font-weight="400" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">18</text>
-<text x="625.2" y="652" font-size="10" fill="#666666" text-anchor="middle" font-weight="400" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">6</text>
-<text x="698" y="652" font-size="10" fill="#666666" text-anchor="middle" font-weight="400" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">20</text>
+<text x="630.8" y="652" font-size="10" fill="#666666" text-anchor="middle" font-weight="400" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">8</text>
+<text x="703.6" y="652" font-size="10" fill="#666666" text-anchor="middle" font-weight="400" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">18</text>
 <line x1="250" y1="673" x2="250" y2="679" stroke="#191919" stroke-width="1.5" />
 <line x1="345.2" y1="673" x2="345.2" y2="679" stroke="#191919" stroke-width="1.5" />
 <line x1="440.4" y1="673" x2="440.4" y2="679" stroke="#191919" stroke-width="1.5" />
