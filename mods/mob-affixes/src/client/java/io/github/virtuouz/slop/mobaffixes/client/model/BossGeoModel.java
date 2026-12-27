@@ -57,6 +57,7 @@ final class BossGeoModel extends GeoModel<BossAnimations> {
             BossAnimations boss, long id, AnimationState<BossAnimations> state) {
         Entity entity = state.getData(DataTickets.ENTITY);
         if (entity != null) {
+            boss.jolt(id, getAnimationProcessor());
             posing.apply(getAnimationProcessor()::getBone, entity, state);
         }
     }
