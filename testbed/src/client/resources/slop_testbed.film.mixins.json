@@ -2,6 +2,14 @@
   "required": true,
   "package": "io.github.virtuouz.slop.testbed.mixin",
   "compatibilityLevel": "JAVA_21",
-  "client": ["FilmCameraMixin", "FilmDrawnMixin", "FilmFogMixin", "FilmSkyMixin"],
+  "client": [
+    "FilmCameraMixin",
+    "FilmDrawnMixin",
+    "FilmFogMixin",
+    "FilmSkyMixin",
+    "TraceArmMixin",
+    "TraceBodyMixin",
+    "TraceItemMixin"
+  ],
   "injectors": { "defaultRequire": 1 }
 }

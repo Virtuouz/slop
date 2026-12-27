@@ -18,7 +18,9 @@ import io.github.virtuouz.slop.combat.impl.move.Plan;
 import io.github.virtuouz.slop.combat.impl.move.Run;
 import io.github.virtuouz.slop.combat.impl.move.Track;
 import io.github.virtuouz.slop.combat.impl.move.engine.Engine;
+import io.github.virtuouz.slop.combat.impl.move.engine.PlayerMoves;
 import io.github.virtuouz.slop.combat.impl.move.hit.PlayerStrikes;
+import io.github.virtuouz.slop.combat.impl.move.net.InputMessage;
 import io.github.virtuouz.slop.combat.mixin.StunnedGoalsAccessor;
 import io.github.virtuouz.slop.core.api.combat.CombatSignals;
 import io.github.virtuouz.slop.core.api.combat.HitPauses;
@@ -34,6 +36,7 @@ import java.util.Optional;
 import java.util.UUID;
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
@@ -78,6 +81,7 @@ public final class StrikeGameTest implements FabricGameTest {
 
     private static final Map<Entity, Entity> PARTS = new HashMap<>();
     private static final Map<Entity, List<Float>> HITS = new HashMap<>();
+    private static final Map<Entity, List<String>> CLICKS = new HashMap<>();
     private static final Map<Entity, List<Double>> SHARES = new HashMap<>();
     private static final Map<Entity, List<Double>> STAGGERED = new HashMap<>();
     private static final List<Entity> INTERRUPTED = new ArrayList<>();
@@ -93,6 +97,8 @@ public final class StrikeGameTest implements FabricGameTest {
         });
         CombatSignals.HIT.register((attacker, target, damage, heavy, swing) -> {
             HITS.computeIfAbsent(target, key -> new ArrayList<>()).add(damage);
+            CLICKS.computeIfAbsent(target, key -> new ArrayList<>())
+                    .add((heavy ? "heavy " : "light ") + swing);
             SHARES.computeIfAbsent(target, key -> new ArrayList<>()).add(HitShare.of(attacker));
         });
         Stagger.ADDED.register((mob, player, points) ->
@@ -279,6 +285,99 @@ public final class StrikeGameTest implements FabricGameTest {
         return new Graph.Blow[] {
             blow("a", "main", 1, THIRD), blow("b", "main", 3, THIRD), blow("c", "main", 5, THIRD)
         };
+    }
+
+    // ---- From the keys
+
+    private static void press(ServerPlayer player, int number, InputMessage.Kind kind) {
+        PlayerMoves.input(player, new InputMessage(number, kind, Steering.NONE.code()));
+    }
+
+    private static void tap(ServerPlayer player, int number) {
+        press(player, 2 * number, InputMessage.Kind.PRESS);
+        press(player, 2 * number + 1, InputMessage.Kind.RELEASE);
+    }
+
+    /** With a weapon that has moves, at two swings a second. */
+    private static ServerPlayer mover(GameTestHelper helper, ItemStack off) {
+        for (int x = 0; x < 8; x++) {
+            for (int z = 0; z < 8; z++) {
+                helper.setBlock(
+                        new BlockPos(x, 1, z), net.minecraft.world.level.block.Blocks.STONE);
+            }
+        }
+        ServerPlayer player = player(helper, PLAYER, new ItemStack(Items.GOLDEN_HOE), off);
+        // The hoe takes three from it.
+        player.getAttribute(Attributes.ATTACK_SPEED).setBaseValue(5);
+        return player;
+    }
+
+    private static Mob before(GameTestHelper helper) {
+        Mob husk = mob(helper, EntityType.HUSK, PLAYER.add(0, 0, 1.4));
+        husk.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(1);
+        return husk;
+    }
+
+    /** Clicking all the time. The move's other blow is for an off hand, which holds nothing. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200)
+    public void aComboFromTheKeysHurtsAndAFullOneEarnsMore(GameTestHelper helper) {
+        ServerPlayer player = mover(helper, ItemStack.EMPTY);
+        Mob husk = before(helper);
+        for (int tick = 1; tick < 75; tick++) {
+            int number = tick;
+            helper.runAfterDelay(tick, () -> tap(player, number));
+        }
+        helper.runAfterDelay(
+                76,
+                () -> {
+                    List<String> clicks = CLICKS.getOrDefault(husk, List.of());
+                    helper.assertTrue(
+                            clicks.equals(List.of("light 1", "light 2", "light 3", "light 1")),
+                            "Clicks " + clicks);
+                    near(helper, 0.95 * (3 + 1.1), lost(husk), "Three clicks and a better one");
+                    helper.assertTrue(
+                            SHARES.get(husk).equals(List.of(0.95, 0.95, 0.95, 0.95)),
+                            "Shares " + SHARES.get(husk));
+                    end(helper, player);
+                });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void oneClickOfAPairStrikesWithBothHands(GameTestHelper helper) {
+        ItemStack off = new ItemStack(Items.GOLDEN_HOE);
+        ServerPlayer player = mover(helper, off);
+        off.enchant(enchantment(helper, Enchantments.SHARPNESS), 1);
+        Mob husk = before(helper);
+        helper.runAfterDelay(1, () -> tap(player, 1));
+        helper.runAfterDelay(
+                20,
+                () -> {
+                    double bonus = Overrides.settings().damageBonus();
+                    helper.assertTrue(
+                            CLICKS.getOrDefault(husk, List.of())
+                                    .equals(List.of("light 1", "light 1")),
+                            "Clicks " + CLICKS.get(husk));
+                    // Sharpness I does one more, in the hand that has it.
+                    near(helper, bonus * (0.95 + 1.05 * 2), lost(husk), "Both hands");
+                    end(helper, player);
+                });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void holdingTheKeyIsAHeavyBlow(GameTestHelper helper) {
+        ServerPlayer player = mover(helper, new ItemStack(Items.GOLDEN_HOE));
+        Mob husk = before(helper);
+        helper.runAfterDelay(1, () -> press(player, 1, InputMessage.Kind.PRESS));
+        helper.runAfterDelay(
+                1 + CombatConfig.get().holdTicks(), () -> press(player, 2, InputMessage.Kind.HOLD));
+        helper.runAfterDelay(
+                60,
+                () -> {
+                    List<String> clicks = CLICKS.getOrDefault(husk, List.of());
+                    helper.assertTrue(clicks.equals(List.of("heavy 1")), "Clicks " + clicks);
+                    near(helper, 1.7 * Overrides.settings().damageBonus(), lost(husk), "Lost");
+                    end(helper, player);
+                });
     }
 
     // ---- Through the whole engine

@@ -1,0 +1,173 @@
+{
+  "clock": {"swing": 10},
+  "ways": [
+    {"from": "perfect_block", "to": "answer"},
+    {"from": "roll", "to": "rise"},
+    {"from": "air", "to": "drop"},
+    {"from": "sprint", "to": "dash"},
+    {"to": "one"}
+  ],
+  "edges": {"blade": [[0, 0, 0.15], [0, 0, 1]]},
+  "nodes": {
+    "one": {
+      "ticks": 20,
+      "clip": "slop_combat_test:cross",
+      "links": [{"on": "light", "to": "two"}],
+      "blows": [
+        {
+          "id": "onea",
+          "at": [2, 4],
+          "track": "main",
+          "edge": "blade",
+          "radius": 0.05,
+          "damage": 0.95
+        },
+        {
+          "id": "oneb",
+          "at": [8, 10],
+          "track": "off",
+          "edge": "blade",
+          "radius": 0.05,
+          "damage": 1.05
+        }
+      ]
+    },
+    "two": {
+      "ticks": 20,
+      "clip": "slop_combat_test:cross",
+      "links": [{"on": "light", "to": "three"}],
+      "blows": [
+        {
+          "id": "twoa",
+          "at": [2, 4],
+          "track": "main",
+          "edge": "blade",
+          "radius": 0.05,
+          "damage": 0.95
+        },
+        {
+          "id": "twob",
+          "at": [8, 10],
+          "track": "off",
+          "edge": "blade",
+          "radius": 0.05,
+          "damage": 1.05
+        }
+      ]
+    },
+    "three": {
+      "ticks": 20,
+      "clip": "slop_combat_test:cross",
+      "steer": {"forward": [[0, 0, 0, 0], [5, 0, 0, 0.5]], "left": [[0, 0, 0, 0], [5, 0.5, 0, 0]]},
+      "blows": [
+        {
+          "id": "threea",
+          "at": [2, 4],
+          "track": "main",
+          "edge": "blade",
+          "radius": 0.05,
+          "damage": 0.95
+        },
+        {
+          "id": "threeb",
+          "at": [8, 10],
+          "track": "off",
+          "edge": "blade",
+          "radius": 0.05,
+          "damage": 1.05
+        }
+      ]
+    },
+    "answer": {
+      "ticks": 20,
+      "clip": "slop_combat_test:cross",
+      "links": [{"on": "light", "to": "three"}],
+      "blows": [
+        {
+          "id": "answera",
+          "at": [2, 4],
+          "track": "main",
+          "edge": "blade",
+          "radius": 0.05,
+          "damage": 0.95
+        },
+        {
+          "id": "answerb",
+          "at": [8, 10],
+          "track": "off",
+          "edge": "blade",
+          "radius": 0.05,
+          "damage": 1.05
+        }
+      ]
+    },
+    "rise": {
+      "ticks": 20,
+      "clip": "slop_combat_test:cross",
+      "links": [{"on": "light", "to": "three"}],
+      "blows": [
+        {
+          "id": "risea",
+          "at": [2, 4],
+          "track": "main",
+          "edge": "blade",
+          "radius": 0.05,
+          "damage": 0.95
+        },
+        {
+          "id": "riseb",
+          "at": [8, 10],
+          "track": "off",
+          "edge": "blade",
+          "radius": 0.05,
+          "damage": 1.05
+        }
+      ]
+    },
+    "drop": {
+      "ticks": 20,
+      "clip": "slop_combat_test:cross",
+      "blows": [
+        {
+          "id": "dropa",
+          "at": [2, 4],
+          "track": "main",
+          "edge": "blade",
+          "radius": 0.05,
+          "damage": 0.95
+        },
+        {
+          "id": "dropb",
+          "at": [8, 10],
+          "track": "off",
+          "edge": "blade",
+          "radius": 0.05,
+          "damage": 1.05
+        }
+      ]
+    },
+    "dash": {
+      "ticks": 20,
+      "clip": "slop_combat_test:cross",
+      "links": [{"on": "light", "to": "two"}],
+      "blows": [
+        {
+          "id": "dasha",
+          "at": [2, 4],
+          "track": "main",
+          "edge": "blade",
+          "radius": 0.05,
+          "damage": 0.95
+        },
+        {
+          "id": "dashb",
+          "at": [8, 10],
+          "track": "off",
+          "edge": "blade",
+          "radius": 0.05,
+          "damage": 1.05
+        }
+      ]
+    }
+  }
+}

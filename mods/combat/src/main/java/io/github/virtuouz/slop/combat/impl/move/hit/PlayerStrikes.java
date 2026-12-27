@@ -10,6 +10,7 @@ import io.github.virtuouz.slop.combat.impl.move.Contact;
 import io.github.virtuouz.slop.combat.impl.move.Graph;
 import io.github.virtuouz.slop.combat.impl.move.Run;
 import io.github.virtuouz.slop.combat.impl.move.engine.Engine;
+import io.github.virtuouz.slop.combat.impl.move.engine.PlayerMoves;
 import io.github.virtuouz.slop.combat.mixin.LivingEntityAccessor;
 import io.github.virtuouz.slop.core.api.combat.HitShare;
 import io.github.virtuouz.slop.core.api.combat.OneBlow;
@@ -50,8 +51,6 @@ public final class PlayerStrikes {
     private static final int FORGET = 200;
 
     private static final Map<UUID, State> PLAYERS = new HashMap<>();
-
-    private static Doing doing = Doing::plain;
 
     /** The blow being done right now, for the mixins. */
     @Nullable private static Strike now;
@@ -97,11 +96,7 @@ public final class PlayerStrikes {
     /** Equal for all hits of one blow. */
     private record Key(int action, String blow) {}
 
-    /**
-     * @param of what an action is beyond its move
-     */
-    public static void register(Doing of) {
-        doing = of;
+    public static void register() {
         ServerTickEvents.END_SERVER_TICK.register(Parts.STRIKES.server(PlayerStrikes::tick));
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
             State state = PLAYERS.remove(handler.player.getUUID());
@@ -132,7 +127,7 @@ public final class PlayerStrikes {
 
     /**
      * Guard, roll, the damage of the hand that struck, and what a hit sets off, which counts by
-     * {@link Graph.Blow#share}. Returns whether it hurt.
+     * {@link Graph.Blow#share}. Returns whether somebody was really hurt by it.
      */
     public static boolean strike(
             ServerPlayer player, Run run, Graph.Blow blow, Contact contact, Entity victim) {
@@ -150,7 +145,7 @@ public final class PlayerStrikes {
         if (!Targets.attackable(player, victim)) {
             return false;
         }
-        Doing.Action action = doing.of(player, run);
+        PlayerMoves.Doing action = doing(player, run);
         boolean off = contact.side() == Graph.Side.OFF;
         // A weapon of a pair that broke strikes no more, and nobody hits with a bare hand instead.
         if (action.pair().isPresent() ? hand(player, off).isEmpty() : off) {
@@ -202,7 +197,15 @@ public final class PlayerStrikes {
                 && StaggerBars.interrupt(mob, player)) {
             Engine.stop(mob);
         }
-        return strike.hurt();
+        return strike.harmed();
+    }
+
+    /** What the action is. A move that no key began is one light click with what the hands hold. */
+    private static PlayerMoves.Doing doing(ServerPlayer player, Run run) {
+        return PlayerMoves.doing(player, run)
+                .orElseGet(() ->
+                        new PlayerMoves.Doing(
+                                run.plan().id(), DualWielding.of(player), false, 1, 1));
     }
 
     /**

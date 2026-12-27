@@ -6,6 +6,8 @@
     wearing the weapon or setting fire, several small blows do once together.
   - A heavy blow can break off what an ordinary creature is doing, never a boss. New setting
     `stagger.interrupt_seconds` (0.5).
+- Movesets and pairs can name such moves for a tap and for holding, with the new optional field `moves`.
+  Files without it work as before.
 
 - A drawn pose can drag a blade over the ground. Its back follows the steps behind the player.
   Needs Slop Core 0.39.0.

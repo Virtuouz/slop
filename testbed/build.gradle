@@ -87,6 +87,13 @@ loom.runs {
     }
 }
 
+// Plays combos from their files without starting the game. testbed/film/combat.py --data calls it.
+tasks.register('moveSamples', JavaExec) {
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'io.github.virtuouz.slop.testbed.MoveSamples'
+    args providers.gradleProperty('jobs').getOrElse('')
+}
+
 // A real server with the finished jars, as players would run it.
 tasks.register('prodServer', net.fabricmc.loom.task.prod.ServerProductionRunTask) {
     installerVersion = libs.versions.fabric.installer.get()

@@ -24,6 +24,7 @@ import java.util.Optional;
  * @param grip how much of the grip attribute holding it in one hand of a pair takes, if it is
  *     two-handed
  * @param fullCombo what a light combo earns in which every attack hits, if anything
+ * @param moves what it does instead of all these swings, if anything
  */
 public record Moveset(
         boolean twoHanded,
@@ -33,7 +34,8 @@ public record Moveset(
         Optional<Guard> block,
         double comboReset,
         double grip,
-        Optional<FullCombo> fullCombo) {
+        Optional<FullCombo> fullCombo,
+        Optional<Moves> moves) {
     /** How far a light combo's damage per time may be from single swings. */
     public static final double BALANCE_TOLERANCE = 0.02;
 
@@ -73,7 +75,10 @@ public record Moveset(
                                                             .forGetter(Moveset::grip),
                                                     named("full_combo", FullCombo.CODEC)
                                                             .optionalFieldOf("full_combo")
-                                                            .forGetter(Moveset::fullCombo))
+                                                            .forGetter(Moveset::fullCombo),
+                                                    named("moves", Moves.CODEC)
+                                                            .optionalFieldOf("moves")
+                                                            .forGetter(Moveset::moves))
                                             .apply(i, Moveset::new)))
                     .codec();
 
@@ -102,11 +107,33 @@ public record Moveset(
         this(twoHanded, moveSpeed, light, heavy, block, comboReset, grip, Optional.empty());
     }
 
+    public Moveset(
+            boolean twoHanded,
+            double moveSpeed,
+            List<Attack> light,
+            Optional<Attack> heavy,
+            Optional<Guard> block,
+            double comboReset,
+            double grip,
+            Optional<FullCombo> fullCombo) {
+        this(
+                twoHanded,
+                moveSpeed,
+                light,
+                heavy,
+                block,
+                comboReset,
+                grip,
+                fullCombo,
+                Optional.empty());
+    }
+
     /** The same weapon, held in one hand or in both. */
     public Moveset withTwoHanded(boolean both) {
         return both == twoHanded
                 ? this
-                : new Moveset(both, moveSpeed, light, heavy, block, comboReset, grip, fullCombo);
+                : new Moveset(
+                        both, moveSpeed, light, heavy, block, comboReset, grip, fullCombo, moves);
     }
 
     /**

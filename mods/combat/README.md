@@ -110,7 +110,11 @@ hand's moveset says.
   `both`. An attack's `damage` only shares the pair's damage out between the hits: the engine scales
   them to the 15%.
 - `heavy` (none), `block` (the main hand's angle with `dual.block_reduction`), `speed` (a factor on
-  the average attack speed, 1), `move_speed` (0.6), `combo_reset` (1), `full_combo` (none).
+  the average attack speed, 1), `move_speed` (0.6), `combo_reset` (1), `full_combo` (none), `moves` (none).
+- `moves`: `light` and, if there is one, `heavy`, each the ID of a move in `slop_combat/graph`. The pair
+  then does these instead of the attacks above. A moveset takes the same field. This is groundwork: no
+  weapon uses it yet, and moves don't do damage yet. If a named move is missing, the log says so and
+  the attacks above stay.
 
 The file that names both hands most exactly wins (an item over a tag over a moveset), then the
 higher `priority`, then the ID in alphabetical order.

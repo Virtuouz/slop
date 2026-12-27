@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.combat.impl.move.hit;
 
 import io.github.virtuouz.slop.combat.impl.move.Graph;
+import io.github.virtuouz.slop.combat.impl.move.engine.PlayerMoves;
 import io.github.virtuouz.slop.combat.mixin.LivingEntityAccessor;
 import io.github.virtuouz.slop.core.api.combat.CombatSignals;
 import io.github.virtuouz.slop.core.api.combat.Stagger;
@@ -30,12 +31,11 @@ public final class Strike {
     private final Graph.Blow blow;
     private final Graph.Side side;
     private final double damage;
-    private final Doing.Action action;
+    private final PlayerMoves.Doing action;
     private final double end;
     private final Optional<ItemStack> weapon;
 
     @Nullable private DamageSource source;
-    private boolean hurt;
     @Nullable private LivingEntity dealt;
 
     /**
@@ -48,7 +48,7 @@ public final class Strike {
             Graph.Blow blow,
             Graph.Side side,
             double damage,
-            Doing.Action action,
+            PlayerMoves.Doing action,
             double end,
             Optional<ItemStack> weapon) {
         this.state = state;
@@ -68,8 +68,9 @@ public final class Strike {
         return weapon;
     }
 
-    boolean hurt() {
-        return hurt;
+    /** Whether somebody lost health, and not only a boat or a stand fell over. */
+    boolean harmed() {
+        return dealt != null;
     }
 
     /** Who lost health and lives on, or null. */
@@ -132,21 +133,20 @@ public final class Strike {
         float part = (float) (amount * damage);
         source = by;
         if (!(PlayerStrikes.body(target) instanceof LivingEntity living)) {
-            hurt = call.hurt(part);
-            return hurt;
+            return call.hurt(part);
         }
         if (target instanceof EnderDragonPart scales && scales != scales.parentMob.head) {
             part = throughScales(part, amount);
         }
         float before = living.getHealth() + living.getAbsorptionAmount();
         float amountDone = part;
-        hurt = unprotected(living, () -> call.hurt(amountDone));
+        boolean hurt = unprotected(living, () -> call.hurt(amountDone));
         float lost = before - living.getHealth() - living.getAbsorptionAmount();
         if (hurt && lost > 0) {
             dealt = living;
             CombatSignals.HIT
                     .invoker()
-                    .onHit(player(), living, lost, action.heavy(), action.click() + 1);
+                    .onHit(player(), living, lost, action.heavy(), action.click());
             if (living instanceof Mob mob && blow.stagger() > 0) {
                 Stagger.add(mob, player(), blow.stagger());
             }
