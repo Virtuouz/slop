@@ -1,8 +1,8 @@
 {
   "patch": {
     "block": {
-      "minecraft:pink_tulip": 1,
-      "minecraft:azure_bluet": 1
+      "minecraft:white_tulip": 1,
+      "minecraft:lily_of_the_valley": 1
     },
     "size": {
       "min": 3,

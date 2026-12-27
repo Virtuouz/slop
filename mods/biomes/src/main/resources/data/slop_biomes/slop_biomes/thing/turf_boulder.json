@@ -2,7 +2,7 @@
   "base": "slop_biomes:rock/ridge",
   "rock": {
     "block": {
-      "minecraft:andesite": 4,
+      "minecraft:andesite": 3,
       "minecraft:mossy_cobblestone": 1
     },
     "size": {
@@ -69,6 +69,6 @@
   },
   "cover": {
     "block": "minecraft:moss_carpet",
-    "share": 0.88
+    "share": 0.54
   }
 }

@@ -1,7 +1,7 @@
 # Unreleased
 
 - New Overworld land can have Rustwood, an open autumn oak wood with fallen trunks, foxes
-  and wolves, or Sleepers' Heath, a treeless violet grassland with turf-covered boulders,
+  and wolves, or Sleepers' Heath, a treeless heath with dull violet grass, mossy boulders,
   sheep, horses and plains villages. Both use the game's blocks and colors.
 - Pack makers can join rounded rock shapes into a ridge, round the edges with slabs, grow
   long narrow patches of plants in a chosen direction and limit the depth of leaf cushions.

@@ -15,8 +15,8 @@ dimensions. Two ordinary lands appear in new Overworld terrain by default. The t
   forest and taiga. Tall oaks stay rust red. Look for mushrooms under the ferns, fallen logs,
   foxes and wolves. The clearings leave room for a house.
 - [Sleepers' Heath](src/main/resources/data/slop_biomes/slop_biomes/biome/sleepers_heath.json)
-  takes 24% of plains and windswept hills. Look along the lines of violet
-  grass and alliums from a hill. The long backs of stone lie under a thin blanket of moss.
+  takes 24% of plains and windswept hills. From a hill, look across the dull violet grass
+  and drifts of alliums and white flowers. Patches of moss follow the long backs of stone.
   Sheep, horses and plains villages share the open ground. Bring wood. The low leaf cushions
   have no trunks, though a village can bring its own trees.
 
