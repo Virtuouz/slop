@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.poi.world;
 
 import io.github.virtuouz.slop.poi.planner.plan.Box;
+import io.github.virtuouz.slop.poi.planner.plan.Door;
 import io.github.virtuouz.slop.poi.planner.plan.Grounds;
 import io.github.virtuouz.slop.poi.planner.plan.Marker;
 import io.github.virtuouz.slop.poi.planner.plan.Opening;
@@ -11,6 +12,7 @@ import java.util.List;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -249,7 +251,8 @@ public final class LargePlaceGameTest implements FabricGameTest {
                 from, from.offset(box.width() - 1, box.height() - 1, box.length() - 1));
     }
 
-    static void check(GameTestHelper helper, ServerLevel level, SavedPlace place) {
+    /** Walks it by its real blocks, and looks for water and lava inside. */
+    public static void check(GameTestHelper helper, ServerLevel level, SavedPlace place) {
         Plan plan = place.plan();
         Grounds grounds = plan.grounds().orElseThrow();
         BlockPos origin = place.origin();
@@ -277,6 +280,9 @@ public final class LargePlaceGameTest implements FabricGameTest {
         for (Room room : plan.rooms()) {
             if (!walker.stoodIn(box(origin, room.box()))) {
                 wrong.add("can't walk to " + name(plan, room.spot()) + " " + room.box());
+                plan.doors().stream()
+                        .filter(door -> door.from() == room.spot() || door.to() == room.spot())
+                        .forEach(door -> around(level, walker, origin, door));
             }
         }
         for (Grounds.Open open : grounds.open()) {
@@ -304,6 +310,27 @@ public final class LargePlaceGameTest implements FabricGameTest {
                         + origin
                         + ": "
                         + wrong.subList(0, Math.min(8, wrong.size())));
+    }
+
+    /** Logs what stands around a door, for a room that can't be reached: "." was stood on. */
+    private static void around(
+            ServerLevel level, Walker walker, BlockPos origin, Door door) {
+        BlockPos at = box(origin, door.box()).getCenter().atY(origin.getY() + door.box().from().y());
+        StringBuilder text = new StringBuilder("door " + door.box() + " " + door.facing());
+        for (int up = -1; up < 3; up++) {
+            for (int z = -4; z <= 4; z++) {
+                text.append('\n');
+                for (int x = -4; x <= 4; x++) {
+                    BlockPos pos = at.offset(x, up, z);
+                    BlockState state = level.getBlockState(pos);
+                    boolean stood = walker.stoodIn(new BoundingBox(pos));
+                    String name = BuiltInRegistries.BLOCK.getKey(state.getBlock()).getPath();
+                    text.append(stood ? "." : state.isAir() ? "" : name).append('|');
+                }
+            }
+            text.append("\n--");
+        }
+        LOGGER.info("{}", text);
     }
 
     private static boolean is(Marker marker, BlockPos origin, BlockPos pos) {

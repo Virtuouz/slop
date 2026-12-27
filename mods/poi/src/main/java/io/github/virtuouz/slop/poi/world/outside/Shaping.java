@@ -84,6 +84,10 @@ final class Shaping {
         }
         int floor = d == 0 ? base : outside(x, z, d, wide, base, land);
         fill(x, z, inX, inZ, d / wide, floor, land);
+        boolean cut = land > floor + 0.5;
+        if (d == 0 || cut) {
+            canvas.set(x, floor, z, relief.soil());
+        }
         if (relief.closed()) {
             double share = Math.sqrt(1 - d * d / (wide * wide));
             int top =
@@ -95,15 +99,11 @@ final class Shaping {
             seal(x, z, Math.max(floor, top) + 1, over);
             return;
         }
-        boolean cut = land > floor + 0.5;
         if (d <= 3 || cut) {
             int top = (int) Math.max(land, floor) + TREES;
             for (int y = floor + 1; y <= Math.min(top, relief.top()); y++) {
                 canvas.carve(x, y, z);
             }
-        }
-        if (d == 0 || cut) {
-            canvas.set(x, floor, z, relief.soil());
         }
     }
 
@@ -156,13 +156,18 @@ final class Shaping {
                 bottom = Math.min(bottom, box.from().y() - 3);
             }
         }
-        boolean soft = relief.soil().is(Blocks.GRASS_BLOCK);
+        BlockState under = relief.rock();
+        if (relief.soil().is(Blocks.GRASS_BLOCK)) {
+            under = Blocks.DIRT.defaultBlockState();
+        } else if (relief.soil().is(Blocks.SOUL_SOIL)) {
+            under = relief.soil();
+        }
         for (int y = floor; y >= bottom; y--) {
             BlockState state = relief.rock();
             if (y == floor) {
                 state = relief.soil();
-            } else if (soft && y > floor - 4) {
-                state = Blocks.DIRT.defaultBlockState();
+            } else if (y > floor - 4) {
+                state = under;
             }
             canvas.fill(x, y, z, state);
         }

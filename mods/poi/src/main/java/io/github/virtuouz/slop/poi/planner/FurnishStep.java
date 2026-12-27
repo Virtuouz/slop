@@ -404,9 +404,7 @@ final class FurnishStep implements Step {
             // Nobody gets from a candle or a slab through a low doorway. Single buildings can have
             // them there, as their seeds must keep giving the same.
             boolean lies =
-                    !filling.large
-                            && at == Piece.At.FLOOR
-                            && cell.kind() == Marker.Kind.DECOR;
+                    !filling.large && at == Piece.At.FLOOR && cell.kind() == Marker.Kind.DECOR;
             if (space.taken(x, y, z) || space.kept(x, z) && !lies) {
                 return false;
             }

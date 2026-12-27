@@ -509,9 +509,11 @@ final class LargeSite {
                 request.generator() instanceof NoiseBasedChunkGenerator noise
                         ? noise.generatorSettings().value().defaultBlock()
                         : Blocks.STONE.defaultBlockState();
+        BlockState soil = soil(rock, middle);
         return new Relief(
-                rock,
-                soil(rock, middle),
+                // The deltas are of basalt all the way down.
+                soil.is(Blocks.BLACKSTONE) ? Blocks.BASALT.defaultBlockState() : rock,
+                soil,
                 closed,
                 (closed
                                 ? highest + poi.size().height().min() + parts.land().headroom()
@@ -528,9 +530,6 @@ final class LargeSite {
 
     /** What the land's surface is likely made of. The generator doesn't tell without a chunk. */
     private BlockState soil(BlockState rock, BlockPos middle) {
-        if (closed || !rock.is(Blocks.STONE)) {
-            return rock;
-        }
         Holder<Biome> biome =
                 request.generator()
                         .getBiomeSource()
@@ -539,6 +538,20 @@ final class LargeSite {
                                 middle.getY() >> 2,
                                 middle.getZ() >> 2,
                                 request.random().sampler());
+        if (rock.is(Blocks.NETHERRACK)) {
+            return biome.is(Biomes.BASALT_DELTAS)
+                    ? Blocks.BLACKSTONE.defaultBlockState()
+                    : biome.is(Biomes.SOUL_SAND_VALLEY)
+                            ? Blocks.SOUL_SOIL.defaultBlockState()
+                            : biome.is(Biomes.CRIMSON_FOREST)
+                                    ? Blocks.CRIMSON_NYLIUM.defaultBlockState()
+                                    : biome.is(Biomes.WARPED_FOREST)
+                                            ? Blocks.WARPED_NYLIUM.defaultBlockState()
+                                            : rock;
+        }
+        if (closed || !rock.is(Blocks.STONE)) {
+            return rock;
+        }
         if (biome.is(Biomes.DESERT) || biome.is(BiomeTags.IS_BEACH)) {
             return Blocks.SAND.defaultBlockState();
         }

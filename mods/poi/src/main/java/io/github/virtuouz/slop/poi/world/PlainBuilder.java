@@ -286,6 +286,29 @@ final class PlainBuilder implements Builder {
             }
         }
 
+        /**
+         * What the highest layer of a volume is: its roof, or the floor of the part of a large
+         * place that stands on it. Null under a yard, which is drawn already.
+         */
+        private String over(Plan plan, Box box, int x, int y, int z) {
+            if (plan.grounds().isEmpty()) {
+                return "roof";
+            }
+            for (Volume other : plan.volumes()) {
+                Box on = other.box();
+                if (on.from().y() == y
+                        && on != box
+                        && x >= on.from().x()
+                        && x < on.from().x() + on.width()
+                        && z >= on.from().z()
+                        && z < on.from().z() + on.length()) {
+                    return "floor";
+                }
+            }
+            Grounds.Open yard = plan.grounds().get().open().get(0);
+            return yard.covers(x, z) && yard.feetAt(x, z) - 1 == y ? null : "roof";
+        }
+
         /** The floor, roof and outer walls of a volume, with a rail on top. */
         void faces(Plan plan, Box box) {
             Pos from = box.from();
@@ -306,7 +329,10 @@ final class PlainBuilder implements Builder {
                         if (y == from.y()) {
                             role = "floor";
                         } else if (y == roof) {
-                            role = "roof";
+                            role = over(plan, box, x, y, z);
+                            if (role == null) {
+                                continue;
+                            }
                         } else if (sideX && sideZ) {
                             role = "trim";
                         } else if (sideX || sideZ) {
