@@ -30,8 +30,7 @@ public final class SightGameTest implements FabricGameTest {
         return party.respawn(player);
     }
 
-    private static Messages.Standing standing(
-            Party party, ServerPlayer watcher, String what) {
+    private static Messages.Standing standing(Party party, ServerPlayer watcher, String what) {
         List<CustomPacketPayload> told = party.told(watcher);
         party.helper.assertTrue(
                 told.size() == 1 && told.getFirst() instanceof Messages.Standing,

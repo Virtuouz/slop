@@ -176,6 +176,8 @@ final class Bodies {
             CompoundTag tag = new CompoundTag();
             tag.putString("text", Component.Serializer.toJson(text, level.registryAccess()));
             tag.putString("billboard", "center");
+            // The game logs an error without it.
+            tag.putString("alignment", "center");
             tag.putFloat("view_range", 0.25F);
             tag.putInt("background", 0);
             readAdditionalSaveData(tag);

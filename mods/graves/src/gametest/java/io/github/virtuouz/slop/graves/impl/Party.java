@@ -91,8 +91,7 @@ final class Party implements AutoCloseable {
                 new ServerboundCustomPayloadPacket(
                         new RegistrationPayload(
                                 RegistrationPayload.REGISTER,
-                                List.of(
-                                        Messages.Standing.TYPE.id(), Messages.Ended.TYPE.id()))));
+                                List.of(Messages.Standing.TYPE.id(), Messages.Ended.TYPE.id()))));
         told(player);
         return player;
     }
