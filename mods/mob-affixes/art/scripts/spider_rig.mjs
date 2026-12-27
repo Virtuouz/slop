@@ -37,6 +37,7 @@ export function rig(m){
    w=place(b.pivot,P.p??[0,0,0],add(b.rotation,P.r??[0,0,0]),s);if(b.parent)w=cat(of(b.parent),w);W.set(n,w);return w};for(const b of m.bones)of(b.name);return W}
  const corners=b=>b.cubes.flatMap(c=>{const M=place(c.pivot,[0,0,0],c.rotation);return[...Array(8)].map((_,i)=>at(M,c.from.map((v,k)=>i>>k&1?v+c.size[k]+c.inflate:v-c.inflate)))});
  const hard=m.bones.filter(b=>!isLeg(b.name)&&!GONE.test(b.name)).map(b=>[b.name,corners({cubes:b.cubes.filter(c=>!SOFT.test(c.name))})]).filter(b=>b[1].length);
+ const inKnot=n=>{for(let b=bones.get(n);b;b=bones.get(b.parent))if(b.name=='lift')return true;return false},knotted=hard.filter(([n])=>inKnot(n));
  const lowest=(W,list=hard)=>{let y=1e9,who='';for(const[n,ps]of list){const w=W.get(n);for(const p of ps){const h=w[4]*p[0]+w[5]*p[1]+w[6]*p[2]+w[7];if(h<y){y=h;who=n}}}return[y,who]};
 
  /** One leg, to put its foot at T. tip bends the claw up from how it stands. up: which way the knee goes. */
@@ -60,11 +61,13 @@ export function rig(m){
  function resolve(P,last,name,t){const out={...P.bones};out.root={p:[0,0,0],r:[0,0,0],s:1,...P.root};out.body={p:[0,0,0],r:[0,0,0],...P.body};
   let W=world(out);
   if(!P.free){const[y]=lowest(W);if(!star&&P.lie!==undefined){out.root.p=add(out.root.p,[0,(.3-y)*P.lie+Math.max(0,.3-y)*(1-P.lie)+(P.lift??0),0]);W=world(out)}else if(!star&&y<.3){out.body.p=add(out.body.p,[0,.3-y,0]);W=world(out)}}
-  if(star){const drop=P.drop??0,K=P.knot??{},lift=cat(W.get('body'),[1,0,0,0,0,1,0,-drop,0,0,1,0]),R=rotation(K.r??[0,0,0]),c=add([0,C-drop,0],K.p??[0,0,0]),M=v=>add(c,turn(R,sub(v,[0,C,0])));
+  if(star){const drop=P.drop??0,K=P.knot??{},lift=cat(W.get('body'),[1,0,0,0,0,1,0,-drop,0,0,1,0]),R=rotation(K.r??[0,0,0]),hangs=out.shell?['abdomen','head','shell']:['abdomen','head'];let c=add([0,C-drop,0],K.p??[0,0,0]);const M=v=>add(c,turn(R,sub(v,[0,C,0])));
    // the knot hangs: it doesn't lean with the hub
    const Lr=transpose(linear(lift)),r=times(Lr,R);
-   for(const b of['abdomen','head']){const v=bones.get(b).pivot;out[b]={...out[b],p:sub(back(lift,M(v)),v),r:angles(r,last[b]?.r)}}
-   const d=sub(back(W.get('body'),M([0,HUB-STRAND,0])),[0,HUB,0]),L=len(d);out.strand={s:Math.max(.5,L/STRAND+(drop>1?.25:0)),r:[-Math.atan2(d[2],-d[1])*D,0,Math.asin(clamp(d[0]/L,-1,1))*D]};}
+   const put=()=>{for(const b of hangs){const v=bones.get(b).pivot;out[b]={...out[b],p:sub(back(lift,M(v)),v),r:angles(r,last[b]?.r)}}};put();
+   // it rests on the ground and doesn't sink in. The game lowers `lift`, so that has to be in the pose here
+   const[y]=lowest(world({...out,lift:{p:[0,-drop,0]}}),knotted);if(y<.3){c=add(c,[0,.3-y,0]);put()}
+   const d=sub(back(W.get('body'),M([0,HUB-STRAND,0])),[0,HUB,0]),L=len(d);out.strand={s:Math.max(.5,L/STRAND+Math.min(1,drop/10)*.25),r:[-Math.atan2(d[2],-d[1])*D,0,Math.asin(clamp(d[0]/L,-1,1))*D]};}
   const stand=again=>{const Bw=W.get('body');
   for(const n of legs){const f=P.feet?.[n]??{},l=m.rest[n],w=add(l.foot,f.w??[0,0,0]),T=mix(w,at(Bw,add(l.foot,f.l??[0,0,0])),f.k??0);
    if(!P.free)T[1]=Math.max(T[1],l.foot[1]+(f.k>0?30*f.k*Math.max(.03,1-f.k):0)); // a foot that changes from ground to body leaves it
@@ -77,7 +80,7 @@ export function rig(m){
  const thin=(ks,tol)=>{const near=(a,b)=>{for(let i=a+1;i<b;i++){const[t,v]=ks[i],k=(t-ks[a][0])/(ks[b][0]-ks[a][0]),x=[ks[a][1]].flat(),y=[ks[b][1]].flat();if([v].flat().some((q,j)=>Math.abs(x[j]+(y[j]-x[j])*k-q)>tol))return false}return true};
   const o=[ks[0]];let a=0;for(let b=2;b<ks.length;b++)if(!near(a,b)){a=b-1;o.push(ks[a])}if(ks.length>1)o.push(ks.at(-1));return o};
  /** Samples a move into keys. always: what it must set back to rest because other moves use it. */
- function bake(name,length,loop,pose,{always=[],only}={}){const N=Math.ceil(length*60-1e-6),keys={};let last={};
+ function bake(name,length,loop,pose,{always=[],only}={}){const N=Math.ceil(length*(loop=='loop'?60:120)-1e-6),keys={};let last={};
   for(let i=0;i<=N;i++){const t=+(length*i/N).toFixed(4),P=only?{...pose(t).bones}:resolve(pose(t),last,name,t);last=P;
    if(!only)for(const b of always){P[b]={p:[0,0,0],r:[0,0,0],s:1,...P[b]}}
    for(const[b,ch]of Object.entries(P))for(const[c,v]of Object.entries(ch)){if(![v].flat().every(Number.isFinite))throw Error(`${m.id} ${name} ${b} ${c} ${t}`);((keys[b]??={})[c]??=[]).push([t,v])}}
@@ -93,10 +96,10 @@ export function rig(m){
  const between=(p1,q1,p2,q2)=>{const d1=sub(q1,p1),d2=sub(q2,p2),r=sub(p1,p2),a=dot(d1,d1),e=dot(d2,d2),f=dot(d2,r),c=dot(d1,r),b=dot(d1,d2),n=a*e-b*b;
   let s=n>1e-9?clamp((b*f-c*e)/n,0,1):0,t=(b*s+f)/e;if(t<0){t=0;s=clamp(-c/a,0,1)}else if(t>1){t=1;s=clamp((b-c)/a,0,1)}return len(sub(add(p1,mul(d1,s)),add(p2,mul(d2,t))))};
  const joints=(W,n)=>{const l=m.rest[n];return[at(W.get(n),l.hip),at(W.get(n+'_lower'),l.knee),at(W.get(n+'_foot'),l.joint),at(W.get(n+'_foot'),l.foot)]};
- /** speed: how fast the ground goes by, in units a second. drag: feet that may skid. */
- function check(name,{speed=0,from=0,drag=false,body=true}={}){const A=m.anims[name],R={slide:0,floor:1e9,foot:1e9,cross:1e9,body:0},stood={};
+ /** speed: how fast the ground goes by, in units a second. drop: how far the game has the Maw's knot down. */
+ function check(name,{speed=0,from=0,drop,body=true}={}){const A=m.anims[name],R={slide:0,floor:1e9,foot:1e9,cross:1e9,body:0},stood={};
   const quiet=[];let prev;
-  for(let i=0;i<=A.length*120+1e-6;i++){const t=i/120,pose=m.sample(name,t),W=world(pose);if(t<from)continue;
+  for(let i=0;i<=A.length*120+1e-6;i++){const t=i/120,pose=m.sample(name,t);if(drop)pose.lift={p:[0,-drop(t),0]};const W=world(pose);if(t<from)continue;
    const J=Object.fromEntries(legs.map(n=>[n,joints(W,n)])),big=len([W.get('root')[0],W.get('root')[4],W.get('root')[8]]);
    for(const n of legs){const f=J[n][3],y=m.rest[n].foot[1];if(f[1]-y<R.foot){R.foot=f[1]-y;R.footAt=n+' '+t.toFixed(2)}
     if(f[1]<y+.06){const g=[f[0],f[2]-speed*t],s=stood[n]??=g,d=Math.hypot(g[0]-s[0],g[1]-s[1]);if(d>R.slide){R.slide=d;R.slideAt=n+' '+t.toFixed(2)}}else delete stood[n]}
@@ -109,7 +112,7 @@ export function rig(m){
   R.still=1e9;for(let i=0;i+12<quiet.length;i++){let far=0;for(let k=1;k<=12;k++)quiet[i].forEach((p,j)=>far=Math.max(far,len(sub(p,quiet[i+k][j]))));if(far<R.still){R.still=far;R.stillAt=(i/120+from).toFixed(2)}}
   return R}
  /** The farthest any corner of the body or a leg's joint jumps between two moves. */
- function join(a,t,b,u=0){const X=world(m.sample(a,t)),Y=world(m.sample(b,u));let far=0,who='';for(const[n,ps]of hard)for(const p of ps){const d=len(sub(at(X.get(n),p),at(Y.get(n),p)));if(d>far){far=d;who=n}}
+ function join(a,t,b,u=0,down=0){const P=m.sample(a,t),Q=m.sample(b,u);if(star)P.lift=Q.lift={p:[0,-down,0]};const X=world(P),Y=world(Q);let far=0,who='';for(const[n,ps]of hard)for(const p of ps){const d=len(sub(at(X.get(n),p),at(Y.get(n),p)));if(d>far){far=d;who=n}}
   for(const n of legs)joints(X,n).forEach((p,i)=>{const d=len(sub(p,joints(Y,n)[i]));if(d>far){far=d;who=n+'.'+i}});
   for(const n of Object.keys(m.anims[a].keys))if(!GONE.test(n)&&!m.anims[b].keys[n])throw Error(`${m.id} ${b} leaves out ${n} of ${a}`);return[far,who]}
  return{bake,check,join,world,joints,lowest,legs,star,bones}}
