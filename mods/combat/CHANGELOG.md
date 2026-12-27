@@ -2,6 +2,10 @@
 
 - The groundwork for new attacks: moves as files, with blade paths that the server follows. No weapon uses
   them yet, and fights are as before. Server and players need the same version. Needs Slop Core 0.47.0.
+- More groundwork for them: a move's step runs on the server and at once in the player's own game, stops at
+  ledges, walls and before others, and a difference is walked off instead of jumping. A leap never lands in
+  somebody. Players with a slow connection strike creatures where they saw them, up to 0.2 seconds back, but
+  never bosses or other players.
 
 - A drawn pose can drag a blade over the ground. Its back follows the steps behind the player.
   Needs Slop Core 0.39.0.

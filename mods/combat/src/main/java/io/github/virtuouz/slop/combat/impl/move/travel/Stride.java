@@ -1,0 +1,221 @@
+package io.github.virtuouz.slop.combat.impl.move.travel;
+
+import io.github.virtuouz.slop.combat.impl.Steps;
+import io.github.virtuouz.slop.combat.impl.Swings;
+import io.github.virtuouz.slop.combat.impl.move.Graph;
+import io.github.virtuouz.slop.combat.impl.move.Run;
+import io.github.virtuouz.slop.combat.impl.move.Stand;
+import java.util.List;
+import java.util.OptionalDouble;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * How a step carries a player, tick by tick. The server and the player's own game both reckon with
+ * this, so that they come to the same place without asking each other. While it lasts the movement
+ * keys add nothing.
+ */
+public final class Stride {
+    // In water and lava, wading, a step is sluggish, as a roll is.
+    private static final double IN_LIQUID = 0.6;
+
+    /** What gravity leaves a body that stands: it always presses down a little. */
+    static final double STANDING = -0.0784;
+
+    /** To get out of somebody's way in the air, a leap bends by so much in a tick at most. */
+    private static final double BEND = 0.35;
+
+    private static final double EPSILON = 1.0E-4;
+
+    private static final ResourceLocation SPRINTING =
+            ResourceLocation.withDefaultNamespace("sprinting");
+
+    private final Player body;
+    private final Crowd crowd;
+    // The speed downward, and how high the ground was that the body stood on last.
+    private double fall;
+    private double ground;
+    private boolean cut;
+
+    /**
+     * @param fall the speed upward that the body has, below 0 if it falls
+     */
+    public Stride(Player body, Crowd crowd, double fall) {
+        this.body = body;
+        this.crowd = crowd;
+        this.fall = fall;
+        ground = body.getY();
+    }
+
+    /** Whether the run's step has the body in this tick. The keys are the player's otherwise. */
+    public static boolean carries(Run run, long tick) {
+        List<Graph.Place> step = run.step();
+        int first = 0;
+        int last = step.size() - 1;
+        while (first < last && step.get(first).at().equals(step.get(first + 1).at())) {
+            first++;
+        }
+        if (last <= first) {
+            return false;
+        }
+        if (leaps(run, tick)) {
+            // Up there nothing but the leap moves it, until it lands.
+            return true;
+        }
+        while (step.get(last).at().equals(step.get(last - 1).at())) {
+            last--;
+        }
+        return run.time(step.get(first).tick()) < tick
+                && run.time(step.get(last).tick()) > Travel.since(run, tick);
+    }
+
+    /** Whether the body is in the air by its own leap, or takes off in this tick. */
+    static boolean leaps(Run run, long tick) {
+        return run.part().flight().filter(flight -> run.time(flight.launch()) < tick).isPresent();
+    }
+
+    /** The speed upward with which the next tick goes on. */
+    public double fall() {
+        return fall;
+    }
+
+    /** Whether something has held the step up since it began. */
+    public boolean cut() {
+        return cut;
+    }
+
+    /** Moves the body for one tick. */
+    public void go(Run run, Stand before, long tick) {
+        Vec3 wanted = Travel.wanted(run, before, tick);
+        Vec3 move;
+        boolean leaps = leaps(run, tick);
+        if (leaps) {
+            move = stop(clearing(run, before, tick, wanted));
+            fall = move.y;
+        } else {
+            wanted = wanted.multiply(slowness(), 1, slowness());
+            move = new Vec3(wanted.x, wanted.y != 0 ? wanted.y : fall, wanted.z);
+            move = stop(Steps.stayUp(body, move, lowest()));
+        }
+        Vec3 from = body.position();
+        body.move(MoverType.SELF, move);
+        Vec3 less = wanted.subtract(body.position().subtract(from));
+        cut |= less.horizontalDistance() > EPSILON;
+        if (!leaps) {
+            fall = falls(body, body.verticalCollision ? 0 : fall);
+        }
+        if (body.onGround()) {
+            ground = body.getY();
+        }
+    }
+
+    /** Ground below this counts as none: a step climbs down what walking climbs up. */
+    private double lowest() {
+        return ground - body.maxUpStep();
+    }
+
+    /** In front of whoever stands in the way. */
+    private Vec3 stop(Vec3 move) {
+        AABB own = body.getBoundingBox();
+        AABB way = own.expandTowards(move).inflate(0.1, 0, 0.1);
+        return Steps.stopBefore(own, body.position(), move, crowd.near(way, false));
+    }
+
+    /** How far the body gets toward a place under the rules of a step, blocks aside. */
+    Vec3 toward(Vec3 place) {
+        Vec3 move = place.subtract(body.position());
+        Vec3 allowed = stop(Steps.stayUp(body, move, lowest()));
+        return body.position().add(allowed.x, move.y, allowed.z);
+    }
+
+    /**
+     * Somebody may have walked to where a leap comes down, since it was looked at. Then it bends to
+     * the nearest free ground, a little in each tick that is left.
+     */
+    private Vec3 clearing(Run run, Stand before, long tick, Vec3 wanted) {
+        Graph.Flight flight = run.part().flight().orElseThrow();
+        double lands = Math.max(tick, run.time(flight.land().first()));
+        double latest = Math.max(tick, run.time(flight.land().end()));
+        Vec3 now = run.stepped(tick);
+        Vec3 rest =
+                wanted.add(Travel.level(run.stepped(lands).subtract(now), before.yaw()))
+                        .multiply(1, 0, 1);
+        double deep = Math.max(0, now.y - run.stepped(latest).y - wanted.y) + 0.1;
+        WorldRoom room = new WorldRoom(body, crowd);
+        Vec3 from = body.position();
+        Vec3 spot = from.add(rest);
+        AABB below =
+                body.getBoundingBox().move(rest).expandTowards(0, -deep, 0).inflate(0.05, 0, 0.05);
+        if (crowd.near(below, true).isEmpty() || room.ground(spot, deep).isPresent()) {
+            return wanted;
+        }
+        Vec3 best = null;
+        for (int i = 1; i <= 16; i++) {
+            best = nearer(room, spot, from.add(rest.scale(1 - i / 16.0)), deep, best);
+        }
+        for (int i = 0; i < 48; i++) {
+            double turn = Math.toRadians(before.yaw() + 45 * (i % 8));
+            double away = 0.4 * (1 + i / 8);
+            Vec3 beside = new Vec3(-Math.sin(turn) * away, 0, Math.cos(turn) * away);
+            best = nearer(room, spot, spot.add(beside), deep, best);
+        }
+        if (best == null) {
+            return wanted;
+        }
+        Vec3 bend = best.subtract(spot).scale(1 / Math.max(1, Math.ceil(lands - tick) + 1));
+        double length = bend.length();
+        return wanted.add(length > BEND ? bend.scale(BEND / length) : bend);
+    }
+
+    private static Vec3 nearer(WorldRoom room, Vec3 spot, Vec3 at, double deep, Vec3 best) {
+        if (best != null && best.distanceToSqr(spot) <= at.distanceToSqr(spot)) {
+            return best;
+        }
+        OptionalDouble ground = room.ground(at, deep);
+        boolean fits = ground.isPresent() && room.fits(new Vec3(at.x, ground.getAsDouble(), at.z));
+        return fits ? at : best;
+    }
+
+    /**
+     * What slows the player shortens a step too. What speeds them up doesn't lengthen it, and
+     * neither sprinting nor the slowing of an attack itself counts.
+     */
+    private double slowness() {
+        double part = body.isInWater() || body.isInLava() ? IN_LIQUID : 1;
+        AttributeInstance speed = body.getAttribute(Attributes.MOVEMENT_SPEED);
+        if (speed == null) {
+            return part;
+        }
+        double value = speed.getValue();
+        for (ResourceLocation id : new ResourceLocation[] {SPRINTING, Swings.SLOW}) {
+            AttributeModifier modifier = speed.getModifier(id);
+            if (modifier != null && modifier.amount() > -0.99) {
+                value /= 1 + modifier.amount();
+            }
+        }
+        return part * Math.clamp(value / body.getAbilities().getWalkingSpeed(), 0.0, 1.0);
+    }
+
+    /** What a tick makes of the speed upward, as the game has it for walking and wading. */
+    static double falls(Player body, double fall) {
+        if (body.isInWater() || body.isInLava()) {
+            return Math.max(-0.1, fall * 0.8 - 0.02);
+        }
+        var levitation = body.getEffect(MobEffects.LEVITATION);
+        if (levitation != null) {
+            return (fall + (0.05 * (levitation.getAmplifier() + 1) - fall) * 0.2) * 0.98;
+        }
+        double gravity = body.getGravity();
+        if (fall <= 0 && body.hasEffect(MobEffects.SLOW_FALLING)) {
+            gravity = Math.min(gravity, 0.01);
+        }
+        return (fall - gravity) * 0.98;
+    }
+}

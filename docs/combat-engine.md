@@ -135,7 +135,17 @@ Everybody may **call** the types above and what the table names. A file belongs 
 
 Shared by all: `SlopCombat`, `SlopCombatClient`, the mixin lists, `ClientSettings`, `CHANGELOG.md`. Add lines for your area, change nobody else's.
 
-**What is a stub now:** `PlayerMoves.input` (1) refuses everything. `PlayerStrikes.strike` (2) hurts nobody. `Past.target` (3) looks at now. `Sync` (3) sends nothing, and nothing calls `ClientRuns.set` and `end` (3), so `MoveView` is empty until then. `Travel` (3) moves creatures only, without stopping at ledges and crowds. `WorldRoom` (3) looks at blocks and fluids before a leap, but not at who stands there: a leap must never land in somebody.
+**What is a stub now:** `PlayerMoves.input` (1) refuses everything. `PlayerStrikes.strike` (2) hurts nobody. Area 3 has no stubs left, see below.
+
+## A step over a slow line
+
+- **Both sides reckon alike.** `Stride` moves a player for one tick, on the server and in their own game: through blocks as in walking, and it stops at ledges and before others. While a step lasts, the keys add nothing. Water, lava and whatever slows the player shorten it, but not a leap. A creature's step is only its file's: it isn't stopped by anybody.
+- **On the server** `Walk` moves the body and only notes what the player's game says of its place. After the step their word counts again. Where something held the step up here and not there, they are told, with the same `RunMessage` once more.
+- **In their own game** `Prediction` runs the move at once. It compares the server's word with where the body was at the same tick of the move, and walks a difference off, at most 0.15 blocks in a tick. Nobody is teleported.
+- **After a hitch in the line** a press comes late, and all that follows comes too early for it. As long as that move lasts, the server lets those words wait for as many ticks, 6 at most.
+- **Keys** go through `OwnMove.send`, and `OwnMove.provide` says what they come to and which move that is.
+- **Others** see a run on their own clock. `RunClock` keeps nodes joined although messages come unevenly.
+- A knockback or a teleport ends the step of that node, on both sides. The move goes on.
 
 ## Done when
 
