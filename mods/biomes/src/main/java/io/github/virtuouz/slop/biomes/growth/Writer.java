@@ -166,8 +166,8 @@ final class Writer {
     private void solid(int x, int y, int z, BlockState state) {
         BlockState there = level.getBlockState(pos.set(x, y, z));
         boolean open = region.open(x, y, z);
-        // In the ground a pool stays as it is, whether it was dug before or comes later.
-        boolean dug = !open && !BareLand.solid(there);
+        // A pool cuts into the floor. A narrow gap above a cave ceiling can still take a branch.
+        boolean dug = !open && !BareLand.solid(there) && y <= region.floor(x, y, z);
         boolean other = open || laid(there);
         if (dug || there.is(BlockTags.FEATURES_CANNOT_REPLACE) || other && !wins(state, there)) {
             return;

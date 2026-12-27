@@ -26,6 +26,7 @@ import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeManager;
 import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.biome.Climate;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ProtoChunk;
 import net.minecraft.world.level.chunk.UpgradeData;
@@ -46,6 +47,7 @@ import net.minecraft.world.level.levelgen.structure.StructureStart;
  */
 final class GrownLand implements InvocationHandler {
     static final long SEED = 382;
+    static final int ROOF = 180;
 
     /** Chunks to each side of the middle that grow, and one more that is only land. */
     static final int AROUND = 2;
@@ -161,6 +163,20 @@ final class GrownLand implements InvocationHandler {
 
     private ProtoChunk empty(ChunkPos pos) {
         return new ProtoChunk(pos, UpgradeData.EMPTY, plan.level, plan.biomes, null);
+    }
+
+    /** Count the same cave floors on both runs, before adding a gap over one branch. */
+    void underRoof() {
+        chunks.forEach((at, chunk) -> {
+            for (BlockPos pos :
+                    BlockPos.betweenClosed(
+                            at.getBlockAt(0, ROOF, 0), at.getBlockAt(15, ROOF, 15))) {
+                chunk.setBlockState(pos, Blocks.NETHERRACK.defaultBlockState(), false);
+            }
+            BareLand land = BareLand.look(chunk, true);
+            carrier(at).slopBiomes$bareLand(land);
+            notes.put(at, land.save());
+        });
     }
 
     /** Everything as it was before anything grew. */

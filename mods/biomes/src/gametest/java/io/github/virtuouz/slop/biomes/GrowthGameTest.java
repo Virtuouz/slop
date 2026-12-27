@@ -239,6 +239,46 @@ public final class GrowthGameTest implements FabricGameTest {
         helper.succeed();
     }
 
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void aNarrowGapAboveACaveDoesNotCutABranch(GameTestHelper helper) {
+        GrownLand land = new GrownLand(plan(helper, "grey_wood", "grey_wood"));
+        land.underRoof();
+        land.grow();
+        BlockPos tip =
+                land.grown().entrySet().stream()
+                        .filter(entry -> entry.getValue().is(BlockTags.LOGS))
+                        .map(Map.Entry::getKey)
+                        .filter(pos -> aboveOpenGround(land, pos))
+                        .max(BlockPos::compareTo)
+                        .orElseThrow();
+        land.bare();
+
+        // As in the Nether, only rooms four blocks high or higher get a floor of their own.
+        ProtoChunk chunk = land.chunks().get(new ChunkPos(tip));
+        BlockState rock = Blocks.NETHERRACK.defaultBlockState();
+        chunk.setBlockState(tip.below(), rock, false);
+        for (int y = tip.getY() + 2; y < GrownLand.ROOF; y++) {
+            chunk.setBlockState(tip.atY(y), rock, false);
+        }
+        ((BareLand.Carrier) chunk).slopBiomes$bareLand(BareLand.look(chunk, true));
+        land.grow();
+        helper.assertTrue(
+                land.at(tip).is(BlockTags.LOGS),
+                "Missing branch at " + tip + ", found " + land.at(tip));
+        helper.succeed();
+    }
+
+    // Putting a ceiling over the trunk itself would shorten the tree.
+    private static boolean aboveOpenGround(GrownLand land, BlockPos pos) {
+        for (int y = pos.getY() - 1; y >= 40; y--) {
+            BlockState block = land.at(pos.atY(y));
+            if (!block.isAir()) {
+                return !block.is(BlockTags.LOGS) && pos.getY() - y > 6;
+            }
+        }
+        return false;
+    }
+
     /** Where whole chunks around it have grown, every trunk leads to the ground. */
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 2000)
     public void nothingFloatsOrIsCut(GameTestHelper helper) {

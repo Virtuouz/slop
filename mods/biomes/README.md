@@ -663,9 +663,9 @@ computer that does nothing else, and run it twice.
 
 ## Speed
 
-The original run timed the `FEATURES` step after the terrain and its neighbors were ready.
-That includes the game's own decoration. Each entry is the median wall time per chunk over
-five rounds of 100 chunks, with one chunk worker on a busy computer.
+We timed the `FEATURES` step after the terrain and its neighbors were ready. That includes
+the game's own decoration. Each result is the median wall time per chunk over five rounds
+of 100 chunks, with one chunk worker.
 
 | Land | ms per chunk |
 |---|---:|
@@ -675,15 +675,20 @@ five rounds of 100 chunks, with one chunk worker on a busy computer.
 | Rust Wood (dense test forest) | 4.6 |
 | Grey Wood (sparse test forest) | 4.6 |
 | Giants before the leaf change | 11.8 |
-| Giants after the leaf change | **TODO — measure again** |
+| Giants after the leaf change, two runs | 6.4 and 5.7 |
 
-Both test forests took the same time at different densities. The block warning is a guide.
+The original run shared a busy computer with other work. During the two new giants runs,
+the computer averaged 44% and 47% CPU use, including warm-up. The new runs timed giants
+alone. Other code changed too, so the difference can't tell us how much skipping ground
+lookups under leaves saved.
+
+Both forests took the same time at different densities. The block warning is a guide.
 These measurements don't establish a threshold for slow generation.
 
 To repeat the giants measurement, run
 
 ```sh
-./gradlew :mods:biomes:runBiomeTimes -Pbiome=slop_biomes_test:giants
+./gradlew :mods:biomes:runBiomeTimes -Pbiome=giants
 ```
 
 This test biome has no location. The timer gives it a dimension of its own, skips two warm-up

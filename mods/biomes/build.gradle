@@ -22,14 +22,14 @@ tasks.named('processGametestResources') {
 // ./gradlew :mods:biomes:runBiomeTimes [-Pbiome=<id>]
 // Like the game tests, it accepts Minecraft's EULA for its own throwaway server.
 def timedBiome = (project.findProperty('biome') ?: 'all') as String
-def giants = timedBiome == 'slop_biomes_test:giants'
+def giants = timedBiome in ['giants', 'slop_biomes_test:giants']
 loom.runs {
     register('biomeTimes') {
         inherit server
         configName = 'Biome times'
         source sourceSets.gametest
         runDir = 'build/run/times'
-        property 'slop.biomes.times', timedBiome
+        property 'slop.biomes.times', giants ? 'slop_biomes_test:giants' : timedBiome
         // One thread for the chunks, which makes the clock steadier.
         property 'max.bg.threads', '1'
         vmArg '-Xmx2g'
