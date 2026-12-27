@@ -16,8 +16,8 @@ The looks from Leather to Netherite were not filmed. Their `attack` and `death` 
 
 | Verdict | Seen on film | From numbers only |
 | --- | --- | --- |
-| Fine | 105 | 588 |
-| Touch up | 24 | 202 |
+| Fine | 105 | 589 |
+| Touch up | 24 | 201 |
 | Make anew | 2 | 14 |
 
 ## Aveline
@@ -1113,7 +1113,7 @@ The looks from Leather to Netherite were not filmed. Their `attack` and `death` 
 | Move | Length | Before, after | Bones | Pace | Spread | Left out | Verdict | From | Why |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `idle` | 8 s | loop | 39 of 72 | 1.78 | 1.75 s |  | Fine | numbers |  |
-| `walk` | 2.4 s | loop | 39 of 72 | 2.1 | 0.37 s |  | Fine | numbers |  |
+| `walk` | 2.05 s | loop | 39 of 72 | 2.02 | 0.37 s |  | Fine | numbers |  |
 | `reel` | 2 s | loop | 4 of 72 | 0.24 | 0 s |  | Touch up | numbers | jumps where the loop begins again |
 | `slash` | 2.6 s | 0.8, 1.35 | 39 of 72 | 19.7 | 0.57 s |  | Fine | film | the hub lifts, then the legs cut one after another and the knot comes after them |
 | `web_pounce` | 3 s | 1.9, 0.9 | 39 of 72 | 12.41 | 0.59 s |  | Fine | film | it folds up small, leaps, and its weight lands last |
@@ -1142,7 +1142,7 @@ The looks from Leather to Netherite were not filmed. Their `attack` and `death` 
 | Move | Length | Before, after | Bones | Pace | Spread | Left out | Verdict | From | Why |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `idle` | 8 s | loop | 37 of 99 | 1.82 | 2.98 s |  | Fine | numbers |  |
-| `walk` | 1.6 s | loop | 36 of 99 | 1.76 | 0.22 s |  | Fine | numbers |  |
+| `walk` | 1.24 s | loop | 36 of 99 | 2.26 | 0.23 s |  | Fine | numbers |  |
 | `slash` | 2.1 s | 0.7, 1.05 | 40 of 99 | 20.18 | 0.28 s |  | Fine | film | rears up on its last legs and falls into the cut, one blade after the other |
 | `web_pounce` | 3 s | 1.95, 0.95 | 40 of 99 | 11.22 | 0.72 s |  | Fine | film | the sac rises over the head, then the leap; all legs land one by one |
 | `silk_spit` | 2.2 s | 0.9, 1.15 | 40 of 99 | 9.55 | 0.3 s |  | Fine | film | draws up and back, then throws head and forelegs after the silk |
@@ -1150,7 +1150,7 @@ The looks from Leather to Netherite were not filmed. Their `attack` and `death` 
 | `ambush` | 1.8 s | 0.9, 0.25 | 40 of 99 | 18.42 | 0.81 s |  | Fine | film | almost still but for one tapping claw, then gone up the thread |
 | `ambush_drop` | 2.8 s | 0.25, 1.35 | 40 of 99 | 21.36 | 0.1 s |  | Fine | film | the closed legs open just above the ground, the body lands after them |
 | `enrage` | 2.3 s | 1.45, 0.8 | 40 of 99 | 11.66 | 0.33 s |  | Fine | film | stands up, four legs open round it like a crown |
-| `cocoon_spin` | 1.5 s | 1.3, 0.15 | 48 of 99 | 7.59 | 0.14 s |  | Touch up | numbers | all bones set off at once |
+| `cocoon_spin` | 1.5 s | 1.3, 0.15 | 48 of 99 | 7.59 | 0.17 s |  | Fine | numbers |  |
 | `cocoon` | 3 s | loop | 10 of 99 | 0.39 | 0 s |  | Fine | numbers |  |
 | `cocoon_heal` | 0.7 s | 0.6, 0.1 | 9 of 99 | 0.13 | 0 s |  | Touch up | numbers | short for 3.2 blocks, all bones set off at once |
 | `cocoon_frayed` | 0.8 s | loop | 10 of 99 | 0.73 | 0 s |  | Fine | numbers |  |
@@ -1161,7 +1161,7 @@ The looks from Leather to Netherite were not filmed. Their `attack` and `death` 
 | `cocoon_rise` | 1.4 s | 0.35, 1.05 | 41 of 99 | 16.15 | 0.39 s |  | Fine | numbers |  |
 | `hurt` | 0.95 s | 0.05, 0.85 | 43 of 99 | 4.27 | 0.05 s |  | Fine | film | a stagger from the shoulder to the sac, one leg gives |
 | `death` | 4.4 s | 2.15, 1.05 | 42 of 99 | 12.32 | 1.13 s |  | Fine | film | rears up, rolls onto its back, the legs close one by one |
-| `climb` | 1.6 s | loop | 36 of 99 | 1.76 | 0.22 s |  | Fine | numbers |  |
+| `climb` | 1.24 s | loop | 36 of 99 | 2.26 | 0.23 s |  | Fine | numbers |  |
 
 ## Witch diamond
 
