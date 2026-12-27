@@ -27,8 +27,7 @@ public final class OccupationsTogetherGameTest implements FabricGameTest {
         Mob mob = type.create(level);
         BlockPos pos = helper.absolutePos(new BlockPos(4, 2, 4));
         mob.moveTo(pos, 0, 0);
-        mob.finalizeSpawn(
-                level, level.getCurrentDifficultyAt(pos), MobSpawnType.PATROL, null);
+        mob.finalizeSpawn(level, level.getCurrentDifficultyAt(pos), MobSpawnType.PATROL, null);
         mob.setBaby(false);
         return mob;
     }

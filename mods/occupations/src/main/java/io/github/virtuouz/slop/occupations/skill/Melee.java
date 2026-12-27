@@ -11,7 +11,9 @@ import net.minecraft.world.item.ProjectileWeaponItem;
 public record Melee() implements Skill {
     static final MapCodec<Melee> CODEC = MapCodec.unit(new Melee());
 
-    /** That of a pillager's crossbow, so everything else about it goes before and after as usual. */
+    /**
+     * That of a pillager's crossbow, so everything else about it goes before and after as usual.
+     */
     private static final int PRIORITY = 3;
 
     @Override

@@ -19,7 +19,9 @@ import net.minecraft.world.entity.ai.Brain;
 import net.minecraft.world.entity.ai.behavior.BackUpIfTooClose;
 import net.minecraft.world.entity.ai.behavior.declarative.BehaviorBuilder;
 import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.entity.ai.goal.GoalSelector;
 import net.minecraft.world.entity.ai.goal.RangedCrossbowAttackGoal;
+import net.minecraft.world.entity.ai.goal.WrappedGoal;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.memory.MemoryStatus;
 import net.minecraft.world.entity.monster.CrossbowAttackMob;
@@ -53,8 +55,7 @@ public record Ranged(int from, int to) implements Skill {
     private static final AttachmentType<Ranged> REACH =
             AttachmentRegistry.create(SlopOccupations.id("reach"));
 
-    /** Before the mob's own crossbow goal, which goes much closer. */
-    private static final int PRIORITY = 2;
+    private static final int PRIORITY = 3;
 
     /** That of piglins' other behavior in a fight. */
     private static final int BRAIN_PRIORITY = 10;
@@ -79,9 +80,23 @@ public record Ranged(int from, int to) implements Skill {
         return () -> ends.forEach(Runnable::run);
     }
 
+    /**
+     * In place of the mob's own goal until this ends. Side by side, each would make the mob forget
+     * its target when the other takes over.
+     */
     private <T extends Monster & CrossbowAttackMob> Runnable shoot(T mob) {
-        return Goals.add(
-                Goals.actions(mob), PRIORITY, new RangedCrossbowAttackGoal<>(mob, 1, to));
+        GoalSelector goals = Goals.actions(mob);
+        List<WrappedGoal> usual =
+                goals.getAvailableGoals().stream()
+                        .filter(goal -> goal.getGoal() instanceof RangedCrossbowAttackGoal)
+                        .toList();
+        usual.forEach(goal -> goals.removeGoal(goal.getGoal()));
+        int priority = usual.isEmpty() ? PRIORITY : usual.getFirst().getPriority();
+        Runnable end = Goals.add(goals, priority, new RangedCrossbowAttackGoal<>(mob, 1, to));
+        return () -> {
+            end.run();
+            usual.forEach(goal -> goals.addGoal(goal.getPriority(), goal.getGoal()));
+        };
     }
 
     /** How far this mob shoots, if its brain asks. */

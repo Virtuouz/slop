@@ -8,7 +8,6 @@ import io.github.virtuouz.slop.occupations.SlopOccupations;
 import java.util.List;
 import java.util.Optional;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
-import net.minecraft.world.item.component.Unbreakable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
@@ -32,6 +31,7 @@ import net.minecraft.world.entity.raid.Raid;
 import net.minecraft.world.entity.raid.Raider;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.Unbreakable;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.phys.Vec3;
 
@@ -40,7 +40,7 @@ public final class VanillaLifeGameTest implements FabricGameTest {
     @GameTest(template = EMPTY_STRUCTURE, batch = "occupation_raid")
     public void raidersStayInTheirRaid(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
-        BlockPos pos = helper.absolutePos(new BlockPos(4, 1, 4));
+        BlockPos pos = helper.absolutePos(new BlockPos(4, 0, 4));
         Raid raid = new Raid(545, level, pos);
         OccupationConfig before = SlopOccupations.CONFIG.get();
         Vindicator vindicator = EntityType.VINDICATOR.create(level);
@@ -102,7 +102,7 @@ public final class VanillaLifeGameTest implements FabricGameTest {
         TestMobs.load(helper, piglin, saved);
         helper.succeedWhen(() -> {
             List<ZombifiedPiglin> turned =
-                    helper.getEntities(EntityType.ZOMBIFIED_PIGLIN, new BlockPos(4, 2, 4), 5);
+                    helper.getEntities(EntityType.ZOMBIFIED_PIGLIN, new BlockPos(4, 0, 4), 5);
             helper.assertTrue(turned.size() == 1, "It didn't turn");
             helper.assertTrue(Occupied.of(turned.getFirst()).isEmpty(), "It is still a guard");
             helper.assertTrue(
@@ -128,7 +128,7 @@ public final class VanillaLifeGameTest implements FabricGameTest {
         TestMobs.walls(helper, 4);
         Piglin piglin = TestMobs.with(helper, EntityType.PIGLIN, GUARD);
         ItemStack weapon = piglin.getMainHandItem().copy();
-        helper.spawnItem(Items.GOLD_INGOT, 4, 2, 3);
+        helper.spawnItem(Items.GOLD_INGOT, 4, 0, 3);
         boolean[] admired = {false};
         helper.onEachTick(() -> admired[0] |= piglin.getOffhandItem().is(Items.GOLD_INGOT));
         helper.succeedWhen(() -> {
@@ -174,38 +174,41 @@ public final class VanillaLifeGameTest implements FabricGameTest {
     public void goldStillCalms(GameTestHelper helper) {
         TestMobs.walls(helper, 4);
         Party party = new Party(helper);
-        ServerPlayer golden = party.join(new Vec3(2.5, 2, 2.5));
+        ServerPlayer golden = party.join(new Vec3(2.5, 0, 2.5));
         golden.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.GOLDEN_HELMET));
-        ServerPlayer plain = party.join(new Vec3(5.5, 2, 5.5));
+        ServerPlayer plain = party.join(new Vec3(5.5, 0, 5.5));
         plain.setItemSlot(EquipmentSlot.CHEST, unbreakable(Items.NETHERITE_CHESTPLATE));
         Piglin guard = TestMobs.with(helper, EntityType.PIGLIN, GUARD);
         Piglin marksman = TestMobs.with(helper, EntityType.PIGLIN, MARKSMAN);
-        helper.runAtTickTime(60, () -> {
-            for (Mob mob : List.of(guard, marksman)) {
-                var target = mob.getBrain().getMemory(MemoryModuleType.ATTACK_TARGET);
-                helper.assertTrue(
-                        target.isPresent() && target.get() == plain,
-                        "It should be after the one without gold, but has " + target);
-            }
-            // Who comes next, once that one is gone.
-            party.leave(plain);
-        });
-        helper.runAtTickTime(140, () -> {
-            for (Mob mob : List.of(guard, marksman)) {
-                helper.assertTrue(
-                        mob.getBrain().getMemory(MemoryModuleType.ATTACK_TARGET).isEmpty(),
-                        "It attacks somebody with gold");
-                mob.discard();
-            }
-            party.close();
-            helper.succeed();
-        });
+        helper.runAtTickTime(
+                60,
+                () -> {
+                    for (Mob mob : List.of(guard, marksman)) {
+                        var target = mob.getBrain().getMemory(MemoryModuleType.ATTACK_TARGET);
+                        helper.assertTrue(
+                                target.isPresent() && target.get() == plain,
+                                "It should be after the one without gold, but has " + target);
+                    }
+                    // Who comes next, once that one is gone.
+                    party.leave(plain);
+                });
+        helper.runAtTickTime(
+                140,
+                () -> {
+                    for (Mob mob : List.of(guard, marksman)) {
+                        helper.assertTrue(
+                                mob.getBrain().getMemory(MemoryModuleType.ATTACK_TARGET).isEmpty(),
+                                "It attacks somebody with gold");
+                        mob.discard();
+                    }
+                    party.close();
+                    helper.succeed();
+                });
     }
 
     private static ItemStack unbreakable(net.minecraft.world.item.Item item) {
         ItemStack stack = new ItemStack(item);
-        stack.set(
-                DataComponents.UNBREAKABLE, new Unbreakable(false));
+        stack.set(DataComponents.UNBREAKABLE, new Unbreakable(false));
         return stack;
     }
 }

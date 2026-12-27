@@ -16,21 +16,21 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
-import net.minecraft.world.entity.monster.Pillager;
-import net.minecraft.network.chat.Component;
-import net.minecraft.tags.ItemTags;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.monster.Pillager;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ChunkPos;
@@ -65,8 +65,7 @@ public final class OccupationsGameTest implements FabricGameTest {
     @GameTest(template = EMPTY_STRUCTURE)
     public void aFileAloneAddsAnOccupation(GameTestHelper helper) {
         always(() -> {
-            Mob zombie =
-                    TestMobs.spawn(helper, EntityType.ZOMBIE, MobSpawnType.NATURAL, MIDDLE);
+            Mob zombie = TestMobs.spawn(helper, EntityType.ZOMBIE, MobSpawnType.NATURAL, MIDDLE);
             helper.assertTrue(
                     Occupied.of(zombie).equals(Optional.of(GRAVEDIGGER)),
                     "A zombie should dig graves, but has " + Occupied.of(zombie));
@@ -108,8 +107,7 @@ public final class OccupationsGameTest implements FabricGameTest {
         helper.succeed();
     }
 
-    private static void odds(
-            GameTestHelper helper, Mob mob, MobSpawnType reason, double percent) {
+    private static void odds(GameTestHelper helper, Mob mob, MobSpawnType reason, double percent) {
         RandomSource random = RandomSource.create(545);
         int all = 20_000;
         int happened = 0;
@@ -183,11 +181,16 @@ public final class OccupationsGameTest implements FabricGameTest {
             }
             List.of(baby, vindicator, named, chosen).forEach(Mob::discard);
         });
-        settings(new OccupationConfig(false, 100, 100, 100, 100), () -> {
-            Mob mob = TestMobs.spawn(helper, EntityType.PILLAGER, MobSpawnType.PATROL, MIDDLE);
-            helper.assertTrue(Occupied.of(mob).isEmpty(), "Switched off, somebody still got one");
-            mob.discard();
-        });
+        settings(
+                new OccupationConfig(false, 100, 100, 100, 100),
+                () -> {
+                    Mob mob =
+                            TestMobs.spawn(
+                                    helper, EntityType.PILLAGER, MobSpawnType.PATROL, MIDDLE);
+                    helper.assertTrue(
+                            Occupied.of(mob).isEmpty(), "Switched off, somebody still got one");
+                    mob.discard();
+                });
         helper.succeed();
     }
 
@@ -199,7 +202,11 @@ public final class OccupationsGameTest implements FabricGameTest {
             Mob loaded = TestMobs.reload(helper, piglin);
             helper.assertTrue(
                     Occupied.of(loaded).equals(Optional.of(GUARD)), "It forgot what it is");
-            helper.assertTrue(ItemStack.listMatches(gear, gear(loaded)), "Its gear changed");
+            List<ItemStack> kept = gear(loaded);
+            for (int slot = 0; slot < gear.size(); slot++) {
+                helper.assertTrue(
+                        ItemStack.matches(gear.get(slot), kept.get(slot)), "Its gear changed");
+            }
             loaded.discard();
         }
         Mob pillager = TestMobs.with(helper, EntityType.PILLAGER, GUARD);
@@ -221,17 +228,21 @@ public final class OccupationsGameTest implements FabricGameTest {
     public void takingItAwayLeavesAnOrdinaryMob(GameTestHelper helper) {
         Mob mob = TestMobs.plain(helper, EntityType.PILLAGER);
         int ordinary = skills(mob);
-        for (ResourceLocation id : List.of(GUARD, MARKSMAN)) {
-            Occupied.give(mob, id);
-            helper.assertTrue(skills(mob) == ordinary + 2, id + " should add two goals");
-        }
+        Occupied.give(mob, MARKSMAN);
+        helper.assertTrue(skills(mob) == ordinary + 1, "It should shoot further and back off");
+        Occupied.give(mob, GUARD);
+        helper.assertTrue(skills(mob) == ordinary + 2, "It should fight and defend");
         // The switch and changed files count at once.
         var source = helper.getLevel().getServer().createCommandSourceStack();
-        settings(new OccupationConfig(false, 0, 0, 0, 0), () -> {
-            ConfigReload.EVENT.invoker().reloaded(source);
-            helper.assertTrue(skills(mob) == ordinary, "Switched off, it still has its skills");
-            helper.assertTrue(Occupied.of(mob).isPresent(), "Switched off, it forgot what it is");
-        });
+        settings(
+                new OccupationConfig(false, 0, 0, 0, 0),
+                () -> {
+                    ConfigReload.EVENT.invoker().reloaded(source);
+                    helper.assertTrue(
+                            skills(mob) == ordinary, "Switched off, it still has its skills");
+                    helper.assertTrue(
+                            Occupied.of(mob).isPresent(), "Switched off, it forgot what it is");
+                });
         ConfigReload.EVENT.invoker().reloaded(source);
         helper.assertTrue(skills(mob) == ordinary + 2, "Its skills didn't come back");
 
@@ -251,8 +262,7 @@ public final class OccupationsGameTest implements FabricGameTest {
             Mob piglin = TestMobs.with(helper, EntityType.PIGLIN, GUARD);
             ItemStack weapon = piglin.getMainHandItem();
             helper.assertTrue(
-                    weapon.is(ItemTags.SWORDS)
-                            || weapon.is(ItemTags.AXES),
+                    weapon.is(ItemTags.SWORDS) || weapon.is(ItemTags.AXES),
                     "A guard holds " + weapon);
             armored += piglin.getItemBySlot(EquipmentSlot.CHEST).isEmpty() ? 0 : 1;
 

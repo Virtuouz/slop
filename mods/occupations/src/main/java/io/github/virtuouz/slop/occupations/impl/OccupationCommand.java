@@ -72,10 +72,9 @@ public final class OccupationCommand {
 
     private static RequiredArgumentBuilder<CommandSourceStack, ResourceLocation> occupation() {
         return argument("occupation", ResourceLocationArgument.id())
-                .suggests(
-                        (context, builder) ->
-                                SharedSuggestionProvider.suggestResource(
-                                        OccupationFiles.all().keySet(), builder));
+                .suggests((context, builder) ->
+                        SharedSuggestionProvider.suggestResource(
+                                OccupationFiles.all().keySet(), builder));
     }
 
     private static List<Mob> mobs(CommandContext<CommandSourceStack> context)

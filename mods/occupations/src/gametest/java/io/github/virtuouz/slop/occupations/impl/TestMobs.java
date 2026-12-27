@@ -1,7 +1,6 @@
 package io.github.virtuouz.slop.occupations.impl;
 
 import io.github.virtuouz.slop.occupations.SlopOccupations;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
@@ -13,6 +12,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.monster.piglin.AbstractPiglin;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 
 final class TestMobs {
@@ -20,7 +20,7 @@ final class TestMobs {
     static final ResourceLocation MARKSMAN = SlopOccupations.id("marksman");
     static final ResourceLocation GRAVEDIGGER = test("gravedigger");
     static final ResourceLocation ANYBODY = test("anybody");
-    static final Vec3 MIDDLE = new Vec3(4, 2, 4);
+    static final Vec3 MIDDLE = new Vec3(4, 0, 4);
 
     private TestMobs() {}
 
@@ -34,8 +34,7 @@ final class TestMobs {
         ServerLevel level = helper.getLevel();
         T mob = type.create(level);
         mob.moveTo(helper.absoluteVec(pos));
-        mob.finalizeSpawn(
-                level, level.getCurrentDifficultyAt(mob.blockPosition()), reason, null);
+        mob.finalizeSpawn(level, level.getCurrentDifficultyAt(mob.blockPosition()), reason, null);
         mob.setBaby(false);
         mob.setPersistenceRequired();
         if (mob instanceof AbstractPiglin piglin) {
@@ -87,15 +86,14 @@ final class TestMobs {
     static Mob load(GameTestHelper helper, Mob mob, CompoundTag saved) {
         ServerLevel level = helper.getLevel();
         mob.discard();
-        Mob loaded =
-                (Mob) EntityType.loadEntityRecursive(saved, level, entity -> entity);
+        Mob loaded = (Mob) EntityType.loadEntityRecursive(saved, level, entity -> entity);
         level.addWithUUID(loaded);
         return loaded;
     }
 
     /** Where nothing else sees anything of this test. */
     static void walls(GameTestHelper helper, int height) {
-        for (int y = 1; y <= height; y++) {
+        for (int y = 0; y <= height; y++) {
             for (int i = 0; i < 8; i++) {
                 for (BlockPos pos :
                         new BlockPos[] {
@@ -106,9 +104,7 @@ final class TestMobs {
                         }) {
                     helper.getLevel()
                             .setBlockAndUpdate(
-                                    helper.absolutePos(pos),
-                                    Blocks.STONE
-                                            .defaultBlockState());
+                                    helper.absolutePos(pos), Blocks.STONE.defaultBlockState());
                 }
             }
         }

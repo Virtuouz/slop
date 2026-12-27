@@ -119,21 +119,23 @@ public final class Occupied {
         if (running != null) {
             running.forEach(Runnable::run);
         }
-        active(mob).ifPresent(occupation ->
-                mob.setAttached(
-                        RUNNING,
-                        occupation.skills().stream().map(skill -> skill.start(mob)).toList()));
+        active(mob)
+                .ifPresent(occupation ->
+                        mob.setAttached(
+                                RUNNING,
+                                occupation.skills().stream()
+                                        .map(skill -> skill.start(mob))
+                                        .toList()));
     }
 
     private static void restart(MinecraftServer server) {
         for (ServerLevel level : server.getAllLevels()) {
             level.getAllEntities()
-                    .forEach(
-                            entity -> {
-                                if (entity instanceof Mob mob && mob.hasAttached(OCCUPATION)) {
-                                    start(mob);
-                                }
-                            });
+                    .forEach(entity -> {
+                        if (entity instanceof Mob mob && mob.hasAttached(OCCUPATION)) {
+                            start(mob);
+                        }
+                    });
         }
     }
 

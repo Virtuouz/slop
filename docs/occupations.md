@@ -55,7 +55,8 @@ their new bodies (#549).
 
 ## Skills and the mob's own mind
 
-A skill is added beside what the mob does by itself, never in place of it, and is removed without a trace.
+A skill is added beside what the mob does by itself, and is removed without a trace. Only the crossbow goal of illagers is swapped
+for one that reaches further, as two of them would keep making the mob forget its target.
 
 | Skill | Mobs with goals (illagers) | Mobs with a brain (piglins) |
 |---|---|---|

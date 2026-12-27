@@ -40,15 +40,13 @@ final class Kits {
     /** Fills what is missing. What the mob has and may keep stays, with its enchantments. */
     static void equip(ServerLevel level, Mob mob, Map<EquipmentSlot, List<ResourceLocation>> kit) {
         boolean showsArmor = mob.getType().is(SHOWS_ARMOR);
-        kit.forEach(
-                (slot, kinds) -> {
-                    ItemStack has = mob.getItemBySlot(slot);
-                    boolean done =
-                            slot.isArmor() ? !showsArmor || !has.isEmpty() : fits(has, kinds);
-                    if (!done) {
-                        replace(level, mob, slot, Util.getRandom(kinds, mob.getRandom()));
-                    }
-                });
+        kit.forEach((slot, kinds) -> {
+            ItemStack has = mob.getItemBySlot(slot);
+            boolean done = slot.isArmor() ? !showsArmor || !has.isEmpty() : fits(has, kinds);
+            if (!done) {
+                replace(level, mob, slot, Util.getRandom(kinds, mob.getRandom()));
+            }
+        });
     }
 
     private static void replace(

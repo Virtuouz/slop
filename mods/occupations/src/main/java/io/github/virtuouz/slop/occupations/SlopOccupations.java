@@ -1,10 +1,10 @@
 package io.github.virtuouz.slop.occupations;
 
 import io.github.virtuouz.slop.core.api.config.ConfigFile;
-import io.github.virtuouz.slop.occupations.impl.Occupied;
 import io.github.virtuouz.slop.occupations.impl.OccupationCommand;
 import io.github.virtuouz.slop.occupations.impl.OccupationConfig;
 import io.github.virtuouz.slop.occupations.impl.OccupationFiles;
+import io.github.virtuouz.slop.occupations.impl.Occupied;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
@@ -28,8 +28,7 @@ public final class SlopOccupations implements ModInitializer {
         ResourceManagerHelper.get(PackType.SERVER_DATA)
                 .registerReloadListener(new OccupationFiles());
         Occupied.register();
-        CommandRegistrationCallback.EVENT.register(
-                (dispatcher, access, environment) ->
-                        OccupationCommand.register(dispatcher, access));
+        CommandRegistrationCallback.EVENT.register((dispatcher, access, environment) ->
+                OccupationCommand.register(dispatcher, access));
     }
 }

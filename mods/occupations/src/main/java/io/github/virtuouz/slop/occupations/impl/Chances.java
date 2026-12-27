@@ -75,7 +75,8 @@ public final class Chances {
         Registry<Structure> structures =
                 level.registryAccess().registryOrThrow(Registries.STRUCTURE);
         // All of it, not only its walls: an outpost's pillagers stand around the tower.
-        return level.structureManager()
+        return level
+                .structureManager()
                 .startsForStructure(
                         new ChunkPos(mob.blockPosition()),
                         structure -> structures.wrapAsHolder(structure).is(MANNED))

@@ -27,8 +27,7 @@ public final class OccupationsGameTest implements FabricGameTest {
                 Mobs.spawnReason(mob).equals(Optional.of(MobSpawnType.PATROL)), "It patrols");
         level.addFreshEntity(mob);
         helper.assertTrue(Mobs.spawnReason(mob).isEmpty(), "It has long been there");
-        ResourceLocation guard =
-                ResourceLocation.fromNamespaceAndPath("slop_occupations", "guard");
+        ResourceLocation guard = ResourceLocation.fromNamespaceAndPath("slop_occupations", "guard");
         helper.assertFalse(Occupations.give(mob, guard), "Nobody knows what a guard is");
         helper.assertTrue(Occupations.of(mob).isEmpty(), "It has an occupation");
         helper.assertFalse(Mobs.hasTier(mob), "It has a tier");

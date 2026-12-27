@@ -6,13 +6,13 @@ import static io.github.virtuouz.slop.occupations.impl.TestMobs.MIDDLE;
 
 import java.util.List;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
-import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.animal.Wolf;
 import net.minecraft.world.entity.monster.Pillager;
@@ -34,8 +34,7 @@ public final class FightsGameTest implements FabricGameTest {
         T victim = TestMobs.plain(helper, type, pos);
         victim.setNoAi(true);
         victim.setNoGravity(true);
-        victim.getAttribute(Attributes.MAX_HEALTH)
-                .setBaseValue(500);
+        victim.getAttribute(Attributes.MAX_HEALTH).setBaseValue(500);
         victim.setHealth(500);
         return victim;
     }
@@ -43,20 +42,24 @@ public final class FightsGameTest implements FabricGameTest {
     @GameTest(template = EMPTY_STRUCTURE, batch = "occupation_melee", timeoutTicks = 200)
     public void aPillagerOnGuardFightsHandToHand(GameTestHelper helper) {
         TestMobs.walls(helper, 4);
-        Mob villager = victim(helper, EntityType.VILLAGER, new Vec3(5.5, 2, 5.5));
-        Pillager ordinary = TestMobs.plain(helper, EntityType.PILLAGER, new Vec3(1.8, 2, 1.8));
+        Mob villager = victim(helper, EntityType.VILLAGER, new Vec3(5.5, 0, 5.5));
+        Pillager ordinary = TestMobs.plain(helper, EntityType.PILLAGER, new Vec3(1.8, 0, 1.8));
         ordinary.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.IRON_SWORD));
-        helper.runAtTickTime(80, () -> {
-            helper.assertTrue(
-                    villager.getHealth() == 500, "A pillager doesn't know what to do with a sword");
-            ordinary.discard();
-            TestMobs.with(helper, EntityType.PILLAGER, GUARD, new Vec3(1.8, 2, 1.8));
-            helper.succeedWhen(() -> {
-                helper.assertTrue(villager.getHealth() < 500, "The guard didn't strike");
-                helper.assertTrue(
-                        villager.getLastHurtByMob() instanceof Pillager, "Somebody else did");
-            });
-        });
+        helper.runAtTickTime(
+                80,
+                () -> {
+                    helper.assertTrue(
+                            villager.getHealth() == 500,
+                            "A pillager doesn't know what to do with a sword");
+                    ordinary.discard();
+                    TestMobs.with(helper, EntityType.PILLAGER, GUARD, new Vec3(1.8, 0, 1.8));
+                    helper.succeedWhen(() -> {
+                        helper.assertTrue(villager.getHealth() < 500, "The guard didn't strike");
+                        helper.assertTrue(
+                                villager.getLastHurtByMob() instanceof Pillager,
+                                "Somebody else did");
+                    });
+                });
     }
 
     @GameTest(template = EMPTY_STRUCTURE, batch = "occupation_far", timeoutTicks = 200)
@@ -74,27 +77,30 @@ public final class FightsGameTest implements FabricGameTest {
             GameTestHelper helper, EntityType<? extends Mob> type, EntityType<? extends Mob> prey) {
         TestMobs.walls(helper, HIGH + 4);
         Mob target = victim(helper, prey, MIDDLE.add(0, HIGH, 0));
-        Mob ordinary = TestMobs.plain(helper, type, new Vec3(3, 2, 3));
+        Mob ordinary = TestMobs.plain(helper, type, new Vec3(3, 0, 3));
         ordinary.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.CROSSBOW));
         boolean[] drawn = {false};
         helper.onEachTick(() -> drawn[0] |= ordinary.isUsingItem());
-        helper.runAtTickTime(80, () -> {
-            helper.assertFalse(drawn[0], "Others shoot from 12 blocks too");
-            helper.assertTrue(targetOf(ordinary) == target, "It didn't even see the target");
-            ordinary.discard();
-            Mob marksman = TestMobs.with(helper, type, MARKSMAN, new Vec3(3, 2, 3));
-            helper.succeedWhen(() -> {
-                helper.assertTrue(marksman.isUsingItem(), "The marksman doesn't shoot");
-                marksman.discard();
-                target.discard();
-            });
-        });
+        helper.runAtTickTime(
+                80,
+                () -> {
+                    helper.assertFalse(drawn[0], "Others shoot from 12 blocks too");
+                    helper.assertTrue(
+                            targetOf(ordinary) == target, "It didn't even see the target");
+                    ordinary.discard();
+                    Mob marksman = TestMobs.with(helper, type, MARKSMAN, new Vec3(3, 0, 3));
+                    helper.succeedWhen(() -> {
+                        helper.assertTrue(marksman.isUsingItem(), "The marksman doesn't shoot");
+                        marksman.discard();
+                        target.discard();
+                    });
+                });
     }
 
     private static LivingEntity targetOf(Mob mob) {
-        return mob.getBrain()
-                .getMemory(MemoryModuleType.ATTACK_TARGET)
-                .orElseGet(mob::getTarget);
+        return mob instanceof Piglin
+                ? mob.getBrain().getMemory(MemoryModuleType.ATTACK_TARGET).orElse(null)
+                : mob.getTarget();
     }
 
     @GameTest(template = EMPTY_STRUCTURE, batch = "occupation_back", timeoutTicks = 100)
@@ -111,45 +117,53 @@ public final class FightsGameTest implements FabricGameTest {
     private static void backsOff(
             GameTestHelper helper, EntityType<? extends Mob> type, EntityType<? extends Mob> prey) {
         TestMobs.walls(helper, 9);
-        Mob target = victim(helper, prey, new Vec3(1.6, 7.5, 4));
-        Vec3 start = new Vec3(2.6, 2, 4);
+        Mob target = victim(helper, prey, new Vec3(1.6, 5.5, 4));
+        Vec3 start = new Vec3(2.6, 0, 4);
         Mob ordinary = TestMobs.plain(helper, type, start);
         ordinary.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.CROSSBOW));
-        helper.runAtTickTime(40, () -> {
-            double kept = ordinary.distanceTo(target);
-            ordinary.discard();
-            Mob marksman = TestMobs.with(helper, type, MARKSMAN, start);
-            helper.runAfterDelay(40, () -> {
-                double keeps = marksman.distanceTo(target);
-                helper.assertTrue(
-                        keeps > kept + 0.5,
-                        "The marksman keeps " + keeps + " blocks, others " + kept);
-                marksman.discard();
-                target.discard();
-                helper.succeed();
-            });
-        });
+        helper.runAtTickTime(
+                40,
+                () -> {
+                    double kept = ordinary.distanceTo(target);
+                    ordinary.discard();
+                    Mob marksman = TestMobs.with(helper, type, MARKSMAN, start);
+                    helper.runAfterDelay(
+                            40,
+                            () -> {
+                                double keeps = marksman.distanceTo(target);
+                                helper.assertTrue(
+                                        keeps > kept + 0.5,
+                                        "The marksman keeps " + keeps + " blocks, others " + kept);
+                                marksman.discard();
+                                target.discard();
+                                helper.succeed();
+                            });
+                });
     }
 
     @GameTest(template = EMPTY_STRUCTURE, batch = "occupation_defend", timeoutTicks = 200)
     public void aGuardComesToHelp(GameTestHelper helper) {
         TestMobs.walls(helper, 4);
         // Illagers have nothing against wolves.
-        Wolf wolf = victim(helper, EntityType.WOLF, new Vec3(5.5, 2, 5.5));
-        Pillager friend = TestMobs.plain(helper, EntityType.PILLAGER, new Vec3(5.5, 2, 2));
+        Wolf wolf = victim(helper, EntityType.WOLF, new Vec3(5.5, 0, 5.5));
+        Pillager friend = TestMobs.plain(helper, EntityType.PILLAGER, new Vec3(5.5, 0, 2));
         friend.setNoAi(true);
-        Vindicator ordinary = TestMobs.plain(helper, EntityType.VINDICATOR, new Vec3(2, 2, 2));
-        Vindicator guard = TestMobs.with(helper, EntityType.VINDICATOR, GUARD, new Vec3(2, 2, 5));
-        helper.runAtTickTime(40, () -> {
-            helper.assertTrue(guard.getTarget() == null, "It attacks a harmless wolf");
-            friend.hurt(helper.getLevel().damageSources().mobAttack(wolf), 1);
-        });
-        helper.runAtTickTime(80, () -> {
-            helper.assertTrue(guard.getTarget() == wolf, "The guard lets its friend down");
-            helper.assertTrue(ordinary.getTarget() == null, "Others come to help too");
-            List.of(wolf, friend, ordinary, guard).forEach(Mob::discard);
-            helper.succeed();
-        });
+        Vindicator ordinary = TestMobs.plain(helper, EntityType.VINDICATOR, new Vec3(2, 0, 2));
+        Vindicator guard = TestMobs.with(helper, EntityType.VINDICATOR, GUARD, new Vec3(2, 0, 5));
+        helper.runAtTickTime(
+                40,
+                () -> {
+                    helper.assertTrue(guard.getTarget() == null, "It attacks a harmless wolf");
+                    friend.hurt(helper.getLevel().damageSources().mobAttack(wolf), 1);
+                });
+        helper.runAtTickTime(
+                80,
+                () -> {
+                    helper.assertTrue(guard.getTarget() == wolf, "The guard lets its friend down");
+                    helper.assertTrue(ordinary.getTarget() == null, "Others come to help too");
+                    List.of(wolf, friend, ordinary, guard).forEach(Mob::discard);
+                    helper.succeed();
+                });
     }
 
     /** With two players it goes for one, and for the other when the first is gone. */
@@ -157,33 +171,40 @@ public final class FightsGameTest implements FabricGameTest {
     public void illagersFightSeveralPlayers(GameTestHelper helper) {
         TestMobs.walls(helper, 4);
         Party party = new Party(helper);
-        var one = party.join(new Vec3(5.5, 2, 5.5));
-        var two = party.join(new Vec3(5.5, 2, 1.8));
+        var one = party.join(new Vec3(5.5, 0, 5.5));
+        var two = party.join(new Vec3(5.5, 0, 1.8));
         List<Mob> mobs =
                 List.of(
-                        TestMobs.with(helper, EntityType.PILLAGER, GUARD, new Vec3(1.8, 2, 2)),
-                        TestMobs.with(helper, EntityType.PILLAGER, MARKSMAN, new Vec3(1.8, 2, 4)),
-                        TestMobs.with(helper, EntityType.VINDICATOR, GUARD, new Vec3(1.8, 2, 5)));
+                        TestMobs.with(helper, EntityType.PILLAGER, GUARD, new Vec3(1.8, 0, 2)),
+                        TestMobs.with(helper, EntityType.PILLAGER, MARKSMAN, new Vec3(1.8, 0, 4)),
+                        TestMobs.with(helper, EntityType.VINDICATOR, GUARD, new Vec3(1.8, 0, 5)));
         helper.onEachTick(() -> {
             one.setHealth(20);
             two.setHealth(20);
         });
-        helper.runAtTickTime(30, () -> {
-            for (Mob mob : mobs) {
-                helper.assertTrue(
-                        mob.getTarget() == one || mob.getTarget() == two, mob + " fights nobody");
-            }
-            party.leave(one);
-        });
-        helper.runAtTickTime(100, () -> {
-            for (Mob mob : mobs) {
-                helper.assertTrue(mob.getTarget() == two, mob + " doesn't go for the other one");
-                mob.discard();
-            }
-            helper.assertTrue(
-                    two.getLastHurtByMob() != null, "Nobody touched the player who is left");
-            party.close();
-            helper.succeed();
-        });
+        helper.runAtTickTime(
+                30,
+                () -> {
+                    for (Mob mob : mobs) {
+                        helper.assertTrue(
+                                mob.getTarget() == one || mob.getTarget() == two,
+                                mob + " fights nobody");
+                    }
+                    party.leave(one);
+                });
+        helper.runAtTickTime(
+                100,
+                () -> {
+                    for (Mob mob : mobs) {
+                        helper.assertTrue(
+                                mob.getTarget() == two, mob + " doesn't go for the other one");
+                        mob.discard();
+                    }
+                    helper.assertTrue(
+                            two.getLastHurtByMob() != null,
+                            "Nobody touched the player who is left");
+                    party.close();
+                    helper.succeed();
+                });
     }
 }

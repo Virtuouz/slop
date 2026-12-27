@@ -7,7 +7,7 @@ import net.minecraft.world.entity.Mob;
 
 /**
  * Something a mob can do because of its occupation, with its settings from the file. It is added to
- * what the mob does by itself and must leave nothing behind when it ends.
+ * what the mob does by itself, and when it ends everything must be as before.
  */
 public interface Skill {
     Codec<Skill> CODEC = Type.CODEC.dispatch(Skill::type, Type::codec);
