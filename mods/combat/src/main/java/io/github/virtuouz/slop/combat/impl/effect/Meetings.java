@@ -17,9 +17,6 @@ import org.jetbrains.annotations.Nullable;
  * everything is shown once.
  */
 public final class Meetings {
-    /** For an impact that doesn't say which blow it was. */
-    public static final int ANY = Integer.MAX_VALUE;
-
     /** So many ticks later the two don't belong together any more. */
     private static final int KEPT = 5;
 

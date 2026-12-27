@@ -278,16 +278,16 @@ class EffectsTest {
         meetings.hurt(contact(7, "a", 5, 1), 0, 10, 10.5);
         for (Meetings.Answer other :
                 List.of(
-                        meetings.impact(1, 8, Meetings.ANY, 5),
-                        meetings.impact(2, 7, Meetings.ANY, 5),
-                        meetings.impact(1, 7, Meetings.ANY, 4))) {
+                        meetings.impact(1, 8, 0, 5),
+                        meetings.impact(2, 7, 0, 5),
+                        meetings.impact(1, 7, 0, 4))) {
             assertEquals(Kind.ALONE, other.kind());
             assertNull(other.place());
         }
         // Much later the same numbers mean a swing.
         meetings.unanswered(10);
         meetings.unanswered(15);
-        assertEquals(Kind.ALONE, meetings.impact(1, 7, Meetings.ANY, 5).kind());
+        assertEquals(Kind.ALONE, meetings.impact(1, 7, 0, 5).kind());
     }
 
     @Test

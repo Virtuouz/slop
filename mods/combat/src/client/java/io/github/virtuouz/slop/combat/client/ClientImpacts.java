@@ -136,7 +136,7 @@ public final class ClientImpacts {
     static void receive(Minecraft game, ImpactMessage hit, BooleanSupplier swings) {
         if (game.level == null || game.player == null) return;
         float part = game.getTimer().getGameTimeDeltaPartialTick(false);
-        var answer = MOVES.impact(hit.attacker(), hit.number(), Meetings.ANY, hit.target());
+        var answer = MOVES.impact(hit.attacker(), hit.number(), hit.blow(), hit.target());
         if (answer.kind() != Meetings.Kind.ALONE) {
             if (hit.attacker() == game.player.getId() && shook > ticks - 2) strength = hit.force();
         } else if (swings.getAsBoolean()) {
