@@ -433,7 +433,8 @@
       "step_percent": 10
     },
     "disabled": [
-      "slop_events:example"
+      "slop_events:example",
+      "slop_events:swarm"
     ],
     "max_mobs": 16,
     "participation_ticks": 100

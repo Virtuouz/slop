@@ -4,14 +4,14 @@ World events and small encounters for Minecraft 1.21.1 with Fabric API. The serv
 Slop Events, which includes Slop Core 0.46.0. Players with the core see scene titles and hear
 scene sounds. Everyone nearby gets the event name, phase and ticks remaining in chat.
 
-The only bundled event is a small **disabled** example. Automatic starts are off too.
+Both bundled examples, a spider wave and a siege, are **disabled**. Automatic starts are off too.
 An operator or a signal can start an event around a living player. Different events can run
 at once. Each ID runs once at a time across the world.
 
 ## Try it
 
-1. Start the server. In `config/slop_events.json`, change `"disabled": ["slop_events:example"]`
-   to `"disabled": []`. Run `/slop reload`.
+1. Start the server. In `config/slop_events.json`, remove `slop_events:example`
+   from `disabled`. Leave `slop_events:swarm` in the list. Run `/slop reload`.
 2. As an operator, stand on clear ground in the Overworld. A plain works too.
    Run `/slop_events why slop_events:example`, then `/slop_events start slop_events:example`.
 3. After a warning, up to two spiders appear. Stay nearby for at least five seconds in total
@@ -26,12 +26,12 @@ the center. From the console use `execute as <player> run slop_events start <id>
 | `list` | Lists events, disabled files, errors, failed placements and current phases |
 | `why <id>` | Checks eligibility here and reports the last failed placement |
 | `start <id>` | Starts if those checks pass |
-| `skip <id>` | Goes to the next phase, or finishes the last one with rewards |
+| `skip <id>` | Goes to the next phase, or finishes the last one under the event’s success rule |
 | `stop <id>` | Cancels without rewards |
 
 ## Automatic starts
 
-The director and the example are both **off** in a new installation. In
+The director and both examples are **off** in a new installation. In
 `config/slop_events.json` set `director.enabled` to `true` to start scheduling or `false`
 to pause it. Run `/slop reload` to apply either change in game. Running events continue.
 Remove the example from `disabled` separately if you want it in the draw.
@@ -42,7 +42,7 @@ survive a reload, so a change in pace affects the next gap drawn.
 
 ```json
 {
-  "disabled": [],
+  "disabled": ["slop_events:swarm"],
   "director": {
     "enabled": true,
     "protection_seconds": 5,
@@ -201,12 +201,86 @@ normal speed. Everything else is optional.
 - `until` can advance early on a core fact condition or `"clear"` when the whole event has
   no creatures or pending spawns left. Death counts immediately. The body falls and vanishes
   as usual, unless cleanup ends the animation early. Living creatures carry into the next phase.
-- Finishing the last phase or reaching `end.ticks` completes the event. Both phase and total
+- Finishing the last phase or reaching `end.ticks` ends the event. Both phase and total
   limits are at most 10,000,000 ticks. The total defaults to that limit.
-  `end.signal` defaults to `slop_events:event_ended`. It carries `event` (the ID),
+- `end.success` decides whether that ending earns a reward and sends the completion signal.
+  Use `"clear"` to require every attacker dead and no pending spawns. This is the default
+  for any event with a swarm. If time runs out with attackers left, chat announces their
+  withdrawal. They disappear without a reward or penalty. Use `"survive"` for holding
+  out until the end. Ordinary waves and other events keep that default. For example,
+  `"end": {"ticks": 2400, "success": "clear"}` gives two minutes to win.
+  Add `"until": "clear"` to the last combat phase to finish early on the last kill.
+- On success `end.signal` defaults to `slop_events:event_ended`. It carries `event` (the ID),
   `outcome` (`survived`) and everyone who took part. A core fact file decides what to remember.
 - `reward` names a [core loot bag](../../core/README.md#loot-bags). Each participant gets one,
   including those who died or logged out, on their return. No event edits a chest.
+
+### Swarms for pack makers
+
+To try the [disabled siege](src/main/resources/data/slop_events/slop_event/swarm.json),
+remove only `slop_events:swarm` from `disabled` and run `/slop reload`. Stand in a surface
+house with a wooden door, set your spawn at the bed and run
+`/slop_events start slop_events:swarm`. Use a test world. Breaches change real blocks.
+The example starts only by command and uses a core title. A pack can add a director
+entry or use the action in any phase.
+
+```json
+{
+  "id": "slop_events:swarm",
+  "mob": "minecraft:vindicator",
+  "count": 6,
+  "per_player": 2,
+  "blocks": 2,
+  "break_ticks": 160
+}
+```
+
+- `mob` is required. Use `minecraft:vindicator` or `minecraft:endermite`. The swarm has
+  its own movement and targets players only. Vindicators carry axes and stay out of raids.
+- The other values above are defaults. Start with `count` (1–128) and add `per_player`
+  (0–128) per additional living non-spectator in range when the action opens.
+  Apply the run's pressure and round, then respect the event's remaining `max_mobs`.
+- `blocks` (0–8) is the entire action's budget. Zero leaves blocks alone.
+  Only one attacker per event can break at a time. Each block takes `break_ticks`
+  (60–1200) with swings, sounds and cracks. Both halves of a door count as one.
+  Broken blocks drop as items under the usual `doTileDrops` rule.
+- Change the [block tag](src/main/resources/data/slop_events/tags/block/swarm_breakable.json)
+  at `data/slop_events/tags/block/swarm_breakable.json`. For example, to permit only
+  oak doors use `{"replace":true,"values":["minecraft:oak_door"]}`.
+  By default wooden doors, trapdoors, fences, single slabs, wool, leaves, glass
+  and glass panes qualify. The tag can narrow the list or add simple blocks.
+  Blocks needing the right tool, unbreakable blocks and hardness above 3 are excluded.
+- Turning off `mobGriefing` stops breaches. The swarm rechecks the block, both halves
+  of a door and their neighbors during the break. It avoids inventory blocks, block
+  entities, their supports, hanging items, fluids and falling blocks overhead.
+  It abandons the break if the worker dies, moves away or the block changes.
+
+The event circle stays fixed. At deployment the swarm checks each nearby player's
+same-dimension respawn point within half the event radius, at most 24 blocks away.
+It looks for at least 12 core placement marks in a 17 × 5 × 17 box, 64 positions
+per tick over 23 ticks. Surveys use loaded chunks, are shared by respawn point
+and expire after five minutes. A missing, distant or unmarked home sends attackers
+toward that player's position.
+
+Leave room around the house. Try a radius of 32 or more. Attackers seek hidden,
+dry, ticking surface ground outside the surveyed walls. After 20 misses a site at
+least 12 blocks behind all players also works. A route can lead up or down as
+much as 12 blocks. Close to the home's elevation, attackers can also surround a
+sealed house, circle and watch for an opening. If no approach works, chat explains
+why the event ended without a reward.
+
+Each wave searches back from all players in range. Attackers follow the cheapest
+route to a reachable player, favoring open doors over breaking a door or a wall.
+They can cross stairs, slabs, ladders and water, climb out and drop up to three blocks.
+The server advances at most two searches per tick. A single search can visit
+80 cells. Two searches can visit 56 each. The search is local. Long detours
+and intricate interiors can still defeat it.
+
+After a minute without reaching a player or working on a breach, an attacker
+can return on another side. Both places must be out of sight. It keeps its health.
+The saved roster keeps the remaining block budget and break duration. A restart
+rebuilds surveys and routes, resets partial cracks and places survivors under the
+usual event rules.
 
 ## Settings and cleanup
 
@@ -216,7 +290,7 @@ are dropped. `participation_ticks` (default 100, range 1 to 72000) counts living
 time in range across visits. To qualify this way, be present during the finishing phase too.
 Damaging an event creature qualifies by itself, even if you log out before the last phase.
 
-A wave checks up to four columns per tick on loaded, ticking ground inside the radius.
+An ordinary `slop_events:wave` checks up to four columns per tick on loaded, ticking ground inside the radius.
 It first looks for cover. After 20 attempts it can also place a mob at least 24 blocks
 from every player, or at least 12 away and outside everyone's forward hemisphere.
 For a small circle, the last attempts sample the edge and prefer the site farthest from
@@ -257,3 +331,31 @@ all blocked by a wither. It extends the deadline for timing. Over 1,000 retries 
 200 warmups the 100-tick windows cost **9.62 µs median, 17.91 µs p95 per tick**.
 The retry tick alone took **0.96 ms median, 1.78 ms p95**. Look for
 `MEASURED waiting director` in the same log.
+
+The `MEASURED swarm` and `MEASURED vanilla` lines compare **384 vindicators** in three
+groups of 128 with ten stationary survival players in three stone houses. Each house
+has a closed wooden door that takes longer to break than the sample lasts. Both trials
+start at the same positions with the same player targets. The test disables cramming
+damage for both groups to keep their counts equal. After 80 warmup ticks, the
+standalone GameTest times 240 calls to tick all the mobs and, for the swarm, the event
+book. It advances game time. Setup, placement and other server work are excluded.
+
+The hill trial repeats the same setup on three slopes descending a block every
+two horizontal blocks to a depth of ten.
+
+| Milliseconds per tick | Flat median | Flat p95 | Hill median | Hill p95 |
+|---|---:|---:|---:|---:|
+| Swarm including mob ticks | 4.295 | 6.622 | 3.962 | 5.159 |
+| Event book alone within that run | 0.397 | 0.657 | 0.480 | 0.671 |
+| Vanilla hunters | 8.927 | 11.251 | 9.208 | 12.246 |
+
+Performance depends on the machine and terrain. The test checks population and the
+search budget, with no pass or fail threshold on wall time.
+
+Add `-PswarmSurvey=true` to the GameTest command to generate 30 fixed sites across
+three seeds using the normal Overworld generator. The test copies terrain through
+the features stage into the ticking arena and builds a marked cabin with a bed.
+In the standalone run, attackers reached melee range with sight of the defender
+at 27 sites with an open door and 26 with a closed one. The `TRIAL` lines give
+coordinates and outcomes for each attempt. Two entrances were buried and one
+opened over a cliff. One more closed door held on a beach.

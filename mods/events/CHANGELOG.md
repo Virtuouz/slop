@@ -1,5 +1,16 @@
 # Unreleased
 
+- Add `slop_events:swarm` and a disabled siege example. Attackers seek a nearby
+  home or hunt the player in the field. They share routes and circle a sealed house.
+- Let makers choose the size, growth and breach limits. Attackers can break tagged
+  weak blocks with a visible warning. They respect `mobGriefing` and avoid storage,
+  its supports and fluid spills. A restart keeps the remaining block budget.
+- Share routes to nearby defenders across slopes, stairs and water. Let stranded
+  attackers return out of sight on another side after a minute.
+- Require a defeated swarm for rewards by default. Makers can choose `clear` or
+  `survive` in `end.success`. Ordinary waves keep their survival rule.
+- Tell players when a wave cannot appear and the event ends without a reward.
+
 - Let the server schedule big events and small encounters from data packs. Both the
   director and the spider example start switched off.
 - Count played time, share dates across groups, protect players after joining or dying,
