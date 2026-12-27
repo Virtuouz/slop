@@ -512,6 +512,8 @@ For items that are vanilla's or another mod's, there is more:
 - `MoveDriver.start(mob, id, speed, doer)` (`api.combat`) lets a boss or a creature do a move of the
   combat engine. The engine times it and says whom its blades met; the damage is yours. It is false
   without the engine: then do your own attack.
+- `MoveView.of(entity)` (`api.combat`) is that move in a player's game: when its blows and its throw come,
+  and where a blade is and was, for a thrown weapon and its trail.
 - `HitShare.of(attacker)` (`api.combat`) says how much the hit being done counts, where a whole swing is
   1. Scale by it what a hit sets off, or weapons with many small blows get stronger.
 - `HitPauses` (`api.combat`) is for bosses: pass every hit on one through `hurt`, and each player has

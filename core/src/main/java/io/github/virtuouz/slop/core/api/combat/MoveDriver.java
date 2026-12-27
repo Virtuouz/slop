@@ -10,7 +10,8 @@ import org.jetbrains.annotations.Nullable;
  * Lets a boss or a creature do a move of the combat engine, from a file in {@code
  * data/<pack>/slop_combat/graph}. The engine does the timing, the steps and the blades, and says
  * whom they met; damage stays with the creature's own mod. Without an engine nothing starts, and
- * the creature does its own attack instead. Only on the server's thread.
+ * the creature does its own attack instead. Only on the server's thread. {@link MoveView} is for
+ * the picture.
  */
 public final class MoveDriver {
     @Nullable private static volatile Engine engine;
@@ -38,6 +39,18 @@ public final class MoveDriver {
         default boolean goesOn() {
             return true;
         }
+
+        /** A node of the move begins, also the first one. For sounds and the like, as the next. */
+        default void begins(String node) {}
+
+        /** From now on the blade of a blow can hurt, whether or not it will meet anybody. */
+        default void strikes(String blow) {}
+
+        /** A thrown weapon leaves the hand. */
+        default void leaves(String track) {}
+
+        /** It is in the hand again. Doesn't come if the move breaks off before. */
+        default void returns(String track) {}
 
         /** Called once at the end. */
         default void over(boolean finished) {}
