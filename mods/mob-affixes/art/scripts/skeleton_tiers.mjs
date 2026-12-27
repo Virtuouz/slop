@@ -165,7 +165,7 @@ function animate(m,t){const anim3=(mm,len,fn,o={})=>anim(mm,len,fn,{...o,carry:t
   if(t==2){ // the living leg strides, the dead one is swung round stiff and lands late; the bow arm hangs
    // while it is off the ground he stands up on the living one and throws it out to the side, nearly straight
    const heave=wav(u,wl,2,.05),dy=-1-max(0,wav(u,wl,2,.37))*2,put=(n,stances,lift,out)=>{const[z,up]=step(p,stances,40,wl);plant(o,m,r,n,z,lift*up,dy,out*up)};
-   put('right',[[0,.34],[.5,.34]],3,0);put('left',[[.36,.16],[.86,.16]],2.2,38);P(o,'body',0,dy);
+   put('right',[[0,.34],[.5,.34]],3,0);put('left',[[.36,.16],[.86,.16]],2.7,36);P(o,'body',0,dy);
    R(o,'torso',-7+heave*4,-heave*8,-4+heave*5);R(o,'neck',0,0,-heave*5);R(o,'head',4,heave*6,-9+wav(u,wl,2,.3)*10);
    R(o,'arm_right',wav(u,wl,2,.5)*28+10,0,-4);R(o,'forearm_right',24+wav(u,wl,2,.6)*14);R(o,'arm_left',24+wav(u,wl,2,.82)*9,0,7+heave*3);R(o,'forearm_left',8+wav(u,wl,2,.98)*11);cloth(o,u,wl/2,1.2,8);}
   if(t==3){ // no steps at all: he glides, leaning into it, what is left of his legs trailing behind
