@@ -1,5 +1,7 @@
 # Unreleased
 
+- Follower models can react to Slop Combat hits on familiar bones. Bosses keep their stagger. Needs Slop Core 0.42.0.
+
 - The embers on Aveline's loot bag glow and fade, and the rim of the eclipse burns on Morwenna's. Needs Slop Core 0.35.0.
 The base for six bosses of their own. Morwenna has the first of her fight and Bula has his; the
 others have none yet. Aveline, Morwenna, Celophane, Ondine,

@@ -262,3 +262,7 @@ It is never in a bag.
 - Minibosses despawn like other monsters when no player is near.
 - An Unstable creeper blows up before its flashing looks finished, because the player's game doesn't
   know about the shorter fuse.
+
+## Hit reactions
+
+Ordinary GeckoLib models can react to Slop Combat hits. Minibosses keep their stagger. Needs Slop Core 0.42.0.

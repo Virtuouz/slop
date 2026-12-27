@@ -53,15 +53,21 @@ class TrailStylesTest {
         var last = styles.player(Identity.PLAIN);
         assertEquals(last, styles.player(item("missing")));
         assertEquals(last, styles.player(item("common")));
+        assertTrue(last.ticks() <= 2);
+        assertTrue(last.width() < .1);
         for (String grade : order.subList(1, order.size())) {
             var style = styles.player(item(grade));
             assertTrue(style.width() > last.width());
+            assertTrue(style.profile().compareTo(last.profile()) > 0);
             assertTrue(style.ticks() > last.ticks());
             assertTrue(style.opacity() > last.opacity());
             assertNotEquals(style.texture("bone"), style.texture("arcane"));
             assertNotEquals(style.texture("bone"), style.texture("metal"));
             last = style;
         }
+        assertEquals(4, last.ticks());
+        assertTrue(last.width() <= .72);
+        assertTrue(last.opacity() <= .6);
         assertEquals(
                 styles.player(item("rare")),
                 styles.player(new Identity(item("legendary").rarity(), Optional.empty(), true)));

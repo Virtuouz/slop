@@ -5,6 +5,8 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import io.github.virtuouz.slop.combat.client.pose.PlayerPoses;
 import io.github.virtuouz.slop.combat.impl.net.ImpactMessage;
 import io.github.virtuouz.slop.combat.impl.net.ImpactMessage.Reaction;
+import io.github.virtuouz.slop.combat.impl.pose.Recoil;
+import io.github.virtuouz.slop.core.client.MobRecoil;
 import java.util.ArrayDeque;
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -16,7 +18,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
-import org.joml.Quaternionf;
+import org.jetbrains.annotations.Nullable;
 
 /** A short reaction on top of the mob's own motion. Nothing here changes an entity. */
 public final class ClientImpacts {
@@ -31,6 +33,7 @@ public final class ClientImpacts {
     private ClientImpacts() {}
 
     static void register() {
+        MobRecoil.provide(ClientImpacts::recoil);
         ClientPlayConnectionEvents.DISCONNECT.register((handler, game) -> {
             HURT.clear();
             SPARKS.clear();
@@ -85,39 +88,26 @@ public final class ClientImpacts {
         return scale * .024 * strength * Math.sin(age * 4.2) * Math.pow(1 - age / 3, 2);
     }
 
-    public static void recoil(LivingEntity entity, PoseStack stack, float partial) {
+    private static @Nullable MobRecoil recoil(LivingEntity entity, float partial) {
         Contact contact = HURT.get(entity);
-        if (contact == null || !entity.isAlive() || entity.isPassenger()) return;
-        ImpactMessage hit = contact.hit;
-        double t = ticks + partial - contact.start;
-        double length =
-                switch (hit.reaction()) {
-                    case FALL -> 15;
-                    case LIFT, THROW -> 10;
-                    case STAGGER -> 8;
-                    default -> 5;
-                };
-        if (t <= 0 || t >= length) return;
-        double peak = hit.reaction() == Reaction.FALL ? 4 : 1.55;
-        double part = t < peak ? t / peak : (length - t) / (length - peak);
-        double pulse = part * part * (3 - 2 * part) * ClientSettings.get().reactions();
-        double size = Math.min(1, entity.getBbHeight() / 1.8);
-        double power = hit.force() * pulse;
-        double away = size * power * (hit.reaction() == Reaction.THROW ? .38 : .06);
-        double up = hit.reaction() == Reaction.LIFT ? .48 * size * power : 0;
-
-        double angle =
-                hit.reaction() == Reaction.FALL
-                        ? pulse * (50 + 30 * hit.force())
-                        : pulse * (4 + 23 * hit.force());
-        // A broad body tipped about its feet would go through the ground.
-        double width = entity.getBbWidth();
-        angle *= Math.min(1, entity.getBbHeight() / width);
-        up += Math.min(.25, width * .36) * Math.sin(Math.toRadians(angle));
-        stack.translate(away * hit.x(), up, away * hit.z());
-        stack.mulPose(
-                new Quaternionf()
-                        .rotationAxis((float) Math.toRadians(angle), hit.z(), 0, -hit.x()));
+        if (contact == null || !entity.isAlive() || entity.isPassenger()) return null;
+        var hit = contact.hit;
+        double age = ticks + partial - contact.start;
+        if (age <= 0 || age >= 11) return null;
+        double yaw =
+                Math.toRadians(
+                        net.minecraft.util.Mth.rotLerp(partial, entity.yBodyRotO, entity.yBodyRot));
+        float side = (float) (hit.x() * Math.cos(yaw) + hit.z() * Math.sin(yaw));
+        float back = (float) (hit.x() * Math.sin(yaw) - hit.z() * Math.cos(yaw));
+        float force = (float) (ClientSettings.get().reactions() * Math.sqrt(hit.force()));
+        return new MobRecoil(
+                side,
+                back,
+                hit.tilt(),
+                force * Recoil.pulse(age, 0),
+                force * Recoil.pulse(age, .3),
+                force * Recoil.pulse(age, .72),
+                force * Recoil.pulse(age, 1));
     }
 
     private static void sparks(WorldRenderContext context) {
@@ -130,8 +120,11 @@ public final class ClientImpacts {
             double age = now - contact.start;
             if (age < 0 || age > 5) continue;
             Vec3 center = contact.point.subtract(camera.getPosition());
+            double distance = center.lengthSqr();
+            if (distance > 32 * 32) continue;
             ImpactMessage hit = contact.hit;
             int count = (int) Math.round((7 + 9 * hit.force()) * ClientSettings.get().sparks());
+            if (distance > 12 * 12) count = (count + 2) / 3;
             for (int i = 0; i < count; i++) {
                 double angle = i * 2.4 + hit.number();
                 double life = 1 - age / (3 + i % 3);

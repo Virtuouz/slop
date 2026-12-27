@@ -419,6 +419,7 @@ public final class BossShots implements ClientModInitializer {
             int number = 1 + phase / 16;
             if (phase % 16 == 0) {
                 duel.target.setPos(duel.mark);
+                if (duel.target.getHealth() < 200) duel.target.setHealth(1000);
                 duel.target.setDeltaMovement(Vec3.ZERO);
                 Swings.attack(duel.player, number, 0);
             } else if (phase % 16 == 2) {

@@ -402,6 +402,8 @@ For items that are vanilla's or another mod's, there is more:
 - `GearMod.identity` supplies rarity and named IDs and whether the piece is crafted, even for gear
   rolled on another mod's item. `Gear.identity(stack)` returns `GearMod.Identity.PLAIN` without a
   provider. Slop Combat uses these IDs to choose trails independently of the drawing.
+- `MobRecoil.of(mob, partialTick)` on the client gives the current response to a hit, or null.
+  Add `turn(boneName)` when present for this draw only. The angles are in radians for GeckoLib.
 - A boss renderer can call `BossTrails.draw` on the client with a style ID, move age and contact
   time in ticks, a function returning the world positions of the edge at a fractional tick and
   the buffers. Slop Combat draws it when present. Without a renderer the call does nothing.

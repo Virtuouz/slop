@@ -1,5 +1,6 @@
 {
-  "width": 0.45,
-  "ticks": 2.12,
-  "opacity": 0.64
+  "width": 0.32,
+  "ticks": 2.86,
+  "opacity": 0.44,
+  "profile": "band"
 }

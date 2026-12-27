@@ -3,6 +3,7 @@ package io.github.virtuouz.slop.mobaffixes.client.model;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import io.github.virtuouz.slop.core.client.BossFlash;
+import io.github.virtuouz.slop.core.client.MobRecoil;
 import io.github.virtuouz.slop.mobaffixes.body.BodyPose;
 import io.github.virtuouz.slop.mobaffixes.client.ClientSettings;
 import io.github.virtuouz.slop.mobaffixes.client.VisibleBosses;
@@ -13,6 +14,7 @@ import java.util.Set;
 import java.util.WeakHashMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.util.Mth;
@@ -41,6 +43,7 @@ final class BossRenderer extends GeoReplacedEntityRenderer<Mob, BossAnimations> 
     // A little more than the game takes to glide a mob to its new place.
     private static final int GLIDE_TICKS = 4;
 
+    @Nullable private MobRecoil recoil;
     private final LookSpec look;
     // Reused for every face drawn. All drawing is on one thread.
     private final Vector3f normal = new Vector3f();
@@ -97,8 +100,52 @@ final class BossRenderer extends GeoReplacedEntityRenderer<Mob, BossAnimations> 
                     mob.lerpTargetY() - Mth.lerp(partialTick, mob.yOld, mob.getY()),
                     mob.lerpTargetZ() - Mth.lerp(partialTick, mob.zOld, mob.getZ()));
         }
+        recoil = look.boss() ? null : MobRecoil.of(mob, partialTick);
         super.render(mob, yaw, partialTick, pose, buffers, light);
         pose.popPose();
+    }
+
+    @Override
+    public void renderRecursively(
+            PoseStack pose,
+            BossAnimations animatable,
+            GeoBone bone,
+            RenderType type,
+            MultiBufferSource buffers,
+            VertexConsumer buffer,
+            boolean isReRender,
+            float partialTick,
+            int light,
+            int overlay,
+            int color) {
+
+        var turn = recoil == null ? null : recoil.turn(bone.getName());
+        float x = bone.getRotX(), y = bone.getRotY(), z = bone.getRotZ();
+        try {
+            if (turn != null) {
+                bone.setRotX(x + turn.x);
+                bone.setRotY(y + turn.y);
+                bone.setRotZ(z + turn.z);
+            }
+            super.renderRecursively(
+                    pose,
+                    animatable,
+                    bone,
+                    type,
+                    buffers,
+                    buffer,
+                    isReRender,
+                    partialTick,
+                    light,
+                    overlay,
+                    color);
+        } finally {
+            if (turn != null) {
+                bone.setRotX(x);
+                bone.setRotY(y);
+                bone.setRotZ(z);
+            }
+        }
     }
 
     /** Sets which faces the next drawing is limited to, or null for all of them. */

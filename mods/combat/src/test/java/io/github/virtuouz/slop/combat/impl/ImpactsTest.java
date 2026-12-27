@@ -12,7 +12,7 @@ class ImpactsTest {
         assertEquals(Reaction.FLINCH, Impacts.reaction(.2, 1));
         assertEquals(Reaction.STAGGER, Impacts.reaction(.5, 0));
         assertEquals(Reaction.LIFT, Impacts.reaction(.8, -.7));
-        assertEquals(Reaction.FALL, Impacts.reaction(.8, .7));
+        assertEquals(Reaction.DUCK, Impacts.reaction(.8, .7));
         assertEquals(Reaction.THROW, Impacts.reaction(.8, 0));
     }
 }

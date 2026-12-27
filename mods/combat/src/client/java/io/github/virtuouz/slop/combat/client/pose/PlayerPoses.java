@@ -9,6 +9,7 @@ import io.github.virtuouz.slop.combat.api.Movesets;
 import io.github.virtuouz.slop.combat.api.Steering;
 import io.github.virtuouz.slop.combat.api.Step;
 import io.github.virtuouz.slop.combat.api.StepWay;
+import io.github.virtuouz.slop.combat.client.ClientSettings;
 import io.github.virtuouz.slop.combat.impl.StepMotion;
 import io.github.virtuouz.slop.combat.impl.SwingTimer;
 import io.github.virtuouz.slop.combat.impl.net.ActionMessage;
@@ -218,6 +219,7 @@ public final class PlayerPoses {
     }
 
     public static void register() {
+        Trail.register();
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             if (client.player != null && !client.isPaused()) {
                 ticks++;
@@ -731,6 +733,8 @@ public final class PlayerPoses {
         double hit = state.swungAt + swing.attack().hitTick(swing.length());
         double now = state.shownAt;
         if (now < hit - 3 || now > hit + 6 || now >= state.swungAt + swing.length()) return;
+        double distance = own ? 0 : Trail.range(player);
+        if (distance < 0 || ClientSettings.get().trail() <= 0) return;
         Trail trail = main ? state.mainTrail : state.otherTrail;
         trail.draw(
                 TrailFiles.styles()
@@ -741,6 +745,7 @@ public final class PlayerPoses {
                 now,
                 hit,
                 own,
+                distance < 144,
                 item,
                 stack.last().pose(),
                 buffers,

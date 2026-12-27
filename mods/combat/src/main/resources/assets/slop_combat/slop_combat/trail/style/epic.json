@@ -1,5 +1,6 @@
 {
-  "width": 0.59,
-  "ticks": 2.62,
-  "opacity": 0.76
+  "width": 0.5,
+  "ticks": 3.45,
+  "opacity": 0.5,
+  "profile": "split"
 }

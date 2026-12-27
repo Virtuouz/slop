@@ -1,5 +1,7 @@
 # Unreleased
 
+- The five trail profiles have distinct strokes. Struck mobs bend with the blow and keep their footing.
+
 - Packs choose a trail style by rarity and can override it for a named weapon. A weapon
   without a rarity leaves the common trail. Crafting caps the trail at Rare.
 - A confirmed hit can give off sparks, pause the striker's pose, nudge

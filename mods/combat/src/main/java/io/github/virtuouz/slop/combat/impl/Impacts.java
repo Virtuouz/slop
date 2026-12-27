@@ -23,7 +23,7 @@ final class Impacts {
         if (force < .33) return Reaction.FLINCH;
         if (tilt < -.3 && force >= .42) return Reaction.LIFT;
         if (force < .65) return Reaction.STAGGER;
-        return tilt > .6 ? Reaction.FALL : Reaction.THROW;
+        return tilt > .6 ? Reaction.DUCK : Reaction.THROW;
     }
 
     static void hit(
@@ -42,6 +42,7 @@ final class Impacts {
         double angle = Math.toRadians(yaw - across);
         double slope = pose == null || hand == 0 ? 0 : pose.tilt();
         if (chop) slope = 78;
+        if (pose != null && pose.style() == Style.THRUST) slope = 0;
         double tilt = Math.sin(Math.toRadians(Math.clamp(pitch + slope, -90, 90)));
         boolean moves =
                 target instanceof Mob

@@ -23,7 +23,7 @@ public record ImpactMessage(
         STAGGER,
         THROW,
         LIFT,
-        FALL
+        DUCK
     }
 
     public static final Type<ImpactMessage> TYPE =

@@ -10,7 +10,7 @@ Each tap plays the next attack of the weapon's combo and hits everything in its 
 ### Seeing a hit
 A streak follows the edge of a swinging weapon. The material gives it color and grain. It grows a little at each rarity from Common to Legendary. Weapons without a rarity leave the common trail. Crafted weapons go up to Rare. Named weapons can leave a wide painted sweep of their own.
 
-When you deal damage, your swing can hang for a moment and sparks fly. An enemy can reel or fall and still fight. These effects leave the timing of your next attack alone. You can turn each one down or off in your settings.
+When you deal damage, your swing can hang for a moment and sparks fly. An enemy can flinch or duck and still fight. Knockback decides how far it steps back. These effects leave the timing of your next attack alone. You can turn each one down or off in your settings.
 
 ### Two weapons
 Put a weapon into each hand and both fight. A two-handed weapon needs both hands, unless a gem or an effect says otherwise.

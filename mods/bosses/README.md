@@ -1220,3 +1220,7 @@ how far they fall behind that, allowing for what walking, sprinting and jumping 
 them there once it is more than 2 blocks. So a game that ignores a field gets no farther than the
 best play without that could.
 
+
+## Hit reactions
+
+Follower models can react to Slop Combat hits on familiar bones. Bosses keep their stagger. Needs Slop Core 0.42.0.

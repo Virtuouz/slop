@@ -15,7 +15,7 @@ import net.minecraft.resources.ResourceLocation;
 public final class TrailStyles {
     private static final ResourceLocation COMMON = id("common");
     private static final ResourceLocation RARE = id("rare");
-    private static final Style PLAIN = new Style(.20, 1.12, .41, Optional.empty());
+    private static final Style PLAIN = new Style(.048, 1.8, .26, Profile.THREAD, Optional.empty());
 
     private final Map<ResourceLocation, Style> styles = new HashMap<>();
     private final Map<ResourceLocation, ResourceLocation> rarity = new HashMap<>();
@@ -25,8 +25,30 @@ public final class TrailStyles {
         return ResourceLocation.fromNamespaceAndPath(SlopCombat.MOD_ID, path);
     }
 
+    public enum Profile {
+        THREAD,
+        EDGE,
+        BAND,
+        SPLIT,
+        CROWN;
+
+        static Profile read(JsonObject json) {
+            if (!json.has("profile")) return BAND;
+            for (Profile value : values()) {
+                if (new com.google.gson.JsonPrimitive(
+                                value.name().toLowerCase(java.util.Locale.ROOT))
+                        .equals(json.get("profile"))) return value;
+            }
+            throw new JsonParseException("unknown trail profile");
+        }
+    }
+
     public record Style(
-            double width, double ticks, double opacity, Optional<ResourceLocation> paint) {
+            double width,
+            double ticks,
+            double opacity,
+            Profile profile,
+            Optional<ResourceLocation> paint) {
         public ResourceLocation texture(String family) {
             return paint.orElseGet(() ->
                     id(
@@ -39,7 +61,7 @@ public final class TrailStyles {
         }
 
         private boolean normal() {
-            return paint.isEmpty() && width <= .85 && ticks <= 3.5 && opacity <= .90;
+            return paint.isEmpty() && width <= .85 && ticks <= 4 && opacity <= .60;
         }
     }
 
@@ -60,6 +82,7 @@ public final class TrailStyles {
                                             number(json, "width", 2),
                                             number(json, "ticks", 5),
                                             number(json, "opacity", 1),
+                                            Profile.read(json),
                                             json.has("texture")
                                                     ? Optional.of(reference(json, "texture"))
                                                     : Optional.empty()));
@@ -99,6 +122,7 @@ public final class TrailStyles {
                 Math.min(style.width, limit.width),
                 Math.min(style.ticks, limit.ticks),
                 Math.min(style.opacity, limit.opacity),
+                style.profile.compareTo(limit.profile) > 0 ? limit.profile : style.profile,
                 Optional.empty());
     }
 

@@ -6,6 +6,7 @@ import io.github.virtuouz.slop.bosses.entity.Animated;
 import io.github.virtuouz.slop.bosses.entity.Boss;
 import io.github.virtuouz.slop.bosses.entity.Look;
 import io.github.virtuouz.slop.core.client.BossFlash;
+import io.github.virtuouz.slop.core.client.MobRecoil;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -30,6 +31,7 @@ import software.bernie.geckolib.renderer.layer.GeoRenderLayer;
 /** Draws a boss with one look's model. */
 final class LookRenderer<E extends Entity & Animated>
         extends GeoReplacedEntityRenderer<E, BossAnimatable> {
+    @Nullable private MobRecoil recoil;
     private final Look look;
     private final BossFiles files;
     private final BossModel bossModel;
@@ -149,6 +151,11 @@ final class LookRenderer<E extends Entity & Animated>
                 light,
                 overlay,
                 color);
+        E entity = getCurrentEntity();
+        recoil =
+                entity instanceof LivingEntity mob && !(entity instanceof Boss)
+                        ? MobRecoil.of(mob, partialTick)
+                        : null;
         if (worn != null && !isReRender) {
             worn.begin(getCurrentEntity(), partialTick);
         }
@@ -188,18 +195,33 @@ final class LookRenderer<E extends Entity & Animated>
                                 != bone.getName().startsWith(Look.EXTRA_BONES))) {
             return;
         }
-        super.renderRecursively(
-                pose,
-                animatable,
-                bone,
-                type,
-                buffers,
-                buffer,
-                isReRender,
-                partialTick,
-                light,
-                overlay,
-                color);
+        var turn = recoil == null ? null : recoil.turn(bone.getName());
+        float x = bone.getRotX(), y = bone.getRotY(), z = bone.getRotZ();
+        try {
+            if (turn != null) {
+                bone.setRotX(x + turn.x);
+                bone.setRotY(y + turn.y);
+                bone.setRotZ(z + turn.z);
+            }
+            super.renderRecursively(
+                    pose,
+                    animatable,
+                    bone,
+                    type,
+                    buffers,
+                    buffer,
+                    isReRender,
+                    partialTick,
+                    light,
+                    overlay,
+                    color);
+        } finally {
+            if (turn != null) {
+                bone.setRotX(x);
+                bone.setRotY(y);
+                bone.setRotZ(z);
+            }
+        }
     }
 
     /** A face that looks up is lit fully, so light drawn as one shows as it was painted. */

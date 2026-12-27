@@ -1,5 +1,6 @@
 {
-  "width": 0.2,
-  "ticks": 1.12,
-  "opacity": 0.41
+  "width": 0.048,
+  "ticks": 1.8,
+  "opacity": 0.26,
+  "profile": "thread"
 }

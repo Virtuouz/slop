@@ -14,18 +14,23 @@ Both need a screen (or Xvfb) and ffmpeg. If they aren't found by themselves, nam
 
 ## Trails and hits
 
+For five blows against a husk, spider, cow and Barrow Zombie, use
+`python3 testbed/film/reactions.py > build/reactions.shots` and give the result to BossShots.
+The second sword cut rises. Aim it down to test the other horizontal direction.
+
 For the same overhead strike in both views, give BossShots
 `-Pshots="@$PWD/testbed/film/trails.shots"`. The takes go from Common to Legendary, then
 Gravemaker, iron and amethyst at Rare, and a vanilla sword. Use the Rare bone take again
 between iron and amethyst to compare materials. The hammers have matching test rolls.
 
 Give BossShots `-Pshots="@$PWD/testbed/film/impacts.shots"` for six takes with effects off
-(`plain`), the same six with them on (`after`), three mobs and six hammers. The last minute
-measures thirty players in view with effects off, on, on and off. Run in the disposable shots
+(`plain`), the same six with them on (`after`), three mobs and six hammers. The last two minutes
+measure thirty players in view with effects off and on fourteen times each. Run in the disposable shots
 world. This writes the combat and mob affix settings there.
 
 `duels 30` joins thirty players to the server with the local player's weapons. They attack
-one husk each every sixteen ticks until the game ends. Look for `Duels` in the log for hits
+one husk each every sixteen ticks until the game ends. Low-health targets heal between attacks.
+Look for `Duels` in the log for hits
 that took health and the time inside the attacks and target resets. The separate `measured`
 lines give frame times on the one watching client.
 
