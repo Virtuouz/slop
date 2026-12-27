@@ -7,12 +7,10 @@ import io.github.virtuouz.slop.poi.planner.plan.Opening;
 import io.github.virtuouz.slop.poi.planner.plan.Plan;
 import io.github.virtuouz.slop.poi.planner.plan.Room;
 import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Collections;
 import java.util.List;
-import java.util.Random;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -37,9 +35,27 @@ public final class LargePlaceGameTest implements FabricGameTest {
     private static final int CASTLES =
             Math.max(1, Integer.parseInt("0" + System.getProperty("slop.poi.large")));
 
+    /** What goes on next and when. The game's own delays can't be nested safely. */
+    private static Runnable pending;
+
+    private static long at;
+
+    private static void later(GameTestHelper helper, int ticks, Runnable next) {
+        pending = next;
+        at = helper.getTick() + ticks;
+    }
+
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 40000, batch = "slopPoiLarge")
     public void aCastleStandsInTheNether(GameTestHelper helper) {
         ServerLevel level = helper.getLevel().getServer().getLevel(Level.NETHER);
+        pending = null;
+        helper.onEachTick(() -> {
+            if (pending != null && helper.getTick() >= at) {
+                Runnable due = pending;
+                pending = null;
+                due.run();
+            }
+        });
         next(helper, level, 0, 0);
     }
 
@@ -50,6 +66,24 @@ public final class LargePlaceGameTest implements FabricGameTest {
             return;
         }
         helper.assertTrue(spot < 3 + 3 * CASTLES, "Only " + built + " castles at " + spot);
+        if (spot % 2 == 0) {
+            started(helper, level, spot, built);
+            return;
+        }
+        // As a player who comes near has it made: beside the server's ticks, which go on.
+        List<ChunkPos> first = List.of(chunk(level, "castle", spot));
+        load(
+                helper,
+                level,
+                first,
+                "spot " + spot + ": start beside the ticks",
+                () -> {
+                    hold(level, first, false);
+                    started(helper, level, spot, built);
+                });
+    }
+
+    private static void started(GameTestHelper helper, ServerLevel level, int spot, int built) {
         long before = System.nanoTime();
         StructureStart start = start(level, "castle", spot);
         LOGGER.info("spot {}: start {} ms, {}", spot, millis(before), start.isValid());
@@ -58,40 +92,94 @@ public final class LargePlaceGameTest implements FabricGameTest {
             return;
         }
         SavedPlace place = ((PlanPiece) start.getPieces().get(0)).saved();
-        BoundingBox box = start.getBoundingBox();
         alone(helper, level, start, place);
-        List<ChunkPos> chunks =
-                new ArrayList<>(
-                        ChunkPos.rangeClosed(
-                                        new ChunkPos(box.minX() >> 4, box.minZ() >> 4),
-                                        new ChunkPos(box.maxX() >> 4, box.maxZ() >> 4))
-                                .toList());
-        // Out of order, to show that no chunk needs another one to be there first.
-        Collections.shuffle(chunks, new Random(spot));
-        long[] times = new long[chunks.size()];
-        for (int i = 0; i < times.length; i++) {
-            long from = System.nanoTime();
-            level.getChunk(chunks.get(i).x, chunks.get(i).z, ChunkStatus.FULL);
-            level.setChunkForced(chunks.get(i).x, chunks.get(i).z, true);
-            times[i] = System.nanoTime() - from;
+        BoundingBox box = start.getBoundingBox();
+        List<ChunkPos> chunks = chunks(box);
+        Runnable castle =
+                () ->
+                        load(
+                                helper,
+                                level,
+                                chunks,
+                                "spot " + spot + ": castle at " + place.origin().toShortString(),
+                                // Time for lava to run in, if it can.
+                                () ->
+                                        later(
+                                                helper, 200,
+                                                () -> {
+                                                    try {
+                                                        check(helper, level, place);
+                                                    } finally {
+                                                        hold(level, chunks, false);
+                                                    }
+                                                    next(helper, level, spot + 1, built + 1);
+                                                }));
+        if (CASTLES < 3) {
+            castle.run();
+            return;
         }
-        LOGGER.info(
-                "spot {}: {} chunks {} ms, worst {} ms, at {}",
-                spot,
-                times.length,
-                Arrays.stream(times).sum() / 1000000,
-                Arrays.stream(times).max().orElse(0) / 1000000,
-                place.origin().toShortString());
-        // Time for lava to run in, if it can.
-        helper.runAfterDelay(
-                200,
+        // The same land without a castle, to compare.
+        List<ChunkPos> beside = chunks(box.moved(0, 0, 800));
+        load(
+                helper,
+                level,
+                beside,
+                "spot " + spot + ": land beside it",
                 () -> {
-                    try {
-                        check(helper, level, place);
-                    } finally {
-                        chunks.forEach(chunk -> level.setChunkForced(chunk.x, chunk.z, false));
+                    hold(level, beside, false);
+                    castle.run();
+                });
+    }
+
+    private static List<ChunkPos> chunks(BoundingBox box) {
+        return ChunkPos.rangeClosed(
+                        new ChunkPos(box.minX() >> 4, box.minZ() >> 4),
+                        new ChunkPos(box.maxX() >> 4, box.maxZ() >> 4))
+                .toList();
+    }
+
+    private static void hold(ServerLevel level, List<ChunkPos> chunks, boolean held) {
+        chunks.forEach(chunk -> level.setChunkForced(chunk.x, chunk.z, held));
+    }
+
+    /** Has chunks made while the server goes on, and logs how long its longest tick was. */
+    private static void load(
+            GameTestHelper helper,
+            ServerLevel level,
+            List<ChunkPos> chunks,
+            String what,
+            Runnable then) {
+        long began = System.nanoTime();
+        hold(level, chunks, true);
+        wait(helper, level, chunks, what, then, began, System.nanoTime(), 0);
+    }
+
+    private static void wait(
+            GameTestHelper helper,
+            ServerLevel level,
+            List<ChunkPos> chunks,
+            String what,
+            Runnable then,
+            long began,
+            long before,
+            long longest) {
+        later(
+                helper, 1,
+                () -> {
+                    long tick = Math.max(longest, millis(before));
+                    if (chunks.stream()
+                            .anyMatch(c -> level.getChunkSource().getChunkNow(c.x, c.z) == null)) {
+                        long now = System.nanoTime();
+                        wait(helper, level, chunks, what, then, began, now, tick);
+                        return;
                     }
-                    next(helper, level, spot + 1, built + 1);
+                    LOGGER.info(
+                            "{}, {} chunks in {} ms, longest tick {} ms",
+                            what,
+                            chunks.size(),
+                            millis(began),
+                            tick);
+                    then.run();
                 });
     }
 
@@ -131,25 +219,30 @@ public final class LargePlaceGameTest implements FabricGameTest {
 
     /** What the game made of the chunk that the castle's set chose. */
     static StructureStart start(ServerLevel level, String name, int spot) {
+        ChunkPos chunk = chunk(level, name, spot);
+        StructureStart start =
+                level.getChunk(chunk.x, chunk.z, ChunkStatus.STRUCTURE_STARTS)
+                        .getStartForStructure(structure(level, name).value());
+        return start == null ? StructureStart.INVALID_START : start;
+    }
+
+    private static Holder<Structure> structure(ServerLevel level, String name) {
         ResourceKey<Structure> key =
                 ResourceKey.create(
                         Registries.STRUCTURE,
                         ResourceLocation.fromNamespaceAndPath("test_castle", name));
-        var structure =
-                level.registryAccess().registryOrThrow(Registries.STRUCTURE).getHolderOrThrow(key);
+        return level.registryAccess().registryOrThrow(Registries.STRUCTURE).getHolderOrThrow(key);
+    }
+
+    private static ChunkPos chunk(ServerLevel level, String name, int spot) {
         var placement =
                 (RandomSpreadStructurePlacement)
                         level.getChunkSource()
                                 .getGeneratorState()
-                                .getPlacementsForStructure(structure)
+                                .getPlacementsForStructure(structure(level, name))
                                 .get(0);
-        ChunkPos chunk =
-                placement.getPotentialStructureChunk(
-                        level.getSeed(), spot * placement.spacing(), 0);
-        StructureStart start =
-                level.getChunk(chunk.x, chunk.z, ChunkStatus.STRUCTURE_STARTS)
-                        .getStartForStructure(structure.value());
-        return start == null ? StructureStart.INVALID_START : start;
+        return placement.getPotentialStructureChunk(
+                level.getSeed(), spot * placement.spacing(), 0);
     }
 
     static BoundingBox box(BlockPos origin, Box box) {
