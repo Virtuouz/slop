@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.bosses.test;
 
+import io.github.virtuouz.slop.bosses.aveline.AvelineBoxes;
 import io.github.virtuouz.slop.bosses.config.GroupRules;
 import io.github.virtuouz.slop.bosses.entity.Boss;
 import io.github.virtuouz.slop.bosses.entity.BossKind;
@@ -402,7 +403,10 @@ public final class SharedGameTest implements FabricGameTest {
                     Scene.ARRIVED + tick,
                     () -> {
                         double head = boss.part("head").getY() - boss.getY();
-                        scene.check(head > 1.7 && head < 2.65, "Head on its way: " + head);
+                        // Four ticks to blend, then the clip.
+                        String clip = tick < 40 ? "weak_start_0" : "weak_end_0";
+                        double drawn = AvelineBoxes.at(clip, "head", 6).at().y;
+                        scene.near(head, drawn, 0.15, "Head on its way in " + clip);
                         scene.near(boss.getBbHeight(), 3.15, 0.1, "Body halfway");
                     });
         }
