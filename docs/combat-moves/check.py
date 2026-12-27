@@ -159,6 +159,11 @@ def paths(key, k):
         check(gap < 0.25, key, f"{name}: ends {gap:.2f} blocks from where the phrase goes on")
     for b in k["phrase"]:
         step(key, b["name"], b)
+        if "loose" in b:
+            free = b["loose"]
+            check(free["ahead"] <= 1 and free["to"] - free["from"] <= 12, key, f"{b['name']}: too far or too long out of the hands")
+            check(all(math.dist((0, 0, 0), tip(k["path"]["main"], t)) < 3 for t in range(free["from"], free["to"])),
+                  key, f"{b['name']}: flies away")
 
 
 def alike(kinds):
@@ -173,6 +178,20 @@ def alike(kinds):
                 pace = abs(math.log2(sum(x) / sum(y))) / 4
                 found.append((sum(abs(m - n) for m, n in zip(p, q)) + pace, a, b))
     return sorted(found)
+
+
+def overlap(a, b):
+    """How much of the beat of two kinds falls together from the first hit on, in seconds and with
+    the weight of the blows: 1 is all of it. For kinds with another number of hits too."""
+    def pulse(k):
+        first = k["phrase"][0]["hit"]
+        return [(b["hit"] - first, math.sqrt(b["damage"] / k["damage"])) for b in k["phrase"]] + [(k["ticks"], .5)]
+
+    def product(p, q):
+        return sum(v * w * math.exp(-((s - t) / 3) ** 2) for s, v in p for t, w in q)
+
+    p, q = pulse(a), pulse(b)
+    return product(p, q) / math.sqrt(product(p, p) * product(q, q))
 
 
 def main():
@@ -190,6 +209,12 @@ def main():
     for far, a, b in alike(kinds)[:6]:
         print(f"  {far:.2f}  {a} / {b}")
         check(far >= 0.25, a, f"feels like {b}")
+    print("\nmost of the beat in common (1 = all)")
+    names = list(kinds)
+    common = sorted(((overlap(kinds[a], kinds[b]), a, b) for i, a in enumerate(names) for b in names[i + 1:]), reverse=True)
+    for much, a, b in common[:6]:
+        print(f"  {much:.2f}  {a} / {b}")
+    print("  scythe: " + ", ".join(f"{overlap(kinds['scythe'], kinds[b]):.2f} {b}" for b in names if b != "scythe"))
     for file, content in everything().items():
         check(file.exists() and file.read_text() == content, file.name, "is out of date, run draw.py")
     print("\n" + ("\n".join(wrong) if wrong else "all right"))

@@ -151,7 +151,7 @@ def track(keys, start, hit, end, view, color, second=False):
     return out
 
 
-def cell(x0, y0, size, title, note, moves, step, reach):
+def cell(x0, y0, size, title, note, moves, step, reach, loose=None):
     """moves: [keys, start, hit, end, hand, butt] of the hands that strike. size: scale, and the
     heights of the view from above, of its middle and of the view from the side."""
     scale, top, middle, side = size
@@ -190,6 +190,13 @@ def cell(x0, y0, size, title, note, moves, step, reach):
                 out += [line_, arrow(pts, SOFT)]
                 continue
             a, b = view((0, 0, 0)), view(tip(keys, hit))
+            if loose:
+                # The shaft turns about a point of its own; the fists stay where they let go.
+                x, y, z = tip(keys, hit)
+                middle = (0, y, .6 + loose["ahead"])
+                a = view((-x, y, 2 * middle[2] - z))
+                fx, fy = view((0, y, .6))
+                out.append(f'<rect x="{n(fx - 4)}" y="{n(fy - 4)}" width="8" height="8" fill="{INK}"/>')
             out.append(line(*a, *b, HAND[hand], 1.4, 'stroke-opacity="0.45"'))
             out += track(keys, start, hit, end, view, HAND[hand])
     return out
@@ -213,7 +220,7 @@ def moves(k):
     for i, b in enumerate(k["phrase"]):
         first.append((f"{i + 1} {b['name']}", f"tick {n(b['start'])} · hit {n(b['hit'])} · {n(b['end'])}",
                       [[k["path"][b["hand"]], b["start"], b["hit"], b["end"], b["hand"], b.get("edge") == "butt"]],
-                      b["step"], b["tip"]))
+                      b["step"], b["tip"], b.get("loose")))
     h = k["heavy"]
     second.append(("Heavy", f"{h['name']} · hit {n(h['hit'])}",
                    [[h["path"], 0, h["hit"], h["ticks"], "main", False]], h["step"], h["tip"]))
@@ -228,6 +235,7 @@ def moves(k):
            text(20, 45, "Way of the weapon's end. Above: from the top, ahead is up. Below: from the side, ahead is right. "
                 "Thick = strike, a dot every tick.", 11.5, SOFT)]
     out.append(text(20, 60, "Dashed = gathering, ring = where it starts, arrow = where it goes on. Black arrow = step, in blocks."
+                    + (" Black square = the fists while the weapon turns by itself." if any("loose" in b for b in k["phrase"]) else "")
                     + (" Blue: weapon hand, orange: other hand." if "pair" in k else ""), 11.5, SOFT))
     y = 74
     for row in (first, second):
@@ -267,6 +275,11 @@ def table(k):
     for key, m in k["ways_in"].items():
         out.append(f"| {WAYS[key]} | **{m['name']}** | click {m['instead_of_tap']} | {n(m['hit'])} / {n2(m['ticks'])} | "
                    f"{stepped(m)} | {m['how']} |")
+    cuts = [(b["name"], b["cuts"]) for b in k["phrase"] if "cuts" in b]
+    cuts += [(m["name"], m["cuts"]) for m in (h, *k["ways_in"].values()) if "cuts" in m]
+    if cuts:
+        out += ["", "| Blow | What cuts, and where edge and flat look |", "|---|---|"]
+        out += [f"| {name} | {said} |" for name, said in cuts]
     if "steer" in k:
         out += ["", "Steered last blow, in blocks: " + ", ".join(f"{w} {n2(d)}" for w, d in k["steer"].items()) + "."]
     return "\n".join(out)
