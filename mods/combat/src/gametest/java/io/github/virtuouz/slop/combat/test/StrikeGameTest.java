@@ -8,6 +8,7 @@ import io.github.virtuouz.slop.combat.impl.CombatConfig;
 import io.github.virtuouz.slop.combat.impl.Rolls;
 import io.github.virtuouz.slop.combat.impl.StaggerBars;
 import io.github.virtuouz.slop.combat.impl.Staminas;
+import io.github.virtuouz.slop.combat.impl.Targets;
 import io.github.virtuouz.slop.combat.impl.dual.Overrides;
 import io.github.virtuouz.slop.combat.impl.move.Ask;
 import io.github.virtuouz.slop.combat.impl.move.BladePath;
@@ -595,7 +596,7 @@ public final class StrikeGameTest implements FabricGameTest {
                 });
     }
 
-    @GameTest(template = EMPTY_STRUCTURE)
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200)
     public void aLightBlowKeepsFeetOnTheGround(GameTestHelper helper) {
         floor(helper);
         ServerPlayer player = player(helper);
@@ -605,27 +606,26 @@ public final class StrikeGameTest implements FabricGameTest {
             mob.setNoAi(false);
         }
         double[] highest = new double[2];
-        helper.runAfterDelay(
-                12,
-                () -> {
-                    helper.assertTrue(light.onGround() && hard.onGround(), "Not standing yet");
-                    strike(player, run(player, 1, blow("a", "main", 1, 1)), 0, light);
-                    // Three swings' worth, and one that interrupts: it throws.
-                    strike(player, run(player, 2, blow("a", "main", 1, 3, 0, true)), 0, hard);
-                    helper.onEachTick(() -> {
-                        highest[0] = Math.max(highest[0], helper.relativeVec(light.position()).y);
-                        highest[1] = Math.max(highest[1], helper.relativeVec(hard.position()).y);
-                    });
-                });
-        helper.runAfterDelay(
-                34,
-                () -> {
-                    helper.assertTrue(highest[0] < 2.01, "Lifted to " + highest[0]);
-                    helper.assertTrue(highest[1] > 2.2, "Not thrown: " + highest[1]);
-                    helper.assertTrue(
-                            helper.relativeVec(light.position()).z > NEAR.z + 0.5, "Not pushed");
-                    end(helper, player);
-                });
+        int[] since = {-1};
+        helper.onEachTick(() -> {
+            if (since[0] < 0) {
+                if (!light.onGround() || !hard.onGround()) {
+                    return;
+                }
+                strike(player, run(player, 1, blow("a", "main", 1, 1)), 0, light);
+                // Three swings' worth, and one that interrupts: it throws.
+                strike(player, run(player, 2, blow("a", "main", 1, 3, 0, true)), 0, hard);
+            }
+            highest[0] = Math.max(highest[0], helper.relativeVec(light.position()).y);
+            highest[1] = Math.max(highest[1], helper.relativeVec(hard.position()).y);
+            if (++since[0] == 20) {
+                helper.assertTrue(highest[0] < 2.01, "Lifted to " + highest[0]);
+                helper.assertTrue(highest[1] > 2.2, "Not thrown: " + highest[1]);
+                helper.assertTrue(
+                        helper.relativeVec(light.position()).z > NEAR.z + 0.5, "Not pushed");
+                end(helper, player);
+            }
+        });
     }
 
     // ---- What a whole swing does once
@@ -854,6 +854,9 @@ public final class StrikeGameTest implements FabricGameTest {
                     scores.addPlayerToTeam(player.getScoreboardName(), team);
                     scores.addPlayerToTeam(friend.getScoreboardName(), team);
                     try {
+                        // A blade spares them even where a friend may be hurt on purpose.
+                        team.setAllowFriendlyFire(true);
+                        helper.assertFalse(Targets.sweptUp(player, friend), "A friend");
                         team.setAllowFriendlyFire(false);
                         helper.assertFalse(PlayerStrikes.aims(player, friend), "A teammate");
                     } finally {
