@@ -129,7 +129,8 @@ far each bone has moved from the first frame of `hurt`, and adds that to the wal
 
 - The bones of `steady` get nothing, nor do the bones they carry and the bones that carry them. So with a leg on
   `body`, `body` stays too, and `torso` beside it moves.
-- `body` stays even where the legs hang beside it, as in the creepers. Otherwise the hips would come off the legs.
+- `body` stays even where the legs hang beside it. Otherwise the hips could come off the legs. If the hips have room
+  for it, `"steady": []` with the legs in `planted` lets the whole body sink between them, as in the Netherite creeper.
 - The limbs of `planted` keep their place as well, but what carries them moves. This is for arms on the ground: the
   chest rears up between them. The joint opens by as much as the chest moves there, so only name limbs whose upper end
   reaches far into the body.
