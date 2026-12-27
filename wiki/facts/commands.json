@@ -1779,6 +1779,99 @@
     "mod": "armor"
   },
   {
+    "name": "slopfortune",
+    "argument": false,
+    "level": 2,
+    "runs": false,
+    "then": [
+      {
+        "name": "chests",
+        "argument": false,
+        "level": 2,
+        "runs": false,
+        "then": [
+          {
+            "name": "score",
+            "argument": true,
+            "level": 2,
+            "runs": false,
+            "then": [
+              {
+                "name": "count",
+                "argument": true,
+                "level": 2,
+                "runs": true,
+                "then": [
+                  {
+                    "name": "table",
+                    "argument": true,
+                    "level": 2,
+                    "runs": true,
+                    "then": []
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "group",
+        "argument": false,
+        "level": 2,
+        "runs": true,
+        "then": [
+          {
+            "name": "player",
+            "argument": true,
+            "level": 2,
+            "runs": true,
+            "then": []
+          }
+        ]
+      },
+      {
+        "name": "score",
+        "argument": false,
+        "level": 2,
+        "runs": true,
+        "then": [
+          {
+            "name": "player",
+            "argument": true,
+            "level": 2,
+            "runs": true,
+            "then": []
+          }
+        ]
+      },
+      {
+        "name": "spawns",
+        "argument": false,
+        "level": 2,
+        "runs": false,
+        "then": [
+          {
+            "name": "score",
+            "argument": true,
+            "level": 2,
+            "runs": false,
+            "then": [
+              {
+                "name": "count",
+                "argument": true,
+                "level": 2,
+                "runs": true,
+                "then": []
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "mod": "fortune"
+  },
+  {
     "name": "slopmagic",
     "argument": false,
     "level": 2,

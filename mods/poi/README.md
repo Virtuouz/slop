@@ -228,7 +228,7 @@ The `inside` of a room file, all optional:
 
 | Field | |
 |---|---|
-| `loot` | `[{ "id": "<loot table>", "min_depth": 0, "weight": 1 }]`. Of the tables allowed at the room's depth, those asking for the most are used. A room's first chest gets the best; further ones only what asks for less. The goal and hidden rooms count as depth 1. Without a table the history's `loot` is used, and without any, no chest is placed |
+| `loot` | `[{ "id": "<loot table>", "min_depth": 0, "weight": 1 }]`. Of the tables allowed at the room's depth, those asking for the most are used. A room's first chest gets the best; further ones only what asks for less. The goal and hidden rooms count as depth 1. Without a table the history's `loot` is used, and without any, no chest is placed. How good its finds are with Slop Fortune is in `data/<namespace>/slop_fortune/rooms` |
 | `guards` | How many mobs, `{ "min": 0, "max": 0 }` |
 | `mobs` | `[{ "id": ..., "weight": 1, "dimensions": [...] }]`, instead of the history's mobs |
 | `carpet` | A block laid from the door to the first piece |
