@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.mobaffixes.client.model;
 
 import io.github.virtuouz.slop.mobaffixes.SlopMobAffixes;
+import io.github.virtuouz.slop.mobaffixes.mob.LookMotion;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.resources.ResourceLocation;
@@ -14,6 +15,7 @@ import org.jetbrains.annotations.Nullable;
  * @param speeds for a walk, run or climb, the blocks per second it was made for
  * @param standIns for a model without an animation such as {@code attack}, the one that is closest
  * @param anchors where held things go in a model without bones for them
+ * @param motion how it moves apart from its animations
  */
 record LookSpec(
         boolean boss,
@@ -29,7 +31,8 @@ record LookSpec(
         Map<String, Part> parts,
         @Nullable Tracking tracking,
         Map<String, String> standIns,
-        Map<String, Anchor> anchors) {
+        Map<String, Anchor> anchors,
+        LookMotion motion) {
 
     record Part(List<String> show, List<String> hide) {}
 

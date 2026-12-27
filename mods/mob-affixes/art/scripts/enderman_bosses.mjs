@@ -84,7 +84,8 @@ export function colossus(){const m=new Model('enderman_netherite',256,512,61);
 export const settings=star=>{const both=['warn_claws_right','warn_claws_left'],{strikes,walk}=SETTINGS[star?'star':'colossus'],light=(stages)=>stages.map((s,i)=>star?[...s,'heart_'+(i+1)]:s);
  return{size:star?3.1:1.8,shadow:star?1.9:1.7,strikes,
  speeds:{walk:walk.walk.speed/16,run:walk.run.speed/16},tracking:{bone:'look',range:32,yaw:70,pitch:35},
- warnings:{default:light([['warn_1'],['warn_2'],['warn_3']]),swipe:light([both,['warn_1']]),veil:light([both,[],[]]),void_pull:light([['warn_claws_right'],[],[]]),eye_seals:[],eye_opens:[],spawn:[]}}};
+ warnings:{default:light([['warn_1'],['warn_2'],['warn_3']]),swipe:light([both,['warn_1']]),veil:light([both,[],[]]),void_pull:light([['warn_claws_right'],[],[]]),eye_seals:[],eye_opens:[],spawn:[]},
+ hurt:{to_end:true},death:{red_ticks:10},own_recovery:['void_gaze','rift_orbs','rift_orbs_enraged','enrage']}};
 
 /** Cracks all over the body, the more the bigger the piece; the hems burn. */
 function paint(m){const around=['north','east','west','south'],big=/^(spine|pelvis|breast|shoulder|neck|thigh)/;

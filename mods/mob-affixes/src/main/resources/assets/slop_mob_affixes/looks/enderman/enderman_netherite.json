@@ -63,5 +63,17 @@
     "eye_seals": [],
     "eye_opens": [],
     "spawn": []
-  }
+  },
+  "hurt": {
+    "to_end": true
+  },
+  "death": {
+    "red_ticks": 10
+  },
+  "own_recovery": [
+    "void_gaze",
+    "rift_orbs",
+    "rift_orbs_enraged",
+    "enrage"
+  ]
 }
