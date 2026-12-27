@@ -48,6 +48,13 @@ public record KeywordSettings(boolean enabled, double weight, Map<String, Double
                 continue;
             }
             Map<String, Double> values = new LinkedHashMap<>(keyword.values());
+            // Older settings used one multiplier for all four kinds of cleave.
+            if (keyword == Keywords.GRAVELORD && found.values().containsKey("cleave_damage")) {
+                values.replaceAll((name, value) ->
+                        name.endsWith("_cleave_damage")
+                                ? found.values().get("cleave_damage")
+                                : value);
+            }
             values.replaceAll((name, value) -> found.values().getOrDefault(name, value));
             result.put(keyword.id(), new KeywordSettings(found.enabled(), found.weight(), values));
         }

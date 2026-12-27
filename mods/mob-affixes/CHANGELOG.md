@@ -1,9 +1,11 @@
 # Unreleased
 
 - The Charnel Titan hauls itself into each blow. The Grave of Nations strikes in a wave from
-  tail to hands. Both stagger when hit and take 3.4 s to collapse. Loot still drops at once.
+  tail to hands and draws its whole length in to cast the chain. Both stagger when hit and
+  take 3.4 s to collapse. Loot still drops at once.
 - By default their cleave lands after 1.1 s (was 0.6 s), or 0.8 s when enraged (was 0.4 s).
-  The stone falls after 1.25 s (was 1 s). Damage per hit stays the same. Existing settings stay.
+  The stone falls after 1.25 s (was 1 s). Each cleave hits harder to keep up the same damage
+  per second before armor. Other moves and existing settings keep their damage.
 - The custom models of Netherite and Nether Star bosses flash red about half as strongly on a hit.
 - Slop Biomes can raise or lower the share of elites at a spawn site, also for individual
   families. Without it the chances stay as before. Needs Slop Core 0.37.0.

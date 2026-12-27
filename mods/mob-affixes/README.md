@@ -143,7 +143,14 @@ The Charnel Titan plants one hand and swings the other. The Grave of Nations rea
 the tail and dives. Watch the wind-up, then step aside when the boss stops turning. Both take
 1.1 s to cleave, or 0.8 s when enraged. Without the stone they take 0.9 s or 0.65 s. When the
 chains snap, leave the ring before the stone lands at 1.25 s, then circle round to the bare back.
-These are the defaults under `keywords.gravelord.values`. Existing settings still set the pace.
+These are the defaults under `keywords.gravelord.values`. Each cleave hits harder to keep
+the same damage per second before armor if every swing lands. On Normal a single ordinary
+cleave from the Titan takes about 3.62 hearts through full Protection IV Netherite. The
+Grave takes about 8.49. Either can kill a player in plain iron at full health.
+
+`cleave_damage`, `enraged_cleave_damage`, `unburdened_cleave_damage` and
+`unburdened_enraged_cleave_damage` multiply the boss's melee damage. An existing
+`cleave_damage` still sets all four unless you set the others separately.
 
 Bosses are meant to take a while: about 2 to 3 minutes in Netherite and 4 to 6 in Nether Star for a
 lone player in full Netherite gear. Slop Combat makes a player's swings stronger, so while it is

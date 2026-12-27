@@ -9,8 +9,8 @@
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/zombie/zombie_nether_star.png",
     "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/GravelordMoves.java#Beating"
   ],
-  "fingerprint": "fcb216376cbf2eb4",
+  "fingerprint": "1409d5ccfa060867",
   "video": "enrage.mp4",
-  "asset": "zombie-nether_star-enrage-29eb730d.mp4",
-  "sha256": "29eb730d1fa7e8469b68968ec374b279588e399cb82ee40385bb4a3a3a412285"
+  "asset": "zombie-nether_star-enrage-49f66749.mp4",
+  "sha256": "49f66749299ea1489bf4460be6ede929f57cc33a3fc75ab2f56ab2bf8aa6d15c"
 }

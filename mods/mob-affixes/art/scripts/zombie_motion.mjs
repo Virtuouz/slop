@@ -30,11 +30,12 @@ export function clock(name,t,L,grave){
 // Hands and feet travel back at constant ground speed. Match velocity
 // at both ends of the airborne arc, including across the loop boundary.
 export const stance=.6;
-export function stride(c,i,s){
- const phase=(c.u+i*.15+(s>0?0:.5))%1;
+export const footPhase=(i,s,up)=>i*.1+(s>0?0:.5)+(up?.includes('_leg_')?.035:0);
+export function stride(c,i,s,up){
+ const phase=(c.u+footPhase(i,s,up))%1;
  const travel=(c.grave?speeds.grave:speeds.titan)*16*c.L*(c.free?1.25:1);
  const x=clamp((phase-stance)/(1-stance));
- return [(c.grave?7:15)*sin(Math.PI*x)**2,travel*(phase-stance/2-rise(x,0,1))];
+ return [(c.grave?11:15)*sin(Math.PI*x)**2,travel*(phase-stance/2-rise(x,0,1))];
 }
 
 export function burden(r,c){

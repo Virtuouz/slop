@@ -1,5 +1,6 @@
 // Charnel Titan. The hands are its feet. The hips pry the weight up,
 // then the shoulder, then the fist. The other four dead are dragged last.
+import {SPAN} from './zombie_centipede.mjs';
 import {rig,straight,supports,sides,point,sub,add} from './zombie_rig.mjs';
 import {clips,stride,chains,burden,sin,cos,rise,pulse,ring} from './zombie_motion.mjs';
 
@@ -149,26 +150,100 @@ function effort(c,t){
  }
 }
 
-// Bend down from the last fixed joint, keeping all three segments joined.
-function spine(r,c,wave){
+// Time of the first crest at the tail, seconds between backs, rise, fall,
+// height in model pixels. Enrage runs the other way, from the throat.
+const surges={
+ cleave:[.22,.071,.22,.28,15],
+ unburdened_cleave:[.24,.066,.22,.24,13],
+ chain_drag:[.36,.09,.36,.38,15],
+ raise_dead:[.86,.096,.62,.27,16],
+ grasping_dead:[.66,.084,.34,.24,13],
+ enrage:[.38,.069,.18,.18,13],
+ stone_falls:[.23,.079,.23,.3,17],
+ stone_lift:[.29,.086,.29,.35,14]
+};
+
+function crest(name,i){
+ const [start,delay]=surges[name];
+ return start+(name=='enrage'?i-4:11-i)*delay;
+}
+
+function surge(c,i){
+ const {name,t,hit,L,a}=c;
+ if(c.walk){
+  const phase=a+i*.63-1.15;
+  return [.7+2.7*sin(phase)+.9*sin(phase*2),0];
+ }
+ const [,,up,down,height]=surges[name];
+ const peak=crest(name,i);
+ const lift=pulse(t,Math.max(0,peak-up),peak,peak+down);
+ const press=pulse(t,Math.max(0,peak-up-.24),Math.max(.04,peak-up),peak);
+ const recoil=hit+.16+Math.max(0,i-4)*(L-hit-.39)/7;
+ // Lifting ends at the mark. Let the legs settle as the stone seats.
+ const settle=1.15+.026*(i-4);
+ const bounce=c.lift?.52*pulse(t,settle-.11,settle,L):
+  pulse(t,recoil-.16,recoil,Math.min(L,recoil+.32));
+ // Each pair sets down closer to the throat and waits for the
+ // return wave to release it. Only move it lengthwise while airborne.
+ const pull=name=='chain_drag'?-(i-3)*2.1*
+  (rise(t,peak-.2,peak+.17)-rise(t,recoil-.1,recoil+.14)):0;
+ return [height*(lift+.53*bounce)-2*press,pull];
+}
+
+// Meet at the midpoint between successive crests. The trail still owns
+// the path bones. Tilt the flesh from one moving joint to the next.
+function arch(r,c){
+ if(!surges[c.name]&&!c.walk)return;
+ const backs=[];
+ for(let i=3;i<=12;i++)backs[i]=surge(c,i);
+ for(let i=4;i<=11;i++){
+  const h='husk_'+i,[y,z]=backs[i];
+  const pitch=Math.atan2(backs[i-1][0]-backs[i+1][0],2*SPAN);
+  const sway=c.breathe(-i*.61)*(.135+.052*c.free);
+  r.m.pose[h]={p:[sway*3,y+SPAN/2*sin(pitch)+5.5*sway,z],
+   r:[pitch*180/Math.PI+8*sway,sway*6,14*sway+(.5-i%2)*y]};
+  r.m.pose[h].p[1]+=Math.max(0,.6-r.bottom(h));
+ }
+ return backs;
+}
+
+// Carry the front three segments on the first moving back.
+function spine(r,c,wave,backs){
  let at=r.pivot('seg_4');
+ if(backs)at=add(at,[0,(backs[3][0]+backs[4][0])/2,backs[4][1]]);
  for(let i=3;i>=1;i--){
   const n='seg_'+i,joint=r.pivot(n),d=sub(joint,r.pivot('seg_'+(i+1)));
   const w=wave(i);
   const collapse=c.dead?rise(c.t,2.12,2.79):c.born?1-rise(c.t,.28,1.46):0;
-  const a=w*(w<0?(i==1?26:32):10)-c.free*3-collapse*[0,27,23,2][i];
+  // The back lifts the next vertebra before the neck unfolds.
+  let bend=0;
+  if(c.walk)bend=4*sin(c.a+i*.63-1.15);
+  else if(surges[c.name]){
+   const reverse=c.name=='enrage';
+   const beat=crest(c.name,4)+(reverse?-1:1)*.06*(4-i);
+   const phase=c.t-beat;
+   const coil=reverse?pulse(phase,.04,.2,.31):pulse(phase,-.24,-.1,0);
+   bend=(i==3?17:24)*(.45*pulse(phase,-.06,.05,.18)-coil);
+  }
+  const a=bend+w*(w<0?(i==1?26:32):10)-c.free*3-collapse*[0,27,23,2][i];
   const angle=a*Math.PI/180;
   at=add(at,[0,cos(angle)*d[1]-sin(angle)*d[2],sin(angle)*d[1]+cos(angle)*d[2]]);
   r.m.pose[n]={p:sub(at,joint),r:[a,0,0]};
  }
 }
 
-function crawl(r,c,foot){
+function crawl(r,c,foot,backs){
  const {up,name,tip,rest,s,i}=foot;
- const [y,z]=c.walk?stride(c,i,s):[0,0];
+ const [y,z]=c.walk?stride(c,i,s,up):[0,0];
  const at=i*.036+.035*(s+1);
  const kick=c.dead?ring(c.t,2.48+at,.46):c.born?ring(c.t,.28+(11-i)*.09,.84):c.echo(at);
- const target=[rest[0],.4+y+(c.dead?5:8)*Math.max(0,kick),rest[2]+z];
+ const [height,pull]=backs?.[i]??[0,0];
+ const push=backs&&!c.walk?Math.max(0,height):0;
+ // Fold the knee high on the way up, extend it to meet the ground.
+ const gather=rise(push,0,10);
+ const tuck=(r.pivot(up)[2]-rest[2])*.32*gather;
+ const target=[rest[0]-s*2*gather,.4+y+push+2.6*gather+(backs?0:(c.dead?5:8)*Math.max(0,kick)),
+  rest[2]+z+pull+tuck];
  r.reach(up,name,tip,target,[s*1.1,1,rest[2]>r.pivot(up)[2]?-.45:.45]);
  // Roll onto the low edge of the hand, keeping its contact point planted.
  const end=point(r.matrix(name),tip);
@@ -179,21 +254,23 @@ function gravePose(r,feet,c){
  const {name,t,a,L,walk,born,dead,free,breathe,echo,fade}=c;
  const P=r.m.pose={};
  const edge=rise(t,0,.25)*(1-rise(t,L-.38,L));
+ const cleave=name.endsWith('cleave');
+ const converge=cleave?pulse(t,.79,1.03,1.36):0;
  const wave=i=>{
-  const pass=i*.042*edge*(name=='hurt'?-1:1);
+  const pass=i*.042*edge*(name=='hurt'?-1:1)*(1-converge);
   const w=effort(c,t+pass);
   return w+.24*echo(i*.035)+(.135+.052*free)*breathe(-i*.61)
     +(walk?.24*sin(a*2+i*.85):0);
  };
- // Work on husks, not the path bones positioned by the game.
- for(let i=4;i<=11;i++){
+ const backs=arch(r,c);
+ if(!backs)for(let i=4;i<=11;i++){
   const h='husk_'+i,w=wave(i),fall=dead?rise(t,.34+(11-i)*.21,1.08+(11-i)*.21):
    born?1-rise(t,(11-i)*.11,.69+(11-i)*.11):0;
   const tilt=(i%2?1:-1)*fall;
   P[h]={p:[3*w+tilt*4,5.5*w-fall*7,0],r:[8*w,6*w,14*w+tilt*26]};
   P[h].p[1]+=Math.max(0,.6-r.bottom(h));
  }
- spine(r,c,wave);
+ spine(r,c,wave,backs);
  const w=wave(0),coil=name=='chain_drag'?pulse(t,0,1.18,1.5)-pulse(t,1.22,1.52,2.4):0;
  const roll=dead?rise(t,2.12,2.79):born?1-rise(t,.28,1.46):0;
  const wilt=dead?rise(t,2.61,3.36):0;
@@ -225,8 +302,10 @@ function gravePose(r,feet,c){
   P['forearm_'+n]={r:[(name=='hurt'?5:name=='grasping_dead'?43:22)*up-26*down+roll*7+echo(.09)*8-6*breathe(.5*s)-5*flinch,0,s*(7*rake+5*roll+13*toll)]};
   // Open the shoulder just far enough for the fingertips to clear the floor.
   const arm=P['arm_'+n].r;
+  // Finish the wide rake with both hands on the same beat.
+  if(cleave)arm[0]-=(s>0?25:4)*pulse(t,.98,1.1,1.36);
   if(r.bottom('forearm_'+n)<.9){
-   let low=pitch,high=pitch+40;
+   let low=arm[0],high=pitch+40;
    for(let i=0;i<12;i++){
     arm[0]=(low+high)/2;
     if(r.bottom('forearm_'+n)<.9)low=arm[0];
@@ -235,7 +314,7 @@ function gravePose(r,feet,c){
    arm[0]=high;
   }
  }
- for(const foot of feet)crawl(r,c,foot);
+ for(const foot of feet)crawl(r,c,foot,backs);
  burden(r,c);
  chains(r,c);
  return P;

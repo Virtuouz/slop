@@ -248,7 +248,11 @@ public final class Keywords {
                     .value("cleave_cooldown_seconds", 1.5)
                     .picks("cleave", Pick.MAIN)
                     .value("cleave_reach", 1.5)
-                    .value("cleave_damage", 1)
+                    // New / old ticks per swing, including the 20 tick pause.
+                    .value("cleave_damage", 64.0 / 49)
+                    .value("enraged_cleave_damage", 52.0 / 39)
+                    .value("unburdened_cleave_damage", 56.0 / 44)
+                    .value("unburdened_enraged_cleave_damage", 46.0 / 34)
                     .value("enraged_cleave_windup_seconds", 0.8)
                     .value("enraged_cleave_cooldown_seconds", 0.8)
                     .value("raise_dead_windup_seconds", 2)

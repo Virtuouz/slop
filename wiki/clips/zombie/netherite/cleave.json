@@ -9,8 +9,8 @@
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/zombie/zombie_netherite.png",
     "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/GravelordMoves.java#Cleave"
   ],
-  "fingerprint": "822ac5241ac6a78a",
+  "fingerprint": "b4417429042abf9d",
   "video": "cleave.mp4",
-  "asset": "zombie-netherite-cleave-9fba7474.mp4",
-  "sha256": "9fba7474cc2b4bfe08e3f487f954ea99216f5325b7ad62fbcf8f44921587d475"
+  "asset": "zombie-netherite-cleave-235228d2.mp4",
+  "sha256": "235228d2b037167dc8fa7c73024b92196e5e6861c13df4fbdbd8f3f740e049ef"
 }

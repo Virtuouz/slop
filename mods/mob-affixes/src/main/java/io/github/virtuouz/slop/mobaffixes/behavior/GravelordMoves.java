@@ -762,13 +762,15 @@ final class GravelordMoves extends MoveSet {
             Fx.burst(level, Fx.GRAVE.fading(1.8), ground.add(0, 0.3, 0), 16, 0.5, 0);
             Fx.burst(level, ParticleTypes.SOUL, ground.add(0, 0.3, 0), 5, 0.4, 0.03);
 
+            String prefix = MoveSet.exposure(mob, Unburdened.class) == null ? "" : "unburdened_";
+            double damage = attack.values.get(prefix + name() + "_damage");
             double reach = attack.values.get("cleave_reach");
             Vec3 front = Vec3.directionFromRotation(0, mob.getYRot());
             AABB area = mob.getBoundingBox().inflate(reach, 1, reach);
             for (LivingEntity victim : Foes.in(mob, area)) {
                 Vec3 way = victim.position().subtract(mob.position()).multiply(1, 0, 1);
                 if (way.normalize().dot(front) > 0.35 && mob.hasLineOfSight(victim)) {
-                    AreaAttacks.melee(mob, victim, attack.values.get("cleave_damage"));
+                    AreaAttacks.melee(mob, victim, damage);
                 }
             }
         }

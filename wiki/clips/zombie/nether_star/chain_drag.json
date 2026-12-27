@@ -9,8 +9,8 @@
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/zombie/zombie_nether_star.png",
     "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/GravelordMoves.java#ChainDrag"
   ],
-  "fingerprint": "1bf5fc96d0d61ad5",
+  "fingerprint": "9c42edb7dc25f703",
   "video": "chain_drag.mp4",
-  "asset": "zombie-nether_star-chain_drag-50718e9c.mp4",
-  "sha256": "50718e9ca7d43e2777a5bf03307be4bf6fafd32f5b9726d55d9ace680ebe421a"
+  "asset": "zombie-nether_star-chain_drag-a4bb53dd.mp4",
+  "sha256": "a4bb53dd6ece4fb6ea190b283fa7f77c1b2a6dcfa6a737ba0c0a49abdd4eeb41"
 }

@@ -34,6 +34,7 @@ import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -110,6 +111,52 @@ public final class MoveBalanceGameTest implements FabricGameTest {
             batch = "balance_walking_cataclysm_enraged")
     public void enragedWalkingCataclysmLeavesNetheriteStanding(GameTestHelper helper) {
         everyMove(helper, EntityType.CREEPER, Keywords.WALKING_CATACLYSM, true);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 120, batch = "balance_gravelord_cleave")
+    public void oneCleaveAgainstBothSuitsOfArmor(GameTestHelper helper) {
+        loadChunks(helper);
+        cleave(helper, LOWEST, Tier.NETHERITE, NETHERITE_ARMOR, 7.24);
+        cleave(helper, LOWEST + APART, Tier.NETHERITE, IRON_ARMOR, 34.48);
+        cleave(helper, LOWEST + 2 * APART, Tier.NETHER_STAR, NETHERITE_ARMOR, 16.98);
+        cleave(helper, LOWEST + 3 * APART, Tier.NETHER_STAR, IRON_ARMOR, 57.47);
+        helper.runAtTickTime(PLAYER_READY + 32, helper::succeed);
+    }
+
+    private static void cleave(
+            GameTestHelper helper, int height, Tier tier, List<Item> armor, double expected) {
+        floor(helper, height, Blocks.BEDROCK);
+        Mob boss = TestMobs.spawnFullSize(helper, EntityType.ZOMBIE, tier, Keywords.GRAVELORD);
+        Vec3 at = Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(4, height + 1, 1)));
+        boss.moveTo(at.x, at.y, at.z, 0, 0);
+        TestMobs.onlyMoves(boss, Keywords.GRAVELORD);
+        boolean iron = armor == IRON_ARMOR;
+        ServerPlayer player =
+                tank(helper, at.add(0, 0, distance("cleave", boss)), armor, iron ? 0 : 4);
+        // Measure even the part of a hit that would kill a player in iron.
+        player.getAttribute(Attributes.MAX_HEALTH).setBaseValue(100);
+        player.setHealth(player.getMaxHealth());
+        helper.runAtTickTime(
+                PLAYER_READY,
+                () -> {
+                    boss.setNoAi(false);
+                    boss.setTarget(player);
+                    helper.assertTrue(Behaviors.startMove(boss, "cleave"), "starts cleave");
+                    TestMobs.onlyMoves(boss, Keywords.GRAVELORD);
+                });
+        helper.runAtTickTime(
+                PLAYER_READY + 30,
+                () -> {
+                    float lost = player.getMaxHealth() - player.getHealth();
+                    String suit = iron ? "iron" : "Protection IV netherite";
+                    LOGGER.info("CLEAVE {} against {}: {} damage", tier, suit, lost);
+                    helper.getLevel().getServer().getPlayerList().remove(player);
+                    boss.discard();
+                    floor(helper, height, Blocks.AIR);
+                    helper.assertTrue(
+                            Math.abs(lost - expected) < 0.01,
+                            tier + " against " + suit + " did " + lost);
+                });
     }
 
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 500, batch = "balance_gravelord")

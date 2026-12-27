@@ -192,6 +192,38 @@ class AffixConfigTest {
     }
 
     @Test
+    void anOldCleaveSettingCoversAllFourSwingsUnlessOverridden() throws IOException {
+        var file =
+                file(
+                        """
+                        {"config_version": 15, "keywords": {"gravelord": {"values": {
+                          "cleave_damage": 0.7, "unburdened_cleave_damage": 0.5
+                        }}}}
+                        """);
+        assertTrue(file.load());
+        assertEquals(0.7, file.get().value(Keywords.GRAVELORD, "cleave_damage"));
+        assertEquals(0.7, file.get().value(Keywords.GRAVELORD, "enraged_cleave_damage"));
+        assertEquals(0.5, file.get().value(Keywords.GRAVELORD, "unburdened_cleave_damage"));
+        assertEquals(0.7, file.get().value(Keywords.GRAVELORD, "unburdened_enraged_cleave_damage"));
+    }
+
+    @Test
+    void eachCleaveKeepsItsDamagePerTick() {
+        var defaults = AffixConfig.DEFAULT;
+        assertEquals(1.0 / 49, defaults.value(Keywords.GRAVELORD, "cleave_damage") / 64, 1e-9);
+        assertEquals(
+                1.0 / 39, defaults.value(Keywords.GRAVELORD, "enraged_cleave_damage") / 52, 1e-9);
+        assertEquals(
+                1.0 / 44,
+                defaults.value(Keywords.GRAVELORD, "unburdened_cleave_damage") / 56,
+                1e-9);
+        assertEquals(
+                1.0 / 34,
+                defaults.value(Keywords.GRAVELORD, "unburdened_enraged_cleave_damage") / 46,
+                1e-9);
+    }
+
+    @Test
     void whomAMoveIsAimedAtIsAWord() throws IOException {
         var file =
                 file(

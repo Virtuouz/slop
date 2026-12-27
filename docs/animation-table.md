@@ -1105,18 +1105,18 @@ The Charnel Titan was filmed. The other looks from Leather to Netherite were not
 | Move | Length | Before, after | Bones | Pace | Spread | Left out | Verdict | From | Why |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `idle` | 6 s | loop | 70 of 100 | 0.72 | 0.5 s |  | Fine | film | a slow swell travels the length of the backs |
-| `walk` | 1.2 s | loop | 72 of 100 | 2.97 | 0.11 s |  | Fine | film | the backs roll over a running wave of feet |
+| `walk` | 1.2 s | loop | 72 of 100 | 3.21 | 0.15 s |  | Fine | film | each pair of feet steps behind the next as the backs roll forward |
 | `hurt` | 1.2 s | 0.45, 0.75 | 72 of 100 | 2.78 | 0.28 s |  | Fine | film | the shoulder turns away and the flinch runs down the spine |
-| `cleave` | 2.2 s | 0.9, 0.9 | 72 of 100 | 13.12 | 0.27 s |  | Fine | film | the tail drives the strike up and the front folds over the target |
-| `raise_dead` | 2.75 s | 1.75, 0.75 | 72 of 100 | 13.29 | 0.48 s |  | Fine | film | the hands pull twice against the weight before the whole spine bows |
-| `grasping_dead` | 2.3 s | 1.2, 0.9 | 72 of 100 | 5.52 | 0.48 s |  | Fine | film | hooks low and draws the dead up with bent arms |
-| `chain_drag` | 2.4 s | 1.25, 0.9 | 72 of 100 | 7.15 | 0.4 s |  | Fine | film | the trunk unwinds into the cast, leaving the free arm low |
-| `enrage` | 1.8 s | 0.8, 0.85 | 72 of 100 | 5.33 | 0.2 s |  | Fine | film | two pulses run up to the hands and break into the roar |
-| `stone_falls` | 1.9 s | 1.05, 0.7 | 72 of 100 | 7.62 | 0.37 s |  | Fine | film | arches against the stone and sends the shock back down the legs |
+| `cleave` | 2.2 s | 0.95, 0.85 | 72 of 100 | 15.63 | 0.35 s |  | Fine | film | the tail sends a crest up to the hands and a smaller wave travels back |
+| `raise_dead` | 2.75 s | 1.75, 0.6 | 72 of 100 | 13.91 | 0.55 s |  | Fine | film | each back rises slowly and stamps down before the hands land |
+| `grasping_dead` | 2.3 s | 1.25, 0.95 | 72 of 100 | 6.86 | 0.57 s |  | Fine | film | a surge overtakes the low reach and hauls the dead up |
+| `chain_drag` | 2.4 s | 1.25, 1.05 | 72 of 100 | 8.24 | 0.43 s |  | Fine | film | each pair of feet plants closer to the head until the cast releases the tail |
+| `enrage` | 1.8 s | 0.85, 0.9 | 72 of 100 | 5.33 | 0.45 s |  | Fine | film | the first toll sends a shiver from throat to tail |
+| `stone_falls` | 1.9 s | 1.05, 0.75 | 72 of 100 | 8.4 | 0.42 s |  | Fine | film | arches against the stone and sends the shock back down the legs |
 | `unburdened` | 2.4 s | loop | 71 of 100 | 0.32 | 0.4 s |  | Fine | film | the head comes up and the body ripples faster |
-| `unburdened_walk` | 1 s | loop | 72 of 100 | 2.67 | 0.1 s |  | Fine | film | the quick steps rock the shoulders from side to side |
-| `unburdened_cleave` | 2.2 s | 0.9, 0.95 | 72 of 100 | 8.63 | 0.18 s |  | Fine | film | sweeps in from the sides as the trunk dives |
-| `stone_lift` | 1.5 s | 0.75, 0.75 | 72 of 100 | 3.87 | 0.07 s |  | Fine | film | twists under the returning stone and straightens |
+| `unburdened_walk` | 1 s | loop | 72 of 100 | 3.87 | 0.14 s |  | Fine | film | the feet take turns faster with the weight gone |
+| `unburdened_cleave` | 2.2 s | 0.9, 1.15 | 72 of 100 | 9 | 0.25 s |  | Fine | film | the backs push up in turn into a wide sweep |
+| `stone_lift` | 1.5 s | 1, 0.5 | 72 of 100 | 4.89 | 0.32 s |  | Fine | film | a rolling arch levers the front under the returning stone |
 | `death` | 3.4 s | 2.1, 0.9 | 72 of 100 | 5.74 | 0.32 s |  | Fine | film | the dead fall in turn before the trunk gives way and the last legs fold |
 | `spawn` | 2.5 s | 1.05, 1.15 | 72 of 100 | 2.33 | 0.53 s |  | Fine | film | the legs wake in turn before the first head rises |
 

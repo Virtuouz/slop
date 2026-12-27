@@ -36,7 +36,7 @@ animation: buried
 The first time it would die, it sinks into a grave for {grave_seconds} s and rises with {health%} of its health. Stand on the grave for {seal_seconds} s to seal it for good.
 
 ## cleave
-The Titan braces on one hand and brings the other down. The Grave of Nations rears up and dives. The blow lands after {windup_seconds} s. Step aside as it stops turning.
+The Titan braces on one hand and brings the other down. Watch the wave run from the tail of the Grave of Nations to its raised hands. The blow lands after {windup_seconds} s. Step aside as it stops turning. Even at full health, plain iron armor can let a single blow kill you.
 
 ## enraged_cleave: Enraged Cleave
 animation: cleave
@@ -46,13 +46,13 @@ Below {enrage_health%} health it needs only {windup_seconds} s to strike and swi
 It calls {raise_dead_count} zombies in iron armor out of the ground, at most {raise_dead_max} at a time. Each leaves an open grave where it falls. Stand on a grave for {seal_seconds} s to seal it.
 
 ## chain_drag
-It throws its chain along a marked line, usually at the player farthest away, and hauls in the first one it catches. Step off the line.
+The Grave of Nations draws its tail in close before the throw. The boss casts its chain along a marked line, usually at the player farthest away, and hauls in the first one it catches. Step off the line.
 
 ## grasping_dead
 Every open grave bursts. Hands grab those beside it and hold them for {hold_seconds} s, and the zombies climb out again. Seal the graves before, or keep away from them.
 
 ## enrage
-Its blows make the gravestone toll. Then it roars. Its cleaves get faster, and hands from the graves reach farther.
+Its blows make the gravestone toll. A shiver runs from the head of the Grave of Nations to its last legs. Then it roars. Its cleaves get faster, and hands from the graves reach farther.
 
 ## weak: Unburdened
 animation: unburdened

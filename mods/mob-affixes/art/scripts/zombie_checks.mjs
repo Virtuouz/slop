@@ -1,7 +1,8 @@
 // Sample the exported linear curves between keys as well as on them.
 import assert from 'node:assert/strict';
+import {SPAN} from './zombie_centipede.mjs';
 import {add,sub,point,rig,sides,straight,supports} from './zombie_rig.mjs';
-import {speeds,stance} from './zombie_motion.mjs';
+import {speeds,stance,footPhase,strikes} from './zombie_motion.mjs';
 
 // A stop can be requested on either foot. Exercise the two blend ticks from
 // 20 places in each loop. Mirror GravelordFeet in the straight model frame.
@@ -42,6 +43,30 @@ function checkStops(r,feet,grave,flesh){
  return lift;
 }
 
+// Inspect the baked motion along a level trail, halfway down each back.
+// A deep crouch must not count towards the height of the lift.
+function checkWave(r,clip,L) {
+ const {m}=r;
+ const peaks=[];
+ for(let i=4;i<=11;i++){
+  const name='husk_'+i,centre=add(r.pivot(name),[0,0,SPAN/2]);
+  const ys=r.corners.get(name).map(p=>p[1]);
+  const height=Math.max(...ys)-Math.min(...ys);
+  const y=[];
+  for(let j=0;j<=Math.round(L*120);j++){
+   m.pose=m.sample(clip,j/120);
+   y.push(point(r.matrix(name),centre)[1]);
+  }
+  const high=Math.max(...y),peak=y.indexOf(high);
+  assert(high-y[0]>=height/3,clip+' barely lifts '+name);
+  if(peaks.length){
+   const gap=(peak-peaks.at(-1))*(clip=='enrage'?1:-1);
+   assert(gap>=6&&gap<=12,clip+' crest at '+name+' follows by '+gap+'/120 s');
+  }
+  peaks.push(peak);
+ }
+}
+
 export function checkMovement(m,grave) {
  straight(m,()=>{
   const r=rig(m),feet=supports(r,grave);
@@ -79,6 +104,7 @@ export function checkMovement(m,grave) {
   }
   for(const [clip,A] of Object.entries(m.anims)){
    const L=A.length;
+   if(grave&&strikes[clip])checkWave(r,clip,L);
    if(A.loop=='loop')join(clip,clip);
    else{
     if(clip!='spawn')join(['stone_lift','unburdened_cleave'].includes(clip)?'unburdened':'idle',clip);
@@ -91,6 +117,9 @@ export function checkMovement(m,grave) {
     sample(clip,j/120);
     const when=m.id+' '+clip+' at '+j+'/120';
     arms(when);
+    if(grave&&clip.endsWith('cleave')&&j==Math.round(strikes[clip]*120)){
+     for(const [side] of sides)assert(r.bottom('forearm_'+side)<1.1,when+' misses with '+side);
+    }
     if(j%6==0){
      const body=JSON.stringify(flesh.map(b=>m.pose[b]));
      assert(body!=last,when+' still for a tick');
@@ -116,8 +145,8 @@ export function checkMovement(m,grave) {
    }
    if(!clip.endsWith('walk'))continue;
    const speed=(grave?speeds.grave:speeds.titan)*(clip=='walk'?1:1.25);
-   for(const {name,tip,s,i} of feet){
-    const start=(2-i*.15-(s>0?0:.5))*L;
+   for(const {name,tip,s,i,up} of feet){
+    const start=(2-footPhase(i,s,up))*L;
     let landing;
     for(let j=0;j<=Math.floor(L*stance*120);j++){
      const dt=j/120;
