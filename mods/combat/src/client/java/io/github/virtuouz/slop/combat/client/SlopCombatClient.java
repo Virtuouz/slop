@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.combat.client;
 
+import io.github.virtuouz.slop.combat.client.move.ClientRuns;
 import io.github.virtuouz.slop.combat.client.pose.Animations;
 import io.github.virtuouz.slop.combat.client.pose.BodyFiles;
 import io.github.virtuouz.slop.combat.client.pose.PlayerPoses;
@@ -34,6 +35,7 @@ public final class SlopCombatClient implements ClientModInitializer {
         ClientRolls.register(bar, swings);
         StackPips.register();
         ClientStagger.register();
+        ClientRuns.register();
         if (FabricLoader.getInstance().isModLoaded("slop_titles")) {
             SlopTitlesSupport.register();
         }

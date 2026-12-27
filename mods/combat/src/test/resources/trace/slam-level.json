@@ -1,0 +1,17 @@
+{
+  "about": "A leap with room: a light pass on the way, the slam as it lands.",
+  "move": "slam",
+  "speed": 0.8,
+  "from": ["ground"],
+  "stands": true,
+  "targets": [{"at": [0, 0, 4.9], "size": [0.6, 1.8]}, {"at": [0, 0, 2.6], "size": [0.6, 1.8]}],
+  "expect": {
+    "end": [45, "done"],
+    "nodes": [[0, "flip"], [15, "slam"]],
+    "contacts": [
+      [7, "wheel", "main", 2, 6.04],
+      [16, "slam", "main", 1, 15.75]
+    ],
+    "stands": [0, 2.6]
+  }
+}

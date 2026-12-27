@@ -1,0 +1,12 @@
+{
+  "about": "No roll after take-off.",
+  "move": "leap",
+  "speed": 0.8,
+  "roll": 8,
+  "from": ["ground"],
+  "expect": {
+    "end": [40, "done"],
+    "nodes": [[0, "vault"], [16, "crush"]],
+    "contacts": []
+  }
+}
