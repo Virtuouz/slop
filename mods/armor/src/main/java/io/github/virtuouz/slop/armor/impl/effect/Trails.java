@@ -100,7 +100,8 @@ final class Trails {
                 context.effect(),
                 context.event(),
                 context.strength(),
-                context.damage());
+                context.damage(),
+                context.share());
     }
 
     static void clear() {

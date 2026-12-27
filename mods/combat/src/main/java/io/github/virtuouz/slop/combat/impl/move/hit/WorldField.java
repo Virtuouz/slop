@@ -4,6 +4,7 @@ import io.github.virtuouz.slop.combat.impl.move.Field;
 import io.github.virtuouz.slop.combat.impl.move.Fighter;
 import io.github.virtuouz.slop.combat.impl.move.Target;
 import io.github.virtuouz.slop.combat.impl.move.travel.Past;
+import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.ClipContext;
@@ -16,11 +17,22 @@ public record WorldField(Fighter fighter) implements Field {
     @Override
     public List<Target> near(AABB box) {
         LivingEntity body = fighter.body();
+        List<Target> found = new ArrayList<>();
         // Somebody fast may have been in the box and be out of it by now.
-        return body.level().getEntities(body, box.inflate(4), fighter::aims).stream()
-                .map(target -> Past.target(body, target))
-                .filter(target -> target.from().minmax(target.to()).intersects(box))
-                .toList();
+        body.level()
+                .getEntities(
+                        body,
+                        box.inflate(4),
+                        entity -> {
+                            Target target = Past.target(body, entity);
+                            // Where somebody is costs less to ask than who.
+                            if (target.from().minmax(target.to()).intersects(box)
+                                    && fighter.aims(entity)) {
+                                found.add(target);
+                            }
+                            return false;
+                        });
+        return found;
     }
 
     @Override

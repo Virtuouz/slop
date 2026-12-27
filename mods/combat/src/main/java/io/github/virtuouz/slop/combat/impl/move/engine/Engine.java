@@ -135,6 +135,11 @@ public final class Engine {
         return Optional.ofNullable(ACTIVE.get(body.getUUID())).map(active -> active.course.run());
     }
 
+    /** Where this body stands in its move and which way the move faces. */
+    public static Optional<Stand> standing(LivingEntity body) {
+        return Optional.ofNullable(ACTIVE.get(body.getUUID())).map(active -> active.stand);
+    }
+
     /** Returns whether the press counted. */
     public static boolean press(LivingEntity body, Graph.Input input, Steering held) {
         Active active = ACTIVE.get(body.getUUID());

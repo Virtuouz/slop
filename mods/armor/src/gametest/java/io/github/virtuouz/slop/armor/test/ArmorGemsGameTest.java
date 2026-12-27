@@ -12,6 +12,7 @@ import io.github.virtuouz.slop.armor.impl.gem.Patience;
 import io.github.virtuouz.slop.armor.impl.gem.PatientShell;
 import io.github.virtuouz.slop.core.api.combat.CombatSignals;
 import io.github.virtuouz.slop.core.api.combat.Held;
+import io.github.virtuouz.slop.core.api.combat.HitShare;
 import io.github.virtuouz.slop.core.api.gear.Gear;
 import io.github.virtuouz.slop.core.api.gear.GearSlot;
 import io.github.virtuouz.slop.core.api.gear.gem.GemBehaviors;
@@ -170,6 +171,27 @@ public final class ArmorGemsGameTest implements FabricGameTest {
                         helper.assertTrue(PatientShell.plates(player) == left, "Plates left");
                     }
                     near(helper, lost(player, hit(husk), 9), 9, "Without one");
+                    done(helper, player);
+                });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 300)
+    public void aPlateTakesAWholeSwingOfSmallBlows(GameTestHelper helper) {
+        ServerPlayer player = wearing(helper, "patient_shell");
+        Mob husk = mob(helper, EntityType.HUSK);
+        helper.runAfterDelay(
+                200,
+                () -> {
+                    helper.assertTrue(PatientShell.plates(player) == 3, "Not three plates");
+                    for (int blow = 1; blow <= 9; blow++) {
+                        HitShare.during(
+                                husk,
+                                1.0 / 3,
+                                () -> near(helper, lost(player, hit(husk), 9), 6, "Each blow"));
+                        helper.assertTrue(
+                                PatientShell.plates(player) == 3 - blow / 3,
+                                "After " + blow + ": " + PatientShell.plates(player));
+                    }
                     done(helper, player);
                 });
     }

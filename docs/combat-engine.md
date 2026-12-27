@@ -135,7 +135,7 @@ Everybody may **call** the types above and what the table names. A file belongs 
 
 Shared by all: `SlopCombat`, `SlopCombatClient`, the mixin lists, `ClientSettings`, `CHANGELOG.md`. Add lines for your area, change nobody else's.
 
-**What is a stub now:** `PlayerStrikes.strike` (2) hurts nobody. Areas 1 and 3 have no stubs left, see below.
+**Areas 1 to 3 have no stubs left**, see below.
 
 ## A step over a slow line
 
