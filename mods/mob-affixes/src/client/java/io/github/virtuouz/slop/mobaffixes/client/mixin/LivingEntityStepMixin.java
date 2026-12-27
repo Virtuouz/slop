@@ -1,6 +1,6 @@
 package io.github.virtuouz.slop.mobaffixes.client.mixin;
 
-import io.github.virtuouz.slop.mobaffixes.client.model.VisibleBosses;
+import io.github.virtuouz.slop.mobaffixes.client.VisibleBosses;
 import io.github.virtuouz.slop.mobaffixes.miniboss.BossPoses;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.EnderMan;
