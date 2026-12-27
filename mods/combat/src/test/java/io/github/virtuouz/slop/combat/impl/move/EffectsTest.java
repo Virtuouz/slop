@@ -344,7 +344,8 @@ class EffectsTest {
                         node.links(),
                         node.flight(),
                         node.thrown(),
-                        List.of(node.blows().getFirst(), hard));
+                        List.of(node.blows().getFirst(), hard),
+                        node.distance());
         var nodes = new HashMap<>(graph.nodes());
         nodes.put("cross", other);
         Graph changed =

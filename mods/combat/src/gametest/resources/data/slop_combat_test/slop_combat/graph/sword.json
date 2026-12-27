@@ -14,6 +14,7 @@
     },
     "middle": {
       "ticks": 13,
+      "distance": 0.9,
       "clip": "slop_combat_test:sword",
       "from": 8,
       "rest": [40, 46],
