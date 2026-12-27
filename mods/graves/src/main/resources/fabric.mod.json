@@ -8,7 +8,8 @@
   "license": "All-Rights-Reserved",
   "environment": "*",
   "entrypoints": {
-    "main": ["io.github.virtuouz.slop.graves.SlopGraves"]
+    "main": ["io.github.virtuouz.slop.graves.SlopGraves"],
+    "client": ["io.github.virtuouz.slop.graves.client.SlopGravesClient"]
   },
   "mixins": ["slop_graves.mixins.json"],
   "depends": {

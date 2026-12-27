@@ -5,16 +5,23 @@ import io.github.virtuouz.slop.graves.SlopGraves;
 import io.github.virtuouz.slop.graves.mixin.EntityManagerAccessor;
 import io.github.virtuouz.slop.graves.mixin.ServerLevelAccessor;
 import io.netty.channel.embedded.EmbeddedChannel;
+import io.netty.util.ReferenceCountUtil;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import net.fabricmc.fabric.impl.networking.RegistrationPayload;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket;
+import net.minecraft.network.protocol.common.ServerboundCustomPayloadPacket;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
@@ -40,6 +47,7 @@ final class Party implements AutoCloseable {
     final GameTestHelper helper;
     final ServerLevel level;
     private final List<ServerPlayer> all = new ArrayList<>();
+    private final Map<UUID, EmbeddedChannel> channels = new HashMap<>();
     private final List<UUID> known = new ArrayList<>();
 
     Party(GameTestHelper helper) {
@@ -69,11 +77,43 @@ final class Party implements AutoCloseable {
         CommonListenerCookie cookie = CommonListenerCookie.createInitial(profile, false);
         ServerPlayer player = new ServerPlayer(server, level, profile, cookie.clientInformation());
         Connection connection = new Connection(PacketFlow.SERVERBOUND);
-        new EmbeddedChannel(connection);
+        channels.put(profile.getId(), new EmbeddedChannel(connection));
         server.getPlayerList().placeNewPlayer(connection, player, cookie);
         all.add(player);
         known.add(profile.getId());
         return player;
+    }
+
+    /** Somebody whose game has the mod, and what it is told. */
+    ServerPlayer watcher(double x, double z) {
+        ServerPlayer player = join(x, z);
+        player.connection.handleCustomPayload(
+                new ServerboundCustomPayloadPacket(
+                        new RegistrationPayload(
+                                RegistrationPayload.REGISTER,
+                                List.of(
+                                        Messages.Standing.TYPE.id(), Messages.Ended.TYPE.id()))));
+        told(player);
+        return player;
+    }
+
+    /** The mod's messages since this was last asked. */
+    List<CustomPacketPayload> told(ServerPlayer player) {
+        EmbeddedChannel channel = channels.get(player.getUUID());
+        // During a tick the server keeps its packets back until the end.
+        channel.flush();
+        channel.runPendingTasks();
+        List<CustomPacketPayload> messages = new ArrayList<>();
+        for (Object packet = channel.readOutbound();
+                packet != null;
+                packet = channel.readOutbound()) {
+            if (packet instanceof ClientboundCustomPayloadPacket custom
+                    && custom.payload().type().id().getNamespace().equals(SlopGraves.MOD_ID)) {
+                messages.add(custom.payload());
+            }
+            ReferenceCountUtil.release(packet);
+        }
+        return messages;
     }
 
     void leave(ServerPlayer player) {

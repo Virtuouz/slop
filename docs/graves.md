@@ -108,7 +108,15 @@ message, and particles. So players without the mod see and use a grave as everyb
 come to them in English. Neither entity has physics, is saved or can be moved by pistons, water or
 explosions.
 
-How it looks is in `Look` alone, and will come from #510.
+The flame is a stand-in, in `Look` alone. #510 draws the real one in the games of players who have the
+mod. For that they are told (`Messages`), and `SeenGraves` keeps it:
+
+- **How much time is left,** when they begin to see a grave, when its clock stops or runs on, and else
+  every 30 seconds. In between their game counts by itself.
+- **That it popped or was saved,** with its place, to everybody within 64 blocks. The entity goes at once,
+  so the picture has to be played there without it. For a grave that is emptied nothing is sent.
+
+As soon as #510 draws them, `Look` has to leave out those players, or they see both flames.
 
 ## For other mods
 

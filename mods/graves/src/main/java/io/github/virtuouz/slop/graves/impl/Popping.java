@@ -57,6 +57,10 @@ final class Popping {
         if (!store.put(grave.with(save ? State.SAVED : State.DUE)) || !save) {
             return;
         }
+        ServerLevel level = store.server().getLevel(grave.level());
+        if (level != null) {
+            Messages.ended(level, grave, grave.pos(), true);
+        }
         store.bodies().remove(grave.id());
         Words.guarded(() ->
                 GraveEvents.ENDED.invoker().ended(store.server(), view, GraveEvents.Ending.SAVED));
@@ -122,6 +126,8 @@ final class Popping {
         entities.slopGraves$store(ChunkPos.asLong(BlockPos.containing(pos)), entity -> {});
         entities.slopGraves$storage().flush(false);
         Step.POP_WORLD_SAVED.reached();
+        // Before its entity goes, so that a player's game can go over from one to the other.
+        Messages.ended(level, grave, grave.pos(), false);
         popped(store, grave, view);
         Look.pop(level, pos);
     }
