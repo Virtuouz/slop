@@ -6,6 +6,8 @@
   ledges, walls and before others, and a difference is walked off instead of jumping. A leap never lands in
   somebody. Players with a slow connection strike creatures where they saw them, up to 0.2 seconds back, but
   never bosses or other players.
+- Movesets and pairs can name such moves for a tap and for holding, with the new optional field `moves`.
+  Files without it work as before.
 
 - A drawn pose can drag a blade over the ground. Its back follows the steps behind the player.
   Needs Slop Core 0.39.0.

@@ -3,6 +3,7 @@ package io.github.virtuouz.slop.combat.client;
 import io.github.virtuouz.slop.combat.api.Attack;
 import io.github.virtuouz.slop.combat.api.DualWielding;
 import io.github.virtuouz.slop.combat.api.Hand;
+import io.github.virtuouz.slop.combat.api.Moves;
 import io.github.virtuouz.slop.combat.api.Moveset;
 import io.github.virtuouz.slop.combat.api.Movesets;
 import io.github.virtuouz.slop.combat.api.Steering;
@@ -15,6 +16,7 @@ import io.github.virtuouz.slop.combat.impl.Swings;
 import io.github.virtuouz.slop.combat.impl.Targets;
 import io.github.virtuouz.slop.combat.impl.VanillaAttacks;
 import io.github.virtuouz.slop.combat.impl.dual.Dual;
+import io.github.virtuouz.slop.combat.impl.move.engine.Weapon;
 import io.github.virtuouz.slop.combat.impl.net.AttackMessage;
 import io.github.virtuouz.slop.combat.impl.net.HitsMessage;
 import io.github.virtuouz.slop.combat.impl.net.HoldMessage;
@@ -61,6 +63,9 @@ final class ClientSwings {
     private Item held = Items.AIR;
     // Until when the last swing's hit is still coming, for rolls.
     private long hitDue;
+    private final MoveKeys moves = new MoveKeys();
+    // Until when a move still runs out whose weapon was put away.
+    private double lockedUntil;
     // For how many ticks the key has been down for an attack to come.
     private int holding;
     // Whether the server was told of a heavy attack being held.
@@ -74,7 +79,17 @@ final class ClientSwings {
      * @param pair the two weapons, if it is a pair
      * @param speed the attack speed of its combo
      */
-    private record Held(Movesets.Found found, Optional<DualWielding.Pair> pair, double speed) {
+    private record Held(
+            Movesets.Found found,
+            Optional<DualWielding.Pair> pair,
+            double speed,
+            Optional<Moves> moves) {
+        /** Whether holding the key comes to anything. */
+        boolean heavy() {
+            return moves.map(all -> all.heavy().isPresent())
+                    .orElseGet(() -> moveset().heavy().isPresent());
+        }
+
         Moveset moveset() {
             return found.moveset();
         }
@@ -140,9 +155,10 @@ final class ClientSwings {
         this.stamina = stamina;
     }
 
-    /** Whether the last swing is still running, and so no block can go up. */
+    /** Whether the last swing or a move is still running, and so no block can go up. */
     boolean swinging() {
-        return !timer.free(ticks, 0);
+        LocalPlayer player = Minecraft.getInstance().player;
+        return !timer.free(ticks, 0) || player != null && MoveKeys.moving(player);
     }
 
     static ClientSwings register(StaminaBar stamina) {
@@ -159,7 +175,8 @@ final class ClientSwings {
 
     /** Whether a roll may start now: it waits for a hit that it can't call off any more. */
     boolean mayRoll() {
-        return ticks >= hitDue || early();
+        LocalPlayer player = Minecraft.getInstance().player;
+        return (ticks >= hitDue || early()) && (player == null || MoveKeys.mayRoll(player));
     }
 
     /**
@@ -196,6 +213,8 @@ final class ClientSwings {
         slot = -1;
         hitDue = 0;
         tooHeavy = null;
+        lockedUntil = 0;
+        moves.leave();
         holding = 0;
         told = false;
     }
@@ -220,12 +239,13 @@ final class ClientSwings {
 
     private static Optional<Held> held(Player player) {
         Optional<DualWielding.Pair> pair = DualWielding.of(player);
+        Optional<Moves> moves = Weapon.of(player).map(Weapon::moves);
         if (pair.isPresent()) {
-            return Optional.of(new Held(pair.get().weapon(), pair, pair.get().speed()));
+            return Optional.of(new Held(pair.get().weapon(), pair, pair.get().speed(), moves));
         }
         double speed = player.getAttributeValue(Attributes.ATTACK_SPEED);
         return Movesets.of(player.level().registryAccess(), player.getMainHandItem())
-                .map(found -> new Held(found, Optional.empty(), speed));
+                .map(found -> new Held(found, Optional.empty(), speed, moves));
     }
 
     /** Why the off hand does nothing, said once for each two weapons. */
@@ -248,11 +268,8 @@ final class ClientSwings {
             return false;
         }
         Held holding = weapon.get();
-        return key.press(
-                ticks + 1,
-                clicks,
-                () -> mines(client, player, holding),
-                holding.moveset().heavy().isPresent());
+        moves.before(player, key, ticks);
+        return key.press(ticks + 1, clicks, () -> mines(client, player, holding), holding.heavy());
     }
 
     private static boolean mines(Minecraft client, LocalPlayer player, Held weapon) {
@@ -273,6 +290,8 @@ final class ClientSwings {
         if (slot != player.getInventory().selected || held != item) {
             slot = player.getInventory().selected;
             held = item;
+            lockedUntil = Math.max(lockedUntil, ticks + MoveKeys.left(player));
+            moves.leave();
             timer.resetCombo();
             ClientSteps.stop();
             key.forget();
@@ -290,12 +309,21 @@ final class ClientSwings {
         if (pending != null) {
             hit(client, player, pending);
         }
+        Optional<Held> fights =
+                key.coming()
+                        ? weapon(client, player).filter(w -> w.moves().isPresent())
+                        : Optional.empty();
+        if (fights.isEmpty() || client.screen != null) {
+            moves.leave();
+        } else if (!moves.tick(key, steering, fights.get().heavy(), stamina.enough(player))) {
+            stamina.refused(client);
+        }
         AttackKey.Kind wanted = key.wanted();
         if (wanted != null) {
             Optional<Held> weapon = weapon(client, player);
             if (weapon.isEmpty() || client.screen != null) {
                 key.forget();
-            } else if (!ClientRolls.rolling() && timer.free(ticks, 0)) {
+            } else if (!ClientRolls.rolling() && timer.free(ticks, 0) && ticks >= lockedUntil) {
                 key.forget();
                 swing(client, player, weapon.get(), wanted == AttackKey.Kind.HEAVY, steering);
             }
@@ -326,7 +354,7 @@ final class ClientSwings {
         boolean heavy =
                 weapon.isPresent()
                         && key.wanted() != AttackKey.Kind.LIGHT
-                        && weapon.get().moveset().heavy().isPresent()
+                        && weapon.get().heavy()
                         && stamina.enough(player);
         tellOthers(heavy && holding > HoldMessage.AFTER);
         if (weapon.isEmpty()) {
