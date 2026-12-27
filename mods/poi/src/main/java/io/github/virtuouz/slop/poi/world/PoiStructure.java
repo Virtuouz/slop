@@ -339,11 +339,6 @@ public final class PoiStructure extends Structure {
                 && box.maxZ() <= outer.maxZ();
     }
 
-    /** Whether a place with these bounds draws anything there. */
-    static boolean reaches(BoundingBox bounds, BoundingBox there) {
-        return bounds.inflatedBy(BEYOND).intersects(there);
-    }
-
     /** Called once for every chunk the place reaches, after its pieces. */
     @Override
     public void afterPlace(

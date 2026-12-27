@@ -194,6 +194,9 @@ def structure(name, kind, biomes, salt):
         "structures": [{"structure": id(name), "weight": 1}]})
 
 
+# Who is anywhere inside, yard and walls too, counts as one group for loot and mobs.
+write("../../slop_core/tags/worldgen/structure", "shared_place", {
+    "values": [id("castle"), id("castle_in_the_void")]})
 structure("castle", "slop_poi:below_ceiling", "#minecraft:is_nether", 486001)
 structure("castle_in_the_void", "slop_poi:floating_island", "#minecraft:is_end", 486002)
 write("history", "quiet", {"light": 0.8})

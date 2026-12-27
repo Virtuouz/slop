@@ -17,6 +17,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
@@ -24,6 +25,7 @@ import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.level.levelgen.GenerationStep;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement;
 import org.slf4j.Logger;
@@ -93,6 +95,7 @@ public final class LargePlaceGameTest implements FabricGameTest {
             return;
         }
         SavedPlace place = ((PlanPiece) start.getPieces().get(0)).saved();
+        shared(helper, level, start, place);
         alone(helper, level, start, place);
         BoundingBox box = start.getBoundingBox();
         List<ChunkPos> chunks = chunks(box);
@@ -184,6 +187,28 @@ public final class LargePlaceGameTest implements FabricGameTest {
                             tick);
                     then.run();
                 });
+    }
+
+    /** Slop Core takes all who are inside for one group, by the tag and the boxes of the pieces. */
+    private static void shared(
+            GameTestHelper helper, ServerLevel level, StructureStart start, SavedPlace place) {
+        TagKey<Structure> tag =
+                TagKey.create(
+                        Registries.STRUCTURE,
+                        ResourceLocation.fromNamespaceAndPath("slop_core", "shared_place"));
+        helper.assertTrue(structure(level, "castle").is(tag), "The castle isn't a shared place");
+        BoundingBox pieces =
+                BoundingBox.encapsulatingBoxes(
+                                start.getPieces().stream().map(StructurePiece::getBoundingBox)
+                                        ::iterator)
+                        .orElseThrow();
+        for (Grounds.Open open : place.plan().grounds().orElseThrow().open()) {
+            BoundingBox box = box(place.origin(), open.box());
+            helper.assertTrue(
+                    pieces.isInside(new BlockPos(box.minX(), box.minY(), box.minZ()))
+                            && pieces.isInside(new BlockPos(box.maxX(), box.minY(), box.maxZ())),
+                    "Whoever stands in " + open.kind() + " isn't in the place");
+        }
     }
 
     /** No structure whose blocks are placed near it may touch it. */

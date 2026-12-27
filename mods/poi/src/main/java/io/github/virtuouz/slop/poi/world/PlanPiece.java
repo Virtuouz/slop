@@ -12,7 +12,6 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.chunk.ChunkGenerator;
-import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSerializationContext;
@@ -116,43 +115,12 @@ public final class PlanPiece extends StructurePiece {
         if (place == null) {
             return;
         }
-        draw(level, chunk, false);
-        if (large() && level instanceof WorldGenRegion) {
-            mend(level, chunk);
-        }
-    }
-
-    /**
-     * Trees, basalt columns and pools of lava reach into the chunks beside the one they belong to.
-     * Where such a chunk was built before this one was decorated, its margin is drawn again. No
-     * player has been there: the game finishes a chunk only after those around it are decorated.
-     */
-    private void mend(WorldGenLevel level, BoundingBox chunk) {
-        for (int x = -1; x <= 1; x++) {
-            for (int z = -1; z <= 1; z++) {
-                BoundingBox beside = chunk.moved(16 * x, 0, 16 * z);
-                BoundingBox margin =
-                        new BoundingBox(
-                                Math.max(beside.minX(), chunk.minX() - SPILLED),
-                                chunk.minY(),
-                                Math.max(beside.minZ(), chunk.minZ() - SPILLED),
-                                Math.min(beside.maxX(), chunk.maxX() + SPILLED),
-                                chunk.maxY(),
-                                Math.min(beside.maxZ(), chunk.maxZ() + SPILLED));
-                if ((x != 0 || z != 0)
-                        && PoiStructure.reaches(boundingBox, margin)
-                        && level.getChunk(beside.minX() >> 4, beside.minZ() >> 4)
-                                .getPersistedStatus()
-                                .isOrAfter(ChunkStatus.FEATURES)) {
-                    draw(level, margin, true);
-                }
-            }
-        }
-    }
-
-    private void draw(WorldGenLevel level, BoundingBox chunk, boolean again) {
+        WorldCanvas canvas =
+                large() && level instanceof WorldGenRegion
+                        ? WorldCanvas.withMargin(level, chunk, place.saved(), SPILLED)
+                        : new WorldCanvas(level, chunk, place.saved());
         try {
-            PoiWorld.BUILDER.build(place, new WorldCanvas(level, chunk, place.saved(), again));
+            PoiWorld.BUILDER.build(place, canvas);
         } catch (RuntimeException e) {
             SlopPoi.LOGGER.error(
                     "Could not build {} at {}", place.saved().plan().poi(), chunk.getCenter(), e);

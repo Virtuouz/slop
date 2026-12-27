@@ -120,6 +120,13 @@ takes several storeys, and nothing lies over it on those.
 A place of parts can't come from the mod's own structures: a structure has to name it in `pois`, and
 its structure set says how often it is tried. See [Large places](#large-places).
 
+Put the structure into the tag `slop_core:shared_place` too
+(`data/slop_core/tags/worldgen/structure/shared_place.json`, no core needed). With Slop Fortune all
+who are anywhere inside, yard and wall walks included, then count as one group for loot and mobs.
+How good the finds of a room's loot table are is said in
+`data/<namespace>/slop_fortune/rooms/<name>.json`, as in our own
+[`chests.json`](src/main/resources/data/slop_poi/slop_fortune/rooms/chests.json).
+
 ### `purpose/<name>.json`: which rooms it needs
 
 | Field | |

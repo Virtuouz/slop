@@ -19,6 +19,7 @@ import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.FallingBlock;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.storage.loot.LootTable;
@@ -30,21 +31,58 @@ final class WorldCanvas implements Canvas {
     private final BlockPos origin;
     private final long seed;
 
-    /** Whether all of this was drawn before, so that its mobs are there. */
-    private final boolean again;
+    /** The chunk itself, without the margins. */
+    private final BoundingBox chunk;
+
+    /** Which of the nine chunks may be drawn on, row by row; the fifth is the chunk itself. */
+    private final boolean[] open;
 
     private final BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
 
     WorldCanvas(WorldGenLevel level, BoundingBox area, SavedPlace place) {
-        this(level, area, place, false);
+        this(level, area, place, area, new boolean[0]);
     }
 
-    WorldCanvas(WorldGenLevel level, BoundingBox area, SavedPlace place, boolean again) {
+    private WorldCanvas(
+            WorldGenLevel level,
+            BoundingBox area,
+            SavedPlace place,
+            BoundingBox chunk,
+            boolean[] open) {
         this.level = level;
         this.area = area;
         this.origin = place.origin();
         this.seed = place.plan().seed();
-        this.again = again;
+        this.chunk = chunk;
+        this.open = open;
+    }
+
+    /**
+     * Trees, basalt columns and pools of lava reach into the chunks beside the one they belong to.
+     * Where such a chunk was built before this one was decorated, its margin is drawn again. No
+     * player has been there: the game finishes a chunk only after those around it are decorated.
+     */
+    static WorldCanvas withMargin(
+            WorldGenLevel level, BoundingBox chunk, SavedPlace place, int margin) {
+        boolean[] open = new boolean[9];
+        for (int i = 0; i < 9; i++) {
+            open[i] =
+                    i == 4
+                            || level.getChunk(
+                                            (chunk.minX() >> 4) + i % 3 - 1,
+                                            (chunk.minZ() >> 4) + i / 3 - 1)
+                                    .getPersistedStatus()
+                                    .isOrAfter(ChunkStatus.FEATURES);
+        }
+        BoundingBox area =
+                new BoundingBox(
+                        chunk.minX() - margin,
+                        chunk.minY(),
+                        chunk.minZ() - margin,
+                        chunk.maxX() + margin,
+                        chunk.maxY(),
+                        chunk.maxZ() + margin);
+        return new WorldCanvas(level, area, place, chunk, open);
     }
 
     @Override
@@ -70,7 +108,13 @@ final class WorldCanvas implements Canvas {
     /** Moves to a spot of the plan and says whether it is in the chunk. */
     private boolean at(int x, int y, int z) {
         pos.set(origin.getX() + x, origin.getY() + y, origin.getZ() + z);
-        return area.isInside(pos);
+        return area.isInside(pos) && (open.length == 0 || open[beside(pos)]);
+    }
+
+    private int beside(BlockPos at) {
+        int x = (at.getX() >> 4) - (chunk.minX() >> 4) + 1;
+        int z = (at.getZ() >> 4) - (chunk.minZ() >> 4) + 1;
+        return 3 * z + x;
     }
 
     @Override
@@ -152,7 +196,7 @@ final class WorldCanvas implements Canvas {
 
     @Override
     public void mob(int x, int y, int z, Direction facing, String type) {
-        if (again || !at(x, y, z)) {
+        if (!at(x, y, z) || !chunk.isInside(pos)) {
             return;
         }
         Entity entity =

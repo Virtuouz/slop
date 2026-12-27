@@ -8,6 +8,7 @@
   ground, water and lava are closed off. They keep clear of other structures.
 - Rooms can be higher than a storey. New conditions `top_floor` and `lowest_floor`.
 - A plan names posts on wall walks, tower tops, at the gate and in the yard, for guards.
+- Everybody inside a large place counts together with Slop Fortune, in the yard and on the walls too.
 - Places without parts stay as they were for every seed.
 - With Slop Core 0.43.0 or newer, biomes can thin out places, limit their kinds, favor styles
   and supply the ground by the walls. Without preferences the same seeds give the same places.
