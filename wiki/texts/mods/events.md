@@ -2,7 +2,7 @@ title: Slop Events
 state: done
 label: mod:events
 
-A warning, creatures in the dark and a reward for everyone who stayed to help. What happens and where depends on the server's data packs. The mod ships with a small example switched off.
+A warning, creatures in the dark and a reward for everyone who stayed to help. What happens and where depends on the server's data packs. The spider wave and siege examples start switched off.
 
 ### When events come
 With the director switched on, the whole world shares a schedule. Small encounters come more often, with one chance per group of nearby players. Sleeping counts only the time you spend in bed. Time with nobody online adds nothing. A blocked event can wait a little for a chance to start. Only one of each kind can wait. A small encounter keeps the same group through the wait.
@@ -16,8 +16,15 @@ If the event finishes with a reward, everyone who took part gets a [loot bag](/m
 
 Creatures prefer cover. On open ground, watch the horizon and look behind you. A creature that strays outside can come back with the health it had left. If a whole wave cannot appear, the event ends without a reward.
 
+### Defending a house
+A swarm looks for a home near your respawn point. Away from home it comes after you where you are. Its attackers hunt players and pass through open doors. They circle a sealed house and take another look when you open a way in.
+
+Listen for blows and watch for cracks on a closed wooden door or a weak wall. Stop the attacker before it breaks through. Pick up the dropped block to repair the gap. Stone holds, and the attackers leave storage and its supports alone. Turning off `mobGriefing` stops them from breaking blocks.
+
+If the swarm cannot find nearby dry ground at about the same height, it gives up. Chat tells you why. There is no reward for a siege that never arrived.
+
 ### Leaving
 Walk away or change dimension and the effects fade. When the last living player steps away or dies, the clock pauses. A warning tells you how long you have to get back. Creatures stay. If time runs out or everyone logs out, the event ends without rewards. After a server restart, it waits for someone to return before continuing.
 
 ### Trying it
-Only the server needs Slop Events. Players with Slop Core can also see scene titles and hear scene sounds. See [Events in a data pack](/makers/events/) to try the example or make one yourself.
+Only the server needs Slop Events. Players with Slop Core can also see scene titles and hear scene sounds. See [Events in a data pack](/makers/events/) to try either example or make one yourself.

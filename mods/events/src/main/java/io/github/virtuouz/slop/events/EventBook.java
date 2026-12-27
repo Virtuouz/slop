@@ -21,6 +21,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.FileToIdConverter;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
@@ -224,8 +225,7 @@ final class EventBook extends SavedData {
             String reason = "Last run cancelled. " + failure;
             lastFailures.put(id, reason);
             for (var player : run.watching)
-                player.sendSystemMessage(
-                        net.minecraft.network.chat.Component.literal(reason + " No reward."));
+                player.sendSystemMessage(Component.literal(reason + " No reward."));
             SlopEvents.LOG.warn("Event {} at {}: {}", id, run.origin, reason);
         }
         stop(run, result == EventRun.Result.COMPLETE && failure == null);

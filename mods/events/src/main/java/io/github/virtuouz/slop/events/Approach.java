@@ -20,7 +20,7 @@ final class Approach {
 
         void tick() {
             slices = Math.min(2, queue.size());
-            for (int i = 0; i < slices; i++) queue.removeFirst().expand();
+            for (int i = 0; i < slices; i++) queue.removeFirst().granted = true;
         }
     }
 
@@ -35,6 +35,7 @@ final class Approach {
     private final boolean tall;
     private BlockPos goal;
     private int age;
+    private boolean granted;
 
     Approach(ServerLevel level, Breach breach, Budget budget, boolean tall) {
         this.level = level;
@@ -48,18 +49,27 @@ final class Approach {
         frontier.clear();
         routes.clear();
         goal = null;
+        granted = false;
     }
 
     void seek(BlockPos player) {
-        // Keep the last map in use until it is time to check for newly opened routes.
-        if (goal == null || ++age >= 100 || age >= 10 && goal.distSqr(player) > 4) {
-            stop();
+        boolean refresh = goal == null || ++age >= 100 || age >= 10 && goal.distSqr(player) > 4;
+        if (!granted) {
+            if (refresh) budget.queue.add(this);
+            return;
+        }
+        // Do the work inside the owning run, so an exception only cancels that event.
+        granted = false;
+        if (refresh) {
+            frontier.clear();
+            routes.clear();
             goal = player;
             age = 0;
             var start = new Step(goal, goal, 0);
             routes.put(goal, start);
             frontier.add(start);
         }
+        expand();
         if (!frontier.isEmpty()) budget.queue.add(this);
     }
 

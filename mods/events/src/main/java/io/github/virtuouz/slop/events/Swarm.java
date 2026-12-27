@@ -13,6 +13,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.Vindicator;
 import net.minecraft.world.item.ItemStack;
@@ -62,6 +63,7 @@ final class Swarm {
     final Breach breach;
     private Home home;
     private ServerPlayer target;
+    private long renew;
 
     Swarm(EventRun run, EntityType<? extends Mob> type, int blocks, int duration) {
         this.run = run;
@@ -87,13 +89,15 @@ final class Swarm {
             if (target == null || player.getUUID().equals(run.anchor)) target = player;
         }
         if (target == null) return;
-        if (home == null) {
+        if (home == null || level.getGameTime() >= renew) {
             var survey = run.book.homes.near(target, run.event.radius());
-            if (survey != null && !survey.ready(level, run.book.tickNumber)) return;
-            var pos = target.blockPosition();
-            home = survey == null ? new Home(pos, 0) : survey.result(pos);
+            if (survey == null || survey.ready(level, run.book.tickNumber)) {
+                var pos = target.blockPosition();
+                home = survey == null ? new Home(pos, 0) : survey.result(pos);
+                renew = level.getGameTime() + 6000;
+            }
         }
-        approach.seek(target.blockPosition());
+        if (home != null) approach.seek(feet(target));
     }
 
     boolean ready() {
@@ -175,12 +179,12 @@ final class Swarm {
                 return;
             }
             var wall = approach.passable(next) ? next.above() : next;
-            if (breach.work(mob, wall)) return;
+            if (!run.waves.breaking() && breach.work(mob, wall)) return;
         }
         flank(mob, target);
     }
 
-    private BlockPos feet(Mob mob) {
+    private BlockPos feet(LivingEntity mob) {
         var pos = mob.blockPosition();
         return Home.state(level, pos).is(Blocks.DIRT_PATH) ? pos.above() : pos;
     }

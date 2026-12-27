@@ -25,8 +25,11 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.storage.ServerLevelData;
 import net.minecraft.world.phys.Vec3;
 
@@ -55,6 +58,8 @@ public final class SwarmCostGameTest implements FabricGameTest {
     public void threeBases(GameTestHelper h) {
         var level = h.getLevel();
         var saved = SlopEvents.CONFIG;
+        var cramming = level.getGameRules().getRule(GameRules.RULE_MAX_ENTITY_CRAMMING);
+        int previous = cramming.get();
         long time = level.getGameTime();
         var origin = h.absolutePos(new BlockPos(2, 54, 2));
         var center = origin;
@@ -83,6 +88,8 @@ public final class SwarmCostGameTest implements FabricGameTest {
         var plain = new ArrayList<Mob>();
         var floor = BlockPos.betweenClosed(center.offset(-40, -1, -40), center.offset(40, -1, 40));
         try {
+            // Equal populations throughout both trials, even if vanilla hunters pile up.
+            cramming.set(0, null);
             SlopEvents.CONFIG =
                     new ConfigFile<>(
                             "test",
@@ -101,6 +108,13 @@ public final class SwarmCostGameTest implements FabricGameTest {
                         PlacedBlocks.set(level, p, true);
                     }
                 }
+                // A closed door lets the search reach the outside and keeps the
+                // same wall in place for both samples, even under sustained blows.
+                var door = site.south(4);
+                var lower = Blocks.OAK_DOOR.defaultBlockState();
+                level.setBlock(door, lower, 18);
+                level.setBlock(
+                        door.above(), lower.setValue(DoorBlock.HALF, DoubleBlockHalf.UPPER), 18);
                 int i = defenders.size();
                 var anchor = join(level, site, i);
                 defenders.add(anchor);
@@ -115,7 +129,7 @@ public final class SwarmCostGameTest implements FabricGameTest {
                                 GsonHelper.parse(
                                         """
                                         {"radius":30,"phases":[{"name":"test","ticks":5000,
-                                         "actions":[{"id":"slop_events:swarm","mob":"minecraft:vindicator","count":128}]}]}
+                                         "actions":[{"id":"slop_events:swarm","mob":"minecraft:vindicator","count":128,"break_ticks":1200}]}]}
                                         """)));
                 h.assertTrue(book.start(id, anchor), "Missing base");
             }
@@ -134,6 +148,10 @@ public final class SwarmCostGameTest implements FabricGameTest {
             var starts = pack.stream().map(Mob::position).toList();
             var targets = pack.stream().map(Mob::getTarget).toList();
             measure(h, book, pack, time);
+            for (var site : sites)
+                h.assertTrue(
+                        level.getBlockState(site.south(4)).is(Blocks.OAK_DOOR),
+                        "Lost benchmark door");
             book.shutdown();
             for (Vec3 feet : starts) {
                 var mob = EntityType.VINDICATOR.create(level);
@@ -147,6 +165,7 @@ public final class SwarmCostGameTest implements FabricGameTest {
             measure(h, null, plain, time);
         } finally {
             SlopEvents.CONFIG = saved;
+            cramming.set(previous, null);
             EventsGameTest.reset(level);
             ((ServerLevelData) level.getLevelData()).setGameTime(time);
             plain.forEach(Mob::discard);
@@ -191,7 +210,8 @@ public final class SwarmCostGameTest implements FabricGameTest {
                             + mob.getRemovalReason()
                             + " "
                             + mob.getHealth());
-        h.assertTrue(book == null || paths > 0, "No swarm searches");
+        h.assertTrue(
+                book == null || paths > 80, "Missing exterior searches, got " + paths + " slices");
         SlopEvents.LOG.info(
                 "MEASURED {} for {} hunters, 10 players, 3 bases, {} samples. Mob and event tick {}. Event alone {}",
                 book == null ? "vanilla" : "swarm",

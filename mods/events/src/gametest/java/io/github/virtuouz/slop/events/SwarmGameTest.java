@@ -1,6 +1,11 @@
 package io.github.virtuouz.slop.events;
 
-import static io.github.virtuouz.slop.events.EventsGameTest.*;
+import static io.github.virtuouz.slop.events.EventsGameTest.bags;
+import static io.github.virtuouz.slop.events.EventsGameTest.join;
+import static io.github.virtuouz.slop.events.EventsGameTest.leave;
+import static io.github.virtuouz.slop.events.EventsGameTest.mobs;
+import static io.github.virtuouz.slop.events.EventsGameTest.reset;
+import static io.github.virtuouz.slop.events.EventsGameTest.restart;
 
 import io.github.virtuouz.slop.core.api.placed.PlacedBlocks;
 import java.io.IOException;
@@ -17,6 +22,8 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.decoration.ItemFrame;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
@@ -97,6 +104,9 @@ public final class SwarmGameTest implements FabricGameTest {
                 }
             }
             if (timber) {
+                put(pos.east(4), Blocks.GLASS);
+                put(pos.east(4).above(), Blocks.GLASS);
+                for (int i = 1; i <= 5; i++) put(door.south(i).below(), Blocks.DIRT_PATH);
                 var lower =
                         Blocks.OAK_DOOR
                                 .defaultBlockState()
@@ -231,6 +241,12 @@ public final class SwarmGameTest implements FabricGameTest {
                     closest < 64 && inside == enter,
                     "Approach " + kind + " closest squared " + closest + " entered " + inside);
             h.assertTrue(bags(house.player) == 1, "No reward");
+            if (kind == Kind.WOOD || kind == Kind.OPEN || kind == Kind.GRIEF_OFF) {
+                h.assertTrue(
+                        level.getBlockState(pos.east(4)).is(Blocks.GLASS)
+                                && level.getBlockState(pos.east(4).above()).is(Blocks.GLASS),
+                        "Did not prefer door");
+            }
             if (kind == Kind.WOOD || kind == Kind.GLASS) {
                 h.assertTrue(
                         firstBreak >= 102
@@ -335,9 +351,19 @@ public final class SwarmGameTest implements FabricGameTest {
                 f.put(p, block);
                 h.assertTrue(!breach.allowed(p), "Unsafe " + block);
             }
-            var mob = net.minecraft.world.entity.EntityType.VINDICATOR.create(level);
+            var mob = EntityType.VINDICATOR.create(level);
             mob.moveTo(p.getX() + 0.5, p.getY(), p.getZ() + 1.5);
             f.put(p, Blocks.GLASS);
+            var hanging = new ItemFrame(level, p.south(), Direction.SOUTH);
+            hanging.setItem(new ItemStack(Items.DIAMOND), false);
+            level.addFreshEntity(hanging);
+            f.frames.add(hanging);
+            h.assertTrue(!breach.allowed(p), "Frame alone should protect glass");
+            hanging.discard();
+            f.frames.remove(hanging);
+            f.put(p.above(), Blocks.POTTED_POPPY);
+            h.assertTrue(!breach.allowed(p), "Unprotected pot support");
+            f.put(p.above(), Blocks.STONE);
             for (var fluid : List.of(Blocks.WATER, Blocks.LAVA)) {
                 h.assertTrue(breach.work(mob, p) && !breach.work(mob, p), "Worker limit");
                 for (int i = 0; i < 59; i++) h.assertTrue(breach.tick(mob), "Lost breach");
@@ -422,6 +448,56 @@ public final class SwarmGameTest implements FabricGameTest {
             var run = f.book.running.get(ID);
             for (int i = 0; i < 10; i++) f.book.tick();
             h.assertTrue(!mobs(f.level, run.run).isEmpty(), "No fallback");
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void onlyPlayers(GameTestHelper h) {
+        try (var f = new House(h, Kind.STONE)) {
+            var level = f.level;
+            var wolf = EntityType.WOLF.create(level);
+            wolf.tame(f.player);
+            var others =
+                    List.<LivingEntity>of(
+                            wolf, EntityType.VILLAGER.create(level), EntityType.COW.create(level));
+            try {
+                f.book.start(ID, f.player);
+                var run = f.book.running.get(ID);
+                for (int i = 0; i < 45; i++) f.book.tick();
+                var attackers = mobs(level, run.run);
+                var attacker = attackers.getFirst();
+                for (var other : others) {
+                    other.moveTo(attacker.position().add(0.5, 0, 0));
+                    level.addFreshEntity(other);
+                }
+                for (int i = 0; i < 80; i++) {
+                    attacker.setLastHurtByMob(others.get(i % others.size()));
+                    f.book.tick();
+                    for (var mob : attackers) {
+                        level.tickNonPassenger(mob);
+                        h.assertTrue(mob.getTarget() == f.player, "Switched away from player");
+                    }
+                }
+                for (var other : others)
+                    h.assertTrue(other.getHealth() == other.getMaxHealth(), "Bystander hurt");
+            } finally {
+                others.forEach(LivingEntity::discard);
+            }
+            for (var type :
+                    List.of(
+                            EntityType.CREEPER,
+                            EntityType.WITHER,
+                            EntityType.RAVAGER,
+                            EntityType.GHAST)) {
+                boolean blocked = false;
+                try {
+                    Swarm.type(EntityType.getKey(type));
+                } catch (IllegalArgumentException expected) {
+                    blocked = true;
+                }
+                h.assertTrue(blocked, "Admitted " + type);
+            }
         }
         h.succeed();
     }

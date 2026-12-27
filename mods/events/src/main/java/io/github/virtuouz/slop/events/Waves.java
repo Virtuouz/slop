@@ -38,7 +38,7 @@ final class Waves {
         final EntityType<? extends Mob> type;
         final int wave;
         Swarm swarm;
-        final Swarm.Progress progress = new Swarm.Progress();
+        Swarm.Progress progress;
         boolean placed;
         int tries;
         float health;
@@ -171,7 +171,9 @@ final class Waves {
                 // Never silently count an absent survivor or a whole missing wave as beaten.
                 iterator.remove();
                 if (entry.health > 0
-                        || !entry.placed && roster.stream().noneMatch(e -> e.wave == entry.wave)) {
+                        || !entry.placed
+                                && (entry.swarm != null
+                                        || roster.stream().noneMatch(e -> e.wave == entry.wave))) {
                     var what = entry.health > 0 ? "a surviving " : "the wave of ";
                     failure =
                             allowed && entry.swarm != null
@@ -233,7 +235,10 @@ final class Waves {
         mob.moveTo(feet.x, feet.y, feet.z, 0, 0);
         // Recheck the actual dimensions and any edge site chosen on a previous tick.
         if (!SpawnSites.clear(level, pos, mob.getBoundingBox(), entry.type)) return false;
-        if (entry.swarm != null) Swarm.prepare(mob);
+        if (entry.swarm != null) {
+            entry.progress = new Swarm.Progress();
+            Swarm.prepare(mob);
+        }
         mob.setPersistenceRequired();
         mob.setCanPickUpLoot(false);
         if (entry.health > 0) mob.setHealth(entry.health);
@@ -241,6 +246,11 @@ final class Waves {
         if (!level.addFreshEntity(mob)) return false;
         entry.mob = mob;
         return true;
+    }
+
+    boolean breaking() {
+        for (var swarm : swarms.values()) if (swarm.breach.busy()) return true;
+        return false;
     }
 
     void pause() {
