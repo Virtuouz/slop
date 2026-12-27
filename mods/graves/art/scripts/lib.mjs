@@ -14,9 +14,9 @@ const GL={A:'0E11111F111111',B:'1E11111E11111E',C:'0E11101010110E',D:'1E11111111
 export const textW=(s,k)=>s.length*6*k-k;
 export function text(o,W,s,cx,y,k=3,col=[28,28,30]){let x=Math.round(cx-textW(s,k)/2);const H=o.length/4/W;for(const c of s.toUpperCase()){const g=GL[c];if(g)for(let j=0;j<7;j++){const b=parseInt(g.substr(j*2,2),16);for(let i=0;i<5;i++)if(b>>(4-i)&1)for(let a=0;a<k;a++)for(let d=0;d<k;d++){const X=x+i*k+a,Y=y+j*k+d;if(X>=0&&Y>=0&&X<W&&Y<H)o.set([...col,255],(Y*W+X)*4)}}x+=6*k}}
 // ---------------------------------------------------------------- models
-const mul=(a,b)=>{const r=[];for(let i=0;i<3;i++)for(let j=0;j<4;j++)r.push(a[i*4]*b[j]+a[i*4+1]*b[4+j]+a[i*4+2]*b[8+j]+(j==3?a[i*4+3]:0));return r};
-const turn=([x,y,z])=>{const a=Math.cos(x*D),b=Math.sin(x*D),c=Math.cos(y*D),d=Math.sin(y*D),e=Math.cos(z*D),f=Math.sin(z*D);return mul(mul([e,-f,0,0,f,e,0,0,0,0,1,0],[c,0,d,0,0,1,0,0,-d,0,c,0]),[1,0,0,0,0,a,-b,0,0,b,a,0])};
-const tr=p=>[1,0,0,p[0],0,1,0,p[1],0,0,1,p[2]],app=(m,v)=>[0,1,2].map(i=>m[i*4]*v[0]+m[i*4+1]*v[1]+m[i*4+2]*v[2]+m[i*4+3]);
+export const mul=(a,b)=>{const r=[];for(let i=0;i<3;i++)for(let j=0;j<4;j++)r.push(a[i*4]*b[j]+a[i*4+1]*b[4+j]+a[i*4+2]*b[8+j]+(j==3?a[i*4+3]:0));return r};
+export const turn=([x,y,z])=>{const a=Math.cos(x*D),b=Math.sin(x*D),c=Math.cos(y*D),d=Math.sin(y*D),e=Math.cos(z*D),f=Math.sin(z*D);return mul(mul([e,-f,0,0,f,e,0,0,0,0,1,0],[c,0,d,0,0,1,0,0,-d,0,c,0]),[1,0,0,0,0,a,-b,0,0,b,a,0])};
+export const tr=p=>[1,0,0,p[0],0,1,0,p[1],0,0,1,p[2]],app=(m,v)=>[0,1,2].map(i=>m[i*4]*v[0]+m[i*4+1]*v[1]+m[i*4+2]*v[2]+m[i*4+3]);
 export const world=fn=>(f,w,h,r,c)=>{const q=FACES[f].c;return(i,j)=>{const a=(i+.5)/w,b=(j+.5)/h,p=[0,1,2].map(k=>c.from[k]+c.size[k]*(q[0][k]+(q[1][k]-q[0][k])*a+(q[3][k]-q[0][k])*b));return fn(p[0],p[1],p[2],f,i,j,w,h,c)}};
 /** Boxes with px texels to the unit (2, faces 4); a painter may return null for a see-through texel. */
 export class Fig extends Model{
@@ -33,7 +33,18 @@ export class Fig extends Model{
   // lib.mjs lists the corners of some faces the wrong way round
   return out.map(f=>{const[a,b,c]=f.p,u=b.map((v,i)=>v-a[i]),w=c.map((v,i)=>v-a[i]),n=[u[1]*w[2]-u[2]*w[1],u[2]*w[0]-u[0]*w[2],u[0]*w[1]-u[1]*w[0]];return n.reduce((k,v,i)=>k+v*f.n[i],0)>0?{...f,p:[f.p[1],f.p[0],f.p[3],f.p[2]]}:f})}
  faceUv(c){return Object.fromEntries(Object.entries(FACES).map(([f,F])=>{const[x,y,w,h]=this.rect(c,F),X=c.uv[0]+x,Y=c.uv[1]+y;return[f,f=='up'?[X+w,Y+h,X,Y]:f=='down'?[X+w,Y,X,Y+h]:[X,Y,X+w,Y+h]]}))}
- bbmodel(){this.anims??={};const m=super.bbmodel(),F=new Map(this.bones.flatMap(b=>b.cubes).map(c=>[c.uv,c]));m.meta.box_uv=false;for(const e of m.elements){const c=F.get(e.uv_offset);e.box_uv=false;const u=this.faceUv(c);for(const[k,f]of Object.entries(e.faces))f.uv=u[k]}return m}
+ // A bone may be scaled by one number or by one for each axis.
+ matrix(b){const P=this.pose?.[b.name]||{},s=P.s??1,k=Array.isArray(s)?s:[s,s,s],m=mul(mul(mul(tr(b.pivot.map((v,i)=>v+(P.p?.[i]||0))),turn(b.rotation.map((v,i)=>v+(P.r?.[i]||0)))),[k[0],0,0,0,0,k[1],0,0,0,0,k[2],0]),tr(b.pivot.map(v=>-v)));return b.parent?mul(this.matrix(this.bones.find(q=>q.name==b.parent)),m):m}
+ sample(name,t){const o={};for(const[b,ch]of Object.entries(this.anims[name].keys)){o[b]={};for(const[c,ks]of Object.entries(ch)){const i=ks.findIndex(k=>k[0]>t),a=i<0?ks.at(-1):ks[Math.max(0,i-1)],z=i<0?a:ks[i],f=a==z?0:Math.max(0,(t-a[0])/(z[0]-a[0]));o[b][c]=a[1].map((v,k)=>v+(z[1][k]-v)*f)}}return o}
+ // GeckoLib counts x the other way round, as Blockbench's files do. It reads the keys in the order of the file, and JavaScript
+ // would put whole numbers first, so every time has a point
+ gecko(){const n=v=>+v.toFixed(3)+0,C={r:['rotation',v=>[n(-v[0]),n(-v[1]),n(v[2])]],p:['position',v=>[n(-v[0]),n(v[1]),n(v[2])]],s:['scale',v=>v.map(n)]};
+  return{format_version:'1.8.0',animations:Object.fromEntries(Object.entries(this.anims).map(([k,A])=>[k,{...(A.loop=='once'?{}:{loop:A.loop=='loop'?true:'hold_on_last_frame'}),animation_length:A.length,bones:Object.fromEntries(Object.entries(A.keys).map(([b,ch])=>[b,Object.fromEntries(Object.entries(ch).map(([c,ks])=>[C[c][0],Object.fromEntries(ks.map(([t,v])=>[t.toFixed(4).replace(/0{1,3}$/,''),{vector:C[c][1](v)}]))]))]))}])),geckolib_format_version:2}}
+ /** Every face has its own place on the picture, as the picture has 2 texels to the unit. */
+ geo(){const n=v=>+v.toFixed(4)+0,R=r=>[n(-r[0]),n(-r[1]),n(r[2])],uv=c=>{const u=this.faceUv(c);return Object.fromEntries(Object.entries(u).filter(([,[a,b,x,y]])=>x!=a&&y!=b).map(([f,[a,b,x,y]])=>[f,{uv:[a,b],uv_size:[x-a,y-b]}]))};
+  return{format_version:'1.12.0','minecraft:geometry':[{description:{identifier:'geometry.'+this.id,texture_width:this.tw,texture_height:this.th,visible_bounds_width:10,visible_bounds_height:6,visible_bounds_offset:[0,2,0]},
+   bones:this.bones.map(b=>({name:b.name,...(b.parent&&{parent:b.parent}),pivot:[n(-b.pivot[0]),b.pivot[1],b.pivot[2]],...(b.rotation.some(Boolean)&&{rotation:R(b.rotation)}),...(b.cubes.length&&{cubes:b.cubes.map(c=>({origin:[n(-(c.from[0]+c.size[0])),n(c.from[1]),n(c.from[2])],size:c.size,...(c.inflate&&{inflate:c.inflate}),...(c.rotation.some(Boolean)&&{pivot:[n(-c.pivot[0]),n(c.pivot[1]),n(c.pivot[2])],rotation:R(c.rotation)}),uv:uv(c)}))})}))}]}}
+ bbmodel(){this.anims??={};const m=super.bbmodel(),F=new Map(this.bones.flatMap(b=>b.cubes).map(c=>[c.uv,c]));m.meta.box_uv=false;for(const e of m.elements){const c=F.get(e.uv_offset);e.box_uv=false;const u=this.faceUv(c);for(const[k,f]of Object.entries(e.faces))f.uv=u[k]}for(const a of m.animations)for(const b of Object.values(a.animators))for(const k of b.keyframes)if(k.channel=='scale'&&Array.isArray(k.data_points[0].x)){const[x,y,z]=k.data_points[0].x;k.data_points=[{x,y,z}]}return m}
  get count(){return this.bones.reduce((n,b)=>n+b.cubes.length,0)}
  /** Mean step between texels beside each other on every face, glow left out: like detail.py, which only knows box UV. */
  contrast(){let s=0,n=0;for(const b of this.bones)for(const c of b.cubes)for(const F of Object.values(FACES)){const[u,v,w,h]=this.rect(c,F);for(let j=0;j<h;j++)for(let i=0;i+1<w;i++){const k=((c.uv[1]+v+j)*this.tw+c.uv[0]+u+i)*4;if(!this.tex[k+3]||!this.tex[k+7]||this.glow[k+3]||this.glow[k+7])continue;s+=(Math.abs(this.tex[k]-this.tex[k+4])+Math.abs(this.tex[k+1]-this.tex[k+5])+Math.abs(this.tex[k+2]-this.tex[k+6]))/3;n++}}return+(s/n).toFixed(1)}}
