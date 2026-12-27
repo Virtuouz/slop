@@ -43,6 +43,17 @@ Write `base` and only what is different. `null` takes something out: this moor h
 
 {{example mods/biomes/src/main/resources/resourcepacks/example/data/slop_biomes_example/slop_biomes/biome/grey_moor.json}}
 
+### Trees, plants and rocks
+A file in `thing/<name>.json` can describe a tree, rock, pool, patch of plants or small piece built by hand. This oak combines a crooked trunk, a flat crown and flared roots.
+
+{{example mods/biomes/src/main/resources/resourcepacks/example/data/slop_biomes_example/slop_biomes/thing/grey_oak.json}}
+
+In `growth.things`, raise `apart` to spread trees out or lower `share` to leave gaps. You can also grow things in groves or rows, on slopes or near water. Here the ferns favor the same spots as the boulders.
+
+{{example mods/biomes/src/main/resources/resourcepacks/example/data/slop_biomes_example/slop_biomes/growth/old_trees.json#things}}
+
+Try `/slop_biomes grow slop_biomes_example:grey_oak 42` in an open area with the example pack enabled. After editing the file, `/reload` updates the command. Restart the world to use the changes in new chunks.
+
 ### Who lives there
 In `life`, give a list called `mobs` for all times and dimensions. Each of `day`, `night`, `nether` and `end` replaces that list where it applies. An empty list keeps ordinary spawns out. With neither list the game uses the mobs of plains, Nether wastes or End highlands.
 

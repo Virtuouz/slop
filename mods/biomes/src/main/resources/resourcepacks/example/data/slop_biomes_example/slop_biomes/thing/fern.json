@@ -1,0 +1,12 @@
+{
+  "patch": {
+    "block": {
+      "minecraft:fern": 3,
+      "minecraft:large_fern": 1
+    },
+    "size": {
+      "min": 3,
+      "max": 5
+    }
+  }
+}

@@ -3,6 +3,8 @@ package io.github.virtuouz.slop.biomes.world;
 import io.github.virtuouz.slop.biomes.data.Atmosphere;
 import io.github.virtuouz.slop.biomes.data.Location;
 import io.github.virtuouz.slop.biomes.data.Places;
+import io.github.virtuouz.slop.biomes.growth.Kind;
+import java.util.List;
 import java.util.Optional;
 import java.util.function.Function;
 import net.minecraft.core.BlockPos;
@@ -23,6 +25,7 @@ import org.jetbrains.annotations.Nullable;
  * @param places preferences for generating places
  * @param location where new land gets it
  * @param atmosphere extra effects for players with the mod
+ * @param things trees, rocks and more from parts that stand there
  */
 public record OwnBiome(
         ResourceLocation id,
@@ -30,14 +33,15 @@ public record OwnBiome(
         @Nullable GroundBlocks ground,
         Places places,
         Location location,
-        Atmosphere atmosphere) {
+        Atmosphere atmosphere,
+        List<Kind> things) {
     public OwnBiome(
             ResourceLocation id,
             boolean whole,
             @Nullable GroundBlocks ground,
             Places places,
             Location location) {
-        this(id, whole, ground, places, location, Atmosphere.NONE);
+        this(id, whole, ground, places, location, Atmosphere.NONE, List.of());
     }
 
     /** Implemented by every {@link Biome}, through a mixin. */
