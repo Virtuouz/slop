@@ -12,4 +12,4 @@ The director allows about eight days of play between big draws at first. Only ti
 ### What is planned
 - **Swarms:** waves that find your base. They may break doors and weak blocks, slowly enough for you to see it, but never a chest.
 - **The blood moon:** at a full moon, once the first Netherite boss has fallen. The sky warns you the evening before, waves come through the night, and sleeping doesn't skip it.
-- **Encounters on the way:** small things for one player or a group, which you notice early enough to walk away from. Not each of them will be a fight.
+- **Encounters on the way:** the first three are drafts. More may follow.

@@ -1,5 +1,12 @@
 # Unreleased
 
+- Add three small encounters as drafts: the Lantern Line, the Bell Under the Ground and the
+  Borrowed Face. Players with the mod see figures of their own, others see husks in disguise.
+- Add `quiet` for events without chat lines, and the condition `home_blocks`. A big event
+  sweeps quiet encounters aside.
+- Let players keep their skin from the Borrowed Face with `/borrowed_face keep`, and servers
+  with `borrow_player_skins`.
+
 - Add `slop_events:swarm` and a disabled siege example. Attackers seek a nearby
   home or hunt the player in the field. They share routes and circle a sealed house.
 - Let makers choose the size, growth and breach limits. Attackers can break tagged

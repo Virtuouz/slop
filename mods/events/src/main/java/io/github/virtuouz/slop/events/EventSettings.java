@@ -10,9 +10,18 @@ record EventSettings(
         List<ResourceLocation> disabled,
         int maxMobs,
         int participation,
-        DirectorSettings director) {
+        DirectorSettings director,
+        boolean faces) {
     EventSettings(List<ResourceLocation> disabled, int maxMobs, int participation) {
         this(disabled, maxMobs, participation, DirectorSettings.DEFAULTS);
+    }
+
+    EventSettings(
+            List<ResourceLocation> disabled,
+            int maxMobs,
+            int participation,
+            DirectorSettings director) {
+        this(disabled, maxMobs, participation, director, true);
     }
 
     static final EventSettings DEFAULTS =
@@ -39,6 +48,11 @@ record EventSettings(
                                                     "director",
                                                     DirectorSettings.CODEC,
                                                     DEFAULTS.director())
-                                            .forGetter(EventSettings::director))
+                                            .forGetter(EventSettings::director),
+                                    Settings.setting(
+                                                    "borrow_player_skins",
+                                                    Codec.BOOL,
+                                                    DEFAULTS.faces())
+                                            .forGetter(EventSettings::faces))
                             .apply(i, EventSettings::new));
 }

@@ -1,0 +1,18 @@
+{
+  "quiet": true,
+  "director": { "kind": "small", "weight": 3, "pause_seconds": 9600 },
+  "conditions": {
+    "dimension": "minecraft:overworld",
+    "floor": "natural",
+    "home_blocks": 48
+  },
+  "radius": 48,
+  "phases": [
+    {
+      "name": "The Bell Under the Ground",
+      "ticks": 6000,
+      "actions": [{ "id": "slop_events:buried_bell", "look": "buried_bell_a", "health": 60, "damage": 9 }]
+    }
+  ],
+  "reward": "slop_events:encounter"
+}

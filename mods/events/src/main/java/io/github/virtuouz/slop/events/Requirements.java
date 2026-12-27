@@ -20,6 +20,7 @@ record Requirements(
         int maxY,
         String floor,
         int players,
+        int homeBlocks,
         int from,
         int to,
         int moon,
@@ -36,6 +37,7 @@ record Requirements(
                         "max_y",
                         "floor",
                         "players",
+                        "home_blocks",
                         "from",
                         "to",
                         "moon",
@@ -66,6 +68,7 @@ record Requirements(
                 f.number("max_y", min, 2048, 2048),
                 floor,
                 f.number("players", 1, 1000, 1),
+                f.number("home_blocks", 0, 64, 0),
                 f.number("from", 0, 23999, 0),
                 f.number("to", 0, 23999, 23999),
                 json.has("moon") ? f.number("moon", 0, 7, -1) : -1,
@@ -110,6 +113,8 @@ record Requirements(
                                         && pos.closerToCenterThan(p.position(), radius))
                         .count()
                 < players) return "Needs " + players + " players nearby";
+        // Last, as it looks at many blocks.
+        if (homeBlocks > 0 && Wild.homeNear(level, pos, homeBlocks)) return "Too close to a home";
         return null;
     }
 }

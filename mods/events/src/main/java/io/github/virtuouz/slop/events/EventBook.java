@@ -152,6 +152,15 @@ final class EventBook extends SavedData {
     boolean start(ResourceLocation id, ServerPlayer anchor) {
         if (blocked(id, anchor) != null) return false;
         lastFailures.remove(id);
+        // A big event sweeps small encounters aside instead of waiting for them.
+        var event = definitions.get(id);
+        if (event.big())
+            for (var run : List.copyOf(running.values()))
+                if (run.event.quiet()
+                        && run.level == anchor.serverLevel()
+                        && run.origin.closerThan(
+                                anchor.blockPosition(), event.radius() + run.event.radius()))
+                    stop(run, false);
         running.put(
                 id,
                 new EventRun(
@@ -228,7 +237,10 @@ final class EventBook extends SavedData {
                 player.sendSystemMessage(Component.literal(reason + " No reward."));
             SlopEvents.LOG.warn("Event {} at {}: {}", id, run.origin, reason);
         }
-        boolean success = result == EventRun.Result.COMPLETE && failure == null;
+        boolean success =
+                (result == EventRun.Result.COMPLETE || result == EventRun.Result.TOLD)
+                        && failure == null
+                        && !run.unearned();
         if (success && run.event.requireClear() && !run.waves.clear()) {
             success = false;
             for (var player : run.watching)

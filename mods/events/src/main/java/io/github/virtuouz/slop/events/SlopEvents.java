@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.events;
 
 import io.github.virtuouz.slop.core.api.config.ConfigFile;
 import io.github.virtuouz.slop.core.api.config.ConfigReload;
+import io.github.virtuouz.slop.core.api.event.EventActions;
 import io.github.virtuouz.slop.core.api.memory.Signals;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
@@ -29,6 +30,10 @@ public final class SlopEvents implements ModInitializer {
     public void onInitialize() {
         CONFIG = ConfigFile.register("slop_events", EventSettings.CODEC, EventSettings.DEFAULTS);
         Waves.register();
+        Figure.register();
+        EventActions.register(id("lantern_line"), LanternLine::read);
+        EventActions.register(id("buried_bell"), BuriedBell::read);
+        EventActions.register(id("borrowed_face"), BorrowedFace::read);
         ServerLifecycleEvents.SERVER_STARTED.register(EventBook::of);
         ServerLifecycleEvents.END_DATA_PACK_RELOAD.register((server, resources, success) -> {
             if (success) EventBook.of(server).reload();

@@ -99,6 +99,9 @@ import org.slf4j.LoggerFactory;
  * second player join the server, who stands still, and {@code helps <name> <ticks>} has them hold
  * the use key on the player. {@code shoots <name>} has them attack with a wand of Slop Magic.
  *
+ * <p>{@code land <seed>} opens a new world of the usual kind with structures. {@code go}, {@code
+ * look} and {@code let go} are those of {@link Guide}.
+ *
  * <p>{@code biome <id> [name]} takes the pictures of {@link BiomeShots}. Use {@code biome_client
  * off} or {@code biome_client on} before the step to compare the same land. A script with it opens
  * a new world of the usual kind instead of a flat one. {@code packs <id,id>} switches data packs on
@@ -148,6 +151,7 @@ public final class BossShots implements ClientModInitializer {
         ClientTickEvents.END_CLIENT_TICK.register(this::tick);
         WorldRenderEvents.END.register(context -> {
             frame();
+            Guide.frame(Minecraft.getInstance());
             Hand.frame(Minecraft.getInstance());
         });
     }
@@ -177,6 +181,7 @@ public final class BossShots implements ClientModInitializer {
         Film.tick();
         Keys.tick();
         Hand.tick();
+        Guide.tick(game);
         for (int id : others) {
             if (game.level.getEntity(id) instanceof RemotePlayer other) {
                 move(other);
@@ -222,12 +227,13 @@ public final class BossShots implements ClientModInitializer {
     }
 
     private void run(Minecraft game, MinecraftServer server, String line) {
-        if (line.startsWith("packs ")) {
+        if (line.startsWith("packs ") || line.startsWith("land ")) {
             return; // read before the world is made
         }
         if (Film.run(game, line)
                 || Keys.run(game, line)
                 || Hand.run(game, line)
+                || Guide.run(line)
                 || BiomeShots.run(game, server, line)) {
             return;
         }
@@ -659,7 +665,8 @@ public final class BossShots implements ClientModInitializer {
         GameRules rules = new GameRules();
         rules.getRule(GameRules.RULE_DOMOBSPAWNING).set(false, null);
         rules.getRule(GameRules.RULE_DAYLIGHT).set(false, null);
-        boolean biomes = !asked("biome").isEmpty();
+        boolean land = !asked("land").isEmpty();
+        boolean biomes = land || !asked("biome").isEmpty();
         if (biomes) {
             rules.getRule(GameRules.RULE_WEATHER_CYCLE).set(false, null);
         }
@@ -677,7 +684,8 @@ public final class BossShots implements ClientModInitializer {
                                 biomes || !asked("packs").isEmpty()
                                         ? packs(game, world)
                                         : WorldDataConfiguration.DEFAULT),
-                        new WorldOptions(1, false, false),
+                        new WorldOptions(
+                                land ? Long.parseLong(asked("land").getFirst()) : 1, land, false),
                         registries ->
                                 registries
                                         .registryOrThrow(Registries.WORLD_PRESET)

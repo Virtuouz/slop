@@ -1,0 +1,21 @@
+{
+  "quiet": true,
+  "director": { "kind": "small", "weight": 3, "pause_seconds": 10800 },
+  "conditions": {
+    "dimension": "minecraft:overworld",
+    "min_y": 55,
+    "from": 17000,
+    "to": 20500,
+    "floor": "natural",
+    "home_blocks": 48
+  },
+  "radius": 96,
+  "phases": [
+    {
+      "name": "The Lantern Line",
+      "ticks": 9000,
+      "actions": [{ "id": "slop_events:lantern_line", "look": "lantern_bearer_a", "bearers": 7, "gap": 4 }]
+    }
+  ],
+  "reward": "slop_events:encounter"
+}

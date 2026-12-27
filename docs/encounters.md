@@ -1,0 +1,121 @@
+# Small encounters
+
+Agreed for the first round (#226): the Lantern Line, the Bell Under the Ground and the Borrowed Face.
+The Second Campfire comes once Slop Graves is there. This page says what an encounter is, how the
+three work, and which numbers are proposals.
+
+## What an encounter is
+
+An encounter is an ordinary event file of [Slop Events](../mods/events/README.md) with one phase and
+one action. The file says when it may begin, how rare it is, how strong it is and which look it uses.
+The action, in code, tells the story and decides when it is over.
+
+```json
+{
+  "quiet": true,
+  "director": { "kind": "small", "weight": 3, "pause_seconds": 9600 },
+  "conditions": { "dimension": "minecraft:overworld", "floor": "natural", "home_blocks": 48 },
+  "radius": 48,
+  "phases": [{ "name": "The Bell Under the Ground", "ticks": 6000,
+    "actions": [{ "id": "slop_events:buried_bell", "look": "buried_bell_a", "health": 60, "damage": 9 }] }],
+  "reward": "slop_events:encounter"
+}
+```
+
+The engine got four small additions for this and keeps its shape:
+
+| Addition | What for |
+|---|---|
+| `quiet` in an event | No lines in chat. Players find out by what they see and hear |
+| `home_blocks` in the conditions | Refuses to begin if somebody online sleeps within so many blocks, or players have built there |
+| An encounter ends itself, and names who has earned the bag | Being near is worth nothing |
+| The middle of an encounter can move | The lanterns cross the land, and those who follow stay in the event |
+
+**Begins.** The director draws it like any small event. A command can start it too.
+
+**Is noticed first.** By lights from afar, a bell below, or somebody waving. Nothing is hurt before that.
+
+**Can be left alone.** Each has a way that takes nothing but patience, and each ends when everybody has gone.
+
+**Never** inside or beside a home, and never beside a boss: each encounter looks around every two
+seconds and is gone if a boss is within 96 blocks or its figures come within 24 blocks of a home. A big
+event that begins sweeps it aside.
+
+**Leaves nothing.** The figures belong to the run. They are never saved, can't change dimension, drop
+nothing and are removed with it. After a restart an encounter is over instead of going on. The only
+thing the world keeps is a bag that was earned.
+
+**Figures** have no entity type of their own, because Slop Events may run on a server whose players
+don't have it. The server moves a mob of its own that the game knows as a husk, and tells players
+with the mod which look and state it has. Others see a husk with a lantern, a bell or a player's head.
+Models are files in `assets/slop_events/figure`, drawn by `mods/events/art/scripts/figures.mjs`.
+
+## The three
+
+### The Lantern Line
+
+Late at night, seven lights come out of the dark, one after the other, and cross 22 blocks away.
+They make no sound. Their place number five is empty. They come where the land lets most of them be
+seen, in front of the player if it can. If hills or woods hide more than half, they don't come.
+
+- **Join.** Whoever steps into the empty place gets a small light that shows it. The line now goes at
+  the walker's pace, up to almost a normal walk. Three seconds out of place and the light goes out;
+  one can step back in.
+- **The end of the way.** They go to the nearest place of the POI engine 120 to 600 blocks away. Without
+  one it is a ruined portal, a temple, a hut, an igloo, a wreck or trail ruins. They bow, and
+  the lights go out from the back to the front. If they know no place, they stop at dawn.
+  Everyone who went along within 14 blocks for half a minute while the place was taken gets a bag.
+- **Strike one.** All lights go out in the same moment. For four seconds they stand in the dark and look
+  at whoever struck. Then nobody is there. They can't be hurt, and they don't hurt.
+- **Leave them.** They go on and are gone at 72 blocks.
+- **Several players** all see the same line. There is one empty place. The others can walk beside it.
+
+### The Bell Under the Ground
+
+Every four and a half seconds a dull bell sounds from below, from where it really is, and the earth
+trembles there. It hears running and jumping, and knocks back from below so that one can find that out.
+
+- **Run or jump,** and with each stroke it is a step nearer. At the fourth it comes up where it last
+  heard somebody. The ground shakes in a ring there for 1.7 seconds first.
+- **Walk,** and it neither comes nor goes. After fourteen strokes it loses interest.
+- **Stand still for three strokes** and it moves on.
+- **Above the ground** it is as blind as below. It strikes where it last heard somebody run, jump or
+  hit it, 0.9 seconds after raising its arms. Then its hands are stuck for 1.7 seconds. Hit, *walk*
+  aside, hit again. Ten seconds of silence, or running away, and it digs itself in.
+- **Several players** all hear it. It follows whoever was loud last.
+
+### The Borrowed Face
+
+By day somebody stands 30 to 41 blocks away and waves until they are looked at. No name is over their head.
+
+- **Whose face.** Somebody else who is online. Alone in a world, the player's own.
+  `borrow_player_skins: false` turns that off for a server, `/borrowed_face keep` for one player.
+  If nobody lends a face, it wears one of the game's own skins. All players see the same one.
+- **It copies** steps, jumps, sneaking, looks and blows of the player it waved at, mirrored and 0.8 seconds
+  late, and keeps 11 blocks away.
+- **Block or roll,** and when its turn comes it can't. It freezes, the skin slides down, and for
+  2.3 seconds it can be hit freely. Hitting it or getting hold of it does the same.
+- **Bare,** it only knows how to throw itself at them: 0.85 seconds of crouching, the last quarter
+  without turning, then a leap. Step aside, or block it, and it staggers for 2.5 seconds. It gives up if
+  it can't get at anybody for a quarter of a minute.
+- **Leave it.** Turn away for ten seconds, or go, and it isn't there any more.
+
+## Numbers (proposals)
+
+| | Lantern Line | Bell | Borrowed Face |
+|---|---|---|---|
+| Rests after it was drawn | 3 h played | 2 h 40 | 4 h |
+| Weight | 3 | 3 | 2 |
+| Time of day | about 23:00 to 2:30 | any | sunrise to sunset |
+| Health | can't be hurt | 60 | 45 |
+| A hit | none | 9 | 8 |
+
+Calculated with the director's defaults (a small date every 1½ days on average) for a player who spends
+30 to 60 % of the time at home: one encounter in 1½ to 2¼ hours of play. The Bell every 3 to 4 hours, the
+Face every 5 to 6, the Line every 7 to 10, and never for those who sleep through every night. The director
+itself is off until a server turns it on.
+
+## The Second Campfire, later
+
+It fits the same frame: an action that puts up a camp out of figures and asks Slop Graves through
+the core what popped from the last grave. What it still needs is that question in the core's API.

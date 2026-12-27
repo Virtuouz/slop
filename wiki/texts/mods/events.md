@@ -25,6 +25,11 @@ Watch the other sides of the house. After a minute out of reach a stranded attac
 
 To earn the siege reward, defeat every attacker before time runs out. Otherwise they draw off without a reward or penalty. Packs can choose to reward holding out instead.
 
+### Small encounters
+Out in the wild, three things can cross your way: the Lantern Line, the Bell Under the Ground and the Borrowed Face. Chat says nothing about them. You see or hear them first, and you can leave each of them alone. None comes near a home, beside a boss or during a big event. They are drafts, and they only come by themselves if the server has switched the director on.
+
+If you don't want the Borrowed Face to wear your skin, use `/borrowed_face keep`. `/borrowed_face lend` allows it again.
+
 ### Leaving
 Walk away or change dimension and the effects fade. When the last living player steps away or dies, the clock pauses. A warning tells you how long you have to get back. Creatures stay. If time runs out or everyone logs out, the event ends without rewards. After a server restart, it waits for someone to return before continuing.
 

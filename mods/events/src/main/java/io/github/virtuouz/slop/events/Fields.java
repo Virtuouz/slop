@@ -33,6 +33,14 @@ record Fields(JsonObject json) {
         return json.has(key) ? id(key) : null;
     }
 
+    boolean flag(String key) {
+        var value = json.get(key);
+        if (value == null) return false;
+        if (value.isJsonPrimitive() && value.getAsJsonPrimitive().isBoolean())
+            return value.getAsBoolean();
+        throw new IllegalArgumentException("Expected true or false for " + key);
+    }
+
     int number(String key, int min, int max, int fallback) {
         if (!json.has(key) && fallback >= min && fallback <= max) return fallback;
         var value = json.get(key);
