@@ -1,0 +1,250 @@
+{
+  "name": "Paired daggers",
+  "status": "today",
+  "today": "pair:dagger+dagger",
+  "two_handed": false,
+  "speed": 2.0,
+  "swings": 5,
+  "ticks": 50,
+  "damage": 5.75,
+  "count": "trr ..... trr ..... TRR",
+  "pair": [
+    "dagger",
+    "dagger"
+  ],
+  "reach_today": [2.5, 2.8],
+  "phrase": [
+    {
+      "name": "Right in",
+      "move": "thrust",
+      "tap": 1,
+      "hand": "main",
+      "start": 0,
+      "hit": 4,
+      "end": 5.5,
+      "damage": 0.805,
+      "tip": 1.4,
+      "step": { "distance": 0.3, "foot": "right", "from": 0, "to": 3 },
+      "weight": "front foot, chest over it",
+      "leads": "right shoulder forward",
+      "how": "Right stab at the ribs.",
+      "next": "Pulling it out is what pushes the left one in."
+    },
+    {
+      "name": "Left in",
+      "move": "thrust",
+      "tap": 1,
+      "hand": "off",
+      "start": 5.5,
+      "hit": 7,
+      "end": 14,
+      "damage": 0.805,
+      "tip": 1.35,
+      "step": { "distance": 0, "foot": "right" },
+      "weight": "same foot",
+      "leads": "left shoulder forward",
+      "how": "Left stab through the same place, three ticks later.",
+      "next": "Both elbows home, feet close up."
+    },
+    {
+      "name": "Left slash",
+      "move": "level_cut",
+      "tap": 2,
+      "hand": "off",
+      "start": 14,
+      "hit": 18,
+      "end": 19.5,
+      "damage": 0.92,
+      "tip": 1.25,
+      "step": { "distance": 0.3, "foot": "left", "from": 14, "to": 17 },
+      "weight": "left foot",
+      "leads": "left elbow",
+      "how": "Left blade across to the right.",
+      "next": "The right one is already cocked over it."
+    },
+    {
+      "name": "Right slash",
+      "move": "level_cut",
+      "tap": 2,
+      "hand": "main",
+      "start": 19.5,
+      "hit": 21,
+      "end": 30,
+      "damage": 0.92,
+      "tip": 1.25,
+      "step": { "distance": 0, "foot": "left" },
+      "weight": "same foot, hips turning back",
+      "leads": "right shoulder",
+      "how": "Right blade across to the left.",
+      "next": "The arms cross at the chest and coil: head down, back round."
+    },
+    {
+      "name": "Leap, right point",
+      "move": "thrust",
+      "tap": 3,
+      "hand": "main",
+      "start": 30,
+      "hit": 36,
+      "end": 37,
+      "damage": 1.15,
+      "tip": 1.4,
+      "step": { "distance": 0.9, "foot": "both", "from": 32, "to": 35 },
+      "weight": "both feet leave the ground a hand high and land together",
+      "leads": "both legs",
+      "how": "Right point.",
+      "next": "No link: the second follows inside it."
+    },
+    {
+      "name": "Leap, left point",
+      "move": "thrust",
+      "tap": 3,
+      "hand": "off",
+      "start": 37,
+      "hit": 38,
+      "end": 50,
+      "damage": 1.15,
+      "tip": 1.4,
+      "step": { "distance": 0, "foot": "both" },
+      "weight": "deep over both knees",
+      "leads": "back closes",
+      "how": "Left point, two ticks later.",
+      "next": "Both tear out to the sides and come home to the cheeks."
+    }
+  ],
+  "path": {
+    "main": [
+      [0, 45, -28, 0.6],
+      [1.2, 46, -30, 0.58],
+      [4, 0, 0, 1.4],
+      [5.5, 8, -4, 0.95],
+      [9, 38, -24, 0.6],
+      [14, 66, 14, 0.72],
+      [18.8, 48, 48, 0.78],
+      [21, 0, 5, 1.25],
+      [22.4, -45, -14, 1.0],
+      [27, -30, -10, 0.6],
+      [33.2, 30, 8, 0.6],
+      [36, 0, 0, 1.4],
+      [38, 18, 0, 0.95],
+      [43, 60, -10, 0.7],
+      [50, 45, -28, 0.6]
+    ],
+    "off": [
+      [0, -30, 22, 0.62],
+      [4.6, -42, -22, 0.58],
+      [7, 0, 4, 1.35],
+      [9, -8, 0, 0.85],
+      [13, -52, 24, 0.65],
+      [15.7, -60, 30, 0.72],
+      [18, 0, 5, 1.25],
+      [19.4, 42, -10, 1.0],
+      [24, 18, 18, 0.62],
+      [30, -42, 34, 0.6],
+      [35.5, -24, -8, 0.55],
+      [38, 0, -4, 1.4],
+      [40, -18, 0, 0.95],
+      [44, -60, 10, 0.7],
+      [50, -30, 22, 0.62]
+    ]
+  },
+  "steer": {
+    "forward": 0.9,
+    "back": 1.0,
+    "left": 0.8,
+    "right": 0.8
+  },
+  "heavy": {
+    "name": "Crossed over the head",
+    "swings": 1.4,
+    "ticks": 14,
+    "hit": 3,
+    "damage": 1.84,
+    "stagger": 9,
+    "tip": 1.35,
+    "step": { "distance": 0.7, "foot": "both", "from": 0, "to": 2 },
+    "how": "Held: both points up behind the head, fists crossed. Let go: both fall and part, one tick between them.",
+    "path": [
+      [0, 25, 100, 0.75],
+      [1, 28, 102, 0.8],
+      [3, 0, -2, 1.35],
+      [4.3, -30, -35, 1.0],
+      [8, 10, -35, 0.6],
+      [14, 45, -28, 0.6]
+    ],
+    "second_hit": 4
+  },
+  "ways_in": {
+    "sprint": {
+      "name": "Two points on the run",
+      "instead_of_tap": 1,
+      "hand": "main",
+      "ticks": 14,
+      "hit": 4,
+      "damage": 1.61,
+      "tip": 1.45,
+      "step": { "distance": 1.1, "foot": "left", "from": 0, "to": 3 },
+      "how": "Arms trail, then both shoot out, right just ahead.",
+      "path": [
+        [0, 30, -10, 0.6],
+        [1.6, 27, -10, 0.63],
+        [4, 0, 0, 1.45],
+        [6, 20, 3, 1.04],
+        [14, 66, 14, 0.72]
+      ]
+    },
+    "jump": {
+      "name": "Pounce",
+      "instead_of_tap": 3,
+      "hand": "main",
+      "ticks": 20,
+      "hit": 6,
+      "damage": 2.3,
+      "tip": 1.35,
+      "step": { "distance": 0.3, "foot": "both", "from": 2, "to": 5 },
+      "how": "Both points above. Land on the ball of both feet, points first.",
+      "path": [
+        [0, 20, 95, 0.7],
+        [3.5, 18, 95, 0.73],
+        [6, 0, -8, 1.35],
+        [8, 14, -10, 0.97],
+        [20, 45, -28, 0.6]
+      ]
+    },
+    "roll": {
+      "name": "Shears",
+      "instead_of_tap": 2,
+      "hand": "off",
+      "ticks": 16,
+      "hit": 4,
+      "damage": 1.84,
+      "tip": 1.25,
+      "step": { "distance": 0.4, "foot": "left", "from": 0, "to": 3 },
+      "how": "Out of the crouch with the arms crossed; they open.",
+      "path": [
+        [0, -70, -25, 0.7],
+        [1.6, -73, -25, 0.73],
+        [4, 0, -3, 1.25],
+        [6, 75, 17, 1.1],
+        [16, -42, 34, 0.6]
+      ]
+    },
+    "perfect_block": {
+      "name": "One holds, one bites",
+      "instead_of_tap": 2,
+      "hand": "off",
+      "ticks": 16,
+      "hit": 3,
+      "damage": 1.84,
+      "tip": 1.4,
+      "step": { "distance": 0.4, "foot": "left", "from": 0, "to": 2 },
+      "how": "The right blade holds the weapon off, the left goes in under it.",
+      "path": [
+        [0, -35, 15, 0.65],
+        [1.2, -32, 15, 0.68],
+        [3, 0, 0, 1.4],
+        [5, -13, 7, 1.01],
+        [16, -42, 34, 0.6]
+      ]
+    }
+  }
+}

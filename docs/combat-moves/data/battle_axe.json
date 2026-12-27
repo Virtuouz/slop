@@ -1,0 +1,196 @@
+{
+  "name": "Battle axe (two hands)",
+  "status": "proposed",
+  "today": null,
+  "two_handed": true,
+  "speed": 1.0,
+  "swings": 2.8,
+  "ticks": 56,
+  "damage": 2.8,
+  "count": "ONE ........ two-three-four",
+  "phrase": [
+    {
+      "name": "Falling cut",
+      "move": "falling_cut",
+      "tap": 1,
+      "hand": "main",
+      "start": 0,
+      "hit": 6,
+      "end": 21,
+      "damage": 0.95,
+      "tip": 2.1,
+      "step": { "distance": 0.7, "foot": "right", "from": 2, "to": 5 },
+      "weight": "passes onto the right foot",
+      "leads": "right hip under the falling head",
+      "how": "High right to low left.",
+      "next": "It runs past the leg, up behind, and once round over the head. The front hand slides up to steer the ring."
+    },
+    {
+      "name": "Cut out of the ring",
+      "move": "level_cut",
+      "tap": 2,
+      "hand": "main",
+      "start": 21,
+      "hit": 27,
+      "end": 31,
+      "damage": 0.55,
+      "tip": 2.1,
+      "step": { "distance": 0.6, "foot": "left", "from": 23, "to": 26 },
+      "weight": "the left foot steps under the ring",
+      "leads": "hips ahead of the axe by a quarter turn",
+      "how": "Level, right to left again: the ring has not changed its sense.",
+      "next": "The hips are already sitting back when the blade reaches the left."
+    },
+    {
+      "name": "Tear back",
+      "move": "rising_cut",
+      "tap": 3,
+      "hand": "main",
+      "start": 31,
+      "hit": 35,
+      "end": 39,
+      "damage": 0.42,
+      "tip": 2.05,
+      "step": { "distance": 0.2, "foot": "left", "from": 31, "to": 34 },
+      "edge": "hook",
+      "weight": "on the back foot, front foot drawn in",
+      "leads": "back and rear elbow",
+      "how": "Along the same line, hook ahead, rising. The axe is not turned over.",
+      "next": "Runs up over the right shoulder. The front foot is free for the last step."
+    },
+    {
+      "name": "Stamp cut",
+      "move": "falling_cut",
+      "tap": 4,
+      "hand": "main",
+      "start": 39,
+      "hit": 43,
+      "end": 56,
+      "damage": 0.88,
+      "tip": 2.1,
+      "step": { "distance": 0.8, "foot": "right", "from": 39, "to": 42 },
+      "weight": "a wide stamp, both knees deep",
+      "leads": "right hip and shoulder as one",
+      "how": "Falling again, on the line of the tear.",
+      "next": "A slow round over the left shoulder brings it home."
+    }
+  ],
+  "path": {
+    "main": [
+      [0, 100, 72, 1.45],
+      [3, 120, 55, 1.6],
+      [6, 0, 0, 2.1],
+      [8, -80, -32, 1.85],
+      [12, -135, 12, 1.6],
+      [17, -190, 50, 1.5],
+      [21.5, -232, 32, 1.6],
+      [24.2, -256, 12, 1.75],
+      [27, -360, 0, 2.1],
+      [28.8, -430, -10, 1.95],
+      [31.3, -446, -20, 1.75],
+      [35, -360, 8, 2.05],
+      [36.6, -295, 36, 1.8],
+      [39.6, -262, 62, 1.6],
+      [43, -360, 0, 2.1],
+      [45, -428, -36, 1.85],
+      [49, -458, 2, 1.55],
+      [53, -446, 72, 1.4],
+      [56, -440, 108, 1.45]
+    ]
+  },
+  "heavy": {
+    "name": "Ring and fall",
+    "swings": 1.7,
+    "ticks": 34,
+    "hit": 7,
+    "damage": 1.9,
+    "stagger": 20,
+    "tip": 2.15,
+    "step": { "distance": 0.9, "foot": "right", "from": 3, "to": 6 },
+    "how": "Held: axe over the head, edge back. Let go: one full ring over the head, then the falling cut out of it.",
+    "path": [
+      [0, 40, 80, 1.5],
+      [2, -60, 68, 1.5],
+      [4.3, -250, 45, 1.7],
+      [7, -360, -3, 2.15],
+      [9, -440, -34, 1.9],
+      [14, -475, 5, 1.55],
+      [22, -455, 75, 1.4],
+      [34, -440, 108, 1.45]
+    ]
+  },
+  "ways_in": {
+    "sprint": {
+      "name": "Long low cut",
+      "instead_of_tap": 1,
+      "hand": "main",
+      "ticks": 21,
+      "hit": 6,
+      "damage": 0.95,
+      "tip": 2.1,
+      "step": { "distance": 1.1, "foot": "left", "from": 1, "to": 5 },
+      "how": "Axe trailing behind. Plant left, the head overtakes the body.",
+      "path": [
+        [0, 140, -20, 1.6],
+        [3.5, 146, -20, 1.68],
+        [6, 0, -3, 2.1],
+        [8, -75, 16, 1.85],
+        [21, -227, 34, 1.588888888888889]
+      ]
+    },
+    "jump": {
+      "name": "Splitting cut",
+      "instead_of_tap": 4,
+      "hand": "main",
+      "ticks": 17,
+      "hit": 4,
+      "damage": 0.88,
+      "tip": 2.1,
+      "step": { "distance": 0.2, "foot": "both", "from": 0, "to": 3 },
+      "how": "Straight down behind both knees. It ends the phrase.",
+      "path": [
+        [0, 10, 125, 1.5],
+        [1.6, 10, 125, 1.58],
+        [4, 0, -8, 2.1],
+        [6, -6, -38, 1.78],
+        [17, 100, 72, 1.45]
+      ]
+    },
+    "roll": {
+      "name": "Tear from the ground",
+      "instead_of_tap": 3,
+      "hand": "main",
+      "ticks": 8,
+      "hit": 4,
+      "damage": 0.42,
+      "tip": 2.05,
+      "step": { "distance": 0.3, "foot": "left", "from": 0, "to": 3 },
+      "how": "Hook low, stand up, pull it through. The stamp cut follows.",
+      "path": [
+        [0, -110, -40, 1.4],
+        [1.6, -114, -40, 1.47],
+        [4, 0, -2, 2.05],
+        [6, 75, 31, 1.8],
+        [8, 91, 57, 1.6400000000000001]
+      ]
+    },
+    "perfect_block": {
+      "name": "Hook it down",
+      "instead_of_tap": 3,
+      "hand": "main",
+      "ticks": 8,
+      "hit": 4,
+      "damage": 0.42,
+      "tip": 2.05,
+      "step": { "distance": 0.3, "foot": "left", "from": 0, "to": 3 },
+      "how": "The hook drags the weapon aside and runs on up over the right shoulder. The stamp cut comes down after it.",
+      "path": [
+        [0, -60, 60, 1.3],
+        [1.6, -62, 60, 1.37],
+        [4, 0, 0, 2.05],
+        [6, 75, 15, 1.8],
+        [8, 91, 57, 1.6400000000000001]
+      ]
+    }
+  }
+}

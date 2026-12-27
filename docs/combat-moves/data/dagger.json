@@ -1,0 +1,199 @@
+{
+  "name": "Dagger",
+  "status": "today",
+  "today": "mods/combat/src/main/resources/data/slop_combat/slop_combat/moveset/dagger.json",
+  "two_handed": false,
+  "speed": 2.0,
+  "swings": 4.0,
+  "ticks": 40,
+  "damage": 4.0,
+  "count": "one-two-three ...... STAB",
+  "reach_today": [2.5, 2.8],
+  "phrase": [
+    {
+      "name": "Slash",
+      "move": "falling_cut",
+      "tap": 1,
+      "hand": "main",
+      "start": 0,
+      "hit": 3,
+      "end": 7,
+      "damage": 0.65,
+      "tip": 1.15,
+      "step": { "distance": 0.6, "foot": "right", "from": 0, "to": 2 },
+      "weight": "light on both feet, knees bent",
+      "leads": "shoulders against hips",
+      "how": "Short falling slash, elbow in front.",
+      "next": "The fist turns over a still elbow, the point makes a small drop."
+    },
+    {
+      "name": "Back slash",
+      "move": "rising_cut",
+      "tap": 1,
+      "hand": "main",
+      "start": 7,
+      "hit": 10,
+      "end": 14,
+      "damage": 0.75,
+      "tip": 1.15,
+      "step": { "distance": 0.2, "foot": "left", "from": 7, "to": 9 },
+      "weight": "gathered on the right foot",
+      "leads": "right shoulder opens",
+      "how": "Rising flick from left to right, up to the cheek.",
+      "next": "The fist is up at the cheek: it only has to drop."
+    },
+    {
+      "name": "Drop slash",
+      "move": "straight_down",
+      "tap": 2,
+      "hand": "main",
+      "start": 14,
+      "hit": 17,
+      "end": 27,
+      "damage": 1.1,
+      "tip": 1.15,
+      "step": { "distance": 0.2, "foot": "right", "from": 14, "to": 16 },
+      "weight": "sinks onto the front knee",
+      "leads": "right shoulder rolls over",
+      "how": "Steep slash from the cheek down.",
+      "next": "The hand falls to the right hip and stays low there while the feet close up. The empty hand comes forward and hides it."
+    },
+    {
+      "name": "Stab from the hip",
+      "move": "thrust",
+      "tap": 3,
+      "hand": "main",
+      "start": 27,
+      "hit": 31,
+      "end": 40,
+      "damage": 1.5,
+      "tip": 1.5,
+      "step": { "distance": 0.9, "foot": "right", "from": 27, "to": 30 },
+      "weight": "a full lunge over the front knee",
+      "leads": "back foot, hip, then the arm",
+      "how": "Low, straight, a little upward, under the ribs.",
+      "next": "Out again faster than it went in. The free hand takes its place in front."
+    }
+  ],
+  "path": {
+    "main": [
+      [0, 55, 32, 0.75],
+      [0.7, 60, 30, 0.8],
+      [3, 0, 0, 1.15],
+      [4.2, -42, -14, 1.0],
+      [7, -55, 8, 0.8],
+      [8.2, -50, 10, 0.85],
+      [10, 0, 8, 1.15],
+      [11.2, 38, 24, 1.0],
+      [14, 40, 62, 0.75],
+      [15, 38, 66, 0.8],
+      [17, 0, 0, 1.15],
+      [18.4, 16, -42, 0.85],
+      [21, 70, -58, 0.72],
+      [27.8, 40, -34, 0.55],
+      [31, 0, -2, 1.5],
+      [32.5, 8, -4, 1.0],
+      [35, 36, -6, 0.7],
+      [40, 55, 32, 0.75]
+    ]
+  },
+  "steer": {
+    "forward": 0.9,
+    "back": 0.9,
+    "left": 0.8,
+    "right": 0.8
+  },
+  "heavy": {
+    "name": "Both fists on the knife",
+    "swings": 1.4,
+    "ticks": 14,
+    "hit": 3,
+    "damage": 1.6,
+    "stagger": 9,
+    "tip": 1.35,
+    "step": { "distance": 0.8, "foot": "right", "from": 0, "to": 2 },
+    "how": "Held: free hand closes over the grip fist, both above the brow. Let go: step in deep and fold over the knife. Then the fists part again.",
+    "path": [
+      [0, 12, 110, 0.8],
+      [1, 10, 115, 0.85],
+      [3, 0, -2, 1.35],
+      [4.2, -3, -38, 1.0],
+      [8, 25, -35, 0.7],
+      [14, 55, 32, 0.75]
+    ]
+  },
+  "ways_in": {
+    "sprint": {
+      "name": "Running stab",
+      "instead_of_tap": 1,
+      "hand": "main",
+      "ticks": 14,
+      "hit": 4,
+      "damage": 1.4,
+      "tip": 1.5,
+      "step": { "distance": 1.1, "foot": "left", "from": 0, "to": 3 },
+      "how": "Lean in, plant the left foot outside, the arm shoots out of the run. Then on to the drop slash.",
+      "path": [
+        [0, 40, -10, 0.6],
+        [1.6, 36, -10, 0.63],
+        [4, 0, 0, 1.5],
+        [6, 12, 12, 1.08],
+        [14, 40, 62, 0.75]
+      ]
+    },
+    "jump": {
+      "name": "Stab from above",
+      "instead_of_tap": 2,
+      "hand": "main",
+      "ticks": 13,
+      "hit": 3,
+      "damage": 1.1,
+      "tip": 1.2,
+      "step": { "distance": 0.2, "foot": "both", "from": 0, "to": 2 },
+      "how": "One knee lifts, fist high, the whole small weight comes down behind the point.",
+      "path": [
+        [0, 12, 105, 0.8],
+        [1.2, 12, 105, 0.84],
+        [3, 0, -8, 1.2],
+        [5, -6, -38, 1.02],
+        [13, 44, -37, 0.5700000000000001]
+      ]
+    },
+    "roll": {
+      "name": "Up from the floor",
+      "instead_of_tap": 2,
+      "hand": "main",
+      "ticks": 13,
+      "hit": 3,
+      "damage": 1.1,
+      "tip": 1.3,
+      "step": { "distance": 0.4, "foot": "right", "from": 0, "to": 2 },
+      "how": "Spring off the rear leg with the point first. The stab from the hip follows.",
+      "path": [
+        [0, 25, -60, 0.6],
+        [1.2, 22, -60, 0.63],
+        [3, 0, -5, 1.3],
+        [5, 13, -10, 0.94],
+        [13, 44, -37, 0.5700000000000001]
+      ]
+    },
+    "perfect_block": {
+      "name": "Hand aside, point in",
+      "instead_of_tap": 3,
+      "hand": "main",
+      "ticks": 13,
+      "hit": 3,
+      "damage": 1.5,
+      "tip": 1.5,
+      "step": { "distance": 0.6, "foot": "left", "from": 0, "to": 2 },
+      "how": "The free hand brushes the weapon away, in the same time the stab goes in.",
+      "path": [
+        [0, 45, -30, 0.55],
+        [1.2, 40, -30, 0.58],
+        [3, 0, 0, 1.5],
+        [5, 16, 6, 1.08],
+        [13, 55, 32, 0.75]
+      ]
+    }
+  }
+}
