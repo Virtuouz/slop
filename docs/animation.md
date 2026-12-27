@@ -2,7 +2,7 @@
 
 A boss should move grandly and like nobody else. This page has the rules, the example we measure by, the
 tool that films a move in the real game, and how to work on one. What every move looks like today is in
-[animation-table.md](animation-table.md).
+[animation-table.md](animation-table.md). The player's own blows have a [bar of their own](combat-bar.md).
 
 ## The example: Morwenna's dance
 
