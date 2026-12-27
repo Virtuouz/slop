@@ -82,7 +82,7 @@ So chance takes nothing from the tiers: occupations come out of the ordinary mob
 Two small classes in `api.mob`. Without the mods behind them they answer "none".
 
 ```java
-Occupations.give(mob, id);      // false if it can't have it, or without Slop Occupations
+Occupations.give(mob, id);      // whether it has it now; never without Slop Occupations
 Occupations.of(mob);            // Optional<ResourceLocation>
 Occupations.CHANGED.register((mob, before, now) -> ...);
 

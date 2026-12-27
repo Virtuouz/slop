@@ -3,6 +3,8 @@ package io.github.virtuouz.slop.mobaffixes.mob;
 import io.github.virtuouz.slop.core.api.biome.BiomeLife;
 import io.github.virtuouz.slop.core.api.combat.Called;
 import io.github.virtuouz.slop.core.api.fortune.Fortune;
+import io.github.virtuouz.slop.core.api.mob.Mobs;
+import io.github.virtuouz.slop.core.api.mob.Occupations;
 import io.github.virtuouz.slop.mobaffixes.Parts;
 import io.github.virtuouz.slop.mobaffixes.SlopMobAffixes;
 import io.github.virtuouz.slop.mobaffixes.behavior.Behaviors;
@@ -57,6 +59,7 @@ public final class AffixedMobs {
                                 1,
                                 tier -> factors.applyAsDouble(tier.getSerializedName()))
                         .getSerializedName());
+        Mobs.provideTiers(mob -> mob.hasAttached(PENDING) || get(mob).tier() != Tier.NONE);
         ServerLivingEntityEvents.MOB_CONVERSION.register(
                 (previous, converted, keepEquipment) -> convert(previous, converted));
         ServerEntityEvents.ENTITY_LOAD.register((entity, level) -> {
@@ -104,8 +107,9 @@ public final class AffixedMobs {
         if (mob.hasAttached(AFFIXES) || mob.hasAttached(PENDING) || !isEligible(mob)) {
             return;
         }
-        if (!config.enabled()) {
-            // Remembered, so turning the mod back on doesn't change mobs that already exist.
+        if (!config.enabled() || Occupations.of(mob).isPresent()) {
+            // Remembered, so turning the mod back on doesn't change mobs that already exist, and
+            // a guard that turns into another mob doesn't roll then.
             mob.setAttached(AFFIXES, MobAffixes.NONE);
             return;
         }
@@ -116,7 +120,10 @@ public final class AffixedMobs {
 
     /** Rolls for a mob that isn't in the world yet, unless it was already given something. */
     public static void rollIfNew(Mob mob, boolean summoned) {
-        if (!mob.hasAttached(AFFIXES) && !mob.hasAttached(PENDING) && isEligible(mob)) {
+        if (!mob.hasAttached(AFFIXES)
+                && !mob.hasAttached(PENDING)
+                && isEligible(mob)
+                && Occupations.of(mob).isEmpty()) {
             roll(mob, summoned);
         }
     }

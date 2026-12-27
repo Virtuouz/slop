@@ -1,5 +1,8 @@
 # Unreleased
 
+- New in 0.51.0, `Occupations` (`api.mob`) gives a mob an occupation such as a guard, asks for it and tells of changes.
+  `Mobs` says whether a mob has a tier, and how a new one came into the world. Without a mod that knows occupations or
+  tiers nobody has any.
 - New in 0.50.0:
   - Effects go by `HitShare`: small blows set off together what one whole swing does. An action of another mod
     multiplies what adds up by the new `EffectContext.share()`. For whole swings nothing changes.

@@ -1,0 +1,15 @@
+{
+  "mobs": ["minecraft:pillager", "minecraft:vindicator", "minecraft:piglin"],
+  "weight": 10,
+  "kit": {
+    "mainhand": ["slop_occupations:sword", "slop_occupations:axe"],
+    "head": ["slop_occupations:helmet"],
+    "chest": ["slop_occupations:chestplate"],
+    "legs": ["slop_occupations:leggings"],
+    "feet": ["slop_occupations:boots"]
+  },
+  "skills": [
+    { "type": "slop_occupations:melee" },
+    { "type": "slop_occupations:defend", "radius": 16 }
+  ]
+}

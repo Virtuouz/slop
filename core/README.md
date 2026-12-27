@@ -57,6 +57,16 @@ server thread. The core ships no scenes or scene command. See the
   The IDs and the per-dimension file `slop_bosses_scenes.dat` stay the same for old
   packs and running scenes. Steps supplied by a mod still need that mod.
 
+## Occupations of mobs
+
+From 0.51.0 a place or a squad can give a mob an occupation, if [Slop Occupations](../mods/occupations/README.md) is there.
+
+- `Occupations.give(mob, id)` (`api.mob`) gives it with its gear, before or after the mob enters the world. A new mob needs its
+  `finalizeSpawn` first. It says whether the mob has it now, which is never the case without that mod.
+- `Occupations.of(mob)` asks for it, and `Occupations.CHANGED` tells when a mob got, changed or lost one.
+- `Mobs.hasTier(mob)` says whether a mod gave it a tier, which `Mobs.provideTiers` tells the core. Nobody has both.
+- `Mobs.spawnReason(mob)` says how a mob came, until it is in the world.
+
 ## Blocks players placed
 
 `api.placed.PlacedBlocks.isPlaced(level, pos)` checks a loaded chunk. It returns false

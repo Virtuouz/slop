@@ -1,0 +1,7 @@
+{
+  "mobs": ["minecraft:zombie", "minecraft:husk", "some_other_mod:ghoul"],
+  "kit": {
+    "mainhand": ["slop_occupations_test:shovel"]
+  },
+  "skills": [{ "type": "slop_occupations:defend", "radius": 8 }]
+}
