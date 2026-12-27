@@ -1,14 +1,14 @@
 # Unreleased
 
-- New movements for the Crimson Matriarch and the Thousandfold Maw, for everything they do. No warning got
-  shorter. Their slash is slower (0.9 s to the blow, the Maw 1.1 s, before 0.5 s) and as much harder, so
-  that they do as much damage over time as before. After their other attacks they rest longer, too. Before
-  the ambush they wait 0.4 s longer. The cocoon shows for 1.2 s that it is about to burst, and whoever tore
-  it open sees them get up more slowly. In slash and pounce the two front claws
-  swing in a wide arc, strike the ground at the blow and rake on through it. New settings for the Maw's slash: `slash_maw_windup_seconds`,
-  `slash_maw_damage` and `slash_maw_prey_damage_multiplier`. Config version 16: values you never changed
-  move to the new ones, your own stay. They die for 4.5 and 4.9 s instead of 1 s, and a hit makes them
-  stagger to the end. What they leave still falls with the killing blow.
+- New movements for the Crimson Matriarch and the Thousandfold Maw, for everything they do. No warning
+  got shorter. Their slash is slower (0.9 s to the blow, the Maw 1.1 s, before 0.5 s) and as much harder,
+  so that they do as much damage over time as before. After their other attacks they rest longer, too.
+  Before the ambush they wait 0.4 s longer. The cocoon shows for 1.2 s that it is about to burst, and
+  whoever tore it open sees them get up more slowly. In slash and pounce the two front claws swing in a
+  wide arc, strike the ground at the blow and rake on through it. New settings for the Maw's slash:
+  `slash_maw_windup_seconds`, `slash_maw_damage` and `slash_maw_prey_damage_multiplier`. Config version
+  16: values you never changed move to the new ones, your own stay. They die for 4.5 and 4.9 s instead of
+  1 s, and a hit makes them stagger to the end. What they leave still falls with the killing blow.
 - For makers of packs: `data/<namespace>/slop_death_ticks/<mob>.json` sets how long a dead mob of each
   tier stays, and three new fields of a look's settings file change its reaction to a hit, how long a
   dying body is red and the speed after a strike. See [art/TIERS.md](art/TIERS.md). The spider bosses use them.
