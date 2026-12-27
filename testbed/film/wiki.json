@@ -132,7 +132,7 @@
       "nether_star/void_pull": {"ticks": 140, "away": 9.5, "camera": {"turn": 10, "lift": 21, "far": 15.4, "at": [0, 2.7, 5.7]}, "still": 4.6, "clip": [0.0, 6.4]},
       "nether_star/void_gaze": {"ticks": 110, "away": 9.0, "still": 2.75, "clip": [-0.4, 5.0]},
       "nether_star/rift_orbs": {"ticks": 130, "away": 10.0, "still": 4.2, "clip": [-0.4, 4.95]},
-      "nether_star/enrage": {"class": "Scream", "ticks": 70, "away": 16, "camera": {"turn": 28, "lift": 4, "far": 13.3, "at": [0, 4.4, 0]}, "still": 1.7, "clip": [-0.5, 2.9]},
+      "nether_star/enrage": {"class": "Scream", "ticks": 80, "away": 16, "camera": {"turn": 28, "lift": 4, "far": 13.3, "at": [0, 4.4, 0]}, "still": 1.7, "clip": [-0.5, 3.4]},
       "nether_star/weak": {"move": "vulnerable", "class": "Sightless", "animation": "sightless", "ticks": 140, "away": 5.5, "camera": {"turn": 48, "lift": 13, "far": 11.6, "at": [0, 4.5, 1.5]}, "still": 3.1, "clip": [0.2, 5.4]}
     } },
     { "wiki": "witch", "arena": "bog", "spawn": "affix spawn witch netherite hexmother", "type": "witch", "height": 5.2, "settle": 110, "model": "witch/witch_netherite", "code": "HexmotherMoves", "entries": {
