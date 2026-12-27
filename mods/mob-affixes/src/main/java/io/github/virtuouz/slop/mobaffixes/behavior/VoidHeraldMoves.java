@@ -453,7 +453,7 @@ final class VoidHeraldMoves extends MoveSet {
             Vec3 from = mob.position();
             mob.getNavigation().stop();
             mob.teleportTo(spot.x, spot.y, spot.z);
-            // Tells players now, or its claws would still tear at the old place for up to three ticks.
+            // Tells players now, or its claws tear at the old place for up to three ticks.
             mob.hasImpulse = true;
             vanish((ServerLevel) mob.level(), from, mob.getBbHeight(), 1);
             vanish((ServerLevel) mob.level(), spot, mob.getBbHeight(), 1);
