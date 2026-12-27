@@ -14,7 +14,7 @@
     "  guess: too short, no echo, all at once, doesn't come home. Numbers can't see beauty or character, so film the move",
     "  before working on it.",
     "",
-    "The Bloodfire Behemoth, the Charnel Titan and the Marrow King were filmed and have their own death times. The looks from Leather to Diamond were not filmed. Their `attack` and `death` keep to the times of the game."
+    "The Bloodfire Behemoth, the Charnel Titan, the Rift Colossus and the Marrow King were filmed and have their own death times. The looks from Leather to Diamond were not filmed. Their `attack` and `death` keep to the times of the game."
   ],
   "about": {"celophane_arm": "Her hand that comes through the crack. The height is that of the part one sees."},
   "moves": {
@@ -257,13 +257,26 @@
       "ambush": ["fine", "film", "lets itself down and fades away"],
       "enrage": ["touch", "film", "all masks spread at once; one after the other would be more frightening"]
     },
+    "enderman_netherite": {
+      "swipe": ["fine", "film", "steps in, the whole arm sweeps past and swings out behind it"],
+      "veil": ["fine", "film", "crosses its arms before itself like a curtain and tears them open behind its target"],
+      "void_pull": ["fine", "film", "takes hold of the air, heaves with back and hips, and the air gives way late"],
+      "void_gaze": ["fine", "film", "stands low on both hands, only neck and head reach out; the back carries them"],
+      "rift_orbs": ["fine", "film", "tears each one out behind its shoulder and throws it with the whole arm"],
+      "rift_orbs_enraged": ["fine", "film", "the same five times, hand after hand, without a stop"],
+      "enrage": ["fine", "film", "folds over its fists, rears up screaming and sinks back onto its hands"],
+      "sightless_swipe": ["fine", "numbers", "ends in `sightless`, with a hand on the face, and not in `idle`"],
+      "death": ["fine", "film", "the arms give way one after the other, then hips and head; it lies there for a second"]
+    },
     "enderman_nether_star": {
-      "swipe": ["fine", "film", "one arm far back, then the whole body goes down with it"],
-      "veil": ["fine", "film", "covers its face and is gone"],
-      "void_pull": ["touch", "film", "the arms open and beckon, but the body stands like a post"],
-      "void_gaze": ["touch", "film", "unmistakable, but 2 s without any movement; let the ribs breathe and the hands tremble"],
-      "rift_orbs": ["fine", "film", "the hands gather the orbs one by one"],
-      "enrage": ["touch", "film", "curls up and tears open; good poses, too little time between them"]
+      "swipe": ["fine", "film", "the arm drifts far behind, hip and chest follow, and it comes round as one long curve; head arrives last"],
+      "veil": ["fine", "film", "opens its arms wide, folds them over its face and is gone; unfolds behind its target"],
+      "void_pull": ["fine", "film", "reaches up into the sky and draws a piece of it down and behind itself"],
+      "void_gaze": ["fine", "film", "stretches its neck out low, both arms wide like a mantis; the hands go on moving"],
+      "rift_orbs": ["fine", "film", "picks each one from above, first one hand, then the other"],
+      "enrage": ["fine", "film", "folds to the ground, then rises to its full height with both arms"],
+      "sightless_swipe": ["fine", "numbers", "ends in `sightless`, with the hands at the face, and not in `idle`"],
+      "death": ["fine", "film", "opens its face, sinks to its knees, tips over and folds up on the ground like a spider"]
     },
     "witch_nether_star": {
       "potion_bolt": ["fine", "film", "the cauldron flares above her before the throw"],
