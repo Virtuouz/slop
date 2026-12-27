@@ -36,6 +36,18 @@ The boss `placeholder` is a plain figure for trying these out.
 
 `/slop_bosses beam` fires [great beams](BEAMS.md).
 
+### Aveline
+
+She starts upright with the scythe planted beside her. In stage 1 she balances on one point,
+in stage 2 the grown arm pulls her sideways, and in stage 3 she runs low behind the claw.
+Try `/slop_bosses stage 2`, then `/slop_bosses weak` to see her struggle to stand.
+Her head and body hitboxes lower and rise over a second each, following the kneel.
+Her dash and turning cut are animation studies. She has no attacks in her fight yet.
+
+From the repository root, `node mods/bosses/art/scripts/aveline_check.mjs` checks foot plants,
+the grip, ground clearance and joins. To regenerate the clips and preview sheets, run
+`OUT=build/aveline/ node mods/bosses/art/scripts/aveline_sheet.mjs`.
+
 ## Celophane's arrival
 
 When the first Ender Dragon of a world dies, the End grows quiet, its sky breaks, and her face looks

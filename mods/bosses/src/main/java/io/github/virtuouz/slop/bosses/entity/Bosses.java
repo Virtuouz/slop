@@ -82,9 +82,15 @@ public final class Bosses {
                                     List.of(new PartSpec("head", 0, 2.35, 0, 0.6F, 0.6F)),
                                     Map.of("", AVELINE),
                                     1.5F,
-                                    // On her knees her head comes down and forward.
-                                    WeakPose.of(new PartSpec("head", -0.1, 1.45, 0.4, 0.6F, 0.6F))
-                                            .withHeight(2.2F),
+                                    // Four ticks to blend and sixteen to kneel or stand.
+                                    new WeakPose(
+                                            List.of(
+                                                    new PartSpec(
+                                                            "head", -0.1, 1.45, 0.4, 0.6F, 0.6F)),
+                                            false,
+                                            20,
+                                            20,
+                                            2.2F),
                                     0,
                                     BossConfig.Numbers::aveline,
                                     BossBehavior::new)

@@ -16,8 +16,8 @@ The looks from Leather to Netherite were not filmed. Their `attack` and `death` 
 
 | Verdict | Seen on film | From numbers only |
 | --- | --- | --- |
-| Fine | 82 | 455 |
-| Touch up | 27 | 154 |
+| Fine | 77 | 476 |
+| Touch up | 24 | 149 |
 | Make anew | 2 | 7 |
 
 ## Aveline
@@ -26,39 +26,47 @@ The looks from Leather to Netherite were not filmed. Their `attack` and `death` 
 
 | Move | Length | Before, after | Bones | Pace | Spread | Left out | Verdict | From | Why |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `idle_0` | 5 s | loop | 38 of 148 | 0.04 | 0.55 s |  | Fine | numbers |  |
-| `walk_0` | 0.9 s | loop | 44 of 148 | 0.83 | 0.05 s |  | Fine | numbers |  |
-| `run_0` | 0.64 s | loop | 45 of 148 | 1.44 | 0.05 s |  | Fine | numbers |  |
-| `dash_0` | 1.4 s | 0.75, 0.5 | 53 of 148 | 6.25 | 0.5 s |  | Touch up | film | wind-up and cut read well; it ends as a still pose and leaves the way back to blending |
-| `turn_0` | 1.2 s | 0.6, 0.55 | 49 of 148 | 9.64 | 0.45 s |  | Fine | film | a real turn on one foot, coat and hair follow |
-| `idle_1` | 6 s | loop | 50 of 148 | 0.12 | 0.8 s |  | Fine | numbers |  |
-| `walk_1` | 0.72 s | loop | 44 of 148 | 0.99 | 0.05 s |  | Fine | numbers |  |
-| `run_1` | 0.56 s | loop | 44 of 148 | 1.74 | 0.05 s |  | Fine | numbers |  |
-| `dash_1` | 1.4 s | 0.45, 0.65 | 52 of 148 | 15.6 | 0.5 s |  | Touch up | film | wind-up and cut read well; it ends as a still pose and leaves the way back to blending |
-| `turn_1` | 1.2 s | 0.6, 0.5 | 49 of 148 | 13.6 | 0.45 s |  | Fine | numbers | not filmed, made like `turn_0` |
-| `idle_2` | 4 s | loop | 48 of 148 | 0.24 | 2.1 s |  | Fine | numbers |  |
-| `walk_2` | 1 s | loop | 44 of 148 | 0.69 | 0.1 s |  | Fine | numbers |  |
-| `run_2` | 0.62 s | loop | 44 of 148 | 1.51 | 0.05 s |  | Fine | numbers |  |
-| `dash_2` | 1.4 s | 0.75, 0.5 | 52 of 148 | 6.64 | 0.5 s |  | Touch up | numbers | not filmed, made like `dash_0` |
-| `turn_2` | 1.2 s | 0.6, 0.5 | 49 of 148 | 12.87 | 0.45 s |  | Fine | numbers | not filmed, made like `turn_0` |
-| `idle_3` | 2.8 s | loop | 50 of 148 | 0.87 | 0.55 s |  | Fine | numbers |  |
-| `walk_3` | 0.66 s | loop | 45 of 148 | 1.22 | 0.05 s |  | Fine | numbers |  |
-| `run_3` | 0.5 s | loop | 45 of 148 | 2.33 | 0.05 s |  | Fine | numbers |  |
-| `dash_3` | 1.4 s | 0.55, 0.65 | 53 of 148 | 11.05 | 0.5 s |  | Touch up | numbers | not filmed, made like `dash_0` |
-| `turn_3` | 1.2 s | 0.55, 0.55 | 48 of 148 | 12.12 | 0.44 s |  | Fine | numbers | not filmed, made like `turn_0` |
-| `arrival` | 2.5 s | 0.3, 1.35 | 53 of 148 | 2.94 | 0.55 s |  | Fine | film | looks up out of the kneeling pose, the hair swings out |
-| `death` | 3 s | 0.35, 1.75 | 115 of 148 | 4.08 | 0.35 s |  | Fine | film | slow, leaning on the scythe |
-| `change_0_1` | 2.5 s | 1.45, 0.95 | 61 of 148 | 8.01 | 0.25 s |  | Fine | film | wind-up, act and echo are all there |
-| `change_1_2` | 2.5 s | 2.3, 0.2 | 79 of 148 | 2.86 | 0.4 s |  | Fine | film | wind-up, act and echo are all there |
-| `change_2_3` | 2.5 s | 1.2, 1.15 | 84 of 148 | 9.26 | 0.55 s |  | Fine | numbers | not filmed, made like `change_0_1` |
-| `hurt_0` | 0.55 s | 0, 0.55 | 37 of 148 | 5.58 | 0.09 s |  | Touch up | film | the free arm is flung straight out each time she is hit |
-| `weak_0` | 2.6 s | loop | 23 of 148 | 0.16 | 0.15 s |  | Fine | numbers |  |
-| `hurt_1` | 0.55 s | 0, 0.55 | 37 of 148 | 5.49 | 0.05 s |  | Touch up | numbers | not filmed, made like `hurt_0` |
-| `weak_1` | 2.6 s | loop | 22 of 148 | 0.16 | 0.2 s |  | Fine | numbers |  |
-| `hurt_2` | 0.55 s | 0, 0.55 | 38 of 148 | 5.14 | 0.05 s |  | Touch up | numbers | not filmed, made like `hurt_0` |
-| `weak_2` | 2.6 s | loop | 22 of 148 | 0.22 | 0.1 s |  | Fine | numbers |  |
-| `hurt_3` | 0.55 s | 0.05, 0.5 | 38 of 148 | 5.37 | 0.05 s |  | Touch up | numbers | not filmed, made like `hurt_0` |
-| `weak_3` | 2.6 s | loop | 27 of 148 | 0.23 | 0.8 s |  | Fine | numbers |  |
+| `idle_0` | 5 s | loop | 46 of 148 | 0.06 | 0.55 s |  | Fine | numbers | breath and balance change as the left side grows heavier |
+| `walk_0` | 0.9 s | loop | 44 of 148 | 0.73 | 0.1 s |  | Fine | numbers | each point bears weight for half a stride at the registered speed |
+| `run_0` | 0.64 s | loop | 45 of 148 | 1.41 | 0.1 s |  | Fine | numbers | both landings match the step sounds, even in the shortest stride |
+| `dash_0` | 1.4 s | 1.25, 0.15 | 53 of 148 | 6.75 | 0.52 s |  | Fine | numbers | the tails warn before launch at 0.55 s and the catch leads back to guard |
+| `turn_0` | 1.2 s | 0.55, 0.55 | 50 of 148 | 14.65 | 0.45 s |  | Fine | numbers | the left point plants on the axis and the chest unwinds into the cut |
+| `idle_1` | 6 s | loop | 50 of 148 | 0.12 | 0.9 s |  | Fine | numbers | breath and balance change as the left side grows heavier |
+| `walk_1` | 0.72 s | loop | 44 of 148 | 0.95 | 0.08 s |  | Fine | numbers | each point bears weight for half a stride at the registered speed |
+| `run_1` | 0.56 s | loop | 44 of 148 | 1.69 | 0.05 s |  | Fine | numbers | both landings match the step sounds, even in the shortest stride |
+| `dash_1` | 1.4 s | 1.3, 0.1 | 52 of 148 | 9.28 | 0.53 s |  | Fine | numbers | the tails warn before launch at 0.55 s and the catch leads back to guard |
+| `turn_1` | 1.2 s | 0.55, 0.55 | 50 of 148 | 13.62 | 0.45 s |  | Fine | numbers | the left point plants on the axis and the chest unwinds into the cut |
+| `idle_2` | 4 s | loop | 49 of 148 | 0.23 | 0.65 s |  | Fine | numbers | breath and balance change as the left side grows heavier |
+| `walk_2` | 1 s | loop | 44 of 148 | 0.67 | 0.15 s |  | Fine | numbers | each point bears weight for half a stride at the registered speed |
+| `run_2` | 0.62 s | loop | 44 of 148 | 1.48 | 0.05 s |  | Fine | numbers | both landings match the step sounds, even in the shortest stride |
+| `dash_2` | 1.4 s | 0.7, 0.6 | 52 of 148 | 6.12 | 0.52 s |  | Fine | numbers | the tails warn before launch at 0.55 s and the catch leads back to guard |
+| `turn_2` | 1.2 s | 0.6, 0.55 | 50 of 148 | 12.88 | 0.45 s |  | Fine | numbers | the left point plants on the axis and the chest unwinds into the cut |
+| `idle_3` | 2.8 s | loop | 50 of 148 | 0.87 | 0.5 s |  | Fine | numbers | breath and balance change as the left side grows heavier |
+| `walk_3` | 0.66 s | loop | 45 of 148 | 1.23 | 0.07 s |  | Fine | numbers | each point bears weight for half a stride at the registered speed |
+| `run_3` | 0.5 s | loop | 45 of 148 | 2.45 | 0.05 s |  | Fine | numbers | both landings match the step sounds, even in the shortest stride |
+| `dash_3` | 1.4 s | 0.7, 0.65 | 53 of 148 | 5.83 | 0.5 s |  | Fine | numbers | the tails warn before launch at 0.55 s and the catch leads back to guard |
+| `turn_3` | 1.2 s | 0.65, 0.5 | 50 of 148 | 11.99 | 0.45 s |  | Fine | numbers | the left point plants on the axis and the chest unwinds into the cut |
+| `arrival` | 2.5 s | 0.4, 1.35 | 53 of 148 | 3.11 | 1 s |  | Fine | numbers | rises behind the shaft, one point at a time |
+| `death` | 3 s | 0.45, 1.7 | 115 of 148 | 4.18 | 0.4 s |  | Fine | numbers | the last salute gives way to the bow from her arrival |
+| `change_0_1` | 2.5 s | 1.55, 0.85 | 62 of 148 | 6.44 | 0.28 s |  | Fine | numbers | the hand follows the burning eye before she recovers the blade |
+| `change_1_2` | 2.5 s | 2.25, 0.2 | 79 of 148 | 2.96 | 0.45 s |  | Fine | numbers | the growing arm pulls her down twice |
+| `change_2_3` | 2.5 s | 1.2, 1.15 | 84 of 148 | 8.38 | 0.65 s |  | Fine | numbers | the wing opens on the arch before she falls onto the claw |
+| `hurt_0` | 0.55 s | 0.05, 0.45 | 2 of 148 | 0.97 | 0 s | 30 | Fine | numbers | only the pauldron and neck take the blow over the continuing body motion |
+| `weak_start_0` | 0.8 s | 0.2, 0.6 | 44 of 148 | 2.02 | 0.35 s |  | Fine | numbers | steps down from the guard into the first pose of the loop |
+| `weak_0` | 2.6 s | loop | 50 of 148 | 0.35 | 0.2 s |  | Fine | numbers | two unequal breaths, hands braced differently in each stage |
+| `weak_end_0` | 0.8 s | 0.5, 0.25 | 44 of 148 | 2.09 | 0.3 s |  | Fine | numbers | stands back up in the time left after the blend |
+| `hurt_1` | 0.55 s | 0.2, 0.3 | 2 of 148 | 0.97 | 0 s | 49 | Fine | numbers | only the pauldron and neck take the blow over the continuing body motion |
+| `weak_start_1` | 0.8 s | 0.45, 0.25 | 50 of 148 | 3.28 | 0.35 s |  | Fine | numbers | steps down from the guard into the first pose of the loop |
+| `weak_1` | 2.6 s | loop | 50 of 148 | 0.31 | 0.2 s |  | Fine | numbers | two unequal breaths, hands braced differently in each stage |
+| `weak_end_1` | 0.8 s | 0.45, 0.3 | 50 of 148 | 3.24 | 0.3 s |  | Fine | numbers | stands back up in the time left after the blend |
+| `hurt_2` | 0.55 s | 0.25, 0.25 | 2 of 148 | 1.37 | 0 s | 47 | Fine | numbers | only the pauldron and neck take the blow over the continuing body motion |
+| `weak_start_2` | 0.8 s | 0.5, 0.2 | 49 of 148 | 2.28 | 0.33 s |  | Fine | numbers | steps down from the guard into the first pose of the loop |
+| `weak_2` | 2.6 s | loop | 49 of 148 | 0.31 | 0.2 s |  | Fine | numbers | two unequal breaths, hands braced differently in each stage |
+| `weak_end_2` | 0.8 s | 0.55, 0.2 | 48 of 148 | 1.75 | 0.35 s |  | Fine | numbers | stands back up in the time left after the blend |
+| `hurt_3` | 0.55 s | 0.2, 0.3 | 2 of 148 | 1.38 | 0 s | 48 | Fine | numbers | only the pauldron and neck take the blow over the continuing body motion |
+| `weak_start_3` | 0.8 s | 0.5, 0.2 | 51 of 148 | 3.03 | 0.38 s |  | Fine | numbers | steps down from the guard into the first pose of the loop |
+| `weak_3` | 2.6 s | loop | 50 of 148 | 0.35 | 2.05 s |  | Fine | numbers | two unequal breaths, hands braced differently in each stage |
+| `weak_end_3` | 0.8 s | 0.55, 0.2 | 51 of 148 | 2.76 | 0.38 s |  | Fine | numbers | stands back up in the time left after the blend |
 
 ## Bula
 
