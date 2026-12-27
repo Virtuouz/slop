@@ -9,6 +9,7 @@
   `slash_maw_windup_seconds`, `slash_maw_damage` and `slash_maw_prey_damage_multiplier`. Config version
   17: values you never changed move to the new ones, your own stay. They die for 4.5 and 4.9 s instead of
   1 s, and a hit makes them stagger to the end. What they leave still falls with the killing blow.
+  Their walks fit the speed at which they hunt, so planted feet stay where they are.
 - For makers of packs: `data/<namespace>/slop_death_ticks/<mob>.json` sets how long a dead mob of each
   tier stays, and three new fields of a look's settings file change its reaction to a hit, how long a
   dying body is red and the speed after a strike. See [art/TIERS.md](art/TIERS.md). The spider bosses use them.
