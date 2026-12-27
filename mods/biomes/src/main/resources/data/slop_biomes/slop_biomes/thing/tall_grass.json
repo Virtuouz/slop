@@ -2,9 +2,14 @@
   "patch": {
     "block": "minecraft:tall_grass",
     "size": {
-      "min": 2,
-      "max": 4
+      "min": 6,
+      "max": 10
     },
-    "share": 0.24
+    "share": 0.49,
+    "breadth": 0.2,
+    "angle": {
+      "min": -12,
+      "max": 12
+    }
   }
 }

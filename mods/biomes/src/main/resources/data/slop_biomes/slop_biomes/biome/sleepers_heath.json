@@ -6,38 +6,69 @@
     "base": "slop_biomes:overworld",
     "things": {
       "slop_biomes:turf_boulder": {
-        "apart": 27,
-        "share": 0.79,
-        "room": 7,
+        "apart": 26,
+        "share": 0.9,
+        "room": 8,
         "slope": {
           "min": 0,
-          "max": 4
+          "max": 3
+        }
+      },
+      "slop_biomes:small_ridge": {
+        "apart": 17,
+        "share": 0.55,
+        "room": 4.5,
+        "beside": {
+          "thing": "slop_biomes:turf_boulder",
+          "within": 7
         }
       },
       "slop_biomes:leaf_cushion": {
-        "apart": 10,
-        "share": 0.71,
+        "apart": 7,
+        "share": 0.73,
         "room": 2,
         "groves": {
-          "share": 0.55,
-          "size": 30
+          "share": 0.74,
+          "size": 22
+        },
+        "slope": {
+          "min": 1,
+          "max": 6
         }
       },
       "slop_biomes:alliums": {
-        "apart": 8,
+        "apart": 10,
         "groves": {
-          "share": 0.55,
+          "share": 0.65,
           "size": 24
         }
       },
-      "slop_biomes:grass": {
-        "apart": 5
+      "slop_biomes:heath_grass": {
+        "apart": 5,
+        "slope": {
+          "min": 0,
+          "max": 6
+        }
       },
       "slop_biomes:tall_grass": {
-        "apart": 10,
+        "apart": 8.3,
         "groves": {
-          "share": 0.36,
-          "size": 19
+          "share": 0.52,
+          "size": 28
+        }
+      },
+      "slop_biomes:heath_flowers": {
+        "apart": 11,
+        "groves": {
+          "share": 0.5,
+          "size": 30
+        }
+      },
+      "slop_biomes:bank_grass": {
+        "apart": 6,
+        "slope": {
+          "min": 1,
+          "max": 6
         }
       }
     },
@@ -46,10 +77,10 @@
     }
   },
   "mood": {
-    "grass": "#9e8da8",
-    "leaves": "#694f65",
-    "sky": "#9195b9",
-    "fog": "#c0bccc",
+    "grass": "#cb8fe7",
+    "leaves": "#c897b2",
+    "sky": "#adc6ef",
+    "fog": "#ebe2fa",
     "water": "#526184",
     "water_fog": "#252c4a",
     "temperature": 0.55,

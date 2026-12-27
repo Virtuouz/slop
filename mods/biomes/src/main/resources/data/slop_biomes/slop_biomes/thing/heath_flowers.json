@@ -1,0 +1,18 @@
+{
+  "patch": {
+    "block": {
+      "minecraft:pink_tulip": 1,
+      "minecraft:azure_bluet": 1
+    },
+    "size": {
+      "min": 3,
+      "max": 6
+    },
+    "share": 0.48,
+    "breadth": 0.48,
+    "angle": {
+      "min": -12,
+      "max": 12
+    }
+  }
+}

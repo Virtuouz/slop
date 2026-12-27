@@ -85,6 +85,8 @@ public final class GrowthGameTest implements FabricGameTest {
                     heath
                             ? List.of(
                                     Blocks.ANDESITE,
+                                    Blocks.ANDESITE_SLAB,
+                                    Blocks.MOSS_CARPET,
                                     Blocks.MOSSY_COBBLESTONE,
                                     Blocks.DARK_OAK_LEAVES,
                                     Blocks.ALLIUM)
