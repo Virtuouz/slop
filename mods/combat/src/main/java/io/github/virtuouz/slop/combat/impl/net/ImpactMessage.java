@@ -23,7 +23,12 @@ public record ImpactMessage(
         STAGGER,
         THROW,
         LIFT,
-        DUCK
+        DUCK;
+
+        /** Whether the enemy only sways and keeps its feet on the ground. */
+        public boolean stands() {
+            return this == FLINCH || this == STAGGER || this == DUCK;
+        }
     }
 
     public static final Type<ImpactMessage> TYPE =

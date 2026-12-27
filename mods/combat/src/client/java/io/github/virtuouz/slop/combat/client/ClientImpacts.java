@@ -21,8 +21,13 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
-/** A short reaction on top of the mob's own motion. Nothing here changes an entity. */
+/** A short reaction on top of the mob's own motion. All of it is only seen. */
 public final class ClientImpacts {
+    // How far the legs of a mob that keeps its feet on the ground may swing, 1 being a run, and for
+    // how many ticks.
+    private static final float STRIDE = 0.4F;
+    private static final int STEADY = 8;
+
     private record Contact(ImpactMessage hit, double start, Vec3 point) {}
 
     private static final Map<LivingEntity, Contact> HURT = new WeakHashMap<>();
@@ -44,6 +49,7 @@ public final class ClientImpacts {
             if (game.level == null || game.isPaused()) return;
             ticks++;
             HURT.values().removeIf(contact -> ticks - contact.start > 16);
+            HURT.forEach(ClientImpacts::steady);
             while (!SPARKS.isEmpty() && ticks - SPARKS.getFirst().start > 6) SPARKS.removeFirst();
         });
         WorldRenderEvents.AFTER_ENTITIES.register(ClientImpacts::sparks);
@@ -71,11 +77,22 @@ public final class ClientImpacts {
                         .add(0, target.getBbHeight() * .65, 0)
                         .add(toward.scale(.51 * target.getBbWidth()));
         Contact contact = new Contact(hit, ticks + part, point);
-        if (hit.reaction() != Reaction.NONE && ClientSettings.get().reactions() > 0)
+        if (hit.reaction() != Reaction.NONE && ClientSettings.get().reactions() > 0) {
             HURT.put(target, contact);
+            steady(target, contact);
+        }
         if (ClientSettings.get().sparks() > 0) {
             if (SPARKS.size() == 64) SPARKS.removeFirst();
             SPARKS.addLast(contact);
+        }
+    }
+
+    /** The game has the legs of whatever is hurt fly apart, which only suits one in the air. */
+    private static void steady(LivingEntity mob, Contact contact) {
+        if (contact.hit.reaction().stands()
+                && ticks - contact.start < STEADY
+                && mob.walkAnimation.speed() > STRIDE) {
+            mob.walkAnimation.setSpeed(STRIDE);
         }
     }
 

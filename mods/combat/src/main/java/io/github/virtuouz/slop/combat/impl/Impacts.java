@@ -98,12 +98,7 @@ final class Impacts {
 
     /** Whether a hit only makes the target sway, so that its feet stay on the ground. */
     static boolean keepsFooting(LivingEntity target, float damage, Aim aim) {
-        return target.onGround()
-                && !target.isInLiquid()
-                && switch (reaction(target, damage, aim)) {
-                    case FLINCH, STAGGER, DUCK -> true;
-                    case NONE, THROW, LIFT -> false;
-                };
+        return target.onGround() && !target.isInLiquid() && reaction(target, damage, aim).stands();
     }
 
     /**
