@@ -4,7 +4,7 @@
   tears it with its back and hips, the Star-Eater moves in long, slow curves. Their claws are announced for
   longer, 0.85 s and 1.15 s instead of 0.5 s, and hit harder for it: through Protection IV on Netherite they
   take as much each second as before. The Star-Eater gives longer warnings for its other attacks too.
-  Hits make them stagger, and both take their time to die: 3.8 s and 4.7 s instead of 1 s.
+  Both take their time to die: 3.8 s and 4.7 s instead of 1 s.
   New settings: `swipe_netherite_multiplier` and `swipe_nether_star_multiplier`.
 - For makers of packs: `data/<namespace>/slop_death_ticks/<mob>.json` sets how long a dead mob of each
   tier stays, and three new fields of a look's settings file change its reaction to a hit, how long a
