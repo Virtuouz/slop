@@ -1,7 +1,9 @@
 package io.github.virtuouz.slop.graves.impl;
 
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -47,10 +49,11 @@ final class Bodies {
     private final Map<UUID, Body> all = new HashMap<>();
 
     /** Whether it stands there, now if it didn't before. */
-    boolean show(ServerLevel level, GraveRecord grave) {
+    boolean show(ServerLevel level, GraveRecord grave, int left, boolean running) {
         Vec3 pos = grave.pos();
         Body body = all.get(grave.id());
         if (body != null && body.stands(level, pos)) {
+            tell(grave, left, running);
             return true;
         }
         remove(grave.id());
@@ -61,10 +64,19 @@ final class Bodies {
         body = new Body(new Place(level, grave.id()), new Text(level, grave.cause()));
         body.place.setPos(pos);
         body.text.setPos(pos.add(0, HEIGHT, 0));
+        all.put(grave.id(), body);
+        tell(grave, left, running);
         level.addFreshEntity(body.place);
         level.addFreshEntity(body.text);
-        all.put(grave.id(), body);
         return true;
+    }
+
+    /** Once a second: what the games of those who see it need for its look. */
+    void tell(GraveRecord grave, int left, boolean running) {
+        Body body = all.get(grave.id());
+        if (body != null && body.place instanceof Place place) {
+            place.time(left, grave.whole(), running);
+        }
     }
 
     boolean isShown(UUID grave) {
@@ -86,7 +98,15 @@ final class Bodies {
 
     /** What is used and clicked. */
     static final class Place extends Interaction {
+        // A slow server falls behind what a player's game counts, so it is told again now and then.
+        private static final int AGAIN = 600;
+
         private final UUID grave;
+        private final Set<ServerPlayer> watching = new HashSet<>();
+        private int left;
+        private int whole;
+        private boolean running;
+        private int told;
 
         Place(Level level, UUID grave) {
             super(EntityType.INTERACTION, level);
@@ -100,6 +120,35 @@ final class Bodies {
 
         UUID grave() {
             return grave;
+        }
+
+        void time(int left, int whole, boolean running) {
+            boolean tell = running != this.running || whole != this.whole;
+            tell |= told - left >= AGAIN;
+            this.left = left;
+            this.whole = whole;
+            this.running = running;
+            if (tell) {
+                told = left;
+                watching.forEach(this::tell);
+            }
+        }
+
+        private void tell(ServerPlayer player) {
+            Messages.send(player, new Messages.Standing(getId(), grave, left, whole, running));
+        }
+
+        @Override
+        public void startSeenByPlayer(ServerPlayer player) {
+            super.startSeenByPlayer(player);
+            watching.add(player);
+            tell(player);
+        }
+
+        @Override
+        public void stopSeenByPlayer(ServerPlayer player) {
+            super.stopSeenByPlayer(player);
+            watching.remove(player);
         }
 
         @Override

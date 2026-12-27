@@ -22,6 +22,7 @@ public final class GraveKeeper {
     private GraveKeeper() {}
 
     public static void register() {
+        Messages.register();
         Moves.register();
         Ground.register();
         Popping.register();
@@ -72,10 +73,15 @@ public final class GraveKeeper {
         }
     }
 
+    private static boolean isRunning(GraveStore store, GraveRecord grave) {
+        return grave.state() == State.STANDING
+                && store.server().getPlayerList().getPlayer(grave.owner()) != null;
+    }
+
     /** One tick less, if the owner plays. */
     static void run(GraveStore store, GraveRecord grave) {
         int left = store.clocks().left(grave);
-        if (left > 0 && store.server().getPlayerList().getPlayer(grave.owner()) != null) {
+        if (left > 0 && isRunning(store, grave)) {
             store.clocks().set(grave.id(), --left);
         }
         // An unconfirmed death could still turn out not to have happened.
@@ -104,6 +110,6 @@ public final class GraveKeeper {
                 grave = moved;
             }
         }
-        store.bodies().show(level, grave);
+        store.bodies().show(level, grave, store.clocks().left(grave), isRunning(store, grave));
     }
 }
