@@ -2,8 +2,10 @@ package io.github.virtuouz.slop.combat.impl;
 
 import io.github.virtuouz.slop.combat.api.Step;
 import io.github.virtuouz.slop.core.api.combat.EnemyHitboxes;
+import java.util.List;
 import java.util.Optional;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.boss.EnderDragonPart;
@@ -18,6 +20,8 @@ public final class Steps {
 
     // How finely a movement is cut short at an edge, as the game does it for sneaking.
     private static final double FINE = 0.05;
+
+    private static final double HAIR = 1.0E-3;
 
     /** What walking and jumping may add, in blocks a tick at the usual speed. */
     private static final double WALKING = 0.3;
@@ -47,7 +51,7 @@ public final class Steps {
      */
     public static Vec3 stayUp(Entity entity, Vec3 move, double lowest) {
         // Who is over the edge already isn't held in the air.
-        if (stands(entity, move.x, move.z, lowest) || !stands(entity, 0, 0, lowest)) {
+        if (stands(entity, move.x, move.z, lowest) || !stands(entity, lowest)) {
             return move;
         }
         double x = move.x;
@@ -69,8 +73,16 @@ public final class Steps {
         return Math.abs(move) <= FINE ? 0 : move - Math.signum(move) * FINE;
     }
 
+    private static boolean stands(Entity entity, double lowest) {
+        return stands(entity, entity.getBoundingBox(), 0, 0, lowest);
+    }
+
+    /** A hair is left. Else a body on the very edge might count as over it in the next tick. */
     private static boolean stands(Entity entity, double x, double z, double lowest) {
-        AABB box = entity.getBoundingBox();
+        return stands(entity, entity.getBoundingBox().deflate(HAIR, 0, HAIR), x, z, lowest);
+    }
+
+    private static boolean stands(Entity entity, AABB box, double x, double z, double lowest) {
         double top = Math.max(box.minY, lowest + FINE);
         return !entity.level()
                 .noCollision(
@@ -86,22 +98,36 @@ public final class Steps {
 
     /** Cuts a movement short in front of whoever stands in the way. */
     public static Vec3 stopBeforeOthers(Player player, Vec3 move) {
+        AABB own = player.getBoundingBox();
+        List<AABB> others =
+                player
+                        .level()
+                        .getEntities(
+                                player,
+                                own.expandTowards(move.x, 0, move.z).inflate(GAP, 0, GAP),
+                                entity -> inTheWay(player, entity))
+                        .stream()
+                        .map(Entity::getBoundingBox)
+                        .toList();
+        return stopBefore(own, player.position(), move, others);
+    }
+
+    /**
+     * The same for a body of any kind.
+     *
+     * @param own the body's box
+     * @param from where its feet are
+     * @param others the boxes of those beside its way. Up and down they aren't looked at any more
+     */
+    public static Vec3 stopBefore(AABB own, Vec3 from, Vec3 move, List<AABB> others) {
         double length = move.horizontalDistance();
         if (length < 1.0E-6) {
             return move;
         }
-        AABB own = player.getBoundingBox();
-        Vec3 from = player.position();
         Vec3 flat = new Vec3(move.x, 0, move.z);
         double part = 1;
-        for (Entity other :
-                player.level()
-                        .getEntities(
-                                player,
-                                own.expandTowards(flat).inflate(GAP, 0, GAP),
-                                entity -> inTheWay(player, entity))) {
-            AABB box = other.getBoundingBox();
-            // Where the player's middle can't go, seen from above.
+        for (AABB box : others) {
+            // Where the body's middle can't go, seen from above.
             AABB taken =
                     new AABB(box.minX, from.y - 1, box.minZ, box.maxX, from.y + 1, box.maxZ)
                             .inflate(own.getXsize() / 2 + GAP, 0, own.getZsize() / 2 + GAP);
@@ -121,16 +147,22 @@ public final class Steps {
         return new Vec3(move.x * part, move.y, move.z * part);
     }
 
-    private static boolean inTheWay(Player player, Entity other) {
+    /** Whether a step stops before this one. Its own pets let a body through. */
+    public static boolean inTheWay(LivingEntity body, Entity other) {
+        return stands(body, other)
+                && !(other instanceof OwnableEntity pet
+                        && body.getUUID().equals(pet.getOwnerUUID()));
+    }
+
+    /** Whether this is somebody whom a body can't stand in. */
+    public static boolean stands(LivingEntity body, Entity other) {
         if (other instanceof EnderDragonPart || EnemyHitboxes.is(other)) {
             return true;
         }
         return (other instanceof Mob || other instanceof Player)
                 && other.isAlive()
                 && !other.isSpectator()
-                && !player.isPassengerOfSameVehicle(other)
-                && !(other instanceof OwnableEntity pet
-                        && player.getUUID().equals(pet.getOwnerUUID()));
+                && !body.isPassengerOfSameVehicle(other);
     }
 
     /**
