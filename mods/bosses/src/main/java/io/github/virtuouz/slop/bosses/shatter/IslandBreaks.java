@@ -7,6 +7,7 @@ import io.github.virtuouz.slop.bosses.celophane.CelophaneArrival;
 import io.github.virtuouz.slop.bosses.mixin.EndDragonFightAccessor;
 import io.github.virtuouz.slop.bosses.reset.ArenaReset;
 import io.github.virtuouz.slop.bosses.reset.ArenaRules;
+import io.github.virtuouz.slop.core.api.scene.Scenes;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -93,7 +94,8 @@ public final class IslandBreaks {
         BreakMessages.register();
         BreakCommand.register();
         ServerWorldEvents.LOAD.register((server, level) -> load(level));
-        ServerTickEvents.END_WORLD_TICK.register(Parts.SHATTER.world(IslandBreaks::tick));
+        ServerTickEvents.END_WORLD_TICK.register(
+                Scenes.BEFORE, Parts.SHATTER.world(IslandBreaks::tick));
         ServerLifecycleEvents.AFTER_SAVE.register((server, flush, force) ->
                 levels.values().forEach(state -> state.parts.forEach(Part::saved)));
         ServerLifecycleEvents.SERVER_STOPPING.register(

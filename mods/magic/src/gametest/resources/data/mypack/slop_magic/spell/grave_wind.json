@@ -1,0 +1,24 @@
+{
+  "sigil": "mypack:wind",
+  "kind": "control",
+  "color": "#9FE3D6",
+  "cooldown": 12,
+  "charge": 1,
+  "grows": ["damage", "range"],
+  "sound": "minecraft:entity.breeze.wind_burst",
+  "actions": [
+    {
+      "type": "slop_magic:area",
+      "radius": 6,
+      "angle": 100,
+      "actions": [
+        { "type": "slop_magic:hurt", "blows": 1 },
+        { "type": "slop_magic:throw", "blocks": 3 },
+        {
+          "type": "slop_magic:effect",
+          "effect": { "type": "slop_weapons:damage_over_time", "amount": 4, "seconds": 3 }
+        }
+      ]
+    }
+  ]
+}

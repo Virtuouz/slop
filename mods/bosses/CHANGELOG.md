@@ -1,10 +1,18 @@
 # Unreleased
 
+- Scenes and the record of blocks players placed now use Slop Core 0.42.0. Commands, packs and
+  old saves keep working. Arena resets also count placements recorded by the core before
+  Slop Bosses was installed.
+
 - The embers on Aveline's loot bag glow and fade, and the rim of the eclipse burns on Morwenna's. Needs Slop Core 0.35.0.
 The base for six bosses of their own. Morwenna has the first of her fight and Bula has his; the
 others have none yet. Aveline, Morwenna, Celophane, Ondine,
 Frater 474 and Bula have their models.
 
+- Morwenna, Eclipsed has her own fight. She strides on tiptoe in a torn, burning gown, lashes out
+  with one scythe or both, hunts from a pool and throws a volley of orbs. Her blows are marked on
+  the ground. Only `/slop_bosses spawn morwenna_beast` brings her.
+- Bosses flash red about half as strongly when hurt. Their glow keeps its own colors.
 - With Slop Biomes, Bula prefers arrival sites in land that names him. He comes just as often
   and can still appear anywhere in the Overworld. Needs Slop Core 0.37.0.
 - With Slop Titles, a new optional mod: every boss has a title card and a boss bar of its own, with

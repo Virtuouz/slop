@@ -2,7 +2,11 @@ title: Scenes
 state: done
 issues: 169
 
-A scene is a list of steps on a timeline, for the entrance of a boss or another big moment. Everyone near sees the same, also those who come late. It is a part of [Slop Bosses](/mods/bosses/) today and is [to move into the core](https://github.com/Virtuouz/slop/issues/221).
+A scene is a list of steps on a timeline, for the entrance of a boss or another big moment. Everyone nearby sees the same moment, including players who arrive late.
+
+[Slop Core](/mods/core/) runs scenes. It can place an entity, play a sound, show a title or wait for a condition. These steps keep their `slop_bosses:` names even without Slop Bosses. Existing packs and saved scenes keep working.
+
+[Slop Bosses](/mods/bosses/) adds the scene commands, camera shake, beams, sky breaks and boss animations. This example uses it.
 
 {{scene mods/bosses/src/gametest/resources/data/slop_bosses_test/slop_scene/trial.json}}
 

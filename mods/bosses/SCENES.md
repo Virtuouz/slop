@@ -4,6 +4,11 @@ A scene is a list of steps on a timeline: at second 2 a title, at second 9 a bos
 a data pack, the server keeps its clock, and every player who is near sees the same moment of it,
 also one who arrives late. Players keep control of their camera.
 
+[Slop Core](../../core/README.md#scenes) supplies the timeline, conditions, triggers and the
+steps `place_entity`, `sound`, `title` and `wait`. Their IDs still start with `slop_bosses:`
+even without Slop Bosses. The commands, other steps and optional Slop Titles cards need
+Slop Bosses.
+
 ## Commands
 
 For operators.

@@ -5,7 +5,7 @@ import static io.github.virtuouz.slop.bosses.test.TrialAttacks.log;
 import io.github.virtuouz.slop.bosses.attack.Attacks;
 import io.github.virtuouz.slop.bosses.entity.Boss;
 import io.github.virtuouz.slop.bosses.entity.Bosses;
-import io.github.virtuouz.slop.bosses.scene.Scenes;
+import io.github.virtuouz.slop.core.api.scene.Scenes;
 import java.util.List;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.core.BlockPos;

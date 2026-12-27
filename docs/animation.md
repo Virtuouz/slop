@@ -26,7 +26,7 @@ her raised hands, left and right in turn. Why it works:
    way back. Nothing snaps back into standing. The way back takes at least as long as getting ready.
 2. **The whole body takes part, one thing after the other.** The weight shifts first, then hips, chest,
    shoulder, upper arm, forearm, hand, fingers. Hair and cloth follow last.
-3. **Size sets the pace.** Something large never twitches. A bolt may be fast while the one who calls it
+3. **Size sets the pace.** Large bodies usually move slowly. Morwenna, Eclipsed is the exception. A bolt may be fast while the one who calls it
    is calm: start the body long before the effect rather than hurry it.
 4. **It belongs to this boss.** Say in one sentence who is moving and how, before setting a key. If
    another boss could do the same movement, look for a better one. See
@@ -121,6 +121,7 @@ These two are the owner's:
 | Boss | Language |
 | --- | --- |
 | Morwenna | **She dances.** Her whole body calls: hips against arms, turns, a train that follows |
+| Morwenna, Eclipsed | **Something wears a dancer and doesn't know how.** Her weight snaps from toe to toe and one scythe scrapes the ground. Her head twitches back toward her prey. Even between fits she trembles. Every turn runs smoothly through the snap and its recoil. |
 | Celophane | **She conducts, and all of it is elegant.** The hand comes from below, palm up, and offers the strike. See [below](#celophane-elegance) |
 
 These are suggestions, taken from who they are, until the owner has judged them:
@@ -224,6 +225,12 @@ In `testbed/build/film` (or `--out`) it leaves:
 | A move of `testbed/film/moves.json` | `celophane_conduct` |
 | Any animation of our own bosses | `morwenna:phase` |
 | A move of a mob's Nether Star boss, as a fight starts it | `zombie_nether_star:cleave` |
+
+For [Morwenna's last form](../testbed/film/README.md#morwenna-eclipsed), film the walk and run over a
+striped floor at their own speeds. The art script checks each step at 120 samples a second. A planted toe
+must stay within 0.2 model units of its landing place (1/80 block). The hips must drop more than 4 units
+and turn through more than 28°, the chest through more than 24° in opposition. The front strip beside the
+leading knee must move more than 7 units and stay within 4 of the knee along the line of travel.
 
 Several names in one call share one start of the game. `--views front` leaves the others out, and `--views beside` looks from
 a little to the side, near the ground.

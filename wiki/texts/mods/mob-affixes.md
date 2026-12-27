@@ -10,4 +10,4 @@ Hostile mobs can come with prefixes and suffixes that change how they fight, in 
 The creative menu has an egg for each of the mobs with their own bodies, in every tier.
 
 ### What you need
-Only the server needs the mod. Players who have it as well, together with GeckoLib, see the models on this site. Everyone else sees the usual mobs with the same attacks, sounds and warnings.
+Only the server needs the mod. Players who have it as well, together with GeckoLib, see the models on this site. The boss models flash red about half as strongly as ordinary mobs when hit. Everyone else sees the usual mobs with the same attacks, sounds and warnings.

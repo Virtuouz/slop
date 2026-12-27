@@ -6,6 +6,7 @@
     "BagModelMixin",
     "GlowingQuadMixin",
     "GuiNameColorMixin",
+    "OverlayTextureMixin",
     "RenderSystemAccessor"
   ],
   "injectors": {

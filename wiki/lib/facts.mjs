@@ -81,9 +81,11 @@ export function readFacts(root, problems) {
     b.numbers = { ...numbers, phases };
   }
   for (const b of own.values()) {
-    b.settings = bosses.config.bosses[b.id];
+    b.settings = bosses.config.bosses[b.id] || bosses.bosses[b.id].settings;
     b.loot = lootTable(readJson(boss(`src/main/resources/data/slop_bosses/loot_table/entities/${b.id}.json`)));
-    b.bag = bagLoot(boss('src/main/resources/data/slop_bosses'), b.id);
+    // A boss that is still being made has none.
+    const data = boss('src/main/resources/data/slop_bosses');
+    b.bag = fs.existsSync(path.join(data, 'slop_loot_bag', `${b.id}.json`)) ? bagLoot(data, b.id) : [];
     const gate = boss(`src/main/resources/data/slop_bosses/slop_gate/spawn/${b.id}.json`);
     if (fs.existsSync(gate)) b.gate = { ...readJson(gate).opens_when, hint: name(`gate.slop_bosses.${b.id}`) };
   }

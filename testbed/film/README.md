@@ -12,6 +12,25 @@ computer, or one without a graphics card, makes no difference.
 Both need a screen (or Xvfb) and ffmpeg. If they aren't found by themselves, name them in `DISPLAY` and
 `FFMPEG`. `SLOP_GRADLE` is another command for Gradle.
 
+## Morwenna, Eclipsed
+
+From the repository root, write the BossShots commands to a file and give the game its absolute path.
+
+```sh
+mkdir -p testbed/build/film
+python3 testbed/film/morwenna_beast.py > testbed/build/film/beast.shots
+./gradlew :testbed:runBossShots -Pshots="@$PWD/testbed/build/film/beast.shots"
+```
+
+The pictures go into `testbed/run/shots/film/beast/<take>`, 60 per second. From the `beast` folder,
+`ffmpeg -framerate 60 -i walk_side_15/%05d.png -pix_fmt yuv420p walk_side_15.mp4` makes one film.
+
+The camera stays put. Each gait passes it side on and head on, at 10 and 15 blocks at the middle of
+the pass. The floor marks every block. The script plays the clip at its own speed and moves her
+2.35 or 7.2 blocks a second, with a lead-in for the client to catch up. The other takes play the clips
+in place, including the dash. `rise` also serves as her arrival. `weak` includes the fall and recovery.
+`hurt` uses a real hit. For just one clip in place, use `python3 testbed/film/film.py morwenna_beast:volley`.
+
 ## Filming for the wiki
 
 ```sh

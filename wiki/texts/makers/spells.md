@@ -1,0 +1,30 @@
+title: Spells
+state: work
+issues: 365
+
+A spell of [Slop Magic](/mods/magic/) is a file made of actions that can be put inside each other. This one blows enemies in front of the caster back and makes them bleed:
+
+{{example mods/magic/src/gametest/resources/data/mypack/slop_magic/spell/grave_wind.json}}
+
+Its sigil is one line from the first point to the last. Points go from -1 to 1, to the right and down.
+
+{{example mods/magic/src/gametest/resources/data/mypack/slop_magic/sigil/wind.json}}
+
+The files are in `data/<namespace>/slop_magic/spell/` and `data/<namespace>/slop_magic/sigil/`. Try a spell with `/slopmagic cast`.
+
+- `kind`: `damage`, `control`, `utility` or `buff`.
+- `cooldown`: Seconds until it can be cast again.
+- `charge`: Seconds a staff takes to charge it.
+- `grows`: What a stronger cast has more of: `damage`, `time`, `range`, `size` or `toughness`.
+- `aim`: How far away a place on the ground can be aimed at. Without it the spell acts where the caster stands.
+
+### Actions
+- `slop_magic:bolt` and `slop_magic:area` find whom the actions inside them act on.
+- `slop_magic:hurt`, `slop_magic:throw` and `slop_magic:hold` need such a target. Damage is given in `blows`.
+- `slop_magic:effect` runs any action of a [weapon effect](/gear/).
+- `slop_magic:slide`, `slop_magic:grant`, `slop_magic:fence` and `slop_magic:skin` are for the caster.
+
+A file with a mistake is left out, and the server's log says what is wrong. Actions can be four deep, a spell can have 24, and one can reach 64 creatures at once.
+
+### Mods
+Mods in Java can add actions with `SpellActions.register` and cast any spell with `Spells.cast`. The [README](https://github.com/Virtuouz/slop/tree/main/mods/magic#for-mods) has an example.
