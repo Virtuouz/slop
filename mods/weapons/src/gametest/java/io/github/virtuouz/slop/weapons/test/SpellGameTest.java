@@ -11,11 +11,13 @@ import io.github.virtuouz.slop.core.api.gear.GearSlot;
 import io.github.virtuouz.slop.core.api.gear.Loaded;
 import io.github.virtuouz.slop.core.api.gear.effect.Effects;
 import io.github.virtuouz.slop.weapons.impl.LesserSpells;
+import io.github.virtuouz.slop.weapons.impl.SpellRelease;
 import io.github.virtuouz.slop.weapons.impl.WeaponComponent;
 import io.github.virtuouz.slop.weapons.impl.WeaponData;
 import io.github.virtuouz.slop.weapons.impl.WeaponGear;
 import io.github.virtuouz.slop.weapons.impl.WeaponItems;
 import io.github.virtuouz.slop.weapons.impl.Weapons;
+import io.netty.buffer.Unpooled;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
@@ -25,6 +27,7 @@ import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.core.Registry;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -72,6 +75,52 @@ public final class SpellGameTest implements FabricGameTest, ModInitializer, Gear
         public GearSlot slot() {
             return GearSlot.WEAPON;
         }
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void aReleaseKeepsTheWeaponAndWorldCoordinates(GameTestHelper helper) {
+        Vec3 at = new Vec3(14999997.125, 64, -13999999.25);
+        ItemStack stack = weapon("echo");
+        stack.set(WeaponComponent.SIZE, "large");
+        for (var kind : SpellRelease.Kind.values()) {
+            var sent =
+                    new SpellRelease(
+                            kind,
+                            2,
+                            17,
+                            at,
+                            new Vec3(0, 0, 1),
+                            true,
+                            kind == SpellRelease.Kind.ECHO ? stack : ItemStack.EMPTY,
+                            10,
+                            2.5F,
+                            0.625F,
+                            List.of(at.add(0.125, 0.75, 0), at.add(-1.5, 0, 1)));
+            var buffer =
+                    new RegistryFriendlyByteBuf(
+                            Unpooled.buffer(), helper.getLevel().registryAccess());
+            try {
+                SpellRelease.CODEC.encode(buffer, sent);
+                var got = SpellRelease.CODEC.decode(buffer);
+                helper.assertTrue(
+                        got.kind() == kind
+                                && got.owner() == 2
+                                && got.target() == 17
+                                && got.left()
+                                && got.center().equals(at)
+                                && got.forward().equals(sent.forward())
+                                && got.ticks() == 10
+                                && got.radius() == 2.5F
+                                && got.fed() == 0.625F
+                                && got.points().equals(sent.points())
+                                && ItemStack.matches(got.weapon(), sent.weapon())
+                                && !buffer.isReadable(),
+                        "Changed release " + kind);
+            } finally {
+                buffer.release();
+            }
+        }
+        helper.succeed();
     }
 
     @GameTest(template = EMPTY_STRUCTURE)

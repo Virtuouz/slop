@@ -1,8 +1,10 @@
 package io.github.virtuouz.slop.weapons.client;
 
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import io.github.virtuouz.slop.weapons.impl.SpellShapes;
 import net.fabricmc.fabric.api.client.particle.v1.FabricSpriteProvider;
 import net.fabricmc.fabric.api.client.particle.v1.ParticleFactoryRegistry;
+import net.minecraft.client.Camera;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.ParticleRenderType;
 import net.minecraft.client.particle.TextureSheetParticle;
@@ -11,7 +13,7 @@ import net.minecraft.core.particles.SimpleParticleType;
 /** A stroke lasts until the next drawing. A longer trail would blur the runes. */
 final class SpellLight extends TextureSheetParticle {
     static void register() {
-        light(SpellShapes.GHOST, 0.06F, 1, 0.76F, 0.9F, 1);
+        SpellVisuals.register();
         light(SpellShapes.PALE, 0.075F, 2, 0.87F, 0.95F, 1);
         light(SpellShapes.VIOLET, 0.024F, 2, 0.67F, 0.34F, 1);
         light(SpellShapes.RED, 0.055F, 2, 1, 0.12F, 0.05F);
@@ -37,6 +39,14 @@ final class SpellLight extends TextureSheetParticle {
     private SpellLight(ClientLevel level, double x, double y, double z) {
         super(level, x, y, z);
         hasPhysics = false;
+    }
+
+    @Override
+    public void render(VertexConsumer buffer, Camera camera, float partial) {
+        // A stroke from the previous tick may still be waiting in the core's effect queue.
+        if (!SpellVisuals.released(x, y, z)) {
+            super.render(buffer, camera, partial);
+        }
     }
 
     @Override

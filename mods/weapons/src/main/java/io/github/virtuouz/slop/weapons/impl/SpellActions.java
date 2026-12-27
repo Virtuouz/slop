@@ -4,7 +4,6 @@ import static io.github.virtuouz.slop.core.api.gear.DataCodecs.number;
 
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import io.github.virtuouz.slop.core.api.combat.DualWield;
 import io.github.virtuouz.slop.core.api.gear.effect.Action;
 import io.github.virtuouz.slop.core.api.gear.effect.Actions;
 import io.github.virtuouz.slop.core.api.gear.effect.Condition;
@@ -12,6 +11,7 @@ import io.github.virtuouz.slop.core.api.gear.effect.Conditions;
 import io.github.virtuouz.slop.core.api.gear.effect.EffectContext;
 import io.github.virtuouz.slop.core.api.gear.effect.Effects;
 import io.github.virtuouz.slop.weapons.SlopWeapons;
+import java.util.List;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.LivingEntity;
@@ -95,9 +95,6 @@ final class SpellActions {
                             SpellTicks.echo(
                                     player,
                                     target,
-                                    DualWield.striking(player)
-                                            .orElseGet(player::getMainHandItem)
-                                            .getItem(),
                                     seconds,
                                     (float) (fraction * context.damage())));
         }
@@ -118,7 +115,15 @@ final class SpellActions {
         @Override
         public void run(EffectContext context) {
             context.target()
-                    .ifPresent(target -> SpellShapes.flash(context.owner().serverLevel(), target));
+                    .ifPresent(target ->
+                            SpellRelease.send(
+                                    SpellRelease.Kind.LIGHT,
+                                    context.owner(),
+                                    target,
+                                    9,
+                                    0,
+                                    0,
+                                    List.of()));
         }
     }
 

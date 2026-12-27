@@ -18,7 +18,6 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 
@@ -80,9 +79,16 @@ final class SpellTicks {
         return ready;
     }
 
-    static void echo(
-            ServerPlayer player, LivingEntity target, Item weapon, double seconds, float damage) {
-        ECHOES.add(new Echo(new Hit(player, target, seconds), weapon, damage));
+    static void echo(ServerPlayer player, LivingEntity target, double seconds, float damage) {
+        SpellRelease.send(
+                SpellRelease.Kind.ECHO,
+                player,
+                target,
+                (int) Math.round(seconds * 20),
+                0,
+                0,
+                List.of());
+        ECHOES.add(new Echo(new Hit(player, target, seconds), damage));
     }
 
     static void plant(ServerPlayer player, LivingEntity target, float heavy, LateFire fire) {
@@ -111,16 +117,12 @@ final class SpellTicks {
         }
     }
 
-    private record Echo(Hit hit, Item weapon, float damage) {
+    private record Echo(Hit hit, float damage) {
         boolean finished() {
             if (hit.gone()) {
                 return true;
             }
-            long left = hit.left();
-            if (left <= 5) {
-                SpellShapes.echo(hit.owner, hit.target, weapon, 1 - left / 5.0);
-            }
-            if (left > 0) {
+            if (hit.left() > 0) {
                 return false;
             }
             Effects.damage(hit.owner, hit.target, damage);
@@ -152,17 +154,30 @@ final class SpellTicks {
                 return false;
             }
             Vec3 at = hit.target.getBoundingBox().getCenter();
-            SpellShapes.burst(hit.level, at, fire.radius());
+            List<Vec3> struck = new ArrayList<>();
             float damage = (float) Math.min(fed * fire.fraction(), heavy * fire.cap());
             if (damage > 0) {
                 Effects.damage(hit.owner, hit.target, damage);
                 for (LivingEntity other :
                         Foes.near(hit.owner, hit.level, at, fire.radius(), Optional.empty())) {
                     if (other != hit.target) {
+                        float before = other.getHealth() + other.getAbsorptionAmount();
                         Effects.damage(hit.owner, other, (float) (damage * fire.splash()));
+                        if (struck.size() < 12
+                                && other.getHealth() + other.getAbsorptionAmount() < before) {
+                            struck.add(other.getBoundingBox().getCenter());
+                        }
                     }
                 }
             }
+            SpellRelease.send(
+                    SpellRelease.Kind.FIRE,
+                    hit.owner,
+                    hit.target,
+                    9,
+                    fire.radius(),
+                    fire.cap() > 0 ? damage / (heavy * fire.cap()) : 0,
+                    struck);
             return true;
         }
     }

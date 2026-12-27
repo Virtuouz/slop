@@ -3,6 +3,8 @@
 - Arcane weapons can turn up in loot with Echo, Gathering Light or Late Fire. Late Fire needs
   Slop Combat. The weapon workbench keeps the spell, and losing the last arcane part puts it to
   sleep. A new roll at the anvil can change, add or remove a spell.
+- Echo swings a ghost of the weapon you hit with. Gathering Light shatters four crystals in
+  the blow. Late Fire splits its rune into shards that show the reach of the burst.
 - Arcane parts now cost 12% damage and 33% durability. This includes existing weapons, which
   start with an empty spell slot. Packs can add lesser spells in `slop_weapons/spell`.
 

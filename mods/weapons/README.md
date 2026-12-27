@@ -465,9 +465,14 @@ spells are equally likely, whatever the rarity.
 
 | Spell | What it does |
 |---|---|
-| Echo | Every fourth hit on the same enemy, a pale weapon strikes again half a second later for half the damage of that hit. Another enemy starts the count over. |
-| Gathering Light | After 4 seconds without hitting anyone, your next hit flashes and throws its target about 5 blocks on level ground. A boss stays put and takes 15 stagger instead. |
+| Echo | Every fourth hit on the same enemy, a ghost of the striking weapon repeats the swing half a second later for half the damage of that hit. Another enemy starts the count over. |
+| Gathering Light | After 4 seconds without hitting anyone, four crystals fly into your next hit and shatter, throwing the target about 5 blocks on level ground. A boss stays put and takes 15 stagger instead. |
 | Late Fire | A heavy hit marks an enemy for 4 seconds. The rune bursts for 30% of the damage your subsequent hits dealt to that enemy, up to 1.5 times the planting blow. Other enemies within 2.5 blocks take half the burst. It rests 10 seconds from planting. |
+
+The ghost keeps the blade, handle, materials and size it had on the hit. Late Fire’s shards
+reach the edge of the burst and grow as you feed it. Each release takes one message. The
+client draws the motion, dims it with Hide Lightning Flashes and uses fewer shards with
+lower particle settings.
 
 - A spell sleeps when the weapon breaks or loses its last arcane part. The workbench keeps the
   slot as it was. A re-roll replaces it and can leave it empty, even if it held a spell.

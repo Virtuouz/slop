@@ -146,6 +146,7 @@ public final class Network {
         settings =
                 SyncedSettings.register(
                         Settings.TYPE, Settings.CODEC, Settings::own, Parts.SETTINGS);
+        PayloadTypeRegistry.playS2C().register(SpellRelease.TYPE, SpellRelease.CODEC);
         PayloadTypeRegistry.playC2S().register(Skill.TYPE, Skill.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(
                 Skill.TYPE, (payload, context) -> skill(context.player()));
