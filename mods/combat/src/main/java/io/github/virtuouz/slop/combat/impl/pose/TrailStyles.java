@@ -15,7 +15,7 @@ import net.minecraft.resources.ResourceLocation;
 public final class TrailStyles {
     private static final ResourceLocation COMMON = id("common");
     private static final ResourceLocation RARE = id("rare");
-    private static final Style PLAIN = new Style(.18, 1.3, .35, Optional.empty());
+    private static final Style PLAIN = new Style(.20, 1.12, .41, Optional.empty());
 
     private final Map<ResourceLocation, Style> styles = new HashMap<>();
     private final Map<ResourceLocation, ResourceLocation> rarity = new HashMap<>();

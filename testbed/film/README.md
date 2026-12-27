@@ -14,6 +14,11 @@ Both need a screen (or Xvfb) and ffmpeg. If they aren't found by themselves, nam
 
 ## Trails and hits
 
+For the same overhead strike in both views, give BossShots
+`-Pshots="@$PWD/testbed/film/trails.shots"`. The takes go from Common to Legendary, then
+Gravemaker, iron and amethyst at Rare, and a vanilla sword. Use the Rare bone take again
+between iron and amethyst to compare materials. The hammers have matching test rolls.
+
 Give BossShots `-Pshots="@$PWD/testbed/film/impacts.shots"` for six takes with effects off
 (`plain`), the same six with them on (`after`), three mobs and six hammers. The last minute
 measures thirty players in view with effects off, on, on and off. Run in the disposable shots

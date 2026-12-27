@@ -290,8 +290,9 @@ In the same file each player can set these from 0 (off) to 1 (full). Missing fie
 | `reactions` | 1 | How far a mob's model recoils |
 
 A trail follows the tip and part of the striking edge from the held model's `BladeModel.edge()`.
-Without it the game estimates the edge from a square sprite or the grip diagonal. The game samples the drawn swing twelve
-times per tick. A resource pack can replace `assets/slop_combat/textures/trail/metal.png`,
+Without it the game estimates the edge from a square sprite or the grip diagonal. The game samples
+the drawn swing twelve times per tick. A resource pack can replace
+`assets/slop_combat/textures/trail/metal.png`,
 `bone.png` and `arcane.png`. Time runs from the left to the right, the tip along the top.
 
 A resource pack chooses the look by ID under `assets/<namespace>/slop_combat/trail/`.
@@ -312,7 +313,8 @@ Width is a fraction of the edge from tip to midpoint. Ticks are how long the str
 All three numbers must be positive. Normal styles allow up to 0.85 width, 3.5 ticks and 0.9
 opacity. Painted styles with a `texture` and larger sweeps are reserved for named weapons and
 bosses. They allow up to 2, 5 and 1 respectively. Bosses may ask for any style directly.
-The first-person view reduces the sweep. Reload the resource packs with F3 + T after edits.
+The first-person view reduces the sweep and fades it close to the crosshair. Reload the resource
+packs with F3 + T after edits.
 
 The server sends one impact per enemy damaged in a swing. Direction, damage and knockback
 resistance decide the recoil. A mob may flinch, stagger, tip back, rise or fall. Bosses, creatures

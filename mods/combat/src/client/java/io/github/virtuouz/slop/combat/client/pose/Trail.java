@@ -18,7 +18,7 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 /**
- * One hand's last tenth of a second. Keep the samples in world space, or eye space for the owner.
+ * One hand's recent edge positions. Keep the samples in world space, or eye space for the owner.
  */
 final class Trail {
     private static final double STEP = 1.0 / 12;
@@ -45,8 +45,8 @@ final class Trail {
         double amount = ClientSettings.get().trail();
         BladeModel.Edge edge = item.edge().orElse(null);
         if (amount <= 0 || edge == null) return;
-        double life = style.ticks() * (own ? .82 : 1);
-        double width = style.width() * (own ? .75 : 1);
+        double life = style.ticks() * (own ? .92 : 1);
+        double width = style.width() * (own ? .88 : 1);
         Vec3 eye =
                 own
                         ? Vec3.ZERO
@@ -90,7 +90,7 @@ final class Trail {
         if (path.isEmpty()) return;
         ResourceLocation id = style.texture(edge.family());
         VertexConsumer out = buffers.getBuffer(RenderType.entityTranslucentEmissive(id, false));
-        float opacity = (float) (amount * (own ? .60 : 1) * style.opacity());
+        float opacity = (float) (amount * (own ? .67 : 1) * style.opacity());
         Ribbon ribbon = new Ribbon(out, eye, now, life, hit, opacity, width, own);
         Cut previous = null;
         for (Cut point : path) {
@@ -168,11 +168,21 @@ final class Trail {
             pair(bright, a, false, Vec3.ZERO);
             pair(bright, b, true, Vec3.ZERO);
             // Seen edge on, the sheet disappears. Keep a thread of its first row on the tip.
-            if (!own) {
-                Vec3 rim = step.cross(a.tip.subtract(eye)).normalize().scale(.003 + .007 * width);
-                pair(bright, a, false, rim);
-                pair(bright, b, true, rim);
-            }
+            double radius = own ? .0016 + .0025 * width : .003 + .007 * width;
+            Vec3 rim = step.cross(a.tip.subtract(eye)).normalize().scale(radius);
+            pair(bright, a, false, rim);
+            pair(bright, b, true, rim);
+        }
+
+        // Fade an entire cross-section as it approaches the sight line in eye space.
+        private static float clearAim(Vec3 a, Vec3 b) {
+            Vec3 line = b.subtract(a);
+            double square = line.x * line.x + line.y * line.y;
+            double t =
+                    square < 1e-9 ? 0 : Math.clamp(-(a.x * line.x + a.y * line.y) / square, 0, 1);
+            Vec3 p = a.lerp(b, t);
+            double radius = Math.hypot(p.x, p.y) / Math.max(.01, Math.abs(p.z));
+            return (float) Math.clamp((radius - .018) / .052, 0, 1);
         }
 
         private void pair(float bright, Cut cut, boolean reverse, Vec3 rim) {
@@ -188,6 +198,7 @@ final class Trail {
                             ? tip.subtract(rim)
                             : tip.lerp(cut.inside.subtract(eye), width * (1 - age * age * .42));
             if (thread) tip = tip.add(rim);
+            if (own) alpha *= clearAim(inner, tip);
             float v = thread ? .06F : 1;
             vertex(out, reverse ? tip : inner, age, reverse ? 0 : v, alpha);
             vertex(out, reverse ? inner : tip, age, reverse ? v : 0, alpha);
