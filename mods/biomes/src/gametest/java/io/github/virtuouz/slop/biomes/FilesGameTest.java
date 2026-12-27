@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.biomes;
 
 import io.github.virtuouz.slop.biomes.data.Location;
+import io.github.virtuouz.slop.biomes.data.Places;
 import io.github.virtuouz.slop.biomes.review.BiomeCommands;
 import io.github.virtuouz.slop.biomes.world.OwnBiome;
 import java.util.HashMap;
@@ -168,9 +169,10 @@ public final class FilesGameTest implements FabricGameTest {
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
-    public void whatNobodyReadsYetIsKept(GameTestHelper helper) {
+    public void oldPlaceListsDoNotChangeGeneration(GameTestHelper helper) {
         OwnBiome ash = OwnBiome.of(biome(helper, TEST + "ash")).orElseThrow();
-        equal(helper, "places", ash.places().toString(), "{\"slop_poi:crypt\":true}");
+        helper.assertTrue(ash.whole(), "The old list broke the biome");
+        equal(helper, "places", ash.places(), Places.NONE);
         helper.succeed();
     }
 

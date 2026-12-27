@@ -1,5 +1,8 @@
 # Unreleased
 
+- New in 0.43.0, `api.biome.BiomePlaces` shares place chances, weights and the top block of a
+  biome with the workers that plan and locate structures.
+
 - In 0.42.0, mods can play scenes (`api.scene`) and check which blocks players placed
   (`api.placed`) without Slop Bosses. Both read the saves made by Slop Bosses.
 
