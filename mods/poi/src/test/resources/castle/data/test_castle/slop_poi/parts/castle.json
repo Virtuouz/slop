@@ -1,0 +1,255 @@
+{
+ "storey": 6,
+ "yard": {
+  "room": "test_castle:courtyard",
+  "margin": 4
+ },
+ "wall": {
+  "walk": "test_castle:wall_walk",
+  "storey": 1,
+  "thick": 5
+ },
+ "parts": {
+  "gate": {
+   "purpose": "test_castle:gatehouse",
+   "size": {
+    "width": {
+     "min": 13,
+     "max": 13
+    },
+    "length": {
+     "min": 15,
+     "max": 15
+    }
+   },
+   "floors": {
+    "up": {
+     "min": 1,
+     "max": 1
+    },
+    "down": {
+     "min": 0,
+     "max": 0
+    }
+   },
+   "place": {
+    "at": "wall",
+    "side": "front"
+   },
+   "look": "gate"
+  },
+  "tower": {
+   "purpose": "test_castle:tower",
+   "size": {
+    "width": {
+     "min": 13,
+     "max": 13
+    },
+    "length": {
+     "min": 13,
+     "max": 13
+    }
+   },
+   "floors": {
+    "up": {
+     "min": 2,
+     "max": 2
+    },
+    "down": {
+     "min": 0,
+     "max": 0
+    }
+   },
+   "place": {
+    "at": "corners"
+   },
+   "top": "test_castle:tower_top",
+   "look": "tower"
+  },
+  "nave": {
+   "purpose": "test_castle:nave",
+   "size": {
+    "width": {
+     "min": 33,
+     "max": 37
+    },
+    "length": {
+     "min": 71,
+     "max": 75
+    }
+   },
+   "floors": {
+    "up": {
+     "min": 1,
+     "max": 1
+    },
+    "down": {
+     "min": 0,
+     "max": 0
+    }
+   },
+   "place": {
+    "at": "yard",
+    "across": 0.5,
+    "deep": 1.0
+   }
+  },
+  "west_range": {
+   "purpose": "test_castle:west_range",
+   "size": {
+    "width": {
+     "min": 23,
+     "max": 25
+    },
+    "length": {
+     "min": 63,
+     "max": 71
+    }
+   },
+   "floors": {
+    "up": {
+     "min": 3,
+     "max": 3
+    },
+    "down": {
+     "min": 0,
+     "max": 0
+    }
+   },
+   "place": {
+    "at": "beside",
+    "of": "nave",
+    "side": "left",
+    "deep": 0.6
+   },
+   "look": "range"
+  },
+  "east_range": {
+   "purpose": "test_castle:east_range",
+   "size": {
+    "width": {
+     "min": 23,
+     "max": 25
+    },
+    "length": {
+     "min": 63,
+     "max": 71
+    }
+   },
+   "floors": {
+    "up": {
+     "min": 3,
+     "max": 3
+    },
+    "down": {
+     "min": 0,
+     "max": 0
+    }
+   },
+   "like": "west_range",
+   "place": {
+    "at": "beside",
+    "of": "nave",
+    "side": "right",
+    "deep": 0.6
+   },
+   "look": "range"
+  },
+  "crown": {
+   "purpose": "test_castle:crown",
+   "size": {
+    "width": {
+     "min": 33,
+     "max": 37
+    },
+    "length": {
+     "min": 59,
+     "max": 63
+    }
+   },
+   "floors": {
+    "up": {
+     "min": 2,
+     "max": 2
+    },
+    "down": {
+     "min": 0,
+     "max": 0
+    }
+   },
+   "like": "nave",
+   "place": {
+    "at": "above",
+    "of": "nave",
+    "from": "east_range"
+   }
+  },
+  "cellar": {
+   "purpose": "test_castle:dungeon",
+   "size": {
+    "width": {
+     "min": 31,
+     "max": 33
+    },
+    "length": {
+     "min": 49,
+     "max": 55
+    }
+   },
+   "floors": {
+    "up": {
+     "min": 0,
+     "max": 0
+    },
+    "down": {
+     "min": 1,
+     "max": 1
+    }
+   },
+   "place": {
+    "at": "below",
+    "of": "nave"
+   }
+  }
+ },
+ "joins": [
+  {
+   "from": "west_range",
+   "to": "nave"
+  },
+  {
+   "from": "west_range",
+   "to": "crown",
+   "mark": "secret"
+  }
+ ],
+ "rules": [
+  {
+   "rooms": [
+    "test_castle:throne_room"
+   ],
+   "requires": [
+    {
+     "top_floor": true
+    },
+    {
+     "after": [
+      "test_castle:courtyard"
+     ]
+    }
+   ]
+  },
+  {
+   "rooms": [
+    "test_castle:cells"
+   ],
+   "requires": [
+    {
+     "lowest_floor": true
+    }
+   ]
+  }
+ ],
+ "entrance": "gate",
+ "goal": "crown"
+}

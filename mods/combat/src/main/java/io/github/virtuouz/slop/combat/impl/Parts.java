@@ -6,6 +6,7 @@ import io.github.virtuouz.slop.core.api.perf.Perf;
 /** The larger parts of this mod. For {@code /slop perf}. */
 public final class Parts {
     public static final Perf.Part SWINGS = part("swings and hits");
+    public static final Perf.Part STRIKES = part("hits of moves");
     public static final Perf.Part ROLLS = part("rolls");
     public static final Perf.Part BLOCKS = part("blocks");
     public static final Perf.Part STAMINA = part("stamina");

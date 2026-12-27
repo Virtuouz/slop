@@ -1,5 +1,6 @@
 # Unreleased
 
+- With Slop Fortune, weapons in chests follow how well the players nearby are equipped. Needs Slop Core 0.49.0.
 - The held model gives Slop Combat the edge of the finished weapon and its material family.
   The roll supplies the rarity for trails, even on other weapons. Gravemaker has its own
   painted sweep. Needs Slop Core 0.48.0.

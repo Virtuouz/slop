@@ -8,6 +8,7 @@ import io.github.virtuouz.slop.combat.impl.CombatConfig;
 import io.github.virtuouz.slop.combat.impl.Rolls;
 import io.github.virtuouz.slop.combat.impl.Staminas;
 import io.github.virtuouz.slop.combat.impl.Swings;
+import io.github.virtuouz.slop.combat.impl.Targets;
 import io.github.virtuouz.slop.combat.impl.move.Ask;
 import io.github.virtuouz.slop.combat.impl.move.Beat;
 import io.github.virtuouz.slop.combat.impl.move.Contact;
@@ -417,8 +418,10 @@ public final class PlayerMoves {
 
         @Override
         public boolean strike(Run run, Graph.Blow blow, Contact contact, Entity victim) {
+            // Only enemies count for a full combo. Asked first, as the blow may kill it.
+            boolean enemy = Targets.sweptUp(player, victim);
             boolean done = PlayerStrikes.strike(player, run, blow, contact, victim);
-            hurt |= done;
+            hurt |= done && enemy;
             return done;
         }
 

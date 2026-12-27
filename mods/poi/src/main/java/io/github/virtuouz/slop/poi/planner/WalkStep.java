@@ -97,6 +97,7 @@ final class WalkStep implements Step {
                 context.get(Key.DOORS),
                 context.get(Key.STAIRS),
                 context.get(Key.OPENINGS),
-                markers);
+                markers,
+                context.grounds());
     }
 }
