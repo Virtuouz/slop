@@ -312,6 +312,8 @@ public record Graph(
      * @param steer steps to choose from with the movement keys held at the press. Without a key, or
      *     with one that isn't in here, it is the usual step
      * @param rollUntil until when a roll may call it off. Without it, all the time
+     * @param distance how near a player's step comes to the edge of whoever stands ahead, in blocks
+     *     from the middle of the body. 0: right before them. Without it, by the blade's reach
      */
     public record Node(
             double ticks,
@@ -326,7 +328,8 @@ public record Graph(
             List<Link> links,
             Optional<Flight> flight,
             Optional<Throw> thrown,
-            List<Blow> blows) {
+            List<Blow> blows,
+            Optional<Double> distance) {
         static final Codec<Node> CODEC =
                 Codecs.record(
                         node ->
@@ -370,7 +373,10 @@ public record Graph(
                                                         .forGetter(Node::thrown),
                                                 DataCodecs.named("blows", Blow.CODEC.listOf())
                                                         .optionalFieldOf("blows", List.of())
-                                                        .forGetter(Node::blows))
+                                                        .forGetter(Node::blows),
+                                                Codecs.field("distance", 0, 8)
+                                                        .optionalFieldOf("distance")
+                                                        .forGetter(Node::distance))
                                         .apply(node, Node::new),
                         Node::problem);
 
