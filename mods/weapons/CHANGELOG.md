@@ -1,5 +1,6 @@
 # Unreleased
 
+- With Slop Fortune, weapons in chests follow how well the players nearby are equipped. Needs Slop Core 0.48.0.
 - The ultra greatsword and its first blade, the Coulter. Find one as loot or put the blade on a
   hammer's handle at the workbench. It drags behind you. With Slop Combat it can block, sweep,
   spin, smash and dash. Landing every blow of the combo adds damage for the next one.

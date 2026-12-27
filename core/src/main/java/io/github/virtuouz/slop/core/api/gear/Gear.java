@@ -2,12 +2,14 @@ package io.github.virtuouz.slop.core.api.gear;
 
 import io.github.virtuouz.slop.core.api.gear.gem.GemSocket;
 import io.github.virtuouz.slop.core.impl.gear.ActiveGems;
+import io.github.virtuouz.slop.core.impl.gear.GearDraws;
 import io.github.virtuouz.slop.core.impl.gear.GearMods;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalDouble;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
@@ -43,6 +45,29 @@ public final class Gear {
                 .filter(OptionalDouble::isPresent)
                 .findFirst()
                 .orElse(OptionalDouble.empty());
+    }
+
+    /** The draw of an item as it is found, by the chances of every gear mod. */
+    public static void draw(
+            ItemStack stack,
+            GearSource source,
+            HolderLookup.Provider registries,
+            RandomSource random) {
+        GearDraws.draw(stack, source, registries, random);
+    }
+
+    /** The same without the chance: whatever can have a roll gets one. */
+    public static void roll(
+            ItemStack stack,
+            GearSource source,
+            HolderLookup.Provider registries,
+            RandomSource random) {
+        GearDraws.roll(stack, source, registries, random);
+    }
+
+    /** Whether some gear mod has rolled this item already. */
+    public static boolean isRolled(ItemStack stack) {
+        return GearDraws.hasRoll(stack);
     }
 
     /** The effect of this ID, from whichever gear mod has it. */

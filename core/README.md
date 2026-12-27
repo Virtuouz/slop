@@ -570,6 +570,23 @@ a score with what its source rolls, and the closest if nothing can.
 - `/slopweapons score` and `/sloparmor score` tell operators the score of the piece in their hand.
 - `"tiers": [4, 5]` in older loot tables and bags is still read, as the scores those steps gave.
 
+### Finds and mobs that follow the players
+
+`Fortune` (`api.fortune`) lets one mod decide how good finds are and how strong mobs, such as
+[Slop Fortune](../mods/fortune/README.md). Without one, everything is as it is by itself.
+
+- `Fortune.provide(provider)` is for that mod. For a chest and its like (tables of the kinds `chest`, `vault` and
+  `archaeology`) it is asked once, with the place, the opener and the table, and then about each item. A loot
+  function of a gear mod gets the score from it too, within what the file asks for.
+- Whoever has tiers of mobs asks `Fortune.tiers(level, mob)` as a mob appears and multiplies its chances with the
+  answer, by the tier's name. It is empty if nobody knows how the mob came. `Fortune.provideDice` lets commands
+  try the dice.
+- `Gear.roll` gives an item its roll for sure, where `Gear.draw` goes by the chances. A `GearDraw` implements `roll`
+  for that.
+- `SharedPlace.at(level, pos)` is the place around a spot whose visitors belong together, however large. It is a
+  structure of the tag `slop_core:shared_place`. A mod adds its own with a file and needs neither the core nor
+  anything else.
+
 ### Slots
 
 An effect or gem file says in `slots` where it can be: `weapon`, `head`, `chest`, `legs`, `feet`,

@@ -1,5 +1,9 @@
 # Unreleased
 
+- New in 0.48.0, `Fortune` (`api.fortune`) lets a mod decide how good finds and how strong mobs are, `SharedPlace`
+  and the structure tag `slop_core:shared_place` say which places' visitors belong together, and `Gear.draw`,
+  `Gear.roll` and `Gear.isRolled` roll found gear. Without such a mod nothing changes.
+
 - In 0.46.0, mods can offer phase actions and safe creatures through `EventActions`, check
   for a loaded gate with `Gates.exists` and play temporary scenes with `Scenes.present`.
 

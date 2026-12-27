@@ -46,6 +46,9 @@ Diamond and Netherite unlock when a player first enters the Nether, and Nether S
 Dragon has been killed. Until then a higher roll becomes the highest unlocked tier. A miniboss that
 rolls too close to world spawn, or to where another one recently appeared, becomes Diamond.
 
+With [Slop Fortune](../fortune/README.md), natural mobs are stronger where players are better equipped. It
+multiplies these chances, so your own settings keep their proportions.
+
 Every keyword is listed in [SPEC.md](SPEC.md).
 
 From Leather to Diamond, the seven mobs with a titled miniboss are called by their form, such as

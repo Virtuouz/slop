@@ -1,5 +1,7 @@
 # Unreleased
 
+- With Slop Fortune, the chances of tiers follow how well the players nearby are equipped. Without it they stay as
+  before. Needs Slop Core 0.48.0.
 - For makers of packs: `data/<namespace>/slop_death_ticks/<mob>.json` sets how long a dead mob of each
   tier stays, and three new fields of a look's settings file change its reaction to a hit, how long a
   dying body is red and the speed after a strike. See [art/TIERS.md](art/TIERS.md). Nothing uses them yet.
