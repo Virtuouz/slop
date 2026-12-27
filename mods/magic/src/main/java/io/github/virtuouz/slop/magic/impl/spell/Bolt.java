@@ -122,7 +122,7 @@ public record Bolt(double speed, double range, double thickness, List<SpellActio
                                             // Not what the caster rides.
                                             && entity.getRootVehicle()
                                                     != cast.caster().getRootVehicle()
-                                            && (entity instanceof Wick
+                                            && (entity instanceof Wick && entity.isPickable()
                                                     || Sight.mayHit(cast, entity)))
                     .stream()
                     .min(
@@ -137,7 +137,8 @@ public record Bolt(double speed, double range, double thickness, List<SpellActio
                                     to,
                                     around,
                                     entity ->
-                                            (entity instanceof Wick || Sight.mayHit(cast, entity)),
+                                            (entity instanceof Wick && entity.isPickable()
+                                                    || Sight.mayHit(cast, entity)),
                                     WIDTH));
         }
 

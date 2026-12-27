@@ -179,12 +179,9 @@ record Area(
                             cast
                                     .level()
                                     .getPlayers(player ->
-                                            player.isAlive()
-                                                    && !player.isSpectator()
+                                            Sight.opponent(cast, player)
                                                     && player.getBoundingBox().distanceToSqr(place)
-                                                            <= radius * radius
-                                                    && Effects.mayHarm(cast.caster(), player)
-                                                    && !Effects.areFriends(cast.caster(), player))
+                                                            <= radius * radius)
                                     .stream());
         }
         Vec3 ahead = cast.ahead();
@@ -213,8 +210,7 @@ record Area(
                                 && !Downed.is(player)
                                 && player.distanceToSqr(cast.place()) <= radius * radius
                                 && (player == cast.caster()
-                                        || io.github.virtuouz.slop.core.api.gear.effect.Effects
-                                                .areFriends(cast.caster(), player)));
+                                        || Effects.areFriends(cast.caster(), player)));
     }
 
     private static boolean inCone(Vec3 place, Vec3 ahead, double cone, LivingEntity one) {

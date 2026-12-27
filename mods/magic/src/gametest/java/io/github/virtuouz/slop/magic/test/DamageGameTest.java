@@ -14,13 +14,19 @@ import io.github.virtuouz.slop.magic.impl.cast.Cooldowns;
 import io.github.virtuouz.slop.magic.impl.cast.Runs;
 import io.github.virtuouz.slop.magic.impl.data.MagicData;
 import io.github.virtuouz.slop.magic.impl.spell.Wick;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
+import net.minecraft.commands.arguments.EntityAnchorArgument.Anchor;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtAccounter;
+import net.minecraft.nbt.NbtIo;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
@@ -230,6 +236,65 @@ public final class DamageGameTest implements FabricGameTest {
         end(h, caster);
     }
 
+    @GameTest(template = EMPTY_STRUCTURE, skyAccess = true)
+    public void lookReachesTwentyBlocksAndSwitchingBodiesResetsHeat(GameTestHelper h) {
+        ServerPlayer caster = setup(h);
+        Mob far = dummy(h, NEAR);
+        Mob near = dummy(h, SIDE);
+        far.setNoGravity(true);
+        near.setNoGravity(true);
+        // The room is short. Use the open sky for an unobstructed twenty-block ray.
+        Vec3 eye = caster.getEyePosition();
+        caster.setXRot(-90);
+        far.setPos(eye.add(0, 20.1, 0));
+        cast(caster, LOOK, 1);
+        h.runAfterDelay(
+                5,
+                () -> {
+                    damage(h, far, 0);
+                    far.setPos(eye.add(0, 19.9, 0));
+                });
+        h.runAfterDelay(
+                15,
+                () -> {
+                    damage(h, far, 66 * 3.0 / 136);
+                    near.setPos(eye.add(0, 8, 0));
+                });
+        h.runAfterDelay(
+                21,
+                () -> {
+                    damage(h, far, 66 * 3.0 / 136);
+                    damage(h, near, 66.0 / 136);
+                    far.discard();
+                    near.discard();
+                    end(h, caster);
+                });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void aBossShotLightsTheWaxAndKeepsFlying(GameTestHelper h) {
+        ServerPlayer caster = setup(h);
+        ground(caster);
+        Mob boss = enemy(h, EntityType.WARDEN, SIDE);
+        cast(caster, CANDLE, 1);
+        var shot = arrow(h, boss, new Vec3(3.5, 2.6, 2), 1);
+        h.runAfterDelay(
+                5,
+                () -> {
+                    h.assertTrue(
+                            !shot.isRemoved()
+                                    && shot.position().z > caster.position().z + 5
+                                    && shot.getDeltaMovement().z > .8,
+                            "Boss shot stopped or turned");
+                });
+        h.runAfterDelay(
+                9,
+                () -> {
+                    h.assertTrue(boss.getHealth() < boss.getMaxHealth(), "No burst");
+                    end(h, caster);
+                });
+    }
+
     @GameTest(template = EMPTY_STRUCTURE)
     public void theLastSecondAndAHalfBurnsHardest(GameTestHelper h) {
         ServerPlayer caster = setup(h);
@@ -334,7 +399,7 @@ public final class DamageGameTest implements FabricGameTest {
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
-    public void unloadingAndSavingLeaveOnlyTheRest(GameTestHelper h) {
+    public void unloadingAndRestartLeaveOnlyTheRest(GameTestHelper h) throws IOException {
         ServerPlayer owner = setup(h);
         Mob target = dummy(h, SIDE);
         ground(owner);
@@ -345,10 +410,16 @@ public final class DamageGameTest implements FabricGameTest {
         h.assertTrue(!wax.hurt(owner.damageSources().playerAttack(owner), 1), "Hit unloaded wax");
         owner.setXRot(0);
         Spells.cast(owner, spell(LOOK), Source.book(1, 1, BLOW));
-        CompoundTag disk = owner.saveWithoutId(new CompoundTag());
-        remove(owner);
-        ServerPlayer again = player(h, START);
-        again.load(disk);
+        Path disk = Files.createTempFile("magic-player", ".dat");
+        ServerPlayer again;
+        try {
+            NbtIo.writeCompressed(owner.saveWithoutId(new CompoundTag()), disk);
+            remove(owner);
+            again = player(h, START);
+            again.load(NbtIo.readCompressed(disk, NbtAccounter.unlimitedHeap()));
+        } finally {
+            Files.deleteIfExists(disk);
+        }
         h.assertTrue(!Channel.active(again) && Runs.count(again) == 0, "A saved channel");
         h.assertTrue(
                 Spells.rest(again, spell(CANDLE)) == 360 && Spells.rest(again, spell(LOOK)) == 600,
@@ -384,6 +455,65 @@ public final class DamageGameTest implements FabricGameTest {
             server.setPvpAllowed(pvp);
         }
         end(h, owner, other);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, skyAccess = true, timeoutTicks = 160)
+    public void friendsPetsAndVillagersStandInsideBothCirclesAndInTheBeam(GameTestHelper h) {
+        ServerPlayer owner = setup(h);
+        ServerPlayer friend = player(h, NEAR);
+        var pet = h.spawnWithNoFreeWill(EntityType.WOLF, NEAR.add(-1, 0, 1));
+        pet.tame(owner);
+        Mob villager = enemy(h, EntityType.VILLAGER, NEAR.add(1, 0, 1));
+        Mob enemy = dummy(h, SIDE);
+        h.runAfterDelay(
+                65,
+                () -> {
+                    ground(owner);
+                    cast(owner, CANDLE, 1);
+                    cast(owner, RAIN, 1);
+                    friend.attack(wick(owner));
+                    owner.setXRot(0);
+                    cast(owner, LOOK, 1);
+                });
+        h.runAfterDelay(81, () -> owner.lookAt(Anchor.EYES, pet.getEyePosition()));
+        h.runAfterDelay(94, () -> owner.lookAt(Anchor.EYES, villager.getEyePosition()));
+        h.runAfterDelay(
+                101,
+                () -> {
+                    damage(h, friend, 0);
+                    damage(h, pet, 0);
+                    damage(h, villager, 0);
+                    damage(h, enemy, 9 + 3 * 3.5);
+                    end(h, owner, friend);
+                });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void onlyEnemiesWithPvpOnTakeTheBite(GameTestHelper h) {
+        ServerPlayer caster = setup(h);
+        ServerPlayer other = player(h, NEAR);
+        // Wait out the protection the game gives new players.
+        h.runAfterDelay(
+                65,
+                () -> {
+                    var server = caster.server;
+                    boolean before = server.isPvpAllowed();
+                    try {
+                        server.setPvpAllowed(true);
+                        cast(caster, MOUTH, .5);
+                        damage(h, other, 0);
+                        caster.hurt(other.damageSources().playerAttack(other), 1);
+                        server.setPvpAllowed(false);
+                        cast(caster, MOUTH, .5);
+                        damage(h, other, 0);
+                        server.setPvpAllowed(true);
+                        cast(caster, MOUTH, .5);
+                        damage(h, other, 10.5);
+                    } finally {
+                        server.setPvpAllowed(before);
+                    }
+                    end(h, caster, other);
+                });
     }
 
     @GameTest(template = EMPTY_STRUCTURE)

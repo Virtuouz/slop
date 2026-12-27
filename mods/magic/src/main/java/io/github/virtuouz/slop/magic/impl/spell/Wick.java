@@ -14,6 +14,7 @@ import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.entity.projectile.ProjectileDeflection;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.material.PushReaction;
 
 /** A pickable body only. Its standing spell decides what a hit does and who it harms. */
 public final class Wick extends Entity {
@@ -29,6 +30,7 @@ public final class Wick extends Entity {
 
     Wick(EntityType<? extends Wick> type, Level level) {
         super(type, level);
+        noPhysics = true;
         setNoGravity(true);
         setSilent(true);
     }
@@ -40,6 +42,21 @@ public final class Wick extends Entity {
     @Override
     public boolean isPickable() {
         return !struck;
+    }
+
+    @Override
+    public boolean canUsePortal(boolean passengers) {
+        return false;
+    }
+
+    @Override
+    public PushReaction getPistonPushReaction() {
+        return PushReaction.IGNORE;
+    }
+
+    @Override
+    public boolean isIgnoringBlockTriggers() {
+        return true;
     }
 
     @Override
@@ -69,9 +86,9 @@ public final class Wick extends Entity {
     @Override
     public boolean hurt(DamageSource source, float amount) {
         Entity direct = source.getDirectEntity();
-        return (direct instanceof Projectile
-                        || direct instanceof LivingEntity attacker && attacker.hasLineOfSight(this))
-                && hit();
+        // The collision already lit the wick. Accept the impact so arrows do not bounce back.
+        if (direct instanceof Projectile) return hit() || struck;
+        return direct instanceof LivingEntity attacker && attacker.hasLineOfSight(this) && hit();
     }
 
     @Override

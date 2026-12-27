@@ -1,5 +1,11 @@
 # Unreleased
 
+- Find Second Mouth, Corpse Candle, Rain of Teeth and The Long Look in dungeon and stronghold library chests.
+  Each has its own sigil. Existing books keep their pages.
+- A friend can burst your candle. Take cover from falling teeth or roll to end a stare.
+- Added `bite`, `candle` and `beam` actions, an open-sky check for areas and four new spell looks.
+  A queued spell can no longer come with you to another dimension.
+
 - Long Nail flies and sticks, Shed Skin folds up, Forked Tongue lashes from the wand, Bone Fence cracks
   with each blow and Many Hands reaches up to grip feet. Colors show the kind of spell and the bindings
   show whose it is. Fewer particles and Hide Lightning Flashes simplify the shapes.

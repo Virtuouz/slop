@@ -1,7 +1,7 @@
 # Slop Magic
 
-Spells from a book, cast by tracing their sigils with the mouse in the middle of a fight. So far there is one
-wand and one book with five spells. Staffs, wands and books from parts come next. New spells are
+Spells from a book, cast by tracing their sigils with the mouse in the middle of a fight. There are nine
+spells. The default book still has its original five. Staffs, wands and books from parts come next. New spells are
 [data files](#a-spell-of-your-own).
 
 For Fabric on Minecraft 1.21.1. The server and every player need it, with Slop Weapons and Fabric API. A
@@ -13,9 +13,13 @@ Combat; with it, rolls call a sigil off.
 ```
 /give @s slop_magic:wand
 /give @s slop_magic:spell_book
+/give @s slop_magic:spell_book[slop_magic:pages=["slop_magic:second_mouth","slop_magic:corpse_candle","slop_magic:rain_of_teeth","slop_magic:long_look"]]
 ```
 
-Take the wand in the main hand and the book in the other (F).
+Take the wand in the main hand and a book in the other (F). The last command gives a practice book
+with all four found spells. In the world, dungeon and stronghold library chests each have a 20% chance
+of a book with one of the four, equally likely. The loot table is `slop_magic:found`. None has a recipe.
+The prototype wand still comes from the creative tab or a command.
 
 | Key | What it does |
 |---|---|
@@ -62,28 +66,42 @@ and book count as iron (`blow` in the settings). Strength changes one thing for 
 | Forked Tongue | For 8 s your basic shots split in three, each half as strong | How long | 20 s |
 | Bone Fence | A row of ribs, 5 wide and 3 high, for 6 s or 8 blows. Enemies and their shots stop there, you and your friends don't | How long, and what it takes | 22 s |
 | Many Hands | After 0.6 s hands hold all enemies within 3 blocks of a place up to 16 away, for 2.5 s. They can still shoot | How long | 20 s |
+| Second Mouth | Bite one target up to 3.5 blocks away for 3.5 blows. Finish a wounded foe to bite again sooner | Damage | 14 s, 3 s on a kill |
+| Corpse Candle | Aim up to 10 blocks away. A blow or shot from anyone bursts it within 3 blocks for 1.5 blows, rising to 5.5 after 6 s. It goes out after 12 s | Burst damage | 18 s |
+| Rain of Teeth | Aim up to 16 blocks away under open sky. After half a second of warning, teeth fall within 4 blocks for 6 s. All twelve hits add up to 7 blows | Each hit | 28 s |
+| The Long Look | Aim at one enemy within 20 blocks for 4 s to burn it for 11 blows. Over half comes in the last 1.5 s | Damage | 30 s |
+
+Second Mouth has a short sigil, Corpse Candle a middle one, Rain of Teeth and The Long Look long ones.
+A friend can shoot your candle while you keep fighting. The flame burns blue at first, white at full
+strength. Try Many Hands before the rain. A roof shelters those under it, even a glass one.
+Covering the center ends the rain.
+
+The Long Look follows your aim. Switching targets or looking away for even a tick cools the eye.
+You walk at 40% speed and can't fire the wand or trace another spell until the eye closes. Rolling,
+changing either item or going down closes it early. The cooldown starts on release.
 
 ### Reading a fight
 
 Damage is red, utility green, buffs gold and control violet. Look for the binding on a wrist or
 rib, the stitches in a hide, the center of a nail head or the root of a tongue. Ivory is yours,
 turquoise a friend's and scarlet an enemy's. The ring of rising hands warns before the grip closes.
-Each blow opens or widens cracks in the fence.
+Each blow opens or widens cracks in the fence. The jaws, wax and eye have bindings too.
+A ring marks the candle's reach as soon as you set it down and shows where the teeth will fall.
 
 Turning down particles removes fine details and some of the hands. **Hide Lightning Flashes** also
-steadies the hands and hide, slows the tongue and removes the glints in the nail's cuts. Close ribs
+steadies the hands and hide, slows the tongue and candle flame, reduces flying teeth and removes the glints in the nail's cuts. Close ribs
 and hides give way to the camera. Sounds are the game's.
 
 **In groups and against bosses:**
-- Spells never harm villagers, your own pets, or players where PvP is off. Friends are those that gems count as
-  friends.
+- Spells never harm villagers, your own pets, or players where PvP is off. The four found damage spells also spare
+  friends by the same rule as gems. Placed spells keep working if you put the wand away.
 - Bosses, and whatever belongs to a boss's fight, take the damage. They are never thrown, held, stopped or fooled;
   what would hold them slows them for half as long.
 - Damage is the caster's, and armor counts. It is no hit with a weapon and sets off nothing that waits for one, but
   a kill is a kill, also for armor. It leaves the short protection after a hit alone, so nobody's spell gets in the
   way of another's blow.
 - Whatever a spell leaves in the world ends when its caster dies, leaves or changes the dimension, but not while the
-  caster is only down. A player has one fence and one skin at a time. They are no blocks and are never saved.
+  caster is only down. A player has one fence, one skin and one candle at a time. They are no blocks and are never saved.
 
 ## How a trace is judged
 
@@ -119,7 +137,7 @@ cooldown or puts a spell into the hand.
 | `judging.tolerance` | **The one to try first.** Multiplies all distances: 2 forgives twice as much (0.1 to 5) | `1` |
 | `judging.rough_distance`, `clean_distance`, `flawless_distance` | How far off a trace may be on average for each result, where 1 is half the sigil's width | `0.16`, `0.07`, `0.032` |
 | `judging.worst_factor` | How many times as far it may be off where it fits worst | `1.8` |
-| `judging.flawless_seconds_per_length` | The most time a flawless trace takes. The sigils are 3.3 to 6.4 long | `0.7` |
+| `judging.flawless_seconds_per_length` | The most time a flawless trace takes. The sigils are 3.3 to 7.8 long | `0.7` |
 | `trace_seconds` | How long a sigil may take before it is judged as it is | `8` |
 | `wait_seconds` | How long the spell waits in the hand | `4` |
 | `fizzle_seconds` | The cooldown of a failed or lost spell | `1.5` |
@@ -220,16 +238,20 @@ painter ID. Use the matching kind of painter so it receives the dimensions it ex
 | `wall` | A bolt hits a block | `embedded`, only if chosen |
 | `thrown` | A target is being thrown | `nail`, only if chosen |
 | `nail`, `hands` | A hold with that `by` | `nail` or `hands`, matching the key by default |
-| `warning` | An area warns and acts | `warning` (default), `summon` for a ring of hands |
+| `warning` | An area warns and acts | `warning` (default), `summon` for a ring of hands, `rain` for falling teeth |
 | `hide`, `ribs` | A skin or fence stands | `hide` or `ribs`, matching the key by default |
 | `tongue` | Split shots are active | `tongue` on the wand |
+| `bite` | A single close strike | `bite` |
+| `candle`, `burst` | Burning and breaking | `candle`, `burst` |
+| `beam` | While aiming | `beam` |
 
 A missing painter on the client leaves that drawing out. It never changes who gets hit.
 
 Set `"texture": "mypack:rust"` beside `painters` to use
 `assets/mypack/textures/spell/rust.png` from the player's resource pack. Use the layout of the
 matching sheet in `slop_magic`. The nail uses `iron`, the ribs `old_bone`, the hands `hands`, the
-hide `hide` and the tongue `tongue`. These sheets are 32 by 64 pixels, painted at 16 pixels per
+hide `hide` and the tongue `tongue`. The bite and rain share `maw`, the candle takes `wax` and the beam `eye`.
+These sheets are 32 by 64 pixels, painted at 16 pixels per
 block at rest. Transparent pixels are holes. Keep the top left pixel white for solid marks.
 Run `node mods/magic/art/spells.mjs` from the repository root to draw them again.
 
@@ -241,7 +263,10 @@ grows with.
 | `type` | Fields |
 |---|---|
 | `slop_magic:bolt` | Flies ahead and strikes the first thing in its way: `speed` in blocks a second, `range` *(range)*, `thickness` of what one sees, `actions` |
-| `slop_magic:area` | Everybody in a circle around the place, the nearest first: `radius` *(size)*, `angle` for a cone, `who` (`foes` or `friends`, the caster among them), `most` at once (16), `delay` as a warning, `seconds` *(time)* and `every` to go on, `sound`, `actions` |
+| `slop_magic:area` | Everybody in a circle around the place, the nearest first: `radius` *(size)*, `angle` for a cone, `who` (`foes` for hostile mobs, `enemies` to include hostile players or `friends` including the caster), `most` at once (16), `delay` as a warning, `seconds` *(time)* and `every` to go on, `open_sky` to require an uncovered center and targets, `sound`, `actions` |
+| `slop_magic:bite` | First target along the line of sight within `reach` *(range)*, `actions` |
+| `slop_magic:candle` | Stands for `seconds` *(time)*. At the first hit, `radius` *(size)*, `initial` and `full` blows *(damage)*, `charge` seconds to full strength |
+| `slop_magic:beam` | Follows the caster for `seconds` *(time)* at a fraction `walk` of walking speed. `range` *(range)*, `blows` *(damage)* in all on one target |
 | `slop_magic:hurt` | `blows` *(damage)*, `rest_after_kill`: seconds the spell rests if this kills |
 | `slop_magic:throw` | `blocks` *(range)*, `at_wall`: actions if a wall stops it |
 | `slop_magic:hold` | `seconds` *(time)*, `by`: `hands` or `nail`, only for looks |
@@ -251,7 +276,7 @@ grows with.
 | `slop_magic:fence` | `width` *(size)*, `height`, `seconds` *(time)*, `toughness` in blows *(toughness)* |
 | `slop_magic:skin` | `seconds` *(time)*, `radius` in which enemies are fooled (16) *(size)* |
 
-`hurt`, `throw` and `hold` need somebody to act on, so they go into a `bolt` or an `area`. Actions may be inside each
+`hurt`, `throw` and `hold` need somebody to act on, so they go into a `bolt`, `bite` or `area`. Actions may be inside each
 other four deep, a spell may have 24 of them, and one may reach at most 64 creatures at once. If a file goes beyond
 that, the log says so.
 

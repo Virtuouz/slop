@@ -109,9 +109,9 @@ record Candle(double seconds, double radius, double initial, double full, double
                             cast.ahead(),
                             0,
                             (float) cast.grown().of(Grows.SIZE, radius),
-                            ready,
+                            360,
                             1,
-                            0,
+                            ready,
                             age(),
                             left)
                     .show(cast);

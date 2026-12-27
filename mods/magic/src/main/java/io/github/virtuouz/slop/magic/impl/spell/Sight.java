@@ -3,6 +3,7 @@ package io.github.virtuouz.slop.magic.impl.spell;
 import io.github.virtuouz.slop.core.api.gear.effect.Effects;
 import io.github.virtuouz.slop.magic.api.Cast;
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.boss.EnderDragonPart;
@@ -14,7 +15,7 @@ import org.jetbrains.annotations.Nullable;
 /** The first body along a ray, including one the caster is standing in. */
 record Sight(Vec3 end, @Nullable Entity hit) {
     @Nullable
-    static LivingEntity body(Entity entity) {
+    static LivingEntity body(@Nullable Entity entity) {
         return entity instanceof LivingEntity living
                 ? living
                 : entity instanceof EnderDragonPart part ? part.parentMob : null;
@@ -26,6 +27,20 @@ record Sight(Vec3 end, @Nullable Entity hit) {
                 && target.isAlive()
                 && entity.canBeHitByProjectile()
                 && Effects.mayHarm(cast.caster(), target);
+    }
+
+    static boolean opponent(Cast cast, ServerPlayer other) {
+        return other.isAlive()
+                && !other.isSpectator()
+                && Effects.mayHarm(cast.caster(), other)
+                && !Effects.areFriends(cast.caster(), other);
+    }
+
+    private static boolean inSight(Cast cast, Entity entity) {
+        if (entity instanceof ServerPlayer player)
+            return opponent(cast, player) && entity.canBeHitByProjectile();
+        if (entity instanceof Wick wick) return wick.isPickable();
+        return mayHit(cast, entity);
     }
 
     static Sight along(Cast cast, Vec3 from, Vec3 look, double range) {
@@ -49,7 +64,7 @@ record Sight(Vec3 end, @Nullable Entity hit) {
                                 new AABB(from, end).inflate(1),
                                 e ->
                                         e.getRootVehicle() != cast.caster().getRootVehicle()
-                                                && (e instanceof Wick || mayHit(cast, e)))) {
+                                                && inSight(cast, e))) {
             AABB box = entity.getBoundingBox();
             if (box.contains(from)) return new Sight(from, entity);
             var hit = box.clip(from, end);
