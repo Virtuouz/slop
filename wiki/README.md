@@ -42,6 +42,7 @@ it. One to three sentences for an ability.
 | `items.md` | Trophies and named weapons |
 | `weapons/<type>.md` | One kind of weapon: when to take it, its combo and its heavy attack |
 | `gear/parts.md`, `gear/gems.md` | Every blade, head and handle, and every gem |
+| `gear/spells.md` | Each lesser spell on a weapon |
 | `gear/weapon_effects.md`, `gear/armor_effects.md` | Every effect |
 | `gear/sets.md` | The named armor sets: each shell, its bonuses for two and four pieces, each lining |
 | `gear/planned.md` | Gear that isn't in the game yet, each with its issue |
@@ -77,7 +78,7 @@ It goes cold for {vulnerable_seconds} s and lets {some_share%} of the damage thr
   `{bosses.morwenna.health}`. A number of the boss itself, under `boss` in its file for the attack
   engine, works on its page too, such as `{close_seconds}` or `{nuns.veil_share%}`, and so does one of a phase, such as `{phases.1.pause_seconds}`. On other pages it is a path in Mob Affixes' config, in that of the
   bosses with `bosses.` in front, or in any with its name in front, such as `{slop_combat.roll_cost}`.
-- Under a part, a gem or an effect, `{seconds}` is the number of that name in its data file. If there
+- Under a part, a gem, a spell or an effect, `{seconds}` is the number of that name in its data file. If there
   are several, write the path, such as `{actions.0.seconds}`. `{weapons.active_gems}` and
   `{armor.effects.fall_blocks}` are settings. An armor effect's strength is `{low}` to `{high}`. A
   weapon effect's on crafted netherite is the same over all kinds, or `{sword.low}` on one.
@@ -118,7 +119,7 @@ engine, they are the attacks in `data/slop_bosses/boss_fight/<id>.json` that it 
 A model with a file in `wear/` is offered in three forms, to be named with `forms:`: as it is met, with
 all it can wake awake, and broken.
 
-**A weapon part, gem, effect, material or rarity.** Its data file is found by itself. All but materials
+**A weapon part, gem, spell, effect, material or rarity.** Its data file is found by itself. All but materials
 and rarities need a text in `texts/gear`. The pictures and the 3D view are put together from
 the layers in `assets/<mod>/weapon_looks`, by the same rules as in the game.
 
