@@ -1,0 +1,13 @@
+{
+  "minecraft:chests/village/village_weaponsmith": -5,
+  "minecraft:chests/village/village_armorer": -5,
+  "minecraft:chests/village/village_toolsmith": -5,
+  "minecraft:chests/shipwreck_supply": -5,
+  "minecraft:chests/buried_treasure": 5,
+  "minecraft:chests/woodland_mansion": 5,
+  "minecraft:chests/ancient_city": 10,
+  "minecraft:chests/bastion_treasure": 15,
+  "minecraft:chests/end_city_treasure": 15,
+  "minecraft:chests/trial_chambers/reward": 10,
+  "minecraft:chests/trial_chambers/reward_ominous": 20
+}

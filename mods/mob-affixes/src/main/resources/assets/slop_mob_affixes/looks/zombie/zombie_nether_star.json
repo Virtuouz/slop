@@ -2,20 +2,21 @@
   "size": 3.4,
   "shadow": 2.2,
   "speeds": {
-    "walk": 1.3
+    "walk": 1.3,
+    "unburdened_walk": 1.625
   },
   "tracking": {
     "yaw": 90
   },
   "strikes": {
-    "cleave": 0.6,
+    "cleave": 1.1,
     "raise_dead": 2,
     "chain_drag": 1.5,
     "grasping_dead": 1.5,
     "enrage": 1,
-    "stone_falls": 1,
+    "stone_falls": 1.25,
     "stone_lift": 1.5,
-    "unburdened_cleave": 0.6,
+    "unburdened_cleave": 1.1,
     "spawn": 2.5
   },
   "warnings": {
@@ -52,5 +53,27 @@
         "chain_long"
       ]
     }
+  },
+  "hurt": {
+    "to_end": true,
+    "loops": [
+      "unburdened",
+      "unburdened_walk"
+    ],
+    "steady": [
+      "husk_4",
+      "husk_5",
+      "husk_6",
+      "husk_7",
+      "husk_8",
+      "husk_9",
+      "husk_10",
+      "husk_11",
+      "leg_right",
+      "leg_left"
+    ]
+  },
+  "death": {
+    "red_ticks": 10
   }
 }

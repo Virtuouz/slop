@@ -4,9 +4,11 @@ import io.github.virtuouz.slop.combat.SlopCombat;
 import io.github.virtuouz.slop.combat.impl.net.StaggerMessage;
 import io.github.virtuouz.slop.combat.mixin.StunnedGoalsAccessor;
 import io.github.virtuouz.slop.combat.mixin.WitherBossAccessor;
+import io.github.virtuouz.slop.core.api.combat.CombatSignals;
 import io.github.virtuouz.slop.core.api.combat.Stagger;
 import io.github.virtuouz.slop.core.api.combat.StaggerTarget;
 import io.github.virtuouz.slop.core.api.combat.WeakStates;
+import io.github.virtuouz.slop.core.impl.gear.Harm;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -16,6 +18,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Predicate;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
@@ -37,7 +40,10 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.Brain;
+import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.world.entity.boss.wither.WitherBoss;
+import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
@@ -57,6 +63,9 @@ public final class StaggerBars {
     private static final double SIGHT = 48;
 
     private static final Map<Mob, Bar> BARS = new LinkedHashMap<>();
+
+    // Ordinary creatures that a blow interrupted, and the tick in which they may act again.
+    private static final Map<Mob, Long> INTERRUPTED = new HashMap<>();
 
     private static final StaggerTarget VANILLA =
             new StaggerTarget() {
@@ -119,7 +128,10 @@ public final class StaggerBars {
         ServerTickEvents.END_SERVER_TICK.register(Parts.STAGGER.server(StaggerBars::tick));
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) ->
                 BARS.values().forEach(bar -> bar.sent.remove(handler.player.getUUID())));
-        ServerLifecycleEvents.SERVER_STOPPED.register(server -> BARS.clear());
+        ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
+            BARS.clear();
+            INTERRUPTED.clear();
+        });
     }
 
     /** Whether a full bar has stopped this mob. False on a player's game. */
@@ -129,6 +141,37 @@ public final class StaggerBars {
         }
         Bar bar = BARS.get(mob);
         return bar != null && bar.mob == mob && bar.stunLeft > 0;
+    }
+
+    /**
+     * Breaks off what an ordinary creature does, and holds it for a moment, or it would begin its
+     * attack anew at once. It is no weak state: it takes no more damage than usual. Returns false
+     * for a boss, which only its bar stops.
+     */
+    public static boolean interrupt(Mob mob, ServerPlayer by) {
+        int ticks = (int) Math.round(CombatConfig.get().stagger().interruptSeconds() * 20);
+        if (ticks <= 0 || !mob.isAlive() || Harm.isBoss(mob) || target(mob) != null) {
+            return false;
+        }
+        INTERRUPTED.put(mob, now(mob) + ticks);
+        // Its melee goal only waits: begun anew, it would strike sooner than it may now.
+        breakOff(mob, goal -> !(goal instanceof MeleeAttackGoal));
+        // Neither ends with the goal that began it.
+        mob.stopUsingItem();
+        if (mob instanceof Creeper creeper && !creeper.isIgnited()) {
+            creeper.setSwellDir(-1);
+        }
+        CombatSignals.INTERRUPTED.invoker().onInterrupted(mob, by);
+        return true;
+    }
+
+    /** Whether a blow keeps this creature from acting just now. False on a player's game. */
+    public static boolean interrupted(LivingEntity entity) {
+        if (INTERRUPTED.isEmpty() || entity.level().isClientSide || !(entity instanceof Mob mob)) {
+            return false;
+        }
+        Long until = INTERRUPTED.get(mob);
+        return until != null && now(mob) < until;
     }
 
     /** What is in the mob's bar, in points. */
@@ -225,18 +268,22 @@ public final class StaggerBars {
     }
 
     @SuppressWarnings("unchecked")
-    private static void interrupt(Mob mob) {
+    private static void breakOff(Mob mob, Predicate<Goal> which) {
         // Stopping a goal calls off its attack, a guardian's beam for one.
         ((StunnedGoalsAccessor) mob)
                 .slop_combat$goals()
                 .getAvailableGoals()
                 .forEach(goal -> {
-                    if (goal.isRunning()) {
+                    if (goal.isRunning() && which.test(goal.getGoal())) {
                         goal.stop();
                     }
                 });
         ((Brain<LivingEntity>) mob.getBrain()).stopAll((ServerLevel) mob.level(), mob);
         mob.getNavigation().stop();
+    }
+
+    private static void interrupt(Mob mob) {
+        breakOff(mob, goal -> true);
         // The wither flies at its heads' targets outside of its AI.
         if (mob instanceof WitherBoss wither) {
             for (int head = 0; head < 3; head++) {
@@ -248,6 +295,10 @@ public final class StaggerBars {
     }
 
     private static void tick(MinecraftServer server) {
+        if (!INTERRUPTED.isEmpty()) {
+            long tick = server.getTickCount();
+            INTERRUPTED.entrySet().removeIf(e -> tick >= e.getValue() || e.getKey().isRemoved());
+        }
         if (BARS.isEmpty()) {
             return;
         }

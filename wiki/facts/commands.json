@@ -1285,6 +1285,89 @@
     "mod": "bosses"
   },
   {
+    "name": "slop_events",
+    "argument": false,
+    "level": 2,
+    "runs": false,
+    "then": [
+      {
+        "name": "director",
+        "argument": false,
+        "level": 2,
+        "runs": true,
+        "then": []
+      },
+      {
+        "name": "list",
+        "argument": false,
+        "level": 2,
+        "runs": true,
+        "then": []
+      },
+      {
+        "name": "skip",
+        "argument": false,
+        "level": 2,
+        "runs": false,
+        "then": [
+          {
+            "name": "event",
+            "argument": true,
+            "level": 2,
+            "runs": true,
+            "then": []
+          }
+        ]
+      },
+      {
+        "name": "start",
+        "argument": false,
+        "level": 2,
+        "runs": false,
+        "then": [
+          {
+            "name": "event",
+            "argument": true,
+            "level": 2,
+            "runs": true,
+            "then": []
+          }
+        ]
+      },
+      {
+        "name": "stop",
+        "argument": false,
+        "level": 2,
+        "runs": false,
+        "then": [
+          {
+            "name": "event",
+            "argument": true,
+            "level": 2,
+            "runs": true,
+            "then": []
+          }
+        ]
+      },
+      {
+        "name": "why",
+        "argument": false,
+        "level": 2,
+        "runs": false,
+        "then": [
+          {
+            "name": "event",
+            "argument": true,
+            "level": 2,
+            "runs": true,
+            "then": []
+          }
+        ]
+      }
+    ],
+    "mod": "events"
+  },
+  {
     "name": "slop_poi",
     "argument": false,
     "level": 2,
@@ -1694,6 +1777,99 @@
       }
     ],
     "mod": "armor"
+  },
+  {
+    "name": "slopfortune",
+    "argument": false,
+    "level": 2,
+    "runs": false,
+    "then": [
+      {
+        "name": "chests",
+        "argument": false,
+        "level": 2,
+        "runs": false,
+        "then": [
+          {
+            "name": "score",
+            "argument": true,
+            "level": 2,
+            "runs": false,
+            "then": [
+              {
+                "name": "count",
+                "argument": true,
+                "level": 2,
+                "runs": true,
+                "then": [
+                  {
+                    "name": "table",
+                    "argument": true,
+                    "level": 2,
+                    "runs": true,
+                    "then": []
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "group",
+        "argument": false,
+        "level": 2,
+        "runs": true,
+        "then": [
+          {
+            "name": "player",
+            "argument": true,
+            "level": 2,
+            "runs": true,
+            "then": []
+          }
+        ]
+      },
+      {
+        "name": "score",
+        "argument": false,
+        "level": 2,
+        "runs": true,
+        "then": [
+          {
+            "name": "player",
+            "argument": true,
+            "level": 2,
+            "runs": true,
+            "then": []
+          }
+        ]
+      },
+      {
+        "name": "spawns",
+        "argument": false,
+        "level": 2,
+        "runs": false,
+        "then": [
+          {
+            "name": "score",
+            "argument": true,
+            "level": 2,
+            "runs": false,
+            "then": [
+              {
+                "name": "count",
+                "argument": true,
+                "level": 2,
+                "runs": true,
+                "then": []
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "mod": "fortune"
   },
   {
     "name": "slopmagic",

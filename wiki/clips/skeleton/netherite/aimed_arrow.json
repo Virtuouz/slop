@@ -2,15 +2,15 @@
   "still": "aimed_arrow.webp",
   "width": 960,
   "height": 540,
-  "filmed": "2026-12-25",
+  "filmed": "2026-12-27",
   "from": [
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/animations/look/skeleton/skeleton_netherite.animation.json#animations/aimed_arrow",
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/geo/look/skeleton/skeleton_netherite.geo.json",
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/skeleton/skeleton_netherite.png",
     "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/BoneSovereignMoves.java#AimedArrow"
   ],
-  "fingerprint": "86b3555bdbb996a2",
+  "fingerprint": "940319f996377b54",
   "video": "aimed_arrow.mp4",
-  "asset": "skeleton-netherite-aimed_arrow-bd75def4.mp4",
-  "sha256": "bd75def45c5f5683a04e6e4ad51f3fd043d8e35625749f25b6fbb0eb6852462c"
+  "asset": "skeleton-netherite-aimed_arrow-0fca5dcd.mp4",
+  "sha256": "0fca5dcd64fffce552d35c1516c9f1844b1eebb0786a137a009a42dcddd46325"
 }

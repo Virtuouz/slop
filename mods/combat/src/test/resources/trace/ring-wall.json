@@ -1,0 +1,19 @@
+{
+  "about": "A wall beside the ring: the turns are made in the hands. The near one is still hit twice, the far one out of their reach.",
+  "move": "ring",
+  "speed": 1,
+  "targets": [{"at": [0, 0, 2.5], "size": [0.6, 1.8]}, {"at": [0, 0, 3.4], "size": [0.6, 1.8]}],
+  "walls": [[[1.3, 0, 1], [1.4, 3, 3]]],
+  "stands": true,
+  "beats": true,
+  "expect": {
+    "end": [28, "done"],
+    "nodes": [[0, "ring"]],
+    "contacts": [
+      [8, "out", "main", 1, 7.66],
+      [14, "home", "main", 1, 13.66]
+    ],
+    "beats": [[8, "strike out"], [14, "strike home"]],
+    "stands": [0, 0.6]
+  }
+}

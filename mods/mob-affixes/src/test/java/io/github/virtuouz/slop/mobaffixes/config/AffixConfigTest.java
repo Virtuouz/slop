@@ -176,6 +176,61 @@ class AffixConfigTest {
         }
     }
 
+    /**
+     * Since version 17 the spider bosses are slower and hit harder. An owner's own number stays.
+     */
+    @Test
+    void anOlderFileGetsTheNewBlowsOfTheSpiders() throws IOException {
+        Map<String, Double> old =
+                Map.of(
+                        "slash_windup_seconds", 0.5,
+                        "slash_damage", 0.7,
+                        "web_pounce_damage", 10.0,
+                        "silk_spit_damage", 7.0,
+                        "silk_lash_damage", 7.0,
+                        "ambush_windup_seconds", 1.0,
+                        "ambush_drop_damage", 11.0);
+        String older =
+                """
+                {"config_version": %d, "keywords": {"silk_tyrant": {"values": {"%s": %s}}}}
+                """;
+        for (int version : new int[] {15, 16}) {
+            for (var entry : old.entrySet()) {
+                String name = entry.getKey();
+                double now = Keywords.SILK_TYRANT.values().get(name);
+                assertTrue(now > entry.getValue(), name);
+                var untouched = file(older.formatted(version, name, entry.getValue()));
+                assertTrue(untouched.load());
+                assertEquals(now, untouched.get().value(Keywords.SILK_TYRANT, name), name);
+
+                double own = entry.getValue() + 0.05;
+                var changed = file(older.formatted(version, name, own));
+                assertTrue(changed.load());
+                assertEquals(own, changed.get().value(Keywords.SILK_TYRANT, name), name);
+            }
+        }
+    }
+
+    /** Since version 16. The new damage of its blows is made for the longer warnings. */
+    @Test
+    void anOlderFileGetsTheLongerWarningsOfTheGravelord() throws IOException {
+        String older =
+                """
+                {"config_version": 15, "keywords": {"gravelord": {"values": {
+                  "cleave_windup_seconds": %s,
+                  "enraged_cleave_windup_seconds": 0.4,
+                  "unburdened_fall_windup_seconds": 1.0}}}}\
+                """;
+        for (double[] change : new double[][] {{0.6, 1.1}, {0.7, 0.7}}) {
+            var file = file(older.formatted(change[0]));
+            assertTrue(file.load());
+            var now = file.get();
+            assertEquals(change[1], now.value(Keywords.GRAVELORD, "cleave_windup_seconds"));
+            assertEquals(0.8, now.value(Keywords.GRAVELORD, "enraged_cleave_windup_seconds"));
+            assertEquals(1.25, now.value(Keywords.GRAVELORD, "unburdened_fall_windup_seconds"));
+        }
+    }
+
     @Test
     void wrongValuesAreRefused() throws IOException {
         for (String setting :
@@ -189,6 +244,35 @@ class AffixConfigTest {
             assertFalse(file.load(), json);
             assertEquals(AffixConfig.DEFAULT, file.get());
         }
+    }
+
+    // Netherite and Protection IV on Normal leave 0.36 D (0.2 + D / 125) of a blow of D.
+    @Test
+    void eachCleaveKeepsItsDamagePerSecondThroughProtectionFour() {
+        // The kind of swing, and its ticks from one to the next before and now.
+        var kinds =
+                Map.of(
+                        "cleave", new int[] {49, 64},
+                        "enraged_cleave", new int[] {39, 52},
+                        "unburdened_cleave", new int[] {44, 56},
+                        "unburdened_enraged_cleave", new int[] {34, 46});
+        var defaults = AffixConfig.DEFAULT;
+        assertEquals(1, defaults.value(Keywords.GRAVELORD, "cleave_damage"));
+        kinds.forEach((kind, ticks) -> {
+            for (var tier : Map.of("netherite", 30, "nether_star", 50).entrySet()) {
+                double old = tier.getValue();
+                double now =
+                        old
+                                * defaults.value(
+                                        Keywords.GRAVELORD,
+                                        kind + "_" + tier.getKey() + "_multiplier");
+                assertEquals(
+                        old * (25 + old) / ticks[0],
+                        now * (25 + now) / ticks[1],
+                        1e-3,
+                        kind + " " + tier.getKey());
+            }
+        });
     }
 
     @Test

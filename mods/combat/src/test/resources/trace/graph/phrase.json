@@ -1,0 +1,97 @@
+{
+  "clock": {"swing": 12.5},
+  "ways": [{"from": "roll", "to": "low"}, {"to": "first"}],
+  "edges": {"blade": [[0, 0, 0.1], [0, 0, 1]], "butt": [[0, 0, -0.1], [0, 0, -0.6]]},
+  "nodes": {
+    "first": {
+      "ticks": 20.5,
+      "clip": "trace:phrase",
+      "rest": [50, 62.5],
+      "step": [[0, 0, 0, 0], [1, 0, 0, 0], [4, 0, 0, 0.5]],
+      "links": [{"on": "light", "to": "second"}],
+      "blows": [
+        {
+          "id": "a",
+          "at": [4, 6.25],
+          "track": "main",
+          "edge": "blade",
+          "radius": 0.05,
+          "damage": 0.9
+        },
+        {
+          "id": "b",
+          "at": [9, 11.25],
+          "track": "main",
+          "edge": "blade",
+          "radius": 0.05,
+          "damage": 0.7
+        }
+      ]
+    },
+    "second": {
+      "ticks": 17,
+      "clip": "trace:phrase",
+      "from": 20.5,
+      "links": [{"on": "light", "to": "last"}],
+      "blows": [
+        {
+          "id": "c",
+          "at": [3.5, 5],
+          "track": "main",
+          "edge": "blade",
+          "radius": 0.05,
+          "damage": 0.75
+        },
+        {
+          "id": "d",
+          "at": [6.5, 8],
+          "track": "off",
+          "edge": "blade",
+          "radius": 0.05,
+          "damage": 0.65
+        }
+      ]
+    },
+    "low": {
+      "ticks": 17,
+      "clip": "trace:phrase",
+      "from": 20.5,
+      "step": [[0, 0, 0, 0], [2, 0.4, 0, 0.1]],
+      "links": [{"on": "light", "to": "last"}],
+      "blows": [
+        {
+          "id": "low",
+          "at": [3.5, 5],
+          "track": "main",
+          "edge": "blade",
+          "radius": 0.05,
+          "damage": 1.4
+        }
+      ]
+    },
+    "last": {
+      "ticks": 12.5,
+      "clip": "trace:phrase",
+      "from": 50,
+      "step": [[0, 0, 0, 0], [1.25, 0, 0, 0], [3.75, 0, 0, 0.4]],
+      "steer": {
+        "forward": [[0, 0, 0, 0], [1.25, 0, 0, 0], [3.75, 0, 0, 0.9]],
+        "back": [[0, 0, 0, 0], [1.25, 0, 0, 0], [3.75, 0, 0, -0.6]],
+        "left": [[0, 0, 0, 0], [1.25, 0, 0, 0], [3.75, 0.7, 0, 0]]
+      },
+      "links": [{"on": "light", "to": "first"}],
+      "blows": [
+        {
+          "id": "e",
+          "at": [4, 6],
+          "track": "main",
+          "edge": "blade",
+          "radius": 0.05,
+          "damage": 1,
+          "stagger": 10,
+          "interrupts": true
+        }
+      ]
+    }
+  }
+}

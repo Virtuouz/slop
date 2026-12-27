@@ -1,6 +1,8 @@
 package io.github.virtuouz.slop.core.impl.gear;
 
 import io.github.virtuouz.slop.core.api.combat.Downed;
+import io.github.virtuouz.slop.core.api.combat.HitShare;
+import io.github.virtuouz.slop.core.api.combat.OneBlow;
 import io.github.virtuouz.slop.core.api.gear.EffectData;
 import io.github.virtuouz.slop.core.api.gear.GearEffect;
 import io.github.virtuouz.slop.core.api.gear.effect.Action;
@@ -27,46 +29,62 @@ public final class EffectEngine {
             ResourceKey.create(Registries.DAMAGE_TYPE, EffectTypes.id("effect"));
 
     private static final Map<UUID, Map<ResourceLocation, Counter>> COUNTERS = new HashMap<>();
+    // Shares such as thirds don't add up exactly.
+    private static final double TINY = 1e-6;
     // While an effect acts, nothing sets off another one.
     private static boolean acting;
 
     private EffectEngine() {}
 
     private static final class Counter {
-        private int count;
+        // In whole swings: a small blow counts for its share.
+        private double count;
         private long readyAt;
-        // For counts on one enemy: whom, when, and whom this tick's hits took over from.
+        // For counts on one enemy: whom, when and in which blow, and whom that blow took over from.
         private UUID enemy;
         private long hitAt = -1;
+        private Object blow;
         private UUID before;
-        private int countBefore;
+        private double countBefore;
 
         /**
          * Counts a hit on this enemy, and says whether it counted. A swing reports the enemies it
-         * catches one after another in one tick: among them the one being counted keeps the count,
-         * and each counts once.
+         * catches one after another, in one tick or as one blow: among them the one being counted
+         * keeps the count, and each counts once.
          */
-        private boolean hit(UUID target, long now) {
-            boolean sameSwing = hitAt == now;
+        private boolean hit(UUID target, long now, double share) {
+            Object of = OneBlow.now();
+            boolean sameSwing = of == null ? blow == null && hitAt == now : of.equals(blow);
             if (target.equals(enemy)) {
                 if (sameSwing) {
                     return false;
                 }
-                count++;
+                count += share;
                 before = null;
             } else if (!sameSwing) {
                 before = enemy;
                 countBefore = count;
                 enemy = target;
-                count = 1;
+                count = share;
             } else if (target.equals(before)) {
                 enemy = target;
-                count = countBefore + 1;
+                count = countBefore + share;
                 before = null;
             } else {
                 return false;
             }
             hitAt = now;
+            blow = of;
+            return true;
+        }
+
+        /** Whether it is full, and then it begins again with what was too much of the last hit. */
+        private boolean full(int every, double share) {
+            if (count < every - TINY) {
+                return false;
+            }
+            double over = count - every;
+            count = over > TINY && over < share - TINY ? over : 0;
             return true;
         }
     }
@@ -92,6 +110,10 @@ public final class EffectEngine {
             return;
         }
         boolean alive = target != null && target.isAlive();
+        double share = share(event, owner, target);
+        if (!(share > 0)) {
+            return;
+        }
         for (GearEffect rolled : GearEffects.of(owner)) {
             Optional<EffectData> data = rolled.data().filter(d -> rolled.asleep().isEmpty());
             if (data.flatMap(EffectData::trigger)
@@ -99,7 +121,7 @@ public final class EffectEngine {
                     .isEmpty()) {
                 continue;
             }
-            run(data.get(), rolled, event, owner, Optional.ofNullable(target), damage);
+            run(data.get(), rolled, event, owner, Optional.ofNullable(target), damage, share);
         }
         // More damage on a hit is part of that hit, so what it finishes off is the weapon's kill.
         // Damage that comes later, such as bleeding, sets off nothing.
@@ -110,38 +132,64 @@ public final class EffectEngine {
         }
     }
 
+    /** How much the hit behind the event counts: the owner's own, or one that the owner took. */
+    private static double share(ResourceLocation event, ServerPlayer owner, LivingEntity target) {
+        if (event.equals(EffectTypes.HIT) || event.equals(EffectTypes.HEAVY_HIT)) {
+            return HitShare.of(owner);
+        }
+        return target == null ? 1 : HitShare.of(target);
+    }
+
+    /**
+     * Sets the effect off by share, so that many small blows do what one whole swing does. What
+     * counts hits or has to rest waits for a whole swing's worth and then acts in full. A chance
+     * gets smaller. Everything else acts every time, for its share.
+     */
     private static void run(
             EffectData effect,
             GearEffect rolled,
             ResourceLocation event,
             ServerPlayer owner,
             Optional<LivingEntity> target,
-            float damage) {
+            float damage,
+            double share) {
         Counter counter =
                 COUNTERS.computeIfAbsent(owner.getUUID(), key -> new HashMap<>())
                         .computeIfAbsent(rolled.id(), key -> new Counter());
         Trigger trigger = effect.trigger().orElseThrow();
         int every = trigger.count();
         long now = owner.server.getTickCount();
+        boolean saved = every > 1 || effect.chance() >= 1 && effect.cooldown() > 0;
+        // What doesn't wait counts one for each hit, whatever its share.
+        double counts = saved ? share : 1;
         if (!trigger.sameEnemy()) {
-            counter.count++;
-        } else if (target.isPresent() && counter.hit(target.get().getUUID(), now)) {
-            show(owner, rolled.id(), Math.min(counter.count, every), every);
+            counter.count += counts;
+        } else if (target.isPresent() && counter.hit(target.get().getUUID(), now, counts)) {
+            show(owner, rolled.id(), (int) Math.min(counter.count + TINY, every), every);
         } else {
             return;
         }
-        if (counter.count < every) {
+        if (!counter.full(every, counts) || now < counter.readyAt) {
             return;
         }
-        counter.count = 0;
-        if (now < counter.readyAt) {
-            return;
-        }
-        if (effect.chance() < 1 && owner.getRandom().nextDouble() >= effect.chance()) {
-            return;
+        double acts = saved ? 1 : share;
+        if (effect.chance() < 1) {
+            double chance = saved ? effect.chance() : effect.chance() * share;
+            if (owner.getRandom().nextDouble() >= chance) {
+                return;
+            }
+            // More than certain: the rest makes it stronger.
+            acts = Math.max(1, chance);
         }
         EffectContext context =
-                new EffectContext(owner, target, rolled.id(), event, rolled.strength(), damage);
+                new EffectContext(
+                        owner,
+                        target,
+                        rolled.id(),
+                        event,
+                        rolled.strength(),
+                        (float) (damage / share * acts),
+                        acts);
         boolean before = acting;
         acting = true;
         try {

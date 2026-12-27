@@ -1,0 +1,32 @@
+{
+ "purpose": "test_castle:crown",
+ "styles": [
+  {
+   "id": "test_castle:plain"
+  }
+ ],
+ "histories": [
+  {
+   "id": "test_castle:quiet"
+  }
+ ],
+ "site": {
+  "kind": "slop_poi:floating_island"
+ },
+ "parts": "test_castle:castle",
+ "max_mobs": 60,
+ "size": {
+  "width": {
+   "min": 113,
+   "max": 113
+  },
+  "length": {
+   "min": 121,
+   "max": 121
+  },
+  "height": {
+   "min": 44,
+   "max": 60
+  }
+ }
+}

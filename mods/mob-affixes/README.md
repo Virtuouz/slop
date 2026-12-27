@@ -46,6 +46,9 @@ Diamond and Netherite unlock when a player first enters the Nether, and Nether S
 Dragon has been killed. Until then a higher roll becomes the highest unlocked tier. A miniboss that
 rolls too close to world spawn, or to where another one recently appeared, becomes Diamond.
 
+With [Slop Fortune](../fortune/README.md), natural mobs are stronger where players are better equipped. It
+multiplies these chances, so your own settings keep their proportions.
+
 Every keyword is listed in [SPEC.md](SPEC.md).
 
 From Leather to Diamond, the seven mobs with a titled miniboss are called by their form, such as
@@ -131,6 +134,29 @@ Commands and the config call them `walking_cataclysm`, `gravelord`, `bone_sovere
 | Blight Matron, Mother of Plagues (witch) | Her curses pile up. Each makes her hits stronger and heals her, up to a tenth of her health in all. When her lantern goes out they all fly back to her, and each one makes her easier to hurt while she flees | Drink milk, and break her line of sight to end the lantern's tether. Carry curses into the Reckoning for a bigger opening, then chase her |
 | Marrow King, Ossuary Leviathan (skeleton) | A sniper. Projectiles can't harm it while its guards live. After a few attacks he falls apart and only his skull is left, which flees | Use walls against the Soul Lance, a roof against the arrow rain, and kill the guards or get close. Chase the skull down: hurt it enough and he is slow to get up |
 
+Watch the Marrow King's bow. He sights along it for a single shot and tips it up for arrow
+rain. The Ossuary Leviathan braces one hand for a single shot and dives before arrow rain
+or a call to its guards. When either boss falls apart, look for the moving skull. A cracked
+crown takes two tries to lift the bones before they come together. On the final blow the
+jaw comes away and the bones stay on the ground for over a second.
+
+Watch the creeper's shoulders at close range. The Behemoth sinks low and draws its head
+back between its shoulders. World-Ender rears up on its hind legs. Step sideways
+before the Behemoth lunges or World-Ender brings both forefeet down.
+The warning lasts at least 0.9 s for the Behemoth and 1.1 s for World-Ender.
+A longer `headbutt_windup_seconds` in `keywords.walking_cataclysm.values` still applies.
+
+Only the headbutt hits harder. At the defaults on Normal, one hit costs a player
+in full Protection IV netherite about 7.07 health from the Behemoth and 18.28
+from World-Ender. Plain iron won't save a player at 20 health from either hit.
+The longer gaps between blows keep the old damage per second against that netherite
+set. To adjust it, `headbutt_damage` still multiplies both bosses' melee damage
+for this move. The same settings group has `headbutt_netherite_multiplier` and
+`headbutt_nether_star_multiplier` for the two individual bosses.
+
+After the roar, wait out **two more pulses** after each blast. When the back goes dark,
+attack while it crawls. If the chest starts glowing again, get outside the ring.
+
 With Slop Combat installed, each of them also has a stagger bar under its boss bar. Heavy attacks
 and perfect blocks fill it, and a full bar brings its weak state sooner: after the move it is making,
 and no sooner than 25 seconds after its last weak state. The creeper uses its great blast next, and
@@ -138,6 +164,18 @@ goes cold after it. Attacks count as before, and whichever comes first starts th
 is 150 points in Netherite and 250 in Nether Star (`stagger_bar` in `tiers`) for one player, and
 Slop Combat makes it larger for a group. Without Slop Combat fights are unchanged, and players still
 need no mod.
+
+The Charnel Titan plants one hand and swings the other. The Grave of Nations rears up from
+the tail and dives. Watch the wind-up, then step aside when the boss stops turning. Both take
+1.1 s to cleave, or 0.8 s when enraged. Without the stone they take 0.9 s or 0.65 s. When the
+chains snap, leave the ring before the stone lands at 1.25 s, then circle round to the bare back.
+These are the defaults under `keywords.gravelord.values`. Each cleave hits harder to keep
+the same damage per second through full Protection IV Netherite on Normal if every swing
+lands. A single ordinary cleave from the Titan then takes about 3.10 hearts, and one from the
+Grave about 7.05. Either can kill a player in plain iron at full health.
+
+`cleave_damage` multiplies all four kinds of cleave. On top of it each kind has a multiplier
+per tier, such as `cleave_netherite_multiplier` or `unburdened_enraged_cleave_nether_star_multiplier`.
 
 Bosses are meant to take a while: about 2 to 3 minutes in Netherite and 4 to 6 in Nether Star for a
 lone player in full Netherite gear. Slop Combat makes a player's swings stronger, so while it is
@@ -262,3 +300,9 @@ It is never in a bag.
 - Minibosses despawn like other monsters when no player is near.
 - An Unstable creeper blows up before its flashing looks finished, because the player's game doesn't
   know about the shorter fuse.
+
+## Hit reactions
+
+With Slop Combat a hit bends a mob's model. In our own models it moves the bones that the core's
+`MobRecoil` knows by name: `head`, `top`, `torso`, `chest`, `abdomen`, `hips` and the arms.
+Minibosses keep their stagger.

@@ -123,13 +123,25 @@ public final class ArmorGear implements GearMod {
                 GearSource source,
                 HolderLookup.Provider registries,
                 RandomSource random) {
-            ArmorConfig config = ArmorConfig.file().get();
-            if (!Armor.canRoll(stack, config)
-                    || ArmorRoll.present(stack)
-                    || random.nextDouble() >= config.chances().of(source)) {
-                return;
+            if (canRoll(stack)
+                    && random.nextDouble() < ArmorConfig.file().get().chances().of(source)) {
+                ArmorRoller.draw(stack, registries, random, source);
             }
-            ArmorRoller.draw(stack, registries, random, source);
+        }
+
+        private static boolean canRoll(ItemStack stack) {
+            return Armor.canRoll(stack, ArmorConfig.file().get()) && !ArmorRoll.present(stack);
+        }
+
+        @Override
+        public void roll(
+                ItemStack stack,
+                GearSource source,
+                HolderLookup.Provider registries,
+                RandomSource random) {
+            if (canRoll(stack)) {
+                ArmorRoller.draw(stack, registries, random, source);
+            }
         }
 
         @Override

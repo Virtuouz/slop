@@ -1,0 +1,8 @@
+{
+  "values": [
+    "slop_poi:below_ceiling",
+    "slop_poi:floating_island",
+    "slop_poi:surface",
+    "slop_poi:underground"
+  ]
+}

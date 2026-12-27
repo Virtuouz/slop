@@ -48,6 +48,11 @@ public final class SwingTimer {
         return now >= freeAt - tolerance - EPSILON;
     }
 
+    /** When the last swing's time is over. */
+    public double freeAt() {
+        return freeAt;
+    }
+
     /** The place in the combo of a light attack that started now. */
     public int nextStep(long now, ResourceLocation id, Moveset weapon) {
         return (id.equals(moveset) && now <= comboUntil + EPSILON ? next : 0)

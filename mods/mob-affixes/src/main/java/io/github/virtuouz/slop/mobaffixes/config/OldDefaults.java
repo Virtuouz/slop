@@ -21,6 +21,10 @@ final class OldDefaults {
         forget(file, 0, "minibosses", "group", "combat_health_percent_per_extra_player");
         // Version 15, as it counts for swings only.
         forget(file, 25, "tiers", "nether_star", "combat_health_percent");
+        // Version 16. Its longer swings also hit harder, so the two belong together.
+        value(file, "gravelord", "cleave_windup_seconds", 0.6);
+        value(file, "gravelord", "enraged_cleave_windup_seconds", 0.4);
+        value(file, "gravelord", "unburdened_fall_windup_seconds", 1);
         value(file, "walking_cataclysm", "vulnerable_seconds", 8);
         value(file, "walking_cataclysm", "vulnerable_damage_multiplier", 1.75);
         value(file, "gravelord", "vulnerable_after_moves", 5);
@@ -39,6 +43,14 @@ final class OldDefaults {
         value(file, "archsummoner", "price_heal_percent", 4);
         value(file, "archsummoner", "price_heal_cap_percent", 25);
         value(file, "archsummoner", "price_own_blood_percent", 1);
+        // Version 17 gave the spider bosses new movements, slower and as much harder.
+        value(file, "silk_tyrant", "slash_windup_seconds", 0.5);
+        value(file, "silk_tyrant", "slash_damage", 0.7);
+        value(file, "silk_tyrant", "web_pounce_damage", 10);
+        value(file, "silk_tyrant", "silk_spit_damage", 7);
+        value(file, "silk_tyrant", "silk_lash_damage", 7);
+        value(file, "silk_tyrant", "ambush_windup_seconds", 1);
+        value(file, "silk_tyrant", "ambush_drop_damage", 11);
     }
 
     private static void value(JsonObject file, String keyword, String name, double old) {

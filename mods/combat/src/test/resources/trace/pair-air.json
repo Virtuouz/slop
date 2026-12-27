@@ -1,0 +1,13 @@
+{
+  "about": "In the air the move begins with the lift.",
+  "move": "pair",
+  "from": ["air"],
+  "targets": [{"at": [0, 0, 1.27], "size": [0.6, 1.8]}],
+  "expect": {
+    "end": [10, "done"],
+    "nodes": [[0, "lift"]],
+    "contacts": [
+      [2, "c", "main", 1, 1.92]
+    ]
+  }
+}

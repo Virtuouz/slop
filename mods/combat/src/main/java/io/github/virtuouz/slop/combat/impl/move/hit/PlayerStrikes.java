@@ -1,0 +1,347 @@
+package io.github.virtuouz.slop.combat.impl.move.hit;
+
+import io.github.virtuouz.slop.combat.api.DualWielding;
+import io.github.virtuouz.slop.combat.impl.Impacts;
+import io.github.virtuouz.slop.combat.impl.Parts;
+import io.github.virtuouz.slop.combat.impl.StaggerBars;
+import io.github.virtuouz.slop.combat.impl.Targets;
+import io.github.virtuouz.slop.combat.impl.dual.HandSwap;
+import io.github.virtuouz.slop.combat.impl.dual.Overrides;
+import io.github.virtuouz.slop.combat.impl.move.Contact;
+import io.github.virtuouz.slop.combat.impl.move.Graph;
+import io.github.virtuouz.slop.combat.impl.move.Run;
+import io.github.virtuouz.slop.combat.impl.move.engine.Engine;
+import io.github.virtuouz.slop.combat.impl.move.engine.PlayerMoves;
+import io.github.virtuouz.slop.combat.impl.move.travel.Travel;
+import io.github.virtuouz.slop.combat.mixin.LivingEntityAccessor;
+import io.github.virtuouz.slop.core.api.combat.HitShare;
+import io.github.virtuouz.slop.core.api.combat.OneBlow;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.boss.EnderDragonPart;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
+
+/**
+ * What a player's blade does to whom it meets. The damage is vanilla's {@code Player.attack} with
+ * the hand that struck, as in today's swings, but for the blow's part of it. Whatever vanilla does
+ * once an attack counts by the blow's share, see {@link Strike}.
+ */
+public final class PlayerStrikes {
+    /** As today's swings: a little more than the reach still counts as aimed at. */
+    private static final double LENIENCE = 0.75;
+
+    /** After so many ticks without a blow, the next one sets everything off at once again. */
+    private static final int FORGET = 200;
+
+    private static final Map<UUID, State> PLAYERS = new HashMap<>();
+
+    /** The blow being done right now, for the mixins. */
+    @Nullable private static Strike now;
+
+    private PlayerStrikes() {}
+
+    /** One player's running action, and what small blows have saved up. */
+    static final class State {
+        final ServerPlayer player;
+        int action;
+        // Whom each blow of the action attacked, by the entity's number.
+        final Map<String, Set<Integer>> attacked = new HashMap<>();
+        final Set<String> worn = new HashSet<>();
+        // Both begin empty: a weapon wears by one after a whole swing's worth.
+        final Map<Graph.Side, Worth> wear = new HashMap<>();
+        final Map<UUID, Seen> victims = new HashMap<>();
+        final List<Wear> waiting = new ArrayList<>();
+        // What was hurt in this tick and isn't shown yet.
+        final Map<Met, Impact> impacts = new LinkedHashMap<>();
+
+        private State(ServerPlayer player) {
+            this.player = player;
+        }
+
+        /** Whether an enchantment's effect on this victim is due. The first blow sets it off. */
+        boolean enchants(UUID victim, double share) {
+            Seen seen = victims.computeIfAbsent(victim, id -> new Seen(share));
+            seen.at = tick(player);
+            return seen.worth.add(share);
+        }
+    }
+
+    private static final class Seen {
+        final Worth worth;
+        long at;
+
+        private Seen(double first) {
+            worth = Worth.atOnce(first);
+        }
+    }
+
+    /** A weapon that wears once its blow is over, so that on its last point it hits them all. */
+    record Wear(int action, double end, Graph.Side side, ItemStack weapon, LivingEntity first) {}
+
+    /** Somebody whom an action hurt in this tick. */
+    record Met(LivingEntity victim, int action) {}
+
+    /** What all blows of the tick did together, as the hardest of them came. */
+    record Impact(int blow, float damage, float hardest, Impacts.Aim aim) {
+        Impact with(Impact later) {
+            boolean harder = later.hardest > hardest;
+            return new Impact(
+                    Math.max(blow, later.blow),
+                    damage + later.damage,
+                    Math.max(hardest, later.hardest),
+                    harder ? later.aim : aim);
+        }
+    }
+
+    /** Equal for all hits of one blow. */
+    private record Key(int action, String blow) {}
+
+    public static void register() {
+        ServerTickEvents.END_SERVER_TICK.register(Parts.STRIKES.server(PlayerStrikes::tick));
+        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
+            State state = PLAYERS.remove(handler.player.getUUID());
+            if (state != null) {
+                List.copyOf(state.waiting).forEach(wear -> wear(state.player, wear));
+            }
+        });
+        ServerLifecycleEvents.SERVER_STOPPED.register(server -> PLAYERS.clear());
+    }
+
+    /**
+     * Whether a player's blade may meet this at all: enemies always, and anything else that can be
+     * attacked, such as animals, villagers and boats, only while the player looks at it.
+     */
+    public static boolean aims(ServerPlayer player, Entity target) {
+        return (Targets.sweptUp(player, target)
+                        || Targets.attackable(player, target) && looksAt(player, target))
+                && player.level().getWorldBorder().isWithinBounds(target.blockPosition());
+    }
+
+    private static boolean looksAt(ServerPlayer player, Entity target) {
+        AABB box = target.getBoundingBox().inflate(0.3);
+        Vec3 eyes = player.getEyePosition();
+        double far = player.entityInteractionRange() + LENIENCE;
+        return box.contains(eyes)
+                || box.clip(eyes, eyes.add(player.getLookAngle().scale(far))).isPresent();
+    }
+
+    /**
+     * Guard, roll, the damage of the hand that struck, and what a hit sets off, which counts by
+     * {@link Graph.Blow#share}. Returns whether somebody was really hurt by it.
+     */
+    public static boolean strike(
+            ServerPlayer player, Run run, Graph.Blow blow, Contact contact, Entity victim) {
+        Parts.STRIKES.enter();
+        try {
+            return strikeUnmeasured(player, run, blow, contact, victim);
+        } finally {
+            Parts.STRIKES.exit();
+        }
+    }
+
+    private static boolean strikeUnmeasured(
+            ServerPlayer player, Run run, Graph.Blow blow, Contact contact, Entity victim) {
+        // A blow before may have killed it, or made it a friend.
+        if (!Targets.attackable(player, victim)) {
+            return false;
+        }
+        PlayerMoves.Doing action = doing(player, run);
+        boolean off = contact.side() == Graph.Side.OFF;
+        // A weapon of a pair that broke strikes no more, and nobody hits with a bare hand instead.
+        if (action.pair().isPresent() ? hand(player, off).isEmpty() : off) {
+            return false;
+        }
+        State state = state(player);
+        if (state.action != run.action()) {
+            state.action = run.action();
+            state.attacked.clear();
+            state.worn.clear();
+        }
+        double damage = blow.damage() * action.factor() * ofPair(action.pair(), off);
+        Strike strike =
+                new Strike(
+                        state,
+                        blow,
+                        contact.side(),
+                        damage,
+                        action,
+                        run.time(blow.at().end()),
+                        action.pair().isPresent()
+                                ? Optional.of(hand(player, off))
+                                : Optional.empty(),
+                        Cut.aim(
+                                run,
+                                blow,
+                                Engine.standing(player).orElseGet(() -> Travel.stand(player)),
+                                contact.time(),
+                                contact.place(),
+                                // A last blow that interrupts comes down as hard.
+                                action.heavy() || blow.interrupts()),
+                        run.part().blows().indexOf(blow));
+        LivingEntityAccessor access = (LivingEntityAccessor) player;
+        // Right after switching, the attributes are still the old item's.
+        access.slop_combat$updateEquipment();
+        // The file says how strong it is, not vanilla's own cooldown.
+        access.slop_combat$setAttackStrengthTicker(10_000);
+        softLanding(player, run, contact.time());
+        Runnable attack = () -> player.attack(victim);
+        Runnable hit =
+                () ->
+                        HitShare.during(
+                                player,
+                                blow.share(),
+                                () ->
+                                        OneBlow.during(
+                                                new Key(run.action(), blow.id()),
+                                                off ? () -> HandSwap.run(player, attack) : attack));
+        Strike before = now;
+        now = strike;
+        try {
+            hit.run();
+        } finally {
+            now = before;
+        }
+        if (blow.interrupts()
+                && strike.dealt() instanceof Mob mob
+                && StaggerBars.interrupt(mob, player)) {
+            Engine.stop(mob);
+        }
+        return strike.harmed();
+    }
+
+    /** What the action is. A move that no key began is one light click with what the hands hold. */
+    private static PlayerMoves.Doing doing(ServerPlayer player, Run run) {
+        return PlayerMoves.doing(player, run)
+                .orElseGet(() ->
+                        new PlayerMoves.Doing(
+                                run.plan().id(), DualWielding.of(player), false, 1, 1));
+    }
+
+    /**
+     * What the hand's weapon adds to a pair's blow: the pair's bonus, and less for the slower
+     * weapon, as in today's swings. The hands share the move's damage in its file already.
+     */
+    static double ofPair(Optional<DualWielding.Pair> pair, boolean off) {
+        return pair.map(two ->
+                        Overrides.settings().damageBonus()
+                                * (off ? two.offSpeed() : two.mainSpeed())
+                                / two.speed())
+                .orElse(1.0);
+    }
+
+    // The real hands, whichever way round a hit reads them.
+    private static ItemStack hand(Player player, boolean off) {
+        var inventory = player.getInventory();
+        return off ? inventory.offhand.getFirst() : inventory.items.get(inventory.selected);
+    }
+
+    /**
+     * A hop or leap that belongs to the move is no jump: coming down from it makes no hit critical.
+     * A deeper fall counts as ever.
+     */
+    private static void softLanding(ServerPlayer player, Run run, double time) {
+        double top = 0;
+        for (Graph.Place place : run.step()) {
+            top = Math.max(top, place.at().y);
+        }
+        double fell = top - run.stepped(time).y;
+        // The node before this one was the flight, and it is over.
+        boolean landed = run.before() > 0;
+        if (landed || fell > 0 && player.fallDistance <= fell + 0.1) {
+            player.resetFallDistance();
+        }
+    }
+
+    /** What a knockback makes of its target's motion, as {@code Swings.push} does for swings. */
+    public static Vec3 push(LivingEntity target, Vec3 motion) {
+        return now == null ? motion : now.push(target, motion);
+    }
+
+    /** The blow that the attacker is doing right now, or null. */
+    @Nullable
+    public static Strike now(@Nullable Entity attacker) {
+        return now != null && now.player() == attacker ? now : null;
+    }
+
+    /** The weapon of a pair whose blow this is, as {@code Swings.striking} says it for swings. */
+    public static Optional<ItemStack> striking(Player player) {
+        Strike strike = now(player);
+        return strike == null ? Optional.empty() : strike.weapon();
+    }
+
+    static Entity body(Entity target) {
+        return target instanceof EnderDragonPart part ? part.parentMob : target;
+    }
+
+    private static State state(ServerPlayer player) {
+        State state = PLAYERS.get(player.getUUID());
+        // Another body after a death.
+        if (state == null || state.player != player) {
+            if (state != null) {
+                List.copyOf(state.waiting).forEach(wear -> wear(player, wear));
+            }
+            state = new State(player);
+            PLAYERS.put(player.getUUID(), state);
+        }
+        return state;
+    }
+
+    private static long tick(ServerPlayer player) {
+        return player.server.getTickCount();
+    }
+
+    private static void tick(MinecraftServer server) {
+        long tick = server.getTickCount();
+        for (State state : PLAYERS.values()) {
+            state.impacts.forEach((met, hit) ->
+                    Impacts.send(
+                            state.player, met.action, hit.blow, met.victim, hit.damage, hit.aim));
+            state.impacts.clear();
+            if (!state.waiting.isEmpty()) {
+                int running = Engine.of(state.player).map(Run::action).orElse(-1);
+                List<Wear> due =
+                        state.waiting.stream()
+                                .filter(wear -> wear.end <= tick || wear.action != running)
+                                .toList();
+                state.waiting.removeAll(due);
+                due.forEach(wear -> wear(state.player, wear));
+            }
+            state.victims.values().removeIf(seen -> tick - seen.at > FORGET);
+        }
+    }
+
+    private static void wear(ServerPlayer player, Wear wear) {
+        Runnable wears =
+                () -> {
+                    wear.weapon.postHurtEnemy(wear.first, player);
+                    if (wear.weapon.isEmpty() && wear.weapon == player.getMainHandItem()) {
+                        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+                    }
+                };
+        if (wear.side == Graph.Side.OFF) {
+            HandSwap.run(player, wears);
+        } else {
+            wears.run();
+        }
+    }
+}
