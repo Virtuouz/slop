@@ -20,6 +20,7 @@
     "PlayerMixin",
     "ServerGamePacketListenerMixin",
     "StaggeredMixin",
+    "StrikePushMixin",
     "StunnedGoalsAccessor",
     "WitherBossAccessor"
   ],

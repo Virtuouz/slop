@@ -473,6 +473,7 @@ The `stagger` setting holds the values of the stagger bars:
 | `fall_per_second`, `fall_delay_seconds` | How fast a bar falls, and how long after the last gain | `3`, `8` |
 | `stun_seconds`, `stun_damage` | How long a vanilla boss is stopped, and the factor on damage meanwhile | `3`, `1.25` |
 | `full_hold_seconds` | How long another mod's full bar waits for its weak state | `60` |
+| `interrupt_seconds` | How long a move's blow that interrupts keeps an ordinary creature from acting (0 to 10), never a boss. No weapon has one yet | `0.5` |
 
 The `block` setting holds the values of blocking:
 

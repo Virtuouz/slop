@@ -382,6 +382,7 @@
       "fall_delay_seconds": 8.0,
       "fall_per_second": 3.0,
       "full_hold_seconds": 60.0,
+      "interrupt_seconds": 0.5,
       "max_extra_players": 4.0,
       "per_extra_player": 0.5,
       "player_memory_seconds": 60.0,
