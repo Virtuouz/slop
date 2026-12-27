@@ -1,12 +1,20 @@
 package io.github.virtuouz.slop.combat.impl.move.travel;
 
+import io.github.virtuouz.slop.combat.SlopCombat;
+import io.github.virtuouz.slop.combat.impl.move.Contact;
+import io.github.virtuouz.slop.combat.impl.move.Fighter;
+import io.github.virtuouz.slop.combat.impl.move.Graph;
+import io.github.virtuouz.slop.combat.impl.move.Run;
 import io.github.virtuouz.slop.combat.impl.move.Target;
+import io.github.virtuouz.slop.combat.impl.move.hit.WorldField;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -142,6 +150,113 @@ public final class PastGameTest implements FabricGameTest {
         line.close();
         helper.assertTrue(many == Past.MOST_CREATURES, many + " are remembered");
         helper.assertTrue(none == 0, none + " are still remembered");
+        helper.succeed();
+    }
+
+    private record Aiming(ServerPlayer body) implements Fighter {
+        @Override
+        public boolean able(Run run) {
+            return true;
+        }
+
+        @Override
+        public boolean aims(Entity target) {
+            return true;
+        }
+
+        @Override
+        public boolean strike(Run run, Graph.Blow blow, Contact contact, Entity victim) {
+            return false;
+        }
+    }
+
+    private static List<Target> found(ServerPlayer player, Entity walker) {
+        return new WorldField(new Aiming(player))
+                .near(player.getBoundingBox().inflate(6)).stream()
+                        .filter(target -> target.id() == walker.getId())
+                        .toList();
+    }
+
+    /** What a blade looks for comes from here, and not from where everybody is now. */
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void aBladeFindsThemWhereTheyWere(GameTestHelper helper) {
+        Mob husk = still(helper, EntityType.HUSK);
+        Line line = new Line(helper, HERO, 0, false, (l, tick) -> {});
+        List<Vec3> way = new ArrayList<>();
+        long now = helper.getLevel().getServer().getTickCount();
+        for (int i = 0; i < 8; i++) {
+            husk.setPos(husk.position().add(PACE, 0, 0));
+            way.add(husk.position());
+            Line.latency(line.player, 200);
+            Past.look(line.player, now + i);
+        }
+        List<Target> found = found(line.player, husk);
+        line.close();
+        husk.discard();
+        helper.assertTrue(found.size() == 1, "Found " + found);
+        Vec3 at = found.getFirst().to().getBottomCenter();
+        helper.assertTrue(at.distanceTo(way.get(3)) < 1.0E-4, at + ", not " + way.get(3));
+        helper.succeed();
+    }
+
+    private static final int FIGHTERS = 30;
+    private static final int CROWD = 40;
+    private static final int TICKS = 400;
+
+    /**
+     * What looking back costs thirty fighters with a slow line in one crowd. The times only go to
+     * the log, since they depend on the machine.
+     */
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void thirtyFightersLookBack(GameTestHelper helper) {
+        List<Mob> crowd = new ArrayList<>();
+        for (int i = 0; i < CROWD; i++) {
+            Mob husk = still(helper, EntityType.HUSK);
+            husk.setPos(helper.absoluteVec(new Vec3(0.5 + i % 7, 2, 0.5 + i / 7 * 1.2)));
+            crowd.add(husk);
+        }
+        List<Line> lines = new ArrayList<>();
+        for (int i = 0; i < FIGHTERS; i++) {
+            Vec3 at = new Vec3(1 + i % 6, 2, 1 + i / 6);
+            Line line = new Line(helper, at, 0, false, (l, tick) -> {});
+            line.pause();
+            lines.add(line);
+        }
+        for (int milliseconds : new int[] {0, 200}) {
+            lines.forEach(line -> Line.latency(line.player, milliseconds));
+            long looking = 0;
+            long finding = 0;
+            for (int tick = 0; tick < 2 * TICKS; tick++) {
+                if (tick == TICKS) {
+                    // The first half only warms it up.
+                    looking = 0;
+                    finding = 0;
+                }
+                long start = System.nanoTime();
+                for (Line line : lines) {
+                    Past.look(line.player, tick);
+                }
+                long looked = System.nanoTime();
+                for (Line line : lines) {
+                    new WorldField(new Aiming(line.player))
+                            .near(line.player.getBoundingBox().inflate(3));
+                }
+                looking += looked - start;
+                finding += System.nanoTime() - looked;
+            }
+            SlopCombat.LOGGER.info(
+                    "MEASURE looking back, {} ms: {} fighters, {} creatures: remembering {} ms a"
+                            + " tick, finding {} ms a tick",
+                    milliseconds,
+                    FIGHTERS,
+                    CROWD,
+                    String.format(Locale.ROOT, "%.3f", looking / 1e6 / TICKS),
+                    String.format(Locale.ROOT, "%.3f", finding / 1e6 / TICKS));
+        }
+        int remembered = Past.size(lines.getFirst().player);
+        lines.forEach(Line::close);
+        crowd.forEach(Entity::discard);
+        helper.assertTrue(remembered == Past.MOST_CREATURES, remembered + " are remembered");
         helper.succeed();
     }
 }
