@@ -10,7 +10,9 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 
@@ -42,15 +44,23 @@ class LookMotionTest {
                 read(
                         """
                         {
-                          "hurt": { "to_end": true, "loops": ["unburdened"] },
+                          "hurt": { "to_end": true, "loops": ["unburdened"], "steady": ["husk_4"], "planted": ["arm"] },
                           "death": { "red_ticks": 10 },
                           "own_recovery": ["headbutt", "ember_spit"]
                         }
                         """);
         assertEquals(
-                new LookMotion(true, Set.of("unburdened"), 10, Set.of("headbutt", "ember_spit")),
+                new LookMotion(
+                        true,
+                        Set.of("unburdened"),
+                        Optional.of(Set.of("husk_4")),
+                        Set.of("arm"),
+                        10,
+                        Set.of("headbutt", "ember_spit")),
                 motion);
         assertEquals(List.of(), mistakes);
+        // Naming none is something else than leaving it out.
+        assertEquals(Optional.of(Set.of()), read("{\"hurt\": {\"steady\": []}}").steady());
     }
 
     @Test
@@ -68,14 +78,21 @@ class LookMotionTest {
                 read(
                         """
                         {
-                          "hurt": { "to_end": "yes", "loops": ["unburdened"], "to_ned": true },
+                          "hurt": { "to_end": "yes", "loops": ["unburdened"], "to_ned": true, "steady": "leg" },
                           "death": { "red_ticks": -1 },
                           "own_recovery": "headbutt"
                         }
                         """);
         assertEquals(
-                new LookMotion(false, Set.of("unburdened"), Integer.MAX_VALUE, Set.of()), motion);
-        assertEquals(4, mistakes.size(), mistakes.toString());
+                new LookMotion(
+                        false,
+                        Set.of("unburdened"),
+                        Optional.empty(),
+                        Set.of(),
+                        Integer.MAX_VALUE,
+                        Set.of()),
+                motion);
+        assertEquals(5, mistakes.size(), mistakes.toString());
         mistakes.clear();
         assertEquals(LookMotion.USUAL, read("{\"hurt\": true, \"death\": 10}"));
         assertEquals(2, mistakes.size(), mistakes.toString());
@@ -95,11 +112,36 @@ class LookMotionTest {
                     found++;
                     String text = new String(in.readAllBytes(), StandardCharsets.UTF_8);
                     JsonObject json = JsonParser.parseString(text).getAsJsonObject();
-                    LookMotion.read(json, mistake -> mistakes.add(look + ": " + mistake));
+                    LookMotion motion =
+                            LookMotion.read(json, mistake -> mistakes.add(look + ": " + mistake));
+                    Set<String> named = new HashSet<>(motion.planted());
+                    motion.steady().ifPresent(named::addAll);
+                    if (!named.isEmpty()) {
+                        Set<String> bones = bones(mob, look);
+                        named.stream()
+                                .filter(bone -> !bones.contains(bone))
+                                .forEach(bone -> mistakes.add(look + ": no bone " + bone));
+                    }
                 }
             }
         }
         assertTrue(found > 0, "no look files");
         assertEquals(List.of(), mistakes);
+    }
+
+    private Set<String> bones(String mob, String look) throws IOException {
+        String file = "/assets/slop_mob_affixes/geo/look/" + mob + "/" + look + ".geo.json";
+        try (InputStream in = getClass().getResourceAsStream(file)) {
+            JsonObject model =
+                    JsonParser.parseString(new String(in.readAllBytes(), StandardCharsets.UTF_8))
+                            .getAsJsonObject();
+            Set<String> names = new HashSet<>();
+            model.getAsJsonArray("minecraft:geometry")
+                    .get(0)
+                    .getAsJsonObject()
+                    .getAsJsonArray("bones")
+                    .forEach(bone -> names.add(bone.getAsJsonObject().get("name").getAsString()));
+            return names;
+        }
     }
 }
