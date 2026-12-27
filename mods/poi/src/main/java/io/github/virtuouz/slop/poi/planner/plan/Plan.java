@@ -9,6 +9,8 @@ import java.util.Optional;
 /**
  * Everything about one place, ready to be saved and built. The codec writes {@link #VERSION} into
  * it, and reads only that version.
+ *
+ * @param grounds what a place of several buildings has besides them
  */
 public record Plan(
         String poi,
@@ -21,7 +23,35 @@ public record Plan(
         List<Stairs> stairs,
         List<Opening> openings,
         List<Marker> markers,
-        Optional<Damage> damage) {
+        Optional<Damage> damage,
+        Optional<Grounds> grounds) {
+    public Plan(
+            String poi,
+            Theme theme,
+            long seed,
+            RoomMap map,
+            List<Volume> volumes,
+            List<Room> rooms,
+            List<Door> doors,
+            List<Stairs> stairs,
+            List<Opening> openings,
+            List<Marker> markers,
+            Optional<Damage> damage) {
+        this(
+                poi,
+                theme,
+                seed,
+                map,
+                volumes,
+                rooms,
+                doors,
+                stairs,
+                openings,
+                markers,
+                damage,
+                Optional.empty());
+    }
+
     public Plan(
             String poi,
             Theme theme,
@@ -69,7 +99,10 @@ public record Plan(
                                             .fieldOf("openings")
                                             .forGetter(Plan::openings),
                                     Marker.LIST_CODEC.fieldOf("markers").forGetter(Plan::markers),
-                                    Damage.CODEC.optionalFieldOf("damage").forGetter(Plan::damage))
+                                    Damage.CODEC.optionalFieldOf("damage").forGetter(Plan::damage),
+                                    Grounds.CODEC
+                                            .optionalFieldOf("grounds")
+                                            .forGetter(Plan::grounds))
                             .apply(instance, Plan::new));
 
     private record Saved(int version, Plan plan) {}

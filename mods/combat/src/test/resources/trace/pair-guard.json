@@ -1,0 +1,16 @@
+{
+  "about": "A guarded blow meets but does not hurt, so the turn does not follow.",
+  "move": "pair",
+  "press": [[16, "light"], [27, "light"]],
+  "targets": [{"at": [0, 0, 1.27], "size": [0.6, 1.8], "guards": true}],
+  "expect": {
+    "end": [30, "done"],
+    "nodes": [[0, "cross"], [20, "lift"]],
+    "contacts": [
+      [3, "a", "main", 1, 2.72],
+      [9, "b", "off", 1, 8.64],
+      [22, "c", "main", 1, 21.92]
+    ],
+    "presses": [true, true]
+  }
+}

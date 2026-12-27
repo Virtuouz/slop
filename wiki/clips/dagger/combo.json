@@ -2,10 +2,13 @@
   "still": "combo.webp",
   "width": 960,
   "height": 540,
-  "filmed": "2026-12-26",
+  "filmed": "2026-12-27",
   "from": [
     "mods/combat/src/main/resources/data/slop_combat/slop_combat/moveset/dagger.json",
     "mods/combat/src/client/java/io/github/virtuouz/slop/combat/client/pose/ThirdPerson.java"
   ],
-  "fingerprint": "31c0514e94cd0405"
+  "fingerprint": "80341299c7dfc7e7",
+  "video": "combo.mp4",
+  "asset": "dagger-combo-731c6c3d.mp4",
+  "sha256": "731c6c3d8ad249a8731fe4434b540eb100571bccf182d990ea0d83e3278c1365"
 }

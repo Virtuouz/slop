@@ -13,6 +13,9 @@ public interface LivingEntityAccessor {
     @Accessor("lastHurt")
     float slop_combat$lastHurt();
 
+    @Accessor("lastHurt")
+    void slop_combat$setLastHurt(float amount);
+
     @Invoker("detectEquipmentUpdates")
     void slop_combat$updateEquipment();
 }

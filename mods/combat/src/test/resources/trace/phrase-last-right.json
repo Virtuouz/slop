@@ -1,0 +1,18 @@
+{
+  "about": "There is no step to the right here: it is the usual one.",
+  "move": "phrase",
+  "speed": 1.6,
+  "from": ["roll"],
+  "press": [[15, "light", [0, -1]]],
+  "targets": [{"at": [0.0, 0, 2.2], "size": [0.6, 1.8]}],
+  "stands": true,
+  "expect": {
+    "end": [30, "done"],
+    "nodes": [[0, "low"], [17, "last"]],
+    "contacts": [
+      [22, "e", "main", 1, 21.93]
+    ],
+    "presses": [true],
+    "stands": [0.4, 0.5]
+  }
+}

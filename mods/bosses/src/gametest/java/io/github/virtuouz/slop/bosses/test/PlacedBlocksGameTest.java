@@ -1,7 +1,7 @@
 package io.github.virtuouz.slop.bosses.test;
 
 import io.github.virtuouz.slop.bosses.SlopBosses;
-import io.github.virtuouz.slop.bosses.placed.PlacedBlocks;
+import io.github.virtuouz.slop.core.api.placed.PlacedBlocks;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.util.Random;

@@ -1,0 +1,8 @@
+{
+  "ground": { "top": "minecraft:coarse_dirt" },
+  "mood": { "sky": "#aa8268", "fog": "#d6b48a", "precipitation": false },
+  "places": {
+    "kinds": { "slop_places_test:house": 1 },
+    "styles": { "slop_places_test:gloom": 0 }
+  }
+}

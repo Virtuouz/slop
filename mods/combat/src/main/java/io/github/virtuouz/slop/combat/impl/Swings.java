@@ -12,12 +12,15 @@ import io.github.virtuouz.slop.combat.api.Step;
 import io.github.virtuouz.slop.combat.impl.dual.Dual;
 import io.github.virtuouz.slop.combat.impl.dual.HandSwap;
 import io.github.virtuouz.slop.combat.impl.dual.Overrides;
+import io.github.virtuouz.slop.combat.impl.move.engine.PlayerMoves;
+import io.github.virtuouz.slop.combat.impl.move.engine.Weapon;
 import io.github.virtuouz.slop.combat.impl.net.ActionMessage;
 import io.github.virtuouz.slop.combat.impl.net.AttackMessage;
 import io.github.virtuouz.slop.combat.impl.net.HitsMessage;
 import io.github.virtuouz.slop.combat.impl.net.HoldMessage;
 import io.github.virtuouz.slop.combat.impl.net.StacksMessage;
 import io.github.virtuouz.slop.combat.impl.net.SwingReply;
+import io.github.virtuouz.slop.combat.impl.pose.SwingPose;
 import io.github.virtuouz.slop.combat.mixin.LivingEntityAccessor;
 import io.github.virtuouz.slop.core.api.combat.CombatSignals;
 import io.github.virtuouz.slop.core.api.combat.Held;
@@ -39,6 +42,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
@@ -137,6 +141,9 @@ public final class Swings {
         @Nullable DualWielding.Pair pair;
         Item offItem;
         final Set<UUID> hurt = new HashSet<>();
+        // What each enemy lost. Both weapons of a pair may hit the same one.
+        final Map<LivingEntity, Float> impacts = new HashMap<>();
+        @Nullable private Impacts.Aim aim;
         ServerLevel level;
         ServerPlayer player;
         double moveSpeed;
@@ -161,6 +168,30 @@ public final class Swings {
 
         double hitsAt() {
             return start + attack.hitTick(length);
+        }
+
+        /** Asked for once the attacker's look at the hit moment is known. */
+        Impacts.Aim aim() {
+            if (aim == null) {
+                int hand = player.getMainArm() == HumanoidArm.RIGHT ? 1 : -1;
+                int shown = step;
+                if (pair != null) {
+                    hand *=
+                            switch (pair.hand(step, heavy)) {
+                                case OFF -> -1;
+                                case MAIN -> 1;
+                                case BOTH -> 0;
+                            };
+                    shown = pair.handStep(step, heavy);
+                }
+                aim =
+                        Impacts.Aim.of(
+                                yRot,
+                                xRot,
+                                SwingPose.of(attack, shown, heavy, length, false).orElse(null),
+                                hand);
+            }
+            return aim;
         }
     }
 
@@ -202,7 +233,9 @@ public final class Swings {
                 || number <= state.lastNumber
                 || weapon.isEmpty()
                 || (heavy && weapon.get().moveset().heavy().isEmpty())
-                || !stack.isItemEnabled(player.serverLevel().enabledFeatures())) {
+                || !stack.isItemEnabled(player.serverLevel().enabledFeatures())
+                // Its presses go to its moves, never here too.
+                || Weapon.of(player).isPresent()) {
             return refuse(player, state, number, "not allowed");
         }
         Swing last = state.swing;
@@ -210,7 +243,7 @@ public final class Swings {
             state.timer.resetCombo();
         }
         long now = now(player);
-        if (!state.timer.free(now, EARLY)) {
+        if (!state.timer.free(now, EARLY) || !PlayerMoves.free(player, EARLY)) {
             return refuse(player, state, number, "before the last swing ended");
         }
         // Paid as it starts: a swing that is cut short gives nothing back.
@@ -303,14 +336,22 @@ public final class Swings {
                         || Blocks.isUp(player)
                         || Rolls.busy(player)
                         || !state.timer.free(now(player), EARLY + AttackKey.GRACE)
-                        || Movesets.of(player.registryAccess(), player.getMainHandItem())
-                                .filter(found -> found.moveset().heavy().isPresent())
-                                .isEmpty())) {
+                        || !PlayerMoves.free(player, EARLY + AttackKey.GRACE)
+                        || !hasHeavy(player))) {
             return false;
         }
         state.holding = down;
         ActionMessage.showOthers(player, new HoldMessage(player.getId(), down));
         return true;
+    }
+
+    private static boolean hasHeavy(ServerPlayer player) {
+        return Weapon.of(player)
+                .map(weapon -> weapon.moves().heavy().isPresent())
+                .orElseGet(() ->
+                        Movesets.of(player.registryAccess(), player.getMainHandItem())
+                                .filter(found -> found.moveset().heavy().isPresent())
+                                .isPresent());
     }
 
     /**
@@ -383,13 +424,49 @@ public final class Swings {
                         player.getAttributeValue(Attributes.MOVEMENT_SPEED));
     }
 
-    /** Whether the player is in the middle of a swing, and so can't block. */
+    /** Whether the player is in the middle of a swing or a move, and so can't block. */
     static boolean swinging(ServerPlayer player) {
         State state = PLAYERS.get(player.getUUID());
         return state != null
-                && state.swing != null
-                && !state.swing.over
-                && !state.timer.free(now(player), EARLY);
+                        && state.swing != null
+                        && !state.swing.over
+                        && !state.timer.free(now(player), EARLY)
+                || PlayerMoves.moving(player, EARLY);
+    }
+
+    /** When the time of the last swing is over, also of one that another weapon began. */
+    public static double freeAt(ServerPlayer player) {
+        State state = PLAYERS.get(player.getUUID());
+        return state == null ? -1.0E9 : state.timer.freeAt();
+    }
+
+    /** A move begins: what is left of the last swing doesn't touch it. */
+    public static void leave(ServerPlayer player) {
+        State state = PLAYERS.get(player.getUUID());
+        if (state == null) {
+            return;
+        }
+        for (Swing swing : new Swing[] {state.previous, state.swing}) {
+            if (swing != null) {
+                swing.over = true;
+                swing.waiting = null;
+            }
+        }
+        state.timer.resetCombo();
+    }
+
+    /** The factor on this weapon's damage that full combos have earned. */
+    public static double fullCombos(ServerPlayer player, ResourceLocation weapon) {
+        State state = PLAYERS.get(player.getUUID());
+        return state == null ? 1 : state.stacks.factor(weapon, now(player));
+    }
+
+    /** A combo in which everything hit. */
+    public static void earn(ServerPlayer player, ResourceLocation weapon, FullCombo reward) {
+        State state = PLAYERS.computeIfAbsent(player.getUUID(), id -> new State());
+        long now = now(player);
+        state.stacks.add(weapon, reward, now);
+        tellStacks(player, weapon, state.stacks.count(weapon, now), reward);
     }
 
     /**
@@ -465,7 +542,8 @@ public final class Swings {
         state.mayHurtAgain.values().removeIf(at -> at <= now);
     }
 
-    private static boolean canFight(ServerPlayer player) {
+    /** Whether the player is in a state to attack at all. */
+    public static boolean canFight(ServerPlayer player) {
         return player.isAlive()
                 && !player.isRemoved()
                 && !player.isSpectator()
@@ -500,10 +578,11 @@ public final class Swings {
         long now = now(player);
         // What this swing earns counts from the next one on.
         strikeAll(state, swing, state.stacks.factor(swing.moveset, now));
+        swing.impacts.forEach((target, damage) ->
+                Impacts.send(player, swing.number, 0, target, damage, swing.aim()));
+        swing.impacts.clear();
         if (swing.struck && swing.run != null && player.isAlive() && swing.run.hit(swing.step)) {
-            state.stacks.add(swing.moveset, swing.reward, now);
-            int stacks = state.stacks.count(swing.moveset, now);
-            tellStacks(player, swing.moveset, stacks, swing.reward);
+            earn(player, swing.moveset, swing.reward);
         }
     }
 
@@ -654,7 +733,7 @@ public final class Swings {
     }
 
     /** Slows the player to this part of the normal speed, or not at all for 1. */
-    private static void slow(ServerPlayer player, double speed) {
+    public static void slow(ServerPlayer player, double speed) {
         AttributeInstance attribute = player.getAttribute(Attributes.MOVEMENT_SPEED);
         if (attribute == null) {
             return;
@@ -732,6 +811,20 @@ public final class Swings {
     }
 
     /**
+     * What a knockback makes of its target's motion. The push of a light hit keeps the feet on the
+     * ground. What Knockback or a sprint adds afterwards is vanilla's, hop and all.
+     */
+    public static Vec3 push(LivingEntity target, Vec3 motion) {
+        if (blow == null || blow.hurting != target) {
+            return motion;
+        }
+        float lost = blow.lost(target) + blow.swing.impacts.getOrDefault(target, 0F);
+        return Impacts.keepsFooting(target, lost, blow.swing.aim())
+                ? Impacts.grounded(target, motion)
+                : motion;
+    }
+
+    /**
      * The weapon of a pair whose hit this is: during it that is the main hand's item, as far as the
      * game is concerned.
      */
@@ -757,6 +850,10 @@ public final class Swings {
         // The weapon and the first enemy that was really hurt, to wear it for.
         @Nullable private ItemStack weapon;
         @Nullable private LivingEntity first;
+
+        // While the game takes health from it, and what it had before.
+        @Nullable private LivingEntity hurting;
+        private float before;
 
         private Blow(State state, Swing swing, double damage, double stagger) {
             this.state = state;
@@ -820,8 +917,14 @@ public final class Swings {
                     || !this.hurt.add(living)) {
                 return false;
             }
-            float before = living.getHealth() + living.getAbsorptionAmount();
-            boolean done = unprotected(living, () -> hurt.hurt(damage));
+            before = living.getHealth() + living.getAbsorptionAmount();
+            hurting = living;
+            boolean done;
+            try {
+                done = unprotected(living, () -> hurt.hurt(damage));
+            } finally {
+                hurting = null;
+            }
             if (done) {
                 swing.struck |= enemy;
                 swing.hurt.add(living.getUUID());
@@ -829,8 +932,9 @@ public final class Swings {
                 state.mayHurtAgain.put(
                         living.getUUID(),
                         now + swing.length - swing.attack.hitTick(swing.length) - 2);
-                float dealt = before - living.getHealth() - living.getAbsorptionAmount();
+                float dealt = lost(living);
                 if (dealt > 0) {
+                    swing.impacts.merge(living, dealt, Float::sum);
                     CombatSignals.HIT
                             .invoker()
                             .onHit(swing.player, living, dealt, swing.heavy, swing.step + 1);
@@ -842,6 +946,10 @@ public final class Swings {
                 }
             }
             return done;
+        }
+
+        private float lost(LivingEntity target) {
+            return before - target.getHealth() - target.getAbsorptionAmount();
         }
 
         private static boolean unprotected(LivingEntity target, BooleanSupplier hurt) {

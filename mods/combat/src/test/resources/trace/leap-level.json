@@ -1,0 +1,14 @@
+{
+  "about": "On level ground it lands and strikes at 16.",
+  "move": "leap",
+  "speed": 0.8,
+  "targets": [{"at": [0, 0, 3.65], "size": [0.6, 1.8]}],
+  "from": ["ground"],
+  "expect": {
+    "end": [40, "done"],
+    "nodes": [[0, "vault"], [16, "crush"]],
+    "contacts": [
+      [17, "impact", "main", 1, 16]
+    ]
+  }
+}

@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.poi.locate;
 
 import com.mojang.datafixers.util.Pair;
+import io.github.virtuouz.slop.poi.world.OtherStructures;
 import io.github.virtuouz.slop.poi.world.PoiStructure;
 import it.unimi.dsi.fastutil.objects.Object2ObjectArrayMap;
 import it.unimi.dsi.fastutil.objects.ObjectArraySet;
@@ -28,9 +29,7 @@ import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.chunk.ChunkGeneratorStructureState;
 import net.minecraft.world.level.chunk.storage.ChunkScanAccess;
-import net.minecraft.world.level.levelgen.LegacyRandomSource;
 import net.minecraft.world.level.levelgen.RandomState;
-import net.minecraft.world.level.levelgen.WorldgenRandom;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureSet;
 import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement;
@@ -243,47 +242,21 @@ final class Locate {
      */
     @Nullable
     static Holder<Structure> generated(Input in, Spread spread, ChunkPos chunk) {
-        List<StructureSet.StructureSelectionEntry> left = new ArrayList<>(spread.entries());
-        WorldgenRandom random = new WorldgenRandom(new LegacyRandomSource(0L));
-        random.setLargeFeatureSeed(in.seed(), chunk.x, chunk.z);
-        int total = 0;
-        for (var entry : left) {
-            total += entry.weight();
-        }
-        // Once none of the wanted ones is left, the others don't matter.
-        while (left.stream().anyMatch(entry -> spread.wanted().contains(entry.structure()))) {
-            int index = 0;
-            if (spread.entries().size() > 1) {
-                int roll = random.nextInt(total);
-                for (var entry : left) {
-                    roll -= entry.weight();
-                    if (roll < 0) {
-                        break;
-                    }
-                    index++;
-                }
-            }
-            var entry = left.remove(index);
-            total -= entry.weight();
-            Structure structure = entry.structure().value();
-            boolean valid =
-                    structure
-                            .generate(
-                                    in.registries(),
-                                    in.generator(),
-                                    in.biomes(),
-                                    in.random(),
-                                    in.templates(),
-                                    in.seed(),
-                                    chunk,
-                                    0,
-                                    in.heights(),
-                                    structure.biomes()::contains)
-                            .isValid();
-            if (valid) {
-                return spread.wanted().contains(entry.structure()) ? entry.structure() : null;
-            }
-        }
-        return null;
+        OtherStructures.Drawn drawn =
+                OtherStructures.draw(
+                        new OtherStructures.World(
+                                in.registries(),
+                                in.generator(),
+                                in.biomes(),
+                                in.random(),
+                                in.templates(),
+                                in.seed(),
+                                in.heights()),
+                        spread.entries(),
+                        chunk,
+                        entry -> spread.wanted().contains(entry.structure()));
+        return drawn != null && spread.wanted().contains(drawn.entry().structure())
+                ? drawn.entry().structure()
+                : null;
     }
 }

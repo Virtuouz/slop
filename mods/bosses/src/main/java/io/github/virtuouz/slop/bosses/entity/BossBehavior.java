@@ -59,6 +59,15 @@ public class BossBehavior {
     }
 
     /**
+     * Whether its body always looks where it is turned to, as for one that turns by itself and
+     * strikes ahead. Others turn the way they walk, and their body follows the head. Asked in a
+     * player's game too.
+     */
+    public boolean facesAhead() {
+        return false;
+    }
+
+    /**
      * Starts one of its moves by name, for operators and tests.
      *
      * @return false if it has none of that name or can't now

@@ -104,6 +104,9 @@ final class Draft {
 
     private final int[] level;
 
+    /** How many storeys each room is high. */
+    private final int[] span;
+
     private final int[][] taken;
     private final int[][] reserved;
     private final int[][] besides;
@@ -141,6 +144,7 @@ final class Draft {
             LayoutRules rules,
             int[] high,
             int[] level,
+            int[] span,
             int width,
             int length,
             int floors,
@@ -155,6 +159,7 @@ final class Draft {
         this.rules = rules;
         this.high = high;
         this.level = level;
+        this.span = span;
         this.width = width;
         this.length = length;
         this.frames = ground;
@@ -250,6 +255,10 @@ final class Draft {
         return order;
     }
 
+    int high(int spot) {
+        return high[spot];
+    }
+
     boolean solve() {
         return place(0) == DONE;
     }
@@ -319,7 +328,7 @@ final class Draft {
     private List<Integer> commit(int spot, Placed room) {
         int floor = want[spot].floor();
         placed[spot] = room;
-        fill(taken[floor], room.rect, spot + 1);
+        take(spot, room.rect, spot + 1);
         line(room.rect, 1);
         List<Integer> dug = new ArrayList<>();
         for (int i = 0; i < map.connections().size(); i++) {
@@ -346,6 +355,14 @@ final class Draft {
         return dug;
     }
 
+    /** Marks the rect on every storey that the spot's room reaches through. */
+    private void take(int spot, Rect rect, int value) {
+        int floor = want[spot].floor();
+        for (int storey = floor; storey < floor + span[spot]; storey++) {
+            fill(taken[storey], rect, value);
+        }
+    }
+
     private void remove(int spot, List<Integer> dug) {
         int floor = want[spot].floor();
         for (int i : dug) {
@@ -359,7 +376,7 @@ final class Draft {
                 corridors.set(i, null);
             }
         }
-        fill(taken[floor], placed[spot].rect, FREE);
+        take(spot, placed[spot].rect, FREE);
         line(placed[spot].rect, -1);
         placed[spot] = null;
     }
@@ -456,9 +473,11 @@ final class Draft {
         for (int z = rect.z0; z < rect.z1; z++) {
             for (int x = rect.x0; x < rect.x1; x++) {
                 int at = z * width + x;
-                if (taken[floor][at] != FREE
-                        || reserved[floor][at] != -1 && reserved[floor][at] != spot) {
-                    return false;
+                for (int storey = floor; storey < floor + span[spot]; storey++) {
+                    if (taken[storey][at] != FREE
+                            || reserved[storey][at] != -1 && reserved[storey][at] != spot) {
+                        return false;
+                    }
                 }
             }
         }
@@ -717,7 +736,13 @@ final class Draft {
                 largest &= width * length >= placed[other].width * placed[other].length;
             }
         }
-        return new Place.Space(width, length, high[spot], level[spot], outer, largest);
+        boolean top = true;
+        boolean bottom = true;
+        for (int other = 0; other < level.length; other++) {
+            top &= level[other] < level[spot] + span[spot];
+            bottom &= level[other] >= level[spot];
+        }
+        return new Place.Space(width, length, high[spot], level[spot], outer, largest, top, bottom);
     }
 
     /** Whether another room has to stay the largest and this would be larger. */
@@ -985,7 +1010,7 @@ final class Draft {
                         Math.max(rect.x1, strip.x1),
                         Math.max(rect.z1, strip.z1));
         int floor = want[spot].floor();
-        fill(taken[floor], rect, FREE);
+        take(spot, rect, FREE);
         int wide = room.width + (alongX ? 2 : 0);
         int deep = room.length + (alongX ? 0 : 2);
         boolean fits =
@@ -1000,7 +1025,7 @@ final class Draft {
                 room.length += 2;
             }
         }
-        fill(taken[floor], room.rect, spot + 1);
+        take(spot, room.rect, spot + 1);
         return fits;
     }
 }

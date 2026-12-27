@@ -1,6 +1,6 @@
 # Filming the game
 
-Two tools film moves in the real game, with their effects. The game starts by itself, runs slowly while it
+Three tools film moves in the real game, with their effects. The game starts by itself, runs slowly while it
 is filmed (a few ticks a second), and the pictures are put together at full speed, 60 a second. So a slow
 computer, or one without a graphics card, makes no difference.
 
@@ -8,9 +8,93 @@ computer, or one without a graphics card, makes no difference.
 |---|---|
 | `film.py` | For working on an animation: one move from three sides, and beside an older version. `docs/animation.md` explains it, once #278 is in |
 | `wiki.py` | For the wiki: every attack and ability once, with a target, in a place that suits it |
+| `combat.py` | For players' combos: always the same takes, a picture sheet, and numbers against [the bar](../../docs/combat-bar.md) |
+| `castle.py` | For places of the POI engine made of parts: the plain test castle in the Nether, on a hill and in the End, from outside, above and cut open. Its head says how |
 
-Both need a screen (or Xvfb) and ffmpeg. If they aren't found by themselves, name them in `DISPLAY` and
+All need a screen (or Xvfb), and all but the last ffmpeg. If they aren't found by themselves, name them in `DISPLAY` and
 `FFMPEG`. `SLOP_GRADLE` is another command for Gradle.
+
+## Trails and hits
+
+For five blows against a husk, spider, cow and Barrow Zombie, use
+`python3 testbed/film/reactions.py > build/reactions.shots` and give the result to BossShots.
+The second sword cut rises. Aim it down to test the other horizontal direction.
+
+For the same overhead strike in both views, give BossShots
+`-Pshots="@$PWD/testbed/film/trails.shots"`. The takes go from Common to Legendary, then
+Gravemaker, iron and amethyst at Rare, and a vanilla sword. Use the Rare bone take again
+between iron and amethyst to compare materials. The hammers have matching test rolls.
+
+Give BossShots `-Pshots="@$PWD/testbed/film/impacts.shots"` for six takes with effects off
+(`plain`), the same six with them on (`after`), three mobs and six hammers. The last two minutes
+measure thirty players in view with effects off and on fourteen times each. Run in the disposable shots
+world. This writes the combat and mob affix settings there.
+
+`duels 30` joins thirty players to the server with the local player's weapons. They attack
+one husk each every sixteen ticks until the game ends. Low-health targets heal between attacks.
+Look for `Duels` in the log for hits
+that took health and the time inside the attacks and target resets. The separate `measured`
+lines give frame times on the one watching client.
+
+## Morwenna, Eclipsed
+
+From the repository root, write the BossShots commands to a file and give the game its absolute path.
+
+```sh
+mkdir -p testbed/build/film
+python3 testbed/film/morwenna_beast.py > testbed/build/film/beast.shots
+./gradlew :testbed:runBossShots -Pshots="@$PWD/testbed/build/film/beast.shots"
+```
+
+The pictures go into `testbed/run/shots/film/beast/<take>`, 60 per second. From the `beast` folder,
+`ffmpeg -framerate 60 -i walk_side_15/%05d.png -pix_fmt yuv420p walk_side_15.mp4` makes one film.
+
+The camera stays put. Each gait passes it side on and head on, at 10 and 15 blocks at the middle of
+the pass. The floor marks every block. The script plays the clip at its own speed and moves her
+2.35 or 7.2 blocks a second, with a lead-in for the client to catch up. The other takes play the clips
+in place, including the dash. `rise` also serves as her arrival. `weak` includes the fall and recovery.
+`hurt` uses a real hit. For just one clip in place, use `python3 testbed/film/film.py morwenna_beast:volley`.
+
+## The stand for combat moves
+
+```sh
+testbed/film/combat.py sword            # eight takes, films, picture sheet and table
+testbed/film/combat.py sword --quick    # two takes: from the side and in the own view
+testbed/film/combat.py sword --data     # only the table, from the files and without the game
+testbed/film/combat.py sword --again    # the table once more from the last takes, after a change of the bar
+```
+
+In `testbed/build/film/combat` (or `--out`) it leaves for each move:
+
+| File | What it is |
+|---|---|
+| `<move>.mp4`, `<move>_quarter.mp4` | Own view, over the shoulder, side and front against a target that stands. Then the own view and the side with both walking, and shoulder and front against three |
+| `<move>_sheet.png` | A row for each blow: wound back, passing the target, two ticks later. From the side, the front and in the own view |
+| `<move>.md`, `<move>.json` | The measures. What misses the bar is **bold**, and the worst of it is named below |
+| `traces/<move>/` | Where joints, weapons and targets were in every frame, and when the server hurt somebody |
+
+The single pictures are deleted, unless `--keep` is given. Several moves in one call share one start of the game. If pictures are
+doubled, take a lower `--rate`. `--commit` films another commit as `film.py --old` does.
+
+**A new move** is an entry in `combat.json`, or in a file of its own that `--moves` names:
+
+| Key | Meaning |
+|---|---|
+| `class` | `light`, `middle` or `heavy`: which bar it has to reach |
+| `main`, `off` | What the hands hold, as in `/item replace` |
+| `speed`, `moveset` | The weapon's attack speed and the file of its attacks. They say when to press |
+| `presses`, `hits`, `length` | Instead of these two: the ticks of each press and hit from the first press, and the ticks of the whole combo |
+| `hands` | Which hand strikes each blow, `right`, `left` or `both`, if a pair doesn't take turns |
+| `hold` | How many ticks each press lasts, 1 if left out |
+| `animation`, `length_out`, `length_own` | For `--data`: the file of its poses, and the weapon's length from outside (pixels) and in the own view (blocks) |
+| `datapack`, `resourcepack` | Folders of packs to film it with |
+| `setup` | Commands before it, such as `config <mod> <json>` |
+| `far` | How much further back the cameras are, for a long weapon |
+
+**Where the numbers come from.** `Trace` in the testbed reads the model, the arms and the items as they are drawn, after everything that
+poses them. So a film measures any kind of animation, whole clips too. `--data` plays the files instead. It knows only the
+format of `slop_combat/animation`. Another format needs another `Source` in `MoveSamples`, and nothing else.
+`python3 testbed/film/test_combat.py` checks the measures with movements whose numbers are known.
 
 ## Filming for the wiki
 

@@ -1,0 +1,6 @@
+{
+  "base": "slop_biomes:rock/ribs",
+  "rock": {
+    "block": "minecraft:bone_block"
+  }
+}

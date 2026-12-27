@@ -1,10 +1,10 @@
 package io.github.virtuouz.slop.bosses.test;
 
 import io.github.virtuouz.slop.bosses.SlopBosses;
-import io.github.virtuouz.slop.bosses.placed.PlacedBlocks;
 import io.github.virtuouz.slop.bosses.reset.ArenaReset;
 import io.github.virtuouz.slop.bosses.reset.ResetReport;
 import io.github.virtuouz.slop.bosses.reset.Sweep;
+import io.github.virtuouz.slop.core.api.placed.PlacedBlocks;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;

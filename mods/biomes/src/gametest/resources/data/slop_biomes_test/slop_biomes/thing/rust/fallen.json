@@ -1,0 +1,9 @@
+{
+  "base": "slop_biomes:trunk/fallen",
+  "cover": {
+    "block": {
+      "minecraft:brown_mushroom": 1
+    },
+    "share": 0.2
+  }
+}

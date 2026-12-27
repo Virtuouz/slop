@@ -1,0 +1,71 @@
+{
+  "clock": {"least": 1.8},
+  "ways": [{"from": "leap", "to": "flip"}, {"to": "smash"}],
+  "edges": {"blade": [[0, 0, 0.3], [0, 0, 2.8]]},
+  "nodes": {
+    "flip": {
+      "ticks": 18,
+      "clip": "trace:slam",
+      "roll_until": 3,
+      "step": [
+        [0, 0, 0, 0],
+        [5, 0, 0, 0.15],
+        [6, 0, 0.42, 0.4],
+        [8, 0, 1, 0.92],
+        [10, 0, 1.2, 1.43],
+        [12, 0, 1.02, 1.93],
+        [13, 0, 0.78, 2.18],
+        [14, 0, 0.44, 2.4],
+        [15, 0, 0, 2.6],
+        [16, 0, -0.5, 2.7],
+        [18, 0, -1.5, 2.8]
+      ],
+      "flight": {"launch": 5, "land": [12, 18], "to": "slam"},
+      "blows": [
+        {
+          "id": "wheel",
+          "at": [5.25, 7],
+          "track": "main",
+          "edge": "blade",
+          "radius": 0.1,
+          "damage": 0.3
+        }
+      ]
+    },
+    "slam": {
+      "ticks": 30,
+      "clip": "trace:slam",
+      "from": 18,
+      "blows": [
+        {
+          "id": "slam",
+          "at": [0, 1.25],
+          "track": "main",
+          "edge": "blade",
+          "radius": 0.1,
+          "damage": 1.7,
+          "stagger": 22.5,
+          "interrupts": true
+        }
+      ]
+    },
+    "smash": {
+      "ticks": 45,
+      "clip": "trace:slam",
+      "from": 50,
+      "step": [[0, 0, 0, 0], [8, 0, 0, 0], [14, 0, 0, 0.6]],
+      "blows": [
+        {
+          "id": "smash",
+          "at": [15, 16.25],
+          "track": "main",
+          "edge": "blade",
+          "radius": 0.1,
+          "damage": 2,
+          "stagger": 22.5,
+          "interrupts": true
+        }
+      ]
+    }
+  }
+}

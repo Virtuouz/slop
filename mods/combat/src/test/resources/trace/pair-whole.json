@@ -1,0 +1,18 @@
+{
+  "about": "Three presses, five cuts, each strikes once.",
+  "move": "pair",
+  "press": [[16, "light"], [27, "light"]],
+  "targets": [{"at": [0, 0, 1.27], "size": [0.6, 1.8]}],
+  "expect": {
+    "end": [50, "done"],
+    "nodes": [[0, "cross"], [20, "lift"], [30, "turn"]],
+    "contacts": [
+      [3, "a", "main", 1, 2.72],
+      [9, "b", "off", 1, 8.64],
+      [22, "c", "main", 1, 21.92],
+      [33, "d", "off", 1, 32.52],
+      [41, "e", "main", 1, 40.33]
+    ],
+    "presses": [true, true]
+  }
+}

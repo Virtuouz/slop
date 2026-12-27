@@ -15,8 +15,27 @@ dependencies {
     modLocalRuntime libs.geckolib
 }
 
+// The same house and styles in the combined tests and in BossShots.
+def places = copySpec {
+    from('src/gametest/places/data')
+    from(rootProject.file('mods/poi/src/gametest/resources/outside/slop_poi')) {
+        include 'style/gloom.json', 'style/timber.json'
+        into 'slop_places_test/slop_poi'
+    }
+    from(rootProject.file('mods/poi/src/test/resources/history/data/review/slop_poi')) {
+        include 'purpose/house.json', 'history/whole.json'
+        into 'slop_places_test/slop_poi'
+    }
+}
+
+tasks.named('processResources') {
+    from('src/gametest/places/pack.mcmeta') { into 'resourcepacks/places' }
+    into('resourcepacks/places/data') { with places }
+}
+
 // Count the same population as the standalone Biomes tests, this time with Mob Affixes.
 tasks.named('processGametestResources') {
+    into('data') { with places }
     from(rootProject.file('mods/biomes/src/gametest/resources/data')) {
         include 'slop_biomes_test/slop_biomes/biome/mire.json'
         include 'slop_biomes_test/slop_biomes/life/residents.json'
@@ -66,6 +85,13 @@ loom.runs {
         // The name decides which of the game's skins the player has.
         programArgs '--width', '1280', '--height', '720', '--username', 'Player'
     }
+}
+
+// Plays combos from their files without starting the game. testbed/film/combat.py --data calls it.
+tasks.register('moveSamples', JavaExec) {
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'io.github.virtuouz.slop.testbed.MoveSamples'
+    args providers.gradleProperty('jobs').getOrElse('')
 }
 
 // A real server with the finished jars, as players would run it.

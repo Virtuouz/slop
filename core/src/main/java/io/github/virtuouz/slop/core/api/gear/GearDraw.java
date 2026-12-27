@@ -19,6 +19,18 @@ public interface GearDraw {
             HolderLookup.Provider registries,
             RandomSource random);
 
+    /**
+     * Gives the stack its roll for sure, if it can have one. Asked for when chance has decided
+     * already.
+     */
+    default void roll(
+            ItemStack stack,
+            GearSource source,
+            HolderLookup.Provider registries,
+            RandomSource random) {
+        draw(stack, source, registries, random);
+    }
+
     /** Whether crafting something out of this makes nothing new, such as when repairing. */
     boolean isGear(ItemStack ingredient);
 }

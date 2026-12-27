@@ -2,15 +2,15 @@
   "still": "enrage.webp",
   "width": 960,
   "height": 540,
-  "filmed": "2026-12-25",
+  "filmed": "2026-12-27",
   "from": [
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/animations/look/skeleton/skeleton_nether_star.animation.json#animations/enrage",
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/geo/look/skeleton/skeleton_nether_star.geo.json",
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/skeleton/skeleton_nether_star.png",
     "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/BoneSovereignMoves.java#Crowning"
   ],
-  "fingerprint": "38958e67325333f5",
+  "fingerprint": "a975c3c2308fab3c",
   "video": "enrage.mp4",
-  "asset": "skeleton-nether_star-enrage-36e1907d.mp4",
-  "sha256": "36e1907df35e4588b9417d1133dd8af7c61bfa6dfca2c42c750730dddaf8a00e"
+  "asset": "skeleton-nether_star-enrage-91597cfd.mp4",
+  "sha256": "91597cfd71fb856b05eb63590b4522e7514b1898b4a479dc5784858cc06696cc"
 }

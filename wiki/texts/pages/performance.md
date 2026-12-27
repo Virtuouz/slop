@@ -30,6 +30,13 @@ One run before and one after. Amounts hardly depend on how busy the machine is. 
 ### Clearing an arena
 The mobs around are now told once a tick what has changed, and not once for each block. In the same time 60 to 82 resets were finished instead of 41 to 42, in two runs each. [How it was measured](https://github.com/Virtuouz/slop/pull/267)
 
+### Remembering blocks players placed
+[Slop Core](/mods/core/) keeps a mark until the block is gone. It checks changes as they happen. A chunk with no marks has no record.
+
+In one test on a busy computer, setting, reading and clearing 64 marks each tick took 0.009 ms at the median over 100 ticks. The 95th percentile was 0.028 ms. This measures the record alone, leaving out the work the game does to change a block.
+
+A single floor used 512 bytes for the marks and added 57 bytes to the compressed chunk. With 16 sections marked, the marks used 8,192 bytes in memory. They added 160 bytes to the compressed chunk when every block was marked and 8,502 bytes when a random half was marked. These sizes leave out the map that holds the marks and the padding in region files.
+
 ### Searching for a place
 The game's `/locate` stops the whole server until it has an answer. `/slop_poi locate` searches beside it. This is how long the server stood still for one search, the median of five spots in the first of two runs:
 

@@ -3,6 +3,7 @@ package io.github.virtuouz.slop.poi.planner;
 import io.github.virtuouz.slop.poi.planner.plan.Damage.Climate;
 import io.github.virtuouz.slop.poi.planner.plan.Facing;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Where a place may be built, in blocks and free of the game's classes. Positions count from the
@@ -14,6 +15,7 @@ import java.util.List;
  *     at 0
  * @param dimension the id of the dimension, or empty if it isn't known
  * @param climate what can settle or grow here, sampled at the middle of the site
+ * @param styles multipliers on the recipe's style weights
  */
 public record Site(
         String kind,
@@ -23,7 +25,20 @@ public record Site(
         Facing entrance,
         List<Integer> ground,
         String dimension,
-        Climate climate) {
+        Climate climate,
+        Map<String, Double> styles) {
+    public Site(
+            String kind,
+            int width,
+            int length,
+            int height,
+            Facing entrance,
+            List<Integer> ground,
+            String dimension,
+            Climate climate) {
+        this(kind, width, length, height, entrance, ground, dimension, climate, Map.of());
+    }
+
     public Site(
             String kind,
             int width,
@@ -45,9 +60,17 @@ public record Site(
             climate = Climate.NETHER;
         }
         ground = List.copyOf(ground);
+        styles = Map.copyOf(styles);
         if (!ground.isEmpty() && ground.size() != width * length) {
             throw new IllegalArgumentException("The ground doesn't cover the site");
         }
+    }
+
+    public Site withStyles(Map<String, Double> factors) {
+        if (styles.equals(factors)) {
+            return this;
+        }
+        return new Site(kind, width, length, height, entrance, ground, dimension, climate, factors);
     }
 
     public int groundAt(int x, int z) {

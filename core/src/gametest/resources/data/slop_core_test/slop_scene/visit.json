@@ -1,0 +1,8 @@
+{
+  "when_empty": "continue",
+  "steps": [
+    {"at": 0, "type": "slop_bosses:place_entity", "name": "guest", "entity": "minecraft:armor_stand", "keep": "never"},
+    {"at": 0.1, "type": "slop_bosses:wait", "until": {"type": "slop_bosses:player_near", "radius": 0}, "limit": 0.5},
+    {"at": 0.2, "type": "slop_bosses:title", "title": "Goodbye", "seconds": 0.25}
+  ]
+}

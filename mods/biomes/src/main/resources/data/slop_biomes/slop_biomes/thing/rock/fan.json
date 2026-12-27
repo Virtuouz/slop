@@ -1,0 +1,17 @@
+{
+  "rock": {
+    "shape": "fan",
+    "size": {
+      "min": 5,
+      "max": 8
+    },
+    "height": {
+      "min": 9,
+      "max": 14
+    },
+    "width": {
+      "min": 2,
+      "max": 3
+    }
+  }
+}

@@ -5,7 +5,7 @@ import{V,VD,sky}from'./enderman_lib.mjs';
 import{skin,cloth,lining,sheen,ribs,bonem,pale,tip,strut,chain,drape,fray,veins,burn,shard,HOT}from'./enderman_parts.mjs';
 import{skull}from'./enderman_starved.mjs';
 import{fingers,strands,warnings,clawLight,claws,crest,writeLook}from'./enderman_boss_kit.mjs';
-import{colossusMoves,starMoves,GAITS}from'./enderman_boss_moves.mjs';
+import{colossusMoves,SETTINGS}from'./enderman_boss_moves.mjs';
 import{starved}from'./enderman_starved.mjs';
 const SIDES=[[1,'right'],[-1,'left']],lid=pale(.46,.16),lid_=pale(.34,.12),ridge=pale(.42,.14);
 
@@ -81,10 +81,11 @@ export function colossus(){const m=new Model('enderman_netherite',256,512,61);
 
 /** The settings files of TIERS.md. The shards grow in three stages; a veil and a sweep light the claws instead, and
  * a pull lights the one hand that takes hold. */
-export const settings=star=>{const both=['warn_claws_right','warn_claws_left'],light=(stages)=>stages.map((s,i)=>star?[...s,'heart_'+(i+1)]:s);
- return{size:star?3.1:1.8,shadow:star?1.9:1.7,strikes:{swipe:.5,veil:1.5,void_pull:1.5,void_gaze:1.5,rift_orbs:1,enrage:1,eye_seals:.4,eye_opens:.8,spawn:2},
- speeds:{walk:GAITS[star?'star':'colossus'].speed/16,run:GAITS[star?'star_run':'colossus_run'].speed/16},tracking:{bone:'look',range:32,yaw:70,pitch:35},
- warnings:{default:light([['warn_1'],['warn_2'],['warn_3']]),swipe:light([both,['warn_1']]),veil:light([both,[],[]]),void_pull:light([['warn_claws_right'],[],[]]),eye_seals:[],eye_opens:[],spawn:[]}}};
+export const settings=star=>{const both=['warn_claws_right','warn_claws_left'],{strikes,walk}=SETTINGS[star?'star':'colossus'],light=(stages)=>stages.map((s,i)=>star?[...s,'heart_'+(i+1)]:s);
+ return{size:star?3.1:1.8,shadow:star?1.9:1.7,strikes,
+ speeds:{walk:walk.walk.speed/16,run:walk.run.speed/16,sightless_walk:walk.walk.speed/16},tracking:{bone:'look',range:32,yaw:70,pitch:35},
+ warnings:{default:light([['warn_1'],['warn_2'],['warn_3']]),swipe:light([both,['warn_1']]),veil:light([both,[],[]]),void_pull:light([['warn_claws_right'],[],[]]),eye_seals:[],eye_opens:[],spawn:[]},
+ hurt:{to_end:true},death:{red_ticks:10},own_recovery:['void_gaze','rift_orbs','rift_orbs_enraged','enrage']}};
 
 /** Cracks all over the body, the more the bigger the piece; the hems burn. */
 function paint(m){const around=['north','east','west','south'],big=/^(spine|pelvis|breast|shoulder|neck|thigh)/;
