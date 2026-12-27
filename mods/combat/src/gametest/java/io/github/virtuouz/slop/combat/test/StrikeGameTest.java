@@ -328,10 +328,7 @@ public final class StrikeGameTest implements FabricGameTest {
     public void aComboFromTheKeysHurtsAndAFullOneEarnsMore(GameTestHelper helper) {
         ServerPlayer player = mover(helper, ItemStack.EMPTY);
         Mob husk = before(helper);
-        for (int tick = 1; tick < 75; tick++) {
-            int number = tick;
-            helper.runAfterDelay(tick, () -> tap(player, number));
-        }
+        clickOn(player, helper);
         helper.runAfterDelay(
                 76,
                 () -> {
@@ -343,6 +340,53 @@ public final class StrikeGameTest implements FabricGameTest {
                     helper.assertTrue(
                             SHARES.get(husk).equals(List.of(0.95, 0.95, 0.95, 0.95)),
                             "Shares " + SHARES.get(husk));
+                    end(helper, player);
+                });
+    }
+
+    /** Four clicks, of which the fourth is better if the three before were a full combo. */
+    private static void clickOn(ServerPlayer player, GameTestHelper helper) {
+        for (int tick = 1; tick < 75; tick++) {
+            int number = tick;
+            helper.runAfterDelay(tick, () -> tap(player, number));
+        }
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200)
+    public void aComboOnACowEarnsNothing(GameTestHelper helper) {
+        ServerPlayer player = mover(helper, ItemStack.EMPTY);
+        Mob cow = mob(helper, EntityType.COW, PLAYER.add(0, 0, 1.4));
+        cow.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(1);
+        clickOn(player, helper);
+        helper.runAfterDelay(
+                76,
+                () -> {
+                    helper.assertTrue(hits(cow) == 4, "Hits " + hits(cow));
+                    near(helper, 0.95 * 4, lost(cow), "Four plain clicks");
+                    end(helper, player);
+                });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200)
+    public void aFullComboMayEndWithAKill(GameTestHelper helper) {
+        ServerPlayer player = mover(helper, ItemStack.EMPTY);
+        Mob zombie = mob(helper, EntityType.HUSK, PLAYER.add(0, 0, 1.4));
+        zombie.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(1);
+        // Two clicks do 1.9, the third kills.
+        zombie.setHealth(2.5F);
+        clickOn(player, helper);
+        Mob[] next = new Mob[1];
+        helper.runAfterDelay(
+                52,
+                () -> {
+                    helper.assertTrue(hits(zombie) == 3, "Hits " + hits(zombie));
+                    helper.assertTrue(zombie.isDeadOrDying(), "It should be dead");
+                    next[0] = before(helper);
+                });
+        helper.runAfterDelay(
+                76,
+                () -> {
+                    near(helper, 0.95 * 1.1, lost(next[0]), "The better click");
                     end(helper, player);
                 });
     }
