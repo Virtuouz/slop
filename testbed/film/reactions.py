@@ -19,7 +19,8 @@ def take(mob, direction, view):
     # On the two return cuts, keep the target out of reach of the opening swing.
     returning = direction in ("left", "below")
     kind = {"above": "hammer", "thrust": "dagger"}.get(direction, "sword")
-    pitch = {"right": 6, "left": 24, "above": 12, "below": -4,
+    # A passive cow only takes a hit when aimed at. Keep the cut rising under its chin.
+    pitch = {"right": 6, "left": 24, "above": 12, "below": 6 if mob == "cow" else -4,
              "thrust": 26 if mob == "spider" else 12}[direction]
     start = 29 if returning else 18
     target = f"@e[type={mob},limit=1]"
@@ -36,8 +37,8 @@ def take(mob, direction, view):
     if mob == "zombie":
         yield 0, "fill -8 -54 -7 8 -54 8 sea_lantern"
         yield 1, "config slop_mob_affixes {}"
-        yield 2, "affix spawn zombie leather swift"
-        yield 4, f"data merge entity {target} {{NoAI:1b,Silent:1b,PersistenceRequired:1b,Fire:-300s}}"
+        yield 2, "execute positioned 0.5 -60 6.5 run affix spawn zombie leather swift"
+        yield 4, f"data merge entity {target} {{NoAI:1b,IsBaby:0b,Silent:1b,PersistenceRequired:1b,Fire:-300s}}"
     else:
         yield 3, f"summon {mob} 0.5 -60 6.5 {{Rotation:[180f,0f],NoAI:1b,Silent:1b,PersistenceRequired:1b}}"
     yield 5, f"tp @e[type={mob}] 0.5 -60 6.5 180 0"
