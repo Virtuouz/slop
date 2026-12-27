@@ -16,6 +16,9 @@ testbed/film/combat.py sword --data   # only the table, without the game
 - The numbers find what is wrong. They don't say that a move is beautiful: a move that keeps the whole bar
   still has to be looked at, at full speed first.
 - A move that misses a number may be right all the same. Then say why in its pull request, with the film.
+- Two films of the sword gave the same numbers within a few tenths, with two exceptions, both in blow 1: the
+  edge missed by 7.0 and 8.3 px, and the lead of hips and chest differed by up to 1.6 ticks. So film a lead
+  that only just misses the bar twice before mending it.
 - The husk stands two blocks away. "Seen by others" and all numbers of the body come from the side view,
   the wrist, elbow and crosshair of the own view from the first person.
 
@@ -71,15 +74,15 @@ Filmed on 2026-12-27 at `c06c8326`. The trial of five blows (#460) is `68ffe1b2`
 
 | Combo | Weakest moment | Why | What to change |
 |---|---|---|---|
-| Sword | The hit of blow 1 | The edge stops 8.3 px short of the husk, and the chest is no earlier than the edge (0.1 ticks) | Step in by 8 px or more (now 4.0), chest a tick before the hand |
+| Sword | The hit of blow 1 | The edge stops 7 to 8 px short of the husk. In blow 2 hips, chest and edge arrive all at once (0.1 to 0.3 ticks apart) | Step in by 8 px or more (now 4.0), and start the hips of blow 2 a tick earlier |
 | Pair of swords | The wait before blow 3 | The weapons rest 3.5 ticks, and the foot goes 0.6 px. Before blows 2 and 4 they rest 2.3 | Let the end of blow 2 carry the other blade back, and pass a foot in blows 3 and 4 |
 | Dagger | The start of blow 1 | The hand snaps 9 px in one picture, from rest into the wind-up. Later the arm cuts alone: hips turn 1 to 9° | Lead into the wind-up over 2 ticks or more, and turn the hips 25° |
 | Axe | The start of blow 1, then the wait before blow 2 | The same snap (9.6 px). Then the axe hangs still for 5.4 ticks over hips that turn 2° and feet that stand | A wind-up from the legs, one step of 5 px a blow, and an axe that swings round instead of waiting |
-| Hammer | The hit of blow 2 | Best turn of all (hips 60 to 69°, chest 130°), but the head passes 5.1 px short, and both blows are at the same height | Step 8 px (now 3 to 5), sink into one blow and rise into the other |
+| Hammer | The hit of blow 2 | A good turn (hips 60 to 69°, chest 130°), but the head passes 5.1 px short, and both blows are at the same height | Step 8 px (now 3 to 5), sink into one blow and rise into the other |
 | Ultra greatsword | The turn, blow 3 | The planted feet are dragged 22 px over the floor, and 7 to 11 px in the other blows. In 1 to 4 the husk is met with the grip's third of the blade. The blade rests 4.8 ticks before blow 4 | Lift the feet while the dash moves the body, or turn on one. End the dash a block earlier. Two blows look alike: change the height of one |
 | Trial of five | The turn, blow 4 | Next to no wind-up of its own (0.3 ticks), and against one who stands the blade is through the body 2 ticks before the hit. In the film it reads as a pirouette with the feet close together, not as a blow | Let the blade trail the hips by 2 ticks more, plant a foot before the edge arrives, and keep a block of distance |
 
 The trial is far ahead of today's pair: every edge goes through the body, no planted foot slides at a hit,
 the beat is uneven (2.1), and each blow has a shape of its own. Three more things to mend: the start snaps
-(3.3 px), blows 3 and 5 reach the husk with the body before the hips are done, and from blow 3 on the two stand
+(3.3 px), in blows 3 and 5 the edge arrives before the hips are at their fastest, and from blow 3 on the two stand
 chest to chest, so the second edge of the last blow can't be seen.

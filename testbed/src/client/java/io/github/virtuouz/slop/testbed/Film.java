@@ -95,8 +95,7 @@ public final class Film {
     public static View view() {
         Minecraft game = Minecraft.getInstance();
         if (follow && view != null && game.player != null) {
-            Vec3 at =
-                    game.player.getPosition(game.getTimer().getGameTimeDeltaPartialTick(false));
+            Vec3 at = game.player.getPosition(game.getTimer().getGameTimeDeltaPartialTick(false));
             return new View(view.eye().add(at), view.at().add(at));
         }
         return view;

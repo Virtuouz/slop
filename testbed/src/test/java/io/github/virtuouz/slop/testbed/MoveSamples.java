@@ -29,8 +29,8 @@ import org.joml.Vector3f;
 /**
  * Plays light combos from their files without the game and writes the same lines as the film's
  * {@code Trace}: {@code ./gradlew :testbed:moveSamples -Pjobs=<file>}. {@code
- * testbed/film/combat.py --data} does that and measures them. Somebody stands there and aims
- * level, and nobody slows the weapon by being hit.
+ * testbed/film/combat.py --data} does that and measures them. Somebody stands there and aims level,
+ * and nobody slows the weapon by being hit.
  */
 public final class MoveSamples {
     static final double LEAD = 6;
@@ -121,9 +121,7 @@ public final class MoveSamples {
     static List<String> play(JsonObject job) throws IOException {
         Moveset moves =
                 Moveset.CODEC
-                        .parse(
-                                JsonOps.INSTANCE,
-                                json(Path.of(job.get("moveset").getAsString())))
+                        .parse(JsonOps.INSTANCE, json(Path.of(job.get("moveset").getAsString())))
                         .getOrThrow();
         AnimationSet set = AnimationSet.read(json(Path.of(job.get("animation").getAsString())));
         boolean pair = job.get("pair").getAsBoolean();
@@ -133,8 +131,7 @@ public final class MoveSamples {
                         : moves.light().stream()
                                 .map(attack -> new DualStyle.Strike(Hand.MAIN, attack))
                                 .toList();
-        Holding holding =
-                pair ? Holding.PAIR : moves.twoHanded() ? Holding.BOTH : Holding.ONE;
+        Holding holding = pair ? Holding.PAIR : moves.twoHanded() ? Holding.BOTH : Holding.ONE;
         Source source = new Keys(job, pair ? set.pair() : set, holding);
         return samples(source, strikes, 20 / job.get("speed").getAsDouble());
     }
@@ -157,8 +154,7 @@ public final class MoveSamples {
                     };
             int step = steps[strike.hand().ordinal()]++;
             attacks.add(attack);
-            blows.add(
-                    new BodyMotion.Blow(hands, step, way, false, attack.hitTick(length), length));
+            blows.add(new BodyMotion.Blow(hands, step, way, false, attack.hitTick(length), length));
         }
         List<String> lines = new ArrayList<>();
         double next = LEAD;

@@ -126,11 +126,7 @@ public final class Trace {
 
     /** The own view's hands are drawn turned as the camera is. This takes that back. */
     private static Vector3f seen(Vector3f at) {
-        return Minecraft.getInstance()
-                .gameRenderer
-                .getMainCamera()
-                .rotation()
-                .transformInverse(at);
+        return Minecraft.getInstance().gameRenderer.getMainCamera().rotation().transformInverse(at);
     }
 
     private static JsonArray world(Vector3f at) {
@@ -155,7 +151,8 @@ public final class Trace {
         PoseStack at = new PoseStack();
         at.mulPose(poseStack.last().pose());
         model.getTransforms().getTransform(context).apply(left, at);
-        // As the poses count it too: a picture's weapon runs from the lower left to the upper right.
+        // As the poses count it too: a picture's weapon runs from the lower left to the upper
+        // right.
         Vector3f grip = new Vector3f(-0.28F, -0.28F, 0);
         Vector3f tip = new Vector3f(0.5F, 0.5F, 0);
         var outline = model instanceof BladeModel blade ? blade.outline() : null;
