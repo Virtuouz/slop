@@ -1,0 +1,41 @@
+{
+ "category": "storage",
+ "size": {
+  "width": {
+   "min": 9,
+   "max": 23
+  },
+  "length": {
+   "min": 9,
+   "max": 23
+  },
+  "height": {
+   "min": 5,
+   "max": 5
+  }
+ },
+ "pieces": {
+  "slop_poi:any": [
+   "slop_poi:stacked_stores",
+   "slop_poi:chest",
+   "slop_poi:toppled_barrel",
+   "slop_poi:splinters",
+   "slop_poi:crates",
+   "slop_poi:cobweb"
+  ]
+ },
+ "inside": {
+  "loot": [
+   {
+    "id": "slop_poi:chests/storeroom"
+   }
+  ],
+  "guards": {
+   "min": 0,
+   "max": 1
+  }
+ },
+ "count": {
+  "max": 3
+ }
+}

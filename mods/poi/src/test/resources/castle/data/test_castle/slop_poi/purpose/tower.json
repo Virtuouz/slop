@@ -1,0 +1,47 @@
+{
+ "rooms": {
+  "required": [
+   {
+    "id": "test_castle:tower_foot",
+    "count": 1
+   },
+   {
+    "id": "test_castle:tower_room",
+    "count": 2
+   }
+  ],
+  "optional": []
+ },
+ "shape": "slop_poi:line",
+ "room_count": {
+  "min": 3,
+  "max": 3
+ },
+ "route_length": {
+  "min": 3,
+  "max": 3
+ },
+ "branches": {
+  "min": 0,
+  "max": 0
+ },
+ "loops": {
+  "min": 0,
+  "max": 0
+ },
+ "rules": [
+  {
+   "rooms": [
+    "test_castle:tower_foot"
+   ],
+   "requires": [
+    {
+     "rooms_from_entrance": {
+      "min": 0,
+      "max": 0
+     }
+    }
+   ]
+  }
+ ]
+}

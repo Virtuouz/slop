@@ -3,6 +3,7 @@ package io.github.virtuouz.slop.poi.world;
 import io.github.virtuouz.slop.poi.planner.plan.Box;
 import io.github.virtuouz.slop.poi.planner.plan.Door;
 import io.github.virtuouz.slop.poi.planner.plan.Facing;
+import io.github.virtuouz.slop.poi.planner.plan.Grounds;
 import io.github.virtuouz.slop.poi.planner.plan.Marker;
 import io.github.virtuouz.slop.poi.planner.plan.Opening;
 import io.github.virtuouz.slop.poi.planner.plan.Plan;
@@ -51,7 +52,11 @@ final class PlainBuilder implements Builder {
         // First all that is solid, then all that is open, so that no wall is carved by its
         // neighbor.
         for (Volume volume : plan.volumes()) {
-            draw.fill(inside(volume.box()), null, Blocks.AIR);
+            // What is left between the rooms of a large building is solid, not a dark cave.
+            draw.fill(
+                    inside(volume.box()),
+                    plan.grounds().isPresent() ? "wall" : null,
+                    plan.grounds().isPresent() ? Blocks.STONE_BRICKS : Blocks.AIR);
         }
         for (Room room : plan.rooms()) {
             draw.walls(room.box());
@@ -70,6 +75,11 @@ final class PlainBuilder implements Builder {
         }
         for (Room room : plan.rooms()) {
             draw.clear(room.box());
+        }
+        for (Grounds.Open open : plan.grounds().map(Grounds::open).orElse(List.of())) {
+            if (!open.kind().equals(Grounds.YARD)) {
+                draw.clear(open.box());
+            }
         }
         for (Door door : plan.doors()) {
             draw.clear(door.box());
@@ -106,8 +116,20 @@ final class PlainBuilder implements Builder {
         return stairs.box().height() - (stairs.kind().equals(Stairs.LADDER) ? 2 : 3);
     }
 
+    /** A roof that stairs lead up to, as if it were a room. */
+    private static Room open(Plan plan, int spot) {
+        return plan.grounds().orElseThrow().open().stream()
+                .filter(open -> open.spot() == spot)
+                .findFirst()
+                .map(open -> new Room(spot, open.box(), 0, List.of()))
+                .orElseThrow();
+    }
+
     private static Room room(Plan plan, int spot) {
-        return plan.rooms().stream().filter(room -> room.spot() == spot).findFirst().orElseThrow();
+        return plan.rooms().stream()
+                .filter(room -> room.spot() == spot)
+                .findFirst()
+                .orElseGet(() -> open(plan, spot));
     }
 
     /**
@@ -264,6 +286,29 @@ final class PlainBuilder implements Builder {
             }
         }
 
+        /**
+         * What the highest layer of a volume is: its roof, or the floor of the part of a large
+         * place that stands on it. Null under a yard, which is drawn already.
+         */
+        private String over(Plan plan, Box box, int x, int y, int z) {
+            if (plan.grounds().isEmpty()) {
+                return "roof";
+            }
+            for (Volume other : plan.volumes()) {
+                Box on = other.box();
+                if (on.from().y() == y
+                        && on != box
+                        && x >= on.from().x()
+                        && x < on.from().x() + on.width()
+                        && z >= on.from().z()
+                        && z < on.from().z() + on.length()) {
+                    return "floor";
+                }
+            }
+            Grounds.Open yard = plan.grounds().get().open().get(0);
+            return yard.covers(x, z) && yard.feetAt(x, z) - 1 == y ? null : "roof";
+        }
+
         /** The floor, roof and outer walls of a volume, with a rail on top. */
         void faces(Plan plan, Box box) {
             Pos from = box.from();
@@ -284,7 +329,10 @@ final class PlainBuilder implements Builder {
                         if (y == from.y()) {
                             role = "floor";
                         } else if (y == roof) {
-                            role = "roof";
+                            role = over(plan, box, x, y, z);
+                            if (role == null) {
+                                continue;
+                            }
                         } else if (sideX && sideZ) {
                             role = "trim";
                         } else if (sideX || sideZ) {

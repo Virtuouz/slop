@@ -1,0 +1,18 @@
+{
+ "category": "entrance",
+ "size": {
+  "width": {
+   "min": 5,
+   "max": 9
+  },
+  "length": {
+   "min": 5,
+   "max": 9
+  },
+  "height": {
+   "min": 5,
+   "max": 5
+  }
+ },
+ "max_doors": 4
+}

@@ -29,6 +29,9 @@ final class Writer {
     private final Size[] size;
     private final int height;
 
+    /** Whether the building fills its ground plan and every storey is as high as the others. */
+    private final boolean filled;
+
     /** A part of the building: its ground plan, and the lowest and highest storey it has. */
     private record Part(Draft.Rect area, int bottom, int top) {
         boolean has(int level, Draft.Rect rect) {
@@ -52,7 +55,8 @@ final class Writer {
             int[] headroom,
             int[] base,
             Size[] size,
-            int height) {
+            int height,
+            boolean filled) {
         this.context = context;
         this.map = map;
         this.draft = draft;
@@ -62,6 +66,7 @@ final class Writer {
         this.base = base;
         this.size = size;
         this.height = height;
+        this.filled = filled;
         roomHeight = new int[map.spots().size()];
     }
 
@@ -97,7 +102,11 @@ final class Writer {
                         .orElse(0);
         return rooms.stream()
                 .allMatch(room ->
-                        rules.onFloor(room.spot(), room.floor())
+                        rules.onFloor(
+                                        room.spot(),
+                                        room.floor(),
+                                        top(room, rooms),
+                                        bottom(room, rooms))
                                 && rules.allows(
                                         room.spot(),
                                         new Place.Space(
@@ -106,7 +115,21 @@ final class Writer {
                                                 room.box().height(),
                                                 room.floor(),
                                                 !room.outer().isEmpty(),
-                                                room.box().width() * room.box().length() >= most)));
+                                                room.box().width() * room.box().length() >= most,
+                                                top(room, rooms),
+                                                bottom(room, rooms))));
+    }
+
+    /** Whether no room begins above this one's ceiling. */
+    static boolean top(Room room, List<Room> rooms) {
+        int ceiling = room.box().from().y() + room.box().height();
+        return rooms.stream().noneMatch(other -> other.box().from().y() >= ceiling);
+    }
+
+    /** Whether no room begins lower. */
+    static boolean bottom(Room room, List<Room> rooms) {
+        int floor = room.box().from().y();
+        return rooms.stream().noneMatch(other -> other.box().from().y() < floor);
     }
 
     /** Every module of a floor that a room or corridor uses. */
@@ -132,6 +155,11 @@ final class Writer {
     /** Cuts the building back to what is in it, keeping the walls between its parts. */
     private void trim() {
         if (draft.underground) {
+            return;
+        }
+        if (filled) {
+            Draft.Rect all = new Draft.Rect(0, 0, draft.width, draft.length);
+            parts.add(new Part(all, 0, levels.highest()));
             return;
         }
         List<Draft.Frame> planned = new ArrayList<>();
@@ -294,7 +322,10 @@ final class Writer {
 
     private void heights() {
         for (int spot = 0; spot < roomHeight.length; spot++) {
-            roomHeight[spot] = Math.min(headroom[floor(spot)], size[spot].height().max());
+            roomHeight[spot] =
+                    filled
+                            ? draft.high(spot)
+                            : Math.min(headroom[floor(spot)], size[spot].height().max());
         }
         if (parts.size() < 2) {
             return;

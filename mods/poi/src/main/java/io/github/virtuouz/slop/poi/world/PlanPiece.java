@@ -6,6 +6,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
+import net.minecraft.server.level.WorldGenRegion;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.StructureManager;
@@ -19,6 +20,9 @@ import org.jetbrains.annotations.Nullable;
 /** A part of a place's outline. The first piece also keeps the {@link SavedPlace}. */
 public final class PlanPiece extends StructurePiece {
     private static final String PLACE = "place";
+
+    /** How far the game's own decoration reaches into the chunks beside, about. */
+    private static final int SPILLED = 10;
 
     /** As read, so that a place this version can't read is saved again as it was. */
     @Nullable private final Tag saved;
@@ -76,6 +80,17 @@ public final class PlanPiece extends StructurePiece {
         return place == null ? null : place.saved();
     }
 
+    /** Whether it is all of a place of parts, which shapes the land itself. */
+    boolean large() {
+        return place != null && place.saved().plan().grounds().isPresent();
+    }
+
+    /** What the game smooths the land around a structure by. */
+    @Override
+    public boolean isCloseToChunk(ChunkPos chunk, int distance) {
+        return !large() && super.isCloseToChunk(chunk, distance);
+    }
+
     @Override
     protected void addAdditionalSaveData(
             StructurePieceSerializationContext context, CompoundTag tag) {
@@ -100,8 +115,12 @@ public final class PlanPiece extends StructurePiece {
         if (place == null) {
             return;
         }
+        WorldCanvas canvas =
+                large() && level instanceof WorldGenRegion
+                        ? WorldCanvas.withMargin(level, chunk, place.saved(), SPILLED)
+                        : new WorldCanvas(level, chunk, place.saved());
         try {
-            PoiWorld.BUILDER.build(place, new WorldCanvas(level, chunk, place.saved()));
+            PoiWorld.BUILDER.build(place, canvas);
         } catch (RuntimeException e) {
             SlopPoi.LOGGER.error(
                     "Could not build {} at {}", place.saved().plan().poi(), chunk.getCenter(), e);
