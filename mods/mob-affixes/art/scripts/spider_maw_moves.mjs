@@ -48,8 +48,8 @@ export function mawMoves(m){
   return{body:{p:[2*sin(w),-3+2.4*cos(2*w),0],r:[0,0,1.5*sin(w)]},knot:{p:[4.5*sin(w-.7),-4+3.6*cos(2*w-.8)-4*sw,2.5*sin(2*w-.4)],r:[2*sin(2*w-.6)-5*sw,9*sin(w-.5),3.5*sin(w-1)]},
    feet:steps({blade_right:feel,leg_3_left:shift})(t),bones:{...faces(i=>.12+.09*sin(2*w+i)+.75*(g1(i)+g2(i))),...jaws(flow([0,.1],[1.7,.1],[2.1,1],[2.35,0],[3,.1],[4.8,.1],[6.1,.9],[6.4,0],[7,.1],[8,.1])(t),flow([0,.1],[1.8,.1],[2.1,.9],[2.35,0],[3,.1],[4.9,.1],[6.15,.8],[6.4,0],[7,.1],[8,.1])(t))}}});
 
- // ---- walking: a wave of eight single legs, made for the 2.48 blocks a second at which it hunts. The knot is dragged along and swings through after each of them
- const WL=2.05,S=54,duty=.664;
+ // ---- walking: a wave of eight single legs, between the 2.5 blocks a second of its stroll and the 3.9 of its hunt. The knot is dragged along and swings through after each of them
+ const WL=1.8,S=58,duty=.62;
  const stride=(t,len,s,d,h,ph)=>map(g.legs,n=>{const u=((t/len-ph(n))%1+1)%1,air=1-d;if(u<air){const x=u/air;return{w:[side(n)*3*sin(Math.PI*x),h*sin(Math.PI*x)**.8,s/2-s*(x-sin(TAU*x)/TAU*.8)],tip:12*sin(Math.PI*x)}}return{w:[0,0,-s/2+s*(u-air)/d]}});
  const phase=n=>ORDER.indexOf(n)/8;
  make('walk',WL,'loop',t=>{const w=TAU*t/WL;return{body:{p:[4*sin(w+.6),-5+1.8*cos(4*w),2*sin(2*w)],r:[2*sin(2*w),0,3*sin(w+.4)]},feet:stride(t,WL,S,duty,20,phase),

@@ -16,8 +16,8 @@
     "enrage"
   ],
   "speeds": {
-    "walk": 2.48,
-    "climb": 2.48
+    "walk": 3.31,
+    "climb": 3.31
   },
   "strikes": {
     "slash": 0.9,

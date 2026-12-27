@@ -56,8 +56,8 @@ export function matriarchMoves(m){
     hand:{r:[18*flow([0,0],[5.8,0],[6.1,1],[6.4,0],[6.7,.8],[7.2,0],[8,0])(t),0,0]}}}});
 
  // ---- walking: a wave from the hind legs to the front along one side, then the other: eight even steps in one round.
- // Made for the 2.48 blocks a second at which she hunts
- const WL=1.24,S=31,duty=.63,PH={leg_3_right:0,leg_2_right:.125,leg_1_right:.25,blade_right:.375,leg_3_left:.5,leg_2_left:.625,leg_1_left:.75,blade_left:.875};
+ // Between the 2.5 blocks a second of her stroll and the 3.9 of her hunt
+ const WL=1.07,S=34,duty=.6,PH={leg_3_right:0,leg_2_right:.125,leg_1_right:.25,blade_right:.375,leg_3_left:.5,leg_2_left:.625,leg_1_left:.75,blade_left:.875};
  const stride=(t,len,s,d,h,ph)=>map(g.legs,n=>{const u=((t/len-ph[n])%1+1)%1,air=1-d;if(u<air){const x=u/air;return{w:[side(n)*2*sin(Math.PI*x),h*sin(Math.PI*x)**.8,s/2-s*(x-sin(TAU*x)/TAU*.8)],tip:10*sin(Math.PI*x)}}return{w:[0,0,-s/2+s*(u-air)/d]}});
  const pace=(t)=>{const w=TAU*t/WL;return{body:{p:[1.8*sin(w+.6),-2.2+.7*cos(4*w),.8*sin(2*w)],r:[.9*sin(2*w+.8),2.4*sin(w),2.2*sin(w+.4)]},feet:stride(t,WL,S,duty,9,PH),
   bones:{...brood(t,.9,1/WL),abdomen:{p:[-1.6*sin(w-.3),.8*cos(4*w-1.2),0],r:[1.6*cos(2*w-.9),-5*sin(w-.5),-2.5*sin(w-.4)]},head:{r:[1.2*sin(2*w+2),-2.4*sin(w),-2*sin(w+.4)]},...jaws(.25+.25*sin(2*w),.25+.25*sin(2*w+1))}}};

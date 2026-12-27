@@ -1119,7 +1119,7 @@ The Bloodfire Behemoth, the Charnel Titan, the Rift Colossus and the Marrow King
 | Move | Length | Before, after | Bones | Pace | Spread | Left out | Verdict | From | Why |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `idle` | 8 s | loop | 39 of 72 | 1.78 | 1.75 s |  | Fine | numbers |  |
-| `walk` | 2.05 s | loop | 39 of 72 | 2.02 | 0.37 s |  | Fine | numbers |  |
+| `walk` | 1.8 s | loop | 39 of 72 | 1.94 | 0.28 s |  | Fine | numbers |  |
 | `reel` | 2 s | loop | 4 of 72 | 0.24 | 0 s |  | Touch up | numbers | jumps where the loop begins again |
 | `slash` | 2.6 s | 0.8, 1.35 | 39 of 72 | 19.7 | 0.57 s |  | Fine | film | the hub lifts, then the legs cut one after another and the knot comes after them |
 | `web_pounce` | 3 s | 1.9, 0.9 | 39 of 72 | 12.41 | 0.59 s |  | Fine | film | it folds up small, leaps, and its weight lands last |
@@ -1148,7 +1148,7 @@ The Bloodfire Behemoth, the Charnel Titan, the Rift Colossus and the Marrow King
 | Move | Length | Before, after | Bones | Pace | Spread | Left out | Verdict | From | Why |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `idle` | 8 s | loop | 37 of 99 | 1.82 | 2.98 s |  | Fine | numbers |  |
-| `walk` | 1.24 s | loop | 36 of 99 | 2.26 | 0.23 s |  | Fine | numbers |  |
+| `walk` | 1.07 s | loop | 36 of 99 | 2.64 | 0.13 s |  | Fine | numbers |  |
 | `slash` | 2.1 s | 0.7, 1.05 | 40 of 99 | 20.18 | 0.28 s |  | Fine | film | rears up on its last legs and falls into the cut, one blade after the other |
 | `web_pounce` | 3 s | 1.95, 0.95 | 40 of 99 | 11.22 | 0.72 s |  | Fine | film | the sac rises over the head, then the leap; all legs land one by one |
 | `silk_spit` | 2.2 s | 0.9, 1.15 | 40 of 99 | 9.55 | 0.3 s |  | Fine | film | draws up and back, then throws head and forelegs after the silk |
@@ -1167,7 +1167,7 @@ The Bloodfire Behemoth, the Charnel Titan, the Rift Colossus and the Marrow King
 | `cocoon_rise` | 1.4 s | 0.35, 1.05 | 41 of 99 | 16.15 | 0.39 s |  | Fine | numbers |  |
 | `hurt` | 0.95 s | 0.05, 0.85 | 43 of 99 | 4.27 | 0.05 s |  | Fine | film | a stagger from the shoulder to the sac, one leg gives |
 | `death` | 4.4 s | 2.15, 1.05 | 42 of 99 | 12.32 | 1.13 s |  | Fine | film | rears up, rolls onto its back, the legs close one by one |
-| `climb` | 1.24 s | loop | 36 of 99 | 2.26 | 0.23 s |  | Fine | numbers |  |
+| `climb` | 1.07 s | loop | 36 of 99 | 2.64 | 0.13 s |  | Fine | numbers |  |
 
 ## Witch diamond
 
