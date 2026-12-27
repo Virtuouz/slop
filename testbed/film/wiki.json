@@ -77,11 +77,8 @@
           "mods/bosses/src/main/java/io/github/virtuouz/slop/bosses/celophane/FistsAttack.java",
           "mods/bosses/src/main/java/io/github/virtuouz/slop/bosses/celophane/VolleyAttack.java"
         ],
-        "still": 3.1,
-        "clip": [
-          2.9,
-          9.4
-        ]
+        "still": 6.0,
+        "clip": [[1.1, 7.9], [12.4, 14.8]]
       },
       "lightning": {"start": {"10": ["slop_bosses lightning {at 6 0 24}"], "120": ["slop_bosses lightning {at -7 0 25}", "slop_bosses lightning {at 8 0 25}", "slop_bosses lightning {at 0 0 20}"]}, "ticks": 300, "away": 31, "camera": {"turn": 20, "lift": -9, "far": 38, "at": [0, 10.5, 10]}, "from": ["mods/bosses/src/main/resources/assets/slop_bosses/animations/entity/celophane.animation.json#animations/lightning_wave_right", "mods/bosses/src/main/resources/assets/slop_bosses/animations/entity/celophane.animation.json#animations/lightning_reach_right", "mods/bosses/src/main/resources/assets/slop_bosses/animations/entity/celophane.animation.json#animations/lightning_lift_right", "mods/bosses/src/main/resources/assets/slop_bosses/animations/entity/celophane.animation.json#animations/lightning_down_right", "mods/bosses/src/main/resources/assets/slop_bosses/animations/entity/celophane.animation.json#animations/lightning_lift_left", "mods/bosses/src/main/resources/assets/slop_bosses/animations/entity/celophane.animation.json#animations/lightning_last_left_out", "mods/bosses/src/main/resources/assets/slop_bosses/animations/entity/celophane.animation.json#animations/lightning_last_right_out", "mods/bosses/src/main/resources/assets/slop_bosses/geo/entity/celophane.geo.json", "mods/bosses/src/main/resources/assets/slop_bosses/textures/entity/celophane.png", "mods/bosses/src/main/java/io/github/virtuouz/slop/bosses/celophane/LightningAttack.java", "mods/bosses/src/main/java/io/github/virtuouz/slop/bosses/bolt/BoltSpec.java"], "still": 11.6, "clip": [[1.5, 4.4], [7.6, 12.2]]}
     } },

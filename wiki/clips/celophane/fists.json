@@ -2,7 +2,7 @@
   "still": "fists.webp",
   "width": 960,
   "height": 540,
-  "filmed": "2026-12-26",
+  "filmed": "2026-12-27",
   "from": [
     "mods/bosses/src/main/resources/assets/slop_bosses/animations/entity/celophane.animation.json#animations/arm_in_left",
     "mods/bosses/src/main/resources/assets/slop_bosses/animations/entity/celophane.animation.json#animations/arm_held_left",
@@ -10,15 +10,21 @@
     "mods/bosses/src/main/resources/assets/slop_bosses/animations/entity/celophane.animation.json#animations/arm_in_right",
     "mods/bosses/src/main/resources/assets/slop_bosses/animations/entity/celophane.animation.json#animations/arm_held_right",
     "mods/bosses/src/main/resources/assets/slop_bosses/animations/entity/celophane.animation.json#animations/arm_out_right",
+    "mods/bosses/src/main/resources/assets/slop_bosses/animations/entity/celophane.animation.json#animations/arms_join_left",
+    "mods/bosses/src/main/resources/assets/slop_bosses/animations/entity/celophane.animation.json#animations/arms_join_right",
+    "mods/bosses/src/main/resources/assets/slop_bosses/animations/entity/celophane.animation.json#animations/arms_held",
+    "mods/bosses/src/main/resources/assets/slop_bosses/animations/entity/celophane.animation.json#animations/arms_out",
     "mods/bosses/src/main/resources/assets/slop_bosses/geo/entity/celophane.geo.json",
     "mods/bosses/src/main/resources/assets/slop_bosses/textures/entity/celophane.png",
     "mods/bosses/src/main/resources/assets/slop_bosses/mesh/celophane_fist.json",
     "mods/bosses/src/main/resources/assets/slop_bosses/textures/effect/celophane_fist_porcelain.png",
     "mods/bosses/src/main/resources/data/slop_bosses/slop_wound/fist.json",
-    "mods/bosses/src/main/java/io/github/virtuouz/slop/bosses/celophane/FistsAttack.java"
+    "mods/bosses/src/main/resources/data/slop_bosses/slop_wound/uppercut.json",
+    "mods/bosses/src/main/java/io/github/virtuouz/slop/bosses/celophane/FistsAttack.java",
+    "mods/bosses/src/main/java/io/github/virtuouz/slop/bosses/celophane/VolleyAttack.java"
   ],
-  "fingerprint": "0bd51cb14d704c77",
+  "fingerprint": "609ac7023d7c2e8b",
   "video": "fists.mp4",
-  "asset": "celophane-fists-7620be4c.mp4",
-  "sha256": "7620be4cd9f88ab75ad09291706338a43b68748526c61032c6698e4a4f5da464"
+  "asset": "celophane-fists-24b08e63.mp4",
+  "sha256": "24b08e63b56d8e9d277ba00cd8ddf43b7b48bccf41e68af03ca61636f32d58ce"
 }
