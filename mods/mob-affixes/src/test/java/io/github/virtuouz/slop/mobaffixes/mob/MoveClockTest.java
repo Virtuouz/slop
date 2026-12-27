@@ -52,4 +52,28 @@ class MoveClockTest {
         clock.at(10);
         assertEquals(10, clock.at(8), 1e-9);
     }
+
+    @Test
+    void aWarningStretchesTheWholeMove() {
+        MoveClock.Timing timing = MoveClock.timing(10, 20, 40, false);
+        assertEquals(5, timing.due(), 1e-9);
+        assertEquals(20, MoveClock.timing(40, 20, 40, false).due(), 1e-9);
+        assertEquals(25, MoveClock.timing(50, 20, 40, false).due(), 1e-9);
+    }
+
+    @Test
+    void aRecoveryOfItsOwnKeepsItsSpeed() {
+        for (int warning : new int[] {10, 20, 40}) {
+            for (int passed = 0; passed <= warning; passed++) {
+                assertEquals(
+                        MoveClock.timing(passed, 20, warning, false).due(),
+                        MoveClock.timing(passed, 20, warning, true).due(),
+                        1e-9,
+                        "the warning is as before");
+            }
+            MoveClock.Timing later = MoveClock.timing(warning + 7, 20, warning, true);
+            assertEquals(27, later.due(), 1e-9);
+            assertEquals(1, later.speed(), 1e-9);
+        }
+    }
 }

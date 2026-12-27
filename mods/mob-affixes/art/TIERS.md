@@ -330,6 +330,9 @@ that look only, since each model has its own bones.
 | `strikes` | The second at which each move strikes in the animation. Needed for every ability animation. The boss moves are known already, so only list one if a look times it differently |
 | `warnings` | For each move, groups of bones that come on one after another over its wind-up. The key `default` is for moves not listed, and `fuse` for a swelling creeper. Bones listed here are hidden at all other times |
 | `parts` | Bones to `show` or `hide` while something is true, see below. A bone that is shown by a condition is hidden without it |
+| `hurt` | `{ "to_end": true }` plays the reaction to a hit to its end, not only during the red flash. `loops` names the server's loops it may interrupt. See [docs/animation.md](../../../docs/animation.md#long-deaths-and-staggers) |
+| `death` | `{ "red_ticks": 10 }` ends the red of a dying body after so many ticks. Without it, it stays red |
+| `own_recovery` | Moves that go on at the speed they were made for after the strike, such as `["ember_spit"]`. Without it, a longer warning slows down the whole animation |
 | `tracking` | The bone turns smoothly towards the nearest player while the mob is idle, and not while it attacks. Leave it out for the plain vanilla head turn |
 
 Conditions for `parts`: `charged`, `angry`, `drawing` (a bow), `drinking`, `casting`, `climbing`,
