@@ -97,12 +97,12 @@ export function rig(m){
   let s=n>1e-9?clamp((b*f-c*e)/n,0,1):0,t=(b*s+f)/e;if(t<0){t=0;s=clamp(-c/a,0,1)}else if(t>1){t=1;s=clamp((b-c)/a,0,1)}return len(sub(add(p1,mul(d1,s)),add(p2,mul(d2,t))))};
  const joints=(W,n)=>{const l=m.rest[n];return[at(W.get(n),l.hip),at(W.get(n+'_lower'),l.knee),at(W.get(n+'_foot'),l.joint),at(W.get(n+'_foot'),l.foot)]};
  /** speed: how fast the ground goes by, in units a second. drop: how far the game has the Maw's knot down. */
- function check(name,{speed=0,from=0,drop,body=true}={}){const A=m.anims[name],R={slide:0,floor:1e9,foot:1e9,cross:1e9,body:0},stood={};
+ function check(name,{speed=0,from=0,drop,body=true,rakes={}}={}){const A=m.anims[name],R={slide:0,floor:1e9,foot:1e9,cross:1e9,body:0},stood={};
   const quiet=[];let prev;
   for(let i=0;i<=A.length*120+1e-6;i++){const t=i/120,pose=m.sample(name,t);if(drop)pose.lift={p:[0,-drop(t),0]};const W=world(pose);if(t<from)continue;
    const J=Object.fromEntries(legs.map(n=>[n,joints(W,n)])),big=len([W.get('root')[0],W.get('root')[4],W.get('root')[8]]);
    for(const n of legs){const f=J[n][3],y=m.rest[n].foot[1];if(f[1]-y<R.foot){R.foot=f[1]-y;R.footAt=n+' '+t.toFixed(2)}
-    if(f[1]<y+.06){const g=[f[0],f[2]-speed*t],s=stood[n]??=g,d=Math.hypot(g[0]-s[0],g[1]-s[1]);if(d>R.slide){R.slide=d;R.slideAt=n+' '+t.toFixed(2)}}else delete stood[n]}
+    const[rake,out]=rakes[n]??[1,0];if(t>=rake-.02&&t<=out+.02)delete stood[n];else if(f[1]<y+.06){const g=[f[0],f[2]-speed*t],s=stood[n]??=g,d=Math.hypot(g[0]-s[0],g[1]-s[1]);if(d>R.slide){R.slide=d;R.slideAt=n+' '+t.toFixed(2)}}else delete stood[n]}
    const low=lowest(W);if(low[0]<R.floor){R.floor=low[0];R.floorAt=low[1]+' '+t.toFixed(2)}
    if(i%4==0&&big>.95){for(let a=0;a<legs.length;a++)for(let b=a+1;b<legs.length;b++)for(let x=0;x<3;x++)for(let y=0;y<3;y++){if(x+y<2)continue;const d=between(J[legs[a]][x],J[legs[a]][x+1],J[legs[b]][y],J[legs[b]][y+1]);if(d<R.cross){R.cross=d;R.crossAt=`${legs[a]}.${x} ${legs[b]}.${y} ${t.toFixed(2)}`}}
     if(body)for(const n of legs)for(let x=1;x<3;x++)for(let u=x==1?.15:0;u<=1;u+=.1){const[d,who]=inside(W,mix(J[n][x],J[n][x+1],u),star?.6:1);if(d>R.body){R.body=d;R.bodyAt=`${n}.${x} ${who} ${t.toFixed(2)}`}}}

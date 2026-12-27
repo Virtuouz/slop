@@ -1,6 +1,7 @@
 // What the movements of the two spider bosses must keep to (#287). They are made in spider_matriarch_moves.mjs and
 // spider_maw_moves.mjs; spider_bosses.mjs runs this on what it is about to write, and stops where one breaks a rule.
-import{lowered}from'./spider_maw_moves.mjs';
+import{lowered,RAKES as MAW}from'./spider_maw_moves.mjs';
+import{RAKES as QUEEN}from'./spider_matriarch_moves.mjs';
 /** In model units, a sixteenth of a block before the look's size. */
 const SLIDE=.4,SINK=.12,JUMP=2.5;
 /** Legs run over the ground faster than it goes by, or are drawn in while she shrinks: no foot stands still here. */
@@ -15,7 +16,7 @@ const REST=['slash','web_pounce','silk_spit','silk_lash','ambush_drop','enrage',
 
 export function check(m,g){const kind=g.star?'star':'netherite',bad=[];
  for(const[name,A]of Object.entries(m.anims)){if(/^climb/.test(name))continue;
-  const r=g.check(name,{speed:name=='walk'?m.speeds.walk*16:0,drop:g.star?t=>lowered(name,t):undefined}),say=(what,v,at)=>bad.push(`${m.id} ${name}: ${what} ${v.toFixed(2)} (${at})`);
+  const r=g.check(name,{speed:name=='walk'?m.speeds.walk*16:0,drop:g.star?t=>lowered(name,t):undefined,rakes:(g.star?MAW:QUEEN)[name]}),say=(what,v,at)=>bad.push(`${m.id} ${name}: ${what} ${v.toFixed(2)} (${at})`);
   if(r.slide>SLIDE&&!RUNS.test(name))say('foot slides',r.slide,r.slideAt);
   if(r.foot<-SINK)say('foot sinks in',r.foot,r.footAt);if(r.floor<-SINK)say('body sinks in',r.floor,r.floorAt);
   if(r.cross<NEAR[kind])say('legs cross',r.cross,r.crossAt);if(r.body>(CROWDED[name]??DEEP))say('leg in body',r.body,r.bodyAt);

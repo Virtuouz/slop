@@ -14,9 +14,12 @@ const BACKWARD=4/1.2*16*2.6;
 const R=['blade_right','leg_1_right','leg_2_right','leg_3_right'],LF=['blade_left','leg_1_left','leg_2_left','leg_3_left'];
 const RIPPLE=['blade_right','leg_1_left','leg_2_right','leg_3_left','blade_left','leg_1_right','leg_2_left','leg_3_right'];
 
+/** When a claw that has struck rakes on through the ground: seconds from the contact to where it runs out. Only there may
+ * a foot on the ground slide, and there a trail belongs (#461). */
+export const RAKES={slash:{blade_right:[.9,1.22],blade_left:[.94,1.28]},web_pounce:{blade_right:[2.1,2.38],blade_left:[2.12,2.4]}};
 /** The way of one foot: [from, to, where, {h: arc, tip, hit}], each from where the last ended. */
-export const way=(start,...ms)=>t=>{let p=[...start],tip=0;for(const[a,b,to,o={}]of ms){if(t<=a)break;const u=Math.min(1,(t-a)/(b-a)),e=o.hit?u**o.hit:ease(u),T=o.tip??0;
-  p=p.map((v,i)=>v+(to[i]-v)*e+(i==1?(o.h??0)*sin(Math.PI*(o.hit?u**1.4:u)):0));tip=tip+(T-tip)*e+(o.bend??0)*sin(Math.PI*u)}return{w:p,tip}};
+export const way=(start,...ms)=>t=>{let p=[...start],tip=0;for(const[a,b,to,o={}]of ms){if(t<=a)break;const u=Math.min(1,(t-a)/(b-a)),e=o.run?1-(1-u)**o.run:o.hit?u**o.hit:ease(u),T=o.tip??0;
+  p=p.map((v,i)=>v+(to[i]-v)*e+(i==1?(o.h??0)*sin(Math.PI*(o.hit?u**1.4:u)):0)+(o.arc?.[i]??0)*sin(Math.PI*u));tip=tip+(T-tip)*e+(o.bend??0)*sin(Math.PI*u)}return{w:p,tip}};
 const O=[0,0,0];
 /** The four quarters of the face: 0 shut, 1 wide open. */
 const petals=(k,late=k)=>Object.fromEntries(QUARTERS.map(([n,sx,sy])=>{const v=sy>0?k:late;return[n,{p:[sx*4.5*v,sy*4.5*v,-3*v],r:[sy*34*v,-sx*34*v,sx*sy*-8*v]}]}));
@@ -63,8 +66,8 @@ export function matriarchMoves(m){
  // ---- slash: she sinks, then rises over her hind legs while four blades go up one by one, and rains them down
  const tail=(...ks)=>flow(...ks);
  {const T=TIMES.slash[1],pitch=tail([0,0],[.2,-7],[.62,31],[.79,34],[.93,-9],[1.12,-12],[1.45,3],[1.8,-1],[T,0]),lift=tail([0,0],[.2,-4],[.62,11],[.79,12],[.94,-5],[1.15,-4],[1.5,1],[T,0]),far=tail([0,0],[.22,4],[.62,9],[.79,11],[.94,-15],[1.15,-13],[1.6,-2],[T,0]),yaw=tail([0,0],[.62,-7],[.8,-9],[.95,8],[1.2,5],[1.7,0],[T,0]);
- const ways={blade_right:way(O,[.1,.52,[5,66,13],{tip:118}],[.52,.8,[9,72,21],{tip:130}],[.8,.9,[-32,2,-27],{hit:1.7,tip:20}],[.9,.98,[-35,0,-22],{tip:0}],[1.24,1.46,[-3,20,-26],{tip:34}],[1.46,1.72,O]),
-  blade_left:way(O,[.2,.6,[-6,58,10],{tip:112}],[.6,.84,[-11,66,20],{tip:128}],[.84,.94,[32,2,-16],{hit:1.7,tip:20}],[.94,1.02,[34,0,-11],{tip:0}],[1.46,1.7,[3,18,-18],{tip:30}],[1.7,1.94,O]),
+ const ways={blade_right:way(O,[.1,.52,[5,66,13],{tip:118}],[.52,.8,[9,72,21],{tip:130}],[.79,.9,[-28,0,-30],{hit:1.6,tip:14,arc:[17,13,-15]}],[.9,1.22,[-49,0,-17],{run:2.6}],[1.24,1.48,[-10,22,-26],{tip:34}],[1.48,1.74,O]),
+  blade_left:way(O,[.2,.6,[-6,58,10],{tip:112}],[.6,.84,[-11,66,20],{tip:128}],[.83,.94,[27,0,-17],{hit:1.6,tip:14,arc:[-17,13,-14]}],[.94,1.28,[47,0,-3],{run:2.6}],[1.44,1.7,[10,20,-18],{tip:30}],[1.7,1.94,O]),
   leg_1_right:way(O,[.3,.68,[9,38,-6],{tip:78}],[.68,.92,[10,43,-3],{tip:88}],[.92,1.01,[-1,0,-15],{hit:1.8}],[1.38,1.66,O,{h:9}]),
   leg_1_left:way(O,[.4,.74,[-9,34,-6],{tip:74}],[.74,1,[-10,41,-3],{tip:88}],[1,1.09,[1,0,-13],{hit:1.8}],[1.54,1.82,O,{h:9}])};
  const open=tail([0,0],[.18,.25],[.35,.25],[.6,1],[1.05,1.1],[1.45,.35],[1.9,0],[T,0]);
@@ -75,6 +78,8 @@ export function matriarchMoves(m){
  {const T=TIMES.web_pounce[1],y=tail([0,0],[.4,-3],[1,-5],[1.38,-6],[1.52,7],[1.75,12],[2.0,7],[2.12,-6],[2.28,-7],[2.55,1.5],[T,0]),z=tail([0,0],[.9,7],[1.38,12],[1.55,-9],[1.95,-8],[2.12,-3],[2.6,1],[T,0]),pitch=tail([0,0],[.5,-6],[1.3,-11],[1.42,-9],[1.58,24],[1.82,8],[2.04,-12],[2.18,-9],[2.45,5],[T,0]);
  const sway=t=>sin(TAU*1.6*t)*tail([0,0],[.7,0],[1.1,1],[1.4,1],[1.48,0],[T,0])(t);
  const ways=map(g.legs,n=>{const i=RIPPLE.indexOf(n),near=out(n,/leg_3/.test(n)?3:/leg_2/.test(n)?-5:-9),wide=out(n,9),front=/blade|leg_1/.test(n),b=n.startsWith('blade'),fly=add(out(n,b?4:10),[side(n)*(b?0:6),b?24:front?16:9,b?-15:front?-6:9]),k=.012*i;
+  // the two blades are held up through the flight and come down with her, and pull what they have caught to her mouth
+  if(b){const[at,end]=RAKES.web_pounce[n],s=side(n);return way(O,[.18+i*.11,.4+i*.11,near,{h:7}],[1.44,1.78,[s*8,58,-4],{tip:96}],[1.78,at-.13,[s*10,66,2],{tip:108}],[at-.13,at,[s*2,0,-22],{hit:1.6,tip:10,arc:[s*12,10,-12]}],[at,end,[s*-3,0,-3],{run:2.4}],[end+.12,end+.32,O,{h:6}])}
   return way(O,[.18+i*.11,.4+i*.11,near,{h:7}],[1.44+k*.6,1.64,add(out(n,front?2:-4),[0,front?16:10,front?-6:14]),{tip:front?34:-20}],[1.64,1.92,fly,{tip:b?60:front?35:10}],[1.92,2.05+k,wide,{hit:1.6}],[2.36+i*.065,2.54+i*.065,O,{h:6}])});
  const open=tail([0,0],[.18,.22],[.5,.25],[.65,.52],[1,.56],[1.15,1],[2.2,1.1],[2.6,.3],[T,0]);
  once('web_pounce',t=>({body:{p:[sway(t)*2.4,y(t)+.5*breath(t,T),z(t)],r:[pitch(t),sway(t)*3,-sway(t)*3]},feet:steps(ways)(t),

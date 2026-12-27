@@ -1115,8 +1115,8 @@ The looks from Leather to Netherite were not filmed. Their `attack` and `death` 
 | `idle` | 8 s | loop | 39 of 72 | 1.78 | 1.75 s |  | Fine | numbers |  |
 | `walk` | 2.4 s | loop | 39 of 72 | 2.1 | 0.37 s |  | Fine | numbers |  |
 | `reel` | 2 s | loop | 4 of 72 | 0.24 | 0 s |  | Touch up | numbers | jumps where the loop begins again |
-| `slash` | 2.6 s | 0.85, 1.45 | 39 of 72 | 16.24 | 0.59 s |  | Fine | film | the hub lifts, then the legs cut one after another and the knot comes after them |
-| `web_pounce` | 3 s | 1.3, 1.55 | 39 of 72 | 4.57 | 0.56 s |  | Fine | film | it folds up small, leaps, and its weight lands last |
+| `slash` | 2.6 s | 0.8, 1.35 | 39 of 72 | 19.7 | 0.57 s |  | Fine | film | the hub lifts, then the legs cut one after another and the knot comes after them |
+| `web_pounce` | 3 s | 1.9, 0.9 | 39 of 72 | 12.41 | 0.59 s |  | Fine | film | it folds up small, leaps, and its weight lands last |
 | `silk_spit` | 2.2 s | 0.9, 1.1 | 39 of 72 | 12.98 | 0.34 s |  | Fine | film | rears back and throws the whole knot after the spit |
 | `silk_lash` | 4 s | 1.2, 2.6 | 39 of 72 | 3.93 | 0.42 s |  | Fine | film | the knot swings round like a wrecking ball, the front legs step over it |
 | `ambush` | 1.8 s | 1.5, 0.2 | 39 of 72 | 12.29 | 0.64 s |  | Fine | film | the legs come in until it stands on a point; only the mouth moves |
@@ -1143,8 +1143,8 @@ The looks from Leather to Netherite were not filmed. Their `attack` and `death` 
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `idle` | 8 s | loop | 37 of 99 | 1.82 | 2.98 s |  | Fine | numbers |  |
 | `walk` | 1.6 s | loop | 36 of 99 | 1.76 | 0.22 s |  | Fine | numbers |  |
-| `slash` | 2.1 s | 0.7, 1.05 | 40 of 99 | 19.74 | 0.25 s |  | Fine | film | rears up on its last legs and falls into the cut, one blade after the other |
-| `web_pounce` | 3 s | 1.5, 1.45 | 40 of 99 | 5.67 | 0.49 s |  | Fine | film | the sac rises over the head, then the leap; all legs land one by one |
+| `slash` | 2.1 s | 0.7, 1.05 | 40 of 99 | 20.18 | 0.28 s |  | Fine | film | rears up on its last legs and falls into the cut, one blade after the other |
+| `web_pounce` | 3 s | 1.95, 0.95 | 40 of 99 | 11.22 | 0.72 s |  | Fine | film | the sac rises over the head, then the leap; all legs land one by one |
 | `silk_spit` | 2.2 s | 0.9, 1.15 | 40 of 99 | 9.55 | 0.3 s |  | Fine | film | draws up and back, then throws head and forelegs after the silk |
 | `silk_lash` | 4 s | 2.05, 1.8 | 40 of 99 | 4.6 | 0.42 s |  | Fine | film | the whole body turns with the strand, a foreleg points the way |
 | `ambush` | 1.8 s | 0.9, 0.25 | 40 of 99 | 18.42 | 0.81 s |  | Fine | film | almost still but for one tapping claw, then gone up the thread |

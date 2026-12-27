@@ -8,6 +8,8 @@ const TAU=Math.PI*2,sin=Math.sin,cos=Math.cos,O=[0,0,0];
 export const TIMES={slash:[1.1,2.6],web_pounce:[1.5,3],silk_spit:[1,2.2],silk_lash:[1.5,4],ambush:[1.4,1.8],ambush_drop:[1.5,2.8],enrage:[1,2.3],
  cocoon_spin:[1.5,1.5],cocoon_heal:[.2,.7],cocoon_hatch:[1.2,1.2],cocoon_burst:[.1,1.5],cocoon_torn:[.4,1.6],cocoon_rise:[.6,1.4]};
 export const DEATH=4.8;
+/** See the Matriarch's. */
+export const RAKES={slash:{blade_right:[1.1,1.5],blade_left:[1.14,1.56]},web_pounce:{blade_right:[2.1,2.44],blade_left:[2.12,2.46]}};
 /** How long she takes to arrive; SilkTyrantMoves says the same. */
 export const ARRIVE=2.5;
 /** The game lowers the knot by this much while she attacks or lies weak, half a second to get there. */
@@ -59,8 +61,8 @@ export function mawMoves(m){
  // ---- slash: the hub heaves itself back and up, four front legs go up like scythes one after another, and fall in
  // turn; long after them the knot comes swinging through and snaps at what they pinned
  {const T=TIMES.slash[1],y=flow([0,0],[.24,-15],[.8,9],[1.0,11],[1.12,-18],[1.35,-20],[1.85,3],[T,0]),z=flow([0,0],[.24,-4],[.8,17],[1.0,20],[1.13,-20],[1.4,-17],[1.95,2],[T,0]),x=flow([0,0],[.5,-5],[1.0,6],[1.25,-5],[1.7,0],[T,0]);
- const ways={blade_right:way(O,[.12,.66,[30,104,-8],{tip:58}],[.66,1.0,[40,118,8],{tip:74}],[1.0,1.1,[-40,3,-8],{hit:1.7,tip:8}],[1.1,1.2,[-43,0,-4]],[1.74,2.14,O,{h:30}]),
-  blade_left:way(O,[.24,.76,[-28,96,-4],{tip:56}],[.76,1.04,[-38,110,10],{tip:72}],[1.04,1.14,[38,3,12],{hit:1.7,tip:8}],[1.14,1.24,[41,0,16]],[1.9,2.3,O,{h:30}]),
+ const ways={blade_right:way(O,[.12,.66,[30,104,-8],{tip:58}],[.66,1.0,[40,118,8],{tip:74}],[.98,1.1,[-34,0,-18],{hit:1.6,tip:8,arc:[34,22,-34]}],[1.1,1.5,[-66,0,2],{run:2.6}],[1.74,2.14,O,{h:34}]),
+  blade_left:way(O,[.24,.76,[-28,96,-4],{tip:56}],[.76,1.04,[-38,110,10],{tip:72}],[1.02,1.14,[32,0,2],{hit:1.6,tip:8,arc:[-34,22,-32]}],[1.14,1.56,[62,0,20],{run:2.6}],[1.9,2.3,O,{h:34}]),
   leg_1_right:way(O,[.36,.86,[6,74,-16],{tip:48}],[.86,1.12,[8,84,-16],{tip:54}],[1.12,1.22,[-14,0,-28],{hit:1.8}],[2.05,2.4,O,{h:22}]),
   leg_1_left:way(O,[.48,.96,[-16,68,-10],{tip:46}],[.96,1.2,[-20,80,-6],{tip:54}],[1.2,1.3,[14,0,-24],{hit:1.8}],[2.18,2.52,O,{h:20}])};
  const kz=flow([0,0],[.3,-8],[.95,30],[1.12,26],[1.42,-34],[1.76,15],[2.12,-7],[T,0]),ky=flow([0,0],[.95,8],[1.18,0],[1.42,9],[1.6,0],[1.8,3],[2,0],[T,0]);
@@ -70,7 +72,9 @@ export function mawMoves(m){
  // ---- pounce: eight feet creep in, the hub sinks over the knot like a lid, and springs. The knot is torn along
  // behind, and comes down after the feet have
  {const T=TIMES.web_pounce[1],y=flow([0,0],[.35,-12],[1.05,-34],[1.4,-40],[1.56,20],[1.78,48],[1.98,30],[2.12,-22],[2.28,-31],[2.6,4],[T,0]),z=flow([0,0],[.9,10],[1.4,16],[1.6,-16],[2.0,-12],[2.2,-4],[T,0]),sway=t=>sin(TAU*1.3*t)*flow([0,0],[.6,0],[1.1,1],[1.38,1],[1.5,0],[T,0])(t);
- const ways=map(g.legs,n=>{const i=ORDER.indexOf(n),front=/blade|leg_1/.test(n),k=.01*i;return way(O,[.14+i*.12,.42+i*.12,out(n,-9),{h:14}],[1.46+k*.5,1.66,add(out(n,-16),[0,34,front?-12:16]),{tip:front?14:-16}],[1.66,1.9,add(out(n,2),[0,40,front?-14:6]),{tip:front?26:0}],[1.9,2.06+k,out(n,15),{hit:1.6}],[2.36+i*.055,2.58+i*.055,O,{h:14}])});
+ const ways=map(g.legs,n=>{const i=ORDER.indexOf(n),front=/blade|leg_1/.test(n),k=.01*i;
+  if(n.startsWith('blade')){const[at,end]=RAKES.web_pounce[n],s=side(n);return way(O,[.14+i*.12,.42+i*.12,out(n,-9),{h:14}],[1.46,1.8,[s*14,92,-12],{tip:40}],[1.8,at-.14,[s*18,104,-4],{tip:52}],[at-.14,at,[s*6,0,-34],{hit:1.6,tip:6,arc:[s*24,18,-24]}],[at,end,[s*-4,0,-2],{run:2.4}],[end+.1,end+.36,O,{h:12}])}
+  return way(O,[.14+i*.12,.42+i*.12,out(n,-9),{h:14}],[1.46+k*.5,1.66,add(out(n,-16),[0,34,front?-12:16]),{tip:front?14:-16}],[1.66,1.9,add(out(n,2),[0,40,front?-14:6]),{tip:front?26:0}],[1.9,2.06+k,out(n,15),{hit:1.6}],[2.36+i*.055,2.58+i*.055,O,{h:14}])});
  const ky=flow([0,0],[1.4,0],[1.58,4],[1.84,46],[2.02,36],[2.2,-2],[2.32,13],[2.46,-1],[T,0]),kz=flow([0,0],[1.35,10],[1.62,26],[1.9,10],[2.2,-16],[2.45,9],[2.7,-3],[T,0]);
  once('web_pounce',t=>({body:{p:[sway(t)*5,y(t),z(t)],r:[.7*z(t),0,-sway(t)*5]},feet:steps(ways)(t),knot:{p:[-sway(t-.12)*6,low(t)+ky(t),kz(t)],r:[-1.1*kz(t-.05),sway(t-.1)*14,sway(t-.1)*8]},
   bones:{...faces(i=>flow([0,0],[1.3,.5],[1.5,.2],[1.8,.9],[2.2,1.1],[2.45,.1],[T,0])(t-.01*i)),...jaws(flow([0,0],[.4,.3],[1.3,1.1],[1.5,.6],[1.9,1.4],[2.2,.2],[2.32,1],[2.6,0],[T,0])(t))}}));}
