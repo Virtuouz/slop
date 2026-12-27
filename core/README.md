@@ -509,6 +509,11 @@ For items that are vanilla's or another mod's, there is more:
 - `Held.is(player)` (`api.combat`) says that a player doesn't move their own body, as in a
   possession. Don't set off an effect of moving then. `Held.when` adds a rule; Slop Combat then lets
   them neither swing, block nor roll.
+- `MoveDriver.start(mob, id, speed, doer)` (`api.combat`) lets a boss or a creature do a move of the
+  combat engine. The engine times it and says whom its blades met; the damage is yours. It is false
+  without the engine: then do your own attack.
+- `HitShare.of(attacker)` (`api.combat`) says how much the hit being done counts, where a whole swing is
+  1. Scale by it what a hit sets off, or weapons with many small blows get stronger.
 - `HitPauses` (`api.combat`) is for bosses: pass every hit on one through `hurt`, and each player has
   the half second after a hit for themselves. For one player alone nothing changes.
 

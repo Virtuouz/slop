@@ -1,5 +1,8 @@
 # Unreleased
 
+- New in 0.47.0: `MoveDriver` (`api.combat`) lets a boss or a creature do a move of the combat engine by its ID, and
+  `HitShare` says how much a hit counts for effects. Nothing uses either yet.
+
 - In 0.46.0, mods can offer phase actions and safe creatures through `EventActions`, check
   for a loaded gate with `Gates.exists` and play temporary scenes with `Scenes.present`.
 
