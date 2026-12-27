@@ -15,6 +15,7 @@ loom.runs {
         property 'slop.metals.counts', withoutMod ? 'without' : 'with'
         // One thread for the chunks, which makes the clock steadier.
         property 'max.bg.threads', '1'
+        property 'slop.metals.counts.keep', project.hasProperty('keep').toString()
         if (withoutMod) {
             property 'fabric.debug.disableModIds', 'slop_metals'
         }

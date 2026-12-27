@@ -91,6 +91,9 @@ The server alone decides whether a block breaks.
 | Lapis | stone, as before | The same. Enchanting waits for diamonds anyway |
 | Coal, quartz, Nether gold | any, as before | Coal is needed for steel, so it may never be gated |
 
+**One pickaxe can be left out.** Steel has no ore, so whoever has iron ingots can make its pickaxe without one of iron. That follows from the plan,
+as an alloy has nothing to mine.
+
 **Nobody can get stuck.** Each pickaxe of the chain is made from what the ones before it mine, and a test walks that way with the
 real recipes. In a world without ores the chain has nothing to say, as only mining is gated: iron comes from golems there, copper from
 drowned, coal as charcoal, and steel from both.
@@ -98,7 +101,11 @@ drowned, coal as charcoal, and steel from both.
 ## New land
 
 Tin and silver are ordinary ore features in `data/slop_metals/worldgen`, added to the biomes in the tags
-`slop_metals:has_ore/tin` and `has_ore/silver`. They only replace plain stone and deepslate, after the game's own ores are placed.
+`slop_metals:has_ore/tin` and `has_ore/silver`. They only replace plain stone and deepslate, after
+the chunk's own ores are placed. Silver has no `biome` filter: under high mountains lies the deep dark, a biome of its own, and with the
+filter there was next to none (0.6 a chunk instead of 30.7).
+
+A biome of Slop Biomes gets them if a pack puts it into those tags or into `#minecraft:is_overworld`.
 
 ## What comes next, and where
 

@@ -43,11 +43,11 @@ also where the game would have let it break for nothing.
 | Copper | The game's | Pickaxe, axe, shovel and hoe |
 | Tin | Ore, everywhere in the Overworld from y 0 to 112, most around 56 | Bronze |
 | Bronze | 3 copper and 1 tin ingot make 4 blends, then a furnace | Workshops, with a later update |
-| Silver | Ore, only below cold mountains, from y -56 to 40, most around -8 | Magic, with a later update |
+| Silver | Ore, only below cold mountains, and at most a chunk beside them, from y -56 to 40, most around -8 | Magic, with a later update |
 | Steel | 1 iron ingot and 2 coal or charcoal make a blend, then a furnace | Pickaxe, axe, shovel and hoe |
 
 All of them have ingots, nuggets and blocks, tin and silver also raw metal and its blocks. Cold mountains are groves, snowy slopes, frozen and
-jagged peaks and the windswept hills, gravelly hills and forests.
+jagged peaks, and the windswept hills, gravelly hills and forests.
 
 | Tools | Durability | Speed | Enchantability | Blow |
 |---|---|---|---|---|
@@ -62,7 +62,17 @@ jagged peaks and the windswept hills, gravelly hills and forests.
 Tin and silver appear in land that is made after the mod was added. **An old world has them only where nobody has been yet.** Copper, iron and
 coal are everywhere, so nobody needs new land to reach diamonds. The game's own ores stay as they are.
 
-@@MEASURED@@
+Measured on seed 532, ores in a chunk on average over squares of 256 chunks:
+
+| Land | Tin | Silver | Copper | Iron | Gold |
+|---|---|---|---|---|---|
+| Plains and forest | 28.9 | 0 | 101.7 | 79.6 | 27.0 |
+| Cold ocean | 17.8 | 0 | 67.5 | 82.8 | 25.9 |
+| Cold mountains (197 of 256 chunks) | 43.4 | 30.7 | 120.4 | 115.2 | 25.4 |
+
+On the same seed without the mod, each of the game's ores has as many blocks, give or take 0.3%, and most of them in exactly the same places:
+where veins of two chunks meet, one of ours may already be there. A chunk took 60, 58 and 76 ms with the mod, and 60 to 65, 57 to 58 and
+76 to 77 ms in two runs without, so the difference is smaller than what can be measured this way.
 
 ## Settings
 

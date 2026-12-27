@@ -1,6 +1,5 @@
 package io.github.virtuouz.slop.metals;
 
-import com.mojang.datafixers.util.Pair;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
@@ -18,6 +17,7 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.biome.Biome;
@@ -40,6 +40,17 @@ public final class OreCounts implements ModInitializer {
     /** Chunks across each square. */
     private static final int SIDE = 16;
 
+    /** Those of the tag {@code slop_metals:has_ore/silver}. */
+    private static final List<ResourceKey<Biome>> COLD =
+            List.of(
+                    Biomes.GROVE,
+                    Biomes.SNOWY_SLOPES,
+                    Biomes.FROZEN_PEAKS,
+                    Biomes.JAGGED_PEAKS,
+                    Biomes.WINDSWEPT_HILLS,
+                    Biomes.WINDSWEPT_GRAVELLY_HILLS,
+                    Biomes.WINDSWEPT_FOREST);
+
     @Override
     public void onInitialize() {
         String name = System.getProperty("slop.metals.counts");
@@ -61,20 +72,10 @@ public final class OreCounts implements ModInitializer {
         // Away from the start, where the server has made land already.
         lines.addAll(square(level, new ChunkPos(100, 100), SIDE, "anywhere"));
         lines.addAll(square(level, new ChunkPos(100, 200), SIDE, "elsewhere"));
-        Pair<BlockPos, Holder<Biome>> peak =
-                level.findClosestBiome3d(
-                        biome ->
-                                biome.is(Biomes.SNOWY_SLOPES)
-                                        || biome.is(Biomes.FROZEN_PEAKS)
-                                        || biome.is(Biomes.JAGGED_PEAKS),
-                        new BlockPos(0, 100, 0),
-                        6400,
-                        32,
-                        64);
-        if (peak != null) {
-            ChunkPos middle = new ChunkPos(peak.getFirst());
-            ChunkPos corner = new ChunkPos(middle.x - SIDE / 2, middle.z - SIDE / 2);
-            lines.addAll(square(level, corner, SIDE, "cold mountains"));
+        lines.addAll(square(level, coldest(level), SIDE, "cold mountains"));
+        if (Boolean.getBoolean("slop.metals.counts.keep")) {
+            // Nobody was here in the run before.
+            lines.addAll(square(level, new ChunkPos(300, 300), SIDE, "new land in an old world"));
         }
         lines.forEach(line -> LOGGER.info("{}", line));
         Path file = FabricLoader.getInstance().getGameDir().resolve("counts-" + name + ".txt");
@@ -83,6 +84,33 @@ public final class OreCounts implements ModInitializer {
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
+    }
+
+    private static boolean isCold(Holder<Biome> biome) {
+        return COLD.stream().anyMatch(biome::is);
+    }
+
+    /** The square with the most cold mountains far around, by the map alone. */
+    private static ChunkPos coldest(ServerLevel level) {
+        ChunkPos best = ChunkPos.ZERO;
+        int most = -1;
+        for (int x = -320; x <= 320; x += 8) {
+            for (int z = -320; z <= 320; z += 8) {
+                int cold = 0;
+                for (int dx = 0; dx < SIDE; dx += 2) {
+                    for (int dz = 0; dz < SIDE; dz += 2) {
+                        int quartX = (x + dx) * 4;
+                        int quartZ = (z + dz) * 4;
+                        cold += isCold(level.getUncachedNoiseBiome(quartX, 30, quartZ)) ? 1 : 0;
+                    }
+                }
+                if (cold > most) {
+                    most = cold;
+                    best = new ChunkPos(x, z);
+                }
+            }
+        }
+        return best;
     }
 
     private static List<String> square(ServerLevel level, ChunkPos corner, int side, String name) {
@@ -100,6 +128,7 @@ public final class OreCounts implements ModInitializer {
         Map<String, int[]> found = new TreeMap<>();
         Map<String, Long> places = new TreeMap<>();
         Map<String, Integer> biomes = new TreeMap<>();
+        int cold = 0;
         for (ChunkAccess chunk : chunks) {
             Set<Holder<Biome>> here = new HashSet<>();
             LevelChunkSection[] sections = chunk.getSections();
@@ -130,6 +159,7 @@ public final class OreCounts implements ModInitializer {
                     }
                 }
             }
+            cold += here.stream().anyMatch(OreCounts::isCold) ? 1 : 0;
             here.forEach(biome ->
                     biomes.merge(
                             biome.unwrapKey().orElseThrow().location().getPath(), 1, Integer::sum));
@@ -138,17 +168,19 @@ public final class OreCounts implements ModInitializer {
         lines.add(
                 String.format(
                         Locale.ROOT,
-                        "%s: %d chunks, %.1f ms each, biomes %s",
+                        "%s: %d chunks, %d with cold mountains, %.1f ms each, biomes %s",
                         name,
                         chunks.size(),
+                        cold,
                         time,
                         biomes));
         found.forEach((ore, sum) ->
                 lines.add(
                         String.format(
                                 Locale.ROOT,
-                                "  %-12s %6.1f a chunk, y %d to %d, middle %d, places %x",
+                                "  %-16s %6d, %6.1f a chunk, y %d to %d, middle %d, places %x",
                                 ore,
+                                sum[0],
                                 (double) sum[0] / chunks.size(),
                                 sum[1],
                                 sum[2],
