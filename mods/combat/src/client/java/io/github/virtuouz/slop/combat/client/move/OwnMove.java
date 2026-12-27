@@ -1,10 +1,14 @@
 package io.github.virtuouz.slop.combat.client.move;
 
 import io.github.virtuouz.slop.combat.api.Steering;
+import io.github.virtuouz.slop.combat.client.mixin.MultiPlayerGameModeAccessor;
 import io.github.virtuouz.slop.combat.impl.move.Ask;
 import io.github.virtuouz.slop.combat.impl.move.Graph;
 import io.github.virtuouz.slop.combat.impl.move.MoveData;
 import io.github.virtuouz.slop.combat.impl.move.Run;
+import io.github.virtuouz.slop.combat.impl.move.engine.PlayerMoves;
+import io.github.virtuouz.slop.combat.impl.move.engine.Weapon;
+import io.github.virtuouz.slop.combat.impl.move.engine.Wish;
 import io.github.virtuouz.slop.combat.impl.move.net.ContactMessage;
 import io.github.virtuouz.slop.combat.impl.move.net.EndMessage;
 import io.github.virtuouz.slop.combat.impl.move.net.InputMessage;
@@ -12,7 +16,6 @@ import io.github.virtuouz.slop.combat.impl.move.net.RunMessage;
 import io.github.virtuouz.slop.combat.impl.move.travel.Crowd;
 import io.github.virtuouz.slop.combat.impl.move.travel.Prediction;
 import java.util.Optional;
-import java.util.OptionalDouble;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
@@ -23,28 +26,7 @@ import org.jetbrains.annotations.Nullable;
  * it. {@link Prediction} does the reckoning. Only on the game's main thread.
  */
 public final class OwnMove {
-    /** What the engine's part knows of the keys and of the weapon in the hands. */
-    public interface Hands {
-        /** The attack that the server will make of this, or empty if none begins by it. */
-        Optional<Graph.Input> reads(LocalPlayer player, InputMessage.Kind kind);
-
-        /** The move it would begin with, as the server will ask for it. */
-        Optional<Ask> ask(LocalPlayer player, Graph.Input input, Steering held);
-    }
-
-    // Until a weapon has a move, nothing is predicted.
-    private static Hands hands =
-            new Hands() {
-                @Override
-                public Optional<Graph.Input> reads(LocalPlayer player, InputMessage.Kind kind) {
-                    return Optional.empty();
-                }
-
-                @Override
-                public Optional<Ask> ask(LocalPlayer player, Graph.Input input, Steering held) {
-                    return Optional.empty();
-                }
-            };
+    private static final double NEVER = -1.0E9;
 
     @Nullable private static LocalPlayer player;
     @Nullable private static Prediction own;
@@ -52,14 +34,16 @@ public final class OwnMove {
     // What is shown of it.
     @Nullable private static Run shown;
 
+    // From when on the hands are free, after a roll or for another weapon.
+    private static double rolled = NEVER;
+    private static double rollUsed = NEVER;
+    private static double blocked = NEVER;
+    private static double locked = NEVER;
+
     private OwnMove() {}
 
-    public static void provide(Hands known) {
-        hands = known;
-    }
-
     /**
-     * The player pressed, held or let go of the attack key.
+     * The player pressed, held or let go of the attack key, see {@code MoveKeys}.
      *
      * @return false if the server doesn't know such messages
      */
@@ -70,23 +54,79 @@ public final class OwnMove {
         }
         Prediction prediction = of(now);
         int sent = ++number;
+        // The server has to know which item is held before it hears of the press.
+        ((MultiPlayerGameModeAccessor) Minecraft.getInstance().gameMode)
+                .slop_combat$sendCarriedItem();
         ClientPlayNetworking.send(new InputMessage(sent, kind, held.code()));
-        hands.reads(now, kind)
+        double free = Math.max(rolled, locked);
+        reads(now, kind)
                 .ifPresent(input ->
-                        prediction.press(input, held, sent, () -> hands.ask(now, input, held)));
+                        prediction.press(input, held, sent, free, () -> ask(now, input, held)));
         show();
         return true;
     }
 
-    /** See {@link Prediction#roll}. The server is asked with the roll itself. */
-    public static OptionalDouble roll() {
-        OptionalDouble at = own == null ? OptionalDouble.of(ClientRuns.now()) : own.roll();
-        show();
-        return at;
+    /** The attack that the server makes of this, or empty if none is settled by it. */
+    private static Optional<Graph.Input> reads(LocalPlayer player, InputMessage.Kind kind) {
+        return Weapon.of(player)
+                .flatMap(weapon ->
+                        switch (kind) {
+                            case PRESS ->
+                                    weapon.moves().heavy().isPresent()
+                                            ? Optional.empty()
+                                            : Optional.of(Graph.Input.LIGHT);
+                            case RELEASE -> Optional.of(Graph.Input.LIGHT);
+                            case HOLD -> Optional.of(Graph.Input.HEAVY);
+                        });
     }
 
-    /** Another weapon in the hand, or whatever else ends a move here at once. */
-    public static void stop() {
+    private static Optional<Ask> ask(LocalPlayer player, Graph.Input input, Steering held) {
+        double now = ClientRuns.now();
+        return Wish.of(
+                player,
+                input,
+                held,
+                rolled > rollUsed && now - rolled <= PlayerMoves.AFTER_ROLL,
+                now - blocked <= PlayerMoves.AFTER_BLOCK);
+    }
+
+    /**
+     * A roll begins, and calls off the move. The server is asked with the roll itself, and may let
+     * it wait for a blow, though this game no longer does.
+     *
+     * @param ticks how long it takes
+     */
+    public static void roll(int ticks) {
+        rolled = ClientRuns.now() + ticks;
+        if (own != null) {
+            own.roll();
+            show();
+        }
+    }
+
+    /** The server didn't let the player roll: the move goes on. */
+    public static void rollRefused() {
+        rolled = NEVER;
+        if (own != null) {
+            own.rollRefused();
+            show();
+        }
+    }
+
+    /** Somebody's block stopped a hit perfectly. The next move may come out of that. */
+    public static void perfectBlock(Object by) {
+        if (by == Minecraft.getInstance().player) {
+            blocked = ClientRuns.now();
+        }
+    }
+
+    /**
+     * Another weapon in the hand. It can't strike sooner than the last one could have.
+     *
+     * @param busy how many ticks that still takes
+     */
+    public static void changed(double busy) {
+        locked = Math.max(locked, ClientRuns.now() + busy);
         if (own != null) {
             own.stop();
             show();
@@ -143,6 +183,7 @@ public final class OwnMove {
         own = null;
         shown = null;
         number = 0;
+        rolled = rollUsed = blocked = locked = NEVER;
     }
 
     /** Whether this is the player whose moves are reckoned here. */
@@ -194,6 +235,10 @@ public final class OwnMove {
         if (shown == null) {
             ClientRuns.end(player.getId());
         } else {
+            if (shown.start() >= rolled) {
+                rollUsed = rolled;
+                blocked = NEVER;
+            }
             ClientRuns.set(player.getId(), shown, own.stand());
         }
     }

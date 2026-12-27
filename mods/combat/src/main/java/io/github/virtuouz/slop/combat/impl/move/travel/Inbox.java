@@ -72,12 +72,9 @@ public final class Inbox {
                 && engine.test(player, message)) {
             return true;
         }
-        if (message.kind() != InputMessage.Kind.RELEASE) {
-            // Their game may have begun the next action by itself.
-            Sync.send(
-                    player,
-                    new EndMessage(player.getId(), box.answered, box.action + 1, End.REFUSED));
-        }
+        // Their game may have begun the next action by itself.
+        Sync.send(
+                player, new EndMessage(player.getId(), box.answered, box.action + 1, End.REFUSED));
         return false;
     }
 

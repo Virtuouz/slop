@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.combat.impl.move.travel;
 
 import io.github.virtuouz.slop.combat.api.Steering;
 import io.github.virtuouz.slop.combat.impl.move.End;
+import io.github.virtuouz.slop.combat.impl.move.Graph;
 import io.github.virtuouz.slop.combat.impl.move.Run;
 import io.github.virtuouz.slop.combat.impl.move.Stand;
 import io.github.virtuouz.slop.combat.impl.move.net.EndMessage;
@@ -12,6 +13,7 @@ import io.github.virtuouz.slop.core.api.combat.Held;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
@@ -175,10 +177,11 @@ public final class MoveNetGameTest implements FabricGameTest {
                 3,
                 () ->
                         line.own.press(
-                                io.github.virtuouz.slop.combat.impl.move.Graph.Input.LIGHT,
+                                Graph.Input.LIGHT,
                                 Steering.NONE,
                                 99,
-                                () -> java.util.Optional.of(line.ask(Steering.NONE))));
+                                0,
+                                () -> Optional.of(line.ask(Steering.NONE))));
         helper.runAfterDelay(
                 60,
                 () -> {
@@ -186,6 +189,69 @@ public final class MoveNetGameTest implements FabricGameTest {
                     double apart = line.apart();
                     line.close();
                     helper.assertTrue(over && apart < 0.12, "It goes on, " + apart + " apart");
+                    helper.succeed();
+                });
+    }
+
+    /** A tap is settled only as the key is let go. If nothing comes of it, that is said too. */
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void aRefusedTapIsAnswered(GameTestHelper helper) {
+        Line line = line(helper, NOTHING);
+        Inbox.read(line.player, new InputMessage(1, Kind.RELEASE, 0), (player, given) -> false);
+        List<EndMessage> told = line.ended();
+        line.close();
+        helper.assertTrue(
+                told.size() == 1
+                        && told.getFirst().end() == End.REFUSED
+                        && told.getFirst().answered() == 1,
+                "Told: " + told);
+        helper.succeed();
+    }
+
+    /** Who clicks as a roll ends begins when it is over, not in the middle of it. */
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void aPressWaitsUntilTheHandsAreFree(GameTestHelper helper) {
+        Line line = line(helper, NOTHING);
+        long[] free = {0};
+        helper.runAfterDelay(
+                3,
+                () -> {
+                    free[0] = line.now() + 5;
+                    line.own.press(
+                            Graph.Input.LIGHT,
+                            Steering.NONE,
+                            1,
+                            free[0],
+                            () -> Optional.of(line.ask(Steering.NONE)));
+                    helper.assertTrue(line.own.run() == null, "It begins at once");
+                });
+        helper.runAfterDelay(
+                12,
+                () -> {
+                    Run run = line.own.run();
+                    line.close();
+                    helper.assertTrue(run != null, "It never begins");
+                    helper.assertTrue(run.start() == free[0], run.start() + ", not at " + free[0]);
+                    helper.succeed();
+                });
+    }
+
+    /** The server refuses a roll that called a move off: that one still runs there, so here too. */
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void aRefusedRollGivesTheMoveBack(GameTestHelper helper) {
+        Line line = line(helper, Line.phrase(tick -> Vec3.ZERO));
+        helper.runAfterDelay(
+                9,
+                () -> {
+                    Run run = line.own.run();
+                    helper.assertTrue(run != null, "Nothing runs");
+                    line.own.roll();
+                    helper.assertTrue(line.own.run() == null, "The roll doesn't end it");
+                    line.own.rollRefused();
+                    Run again = line.own.run();
+                    line.own.rollRefused();
+                    line.close();
+                    helper.assertTrue(again == run, "It doesn't go on, but " + again);
                     helper.succeed();
                 });
     }

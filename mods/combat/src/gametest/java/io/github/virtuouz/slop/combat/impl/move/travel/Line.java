@@ -273,6 +273,11 @@ final class Line {
         return new Ask(MOVE, 1, 1, 1, false, Set.of(from), held);
     }
 
+    /** The time in their own game. */
+    long now() {
+        return clock;
+    }
+
     long server() {
         return player.server.getTickCount();
     }
@@ -286,7 +291,7 @@ final class Line {
         Steering held = Steering.of(keys.z, keys.x);
         InputMessage message = new InputMessage(++number, InputMessage.Kind.PRESS, held.code());
         send(message);
-        own.press(Graph.Input.LIGHT, held, number, () -> Optional.of(ask(held)));
+        own.press(Graph.Input.LIGHT, held, number, 0, () -> Optional.of(ask(held)));
     }
 
     void send(Object message) {
@@ -364,7 +369,9 @@ final class Line {
     double nearestHere = 10;
     double nearestThere = 10;
 
-    /** The last distance in their own game, and for how many ticks in a row two bodies overlapped. */
+    /**
+     * The last distance in their own game, and for how many ticks in a row two bodies overlapped.
+     */
     double lastThere = 10;
 
     int longest;

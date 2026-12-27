@@ -93,9 +93,13 @@ public final class Prediction {
     @Nullable private Graph.Input pressed;
     private int pressedInput;
     private double pressedAt;
+    private double freeAt;
     private Steering held = Steering.NONE;
     private Supplier<Optional<Ask>> anew = Optional::empty;
     private double rollAt = Double.POSITIVE_INFINITY;
+    // What a roll called off, until the server has answered.
+    @Nullable private Run called;
+    @Nullable private Known calledAs;
 
     @Nullable private Stride stride;
     private long carriedAt = Long.MIN_VALUE / 2;
@@ -138,16 +142,21 @@ public final class Prediction {
      * The player pressed something that the server was asked for just now.
      *
      * @param input the message's number
+     * @param free from when on a move may begin, such as after a roll
      * @param ask what a move that begins anew would be. Only asked if one does
      */
-    public void press(Graph.Input kind, Steering keys, int input, Supplier<Optional<Ask>> ask) {
-        if (run != null) {
-            if (pressed == null && now >= Rules.open(run) - 1.0E-6) {
+    public void press(
+            Graph.Input kind, Steering keys, int input, double free, Supplier<Optional<Ask>> ask) {
+        called = null;
+        boolean waits = run == null && now < free - 1.0E-6;
+        if (run != null || waits) {
+            if (pressed == null && (waits || now >= Rules.open(run) - 1.0E-6)) {
                 pressed = kind;
                 pressedInput = input;
                 pressedAt = now;
                 held = keys;
                 anew = ask;
+                freeAt = free;
             }
             return;
         }
@@ -180,6 +189,7 @@ public final class Prediction {
     }
 
     private void begin(Run next, int input) {
+        called = null;
         run = next;
         over = null;
         action = next.action();
@@ -202,9 +212,22 @@ public final class Prediction {
         OptionalDouble at = Rules.roll(run, now);
         at.ifPresent(time -> rollAt = Math.min(rollAt, time));
         if (rollAt <= now) {
+            Run off = run;
+            Known as = current;
             end(End.ROLLED);
+            called = off;
+            calledAs = as;
         }
         return at;
+    }
+
+    /** The server refused the roll, so there the move still runs. */
+    public void rollRefused() {
+        if (run == null && called != null && now < called.end()) {
+            run = called;
+            current = calledAs;
+        }
+        called = null;
     }
 
     /** Another weapon, death and the like: nothing goes on, and nothing links to it. */
@@ -314,6 +337,11 @@ public final class Prediction {
             goOn(footing);
         } else {
             stand = Travel.stand(body);
+            if (pressed != null && now >= freeAt - 1.0E-6) {
+                Graph.Input kind = pressed;
+                pressed = null;
+                press(kind, held, pressedInput, freeAt, anew);
+            }
         }
         if (over != null && now > over.end() + over.plan().graph().keep()) {
             over = null;
@@ -501,13 +529,10 @@ public final class Prediction {
     /** The server says that a move is over, or never began. */
     public void told(EndMessage message) {
         if (message.end() == End.REFUSED) {
-            if (pressed != null && message.answered() >= pressedInput) {
+            if (pressed != null && message.answered() == pressedInput) {
                 pressed = null;
             }
-            if (current != null
-                    && !current.confirmed
-                    && message.answered() >= current.input
-                    && message.action() <= current.action) {
+            if (current != null && !current.confirmed && message.answered() == current.input) {
                 // The count goes on from the last one there was.
                 action = current.action - 1;
                 known.remove(current);

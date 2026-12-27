@@ -9,6 +9,7 @@ import io.github.virtuouz.slop.combat.api.Movesets;
 import io.github.virtuouz.slop.combat.api.Steering;
 import io.github.virtuouz.slop.combat.api.StepWay;
 import io.github.virtuouz.slop.combat.client.mixin.MultiPlayerGameModeAccessor;
+import io.github.virtuouz.slop.combat.client.move.OwnMove;
 import io.github.virtuouz.slop.combat.client.pose.PlayerPoses;
 import io.github.virtuouz.slop.combat.impl.AttackKey;
 import io.github.virtuouz.slop.combat.impl.SwingTimer;
@@ -291,6 +292,7 @@ final class ClientSwings {
             slot = player.getInventory().selected;
             held = item;
             lockedUntil = Math.max(lockedUntil, ticks + MoveKeys.left(player));
+            OwnMove.changed(Math.max(lockedUntil, timer.freeAt()) - ticks);
             moves.leave();
             timer.resetCombo();
             ClientSteps.stop();

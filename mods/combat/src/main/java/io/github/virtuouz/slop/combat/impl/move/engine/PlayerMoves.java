@@ -45,10 +45,10 @@ public final class PlayerMoves {
     private static final double EARLY = 1;
 
     /** So many ticks after a roll the next move still begins out of it. */
-    private static final int AFTER_ROLL = 10;
+    public static final int AFTER_ROLL = 10;
 
     /** The same for a perfect block. The guard has to go down first, so it is longer. */
-    private static final int AFTER_BLOCK = 15;
+    public static final int AFTER_BLOCK = 15;
 
     private static final double EPSILON = 1.0E-6;
     private static final double NEVER = -1.0E9;
