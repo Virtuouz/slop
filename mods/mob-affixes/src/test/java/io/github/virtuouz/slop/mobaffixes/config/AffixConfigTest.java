@@ -176,6 +176,41 @@ class AffixConfigTest {
         }
     }
 
+    /**
+     * Since version 17 the spider bosses are slower and hit harder. An owner's own number stays.
+     */
+    @Test
+    void anOlderFileGetsTheNewBlowsOfTheSpiders() throws IOException {
+        Map<String, Double> old =
+                Map.of(
+                        "slash_windup_seconds", 0.5,
+                        "slash_damage", 0.7,
+                        "web_pounce_damage", 10.0,
+                        "silk_spit_damage", 7.0,
+                        "silk_lash_damage", 7.0,
+                        "ambush_windup_seconds", 1.0,
+                        "ambush_drop_damage", 11.0);
+        String older =
+                """
+                {"config_version": %d, "keywords": {"silk_tyrant": {"values": {"%s": %s}}}}
+                """;
+        for (int version : new int[] {15, 16}) {
+            for (var entry : old.entrySet()) {
+                String name = entry.getKey();
+                double now = Keywords.SILK_TYRANT.values().get(name);
+                assertTrue(now > entry.getValue(), name);
+                var untouched = file(older.formatted(version, name, entry.getValue()));
+                assertTrue(untouched.load());
+                assertEquals(now, untouched.get().value(Keywords.SILK_TYRANT, name), name);
+
+                double own = entry.getValue() + 0.05;
+                var changed = file(older.formatted(version, name, own));
+                assertTrue(changed.load());
+                assertEquals(own, changed.get().value(Keywords.SILK_TYRANT, name), name);
+            }
+        }
+    }
+
     /** Since version 16. The new damage of its blows is made for the longer warnings. */
     @Test
     void anOlderFileGetsTheLongerWarningsOfTheGravelord() throws IOException {
