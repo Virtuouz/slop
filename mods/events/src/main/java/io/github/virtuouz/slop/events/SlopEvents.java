@@ -27,13 +27,19 @@ public final class SlopEvents implements ModInitializer {
 
     @Override
     public void onInitialize() {
-        CONFIG = ConfigFile.register("slop_events", EventSettings.CODEC, EventSettings.DEFAULTS);
+        CONFIG =
+                ConfigFile.register(
+                        "slop_events",
+                        EventSettings.CODEC,
+                        EventSettings.DEFAULTS,
+                        EventSettings.UPGRADE);
         Waves.register();
         ServerLifecycleEvents.SERVER_STARTED.register(EventBook::of);
         ServerLifecycleEvents.END_DATA_PACK_RELOAD.register((server, resources, success) -> {
             if (success) EventBook.of(server).reload();
         });
         ConfigReload.EVENT.register(source -> EventBook.of(source.getServer()).reload());
+        ServerTickEvents.START_SERVER_TICK.register(server -> EventBook.of(server).wakeSleepers());
         ServerTickEvents.END_SERVER_TICK.register(server -> EventBook.of(server).tick());
         ServerLifecycleEvents.SERVER_STOPPING.register(server -> EventBook.of(server).shutdown());
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> EventBook.forgetReports());

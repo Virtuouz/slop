@@ -227,7 +227,7 @@ public final class SceneRun {
                 && player.position().distanceTo(origin) <= scene.radius();
     }
 
-    private void tellWatchers() {
+    void tellWatchers() {
         List<ServerPlayer> present = level.players();
         watchers.removeIf(player -> {
             boolean left =

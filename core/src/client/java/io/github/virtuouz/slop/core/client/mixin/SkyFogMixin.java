@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.core.client.mixin;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import io.github.virtuouz.slop.core.client.sky.SceneSkies;
+import net.minecraft.client.Camera;
 import net.minecraft.client.renderer.FogRenderer;
 import net.minecraft.util.Mth;
 import org.spongepowered.asm.mixin.Mixin;
@@ -24,5 +25,22 @@ abstract class SkyFogMixin {
         fogGreen = Mth.lerp(frame.opacity(), fogGreen, (frame.fog() >> 8 & 255) / 255F);
         fogBlue = Mth.lerp(frame.opacity(), fogBlue, (frame.fog() & 255) / 255F);
         RenderSystem.clearColor(fogRed, fogGreen, fogBlue, 0);
+    }
+
+    @Inject(method = "setupFog", at = @At("TAIL"))
+    private static void slopCore$bank(
+            Camera camera,
+            FogRenderer.FogMode mode,
+            float distance,
+            boolean thick,
+            float partial,
+            CallbackInfo info) {
+        if (thick || mode != FogRenderer.FogMode.FOG_TERRAIN || SceneSkies.hidden(camera)) return;
+        var frame = SceneSkies.frame();
+        if (frame == null) return;
+        float start = RenderSystem.getShaderFogStart();
+        float end = RenderSystem.getShaderFogEnd();
+        RenderSystem.setShaderFogStart(Mth.lerp(frame.opacity(), start, Math.min(start, 26)));
+        RenderSystem.setShaderFogEnd(Mth.lerp(frame.opacity(), end, Math.min(end, 92)));
     }
 }

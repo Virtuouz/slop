@@ -33,7 +33,8 @@ public final class SceneSkies {
     }
 
     /** Fog and extra outdoor light are packed RGB. */
-    public record Frame(float opacity, int fog, int light, float stage, float time, float dawn) {}
+    public record Frame(
+            float opacity, int fog, int light, float stage, float time, float dawn, boolean soft) {}
 
     public static void offer(ResourceLocation id, Look look) {
         LOOKS.put(id, look);

@@ -23,6 +23,9 @@ record EventDefinition(
         @Nullable ResourceLocation trigger,
         @Nullable Director.Entry director,
         Requirements conditions,
+        @Nullable ResourceLocation sky,
+        boolean preventSleep,
+        boolean sunrise,
         int radius,
         int graceSeconds,
         List<Phase> phases,
@@ -34,6 +37,7 @@ record EventDefinition(
     record Phase(
             String name,
             int ticks,
+            int untilTime,
             boolean clear,
             boolean hasSwarm,
             @Nullable Condition until,
@@ -47,6 +51,8 @@ record EventDefinition(
                         "trigger",
                         "director",
                         "conditions",
+                        "sky",
+                        "prevent_sleep",
                         "radius",
                         "grace_seconds",
                         "phases",
@@ -73,6 +79,7 @@ record EventDefinition(
                 new Fields(
                         json.has("end") ? json.getAsJsonObject("end") : new JsonObject(),
                         "ticks",
+                        "sunrise",
                         "signal",
                         "success");
         boolean requireClear =
@@ -93,6 +100,9 @@ record EventDefinition(
                 f.optional("trigger"),
                 json.has("director") ? director(json.getAsJsonObject("director")) : null,
                 requirements,
+                f.optional("sky"),
+                f.flag("prevent_sleep"),
+                end.flag("sunrise"),
                 f.number("radius", 8, 1024, 48),
                 f.number("grace_seconds", 0, 3600, 10),
                 List.copyOf(phases),
@@ -117,7 +127,9 @@ record EventDefinition(
     }
 
     private static Phase readPhase(JsonObject json) {
-        var f = new Fields(json, "name", "ticks", "until", "scene", "title", "actions");
+        var f =
+                new Fields(
+                        json, "name", "ticks", "until_time", "until", "scene", "title", "actions");
         var steps = new ArrayList<SceneDefinition.Timed>();
         var scene = f.optional("scene");
         if (scene != null) {
@@ -158,6 +170,7 @@ record EventDefinition(
         return new Phase(
                 f.text("name"),
                 f.number("ticks", 1, 10000000, 0),
+                json.has("until_time") ? f.number("until_time", 0, 23999, -1) : -1,
                 clear,
                 swarm,
                 until,

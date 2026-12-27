@@ -68,7 +68,8 @@ import org.slf4j.LoggerFactory;
 /**
  * Opens a new flat world, spawns a miniboss, runs commands and takes pictures, then quits. Does
  * nothing unless started with {@code :testbed:runBossShots}. {@code -Pworld=<name>} opens that
- * folder of {@code run/shots/saves} instead, to see land that a server has made.
+ * folder of {@code run/shots/saves} instead (or use {@code reopen shots-<number>} in a script), to
+ * see land that a server has made.
  *
  * <p>{@code slop.shots} is a list of steps separated by semicolons, or {@code @} and the path of a
  * file with one, as a long list doesn't fit on a command line. Each is a tick and then a command or
@@ -94,6 +95,9 @@ import org.slf4j.LoggerFactory;
  * second player join the server, who stands still, and {@code helps <name> <ticks>} has them hold
  * the use key on the player. {@code shoots <name>} has them attack with a wand of Slop Magic.
  *
+ * <p>{@code daylight <from> <to> <ticks>} moves the Overworld clock between two times of day. Use
+ * it in a shots world with the daylight cycle off.
+ *
  * <p>{@code biome <id> [name]} takes the pictures of {@link BiomeShots}. Use {@code biome_client
  * off} or {@code biome_client on} before the step to compare the same land. A script with it opens
  * a new world of the usual kind instead of a flat one. {@code packs <id,id>} switches data packs on
@@ -115,6 +119,10 @@ public final class BossShots implements ClientModInitializer {
     private String helper = "";
     private int helps;
     private boolean opened;
+    private int dayStart;
+    private int dayEnd;
+    private int daySince;
+    private int dayTicks;
     private String measuring;
     private int measureUntil;
     private long lastFrame;
@@ -181,6 +189,12 @@ public final class BossShots implements ClientModInitializer {
         if (step != null) {
             step.lines().forEach(line -> run(game, server, line));
         }
+        // Vanilla sends daylight once a second. Keep a time lapse smooth between those packets.
+        if (dayTicks > 0 && tick - daySince <= dayTicks) {
+            long day = dayStart + (long) (dayEnd - dayStart) * (tick - daySince) / dayTicks;
+            game.level.setDayTime(-day);
+            server.execute(() -> server.overworld().setDayTime(day));
+        }
         if (measuring != null && tick >= measureUntil) {
             report();
         }
@@ -216,7 +230,7 @@ public final class BossShots implements ClientModInitializer {
     }
 
     private void run(Minecraft game, MinecraftServer server, String line) {
-        if (line.startsWith("packs ")) {
+        if (line.startsWith("packs ") || line.startsWith("reopen ")) {
             return; // read before the world is made
         }
         if (Film.run(game, line)
@@ -225,7 +239,13 @@ public final class BossShots implements ClientModInitializer {
                 || BiomeShots.run(game, server, line)) {
             return;
         }
-        if (line.startsWith("measure ")) {
+        if (line.startsWith("daylight ")) {
+            String[] span = line.split(" ");
+            dayStart = Integer.parseInt(span[1]);
+            dayEnd = Integer.parseInt(span[2]);
+            dayTicks = Integer.parseInt(span[3]);
+            daySince = tick;
+        } else if (line.startsWith("measure ")) {
             String[] parts = line.split(" ");
             measuring = parts[1];
             measureUntil = tick + Integer.parseInt(parts[2]);
@@ -579,6 +599,12 @@ public final class BossShots implements ClientModInitializer {
 
     private void open(Minecraft game) {
         String saved = System.getProperty("slop.shots.world", "");
+        if (saved.isEmpty())
+            saved =
+                    asked("reopen").stream()
+                            .filter(name -> name.matches("shots-[0-9]+"))
+                            .findFirst()
+                            .orElse("");
         if (!saved.isEmpty()) {
             game.createWorldOpenFlows().openWorld(saved, game::stop);
             return;

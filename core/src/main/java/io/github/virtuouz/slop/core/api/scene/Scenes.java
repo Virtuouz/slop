@@ -177,6 +177,8 @@ public final class Scenes {
         SceneStorage.of(level).add(run);
         // After a jump, the next world tick advances before showing the scene.
         if (clock > 0) run.jump(clock - 1);
+        // Replace the previous phase's sky in the same tick.
+        if (steps.stream().anyMatch(t -> t.step() instanceof SkyStep)) run.tellWatchers();
         return run;
     }
 

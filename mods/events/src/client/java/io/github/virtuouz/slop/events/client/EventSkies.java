@@ -22,7 +22,7 @@ public final class EventSkies implements ClientModInitializer {
     enum Moon implements SceneSkies.Look {
         WOUND("wound", 0xb03c48, 0x320d26, 0x93524b),
         SLEEPER("sleeper", 0xcd6340, 0x361629, 0x9c664c),
-        RING("ring", 0x903252, 0x24132f, 0x914960);
+        RING("ring", 0x903252, 0x180f2d, 0x914960);
 
         final String name;
         final int horizon;
@@ -51,8 +51,9 @@ public final class EventSkies implements ClientModInitializer {
                     blend(horizon, 0xffaf71, dawn),
                     blend(0, light, strength),
                     stage,
-                    soft ? -time : time,
-                    dawn);
+                    time,
+                    dawn,
+                    soft);
         }
 
         @Override

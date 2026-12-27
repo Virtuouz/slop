@@ -21,8 +21,10 @@ import org.joml.Matrix4f;
 final class Firmament {
     private static final ResourceLocation SCAR = texture("scar");
     private static final ResourceLocation CUT = texture("cut");
+    private static final ResourceLocation DROP = texture("drop");
     private static final ResourceLocation RAIN = texture("rain");
     private static final ResourceLocation NEAR = texture("near");
+    private static final ResourceLocation ECHO = texture("echo");
     private static final ResourceLocation RING = texture("ring");
     private static final ResourceLocation MIST = texture("mist");
     private static final ResourceLocation STARS = texture("stars");
@@ -40,7 +42,7 @@ final class Firmament {
     Firmament(WorldRenderContext context, Frame frame) {
         view = new Matrix4f(context.positionMatrix()).scale(32);
         this.frame = frame;
-        time = Math.abs(frame.time());
+        time = frame.time();
         power = frame.stage();
         dawn = frame.dawn();
     }
@@ -109,16 +111,39 @@ final class Firmament {
                 panel(
                         face,
                         RAIN,
-                        size * (.21F + .53F * tear),
+                        size * (.17F + .43F * tear),
                         size * tear * 1.3F,
                         -size * (.72F + tear * 1.3F),
                         Math.min(1, 3 * tear));
+                if (tear > .15F) {
+                    // Separate trails disappear into the cloud bank at different depths.
+                    for (int i = 0; i < 6; i++) {
+                        float fall = (time / 160 + i * .381966F) % 1;
+                        float distance = .88F + tear * fall * 1.75F;
+                        var stream =
+                                new Matrix4f(face)
+                                        .translate(0, 0, size * tear * (i - 2.5F) * .089F);
+                        panel(
+                                stream,
+                                DROP,
+                                .032F * size,
+                                .21F * size,
+                                -size * distance,
+                                tear * Mth.sin(fall * Mth.PI));
+                    }
+                }
                 panel(face, CUT, size * (.04F + .41F * tear), size * (.65F + .36F * tear), 0, 1);
             }
             case SLEEPER -> panel(face.rotateX(.18F - .105F * power), NEAR, side, side, 0, 1);
             case RING -> {
-                float pulse = frame.time() < 0 ? 0 : beat(time);
+                float pulse = frame.soft() ? 0 : beat(time);
                 float radius = side * (1 + .035F * pulse);
+                for (int wave = 0; wave < 3; wave++) {
+                    float strength = smooth(power - wave) * (1 - dawn);
+                    float extent = side * (1.14F + .15F * wave + .05F * pulse);
+                    var echo = new Matrix4f(face).rotateX(wave * 1.8F - time * Mth.TWO_PI / 3000);
+                    panel(echo, ECHO, extent, extent, 0, strength);
+                }
                 panel(face.rotateX(time * Mth.TWO_PI / 2400), RING, radius, radius, 0, 1);
             }
         }

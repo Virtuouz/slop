@@ -186,6 +186,19 @@ final class EventBook extends SavedData {
             }
     }
 
+    void wakeSleepers() {
+        for (var run : running.values()) {
+            if (!run.event.preventSleep()) continue;
+            for (var player : run.level.players()) {
+                if (!player.isSleeping()) continue;
+                player.stopSleepInBed(true, true);
+                player.displayClientMessage(
+                        Component.literal("You cannot sleep through " + run.event.id() + "."),
+                        true);
+            }
+        }
+    }
+
     void tick() {
         if (stopping || !server.tickRateManager().runsNormally()) return;
         director.tick();
@@ -219,6 +232,13 @@ final class EventBook extends SavedData {
     }
 
     private void finish(EventRun run, EventRun.Result result) {
+        if (result == EventRun.Result.SUNRISE) {
+            for (var player : run.watching)
+                player.sendSystemMessage(
+                        Component.literal("The sun rises. The attackers withdraw."));
+            stop(run, false);
+            return;
+        }
         var failure = run.waves.failure();
         if (result != EventRun.Result.EMPTY && failure != null) {
             var id = run.event.id();

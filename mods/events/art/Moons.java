@@ -94,13 +94,14 @@ class Moons {
         for(double[] drop:drops){
             double length=drop[1];
             if(y>length)continue;
-            double dx=x-drop[0]-.008*sin(y*14+drop[0]*33);
+            double spread=.25+.75*curve(y*7);
+            double dx=x-drop[0]*spread-.009*sin(y*14+drop[0]*33)-.04*(1-spread);
             double d=abs(dx)/(drop[2]*(1-.8*y/length));
             t+=exp(-d)*curve((length-y)*40)*(.64+.36*noise(drop[0]*240,y*17));
         }
-        return ink(t*2,240+t*35,6+t*114,31+t*42);
+        return ink(t*1.65*curve(y*15),240+t*35,6+t*114,31+t*42);
     }
-    static final double[][] drops=new double[32][3];
+    static final double[][] drops=new double[23][3];
 
     static int eclipse(double x,double y){
         double a=atan2(y,x),r=hypot(x,y),n=rock(x*9,y*9);
@@ -115,11 +116,24 @@ class Moons {
 
     public static void main(String[] args)throws IOException{
         for(var c:craters){c[0]=random.nextDouble()*1.6-.8;c[1]=random.nextDouble()*1.6-.8;c[2]=.009+.07*pow(random.nextDouble(),3);}
-        for(var d:drops){d[0]=(random.nextDouble()-.5)*.74;d[1]=random.nextDouble()*.76+.24;d[2]=.003+.023*random.nextDouble();}
+        for(var d:drops){d[0]=(random.nextDouble()-.5)*.74;d[1]=random.nextDouble()*.76+.24;d[2]=.003+.014*random.nextDouble();}
         paint("scar",384,384,(x,y)->moon(3.4*x-1.7,3.4*y-1.7,false));
         paint("near",512,512,(x,y)->moon(3.4*x-1.7,3.4*y-1.7,true));
         paint("cut",128,256,(x,y)->cut(x*2-1,y*2-1));
+        paint("drop",16,64,(x,y)->{
+            double d=hypot((x-.5)*6,(y-.73)*4);
+            return ink(exp(-d*d)+.56*exp(-abs(x-.5)*15)*curve(y*3)*curve((1-y)*5),255,178-d*96,84);
+        });
         paint("rain",128,256,(x,y)->rain(x-.5,y));
+        paint("echo",384,384,(x,y)->{
+            double u=x*3.4-1.7,v=y*3.4-1.7;
+            double d=hypot(u,v)-1,a=atan2(v,u);
+            double n=rock(u*7,v*7);
+            double veil=curve(1.1*sin(3*a)+n+.18);
+            double thread=exp(-abs(d+.018*n)*102);
+            double sparks=curve((rock(u*32,v*32)-.29)*7)*exp(-abs(d)*13);
+            return ink(veil*(thread+sparks),255,70+82*sparks,57);
+        });
         paint("ring",448,448,(x,y)->eclipse(x*3.4-1.7,y*3.4-1.7));
         paint("mist",1024,192,(x,y)->{
             double v=y*9;

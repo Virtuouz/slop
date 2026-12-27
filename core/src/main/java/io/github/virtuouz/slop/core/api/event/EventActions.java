@@ -5,6 +5,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -22,6 +23,21 @@ public final class EventActions {
     private static final Map<ResourceLocation, EntityType<? extends Mob>> MOBS = new HashMap<>();
 
     private EventActions() {}
+
+    private static final Map<ResourceLocation, Predicate<Mob>> LEADERS = new HashMap<>();
+
+    /**
+     * Promote one event mob before placement. Decline without changing it for the vanilla fallback.
+     */
+    public static void offerLeader(ResourceLocation id, Predicate<Mob> promote) {
+        if (LEADERS.putIfAbsent(id, promote) != null)
+            throw new IllegalArgumentException("Duplicate leader " + id);
+    }
+
+    public static boolean promote(ResourceLocation id, Mob mob) {
+        var promote = LEADERS.get(id);
+        return promote != null && promote.test(mob);
+    }
 
     /**
      * Offer an event-safe type after its registration. It must be safe to discard, with no block
