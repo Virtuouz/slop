@@ -117,7 +117,7 @@ def part(purpose, w, l, up=0, down=0, **more):
             "floors": {"up": r(up), "down": r(down)}, **more}
 
 
-write("parts", "castle", {
+CASTLE = {
     "storey": 6,
     "yard": {"room": id("courtyard"), "margin": 4},
     "wall": {"walk": id("wall_walk"), "storey": 1, "thick": 5},
@@ -137,7 +137,10 @@ write("parts", "castle", {
     "rules": [{"rooms": [id("throne_room")], "requires": [{"top_floor": True}, {"after": [id("courtyard")]}]},
               {"rooms": [id("cells")], "requires": [{"lowest_floor": True}]}],
     "entrance": "gate", "goal": "crown",
-})
+}
+write("parts", "castle", CASTLE)
+# In solid rock everything has to be cut out.
+write("parts", "castle_in_the_rock", {**CASTLE, "land": {"most_moved": 900000}})
 
 
 # Something quite different of the same parts: houses on a slope behind a palisade.
@@ -177,7 +180,7 @@ def poi(name, kind, wide=113, long=121, height=(44, 60), parts="castle", **more)
 poi("castle", "slop_poi:below_ceiling")
 poi("castle_on_a_hill", "slop_poi:surface")
 poi("castle_in_the_void", "slop_poi:floating_island")
-poi("castle_in_the_rock", "slop_poi:underground")
+poi("castle_in_the_rock", "slop_poi:underground", parts="castle_in_the_rock", settings={"shaft": True})
 poi("village", "slop_poi:surface", 81, 81, (20, 40), "village")
 
 

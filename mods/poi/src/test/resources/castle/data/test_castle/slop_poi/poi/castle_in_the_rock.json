@@ -11,9 +11,12 @@
   }
  ],
  "site": {
-  "kind": "slop_poi:underground"
+  "kind": "slop_poi:underground",
+  "settings": {
+   "shaft": true
+  }
  },
- "parts": "test_castle:castle",
+ "parts": "test_castle:castle_in_the_rock",
  "max_mobs": 60,
  "size": {
   "width": {

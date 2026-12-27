@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.poi.site;
 
+import io.github.virtuouz.slop.poi.planner.Recipe;
 import io.github.virtuouz.slop.poi.planner.Site;
 import io.github.virtuouz.slop.poi.planner.data.Parts;
 import io.github.virtuouz.slop.poi.planner.data.Poi;
@@ -37,7 +38,7 @@ final class LargeSite {
     /** Fewest blocks between two columns. */
     private static final int STEP = 12;
 
-    /** Under the sky a column takes many times as long as in the Nether, so there are fewer. */
+    /** In the Overworld a column takes many times as long as in the Nether, so there are fewer. */
     private static final int ACROSS = 7;
 
     /** Offsets of the positions from the middle of the chunk. The game builds only so far out. */
@@ -100,7 +101,8 @@ final class LargeSite {
         width = poi.size().width().max();
         length = poi.size().length().max();
         rim = parts.land().rim();
-        step = closed ? STEP : Math.max(STEP, Math.max(width, length) / ACROSS);
+        boolean cheap = poi.site().kind().equals("slop_poi:below_ceiling");
+        step = cheap ? STEP : Math.max(STEP, Math.max(width, length) / ACROSS);
         int roof = terrain.maxY();
         if (closed) {
             // Under the bedrock of a ceiling, or the land above.
@@ -150,6 +152,38 @@ final class LargeSite {
         }
     }
 
+    /**
+     * The land around a place that is put where someone wants it, without judging the position.
+     *
+     * @param request for the chunk in the middle of the site
+     * @param origin the site's corner with the lowest x and z, at the floor's block
+     */
+    static Relief around(Request request, Recipe recipe, Site site, BlockPos origin) {
+        BlockPos middle = origin.offset(site.width() / 2, 0, site.length() / 2);
+        Terrain terrain =
+                new Terrain(
+                        request.generator(),
+                        request.heights(),
+                        request.random(),
+                        SiteFinder.MOST_COLUMNS);
+        boolean closed =
+                terrain.column(middle.getX(), middle.getZ()).ground()
+                        > origin.getY() + site.height();
+        LargeSite large =
+                new LargeSite(
+                        request, recipe.poi(), recipe.assembly().orElseThrow().file(), closed, terrain);
+        Spot spot =
+                new Spot(
+                        origin.getX(),
+                        origin.getZ(),
+                        site.width(),
+                        site.length(),
+                        origin.getY(),
+                        0,
+                        site.entrance());
+        return large.relief(spot, middle);
+    }
+
     private Spot best(List<String> refused, Random random) {
         if (lowest > highest) {
             refused.add("the world is too low for it");
@@ -185,12 +219,12 @@ final class LargeSite {
     private boolean free(Spot spot, List<String> refused) {
         BoundingBox box =
                 new BoundingBox(
-                        spot.x() - 2,
+                        spot.x() - rim,
                         spot.floor() - parts.depth() - 2,
-                        spot.z() - 2,
-                        spot.x() + spot.width() + 1,
-                        spot.floor() + poi.size().height().min(),
-                        spot.z() + spot.length() + 1);
+                        spot.z() - rim,
+                        spot.x() + spot.width() + rim - 1,
+                        spot.floor() + poi.size().height().min() + parts.land().headroom(),
+                        spot.z() + spot.length() + rim - 1);
         if (request.taken().test(box)) {
             refused.add("another structure stands there");
             return false;
@@ -204,6 +238,10 @@ final class LargeSite {
         int half = Math.max(width, length) / 2;
         if (Math.max(Math.abs(atX - middleX), Math.abs(atZ - middleZ)) + half + rim + 8 > REACH) {
             refused.add("it would reach further than the game builds");
+            return null;
+        }
+        if (!closed && inWater(atX, atZ, half)) {
+            refused.add("too much water");
             return null;
         }
         long least = Long.MAX_VALUE;
@@ -261,6 +299,22 @@ final class LargeSite {
             levels.add(Math.max(lowest, Math.min(highest, y)));
         }
         return levels.stream().distinct().toList();
+    }
+
+    /** Whether more than a third of it would stand in water. */
+    private boolean inWater(int atX, int atZ, int half) {
+        int all = 0;
+        int wet = 0;
+        for (int x = first(atX - half, middleX); x <= atX + half; x += step) {
+            for (int z = first(atZ - half, middleZ); z <= atZ + half; z += step) {
+                Terrain.Column column = terrain.column(x, z);
+                all++;
+                if (column.at(column.ground()) == Terrain.Cell.WATER) {
+                    wet++;
+                }
+            }
+        }
+        return 3 * wet > all;
     }
 
     /** The first column of the common grid at or after a position. */
@@ -385,7 +439,9 @@ final class LargeSite {
             int[] heights = new int[spot.width() * spot.length()];
             for (int i = 0; i < heights.length; i++) {
                 double y = relief.groundAt(i % spot.width(), i / spot.width()) - 1;
-                heights[i] = (int) Math.round(Math.max(-FILLED, Math.min(FILLED, y)));
+                // Never lower than the shore.
+                int low = Math.max(-FILLED, terrain.seaLevel() + 1 - floor);
+                heights[i] = (int) Math.round(Math.max(low, Math.min(FILLED, y)));
             }
             // The gate's own floor is the place's height 0.
             int gate = beforeGate(spot, heights);

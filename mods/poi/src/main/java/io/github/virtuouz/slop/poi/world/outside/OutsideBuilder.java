@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.poi.world.outside;
 
 import io.github.virtuouz.slop.poi.planner.data.Style;
 import io.github.virtuouz.slop.poi.planner.plan.Grounds;
+import io.github.virtuouz.slop.poi.planner.plan.Box;
 import io.github.virtuouz.slop.poi.site.Relief;
 import io.github.virtuouz.slop.poi.world.Builder;
 import io.github.virtuouz.slop.poi.world.Canvas;
@@ -87,6 +88,18 @@ public final class OutsideBuilder implements Builder {
             return boxes;
         }
         BlockPos origin = saved.origin();
+        if (setting.relief().isPresent() && saved.plan().grounds().isPresent()) {
+            Relief relief = setting.relief().get();
+            Box area = saved.plan().grounds().get().area();
+            int out = Shaping.reach(relief);
+            boxes.add(
+                    BoundingBox.fromCorners(
+                            origin.offset(-out, area.from().y() - 8, -out),
+                            origin.offset(
+                                    area.width() - 1 + out,
+                                    area.from().y() + area.height() + relief.headroom(),
+                                    area.length() - 1 + out)));
+        }
         if (!setting.path().isEmpty()) {
             int low = way.y();
             int high = way.y();

@@ -113,6 +113,11 @@ public final class SiteFinder {
         }
     }
 
+    /** The land around a place of parts that is put at a position without a search. */
+    public static Relief around(Request request, Recipe recipe, Site site, BlockPos origin) {
+        return LargeSite.around(request, recipe, site, origin);
+    }
+
     /**
      * @param site what the planner gets
      * @param origin the site's corner with the lowest x and z, at the entrance's floor

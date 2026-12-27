@@ -76,12 +76,14 @@ final class Shaping {
         double land = relief.groundAt(x, z) - 1;
         if (d > wide) {
             if (d <= wide + SEALED) {
-                seal(x, z, base - SEALED, base + vault(inX, inZ, base) + SEALED);
+                int over = base + vault(inX, inZ, base) + SEALED;
+                // Under the sky only what is cut into can leak. A lake beside it stays open.
+                seal(x, z, base - SEALED, relief.closed() ? over : Math.min(over, (int) land));
             }
             return;
         }
         int floor = d == 0 ? base : outside(x, z, d, wide, base, land);
-        fill(x, z, inX, inZ, d, floor, land);
+        fill(x, z, inX, inZ, d / wide, floor, land);
         if (relief.closed()) {
             double share = Math.sqrt(1 - d * d / (wide * wide));
             int top =
@@ -117,6 +119,10 @@ final class Shaping {
     private int outside(int x, int z, double d, double wide, int base, double land) {
         double rough = (noise(x, z, 5, 2) - 0.5) * Math.min(5, d);
         double slope = d <= 2 ? 0.3 * d : 0.7 * d + rough;
+        if (land < base - slope - 2 * FILLED) {
+            // It ends as a ledge.
+            return (int) Math.round(base - 0.3 * d - Math.abs(rough));
+        }
         // Near its end the slope turns steeper, up to a wall or down over an edge.
         double steep = Math.max(0, d - 0.7 * wide) * 2.2;
         double low = base - slope - steep;
@@ -125,7 +131,7 @@ final class Shaping {
     }
 
     /** From the ground down to what lies there, or a rough underside over a deep drop. */
-    private void fill(int x, int z, int inX, int inZ, double d, int floor, double land) {
+    private void fill(int x, int z, int inX, int inZ, double out, int floor, double land) {
         int bottom;
         if (land >= floor - FILLED) {
             bottom = (int) Math.floor(Math.min(land, floor)) - 3;
@@ -135,8 +141,13 @@ final class Shaping {
                             Math.min(inX, area.width() - 1 - inX),
                             Math.min(inZ, area.length() - 1 - inZ));
             double thick =
-                    5 + Math.min(in, 30) * 0.5 + noise(x, z, 6, 3) * 5 - Math.min(4, d * 0.4);
-            boolean pillar = land > Relief.NOTHING / 2.0 && noise(x, z, 13, 4) > 0.7;
+                    (7 + Math.min(in, 30) * 0.5) * (1 - 1.25 * out * out)
+                            + noise(x, z, 6, 3) * 5
+                            - 2 * out;
+            if (thick < 1) {
+                return;
+            }
+            boolean pillar = out == 0 && land > Relief.NOTHING / 2.0 && noise(x, z, 13, 4) > 0.7;
             bottom = pillar ? (int) land - 3 : floor - (int) Math.round(thick);
         }
         for (Grounds.Part part : grounds.parts()) {

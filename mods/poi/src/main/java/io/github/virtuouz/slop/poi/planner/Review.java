@@ -33,6 +33,11 @@ public final class Review {
         return seed;
     }
 
+    /** The most blocks of either side that a place of this recipe can use. */
+    public static int widest(Recipe recipe) {
+        return recipe.assembly().isPresent() ? ComposeStep.MOST_WIDE : WIDEST;
+    }
+
     /**
      * @param mostHeight the free height there is, which may be less than the place wants
      */
@@ -41,7 +46,7 @@ public final class Review {
         // Scrambled, because the first numbers of seeds next to each other are much alike.
         Random random = new Random(seed * 0x9E3779B97F4A7C15L ^ 0x5851F42D4C957F2DL);
         boolean parts = recipe.assembly().isPresent();
-        int widest = parts ? ComposeStep.MOST_WIDE : WIDEST;
+        int widest = widest(recipe);
         int width = between(random, size.width(), widest);
         int length = between(random, size.length(), widest);
         Facing front = facing(seed);
