@@ -31,9 +31,9 @@ export function starMoves(m){
   return clip(L,[{t:0,...more.pose}],{loop:'loop',steps:[.02,+(L/2).toFixed(3)],own:(t,c)=>{let dip=0,roll=0,hips=0;
    for(const[k,o]of[['footL',0],['footR',.5]]){const u=((t/L-o)%1+1)%1,s=k=='footR'?1:-1,w=(u-share)/(1-share),up=u>=share,arc=up?Math.sin(Math.PI*w):0,z=up?half-2*half*ease(w):-half+2*half*u/share;
     if(u<.34)dip+=Math.sin(u/.34*Math.PI);roll+=up?-s*arc:0;hips+=s*z;c[k]=[s*arc*1.5,arc*lift,z,up?46*Math.sin(Math.PI*Math.min(1,w*1.2))*(1-w):28*ease((u/share-.72)/.28)*0]}
-   const p=2*Math.PI*t/L,lean=run?-24:-10;c.hip=add(c.hip,[-roll*3.4,-drop-dip*2.6,run?-4:0]);c.hipR=add(c.hipR,[run?-6:-2,hips*.15,roll*2.4]);
-   c.chest=add(c.chest,[lean+dip*3.4,-hips*.24,-roll*4]);c.neck=add(c.neck,[(run?24:9)-dip*6,-hips*-.08,roll*6]);
-   if(!more.hands)for(const[k,s,W]of[['handR',1,R0],['handL',-1,L0]]){const v=Math.cos(p-1+(s<0?Math.PI:0));c[k]=[W[0]+s*(3+2*Math.sin(p)),W[1]+(run?-3:0)+4*(1-Math.sin(p*2-.8))*.5,W[2]+(run?6:0)+v*(run?26:19)-(run?14:6)];c['wrist'+k.at(-1)]=[14*Math.sin(p-1.9+(s<0?Math.PI:0)),0,0]}
+   const p=2*Math.PI*t/L,lean=run?-24:-10;c.hip=add(c.hip,[-roll*5.6,-drop-dip*4.8,run?-4:0]);c.hipR=add(c.hipR,[run?-6:-2,hips*.25,roll*4.4]);
+   c.chest=add(c.chest,[lean-dip*6,-hips*.42,-roll*7.5]);c.neck=add(c.neck,[(run?24:9)+dip*9,hips*.14,roll*10]);
+   if(!more.hands)for(const[k,s,W]of[['handR',1,R0],['handL',-1,L0]]){const v=Math.cos(p-1+(s<0?Math.PI:0));c[k]=[W[0]+s*(3+2*Math.sin(p)),W[1]+(run?-3:0)+(s<0?5:0)+4*(1-Math.sin(p*2-.8))*.5,W[2]+(run?6:0)+v*(run?32:29)-(run?14:6)];c['wrist'+k.at(-1)]=[14*Math.sin(p-1.9+(s<0?Math.PI:0)),0,0]}
    more.own?.(t/L,c)}})};
  A.walk=gait('walk');A.run=gait('run');
 

@@ -31,6 +31,9 @@ final class BossAnimations implements GeoReplacedEntity {
     private static final RawAnimation DEATH = RawAnimation.begin().thenPlayAndHold("death");
     private static final float ENRAGED_SPEED = 1.6F;
     private static final int BLEND_TICKS = 2;
+    // Blocks a tick: less is standing, and more is a step through the world.
+    private static final double STANDS = 0.02;
+    private static final double STEPS = 1.5;
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
     private final EntityType<?> type;
@@ -231,7 +234,7 @@ final class BossAnimations implements GeoReplacedEntity {
             return state.setAndContinue(HURT);
         }
         if (looping) {
-            if (state.isMoving() && loop.equals("unburdened_walk")) {
+            if (look.speeds().containsKey(loop) && moves(state, entity)) {
                 body.follow(state, look, loop, entity);
             }
             // A spent creeper breathes in place until its feet have ground to cover.
@@ -247,7 +250,7 @@ final class BossAnimations implements GeoReplacedEntity {
             return state.setAndContinue(
                     loops.computeIfAbsent(loop, name -> RawAnimation.begin().thenLoop(name)));
         }
-        RawAnimation doing = MobStates.doing(entity, state.isMoving(), this, look, model);
+        RawAnimation doing = MobStates.doing(entity, moves(state, entity), this, look, model);
         if (doing != null) {
             if (entity != null && MobStates.is(entity, "climbing")) {
                 body.follow(state, look, "climb", entity);
@@ -257,12 +260,24 @@ final class BossAnimations implements GeoReplacedEntity {
         if (pose != null && pose.enraged()) {
             state.setControllerSpeed(ENRAGED_SPEED);
         }
-        if (!state.isMoving() || entity == null) {
+        if (entity == null || !moves(state, entity)) {
             return state.setAndContinue(IDLE);
         }
         boolean run = model.has(this, "run") && MobStates.is(entity, "angry");
         body.follow(state, look, run ? "run" : "walk", entity);
         return state.setAndContinue(run ? RUN : WALK);
+    }
+
+    /**
+     * Whether it goes anywhere. GeckoLib asks its velocity, which ends some ticks before the game
+     * has brought the body to where it stopped, and it would glide there.
+     */
+    private static boolean moves(AnimationState<BossAnimations> state, Entity entity) {
+        if (state.isMoving() || entity == null || entity.isPassenger()) {
+            return state.isMoving();
+        }
+        double way = Math.hypot(entity.getX() - entity.xOld, entity.getZ() - entity.zOld);
+        return way > STANDS && way < STEPS;
     }
 
     /** A move while enraged or sightless can have an animation of its own. */

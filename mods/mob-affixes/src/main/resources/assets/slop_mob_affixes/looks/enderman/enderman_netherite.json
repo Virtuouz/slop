@@ -16,7 +16,8 @@
   },
   "speeds": {
     "walk": 4.5,
-    "run": 8.75
+    "run": 8.75,
+    "sightless_walk": 4.5
   },
   "tracking": {
     "bone": "look",

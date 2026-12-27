@@ -1,10 +1,12 @@
 package io.github.virtuouz.slop.mobaffixes.mob;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Function;
 import java.util.function.Predicate;
 
 /** The names of tier looks, such as {@code creeper_iron}. See {@code art/TIERS.md}. */
@@ -46,6 +48,23 @@ public final class LookNames {
             chain.add(mob(look) + "_" + Tier.values()[at].getSerializedName());
         }
         return chain;
+    }
+
+    /**
+     * What a look says together with what the lower ones say. Where both say something, the higher
+     * one counts.
+     *
+     * @param said what one look says by itself, or null for nothing
+     */
+    public static <V> Map<String, V> merged(String look, Function<String, Map<String, V>> said) {
+        Map<String, V> all = new HashMap<>();
+        for (String below : chain(look).reversed()) {
+            Map<String, V> its = said.apply(below);
+            if (its != null) {
+                all.putAll(its);
+            }
+        }
+        return all;
     }
 
     /** The highest look that exists, at most the one asked for. */

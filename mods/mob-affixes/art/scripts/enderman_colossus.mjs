@@ -7,7 +7,7 @@ import{body,ease,swell,add}from'./enderman_body.mjs';
 export const strikes={swipe:.85,sightless_swipe:.85,veil:1.5,void_pull:1.5,void_gaze:1.5,rift_orbs:1,rift_orbs_enraged:1,enrage:1,eye_seals:.6,eye_opens:1.1,spawn:2.4};
 const FLAT=[0,0,-1,0,-1,0],RAKE=[0,-.25,-1,-1,0,-.1];
 /** One gait: speed in pixels a second, half the stride, how long each foot stands, the crouch, and who follows whom. */
-export const GAITS={walk:{speed:72,half:26,share:.62,drop:7,lift:11,limbs:[['footL',0],['handL',.25],['footR',.5],['handR',.75]]},
+export const GAITS={walk:{speed:72,half:26,share:.62,drop:8,lift:11,limbs:[['footL',0],['handL',.25],['footR',.5],['handR',.75]]},
  run:{speed:140,half:32,share:.48,drop:9,lift:13,limbs:[['footL',0],['handL',.18],['footR',.5],['handR',.68]]}};
 
 const STILL=['swipe','veil','void_pull','void_gaze','rift_orbs','rift_orbs_enraged','enrage','hurt'];
@@ -33,10 +33,10 @@ export function colossusMoves(m){
    for(const[k,o]of limbs){const u=((t/L-o)%1+1)%1,s=k.endsWith('R')?1:-1,hand=k.startsWith('hand');
     if(u<.2)dip+=Math.sin(u/.2*Math.PI)*(hand?.8:1);const w=(u-share)/(1-share),up=u>=share,arc=up?Math.sin(Math.PI*w):0;roll+=up?-s*arc*(hand?1:.8):0;
     const z=up?half-2*half*ease(w):-half+2*half*u/share;
-    if(hand){twist+=s*z;c[k]=[(s>0?R0[0]:L0[0])+s*arc*5,5+arc*lift,(s>0?R0[2]:L0[2])+z];c['palm'+k.at(-1)]=[0,-1.1*arc,-1+.3*arc,0,-1,.9*arc];c['claws'+k.at(-1)]=[-30*arc]}
+    if(hand){twist+=s*z;c[k]=[(s>0?R0[0]:L0[0])+s*arc*5,5+arc*(lift+14),(s>0?R0[2]:L0[2])+z];c['palm'+k.at(-1)]=[0,-.7*arc,-1+.2*arc,0,-1,.6*arc];c['claws'+k.at(-1)]=[-30*arc]}
     else{hips+=s*z;c[k]=[s*arc*1.5,arc*lift*.8,z,up?34*Math.sin(Math.PI*Math.min(1,w*1.25))*(1-w):Math.max(0,(u/share-.8)/.2)*0]}}
-   const run=kind=='run'?1.35:1;c.hip=add(c.hip,[-roll*2.6,-drop-dip*3.2*run,-3*dip]);c.hipR=add(c.hipR,[-dip*2,hips*.16,roll*3]);
-   c.chest=add(c.chest,[dip*3-(kind=='run'?5:0),-hips*.1+twist*.17,-roll*4.5]);c.neck=add(c.neck,[-dip*7+(kind=='run'?22:4),-twist*.12,roll*5]);more.own?.(t/L,c)}});return c};
+   const run=kind=='run'?1.35:1;c.hip=add(c.hip,[-roll*4.4,-drop-dip*5.2*run,-3*dip]);c.hipR=add(c.hipR,[-dip*3,hips*.24,roll*5]);
+   c.chest=add(c.chest,[dip*6-(kind=='run'?5:0),-hips*.16+twist*.26,-roll*8]);c.neck=add(c.neck,[-dip*11+(kind=='run'?22:4),-twist*.2,roll*8]);more.own?.(t/L,c)}});return c};
  A.walk=gait('walk');A.run=gait('run');
 
  // The weight goes onto the left hand, the right one rises far behind the shoulder, and the whole front falls after it.
