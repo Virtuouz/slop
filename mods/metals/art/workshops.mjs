@@ -20,7 +20,7 @@ const courses = (tall, wide, seed) => new Pic(null, { wrap: true }).each((x, y) 
     if (j === 0) return at === wide - 2 ? '2' : n === 1 ? '4' : '3';
     return at === 0 ? '3' : j === tall - 2 && n === 2 ? '1' : (x * 5 + y * 11 + n) % 9 === 0 ? '1' : n === 3 ? '1' : '2';
 });
-const steelSide = () => new Pic().each((x, y) => { const v = (y + Math.round(1.3 * Math.sin(x * 0.7))) % 4; return y % 8 === 0 ? '4' : v === 0 ? '3' : v === 2 ? '1' : '2'; });
+const steelSide = () => new Pic().each((x, y) => { const v = (y + Math.round(1.2 * Math.sin(x * 0.4))) % 4; return y % 8 === 0 ? '4' : v === 0 ? '3' : v === 2 ? '1' : '2'; });
 /** A face that ten thousand blows have polished in the middle, with their marks. */
 const worn = () => new Pic().each((x, y) => { const d = Math.hypot((x - 7.5) / 1.3, y - 7.5); return (x * 7 + y * 13) % 23 === 0 ? '1' : d < 3.2 ? '4' : d < 6.4 ? '3' : '2'; });
 const slabs = () => new Pic().each((x, y) => (y % 8 === 7 ? '0' : y % 8 === 0 ? '4' : (y < 8 ? x === 5 : x === 11) ? '0' : (y < 8 ? x === 6 : x === 12) ? '3' : (x * 5 + y * 3) % 13 === 0 ? '1' : (x * 3 + y * 7) % 17 === 0 ? '3' : '2'));

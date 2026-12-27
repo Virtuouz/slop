@@ -143,12 +143,16 @@ export const places = {
     starmetal: ['crater_rock'], enderite: ['end_stone'], eclipse: ['netherrack', 'blackstone'],
 };
 
-/** The rock of a crater: it ran like wax and froze in ripples. Our own block, as the game has none. */
+/** The rock of a crater: it was thrown up in slabs, and they cracked when they came down. Our own block, as the game has none. */
 export function crater() {
-    const p = new Pic(null, { wrap: true });
-    return p.each((x, y) => {
-        const v = Math.sin(((x + 2.2 * Math.sin((y / 16) * 2 * Math.PI)) * 2 + y * 3) * (Math.PI / 8)) + 0.45 * Math.sin((x * 3 - y * 2) * (Math.PI / 8) + 1);
-        return v > 0.95 ? '4' : v > 0.35 ? '3' : v > -0.45 ? '2' : v > -1 ? '1' : '0';
+    // Each pixel belongs to the nearest of these points, and where two are equally near is a crack. Each slab leans to its own side.
+    const slabs = [[2, 2, 0.6, 0.3], [9, 1, -0.4, 0.5], [13, 6, 0.3, 0.6], [5, 8, 0.7, -0.1], [10, 11, 0.1, 0.7], [1, 13, -0.3, 0.6]];
+    const near = (d) => ((((d + 8) % 16) + 16) % 16) - 8;
+    return new Pic(null, { wrap: true }).each((x, y) => {
+        const by = slabs.map(([a, b, u, v]) => { const dx = near(x - a), dy = near(y - b); return [Math.hypot(dx, dy * 1.25), dx * u + dy * v]; }).sort((p, q) => p[0] - q[0]);
+        if (by[1][0] - by[0][0] < 0.7) return (x * 3 + y * 5) % 7 ? '0' : '1';
+        const l = by[0][1] + (((x * 7 + y * 11) % 5) - 2) * 0.35;
+        return l < -1.7 ? '4' : l < -0.4 ? '3' : l < 1.3 ? '2' : '1';
     });
 }
 export const craterColors = { ramp: ['#1C1A1E', '#2B282D', '#38343A', '#454047', '#5A545B'] };

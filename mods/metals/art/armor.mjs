@@ -24,7 +24,7 @@ const grain = {
     // The last column and the last row are where the plate has just been.
     wraithsteel: (f, w, h) => (x, y) => (w > 4 && h > 2 && wideFace(f) ? (y === h - 1 && x > 1 ? 'g' : y === h - 2 && x > 0 ? 'k' : undefined) : undefined),
     starmetal: (f, w, h, r) => {
-        const n = w * h > 60 ? 2 : w * h > 11 && r() < 0.75 ? 1 : 0, at = [...Array(n)].map((_, i) => [Math.floor(r() * w * 0.45) + (i ? w >> 1 : 0), h - 1 - Math.floor(r() * h * 0.5), 4 + Math.floor(r() * 4)]);
+        const n = w * h > 60 ? 2 : w * h > 26 && h > 3 ? 1 : 0, at = [...Array(n)].map((_, i) => [Math.floor(r() * w * 0.45) + (i ? w >> 1 : 0), h - 1 - Math.floor(r() * h * 0.5), 4 + Math.floor(r() * 4)]);
         return (x, y) => { for (const [a, b, l] of at) { const t = x - a; if (t >= 0 && t < l && b - y === t) return t < 1 ? 'w' : t < 2 ? 'c' : t < l - 2 ? 'b' : 'a'; } return undefined; };
     },
     bloodiron: (f, w, h, r) => {
@@ -59,8 +59,13 @@ const steelOf = (metal, form) => (o) => {
     };
 };
 const of = (form, a) => a[form - 1];
-/** Where a plate was a moment ago: an edge of light, and hardly anything in it. */
-const ghost = (f, w, h) => (x, y) => { const edge = Math.min(x, y, w - 1 - x, h - 1 - y) === 0; return [...(edge ? sh(colorOf('wraithsteel', 'g'), 0.95 - (0.3 * y) / h) : mix(colorOf('wraithsteel', 'h'), colorOf('wraithsteel', '1'), 0.35 + (0.4 * y) / h)), 0]; };
+/** Where a plate was a moment ago: only the edge it left last is bright, and towards the plate it is gone. A frame all round would look like a pane. */
+const ghost = (f, w, h) => (x, y) => {
+    const late = h - 1 - y, t = 1 - late / Math.max(1, h - 1);
+    if (late === 0 && h > 1) return [...sh(colorOf('wraithsteel', 'g'), 0.95), 0];
+    if (h === 1) return [...sh(colorOf('wraithsteel', 'g'), 0.8), 0];
+    return [...mix(colorOf('wraithsteel', '1'), colorOf('wraithsteel', 'h'), Math.min(1, 0.1 + 0.9 * t * t + (late === 1 ? 0.2 : 0))), 0];
+};
 
 /** The black disc with its bright edge, as three boxes that make it round, and a rim behind. */
 function sun(m, bone, [x, y, z], r, o = {}) {
@@ -82,7 +87,7 @@ const own = {
         },
         add({ m, sides }, S, D, form) {
             m.piece = 'chestplate';
-            const z = of(form, [-4, -4.2, -4.9, -5.1, -5.4]), k = of(form, [0, 0.3, 0.6, 0.9, 1.2]);
+            const z = of(form, [-4, -4.2, -4.9, -5.1, -5.4]), k = of(form, [0.7, 0.8, 0.95, 1.1, 1.3]);
             // Square in square, each deeper: the frame stands out, the middle is dark.
             for (const [a, b, c, e] of [[0, 2.1 + k, 4.6 + 2 * k, 0.9], [0, -2.1 - k, 4.6 + 2 * k, 0.9]]) m.box('body', [a, 19.2 + b, z], [c + 0.4, e, 0.9], S);
             for (const s of [1, -1]) m.box('body', [(2 + k) * s, 19.2, z], [0.9, 3.6 + 2 * k, 0.9], S);
