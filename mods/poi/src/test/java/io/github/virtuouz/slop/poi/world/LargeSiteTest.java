@@ -12,9 +12,7 @@ import io.github.virtuouz.slop.poi.site.Relief;
 import io.github.virtuouz.slop.poi.site.SiteFinder;
 import io.github.virtuouz.slop.poi.world.outside.Setting;
 import io.github.virtuouz.slop.poi.world.outside.Surveyor;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.Arrays;
 import java.util.Optional;
 import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
@@ -139,36 +137,43 @@ class LargeSiteTest {
                                 recipe.styles().get(plan.theme().style()),
                                 recipe.histories().get(plan.theme().history()),
                                 Optional.of(setting)));
-        Drawn whole = new Drawn(-32, -32, 175, 175, new HashMap<>());
-        PoiWorld.BUILDER.build(place, whole);
-        Map<BlockPos, String> pieces = new HashMap<>();
+        int[] whole = new int[SIDE * SIDE * HEIGHT];
+        PoiWorld.BUILDER.build(place, new Drawn(-32, -32, 175, 175, whole));
+        int[] pieces = new int[whole.length];
         for (int x = 160; x >= -32; x -= 16) {
             for (int z = -32; z < 176; z += 16) {
                 PoiWorld.BUILDER.build(place, new Drawn(x, z, x + 15, z + 15, pieces));
             }
         }
-        assertTrue(whole.done.size() > 100000, "only " + whole.done.size() + " blocks");
-        List<BlockPos> different =
-                whole.done.keySet().stream()
-                        .filter(pos -> !whole.done.get(pos).equals(pieces.get(pos)))
-                        .limit(5)
-                        .toList();
-        assertEquals(List.of(), different);
-        assertEquals(whole.done.size(), pieces.size());
+        long drawn = Arrays.stream(whole).filter(block -> block != 0).count();
+        assertTrue(drawn > 100000, "only " + drawn + " blocks");
+        int different = Arrays.mismatch(whole, pieces);
+        assertEquals(-1, different, () -> "first at " + Drawn.at(different));
     }
 
-    /** What was done to each block, in order. */
-    private record Drawn(int minX, int minZ, int maxX, int maxZ, Map<BlockPos, String> done)
-            implements Canvas {
-        private void note(int x, int y, int z, String what) {
+    /** Blocks from -32 to 175 in x and z, and from -{@link #DEPTH} up. */
+    private static final int SIDE = 208;
+
+    private static final int DEPTH = 80;
+    private static final int HEIGHT = 280;
+
+    /** What was done to each block, in order, as one number: as text it would fill the memory. */
+    private record Drawn(int minX, int minZ, int maxX, int maxZ, int[] done) implements Canvas {
+        private void note(int x, int y, int z, Object... what) {
             if (x >= minX && x <= maxX && z >= minZ && z <= maxZ) {
-                done.merge(new BlockPos(x, y, z), what, (a, b) -> a + ", " + b);
+                int at = ((y + DEPTH) * SIDE + z + 32) * SIDE + x + 32;
+                done[at] = 31 * done[at] + Arrays.hashCode(what);
             }
+        }
+
+        static BlockPos at(int index) {
+            return new BlockPos(
+                    index % SIDE - 32, index / SIDE / SIDE - DEPTH, index / SIDE % SIDE - 32);
         }
 
         @Override
         public void set(int x, int y, int z, BlockState state) {
-            note(x, y, z, state.toString());
+            note(x, y, z, state);
         }
 
         @Override
@@ -183,22 +188,22 @@ class LargeSiteTest {
 
         @Override
         public void fill(int x, int y, int z, BlockState state) {
-            note(x, y, z, "fill " + state);
+            note(x, y, z, "fill", state);
         }
 
         @Override
         public void seal(int x, int y, int z, BlockState state) {
-            note(x, y, z, "seal " + state);
+            note(x, y, z, "seal", state);
         }
 
         @Override
         public void chest(int x, int y, int z, Direction facing, String lootTable) {
-            note(x, y, z, facing + lootTable);
+            note(x, y, z, facing, lootTable);
         }
 
         @Override
         public void mob(int x, int y, int z, Direction facing, String type) {
-            note(x, y, z, facing + type);
+            note(x, y, z, facing, type);
         }
     }
 }

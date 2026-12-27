@@ -22,19 +22,24 @@ class SharedPlaceTest {
 
     @Test
     void ourPlacesAreShared() throws IOException {
-        everyPlaceIsShared("src/main/resources/data");
+        everyPlaceIsShared("main/resources/data");
     }
 
     @Test
     void theTestCastlesAreShared() throws IOException {
-        everyPlaceIsShared("src/test/resources/castle/data");
+        everyPlaceIsShared("test/resources/castle/data");
     }
 
-    private static void everyPlaceIsShared(String data) throws IOException {
-        Set<String> places = places(Path.of(data));
+    private static void everyPlaceIsShared(String folder) throws IOException {
+        // From src/gametest/resources/data up to src.
+        Path data =
+                Path.of(System.getProperty("slop.poi.examples"))
+                        .resolve("../../..")
+                        .resolve(folder);
+        Set<String> places = places(data);
         assertFalse(places.isEmpty());
         Set<String> shared = new TreeSet<>();
-        read(Path.of(data, TAG))
+        read(data.resolve(TAG))
                 .getAsJsonArray("values")
                 .forEach(id -> shared.add(id.getAsString()));
         assertEquals(places, shared);
