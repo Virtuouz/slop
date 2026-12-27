@@ -9,8 +9,8 @@
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/creeper/creeper_nether_star.png",
     "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/CataclysmMoves.java#Cataclysm"
   ],
-  "fingerprint": "97055e2a7ee47e90",
+  "fingerprint": "5cd36306b3e23960",
   "video": "cataclysm.mp4",
-  "asset": "creeper-nether_star-cataclysm-87c54644.mp4",
-  "sha256": "87c5464427952afb0be7cb8876a8f89e4a51f1c80de10dca693c94c058e8d722"
+  "asset": "creeper-nether_star-cataclysm-284a8f6f.mp4",
+  "sha256": "284a8f6f09e700f4b25500998b13660de5c63a63959e1101ebf8e43b38d54c9b"
 }

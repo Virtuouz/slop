@@ -58,6 +58,15 @@ final class CataclysmMoves extends MoveSet {
         return AffixedMobs.get(mob).tier() == Tier.NETHER_STAR;
     }
 
+    static double headbuttDamage(Tier tier, Values values) {
+        return values.get("headbutt_damage")
+                * switch (tier) {
+                    case NETHERITE -> values.get("headbutt_netherite_multiplier");
+                    case NETHER_STAR -> values.get("headbutt_nether_star_multiplier");
+                    default -> 1;
+                };
+    }
+
     // Leave time for the shoulders to gather even with the old half-second setting.
     static int headbuttWarning(Tier tier, Values values) {
         return Math.max(
@@ -1050,18 +1059,28 @@ final class CataclysmMoves extends MoveSet {
 
         @Override
         void warn(Attack attack, int tick) {
-            suck(attack.level(), mouth(attack.mob), 1, 2);
+            // Draw embers into the rising or sinking chest. The old mouth position
+            // is out in empty air when World-Ender stands up on its hind legs.
+            Mob mob = attack.mob;
+            double loaded = Math.sin(Math.PI * Math.min(1, tick / (0.8 * attack.windUp)) / 2);
+            Vec3 ribs =
+                    worldEnder(mob) ? Aim.point(mob, 0.24, 1.4, 0) : Aim.point(mob, 0.08, 0.52, 0);
+            suck(attack.level(), core(mob).lerp(ribs, loaded * loaded), 1, 2);
         }
 
         @Override
         void strike(Attack attack) {
             attack.mob.playSound(SoundEvents.PLAYER_ATTACK_STRONG, 1.5F, 0.6F);
             attack.mob.playSound(SoundEvents.BLAZE_HURT, 1.5F, 0.5F);
-            burst(attack.level(), mouth(attack.mob), 0.6);
+            Vec3 chin = Aim.point(attack.mob, 1.8, worldEnder(attack.mob) ? 0.22 : 0.48, 0);
+            burst(attack.level(), Aim.stop(attack.mob, core(attack.mob), chin), 0.6);
             if (attack.reachable()
                     && AreaAttacks.inReach(attack.mob, attack.target, attack.get("reach"))
                     && attack.mob.hasLineOfSight(attack.target)) {
-                AreaAttacks.melee(attack.mob, attack.target, attack.get("damage"));
+                AreaAttacks.melee(
+                        attack.mob,
+                        attack.target,
+                        headbuttDamage(AffixedMobs.get(attack.mob).tier(), attack.values));
             }
         }
     }

@@ -173,31 +173,31 @@
       "enrage": ["fine", "film", "bends like a bow and springs up"]
     },
     "creeper_netherite": {
-      "cataclysm": ["fine", "film", "the grate contracts before it heaves up, then it drops on both fists"],
-      "pulse": ["fine", "film", "the back catches light again through the smoke with each of the two breaths"],
-      "ember_spit": ["fine", "film", "one long intake, the chin sweeps across three releases"],
-      "headbutt": ["fine", "film", "coils over one arm and lashes low at 0.9 s, then the far shoulder takes the weight"],
-      "enrage": ["fine", "film", "a hand comes up with the fire and stamps back down"],
+      "cataclysm": ["fine", "film", "the hind legs spring last, throwing the shoulders wide above the blast"],
+      "pulse": ["fine", "film", "one arm sweeps back past the rising jaw, both catch the weight at the ring"],
+      "ember_spit": ["fine", "film", "braces on a forward hand and turns the chin through the volley"],
+      "headbutt": ["fine", "film", "the hips sink, the neck folds and the leading fist plants with the low blow at 0.9 s"],
+      "enrage": ["fine", "film", "the fire draws one arm high above the other, then the ribs fall with the fist"],
       "burnout": ["fine", "film", "even at rest the head swings between the planted arms"],
       "crawl": ["fine", "film", "drags the left fist towards the fire"],
-      "relight": ["fine", "film", "the grate catches twice before the chimneys flare"],
-      "hurt": ["fine", "film", "the answering shrug lasts past the red flash"],
-      "death": ["fine", "film", "one hand tries to rise again, then the chest sinks between both arms"]
+      "relight": ["fine", "film", "the first spark lifts the ribs, then the hand follows the rising fire"],
+      "hurt": ["fine", "film", "a backward step catches the shrug and the head rolls back over the shoulder"],
+      "death": ["fine", "film", "tries to breathe again, rolls onto its right side and settles in the smoke"]
     },
     "creeper_nether_star": {
-      "cataclysm": ["fine", "film", "the open back arches up and folds down onto the blast"],
-      "pulse": ["fine", "film", "the huge jaw rocks back through two rising waves of fire"],
+      "cataclysm": ["fine", "film", "the chest dips, then heaves both arms high and wide before the fall"],
+      "pulse": ["fine", "film", "the ribs arch over the heels and the hands fall through the smoke"],
       "magma_breath": ["fine", "film", "the head goes back and the fan follows its sweep"],
       "fissure": ["touch", "film", "the slam is good, but it goes back at once; let the hands stay in the ground for a moment"],
       "lunge": ["fine", "film", "crouches, leaps, lands with its whole weight"],
-      "ember_spit": ["fine", "film", "the back spans the whole volley, the neck drives each shot"],
-      "headbutt": ["fine", "film", "the spine arches, the jaw falls through the hit at 1.1 s"],
-      "enrage": ["fine", "film", "the belly opens between two planted hands, the roar carries the head past one shoulder"],
+      "ember_spit": ["fine", "film", "plants a hand wide and lifts the jaw between the three launches"],
+      "headbutt": ["fine", "film", "rears above both forefeet and drops jaw and hands together at 1.1 s"],
+      "enrage": ["fine", "film", "the whole front opens, hands reaching past each other as the jaw sweeps round"],
       "burnout": ["fine", "film", "the spent chest still heaves under the hanging jaw"],
       "crawl": ["fine", "film", "the front claws drag with the weight of the head"],
-      "relight": ["fine", "film", "the first glow lifts the ribs before it reaches the lips"],
-      "hurt": ["fine", "film", "the body sags, one shoulder sinks, the chin swings back"],
-      "death": ["fine", "film", "one long arch, then the weight of the jaw pulls it down as the last coal goes dark"]
+      "relight": ["fine", "film", "leans out of a cold crouch and turns back through the rising flame"],
+      "hurt": ["fine", "film", "the arm buckles into a step and the opposite shoulder takes up the recoil"],
+      "death": ["fine", "film", "the legs give way in turn, the last breath fails and the open jaw stays on the ground"]
     },
     "spider_nether_star": {
       "slash": ["touch", "film", "the two raised legs are clear, the body drops with them; but the legs are back at once"],

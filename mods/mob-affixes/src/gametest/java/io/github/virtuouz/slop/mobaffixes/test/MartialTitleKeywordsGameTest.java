@@ -267,7 +267,7 @@ public final class MartialTitleKeywordsGameTest implements FabricGameTest {
         helper.runAtTickTime(
                 22,
                 () -> {
-                    near(helper, full - 30, cow.getHealth(), "one melee hit");
+                    near(helper, full - 38.589, cow.getHealth(), "one melee hit");
                     helper.assertTrue(cow.hasEffect(MobEffects.POISON), "Venomous too");
                     cow.removeAllEffects();
                     cow.setHealth(full);

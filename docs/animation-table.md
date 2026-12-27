@@ -681,16 +681,16 @@ The two giant creepers have their own death times. The smaller looks from Leathe
 | `fissure` | 2.5 s | 1.35, 0.1 | 29 of 41 | 6.19 | 0.15 s |  | Touch up | film | the slam is good, but it goes back at once; let the hands stay in the ground for a moment |
 | `lunge` | 2.5 s | 1.3, 1.05 | 30 of 41 | 4.52 | 0.4 s |  | Fine | film | crouches, leaps, lands with its whole weight |
 | `spawn` | 2.5 s | 0.1, 1.7 | 31 of 41 | 6.48 | 1.1 s |  | Fine | numbers |  |
-| `cataclysm` | 3 s | 1.85, 0.15 | 31 of 41 | 2.42 | 0.21 s |  | Fine | film | the open back arches up and folds down onto the blast |
-| `burnout` | 3.2 s | loop | 31 of 41 | 0.33 | 0.24 s |  | Fine | film | the spent chest still heaves under the hanging jaw |
-| `crawl` | 3.2 s | loop | 31 of 41 | 0.45 | 0.26 s |  | Fine | film | the front claws drag with the weight of the head |
-| `headbutt` | 2.3 s | 1, 1.3 | 31 of 41 | 2.98 | 0.28 s |  | Fine | film | the spine arches, the jaw falls through the hit at 1.1 s |
-| `pulse` | 2 s | 1.5, 0.15 | 31 of 41 | 1.63 | 0.14 s |  | Fine | film | the huge jaw rocks back through two rising waves of fire |
-| `ember_spit` | 2.6 s | 0.85, 1.75 | 31 of 41 | 1.95 | 0.27 s |  | Fine | film | the back spans the whole volley, the neck drives each shot |
-| `enrage` | 2.4 s | 0.9, 1.5 | 31 of 41 | 2.33 | 0.28 s |  | Fine | film | the belly opens between two planted hands, the roar carries the head past one shoulder |
-| `relight` | 2.75 s | 1.1, 1.55 | 31 of 41 | 1.25 | 0.23 s |  | Fine | film | the first glow lifts the ribs before it reaches the lips |
-| `hurt` | 1.55 s | 0.35, 1.2 | 31 of 41 | 0.8 | 0.1 s |  | Fine | film | the body sags, one shoulder sinks, the chin swings back |
-| `death` | 4 s | 2.1, 1.75 | 31 of 41 | 1.17 | 0.85 s |  | Fine | film | one long arch, then the weight of the jaw pulls it down as the last coal goes dark |
+| `cataclysm` | 3 s | 1.85, 0.15 | 31 of 41 | 4.41 | 0.25 s |  | Fine | film | the chest dips, then heaves both arms high and wide before the fall |
+| `burnout` | 3.2 s | loop | 31 of 41 | 0.23 | 0.12 s |  | Fine | film | the spent chest still heaves under the hanging jaw |
+| `crawl` | 3.2 s | loop | 31 of 41 | 0.42 | 0.2 s |  | Fine | film | the front claws drag with the weight of the head |
+| `headbutt` | 2.3 s | 0.9, 1.4 | 31 of 41 | 2.7 | 0.27 s |  | Fine | film | rears above both forefeet and drops jaw and hands together at 1.1 s |
+| `pulse` | 2 s | 1.45, 0.2 | 31 of 41 | 2.77 | 0.16 s |  | Fine | film | the ribs arch over the heels and the hands fall through the smoke |
+| `ember_spit` | 2.6 s | 1.3, 1.3 | 31 of 41 | 2.04 | 0.25 s |  | Fine | film | plants a hand wide and lifts the jaw between the three launches |
+| `enrage` | 2.4 s | 0.85, 1.55 | 31 of 41 | 3.41 | 0.2 s |  | Fine | film | the whole front opens, hands reaching past each other as the jaw sweeps round |
+| `relight` | 2.75 s | 1.05, 1.6 | 31 of 41 | 1.48 | 0.77 s |  | Fine | film | leans out of a cold crouch and turns back through the rising flame |
+| `hurt` | 1.55 s | 0.1, 1.45 | 31 of 41 | 1.36 | 0.09 s |  | Fine | film | the arm buckles into a step and the opposite shoulder takes up the recoil |
+| `death` | 4 s | 2.35, 0.45 | 31 of 41 | 1.81 | 0.35 s |  | Fine | film | the legs give way in turn, the last breath fails and the open jaw stays on the ground |
 | `swell` | 1.5 s | 0, 0.05 | 1 of 41 | 0 | 0 s | 24 | Fine | numbers |  |
 
 ## Creeper netherite
@@ -705,16 +705,16 @@ The two giant creepers have their own death times. The smaller looks from Leathe
 | `fissure` | 2.5 s | 1.35, 0.1 | 28 of 41 | 4.26 | 0.2 s |  | Touch up | numbers | no echo |
 | `lunge` | 2.5 s | 1.3, 1.05 | 29 of 41 | 4.84 | 0.95 s |  | Fine | numbers |  |
 | `spawn` | 2.5 s | 2.15, 0.25 | 28 of 41 | 1.17 | 0.95 s |  | Fine | numbers |  |
-| `cataclysm` | 3 s | 1.85, 0.15 | 30 of 41 | 1.48 | 0.26 s |  | Fine | film | the grate contracts before it heaves up, then it drops on both fists |
-| `burnout` | 2.4 s | loop | 30 of 41 | 0.18 | 0.1 s |  | Fine | film | even at rest the head swings between the planted arms |
-| `crawl` | 2.4 s | loop | 30 of 41 | 0.56 | 0.21 s |  | Fine | film | drags the left fist towards the fire |
-| `headbutt` | 1.9 s | 0.75, 1.15 | 30 of 41 | 2.07 | 0.26 s |  | Fine | film | coils over one arm and lashes low at 0.9 s, then the far shoulder takes the weight |
-| `pulse` | 1.95 s | 1.4, 0.15 | 30 of 41 | 0.99 | 0.14 s |  | Fine | film | the back catches light again through the smoke with each of the two breaths |
-| `ember_spit` | 2.4 s | 1.3, 1.1 | 30 of 41 | 1.24 | 0.28 s |  | Fine | film | one long intake, the chin sweeps across three releases |
-| `enrage` | 2.1 s | 0.9, 1.2 | 30 of 41 | 1.54 | 0.25 s |  | Fine | film | a hand comes up with the fire and stamps back down |
-| `relight` | 2.5 s | 1, 1.4 | 30 of 41 | 0.8 | 0.3 s |  | Fine | film | the grate catches twice before the chimneys flare |
-| `hurt` | 1.25 s | 1.05, 0.2 | 30 of 41 | 0.49 | 0.13 s |  | Fine | film | the answering shrug lasts past the red flash |
-| `death` | 3.4 s | 2.3, 1.05 | 30 of 41 | 0.81 | 0.33 s |  | Fine | film | one hand tries to rise again, then the chest sinks between both arms |
+| `cataclysm` | 3 s | 1.8, 0.2 | 30 of 41 | 3.05 | 0.2 s |  | Fine | film | the hind legs spring last, throwing the shoulders wide above the blast |
+| `burnout` | 2.4 s | loop | 30 of 41 | 0.17 | 0.14 s |  | Fine | film | even at rest the head swings between the planted arms |
+| `crawl` | 2.4 s | loop | 30 of 41 | 0.52 | 0.17 s |  | Fine | film | drags the left fist towards the fire |
+| `headbutt` | 1.9 s | 0.75, 1.15 | 30 of 41 | 2.91 | 0.13 s |  | Fine | film | the hips sink, the neck folds and the leading fist plants with the low blow at 0.9 s |
+| `pulse` | 1.95 s | 1.45, 0.15 | 30 of 41 | 2.16 | 0.12 s |  | Fine | film | one arm sweeps back past the rising jaw, both catch the weight at the ring |
+| `ember_spit` | 2.4 s | 1.3, 1.1 | 30 of 41 | 1.49 | 0.21 s |  | Fine | film | braces on a forward hand and turns the chin through the volley |
+| `enrage` | 2.1 s | 1.35, 0.75 | 30 of 41 | 1.91 | 0.25 s |  | Fine | film | the fire draws one arm high above the other, then the ribs fall with the fist |
+| `relight` | 2.5 s | 0.95, 1.45 | 30 of 41 | 1.68 | 0.51 s |  | Fine | film | the first spark lifts the ribs, then the hand follows the rising fire |
+| `hurt` | 1.25 s | 0.1, 1.15 | 30 of 41 | 1.46 | 0.1 s |  | Fine | film | a backward step catches the shrug and the head rolls back over the shoulder |
+| `death` | 3.4 s | 2.05, 0.55 | 30 of 41 | 1.69 | 0.33 s |  | Fine | film | tries to breathe again, rolls onto its right side and settles in the smoke |
 | `swell` | 1.5 s | 0, 0.05 | 1 of 41 | 0 | 0 s | 22 | Fine | numbers |  |
 
 ## Enderman diamond

@@ -9,8 +9,8 @@
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/creeper/creeper_nether_star.png",
     "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/CataclysmMoves.java#Headbutt"
   ],
-  "fingerprint": "be2ea09753c408e1",
+  "fingerprint": "bb860f1973a2273d",
   "video": "headbutt.mp4",
-  "asset": "creeper-nether_star-headbutt-36694050.mp4",
-  "sha256": "3669405000b2d913ed399fda22f099921308b8884aa7d2368a10bb6c55e47924"
+  "asset": "creeper-nether_star-headbutt-7c2b7b24.mp4",
+  "sha256": "7c2b7b2478a82e7fe1f9c520e78ebc47139f963dd4272e47cbb659cadb593a55"
 }

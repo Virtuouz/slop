@@ -10,8 +10,8 @@
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/animations/look/creeper/creeper_nether_star.animation.json#animations/crawl",
     "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/CataclysmMoves.java#BurntOut"
   ],
-  "fingerprint": "2bb776cfada3b777",
+  "fingerprint": "cf9417a08bd77937",
   "video": "weak.mp4",
-  "asset": "creeper-nether_star-weak-abb6a073.mp4",
-  "sha256": "abb6a073f1879e6e4531dfb4837b11ec4fd19cc3d34c9d2e482ac551f621c3d5"
+  "asset": "creeper-nether_star-weak-38de79f5.mp4",
+  "sha256": "38de79f5ae06c4d991dde7b043dd692edeb71128fc98bfe97c89368083c95269"
 }

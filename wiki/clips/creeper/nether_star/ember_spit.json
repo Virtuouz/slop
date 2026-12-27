@@ -9,8 +9,8 @@
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/creeper/creeper_nether_star.png",
     "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/CataclysmMoves.java#EmberSpit"
   ],
-  "fingerprint": "1c65478c5655b20a",
+  "fingerprint": "792d43bf2a0fa37e",
   "video": "ember_spit.mp4",
-  "asset": "creeper-nether_star-ember_spit-d14fdb3b.mp4",
-  "sha256": "d14fdb3b8315f3ee80b932b66240da64d0cc2aa26ffe85c0f95178f749238ee5"
+  "asset": "creeper-nether_star-ember_spit-5e1f56d0.mp4",
+  "sha256": "5e1f56d0365e66ba17bcd590390dfa614ef0ec4f72eb2f41614058d22f09ee73"
 }

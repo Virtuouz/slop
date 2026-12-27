@@ -10,8 +10,8 @@
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/animations/look/creeper/creeper_netherite.animation.json#animations/crawl",
     "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/CataclysmMoves.java#BurntOut"
   ],
-  "fingerprint": "7e2e6cf116708b99",
+  "fingerprint": "cf909b3e6780089c",
   "video": "weak.mp4",
-  "asset": "creeper-netherite-weak-666c7a70.mp4",
-  "sha256": "666c7a707e20e8257c7f693f6597fabc5db312accdad8f0cce9ce2b3c5f1641e"
+  "asset": "creeper-netherite-weak-a482fe3d.mp4",
+  "sha256": "a482fe3d3095b0af239c0c15a3e7560b3cdbcaf72e9aed0855a791108f8914ed"
 }

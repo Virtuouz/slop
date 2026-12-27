@@ -36,10 +36,10 @@ animation: burnt_out
 It survives its first blast with {health%} of its health. Then it stands burnt out for {burnt_out_seconds} s and takes {damage_multiplier} times the damage. The next blast is its last.
 
 ## headbutt
-The Behemoth shifts its weight onto one fist. World-Ender pulls its whole back into an arch. Step to the side as it draws back. The head comes down fast.
+Step sideways as soon as the Behemoth crouches to lunge or World-Ender raises both forefeet to slam down. Even full Protection IV netherite barely saves you from World-Ender on Normal. Either hit can kill you in plain iron.
 
 ## cataclysm
-A huge blast all around it, which it survives. A ring on the ground shows how far it reaches. Get out of it, then attack: the blast uses up all its fire.
+It gathers low, springs up and sets off a huge blast all around it. Get outside the ring on the ground. It survives the blast but uses up all its fire, so move in and attack.
 
 ## lunge: Cinder Lunge
 It leaps at a marked spot, usually at the player farthest away, and burns whoever it lands on. Leave the mark before it lands.

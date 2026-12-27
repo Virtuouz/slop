@@ -9,8 +9,8 @@
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/creeper/creeper_netherite.png",
     "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/CataclysmMoves.java#Eruption"
   ],
-  "fingerprint": "44ad59841ac6722d",
+  "fingerprint": "7e5d5e42a5d2ab6f",
   "video": "enrage.mp4",
-  "asset": "creeper-netherite-enrage-48419d35.mp4",
-  "sha256": "48419d35019a5bb40e6188f848e2fabfdc8b8f09ed90ec5ce5c9191b7ac4b23e"
+  "asset": "creeper-netherite-enrage-8d3873b6.mp4",
+  "sha256": "8d3873b621f55aa3cf4124b9e017c3c518117273b4720de118a93d9aa1138bbd"
 }
