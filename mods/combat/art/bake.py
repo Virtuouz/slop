@@ -136,7 +136,8 @@ def leg(hips, yaw, target, side):
     """Leg and knee, so that the sole stands on target. Pixels, z back. Side -1 is the right one."""
     # Invert the model's curved knee. Account for the lowest corner of a tilted square sole.
     delta = apply(Y(yaw), (1.9*side, 0, 0))
-    x, y, z = (a-b-c for a, b, c in zip(hips, delta, target))
+    x, y, z = (c-a-b for a, b, c in zip(hips, delta, target))
+    y = -y
     facing = yaw - side*16
     x, _, z = apply(Y(-facing), (x, y, z))
     lo, hi = .02, 2.68

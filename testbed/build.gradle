@@ -33,6 +33,15 @@ tasks.named('processResources') {
     into('resourcepacks/places/data') { with places }
 }
 
+// The drawn moves of Slop Combat's tests, for the film stand. No weapon has them yet. See Trial.
+tasks.named('processResources') {
+    from('src/gametest/places/pack.mcmeta') { into 'resourcepacks/moves' }
+    from(rootProject.file('mods/combat/src/gametest/resources')) {
+        include '*/slop_combat_test/slop_combat/*/sword*'
+        into 'resourcepacks/moves'
+    }
+}
+
 // Count the same population as the standalone Biomes tests, this time with Mob Affixes.
 tasks.named('processGametestResources') {
     into('data') { with places }

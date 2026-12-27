@@ -14,6 +14,8 @@ import org.joml.Vector3f;
 public record OwnHold(Vector3f fist, Vector3f forearm, Quaternionf weapon) {
     // The box of the arm has to go on until it is out of sight, however wide the view is.
     private static final float FAR = 4;
+    // A forearm points ahead by at least so much.
+    private static final float AHEAD = 0.2F;
     // As near to the eyes as that the arm may not come, or one would look into it.
     private static final float CLEAR = 0.2F;
 
@@ -80,9 +82,29 @@ public record OwnHold(Vector3f fist, Vector3f forearm, Quaternionf weapon) {
                 .gripped();
     }
 
-    /** The whole arm turns with the weapon where the fist couldn't hold it. */
+    /**
+     * The whole arm turns with the weapon where the fist couldn't hold it. Nor may the elbow come to
+     * lie ahead of the fist: one would see the arm from its wrong end.
+     */
     private OwnHold gripped() {
-        return new OwnHold(fist, Forearm.held(forearm, blade()), weapon);
+        Vector3f blade = blade();
+        Vector3f held = Forearm.held(forearm, blade);
+        if (held.z > -AHEAD) {
+            // About the weapon, on the side where the arm is, just as far as it has to.
+            float along = held.dot(blade);
+            Vector3f way = new Vector3f(0, 0, -1).fma(blade.z, blade).normalize();
+            Vector3f aside = new Vector3f(blade).cross(way);
+            float round = (float) Math.sqrt(1 - along * along);
+            float want = Math.min(1, (AHEAD + along * blade.z) / (round * -way.z));
+            float rest = (float) Math.sqrt(1 - want * want);
+            held =
+                    new Vector3f(blade)
+                            .mul(along)
+                            .fma(round * want, way)
+                            .fma(held.dot(aside) < 0 ? -round * rest : round * rest, aside)
+                            .normalize();
+        }
+        return new OwnHold(fist, held, weapon);
     }
 
     /** Everything turned about the upright line through the eyes, to the left. */

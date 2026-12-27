@@ -68,6 +68,10 @@ doubled, take a lower `--rate`. `--commit` films another commit as `film.py --ol
 | `setup` | Commands before it, such as `config <mod> <json>` |
 | `far` | How much further back the cameras are, for a long weapon |
 
+**A move that no weapon has yet** is filmed with `"setup": ["trial <move> [heavy move]"]`, the IDs being those of graphs in
+`slop_combat/graph`. The presses then begin and link that move, in the player's game and on the server, and a press held for more than
+4 ticks holds the heavy one back. `sword_trial` is one.
+
 **Where the numbers come from.** `Trace` in the testbed reads the model, the arms and the items as they are drawn, after everything that
 poses them. So a film measures any kind of animation, whole clips too. `--data` plays the files instead. It knows only the
 format of `slop_combat/animation`. Another format needs another `Source` in `MoveSamples`, and nothing else.

@@ -30,8 +30,14 @@ public record Stance(
     private static final float KNEE = 6;
     // An arm further out than this would be stretched. The body goes along instead.
     static final float REACH = 8.95F;
+    // An arm that is folded up all the way still keeps the fist so far from the shoulder.
+    private static final float NEAREST = 4.7F;
     private static final float NEAR = 0.01F;
     private static final int TRIES = 24;
+    // The chest leans after a look up or down by at most this part of it.
+    private static final float LOOKS = 0.6F;
+    // The hips rise or sink with it by at most this far.
+    private static final float RISES = 4;
     // The chest leans after a hand at most this far in one try, in radians.
     private static final float LEANS = 0.12F;
 
@@ -285,7 +291,9 @@ public record Stance(
     }
 
     /**
-     * Follows the look: arms and weapons all of it, around the shoulders, and the chest a part.
+     * Follows the look: arms and weapons all of it, around the shoulders of somebody who stands
+     * straight. The body does what it can to keep its own shoulders in the same place between them:
+     * it leans, and it rises or sinks in the knees.
      *
      * @param down in radians
      */
@@ -293,15 +301,33 @@ public record Stance(
         if (down == 0) {
             return this;
         }
+        Vector3f here = neck(hips, chest, waist(pelvis, chest)).add(0, 2, 0);
+        Vector3f way =
+                new Vector3f(here).sub(0, SHOULDERS, 0).rotateX(down).add(0, SHOULDERS, 0).sub(here);
+        Vector3f back = here.sub(hips);
+        Vector3f leaning = new Vector3f(0, -back.z, back.y);
+        float most = LOOKS * Math.abs(down);
+        float lean = Math.clamp(way.dot(leaning) / leaning.lengthSquared(), -most, most);
+        float rise = Math.clamp(way.y - lean * leaning.y, -RISES, RISES);
+        // Up only as far as the legs reach.
+        rise = Math.max(rise, Math.min(0, Math.max(highest(mainFoot), highest(otherFoot))));
         return new Stance(
-                hips,
+                new Vector3f(hips).add(0, rise, 0),
                 pelvis,
-                new Quaternionf(chest).rotateLocalX(0.45F * down),
+                new Quaternionf(chest).rotateLocalX(lean),
                 head,
                 tilted(main, down),
                 tilted(other, down),
                 mainFoot,
                 otherFoot);
+    }
+
+    /** How far the hips could rise over a foot before the leg is straight. Up is less. */
+    private float highest(Foot foot) {
+        float x = foot.sole.x - hips.x;
+        float z = foot.sole.z - hips.z;
+        float far = Math.min(LEG * LEG - 4, x * x + z * z);
+        return foot.sole.y - (float) Math.sqrt(LEG * LEG - 2 - far) - hips.y;
     }
 
     private static Hand tilted(Hand hand, float down) {
@@ -380,14 +406,18 @@ public record Stance(
         return chest.transform(new Vector3f(5 * x, 2, 0)).add(neck);
     }
 
-    /** What is missing for an arm to get to its place. */
+    /** What is missing for an arm to get to its place, or how far it is too near to fold up. */
     private static Vector3f pull(
             Vector3f neck, Quaternionf chest, Vector3f fist, int x, float aside) {
         Vector3f way = new Vector3f(fist).sub(shoulder(neck, chest, x));
         float far = way.length();
         // The fist hangs beside the shoulder's middle, which makes the way a bit longer.
         float most = (float) Math.sqrt(REACH * REACH + aside * aside);
-        return far <= most ? new Vector3f() : way.mul(1 - most / far);
+        if (far < 1.0E-3F) {
+            // Any way out will do.
+            return new Vector3f(0, -NEAREST, 0);
+        }
+        return way.mul(1 - Math.clamp(far, NEAREST, most) / far);
     }
 
     private static Limb arm(
@@ -410,6 +440,7 @@ public record Stance(
         if (need <= 0) {
             return new Vector3f(hand.elbow);
         }
+        double inward = Math.max(0, -x * chest.transformInverse(new Vector3f(hand.elbow)).x);
         double[] all = new double[2 * TURNS / STEP + 1];
         double least = Double.POSITIVE_INFINITY;
         for (int i = 0; i < all.length; i++) {
@@ -418,7 +449,9 @@ public record Stance(
                     new Vector3f(hand.elbow)
                             .rotateAxis((float) Math.toRadians(turn), line.x, line.y, line.z);
             double over = Math.max(0, bad(shoulder, neck, chest, hand, pole, x, aside) - EASY) / 8;
-            all[i] = over * over + Math.pow(turn / 70.0, 2);
+            // Rather out than in: the middle between a way out and a way in is no way at all.
+            double in = Math.max(0, -x * chest.transformInverse(new Vector3f(pole)).x - inward);
+            all[i] = over * over + Math.pow(turn / 70.0, 2) + 6 * in;
             least = Math.min(least, all[i]);
         }
         // All that are good have a say, so that the elbow never jumps from one to another.

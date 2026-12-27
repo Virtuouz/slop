@@ -9,6 +9,15 @@
       "length_out": 15,
       "length_own": 0.75
     },
+    "sword_trial": {
+      "class": "light",
+      "main": "minecraft:iron_sword",
+      "speed": 1.6,
+      "setup": ["trial slop_combat_test:sword slop_combat_test:sword_heavy"],
+      "presses": [0, 7, 19],
+      "hits": [4, 12, 29],
+      "length": 40
+    },
     "pair": {
       "class": "light",
       "main": "minecraft:diamond_sword",

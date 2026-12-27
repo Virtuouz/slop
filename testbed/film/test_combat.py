@@ -111,6 +111,12 @@ class Measures(unittest.TestCase):
         self.assertEqual(0, seen["stray"])
         away = trace([frame(t) | {"own": held(10, 3 if 10 < t < 15 else 0.4)} for t in TIMES])
         self.assertAlmostEqual(5, measure.own(away, [20], 6)[0]["unseen"], delta=0.5)
+        # An empty hand beside it holds nothing, but the second hand on a haft does, also behind the first.
+        along = {"left_forearm": [0, 1, 0]}
+        free = trace([frame(t) | {"own": held(10) | along | {"left_fist": [-0.5, -0.4, -0.7]}} for t in TIMES])
+        self.assertAlmostEqual(10, measure.own(free, [20], 6)[0]["wrist"], delta=0.1)
+        both = trace([frame(t) | {"own": held(10) | along | {"left_fist": [0.4, -0.8, -0.73]}} for t in TIMES])
+        self.assertAlmostEqual(80, measure.own(both, [20], 6)[0]["wrist"], delta=0.1)
         self.assertGreater(measure.strays(1, [-0.3, -0.3, -0.8], [0, 0, -1]), 0.1)
 
 

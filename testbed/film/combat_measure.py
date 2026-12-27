@@ -372,7 +372,7 @@ def own(trace, hits, press):
             for s in SIDES:
                 if not fists[s] or fists[s][i] is None or arms[s][i] is None:
                     continue
-                weapon = s if tips[s] and tips[s][i] else next((x for x in armed if tips[x][i]), None)
+                weapon = s if tips[s] and tips[s][i] else next((x for x in armed if tips[x][i] and holds(fists[s][i], grips[x][i], tips[x][i])), None)
                 if weapon:
                     tilt = abs(angle(arms[s][i], sub(tips[weapon][i], grips[weapon][i])) - 90)
                     if tilt > (blow["wrist"] or -1):
@@ -389,6 +389,17 @@ def own(trace, hits, press):
         blow["unseen"], blow["unseen_at"], blow["cover"] = longest * STEP, since, cover * STEP
         out.append(blow)
     return out
+
+
+def holds(fist, grip, tip):
+    """Whether a hand is at the weapon that lies in the other one, and not just empty."""
+    along = sub(tip, grip)
+    length = size(along)
+    if not length:
+        return False
+    # A long haft goes on behind the main hand.
+    u = max(-1, min(1, sum(a * b for a, b in zip(sub(fist, grip), along)) / length**2))
+    return size(sub(fist, add(grip, along, u))) < 0.25
 
 
 def places(grip, tip):

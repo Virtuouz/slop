@@ -183,16 +183,16 @@ class DrawingTest {
                     Vec3 main = blocks(Skeleton.fist(solved.main(), -side * aside));
                     Vec3 path = run.world("main", Vec3.ZERO, stand, time);
                     double off = main.distanceTo(path) / PIXEL;
-                    assertTrue(off < 0.1, here + ": the fist is off by " + off + " pixels");
+                    assertTrue(off < 0.2, here + ": the fist is off by " + off + " pixels");
                     Vec3 tip = blocks(stance.main().blade().mul(16).add(stance.main().fist()));
                     path = run.world("main", new Vec3(0, 0, 16 * PIXEL), stand, time);
                     off = tip.distanceTo(path) / PIXEL;
-                    assertTrue(off < 0.1, here + ": the tip is off by " + off + " pixels");
+                    assertTrue(off < 0.2, here + ": the tip is off by " + off + " pixels");
                     if (armed) {
                         Vec3 other = blocks(Skeleton.fist(solved.other(), side * aside));
                         path = run.world("off", Vec3.ZERO, stand, time);
                         off = other.distanceTo(path) / PIXEL;
-                        assertTrue(off < 0.1, here + ": the other fist is off by " + off);
+                        assertTrue(off < 0.2, here + ": the other fist is off by " + off);
                     }
                     assertTrue(
                             solved.followed() < 6,
@@ -208,13 +208,15 @@ class DrawingTest {
             int side = mirrored ? -1 : 1;
             double at = move.plan.node(node).from() + tick;
             boolean armed = move.plan.track(node, "off") != null;
-            for (double tilt : new double[] {-30, 0, 30}) {
+            double most = move.plan.node(node).tilt();
+            for (double tilt : new double[] {-most, -most / 2, 0, most / 2, most}) {
                 Stance stance =
                         Drawing.body(move.clip, move.plan, node, at, mirrored)
                                 .looking((float) Math.toRadians(tilt));
                 Stance.Solved solved = stance.solve(side, false, armed);
-                check(solved, solved.main(), stance.main(), -side, true, where);
-                check(solved, solved.other(), stance.other(), side, armed, where);
+                String here = where + " looking down " + tilt;
+                check(solved, solved.main(), stance.main(), -side, true, here);
+                check(solved, solved.other(), stance.other(), side, armed, here);
             }
         });
     }

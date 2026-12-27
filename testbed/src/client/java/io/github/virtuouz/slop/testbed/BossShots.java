@@ -81,18 +81,19 @@ import org.slf4j.LoggerFactory;
  * hides the hud and the hand, {@code boxes on} shows the boxes in which creatures are hit, {@code
  * flashes off} turns off the game's flashes, {@code steady} keeps the camera still when the player
  * is hurt or slowed, and shows the dark brightly. {@code view} and {@code film} are those of {@link
- * Film}, {@code press} that of {@link Keys} and {@code trace} that of {@link Hand}. {@code players
- * <n>} shows that many other players in rows of five around 0, 0, who wear what the player wears,
- * every other one with slim arms; {@code inventory} opens the player's inventory, {@code pause}
- * pauses the game and {@code close} closes any screen. {@code pack <name> <on|off>} adds or removes
- * a resource pack. {@code hold <forward|sneak|jump> <0|1>} presses or lets go of a key. {@code
- * other <x> <z> <yaw> <wide|slim> [cape] [left]} adds one more who holds and wears what the player
- * does at that moment, and {@code pose <stand|walk|sneak|swing>} is what they all do from then on.
- * {@code act <kind> <step> <ticks>} has them all do one of Slop Combat's moves, by the numbers of
- * its message, and {@code body <movement> <other movement> <0 to 1>} puts them into body movements,
- * two and two with each other, until {@code body none}. {@code friend <name> <x> <y> <z>} lets a
- * second player join the server, who stands still, and {@code helps <name> <ticks>} has them hold
- * the use key on the player. {@code shoots <name>} has them attack with a wand of Slop Magic.
+ * Film}, {@code press} that of {@link Keys}, {@code trial} that of {@link Trial} and {@code trace}
+ * that of {@link Hand}. {@code players <n>} shows that many other players in rows of five around 0,
+ * 0, who wear what the player wears, every other one with slim arms; {@code inventory} opens the
+ * player's inventory, {@code pause} pauses the game and {@code close} closes any screen. {@code
+ * pack <name> <on|off>} adds or removes a resource pack. {@code hold <forward|sneak|jump> <0|1>}
+ * presses or lets go of a key. {@code other <x> <z> <yaw> <wide|slim> [cape] [left]} adds one more
+ * who holds and wears what the player does at that moment, and {@code pose
+ * <stand|walk|sneak|swing>} is what they all do from then on. {@code act <kind> <step> <ticks>} has
+ * them all do one of Slop Combat's moves, by the numbers of its message, and {@code body <movement>
+ * <other movement> <0 to 1>} puts them into body movements, two and two with each other, until
+ * {@code body none}. {@code friend <name> <x> <y> <z>} lets a second player join the server, who
+ * stands still, and {@code helps <name> <ticks>} has them hold the use key on the player. {@code
+ * shoots <name>} has them attack with a wand of Slop Magic.
  *
  * <p>{@code biome <id> [name]} takes the pictures of {@link BiomeShots}. Use {@code biome_client
  * off} or {@code biome_client on} before the step to compare the same land. A script with it opens
@@ -139,7 +140,12 @@ public final class BossShots implements ClientModInitializer {
                 ResourceLocation.fromNamespaceAndPath("slop_testbed", "places"),
                 FabricLoader.getInstance().getModContainer("slop_testbed").orElseThrow(),
                 ResourcePackActivationType.NORMAL);
+        ResourceManagerHelper.registerBuiltinResourcePack(
+                ResourceLocation.fromNamespaceAndPath("slop_testbed", "moves"),
+                FabricLoader.getInstance().getModContainer("slop_testbed").orElseThrow(),
+                ResourcePackActivationType.ALWAYS_ENABLED);
         Trace.register();
+        Trial.register();
         ClientTickEvents.END_CLIENT_TICK.register(this::tick);
         WorldRenderEvents.END.register(context -> {
             frame();
@@ -221,6 +227,7 @@ public final class BossShots implements ClientModInitializer {
             return; // read before the world is made
         }
         if (Film.run(game, line)
+                || Trial.run(game, line)
                 || Keys.run(game, line)
                 || Hand.run(game, line)
                 || BiomeShots.run(game, server, line)) {
