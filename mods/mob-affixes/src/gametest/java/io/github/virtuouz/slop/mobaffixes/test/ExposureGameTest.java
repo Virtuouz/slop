@@ -159,8 +159,8 @@ public final class ExposureGameTest implements FabricGameTest {
                 again[0] = Behaviors.startMove(boss, "vulnerable");
             }
             BossPoses.Pose pose = BossPoses.pose(boss, TITLE);
-            // 12 ticks of wind-up, 1.25 times as fast.
-            if (again[0] && pose.move().equals("cleave") && pose.strikeIn() == 10) {
+            // 22 ticks of wind-up, 1.25 times as fast.
+            if (again[0] && pose.move().equals("cleave") && pose.strikeIn() == 18) {
                 quick[0] = true;
             }
         });
