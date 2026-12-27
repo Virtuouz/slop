@@ -326,7 +326,7 @@ packs with F3 + T after edits.
 The server sends one impact per enemy damaged in a swing. Direction, damage and knockback resistance
 decide the recoil. The head and shoulders give way before the arms and hips. A reaction peaks after
 two to three ticks and takes seven more to settle. Humanoids, quadrupeds and spiders keep their
-normal foot motion, but their legs no longer fly apart when hurt, as in vanilla. Other vanilla
+normal foot motion. Vanilla has their legs fly apart when hurt, which is held back. Other vanilla
 models compress and turn a little. Bosses, protected creatures and riders keep their own movements.
 Custom renderers can use Core's `MobRecoil` to join in.
 
