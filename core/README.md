@@ -8,6 +8,14 @@ other (`api.combat`, `api.loot`, `api.poi`), [loot bags](#loot-bags), the world'
 open once it remembers something (`api.gate`). And it has what all gear shares: rarity, effects,
 gems, rolling and re-rolling (`api.gear`).
 
+## Shapes in the world
+
+In `WorldRenderEvents.AFTER_ENTITIES`, a `client.look.Facets` takes the render context and draws
+solid RGB faces at world positions. Use `shaft` for a taper or a point, or `join` successive
+rectangular `Section`s to bend a shape and `cap` its ends. It subtracts the camera before rounding
+to floats. Finish the shape before changing buffers. For a held item you can pass your own buffers,
+pose and origin. Available from 0.44.0.
+
 ## Life in a biome
 
 `api.biome.BiomeLife` (0.37.0) answers two questions on the server thread. A biome mod can

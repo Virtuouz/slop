@@ -190,6 +190,9 @@ public record Bolt(double speed, double range, double thickness, List<SpellActio
             flown += from.distanceTo(to);
             at = to;
             Vec3 start = seen(from, before);
+            // The throw draws the spike in the same tick. A last segment would point
+            // a second spike at the target's feet.
+            boolean carried = struck != null && cast.painters().containsKey("thrown");
             new SpellShape(
                             number,
                             cast.painter("bolt"),
@@ -197,18 +200,18 @@ public record Bolt(double speed, double range, double thickness, List<SpellActio
                             seen(to, flown).subtract(start),
                             0,
                             (float) thickness,
-                            0,
+                            (float) before,
                             1,
                             0,
                             0,
-                            1)
+                            carried ? 0 : 1)
                     .show(cast);
             if (struck == null && !blocked) {
                 return flown < range - 1.0E-6;
             }
             if (struck == null && cast.painters().containsKey("wall")) {
                 new SpellShape(
-                                SpellShape.next(),
+                                number,
                                 cast.painter("wall"),
                                 at,
                                 cast.look(),

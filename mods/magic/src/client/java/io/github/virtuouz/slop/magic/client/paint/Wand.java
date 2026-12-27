@@ -27,9 +27,10 @@ public final class Wand {
     public static void flight(Facets b, Frame f) {
         Vec3 way = f.shape().way().normalize();
         Vec3 tip = f.at().add(f.shape().way().scale(f.age()));
-        double length = Math.min(1.95, tip.distanceTo(b.eye()) * .44);
+        double flown = f.shape().height() + f.shape().way().length() * f.age();
+        double length = Math.min(1.95, Math.min(.72 + flown * .65, tip.distanceTo(b.eye()) * .44));
         Vec3 head = tip.subtract(way.scale(length));
-        if (!f.quiet() && !f.simple() && head.distanceToSqr(b.eye()) > 5) {
+        if (!f.simple() && flown > 2 && head.distanceToSqr(b.eye()) > 5) {
             b.shaft(head, head.subtract(way.scale(1.08)), .071, 0, f.color());
         }
         spike(b, f, head, way, length);
@@ -75,6 +76,12 @@ public final class Wand {
         b.shaft(start, start.add(way.scale(.126 * scale)), .148 * scale, .125 * scale, f.color());
         b.shaft(head, start, .235 * scale, .21 * scale, IRON);
         b.shaft(head, head.add(way.scale(.041 * scale)), .243 * scale, .243 * scale, EDGE);
+        b.shaft(
+                head.add(way.scale(.09 * scale)),
+                head.add(way.scale(.143 * scale)),
+                .231 * scale,
+                .224 * scale,
+                f.binding());
         Vec3 back = head.subtract(way.scale(.019 * scale));
         b.shaft(head, back, .213 * scale, .209 * scale, IRON);
         b.shaft(back, back.subtract(way.scale(.02 * scale)), .147 * scale, .14 * scale, f.color());
@@ -102,7 +109,7 @@ public final class Wand {
         double phase = f.age() * (f.quiet() ? .21 : .45);
         double lick = .84 + .15 * Math.sin(phase);
         Vec3 along = ahead.scale(lick * scale);
-        Vec3 wide = side.scale(scale).add(up.scale(scale * .48));
+        Vec3 wide = side.scale(scale).add(up.scale(scale * (firstPerson ? .48 : -.63)));
         Vec3 high = up.scale(scale);
         Vec3 bend = root.add(along.scale(.29)).subtract(high.scale(.075));
         Vec3 fork = root.add(along.scale(.63)).add(high.scale(.017 + .058 * Math.sin(phase - .9)));
@@ -111,7 +118,12 @@ public final class Wand {
         Section split = new Section(fork, wide.scale(.098), high.scale(.031));
         b.join(lip, middle, 0xc56319);
         b.join(middle, split, f.color());
-        b.shaft(root, bend, .063 * scale, .031 * scale, f.binding());
+        b.shaft(
+                root.lerp(bend, .38),
+                root.lerp(bend, .65),
+                .094 * scale,
+                .101 * scale,
+                f.binding());
         for (int s = -1; s <= 1; s += 2) {
             Vec3 start = fork.add(wide.scale(.05 * s));
             Vec3 joint = fork.add(along.scale(.31)).add(wide.scale(.184 * s)).add(high.scale(.19));
