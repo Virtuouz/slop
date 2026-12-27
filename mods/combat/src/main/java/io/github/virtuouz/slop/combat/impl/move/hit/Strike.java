@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.combat.impl.move.hit;
 
+import io.github.virtuouz.slop.combat.impl.Impacts;
 import io.github.virtuouz.slop.combat.impl.move.Graph;
 import io.github.virtuouz.slop.combat.impl.move.engine.PlayerMoves;
 import io.github.virtuouz.slop.combat.mixin.LivingEntityAccessor;
@@ -17,6 +18,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.boss.EnderDragonPart;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.MaceItem;
+import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -35,13 +37,20 @@ public final class Strike {
     private final double end;
     private final Optional<ItemStack> weapon;
 
+    private final Impacts.Aim aim;
+    private final int place;
+
     @Nullable private DamageSource source;
+    // While the game takes health from it, and what it had before.
+    @Nullable private LivingEntity hurting;
+    private float before;
     @Nullable private LivingEntity dealt;
 
     /**
      * @param damage the factor on the weapon's damage
      * @param end when the blow is over
      * @param weapon that of a pair, if this is one's blow
+     * @param place which of its node's blows it is
      */
     Strike(
             PlayerStrikes.State state,
@@ -50,7 +59,9 @@ public final class Strike {
             double damage,
             PlayerMoves.Doing action,
             double end,
-            Optional<ItemStack> weapon) {
+            Optional<ItemStack> weapon,
+            Impacts.Aim aim,
+            int place) {
         this.state = state;
         this.blow = blow;
         this.side = side;
@@ -58,6 +69,8 @@ public final class Strike {
         this.action = action;
         this.end = end;
         this.weapon = weapon;
+        this.aim = aim;
+        this.place = place;
     }
 
     ServerPlayer player() {
@@ -138,12 +151,19 @@ public final class Strike {
         if (target instanceof EnderDragonPart scales && scales != scales.parentMob.head) {
             part = throughScales(part, amount);
         }
-        float before = living.getHealth() + living.getAbsorptionAmount();
+        before = living.getHealth() + living.getAbsorptionAmount();
+        hurting = living;
         float amountDone = part;
-        boolean hurt = unprotected(living, () -> call.hurt(amountDone));
-        float lost = before - living.getHealth() - living.getAbsorptionAmount();
+        boolean hurt;
+        try {
+            hurt = unprotected(living, () -> call.hurt(amountDone));
+        } finally {
+            hurting = null;
+        }
+        float lost = lost(living);
         if (hurt && lost > 0) {
             dealt = living;
+            state.impacts.merge(met(living), impact(lost), PlayerStrikes.Impact::with);
             CombatSignals.HIT
                     .invoker()
                     .onHit(player(), living, lost, action.heavy(), action.click());
@@ -152,6 +172,36 @@ public final class Strike {
             }
         }
         return hurt;
+    }
+
+    private float lost(LivingEntity target) {
+        return before - target.getHealth() - target.getAbsorptionAmount();
+    }
+
+    private PlayerStrikes.Met met(LivingEntity target) {
+        return new PlayerStrikes.Met(target, state.action);
+    }
+
+    private PlayerStrikes.Impact impact(float lost) {
+        return new PlayerStrikes.Impact(place, lost, lost, aim);
+    }
+
+    /**
+     * The push of a light blow keeps the feet on the ground. What Knockback or a sprint adds
+     * afterwards is vanilla's, hop and all.
+     */
+    Vec3 push(LivingEntity target, Vec3 motion) {
+        if (target != hurting) {
+            return motion;
+        }
+        PlayerStrikes.Impact all = impact(lost(target));
+        PlayerStrikes.Impact earlier = state.impacts.get(met(target));
+        if (earlier != null) {
+            all = earlier.with(all);
+        }
+        return Impacts.keepsFooting(target, all.damage(), all.aim())
+                ? Impacts.grounded(target, motion)
+                : motion;
     }
 
     /**

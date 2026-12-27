@@ -298,14 +298,18 @@ public final class StrikeGameTest implements FabricGameTest {
         press(player, 2 * number + 1, InputMessage.Kind.RELEASE);
     }
 
-    /** With a weapon that has moves, at two swings a second. */
-    private static ServerPlayer mover(GameTestHelper helper, ItemStack off) {
+    private static void floor(GameTestHelper helper) {
         for (int x = 0; x < 8; x++) {
             for (int z = 0; z < 8; z++) {
                 helper.setBlock(
                         new BlockPos(x, 1, z), net.minecraft.world.level.block.Blocks.STONE);
             }
         }
+    }
+
+    /** With a weapon that has moves, at two swings a second. */
+    private static ServerPlayer mover(GameTestHelper helper, ItemStack off) {
+        floor(helper);
         ServerPlayer player = player(helper, PLAYER, new ItemStack(Items.GOLDEN_HOE), off);
         // The hoe takes three from it.
         player.getAttribute(Attributes.ATTACK_SPEED).setBaseValue(5);
@@ -544,6 +548,84 @@ public final class StrikeGameTest implements FabricGameTest {
         strike(player, run(player, 2, hop, blow("a", "main", 6, 1)), 0, husk);
         near(helper, 7 + 10.5, lost(husk), "Out of a deeper fall");
         end(helper, player);
+    }
+
+    // ---- How it shows
+
+    /** Both hands at once are one impact, and a later blow of the same action is another. */
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void eachMomentOfABlowShowsOnceOnEachVictim(GameTestHelper helper) {
+        ServerPlayer player = player(helper, PLAYER, sword(), sword());
+        Mob husk = mob(helper, EntityType.HUSK, NEAR);
+        Mob other = mob(helper, EntityType.HUSK, NEAR);
+        husk.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(1);
+        other.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(1);
+        helper.runAfterDelay(
+                1,
+                () ->
+                        Engine.start(
+                                new Striker(player),
+                                run(
+                                        player,
+                                        7,
+                                        blow("a", "main", 1, 0.5),
+                                        blow("b", "off", 1, 0.25),
+                                        blow("c", "main", 5, 0.25, 0, true))));
+        helper.runAfterDelay(
+                9,
+                () -> {
+                    double whole = 7 * Overrides.settings().damageBonus();
+                    for (Mob mob : List.of(husk, other)) {
+                        List<Shown> shown = Shown.of(mob);
+                        helper.assertTrue(shown.size() == 2, "Shown " + shown);
+                        Shown first = shown.getFirst();
+                        Shown last = shown.getLast();
+                        near(helper, 0.75 * whole, first.damage(), "Both hands");
+                        near(helper, 0.25 * whole, last.damage(), "The last blow");
+                        helper.assertTrue(
+                                first.number() == 7
+                                        && last.number() == 7
+                                        && first.blow() == 1
+                                        && last.blow() == 2,
+                                "Which " + shown);
+                        helper.assertTrue(
+                                !first.aim().heavy() && last.aim().heavy(), "Hard " + shown);
+                    }
+                    end(helper, player);
+                });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void aLightBlowKeepsFeetOnTheGround(GameTestHelper helper) {
+        floor(helper);
+        ServerPlayer player = player(helper);
+        Mob light = mob(helper, EntityType.HUSK, NEAR);
+        Mob hard = mob(helper, EntityType.HUSK, NEAR.add(2, 0, 0));
+        for (Mob mob : List.of(light, hard)) {
+            mob.setNoAi(false);
+        }
+        double[] highest = new double[2];
+        helper.runAfterDelay(
+                12,
+                () -> {
+                    helper.assertTrue(light.onGround() && hard.onGround(), "Not standing yet");
+                    strike(player, run(player, 1, blow("a", "main", 1, 1)), 0, light);
+                    // Three swings' worth, and one that interrupts: it throws.
+                    strike(player, run(player, 2, blow("a", "main", 1, 3, 0, true)), 0, hard);
+                    helper.onEachTick(() -> {
+                        highest[0] = Math.max(highest[0], helper.relativeVec(light.position()).y);
+                        highest[1] = Math.max(highest[1], helper.relativeVec(hard.position()).y);
+                    });
+                });
+        helper.runAfterDelay(
+                34,
+                () -> {
+                    helper.assertTrue(highest[0] < 2.01, "Lifted to " + highest[0]);
+                    helper.assertTrue(highest[1] > 2.2, "Not thrown: " + highest[1]);
+                    helper.assertTrue(
+                            helper.relativeVec(light.position()).z > NEAR.z + 0.5, "Not pushed");
+                    end(helper, player);
+                });
     }
 
     // ---- What a whole swing does once

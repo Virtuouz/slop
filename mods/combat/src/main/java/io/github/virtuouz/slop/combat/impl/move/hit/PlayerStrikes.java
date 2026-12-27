@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.combat.impl.move.hit;
 
 import io.github.virtuouz.slop.combat.api.DualWielding;
+import io.github.virtuouz.slop.combat.impl.Impacts;
 import io.github.virtuouz.slop.combat.impl.Parts;
 import io.github.virtuouz.slop.combat.impl.StaggerBars;
 import io.github.virtuouz.slop.combat.impl.Targets;
@@ -11,12 +12,14 @@ import io.github.virtuouz.slop.combat.impl.move.Graph;
 import io.github.virtuouz.slop.combat.impl.move.Run;
 import io.github.virtuouz.slop.combat.impl.move.engine.Engine;
 import io.github.virtuouz.slop.combat.impl.move.engine.PlayerMoves;
+import io.github.virtuouz.slop.combat.impl.move.travel.Travel;
 import io.github.virtuouz.slop.combat.mixin.LivingEntityAccessor;
 import io.github.virtuouz.slop.core.api.combat.HitShare;
 import io.github.virtuouz.slop.core.api.combat.OneBlow;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -68,6 +71,8 @@ public final class PlayerStrikes {
         final Map<Graph.Side, Worth> wear = new HashMap<>();
         final Map<UUID, Seen> victims = new HashMap<>();
         final List<Wear> waiting = new ArrayList<>();
+        // What was hurt in this tick and isn't shown yet.
+        final Map<Met, Impact> impacts = new LinkedHashMap<>();
 
         private State(ServerPlayer player) {
             this.player = player;
@@ -92,6 +97,21 @@ public final class PlayerStrikes {
 
     /** A weapon that wears once its blow is over, so that on its last point it hits them all. */
     record Wear(int action, double end, Graph.Side side, ItemStack weapon, LivingEntity first) {}
+
+    /** Somebody whom an action hurt in this tick. */
+    record Met(LivingEntity victim, int action) {}
+
+    /** What all blows of the tick did together, as the hardest of them came. */
+    record Impact(int blow, float damage, float hardest, Impacts.Aim aim) {
+        Impact with(Impact later) {
+            boolean harder = later.hardest > hardest;
+            return new Impact(
+                    Math.max(blow, later.blow),
+                    damage + later.damage,
+                    Math.max(hardest, later.hardest),
+                    harder ? later.aim : aim);
+        }
+    }
 
     /** Equal for all hits of one blow. */
     private record Key(int action, String blow) {}
@@ -168,7 +188,16 @@ public final class PlayerStrikes {
                         run.time(blow.at().end()),
                         action.pair().isPresent()
                                 ? Optional.of(hand(player, off))
-                                : Optional.empty());
+                                : Optional.empty(),
+                        Cut.aim(
+                                run,
+                                blow,
+                                Engine.standing(player).orElseGet(() -> Travel.stand(player)),
+                                contact.time(),
+                                contact.place(),
+                                // A last blow that interrupts comes down as hard.
+                                action.heavy() || blow.interrupts()),
+                        run.part().blows().indexOf(blow));
         LivingEntityAccessor access = (LivingEntityAccessor) player;
         // Right after switching, the attributes are still the old item's.
         access.slop_combat$updateEquipment();
@@ -243,6 +272,11 @@ public final class PlayerStrikes {
         }
     }
 
+    /** What a knockback makes of its target's motion, as {@code Swings.push} does for swings. */
+    public static Vec3 push(LivingEntity target, Vec3 motion) {
+        return now == null ? motion : now.push(target, motion);
+    }
+
     /** The blow that the attacker is doing right now, or null. */
     @Nullable
     public static Strike now(@Nullable Entity attacker) {
@@ -279,6 +313,10 @@ public final class PlayerStrikes {
     private static void tick(MinecraftServer server) {
         long tick = server.getTickCount();
         for (State state : PLAYERS.values()) {
+            state.impacts.forEach((met, hit) ->
+                    Impacts.send(
+                            state.player, met.action, hit.blow, met.victim, hit.damage, hit.aim));
+            state.impacts.clear();
             if (!state.waiting.isEmpty()) {
                 int running = Engine.of(state.player).map(Run::action).orElse(-1);
                 List<Wear> due =
