@@ -3,7 +3,7 @@
   "id": "slop_magic",
   "version": "${version}",
   "name": "Slop Magic",
-  "description": "Spells cast from a book by tracing their sigils with the mouse. A prototype.",
+  "description": "Spells cast from a book by tracing their sigils with the mouse.",
   "authors": ["Virtuouz"],
   "license": "All-Rights-Reserved",
   "environment": "*",
@@ -19,7 +19,7 @@
     "minecraft": "~${minecraft}",
     "java": ">=${java}",
     "fabric-api": "*",
-    "slop_core": ">=0.30.0",
+    "slop_core": ">=0.40.0",
     "slop_weapons": "*"
   },
   "suggests": {

@@ -414,6 +414,7 @@
     "risen_health_percent": 30.0
   },
   "slop_magic": {
+    "blow": 6.0,
     "bolt": {
       "damage": 4.0,
       "range": 24.0,
@@ -433,6 +434,7 @@
       "worst_factor": 1.8
     },
     "rough_strength": 0.7,
+    "staff_strength": 0.75,
     "trace_seconds": 8.0,
     "wait_seconds": 4.0,
     "walk_speed": 0.4

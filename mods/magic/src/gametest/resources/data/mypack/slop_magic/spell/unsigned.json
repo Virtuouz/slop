@@ -1,0 +1,8 @@
+{
+  "sigil": "mypack:none",
+  "kind": "utility",
+  "color": "#FFFFFF",
+  "cooldown": 1,
+  "grows": ["range"],
+  "actions": [{ "type": "slop_magic:slide", "blocks": 3 }]
+}

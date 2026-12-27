@@ -4,6 +4,7 @@ import com.mojang.authlib.GameProfile;
 import io.github.virtuouz.slop.combat.impl.net.ActionMessage;
 import io.github.virtuouz.slop.core.api.body.BodyMoves;
 import io.github.virtuouz.slop.core.api.config.ConfigFile;
+import io.github.virtuouz.slop.magic.impl.cast.Casting;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.io.File;
 import java.io.IOException;
@@ -75,20 +76,21 @@ import org.slf4j.LoggerFactory;
  * block the player looks at and moves the first {@code n} hotbar items into its first slots, and
  * {@code gui <scale> <width> <height>} resizes the window and its screens. {@code point <x> <y>}
  * and {@code click <x> <y>} do that in the open screen, counted from its middle. {@code hud off}
- * hides the hud and the hand, {@code flashes off} turns off the game's flashes, {@code steady}
- * keeps the camera still when the player is hurt or slowed, and shows the dark brightly. {@code
- * view} and {@code film} are those of {@link Film}, {@code press} that of {@link Keys} and {@code
- * trace} that of {@link Hand}. {@code players <n>} shows that many other players in rows of five
- * around 0, 0, who wear what the player wears, every other one with slim arms; {@code inventory}
- * opens the player's inventory, {@code pause} pauses the game and {@code close} closes any screen.
- * {@code pack <name> <on|off>} adds or removes a resource pack. {@code hold <forward|sneak|jump>
- * <0|1>} presses or lets go of a key. {@code other <x> <z> <yaw> <wide|slim> [cape] [left]} adds
- * one more who holds and wears what the player does at that moment, and {@code pose
- * <stand|walk|sneak|swing>} is what they all do from then on. {@code act <kind> <step> <ticks>} has
- * them all do one of Slop Combat's moves, by the numbers of its message, and {@code body <movement>
- * <other movement> <0 to 1>} puts them into body movements, two and two with each other, until
- * {@code body none}. {@code friend <name> <x> <y> <z>} lets a second player join the server, who
- * stands still, and {@code helps <name> <ticks>} has them hold the use key on the player.
+ * hides the hud and the hand, {@code boxes on} shows the boxes in which creatures are hit, {@code
+ * flashes off} turns off the game's flashes, {@code steady} keeps the camera still when the player
+ * is hurt or slowed, and shows the dark brightly. {@code view} and {@code film} are those of {@link
+ * Film}, {@code press} that of {@link Keys} and {@code trace} that of {@link Hand}. {@code players
+ * <n>} shows that many other players in rows of five around 0, 0, who wear what the player wears,
+ * every other one with slim arms; {@code inventory} opens the player's inventory, {@code pause}
+ * pauses the game and {@code close} closes any screen. {@code pack <name> <on|off>} adds or removes
+ * a resource pack. {@code hold <forward|sneak|jump> <0|1>} presses or lets go of a key. {@code
+ * other <x> <z> <yaw> <wide|slim> [cape] [left]} adds one more who holds and wears what the player
+ * does at that moment, and {@code pose <stand|walk|sneak|swing>} is what they all do from then on.
+ * {@code act <kind> <step> <ticks>} has them all do one of Slop Combat's moves, by the numbers of
+ * its message, and {@code body <movement> <other movement> <0 to 1>} puts them into body movements,
+ * two and two with each other, until {@code body none}. {@code friend <name> <x> <y> <z>} lets a
+ * second player join the server, who stands still, and {@code helps <name> <ticks>} has them hold
+ * the use key on the player. {@code shoots <name>} has them attack with a wand of Slop Magic.
  *
  * <p>{@code biome <id> [name]} takes the pictures of {@link BiomeShots}. Use {@code biome_client
  * off} or {@code biome_client on} before the step to compare the same land. A script with it opens
@@ -249,6 +251,8 @@ public final class BossShots implements ClientModInitializer {
             } else {
                 game.options.hideLightningFlash().set(line.endsWith("off"));
             }
+        } else if (line.startsWith("boxes ")) {
+            game.getEntityRenderDispatcher().setRenderHitBoxes(line.endsWith("on"));
         } else if (line.startsWith("other ")) {
             String[] parts = line.split(" ");
             addPlayer(
@@ -311,6 +315,8 @@ public final class BossShots implements ClientModInitializer {
                 helper = parts[1];
                 helps = Integer.parseInt(parts[2]);
             });
+        } else if (line.startsWith("shoots ")) {
+            server.execute(() -> Casting.attack(friends.get(line.split(" ")[1])));
         } else if (line.equals("steady")) {
             game.options.damageTiltStrength().set(0.0);
             game.options.bobView().set(false);
