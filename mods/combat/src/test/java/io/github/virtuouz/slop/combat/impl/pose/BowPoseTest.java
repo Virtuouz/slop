@@ -18,7 +18,7 @@ class BowPoseTest {
                     var move = BowPose.at(t, 16, 36, 100, 0);
                     var archer = move.outside(side, slim, 0, 0, shape);
                     var hands = archer.hands();
-                    var fist = Skeleton.fist(archer.string(), side * (slim ? .5f : 1));
+                    var fist = Skeleton.fist(archer.string(), -side * (slim ? .5f : 1));
                     float gap = fist.distance(hands.draw());
                     assertTrue(gap < .1, "Gap at " + t + " of " + gap);
                     assertTrue(Math.abs(hands.up().y) > .98);
@@ -53,7 +53,7 @@ class BowPoseTest {
                         assertTrue(
                                 elbow.y < arm.fist().y
                                         && elbow.z > arm.fist().z
-                                        && elbow.x * side * (main ? 1 : -1) > 0,
+                                        && elbow.x * side * (main ? -1 : 1) > 0,
                                 "Elbow at " + t);
                     }
                     if (before != null) {

@@ -1,5 +1,8 @@
 # Unreleased
 
+- Show the short bow at full thickness. Carry it in the opposite hand and
+  draw the string with the main hand. Lower a shield or torch to take the grip.
+
 - Brace the short bow, draw to the cheek and release. Holding past full draw costs
   stamina. Roll to cancel, keep holding use to draw again on exit. A perfect
   release adds 10 stagger on the first hit.

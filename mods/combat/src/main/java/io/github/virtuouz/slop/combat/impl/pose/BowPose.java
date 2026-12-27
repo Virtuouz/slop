@@ -3,6 +3,8 @@ package io.github.virtuouz.slop.combat.impl.pose;
 import io.github.virtuouz.slop.combat.impl.body.BodyChannel;
 import io.github.virtuouz.slop.combat.impl.body.Figure;
 import io.github.virtuouz.slop.core.api.combat.DrawnBow;
+import org.joml.Matrix3f;
+import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
@@ -37,6 +39,14 @@ public record BowPose(float lift, float reach, float pull, float kick, float sha
 
     /** x in the bow's picture points back toward the archer. */
     public record Hands(Vector3f grip, Vector3f draw, Vector3f back, Vector3f up, float width) {
+        public Matrix4f model() {
+            var axes = new Matrix3f(back, up, new Vector3f(back).cross(up));
+            return new Matrix4f()
+                    .translation(grip)
+                    .rotate(new Quaternionf().setFromNormalized(axes))
+                    .scale(width);
+        }
+
         /** Shift the first few feet of flight from the hand projection to the world projection. */
         public Vector3f flight(Vector3f arrow, float projection) {
             float depth = -arrow.z;
@@ -53,6 +63,18 @@ public record BowPose(float lift, float reach, float pull, float kick, float sha
 
     /** Both arms share the work. Keep the bow close until the other hand can reach the nock. */
     public Archer outside(int side, boolean slim, float yaw, float pitch, DrawnBow.Shape shape) {
+        return outside(side, slim, yaw, pitch, shape, false);
+    }
+
+    public Archer outside(
+            int mainHand,
+            boolean slim,
+            float yaw,
+            float pitch,
+            DrawnBow.Shape shape,
+            boolean transfer) {
+        // Figure leads with the shoulder on the side of the weapon.
+        int side = -mainHand;
         float tremor = .32f * shake;
         double[] p = BodyChannel.standing();
         // The chest turns with the aim, so the neck limit for a standing body does not apply.
@@ -63,8 +85,8 @@ public record BowPose(float lift, float reach, float pull, float kick, float sha
         float tilt = pitch * lift;
         float level = (float) Math.cos(tilt);
         // Follow the head with the shoulders. Unwind the same turn at the waist.
-        double follow = side * Math.toDegrees(turn) + (1 - level) * (41 + 12 * pull);
-        p[BodyChannel.CHEST.at() + 1] = follow - 12 - 29 * lift - 12 * pull - 4 * kick;
+        double follow = side * Math.toDegrees(turn) + (1 - level) * (41 + 24 * pull);
+        p[BodyChannel.CHEST.at() + 1] = follow - 12 - 29 * lift - 24 * pull - 4 * kick;
         p[BodyChannel.WAIST.at() + 1] = follow - 24 * lift;
         p[BodyChannel.HIPS.at() + 1] = -.62 * lift;
         p[BodyChannel.HIPS.at() + 2] = .32 * lift;
@@ -73,7 +95,7 @@ public record BowPose(float lift, float reach, float pull, float kick, float sha
         Figure figure = Figure.of(p, side, slim, yaw, pitch, null);
         Quaternionf aim = new Quaternionf().rotationYXZ(turn, tilt, 0);
         Vector3f back = aim.transform(new Vector3f(side * .86f * (1 - lift), 0, 1).normalize());
-        Vector3f up = aim.transform(new Vector3f(-side * .195f, -1, 0));
+        Vector3f up = aim.transform(new Vector3f(side * .195f, -1, 0));
         up.fma(-up.dot(back), back).normalize();
         float aside = slim ? .5f : 1;
         float width = 22.5f;
@@ -90,38 +112,58 @@ public record BowPose(float lift, float reach, float pull, float kick, float sha
         Vector3f way =
                 new Vector3f(
                                 side
-                                        * ((.9f + 4.5f * (float) Math.pow(level, 12)) * level
+                                        * ((.9f + 4.2f * (float) Math.pow(level, 12)) * level
                                                 + tremor),
                                 -level * (2.0f - 4 * (float) Math.sin(tilt) + .5f * kick - tremor),
                                 -8)
                         .rotateY(turn);
-        float how = Math.min(limit(way, middle, a), limit(way, middle, b));
+        float how =
+                Math.min(limit(way, middle, a, 8.45f + .5f * pull), limit(way, middle, b, 8.45f));
         Vector3f grip = new Vector3f(-side * 5.7f, 8, -5).lerp(middle.fma(how, way), reach);
-        Limb main =
-                Skeleton.arm(
+        // If the support hand was busy, meet in front of the chest before nocking.
+        float take = take();
+        Vector3f support = new Vector3f(grip);
+        if (transfer && reach < 1) {
+            Vector3f meeting = new Vector3f(0, 5, -4.5f);
+            grip = new Vector3f(side * 5.7f, 8, -5).lerp(meeting, take).lerp(grip, nocking());
+            // Lower the other item to the hip before reaching across.
+            support =
+                    new Vector3f(-side * 6, 8, -3)
+                            .lerp(new Vector3f(-side * 5, 10, 1), ease(take / .4f))
+                            .lerp(grip, ease((take - .4f) / .6f));
+        }
+        Limb forward =
+                Limb.reach(
                         figure.hand().at(),
-                        grip.fma(-1, up),
+                        support.fma(-1, up),
+                        Skeleton.ARM,
+                        4,
+                        true,
                         new Vector3f(-side, 1, 0).rotateY(turn),
                         -side * aside);
-        grip = Skeleton.fist(main, -side * aside).add(up);
+        if (!transfer || take == 1) grip = Skeleton.fist(forward, -side * aside).add(up);
         Vector3f draw = new Vector3f(grip).add(offset);
         draw.add(side * 1.5f * loose, loose, kick);
-        draw.lerp(new Vector3f(6 * side, 10, -2), 1 - reach);
-        Limb other =
+        // Make room beneath the drawing fist for the other hand to close on the grip.
+        if (transfer) draw.lerp(new Vector3f(grip).fma(-gripHeight(true), up), 1 - nocking());
+        else draw.lerp(new Vector3f(6 * side, 10, -2), 1 - reach);
+        Limb drawing =
                 Skeleton.arm(
                         shoulder,
                         draw,
-                        new Vector3f(side, .95f - 1.3f * lift, .12f).rotateY(turn),
+                        new Vector3f(side, .95f - .86f * lift, .5f).rotateY(turn),
                         side * aside);
-        return new Archer(figure, main, other, new Hands(grip, draw, back, up, width));
+        if (transfer && take < 1)
+            grip = Skeleton.fist(drawing, side * aside).fma(gripHeight(true), up);
+        return new Archer(figure, forward, drawing, new Hands(grip, draw, back, up, width));
     }
 
     /** Fraction of the way from the midpoint to the edge of one arm's reach. */
-    private static float limit(Vector3f way, Vector3f middle, Vector3f center) {
+    private static float limit(Vector3f way, Vector3f middle, Vector3f center, float lengthLimit) {
         Vector3f from = new Vector3f(middle).sub(center);
         float dot = from.dot(way);
         float length = way.lengthSquared();
-        float left = 8.45f * 8.45f - from.lengthSquared();
+        float left = lengthLimit * lengthLimit - from.lengthSquared();
         return Math.min(1, ((float) Math.sqrt(dot * dot + length * left) - dot) / length);
     }
 
@@ -129,42 +171,81 @@ public record BowPose(float lift, float reach, float pull, float kick, float sha
         return own(side, shape, 0);
     }
 
-    /** A step moves the nock, never the sight. */
     public Hands own(int side, DrawnBow.Shape shape, float step) {
+        return own(side, shape, step, false);
+    }
+
+    /** How far the support hand has come to take the grip during a handoff. */
+    public float take() {
+        float left = Math.max(0, 1 - reach / .68f);
+        return 1 - left * left;
+    }
+
+    /** The drawing fist slides up to let the support fist take the lower part of the grip. */
+    public float gripHeight(boolean passing) {
+        return passing ? 1 - 3 * take() : 1;
+    }
+
+    private float nocking() {
+        return ease((reach - .68f) / .32f);
+    }
+
+    /** In the camera, side is the drawing hand. A step moves the nock, never the sight. */
+    public Hands own(int side, DrawnBow.Shape shape, float step, boolean transfer) {
+        // Carry the upper tip below the sight before lifting it past the target.
+        float low = 1 - lift;
+        float across = 1 - low * low * low;
+        float rise = Math.max(0, (lift - .16f) / .84f);
+        rise *= .68f + .32f * rise;
         float sway = .004f * shake;
         Vector3f nock =
                 new Vector3f(
-                        side * (.32f - .195f * lift + sway) + .004f * step,
-                        -.5f + .122f * lift + .012f * kick - .016f * shake,
-                        -.72f - .36f * lift + .275f * pull);
+                        side * (-.31f + .57f * across + sway) + .012f * step,
+                        -.95f + .77f * rise + .016f * kick - .013f * shake,
+                        -1.03f + .23f * lift + .355f * pull);
+        float cant = .34f - .075f * lift;
+        if (transfer) {
+            nock.x += side * (.72f * (1 - across));
+            nock.y += .55f * (1 - rise);
+        } else {
+            cant -= .63f * (1 - ease(lift / .16f));
+            float lower = Math.max(0, 1 - lift / .106f);
+            nock.y += .16f * lower * lower;
+        }
         // Sight the nock on a point twenty blocks ahead as the bow rises.
-        Vector3f back = new Vector3f(nock).add(-side * 9 * (1 - lift), 0, 20).normalize();
-        Vector3f up = Weapon.square(new Vector3f(side * .19f, 1, 0), back);
-        float width = 1.36f;
+        Vector3f back = new Vector3f(nock).add(side * .32f * (1 - lift), 0, 20).normalize();
+        Vector3f up = Weapon.square(new Vector3f(side * cant, 1, 0), back);
+        float width = 1.8f;
         Vector3f grip =
                 new Vector3f(nock)
                         .fma(-width * shape.string(pull), back)
                         .fma(-width * shape.nockHeight(), up);
         Vector3f draw = new Vector3f(nock);
-        draw.add(-side * .14f * loose, -.075f * loose, .11f * kick);
-        draw.lerp(new Vector3f(-side * .46f, -.68f, -.45f), 1 - reach);
+        draw.add(side * .14f * loose, -.075f * loose, .11f * kick);
+        if (transfer) draw.lerp(grip, 1 - nocking());
+        else draw.lerp(new Vector3f(side * .54f, -.62f, -.63f), 1 - reach);
         return new Hands(grip, draw, back, up, width);
     }
 
     public OwnArm arm(Hands hands, int side, boolean slim, boolean bow) {
+        return arm(hands, side, slim, bow, false);
+    }
+
+    public OwnArm arm(Hands hands, int side, boolean slim, boolean bow, boolean transfer) {
         // Start at the contact on the inside of the fist. Place the block around it,
         // then run the arm back to its own side of the picture.
-        int hand = bow ? side : -side;
+        int hand = bow ? -side : side;
         Vector3f along =
-                new Vector3f(-hand * (bow ? .73f : .55f), bow ? .275f : .21f, bow ? -.67f : -.82f)
+                new Vector3f(-hand * (bow ? .64f : .49f), bow ? .21f : .22f, bow ? -.74f : -.84f)
                         .normalize();
         Vector3f thumb = Weapon.square(bow ? new Vector3f(-hand * .32f, 1, 0) : hands.up, along);
         Vector3f across = new Vector3f(along).cross(thumb);
         Vector3f fist =
                 new Vector3f(bow ? hands.grip : hands.draw)
-                        .fma(-.099f, along)
-                        .fma(bow ? -.04f : -.096f, thumb)
+                        .fma(bow ? -.099f : -.065f, along)
+                        .fma(bow ? -.052f : -.081f, thumb)
                         .fma(hand * (slim ? .071f : .096f), across);
+        if (transfer && bow) fist.lerp(new Vector3f(-side * .14f, -.98f, -1.1f), 1 - take());
         return OwnArm.of(new Vector3f(fist).sub(along), fist, thumb, hand, slim);
     }
 }

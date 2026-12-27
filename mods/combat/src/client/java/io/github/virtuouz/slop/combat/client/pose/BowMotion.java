@@ -22,8 +22,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
-import org.joml.Matrix3f;
-import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 /** Vanilla synchronizes use to observers. Keep the last draw through the follow-through. */
@@ -36,6 +34,11 @@ public final class BowMotion {
     private BowPose.Hands outside;
     private BowPose.Hands sight;
     private int sightTick;
+    private boolean showOther;
+
+    private boolean transfer(Player player) {
+        return hand == InteractionHand.MAIN_HAND && !player.getOffhandItem().isEmpty();
+    }
 
     private BowMotion() {}
 
@@ -67,6 +70,7 @@ public final class BowMotion {
         ItemStack stack = player.getItemInHand(hand);
         if (!(stack.getItem() instanceof DrawnBow bow)
                 || player.isUsingItem() && player.getUsedItemHand() != hand
+                || !player.isUsingItem() && player.swinging
                 || Bodies.of(player, partial) != null) return null;
         int full = bow.drawTicks(stack, player.registryAccess());
         return BowPose.at(
@@ -77,7 +81,7 @@ public final class BowMotion {
                 last);
     }
 
-    private HumanoidArm arm(Player player) {
+    private HumanoidArm slotArm(Player player) {
         return hand == InteractionHand.MAIN_HAND
                 ? player.getMainArm()
                 : player.getMainArm().getOpposite();
@@ -89,20 +93,30 @@ public final class BowMotion {
             float partial,
             PoseStack pose,
             MultiBufferSource buffers,
-            int light) {
+            int light,
+            Runnable vanilla) {
         BowMotion state = PLAYERS.get(player);
         if (state == null) return false;
         BowPose move = state.pose(player, partial);
         if (move == null) return false;
-        if (hand != state.hand) return true;
-        HumanoidArm arm = state.arm(player);
+        boolean transfer = state.transfer(player);
+        if (hand != state.hand) {
+            if (transfer && move.take() < 1) {
+                pose.pushPose();
+                pose.translate(0, -1.5f * move.take(), 0);
+                vanilla.run();
+                pose.popPose();
+            }
+            return true;
+        }
+        HumanoidArm arm = player.getMainArm();
         int side = arm == HumanoidArm.RIGHT ? 1 : -1;
         var stack = player.getItemInHand(hand);
         var walk = player.walkAnimation;
         float step =
                 Math.min(1, 4 * walk.speed(partial))
                         * (float) Math.sin(.6662f * walk.position(partial));
-        var hands = move.own(side, ((DrawnBow) stack.getItem()).shape(stack), step);
+        var hands = move.own(side, ((DrawnBow) stack.getItem()).shape(stack), step, transfer);
         if (player.isUsingItem() && move.lift() == 1) {
             state.sight = hands;
             state.sightTick = player.tickCount;
@@ -117,21 +131,20 @@ public final class BowMotion {
         if (!player.isInvisible()) {
             FirstPerson.arm(
                     player,
-                    move.arm(hands, side, Bodies.slim(player), true),
-                    arm,
+                    move.arm(hands, side, Bodies.slim(player), true, transfer),
+                    arm.getOpposite(),
                     pose,
                     buffers,
                     light);
             FirstPerson.arm(
                     player,
                     move.arm(hands, side, Bodies.slim(player), false),
-                    arm.getOpposite(),
+                    arm,
                     pose,
                     buffers,
                     light);
         }
-        // Seen almost edge-on, the raised grip would otherwise hide the arrowhead.
-        render(player, stack, hands, pose, buffers, light, .34f);
+        render(player, stack, hands, pose, buffers, light);
         pose.popPose();
         return true;
     }
@@ -167,33 +180,44 @@ public final class BowMotion {
         state.outside = null;
         BowPose move = state.pose(player, partial);
         if (move == null) return false;
-        int side = state.arm(player) == HumanoidArm.RIGHT ? 1 : -1;
+        int side = player.getMainArm() == HumanoidArm.RIGHT ? -1 : 1;
         var stack = player.getItemInHand(state.hand);
+        boolean transfer = state.transfer(player);
+        state.showOther = transfer && move.take() < .4f;
         var archer =
                 move.outside(
-                        side,
+                        -side,
                         Bodies.slim(player),
                         yaw,
                         pitch,
-                        ((DrawnBow) stack.getItem()).shape(stack));
+                        ((DrawnBow) stack.getItem()).shape(stack),
+                        transfer);
         var figure = archer.figure();
         var shown = PlayerPoses.of(player, partial);
         float tuck = shown != null && shown.roll() >= 0 ? (float) RollPose.tuck(shown.roll()) : 0;
         float how = 1 - tuck;
         ThirdPerson.place(model.head, new Limb(figure.body().at(), figure.head(), Bend.NONE), how);
         ThirdPerson.place(model.body, figure.body(), how);
-        float feet = move.lift() * how * (1 - Math.min(1, player.walkAnimation.speed(partial) * 3));
+        // Keep the support foot forward while letting the walking stride show through.
+        float feet =
+                move.lift()
+                        * how
+                        * (1 - .75f * Math.min(1, player.walkAnimation.speed(partial) * 3));
         ThirdPerson.place(side > 0 ? model.rightLeg : model.leftLeg, figure.foot(), feet);
         ThirdPerson.place(side > 0 ? model.leftLeg : model.rightLeg, figure.otherFoot(), feet);
-        var main = side > 0 ? model.rightArm : model.leftArm;
-        var other = side > 0 ? model.leftArm : model.rightArm;
-        ThirdPerson.place(main, archer.bow(), how);
-        ThirdPerson.place(other, archer.string(), how);
+        var support = side > 0 ? model.rightArm : model.leftArm;
+        var drawing = side > 0 ? model.leftArm : model.rightArm;
+        ThirdPerson.place(support, archer.bow(), how);
+        ThirdPerson.place(drawing, archer.string(), how);
         var hands = archer.hands();
-        Vector3f grip = ThirdPerson.fist(main, -side * (Bodies.slim(player) ? .5f : 1));
+        boolean passing = transfer && move.take() < 1;
+        Vector3f grip =
+                ThirdPerson.fist(
+                        passing ? drawing : support,
+                        (passing ? side : -side) * (Bodies.slim(player) ? .5f : 1));
         state.outside =
                 new BowPose.Hands(
-                        grip.add(hands.up()).div(16),
+                        grip.fma(move.gripHeight(passing), hands.up()).div(16),
                         hands.draw().div(16),
                         hands.back(),
                         hands.up(),
@@ -211,10 +235,9 @@ public final class BowMotion {
         if (!(entity instanceof Player player)) return false;
         BowMotion state = PLAYERS.get(player);
         if (state == null || state.outside == null) return false;
-        if (arm == state.arm(player)) {
-            if (!(stack.getItem() instanceof DrawnBow)) return false;
-            render(player, stack, state.outside, pose, buffers, light, 1);
-        }
+        if (arm != state.slotArm(player)) return !state.showOther;
+        if (!(stack.getItem() instanceof DrawnBow)) return false;
+        render(player, stack, state.outside, pose, buffers, light);
         return true;
     }
 
@@ -224,16 +247,9 @@ public final class BowMotion {
             BowPose.Hands hands,
             PoseStack pose,
             MultiBufferSource buffers,
-            int light,
-            float depth) {
+            int light) {
         pose.pushPose();
-        Vector3f grip = hands.grip();
-        pose.translate(grip.x, grip.y, grip.z);
-        Matrix3f basis =
-                new Matrix3f(
-                        hands.back(), hands.up(), new Vector3f(hands.back()).cross(hands.up()));
-        pose.mulPose(new Quaternionf().setFromNormalized(basis));
-        pose.scale(hands.width(), hands.width(), hands.width() * depth);
+        pose.mulPose(hands.model());
         pose.translate(.5f - ((DrawnBow) stack.getItem()).shape(stack).gripX(), 0, 0);
         var items = Minecraft.getInstance().getItemRenderer();
         items.render(

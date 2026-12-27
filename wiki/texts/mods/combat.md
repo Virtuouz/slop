@@ -8,7 +8,7 @@ Fighting with a rhythm: combos, heavy attacks, rolls, blocks, stamina and a stag
 Each tap plays the next attack of the weapon's combo and hits everything in its path. Hold the key for a heavy attack, which costs stamina. Clicking faster than the weapon swings gains nothing. Keep the rhythm and one attack flows into the next. A heavy weapon needs a moment to wind up, but its strike is as fast as any.
 
 ### Drawing a bow
-Hold use with a [short bow](/gear/weapons/short_bow/). Raise the bow and draw the string to your cheek. The arrow lines up with the crosshair. Aim higher for distant targets because arrows drop in flight. A quick shot is free. Holding past full draw costs one stamina per tick and the bow lowers when you run out. A perfect release adds stagger on the first hit. Roll to cancel without using an arrow. Keep holding use to draw again as you stand up.
+Hold use with a [short bow](/gear/weapons/short_bow/). Keep it in the main slot. Your main hand draws the string to your cheek. Your other hand lowers anything it holds and takes the bow. The arrow lines up with the crosshair. Aim higher for distant targets because arrows drop in flight. A quick shot is free. Holding past full draw costs one stamina per tick and the bow lowers when you run out. A perfect release adds stagger on the first hit. Roll to cancel without using an arrow. Keep holding use to draw again as you stand up.
 
 ### Two weapons
 Put a weapon into each hand and both fight. A two-handed weapon needs both hands, unless a gem or an effect says otherwise.

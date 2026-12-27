@@ -18,7 +18,7 @@
 155 kill @e[type=arrow];
 155 tp @a 0.5 -60 0.5 0 0;
 156 hud off;
-157 view 2.86 -58.96 0.88 0.5 -58.96 0.88;
+157 view -1.86 -58.96 0.88 0.5 -58.96 0.88;
 162 film bow_side 201;
 168 press key.use 21;
 204 press key.use 15;
@@ -26,7 +26,7 @@
 300 press key.use 15;
 318 press key.use 15;
 336 press key.use 15;
-368 view 4.4 -58.95 -1.1 0.5 -58.95 -1.1;
+368 view -3.4 -58.95 -1.1 0.5 -58.95 -1.1;
 374 film roll_side 55;
 378 press key.use 37;
 388 press key.slop_combat.roll 1;
@@ -85,4 +85,31 @@
 1248 tp @a 0.5 -60 0.5 0 -37.85;
 1259 film high_own 52;
 1264 press key.use 31;
-1319 tick rate 20
+1319 tp @a 0.5 -60 0.5 0 0;
+1320 item replace entity @a weapon.offhand with torch;
+1331 film torch_own 55;
+1343 press key.use 19;
+1391 item replace entity @a weapon.offhand with shield;
+1403 film shield_own 55;
+1415 press key.use 19;
+1463 hud off;
+1464 view 0.5 -58.94 2.98 0.5 -58.94 0.5;
+1470 film transfer_front 55;
+1482 press key.use 19;
+1529 item replace entity @a weapon.offhand with air;
+1530 view 2.86 -58.96 0.88 0.5 -58.96 0.88;
+1538 film support_side 55;
+1543 press key.use 33;
+1600 view own;
+1601 hud on;
+1602 difficulty normal;
+1603 summon husk 0.5 -60 2.5 {NoAI:1b,Rotation:[180f,0f]};
+1612 film melee_own 52;
+1625 press key.attack 1;
+1670 difficulty peaceful;
+1672 item replace entity @a weapon.offhand with torch;
+1673 hud off;
+1674 view -1.86 -58.96 0.88 0.5 -58.96 0.88;
+1683 film transfer_side 55;
+1695 press key.use 19;
+1743 tick rate 20

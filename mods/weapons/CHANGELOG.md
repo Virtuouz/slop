@@ -1,5 +1,8 @@
 # Unreleased
 
+- With Slop Combat, draw the string with the main hand and brace the bow
+  with the other hand. The bow stays in its slot.
+
 - Give the nocked arrow a thicker point so it shows past the grip.
 - Craft a short bow in any weapon material. Found ones can have effects, gems and
   lesser spells. Time the release for extra damage. Keeping the string drawn too

@@ -118,8 +118,10 @@ higher `priority`, then the ID in alphabetical order.
 
 With Slop Weapons, hold use to draw the short bow. The arms follow the grip and
 string, also for other players. As the bow rises, the arrow lines up with the
-crosshair at 20 blocks. The bow hand reaches forward on its own side while the other hand draws
-the string under the chin. Walking and shaking move the hands around that line.
+crosshair at 20 blocks. Keep the bow in the main slot. Your main hand draws
+the string to your cheek while your other hand carries the bow. If that
+hand holds an item, it lowers the item and takes the grip as you start to
+draw. Walking and shaking move the hands around the sight line.
 Arrows still drop in flight. Release at full draw for extra damage and 10 stagger
 on the first hit. Holding past full draw costs one stamina per tick. When you cannot
 pay, the bow lowers without firing. Roll to cancel the draw. Keep holding use to draw

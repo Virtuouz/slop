@@ -60,36 +60,46 @@ class BowAimTest {
     void theWholeWeaponAndBothSleevesClearTheCrosshair() {
         for (int side : new int[] {-1, 1})
             for (float step : new float[] {-1, 0, 1})
-                for (int frame = 0; frame <= 700; frame++) {
-                    float ticks = frame / 10f;
-                    var move =
-                            ticks <= 54
-                                    ? BowPose.at(ticks, 16, 36, 100, 0)
-                                    : BowPose.at(0, 16, 36, ticks - 54, 54);
-                    var hands = move.own(side, SHORT, step);
-                    // A separating line through the picture puts even the thickest fittings
-                    // outside a central circle. All points of the box lie between its corners.
-                    Vector3f normal = new Vector3f(hands.up()).cross(hands.back());
-                    Vector3f screen = new Vector3f(normal.x, normal.y, 0).normalize().mul(side);
-                    for (float x : new float[] {-22, 42})
-                        for (float y : new float[] {-32, 32})
-                            for (float z : new float[] {-3.5f, 3.5f}) {
-                                Vector3f corner =
-                                        new Vector3f(hands.back())
-                                                .mul(x)
-                                                .fma(y, hands.up())
-                                                .fma(z, normal)
-                                                .mul(hands.width() / 64)
-                                                .add(hands.grip());
-                                assertTrue(
-                                        corner.dot(screen) > -.04f * corner.z, "Bow at " + ticks);
-                            }
-                    for (boolean slim : new boolean[] {false, true})
-                        for (boolean bow : new boolean[] {true, false})
-                            for (var quad : move.arm(hands, side, slim, bow).quads())
-                                for (Vector3f corner : quad.corners())
-                                    assertTrue(corner.y < .04f * corner.z, "Sleeve at " + ticks);
-                }
+                for (boolean transfer : new boolean[] {false, true})
+                    for (int frame = 0; frame <= 700; frame++) {
+                        float ticks = frame / 10f;
+                        var move =
+                                ticks <= 54
+                                        ? BowPose.at(ticks, 16, 36, 100, 0)
+                                        : BowPose.at(0, 16, 36, ticks - 54, 54);
+                        var hands = move.own(side, SHORT, step, transfer);
+                        // A separating line through the picture puts even the thickest fittings
+                        // outside a central circle. All points of the box lie between its corners.
+                        Vector3f normal = new Vector3f(hands.up()).cross(hands.back());
+                        Vector3f screen = new Vector3f(normal.x, normal.y, 0).normalize().mul(side);
+                        // During the transfer the whole bounding box can also pass below the sight.
+                        boolean resting = true;
+                        boolean below = true;
+                        boolean beside = true;
+                        for (float x : new float[] {-22, 42})
+                            for (float y : new float[] {-32, 32})
+                                for (float z : new float[] {-3.5f, 3.5f}) {
+                                    Vector3f corner =
+                                            new Vector3f(hands.back())
+                                                    .mul(x)
+                                                    .fma(y, hands.up())
+                                                    .fma(z, normal)
+                                                    .mul(hands.width() / 64)
+                                                    .add(hands.grip());
+                                    resting &= corner.dot(screen) < .04f * corner.z;
+                                    below &= corner.y < .04f * corner.z;
+                                    beside &= corner.dot(screen) > -.04f * corner.z;
+                                }
+                        assertTrue(
+                                beside || move.lift() < .2f && (resting || below),
+                                "Bow at " + ticks);
+                        for (boolean slim : new boolean[] {false, true})
+                            for (boolean bow : new boolean[] {true, false})
+                                for (var quad : move.arm(hands, side, slim, bow, transfer).quads())
+                                    for (Vector3f corner : quad.corners())
+                                        assertTrue(
+                                                corner.y < .04f * corner.z, "Sleeve at " + ticks);
+                    }
     }
 
     @Test
@@ -121,7 +131,7 @@ class BowAimTest {
                             }
                             if (t >= 5) {
                                 Vector3f fist =
-                                        Skeleton.fist(archer.string(), side * (slim ? .5f : 1));
+                                        Skeleton.fist(archer.string(), -side * (slim ? .5f : 1));
                                 assertTrue(
                                         fist.distance(hands.draw()) < .1,
                                         "String at " + t + " pitch " + degrees);
