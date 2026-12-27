@@ -146,9 +146,8 @@ class AvelineBoxesTest {
     @Test
     void whatOneSeesIsInItsBox() {
         for (String clip : clips()) {
-            // In her second stage she walks and runs with her claw swinging far, and no server
-            // knows
-            // which foot is in front: its box is where the claw is on average.
+            // In her second stage the claw swings far as she walks and runs, and no server knows
+            // which foot is in front. Its box is where the claw is on average.
             boolean swings = clip.equals("walk_2") || clip.equals("run_2");
             double step = clip.startsWith("change") || clip.equals("death") ? 1 : 0.5;
             for (PartSpec part : kind.parts()) {

@@ -52,6 +52,8 @@ public class AvelineGameTest implements FabricGameTest {
         scene.after(begin, () -> boss.expose(80));
         int down = AvelineBoxes.ticks("weak_start_3");
         scene.after(begin + 4 + down / 2, () -> obeys(scene, boss, "weak_start_3", down / 2));
+        // Her model has no clip for a new phase: she stays down meanwhile.
+        scene.after(begin + 4 + down + 10, () -> boss.play("phase", 30));
         for (int tick : new int[] {1, 20, 45}) {
             scene.after(begin + 4 + down + tick, () -> obeys(scene, boss, "weak_3", tick));
         }

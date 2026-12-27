@@ -44,6 +44,8 @@ public final class AvelineBoxes {
     private int serial;
     private int age = BACK;
     private String clip = "";
+    // Whether the clip is one she plays once, and no loop.
+    private boolean once;
     private final Map<String, Box> now = new HashMap<>();
     // Where they were when this clip began.
     private final Map<String, Box> before = new HashMap<>();
@@ -116,7 +118,7 @@ public final class AvelineBoxes {
     public void tick(Boss boss) {
         measure(boss);
         String plays = plays(boss);
-        if (boss.animationSerial() != serial || !plays.equals(clip)) {
+        if (once && boss.animationSerial() != serial || !plays.equals(clip)) {
             serial = boss.animationSerial();
             clip = plays;
             age = 0;
@@ -125,13 +127,11 @@ public final class AvelineBoxes {
         }
         age++;
         // A clip waits at its start until she has come into it.
-        int blend = boss.animation().isEmpty() ? BACK : Look.blendTicks(boss.animation());
+        int blend = once ? Look.blendTicks(boss.animation()) : BACK;
         double share = blend == 0 ? 1 : Math.min(1, (double) age / blend);
-        double ticks =
-                Math.max(0, age - blend)
-                        * (boss.animation().isEmpty() ? 1 : (double) boss.animationPace());
+        double ticks = Math.max(0, age - blend) * (once ? (double) boss.animationPace() : 1);
         for (PartSpec spec : boss.kind().parts()) {
-            Box to = goes(boss, spec.name(), ticks);
+            Box to = goes(spec.name(), ticks);
             if (to == null) {
                 continue;
             }
@@ -154,14 +154,15 @@ public final class AvelineBoxes {
     /** The clip in the table for what she does now, found as her model finds it. */
     private String plays(Boss boss) {
         int stage = boss.stage();
-        if (!boss.animation().isEmpty()) {
-            String found = find(boss.animation(), stage);
-            if (found != null) {
-                return found;
-            }
+        String plays = boss.animation().isEmpty() ? null : find(boss.animation(), stage);
+        once = plays != null;
+        if (once) {
+            return plays;
         }
-        if (boss.animation().isEmpty() && boss.isWeak()) {
-            return "weak_" + Math.min(stage, 3);
+        String loop = boss.loop().isEmpty() && boss.isWeak() ? "weak" : boss.loop();
+        String goesOn = loop.isEmpty() ? null : find(loop, stage);
+        if (goesOn != null) {
+            return goesOn;
         }
         Look look = boss.kind().looks().get("");
         double walk = Look.speed(look.walkSpeeds(), stage);
@@ -182,12 +183,12 @@ public final class AvelineBoxes {
     }
 
     @Nullable
-    private Box goes(Boss boss, String part, double ticks) {
-        if (!clip.startsWith("weak_") || !boss.animation().isEmpty()) {
+    private Box goes(String part, double ticks) {
+        if (once) {
             return at(clip, part, ticks);
         }
         // She goes down once, and then breathes for as long as it lasts.
-        String start = clip.replace("weak_", "weak_start_");
+        String start = clip.startsWith("weak_") ? clip.replace("weak_", "weak_start_") : "";
         int down = ticks(start);
         return ticks < down
                 ? at(start, part, ticks)
