@@ -33,9 +33,8 @@ final class LookRenderer<E extends Entity & Animated>
         extends GeoReplacedEntityRenderer<E, BossAnimatable> {
     private final Look look;
     private final BossFiles files;
-    private final BossModel
-            bossModel; // Whether what is drawn now is the second pass. All drawing is on one
-    // thread.
+    private final BossModel bossModel;
+    // Whether what is drawn now is the second pass. All drawing is on one thread.
     private boolean overlayPass;
     // For a model with worn parts, which draws its boxes by itself; or null.
     @Nullable private final WornRenderer worn;
