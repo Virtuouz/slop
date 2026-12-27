@@ -14,6 +14,7 @@
     "  guess: too short, no echo, all at once, doesn't come home. Numbers can't see beauty or character, so film the move",
     "  before working on it.",
     "",
+    "The Charnel Titan was filmed. The other looks from Leather to Netherite were not filmed. Their `attack` and `death` keep to the times of the game.",
     "The two giant creepers have their own death times. The smaller looks from Leather to Diamond still use the game’s timing."
   ],
   "about": {"celophane_arm": "Her hand that comes through the crack. The height is that of the part one sees."},
@@ -157,12 +158,38 @@
       "phase": ["touch", "film", "the mask flips up at once, and the rest of him doesn't notice"],
       "death": ["fine", "film", "falls apart and leaves the robe"]
     },
+    "zombie_netherite": {
+      "idle": ["fine", "film", "rocks between planted hands, the smaller heads stir behind it"],
+      "walk": ["fine", "film", "hauls the hips over each hand, dragging the dead behind"],
+      "hurt": ["fine", "film", "rolls a shoulder under the blow and sinks back over the hands"],
+      "cleave": ["fine", "film", "one hand props up the whole body as the other swings down"],
+      "raise_dead": ["fine", "film", "pulls against the ground, one shoulder rising before the other"],
+      "grasping_dead": ["fine", "film", "reaches low, then wrenches both hands up"],
+      "chain_drag": ["fine", "film", "leans into the throw and hauls back with the crook of the elbow"],
+      "enrage": ["fine", "film", "two downstrokes before it throws its head back"],
+      "stone_falls": ["fine", "film", "bucks against the chains and sags as the stone lands"],
+      "unburdened": ["fine", "film", "searches from side to side with the weight gone"],
+      "unburdened_walk": ["fine", "film", "hands take shorter turns carrying the load"],
+      "unburdened_cleave": ["fine", "film", "arms sweep wide and land together, then come back one by one"],
+      "stone_lift": ["fine", "film", "one palm holds firm as the back turns under the slab"],
+      "death": ["fine", "film", "one arm fails, then the other, and the face rolls onto its side"]
+    },
     "zombie_nether_star": {
-      "cleave": ["fine", "film", "rises to its full height and slams the ball down; heavy wind-up, fast blow"],
-      "raise_dead": ["fine", "film", "both arms drag the dead out of the ground, and they come as it bows"],
-      "chain_drag": ["fine", "film", "the chain circles overhead and is thrown from the hip"],
-      "grasping_dead": ["touch", "film", "clear, but the arms come up again and stay half raised, as if it waited"],
-      "enrage": ["fine", "film", "folds in, bursts open, the ring leaves with the arms"]
+      "spawn": ["fine", "film", "the legs wake in turn before the first head rises"],
+      "idle": ["fine", "film", "a slow swell travels the length of the backs"],
+      "walk": ["fine", "film", "each pair of feet steps behind the next as the backs roll forward"],
+      "hurt": ["fine", "film", "the shoulder turns away and the flinch runs down the spine"],
+      "cleave": ["fine", "film", "the tail sends a crest up to the hands and a smaller wave travels back"],
+      "raise_dead": ["fine", "film", "each back rises slowly and stamps down before the hands land"],
+      "grasping_dead": ["fine", "film", "a surge overtakes the low reach and hauls the dead up"],
+      "chain_drag": ["fine", "film", "each pair of feet plants closer to the head until the cast releases the tail"],
+      "enrage": ["fine", "film", "the first toll sends a shiver from throat to tail"],
+      "stone_falls": ["fine", "film", "arches against the stone and sends the shock back down the legs"],
+      "unburdened": ["fine", "film", "the head comes up and the body ripples faster"],
+      "unburdened_walk": ["fine", "film", "the feet take turns faster with the weight gone"],
+      "unburdened_cleave": ["fine", "film", "the backs push up in turn into a wide sweep"],
+      "stone_lift": ["fine", "film", "a rolling arch levers the front under the returning stone"],
+      "death": ["fine", "film", "the dead fall in turn before the trunk gives way and the last legs fold"]
     },
     "skeleton_nether_star": {
       "aimed_arrow": ["touch", "film", "the bow is drawn on the ground among the legs and hard to make out; raise it"],

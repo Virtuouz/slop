@@ -253,6 +253,9 @@ final class BossAnimations implements GeoReplacedEntity {
             return state.setAndContinue(HURT);
         }
         if (looping) {
+            if (state.isMoving() && loop.equals("unburdened_walk")) {
+                body.follow(state, look, loop, entity);
+            }
             // A spent creeper breathes in place until its feet have ground to cover.
             if (look.creeperBoss()
                     && loop.equals("burnout")

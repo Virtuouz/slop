@@ -191,6 +191,35 @@ class AffixConfigTest {
         }
     }
 
+    // Netherite and Protection IV on Normal leave 0.36 D (0.2 + D / 125) of a blow of D.
+    @Test
+    void eachCleaveKeepsItsDamagePerSecondThroughProtectionFour() {
+        // The kind of swing, and its ticks from one to the next before and now.
+        var kinds =
+                Map.of(
+                        "cleave", new int[] {49, 64},
+                        "enraged_cleave", new int[] {39, 52},
+                        "unburdened_cleave", new int[] {44, 56},
+                        "unburdened_enraged_cleave", new int[] {34, 46});
+        var defaults = AffixConfig.DEFAULT;
+        assertEquals(1, defaults.value(Keywords.GRAVELORD, "cleave_damage"));
+        kinds.forEach((kind, ticks) -> {
+            for (var tier : Map.of("netherite", 30, "nether_star", 50).entrySet()) {
+                double old = tier.getValue();
+                double now =
+                        old
+                                * defaults.value(
+                                        Keywords.GRAVELORD,
+                                        kind + "_" + tier.getKey() + "_multiplier");
+                assertEquals(
+                        old * (25 + old) / ticks[0],
+                        now * (25 + now) / ticks[1],
+                        1e-3,
+                        kind + " " + tier.getKey());
+            }
+        });
+    }
+
     @Test
     void whomAMoveIsAimedAtIsAWord() throws IOException {
         var file =
