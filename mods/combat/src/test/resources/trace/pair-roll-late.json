@@ -1,0 +1,14 @@
+{
+  "about": "A roll one tick before the second cut waits until it has landed.",
+  "move": "pair",
+  "roll": 7,
+  "targets": [{"at": [-0.8, 0, 1.2], "size": [0.2, 1.8]}],
+  "expect": {
+    "end": [10, "rolled"],
+    "nodes": [[0, "cross"]],
+    "contacts": [
+      [3, "a", "main", 1, 2.31],
+      [10, "b", "off", 1, 9.5]
+    ]
+  }
+}

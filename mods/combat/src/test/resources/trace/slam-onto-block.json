@@ -1,0 +1,18 @@
+{
+  "about": "A block higher it lands two ticks early. The blade makes up for the rest within a tick and strikes as always. The small one is met by the light pass while it is ahead, but not by the slam from behind.",
+  "move": "slam",
+  "speed": 0.8,
+  "from": ["ground"],
+  "stands": true,
+  "walls": [[[-3, 0, 1.6], [3, 1, 9]]],
+  "targets": [{"at": [0, 1, 4.4], "size": [0.6, 1.8]}, {"at": [0, 1, 0.5], "size": [0.3, 0.6]}],
+  "expect": {
+    "end": [45, "done"],
+    "nodes": [[0, "flip"], [13, "slam"]],
+    "contacts": [
+      [6, "wheel", "main", 2, 5.25],
+      [14, "slam", "main", 1, 13.83]
+    ],
+    "stands": [0, 2.18]
+  }
+}
