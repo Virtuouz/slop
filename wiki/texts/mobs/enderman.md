@@ -17,10 +17,10 @@ The pale mask has grown, and more light breaks through its cloak. It steps throu
 No face is left, only long fingers of bone closed around something pale. They open when it wants to be seen.
 
 ## netherite
-A hunched giant with long arms and a skull for a head. It attacks from behind, and punishes those who look at it.
+A hunched giant with long arms and a skull for a head. It takes hold of the air and tears it open with its whole back. It attacks from behind, and punishes those who look at it.
 
 ## nether_star
-Thin and very tall, with a broken sky where its body should be. It fights like the Rift Colossus, with more reach and far harder blows.
+Thin and very tall, with a broken sky where its body should be. It is slow to begin, and gives longer warnings than the Rift Colossus, but has more reach and far harder blows.
 
 ## rift_step
 A ring follows its target and then holds still. The enderman steps out behind them and strikes everyone still inside. Leave the ring.
@@ -35,7 +35,7 @@ Its head opens for {seconds} s, and whoever looks at it is hurt. Look away or st
 A small rift opens beside its target and drags players toward it for {undertow_seconds} s. The rift itself does no harm, but it pulls you out of place.
 
 ## swipe
-Its normal attack: long claws rake everything in front of it.
+Its normal attack: an arm goes far back, then long claws rake everything in front of it. Step back or behind it while the arm is up.
 
 ## veil: Behind the Veil
 It steps out of the world and comes back behind its target, claws first. The strike also blinds for {blindness_seconds} s. When it vanishes, turn around and move.

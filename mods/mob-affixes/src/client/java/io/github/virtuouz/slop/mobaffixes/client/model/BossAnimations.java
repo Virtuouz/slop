@@ -32,6 +32,9 @@ final class BossAnimations implements GeoReplacedEntity {
     private static final RawAnimation DEATH = RawAnimation.begin().thenPlayAndHold("death");
     private static final float ENRAGED_SPEED = 1.6F;
     private static final int BLEND_TICKS = 2;
+    // Blocks a tick: less is standing, and more is a step through the world.
+    private static final double STANDS = 0.02;
+    private static final double STEPS = 1.5;
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
     private final EntityType<?> type;
@@ -80,6 +83,9 @@ final class BossAnimations implements GeoReplacedEntity {
     private static final class Body extends AnimationController<BossAnimations> {
         private final Pace pace = new Pace();
         private int lastSerial;
+        private String move = "";
+        // That move or a version of it. Kept, as what decides it can change on the way.
+        private String playing = "";
         // Whether the speed follows the mob's, and so changes while the animation runs.
         private boolean paced;
         private double speedSoFar = 1;
@@ -215,8 +221,8 @@ final class BossAnimations implements GeoReplacedEntity {
         if (resized) {
             body.transitionLength(0);
         }
-        RawAnimation move = pose == null ? null : moves.get(pose.move());
-        boolean ordered = move != null && model.has(this, pose.move());
+        boolean ordered =
+                pose != null && moves.containsKey(pose.move()) && model.has(this, pose.move());
         String loop = pose == null ? "" : pose.loop();
         boolean looping = !loop.isEmpty() && model.has(this, loop);
         boolean reacts =
@@ -232,15 +238,19 @@ final class BossAnimations implements GeoReplacedEntity {
                                 HURT.equals(body.getCurrentRawAnimation())
                                         && body.hasAnimationFinished());
         if (ordered) {
-            // Reloading a creeper's data can reuse the serial while the old move is still playing.
+            // A command that changes the mob's data makes it count from 1 again.
             if (pose.serial() != body.lastSerial
-                    || look.creeperBoss() && !move.equals(body.getCurrentRawAnimation())) {
+                    || !pose.move().equals(body.move)
+                    || look.creeperBoss()
+                            && !moves.get(version(pose)).equals(body.getCurrentRawAnimation())) {
                 body.lastSerial = pose.serial();
+                body.move = pose.move();
+                body.playing = version(pose);
                 body.moving = false;
                 state.getController().forceAnimationReset();
             }
-            body.time(state, entity, look, pose.move(), resized);
-            return state.setAndContinue(move);
+            body.time(state, entity, look, body.playing, resized);
+            return state.setAndContinue(moves.get(body.playing));
         }
         body.moving = false;
         if (reacts) {
@@ -250,7 +260,7 @@ final class BossAnimations implements GeoReplacedEntity {
             return state.setAndContinue(HURT);
         }
         if (looping) {
-            if (state.isMoving() && loop.equals("unburdened_walk")) {
+            if (look.speeds().containsKey(loop) && moves(state, entity)) {
                 body.follow(state, look, loop, entity);
             }
             // A spent creeper breathes in place until its feet have ground to cover.
@@ -266,7 +276,7 @@ final class BossAnimations implements GeoReplacedEntity {
             return state.setAndContinue(
                     loops.computeIfAbsent(loop, name -> RawAnimation.begin().thenLoop(name)));
         }
-        RawAnimation doing = MobStates.doing(entity, state.isMoving(), this, look, model);
+        RawAnimation doing = MobStates.doing(entity, moves(state, entity), this, look, model);
         if (doing != null) {
             if (entity != null && MobStates.is(entity, "climbing")) {
                 body.follow(state, look, "climb", entity);
@@ -276,12 +286,34 @@ final class BossAnimations implements GeoReplacedEntity {
         if (pose != null && pose.enraged()) {
             state.setControllerSpeed(ENRAGED_SPEED);
         }
-        if (!state.isMoving() || entity == null) {
+        if (entity == null || !moves(state, entity)) {
             return state.setAndContinue(IDLE);
         }
         boolean run = model.has(this, "run") && MobStates.is(entity, "angry");
         body.follow(state, look, run ? "run" : "walk", entity);
         return state.setAndContinue(run ? RUN : WALK);
+    }
+
+    /**
+     * Whether it goes anywhere. GeckoLib asks its velocity, which ends some ticks before the game
+     * has brought the body to where it stopped, and it would glide there.
+     */
+    private static boolean moves(AnimationState<BossAnimations> state, Entity entity) {
+        if (state.isMoving() || entity == null || entity.isPassenger()) {
+            return state.isMoving();
+        }
+        double way = Math.hypot(entity.getX() - entity.xOld, entity.getZ() - entity.zOld);
+        return way > STANDS && way < STEPS;
+    }
+
+    /** A move while enraged or sightless can have an animation of its own. */
+    private String version(BossPoses.Pose pose) {
+        String blind = "sightless_" + pose.move();
+        if (pose.loop().startsWith("sightless") && moves.containsKey(blind)) {
+            return blind;
+        }
+        String enraged = pose.move() + "_enraged";
+        return pose.enraged() && moves.containsKey(enraged) ? enraged : pose.move();
     }
 
     private PlayState hurt(AnimationState<BossAnimations> state) {

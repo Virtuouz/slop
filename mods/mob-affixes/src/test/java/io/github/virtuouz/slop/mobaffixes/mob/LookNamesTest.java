@@ -3,6 +3,7 @@ package io.github.virtuouz.slop.mobaffixes.mob;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
@@ -24,6 +25,19 @@ class LookNamesTest {
         assertEquals("witch", LookNames.mob("witch_nether_star"));
         assertEquals(Tier.NETHER_STAR, LookNames.tier("witch_nether_star"));
         assertEquals("hexmother", LookNames.bossModel("witch_gold"));
+    }
+
+    // A giant whose walk went by the speed of the smallest look slid over the ground.
+    @Test
+    void aHigherLookHasTheLastWord() {
+        Map<String, Map<String, Double>> speeds =
+                Map.of(
+                        "enderman_leather", Map.of("walk", 3.875, "run", 8.75),
+                        "enderman_netherite", Map.of("walk", 4.5));
+        assertEquals(
+                Map.of("walk", 4.5, "run", 8.75),
+                LookNames.merged("enderman_nether_star", speeds::get));
+        assertEquals(3.875, LookNames.merged("enderman_gold", speeds::get).get("walk"));
     }
 
     @Test

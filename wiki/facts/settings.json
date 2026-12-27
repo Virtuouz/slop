@@ -1687,6 +1687,8 @@
           "swipe_arc_degrees": 120.0,
           "swipe_cooldown_seconds": 1.5,
           "swipe_damage": 1.0,
+          "swipe_nether_star_multiplier": 1.3435,
+          "swipe_netherite_multiplier": 1.21,
           "swipe_picks": "main",
           "swipe_reach": 2.0,
           "swipe_windup_seconds": 0.5,
