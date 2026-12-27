@@ -18,6 +18,7 @@ import io.github.virtuouz.slop.combat.impl.dual.Dual;
 import io.github.virtuouz.slop.combat.impl.net.AttackMessage;
 import io.github.virtuouz.slop.combat.impl.net.HitsMessage;
 import io.github.virtuouz.slop.combat.impl.net.HoldMessage;
+import io.github.virtuouz.slop.combat.impl.net.ImpactMessage;
 import io.github.virtuouz.slop.combat.impl.net.SwingReply;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -52,6 +53,7 @@ final class ClientSwings {
     private SwingTimer timer = new SwingTimer();
     private long ticks;
     private int number;
+    private int confirmed;
     private AttackKey key = new AttackKey();
     // The swing whose hit is still to come, or null.
     @Nullable private Pending pending;
@@ -154,6 +156,18 @@ final class ClientSwings {
                 SwingReply.TYPE, (reply, context) -> swings.answered(reply));
         ClientPlayNetworking.registerGlobalReceiver(
                 HoldMessage.TYPE, (message, context) -> swings.seen(context.client(), message));
+        ClientImpacts.register();
+        ClientPlayNetworking.registerGlobalReceiver(
+                ImpactMessage.TYPE,
+                (hit, context) -> {
+                    boolean first =
+                            context.player().getId() == hit.attacker()
+                                    && swings.last != null
+                                    && swings.last.number == hit.number()
+                                    && swings.confirmed != hit.number();
+                    if (first) swings.confirmed = hit.number();
+                    ClientImpacts.receive(context.client(), hit, first);
+                });
         return swings;
     }
 
@@ -448,9 +462,6 @@ final class ClientSwings {
                 break;
             }
             ids.add(target.getId());
-        }
-        if (!ids.isEmpty()) {
-            PlayerPoses.bite(player);
         }
         // Sent for a whiff too: the server holds a roll back until it has heard of the hit.
         ClientPlayNetworking.send(new HitsMessage(swing.number, ids.stream().toList()));

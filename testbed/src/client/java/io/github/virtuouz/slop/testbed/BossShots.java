@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.testbed;
 
 import com.mojang.authlib.GameProfile;
+import io.github.virtuouz.slop.combat.impl.Swings;
 import io.github.virtuouz.slop.combat.impl.net.ActionMessage;
 import io.github.virtuouz.slop.core.api.body.BodyMoves;
 import io.github.virtuouz.slop.core.api.config.ConfigFile;
@@ -44,9 +45,12 @@ import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.monster.Husk;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.level.DataPackConfig;
@@ -57,6 +61,7 @@ import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 import org.lwjgl.glfw.GLFWCursorPosCallback;
@@ -307,6 +312,9 @@ public final class BossShots implements ClientModInitializer {
             game.reloadResourcePacks();
         } else if (line.equals("pause")) {
             game.pauseGame(false);
+        } else if (line.startsWith("duels ")) {
+            int count = Integer.parseInt(line.substring(6));
+            server.execute(() -> duels(server, count));
         } else if (line.startsWith("friend ")) {
             server.execute(() -> join(server, line.split(" ")));
         } else if (line.startsWith("helps ")) {
@@ -356,6 +364,7 @@ public final class BossShots implements ClientModInitializer {
     private void friends() {
         friends.values().removeIf(ServerPlayer::isRemoved);
         friends.values().forEach(ServerPlayer::doTick);
+        if (!duels.isEmpty()) fight();
         ServerPlayer friend = friends.get(helper);
         // A held key acts again every four ticks.
         if (helps > 0 && helps-- % 4 == 0 && friend != null) {
@@ -364,6 +373,68 @@ public final class BossShots implements ClientModInitializer {
             UseEntityCallback.EVENT
                     .invoker()
                     .interact(friend, friend.level(), InteractionHand.MAIN_HAND, player, null);
+        }
+    }
+
+    private record Duel(ServerPlayer player, Husk target, Vec3 mark) {}
+
+    private final List<Duel> duels = new ArrayList<>();
+    private int elapsed;
+    private int blows;
+    private long work;
+
+    /** duels N gives N friends the player's weapons and one training dummy each. */
+    private void duels(MinecraftServer server, int count) {
+        ServerPlayer owner = server.getPlayerList().getPlayers().getFirst();
+        for (int i = 0; i < count; i++) {
+            String name = "Duel" + i;
+            int x = (i % 5 - 2) * 3;
+            int z = -4 * (i / 5);
+            join(
+                    server,
+                    new String[] {"friend", name, Integer.toString(x), "-60", Integer.toString(z)});
+            ServerPlayer player = friends.get(name);
+            player.setYRot(0);
+            player.setYHeadRot(0);
+            player.setYBodyRot(0);
+            player.setItemSlot(EquipmentSlot.MAINHAND, owner.getMainHandItem().copy());
+            player.setItemSlot(EquipmentSlot.OFFHAND, owner.getOffhandItem().copy());
+            Husk target = new Husk(EntityType.HUSK, server.overworld());
+            target.setNoAi(true);
+            target.setSilent(true);
+            target.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000);
+            target.setHealth(1000);
+            target.moveTo(x, -60, z + 1.55, 180, 0);
+            server.overworld().addFreshEntity(target);
+            duels.add(new Duel(player, target, target.position()));
+        }
+    }
+
+    private void fight() {
+        long begin = System.nanoTime();
+        for (int i = 0; i < duels.size(); i++) {
+            Duel duel = duels.get(i);
+            int phase = elapsed - i % 16;
+            if (phase < 0) continue;
+            int number = 1 + phase / 16;
+            if (phase % 16 == 0) {
+                duel.target.setPos(duel.mark);
+                duel.target.setDeltaMovement(Vec3.ZERO);
+                Swings.attack(duel.player, number, 0);
+            } else if (phase % 16 == 2) {
+                float before = duel.target.getHealth();
+                Swings.hits(duel.player, number, List.of(duel.target.getId()));
+                if (duel.target.getHealth() < before) blows++;
+            }
+        }
+        work += System.nanoTime() - begin;
+        if (++elapsed % 160 == 0) {
+            LOGGER.info(
+                    "Duels: {} hits in 160 ticks, {} ms per tick inside fight",
+                    blows,
+                    work / 160e6);
+            blows = 0;
+            work = 0;
         }
     }
 

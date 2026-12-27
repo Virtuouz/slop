@@ -2,8 +2,13 @@ package io.github.virtuouz.slop.combat.client.pose;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.virtuouz.slop.core.api.combat.BladeModel;
+import java.util.Map;
 import java.util.Optional;
+import java.util.WeakHashMap;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.texture.SpriteContents;
+import net.minecraft.client.resources.model.BakedModel;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
@@ -25,7 +30,30 @@ record ItemGrip(
         Vector3f blade,
         Vector3f face,
         float length,
-        Optional<BladeModel.Outline> outline) {
+        Optional<BladeModel.Outline> outline,
+        Optional<BladeModel.Edge> edge,
+        Matrix4f display) {
+    private static final Map<SpriteContents, Optional<BladeModel.Edge>> SWORDS =
+            new WeakHashMap<>();
+
+    private static Optional<BladeModel.Edge> edge(BakedModel model, ItemStack stack) {
+        if (model instanceof BladeModel drawn) return drawn.edge();
+        if (!stack.is(ItemTags.SWORDS) || model.isCustomRenderer()) return Optional.empty();
+        SpriteContents picture = model.getParticleIcon().contents();
+        int n = picture.width();
+        if (picture.height() != n || n > 512) return Optional.empty();
+        return SWORDS.computeIfAbsent(
+                picture,
+                sprite ->
+                        BladeModel.Edge.of(
+                                n,
+                                .22 * n,
+                                .78 * n,
+                                "metal",
+                                1,
+                                i -> !sprite.isTransparent(0, i % n, i / n)));
+    }
+
     static ItemGrip of(
             LivingEntity holder, ItemStack stack, ItemDisplayContext context, boolean left) {
         PoseStack display = new PoseStack();
@@ -53,7 +81,9 @@ record ItemGrip(
                 blade.normalize(),
                 matrix.transformDirection(new Vector3f(0, 0, 1)).normalize(),
                 length,
-                outline);
+                outline,
+                edge(model, stack),
+                matrix);
     }
 
     /** The turn that brings the blade to {@code to} and its flat side as near {@code side}. */

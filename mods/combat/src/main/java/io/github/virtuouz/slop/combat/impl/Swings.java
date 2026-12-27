@@ -18,6 +18,7 @@ import io.github.virtuouz.slop.combat.impl.net.HitsMessage;
 import io.github.virtuouz.slop.combat.impl.net.HoldMessage;
 import io.github.virtuouz.slop.combat.impl.net.StacksMessage;
 import io.github.virtuouz.slop.combat.impl.net.SwingReply;
+import io.github.virtuouz.slop.combat.impl.pose.SwingPose;
 import io.github.virtuouz.slop.combat.mixin.LivingEntityAccessor;
 import io.github.virtuouz.slop.core.api.combat.CombatSignals;
 import io.github.virtuouz.slop.core.api.combat.Held;
@@ -39,6 +40,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
@@ -137,6 +139,7 @@ public final class Swings {
         @Nullable DualWielding.Pair pair;
         Item offItem;
         final Set<UUID> hurt = new HashSet<>();
+        final Map<LivingEntity, Float> impacts = new HashMap<>();
         ServerLevel level;
         ServerPlayer player;
         double moveSpeed;
@@ -500,6 +503,33 @@ public final class Swings {
         long now = now(player);
         // What this swing earns counts from the next one on.
         strikeAll(state, swing, state.stacks.factor(swing.moveset, now));
+        if (!swing.impacts.isEmpty()) {
+            // Both weapons of a pair may have hit the same enemy.
+            int side = player.getMainArm() == HumanoidArm.RIGHT ? 1 : -1;
+            int step = swing.step;
+            if (swing.pair != null) {
+                side *=
+                        switch (swing.pair.hand(step, swing.heavy)) {
+                            case OFF -> -1;
+                            case MAIN -> 1;
+                            case BOTH -> 0;
+                        };
+                step = swing.pair.handStep(step, swing.heavy);
+            }
+            var pose = SwingPose.of(swing.attack, step, swing.heavy, swing.length, false);
+            for (var hit : swing.impacts.entrySet()) {
+                Impacts.hit(
+                        player,
+                        swing.number,
+                        hit.getKey(),
+                        hit.getValue(),
+                        swing.yRot,
+                        swing.xRot,
+                        pose.orElse(null),
+                        side);
+            }
+            swing.impacts.clear();
+        }
         if (swing.struck && swing.run != null && player.isAlive() && swing.run.hit(swing.step)) {
             state.stacks.add(swing.moveset, swing.reward, now);
             int stacks = state.stacks.count(swing.moveset, now);
@@ -831,6 +861,7 @@ public final class Swings {
                         now + swing.length - swing.attack.hitTick(swing.length) - 2);
                 float dealt = before - living.getHealth() - living.getAbsorptionAmount();
                 if (dealt > 0) {
+                    swing.impacts.merge(living, dealt, Float::sum);
                     CombatSignals.HIT
                             .invoker()
                             .onHit(swing.player, living, dealt, swing.heavy, swing.step + 1);

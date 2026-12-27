@@ -37,7 +37,7 @@ public final class BodyMotion {
     // A perfect block's jolt is over after this.
     private static final double JOLT = 6;
     // How a weapon is stopped short by what it hits: how fast, and how long it takes to go on.
-    private static final double BITE = 0.8;
+    private double pause;
     private static final double BITTEN = 4;
     // A combo comes around again, for everybody with such a weapon, and a movement takes a while to
     // work out. Those that nobody used for longest are forgotten. Several threads use it.
@@ -400,11 +400,7 @@ public final class BodyMotion {
             if (u >= 0 && u < 1) {
                 time += ahead * Leftover.place(u) + faster * Leftover.pace(u) * evened;
             }
-            double since = now - bitten;
-            if (since > 0 && since < BITTEN) {
-                double deep = 0.35 + 0.35 * set.weight();
-                time -= deep * smooth(Math.min(1, since / BITE)) * Leftover.place(since / BITTEN);
-            }
+
             return time;
         }
         // Drawn back so far, and waiting there.
@@ -421,9 +417,10 @@ public final class BodyMotion {
     }
 
     /** What the weapon hit stops it for a moment. */
-    public void bite(double now) {
+    public void bite(double now, double amount) {
         if (doing == Doing.SWINGING) {
             bitten = now;
+            pause = amount * (blow.heavy() ? 1.05 : .58);
         }
     }
 
@@ -493,6 +490,13 @@ public final class BodyMotion {
     }
 
     private double[] pose(double now) {
+        double since = now - bitten;
+        if (doing == Doing.SWINGING && pause > 0 && since > 0 && since < BITTEN) {
+            now -=
+                    since <= pause
+                            ? since
+                            : pause * Leftover.place((since - pause) / (BITTEN - pause));
+        }
         double[] pose = aimed(now);
         if (leftover != null) {
             leftover.add(pose, now);
