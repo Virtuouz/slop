@@ -791,17 +791,17 @@ to the times of the game.
 | `idle` | 12 s | loop | 32 of 56 | 0.12 | 3.77 s |  | Fine | numbers |  |
 | `walk` | 1.21 s | loop | 32 of 56 | 1.25 | 0.36 s |  | Fine | numbers |  |
 | `run` | 1.06 s | loop | 32 of 56 | 1.53 | 0.44 s |  | Fine | numbers |  |
-| `swipe` | 2.55 s | 0.95, 1.2 | 35 of 56 | 8.53 | 0.82 s |  | Fine | film | the arm drifts far behind, hip and chest follow, and it comes round as one long curve; head arrives last |
-| `attack` | 2.55 s | 0.95, 1.2 | 35 of 56 | 8.53 | 0.82 s |  | Fine | numbers |  |
-| `veil` | 3.05 s | 1.65, 1.15 | 38 of 56 | 7.11 | 1.07 s |  | Fine | film | opens its arms wide, folds them over its face and is gone; unfolds behind its target |
+| `swipe` | 2.55 s | 0.8, 1.2 | 35 of 56 | 8.6 | 0.82 s |  | Fine | film | the arm drifts far behind, hip and chest follow, and it comes round as one long curve; head arrives last |
+| `attack` | 2.55 s | 0.8, 1.2 | 35 of 56 | 8.6 | 0.82 s |  | Fine | numbers |  |
+| `veil` | 3.05 s | 1.65, 1.15 | 38 of 56 | 6.95 | 1.07 s |  | Fine | film | opens its arms wide, folds them over its face and is gone; unfolds behind its target |
 | `void_pull` | 3.1 s | 0.65, 2.25 | 37 of 56 | 3.24 | 0.95 s |  | Fine | film | reaches up into the sky and draws a piece of it down and behind itself |
 | `void_gaze` | 4.9 s | 1.05, 3.8 | 40 of 56 | 1.28 | 1.55 s |  | Fine | film | stretches its neck out low, both arms wide like a mantis; the hands go on moving |
-| `rift_orbs` | 3.7 s | 1.85, 1.15 | 36 of 56 | 7.32 | 1.12 s |  | Fine | film | picks each one from above, first one hand, then the other |
-| `rift_orbs_enraged` | 4.9 s | 1.85, 2.35 | 36 of 56 | 7.32 | 1.4 s |  | Fine | numbers |  |
+| `rift_orbs` | 3.7 s | 1.35, 1.7 | 36 of 56 | 3.9 | 1.12 s |  | Fine | film | picks each one from above, first one hand, then the other |
+| `rift_orbs_enraged` | 4.9 s | 2.55, 1.7 | 36 of 56 | 3.93 | 1.4 s |  | Fine | numbers |  |
 | `enrage` | 3 s | 1.25, 1.5 | 40 of 56 | 4.54 | 1.05 s |  | Fine | film | folds to the ground, then rises to its full height with both arms |
 | `eye_seals` | 1.8 s | 0.4, 0.9 | 38 of 56 | 2.51 | 0.52 s |  | Fine | numbers |  |
 | `sightless` | 5 s | loop | 29 of 56 | 0.1 | 1.48 s |  | Fine | numbers |  |
-| `sightless_swipe` | 2.55 s | 1, 1.45 | 36 of 56 | 8.54 | 0.8 s |  | Fine | numbers | ends in `sightless`, with the hands at the face, and not in `idle` |
+| `sightless_swipe` | 2.55 s | 1, 1.45 | 36 of 56 | 8.61 | 0.8 s |  | Fine | numbers | ends in `sightless`, with the hands at the face, and not in `idle` |
 | `sightless_walk` | 1.21 s | loop | 33 of 56 | 1.25 | 0.43 s |  | Fine | numbers |  |
 | `eye_opens` | 2 s | 0.95, 1 | 38 of 56 | 2.61 | 0.83 s |  | Fine | numbers |  |
 | `hurt` | 1.7 s | 0.4, 1.2 | 35 of 56 | 1.49 | 0.5 s |  | Fine | numbers |  |
@@ -821,7 +821,7 @@ to the times of the game.
 | `run` | 0.95 s | loop | 24 of 48 | 2.68 | 0.47 s |  | Fine | numbers |  |
 | `swipe` | 1.9 s | 0.7, 0.9 | 26 of 48 | 14.24 | 0.28 s |  | Fine | film | steps in, the whole arm sweeps past and swings out behind it |
 | `attack` | 1.9 s | 0.7, 0.9 | 26 of 48 | 14.24 | 0.28 s |  | Fine | numbers |  |
-| `veil` | 2.6 s | 1.35, 0.8 | 30 of 48 | 9.66 | 0.38 s |  | Fine | film | crosses its arms before itself like a curtain and tears them open behind its target |
+| `veil` | 2.6 s | 1.4, 0.8 | 30 of 48 | 9.38 | 0.45 s |  | Fine | film | crosses its arms before itself like a curtain and tears them open behind its target |
 | `void_pull` | 2.6 s | 1.4, 1 | 29 of 48 | 5.39 | 0.42 s |  | Fine | film | takes hold of the air, heaves with back and hips, and the air gives way late |
 | `void_gaze` | 4.2 s | 3.8, 0.35 | 30 of 48 | 1.88 | 0.38 s |  | Fine | film | stands low on both hands, only neck and head reach out; the back carries them |
 | `rift_orbs` | 3 s | 0.95, 1.5 | 26 of 48 | 9.06 | 0.7 s |  | Fine | film | tears each one out behind its shoulder and throws it with the whole arm |
