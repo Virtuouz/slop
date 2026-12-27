@@ -5,6 +5,10 @@
 - Scenes and the record of blocks players placed now use Slop Core 0.42.0. Commands, packs and
   old saves keep working. Arena resets also count placements recorded by the core before
   Slop Bosses was installed.
+- Aveline keeps her footing when struck and braces herself differently at each stage when weak.
+  Her hitboxes follow her as she kneels and rises. Her dash and turn return to guard.
+  She can stop mid-stride without sinking through the floor, steps through each change of stage
+  and kneels for her last bow.
 
 - The embers on Aveline's loot bag glow and fade, and the rim of the eclipse burns on Morwenna's. Needs Slop Core 0.35.0.
 The base for six bosses of their own. Morwenna has the first of her fight and Bula has his; the

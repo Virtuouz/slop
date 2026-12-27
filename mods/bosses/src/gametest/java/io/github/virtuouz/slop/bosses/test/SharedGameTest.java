@@ -392,6 +392,35 @@ public final class SharedGameTest implements FabricGameTest {
                 });
     }
 
+    @GameTest(template = EMPTY_STRUCTURE, batch = "bosses", timeoutTicks = 200)
+    public void avelineKneelsAndStandsOverASecondEach(GameTestHelper helper) {
+        Scene scene = new Scene(helper, 15);
+        Boss boss = scene.still("aveline", 0, 0);
+        scene.after(Scene.ARRIVED, () -> boss.expose(40));
+        for (int tick : new int[] {10, 50}) {
+            scene.after(
+                    Scene.ARRIVED + tick,
+                    () -> {
+                        Entity head = boss.part("head");
+                        scene.near(head.getY() - boss.getY(), 1.9, 0.1, "Head halfway");
+                        scene.near(boss.getBbHeight(), 2.55, 0.1, "Body halfway");
+                    });
+        }
+        scene.after(
+                Scene.ARRIVED + 25,
+                () -> {
+                    scene.check(boss.isWeak(), "Still weak");
+                    scene.near(boss.getBbHeight(), 2.2, 0.01, "Kneeling");
+                });
+        scene.after(
+                Scene.ARRIVED + 65,
+                () -> {
+                    scene.near(boss.getBbHeight(), 2.9, 0.01, "Standing again");
+                    scene.check(boss.animation().isEmpty(), "Done getting up");
+                    scene.end();
+                });
+    }
+
     /** What a fight needs to know of the settings, from the kind's line. */
     @GameTest(template = EMPTY_STRUCTURE, batch = "bosses")
     public void onlyABowedHeadStaysStill(GameTestHelper helper) {
