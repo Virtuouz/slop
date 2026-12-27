@@ -73,7 +73,9 @@ public final class FortuneTogetherGameTest implements FabricGameTest {
                 ItemStack ours = item("slop_metals:" + pair[0] + "_" + tool);
                 ItemStack games = item("minecraft:" + pair[1] + "_" + tool);
                 helper.assertValueEqual(
-                        Worth.of(ours, registries), Worth.of(games, registries), "worth of " + ours);
+                        Worth.of(ours, registries),
+                        Worth.of(games, registries),
+                        "worth of " + ours);
                 helper.assertTrue(
                         Worth.of(ours, registries).isPresent() == tool.equals("axe"),
                         "Whether " + ours + " counts");

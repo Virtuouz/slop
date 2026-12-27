@@ -489,6 +489,9 @@
     "settle_seconds": 0.05,
     "sigil_size": 0.4
   },
+  "slop_metals": {
+    "pickaxe_gates": true
+  },
   "slop_mob_affixes": {
     "aggro": {
       "boss_hold_seconds": 6.0,

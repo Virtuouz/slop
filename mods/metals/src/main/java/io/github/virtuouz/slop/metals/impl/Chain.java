@@ -76,9 +76,7 @@ public final class Chain {
     static Chain read(HolderLookup.Provider registries) {
         List<Step> steps = new ArrayList<>();
         // A server without the mod sends none.
-        registries
-                .lookup(Metal.REGISTRY)
-                .stream()
+        registries.lookup(Metal.REGISTRY).stream()
                 .flatMap(HolderLookup::listElements)
                 .forEach(holder ->
                         holder.value()
