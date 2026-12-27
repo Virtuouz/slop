@@ -643,19 +643,27 @@
       ],
       "grown": {
         "netherite": {
+          "swipe_damage": 1.21,
           "swipe_reach": 3.27,
+          "swipe_windup_seconds": 0.85,
           "veil_radius": 2.95,
           "void_pull_offset": 6.55,
           "void_pull_radius": 4.09,
           "void_pull_reach": 13.09
         },
         "nether_star": {
+          "enrage_windup_seconds": 1.4,
+          "rift_orbs_windup_seconds": 1.3,
+          "swipe_damage": 1.34,
           "swipe_reach": 5.64,
+          "swipe_windup_seconds": 1.15,
           "veil_radius": 5.07,
-          "veil_windup_seconds": 1.75,
+          "veil_windup_seconds": 1.8,
+          "void_gaze_windup_seconds": 1.8,
           "void_pull_offset": 11.27,
           "void_pull_radius": 7.05,
-          "void_pull_reach": 22.55
+          "void_pull_reach": 22.55,
+          "void_pull_windup_seconds": 1.8
         }
       }
     },
