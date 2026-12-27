@@ -4,7 +4,9 @@ import com.google.gson.JsonObject;
 import io.github.virtuouz.slop.core.api.event.EventActions;
 import io.github.virtuouz.slop.core.api.gate.Gates;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
@@ -29,11 +31,14 @@ final class Waves {
         EventActions.offerMob(EntityType.CAVE_SPIDER);
         EventActions.offerMob(EntityType.ENDERMITE);
         EventActions.register(SlopEvents.id("wave"), Waves::read);
+        EventActions.register(SlopEvents.id("swarm"), Swarm::read);
     }
 
     private static final class Entry {
         final EntityType<? extends Mob> type;
         final int wave;
+        Swarm swarm;
+        final Swarm.Progress progress = new Swarm.Progress();
         boolean placed;
         int tries;
         float health;
@@ -47,6 +52,7 @@ final class Waves {
         }
 
         void recall() {
+            if (swarm != null) swarm.breach.forget(mob);
             health = mob.getHealth();
             if (!mob.isRemoved()) mob.discard();
             mob = null;
@@ -56,6 +62,8 @@ final class Waves {
         }
     }
 
+    private final EventRun run;
+    private final Map<Integer, Swarm> swarms = new HashMap<>();
     private final List<Entry> roster = new ArrayList<>();
     // Bodies finish their vanilla animation unless cleanup has to happen first.
     private final List<Mob> dying = new ArrayList<>();
@@ -66,11 +74,12 @@ final class Waves {
     private int sequence;
     private @Nullable String failure;
 
-    Waves(ServerLevel level, UUID owner, BlockPos origin, int radius) {
-        this.level = level;
-        this.owner = owner;
-        this.origin = origin;
-        this.radius = radius;
+    Waves(EventRun run) {
+        this.run = run;
+        level = run.level;
+        owner = run.run;
+        origin = run.origin;
+        radius = run.event.radius();
     }
 
     static Supplier<EventActions.Action> read(JsonObject json) {
@@ -83,14 +92,18 @@ final class Waves {
                 };
     }
 
-    void request(EntityType<? extends Mob> type, int count) {
-        if (EventActions.mob(EntityType.getKey(type)) != type)
+    void request(EntityType<? extends Mob> type, int count, @Nullable Swarm swarm) {
+        if (swarm == null && EventActions.mob(EntityType.getKey(type)) != type)
             throw new IllegalArgumentException("Unsafe mob " + EntityType.getKey(type));
         int wave = ++sequence;
         if (count > 0 && roster.size() >= SlopEvents.CONFIG.get().maxMobs())
             failure = "The mob limit left no room for a wave of " + EntityType.getKey(type) + ".";
-        for (int i = 0; i < count && roster.size() < SlopEvents.CONFIG.get().maxMobs(); i++)
-            roster.add(new Entry(type, wave));
+        for (int i = 0; i < count && roster.size() < SlopEvents.CONFIG.get().maxMobs(); i++) {
+            var entry = new Entry(type, wave);
+            entry.swarm = swarm;
+            roster.add(entry);
+        }
+        if (swarm != null) swarms.put(wave, swarm);
     }
 
     boolean clear() {
@@ -114,6 +127,7 @@ final class Waves {
             var mob = entry.mob;
             if (mob == null) return false;
             if (mob.isDeadOrDying()) {
+                if (entry.swarm != null) entry.swarm.breach.forget(mob);
                 if (!mob.isRemoved()) dying.add(mob);
                 return true;
             }
@@ -127,13 +141,23 @@ final class Waves {
         reconcile();
         while (roster.size() > SlopEvents.CONFIG.get().maxMobs()) {
             var last = roster.removeLast();
-            if (last.mob != null) last.mob.discard();
+            if (last.mob != null) last.recall();
             if (!last.placed && roster.stream().noneMatch(e -> e.wave == last.wave))
                 failure = "The new mob limit removed an entire wave.";
         }
+        swarms.entrySet()
+                .removeIf(wave -> {
+                    if (roster.stream().anyMatch(e -> e.swarm == wave.getValue())) return false;
+                    wave.getValue().pause();
+                    return true;
+                });
+        swarms.values().forEach(Swarm::tick);
+        for (var entry : roster)
+            if (entry.mob != null && entry.swarm != null)
+                entry.swarm.direct(entry.mob, entry.progress);
         for (var iterator = roster.iterator(); iterator.hasNext(); ) {
             var entry = iterator.next();
-            if (entry.mob != null) continue;
+            if (entry.mob != null || entry.swarm != null && !entry.swarm.ready()) continue;
             boolean allowed = Gates.check(level.getServer(), Gates.spawnGate(entry.type)).open();
             if (!allowed) entry.tries = LIMIT;
             for (int i = 0; i < COLUMNS && entry.tries < LIMIT; i++) {
@@ -150,10 +174,12 @@ final class Waves {
                         || !entry.placed && roster.stream().noneMatch(e -> e.wave == entry.wave)) {
                     var what = entry.health > 0 ? "a surviving " : "the wave of ";
                     failure =
-                            (allowed ? "No safe site for " : "The spawn gate blocked ")
-                                    + what
-                                    + EntityType.getKey(entry.type)
-                                    + ".";
+                            allowed && entry.swarm != null
+                                    ? "The swarm found no hidden approach on dry surface ground near your height."
+                                    : (allowed ? "No safe site for " : "The spawn gate blocked ")
+                                            + what
+                                            + EntityType.getKey(entry.type)
+                                            + ".";
                 }
             }
             break;
@@ -163,6 +189,7 @@ final class Waves {
 
     private BlockPos search(Entry entry) {
         int attempt = entry.tries++;
+        if (entry.swarm != null) return entry.swarm.site(entry.type, attempt);
         boolean edge = radius <= 24 && attempt >= EDGE;
         double angle =
                 edge
@@ -206,6 +233,7 @@ final class Waves {
         mob.moveTo(feet.x, feet.y, feet.z, 0, 0);
         // Recheck the actual dimensions and any edge site chosen on a previous tick.
         if (!SpawnSites.clear(level, pos, mob.getBoundingBox(), entry.type)) return false;
+        if (entry.swarm != null) Swarm.prepare(mob);
         mob.setPersistenceRequired();
         mob.setCanPickUpLoot(false);
         if (entry.health > 0) mob.setHealth(entry.health);
@@ -215,7 +243,12 @@ final class Waves {
         return true;
     }
 
+    void pause() {
+        swarms.values().forEach(Swarm::pause);
+    }
+
     void release() {
+        pause();
         reconcile();
         dying.forEach(Mob::discard);
         dying.clear();
@@ -232,6 +265,7 @@ final class Waves {
             tag.putInt("tries", entry.mob == null ? Math.min(EDGE, entry.tries) : 0);
             tag.putInt("wave", entry.wave);
             tag.putBoolean("placed", entry.placed);
+            if (entry.swarm != null) entry.swarm.save(tag);
             list.add(tag);
         }
         return list;
@@ -240,10 +274,21 @@ final class Waves {
     void load(ListTag list) {
         for (int i = 0; i < list.size() && roster.size() < SlopEvents.CONFIG.get().maxMobs(); i++) {
             var tag = list.getCompound(i);
+            var id = ResourceLocation.parse(tag.getString("type"));
+            boolean siege = tag.contains("breakTicks");
             var entry =
-                    new Entry(
-                            EventActions.mob(ResourceLocation.parse(tag.getString("type"))),
-                            tag.getInt("wave"));
+                    new Entry(siege ? Swarm.type(id) : EventActions.mob(id), tag.getInt("wave"));
+            if (siege) {
+                entry.swarm =
+                        swarms.computeIfAbsent(
+                                entry.wave,
+                                w ->
+                                        new Swarm(
+                                                run,
+                                                entry.type,
+                                                Math.clamp(tag.getInt("blocks"), 0, 8),
+                                                Math.clamp(tag.getInt("breakTicks"), 60, 1200)));
+            }
             sequence = Math.max(sequence, entry.wave);
             entry.health = tag.getFloat("health");
             entry.placed = tag.getBoolean("placed") || entry.health > 0;

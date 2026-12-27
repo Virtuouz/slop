@@ -46,6 +46,9 @@ final class EventBook extends SavedData {
     private final Map<ResourceLocation, List<ResourceLocation>> triggers = new HashMap<>();
     final Map<ResourceLocation, String> lastFailures = new HashMap<>();
     final EventDirector director;
+    final Home.Cache homes = new Home.Cache();
+    final Approach.Budget paths = new Approach.Budget();
+    int tickNumber;
     private boolean stopping;
 
     EventBook(MinecraftServer server, CompoundTag saved) {
@@ -67,7 +70,7 @@ final class EventBook extends SavedData {
                 var level = server.getLevel(dimension);
                 if (level == null)
                     throw new IllegalArgumentException("Missing dimension " + dimension.location());
-                running.put(id, EventRun.load(event, level, tag));
+                running.put(id, EventRun.load(this, event, level, tag));
             } catch (RuntimeException error) {
                 SlopEvents.LOG.error("Cannot resume {}", id, error);
             }
@@ -151,6 +154,7 @@ final class EventBook extends SavedData {
         running.put(
                 id,
                 new EventRun(
+                        this,
                         definitions.get(id),
                         UUID.randomUUID(),
                         anchor.serverLevel(),
@@ -187,6 +191,8 @@ final class EventBook extends SavedData {
         if (running.isEmpty()) return;
         COST.enter();
         try {
+            tickNumber++;
+            paths.tick();
             for (var run : List.copyOf(running.values())) {
                 try {
                     var result = run.tick();
@@ -217,6 +223,9 @@ final class EventBook extends SavedData {
             var id = run.event.id();
             String reason = "Last run cancelled. " + failure;
             lastFailures.put(id, reason);
+            for (var player : run.watching)
+                player.sendSystemMessage(
+                        net.minecraft.network.chat.Component.literal(reason + " No reward."));
             SlopEvents.LOG.warn("Event {} at {}: {}", id, run.origin, reason);
         }
         stop(run, result == EventRun.Result.COMPLETE && failure == null);

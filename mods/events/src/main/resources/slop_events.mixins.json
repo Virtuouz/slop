@@ -2,6 +2,6 @@
   "required": true,
   "package": "io.github.virtuouz.slop.events.mixin",
   "compatibilityLevel": "JAVA_21",
-  "mixins": ["EntityMixin"],
+  "mixins": ["EntityMixin", "MobAccessor"],
   "injectors": { "defaultRequire": 1 }
 }

@@ -1,0 +1,23 @@
+{
+  "conditions": { "dimension": "minecraft:overworld" },
+  "radius": 40,
+  "phases": [
+    { "name": "Warning", "ticks": 80, "title": "Defend the house" },
+    {
+      "name": "Siege",
+      "ticks": 1500,
+      "until": "clear",
+      "actions": [
+        {
+          "id": "slop_events:swarm",
+          "mob": "minecraft:vindicator",
+          "count": 10,
+          "per_player": 2,
+          "blocks": 2,
+          "break_ticks": 200
+        }
+      ]
+    }
+  ],
+  "reward": "slop_events:example"
+}

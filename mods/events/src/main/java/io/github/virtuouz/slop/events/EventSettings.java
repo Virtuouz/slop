@@ -16,7 +16,7 @@ record EventSettings(
     }
 
     static final EventSettings DEFAULTS =
-            new EventSettings(List.of(SlopEvents.id("example")), 16, 100);
+            new EventSettings(List.of(SlopEvents.id("example"), SlopEvents.id("swarm")), 16, 100);
     static final Codec<EventSettings> CODEC =
             RecordCodecBuilder.create(i ->
                     i.group(
