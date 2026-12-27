@@ -120,7 +120,7 @@ export function body(m,spec){
   */
  function clip(length,poses,{loop='once',from,to,late=spec.late,own,steps,extra}={}){
   const cyclic=loop=='loop',tracks={};poses=[...poses].sort((a,b)=>a.t-b.t);
-  for(const k of Object.keys(REST)){let ks=poses.filter(p=>p[k]!==undefined).map(p=>[p.t,[p[k]].flat()]);if(!ks.length)ks=[[0,from?.[k]?[from[k]].flat():REST[k]]];
+  for(const k of Object.keys(REST)){let ks=poses.filter(p=>p[k]!==undefined).map(p=>[p.t,[p[k]].flat()]);if(!ks.length)ks=[[0,from?.[k]!==undefined?[from[k]].flat():REST[k]]];
    if(!cyclic){if(ks[0][0]>0)ks.unshift([0,[from?.[k]??REST[k]].flat()]);if(ks.at(-1)[0]<length&&(to!==null))ks.push([length,[to?.[k]??REST[k]].flat()])}
    else if(ks.at(-1)[0]<length)ks.push([length,ks[0][1]]);
    tracks[k]=curve(ks,cyclic)}

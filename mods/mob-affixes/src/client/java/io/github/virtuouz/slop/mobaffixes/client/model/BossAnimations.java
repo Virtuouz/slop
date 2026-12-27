@@ -71,6 +71,8 @@ final class BossAnimations implements GeoReplacedEntity {
     private static final class Body extends AnimationController<BossAnimations> {
         private final Pace pace = new Pace();
         private int lastSerial;
+        // The move it plays, or a version of it. Kept, as what decides it can change on the way.
+        private String playing = "";
         // Whether the speed follows the mob's, and so changes while the animation runs.
         private boolean paced;
         private double speedSoFar = 1;
@@ -178,15 +180,15 @@ final class BossAnimations implements GeoReplacedEntity {
             body.moving = false;
             return state.setAndContinue(DEATH);
         }
-        RawAnimation move = pose == null ? null : moves.get(pose.move());
-        if (move != null && model.has(this, pose.move())) {
-            if (pose.serial() != body.lastSerial) {
+        if (pose != null && moves.containsKey(pose.move()) && model.has(this, pose.move())) {
+            if (pose.serial() != body.lastSerial || !moves.containsKey(body.playing)) {
                 body.lastSerial = pose.serial();
+                body.playing = version(pose);
                 body.moving = false;
                 state.getController().forceAnimationReset();
             }
-            body.time(state, entity, look.strikes().get(pose.move()));
-            return state.setAndContinue(move);
+            body.time(state, entity, look.strikes().get(body.playing));
+            return state.setAndContinue(moves.get(body.playing));
         }
         body.moving = false;
         String loop = pose == null ? "" : pose.loop();
@@ -210,6 +212,16 @@ final class BossAnimations implements GeoReplacedEntity {
         boolean run = model.has(this, "run") && MobStates.is(entity, "angry");
         body.follow(state, look, run ? "run" : "walk", entity);
         return state.setAndContinue(run ? RUN : WALK);
+    }
+
+    /** A move while enraged or sightless can have an animation of its own. */
+    private String version(BossPoses.Pose pose) {
+        String blind = "sightless_" + pose.move();
+        if (pose.loop().startsWith("sightless") && moves.containsKey(blind)) {
+            return blind;
+        }
+        String enraged = pose.move() + "_enraged";
+        return pose.enraged() && moves.containsKey(enraged) ? enraged : pose.move();
     }
 
     private PlayState hurt(AnimationState<BossAnimations> state) {

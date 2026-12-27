@@ -4,12 +4,12 @@
 import{body,ease,swell,add}from'./enderman_body.mjs';
 
 /** When each move strikes, in seconds. The server has the same times: see VoidHeraldMoves. */
-export const strikes={swipe:1.15,veil:1.8,void_pull:1.8,void_gaze:1.8,rift_orbs:1.3,rift_orbs_enraged:1.3,enrage:1.4,eye_seals:.9,eye_opens:1.2,spawn:3.2};
+export const strikes={swipe:1.15,sightless_swipe:1.15,veil:1.8,void_pull:1.8,void_gaze:1.8,rift_orbs:1.3,rift_orbs_enraged:1.3,enrage:1.4,eye_seals:.9,eye_opens:1.2,spawn:3.2};
 export const GAITS={walk:{speed:80,half:30,share:.62,drop:9,lift:9},run:{speed:140,half:37,share:.5,drop:15,lift:12}};
 const STILL=['swipe','veil','void_pull','void_gaze','rift_orbs','rift_orbs_enraged','enrage','hurt'];
 /** What enderman_checks.mjs has to know. */
 export const CHECKS={speeds:{walk:GAITS.walk.speed,run:GAITS.run.speed,sightless_walk:GAITS.walk.speed},
- joins:[...STILL.flatMap(n=>[['idle',0,n,0],[n,99,'idle',0]]),['idle',12,'idle',0],['idle',0,'eye_seals',0],['eye_seals',99,'sightless',0],['sightless',99,'sightless',0],['sightless',0,'eye_opens',0],['eye_opens',99,'idle',0],['spawn',99,'idle',0],['idle',0,'death',0]]};
+ joins:[...STILL.flatMap(n=>[['idle',0,n,0],[n,99,'idle',0]]),['idle',12,'idle',0],['idle',0,'eye_seals',0],['eye_seals',99,'sightless',0],['sightless',99,'sightless',0],['sightless',0,'eye_opens',0],['sightless',0,'sightless_swipe',0],['sightless_swipe',99,'sightless',0],['eye_opens',99,'idle',0],['spawn',99,'idle',0],['idle',0,'death',0]]};
 
 export function starMoves(m){
  const b=body(m,{palm:[[0,-1,0],[0,0,1]],toe:9,follow:1,wrist:95,late:.16,cloth:{pace:.95,hang:.6,most:900}});
@@ -39,7 +39,7 @@ export function starMoves(m){
 
  // The arm swings back and up as if by its own weight, over the top, down past the player and up on the other side, in
  // one circle. The body only follows it.
- A.swipe=clip(2.55,[
+ const rake=[
   {t:.4,hip:[-4,-7,5],hipR:[0,-6,0],chest:[-6,-12,-4],neck:[4,8,0],handR:[22,32,14],handL:[-15,24,-4],wristR:[-10,0,0]},
   {t:.85,hip:[-6,-6,9],hipR:[4,-16,3],chest:[10,-34,-9],neck:[-8,30,6],head:[0,0,12],handR:[56,94,30],handL:[-19,28,-14],elbowR:[.5,-.8,.6,1],wristR:[-35,0,0],clawsR:14,rift:1,footL:[0,0,0,0]},
   {t:.95,footL:[0,6,-10,8]},
@@ -50,8 +50,8 @@ export function starMoves(m){
   {t:1.8,hip:[6,-16,-7],chest:[-22,22,7],neck:[22,-18,-4],handR:[-30,50,-58],footL:[0,0,-21,0]},
   {t:2.05,footL:[0,6,-9,14],handR:[6,34,-42],elbowR:[1,-.2,.3,1]},
   {t:2.25,hip:[1,-7,-2],hipR:[0,2,0],chest:[-7,4,1],neck:[7,-2,0],handR:[14,29,-20],handL:[-13,25,-12],wristR:[0,0,0],clawsR:0,elbowR:[1,-.2,.3,0],footL:[0,0,0,0]},
- ]);
- A.attack=A.swipe;
+ ];
+ A.swipe=clip(2.55,rake);A.attack=A.swipe;
 
  // It opens its arms to their whole width, slowly, and folds the night over itself like wings. Behind the target the
  // wings open again.
@@ -130,25 +130,32 @@ export function starMoves(m){
 
  // Sightless. The whole height of it comes down, and both hands lie over the face like leaves.
  const LOW={hip:[0,-20,4],hipR:[-4,0,0],chest:[-32,0,0],neck:[-8,0,0],head:[0,0,0],eye:[.1]},HP=m.bones.find(b=>b.name=='head').pivot;
- const over=(c,s)=>{const q={...LOW,hip:c.hip,hipR:c.hipR,chest:c.chest,neck:c.neck,head:c.head};return b.where(q,'head',add(HP,s>0?[4,22,-13]:[-5,19,-9]))};
- const COVER={hangR:0,hangL:0,palmR:[-.3,-1,-.1,0,-.1,1],palmL:[.3,-1,-.1,0,-.1,1],elbowR:[1,-.4,0,1],elbowL:[-1,-.4,0,1],clawsR:[-8],clawsL:[-8]};
+ const over=(c,s)=>{const q={...LOW,hip:c.hip,hipR:c.hipR,chest:c.chest,neck:c.neck,head:c.head};return b.where(q,'head',add(HP,s>0?[6,-7,-11]:[-6,-9,-9]))};
+ /** Which way a hand lies there: up the face, its palm on it, whichever way the head is turned. */
+ const lies=(c,s)=>{const q={...LOW,hip:c.hip,hipR:c.hipR,chest:c.chest,neck:c.neck,head:c.head},o=b.where(q,'head',HP),way=d=>b.where(q,'head',add(HP,d)).map((v,i)=>v-o[i]);return[...way([-.25*s,1,.05]),...way([0,-.05,1])]};
+ const COVER={hangR:0,hangL:0,palmR:lies(LOW,1),palmL:lies(LOW,-1),elbowR:[1,-.4,0,1],elbowL:[-1,-.4,0,1],clawsR:[-8],clawsL:[-8]};
  const blind={...LOW,...COVER,handR:over(LOW,1),handL:over(LOW,-1)};
  /** Hands that go with the face as far as k says. */
- const cover=(c,k)=>{if(k>0)for(const[n,s]of[['handR',1],['handL',-1]]){const g=over(c,s);c[n]=c[n].map((v,i)=>v+(g[i]-v)*k)}};
+ const cover=(c,k,only)=>{if(k>0)for(const[n,s]of[['R',1],['L',-1]])if(!only||only==n){const g=over(c,s),w=lies(c,s);c['hand'+n]=c['hand'+n].map((v,i)=>v+(g[i]-v)*k);c['palm'+n]=c['palm'+n].map((v,i)=>v+(w[i]-v)*k)}};
  A.eye_seals=clip(1.8,[
+  // which way they will lie: until then they hang from the arm
+  {t:.02,palmR:COVER.palmR,palmL:COVER.palmL},
   {t:.25,hip:[0,-2,5],hipR:[3,0,0],chest:[10,4,2],neck:[-14,-6,-8],head:[0,0,-14],eye:1.4,rift:3,handR:[20,32,-12],handL:[-19,29,-10],hangR:1,hangL:1},
   {t:.6,hip:[0,-8,5],chest:[2,0,0],neck:[-16,0,0],handR:[44,92,-46],handL:[-42,86,-42],hangR:.6,hangL:.6,elbowR:[1,-.4,0,1],elbowL:[-1,-.4,0,1],clawsR:20,clawsL:20},
-  {t:.95,hip:[0,-15,5],chest:[-20,0,0],neck:[-12,0,0],eye:.1,rift:0,hangR:0,hangL:0,palmR:COVER.palmR,palmL:COVER.palmL,clawsR:-8,clawsL:-8},
+  {t:.95,hip:[0,-15,5],chest:[-20,0,0],neck:[-12,0,0],eye:.1,rift:0,hangR:0,hangL:0,clawsR:-8,clawsL:-8},
   {t:1.4,hip:[0,-23,4],hipR:[-5,0,0],chest:[-37,0,0],neck:[-6,0,0]},
  ],{to:blind,loop:'hold',own:(t,c)=>cover(c,ease((t-.5)/.45))});
  A.sightless=clip(5,[{t:0,...blind}],{loop:'loop',own:(t,c)=>{const w=sin(t,5),e=Math.cos(2*Math.PI*t/5);
   c.hip=add(c.hip,[w*4,(e-1)*1.6,0]);c.hipR=add(c.hipR,[0,-w*4,w*2]);c.chest=add(c.chest,[(e-1)*2.5,w*9,sin(t,5,-.05)*-4]);c.neck=add(c.neck,[(1-e)*2,w*9,w*8]);c.head=add(c.head,[0,0,w*9]);
   c.clawsR=[-8-9*(1-Math.cos(4*Math.PI*t/5))/2];c.clawsL=[-8-9*(1-Math.cos(4*Math.PI*t/5))/2];cover(c,1)}});
+ // One hand never leaves the face.
+ A.sightless_swipe=clip(2.55,rake.map(({handL,...p})=>({...p,...(p.t>2&&p.handR&&{handR:undefined}),...(p.chest&&{chest:add(p.chest,[-6,0,0])}),eye:.1})).concat([{t:.25,hangR:1,palmR:[0,-1,0,0,0,1]},{t:2.1,hangR:1,handR:[28,58,-52]},{t:2.4,hangR:0,palmR:COVER.palmR}]),
+  {from:blind,to:blind,own:(t,c)=>{cover(c,1,'L');cover(c,Math.max(1-ease(t/.35),ease((t-2.1)/.4)),'R')}});
  A.sightless_walk=gait('walk',{hands:true,pose:{...COVER,eye:.1},own:(u,c)=>{const w=Math.sin(2*Math.PI*u);c.hip[1]-=6;c.chest=add(c.chest,[-20,0,0]);c.neck=add(c.neck,[-12,5*w,7*w]);c.head=add(c.head,[0,0,8*w]);cover(c,1)}});
  A.eye_opens=clip(2,[{t:0,...blind},{t:.6,hip:[0,-26,5],hipR:[-6,0,0],chest:[-41,0,0],neck:[-12,0,0]},{t:.98,hip:[0,-20,4],chest:[-28,0,0],neck:[-8,0,0],eye:.1,hangR:0,hangL:0,clawsR:-14,clawsL:-14},
-  {t:1.22,hip:[0,-7,1],chest:[-4,0,0],neck:[4,0,0],eye:1.8,rift:5,handR:[52,104,-42],handL:[-50,97,-38],hangR:.8,hangL:.8,clawsR:30,clawsL:30,elbowR:[1,-.6,.2,1],elbowL:[-1,-.6,.2,1]},
+  {t:1.22,hip:[0,-7,1],chest:[-4,0,0],neck:[4,0,0],eye:1.8,rift:5,handR:[52,104,-42],handL:[-50,97,-38],hangR:1,hangL:1,palmR:COVER.palmR,palmL:COVER.palmL,clawsR:30,clawsL:30,elbowR:[1,-.6,.2,1],elbowL:[-1,-.6,.2,1]},
   {t:1.45,hip:[0,-1,2],hipR:[2,0,0],chest:[9,0,0],neck:[8,3,4],head:[0,0,10],handR:[50,74,-14],handL:[-48,68,-10]},
-  {t:1.85,hip:[0,-2,0],handR:[14,31,-8],handL:[-13,27,-8],hangR:1,hangL:1,elbowR:[1,-.6,.2,0],elbowL:[-1,-.6,.2,0],clawsR:0,clawsL:0,rift:1}],
+  {t:1.85,hip:[0,-2,0],handR:[14,31,-8],handL:[-13,27,-8],hangR:1,hangL:1,palmR:COVER.palmR,palmL:COVER.palmL,elbowR:[1,-.6,.2,0],elbowL:[-1,-.6,.2,0],clawsR:0,clawsL:0,rift:1}],
   {from:blind,own:(t,c)=>cover(c,1-ease((t-.95)/.22))});
 
  // A blow goes up through it like a wave through a rope. It takes a step to stay up.

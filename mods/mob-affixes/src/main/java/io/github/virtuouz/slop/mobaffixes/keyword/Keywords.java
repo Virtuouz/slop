@@ -515,6 +515,10 @@ public final class Keywords {
                     .value("swipe_reach", 2)
                     .value("swipe_arc_degrees", 120)
                     .value("swipe_damage", 1)
+                    // Their longer blows come after 58 and 71 ticks instead of 43. This keeps the
+                    // damage per second through Protection IV netherite as it was.
+                    .value("swipe_netherite_multiplier", 1.21)
+                    .value("swipe_nether_star_multiplier", 1.3435)
                     .value("veil_windup_seconds", 1.5)
                     .value("veil_cooldown_seconds", 12)
                     .picks("veil", Pick.OTHER)

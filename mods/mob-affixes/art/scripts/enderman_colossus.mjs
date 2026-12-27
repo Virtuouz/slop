@@ -4,7 +4,7 @@
 import{body,ease,swell,add}from'./enderman_body.mjs';
 
 /** When each move strikes, in seconds. The server has the same times: see VoidHeraldMoves. */
-export const strikes={swipe:.85,veil:1.5,void_pull:1.5,void_gaze:1.5,rift_orbs:1,rift_orbs_enraged:1,enrage:1,eye_seals:.6,eye_opens:1.1,spawn:2.4};
+export const strikes={swipe:.85,sightless_swipe:.85,veil:1.5,void_pull:1.5,void_gaze:1.5,rift_orbs:1,rift_orbs_enraged:1,enrage:1,eye_seals:.6,eye_opens:1.1,spawn:2.4};
 const FLAT=[0,0,-1,0,-1,0],RAKE=[0,-.25,-1,-1,0,-.1];
 /** One gait: speed in pixels a second, half the stride, how long each foot stands, the crouch, and who follows whom. */
 export const GAITS={walk:{speed:72,half:26,share:.62,drop:7,lift:11,limbs:[['footL',0],['handL',.25],['footR',.5],['handR',.75]]},
@@ -13,7 +13,7 @@ export const GAITS={walk:{speed:72,half:26,share:.62,drop:7,lift:11,limbs:[['foo
 const STILL=['swipe','veil','void_pull','void_gaze','rift_orbs','rift_orbs_enraged','enrage','hurt'];
 /** What enderman_checks.mjs has to know. */
 export const CHECKS={hands:true,sunk:['spawn'],speeds:{walk:GAITS.walk.speed,run:GAITS.run.speed,sightless_walk:GAITS.walk.speed},
- joins:[...STILL.flatMap(n=>[['idle',0,n,0],[n,99,'idle',0]]),['idle',8,'idle',0],['idle',0,'eye_seals',0],['eye_seals',99,'sightless',0],['sightless',99,'sightless',0],['sightless',0,'eye_opens',0],['eye_opens',99,'idle',0],['spawn',99,'idle',0],['idle',0,'death',0]]};
+ joins:[...STILL.flatMap(n=>[['idle',0,n,0],[n,99,'idle',0]]),['idle',8,'idle',0],['idle',0,'eye_seals',0],['eye_seals',99,'sightless',0],['sightless',99,'sightless',0],['sightless',0,'eye_opens',0],['sightless',0,'sightless_swipe',0],['sightless_swipe',99,'sightless',0],['eye_opens',99,'idle',0],['spawn',99,'idle',0],['idle',0,'death',0]]};
 
 export function colossusMoves(m){
  const b=body(m,{palm:[[0,0,-1],[0,-1,0]],toe:7,follow:0,wrist:78,late:.07,cloth:{pace:1.5,hang:.6,most:900}}),{clip}=b;
@@ -40,7 +40,7 @@ export function colossusMoves(m){
  A.walk=gait('walk');A.run=gait('run');
 
  // The weight goes onto the left hand, the right one rises far behind the shoulder, and the whole front falls after it.
- A.swipe=clip(1.9,[
+ const rake=[
   {t:.3,hip:[-3,-9,9],hipR:[-2,-6,0],chest:[4,-14,-7],neck:[-6,10,0],handR:[36,34,-14],elbowR:[1,.6,.6,1],clawsR:-25,hangR:1,wristR:[-45,0,0]},
   {t:.45,footL:[0,0,0,0]},
   {t:.68,hip:[-5,-12,14],hipR:[6,-14,4],chest:[13,-30,-10],neck:[-12,30,8],head:[0,0,14],handR:[56,82,12],elbowR:[.3,-1,.9,1],clawsR:24,wristR:[-15,0,0],rift:1,footL:[0,7,-9,10]},
@@ -54,8 +54,8 @@ export function colossusMoves(m){
   {t:1.5,footL:[0,6,-9,14]},
   {t:1.55,hip:[1,-7,-3],hipR:[-2,2,-1],chest:[-4,4,0],neck:[34,-2,0],handR:[10,18,-48],hangR:.25},
   {t:1.72,hangR:0},{t:.6,kneeL:[0,0,0,0]},{t:.9,kneeL:[-1,.1,-.7,.9]},{t:1.3,kneeL:[-1,.1,-.7,.9]},{t:1.7,kneeL:[0,0,0,0],footL:[0,0,0,0]},
- ]);
- A.attack=A.swipe;
+ ];
+ A.swipe=clip(1.9,rake);A.attack=A.swipe;
 
  // It takes the air on both sides like two curtains and draws them over itself. They hardly come, and then all at once.
  // Behind the target it tears them open from inside.
@@ -151,6 +151,9 @@ export function colossusMoves(m){
   {loop:'loop',own:(t,c)=>{const w=sin(t,2.8),e=Math.cos(2*Math.PI*t/2.8);c.hip=add(c.hip,[w*2.4,(e-1)*1.2,0]);
    const a=t<1.4?ease(t/1.4):1-ease((t-1.4)/1.4),up=Math.sin(Math.PI*((t/1.4)%1));c.handR=add(FEEL,[-30*a,up*8,-8*Math.sin(Math.PI*a)]);c.palmR=[.2-.5*a,-.35*up,-1,0,-1,.2*up];c.clawsR=[-16*up];
    c.handL=over({...LOW,hip:c.hip,hipR:c.hipR,chest:c.chest,neck:c.neck,head:c.head})}});
+ // It needs the left hand to stand on while the right one swings, and then hides its face again.
+ A.sightless_swipe=clip(1.9,rake.map(p=>({...p,...(p.hip&&{hip:add(p.hip,[0,-1,2])}),eye:.1})).concat([{t:.32,handL:[...L0],palmL:FLAT,clawsL:0,elbowL:[-1,.5,.1,.3]},{t:1.45,handL:[...L0],palmL:FLAT,clawsL:0,elbowL:[-1,.5,.1,.3]},{t:1.72,handR:FEEL,palmR:feel.palmR,elbowR:feel.elbowR}]),
+  {from:blind,to:blind,own:(t,c)=>{const k=Math.max(1-ease((t-.05)/.2),ease((t-1.5)/.35));if(k){const g=over({...LOW,hip:c.hip,hipR:c.hipR,chest:c.chest,neck:c.neck,head:c.head});c.handL=c.handL.map((v,i)=>v+(g[i]-v)*k)}}});
  A.sightless_walk=gait('walk',{pose:{eye:.1},own:(u,c)=>{c.hip[1]-=4;c.chest[0]-=4;c.neck=add(c.neck,[14,26*Math.sin(2*Math.PI*u),0]);c.head=add(c.head,[0,0,14*Math.sin(2*Math.PI*(u-.1))])}});
  // The hand is torn from the face, and the head comes up after it.
  A.eye_opens=clip(1.3,[{t:.0,...blind},{t:.3,hip:[-2,-20,8],chest:[-8,6,3],neck:[-4,-6,-8],clawsL:-40,eye:.1},{t:.78,hip:[-1,-22,9],chest:[-10,3,2],neck:[-8,-3,-4],eye:.1,handR:FEEL,palmR:feel.palmR},

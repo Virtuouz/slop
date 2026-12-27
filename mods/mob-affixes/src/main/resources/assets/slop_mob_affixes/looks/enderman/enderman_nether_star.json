@@ -3,6 +3,7 @@
   "shadow": 1.9,
   "strikes": {
     "swipe": 1.15,
+    "sightless_swipe": 1.15,
     "veil": 1.8,
     "void_pull": 1.8,
     "void_gaze": 1.8,
