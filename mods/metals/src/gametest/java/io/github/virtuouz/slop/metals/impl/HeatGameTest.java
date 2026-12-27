@@ -432,7 +432,13 @@ public final class HeatGameTest implements FabricGameTest {
                         furnace,
                         null,
                         new ItemStack(Items.WOODEN_PICKAXE))) {
-            helper.assertTrue(ItemStack.isSameItemSameComponents(drop, named), "It is " + drop);
+            helper.assertTrue(
+                    ItemStack.isSameItemSameComponents(drop, named),
+                    drop
+                            + drop.getComponentsPatch().toString()
+                            + " isn't "
+                            + named
+                            + named.getComponentsPatch());
         }
         helper.assertTrue(state.requiresCorrectToolForDrops(), "It takes a pickaxe");
         helper.assertTrue(

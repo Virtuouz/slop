@@ -96,6 +96,6 @@ public final class NetherFiredFurnace extends AbstractFurnaceBlock {
         z += front.getStepZ() * 0.54 + front.getStepX() * aside;
         double y = pos.getY() + 0.2 + random.nextDouble() * 0.25;
         level.addParticle(ParticleTypes.SMOKE, x, y, z, 0, 0, 0);
-        level.addParticle(ParticleTypes.FLAME, x, y, z, 0, 0, 0);
+        level.addParticle(ParticleTypes.SMALL_FLAME, x, y, z, 0, 0, 0);
     }
 }

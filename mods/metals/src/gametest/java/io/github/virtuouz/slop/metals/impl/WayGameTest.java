@@ -39,17 +39,21 @@ public final class WayGameTest implements FabricGameTest {
                     "minecraft:netherrack",
                     "minecraft:ancient_debris");
 
-    /** What makes each kind of recipe possible. */
-    private static final Map<RecipeType<?>, Item> PLACES =
-            Map.of(
-                    RecipeType.CRAFTING,
-                    Items.CRAFTING_TABLE,
-                    RecipeType.SMELTING,
-                    Items.FURNACE,
-                    RecipeType.BLASTING,
-                    Items.BLAST_FURNACE,
-                    NetherFiring.TYPE,
-                    NetherFiredFurnace.BLOCK.asItem());
+    /**
+     * What makes each kind of recipe possible. Not a constant: the class may be loaded before the
+     * mod has registered its items, and a block that is asked too early never finds its own.
+     */
+    private static Map<RecipeType<?>, Item> places() {
+        return Map.of(
+                RecipeType.CRAFTING,
+                Items.CRAFTING_TABLE,
+                RecipeType.SMELTING,
+                Items.FURNACE,
+                RecipeType.BLASTING,
+                Items.BLAST_FURNACE,
+                NetherFiring.TYPE,
+                NetherFiredFurnace.BLOCK.asItem());
+    }
 
     /**
      * Everything one can get there.
@@ -59,6 +63,7 @@ public final class WayGameTest implements FabricGameTest {
     private static Set<String> reachable(GameTestHelper helper, List<String> land, String banned) {
         var level = helper.getLevel();
         var registries = level.registryAccess();
+        Map<RecipeType<?>, Item> places = places();
         Set<Item> have = new HashSet<>();
         int before = -1;
         while (before != have.size()) {
@@ -77,7 +82,7 @@ public final class WayGameTest implements FabricGameTest {
                 }
             }
             for (RecipeHolder<?> recipe : level.getRecipeManager().getRecipes()) {
-                Item place = PLACES.get(recipe.value().getType());
+                Item place = places.get(recipe.value().getType());
                 boolean byHand = recipe.value().canCraftInDimensions(2, 2);
                 if (place == null
                         || !have.contains(place) && !(place == Items.CRAFTING_TABLE && byHand)) {
