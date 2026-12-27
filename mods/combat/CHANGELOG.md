@@ -13,7 +13,7 @@
   them yet, and fights are as before. Server and players need the same version. Needs Slop Core 0.47.0.
 - Such a move can be drawn as a clip, which resource packs can replace. Body, weapon and the own hands
   follow the path that the server strikes along, from any pose into the move and out of it. Without a
-  clip the usual body follows it.
+  clip the usual body follows it. The game's attack indicator fills until the next move may begin.
 - Movesets and pairs can name such moves for a tap and for holding, with the new optional field `moves`.
   Files without it work as before.
 

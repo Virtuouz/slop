@@ -38,7 +38,7 @@ class DrawingTest {
     private static final double WRIST = 45;
     private static final double OWN_WRIST = 28.1;
 
-    private record Drawn(ResourceLocation id, Plan plan, Clip clip) {
+    record Drawn(ResourceLocation id, Plan plan, Clip clip) {
         Run run(String node, boolean mirrored) {
             Ask ask = new Ask(id, 1.6, 1, 1, mirrored, Set.of(), Steering.NONE);
             return Run.at(

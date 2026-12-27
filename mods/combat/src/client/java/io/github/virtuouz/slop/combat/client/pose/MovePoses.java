@@ -7,6 +7,7 @@ import io.github.virtuouz.slop.combat.impl.clip.Clip;
 import io.github.virtuouz.slop.combat.impl.clip.Drawing;
 import io.github.virtuouz.slop.combat.impl.clip.Halt;
 import io.github.virtuouz.slop.combat.impl.clip.Playing;
+import io.github.virtuouz.slop.combat.impl.clip.Ready;
 import io.github.virtuouz.slop.combat.impl.move.Graph;
 import io.github.virtuouz.slop.combat.impl.move.Run;
 import io.github.virtuouz.slop.combat.impl.move.Seen;
@@ -14,6 +15,7 @@ import io.github.virtuouz.slop.combat.impl.move.Stand;
 import io.github.virtuouz.slop.combat.impl.pose.Bend;
 import io.github.virtuouz.slop.combat.impl.pose.Limb;
 import io.github.virtuouz.slop.combat.impl.pose.Stance;
+import io.github.virtuouz.slop.combat.mixin.LivingEntityAccessor;
 import io.github.virtuouz.slop.core.api.combat.BladeModel;
 import io.github.virtuouz.slop.core.client.BossTrails;
 import java.util.HashMap;
@@ -168,6 +170,13 @@ public final class MovePoses {
                         ? new Stand(player.position(), player.getYRot(), player.getXRot())
                         : seen.stand();
         state.bodyYaw = player.yBodyRot;
+        if (seen != null && player.isLocalPlayer()) {
+            // The game's indicator fills until the next move may begin, as it does for a swing.
+            float full = player.getCurrentItemAttackStrengthDelay();
+            ((LivingEntityAccessor) player)
+                    .slop_combat$setAttackStrengthTicker(
+                            Ready.ticks(seen.run(), ClientRuns.now(), full));
+        }
         // What the step doesn't explain the legs walk.
         double x = player.getX() - player.xo;
         double z = player.getZ() - player.zo;
