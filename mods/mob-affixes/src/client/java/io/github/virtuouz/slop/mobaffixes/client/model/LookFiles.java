@@ -1,9 +1,11 @@
 package io.github.virtuouz.slop.mobaffixes.client.model;
 
 import com.google.gson.Gson;
+import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import com.mojang.blaze3d.platform.NativeImage;
 import io.github.virtuouz.slop.mobaffixes.SlopMobAffixes;
+import io.github.virtuouz.slop.mobaffixes.mob.LookMotion;
 import io.github.virtuouz.slop.mobaffixes.mob.LookNames;
 import java.io.IOException;
 import java.io.InputStream;
@@ -39,6 +41,7 @@ final class LookFiles {
 
     private final ResourceManager resources;
     private final Map<String, Settings> looks = new HashMap<>();
+    private final Map<String, LookMotion> motions = new HashMap<>();
 
     LookFiles(ResourceManager resources) {
         this.resources = resources;
@@ -51,12 +54,19 @@ final class LookFiles {
         String path = file.getPath();
         String name = path.substring(path.lastIndexOf('/') + 1, path.length() - ".json".length());
         try (Reader reader = resources.openAsReader(file)) {
-            Settings settings = new Gson().fromJson(reader, Settings.class);
+            JsonObject json = new Gson().fromJson(reader, JsonObject.class);
+            Settings settings = new Gson().fromJson(json, Settings.class);
             // Another pack's stray file without a mob and a tier in its name is left alone.
             if (settings != null
                     && name.indexOf('_') > 0
                     && exists(LookSpec.geo("look/" + folder(name)))) {
                 looks.put(name, settings);
+                motions.put(
+                        name,
+                        LookMotion.read(
+                                json,
+                                mistake ->
+                                        SlopMobAffixes.LOGGER.error("In {}: {}", file, mistake)));
             }
         } catch (IOException | JsonParseException e) {
             SlopMobAffixes.LOGGER.error("Could not read {}", file, e);
@@ -155,6 +165,7 @@ final class LookFiles {
                 parts,
                 tracking,
                 Map.of(),
-                Map.of());
+                Map.of(),
+                motions.get(look));
     }
 }

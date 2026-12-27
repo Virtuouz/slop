@@ -62,6 +62,9 @@ final class Swarm {
                 };
     }
 
+    /** How far above or below a home its attackers may appear. */
+    static final int CLIMB = 12;
+
     static void prepare(Mob mob) {
         mob.removeAllGoals(goal -> true);
         ((MobAccessor) mob).slopEvents$targets().removeAllGoals(goal -> true);
@@ -171,7 +174,7 @@ final class Swarm {
         int y = chunk.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, p.getX(), p.getZ()) + 1;
         int dy = Math.abs(y - p.getY());
         p = p.atY(y);
-        if (dy > 12
+        if (dy > CLIMB
                 || approach.next(p) == null
                         && (dy > 3 || attempt < 40 && approach.preferConnected())) return null;
         var feet = Vec3.atBottomCenterOf(p);

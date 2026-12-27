@@ -23,7 +23,6 @@ final class Firmament {
     private static final ResourceLocation CUT = texture("cut");
     private static final ResourceLocation DROP = texture("drop");
     private static final ResourceLocation RAIN = texture("rain");
-    private static final ResourceLocation NEAR = texture("near");
     private static final ResourceLocation ECHO = texture("echo");
     private static final ResourceLocation RING = texture("ring");
     private static final ResourceLocation MIST = texture("mist");
@@ -65,15 +64,7 @@ final class Firmament {
             band(null, 0, .48F, frame.fog(), mid, 1, 0, 1);
             band(null, .48F, 1.571F, mid, top, 1, 0, 1);
             float drift = time / 24000;
-            band(
-                    STARS,
-                    .01F,
-                    1.32F,
-                    0xffad89,
-                    0xfdf6ff,
-                    (moon == Moon.SLEEPER ? .65F : 1) - .08F * power,
-                    drift,
-                    1);
+            band(STARS, .01F, 1.32F, 0xffad89, 0xfdf6ff, 1 - .08F * power, drift, 1);
             boolean clouds = Minecraft.getInstance().options.getCloudsType() != CloudStatus.OFF;
             if (clouds) band(MIST, .02F, .95F, moon.horizon, 0xa94768, .84F, -drift * 2, 3);
             disc(moon);
@@ -96,10 +87,6 @@ final class Firmament {
         float rise = Math.min(1, power);
         float height = .14F + .165F * rise + .04F * power;
         float size = .122F + .027F * power;
-        if (moon == Moon.SLEEPER) {
-            height = .13F + .12F * rise;
-            size = .215F + .068F * power;
-        }
         Matrix4f face =
                 new Matrix4f(view).rotateY(.04F - .025F * power).rotateZ(height - .27F * dawn);
         size *= 1 - .45F * dawn;
@@ -134,7 +121,6 @@ final class Firmament {
                 }
                 panel(face, CUT, size * (.04F + .41F * tear), size * (.65F + .36F * tear), 0, 1);
             }
-            case SLEEPER -> panel(face.rotateX(.18F - .105F * power), NEAR, side, side, 0, 1);
             case RING -> {
                 float pulse = frame.soft() ? 0 : beat(time);
                 float radius = side * (1 + .035F * pulse);

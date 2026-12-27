@@ -3,12 +3,16 @@
 - Preserve running events when the host closes a single-player world. Include the time
   to the next phase or sunrise in the countdown.
 
-- Add the Blood Moon for review, off even on upgrading an existing server.
-  Three waves come after a warning. Sunrise sends any survivors away.
+- Add the Blood Moon, off even on upgrading an existing server. Three waves come after a
+  warning. Sunrise sends any survivors away. Beating the last wave earns everyone who took
+  part a bag. `blood_moon_sky` chooses between two looks, `wound` and `ring`.
+- Let director entries hold a date open with `wait_seconds`, for events with a rare hour.
+  Add the conditions `surface` and an event `name` for the chat, which now counts in minutes.
+- Events with creatures no longer start on peaceful difficulty, and end if it is switched on.
 - Let event files name a sky, prevent sleep, advance phases by time of day, end at
   dawn and ask for a swarm leader. Use a stronger vanilla mob if nobody supplies one.
 - Clients with Slop Events can see the sky. Joining still only needs the server
-  to have the mod. Includes Slop Core 0.47.0.
+  to have the mod. Includes Slop Core 0.51.0.
 
 - Add `slop_events:swarm` and a disabled siege example. Attackers seek a nearby
   home or hunt the player in the field. They share routes and circle a sealed house.

@@ -36,6 +36,7 @@ public final class Animations extends SimpleJsonResourceReloadListener
     public static void register() {
         ResourceManagerHelper.get(PackType.CLIENT_RESOURCES)
                 .registerReloadListener(new Animations());
+        TrailFiles.register();
     }
 
     /**

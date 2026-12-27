@@ -21,7 +21,6 @@ public final class EventSkies implements ClientModInitializer {
 
     enum Moon implements SceneSkies.Look {
         WOUND("wound", 0xb03c48, 0x320d26, 0x93524b),
-        SLEEPER("sleeper", 0xcd6340, 0x361629, 0x9c664c),
         RING("ring", 0x903252, 0x180f2d, 0x914960);
 
         final String name;
@@ -41,7 +40,9 @@ public final class EventSkies implements ClientModInitializer {
             float part = smooth(age / Math.min(600, step.duration() * .8F));
             float stage = Math.min(3, step.stage() - 1 + part);
             float day = Math.floorMod(Minecraft.getInstance().level.getDayTime(), 24000);
-            float dawn = step.sunrise() ? smooth((day - 22600) / 1400) : 0;
+            // The game's clock can pass midnight a moment before the server says that it is over.
+            boolean over = day < 100 && age > day;
+            float dawn = !step.sunrise() ? 0 : over ? 1 : smooth((day - 22600) / 1400);
             float opacity =
                     (stage < 0 ? smooth(1 + stage) : 1) * (1 - smooth((dawn - .22F) / .78F));
             float beat = soft ? 0 : beat(time);

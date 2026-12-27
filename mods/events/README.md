@@ -1,8 +1,8 @@
 # Slop Events
 
 World events and small encounters for Minecraft 1.21.1 with Fabric API. The server needs
-Slop Events, which includes Slop Core 0.47.0. Players with the core see scene titles and hear
-scene sounds. Everyone nearby gets the event name, phase and ticks remaining in chat.
+Slop Events, which includes Slop Core 0.51.0. Players with the core see scene titles and hear
+scene sounds. Everyone nearby gets the event name, phase and time remaining in chat.
 
 The spider wave, siege and Blood Moon are **disabled**. Automatic starts are off too.
 An operator or a signal can start an event around a living player. Different events can run
@@ -29,7 +29,7 @@ the center. From the console use `execute as <player> run slop_events start <id>
 | `skip <id>` | Goes to the next phase, or finishes the last one under the event’s success rule |
 | `stop <id>` | Cancels without rewards |
 
-## A full moon under review
+## The Blood Moon
 
 In a test world, keep the other examples off. Remove only `slop_events:blood_moon`
 from `disabled` and run `/slop reload`. Upgrading an old file adds the night to that
@@ -43,16 +43,20 @@ list once. Leave `config_version` at 1. Breaches can change blocks.
    or [gate](src/main/resources/data/slop_events/slop_gate/blood_moon.json) to change the requirement.
 2. Run `/slop_events start slop_events:blood_moon`. With automatic starts enabled, the
    director can draw it as a big event between ticks 10500 and 11999 on a full moon.
+   That hour is short, so a due date waits up to 10,800 played seconds for it. Its anchor
+   must stand within 12 blocks of the surface, and peaceful difficulty rules it out.
    Look east as the warning arrives. The sky is local to the house. Beds across the
    Overworld can set spawn but won't skip the night.
 3. At 13000 the first swarm comes. Small creatures, then two waves of axe wielders.
    A leader heads the last. Clear the last attacker before sunrise to record a win.
-   Otherwise the survivors withdraw at dawn. The creatures and counts stand in for
-   later balancing. There is no bag for this event yet.
+   Otherwise the survivors withdraw at dawn. A win gives everyone who took part
+   [a bag](src/main/resources/data/slop_events/slop_loot_bag/blood_moon.json).
+   The creatures, counts and loot stand in for later balancing.
 
-To compare skies, override the [event file](src/main/resources/data/slop_events/slop_event/blood_moon.json)
-in a pack and set `sky` to `slop_events:wound` (the preview), `slop_events:sleeper` or
-`slop_events:ring`. Run `/reload` between trials. Install Slop Events on the client to
+The night has two looks. `blood_moon_sky` in `config/slop_events.json` is `wound`, a red moon
+that tears open and bleeds, or `ring`, a black moon in a burning rim. `/slop reload` applies it,
+also to a night in progress. In an event file the sky `slop_events:blood_moon` follows this
+setting, while `slop_events:wound` and `slop_events:ring` name one look. Install Slop Events on the client to
 see them. Hide Lightning Flashes steadies the ring. With an Iris shader pack the
 scene leaves the sky to the pack. Run `java mods/events/art/Moons.java` from the
 repository root to regenerate the textures.
@@ -72,6 +76,7 @@ survive a reload, so a change in pace affects the next gap drawn.
 {
   "config_version": 1,
   "disabled": ["slop_events:swarm", "slop_events:blood_moon"],
+  "blood_moon_sky": "wound",
   "director": {
     "enabled": true,
     "protection_seconds": 5,
@@ -216,6 +221,8 @@ its [gate](src/main/resources/data/slop_events/slop_gate/example.json),
 | `gate` | ID of a loaded core gate that must be open |
 
 ### Phases and end
+
+The optional top-level `name` is what players read in chat. Without it they see the ID.
 
 Give each phase a `name` and a positive `ticks` duration. Twenty ticks make a second at
 normal speed. Everything else is optional.

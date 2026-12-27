@@ -5,6 +5,7 @@ Read at startup and with `/slop reload`.
 
 - `config_version`: The server uses this to upgrade old files. Leave it in place.
 - `disabled` (surprise): IDs to leave off. All bundled events start off. Upgrading adds the new event to this list and keeps earlier choices.
+- `blood_moon_sky` (surprise): The look of the Blood Moon, `wound` for a torn and bleeding moon or `ring` for a black one in a burning rim.
 - `max_mobs`: Most creatures in one event, including those looking for a place to spawn.
 - `participation_ticks`: Time nearby to count as a participant, added across visits. Players who qualify this way must also attend the finishing phase. Hurting an event creature qualifies by itself.
 - `director.enabled`: Schedule events that opt in. Switch off to pause future draws. Running events continue.

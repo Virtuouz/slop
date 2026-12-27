@@ -1,0 +1,88 @@
+{
+ "rooms": {
+  "required": [
+   {
+    "id": "test_castle:stair_hall",
+    "count": 1
+   },
+   {
+    "id": "test_castle:landing",
+    "count": 3
+   },
+   {
+    "id": "test_castle:kitchen",
+    "count": 1
+   },
+   {
+    "id": "test_castle:mess",
+    "count": 1
+   },
+   {
+    "id": "test_castle:stores",
+    "count": 1
+   },
+   {
+    "id": "test_castle:barracks",
+    "count": 1
+   }
+  ],
+  "optional": [
+   {
+    "id": "test_castle:barracks",
+    "weight": 2
+   },
+   {
+    "id": "test_castle:armory",
+    "weight": 2
+   },
+   {
+    "id": "test_castle:quarters",
+    "weight": 3
+   },
+   {
+    "id": "test_castle:stores",
+    "weight": 1
+   },
+   {
+    "id": "test_castle:library",
+    "weight": 2
+   },
+   {
+    "id": "test_castle:shrine",
+    "weight": 1
+   }
+  ]
+ },
+ "shape": "test_castle:range",
+ "room_count": {
+  "min": 14,
+  "max": 19
+ },
+ "route_length": {
+  "min": 5,
+  "max": 7
+ },
+ "branches": {
+  "min": 6,
+  "max": 10
+ },
+ "loops": {
+  "min": 0,
+  "max": 2
+ },
+ "rules": [
+  {
+   "rooms": [
+    "test_castle:stair_hall"
+   ],
+   "requires": [
+    {
+     "rooms_from_entrance": {
+      "min": 0,
+      "max": 0
+     }
+    }
+   ]
+  }
+ ]
+}

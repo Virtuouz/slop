@@ -37,7 +37,7 @@ The boss `placeholder` is a plain figure for trying these out. `morwenna_beast` 
 [Slop Core](../../core/README.md#scenes) runs them. Slop Bosses supplies the command and
 steps such as sky breaks, beams and boss animations. Existing files and saved scenes keep their IDs.
 `/slop_bosses sky` breaks [the sky](SKY.md) like glass.
-Slop Core 0.47.0 shares the cloud fade with scene backgrounds. Cracks and pieces
+Slop Core 0.51.0 shares the cloud fade with scene backgrounds. Cracks and pieces
 draw in front of a background, and each scene can end independently.
 
 `/slop_bosses beam` fires [great beams](BEAMS.md).
@@ -1225,3 +1225,8 @@ how far they fall behind that, allowing for what walking, sprinting and jumping 
 them there once it is more than 2 blocks. So a game that ignores a field gets no farther than the
 best play without that could.
 
+## Hit reactions
+
+With Slop Combat a hit bends a follower's model. It moves the bones that the core's `MobRecoil`
+knows by name: `head`, `top`, `torso`, `chest`, `abdomen`, `hips` and the arms. A model without
+them stays as it is. Bosses keep their stagger.

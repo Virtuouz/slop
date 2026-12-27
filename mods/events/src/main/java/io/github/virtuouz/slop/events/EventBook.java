@@ -4,6 +4,7 @@ import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 import com.google.gson.stream.JsonReader;
 import com.google.gson.stream.JsonToken;
+import io.github.virtuouz.slop.core.api.event.WorldEvents;
 import io.github.virtuouz.slop.core.api.loot.LootBags;
 import io.github.virtuouz.slop.core.api.memory.Signal;
 import io.github.virtuouz.slop.core.api.memory.Signals;
@@ -16,6 +17,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.UUID;
+import net.fabricmc.fabric.api.event.Event;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
@@ -26,6 +29,7 @@ import net.minecraft.resources.FileToIdConverter;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.saveddata.SavedData;
 import org.jetbrains.annotations.Nullable;
@@ -120,6 +124,7 @@ final class EventBook extends SavedData {
                 });
         for (var run : List.copyOf(running.values())) {
             if (!matches(definitions.get(run.event.id()), run.event.source())) stop(run, false);
+            else run.refreshSky();
         }
     }
 
@@ -146,6 +151,7 @@ final class EventBook extends SavedData {
         if (SlopEvents.CONFIG.get().disabled().contains(id)) return "Disabled in slop_events.json";
         if (running.containsKey(id)) return "Already running";
         if (anchor == null) return "Needs an online player";
+        if (event.unfit(anchor.serverLevel())) return "Peaceful difficulty";
         return event.conditions().reason(anchor, event.radius());
     }
 
@@ -162,7 +168,20 @@ final class EventBook extends SavedData {
                         anchor.blockPosition(),
                         anchor.getUUID()));
         setDirty();
+        tell(WorldEvents.STARTED, running.get(id));
         return true;
+    }
+
+    private static void tell(Event<WorldEvents.Change> change, EventRun run) {
+        change.invoker().changed(run.level, run.event.id(), run.origin, run.event.radius());
+    }
+
+    boolean running(ServerLevel level, ResourceLocation id, @Nullable BlockPos pos) {
+        var run = running.get(id);
+        return run != null
+                && run.level == level
+                && (pos == null
+                        || run.origin.closerToCenterThan(pos.getCenter(), run.event.radius()));
     }
 
     void signal(Signal signal) {
@@ -193,8 +212,7 @@ final class EventBook extends SavedData {
                 if (!player.isSleeping()) continue;
                 player.stopSleepInBed(true, true);
                 player.displayClientMessage(
-                        Component.literal("You cannot sleep through " + run.event.id() + "."),
-                        true);
+                        Component.literal("Nobody can sleep now: " + run.event.name()), true);
             }
         }
     }
@@ -241,6 +259,13 @@ final class EventBook extends SavedData {
             stop(run, false);
             return;
         }
+        if (result == EventRun.Result.PEACE) {
+            for (var player : run.watching)
+                player.sendSystemMessage(
+                        Component.literal(run.event.name() + " ends on peaceful difficulty."));
+            stop(run, false);
+            return;
+        }
         var failure = run.waves.failure();
         if (result != EventRun.Result.EMPTY && failure != null) {
             var id = run.event.id();
@@ -262,7 +287,11 @@ final class EventBook extends SavedData {
     void stop(EventRun run, boolean success) {
         if (!running.remove(run.event.id(), run)) return;
         setDirty();
+        if (success)
+            for (var player : run.watching)
+                player.sendSystemMessage(Component.literal(run.event.name() + " survived."));
         run.release();
+        tell(WorldEvents.ENDED, run);
         if (success) {
             var participants = run.participants();
             if (run.event.reward() != null)

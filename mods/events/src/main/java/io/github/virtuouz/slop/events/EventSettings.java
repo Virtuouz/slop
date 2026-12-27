@@ -6,15 +6,31 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.virtuouz.slop.core.api.config.ConfigFile;
 import io.github.virtuouz.slop.core.api.config.Settings;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.StringRepresentable;
 
 record EventSettings(
         int version,
         List<ResourceLocation> disabled,
         int maxMobs,
         int participation,
+        MoonLook bloodMoon,
         DirectorSettings director) {
+    /** The looks an event with the sky {@code slop_events:blood_moon} can have. */
+    enum MoonLook implements StringRepresentable {
+        WOUND,
+        RING;
+
+        static final Codec<MoonLook> CODEC = StringRepresentable.fromEnum(MoonLook::values);
+
+        @Override
+        public String getSerializedName() {
+            return name().toLowerCase(Locale.ROOT);
+        }
+    }
+
     EventSettings(List<ResourceLocation> disabled, int maxMobs, int participation) {
         this(disabled, maxMobs, participation, DirectorSettings.DEFAULTS);
     }
@@ -38,7 +54,7 @@ record EventSettings(
             int maxMobs,
             int participation,
             DirectorSettings director) {
-        this(UPGRADE.version(), disabled, maxMobs, participation, director);
+        this(UPGRADE.version(), disabled, maxMobs, participation, MoonLook.WOUND, director);
     }
 
     static final EventSettings DEFAULTS =
@@ -70,6 +86,11 @@ record EventSettings(
                                                     Codec.intRange(1, 72000),
                                                     DEFAULTS.participation())
                                             .forGetter(EventSettings::participation),
+                                    Settings.setting(
+                                                    "blood_moon_sky",
+                                                    MoonLook.CODEC,
+                                                    DEFAULTS.bloodMoon())
+                                            .forGetter(EventSettings::bloodMoon),
                                     Settings.setting(
                                                     "director",
                                                     DirectorSettings.CODEC,

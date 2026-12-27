@@ -14,6 +14,9 @@ Copy that file to `data/watch/slop_event/path.json` in your pack. Remove `trigge
 
 - `trigger` listens for a [signal](/makers/facts/). The first eligible player it names becomes the center. If it names nobody, any eligible player can start it.
 - `conditions` can check [facts and a gate](/makers/facts/), `dimension`, `biome`, `min_y`, `max_y`, the `floor` below the player (`placed` or `natural`), nearby `players`, time of day (`from` and `to`), `moon` and `weather`.
+- `name` is what players read in chat. Without it they see the ID.
+- Add `"surface": true` to `conditions` if somebody has to stand within 12 blocks of the surface. Events with creatures never start on peaceful difficulty.
+- In `director`, `wait_seconds` holds a due date open for an event with a rare hour, such as one night in eight.
 - `radius` is the distance in blocks from the starting place. Set `grace_seconds` to give players time to return or respawn. The default is 10 seconds. While nobody is in range, the event clock stands still.
 - `sky` names a client look by ID for the whole event. Its stage follows the phase number starting at zero. Players without the look still get chat.
 - Set `prevent_sleep` to `true` to keep beds from skipping time throughout the event dimension. Players can still set their spawn.

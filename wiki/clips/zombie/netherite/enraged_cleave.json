@@ -2,15 +2,15 @@
   "still": "enraged_cleave.webp",
   "width": 960,
   "height": 540,
-  "filmed": "2026-12-25",
+  "filmed": "2026-12-27",
   "from": [
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/animations/look/zombie/zombie_netherite.animation.json#animations/cleave",
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/geo/look/zombie/zombie_netherite.geo.json",
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/zombie/zombie_netherite.png",
     "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/GravelordMoves.java#Cleave"
   ],
-  "fingerprint": "3c000951a9ac38a4",
+  "fingerprint": "b4417429042abf9d",
   "video": "enraged_cleave.mp4",
-  "asset": "zombie-netherite-enraged_cleave-3989cc49.mp4",
-  "sha256": "3989cc498b3b758376cef014f69d2ded74c04a9445685707b13281e1b9ae7b3d"
+  "asset": "zombie-netherite-enraged_cleave-ca1f5b15.mp4",
+  "sha256": "ca1f5b15fb51db45983db11d2ae59617eb1428b8d624c3583a6b5b93453a835c"
 }

@@ -118,13 +118,14 @@ public final class GravelordGameTest implements FabricGameTest {
         float full = cow.getHealth();
         helper.runAtTickTime(START, () -> boss.setTarget(cow));
         helper.runAtTickTime(
-                12,
+                23,
                 () -> {
+                    same(helper, 22, BossPoses.pose(boss, TITLE).windUp(), "full warning");
                     same(helper, "cleave", BossPoses.pose(boss, TITLE).move(), "animation");
                     near(helper, full, cow.getHealth(), "no damage before the strike");
                 });
         helper.runAtTickTime(
-                19,
+                27,
                 () -> {
                     helper.assertTrue(cow.getHealth() < full, "cleaved");
                     helper.assertTrue(cow.hasEffect(MobEffects.POISON), "Venomous too");
@@ -133,15 +134,15 @@ public final class GravelordGameTest implements FabricGameTest {
                 });
         // The hit knocked it out of reach.
         helper.runAtTickTime(40, () -> move(helper, cow, POS.south(2)));
-        // 12 + 17 ticks of the first and a second of rest, then it swings again.
+        // 22 + 22 ticks of the first and a second of rest, then it swings again.
         helper.runAtTickTime(
-                58,
+                78,
                 () -> {
                     helper.assertTrue(Behaviors.isAttacking(boss), "winding up again");
                     move(helper, cow, new BlockPos(7, 2, 7));
                 });
         helper.runAtTickTime(
-                75,
+                95,
                 () -> {
                     near(helper, full, cow.getHealth(), "dodged");
                     done(helper, boss, cow);
@@ -157,15 +158,15 @@ public final class GravelordGameTest implements FabricGameTest {
         float full = cow.getHealth();
         helper.runAtTickTime(START, () -> boss.setTarget(cow));
         helper.runAtTickTime(
-                8,
+                17,
                 () -> {
                     BossPoses.Pose pose = BossPoses.pose(boss, TITLE);
                     same(helper, "cleave", pose.move(), "the same animation");
-                    helper.assertTrue(pose.strikeIn() <= 8, "shorter wind-up " + pose);
+                    same(helper, 16, pose.windUp(), "shorter wind-up");
                     near(helper, full, cow.getHealth(), "no damage before the strike");
                 });
         helper.runAtTickTime(
-                13,
+                21,
                 () -> {
                     helper.assertTrue(cow.getHealth() < full, "already struck");
                     done(helper, boss, cow);
@@ -467,7 +468,7 @@ public final class GravelordGameTest implements FabricGameTest {
                 });
     }
 
-    // The state: the fall strikes on tick 20, and it starts back after 120.
+    // The state: the fall strikes on tick 25, and it starts back after 160.
 
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 100)
     public void theChainsSnapAfterItsMoves(GameTestHelper helper) {
@@ -480,6 +481,20 @@ public final class GravelordGameTest implements FabricGameTest {
                     helper.assertTrue(Behaviors.isExposed(boss), "started by itself");
                     same(helper, BossEvent.BossBarColor.WHITE, Minibosses.barColor(boss), "bar");
                     same(helper, "stone_falls", BossPoses.pose(boss, TITLE).move(), "animation");
+                });
+        helper.runAtTickTime(
+                34,
+                () -> {
+                    helper.assertTrue(!stones(helper, boss).isEmpty(), "stone on the ground");
+                    // A new viewer no longer gets the move name after the strike. The
+                    // original clock remains until the pose stops for existing viewers.
+                    same(helper, 25, BossPoses.pose(boss, TITLE).windUp(), "recoil");
+                });
+        helper.runAtTickTime(
+                45,
+                () -> {
+                    same(helper, 0, BossPoses.pose(boss, TITLE).windUp(), "recoil over");
+                    same(helper, "unburdened", BossPoses.pose(boss, TITLE).loop(), "bare back");
                     boss.discard();
                     helper.succeed();
                 });
@@ -493,8 +508,9 @@ public final class GravelordGameTest implements FabricGameTest {
         boss.setYBodyRot(0); // facing south
         helper.runAtTickTime(2, () -> start(helper, boss));
         helper.runAtTickTime(
-                10,
+                26,
                 () -> {
+                    same(helper, 25, BossPoses.pose(boss, TITLE).windUp(), "fall warning");
                     same(helper, 0, stones(helper, boss).size(), "still on its back");
                     near(helper, 0.3, multiplier(helper, boss, 180), "still guarded");
                     near(helper, 1, multiplier(helper, boss, 0), "from the front");
@@ -524,7 +540,7 @@ public final class GravelordGameTest implements FabricGameTest {
                     helper.assertTrue(Behaviors.startMove(boss, "cleave"), "may cleave");
                     BossPoses.Pose pose = BossPoses.pose(boss, TITLE);
                     same(helper, "unburdened_cleave", pose.move(), "without the stone");
-                    same(helper, 10, pose.strikeIn(), "25% faster than 12 ticks");
+                    same(helper, 18, pose.strikeIn(), "25% faster than 22 ticks");
                     done(helper, boss, cow);
                 });
     }
@@ -839,6 +855,36 @@ public final class GravelordGameTest implements FabricGameTest {
             helper.assertTrue(!Behaviors.isExposed(boss), "done");
             arena.close(boss);
         });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 180)
+    public void bothCollapsesFinishBeforeRemoval(GameTestHelper helper) {
+        floor(helper);
+        Mob titan = boss(helper, CORNER);
+        Mob grave = spawn(helper, EntityType.ZOMBIE, Tier.NETHER_STAR, TITLE);
+        grave.setPos(bottom(helper, FAR));
+        Mob cow = victim(helper, POS);
+        helper.runAtTickTime(
+                60,
+                () -> {
+                    for (Mob mob : List.of(titan, grave, cow)) {
+                        kill(helper, mob);
+                        helper.assertTrue(mob.isDeadOrDying(), "dead at once");
+                    }
+                });
+        helper.runAtTickTime(
+                130,
+                () -> {
+                    helper.assertTrue(cow.isRemoved(), "ordinary body gone");
+                    helper.assertTrue(
+                            !titan.isRemoved() && !grave.isRemoved(), "last frame still visible");
+                });
+        helper.runAtTickTime(
+                134,
+                () -> {
+                    helper.assertTrue(titan.isRemoved() && grave.isRemoved(), "both bodies gone");
+                    helper.succeed();
+                });
     }
 
     private static void start(GameTestHelper helper, Mob boss) {

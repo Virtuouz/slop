@@ -1,0 +1,41 @@
+{
+ "category": "living",
+ "size": {
+  "width": {
+   "min": 9,
+   "max": 23
+  },
+  "length": {
+   "min": 9,
+   "max": 23
+  },
+  "height": {
+   "min": 5,
+   "max": 5
+  }
+ },
+ "pieces": {
+  "slop_poi:any": [
+   "slop_poi:canopy_bed",
+   "slop_poi:warding_candles",
+   "slop_poi:chest",
+   "slop_poi:writing_desk",
+   "slop_poi:wardrobe",
+   "slop_poi:blood_pool"
+  ]
+ },
+ "inside": {
+  "loot": [
+   {
+    "id": "slop_poi:chests/bedroom"
+   }
+  ],
+  "guards": {
+   "min": 0,
+   "max": 1
+  }
+ },
+ "count": {
+  "max": 3
+ }
+}

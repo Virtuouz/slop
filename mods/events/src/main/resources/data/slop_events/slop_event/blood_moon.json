@@ -1,13 +1,15 @@
 {
-  "director": { "kind": "big", "pause_seconds": 1200 },
+  "name": "Blood Moon",
+  "director": { "kind": "big", "pause_seconds": 1200, "wait_seconds": 10800 },
   "conditions": {
     "dimension": "minecraft:overworld",
+    "surface": true,
     "moon": 0,
     "from": 10500,
     "to": 11999,
     "gate": "slop_events:blood_moon"
   },
-  "sky": "slop_events:wound",
+  "sky": "slop_events:blood_moon",
   "prevent_sleep": true,
   "radius": 48,
   "grace_seconds": 30,
@@ -43,5 +45,6 @@
       ]
     }
   ],
-  "end": { "sunrise": true, "success": "clear" }
+  "end": { "sunrise": true, "success": "clear" },
+  "reward": "slop_events:blood_moon"
 }

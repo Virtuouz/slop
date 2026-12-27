@@ -86,7 +86,9 @@ const warnings=spines=>({netherite:{default:[spines,skulls,['warn_heart','warn_a
   soul_lance:[['warn_hump_3','warn_hump_2'],['warn_hump_1','warn_hump_0','warn_maw','warn_nock','warn_string_top','warn_string_bottom'],['warn_antler_left','warn_antler_right','warn_skull']]}});
 export function settings(star){return{size:star?3.4:2.2,shadow:star?2.6:1.5,speeds:{walk:SPEEDS[+star]},
  strikes:{aimed_arrow:1,royal_guard:2,arrow_rain:1.5,soul_lance:1.5,bone_prison:1.5,enrage:1,collapse:1,rebuild:1.5,rebuild_cracked:4,...(star&&{spawn:2.5})},warnings:warnings(FLAMES.filter(n=>n.startsWith('warn_spine')))[star?'nether_star':'netherite'],
- parts:{holding_bow:{show:['bow']}}}}
+ parts:{holding_bow:{show:['bow']}},
+ // the reaction to a hit moves the whole body
+ hurt:{to_end:true},death:{red_ticks:10}}}
 /** The bones the skull hangs from keep their cubes in bones of their own, so that all of a body can go and leave
  * the skull: scaling a bone takes its children with it. */
 function leaves(m){for(const n of['body','dive','torso','neck','look']){const b=m.bones.find(b=>b.name==n);if(!b?.cubes.length)continue;

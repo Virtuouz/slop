@@ -31,6 +31,7 @@ final class EventRun {
         COMPLETE,
         EMPTY,
         SUNRISE,
+        PEACE,
         NO_SITE
     }
 
@@ -139,22 +140,32 @@ final class EventRun {
     }
 
     String status() {
-        var current = event.phases().get(phase);
-        int left = Math.min(event.limit() - elapsed, current.ticks() - ticks);
-        int day = Math.floorMod(level.getDayTime(), 24000);
-        if (current.untilTime() >= 0) left = Math.min(left, Math.max(0, current.untilTime() - day));
-        if (event.sunrise()) left = Math.min(left, 24000 - day);
         return event.id()
                 + " / "
-                + current.name()
+                + event.phases().get(phase).name()
                 + " ("
-                + left
+                + left()
                 + " ticks left)"
                 + (absent > 0
                         ? " paused, "
                                 + Math.max(0, event.graceSeconds() * 20 - absent)
                                 + " ticks to return"
                         : "");
+    }
+
+    /** As players read time. */
+    private String clock() {
+        int seconds = (left() + 19) / 20;
+        return seconds / 60 + ":" + (seconds % 60 < 10 ? "0" : "") + seconds % 60;
+    }
+
+    private int left() {
+        var current = event.phases().get(phase);
+        int left = Math.min(event.limit() - elapsed, current.ticks() - ticks);
+        int day = Math.floorMod(level.getDayTime(), 24000);
+        if (current.untilTime() >= 0) left = Math.min(left, Math.max(0, current.untilTime() - day));
+        if (event.sunrise()) left = Math.min(left, 24000 - day);
+        return left;
     }
 
     boolean nearby(ServerPlayer player) {
@@ -173,6 +184,7 @@ final class EventRun {
 
     Result tick() {
         if (sunrise()) return Result.SUNRISE;
+        if (event.unfit(level)) return Result.PEACE;
         var players = level.players();
         var online = level.getServer().getPlayerList();
         watching.removeIf(player -> {
@@ -183,7 +195,7 @@ final class EventRun {
                 player.sendSystemMessage(
                         Component.literal(
                                 "Leaving "
-                                        + event.id()
+                                        + event.name()
                                         + ". If nobody stays, return within "
                                         + event.graceSeconds()
                                         + " seconds."));
@@ -223,7 +235,9 @@ final class EventRun {
         for (var player : players) {
             if (!nearby(player)) continue;
             if (watching.add(player) || opening) {
-                player.sendSystemMessage(Component.literal(status()));
+                player.sendSystemMessage(
+                        Component.literal(
+                                event.name() + " / " + current.name() + " (" + clock() + " left)"));
                 for (var effect : effects) effect.action.view(player, true);
             }
             present.add(player.getUUID());
@@ -256,11 +270,24 @@ final class EventRun {
         return Result.RUNNING;
     }
 
+    private ResourceLocation look() {
+        return event.sky().equals(SlopEvents.id("blood_moon"))
+                ? SlopEvents.id(SlopEvents.CONFIG.get().bloodMoon().getSerializedName())
+                : event.sky();
+    }
+
+    /** The settings may name another look while the event runs. */
+    void refreshSky() {
+        if (sky != null
+                && !sky.isOver()
+                && !(sky.scene().steps().getFirst().step() instanceof SkyStep step
+                        && step.sky().equals(look()))) showSky();
+    }
+
     private void showSky() {
         if (event.sky() == null) return;
         if (sky != null && !sky.isOver()) Scenes.stop(level, sky);
-        var step =
-                new SkyStep(event.sky(), phase, event.phases().get(phase).ticks(), event.sunrise());
+        var step = new SkyStep(look(), phase, event.phases().get(phase).ticks(), event.sunrise());
         sky =
                 Scenes.present(
                         level,

@@ -1,0 +1,19 @@
+{
+  "about": "A weapon that turns by itself goes with the steered step, a block beyond the hands, and hits out and home.",
+  "move": "ring",
+  "speed": 1,
+  "held": [0, 1],
+  "targets": [{"at": [0.8, 0, 2.9], "size": [0.6, 1.8]}, {"at": [-0.8, 0, 2.9], "size": [0.6, 1.8]}],
+  "stands": true,
+  "beats": true,
+  "expect": {
+    "end": [28, "done"],
+    "nodes": [[0, "ring"]],
+    "contacts": [
+      [8, "out", "main", 1, 7.76],
+      [14, "home", "main", 1, 13.75]
+    ],
+    "beats": [[8, "leave ring"], [8, "strike out"], [14, "strike home"], [16, "back ring"]],
+    "stands": [0.8, 0]
+  }
+}

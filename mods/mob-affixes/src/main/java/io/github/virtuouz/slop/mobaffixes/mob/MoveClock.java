@@ -16,6 +16,33 @@ public final class MoveClock {
     private double shown;
 
     /**
+     * How far along a move is.
+     *
+     * @param passed ticks since it began, at this speed
+     */
+    public record Timing(double passed, double speed) {
+        /** The moment of the animation. */
+        public double due() {
+            return passed * speed;
+        }
+    }
+
+    /**
+     * Fits an animation to the server's warning, so that the strike is seen with the damage.
+     *
+     * @param passed ticks since the move began
+     * @param strike where in the animation it strikes
+     * @param warning how many ticks the server takes until then
+     * @param ownRecovery whether it goes on as it was made after the strike, rather than as much
+     *     faster or slower as the warning
+     */
+    public static Timing timing(double passed, double strike, int warning, boolean ownRecovery) {
+        return ownRecovery && passed >= warning
+                ? new Timing(passed + strike - warning, 1)
+                : new Timing(passed, strike / warning);
+    }
+
+    /**
      * Whether there is time to blend into a move.
      *
      * @param passed ticks since the move began

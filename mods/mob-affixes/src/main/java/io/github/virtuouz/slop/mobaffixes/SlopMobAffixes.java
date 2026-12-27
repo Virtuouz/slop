@@ -10,6 +10,7 @@ import io.github.virtuouz.slop.mobaffixes.keyword.Keywords;
 import io.github.virtuouz.slop.mobaffixes.miniboss.BossPoses;
 import io.github.virtuouz.slop.mobaffixes.miniboss.Minibosses;
 import io.github.virtuouz.slop.mobaffixes.mob.AffixedMobs;
+import io.github.virtuouz.slop.mobaffixes.mob.DeathTicks;
 import io.github.virtuouz.slop.mobaffixes.mob.MobLooks;
 import io.github.virtuouz.slop.mobaffixes.mob.SpawnEggs;
 import io.github.virtuouz.slop.mobaffixes.mob.Tier;
@@ -50,6 +51,7 @@ public final class SlopMobAffixes implements ModInitializer {
         Minibosses.register();
         BossPoses.register(Behaviors.titlesWithMoves());
         MobLooks.register();
+        DeathTicks.register();
         SpawnEggs.register();
         CommandRegistrationCallback.EVENT.register(
                 (dispatcher, access, environment) -> AffixCommand.register(dispatcher, access));

@@ -232,7 +232,7 @@ public final class SceneRun {
         watchers.removeIf(player -> {
             boolean left =
                     !present.contains(player)
-                            || transientScene && !counts(player)
+                            || transientScene && (!player.isAlive() || player.isSpectator())
                             || player.position().distanceTo(origin) > scene.radius() + LEAVE_MARGIN;
             if (left) {
                 SceneMessages.send(player, new SceneStopMessage(uuid, false));

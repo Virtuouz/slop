@@ -79,13 +79,13 @@ class Moons {
         return -curve((1 - d) * 6) * .44 + exp(-sq((d - 1) * 10)) * (.15 + .25 * y / h);
     }
 
-    static int moon(double x, double y, boolean near) {
+    static int moon(double x, double y) {
         double r = hypot(x, y), z = sqrt(max(0, 1 - r * r));
         double a = atan2(y, x), n = rock(x * 5, y * 5);
         if (r > 1 + .004 * n) {
             double ray = rock(cos(a) * 32, sin(a) * 32);
             double haze = curve((1.66 - r) * 1.6) * exp((1 - r) * 4) * (1 + .5 * n + ray * .4);
-            return ink(haze * .84, 226, near ? 85 : 38, near ? 38 : 54);
+            return ink(haze * .84, 226, 38, 54);
         }
         double u = x / (1 + z * .65), v = y / (1 + z * .65);
         double dust = rock(u * 22, v * 22);
@@ -94,25 +94,13 @@ class Moons {
             if (abs(u - pit[0]) < pit[2] * 1.4 && abs(v - pit[1]) < pit[2] * 1.4)
                 t += .62 * hollow(u - pit[0], v - pit[1], pit[2], pit[2]);
         }
-        if (near) {
-            // Two broken arcs of mountain shadow and an off-centre basin.
-            double b = v + .12 - .08 * dust - .04 * n;
-            t +=
-                    .65 * hollow(u + .28, b + .01, .23, .108)
-                            + .47 * hollow(u - .23, b + .04 + n * .10, .185, .089)
-                            + .52 * hollow(u + .06, v - .28 + .17 * n, .12, .1);
-            double arch = b - .02 + sq(abs(u) - .25) * 3;
-            t -= .48 * exp(-sq(arch * 44)) * curve((.53 - abs(u)) * 9);
-            t += .16 * exp(-sq((arch - .06) * 25)) * curve((.45 - abs(u)) * 11);
-            t -= .16 * exp(-sq((u + .06 + n * .13) * 15)) * curve(v * 4);
-            t *= .72 - .36 * y + .22 * x;
-        } else t *= .7 + .4 * z - .24 * x;
+        t *= .7 + .4 * z - .24 * x;
         double rim = exp(34 * (r - 1));
         t = floor(limit(t) * 13) / 13;
         return ink(
                 1,
                 46 + 220 * t + 135 * rim,
-                8 + (near ? 158 : 124) * t * t + 92 * rim,
+                8 + 124 * t * t + 92 * rim,
                 20 + 85 * t * t + 43 * rim);
     }
 
@@ -173,8 +161,7 @@ class Moons {
             d[1] = random.nextDouble() * .76 + .24;
             d[2] = .003 + .014 * random.nextDouble();
         }
-        paint("scar", 384, 384, (x, y) -> moon(3.4 * x - 1.7, 3.4 * y - 1.7, false));
-        paint("near", 512, 512, (x, y) -> moon(3.4 * x - 1.7, 3.4 * y - 1.7, true));
+        paint("scar", 384, 384, (x, y) -> moon(3.4 * x - 1.7, 3.4 * y - 1.7));
         paint("cut", 128, 256, (x, y) -> cut(x * 2 - 1, y * 2 - 1));
         paint(
                 "drop",

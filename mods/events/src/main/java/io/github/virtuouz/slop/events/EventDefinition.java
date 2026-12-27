@@ -15,11 +15,14 @@ import java.util.function.Supplier;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.Difficulty;
 import org.jetbrains.annotations.Nullable;
 
 record EventDefinition(
         ResourceLocation id,
         String source,
+        String name,
         @Nullable ResourceLocation trigger,
         @Nullable Director.Entry director,
         Requirements conditions,
@@ -40,6 +43,7 @@ record EventDefinition(
             int untilTime,
             boolean clear,
             boolean hasSwarm,
+            boolean fights,
             @Nullable Condition until,
             List<SceneDefinition.Timed> steps,
             List<Supplier<EventActions.Action>> actions) {}
@@ -48,6 +52,7 @@ record EventDefinition(
         var f =
                 new Fields(
                         json,
+                        "name",
                         "trigger",
                         "director",
                         "conditions",
@@ -97,6 +102,7 @@ record EventDefinition(
         return new EventDefinition(
                 id,
                 source,
+                json.has("name") ? f.text("name") : id.toString(),
                 f.optional("trigger"),
                 json.has("director") ? director(json.getAsJsonObject("director")) : null,
                 requirements,
@@ -112,18 +118,28 @@ record EventDefinition(
                 reward);
     }
 
+    /** Its creatures vanish on peaceful difficulty, so it can't run there. */
+    boolean unfit(ServerLevel level) {
+        return level.getDifficulty() == Difficulty.PEACEFUL
+                && phases.stream().anyMatch(Phase::fights);
+    }
+
     private static Director.Entry director(JsonObject json) {
-        var fields = new Fields(json, "kind", "weight", "pause_seconds");
+        var fields = new Fields(json, "kind", "weight", "pause_seconds", "wait_seconds");
         var kind =
                 switch (fields.text("kind")) {
                     case "big" -> Director.Kind.BIG;
                     case "small" -> Director.Kind.SMALL;
                     default -> throw new IllegalArgumentException("Expected big or small");
                 };
+        int wait = fields.number("wait_seconds", 0, 86400, 0);
+        if (wait % Director.RETRY != 0)
+            throw new IllegalArgumentException("Expected wait_seconds in whole five seconds");
         return new Director.Entry(
                 kind,
                 fields.number("weight", 1, 1000000, 1),
-                fields.number("pause_seconds", 0, 1200000, 0));
+                fields.number("pause_seconds", 0, 1200000, 0),
+                wait);
     }
 
     private static Phase readPhase(JsonObject json) {
@@ -150,6 +166,7 @@ record EventDefinition(
                                     0.5,
                                     Optional.empty())));
         boolean swarm = false;
+        boolean fights = false;
         var actions = new ArrayList<Supplier<EventActions.Action>>();
         if (json.has("actions"))
             for (var entry : json.getAsJsonArray("actions")) {
@@ -157,6 +174,7 @@ record EventDefinition(
                 var type = new Fields(options).id("id");
                 options.remove("id");
                 swarm |= type.equals(SlopEvents.id("swarm"));
+                fights |= swarm || type.equals(SlopEvents.id("wave"));
                 actions.add(EventActions.read(type, options));
             }
         boolean clear =
@@ -173,6 +191,7 @@ record EventDefinition(
                 json.has("until_time") ? f.number("until_time", 0, 23999, -1) : -1,
                 clear,
                 swarm,
+                fights,
                 until,
                 List.copyOf(steps),
                 List.copyOf(actions));

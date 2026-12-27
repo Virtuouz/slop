@@ -2,8 +2,11 @@ package io.github.virtuouz.slop.events;
 
 import static io.github.virtuouz.slop.events.EventsGameTest.*;
 
+import com.google.gson.JsonPrimitive;
+import com.mojang.serialization.JsonOps;
 import io.github.virtuouz.slop.core.api.config.ConfigFile;
 import io.github.virtuouz.slop.core.api.event.EventActions;
+import io.github.virtuouz.slop.core.api.event.WorldEvents;
 import io.github.virtuouz.slop.core.api.memory.Facts;
 import io.github.virtuouz.slop.core.api.memory.Signal;
 import io.github.virtuouz.slop.core.api.memory.Signals;
@@ -16,6 +19,7 @@ import io.github.virtuouz.slop.core.api.scene.step.SkyStep;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -27,6 +31,8 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
@@ -54,6 +60,7 @@ public final class BloodMoonGameTest implements FabricGameTest {
                         && config.load()
                         && config.get().director().enabled()
                         && config.get().maxMobs() == 7
+                        && config.get().bloodMoon() == EventSettings.MoonLook.WOUND
                         && config.get()
                                 .disabled()
                                 .equals(List.of(ResourceLocation.parse("test:custom"), MOON)),
@@ -65,6 +72,120 @@ public final class BloodMoonGameTest implements FabricGameTest {
     }
 
     private static final ResourceLocation MOON = SlopEvents.id("blood_moon");
+
+    private static ConfigFile<EventSettings> settings(EventSettings.MoonLook look) {
+        return new ConfigFile<>(
+                "test",
+                Path.of("unused"),
+                EventSettings.CODEC,
+                new EventSettings(1, List.of(), 16, 100, look, DirectorSettings.DEFAULTS));
+    }
+
+    // Listeners can't be taken back, so they are only registered once.
+    private static final List<String> TOLD = new ArrayList<>();
+
+    static {
+        WorldEvents.STARTED.register((level, event, center, radius) -> TOLD.add("start " + event));
+        WorldEvents.ENDED.register((level, event, center, radius) -> TOLD.add("end " + event));
+    }
+
+    private static List<ResourceLocation> skies(ServerLevel level) {
+        return Scenes.running(level).stream()
+                .flatMap(scene -> scene.scene().steps().stream())
+                .filter(timed -> timed.step() instanceof SkyStep)
+                .map(timed -> ((SkyStep) timed.step()).sky())
+                .toList();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void settingChoosesTheLookAndOthersCanAsk(GameTestHelper h) throws IOException {
+        var level = h.getLevel();
+        var before = SlopEvents.CONFIG;
+        var day = level.getDayTime();
+        var difficulty = level.getDifficulty();
+        var pos = h.absolutePos(new BlockPos(2, 2, 2));
+        var player = join(h, pos);
+        try {
+            for (var wrong : List.of("sleeper", "Wound"))
+                h.assertTrue(
+                        EventSettings.MoonLook.CODEC
+                                .parse(JsonOps.INSTANCE, new JsonPrimitive(wrong))
+                                .isError(),
+                        "Accepted " + wrong);
+            SlopEvents.CONFIG = settings(EventSettings.MoonLook.WOUND);
+            var book = reset(level);
+            level.setDayTime(11000);
+            player.moveTo(pos.above(40).getCenter());
+            h.assertTrue(!book.start(MOON, player), "Started far above the ground");
+            player.moveTo(pos.getCenter());
+            level.getServer().setDifficulty(Difficulty.PEACEFUL, true);
+            h.assertTrue(!book.start(MOON, player), "Started in peace");
+            level.getServer().setDifficulty(difficulty, true);
+
+            TOLD.clear();
+            h.assertTrue(!WorldEvents.running(level, MOON), "Runs before its start");
+            h.assertTrue(book.start(MOON, player), "" + book.blocked(MOON, player));
+            book.tick();
+            h.assertTrue(
+                    WorldEvents.running(level, WorldEvents.BLOOD_MOON)
+                            && WorldEvents.runningAt(level, MOON, pos)
+                            && !WorldEvents.runningAt(level, MOON, pos.east(60))
+                            && !WorldEvents.running(level.getServer().getLevel(Level.NETHER), MOON),
+                    "Wrong place");
+            h.assertTrue(skies(level).equals(List.of(SlopEvents.id("wound"))), "Not the default");
+            SlopEvents.CONFIG = settings(EventSettings.MoonLook.RING);
+            book.reload();
+            h.assertTrue(skies(level).equals(List.of(SlopEvents.id("ring"))), "Kept the old look");
+            book = restart(h, book, false);
+            book.tick();
+            h.assertTrue(
+                    skies(level).equals(List.of(SlopEvents.id("ring")))
+                            && WorldEvents.running(level, MOON)
+                            && TOLD.equals(List.of("start " + MOON)),
+                    "Restart " + TOLD);
+            level.getServer().setDifficulty(Difficulty.PEACEFUL, true);
+            book.tick();
+            level.getServer().setDifficulty(difficulty, true);
+            h.assertTrue(
+                    !WorldEvents.running(level, MOON)
+                            && skies(level).isEmpty()
+                            && TOLD.equals(List.of("start " + MOON, "end " + MOON)),
+                    "Goes on in peace " + TOLD);
+        } finally {
+            level.getServer().setDifficulty(difficulty, true);
+            level.setDayTime(day);
+            SlopEvents.CONFIG = before;
+            reset(level);
+            leave(player);
+        }
+        h.succeed();
+    }
+
+    // The evening is 75 seconds long and comes once in 9600.
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void dueDateWaitsForTheFullMoon(GameTestHelper h) {
+        var entry = reset(h.getLevel()).definitions.get(MOON).director();
+        var clock = new Director(7);
+        var pace = Director.Pace.DEFAULTS.waiting(entry.waitSeconds(), 0);
+        h.assertTrue(pace.smallWait() == Director.Pace.DEFAULTS.smallWait(), "Changed small waits");
+        int nights = 0;
+        for (int second = 0; second < 9600 * 24; second++) {
+            if (!clock.advance()) continue;
+            boolean evening = clock.now % 9600 > 525 && clock.now % 9600 < 600;
+            boolean[] came = {false};
+            clock.schedule(
+                    pace,
+                    0,
+                    kind -> {
+                        if (kind == Director.Kind.SMALL || !evening) return "Not now";
+                        came[0] = true;
+                        return null;
+                    });
+            if (came[0]) nights++;
+        }
+        h.assertTrue(nights >= 8, "Only " + nights + " in 24 full moons");
+        h.succeed();
+    }
 
     @GameTest(template = EMPTY_STRUCTURE)
     public void throughDawnOrTheLastKill(GameTestHelper h) throws IOException {
@@ -162,6 +283,7 @@ public final class BloodMoonGameTest implements FabricGameTest {
                             && Scenes.running(level).isEmpty()
                             && facts.happened(MOON),
                     "Victory did not end cleanly");
+            h.assertTrue(bags(player) == 1, "No bag for the win");
             long victories = facts.get(MOON).count();
             level.setDayTime(11000);
             h.assertTrue(book.start(MOON, player), "Second start failed");
@@ -180,6 +302,7 @@ public final class BloodMoonGameTest implements FabricGameTest {
                     book.running.isEmpty()
                             && Scenes.running(level).isEmpty()
                             && mobs(level, again).isEmpty()
+                            && bags(player) == 1
                             && facts.get(MOON).count() == victories,
                     "Sunrise left state or counted a victory");
             house.check();
@@ -230,21 +353,26 @@ public final class BloodMoonGameTest implements FabricGameTest {
         h.assertTrue(visible.size() == 2, "Lost a background");
         Scenes.stop(level, b);
         h.assertTrue(visible.equals(Set.of(a.uuid())), "Shared cleanup");
-        first.teleportTo(level.getServer().getLevel(Level.NETHER), 0, 100, 0, 0, 0);
+        // Pacing along the edge doesn't switch the sky off and on.
+        first.moveTo(pos.getX() + 14, pos.getY(), pos.getZ());
+        h.runAfterDelay(1, () -> h.assertTrue(visible.equals(Set.of(a.uuid())), "Edge flickers"));
         h.runAfterDelay(
-                3,
+                2,
+                () -> first.teleportTo(level.getServer().getLevel(Level.NETHER), 0, 100, 0, 0, 0));
+        h.runAfterDelay(
+                5,
                 () -> {
                     h.assertTrue(visible.isEmpty(), "Sky crossed dimensions");
                     first.teleportTo(level, pos.getX(), pos.getY(), pos.getZ(), 0, 0);
                 });
         h.runAfterDelay(
-                6,
+                8,
                 () -> {
                     h.assertTrue(visible.contains(a.uuid()), "Sky missing on return");
                     first.setHealth(0);
                 });
         h.runAfterDelay(
-                9,
+                11,
                 () -> {
                     h.assertTrue(visible.isEmpty(), "Dead viewer");
                     SceneMessages.listen(null);
