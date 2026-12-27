@@ -4,6 +4,9 @@
   director and the spider example start switched off.
 - Count played time, share dates across groups, protect players after joining or dying,
   and avoid nearby bosses and running events. Save dates and pauses with the world.
+- Retry blocked starts every five played seconds for up to ten minutes for a big event
+  or two for a small encounter. Show the hold and time left. Keep the chosen group
+  across retries and restarts. Leave downed and held players out as centers.
 - Let a world fact raise the pace and wave size up to a configured ceiling.
   Inspect the schedule and each event with `/slop_events director`.
 

@@ -7,7 +7,7 @@ issues: 224, 225, 226
 ### How it works
 {{diagram events}}
 
-The director allows about eight days of play between big draws at first. Only time actually played counts. It skips dates when no place fits. Nearby players share a chance at smaller encounters. Only survival and adventure players can be the center.
+The director allows about eight days of play between big draws at first. Only time actually played counts. When no place fits, the director checks again for a short time and then lets the date pass. Nearby players share a chance at smaller encounters. Only survival and adventure players can be the center.
 
 ### What is planned
 - **Swarms:** waves that find your base. They may break doors and weak blocks, slowly enough for you to see it, but never a chest.

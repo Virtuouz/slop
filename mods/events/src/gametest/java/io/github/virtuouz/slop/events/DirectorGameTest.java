@@ -5,6 +5,9 @@ import static io.github.virtuouz.slop.events.Director.Kind.SMALL;
 
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.serialization.JsonOps;
+import io.github.virtuouz.slop.core.api.combat.Downed;
+import io.github.virtuouz.slop.core.api.combat.Held;
+import io.github.virtuouz.slop.core.api.combat.Stagger;
 import io.github.virtuouz.slop.core.api.config.ConfigFile;
 import io.github.virtuouz.slop.core.api.memory.Facts;
 import io.github.virtuouz.slop.core.api.memory.Signal;
@@ -54,20 +57,15 @@ public final class DirectorGameTest implements FabricGameTest {
             configure(600, 4, 6, 2);
             book = EventsGameTest.reset(level);
             book.director.clock.seed = 223;
+            book.director.clock.bigSeed = new Director(223).bigSeed;
         }
 
         void configure(int big, int small, int rest, int limit) {
-            var config =
-                    new DirectorSettings(
-                            true,
-                            new Director.Pace(big, small, 0, rest),
-                            12,
-                            32,
-                            2,
-                            limit,
-                            PRESSURE,
-                            10,
-                            30);
+            configure(new Director.Pace(big, small, 0, rest), limit);
+        }
+
+        void configure(Director.Pace pace, int limit) {
+            var config = new DirectorSettings(true, pace, 12, 32, 2, limit, PRESSURE, 10, 30);
             SlopEvents.CONFIG =
                     new ConfigFile<>(
                             "test",
@@ -144,7 +142,7 @@ public final class DirectorGameTest implements FabricGameTest {
             w.expect("Player protected");
             w.ticks(40);
             h.assertTrue(w.book.running.isEmpty(), "No grace when switching on");
-            w.ticks(80);
+            w.ticks(100);
             h.assertTrue(w.book.running.containsKey(EVENT), "Did not resume");
         }
         h.succeed();
@@ -185,11 +183,11 @@ public final class DirectorGameTest implements FabricGameTest {
             w.ticks(100);
             h.assertTrue(w.book.running.isEmpty(), "Creative start");
             p.setGameMode(GameType.SPECTATOR);
-            w.ticks(80);
+            w.ticks(100);
             h.assertTrue(w.book.running.isEmpty(), "Spectator start");
             p.setGameMode(GameType.ADVENTURE);
-            w.ticks(79);
-            h.assertTrue(w.book.running.isEmpty(), "Made up a missed date");
+            w.ticks(99);
+            h.assertTrue(w.book.running.isEmpty(), "Retried early");
             w.ticks(1);
             h.assertTrue(w.book.running.containsKey(EVENT), "Adventure excluded");
         }
@@ -205,7 +203,7 @@ public final class DirectorGameTest implements FabricGameTest {
             w.expect("Player protected");
             w.ticks(20);
             h.assertTrue(w.book.running.isEmpty(), "Started on join");
-            w.ticks(80);
+            w.ticks(100);
             h.assertTrue(w.book.running.containsKey(EVENT), "Join never expired");
         }
         h.succeed();
@@ -228,7 +226,7 @@ public final class DirectorGameTest implements FabricGameTest {
             w.players.set(0, back);
             back.moveTo(w.pos.getCenter());
             w.expect("Player protected");
-            w.ticks(20);
+            w.ticks(40);
             h.assertTrue(w.book.running.isEmpty(), "Started on respawn");
         }
         h.succeed();
@@ -248,7 +246,7 @@ public final class DirectorGameTest implements FabricGameTest {
             } finally {
                 boss.discard();
             }
-            w.ticks(80);
+            w.ticks(100);
             h.assertTrue(w.book.running.containsKey(EVENT), "Stale boss");
         }
         h.succeed();
@@ -258,17 +256,19 @@ public final class DirectorGameTest implements FabricGameTest {
     public void overlapAndWorldLimit(GameTestHelper h) {
         try (var w = new World(h)) {
             var p = w.player(0);
+            w.configure(4, 600, 6, 2);
+            w.add("directed", "big", 1);
             h.assertTrue(w.book.start(BRIEF, p), "Setup");
             w.ticks(100);
             w.expect("Overlaps test:brief");
             h.assertTrue(w.book.running.size() == 1, "Overlapping events");
-            w.configure(600, 4, 6, 1);
+            w.configure(4, 600, 6, 1);
             w.player(48);
-            w.ticks(80);
+            w.ticks(100);
             w.expect("Running limit reached");
             h.assertTrue(w.book.running.size() == 1, "Exceeded world cap");
-            w.configure(600, 4, 6, 2);
-            w.ticks(80);
+            w.configure(4, 600, 6, 2);
+            w.ticks(100);
             h.assertTrue(
                     w.book.running.size() == 2
                             && w.book.running.get(EVENT).origin.equals(w.pos.above(48)),
@@ -292,14 +292,20 @@ public final class DirectorGameTest implements FabricGameTest {
             h.assertTrue(
                     clock.resting.size() == (first.origin.equals(w.pos.above(48)) ? 1 : 2),
                     "Group rest");
+            var resting = Map.copyOf(clock.resting);
             w.book.stop(first, false);
             w.ticks(80);
             h.assertTrue(
                     w.book.running.size() == 1 && clock.last.containsKey(BIG), "Big date shared");
             w.book.stop(w.book.running.values().iterator().next(), false);
             w.add("second", "small", 1);
-            w.ticks(80);
-            h.assertTrue(clock.resting.size() == 3, "Resting group chosen again");
+            w.ticks(100);
+            h.assertTrue(
+                    clock.resting.equals(resting)
+                            && clock.ticket.equals(resting.keySet())
+                            && w.book.running.isEmpty(),
+                    "Redirected a resting group to a free party");
+            w.expect("last check: Group resting for 11s");
             w.expect("groups 2");
         }
         h.succeed();
@@ -347,7 +353,7 @@ public final class DirectorGameTest implements FabricGameTest {
                                             player.createCommandSourceStack().withPermission(2))
                             == 1,
                     "Missing command");
-            w.expect("SMALL / in 4s");
+            w.expect("SMALL / waiting, 120s left / retry in 5s / last check: Facts unmet");
             w.expect("test:directed / SMALL weight 5 / Facts unmet");
             w.expect("Disabled in slop_events.json");
             h.assertTrue(
@@ -356,7 +362,7 @@ public final class DirectorGameTest implements FabricGameTest {
                     "Command changed a draw or ignored facts");
             w.facts.record(FIT);
             w.expect("eligible near");
-            w.ticks(80);
+            w.ticks(100);
             h.assertTrue(w.book.running.containsKey(EVENT), "Eligible event missed");
         }
         h.succeed();
@@ -381,7 +387,9 @@ public final class DirectorGameTest implements FabricGameTest {
             w.expect("Paused for 10s");
             w.ticks(160);
             h.assertTrue(w.book.running.isEmpty(), "Lost event pause");
-            w.ticks(80);
+            w.ticks(119);
+            h.assertTrue(w.book.running.isEmpty(), "Retried early after pause");
+            w.ticks(1);
             h.assertTrue(w.book.running.containsKey(EVENT), "Pause never expired");
         }
         h.succeed();
@@ -418,7 +426,7 @@ public final class DirectorGameTest implements FabricGameTest {
             w.add("heavy", "small", 100);
             w.add("first", "small", 1);
             w.add("second", "small", 1);
-            w.ticks(40);
+            w.ticks(120);
             int heavy = 0;
             int repeats = 0;
             String last = "";
@@ -481,7 +489,7 @@ public final class DirectorGameTest implements FabricGameTest {
             for (int i = 0; i < 30; i++) w.player(i % 3 * 40);
             w.book.definitions.clear();
             for (int i = 0; i < 40; i++) w.add("cost" + i, "small", 1);
-            w.ticks(40);
+            w.ticks(120);
             long[] nanos = new long[1000];
             long[] dates = new long[1000];
             int starts = 0;
@@ -511,6 +519,290 @@ public final class DirectorGameTest implements FabricGameTest {
                     nanos[949],
                     dates[500],
                     dates[949]);
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void waitEndsAtFirstRetryOrDeadline(GameTestHelper h) {
+        try (var w = new World(h)) {
+            w.configure(new Director.Pace(7, 4, 0, 0, 15, 5), 2);
+            var p = w.player(0);
+            p.setGameMode(GameType.CREATIVE);
+            w.add("large", "big", 1);
+            w.ticks(180);
+            var clock = w.book.director.clock;
+            w.expect("BIG / waiting, 14s left / retry in 4s");
+            w.expect("SMALL / waiting, 1s left / retry in 1s");
+            w.ticks(20);
+            h.assertTrue(
+                    clock.waiting.size() == 1 && clock.dates.get(SMALL) == 14,
+                    "Small drop did not draw from expiry");
+            p.setGameMode(GameType.SURVIVAL);
+            w.ticks(59);
+            h.assertTrue(w.book.running.isEmpty(), "Retry before five seconds");
+            w.ticks(1);
+            h.assertTrue(
+                    clock.waiting.isEmpty()
+                            && clock.dates.get(BIG) == 20
+                            && w.book.running.size() == 1
+                            && clock.last.containsKey(BIG),
+                    "Big start did not draw from success");
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void finalChanceAndNoBacklog(GameTestHelper h) {
+        try (var w = new World(h)) {
+            w.configure(new Director.Pace(4, 4, 0, 0, 10, 10), 2);
+            w.player(0);
+            w.facts.clear(FIT);
+            w.ticks(299);
+            var clock = w.book.director.clock;
+            h.assertTrue(
+                    clock.waiting.size() == 2 && clock.now == 14 && clock.last.isEmpty(),
+                    "More than one date per kind or window changed");
+            w.facts.record(FIT);
+            w.ticks(1);
+            h.assertTrue(
+                    w.book.running.containsKey(EVENT)
+                            && clock.waiting.isEmpty()
+                            && clock.dates.equals(Map.of(BIG, 19L, SMALL, 19L)),
+                    "Lost final chance or big expiry");
+            w.book.stop(w.book.running.get(EVENT), false);
+            w.add("spare", "small", 1);
+            w.ticks(79);
+            h.assertTrue(w.book.running.isEmpty(), "Caught up old dates");
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void bigOnlyTakesPrecedenceOnSuccess(GameTestHelper h) {
+        try (var w = new World(h)) {
+            w.configure(4, 4, 0, 2);
+            w.player(0);
+            w.ticks(100);
+            var clock = w.book.director.clock;
+            h.assertTrue(
+                    clock.waiting.containsKey(BIG) && w.book.running.containsKey(EVENT),
+                    "Big wait monopolized a small date");
+            w.book.stop(w.book.running.get(EVENT), false);
+            w.add("large", "big", 1);
+            w.add("spare", "small", 1);
+            w.ticks(80);
+            h.assertTrue(
+                    w.book.running.containsKey(ResourceLocation.parse("test:spare")),
+                    "Big wait blocked a later small date");
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void simultaneousStartsDeferSmall(GameTestHelper h) {
+        try (var w = new World(h)) {
+            w.configure(10, 10, 0, 2);
+            w.player(0);
+            w.add("large", "big", 1);
+            w.ticks(220);
+            w.expect(
+                    "SMALL / waiting, 120s left / retry in 5s / last check: Big event just started");
+            h.assertTrue(
+                    w.book.running.size() == 1 && w.book.director.clock.last.containsKey(BIG),
+                    "Collision");
+            w.book.stop(w.book.running.values().iterator().next(), false);
+            w.ticks(100);
+            h.assertTrue(w.book.running.containsKey(EVENT), "Small date disappeared");
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void waitSurvivesSaveSwitchAndEmptyServer(GameTestHelper h) throws IOException {
+        try (var w = new World(h)) {
+            w.configure(4, 4, 0, 2);
+            var p = w.player(0);
+            w.facts.clear(FIT);
+            w.ticks(120);
+            var before = w.book.director.clock;
+            w.expect("BIG / waiting, 599s left");
+            w.expect("SMALL / waiting, 119s left / retry in 4s / last check: Facts unmet");
+            w.book = EventsGameTest.restart(h, w.book, false);
+            var clock = w.book.director.clock;
+            h.assertTrue(
+                    clock.now == 6
+                            && clock.waiting.equals(before.waiting)
+                            && clock.dates.equals(before.dates)
+                            && clock.ticket.equals(Set.of(p.getUUID()))
+                            && clock.bigSeed == before.bigSeed,
+                    "Wait lost on restart");
+            SlopEvents.CONFIG = w.saved;
+            w.book.reload();
+            w.ticks(500);
+            h.assertTrue(
+                    clock.now == 6 && clock.waiting.equals(before.waiting), "Wait moved while off");
+            EventsGameTest.leave(p);
+            w.players.clear();
+            w.configure(4, 4, 0, 2);
+            w.book.reload();
+            w.ticks(500);
+            h.assertTrue(
+                    clock.now == 6 && clock.waiting.equals(before.waiting),
+                    "Wait moved while empty");
+            w.player(0);
+            w.add("large", "big", 1);
+            w.ticks(80);
+            h.assertTrue(
+                    clock.last.containsKey(BIG) && clock.waiting.containsKey(SMALL),
+                    "Wrong retry on return");
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void retriesKeepOneGroupTicket(GameTestHelper h) throws IOException {
+        try (var w = new World(h)) {
+            var lone = w.player(0);
+            var pair = w.player(40);
+            var other = w.player(42);
+            w.facts.clear(FIT);
+            w.ticks(100);
+            var ticket = w.book.director.clock.ticket;
+            boolean solo = ticket.contains(lone.getUUID());
+            h.assertTrue(
+                    ticket.equals(
+                            solo
+                                    ? Set.of(lone.getUUID())
+                                    : Set.of(pair.getUUID(), other.getUUID())),
+                    "Wrong ticket");
+            w.book = EventsGameTest.restart(h, w.book, true);
+            w.facts.record(FIT);
+            var chosen = solo ? lone : pair;
+            var boss = EntityType.WITHER.create(w.level);
+            boss.moveTo(chosen.position());
+            h.assertTrue(w.level.addFreshEntity(boss), "No boss");
+            try {
+                w.ticks(500);
+                h.assertTrue(
+                        w.book.director.clock.ticket.equals(ticket) && w.book.running.isEmpty(),
+                        "Hunted another group");
+                w.expect("last check: Boss nearby");
+            } finally {
+                boss.discard();
+            }
+            w.ticks(100);
+            h.assertTrue(
+                    ticket.contains(w.book.running.get(EVENT).anchor)
+                            && w.book.director.clock.ticket.isEmpty(),
+                    "Did not use original group");
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void downedAndHeldAreNotAnchors(GameTestHelper h) {
+        try (var w = new World(h)) {
+            var p = w.player(0);
+            Downed.when(player -> player.getTags().contains("test_down"));
+            Held.when(player -> player.getTags().contains("test_held"));
+            p.addTag("test_down");
+            w.ticks(100);
+            h.assertTrue(w.book.running.isEmpty(), "Downed anchor");
+            w.expect("Player held or downed");
+            p.removeTag("test_down");
+            p.addTag("test_held");
+            w.ticks(100);
+            h.assertTrue(w.book.running.isEmpty(), "Held anchor");
+            p.removeTag("test_held");
+            w.ticks(100);
+            h.assertTrue(w.book.running.containsKey(EVENT), "Release missed");
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void failedStartWaitsWithoutRecordingAWin(GameTestHelper h) {
+        try (var w = new World(h)) {
+            w.player(0);
+            var mob = EntityType.COW.create(w.level);
+            mob.moveTo(w.pos.above(6).getCenter());
+            h.assertTrue(w.level.addFreshEntity(mob), "Missing test mob");
+            var id = ResourceLocation.parse("test:race");
+            // Change a required fact between the candidate check and the book's final check.
+            Stagger.register(
+                    id,
+                    candidate -> {
+                        if (candidate == mob) w.facts.clear(FIT);
+                        return null;
+                    });
+            try {
+                w.ticks(100);
+                var clock = w.book.director.clock;
+                w.expect("last check: Start failed for test:directed");
+                h.assertTrue(
+                        clock.waiting.containsKey(SMALL)
+                                && clock.last.isEmpty()
+                                && clock.pauses.isEmpty()
+                                && clock.resting.isEmpty()
+                                && w.book.running.isEmpty(),
+                        "Rejected start counted");
+            } finally {
+                Stagger.register(id, candidate -> null);
+                mob.discard();
+            }
+            w.facts.record(FIT);
+            w.ticks(100);
+            h.assertTrue(w.book.running.containsKey(EVENT), "Rejected start did not retry");
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void costWhileWaiting(GameTestHelper h) {
+        try (var w = new World(h)) {
+            w.configure(new Director.Pace(4, 60000, 0, 0, 86400, 0), 2);
+            for (int i = 0; i < 30; i++) w.player(i % 3 * 24);
+            w.book.definitions.clear();
+            for (int i = 0; i < 40; i++) w.add("wait" + i, "big", 1);
+            var boss = EntityType.WITHER.create(w.level);
+            boss.moveTo(w.pos.above(24).getCenter());
+            h.assertTrue(w.level.addFreshEntity(boss), "No boss");
+            try {
+                w.ticks(100);
+                long[] ticks = new long[1000];
+                long[] retries = new long[1000];
+                for (int i = -200; i < ticks.length; i++) {
+                    long start = System.nanoTime();
+                    for (int tick = 0; tick < 99; tick++) w.book.director.tick();
+                    long retry = System.nanoTime();
+                    w.book.director.tick();
+                    long end = System.nanoTime();
+                    if (i >= 0) {
+                        ticks[i] = (end - start) / 100;
+                        retries[i] = end - retry;
+                    }
+                    h.assertTrue(
+                            w.book.director.clock.dates.get(BIG) == w.book.director.clock.now + 5,
+                            "Retry changed");
+                }
+                h.assertTrue(
+                        w.book.definitions.size() == 40
+                                && w.players.size() == 30
+                                && w.book.running.isEmpty(),
+                        "Waiting workload changed");
+                w.expect("last check: Boss nearby");
+                Arrays.sort(ticks);
+                Arrays.sort(retries);
+                SlopEvents.LOG.info(
+                        "MEASURED waiting director 40 definitions 30 players 1000 retries after 200 warmup, per tick median {} ns p95 {} ns, retry tick median {} ns p95 {} ns",
+                        ticks[500],
+                        ticks[949],
+                        retries[500],
+                        retries[949]);
+            } finally {
+                boss.discard();
+            }
         }
         h.succeed();
     }

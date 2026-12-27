@@ -3,6 +3,7 @@ package io.github.virtuouz.slop.events;
 import static io.github.virtuouz.slop.core.api.config.Settings.setting;
 
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.resources.ResourceLocation;
 
@@ -28,6 +29,14 @@ record DirectorSettings(
                     10,
                     50);
 
+    private static final Codec<Integer> WAIT =
+            Codec.intRange(0, 86400)
+                    .validate(n ->
+                            n % Director.RETRY == 0
+                                    ? DataResult.success(n)
+                                    : DataResult.error(
+                                            () -> "Expected whole five-second intervals"));
+
     private static final Codec<Director.Pace> PACE =
             RecordCodecBuilder.create(i ->
                     i.group(
@@ -50,7 +59,17 @@ record DirectorSettings(
                                                     "group_rest_seconds",
                                                     Codec.intRange(0, 1200000),
                                                     Director.Pace.DEFAULTS.groupRest())
-                                            .forGetter(Director.Pace::groupRest))
+                                            .forGetter(Director.Pace::groupRest),
+                                    setting(
+                                                    "big_wait_seconds",
+                                                    WAIT,
+                                                    Director.Pace.DEFAULTS.bigWait())
+                                            .forGetter(Director.Pace::bigWait),
+                                    setting(
+                                                    "small_wait_seconds",
+                                                    WAIT,
+                                                    Director.Pace.DEFAULTS.smallWait())
+                                            .forGetter(Director.Pace::smallWait))
                             .apply(i, Director.Pace::new));
 
     static final Codec<DirectorSettings> CODEC =

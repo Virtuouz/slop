@@ -41,6 +41,18 @@ class DirectorTest {
 
     private Run simulate(
             String name, int players, int groups, boolean sleep, boolean offline, int pressure) {
+        return simulate(name, players, groups, sleep, offline, pressure, 0, PACE);
+    }
+
+    private Run simulate(
+            String name,
+            int players,
+            int groups,
+            boolean sleep,
+            boolean offline,
+            int pressure,
+            int blocked,
+            Director.Pace pace) {
         var clock = new Director(223);
         var members = new ArrayList<Director.Member>();
         for (int i = 0; i < players; i++)
@@ -55,35 +67,42 @@ class DirectorTest {
             }
             for (int tick = 0; tick < played * 20; tick++) {
                 if (!clock.second(true) || !clock.advance()) continue;
-                var kind = clock.schedule(PACE, pressure);
-                if (kind == null) continue;
-                var parties = Director.groups(members, 96);
-                assertEquals(groups, parties.size());
-                var pick =
-                        clock.choose(
-                                kind,
-                                parties,
-                                group -> {
-                                    var choices = new ArrayList<Director.Choice>();
-                                    for (int i = 1; i <= 4; i++)
-                                        choices.add(
-                                                new Director.Choice(
-                                                        kind.name() + i,
-                                                        new Director.Entry(kind, i, 0),
-                                                        group.getFirst()));
-                                    return choices;
-                                });
-                if (pick == null) continue;
-                var stats = kind == BIG ? run.big() : run.small();
-                if (pick.id().equals(clock.last.get(kind))) stats.repeats++;
-                stats.dates.add(clock.now);
-                stats.seen.add(pick.id());
-                stats.anchors.add(pick.anchor());
-                clock.started(pick, parties, PACE);
+                clock.schedule(
+                        pace,
+                        pressure,
+                        kind -> {
+                            var parties = Director.groups(members, 96);
+                            assertEquals(groups, parties.size());
+                            var pick =
+                                    clock.choose(
+                                            kind,
+                                            parties,
+                                            group -> {
+                                                var choices = new ArrayList<Director.Choice>();
+                                                if ((clock.now - 1) % 300 < blocked * 3)
+                                                    return choices;
+                                                for (int i = 1; i <= 4; i++)
+                                                    choices.add(
+                                                            new Director.Choice(
+                                                                    kind.name() + i,
+                                                                    new Director.Entry(kind, i, 0),
+                                                                    group.getFirst()));
+                                                return choices;
+                                            });
+                            if (pick == null) return "Blocked";
+                            var stats = kind == BIG ? run.big() : run.small();
+                            if (pick.id().equals(clock.last.get(kind))) stats.repeats++;
+                            stats.dates.add(clock.now);
+                            stats.seen.add(pick.id());
+                            stats.anchors.add(pick.anchor());
+                            clock.started(pick, parties, pace);
+                            return null;
+                        });
             }
         }
         assertEquals(200L * played, clock.now);
         System.out.println(name + " big " + run.big.summary() + " small " + run.small.summary());
+        if (blocked > 0) return run;
         assertTrue(run.small.dates.size() > 3 * run.big.dates.size());
         for (var stats : List.of(run.big, run.small)) {
             assertTrue(stats.seen.size() >= 3);
@@ -121,6 +140,25 @@ class DirectorTest {
     }
 
     @Test
+    void waitsRecoverBlockedDates() {
+        var drop =
+                new Director.Pace(
+                        PACE.bigSeconds(),
+                        PACE.smallSeconds(),
+                        PACE.spreadPercent(),
+                        PACE.groupRest(),
+                        0,
+                        0);
+        for (int percent : List.of(15, 60)) {
+            var before = simulate("no wait " + percent, 1, 1, false, false, 0, percent, drop);
+            var after = simulate("wait " + percent, 1, 1, false, false, 0, percent, PACE);
+            assertTrue(after.big.dates.size() > before.big.dates.size());
+            assertTrue(after.small.dates.size() > before.small.dates.size());
+            assertTrue(after.big.dates.size() >= 20);
+        }
+    }
+
+    @Test
     void connectedGroupsHaveEqualOddsAndWeightsApplyWithinThem() {
         var members = new ArrayList<Director.Member>();
         for (int i = 0; i < 10; i++)
@@ -132,6 +170,7 @@ class DirectorTest {
         int lone = 0;
         int heavy = 0;
         for (int i = 0; i < 10000; i++) {
+            clock.ticket = Set.of();
             var pick =
                     clock.choose(
                             SMALL,

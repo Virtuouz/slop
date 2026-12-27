@@ -63,8 +63,18 @@ Commands and signals retain their own start checks. They count toward the direct
 
 The command shows time until each draw in played seconds, pressure, the previous winners,
 running count and a reason or an eligible player for each file. It checks the whole server.
-The actual choice waits until the date. Only one event can win. If both dates coincide,
-big goes first and the small date expires. A blocked date expires too.
+The actual choice waits until the date. If nobody qualifies or the final start fails,
+the command shows the last reason, the next check and how long the date can still wait.
+
+A blocked date gets another chance every five played seconds, including a final check
+at the deadline. By default big events can wait ten minutes and small ones two.
+Each kind has room for one date. The next gap starts when the event starts or the wait
+expires. Switching off the director or leaving the server empty pauses both waits.
+A reload keeps the deadline of a wait already in progress.
+
+When both kinds need a check on the same tick, big goes first. Only a successful big
+start makes small sit out that check. The small date can retry if it has time left.
+A waiting big date leaves small encounters free to start under the usual rules.
 
 ### Clock, groups and pressure
 
@@ -72,20 +82,26 @@ One day is 24,000 normal server ticks with somebody online, or 1,200 played seco
 Sleeping counts the ticks spent in bed. The night skipped at dawn counts zero.
 Changing daylight with `/time set` can affect an event's conditions but never advances
 the schedule. Empty servers and frozen ticks add nothing. Dates are checked once per 20
-played ticks. The director looks at players and events only on a date or on request.
+played ticks. The director looks at players and events only on a date, a retry or a command.
 
 Each kind has one date for the whole server. Players linked by short distances in the
-same dimension form a group. Each eligible group has the same chance, whatever its size.
+same dimension form a group. Each group gets one ticket, whatever its size. A small date
+draws one group before checking conditions and keeps those players through retries.
+If they split up, only a member of the original group can become the center. If all
+of them leave, the date waits for one to return. A big date can try all groups.
 A small encounter rests everyone in its group. The rest follows players when groups split
 or merge. More groups share the same supply of dates. Only living survival and adventure
-players can serve as centers. Events cannot overlap another run. The director avoids nearby
-dead or protected players and living bosses recognized by the core, including stagger bars.
+players can serve as centers. The core's `Held.is` excludes downed players and anyone
+under a registered hold. A scene waiting on its own timeline does not freeze its viewers.
+Events cannot overlap another run. The director avoids nearby dead or protected players
+and living bosses recognized by the core, including stagger bars.
 It checks for a boss even before the first blow.
 
 | Setting under `director` | Default and meaning |
 |---|---|
 | `enabled` | `false`. Switch on to draw dates |
 | `pace.big_seconds`, `pace.small_seconds` | 9600 and 1800, mean gaps of 8 and 1½ played days before pressure. Range 1 to 1,200,000 |
+| `pace.big_wait_seconds`, `pace.small_wait_seconds` | 600 and 120. Multiples of 5 from 0 to 86,400. Set to 0 for immediate expiry |
 | `pace.spread_percent` | 50, uniform spread either side of the mean, so initially 4–12 days for big events. Range 0 to 95 |
 | `pace.group_rest_seconds` | 1200 after a small start. Range 0 to 1,200,000 |
 | `group_radius`, `boss_radius` | 96 blocks between players, 128 to check for bosses in each direction. Both 1 to 512. Protection and boss checks cover at least the event radius |
@@ -100,8 +116,10 @@ with the run. The bundled fact counts signals received since installation, even 
 scheduling is off. Pick another world fact in the config or replace the fact file.
 
 The Overworld event book saves played seconds, both dates, random state, last winners,
-group rests and player and event pauses. A missing, old or invalid director record in
-an existing book gets one warning and a fresh schedule. Saved runs load independently.
+wait deadlines and reasons, retry times, the chosen group, group rests and player and event
+pauses. The previous director format keeps its dates and starts without pending waits.
+A missing, unsupported or invalid director record in an existing book gets one warning
+and a fresh schedule. Saved runs load independently.
 
 ## Make your own event without code
 
@@ -230,6 +248,12 @@ spawn searches, other mods' actions, scene playback and the rest of the server t
 The separate `director` timing test uses 40 small definitions and 30 mock players in
 three groups. It forces a draw every second, starts one event and stops it outside the
 measurement. On the shared machine, over 1,000 seconds after 200 warmups, the cost per
-tick averaged over each 20-tick window was **5.45 µs median, 8.64 µs p95**. The draw tick
-alone took **108.07 µs median, 171.55 µs p95**. This measures the director through start,
+tick averaged over each 20-tick window was **5.80 µs median, 8.96 µs p95**. The draw tick
+alone took **114.84 µs median, 178.24 µs p95**. This measures the director through start,
 excluding phases, cleanup and the rest of the server. Normal gaps are much longer.
+
+The waiting test gives 40 big definitions the same 30 mock players in three groups,
+all blocked by a wither. It extends the deadline for timing. Over 1,000 retries after
+200 warmups the 100-tick windows cost **9.62 µs median, 17.91 µs p95 per tick**.
+The retry tick alone took **0.96 ms median, 1.78 ms p95**. Look for
+`MEASURED waiting director` in the same log.

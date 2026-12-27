@@ -23,6 +23,8 @@ Copy that file to `data/watch/slop_event/path.json` in your pack. Remove `trigge
 ### Let the director choose
 Set `director.enabled` in `config/slop_events.json` to `true` to start or `false` to pause. Run `/slop reload` in game. Use `/slop_events director` to see the schedule and check eligibility. Only events with a `director` entry enter the draw.
 
+A blocked date gets another check every five played seconds. By default a big date can wait {slop_events.director.pace.big_wait_seconds} seconds and a small one {slop_events.director.pace.small_wait_seconds}. Both waits survive a restart. Turning off the director or leaving the server empty pauses them. The next gap begins when the event starts or the wait runs out.
+
 - `kind` is `big` for a world event or `small` for an encounter.
 - `weight` gives the relative chance among eligible events of that kind. The previous winner usually sits out if another event fits.
 - `pause_seconds` keeps this event out for that many played seconds after a start anywhere.

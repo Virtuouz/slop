@@ -1,9 +1,11 @@
 package io.github.virtuouz.slop.events;
 
+import io.github.virtuouz.slop.core.api.combat.Held;
 import io.github.virtuouz.slop.core.api.gear.effect.Effects;
 import io.github.virtuouz.slop.core.api.memory.Facts;
 import io.github.virtuouz.slop.core.api.perf.Perf;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -22,7 +24,6 @@ final class EventDirector {
     private final MinecraftServer server;
     private final EventBook book;
     final Director clock;
-    private String outcome = "";
     private boolean enabled;
 
     EventDirector(MinecraftServer server, EventBook book, CompoundTag saved) {
@@ -68,22 +69,31 @@ final class EventDirector {
             book.setDirty();
             if (!clock.advance()) return;
             int pressure = pressure(config);
-            var kind = clock.schedule(config.pace(), pressure);
-            if (kind == null) return;
-            var look = new Look(config);
-            var pick = clock.choose(kind, look.groups, group -> look.candidates(kind, group));
-            if (pick != null) {
-                var id = ResourceLocation.parse(pick.id());
-                if (!book.start(id, look.player(pick.anchor()))) return;
-                book.running.get(id).pressure = pressure;
-                clock.started(pick, look.groups, config.pace());
-                outcome = "Started " + pick.id();
-            } else {
-                outcome = "Missed " + kind + " / " + look.hold;
-            }
+            clock.schedule(config.pace(), pressure, kind -> attempt(kind, config, pressure));
         } finally {
             COST.exit();
         }
+    }
+
+    private String attempt(Director.Kind kind, DirectorSettings config, int pressure) {
+        var look = new Look(config);
+        var pick = clock.choose(kind, look.groups, group -> look.candidates(kind, group));
+        if (pick == null) {
+            if (kind == Director.Kind.SMALL && !clock.ticket.isEmpty()) {
+                for (var group : look.groups) {
+                    if (Collections.disjoint(clock.ticket, group)) continue;
+                    long rest = clock.rest(group);
+                    return rest > 0 ? "Group resting for " + rest + "s" : look.hold;
+                }
+                return "Waiting for selected group";
+            }
+            return look.hold;
+        }
+        var id = ResourceLocation.parse(pick.id());
+        if (!book.start(id, look.player(pick.anchor()))) return "Start failed for " + id;
+        book.running.get(id).pressure = pressure;
+        clock.started(pick, look.groups, config.pace());
+        return null;
     }
 
     private int pressure(DirectorSettings config) {
@@ -109,14 +119,18 @@ final class EventDirector {
                         + look.groups.size());
         for (var kind : Director.Kind.values()) {
             var date = clock.dates.get(kind);
-            lines.add(
-                    kind
-                            + " / "
-                            + (date == null ? "unscheduled" : "in " + (date - clock.now) + "s")
-                            + " / last "
-                            + clock.last.getOrDefault(kind, "none"));
+            var pending = clock.waiting.get(kind);
+            String when = date == null ? "unscheduled" : "in " + (date - clock.now) + "s";
+            if (pending != null)
+                when =
+                        "waiting, "
+                                + (pending.until() - clock.now)
+                                + "s left / retry "
+                                + when
+                                + " / last check: "
+                                + pending.reason();
+            lines.add(kind + " / " + when + " / last " + clock.last.getOrDefault(kind, "none"));
         }
-        if (!outcome.isEmpty()) lines.add(outcome);
         book.problems.forEach((id, why) -> lines.add(id + " / " + why));
         for (var event : book.definitions.values()) {
             if (book.problems.containsKey(event.id())) continue;
@@ -144,6 +158,7 @@ final class EventDirector {
         final List<List<UUID>> groups;
         final Map<UUID, Map<Integer, Boolean>> bosses = new HashMap<>();
         String hold;
+        boolean checkedAnchor;
 
         Look(DirectorSettings config) {
             this.config = config;
@@ -175,9 +190,10 @@ final class EventDirector {
                 if (entry == null || entry.kind() != kind) continue;
                 var why = unavailable(event);
                 if (why != null) {
-                    hold = why;
+                    if (!checkedAnchor) hold = why;
                     continue;
                 }
+                checkedAnchor = true;
                 var anchor = anchor(event, group);
                 if (anchor != null)
                     choices.add(
@@ -205,7 +221,14 @@ final class EventDirector {
                 hold = "Group resting for " + clock.rest(group) + "s";
                 return null;
             }
+            boolean selected =
+                    event.director().kind() == Director.Kind.SMALL && !clock.ticket.isEmpty();
+            if (selected && Collections.disjoint(group, clock.ticket)) {
+                hold = "Waiting for selected group";
+                return null;
+            }
             for (var id : group) {
+                if (selected && !clock.ticket.contains(id)) continue;
                 var player = player(id);
                 var why = blocked(event, player);
                 if (why == null) return player;
@@ -216,6 +239,7 @@ final class EventDirector {
 
         @Nullable
         String blocked(EventDefinition event, ServerPlayer p) {
+            if (Held.is(p)) return "Player held or downed";
             var level = p.serverLevel();
             var center = p.blockPosition();
             for (var other : level.players()) {

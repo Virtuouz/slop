@@ -422,8 +422,10 @@
       "max_running": 2,
       "pace": {
         "big_seconds": 9600,
+        "big_wait_seconds": 600,
         "group_rest_seconds": 1200,
         "small_seconds": 1800,
+        "small_wait_seconds": 120,
         "spread_percent": 50
       },
       "pressure_fact": "slop_events:bosses_defeated",

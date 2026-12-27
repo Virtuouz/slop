@@ -7,6 +7,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
+import java.util.Set;
+import java.util.SplittableRandom;
 import java.util.UUID;
 import java.util.function.Function;
 
@@ -31,7 +33,19 @@ final class Director {
         }
     }
 
-    record Pace(int bigSeconds, int smallSeconds, int spreadPercent, int groupRest) {
+    record Wait(long until, String reason) {}
+
+    record Pace(
+            int bigSeconds,
+            int smallSeconds,
+            int spreadPercent,
+            int groupRest,
+            int bigWait,
+            int smallWait) {
+        Pace(int bigSeconds, int smallSeconds, int spreadPercent, int groupRest) {
+            this(bigSeconds, smallSeconds, spreadPercent, groupRest, 600, 120);
+        }
+
         static final Pace DEFAULTS = new Pace(9600, 1800, 50, 1200);
 
         int gap(Kind kind, Random random, int pressure) {
@@ -41,6 +55,10 @@ final class Director {
         }
     }
 
+    static final int RETRY = 5;
+    final Map<Kind, Wait> waiting = new EnumMap<>(Kind.class);
+    Set<UUID> ticket = Set.of();
+    long bigSeed;
     long seed;
     long now;
     final Map<Kind, Long> dates = new EnumMap<>(Kind.class);
@@ -51,6 +69,7 @@ final class Director {
 
     Director(long seed) {
         this.seed = seed;
+        bigSeed = new SplittableRandom(seed).nextLong();
     }
 
     private Random draw() {
@@ -75,16 +94,38 @@ final class Director {
         return dates.isEmpty() || dates.get(Kind.BIG) <= now || dates.get(Kind.SMALL) <= now;
     }
 
-    // Spend both dates before looking for candidates. A collision goes to the big event.
-    Kind schedule(Pace pace, int pressure) {
-        Kind due = null;
+    // A null result means the event actually started. Otherwise keep the last reason.
+    void schedule(Pace pace, int pressure, Function<Kind, String> attempt) {
+        boolean started = false;
         for (var kind : Kind.values()) {
             var date = dates.get(kind);
             if (date != null && date > now) continue;
-            if (date != null && due == null) due = kind;
-            dates.put(kind, now + pace.gap(kind, draw(), pressure));
+            if (date != null) {
+                var wait = waiting.get(kind);
+                long until =
+                        wait == null
+                                ? now + (kind == Kind.BIG ? pace.bigWait() : pace.smallWait())
+                                : wait.until();
+                String reason = started ? "Big event just started" : attempt.apply(kind);
+                if (reason == null) started = true;
+                else if (now < until) {
+                    waiting.put(kind, new Wait(until, reason));
+                    dates.put(kind, now + RETRY);
+                    continue;
+                }
+            }
+            waiting.remove(kind);
+            if (kind == Kind.SMALL) ticket = Set.of();
+            dates.put(kind, now + pace.gap(kind, gapRandom(kind), pressure));
         }
-        return due;
+    }
+
+    // Extra encounter retries must not change the world's big dates.
+    private Random gapRandom(Kind kind) {
+        if (kind == Kind.SMALL) return draw();
+        var random = new Random(bigSeed);
+        bigSeed = random.nextLong();
+        return random;
     }
 
     static List<List<UUID>> groups(List<Member> players, int radius) {
@@ -116,8 +157,12 @@ final class Director {
             Kind kind, List<List<UUID>> groups, Function<List<UUID>, List<Choice>> candidates) {
         var random = draw();
         Collections.shuffle(groups, random);
+        // Draw a party once, before testing eligibility. Keep the same members on retries.
+        if (kind == Kind.SMALL && ticket.isEmpty() && !groups.isEmpty())
+            ticket = Set.copyOf(groups.getFirst());
         for (var group : groups) {
-            if (kind == Kind.SMALL && rest(group) > 0) continue;
+            if (kind == Kind.SMALL && (Collections.disjoint(group, ticket) || rest(group) > 0))
+                continue;
             Collections.shuffle(group, random);
             var options = candidates.apply(group);
             if (options.isEmpty()) continue;

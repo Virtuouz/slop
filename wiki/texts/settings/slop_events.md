@@ -9,6 +9,8 @@ Read at startup and with `/slop reload`.
 - `director.enabled`: Schedule events that opt in. Switch off to pause future draws. Running events continue.
 - `director.pace.big_seconds`: Mean time between world event draws, in played seconds before pressure.
 - `director.pace.small_seconds`: Mean time between encounter draws, shared by all groups.
+- `director.pace.big_wait_seconds`: How long a blocked world event can wait. Use multiples of five seconds, or zero to drop it at once.
+- `director.pace.small_wait_seconds`: How long to retry an encounter with the same group. Use multiples of five seconds, or zero to drop it at once.
 - `director.pace.spread_percent`: How far a random gap can fall above or below the mean, in percent.
 - `director.pace.group_rest_seconds`: How long the chosen group sits out after a small start.
 - `director.group_radius`: Players within this many blocks of each other in the same dimension belong to one group.
