@@ -2,15 +2,16 @@
   "size": 1.8,
   "shadow": 1.7,
   "strikes": {
-    "swipe": 0.5,
+    "swipe": 0.85,
     "veil": 1.5,
     "void_pull": 1.5,
     "void_gaze": 1.5,
     "rift_orbs": 1,
+    "rift_orbs_enraged": 1,
     "enrage": 1,
-    "eye_seals": 0.4,
-    "eye_opens": 0.8,
-    "spawn": 2
+    "eye_seals": 0.6,
+    "eye_opens": 1.1,
+    "spawn": 2.4
   },
   "speeds": {
     "walk": 4.5,
