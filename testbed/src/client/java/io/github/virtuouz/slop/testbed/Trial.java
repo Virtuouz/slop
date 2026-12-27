@@ -44,14 +44,16 @@ final class Trial {
     // A press that is held for so long is a heavy one.
     private static final int HEAVY = 4;
     // From the player's middle to that of an enemy, in blocks.
-    private static final double ROOM = 1.5;
+    private static final double ROOM = 1.3;
 
-    @Nullable private static ResourceLocation light;
+    @Nullable private static volatile ResourceLocation light;
     @Nullable private static ResourceLocation heavy;
-    @Nullable private static volatile Run run;
+    @Nullable private static Run run;
     private static int action;
     private static boolean pressed;
     private static int held;
+    // Where the player's own game had them as the server's tick began.
+    @Nullable private static Vec3 stood;
 
     private Trial() {}
 
@@ -61,13 +63,24 @@ final class Trial {
                 tick(game, game.player, game.getSingleplayerServer());
             }
         });
-        // The engine steps for creatures so far. A player's own game says where they are.
+        // The engine carries bodies on the server, but this player's own game carries them already.
+        // Both at once would push them twice as far, until the game puts them back with a jerk.
         ServerTickEvents.START_SERVER_TICK.register(server -> {
-            LocalPlayer player = Minecraft.getInstance().player;
-            if (run != null && player != null && !server.getPlayerList().getPlayers().isEmpty()) {
-                server.getPlayerList().getPlayers().getFirst().setPos(player.position());
+            ServerPlayer player = first(server);
+            stood = player == null ? null : player.position();
+        });
+        ServerTickEvents.END_SERVER_TICK.register(server -> {
+            ServerPlayer player = first(server);
+            if (player != null && stood != null && light != null) {
+                player.setPos(stood);
             }
         });
+    }
+
+    @Nullable
+    private static ServerPlayer first(MinecraftServer server) {
+        List<ServerPlayer> players = server.getPlayerList().getPlayers();
+        return players.isEmpty() ? null : players.getFirst();
     }
 
     /** Whether the step was one of this class's. */
