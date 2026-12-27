@@ -22,6 +22,12 @@ public final class Meetings {
     /** So many ticks later the two don't belong together any more. */
     private static final int KEPT = 5;
 
+    // What is drawn is slimmer than the box that counts. So much later the blade is seen in it.
+    private static final double INSIDE = 0.4;
+
+    /** Nothing waits longer than this, whatever the clocks say. */
+    static final double LONGEST = 2.5;
+
     /** Whether an impact belongs to a move, and where its sparks go. */
     public enum Kind {
         /** No blow of a move is known for it: a swing, or its contact got lost. */
@@ -32,18 +38,26 @@ public final class Meetings {
         LATE
     }
 
-    public record Answer(Kind kind, @Nullable Vec3 place) {}
+    /**
+     * @param at the moment given to {@link #hurt}
+     */
+    public record Answer(Kind kind, @Nullable Vec3 place, double at) {}
+
+    /** A blow of which nobody said how hard it was. */
+    public record Plain(Contact contact, double at) {}
 
     private static final class Met {
         final Contact contact;
         final int blow;
         final long tick;
+        final double at;
         boolean shown;
 
-        Met(Contact contact, int blow, long tick) {
+        Met(Contact contact, int blow, long tick, double at) {
             this.contact = contact;
             this.blow = blow;
             this.tick = tick;
+            this.at = at;
         }
     }
 
@@ -61,9 +75,10 @@ public final class Meetings {
      * A blow of somebody's move hurt.
      *
      * @param blow its place among the blows of its node
+     * @param at when the picture gets there, on any clock
      */
-    public void hurt(Contact contact, int blow, long tick) {
-        met.add(new Met(contact, blow, tick));
+    public void hurt(Contact contact, int blow, long tick, double at) {
+        met.add(new Met(contact, blow, tick, at));
     }
 
     /**
@@ -73,6 +88,7 @@ public final class Meetings {
     public Answer impact(int attacker, int number, int blow, int victim) {
         Kind kind = Kind.ALONE;
         Vec3 place = null;
+        double at = 0;
         for (Met one : met) {
             Contact contact = one.contact;
             if (contact.attacker() != attacker
@@ -85,31 +101,54 @@ public final class Meetings {
                 one.shown = true;
                 kind = Kind.MET;
                 place = contact.place();
+                at = one.at;
             } else if (kind == Kind.ALONE) {
                 kind = Kind.LATE;
             }
         }
-        return new Answer(kind, place);
+        return new Answer(kind, place, at);
     }
 
     /**
      * At the end of a tick: blows of which nobody said how hard they were. Several on the same
      * victim are one.
      */
-    public List<Contact> unanswered(long tick) {
-        List<Contact> left = new ArrayList<>();
+    public List<Plain> unanswered(long tick) {
+        List<Plain> left = new ArrayList<>();
         for (Met one : met) {
             if (!one.shown) {
                 one.shown = true;
                 Contact contact = one.contact;
                 left.removeIf(other ->
-                        other.attacker() == contact.attacker()
-                                && other.victim() == contact.victim());
-                left.add(contact);
+                        other.contact.attacker() == contact.attacker()
+                                && other.contact.victim() == contact.victim());
+                left.add(new Plain(contact, one.at));
             }
         }
         met.removeIf(one -> tick - one.tick >= KEPT);
         return left;
+    }
+
+    /**
+     * How many ticks the picture still needs until the blade is where it hit. The server is ahead
+     * of it, so without the wait the sparks would fly first and the blade come after them.
+     *
+     * @param run what the attacker does now
+     * @param now the moment of the run that the picture shows
+     */
+    public static double wait(Contact contact, @Nullable Run run, double now) {
+        if (run == null || run.action() != contact.action() || blow(contact, run) == null) {
+            return 0;
+        }
+        return Math.clamp(run.start() + contact.time() + INSIDE - now, 0, LONGEST);
+    }
+
+    @Nullable
+    private static Graph.Blow blow(Contact contact, Run run) {
+        return run.part().blows().stream()
+                .filter(one -> one.id().equals(contact.blow()))
+                .findFirst()
+                .orElse(null);
     }
 
     /** Where a blow is among those of its node, or 0. */
@@ -136,11 +175,7 @@ public final class Meetings {
         if (run == null || run.action() != contact.action()) {
             return false;
         }
-        Graph.Blow blow =
-                run.part().blows().stream()
-                        .filter(one -> one.id().equals(contact.blow()))
-                        .findFirst()
-                        .orElse(null);
+        Graph.Blow blow = blow(contact, run);
         if (blow == null) {
             return false;
         }

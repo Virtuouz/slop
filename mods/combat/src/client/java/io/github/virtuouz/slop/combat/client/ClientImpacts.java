@@ -68,7 +68,7 @@ public final class ClientImpacts {
         ClientTickEvents.END_CLIENT_TICK.register(game -> {
             if (game.level == null || game.isPaused()) return;
             ticks++;
-            MOVES.unanswered(ticks).forEach(contact -> plain(game, contact));
+            MOVES.unanswered(ticks).forEach(blow -> plain(game, blow));
             HURT.values()
                     .removeIf(hits -> {
                         hits.removeIf(struck -> ticks - struck.start > 16);
@@ -87,17 +87,21 @@ public final class ClientImpacts {
         var contact = message.contact();
         Seen seen = ClientRuns.of(contact.attacker());
         Run run = seen == null ? null : seen.run();
-        MOVES.hurt(contact, Meetings.place(run, contact.blow()), ticks);
+        float part = game.getTimer().getGameTimeDeltaPartialTick(false);
+        double wait = Meetings.wait(contact, run, ClientRuns.now() - 1 + part);
+        double at = ticks + part + wait;
+        MOVES.hurt(contact, Meetings.place(run, contact.blow()), ticks, at);
         if (contact.attacker() == game.player.getId() && MOVES.holds(contact, run)) {
             MoveTrails.hold(game.player, contact.time(), ClientSettings.get().stop());
-            shook = ticks + game.getTimer().getGameTimeDeltaPartialTick(false);
+            shook = at;
             strength = PLAIN;
         }
     }
 
     /** Blows of which nobody said how hard they were, such as a creature's. */
-    private static void plain(Minecraft game, Contact contact) {
+    private static void plain(Minecraft game, Meetings.Plain blow) {
         if (ClientSettings.get().sparks() <= 0) return;
+        Contact contact = blow.contact();
         var camera = game.gameRenderer.getMainCamera();
         if (contact.victim() == camera.getEntity().getId() && !camera.isDetached()) return;
         var source = game.level.getEntity(contact.attacker());
@@ -105,7 +109,7 @@ public final class ClientImpacts {
                 source == null
                         ? Vec3.ZERO
                         : contact.place().subtract(source.position()).multiply(1, 0, 1).normalize();
-        spark(new Burst(contact.place(), ticks, contact.action(), away.x, away.z, 0, PLAIN));
+        spark(new Burst(contact.place(), blow.at(), contact.action(), away.x, away.z, 0, PLAIN));
     }
 
     private static void spark(Burst burst) {
@@ -128,23 +132,16 @@ public final class ClientImpacts {
             shook = ticks + part;
             strength = hit.force();
         }
+        double at = answer.kind() == Meetings.Kind.MET ? answer.at() : ticks + part;
         if (!(game.level.getEntity(hit.target()) instanceof LivingEntity target)) return;
         if (hit.reaction() != Reaction.NONE && ClientSettings.get().reactions() > 0) {
-            Struck struck = new Struck(hit, ticks + part);
+            Struck struck = new Struck(hit, at);
             HURT.computeIfAbsent(target, mob -> new ArrayList<>()).add(struck);
             steady(target, struck);
         }
         if (ClientSettings.get().sparks() > 0 && answer.kind() != Meetings.Kind.LATE) {
             Vec3 point = answer.place() != null ? answer.place() : front(game, hit, target, part);
-            spark(
-                    new Burst(
-                            point,
-                            ticks + part,
-                            hit.number(),
-                            hit.x(),
-                            hit.z(),
-                            hit.tilt(),
-                            hit.force()));
+            spark(new Burst(point, at, hit.number(), hit.x(), hit.z(), hit.tilt(), hit.force()));
         }
     }
 

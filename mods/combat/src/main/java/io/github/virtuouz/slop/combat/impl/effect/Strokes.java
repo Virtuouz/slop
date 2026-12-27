@@ -11,7 +11,8 @@ import org.jetbrains.annotations.Nullable;
  */
 public final class Strokes {
     // How far before and after a blow its light reaches, in ticks, and how fast it comes and goes.
-    // Together about the same as for swings.
+    // Before it there is only the end of the wind-up, which isn't the blow.
+    private static final double EARLY = 0.9;
     private static final double REACH = 2.1;
     private static final double FADES = 1.4;
     // A weapon on its way without hurting anybody still leaves this much.
@@ -19,6 +20,11 @@ public final class Strokes {
     private static final double LETS_GO = 0.7;
 
     private record Times(double from, double end) {
+        /** How much light its place in time gives a blow. */
+        double lights(double time) {
+            return Math.min(EARLY + time - from, REACH + end - time) * FADES;
+        }
+
         /** How far inside, or below 0 how far outside. */
         double inside(double time) {
             return Math.min(time - from, end - time);
@@ -121,7 +127,7 @@ public final class Strokes {
                         : Math.clamp(part.loose.inside(time) * LETS_GO, 0, 1) * LOOSE;
         for (Times blow : part.blows) {
             if (blow.from < over) {
-                most = Math.max(most, Math.clamp((REACH + blow.inside(time)) * FADES, 0, 1));
+                most = Math.max(most, Math.clamp(blow.lights(time), 0, 1));
             }
         }
         return most;

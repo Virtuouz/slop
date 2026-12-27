@@ -217,29 +217,56 @@ class EffectsTest {
     void contactAndImpactAreShownOnce() {
         Meetings meetings = new Meetings();
         // Both hands in one tick, which the server tells as one impact of the later blow.
-        meetings.hurt(contact(7, "a", 5, 1), 0, 10);
-        meetings.hurt(contact(7, "b", 5, 2), 1, 10);
-        meetings.hurt(contact(7, "a", 6, 3), 0, 10);
+        meetings.hurt(contact(7, "a", 5, 1), 0, 10, 10.5);
+        meetings.hurt(contact(7, "b", 5, 2), 1, 10, 10.5);
+        meetings.hurt(contact(7, "a", 6, 3), 0, 10, 10.5);
         Meetings.Answer both = meetings.impact(1, 7, 1, 5);
         assertEquals(Kind.MET, both.kind());
         assertEquals(new Vec3(2, 0, 0), both.place());
         // The other victim got no impact.
-        assertEquals(List.of(contact(7, "a", 6, 3)), meetings.unanswered(10));
+        assertEquals(10.5, both.at());
+        assertEquals(
+                List.of(new Meetings.Plain(contact(7, "a", 6, 3), 10.5)), meetings.unanswered(10));
         assertTrue(meetings.unanswered(11).isEmpty());
         // It comes too late: the sparks were there already.
         assertEquals(Kind.LATE, meetings.impact(1, 7, 0, 6).kind());
         // The same victim again, by a later blow.
-        meetings.hurt(contact(7, "c", 5, 4), 2, 12);
+        meetings.hurt(contact(7, "c", 5, 4), 2, 12, 12.5);
         assertEquals(new Vec3(4, 0, 0), meetings.impact(1, 7, 2, 5).place());
         // An impact doesn't take the contact of a blow after it.
-        meetings.hurt(contact(7, "c", 8, 4), 2, 12);
+        meetings.hurt(contact(7, "c", 8, 4), 2, 12, 12.5);
         assertEquals(Kind.ALONE, meetings.impact(1, 7, 1, 8).kind());
+    }
+
+    @Test
+    void nothingIsShownBeforeTheBladeIsThere() {
+        Run run = run("pair");
+        Contact hit = contact(7, "a", 5, 0);
+        // It hit at 103, and the box is a little bigger than the body.
+        double wait = Meetings.wait(hit, run, 102.25);
+        assertTrue(wait > 0.75 && wait < 1.5, "Waits " + wait);
+        assertEquals(0, Meetings.wait(hit, run, 104));
+        assertTrue(Meetings.wait(hit, run, 60) < 3, "Waits forever");
+        // Nobody knows where the blade is.
+        assertEquals(0, Meetings.wait(hit, null, 102.25));
+        assertEquals(0, Meetings.wait(contact(8, "a", 5, 0), run, 102.25));
+        assertEquals(0, Meetings.wait(contact(7, "c", 5, 0), run, 102.25));
+    }
+
+    @Test
+    void theWindUpLeavesNothing() {
+        Run run = run("pair");
+        double first = run.part().blows().getFirst().at().first();
+        Strokes strokes = new Strokes(Graph.Side.MAIN);
+        strokes.follow(run);
+        assertEquals(0, strokes.glow(run.time(first) - 1));
+        assertEquals(1, strokes.glow(run.time(first)));
     }
 
     @Test
     void aSwingHasNoContact() {
         Meetings meetings = new Meetings();
-        meetings.hurt(contact(7, "a", 5, 1), 0, 10);
+        meetings.hurt(contact(7, "a", 5, 1), 0, 10, 10.5);
         for (Meetings.Answer other :
                 List.of(
                         meetings.impact(1, 8, Meetings.ANY, 5),

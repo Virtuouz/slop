@@ -19,6 +19,8 @@ MOVES = film.ROOT / "mods/combat/src/gametest/resources/data/slop_combat_test/sl
 PACK = "move_trails"
 WIDE, HIGH, LEAD = 960, 540, 6
 VIEWS = {"side": "view -4.1 -58.5 2.0 0.5 -58.95 1.9", "own": "view own"}
+# A boss hides whoever stands behind its arm.
+BESIDE_BOSS = "view -2.6 -58.0 -1.2 1.0 -59.0 3.2"
 AIR, ZOMBIE, BOSS = None, "zombie", "boss"
 
 
@@ -98,7 +100,7 @@ def script(names, rate, measure):
                 step("tp @e[type=zombie] 0.5 -60 2.9 180 0", 6)
                 step("tp @a 0.5 -60 0.5 0 5", 1)
             step("hud on" if view == "own" else "hud off")
-            step(camera, 30)
+            step(BESIDE_BOSS if whom == BOSS and view == "side" else camera, 30)
             step(f"tick rate {rate}", 3)
             step(f"film {name}/{view} {ticks}")
             for press in presses:
