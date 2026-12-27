@@ -1,0 +1,5 @@
+{
+  "name": "Silken bag",
+  "loot_table": "slop_events:example",
+  "look": "slop_core:plain"
+}

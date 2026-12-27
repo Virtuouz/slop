@@ -11,6 +11,13 @@ A place is not a building but a recipe: which rooms it needs, how they hang toge
 
 {{example mods/poi/src/gametest/resources/data/slop_poi_test/slop_poi/poi/watchtower.json}}
 
+### Where a place can stand
+In `site.biomes` write biome ids or tags beginning with `#`. This house can stand in Rust or any biome in the cold tag. Include each biome in the structure's own tag too, such as `#slop_poi:has_place/surface`.
+
+{{example testbed/src/gametest/places/data/slop_places_test/slop_poi/poi/house.json#site}}
+
+With Slop Core 0.43.0 or newer, [a biome](/makers/biomes/) can also limit the places and favor a style. The biome at the center of the start chunk at sea level gives the first choices. The biome at the middle of the floor must allow the place too. It sets the chance, favors styles and supplies the ground by the walls.
+
 ### What it is for
 `purpose/<name>.json` names the rooms it must have and those it may have, and how many.
 

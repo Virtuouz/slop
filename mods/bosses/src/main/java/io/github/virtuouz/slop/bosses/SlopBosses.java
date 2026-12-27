@@ -31,10 +31,10 @@ import io.github.virtuouz.slop.bosses.morwenna.Spells;
 import io.github.virtuouz.slop.bosses.net.JoinCheck;
 import io.github.virtuouz.slop.bosses.net.ShakeMessage;
 import io.github.virtuouz.slop.bosses.pillar.Pillars;
-import io.github.virtuouz.slop.bosses.placed.PlacedBlocks;
 import io.github.virtuouz.slop.bosses.possession.Possessions;
 import io.github.virtuouz.slop.bosses.reset.ArenaReset;
-import io.github.virtuouz.slop.bosses.scene.Scenes;
+import io.github.virtuouz.slop.bosses.scene.SceneCommand;
+import io.github.virtuouz.slop.bosses.scene.step.BossSteps;
 import io.github.virtuouz.slop.bosses.shatter.IslandBreaks;
 import io.github.virtuouz.slop.bosses.sky.SkyBreaks;
 import io.github.virtuouz.slop.core.api.combat.EnemyHitboxes;
@@ -74,10 +74,11 @@ public final class SlopBosses implements ModInitializer {
         ShakeMessage.register();
         ForceFields.register();
         Possessions.register();
-        PlacedBlocks.register();
         ArenaReset.register();
         IslandBreaks.register();
-        Scenes.register();
+        BossSteps.register();
+        CommandRegistrationCallback.EVENT.register(
+                (dispatcher, access, environment) -> SceneCommand.register(dispatcher));
         LivesFiles.register();
         NextLifeStep.register();
         BetweenLives.register();

@@ -1,0 +1,72 @@
+{
+  "ground": {
+    "top": "minecraft:grass_block"
+  },
+  "growth": {
+    "base": "slop_biomes:overworld",
+    "things": {
+      "slop_biomes_test:grey/oak": {
+        "apart": 12,
+        "share": 0.95,
+        "slope": {
+          "min": 0,
+          "max": 5
+        }
+      },
+      "slop_biomes_test:grey/stilted": {
+        "apart": 10,
+        "share": 0.8,
+        "water": {
+          "depth": 3
+        }
+      },
+      "slop_biomes_test:grey/dead": {
+        "apart": 12,
+        "share": 0.95,
+        "slope": {
+          "min": 0,
+          "max": 5
+        }
+      },
+      "slop_biomes_test:boulder": {
+        "apart": 24,
+        "share": 0.7,
+        "slope": {
+          "min": 0,
+          "max": 6
+        }
+      },
+      "slop_biomes_test:grey/pool": {
+        "apart": 24,
+        "share": 0.8,
+        "slope": {
+          "min": 0,
+          "max": 2
+        }
+      },
+      "slop_biomes_test:fern": {
+        "apart": 7,
+        "share": 0.8,
+        "beside": {
+          "thing": "slop_biomes_test:boulder",
+          "within": 5
+        }
+      },
+      "slop_biomes_test:grey/grass": {
+        "apart": 7,
+        "share": 0.8
+      }
+    }
+  },
+  "mood": {
+    "temperature": 0.4,
+    "downfall": 0.9,
+    "sky": "#8b979c",
+    "fog": "#8d9a96",
+    "grass": "#5f7259",
+    "leaves": "#56685a",
+    "water": "#39504c",
+    "water_fog": "#1c2a28"
+  },
+  "life": "slop_biomes:overworld_night"
+}

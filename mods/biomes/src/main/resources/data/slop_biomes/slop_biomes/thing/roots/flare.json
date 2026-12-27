@@ -1,0 +1,13 @@
+{
+  "roots": {
+    "shape": "flare",
+    "length": {
+      "min": 2,
+      "max": 4
+    },
+    "count": {
+      "min": 3,
+      "max": 5
+    }
+  }
+}

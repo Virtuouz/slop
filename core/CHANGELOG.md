@@ -6,6 +6,14 @@
   `BladeModel.edge()`. Models that only give the outline still work.
   `GearMod.identity` supplies rarity and named IDs. Client renderers can ask `BossTrails` for a
   sweep of any style.
+- In 0.46.0, mods can offer phase actions and safe creatures through `EventActions`, check
+  for a loaded gate with `Gates.exists` and play temporary scenes with `Scenes.present`.
+
+- New in 0.43.0, `api.biome.BiomePlaces` shares place chances, weights and the top block of a
+  biome with the workers that plan and locate structures.
+
+- In 0.42.0, mods can play scenes (`api.scene`) and check which blocks players placed
+  (`api.placed`) without Slop Bosses. Both read the saves made by Slop Bosses.
 
 - New in 0.41.0: `BossFlash` on the client gives boss renderers a half-strength red flash on hits.
 - New in 0.40.0:

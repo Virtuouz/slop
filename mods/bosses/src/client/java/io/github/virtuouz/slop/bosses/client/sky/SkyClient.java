@@ -1,12 +1,12 @@
 package io.github.virtuouz.slop.bosses.client.sky;
 
 import io.github.virtuouz.slop.bosses.SlopBosses;
-import io.github.virtuouz.slop.bosses.client.scene.ClientScene;
-import io.github.virtuouz.slop.bosses.client.scene.ClientScenes;
-import io.github.virtuouz.slop.bosses.client.scene.StepPresenter;
 import io.github.virtuouz.slop.bosses.sky.SkyMessage;
 import io.github.virtuouz.slop.bosses.sky.SkyStep;
 import io.github.virtuouz.slop.bosses.sky.SkyTimes;
+import io.github.virtuouz.slop.core.client.scene.ClientScene;
+import io.github.virtuouz.slop.core.client.scene.ClientScenes;
+import io.github.virtuouz.slop.core.client.scene.StepPresenter;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;

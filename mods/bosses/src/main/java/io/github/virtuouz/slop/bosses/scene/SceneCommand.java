@@ -3,6 +3,9 @@ package io.github.virtuouz.slop.bosses.scene;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.DoubleArgumentType;
 import com.mojang.brigadier.context.CommandContext;
+import io.github.virtuouz.slop.core.api.scene.SceneDefinition;
+import io.github.virtuouz.slop.core.api.scene.SceneRun;
+import io.github.virtuouz.slop.core.api.scene.Scenes;
 import java.util.Comparator;
 import java.util.Optional;
 import net.minecraft.commands.CommandSourceStack;
@@ -15,10 +18,10 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
 
 /** {@code /slop_bosses scene}, for operators: to build and test scenes. */
-final class SceneCommand {
+public final class SceneCommand {
     private SceneCommand() {}
 
-    static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
+    public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         var play =
                 Commands.literal("play")
                         .then(

@@ -1,0 +1,4 @@
+{
+  "opens_when": { "not": { "fact": "slop_events:sealed" } },
+  "hint": "The example is sealed."
+}

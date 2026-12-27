@@ -8,6 +8,100 @@ other (`api.combat`, `api.loot`, `api.poi`), [loot bags](#loot-bags), the world'
 open once it remembers something (`api.gate`). And it has what all gear shares: rarity, effects,
 gems, rolling and re-rolling (`api.gear`).
 
+## Event actions
+
+From 0.46.0 a mod can offer [Slop Events](../mods/events/README.md) an action through
+`api.event.EventActions`. Only depend on the core. Register during startup.
+
+```java
+EventActions.register(id("spiders"), options -> () -> (context, resumed) -> {
+    if (!resumed) context.wave(EntityType.SPIDER, 2);
+});
+```
+
+The reader gets the action object without its `id`. Validate options there. Throwing
+an exception disables only the event that asked. Return a supplier of fresh
+`EventActions.Action` instances. On the server thread the engine calls these methods.
+
+- `open(context, resumed)` starts the phase or restores it. Store progress in
+  `context.data()`. The run UUID, level, origin and elapsed phase ticks belong to the context.
+- `view(player, true)` shows current effects to each player, including late arrivals.
+  Undo them on `view(player, false)`. Keep sky, light and bars temporary, keyed by run.
+- `tick(context)` runs while the phase is active. Use [jobs](#jobs-heavy-work-beside-the-server-thread)
+  for heavy calculations. Check that the action still owns the result before applying it.
+- `close()` releases everything, including on server shutdown and after a partial start.
+
+Use `context.wave(type, count)` for spawns. The engine caps and places them, remembers
+survivors and discards them at the end. A mod can opt in a safe type with
+`EventActions.offerMob(type)` after registration. It must work without spawn initialization
+and tolerate rebuilding with its remaining health. No block damage, conversions, inventory,
+additional spawns or chunk tickets. An action must never break or fill a container.
+
+`Gates.exists(id)` distinguishes a loaded gate from an unknown one. `Scenes.present`
+plays sound and title steps alongside other scenes, without an independent save. The caller
+owns the saved clock and stops the scene on cleanup.
+
+## Scenes
+
+From 0.42.0 a mod can play a scene without Slop Bosses. Put it in
+`data/<namespace>/slop_scene/<path>.json` and call `Scenes.play(level, id, origin)` on the
+server thread. The core ships no scenes or scene command. See the
+[file format and examples](../mods/bosses/SCENES.md).
+
+- `api.scene` has the timeline, `SceneSteps.register`, `SceneConditions.register` and
+  `SceneTriggers.register`. Use `SceneTriggers.fire` when a trigger happens.
+- `client.scene.ClientScenes.present` registers what a player sees or hears. The server
+  sends the scene and its clock to clients that can receive them.
+- The core reads `slop_bosses:place_entity`, `sound`, `title`, `wait`, `player_near`,
+  `entity_gone` and `dragon_fight_ended`, all with the same `slop_bosses:` prefix.
+  The IDs and the per-dimension file `slop_bosses_scenes.dat` stay the same for old
+  packs and running scenes. Steps supplied by a mod still need that mod.
+
+## Blocks players placed
+
+`api.placed.PlacedBlocks.isPlaced(level, pos)` checks a loaded chunk. It returns false
+if the chunk is unloaded. Use `PlacedBlocks.set(chunk, pos, placed)` when moving blocks
+in code. A mark stays through changes until the position becomes air. Pistons, falling
+blocks and flowing fluids carry it along.
+
+From 0.42.0 the core records placements in every dimension, including worlds without
+Slop Bosses. It keeps the old attachments `slop:placed_blocks` and `slop:placed_falling`.
+There is no scan each tick. A section with any marks uses 64 longs (512 bytes of bits)
+plus array and map overhead. Removing its last mark frees the bitmap. A chunk with no
+marks has no record.
+
+### Measuring the record
+
+```sh
+./gradlew :core:runGameTest --rerun
+grep 'MEASURED placed' core/build/run/gameTestPassed/logs/latest.log
+```
+
+`PlacedCostGameTest` compares a floor, one mark per section, a fixed random half and
+full sections. It reports bitmap bytes, bytes allocated while setting marks (including
+temporary objects), and the change in compressed chunk bytes with the game's default
+compression, before region file padding. Times are medians in nanoseconds per batch
+after warmup. Divide by the logged count for time per operation.
+
+One run on a busy 16-CPU host (about 77% CPU in use) gave these sizes in bytes
+for one chunk. The sparse, half and full cases span 16 sections.
+
+| Workload | Marks | Bitmap | Allocated while setting | Extra compressed bytes |
+|---|---:|---:|---:|---:|
+| One floor | 256 | 512 | 1,016 | 57 |
+| One mark per section | 16 | 8,192 | 9,416 | 160 |
+| Half at random | 32,750 | 8,192 | 9,416 | 8,502 |
+| Full | 65,536 | 8,192 | 9,416 | 160 |
+
+In the same run, 64 sets, 64 lookups and 64 clears in an already marked section
+took **8.6 µs per tick** at the median and **28.3 µs** at the 95th percentile over
+100 server ticks after 20 warmup ticks. This times only the record operations.
+The game's work to place blocks, update neighbors and save chunks is outside the timer.
+
+For time per tick on a running server, use `/slop perf start`, build and break blocks,
+then use `/slop perf report` and `/slop perf stop`. The `placed blocks` row for
+`slop_core` in the [report](../docs/performance.md) covers setting and clearing marks.
+
 ## Life in a biome
 
 `api.biome.BiomeLife` (0.37.0) answers two questions on the server thread. A biome mod can
@@ -18,6 +112,19 @@ entity id. The default when no mod answers, or the provider fails, is neutral.
   applies it to the chance of any tier before checking unlocks.
 - `BiomeLife.prefers(level, pos, bossId)` says whether to favor a possible arrival site. A false
   answer still leaves the site available.
+
+## Places in a biome
+
+Since 0.43.0 a biome mod can register a provider at startup with `BiomePlaces.provide`
+in `api.biome`. Structure and locate workers call `BiomePlaces.rules(biome, floorY)`
+with the generator's biome and a block height. Read only immutable data attached to the
+biome. Loading chunks here can stall generation.
+
+`Rules` supplies a chance from 0 to 1, two maps keyed by full ids with weights from 0 to
+100, and an optional stable top block. A nonempty `kinds` map lists eligible places.
+`styles` multiplies their own style weights. A missing or failing provider returns
+`Rules.NONE`, with chance 1, empty maps and no block.
+[Slop POI](../mods/poi/README.md#biome-preferences) uses the same answers for planning and searches.
 
 ## A lighter hit
 

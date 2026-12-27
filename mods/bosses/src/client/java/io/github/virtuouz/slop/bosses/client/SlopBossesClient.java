@@ -19,7 +19,7 @@ import io.github.virtuouz.slop.bosses.client.render.BossRenderers;
 import io.github.virtuouz.slop.bosses.client.render.EmberBallRenderer;
 import io.github.virtuouz.slop.bosses.client.render.PillarRenderer;
 import io.github.virtuouz.slop.bosses.client.render.VeilThreadRenderer;
-import io.github.virtuouz.slop.bosses.client.scene.ClientScenes;
+import io.github.virtuouz.slop.bosses.client.scene.BossPresenters;
 import io.github.virtuouz.slop.bosses.client.shatter.ClientBreaks;
 import io.github.virtuouz.slop.bosses.client.sky.SkyClient;
 import io.github.virtuouz.slop.bosses.entity.Bosses;
@@ -44,7 +44,7 @@ public final class SlopBossesClient implements ClientModInitializer {
         SkyShardLook.register();
         ForceFieldClient.register();
         ClientPossession.register();
-        ClientScenes.register();
+        BossPresenters.register();
         ClientBeams.register();
         ClientBreaks.register();
         HoleClient.register();

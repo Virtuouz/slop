@@ -1,6 +1,8 @@
 package io.github.virtuouz.slop.core;
 
 import io.github.virtuouz.slop.core.api.config.ConfigFile;
+import io.github.virtuouz.slop.core.api.placed.PlacedBlocks;
+import io.github.virtuouz.slop.core.api.scene.Scenes;
 import io.github.virtuouz.slop.core.impl.DragonMemory;
 import io.github.virtuouz.slop.core.impl.FactRules;
 import io.github.virtuouz.slop.core.impl.GateRules;
@@ -46,6 +48,8 @@ public final class SlopCore implements ModInitializer {
         ResourceManagerHelper.get(PackType.SERVER_DATA).registerReloadListener(new GateRules());
         ResourceManagerHelper.get(PackType.SERVER_DATA).registerReloadListener(new BagKinds());
         DragonMemory.register();
+        PlacedBlocks.register();
+        Scenes.register();
         ServerLifecycleEvents.SERVER_STARTED.register(GateRules::warnUnreachable);
     }
 }
