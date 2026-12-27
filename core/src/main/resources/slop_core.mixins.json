@@ -9,6 +9,7 @@
     "PerfPacketEncoderMixin",
     "PerfPathFinderMixin",
     "EndDragonFightMixin",
+    "CombatTrackerAccessor",
     "LivingEntityAccessor",
     "NameColorMixin",
     "PlayerAttackMixin",

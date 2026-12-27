@@ -90,7 +90,8 @@ import org.slf4j.LoggerFactory;
  * <other movement> <0 to 1>} puts them into body movements, two and two with each other, until
  * {@code body none}. {@code friend <name> <x> <y> <z>} lets a second player join the server, who
  * stands still, and {@code helps <name> <ticks>} has them hold the use key on the player. {@code
- * shoots <name>} has them attack with a wand of Slop Magic.
+ * shoots <name>} has them attack with a wand of Slop Magic. {@code choices <active>} gives the
+ * player five trinkets to choose from. {@code wheel <steps>} scrolls the mouse wheel.
  *
  * <p>{@code biome <id> [name]} takes the pictures of {@link BiomeShots}. Use {@code biome_client
  * off} or {@code biome_client on} before the step to compare the same land. A script with it opens
@@ -232,6 +233,15 @@ public final class BossShots implements ClientModInitializer {
         } else if (line.startsWith("menu ")) {
             int items = Integer.parseInt(line.substring(5));
             server.execute(() -> openMenu(server.getPlayerList().getPlayers().getFirst(), items));
+        } else if (line.startsWith("choices ")) {
+            int active = Integer.parseInt(line.substring(8));
+            server.execute(
+                    () -> ChoiceShots.show(server.getPlayerList().getPlayers().getFirst(), active));
+        } else if (line.startsWith("wheel ")) {
+            long window = game.getWindow().getWindow();
+            var scroll = GLFW.glfwSetScrollCallback(window, null);
+            GLFW.glfwSetScrollCallback(window, scroll);
+            scroll.invoke(window, 0, Double.parseDouble(line.substring(6)));
         } else if (line.startsWith("gui ")) {
             String[] parts = line.split(" ");
             game.getWindow().setWindowed(Integer.parseInt(parts[2]), Integer.parseInt(parts[3]));
