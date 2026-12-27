@@ -1,0 +1,12 @@
+{
+  "trigger": "slop_weapons:hit",
+  "conditions": [{ "type": "slop_weapons:after_pause", "seconds": 4 }],
+  "actions": [
+    "slop_weapons:flash",
+    {
+      "type": "slop_weapons:if_boss",
+      "then": [{ "type": "slop_weapons:stagger", "points": 15 }],
+      "otherwise": [{ "type": "slop_weapons:throw", "blocks": 5 }]
+    }
+  ]
+}

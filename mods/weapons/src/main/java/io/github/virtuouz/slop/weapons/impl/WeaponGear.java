@@ -149,7 +149,18 @@ public final class WeaponGear implements GearMod {
 
         @Override
         public List<GearEffect> effects() {
-            return holder == null ? List.of() : Weapons.effects(stack, holder.registryAccess());
+            if (holder == null) {
+                return List.of();
+            }
+            // During a paired hit the engine puts the striking weapon in this hand.
+            List<GearEffect> effects = Weapons.effects(stack, registries);
+            Optional<GearEffect> spell = LesserSpells.of(registries, stack);
+            if (spell.isEmpty()) {
+                return effects;
+            }
+            List<GearEffect> together = new ArrayList<>(effects);
+            together.add(spell.get());
+            return together;
         }
 
         @Override
