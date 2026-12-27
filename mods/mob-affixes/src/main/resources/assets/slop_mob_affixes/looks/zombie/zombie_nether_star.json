@@ -57,7 +57,20 @@
   "hurt": {
     "to_end": true,
     "loops": [
-      "unburdened"
+      "unburdened",
+      "unburdened_walk"
+    ],
+    "steady": [
+      "husk_4",
+      "husk_5",
+      "husk_6",
+      "husk_7",
+      "husk_8",
+      "husk_9",
+      "husk_10",
+      "husk_11",
+      "leg_right",
+      "leg_left"
     ]
   },
   "death": {
