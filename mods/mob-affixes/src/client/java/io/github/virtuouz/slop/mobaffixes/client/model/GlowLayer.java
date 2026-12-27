@@ -89,7 +89,8 @@ final class GlowLayer extends AutoGlowingGeoLayer<BossAnimations> {
             int light,
             int overlay) {
         Mob mob = renderer.getCurrentEntity();
-        if (!look.boss() && tooFar(mob)) {
+        // An ambush would give itself away if the eyes of what is hidden still shone.
+        if (mob.isInvisible() || !look.boss() && tooFar(mob)) {
             return;
         }
         RenderType type = getRenderType(boss, buffers);
