@@ -420,6 +420,7 @@
     "risen_health_percent": 30.0
   },
   "slop_events": {
+    "blood_moon_sky": "wound",
     "config_version": 1,
     "director": {
       "boss_radius": 128,
@@ -444,7 +445,6 @@
       "slop_events:swarm",
       "slop_events:blood_moon"
     ],
-    "blood_moon_sky": "wound",
     "max_mobs": 16,
     "participation_ticks": 100
   },
