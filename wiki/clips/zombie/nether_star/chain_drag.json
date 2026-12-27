@@ -2,15 +2,15 @@
   "still": "chain_drag.webp",
   "width": 960,
   "height": 540,
-  "filmed": "2026-12-25",
+  "filmed": "2026-12-27",
   "from": [
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/animations/look/zombie/zombie_nether_star.animation.json#animations/chain_drag",
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/geo/look/zombie/zombie_nether_star.geo.json",
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/zombie/zombie_nether_star.png",
     "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/GravelordMoves.java#ChainDrag"
   ],
-  "fingerprint": "ab752c19e48795e2",
+  "fingerprint": "9c42edb7dc25f703",
   "video": "chain_drag.mp4",
-  "asset": "zombie-nether_star-chain_drag-14281252.mp4",
-  "sha256": "1428125275d60307fb79786276a9e95dff0ca900ab2d94f0477f2aad8a7edddc"
+  "asset": "zombie-nether_star-chain_drag-a4bb53dd.mp4",
+  "sha256": "a4bb53dd6ece4fb6ea190b283fa7f77c1b2a6dcfa6a737ba0c0a49abdd4eeb41"
 }

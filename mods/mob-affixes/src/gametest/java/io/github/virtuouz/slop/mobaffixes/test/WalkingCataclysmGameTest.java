@@ -187,7 +187,7 @@ public final class WalkingCataclysmGameTest implements FabricGameTest {
                 fight.boss.getX(), fight.boss.getY() + (enraged ? 60 : 30), fight.boss.getZ());
         fight.boss.setNoGravity(true);
         // The roar comes first when enraged, then a pause.
-        int lit = enraged ? START + 58 : START;
+        int lit = enraged ? START + 64 : START;
         int blast = lit + ticksOf("cataclysm_windup_seconds"); // time to walk out of it
         helper.runAtTickTime(lit, ((Creeper) fight.boss)::ignite);
         int cold = blast + (enraged ? 2 * ticksOf("pulse_windup_seconds") + 6 : 6);
@@ -224,7 +224,7 @@ public final class WalkingCataclysmGameTest implements FabricGameTest {
         // Three spent: this spit is the fourth.
         TestExposure.movesDone(fight.boss, 3);
         helper.runAtTickTime(
-                SPIT + 25,
+                SPIT + 31,
                 () -> {
                     helper.assertTrue(!Behaviors.isExposed(fight.boss), "one heat left");
                     near(helper, 0.2, fight.pose().glow(), "dim");
@@ -277,6 +277,37 @@ public final class WalkingCataclysmGameTest implements FabricGameTest {
                     near(helper, spared, bystander.getHealth(), "only its foes");
                     room.finish(cow, bystander);
                 });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 165, batch = BURNT)
+    public void behemothRecoversAfterTheFlare(GameTestHelper helper) {
+        relight(helper, Tier.NETHERITE, 50);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 165, batch = BURNT)
+    public void worldEnderRecoversAfterTheFlare(GameTestHelper helper) {
+        relight(helper, Tier.NETHER_STAR, 55);
+    }
+
+    private static void relight(GameTestHelper helper, Tier tier, int length) {
+        Room room = Room.of(helper, tier);
+        helper.setBlock(ROOM_BOSS.below(), Blocks.MAGMA_BLOCK);
+        room.whenRelit(
+                () -> {
+                    same(helper, "relight", room.pose().move(), "flare");
+                    same(helper, 25, room.pose().windUp(), "flare warning");
+                    // New observers miss the name after impact. The warning resets on stop.
+                    helper.runAfterDelay(
+                            length - 2,
+                            () -> same(helper, 25, room.pose().windUp(), "flare recovery"));
+                    helper.runAfterDelay(
+                            length + 1,
+                            () -> {
+                                same(helper, 0, room.pose().windUp(), "flare finished");
+                                room.finish();
+                            });
+                },
+                () -> same(helper, 25, room.pose().windUp(), "after the flare"));
     }
 
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 250, batch = BURNT)
@@ -810,6 +841,10 @@ public final class WalkingCataclysmGameTest implements FabricGameTest {
      */
     private record Room(GameTestHelper helper, Mob boss) {
         static Room of(GameTestHelper helper) {
+            return of(helper, Tier.NETHERITE);
+        }
+
+        static Room of(GameTestHelper helper, Tier tier) {
             for (int x = 0; x < 8; x++) {
                 for (int z = 0; z < 8; z++) {
                     helper.setBlock(x, 1, z, Blocks.STONE);
@@ -819,8 +854,7 @@ public final class WalkingCataclysmGameTest implements FabricGameTest {
                     }
                 }
             }
-            Mob boss =
-                    spawn(helper, EntityType.CREEPER, Tier.NETHERITE, Keywords.WALKING_CATACLYSM);
+            Mob boss = spawn(helper, EntityType.CREEPER, tier, Keywords.WALKING_CATACLYSM);
             boss.setPos(Vec3.atBottomCenterOf(helper.absolutePos(ROOM_BOSS)));
             boss.setOnGround(true);
             boss.setNoAi(false);
@@ -973,7 +1007,7 @@ public final class WalkingCataclysmGameTest implements FabricGameTest {
     private static void sidestep(GameTestHelper helper, boolean enraged) {
         Fight fight = Fight.of(helper, "fissure", enraged);
         // The roar comes first, then a pause.
-        int strike = enraged ? STAMP + 58 : STAMP;
+        int strike = enraged ? STAMP + 64 : STAMP;
         // 30 degrees off the line, where a fork runs.
         helper.runAtTickTime(strike - 6, () -> fight.move(2.25, 3.9));
         helper.runAtTickTime(

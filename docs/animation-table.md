@@ -12,13 +12,14 @@ Made by `testbed/film/measure.py`: don't edit it here, but `testbed/film/verdict
   guess: too short, no echo, all at once, doesn't come home. Numbers can't see beauty or character, so film the move
   before working on it.
 
-The looks from Leather to Netherite were not filmed. Their `attack` and `death` keep to the times of the game.
+The Charnel Titan was filmed. The other looks from Leather to Netherite were not filmed. Their `attack` and `death` keep to the times of the game.
+The two giant creepers have their own death times. The smaller looks from Leather to Diamond still use the game’s timing.
 
 | Verdict | Seen on film | From numbers only |
 | --- | --- | --- |
-| Fine | 86 | 596 |
-| Touch up | 27 | 208 |
-| Make anew | 2 | 14 |
+| Fine | 128 | 575 |
+| Touch up | 26 | 192 |
+| Make anew | 1 | 13 |
 
 ## Aveline
 
@@ -677,19 +678,20 @@ The looks from Leather to Netherite were not filmed. Their `attack` and `death` 
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `idle` | 8 s | loop | 29 of 41 | 1.79 | 4.9 s |  | Fine | numbers |  |
 | `walk` | 1.9 s | loop | 31 of 41 | 7.27 | 0.2 s |  | Fine | numbers |  |
-| `cataclysm` | 3 s | 1.2, 0.1 | 29 of 41 | 5.75 | 0.25 s |  | Fine | film | the fire climbs for 3 s while it swells; no doubt what comes |
-| `pulse` | 1.8 s | 1.35, 0.4 | 28 of 41 | 2.06 | 0.2 s |  | Touch up | numbers | no echo; the game refused it in the film |
 | `magma_breath` | 4.3 s | 1.25, 2.8 | 29 of 41 | 3.31 | 0.65 s |  | Fine | film | the head goes back and the fan follows its sweep |
 | `fissure` | 2.5 s | 1.35, 0.1 | 29 of 41 | 6.19 | 0.15 s |  | Touch up | film | the slam is good, but it goes back at once; let the hands stay in the ground for a moment |
-| `hurt` | 0.4 s | 0.05, 0.35 | 25 of 41 | 1.28 | 0.05 s |  | Touch up | numbers | a jerk of 0.4 s for 8 blocks |
-| `death` | 0.9 s | 0.05, 0.8 | 31 of 41 | 1.61 | 0.05 s |  | Touch up | numbers | all bones set off at once |
 | `lunge` | 2.5 s | 1.3, 1.05 | 30 of 41 | 4.52 | 0.4 s |  | Fine | film | crouches, leaps, lands with its whole weight |
-| `ember_spit` | 1.8 s | 0.85, 0.65 | 29 of 41 | 3.96 | 0.25 s |  | Fine | film | rears up and spits |
-| `headbutt` | 0.95 s | 0.35, 0.5 | 30 of 41 | 7.03 | 0.05 s |  | Make anew | film | 8 blocks of stone throw the head in 0.35 s like a ram; the shoulders should wind up first and catch it |
-| `enrage` | 1.8 s | 0.25, 0.9 | 29 of 41 | 6.24 | 0.5 s |  | Fine | film | the head is thrown back, fire out of the open back |
-| `relight` | 2 s | 0.55, 0.8 | 30 of 41 | 5.24 | 1.1 s |  | Fine | numbers |  |
-| `burnout` | 3.2 s | loop | 28 of 41 | 0.82 | 0.55 s |  | Fine | numbers |  |
 | `spawn` | 2.5 s | 0.1, 1.7 | 31 of 41 | 6.48 | 1.1 s |  | Fine | numbers |  |
+| `cataclysm` | 3 s | 1.85, 0.15 | 31 of 41 | 4.41 | 0.25 s |  | Fine | film | the chest dips, then heaves both arms high and wide before the fall |
+| `burnout` | 3.2 s | loop | 31 of 41 | 0.23 | 0.12 s |  | Fine | film | the spent chest still heaves under the hanging jaw |
+| `crawl` | 3.2 s | loop | 31 of 41 | 0.42 | 0.2 s |  | Fine | film | the front claws drag with the weight of the head |
+| `headbutt` | 2.3 s | 0.9, 1.4 | 31 of 41 | 2.7 | 0.27 s |  | Fine | film | rears above both forefeet and drops jaw and hands together at 1.1 s |
+| `pulse` | 2 s | 1.45, 0.2 | 31 of 41 | 2.77 | 0.16 s |  | Fine | film | the ribs arch over the heels and the hands fall through the smoke |
+| `ember_spit` | 2.6 s | 1.3, 1.3 | 31 of 41 | 2.04 | 0.25 s |  | Fine | film | plants a hand wide and lifts the jaw between the three launches |
+| `enrage` | 2.4 s | 0.85, 1.55 | 31 of 41 | 3.41 | 0.2 s |  | Fine | film | the whole front opens, hands reaching past each other as the jaw sweeps round |
+| `relight` | 2.75 s | 1.05, 1.6 | 31 of 41 | 1.48 | 0.77 s |  | Fine | film | leans out of a cold crouch and turns back through the rising flame |
+| `hurt` | 1.55 s | 0.1, 1.45 | 31 of 41 | 1.36 | 0.09 s |  | Fine | film | the arm buckles into a step and the opposite shoulder takes up the recoil |
+| `death` | 4 s | 2.35, 0.45 | 31 of 41 | 1.81 | 0.35 s |  | Fine | film | the legs give way in turn, the last breath fails and the open jaw stays on the ground |
 | `swell` | 1.5 s | 0, 0.05 | 1 of 41 | 0 | 0 s | 24 | Fine | numbers |  |
 
 ## Creeper netherite
@@ -700,19 +702,20 @@ The looks from Leather to Netherite were not filmed. Their `attack` and `death` 
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `idle` | 6 s | loop | 29 of 41 | 0.93 | 3.65 s |  | Fine | numbers |  |
 | `walk` | 1.3 s | loop | 30 of 41 | 2.57 | 0.2 s |  | Fine | numbers |  |
-| `cataclysm` | 3 s | 1.8, 0.9 | 28 of 41 | 4 | 0.2 s |  | Fine | numbers |  |
-| `pulse` | 1.8 s | 1.4, 0.35 | 27 of 41 | 1.6 | 0 s |  | Touch up | numbers | no echo, all bones set off at once |
 | `magma_breath` | 4.3 s | 1.25, 2.85 | 28 of 41 | 2.36 | 0.65 s |  | Fine | numbers |  |
 | `fissure` | 2.5 s | 1.35, 0.1 | 28 of 41 | 4.26 | 0.2 s |  | Touch up | numbers | no echo |
-| `hurt` | 0.4 s | 0.05, 0.35 | 24 of 41 | 0.74 | 0.05 s |  | Touch up | numbers | a jerk of 0.4 s for 5.7 blocks |
-| `death` | 0.9 s | 0.05, 0.8 | 28 of 41 | 1.02 | 0.05 s |  | Touch up | numbers | all bones set off at once |
 | `lunge` | 2.5 s | 1.3, 1.05 | 29 of 41 | 4.84 | 0.95 s |  | Fine | numbers |  |
-| `ember_spit` | 1.8 s | 0.85, 0.8 | 28 of 41 | 2.09 | 0.2 s |  | Fine | numbers |  |
-| `headbutt` | 0.95 s | 0.35, 0.5 | 29 of 41 | 5.98 | 0.11 s |  | Make anew | numbers | short for 5.7 blocks, no echo, all bones set off at once |
-| `enrage` | 1.8 s | 0.6, 0.9 | 28 of 41 | 3.91 | 0.35 s |  | Fine | numbers |  |
-| `relight` | 2 s | 0.5, 0.75 | 27 of 41 | 3.42 | 1 s |  | Fine | numbers |  |
-| `burnout` | 2.4 s | loop | 27 of 41 | 0.43 | 0.4 s |  | Fine | numbers |  |
 | `spawn` | 2.5 s | 2.15, 0.25 | 28 of 41 | 1.17 | 0.95 s |  | Fine | numbers |  |
+| `cataclysm` | 3 s | 1.8, 0.2 | 30 of 41 | 3.05 | 0.2 s |  | Fine | film | the hind legs spring last, throwing the shoulders wide above the blast |
+| `burnout` | 2.4 s | loop | 30 of 41 | 0.17 | 0.14 s |  | Fine | film | even at rest the head swings between the planted arms |
+| `crawl` | 2.4 s | loop | 30 of 41 | 0.52 | 0.17 s |  | Fine | film | drags the left fist towards the fire |
+| `headbutt` | 1.9 s | 0.75, 1.15 | 30 of 41 | 2.91 | 0.13 s |  | Fine | film | the hips sink, the neck folds and the leading fist plants with the low blow at 0.9 s |
+| `pulse` | 1.95 s | 1.45, 0.15 | 30 of 41 | 2.16 | 0.12 s |  | Fine | film | one arm sweeps back past the rising jaw, both catch the weight at the ring |
+| `ember_spit` | 2.4 s | 1.3, 1.1 | 30 of 41 | 1.49 | 0.21 s |  | Fine | film | braces on a forward hand and turns the chin through the volley |
+| `enrage` | 2.1 s | 1.35, 0.75 | 30 of 41 | 1.91 | 0.25 s |  | Fine | film | the fire draws one arm high above the other, then the ribs fall with the fist |
+| `relight` | 2.5 s | 0.95, 1.45 | 30 of 41 | 1.68 | 0.51 s |  | Fine | film | the first spark lifts the ribs, then the hand follows the rising fire |
+| `hurt` | 1.25 s | 0.1, 1.15 | 30 of 41 | 1.46 | 0.1 s |  | Fine | film | a backward step catches the shrug and the head rolls back over the shoulder |
+| `death` | 3.4 s | 2.05, 0.55 | 30 of 41 | 1.69 | 0.33 s |  | Fine | film | tries to breathe again, rolls onto its right side and settles in the smoke |
 | `swell` | 1.5 s | 0, 0.05 | 1 of 41 | 0 | 0 s | 22 | Fine | numbers |  |
 
 ## Enderman diamond
@@ -1315,21 +1318,21 @@ The looks from Leather to Netherite were not filmed. Their `attack` and `death` 
 
 | Move | Length | Before, after | Bones | Pace | Spread | Left out | Verdict | From | Why |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `idle` | 6 s | loop | 54 of 100 | 0.81 | 3.8 s |  | Touch up | numbers | jumps where the loop begins again |
-| `walk` | 1.2 s | loop | 54 of 100 | 1.38 | 0.1 s |  | Fine | numbers |  |
-| `cleave` | 1.6 s | 0.45, 0.7 | 17 of 100 | 18.45 | 0.27 s |  | Fine | film | rises to its full height and slams the ball down; heavy wind-up, fast blow |
-| `raise_dead` | 2.75 s | 1.75, 0.8 | 54 of 100 | 10.07 | 1.15 s |  | Fine | film | both arms drag the dead out of the ground, and they come as it bows |
-| `chain_drag` | 2.4 s | 1.3, 0.6 | 16 of 100 | 20.97 | 0.25 s |  | Fine | film | the chain circles overhead and is thrown from the hip |
-| `hurt` | 0.4 s | 0, 0.4 | 14 of 100 | 1.03 | 0 s | 2 | Touch up | numbers | a jerk of 0.4 s for 5.6 blocks |
-| `death` | 0.9 s | 0.5, 0.4 | 44 of 100 | 2.79 | 0.37 s |  | Fine | numbers |  |
-| `grasping_dead` | 2.3 s | 1.3, 0.75 | 18 of 100 | 5.97 | 0.6 s |  | Touch up | film | clear, but the arms come up again and stay half raised, as if it waited |
-| `enrage` | 1.8 s | 0.45, 1.35 | 55 of 100 | 3.21 | 1.43 s |  | Fine | film | folds in, bursts open, the ring leaves with the arms |
-| `stone_falls` | 1.2 s | 0.85, 0.35 | 18 of 100 | 0.91 | 0.27 s |  | Fine | numbers |  |
-| `unburdened` | 1.4 s | loop | 15 of 100 | 0.22 | 0.07 s |  | Fine | numbers |  |
-| `unburdened_walk` | 1 s | loop | 54 of 100 | 1.51 | 0.1 s |  | Fine | numbers |  |
-| `unburdened_cleave` | 1.45 s | 0.4, 0.8 | 18 of 100 | 18.83 | 0.26 s |  | Touch up | numbers | short for 5.6 blocks, doesn't come home |
-| `stone_lift` | 1.5 s | 1.25, 0.2 | 17 of 100 | 7.1 | 0.15 s |  | Touch up | numbers | all bones set off at once |
-| `spawn` | 2.5 s | 1.3, 1.2 | 54 of 100 | 2.21 | 0.37 s |  | Fine | numbers |  |
+| `idle` | 6 s | loop | 70 of 100 | 0.72 | 0.5 s |  | Fine | film | a slow swell travels the length of the backs |
+| `walk` | 1.2 s | loop | 72 of 100 | 3.21 | 0.15 s |  | Fine | film | each pair of feet steps behind the next as the backs roll forward |
+| `hurt` | 1.2 s | 0.45, 0.75 | 72 of 100 | 2.78 | 0.28 s |  | Fine | film | the shoulder turns away and the flinch runs down the spine |
+| `cleave` | 2.2 s | 0.95, 0.85 | 72 of 100 | 15.63 | 0.35 s |  | Fine | film | the tail sends a crest up to the hands and a smaller wave travels back |
+| `raise_dead` | 2.75 s | 1.75, 0.6 | 72 of 100 | 13.91 | 0.55 s |  | Fine | film | each back rises slowly and stamps down before the hands land |
+| `grasping_dead` | 2.3 s | 1.25, 0.95 | 72 of 100 | 6.86 | 0.57 s |  | Fine | film | a surge overtakes the low reach and hauls the dead up |
+| `chain_drag` | 2.4 s | 1.25, 1.05 | 72 of 100 | 8.24 | 0.43 s |  | Fine | film | each pair of feet plants closer to the head until the cast releases the tail |
+| `enrage` | 1.8 s | 0.85, 0.9 | 72 of 100 | 5.33 | 0.45 s |  | Fine | film | the first toll sends a shiver from throat to tail |
+| `stone_falls` | 1.9 s | 1.05, 0.75 | 72 of 100 | 8.4 | 0.42 s |  | Fine | film | arches against the stone and sends the shock back down the legs |
+| `unburdened` | 2.4 s | loop | 71 of 100 | 0.32 | 0.4 s |  | Fine | film | the head comes up and the body ripples faster |
+| `unburdened_walk` | 1 s | loop | 72 of 100 | 3.87 | 0.14 s |  | Fine | film | the feet take turns faster with the weight gone |
+| `unburdened_cleave` | 2.2 s | 0.9, 1.15 | 72 of 100 | 9 | 0.25 s |  | Fine | film | the backs push up in turn into a wide sweep |
+| `stone_lift` | 1.5 s | 1, 0.5 | 72 of 100 | 4.89 | 0.32 s |  | Fine | film | a rolling arch levers the front under the returning stone |
+| `death` | 3.4 s | 2.1, 0.9 | 72 of 100 | 5.74 | 0.32 s |  | Fine | film | the dead fall in turn before the trunk gives way and the last legs fold |
+| `spawn` | 2.5 s | 1.05, 1.15 | 72 of 100 | 2.33 | 0.53 s |  | Fine | film | the legs wake in turn before the first head rises |
 
 ## Zombie netherite
 
@@ -1337,17 +1340,17 @@ The looks from Leather to Netherite were not filmed. Their `attack` and `death` 
 
 | Move | Length | Before, after | Bones | Pace | Spread | Left out | Verdict | From | Why |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `idle` | 6 s | loop | 21 of 40 | 1.71 | 1.3 s |  | Touch up | numbers | jumps where the loop begins again |
-| `walk` | 2 s | loop | 30 of 40 | 2.94 | 0.43 s |  | Fine | numbers |  |
-| `cleave` | 1.6 s | 0.5, 1.05 | 15 of 40 | 19.75 | 0.23 s | 11 | Touch up | numbers | doesn't come home |
-| `raise_dead` | 2.75 s | 1.85, 0.25 | 23 of 40 | 14.22 | 0.8 s | 3 | Fine | numbers |  |
-| `chain_drag` | 2.4 s | 1.35, 0.7 | 14 of 40 | 17.75 | 0.29 s | 11 | Touch up | numbers | doesn't come home |
-| `hurt` | 0.4 s | 0, 0.4 | 12 of 40 | 0.87 | 0.03 s | 11 | Fine | numbers |  |
-| `death` | 0.9 s | 0.4, 0.45 | 29 of 40 | 5.77 | 0.47 s |  | Fine | numbers |  |
-| `grasping_dead` | 2.3 s | 1.35, 0.9 | 22 of 40 | 4.56 | 0.2 s | 3 | Touch up | numbers | doesn't come home |
-| `enrage` | 1.8 s | 0.85, 0.95 | 23 of 40 | 6.52 | 0.16 s | 3 | Touch up | numbers | doesn't come home |
-| `stone_falls` | 1.2 s | 0.95, 0.25 | 24 of 40 | 1.44 | 0.27 s |  | Fine | numbers |  |
-| `unburdened` | 1.4 s | loop | 22 of 40 | 0.33 | 0.07 s |  | Fine | numbers |  |
-| `unburdened_walk` | 1.6 s | loop | 29 of 40 | 3.2 | 0.35 s |  | Fine | numbers |  |
-| `unburdened_cleave` | 1.45 s | 0.45, 0.5 | 21 of 40 | 19.48 | 0.13 s | 3 | Touch up | numbers | all bones set off at once, doesn't come home |
-| `stone_lift` | 1.5 s | 1.3, 0.1 | 25 of 40 | 21.36 | 0.2 s |  | Fine | numbers |  |
+| `idle` | 6 s | loop | 29 of 40 | 0.19 | 0.17 s |  | Fine | film | rocks between planted hands, the smaller heads stir behind it |
+| `walk` | 2 s | loop | 29 of 40 | 2.94 | 0.12 s |  | Fine | film | hauls the hips over each hand, dragging the dead behind |
+| `hurt` | 1.2 s | 0.55, 0.65 | 29 of 40 | 1.25 | 0.09 s |  | Fine | film | rolls a shoulder under the blow and sinks back over the hands |
+| `cleave` | 2.2 s | 0.55, 0.15 | 29 of 40 | 17.43 | 0.31 s |  | Fine | film | one hand props up the whole body as the other swings down |
+| `raise_dead` | 2.75 s | 1.2, 0.55 | 29 of 40 | 17.09 | 0.29 s |  | Fine | film | pulls against the ground, one shoulder rising before the other |
+| `grasping_dead` | 2.3 s | 1.15, 0.75 | 29 of 40 | 7.61 | 0.23 s |  | Fine | film | reaches low, then wrenches both hands up |
+| `chain_drag` | 2.4 s | 1.15, 0.9 | 29 of 40 | 7.41 | 0.35 s |  | Fine | film | leans into the throw and hauls back with the crook of the elbow |
+| `enrage` | 1.8 s | 0.3, 1.15 | 29 of 40 | 15.34 | 0.27 s |  | Fine | film | two downstrokes before it throws its head back |
+| `stone_falls` | 1.9 s | 1.05, 0.85 | 29 of 40 | 4.5 | 0.19 s |  | Fine | film | bucks against the chains and sags as the stone lands |
+| `unburdened` | 2.4 s | loop | 29 of 40 | 0.33 | 0.12 s |  | Fine | film | searches from side to side with the weight gone |
+| `unburdened_walk` | 1.6 s | loop | 29 of 40 | 3.43 | 0.12 s |  | Fine | film | hands take shorter turns carrying the load |
+| `unburdened_cleave` | 2.2 s | 0.65, 0.15 | 29 of 40 | 16.44 | 0.39 s |  | Fine | film | arms sweep wide and land together, then come back one by one |
+| `stone_lift` | 1.5 s | 1.25, 0.15 | 29 of 40 | 5.79 | 0.15 s |  | Fine | film | one palm holds firm as the back turns under the slab |
+| `death` | 3.4 s | 0.75, 1.8 | 29 of 40 | 4.92 | 0.6 s |  | Fine | film | one arm fails, then the other, and the face rolls onto its side |

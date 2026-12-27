@@ -2,15 +2,15 @@
   "still": "grasping_dead.webp",
   "width": 960,
   "height": 540,
-  "filmed": "2026-12-25",
+  "filmed": "2026-12-27",
   "from": [
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/animations/look/zombie/zombie_netherite.animation.json#animations/grasping_dead",
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/geo/look/zombie/zombie_netherite.geo.json",
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/zombie/zombie_netherite.png",
     "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/GravelordMoves.java#GraspingDead"
   ],
-  "fingerprint": "664cd06e836a3445",
+  "fingerprint": "e2721ab3ba4fc6ae",
   "video": "grasping_dead.mp4",
-  "asset": "zombie-netherite-grasping_dead-bf370695.mp4",
-  "sha256": "bf3706955205e3cd87af811dc502aee508597836404e1bc321266296b007ab87"
+  "asset": "zombie-netherite-grasping_dead-004cd766.mp4",
+  "sha256": "004cd766c3254809de681ffb86d92bbb40703af576959a6a3199d403b6389fc4"
 }
