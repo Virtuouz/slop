@@ -11,19 +11,23 @@ import net.minecraft.core.particles.SimpleParticleType;
 /** A stroke lasts until the next drawing. A longer trail would blur the runes. */
 final class SpellLight extends TextureSheetParticle {
     static void register() {
-        light(SpellShapes.PALE, 0.87F, 0.95F, 1);
-        light(SpellShapes.VIOLET, 0.67F, 0.34F, 1);
-        light(SpellShapes.RED, 1, 0.12F, 0.05F);
-        light(SpellShapes.GOLD, 1, 0.66F, 0.18F);
+        light(SpellShapes.GHOST, 0.06F, 1, 0.76F, 0.9F, 1);
+        light(SpellShapes.PALE, 0.075F, 2, 0.87F, 0.95F, 1);
+        light(SpellShapes.VIOLET, 0.024F, 2, 0.67F, 0.34F, 1);
+        light(SpellShapes.RED, 0.055F, 2, 1, 0.12F, 0.05F);
+        light(SpellShapes.GOLD, 0.055F, 2, 1, 0.66F, 0.18F);
     }
 
-    private static void light(SimpleParticleType type, float red, float green, float blue) {
+    private static void light(
+            SimpleParticleType type, float size, int ticks, float red, float green, float blue) {
         ParticleFactoryRegistry.getInstance()
                 .register(
                         type,
                         (FabricSpriteProvider sprites) ->
                                 (options, level, x, y, z, vx, vy, vz) -> {
                                     SpellLight light = new SpellLight(level, x, y, z);
+                                    light.lifetime = ticks;
+                                    light.quadSize = size;
                                     light.pickSprite(sprites);
                                     light.setColor(red, green, blue);
                                     return light;
@@ -32,9 +36,15 @@ final class SpellLight extends TextureSheetParticle {
 
     private SpellLight(ClientLevel level, double x, double y, double z) {
         super(level, x, y, z);
-        lifetime = 2;
-        quadSize = 0.075F;
         hasPhysics = false;
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (age == lifetime) {
+            alpha = 0.12F;
+        }
     }
 
     @Override

@@ -15,6 +15,7 @@ import net.minecraft.world.phys.Vec3;
 
 /** Short strokes of light. Each new frame follows the player or the marked enemy. */
 public final class SpellShapes {
+    public static final SimpleParticleType GHOST = FabricParticleTypes.simple();
     public static final SimpleParticleType PALE = FabricParticleTypes.simple();
     public static final SimpleParticleType VIOLET = FabricParticleTypes.simple();
     public static final SimpleParticleType RED = FabricParticleTypes.simple();
@@ -24,6 +25,7 @@ public final class SpellShapes {
     private SpellShapes() {}
 
     static void register() {
+        register("ghost", GHOST);
         register("pale", PALE);
         register("violet", VIOLET);
         register("red", RED);
@@ -62,20 +64,22 @@ public final class SpellShapes {
                         .add(0, 0.72 * (1 - progress), 0);
         Vec3 grip = middle.subtract(axis.scale(length * 0.5));
         Vec3 tip = grip.add(axis.scale(length));
-        Effects.line(level, PALE, grip, tip, 0.045);
+        Effects.line(level, GHOST, grip, tip, 0.03);
         if (hammer) {
             Vec3 back = tip.subtract(axis.scale(0.28));
             for (double sign : new double[] {-1, 1}) {
                 Vec3 sideEdge = edge.scale(sign * 0.27);
-                Effects.line(level, PALE, tip, tip.add(sideEdge), 0.04);
-                Effects.line(level, VIOLET, tip.add(sideEdge), back.add(sideEdge), 0.04);
-                Effects.line(level, PALE, back, back.add(sideEdge), 0.04);
+                Effects.line(level, GHOST, tip, tip.add(sideEdge), 0.04);
+                Effects.line(level, GHOST, tip.add(sideEdge), back.add(sideEdge), 0.04);
+                Effects.line(level, GHOST, back, back.add(sideEdge), 0.04);
             }
         } else {
-            Vec3 guard = grip.add(axis.scale(length * 0.25));
-            Vec3 span = edge.scale(length * 0.15);
-            Effects.line(level, VIOLET, guard.subtract(span), guard.add(span), 0.04);
-            Effects.line(level, PALE, guard.add(span.scale(0.38)), tip, 0.045);
+            Vec3 guard = grip.add(axis.scale(length * 0.24));
+            Vec3 span = edge.scale(length * 0.17);
+            Effects.line(level, GHOST, guard.subtract(span), guard.add(span), 0.04);
+            Vec3 width = span.scale(0.31);
+            Effects.line(level, GHOST, guard.add(width), tip, 0.03);
+            Effects.line(level, GHOST, guard.subtract(width), tip, 0.03);
         }
     }
 
@@ -84,14 +88,20 @@ public final class SpellShapes {
         Vec3 right = Vec3.directionFromRotation(0, player.getYRot() + 90);
         Vec3 up = right.cross(front);
         boolean left = (player.getMainArm() == HumanoidArm.LEFT) != offhand;
+        Vec3 hand = left ? right.scale(-1) : right;
         Vec3 start =
                 player.getEyePosition()
-                        .add(front.scale(0.92))
-                        .add(right.scale(left ? -0.45 : 0.45))
-                        .subtract(up.scale(0.44));
+                        .add(front.scale(0.8))
+                        .add(hand.scale(0.39))
+                        .subtract(up.scale(0.4));
+        Vec3 along = up.scale(0.12).add(front.scale(0.065)).add(hand.scale(0.065));
+        Vec3 across = hand.subtract(front.scale(0.65)).normalize();
         for (int i = 0; i < (int) (4 * fraction); i++) {
-            Vec3 center = start.add(up.scale(i * 0.135));
-            diamond(player.serverLevel(), center, right, up, 0.055, i == 3 ? PALE : VIOLET);
+            Vec3 center = start.add(along.scale(i));
+            diamond(player.serverLevel(), center, across, up, 0.045, VIOLET);
+            if (i == 3) {
+                Effects.dot(player.serverLevel(), PALE, center);
+            }
         }
     }
 
@@ -130,10 +140,11 @@ public final class SpellShapes {
         Vec3 bottom = center.subtract(up.scale(size));
         Vec3 left = center.subtract(side.scale(size * 0.75));
         Vec3 right = center.add(side.scale(size * 0.75));
-        Effects.line(level, light, top, left, 0.04);
-        Effects.line(level, light, top, right, 0.04);
-        Effects.line(level, light, bottom, left, 0.04);
-        Effects.line(level, light, bottom, right, 0.04);
+        double spacing = Math.min(0.035, size / 3);
+        Effects.line(level, light, top, left, spacing);
+        Effects.line(level, light, top, right, spacing);
+        Effects.line(level, light, bottom, left, spacing);
+        Effects.line(level, light, bottom, right, spacing);
     }
 
     static void burst(ServerLevel level, Vec3 at, double radius) {
