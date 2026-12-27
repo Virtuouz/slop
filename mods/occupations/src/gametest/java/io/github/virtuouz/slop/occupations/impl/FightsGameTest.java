@@ -8,6 +8,7 @@ import java.util.List;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
@@ -64,19 +65,20 @@ public final class FightsGameTest implements FabricGameTest {
 
     @GameTest(template = EMPTY_STRUCTURE, batch = "occupation_far", timeoutTicks = 200)
     public void aPillagerShootsFromFurtherAway(GameTestHelper helper) {
-        shootsFromFar(helper, EntityType.PILLAGER, EntityType.VILLAGER);
+        shootsFromFar(helper, EntityType.PILLAGER);
     }
 
     @GameTest(template = EMPTY_STRUCTURE, batch = "occupation_far_piglin", timeoutTicks = 200)
     public void aPiglinShootsFromFurtherAway(GameTestHelper helper) {
-        shootsFromFar(helper, EntityType.PIGLIN, EntityType.WITHER_SKELETON);
+        shootsFromFar(helper, EntityType.PIGLIN);
     }
 
-    /** The target is above, where nobody can walk to it. */
+    /** The player is above, where nobody can walk to. */
     private static void shootsFromFar(
-            GameTestHelper helper, EntityType<? extends Mob> type, EntityType<? extends Mob> prey) {
+            GameTestHelper helper, EntityType<? extends Mob> type) {
         TestMobs.walls(helper, HIGH + 4);
-        Mob target = victim(helper, prey, MIDDLE.add(0, HIGH, 0));
+        Party party = new Party(helper);
+        ServerPlayer target = party.join(MIDDLE.add(0, HIGH, 0));
         Mob ordinary = TestMobs.plain(helper, type, new Vec3(3, 0, 3));
         ordinary.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.CROSSBOW));
         boolean[] drawn = {false};
@@ -92,7 +94,7 @@ public final class FightsGameTest implements FabricGameTest {
                     helper.succeedWhen(() -> {
                         helper.assertTrue(marksman.isUsingItem(), "The marksman doesn't shoot");
                         marksman.discard();
-                        target.discard();
+                        party.close();
                     });
                 });
     }
@@ -105,19 +107,21 @@ public final class FightsGameTest implements FabricGameTest {
 
     @GameTest(template = EMPTY_STRUCTURE, batch = "occupation_back", timeoutTicks = 100)
     public void aPillagerBacksOff(GameTestHelper helper) {
-        backsOff(helper, EntityType.PILLAGER, EntityType.VILLAGER);
+        backsOff(helper, EntityType.PILLAGER);
     }
 
     @GameTest(template = EMPTY_STRUCTURE, batch = "occupation_back_piglin", timeoutTicks = 100)
     public void aPiglinBacksOff(GameTestHelper helper) {
-        backsOff(helper, EntityType.PIGLIN, EntityType.WITHER_SKELETON);
+        backsOff(helper, EntityType.PIGLIN);
     }
 
-    /** At six blocks no other mob would. The target is up on a pillar, to have room below. */
+    /** At six blocks no other mob would. The player is above, to have room below. */
     private static void backsOff(
-            GameTestHelper helper, EntityType<? extends Mob> type, EntityType<? extends Mob> prey) {
+            GameTestHelper helper, EntityType<? extends Mob> type) {
         TestMobs.walls(helper, 9);
-        Mob target = victim(helper, prey, new Vec3(1.6, 5.5, 4));
+        Party party = new Party(helper);
+        ServerPlayer target = party.join(new Vec3(1.6, 5.5, 4));
+        helper.onEachTick(() -> target.setHealth(20));
         Vec3 start = new Vec3(2.6, 0, 4);
         Mob ordinary = TestMobs.plain(helper, type, start);
         ordinary.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.CROSSBOW));
@@ -135,7 +139,7 @@ public final class FightsGameTest implements FabricGameTest {
                                         keeps > kept + 0.5,
                                         "The marksman keeps " + keeps + " blocks, others " + kept);
                                 marksman.discard();
-                                target.discard();
+                                party.close();
                                 helper.succeed();
                             });
                 });
