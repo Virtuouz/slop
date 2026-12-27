@@ -8,7 +8,7 @@ Fighting with a rhythm: combos, heavy attacks, rolls, blocks, stamina and a stag
 Each tap plays the next attack of the weapon's combo and hits everything in its path. Hold the key for a heavy attack, which costs stamina. Clicking faster than the weapon swings gains nothing. Keep the rhythm and one attack flows into the next. A heavy weapon needs a moment to wind up, but its strike is as fast as any.
 
 ### Seeing a hit
-A streak follows the edge of a swinging weapon. Its color comes from the material and it grows with rarity. A named weapon can leave a sweep of its own.
+A streak follows the edge of a swinging weapon. The material gives it color and grain. It grows a little at each rarity from Common to Legendary. Weapons without a rarity leave the common trail. Crafted weapons go up to Rare. Named weapons can leave a wide painted sweep of their own.
 
 When you deal damage, your swing can hang for a moment and sparks fly. An enemy can reel or fall and still fight. These effects leave the timing of your next attack alone. You can turn each one down or off in your settings.
 

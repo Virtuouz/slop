@@ -2,6 +2,8 @@
 
 - In 0.42.0 a held model can also give the striking edge of its picture to Slop Combat through
   `BladeModel.edge()`. Models that only give the outline still work.
+  `GearMod.identity` supplies rarity and named IDs. Client renderers can ask `BossTrails` for a
+  sweep of any style.
 
 - New in 0.41.0: `BossFlash` on the client gives boss renderers a half-strength red flash on hits.
 - New in 0.40.0:

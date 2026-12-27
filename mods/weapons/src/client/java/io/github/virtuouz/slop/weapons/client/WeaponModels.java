@@ -146,10 +146,6 @@ public final class WeaponModels {
                 look,
                 key.blade().family(),
                 key.request().form(),
-                key.request()
-                        .named()
-                        .map(id -> id.withPath("textures/trail/" + id.getPath() + ".png"))
-                        .filter(id -> resources.getResource(id).isPresent()),
                 key.size(),
                 key.first(),
                 base,

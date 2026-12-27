@@ -402,12 +402,15 @@ them. A weapon wears the first of these that exists:
 
 ## Trails with Slop Combat
 
-The edge comes from the finished picture in the hand. Its material family gives the trail its colors.
-Each rarity's `form` gives it a little more width, light and time, from Common through Legendary.
-A named weapon gets a wider sweep if it has a picture at
-`assets/<namespace>/textures/trail/<name>.png` for its ID. Gravemaker has one. Paint from the
-tip down, with the fresh edge at the left and the fading tail at the right. Without a picture it
-keeps its ordinary trail.
+The finished weapon gives the edge and the material gives the color and grain. Rarity sets the
+width, light and duration through [trail styles](../combat/README.md#trails-and-hits). This works
+on other rolled weapons too. No rarity gives Common. A stored base of all ones means crafted, so
+its trail reaches at most Rare, even after an anvil roll. A weapon with a stored score has no
+crafting record. Named weapons have their own IDs.
+
+In `assets/slop_weapons/slop_combat/trail`, `rarity/rare.json` chooses `slop_combat:rare`.
+The override in `named/gravemaker.json` chooses `slop_weapons:shallow_grave`. Its picture,
+`assets/slop_weapons/textures/trail/gravemaker.png`, leaves pale grave markers in turned earth.
 
 ## Effects
 

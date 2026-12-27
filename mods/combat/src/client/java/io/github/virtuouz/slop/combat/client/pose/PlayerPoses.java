@@ -22,6 +22,7 @@ import io.github.virtuouz.slop.combat.impl.pose.HandPose;
 import io.github.virtuouz.slop.combat.impl.pose.Holding;
 import io.github.virtuouz.slop.combat.impl.pose.Sway;
 import io.github.virtuouz.slop.combat.impl.pose.SwingPose;
+import io.github.virtuouz.slop.core.api.gear.Gear;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -732,6 +733,10 @@ public final class PlayerPoses {
         if (now < hit - 3 || now > hit + 6 || now >= state.swungAt + swing.length()) return;
         Trail trail = main ? state.mainTrail : state.otherTrail;
         trail.draw(
+                TrailFiles.styles()
+                        .player(
+                                Gear.identity(
+                                        main ? player.getMainHandItem() : player.getOffhandItem())),
                 state.swungAt,
                 now,
                 hit,

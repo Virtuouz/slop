@@ -290,9 +290,29 @@ In the same file each player can set these from 0 (off) to 1 (full). Missing fie
 | `reactions` | 1 | How far a mob's model recoils |
 
 A trail follows the tip and part of the striking edge from the held model's `BladeModel.edge()`.
-Ordinary swords with a square sprite can use that picture. The game samples the drawn swing twelve
+Without it the game estimates the edge from a square sprite or the grip diagonal. The game samples the drawn swing twelve
 times per tick. A resource pack can replace `assets/slop_combat/textures/trail/metal.png`,
 `bone.png` and `arcane.png`. Time runs from the left to the right, the tip along the top.
+
+A resource pack chooses the look by ID under `assets/<namespace>/slop_combat/trail/`.
+
+| File | Example contents |
+|---|---|
+| `style/steel.json` | `{"width":0.44,"ticks":2.2,"opacity":0.63}` |
+| `rarity/rare.json` | `{"style":"example:steel"}` |
+| `named/moon.json` | `{"style":"example:eclipse"}` |
+| `style/eclipse.json` | `{"width":1.4,"ticks":4,"opacity":1,"texture":"example:textures/trail/moon.png"}` |
+
+In the namespace `example`, this maps the rarity `example:rare` to `example:steel`.
+A named weapon's mapping wins. Unknown or missing rarities use `slop_combat:common`.
+The IDs come from Core's `GearMod.identity`. No gear mod is required. Crafted items stop at the
+width, time and opacity of `slop_combat:rare`. The material changes only color and grain.
+
+Width is a fraction of the edge from tip to midpoint. Ticks are how long the streak lasts.
+All three numbers must be positive. Normal styles allow up to 0.85 width, 3.5 ticks and 0.9
+opacity. Painted styles with a `texture` and larger sweeps are reserved for named weapons and
+bosses. They allow up to 2, 5 and 1 respectively. Bosses may ask for any style directly.
+The first-person view reduces the sweep. Reload the resource packs with F3 + T after edits.
 
 The server sends one impact per enemy damaged in a swing. Direction, damage and knockback
 resistance decide the recoil. A mob may flinch, stagger, tip back, rise or fall. Bosses, creatures

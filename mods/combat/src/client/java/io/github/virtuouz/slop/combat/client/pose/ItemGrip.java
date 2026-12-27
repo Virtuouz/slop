@@ -8,7 +8,6 @@ import java.util.WeakHashMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.SpriteContents;
 import net.minecraft.client.resources.model.BakedModel;
-import net.minecraft.tags.ItemTags;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
@@ -33,25 +32,30 @@ record ItemGrip(
         Optional<BladeModel.Outline> outline,
         Optional<BladeModel.Edge> edge,
         Matrix4f display) {
-    private static final Map<SpriteContents, Optional<BladeModel.Edge>> SWORDS =
-            new WeakHashMap<>();
+    private static final Map<SpriteContents, Optional<BladeModel.Edge>> EDGES = new WeakHashMap<>();
+
+    private static final Optional<BladeModel.Edge> DIAGONAL =
+            Optional.of(new BladeModel.Edge(.11F, .11F, .5F, .5F, "metal", 1));
 
     private static Optional<BladeModel.Edge> edge(BakedModel model, ItemStack stack) {
-        if (model instanceof BladeModel drawn) return drawn.edge();
-        if (!stack.is(ItemTags.SWORDS) || model.isCustomRenderer()) return Optional.empty();
+        if (model instanceof BladeModel drawn && drawn.edge().isPresent()) return drawn.edge();
+        if (stack.isEmpty()) return Optional.empty();
+        // A custom model can supply its edge. Otherwise use the same diagonal as the grip solver.
+        if (model.isCustomRenderer()) return DIAGONAL;
         SpriteContents picture = model.getParticleIcon().contents();
         int n = picture.width();
-        if (picture.height() != n || n > 512) return Optional.empty();
-        return SWORDS.computeIfAbsent(
+        if (picture.height() != n || n > 512) return DIAGONAL;
+        return EDGES.computeIfAbsent(
                 picture,
                 sprite ->
                         BladeModel.Edge.of(
-                                n,
-                                .22 * n,
-                                .78 * n,
-                                "metal",
-                                1,
-                                i -> !sprite.isTransparent(0, i % n, i / n)));
+                                        n,
+                                        .22 * n,
+                                        .78 * n,
+                                        "metal",
+                                        1,
+                                        i -> !sprite.isTransparent(0, i % n, i / n))
+                                .or(() -> DIAGONAL));
     }
 
     static ItemGrip of(

@@ -1,9 +1,10 @@
 package io.github.virtuouz.slop.combat.client.pose;
 
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import io.github.virtuouz.slop.combat.SlopCombat;
 import io.github.virtuouz.slop.combat.client.ClientSettings;
+import io.github.virtuouz.slop.combat.impl.pose.TrailStyles.Style;
 import io.github.virtuouz.slop.core.api.combat.BladeModel;
+import io.github.virtuouz.slop.core.client.BossTrails;
 import java.util.ArrayDeque;
 import java.util.function.DoubleFunction;
 import net.minecraft.client.Minecraft;
@@ -32,6 +33,7 @@ final class Trail {
     private Matrix4f root = new Matrix4f();
 
     void draw(
+            Style style,
             long swing,
             double now,
             double hit,
@@ -43,10 +45,8 @@ final class Trail {
         double amount = ClientSettings.get().trail();
         BladeModel.Edge edge = item.edge().orElse(null);
         if (amount <= 0 || edge == null) return;
-        int tier = Math.clamp(edge.form(), 1, 5);
-        boolean painted = edge.paint().isPresent();
-        double life = (own ? 1.65 : 2.3) + (painted ? 1.5 : .20 * tier);
-        double width = painted ? 1.35 : .32 + .12 * tier;
+        double life = style.ticks() * (own ? .82 : 1);
+        double width = style.width() * (own ? .75 : 1);
         Vec3 eye =
                 own
                         ? Vec3.ZERO
@@ -88,18 +88,9 @@ final class Trail {
             last = now;
         }
         if (path.isEmpty()) return;
-        String texture =
-                switch (edge.family()) {
-                    case "bone", "arcane" -> edge.family();
-                    default -> "metal";
-                };
-        ResourceLocation id =
-                edge.paint()
-                        .orElseGet(() ->
-                                ResourceLocation.fromNamespaceAndPath(
-                                        SlopCombat.MOD_ID, "textures/trail/" + texture + ".png"));
+        ResourceLocation id = style.texture(edge.family());
         VertexConsumer out = buffers.getBuffer(RenderType.entityTranslucentEmissive(id, false));
-        float opacity = (float) (amount * (own ? .69 : 1) * (painted ? 1 : .73 + .05 * tier));
+        float opacity = (float) (amount * (own ? .60 : 1) * style.opacity());
         Ribbon ribbon = new Ribbon(out, eye, now, life, hit, opacity, width, own);
         Cut previous = null;
         for (Cut point : path) {
@@ -108,6 +99,41 @@ final class Trail {
         }
         if (now < hit + 3.3 && previous != null && now > previous.time + .0001) {
             ribbon.strip(previous, cut(now, eye, new Matrix4f(actual), item, edge));
+        }
+    }
+
+    static void boss(
+            ResourceLocation id,
+            double now,
+            double hit,
+            DoubleFunction<BossTrails.Edge> edge,
+            MultiBufferSource buffers) {
+        Style style = TrailFiles.styles().boss(id);
+        double amount = ClientSettings.get().trail();
+        double from = Math.max(0, Math.max(hit - 3, now - style.ticks()));
+        double to = Math.min(now, hit + 3.3);
+        if (amount <= 0 || to <= from) return;
+        Vec3 eye = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+        VertexConsumer out =
+                buffers.getBuffer(
+                        RenderType.entityTranslucentEmissive(style.texture("metal"), false));
+        Ribbon ribbon =
+                new Ribbon(
+                        out,
+                        eye,
+                        now,
+                        style.ticks(),
+                        hit,
+                        (float) (amount * style.opacity()),
+                        style.width(),
+                        false);
+        Cut previous = null;
+        for (double t = from; ; t = Math.min(t + STEP, to)) {
+            BossTrails.Edge at = edge.apply(t);
+            Cut point = new Cut(t, at.inside(), at.tip());
+            if (previous != null) ribbon.strip(previous, point);
+            if (t >= to) break;
+            previous = point;
         }
     }
 
@@ -143,7 +169,7 @@ final class Trail {
             pair(bright, b, true, Vec3.ZERO);
             // Seen edge on, the sheet disappears. Keep a thread of its first row on the tip.
             if (!own) {
-                Vec3 rim = step.cross(a.tip.subtract(eye)).normalize().scale(.009);
+                Vec3 rim = step.cross(a.tip.subtract(eye)).normalize().scale(.003 + .007 * width);
                 pair(bright, a, false, rim);
                 pair(bright, b, true, rim);
             }

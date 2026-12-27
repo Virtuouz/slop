@@ -1,6 +1,8 @@
 # Unreleased
 
-- Drawn swings leave trails. A confirmed hit can give off sparks, pause the striker's pose, nudge
+- Packs choose a trail style by rarity and can override it for a named weapon. A weapon
+  without a rarity leaves the common trail. Crafting caps the trail at Rare.
+- A confirmed hit can give off sparks, pause the striker's pose, nudge
   their view and show the enemy recoil. Each player can adjust each effect or turn it off.
   Needs Slop Core 0.42.0.
 
