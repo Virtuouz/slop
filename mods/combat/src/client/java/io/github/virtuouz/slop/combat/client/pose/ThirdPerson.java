@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.combat.client.pose;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import io.github.virtuouz.slop.combat.api.DualWielding;
 import io.github.virtuouz.slop.combat.impl.pose.Bend;
 import io.github.virtuouz.slop.combat.impl.pose.BladeGround;
 import io.github.virtuouz.slop.combat.impl.pose.Channel;
@@ -90,6 +91,14 @@ public final class ThirdPerson {
         float yaw = model.head.yRot;
         float pitch = model.head.xRot;
         weapon(model, player, partialTick);
+        MovePoses.forget();
+        if (Bodies.of(player, partialTick) == null
+                && MovePoses.shows(player)
+                && MovePoses.pose(model, player, blades(model, player), yaw, pitch, partialTick)) {
+            MOVED.add(model);
+            chest = placed(model.body).mul(before.invert(new Matrix4f()));
+            swingOut = 0;
+        }
         if (Bodies.pose(model, player, yaw, pitch, partialTick)) {
             MOVED.add(model);
             chest = placed(model.body).mul(before.invert());
@@ -98,6 +107,24 @@ public final class ThirdPerson {
         // Without a pose too: the second skin layer has already copied the bends of the player
         // drawn before.
         layers(model);
+    }
+
+    /** How the weapons are turned in the model now, the main hand's first. */
+    private static Quaternionf[] blades(PlayerModel<?> model, Player player) {
+        boolean left = player.getMainArm() == HumanoidArm.LEFT;
+        boolean pair = skeleton != null && DualWielding.of(player).isPresent();
+        return new Quaternionf[] {
+            skeleton != null
+                    ? MovePoses.weapon(skeleton.blade(), skeleton.flat())
+                    : MovePoses.usual(
+                            left ? model.leftArm : model.rightArm,
+                            ItemGrip.of(player, player.getMainHandItem(), held(left), left)),
+            pair
+                    ? MovePoses.weapon(skeleton.otherBlade(), skeleton.otherFlat())
+                    : MovePoses.usual(
+                            left ? model.rightArm : model.leftArm,
+                            ItemGrip.of(player, player.getOffhandItem(), held(!left), !left))
+        };
     }
 
     private static void weapon(PlayerModel<?> model, Player player, float partialTick) {
@@ -153,7 +180,7 @@ public final class ThirdPerson {
                 .rotate(turned(part));
     }
 
-    private static Quaternionf turned(ModelPart part) {
+    static Quaternionf turned(ModelPart part) {
         return new Quaternionf().rotationZYX(part.zRot, part.yRot, part.xRot);
     }
 
@@ -504,7 +531,8 @@ public final class ThirdPerson {
         if (!(entity instanceof Player player) || stack.isEmpty()) {
             return;
         }
-        if (Bodies.of(player, partialTick) == null) {
+        boolean moves = MovePoses.holds(player);
+        if (!moves && Bodies.of(player, partialTick) == null) {
             holdWeapon(model, player, stack, context, arm, poseStack, buffers, partialTick);
             return;
         }
@@ -512,7 +540,11 @@ public final class ThirdPerson {
         usual.mulPose(poseStack.last().pose());
         holdWeapon(model, player, stack, context, arm, usual, buffers, partialTick);
         Matrix4f weapon = new Matrix4f(poseStack.last().pose()).invert().mul(usual.last().pose());
-        Bodies.holdItem(model, player, stack, context, arm, poseStack, weapon, partialTick);
+        if (moves) {
+            MovePoses.holdItem(model, player, stack, context, arm, poseStack, weapon);
+        } else {
+            Bodies.holdItem(model, player, stack, context, arm, poseStack, weapon, partialTick);
+        }
     }
 
     private static void holdWeapon(

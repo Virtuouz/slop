@@ -1,0 +1,658 @@
+package io.github.virtuouz.slop.combat.client.pose;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
+import io.github.virtuouz.slop.combat.client.move.ClientRuns;
+import io.github.virtuouz.slop.combat.impl.clip.Clip;
+import io.github.virtuouz.slop.combat.impl.clip.Drawing;
+import io.github.virtuouz.slop.combat.impl.clip.Playing;
+import io.github.virtuouz.slop.combat.impl.move.Graph;
+import io.github.virtuouz.slop.combat.impl.move.Run;
+import io.github.virtuouz.slop.combat.impl.move.Seen;
+import io.github.virtuouz.slop.combat.impl.move.Stand;
+import io.github.virtuouz.slop.combat.impl.pose.Bend;
+import io.github.virtuouz.slop.combat.impl.pose.Limb;
+import io.github.virtuouz.slop.combat.impl.pose.Stance;
+import java.util.HashMap;
+import java.util.Map;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
+import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.model.PlayerModel;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
+import org.joml.Matrix3f;
+import org.joml.Matrix4f;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
+
+/**
+ * Players in the moves of {@link ClientRuns}: the body follows the blade, never the other way
+ * round. Comes after everything else that poses a player with a weapon, and blends in from it and
+ * out into it, whatever it is.
+ */
+public final class MovePoses {
+    // From the model's pixels to blocks, upside down as the game draws it.
+    private static final Matrix4f MODEL =
+            new Matrix4f()
+                    .scale(-0.9375F, -0.9375F, 0.9375F)
+                    .translate(0, -1.501F, 0)
+                    .scale(1 / 16F);
+    private static final float FLOOR = 24.016F;
+    // Turning back into the game's own facing takes this many ticks.
+    private static final double TURN = 3;
+    // Faster than its step by this, in blocks a tick, a body begins to walk, and walks.
+    private static final double STROLLS = 0.03;
+    private static final double WALKS = 0.12;
+
+    private static final Map<Integer, State> PLAYERS = new HashMap<>();
+
+    private MovePoses() {}
+
+    static final class State {
+        final Playing playing = new Playing();
+        Stand before;
+        Stand now;
+        // How much the legs walk by themselves.
+        float walkBefore;
+        float walk;
+        // Menus turn the player to where they want them for a moment.
+        float bodyYaw;
+
+        // The clip's own stance as it was drawn last, and what a jump of it makes up for.
+        final Mending<Stance> body = new Mending<>();
+        final OwnMoves.State own = new OwnMoves.State();
+        // The same for the way it faces.
+        double yaw;
+        double yawOff;
+        double yawSince;
+        @Nullable Playing.Now yawOf;
+
+        State(Stand stand) {
+            before = stand;
+            now = stand;
+        }
+    }
+
+    /** Remembers what was drawn, for when a movement goes on somewhere else. */
+    static final class Mending<T> {
+        /** Something that is moved by what is left of the difference between two others. */
+        interface By<T> {
+            T of(T now, T from, T to, float left);
+        }
+
+        private int change;
+        private double time = Double.NEGATIVE_INFINITY;
+        @Nullable private T last;
+        @Nullable private T from;
+        @Nullable private T to;
+
+        T at(Playing.Now shown, double now, T stance, By<T> by) {
+            // A second picture of the same moment changes nothing.
+            if (shown.change() != change && now > time) {
+                from = shown.change() == 0 ? null : last;
+                to = stance;
+                change = shown.change();
+            }
+            T mended =
+                    from == null || shown.change() == 0
+                            ? stance
+                            : by.of(stance, from, to, (float) (1 - shown.mended()));
+            if (now > time) {
+                last = mended;
+                time = now;
+            }
+            return mended;
+        }
+    }
+
+    /** After {@link ClientRuns}, whose tick has to be over first. */
+    public static void register() {
+        ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            if (client.level != null && !client.isPaused()) {
+                tick(client.level);
+            }
+        });
+        ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> PLAYERS.clear());
+        WorldRenderEvents.AFTER_ENTITIES.register(MovePoses::loose);
+    }
+
+    private static void tick(ClientLevel level) {
+        for (Player player : level.players()) {
+            Seen seen = ClientRuns.of(player.getId());
+            State state = PLAYERS.get(player.getId());
+            if (state == null) {
+                if (seen == null) {
+                    continue;
+                }
+                state = new State(seen.stand());
+                PLAYERS.put(player.getId(), state);
+            }
+            tick(player, state, seen);
+        }
+        PLAYERS.entrySet()
+                .removeIf(one ->
+                        one.getValue().playing.idle() || level.getEntity(one.getKey()) == null);
+    }
+
+    private static void tick(Player player, State state, @Nullable Seen seen) {
+        if (!player.isAlive() || player.isSleeping()) {
+            state.playing.clear();
+            return;
+        }
+        boolean busy = PlayerPoses.busy(player) || player.isUsingItem();
+        state.playing.tick(ClientRuns.now(), seen == null ? null : seen.run(), busy);
+        state.before = state.now;
+        state.now =
+                seen == null
+                        ? new Stand(player.position(), player.getYRot(), player.getXRot())
+                        : seen.stand();
+        state.bodyYaw = player.yBodyRot;
+        // What the step doesn't explain the legs walk.
+        double x = player.getX() - player.xo;
+        double z = player.getZ() - player.zo;
+        if (seen != null) {
+            Run run = seen.run();
+            long now = ClientRuns.now();
+            Vec3 step =
+                    run.stepped(now)
+                            .subtract(run.stepped(Math.max(run.start(), now - 1)))
+                            .yRot((float) -Math.toRadians(seen.stand().yaw()));
+            x -= step.x;
+            z -= step.z;
+        }
+        double speed = Math.hypot(x, z) / player.getScale();
+        boolean flies = seen != null && seen.run().part().flight().isPresent();
+        double walk = Math.clamp((speed - STROLLS) / (WALKS - STROLLS), 0.0, 1.0);
+        if (seen != null && !seen.run().step().isEmpty()) {
+            // A step that a wall or an enemy held up is no walk back.
+            walk =
+                    Math.hypot(player.getX() - player.xo, player.getZ() - player.zo) < 0.02
+                            ? 0
+                            : walk;
+        }
+        if (!player.onGround() && !flies && !player.getAbilities().flying) {
+            walk = 1;
+        }
+        state.walkBefore = state.walk;
+        state.walk += (float) Math.clamp(walk - state.walk, -0.34, 0.34);
+    }
+
+    /**
+     * The attack key is down and a heavy attack is on its way: the body stands in its first frame.
+     * Call it every tick while it is so. A run that begins with this one goes on from there.
+     *
+     * @param first the run that letting go would begin, as {@link Run#begin} makes it
+     */
+    public static void hold(Player player, Run first) {
+        PLAYERS.computeIfAbsent(
+                        player.getId(),
+                        id ->
+                                new State(
+                                        new Stand(
+                                                player.position(),
+                                                player.getYRot(),
+                                                player.getXRot())))
+                .playing
+                .hold(ClientRuns.now(), first);
+    }
+
+    /** The attack key isn't down any more, or leads nowhere. */
+    public static void release(Player player) {
+        State state = PLAYERS.get(player.getId());
+        if (state != null) {
+            state.playing.hold(ClientRuns.now(), null);
+        }
+    }
+
+    /** Whether a player shows any of a move. */
+    public static boolean shows(Player player) {
+        return PLAYERS.containsKey(player.getId());
+    }
+
+    @Nullable
+    static State state(LivingEntity player) {
+        return PLAYERS.isEmpty() ? null : PLAYERS.get(player.getId());
+    }
+
+    static double time(float partial) {
+        return ClientRuns.now() - 1 + partial;
+    }
+
+    static Stand stand(State state, float partial) {
+        return state.before.toward(state.now, partial);
+    }
+
+    static float walk(State state, float partial) {
+        return Mth.lerp(partial, state.walkBefore, state.walk);
+    }
+
+    // Where the player drawn now is: from the model to blocks from their place, and what the move
+    // did to that.
+    @Nullable private static Player placed;
+    private static final Matrix4f IN_WORLD = new Matrix4f();
+    private static float turnedBy;
+    private static float facing;
+    private static float placedPartial;
+    // Whether the player is drawn in a menu and not where they are.
+    private static boolean paper;
+
+    /**
+     * After the game turned a player, laid them down or tipped them over: whoever does a move
+     * stands upright and faces where the move goes.
+     *
+     * @param before the pose as it was before all that
+     * @param normals the same for its normals
+     */
+    static void turn(
+            Player player,
+            PoseStack poseStack,
+            Matrix4f before,
+            Matrix3f normals,
+            float bodyYaw,
+            float partial) {
+        placed = null;
+        State state = state(player);
+        double time = time(partial);
+        Playing.Now now = state == null ? null : state.playing.at(time);
+        if (now == null) {
+            return;
+        }
+        Matrix4f usual = new Matrix4f(before).invert().mul(poseStack.last().pose());
+        paper = player.yBodyRot != state.bodyYaw;
+        double toward =
+                switch (now.kind()) {
+                    case RUNS -> stand(state, partial).yaw();
+                    case HELD -> player.getViewYRot(partial);
+                    case RESTS -> bodyYaw;
+                };
+        if (player.isPassenger() || paper) {
+            // Somebody who rides turns above the hips only.
+            toward = bodyYaw;
+        } else {
+            toward = faced(state, now, time, toward);
+        }
+        float how = (float) now.weight();
+        Vector3f at = usual.getTranslation(new Vector3f()).mul(1 - how);
+        Quaternionf turn =
+                usual.getUnnormalizedRotation(new Quaternionf())
+                        .slerp(Axis.YP.rotationDegrees((float) (180 - toward)), how);
+        poseStack.last().pose().set(before).translate(at).rotate(turn);
+        poseStack.last().normal().set(normals).rotate(turn);
+        placed = player;
+        placedPartial = partial;
+        IN_WORLD.translation(at).rotate(turn).mul(MODEL);
+        Vector3f ahead = turn.transform(new Vector3f(0, 0, -1));
+        facing = (float) Math.atan2(-ahead.x, ahead.z);
+        turnedBy = (float) Math.toRadians(bodyYaw) - facing;
+    }
+
+    /** The way it faces, without a jump where another movement begins. */
+    private static double faced(State state, Playing.Now now, double time, double toward) {
+        Playing.Now last = state.yawOf;
+        if (last == null) {
+            state.yawOff = 0;
+        } else if (last.kind() != now.kind() || last.run().action() != now.run().action()) {
+            state.yawOff = Mth.wrapDegrees(state.yaw - toward);
+            state.yawSince = time;
+        }
+        double left = Math.clamp(1 - (time - state.yawSince) / TURN, 0.0, 1.0);
+        double yaw = toward + state.yawOff * left * left * (3 - 2 * left);
+        state.yaw = yaw;
+        state.yawOf = now.weight() > 0 ? now : null;
+        return yaw;
+    }
+
+    // The body drawn last. The items in its hands are drawn right after it.
+    @Nullable private static LivingEntity drawn;
+    private static Stance stance;
+    private static float amount;
+    private static boolean pair;
+
+    static void forget() {
+        drawn = null;
+    }
+
+    /** Whether the items of this body are held by a move. */
+    static boolean holds(LivingEntity entity) {
+        return drawn == entity;
+    }
+
+    /**
+     * After every other pose of a weapon.
+     *
+     * @param blade where the weapons point now, main hand first: how to turn them
+     * @param look how far the player looks to the right of their body, in radians
+     * @param down how far they look down
+     * @return whether it changed anything
+     */
+    static boolean pose(
+            PlayerModel<?> model,
+            Player player,
+            Quaternionf[] blade,
+            float look,
+            float down,
+            float about) {
+        State state = state(player);
+        // What the model is told of the time is only roughly right.
+        float partial = placed == player ? placedPartial : about;
+        double time = time(partial);
+        Playing.Now now = state == null ? null : state.playing.at(time);
+        if (now == null || now.weight() <= 0) {
+            return false;
+        }
+        if (placed != player) {
+            // Another mod draws the player its own way.
+            IN_WORLD.rotationY((float) Math.toRadians(180 - player.yBodyRot)).mul(MODEL);
+            facing = (float) Math.toRadians(player.yBodyRot);
+            turnedBy = 0;
+            paper = true;
+        }
+        int side = Bodies.side(player);
+        boolean slim = Bodies.slim(player);
+        ModelPart main = side > 0 ? model.rightArm : model.leftArm;
+        ModelPart other = side > 0 ? model.leftArm : model.rightArm;
+        ModelPart mainLeg = side > 0 ? model.rightLeg : model.leftLeg;
+        ModelPart otherLeg = side > 0 ? model.leftLeg : model.rightLeg;
+        float aside = slim ? 0.5F : 1;
+        Limb near = limb(mainLeg);
+        Limb far = limb(otherLeg);
+        Limb trunk = limb(model.body);
+        Stance base =
+                new Stance(
+                        new Vector3f(near.at()).lerp(far.at(), 0.5F),
+                        trunk.end(),
+                        trunk.turn(),
+                        ThirdPerson.turned(model.head),
+                        Stance.hand(limb(main), -side * aside, blade[0]),
+                        Stance.hand(limb(other), side * aside, blade[1]),
+                        Stance.foot(near),
+                        Stance.foot(far));
+        Run run = now.run();
+        boolean armed = run.plan().track(run.node(), Graph.Side.OFF.track()) != null;
+        boolean rides = player.isPassenger();
+        Stance drawing = drawing(player, state, now, base, side, armed, look, down, partial, time);
+        Stance shown = state.body.at(now, time, drawing, Stance::mended);
+        float how = (float) now.weight();
+        float legs = rides ? 0 : how;
+        Stance all = base.mix(shown, how, legs);
+        Stance.Solved solved = all.solve(side, slim, armed);
+        // Early on, what little the two ways of building a body differ by fades in as well.
+        float built = Math.min(1, 4 * how);
+        ThirdPerson.place(model.head, new Limb(solved.neck(), solved.head(), Bend.NONE), built);
+        ThirdPerson.place(
+                model.body, new Limb(solved.neck(), solved.chest(), solved.waist()), built);
+        ThirdPerson.place(main, solved.main(), built);
+        ThirdPerson.place(other, solved.other(), built);
+        if (!rides || solved.hips().distance(all.hips()) > 0.01F) {
+            ThirdPerson.place(mainLeg, solved.mainLeg(), built);
+            ThirdPerson.place(otherLeg, solved.otherLeg(), built);
+        }
+        drawn = player;
+        stance = all;
+        amount = how;
+        pair = armed;
+        return true;
+    }
+
+    /** The move's own stance, with fists and weapons on their path. */
+    private static Stance drawing(
+            Player player,
+            State state,
+            Playing.Now now,
+            Stance base,
+            int side,
+            boolean armed,
+            float look,
+            float down,
+            float partial,
+            double time) {
+        Run run = now.run();
+        boolean mirrored = run.ask().mirrored();
+        Clip clip = Clips.get(run.part().clip());
+        boolean runs = now.kind() == Playing.Kind.RUNS;
+        double tilt = run.part().tilt();
+        double pitch = runs ? stand(state, partial).pitch() : player.getViewXRot(partial);
+        float tilted = (float) Math.toRadians(Math.clamp(pitch, -tilt, tilt));
+        Vector3f feet = new Matrix4f(IN_WORLD).invert().transformPosition(under(player));
+        // How far the ground is from where the model has it: up for someone who sneaks.
+        float ground = feet.y - FLOOR;
+        boolean rides = player.isPassenger();
+        Stance shown;
+        if (clip != null) {
+            shown = Drawing.body(clip, run.plan(), run.node(), now.tick(), mirrored);
+            float walk = walk(state, partial);
+            shown =
+                    shown.looking(tilted)
+                            .moved(0, rides ? 0 : ground, 0)
+                            .feet(
+                                    shown.mainFoot().moved(0, ground, 0).mix(base.mainFoot(), walk),
+                                    shown.otherFoot()
+                                            .moved(0, ground, 0)
+                                            .mix(base.otherFoot(), walk));
+            if (player.isCrouching()) {
+                shown = shown.sunk(2.5F).leaning(0.2F);
+            }
+        } else {
+            Stance held =
+                    Drawing.held(base, run.plan(), run.node(), now.tick(), mirrored)
+                            .looking(tilted)
+                            .moved(0, ground, 0);
+            shown = base.hands(held.main(), armed ? held.other() : base.other());
+        }
+        Quaternionf head =
+                new Quaternionf().rotationYXZ(Math.clamp(look + turnedBy, -1.3F, 1.3F), down, 0);
+        if (clip != null) {
+            head.mul(shown.head());
+        }
+        if (rides) {
+            if (runs && !paper) {
+                float off = (float) Math.toRadians(stand(state, partial).yaw()) - facing;
+                off = (float) Math.IEEEremainder(off, 2 * Math.PI);
+                shown = shown.around(Math.clamp(off, -1.4F, 1.4F));
+            }
+            shown = shown.on(base.hips(), base.pelvis(), head);
+        } else {
+            shown = shown.on(shown.hips(), shown.pelvis(), head);
+        }
+        if (runs && !paper && Math.abs(player.getScale() - 1) < 0.01) {
+            Seen seen = ClientRuns.of(player.getId());
+            if (seen != null) {
+                Vec3 from = player.getPosition(partial).add(offset(player));
+                shown =
+                        shown.hands(
+                                there(seen, Graph.Side.MAIN, shown.main(), from, time),
+                                there(seen, Graph.Side.OFF, shown.other(), from, time));
+            }
+        }
+        return clip == null ? shown.carrying(side, armed) : shown;
+    }
+
+    /** Someone who sneaks is drawn a little lower. */
+    private static Vec3 offset(Player player) {
+        return player.isCrouching() ? new Vec3(0, -0.125 * player.getScale(), 0) : Vec3.ZERO;
+    }
+
+    private static Vector3f under(Player player) {
+        return new Vector3f(0, player.isCrouching() ? 0.125F : 0, 0);
+    }
+
+    /** Where the path has a hand in the world, as the model of this body counts. */
+    private static Stance.Hand there(
+            Seen seen, Graph.Side side, Stance.Hand hand, Vec3 from, double time) {
+        String track = side.track();
+        Vec3 grip = seen.at(track, Vec3.ZERO, time);
+        Vec3 along = seen.at(track, new Vec3(0, 0, 1), time);
+        Vec3 edge = seen.at(track, new Vec3(0, 1, 0), time);
+        if (grip == null || along == null || edge == null) {
+            return hand;
+        }
+        Matrix4f back = new Matrix4f(IN_WORLD).invert();
+        return new Stance.Hand(
+                back.transformPosition(grip.subtract(from).toVector3f()),
+                hand.elbow(),
+                Stance.turned(
+                        back.transformDirection(along.subtract(grip).toVector3f()),
+                        back.transformDirection(edge.subtract(grip).toVector3f())));
+    }
+
+    private static Limb limb(ModelPart part) {
+        return new Limb(
+                new Vector3f(part.x, part.y, part.z), ThirdPerson.turned(part), Bending.of(part));
+    }
+
+    /**
+     * Before an item in a hand is drawn, after the hand was found: puts it on its path.
+     *
+     * @param usual what everything else does to it there
+     */
+    static void holdItem(
+            PlayerModel<?> model,
+            Player player,
+            ItemStack stack,
+            ItemDisplayContext context,
+            HumanoidArm arm,
+            PoseStack poseStack,
+            Matrix4f usual) {
+        boolean main = arm == player.getMainArm();
+        if (!main && !pair) {
+            // A torch or a shield goes with the hand as always.
+            poseStack.mulPose(usual);
+            return;
+        }
+        boolean left = arm == HumanoidArm.LEFT;
+        ModelPart part = left ? model.leftArm : model.rightArm;
+        Quaternionf hand = ThirdPerson.hand(part).conjugate();
+        ItemGrip item = ItemGrip.of(player, stack, context, left);
+        Stance.Hand held = main ? stance.main() : stance.other();
+        Quaternionf turn = item.turn(hand.transform(held.blade()), hand.transform(held.flat()));
+        Vector3f usually = usual.transformPosition(new Vector3f(item.grip()));
+        Vector3f grip = usually.lerp(ThirdPerson.FIST, amount);
+        Vector3f at = grip.sub(turn.transform(new Vector3f(item.grip())));
+        poseStack.translate(at.x, at.y, at.z);
+        poseStack.mulPose(turn);
+    }
+
+    /** Whether a hand's weapon is on a way of its own now. */
+    public static boolean isLoose(Player player, boolean main) {
+        State state = state(player);
+        Seen seen = ClientRuns.of(player.getId());
+        if (state == null || seen == null) {
+            return false;
+        }
+        float partial = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
+        return loose(state, time(partial), main ? Graph.Side.MAIN : Graph.Side.OFF) != null;
+    }
+
+    /** The run in which a hand's weapon is loose, or null. */
+    @Nullable
+    private static Run loose(State state, double time, Graph.Side side) {
+        Playing.Now now = state.playing.at(time);
+        if (now == null || now.kind() != Playing.Kind.RUNS || now.run().held()) {
+            return null;
+        }
+        Run run = now.run();
+        double tick = run.tick(time);
+        return run.part()
+                        .thrown()
+                        .filter(thrown ->
+                                thrown.hand() == side
+                                        && tick >= thrown.leave()
+                                        && tick < thrown.back())
+                        .isPresent()
+                ? run
+                : null;
+    }
+
+    /** Weapons out of their hands are drawn in the world, for both views alike. */
+    private static void loose(WorldRenderContext context) {
+        if (PLAYERS.isEmpty() || context.consumers() == null) {
+            return;
+        }
+        float partial = context.tickCounter().getGameTimeDeltaPartialTick(false);
+        for (Map.Entry<Integer, State> one : PLAYERS.entrySet()) {
+            Seen seen = ClientRuns.of(one.getKey());
+            if (seen == null || !(context.world().getEntity(one.getKey()) instanceof Player p)) {
+                continue;
+            }
+            for (Graph.Side side : Graph.Side.values()) {
+                Run run = loose(one.getValue(), time(partial), side);
+                ItemStack stack =
+                        side == Graph.Side.MAIN ? p.getMainHandItem() : p.getOffhandItem();
+                if (run != null && !stack.isEmpty()) {
+                    String track = run.part().thrown().orElseThrow().track();
+                    loose(context, p, stack, side, seen, track, time(partial));
+                }
+            }
+        }
+    }
+
+    private static void loose(
+            WorldRenderContext context,
+            Player player,
+            ItemStack stack,
+            Graph.Side side,
+            Seen seen,
+            String track,
+            double time) {
+        Vec3 grip = seen.at(track, Vec3.ZERO, time);
+        Vec3 along = seen.at(track, new Vec3(0, 0, 1), time);
+        Vec3 edge = seen.at(track, new Vec3(0, 1, 0), time);
+        if (grip == null || along == null || edge == null) {
+            return;
+        }
+        Quaternionf weapon =
+                Stance.turned(along.subtract(grip).toVector3f(), edge.subtract(grip).toVector3f());
+        boolean left = (player.getMainArm() == HumanoidArm.LEFT) == (side == Graph.Side.MAIN);
+        ItemDisplayContext hand =
+                left
+                        ? ItemDisplayContext.THIRD_PERSON_LEFT_HAND
+                        : ItemDisplayContext.THIRD_PERSON_RIGHT_HAND;
+        ItemGrip item = ItemGrip.of(player, stack, hand, left);
+        PoseStack poseStack = new PoseStack();
+        Vec3 at = grip.subtract(context.camera().getPosition());
+        poseStack.translate(at.x, at.y, at.z);
+        poseStack.mulPose(
+                item.turn(
+                        weapon.transform(new Vector3f(0, 0, 1)),
+                        weapon.transform(new Vector3f(1, 0, 0))));
+        float size = 0.9375F * player.getScale();
+        poseStack.scale(size, size, size);
+        poseStack.translate(-item.grip().x, -item.grip().y, -item.grip().z);
+        Minecraft.getInstance()
+                .gameRenderer
+                .itemInHandRenderer
+                .renderItem(
+                        player,
+                        stack,
+                        hand,
+                        left,
+                        poseStack,
+                        context.consumers(),
+                        LevelRenderer.getLightColor(context.world(), BlockPos.containing(grip)));
+    }
+
+    /** How a weapon in a hand is turned in the model, as everything else has it. */
+    static Quaternionf usual(ModelPart arm, ItemGrip item) {
+        Quaternionf hand = ThirdPerson.hand(arm);
+        return weapon(
+                hand.transform(new Vector3f(item.blade())),
+                hand.transform(new Vector3f(item.face())));
+    }
+
+    static Quaternionf weapon(Vector3f blade, Vector3f flat) {
+        return Stance.turned(blade, new Vector3f(blade).cross(flat));
+    }
+}

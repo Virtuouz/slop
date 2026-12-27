@@ -82,6 +82,56 @@ def arm(t, keys, spin=0):
     return correct(upper, -.68*error), X(-fold), correct(sword, .32*error)
 
 
+def sleeve(heading, dip, plane, fold):
+    """An arm without a weapon: the same as in arm()."""
+    return rot(Y(heading), X(dip-90), Y(plane), X(.58*fold)), X(-fold)
+
+
+def edges(marks, hold, end, per_tick=4, calm=6):
+    """How far to roll a two-edged blade about itself, so that an edge leads wherever it is fast and it turns over
+    calmly in between. hold(t) gives what arm() does, for a blade without a roll. Gives a function of the tick."""
+    n = round(end*per_tick)+1
+    times = [i/per_tick for i in range(n)]
+    turns = [hold(t)[2] for t in times]
+    ahead = [apply(q, (0, 0, -1)) for q in turns]
+    wanted, weight = [], []
+    for i, q in enumerate(turns):
+        a, b = ahead[max(0, i-1)], ahead[min(n-1, i+1)]
+        way = [(y-x)*per_tick/2 for x, y in zip(a, b)]
+        inside = apply((-q[0], -q[1], -q[2], q[3]), way)
+        fast = sqrt(sum(v*v for v in way))
+        angle = degrees(atan2(inside[0], -inside[1]))
+        if wanted:
+            # Both edges cut, so half a turn is no turn.
+            angle = wanted[-1] + (angle-wanted[-1]+90) % 180 - 90
+        elif fast < .02:
+            angle = 0
+        wanted.append(angle if fast > .02 or not wanted else wanted[-1])
+        weight.append(fast*fast*20)
+    # The least of: off from what is wanted, times how fast it is, and turning.
+    low, high = [0]*n, [0]*n
+    for i in range(n):
+        middle = weight[i] + 1e-4 + calm*per_tick*((i > 0)+(i < n-1))
+        under = calm*per_tick if i else 0
+        middle -= under*(low[i-1] if i else 0)
+        low[i] = calm*per_tick/middle
+        high[i] = (weight[i]*wanted[i] + 1e-4*wanted[i] + under*(high[i-1] if i else 0))/middle
+    for i in range(n-2, -1, -1):
+        high[i] += low[i]*high[i+1]
+
+    def roll(t):
+        i = max(0, min(n-2, int(t*per_tick)))
+        u = t*per_tick-i
+        return high[i]*(1-u)+high[i+1]*u
+
+    return roll
+
+
+def look(heading, elevation, roll=0):
+    """How a weapon in the own view is turned, in the file's axes: heading to the right, and up."""
+    return rot(Y(-heading), X(-elevation), Z(roll))
+
+
 def leg(hips, yaw, target, side):
     """Leg and knee, so that the sole stands on target. Pixels, z back. Side -1 is the right one."""
     # Invert the model's curved knee. Account for the lowest corner of a tilted square sole.

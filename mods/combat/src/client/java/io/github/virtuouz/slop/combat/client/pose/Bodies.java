@@ -288,10 +288,13 @@ public final class Bodies {
         NORMALS.set(poseStack.last().normal());
     }
 
-    /** After it: the drawn body lies, kneels and falls by itself. */
-    public static void turn(Player player, PoseStack poseStack, float partial) {
+    /**
+     * After it: whoever does a move faces it, and the drawn body lies, kneels and falls by itself.
+     */
+    public static void turn(Player player, PoseStack poseStack, float bodyYaw, float partial) {
         Shown shown = of(player, partial);
         if (shown == null || shown.amount == 0) {
+            MovePoses.turn(player, poseStack, PLACED, NORMALS, bodyYaw, partial);
             return;
         }
         Matrix4f usual = new Matrix4f(PLACED).invert().mul(poseStack.last().pose());
