@@ -1,5 +1,8 @@
 # Unreleased
 
+- New in 0.45.0, `api.choice` lets mods share a row of choices, controls and an order screen.
+  Players can switch during a fight. Only outside fights can they change which entries are awake.
+
 - New in 0.40.0:
   - `Immovable` (`api.combat`) and the tag `slop_core:immovable`: the one place that says which creatures no gem,
     effect or spell of a player throws, pulls or holds: bosses, and what belongs to a boss's fight. The actions
