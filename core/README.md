@@ -8,6 +8,67 @@ other (`api.combat`, `api.loot`, `api.poi`), [loot bags](#loot-bags), the world'
 open once it remembers something (`api.gate`). And it has what all gear shares: rarity, effects,
 gems, rolling and re-rolling (`api.gear`).
 
+## Scenes
+
+From 0.42.0 a mod can play a scene without Slop Bosses. Put it in
+`data/<namespace>/slop_scene/<path>.json` and call `Scenes.play(level, id, origin)` on the
+server thread. The core ships no scenes or scene command. See the
+[file format and examples](../mods/bosses/SCENES.md).
+
+- `api.scene` has the timeline, `SceneSteps.register`, `SceneConditions.register` and
+  `SceneTriggers.register`. Use `SceneTriggers.fire` when a trigger happens.
+- `client.scene.ClientScenes.present` registers what a player sees or hears. The server
+  sends the scene and its clock to clients that can receive them.
+- The core reads `slop_bosses:place_entity`, `sound`, `title`, `wait`, `player_near`,
+  `entity_gone` and `dragon_fight_ended`, all with the same `slop_bosses:` prefix.
+  The IDs and the per-dimension file `slop_bosses_scenes.dat` stay the same for old
+  packs and running scenes. Steps supplied by a mod still need that mod.
+
+## Blocks players placed
+
+`api.placed.PlacedBlocks.isPlaced(level, pos)` checks a loaded chunk. It returns false
+if the chunk is unloaded. Use `PlacedBlocks.set(chunk, pos, placed)` when moving blocks
+in code. A mark stays through changes until the position becomes air. Pistons, falling
+blocks and flowing fluids carry it along.
+
+From 0.42.0 the core records placements in every dimension, including worlds without
+Slop Bosses. It keeps the old attachments `slop:placed_blocks` and `slop:placed_falling`.
+There is no scan each tick. A section with any marks uses 64 longs (512 bytes of bits)
+plus array and map overhead. Removing its last mark frees the bitmap. A chunk with no
+marks has no record.
+
+### Measuring the record
+
+```sh
+./gradlew :core:runGameTest --rerun
+grep 'MEASURED placed' core/build/run/gameTestPassed/logs/latest.log
+```
+
+`PlacedCostGameTest` compares a floor, one mark per section, a fixed random half and
+full sections. It reports bitmap bytes, bytes allocated while setting marks (including
+temporary objects), and the change in compressed chunk bytes with the game's default
+compression, before region file padding. Times are medians in nanoseconds per batch
+after warmup. Divide by the logged count for time per operation.
+
+One run on a busy 16-CPU host (about 77% CPU in use) gave these sizes in bytes
+for one chunk. The sparse, half and full cases span 16 sections.
+
+| Workload | Marks | Bitmap | Allocated while setting | Extra compressed bytes |
+|---|---:|---:|---:|---:|
+| One floor | 256 | 512 | 1,016 | 57 |
+| One mark per section | 16 | 8,192 | 9,416 | 160 |
+| Half at random | 32,750 | 8,192 | 9,416 | 8,502 |
+| Full | 65,536 | 8,192 | 9,416 | 160 |
+
+In the same run, 64 sets, 64 lookups and 64 clears in an already marked section
+took **8.6 µs per tick** at the median and **28.3 µs** at the 95th percentile over
+100 server ticks after 20 warmup ticks. This times only the record operations.
+The game's work to place blocks, update neighbors and save chunks is outside the timer.
+
+For time per tick on a running server, use `/slop perf start`, build and break blocks,
+then use `/slop perf report` and `/slop perf stop`. The `placed blocks` row for
+`slop_core` in the [report](../docs/performance.md) covers setting and clearing marks.
+
 ## Life in a biome
 
 `api.biome.BiomeLife` (0.37.0) answers two questions on the server thread. A biome mod can
@@ -31,6 +92,11 @@ biome. Loading chunks here can stall generation.
 `styles` multiplies their own style weights. A missing or failing provider returns
 `Rules.NONE`, with chance 1, empty maps and no block.
 [Slop POI](../mods/poi/README.md#biome-preferences) uses the same answers for planning and searches.
+
+## A lighter hit
+
+Boss renderers use `BossFlash.overlay` on the client for a lighter red flash on a hit. It selects one
+spare pixel in the game's overlay texture. Ordinary mobs use the original red.
 
 ## Boss slots
 
@@ -529,6 +595,10 @@ MayMove.rule(MY_ID, request -> inMyArena(request.player()) ? Optional.of(WHY) : 
 `by` says what wants to move them and `to` where to, if that is known, so a rule can allow some and
 refuse others. A rule that fails counts as a no. Whoever is `Held` is never moved. Walking, rolling,
 ender pearls and chorus fruit don't ask. With Slop Bosses, nobody in the fight of a boss may be moved.
+
+For mobs it is `Immovable.is(mob)`: bosses and whatever belongs to a boss's fight are never thrown, pulled or
+held. Name your own in the tag `slop_core:immovable` of entity types. `Effects.hold` asks by itself and slows
+them instead.
 
 ### One jump, one use
 

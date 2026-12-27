@@ -3,13 +3,12 @@ package io.github.virtuouz.slop.magic.impl.cast;
 import io.github.virtuouz.slop.core.api.combat.CombatSignals;
 import io.github.virtuouz.slop.core.api.combat.Held;
 import io.github.virtuouz.slop.core.api.combat.Rolling;
+import io.github.virtuouz.slop.magic.api.Source;
 import io.github.virtuouz.slop.magic.impl.MagicConfig;
 import io.github.virtuouz.slop.magic.impl.MagicItems;
 import io.github.virtuouz.slop.magic.impl.Messages;
 import io.github.virtuouz.slop.magic.impl.Parts;
 import io.github.virtuouz.slop.magic.impl.data.MagicData;
-import io.github.virtuouz.slop.magic.impl.spell.Missile;
-import io.github.virtuouz.slop.magic.impl.spell.SpellAction;
 import io.github.virtuouz.slop.magic.impl.trace.Grade;
 import io.github.virtuouz.slop.magic.impl.trace.Judge;
 import io.github.virtuouz.slop.magic.impl.trace.TracePoint;
@@ -38,7 +37,11 @@ public final class Casting {
     /** How much later than allowed a trace may arrive. */
     private static final int LATE = 40;
 
-    private static final int BOLT_COLOR = 0xCFC4E8;
+    /**
+     * No hand draws a line faster than this, in halves of the sigil's square a second. What claims
+     * to be faster waits that long.
+     */
+    private static final double HAND = 12;
 
     private static final Map<UUID, State> PLAYERS = new HashMap<>();
 
@@ -58,7 +61,11 @@ public final class Casting {
         MagicData.Known spell;
         Grade grade = Grade.FAILED;
         ServerLevel level;
+        int begun;
         int until;
+        // From then on the spell may leave the hand, and whether the player already wants it to.
+        int ready;
+        boolean released;
         int boltAt;
 
         State(ServerPlayer player) {
@@ -68,22 +75,33 @@ public final class Casting {
 
     public static void register() {
         ServerTickEvents.END_SERVER_TICK.register(
-                Parts.CASTING.server(
-                        server -> server.getPlayerList().getPlayers().forEach(Casting::tick)));
+                Parts.CASTING.server(server -> {
+                    server.getPlayerList().getPlayers().forEach(Casting::tick);
+                    States.tick(server);
+                }));
+        Cooldowns.register();
         CombatSignals.ROLL.register((player, start, direction) -> rolled(player));
         ServerPlayConnectionEvents.JOIN.register(
                 (handler, sender, server) -> Cooldowns.send(handler.player));
-        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
-            State state = PLAYERS.remove(handler.player.getUUID());
-            // Leaving is no way around the price of a spell that was never released.
-            if (state != null && state.phase == Phase.WAITING) {
-                fizzle(state);
-            }
-        });
+        // A connection that breaks may say so on a thread of the network's.
+        ServerPlayConnectionEvents.DISCONNECT.register(
+                (handler, server) -> server.execute(() -> left(handler.player)));
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
             PLAYERS.clear();
-            Cooldowns.clear();
+            States.clear();
         });
+    }
+
+    private static void left(ServerPlayer player) {
+        State state = PLAYERS.get(player.getUUID());
+        if (state != null && state.player == player) {
+            PLAYERS.remove(player.getUUID());
+            // Leaving is no way around the price of a spell that was never released.
+            if (state.phase == Phase.WAITING) {
+                fizzle(state);
+            }
+        }
+        States.endAll(player);
     }
 
     /** After death it is another player to the game, with nothing in the hand. */
@@ -131,6 +149,7 @@ public final class Casting {
         state.number = number;
         state.spell = spell.get();
         state.level = player.serverLevel();
+        state.begun = now(player);
         state.until = now(player) + MagicConfig.ticks(MagicConfig.get().traceSeconds()) + LATE;
         return true;
     }
@@ -169,7 +188,23 @@ public final class Casting {
         }
         state.phase = Phase.WAITING;
         state.grade = grade;
-        state.until = now(player) + MagicConfig.ticks(config.waitSeconds());
+        state.released = false;
+        state.ready = ready(state, points.getLast().time());
+        state.until = Math.max(now(player), state.ready) + MagicConfig.ticks(config.waitSeconds());
+    }
+
+    /**
+     * When the spell may leave the hand. The times in a trace are only what the player's game says,
+     * so a trace that comes sooner after its beginning than it says it took has to wait for the
+     * rest, and so has one that no hand draws so fast. For an honest game that has passed already,
+     * or nearly so if the connection made up for a delay, and the wait isn't noticed.
+     */
+    private static int ready(State state, int milliseconds) {
+        double seconds =
+                Math.max(milliseconds / 1000.0, state.spell.sigil().course().length() / HAND);
+        int drawn = state.begun + (int) Math.ceil(seconds * 20);
+        int rested = now(state.player) + Cooldowns.left(state.player, state.spell.id());
+        return Math.max(drawn, rested);
     }
 
     /** The attack key: releases the spell that waits, or shoots the wand's own bolt. */
@@ -184,20 +219,12 @@ public final class Casting {
             if (!holds(state)) {
                 return false;
             }
-            MagicData.Known spell = state.spell;
-            state.phase = Phase.IDLE;
+            state.released = true;
             // The click that releases isn't the wand's next bolt too.
             state.boltAt = now(player) + config.bolt().ticks();
-            Cooldowns.start(
-                    player,
-                    spell.id(),
-                    MagicConfig.ticks(spell.spell().cooldown() * config.cooldownFactor()));
-            Messages.send(player, new Messages.Ended(state.number));
-            spell.spell()
-                    .action()
-                    .cast(
-                            new SpellAction.Cast(
-                                    player, config.strength(state.grade), spell.spell().color()));
+            if (now(player) >= state.ready) {
+                release(state);
+            }
             return true;
         }
         // A tick early is the connection's doing.
@@ -205,13 +232,17 @@ public final class Casting {
             return false;
         }
         state.boltAt = Math.max(now(player), state.boltAt) + config.bolt().ticks();
-        MagicConfig.Bolt bolt = config.bolt();
-        Missiles.shoot(
-                player,
-                new Missile(bolt.damage(), bolt.speed(), bolt.range(), 0),
-                BOLT_COLOR,
-                false);
+        Shots.shoot(player, config);
         return true;
+    }
+
+    private static void release(State state) {
+        state.phase = Phase.IDLE;
+        Messages.send(state.player, new Messages.Ended(state.number));
+        Source source = MagicItems.source(state.player, MagicConfig.get().strength(state.grade));
+        if (!Release.cast(state.player, state.spell, source)) {
+            fizzle(state);
+        }
     }
 
     /** A roll calls the sigil off. A spell in the hand stays there. */
@@ -234,7 +265,14 @@ public final class Casting {
             if (phase == Phase.WAITING) {
                 fizzle(state);
             }
+        } else if (state.phase == Phase.WAITING
+                && state.released
+                && now(player) >= state.ready
+                && holds(state)
+                && free(player)) {
+            release(state);
         } else if (now(player) >= state.until
+                || Held.is(player)
                 || !holds(state)
                 || player.serverLevel() != state.level) {
             boolean lost = state.phase == Phase.WAITING;
@@ -263,12 +301,7 @@ public final class Casting {
     }
 
     private static boolean free(ServerPlayer player) {
-        return player.isAlive()
-                && !player.isSpectator()
-                && !player.isSleeping()
-                && !player.isUsingItem()
-                && !Held.is(player)
-                && !Rolling.is(player);
+        return Release.mayCast(player) && !player.isUsingItem() && !Rolling.is(player);
     }
 
     private static int now(ServerPlayer player) {

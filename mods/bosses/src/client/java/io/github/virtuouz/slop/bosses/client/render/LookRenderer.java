@@ -3,7 +3,9 @@ package io.github.virtuouz.slop.bosses.client.render;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import io.github.virtuouz.slop.bosses.entity.Animated;
+import io.github.virtuouz.slop.bosses.entity.Boss;
 import io.github.virtuouz.slop.bosses.entity.Look;
+import io.github.virtuouz.slop.core.client.BossFlash;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -103,9 +105,11 @@ final class LookRenderer<E extends Entity & Animated>
     @Override
     public int getPackedOverlay(BossAnimatable animatable, float white, float partialTick) {
         E entity = getCurrentEntity();
-        return entity != null && entity.isDying()
-                ? OverlayTexture.NO_OVERLAY
-                : super.getPackedOverlay(animatable, white, partialTick);
+        if (entity != null && entity.isDying()) {
+            return OverlayTexture.NO_OVERLAY;
+        }
+        int overlay = super.getPackedOverlay(animatable, white, partialTick);
+        return entity instanceof Boss ? BossFlash.overlay(overlay) : overlay;
     }
 
     /** A death animation already ends where the body is meant to lie. */

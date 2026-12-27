@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.mobaffixes.client.model;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import io.github.virtuouz.slop.core.client.BossFlash;
 import io.github.virtuouz.slop.mobaffixes.body.BodyPose;
 import io.github.virtuouz.slop.mobaffixes.client.ClientSettings;
 import io.github.virtuouz.slop.mobaffixes.client.VisibleBosses;
@@ -247,7 +248,7 @@ final class BossRenderer extends GeoReplacedEntityRenderer<Mob, BossAnimations> 
     public int getPackedOverlay(BossAnimations boss, float white, float partialTick) {
         Mob mob = getCurrentEntity();
         if (look.boss()) {
-            return super.getPackedOverlay(boss, white, partialTick);
+            return BossFlash.overlay(super.getPackedOverlay(boss, white, partialTick));
         }
         float flash = white;
         if (mob instanceof Creeper creeper) {

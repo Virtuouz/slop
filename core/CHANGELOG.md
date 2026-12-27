@@ -3,6 +3,17 @@
 - New in 0.43.0, `api.biome.BiomePlaces` shares place chances, weights and the top block of a
   biome with the workers that plan and locate structures.
 
+- In 0.42.0, mods can play scenes (`api.scene`) and check which blocks players placed
+  (`api.placed`) without Slop Bosses. Both read the saves made by Slop Bosses.
+
+- New in 0.41.0: `BossFlash` on the client gives boss renderers a half-strength red flash on hits.
+- New in 0.40.0:
+  - `Immovable` (`api.combat`) and the tag `slop_core:immovable`: the one place that says which creatures no gem,
+    effect or spell of a player throws, pulls or holds: bosses, and what belongs to a boss's fight. The actions
+    `pin` and `shove` ask it, so called creatures and a boss's followers are now slowed instead of pinned, and
+    not shoved.
+  - `Effects.hold`, `Effects.areFriends`, and `Effects.damage` with a kind of damage of one's own
+    (`api.gear.effect`), for spells.
 - New in 0.39.0, a held model can tell Slop Combat where its grip and the back of its blade are
   through `BladeModel` in `api.combat`.
 

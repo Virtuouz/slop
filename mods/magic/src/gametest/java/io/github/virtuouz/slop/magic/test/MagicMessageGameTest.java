@@ -78,7 +78,11 @@ public final class MagicMessageGameTest implements FabricGameTest {
 
     @GameTest(template = EMPTY_STRUCTURE)
     public void allSpellsCanBeRead(GameTestHelper helper) {
-        List<String> problems = MagicData.problems(helper.getLevel().registryAccess());
+        // Those of the test's own pack have mistakes on purpose, see SpellGameTest.
+        List<String> problems =
+                MagicData.problems(helper.getLevel().registryAccess()).stream()
+                        .filter(problem -> !problem.contains("mypack"))
+                        .toList();
         helper.assertTrue(problems.isEmpty(), String.join("\n", problems));
         helper.succeed();
     }
