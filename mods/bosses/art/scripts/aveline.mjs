@@ -185,10 +185,12 @@ export function embers(m){const e=new Uint8ClampedArray(m.tex.length);for(const 
 
 /** The game gets her at four times the size, as the other files of this mod; her renderer draws at SIZE/K. Her head has
  * finer steps than whole units there: faces are laid out one by one, so GeckoLib doesn't need them whole. */
-export const K=4;
+export const K=4;const THIN=.4;
 function scaled(m){const n=v=>+(v*K).toFixed(3),k=v=>v.map(n),g=m.geo(),d=g['minecraft:geometry'][0].description;
  Object.assign(d,{visible_bounds_width:9,visible_bounds_height:9,visible_bounds_offset:[0,3,0]});
- for(const b of g['minecraft:geometry'][0].bones){b.pivot=k(b.pivot);for(const c of b.cubes){c.origin=k(c.origin);c.size=k(c.size);if(c.pivot)c.pivot=k(c.pivot);if(c.inflate)c.inflate=n(c.inflate)}}
+ for(const b of g['minecraft:geometry'][0].bones){b.pivot=k(b.pivot);for(const c of b.cubes){c.origin=k(c.origin);c.size=k(c.size);
+  // Both sides of a cloth without depth would be drawn in one plane, and flicker through each other.
+  c.size.forEach((v,i)=>{if(!v){c.size[i]=THIN;c.origin[i]=+(c.origin[i]-THIN/2).toFixed(3)}});if(c.pivot)c.pivot=k(c.pivot);if(c.inflate)c.inflate=n(c.inflate)}}
  const a=m.gecko();for(const A of Object.values(a.animations))for(const ch of Object.values(A.bones))for(const q of Object.values(ch.position||{}))q.vector=k(q.vector);
  return{g,a}}
 export function write(m){const art=new URL('../',import.meta.url),assets=new URL('../../src/main/resources/assets/slop_bosses/',import.meta.url),{g,a}=scaled(m);

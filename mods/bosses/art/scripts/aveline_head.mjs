@@ -49,7 +49,7 @@ export const scalp=world((x,y,z,f,i,j,w)=>{const u=f=='north'||f=='south'||f=='u
 /** Parted in the middle and drawn back to both sides: her forehead stays free. 24 by 32 texels. */
 export const curtain=(f,w,h,r)=>f!='north'?()=>null:(x,y)=>{const d=x+.5-11,u=Math.abs(d)/(d<0?11:13),edge=y<4&&(x<4-y||x>19+y)?-1:2+Math.pow(u,2.1)*24+(S[x]-.5)*2.4*u;if(y>edge||(y>h-4&&S[x+9]<(y-h+4)*.3))return null;if(Math.abs(d)<.6&&y<3)return[...sh(HAIRD,.7),0];
  const s=Math.floor(u*10-(y/h)*2.4+30);let c=strand(s+(d<0?0:3),y>edge-1.2?.8:1);return[...c,0]};
-export const lock=(seed=0)=>(f,w,h,r)=>(x,y)=>{const e=h*(.62+S[(x*5+seed)%60]*.38);if(y>=e)return null;let c=strand(x+seed);const t=y/h;if(t>.55)c=mix(c,[96,216,204],(t-.55)*1.1);return[...c,y>e-3?.5:0]};
+export const lock=(seed=0)=>(f,w,h,r)=>(x,y)=>{const e=h*(.62+S[(x*5+seed)%60]*.38);if(y>=e)return null;let c=strand(x+seed);const t=y/h;if(t>.55)c=mix(c,[96,216,204],(t-.55)*1.1);return[...c,0]};
 /** One long tail painted as one piece over its segments; at..to of its whole length. dark: 0..1, taken by the throne. */
 export const tail=(at,to,len,seed,dark=0)=>(f,w,h,r)=>(x,y)=>{const s=(at+(to-at)*(y+.5)/h)/len,u=Math.abs(x-(w-1)/2)/((w-1)/2||1),c=(x*1+seed+(f=='east'?11:f=='south'?w-1-x+4-x:0)+64)%40,n=S[c];
  if(f=='up'||f=='down')return null;if(s>1-u*.3-n*.26)return null;if(s>.7&&c%3==1&&n<.7)return null;
