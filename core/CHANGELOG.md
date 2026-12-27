@@ -1,5 +1,8 @@
 # Unreleased
 
+- In 0.42.0, mods can play scenes (`api.scene`) and check which blocks players placed
+  (`api.placed`) without Slop Bosses. Both read the saves made by Slop Bosses.
+
 - New in 0.39.0, a held model can tell Slop Combat where its grip and the back of its blade are
   through `BladeModel` in `api.combat`.
 

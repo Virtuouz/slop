@@ -39,6 +39,7 @@
       "io.github.virtuouz.slop.bosses.test.RingGameTest",
       "io.github.virtuouz.slop.bosses.test.NunGameTest",
       "io.github.virtuouz.slop.bosses.test.SceneGameTest",
+      "io.github.virtuouz.slop.bosses.test.OldSceneGameTest",
       "io.github.virtuouz.slop.bosses.test.BeamGameTest",
       "io.github.virtuouz.slop.bosses.test.DoomGameTest",
       "io.github.virtuouz.slop.bosses.test.LightningGameTest",

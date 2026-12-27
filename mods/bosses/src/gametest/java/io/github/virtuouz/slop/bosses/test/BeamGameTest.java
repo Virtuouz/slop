@@ -10,7 +10,7 @@ import io.github.virtuouz.slop.bosses.beam.BeamPath;
 import io.github.virtuouz.slop.bosses.beam.BeamShape;
 import io.github.virtuouz.slop.bosses.beam.BeamSource;
 import io.github.virtuouz.slop.bosses.beam.GreatBeams;
-import io.github.virtuouz.slop.bosses.scene.Scenes;
+import io.github.virtuouz.slop.core.api.scene.Scenes;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
