@@ -5,7 +5,9 @@
     "slop_weapons:flash",
     {
       "type": "slop_weapons:if_boss",
-      "then": [{ "type": "slop_weapons:stagger", "points": 15 }],
+      "then": [
+        { "type": "slop_weapons:in_full", "action": { "type": "slop_weapons:stagger", "points": 15 } }
+      ],
       "otherwise": [{ "type": "slop_weapons:throw", "blocks": 5 }]
     }
   ]

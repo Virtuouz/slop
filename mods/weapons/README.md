@@ -505,7 +505,8 @@ on the weapon. For example, give yourself Echo with
 Pack files in `data/<pack>/slop_weapons/spell/<name>.json` use the [effect](#own-effects) format
 with a trigger and actions. Leave out price and share. Use a distinct ID from other effects and
 name it with `effect.<pack>.<name>`. See the [three files](src/main/resources/data/slop_weapons/slop_weapons/spell)
-for the `after_pause` condition and the `echo`, `flash`, `throw` and `late_fire` actions.
+for the `after_pause` condition and the `echo`, `flash`, `throw`, `in_full` and `late_fire` actions.
+`in_full` holds another `action` and counts even a small blow as a whole swing.
 Times, including `cooldown`, are in seconds. For Late Fire, `cap` counts heavy blows and
 `splash` is the fraction of the burst that nearby enemies take.
 

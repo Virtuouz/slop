@@ -1,7 +1,9 @@
 package io.github.virtuouz.slop.weapons.impl;
 
 import io.github.virtuouz.slop.core.api.combat.CombatSignals;
+import io.github.virtuouz.slop.core.api.combat.Downed;
 import io.github.virtuouz.slop.core.api.combat.DualWield;
+import io.github.virtuouz.slop.core.api.combat.HitShare;
 import io.github.virtuouz.slop.core.api.gear.effect.Effects;
 import io.github.virtuouz.slop.core.api.gear.effect.Foes;
 import io.github.virtuouz.slop.weapons.impl.SpellActions.AfterPause;
@@ -19,6 +21,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.Vec3;
 
 /** What outlasts the hit. Changing hands can't take back a spell or shorten a pause. */
@@ -42,7 +45,7 @@ final class SpellTicks {
                                 && damage > 0
                                 && rune.hit.left() > 0) {
                             rune.fed += damage;
-                            rune.hits++;
+                            rune.hits += HitShare.of(attacker);
                         }
                     }
                 });
@@ -110,6 +113,7 @@ final class SpellTicks {
 
         boolean gone() {
             return !owner.isAlive()
+                    || owner.gameMode.getGameModeForPlayer() == GameType.SPECTATOR
                     || !target.isAlive()
                     || owner.level() != level
                     || target.level() != level
@@ -135,7 +139,8 @@ final class SpellTicks {
         private final float heavy;
         private final LateFire fire;
         private double fed;
-        private int hits;
+        // In whole swings, so that many small blows don't light it sooner.
+        private double hits;
 
         private Rune(Hit hit, float heavy, LateFire fire) {
             this.hit = hit;
@@ -149,7 +154,7 @@ final class SpellTicks {
             }
             if (hit.left() > 0) {
                 if (hit.left() % 2 == 0) {
-                    SpellShapes.rune(hit.owner, hit.target, hits);
+                    SpellShapes.rune(hit.owner, hit.target, (int) Math.ceil(hits - 1e-6));
                 }
                 return false;
             }
@@ -187,7 +192,7 @@ final class SpellTicks {
         RUNES.removeIf(Rune::finished);
         if (server.getTickCount() % 2 == 0) {
             for (ServerPlayer player : server.getPlayerList().getPlayers()) {
-                if (player.isAlive() && !player.isSpectator()) {
+                if (player.isAlive() && !player.isSpectator() && !Downed.is(player)) {
                     charge(player, player.getMainHandItem(), false);
                     if (DualWield.paired(player)) {
                         charge(player, player.getOffhandItem(), true);

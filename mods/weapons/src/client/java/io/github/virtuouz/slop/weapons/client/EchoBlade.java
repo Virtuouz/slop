@@ -97,6 +97,7 @@ final class EchoBlade {
             int[] vertices = quad.getVertices();
             // Each diagonal band breaks away as a whole, including the sides of its pixels.
             int band = (int) ((coord(vertices, 0) + coord(vertices, 1)) * (3 + mesh.detail));
+            band = Math.clamp(band, 0, pieces.length - 1);
             Vec3 origin = pieces[band];
             for (int i = 0; i < 4; i++) {
                 int offset = i * vertices.length / 4;
