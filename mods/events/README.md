@@ -1,17 +1,17 @@
 # Slop Events
 
 World events and small encounters for Minecraft 1.21.1 with Fabric API. The server needs
-Slop Events, which includes Slop Core 0.46.0. Players with the core see scene titles and hear
+Slop Events, which includes Slop Core 0.47.0. Players with the core see scene titles and hear
 scene sounds. Everyone nearby gets the event name, phase and ticks remaining in chat.
 
-Both bundled examples, a spider wave and a siege, are **disabled**. Automatic starts are off too.
+The spider wave, siege and Blood Moon are **disabled**. Automatic starts are off too.
 An operator or a signal can start an event around a living player. Different events can run
 at once. Each ID runs once at a time across the world.
 
 ## Try it
 
 1. Start the server. In `config/slop_events.json`, remove `slop_events:example`
-   from `disabled`. Leave `slop_events:swarm` in the list. Run `/slop reload`.
+   from `disabled`. Leave the other entries in the list. Run `/slop reload`.
 2. As an operator, stand on clear ground in the Overworld. A plain works too.
    Run `/slop_events why slop_events:example`, then `/slop_events start slop_events:example`.
 3. After a warning, up to two spiders appear. Stay nearby for at least five seconds in total
@@ -29,9 +29,37 @@ the center. From the console use `execute as <player> run slop_events start <id>
 | `skip <id>` | Goes to the next phase, or finishes the last one under the event’s success rule |
 | `stop <id>` | Cancels without rewards |
 
+## A full moon under review
+
+In a test world, keep the other examples off. Remove only `slop_events:blood_moon`
+from `disabled` and run `/slop reload`. Upgrading an old file adds the night to that
+list once. Leave `config_version` at 1. Breaches can change blocks.
+
+1. Stand at a surface house in the Overworld. Use `/time set 11000` for a full moon.
+   Run `/slop_events why slop_events:blood_moon`. With Mob Affixes, defeat a Netherite
+   miniboss first. To simulate that in a test world, use
+   `/slop facts set slop_events:netherite_defeated`. Without that mod the gate opens
+   by itself. Replace the [fact](src/main/resources/data/slop_events/slop_fact/netherite_defeated.json)
+   or [gate](src/main/resources/data/slop_events/slop_gate/blood_moon.json) to change the requirement.
+2. Run `/slop_events start slop_events:blood_moon`. With automatic starts enabled, the
+   director can draw it as a big event between ticks 10500 and 11999 on a full moon.
+   Look east as the warning arrives. The sky is local to the house. Beds across the
+   Overworld can set spawn but won't skip the night.
+3. At 13000 the first swarm comes. Small creatures, then two waves of axe wielders.
+   A leader heads the last. Clear the last attacker before sunrise to record a win.
+   Otherwise the survivors withdraw at dawn. The creatures and counts stand in for
+   later balancing. There is no bag for this event yet.
+
+To compare skies, override the [event file](src/main/resources/data/slop_events/slop_event/blood_moon.json)
+in a pack and set `sky` to `slop_events:wound` (the preview), `slop_events:sleeper` or
+`slop_events:ring`. Run `/reload` between trials. Install Slop Events on the client to
+see them. Hide Lightning Flashes steadies the ring. With an Iris shader pack the
+scene leaves the sky to the pack. Run `java mods/events/art/Moons.java` from the
+repository root to regenerate the textures.
+
 ## Automatic starts
 
-The director and both examples are **off** in a new installation. In
+The director and all bundled events are **off** in a new installation. In
 `config/slop_events.json` set `director.enabled` to `true` to start scheduling or `false`
 to pause it. Run `/slop reload` to apply either change in game. Running events continue.
 Remove the example from `disabled` separately if you want it in the draw.
@@ -42,7 +70,8 @@ survive a reload, so a change in pace affects the next gap drawn.
 
 ```json
 {
-  "disabled": ["slop_events:swarm"],
+  "config_version": 1,
+  "disabled": ["slop_events:swarm", "slop_events:blood_moon"],
   "director": {
     "enabled": true,
     "protection_seconds": 5,
@@ -171,7 +200,7 @@ its [gate](src/main/resources/data/slop_events/slop_gate/example.json),
 - `grace_seconds` (0 to 3600, default 10) is the time to return when nobody is nearby.
   The event clock pauses, its creatures stay and no new wave spawns. Crossing the boundary
   gives one chat warning. Coming back or respawning nearby resumes the phase. If time runs
-  out, or everyone logs out, the event ends without a reward.
+  out, or everyone logs out while the server stays up, the event ends without a reward.
 - `conditions` is optional. Every supplied condition must hold at the start.
 
 | Condition | Meaning |
@@ -191,7 +220,16 @@ its [gate](src/main/resources/data/slop_events/slop_gate/example.json),
 Give each phase a `name` and a positive `ticks` duration. Twenty ticks make a second at
 normal speed. Everything else is optional.
 
-- `scene` uses the sound and title steps of a [core scene](../../core/README.md#scenes).
+- At the top level, `sky` names a look registered with the core. It follows the
+  phase number, starting at zero. Only living non-spectators in range see it.
+  A client missing the look keeps its usual sky.
+- Top-level `prevent_sleep` (default false) wakes sleepers throughout that dimension
+  before the bed check, including during the grace period. Respawn points stay.
+- `until_time` advances a phase when the current time of day is at least this value
+  (0 to 23999). The phase still ends at its tick limit if daylight is frozen.
+- `end.sunrise` (default false) ends the run on a change of day or a clock set
+  before its start, even while paused. Sunrise sends no success signal or reward.
+- `scene` uses the sound, title and sky steps of a [core scene](../../core/README.md#scenes).
   Event radius and clock apply. World-changing steps are refused. `title` is a shortcut
   for a core title step at the start.
 - `actions` is a list of objects with an `id` and the options that action accepts.
@@ -240,6 +278,10 @@ entry or use the action in any phase.
 - The other values above are defaults. Start with `count` (1–128) and add `per_player`
   (0–128) per additional living non-spectator in range when the action opens.
   Apply the run's pressure and round, then respect the event's remaining `max_mobs`.
+- Optional `leader` requests a provider by ID for the first member. For example,
+  `slop_mob_affixes:netherite` asks Mob Affixes for a Netherite miniboss. If absent
+  or declined, that member gets double health and a diamond helmet. It takes one
+  normal slot. A survivor keeps the request and remaining health across a restart.
 - `blocks` (0–8) is the entire action's budget. Zero leaves blocks alone.
   Only one attacker per event can break at a time. Each block takes `break_ticks`
   (60–1200) with swings, sounds and cracks. Both halves of a door count as one.

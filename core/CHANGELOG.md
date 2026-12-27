@@ -1,5 +1,8 @@
 # Unreleased
 
+- In 0.47.0, scenes can show a temporary sky by ID. Share cloud fading, fog and outdoor
+  light on the scene clock. Let mods offer swarm leaders through `EventActions`.
+
 - In 0.46.0, mods can offer phase actions and safe creatures through `EventActions`, check
   for a loaded gate with `Gates.exists` and play temporary scenes with `Scenes.present`.
 

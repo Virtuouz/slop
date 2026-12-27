@@ -1,5 +1,8 @@
 # Unreleased
 
+- Offer a summoned Netherite leader to events through Slop Core 0.47.0.
+  Skip random rolls on event creatures so recalls cannot change their powers.
+
 - The custom models of Netherite and Nether Star bosses flash red about half as strongly on a hit.
 - Slop Biomes can raise or lower the share of elites at a spawn site, also for individual
   families. Without it the chances stay as before. Needs Slop Core 0.37.0.

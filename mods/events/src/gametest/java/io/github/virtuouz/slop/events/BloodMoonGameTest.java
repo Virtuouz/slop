@@ -3,6 +3,7 @@ package io.github.virtuouz.slop.events;
 import static io.github.virtuouz.slop.events.EventsGameTest.*;
 
 import io.github.virtuouz.slop.core.api.config.ConfigFile;
+import io.github.virtuouz.slop.core.api.event.EventActions;
 import io.github.virtuouz.slop.core.api.memory.Facts;
 import io.github.virtuouz.slop.core.api.memory.Signal;
 import io.github.virtuouz.slop.core.api.memory.Signals;
@@ -93,6 +94,9 @@ public final class BloodMoonGameTest implements FabricGameTest {
             level.setDayTime(11000);
             h.assertTrue(book.start(MOON, player), "Missing provider blocked the gate");
             book.tick();
+            h.assertTrue(
+                    book.running.get(MOON).status().contains("2000 ticks left"),
+                    "Wrong dusk countdown");
             level.setBlockAndUpdate(house.pos, Blocks.RED_BED.defaultBlockState());
             player.startSleeping(house.pos);
             book.wakeSleepers();
@@ -122,6 +126,7 @@ public final class BloodMoonGameTest implements FabricGameTest {
                                         step.step() instanceof SkyStep sky
                                                 && sky.stage() == run.phase),
                         "Missing sky");
+                h.assertTrue(attackers.stream().allMatch(EventActions::owned), "Missing owner");
                 if (wave == 2) {
                     attackers.getFirst().setHealth(5);
                     book = restart(h, book, true);
@@ -165,6 +170,10 @@ public final class BloodMoonGameTest implements FabricGameTest {
             for (int i = 0; i < 80; i++) book.tick();
             var again = book.running.get(MOON).run;
             h.assertTrue(!mobs(level, again).isEmpty(), "No attackers before dawn");
+            level.setDayTime(23000);
+            h.assertTrue(
+                    book.running.get(MOON).status().contains("1000 ticks left"),
+                    "Missed sunrise limit");
             level.setDayTime(24000);
             book.tick();
             h.assertTrue(

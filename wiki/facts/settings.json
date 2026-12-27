@@ -414,6 +414,7 @@
     "risen_health_percent": 30.0
   },
   "slop_events": {
+    "config_version": 1,
     "director": {
       "boss_radius": 128,
       "ceiling_percent": 50,
@@ -434,7 +435,8 @@
     },
     "disabled": [
       "slop_events:example",
-      "slop_events:swarm"
+      "slop_events:swarm",
+      "slop_events:blood_moon"
     ],
     "max_mobs": 16,
     "participation_ticks": 100

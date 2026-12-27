@@ -6,6 +6,8 @@ A scene is a list of steps on a timeline, for the entrance of a boss or another 
 
 [Slop Core](/mods/core/) runs scenes. It can place an entity, play a sound, show a title or wait for a condition. These steps keep their `slop_bosses:` names even without Slop Bosses. Existing packs and saved scenes keep working.
 
+For a temporary background use a `slop_core:sky` step. Give it a `sky` ID and a duration in `ticks`. The optional `stage` starts at zero. Set `sunrise` to `true` for a look that fades at dawn. The client needs the mod that draws that look. A sky break appears in front of it.
+
 [Slop Bosses](/mods/bosses/) adds the scene commands, camera shake, beams, sky breaks and boss animations. This example uses it.
 
 {{scene mods/bosses/src/gametest/resources/data/slop_bosses_test/slop_scene/trial.json}}

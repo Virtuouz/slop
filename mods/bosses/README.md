@@ -37,6 +37,8 @@ The boss `placeholder` is a plain figure for trying these out. `morwenna_beast` 
 [Slop Core](../../core/README.md#scenes) runs them. Slop Bosses supplies the command and
 steps such as sky breaks, beams and boss animations. Existing files and saved scenes keep their IDs.
 `/slop_bosses sky` breaks [the sky](SKY.md) like glass.
+Slop Core 0.47.0 shares the cloud fade with scene backgrounds. Cracks and pieces
+draw in front of a background, and each scene can end independently.
 
 `/slop_bosses beam` fires [great beams](BEAMS.md).
 

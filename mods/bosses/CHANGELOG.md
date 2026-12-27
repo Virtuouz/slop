@@ -1,5 +1,7 @@
 # Unreleased
 
+- Draw sky breaks over scene backgrounds and share cloud fading with Slop Core 0.47.0.
+
 - Scenes and the record of blocks players placed now use Slop Core 0.42.0. Commands, packs and
   old saves keep working. Arena resets also count placements recorded by the core before
   Slop Bosses was installed.

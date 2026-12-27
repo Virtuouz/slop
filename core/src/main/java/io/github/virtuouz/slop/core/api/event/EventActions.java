@@ -14,6 +14,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
+import org.jetbrains.annotations.Nullable;
 
 /** Mods offer actions at startup. Only the event engine needs to know who uses them. */
 public final class EventActions {
@@ -22,9 +23,19 @@ public final class EventActions {
 
     private static final Map<ResourceLocation, EntityType<? extends Mob>> MOBS = new HashMap<>();
 
+    private static final Map<ResourceLocation, Predicate<Mob>> LEADERS = new HashMap<>();
+
     private EventActions() {}
 
-    private static final Map<ResourceLocation, Predicate<Mob>> LEADERS = new HashMap<>();
+    /** The engine sets this before spawn. A recalled mob still belongs to the same run. */
+    public interface Member {
+        @Nullable
+        UUID slopEvents$owner();
+    }
+
+    public static boolean owned(Mob mob) {
+        return mob instanceof Member member && member.slopEvents$owner() != null;
+    }
 
     /**
      * Promote one event mob before placement. Decline without changing it for the vanilla fallback.

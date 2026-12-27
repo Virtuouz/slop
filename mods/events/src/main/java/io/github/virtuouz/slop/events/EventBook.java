@@ -200,7 +200,9 @@ final class EventBook extends SavedData {
     }
 
     void tick() {
-        if (stopping || !server.tickRateManager().runsNormally()) return;
+        // The host's disconnect can halt the integrated server during its last tick.
+        // Keep the run for the shutdown save instead of cancelling on an empty player list.
+        if (stopping || !server.isRunning() || !server.tickRateManager().runsNormally()) return;
         director.tick();
         if (running.isEmpty()) return;
         COST.enter();

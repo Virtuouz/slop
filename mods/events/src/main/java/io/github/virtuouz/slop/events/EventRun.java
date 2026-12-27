@@ -140,11 +140,15 @@ final class EventRun {
 
     String status() {
         var current = event.phases().get(phase);
+        int left = Math.min(event.limit() - elapsed, current.ticks() - ticks);
+        int day = Math.floorMod(level.getDayTime(), 24000);
+        if (current.untilTime() >= 0) left = Math.min(left, Math.max(0, current.untilTime() - day));
+        if (event.sunrise()) left = Math.min(left, 24000 - day);
         return event.id()
                 + " / "
                 + current.name()
                 + " ("
-                + Math.min(event.limit() - elapsed, current.ticks() - ticks)
+                + left
                 + " ticks left)"
                 + (absent > 0
                         ? " paused, "

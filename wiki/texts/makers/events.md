@@ -15,6 +15,9 @@ Copy that file to `data/watch/slop_event/path.json` in your pack. Remove `trigge
 - `trigger` listens for a [signal](/makers/facts/). The first eligible player it names becomes the center. If it names nobody, any eligible player can start it.
 - `conditions` can check [facts and a gate](/makers/facts/), `dimension`, `biome`, `min_y`, `max_y`, the `floor` below the player (`placed` or `natural`), nearby `players`, time of day (`from` and `to`), `moon` and `weather`.
 - `radius` is the distance in blocks from the starting place. Set `grace_seconds` to give players time to return or respawn. The default is 10 seconds. While nobody is in range, the event clock stands still.
+- `sky` names a client look by ID for the whole event. Its stage follows the phase number starting at zero. Players without the look still get chat.
+- Set `prevent_sleep` to `true` to keep beds from skipping time throughout the event dimension. Players can still set their spawn.
+- Use `until_time` on a phase to advance at or after a time of day from 0 to 23999. Its tick limit still applies. Use `"end": {"sunrise": true}` to finish at the next day boundary even during a pause.
 - Each phase needs a `name` and `ticks`. Add a `title`, a [scene](/makers/scenes/) of titles and sounds, or `actions` by ID. A missing action leaves just that event off.
 - A wave tries to place its creatures on clear ground behind cover. Use `minecraft:spider`, `minecraft:cave_spider` or `minecraft:endermite`. After 20 attempts a creature can also appear at least 24 blocks from everyone, or at least 12 blocks away and behind everyone. A small circle can use the farthest edge. A partial wave continues. If none can appear, the event ends without rewards. Check `/slop_events why` for the reason. The limit includes those waiting for a place.
 - `until` advances early when a fact condition holds, or with `clear` when no creatures remain. The last phase or the total limit in `end.ticks` finishes the event.
@@ -27,6 +30,7 @@ Remove `slop_events:swarm` from `disabled`, run `/slop reload` and try `/slop_ev
 {{example mods/events/src/main/resources/data/slop_events/slop_event/swarm.json}}
 
 - Copy the action into any phase. Use `minecraft:vindicator` or `minecraft:endermite`. Each additional nearby player adds `per_player` to `count` before director pressure and the mob cap.
+- `leader` names an optional provider for the first attacker, such as `slop_mob_affixes:netherite`. If unavailable, that attacker gets double health and a diamond helmet. It counts toward the cap.
 - `blocks` limits the whole swarm. Set it to zero for no damage. One attacker at a time spends `break_ticks` on each breach. Both door halves cost one block. Restarts keep the remaining budget.
 - Replace the block tag in `data/slop_events/tags/block/swarm_breakable.json` to narrow the list or add simple weak blocks. The tag cannot override storage and fluid checks or `mobGriefing`.
 - The swarm surveys nearby players’ homes and hunts the nearest defender it can reach by a shared route. Leave room for dry ground outside the walls. A path can lead up or down as much as 12 blocks. A swarm that cannot appear cancels the event without a reward.
