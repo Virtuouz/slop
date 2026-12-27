@@ -91,6 +91,7 @@ def script(jobs, takes, rate):
     if packs:
         step("packs " + ",".join("file/" + Path(p).name for p in packs))
     for line in ("gamerule sendCommandFeedback false", "gamerule doMobLoot false", "gamerule doDaylightCycle false", "gamerule doWeatherCycle false",
+                 "gamerule announceAdvancements false",
                  "time set 5000", "weather clear", "steady", 'config slop_mob_affixes {"enabled":false}', f"gui 1 {WIDE} {HIGH}", "gamemode survival @a", "effect give @a resistance infinite 9 true",
                  f"tp @a 0.0 {GROUND} 0.0 0 0"):
         step(line, 1)
