@@ -23,6 +23,7 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
+import net.minecraft.world.level.levelgen.GenerationStep;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
@@ -58,6 +59,7 @@ public final class LargePlaceGameTest implements FabricGameTest {
         }
         SavedPlace place = ((PlanPiece) start.getPieces().get(0)).saved();
         BoundingBox box = start.getBoundingBox();
+        alone(helper, level, start, place);
         List<ChunkPos> chunks =
                 new ArrayList<>(
                         ChunkPos.rangeClosed(
@@ -91,6 +93,36 @@ public final class LargePlaceGameTest implements FabricGameTest {
                     }
                     next(helper, level, spot + 1, built + 1);
                 });
+    }
+
+    /** No structure whose blocks are placed near it may touch it. */
+    private static void alone(
+            GameTestHelper helper,
+            ServerLevel level,
+            StructureStart castle,
+            SavedPlace place) {
+        BoundingBox box = box(place.origin(), place.plan().grounds().orElseThrow().area());
+        int around = 8 + 8;
+        for (int x = castle.getChunkPos().x - around; x <= castle.getChunkPos().x + around; x++) {
+            for (int z = castle.getChunkPos().z - around;
+                    z <= castle.getChunkPos().z + around;
+                    z++) {
+                level.getChunk(x, z, ChunkStatus.STRUCTURE_STARTS)
+                        .getAllStarts()
+                        .forEach((structure, other) -> {
+                            // Fossils are single bones in the rock.
+                            boolean counts =
+                                    other != castle
+                                            && other.isValid()
+                                            && structure.step()
+                                                    != GenerationStep.Decoration
+                                                            .UNDERGROUND_DECORATION;
+                            helper.assertFalse(
+                                    counts && other.getBoundingBox().intersects(box),
+                                    other.getBoundingBox() + " stands in the castle " + box);
+                        });
+            }
+        }
     }
 
     private static long millis(long before) {

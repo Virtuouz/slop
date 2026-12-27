@@ -27,7 +27,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 /** Places made of parts: the plain test castle, and a village on a slope. */
-class PartsTest {
+public class PartsTest {
     private static Catalog catalog;
 
     static Path pack() {
@@ -39,14 +39,14 @@ class PartsTest {
     }
 
     @BeforeAll
-    static void load() {
+    public static void load() {
         SharedConstants.tryDetectVersion();
         Bootstrap.bootStrap();
         catalog = PictureTool.read(pack(), FurnishTest.shippedPieces());
         assertEquals(List.of(), catalog.problems());
     }
 
-    private static Recipe recipe(String name) {
+    public static Recipe recipe(String name) {
         return catalog.recipe("test_castle:" + name).orElseThrow();
     }
 

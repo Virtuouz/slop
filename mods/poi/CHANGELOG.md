@@ -1,5 +1,14 @@
 # Unreleased
 
+- Large places made of parts, up to 160 blocks wide: a `parts` file puts several buildings around a
+  yard, with a wall one can walk on, towers, gate, wings beside and floors above and below each
+  other, joined into one place. A castle, a village behind a palisade, a monastery.
+- Room is made for such places in the land: of 9 positions the one with the fewest blocks to move is
+  taken, hills are cut and hollows filled with uneven edges, caves are opened in the Nether and below
+  ground, water and lava are closed off. They keep clear of other structures.
+- Rooms can be higher than a storey. New conditions `top_floor` and `lowest_floor`.
+- A plan names posts on wall walks, tower tops, at the gate and in the yard, for guards.
+- Places without parts stay as they were for every seed.
 - With Slop Core 0.43.0 or newer, biomes can thin out places, limit their kinds, favor styles
   and supply the ground by the walls. Without preferences the same seeds give the same places.
 - The base of the POI engine: data pack files for places, purposes, rooms, styles and histories,
