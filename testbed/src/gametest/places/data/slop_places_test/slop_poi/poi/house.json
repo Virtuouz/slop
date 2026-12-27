@@ -1,0 +1,16 @@
+{
+  "purpose": "slop_places_test:house",
+  "styles": [{ "id": "slop_places_test:timber" }, { "id": "slop_places_test:gloom" }],
+  "histories": [{ "id": "slop_places_test:whole" }],
+  "site": {
+    "kind": "slop_poi:surface",
+    "biomes": ["slop_places_test:rust", "#slop_places_test:cold"]
+  },
+  "size": {
+    "width": { "min": 21, "max": 21 },
+    "length": { "min": 21, "max": 21 },
+    "height": { "min": 10, "max": 24 }
+  },
+  "floors": {},
+  "max_mobs": 0
+}

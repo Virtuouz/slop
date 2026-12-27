@@ -55,6 +55,15 @@ final class Ground {
                     if (!job.pen().reaches(x, z) || ground > 12) {
                         continue;
                     }
+                    // Cap a cut bank or flat ground. Leave drops and the corners beyond it alone.
+                    int out = Math.max(outX, outZ);
+                    if (job.setting().edge().isPresent()
+                            && out > 0
+                            && out <= MARGIN
+                            && ground >= 1
+                            && !job.taken(x, 0, z, null)) {
+                        job.pen().set(x, 0, z, job.setting().edge().get());
+                    }
                     int high = Math.max(Math.min(Job.top(box), 14), ground + 3);
                     for (int y = 1; y <= high; y++) {
                         if (!job.taken(x, y, z, null)) {

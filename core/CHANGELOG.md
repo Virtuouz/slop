@@ -1,5 +1,8 @@
 # Unreleased
 
+- New in 0.43.0, `api.biome.BiomePlaces` shares place chances, weights and the top block of a
+  biome with the workers that plan and locate structures.
+
 - New in 0.39.0, a held model can tell Slop Combat where its grip and the back of its blade are
   through `BladeModel` in `api.combat`.
 

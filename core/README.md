@@ -19,6 +19,19 @@ entity id. The default when no mod answers, or the provider fails, is neutral.
 - `BiomeLife.prefers(level, pos, bossId)` says whether to favor a possible arrival site. A false
   answer still leaves the site available.
 
+## Places in a biome
+
+Since 0.43.0 a biome mod can register a provider at startup with `BiomePlaces.provide`
+in `api.biome`. Structure and locate workers call `BiomePlaces.rules(biome, floorY)`
+with the generator's biome and a block height. Read only immutable data attached to the
+biome. Loading chunks here can stall generation.
+
+`Rules` supplies a chance from 0 to 1, two maps keyed by full ids with weights from 0 to
+100, and an optional stable top block. A nonempty `kinds` map lists eligible places.
+`styles` multiplies their own style weights. A missing or failing provider returns
+`Rules.NONE`, with chance 1, empty maps and no block.
+[Slop POI](../mods/poi/README.md#biome-preferences) uses the same answers for planning and searches.
+
 ## Boss slots
 
 A generated place (Slop POI) can keep room for a boss and name it by ID. The mod with that boss

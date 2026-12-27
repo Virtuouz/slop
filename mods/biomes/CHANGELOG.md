@@ -1,5 +1,7 @@
 # Unreleased
 
+- The optional `places` part sets the chance, kinds and preferred styles of generated places.
+  Slop POI can use the biome's ground at their edges through Slop Core 0.43.0 or newer.
 - Players can install the mod for thicker or low fog, a darker sky and a slow pulse of daylight
   in biomes with `mood.client`. The effects fade across borders and stop with an active Iris shader
   pack or when disabled in `slop_biomes_client.json`. "Hide Lightning Flashes" stops the pulse.

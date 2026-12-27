@@ -411,6 +411,38 @@ In the package `world`, two parts are meant to be replaced, both named in `PoiWo
 with `PoiWorld.use`, and the `Builder` that turns a plan into blocks. A builder only writes to a
 `Canvas`, which can't be read, so the order of chunks can't matter.
 
+### Biome preferences
+
+[Slop Biomes](../biomes/README.md#places) can supply a `places` part through Slop Core
+0.43.0 or newer. Both mods run alone. Without the core, a provider or preferences,
+POI uses the original draws and leaves the strip by the walls alone.
+
+- Before the site search the biome at the middle of the start chunk at sea level
+  gives the list of allowed `poi` ids and their weights. A weight of 3 with rarity 2
+  counts as 1.5. This draw is among places of the same kind of site.
+- The biome at the middle of the actual floor must also allow the place. This matters
+  at borders and underground. The structure's biome tag and `site.biomes` still apply.
+  One roll from the world seed and start chunk decides the biome's `chance`. A retry
+  in the same chunk gets the same roll. The spacing grid doesn't move.
+- The floor biome adjusts the recipe's style weights. The planner keeps the same history
+  draw. The saved plan also keeps the biome's top block for flat or cut ground up to
+  two blocks outside the walls. Paths and supports go over it. Falling blocks use
+  a stable substitute where available. With no suitable block, the ground stays as it is.
+- Searches use the same generator. To see biome choices use `/place structure slop_poi:surface`
+  where it qualifies. The review commands below use the recipe's own choices.
+
+To compare the same house in two flat test dimensions, run from the repository root
+with a screen or Xvfb.
+
+```sh
+./gradlew :testbed:runBossShots -Pshots="@$PWD/testbed/film/places.shots"
+```
+
+Look in `testbed/run/shots/screenshots` for `places_rust.png`, `places_frost.png`
+and their `_edge` and `_path` views. Both use seed 1 and chunk (0, 0). Rust
+qualifies by id and Frost by tag. The [proposal for shaping land](../../docs/places-and-land.md)
+covers a later step.
+
 ## Review commands
 
 For operators. A place is planned on a flat site at the height of your feet, ahead of you, whatever

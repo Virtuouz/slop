@@ -6,6 +6,7 @@ import io.github.virtuouz.slop.biomes.data.Problem;
 import io.github.virtuouz.slop.biomes.layer.MapRecord;
 import io.github.virtuouz.slop.biomes.life.CoreLife;
 import io.github.virtuouz.slop.biomes.review.BiomeCommands;
+import io.github.virtuouz.slop.biomes.world.CorePlaces;
 import io.github.virtuouz.slop.biomes.world.OwnBiome;
 import java.util.List;
 import net.fabricmc.api.ModInitializer;
@@ -35,6 +36,7 @@ public final class SlopBiomes implements ModInitializer {
         AtmosphereMessage.register();
         Visits.register();
         CoreLife.register();
+        CorePlaces.register();
         // Before the levels are made. Not on /reload: a map never changes while the world runs.
         ServerLifecycleEvents.SERVER_STARTING.register(server -> {
             loadSettings();

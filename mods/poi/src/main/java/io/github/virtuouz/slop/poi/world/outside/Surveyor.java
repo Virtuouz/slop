@@ -129,7 +129,8 @@ public final class Surveyor {
                 ground,
                 path,
                 lined,
-                up);
+                up,
+                Optional.empty());
     }
 
     private static boolean shaft(Recipe recipe) {
