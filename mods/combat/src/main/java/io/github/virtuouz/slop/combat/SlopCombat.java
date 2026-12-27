@@ -15,6 +15,7 @@ import io.github.virtuouz.slop.combat.impl.dual.Dual;
 import io.github.virtuouz.slop.combat.impl.move.MoveData;
 import io.github.virtuouz.slop.combat.impl.move.creature.CreatureMoves;
 import io.github.virtuouz.slop.combat.impl.move.engine.Engine;
+import io.github.virtuouz.slop.combat.impl.move.engine.PlayerMoves;
 import io.github.virtuouz.slop.combat.impl.move.net.MoveMessages;
 import io.github.virtuouz.slop.combat.impl.net.Messages;
 import io.github.virtuouz.slop.core.api.combat.DualWield;
@@ -48,6 +49,8 @@ public final class SlopCombat implements ModInitializer {
         StaggerBars.register();
         MoveData.register();
         MoveMessages.register();
+        // Before the engine, so that a press that waited still counts in the tick that ends a node.
+        PlayerMoves.register();
         Engine.register();
         CreatureMoves.register();
     }

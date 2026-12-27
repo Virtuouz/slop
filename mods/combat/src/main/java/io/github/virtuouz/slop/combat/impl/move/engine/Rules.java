@@ -22,8 +22,12 @@ public final class Rules {
 
     private Rules() {}
 
-    /** From when on a press counts. An earlier one does nothing. */
+    /** From when on a press counts. An earlier one does nothing, and in a leap none counts. */
     public static double open(Run run) {
+        if (run.part().flight().isPresent()) {
+            // It would be kept until after the landing, and lead nowhere from there.
+            return Double.POSITIVE_INFINITY;
+        }
         double struck =
                 run.part().blows().stream()
                         .mapToDouble(blow -> run.time(blow.at().end()))
