@@ -20,8 +20,8 @@ import org.slf4j.LoggerFactory;
  * <p>{@code view own} looks through the player's eyes and {@code view <x> <y> <z> <x> <y> <z>} from
  * the first place to the second. {@code follow <x> <y> <z> <x> <y> <z>} does so too, but counts
  * from the player's feet and goes along with them, and {@code track} from the feet of the mob that
- * {@link Walk} moves. {@code film <name> <ticks>} films into {@code
- * film/<name>} and leaves a {@link Trace} there.
+ * {@link Walk} moves. {@code film <name> <ticks>} films into {@code film/<name>} and leaves a
+ * {@link Trace} there.
  */
 public final class Film {
     /** Where the camera is and what it looks at. */

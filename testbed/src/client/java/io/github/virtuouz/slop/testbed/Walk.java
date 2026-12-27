@@ -31,29 +31,32 @@ final class Walk {
     static boolean run(MinecraftServer server, String line) {
         String[] parts = line.split(" ");
         switch (parts[0]) {
-            case "walk" -> server.execute(() -> {
-                goal =
-                        new Vec3(
-                                Double.parseDouble(parts[1]),
-                                Double.parseDouble(parts[2]),
-                                Double.parseDouble(parts[3]));
-                speed = Double.parseDouble(parts[4]);
-                age = 0;
-            });
-            case "hunt" -> server.execute(() -> {
-                goal = null;
-                if (tagged(server, "walker") instanceof Mob mob
-                        && tagged(server, "target") instanceof LivingEntity target) {
-                    mob.setTarget(target);
-                }
-            });
-            case "halt" -> server.execute(() -> {
-                goal = null;
-                if (tagged(server, "walker") instanceof Mob mob) {
-                    mob.setTarget(null);
-                    mob.getNavigation().stop();
-                }
-            });
+            case "walk" ->
+                    server.execute(() -> {
+                        goal =
+                                new Vec3(
+                                        Double.parseDouble(parts[1]),
+                                        Double.parseDouble(parts[2]),
+                                        Double.parseDouble(parts[3]));
+                        speed = Double.parseDouble(parts[4]);
+                        age = 0;
+                    });
+            case "hunt" ->
+                    server.execute(() -> {
+                        goal = null;
+                        if (tagged(server, "walker") instanceof Mob mob
+                                && tagged(server, "target") instanceof LivingEntity target) {
+                            mob.setTarget(target);
+                        }
+                    });
+            case "halt" ->
+                    server.execute(() -> {
+                        goal = null;
+                        if (tagged(server, "walker") instanceof Mob mob) {
+                            mob.setTarget(null);
+                            mob.getNavigation().stop();
+                        }
+                    });
             default -> {
                 return false;
             }
