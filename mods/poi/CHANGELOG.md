@@ -10,6 +10,8 @@
 - A plan names posts on wall walks, tower tops, at the gate and in the yard, for guards.
 - Everybody inside a large place counts together with Slop Fortune, in the yard and on the walls too.
 - Places without parts stay as they were for every seed.
+- With Slop Fortune, everybody inside one of our places counts together, and stores have poorer finds than treasuries
+  and hoards.
 - With Slop Core 0.43.0 or newer, biomes can thin out places, limit their kinds, favor styles
   and supply the ground by the walls. Without preferences the same seeds give the same places.
 - The base of the POI engine: data pack files for places, purposes, rooms, styles and histories,

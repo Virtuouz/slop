@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "slop_fortune",
+  "version": "${version}",
+  "name": "Slop Fortune",
+  "description": "Better gear draws stronger mobs and better finds.",
+  "authors": ["Virtuouz"],
+  "license": "All-Rights-Reserved",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["io.github.virtuouz.slop.fortune.SlopFortune"]
+  },
+  "depends": {
+    "fabricloader": ">=${loader}",
+    "minecraft": "~${minecraft}",
+    "java": ">=${java}",
+    "fabric-api": "*",
+    "slop_core": ">=0.49.0"
+  },
+  "custom": {
+    "slop:side": "server"
+  }
+}
