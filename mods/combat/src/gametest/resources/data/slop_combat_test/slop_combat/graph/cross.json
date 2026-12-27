@@ -1,0 +1,14 @@
+{
+  "ways": [{"to": "cross"}],
+  "edges": {"blade": [[0, 0, 0.15], [0, 0, 1]]},
+  "nodes": {
+    "cross": {
+      "ticks": 20,
+      "clip": "slop_combat_test:cross",
+      "blows": [
+        {"id": "a", "at": [2, 4], "track": "main", "edge": "blade", "radius": 0.05, "damage": 1},
+        {"id": "b", "at": [8, 10], "track": "off", "edge": "blade", "radius": 0.05, "damage": 0.5}
+      ]
+    }
+  }
+}
