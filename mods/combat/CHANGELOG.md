@@ -2,6 +2,8 @@
 
 - The groundwork for new attacks: moves as files, with blade paths that the server follows. No weapon uses
   them yet, and fights are as before. Server and players need the same version. Needs Slop Core 0.47.0.
+- Movesets and pairs can name such moves for a tap and for holding, with the new optional field `moves`.
+  Files without it work as before.
 
 - A drawn pose can drag a blade over the ground. Its back follows the steps behind the player.
   Needs Slop Core 0.39.0.
