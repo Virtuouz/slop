@@ -31,11 +31,11 @@ import software.bernie.geckolib.renderer.layer.GeoRenderLayer;
 /** Draws a boss with one look's model. */
 final class LookRenderer<E extends Entity & Animated>
         extends GeoReplacedEntityRenderer<E, BossAnimatable> {
-    @Nullable private MobRecoil recoil;
     private final Look look;
     private final BossFiles files;
-    private final BossModel bossModel;
-    // Whether what is drawn now is the second pass. All drawing is on one thread.
+    private final BossModel
+            bossModel; // Whether what is drawn now is the second pass. All drawing is on one
+    // thread.
     private boolean overlayPass;
     // For a model with worn parts, which draws its boxes by itself; or null.
     @Nullable private final WornRenderer worn;
@@ -43,6 +43,8 @@ final class LookRenderer<E extends Entity & Animated>
     private boolean orbits;
     // Whether what is drawn now is light that no side of the world dims.
     private boolean evenLight;
+    // How the follower now drawn gives way to a hit, or null.
+    @Nullable private MobRecoil recoil;
 
     static <E extends Entity & Animated> LookRenderer<E> create(
             EntityRendererProvider.Context context,

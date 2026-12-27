@@ -43,7 +43,6 @@ final class BossRenderer extends GeoReplacedEntityRenderer<Mob, BossAnimations> 
     // A little more than the game takes to glide a mob to its new place.
     private static final int GLIDE_TICKS = 4;
 
-    @Nullable private MobRecoil recoil;
     private final LookSpec look;
     // Reused for every face drawn. All drawing is on one thread.
     private final Vector3f normal = new Vector3f();
@@ -55,6 +54,8 @@ final class BossRenderer extends GeoReplacedEntityRenderer<Mob, BossAnimations> 
     private final Map<Mob, Integer> moved = new WeakHashMap<>();
     // While the glow is drawn, the faces that have any of it. Null to draw every face.
     @Nullable private Map<GeoCube, GeoQuad[]> glowing;
+    // How the mob now drawn gives way to a hit, or null.
+    @Nullable private MobRecoil recoil;
 
     BossRenderer(EntityRendererProvider.Context context, LookSpec look) {
         this(context, look, new BossGeoModel(look));
@@ -118,7 +119,6 @@ final class BossRenderer extends GeoReplacedEntityRenderer<Mob, BossAnimations> 
             int light,
             int overlay,
             int color) {
-
         var turn = recoil == null ? null : recoil.turn(bone.getName());
         float x = bone.getRotX(), y = bone.getRotY(), z = bone.getRotZ();
         try {

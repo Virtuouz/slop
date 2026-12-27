@@ -3,9 +3,11 @@ package io.github.virtuouz.slop.combat.impl.pose;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
+import com.google.gson.JsonPrimitive;
 import io.github.virtuouz.slop.combat.SlopCombat;
 import io.github.virtuouz.slop.core.api.gear.GearMod;
 import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Consumer;
@@ -15,6 +17,9 @@ import net.minecraft.resources.ResourceLocation;
 public final class TrailStyles {
     private static final ResourceLocation COMMON = id("common");
     private static final ResourceLocation RARE = id("rare");
+    private static final ResourceLocation METAL = id("textures/trail/metal.png");
+    private static final ResourceLocation BONE = id("textures/trail/bone.png");
+    private static final ResourceLocation ARCANE = id("textures/trail/arcane.png");
     private static final Style PLAIN = new Style(.048, 1.8, .26, Profile.THREAD, Optional.empty());
 
     private final Map<ResourceLocation, Style> styles = new HashMap<>();
@@ -35,8 +40,7 @@ public final class TrailStyles {
         static Profile read(JsonObject json) {
             if (!json.has("profile")) return BAND;
             for (Profile value : values()) {
-                if (new com.google.gson.JsonPrimitive(
-                                value.name().toLowerCase(java.util.Locale.ROOT))
+                if (new JsonPrimitive(value.name().toLowerCase(Locale.ROOT))
                         .equals(json.get("profile"))) return value;
             }
             throw new JsonParseException("unknown trail profile");
@@ -51,13 +55,11 @@ public final class TrailStyles {
             Optional<ResourceLocation> paint) {
         public ResourceLocation texture(String family) {
             return paint.orElseGet(() ->
-                    id(
-                            "textures/trail/"
-                                    + switch (family) {
-                                        case "bone", "arcane" -> family;
-                                        default -> "metal";
-                                    }
-                                    + ".png"));
+                    switch (family) {
+                        case "bone" -> BONE;
+                        case "arcane" -> ARCANE;
+                        default -> METAL;
+                    });
         }
 
         private boolean normal() {

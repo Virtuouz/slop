@@ -39,6 +39,7 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 
@@ -717,6 +718,13 @@ public final class PlayerPoses {
                         frame, off, state.twoHanded, roll, state.rollX, state.rollZ, flash, body);
     }
 
+    /**
+     * The trail of the weapon that is being drawn, if its hand is striking.
+     *
+     * @param own whether it is the player's own in first person
+     * @param stack where the weapon is drawn
+     * @param local the same by the pose alone
+     */
     static void trail(
             Player player,
             boolean main,
@@ -726,32 +734,52 @@ public final class PlayerPoses {
             MultiBufferSource buffers,
             Function<Body, Matrix4f> local) {
         State state = PLAYERS.get(player.getId());
-        if (state == null || state.striking == null || state.guard || state.body.set() == null)
-            return;
+        if (state == null
+                || state.striking == null
+                || state.guard
+                || state.body.set() == null
+                || item.edge().isEmpty()) return;
         Swing swing = state.striking;
         if ((main ? Hand.MAIN : Hand.OFF).share(swing.hand()) <= 0) return;
         double hit = state.swungAt + swing.attack().hitTick(swing.length());
         double now = state.shownAt;
-        if (now < hit - 3 || now > hit + 6 || now >= state.swungAt + swing.length()) return;
-        double distance = own ? 0 : Trail.range(player);
-        if (distance < 0 || ClientSettings.get().trail() <= 0) return;
+        if (now < hit - Trail.BEFORE || now >= state.swungAt + swing.length()) return;
+        if (own ? ClientSettings.get().trail() <= 0 : !Trail.shows(player)) return;
         Trail trail = main ? state.mainTrail : state.otherTrail;
+        Trail.Stroke stroke =
+                new Trail.Stroke(
+                        trail.style(
+                                state.swungAt,
+                                () ->
+                                        TrailFiles.styles()
+                                                .player(
+                                                        Gear.identity(
+                                                                main
+                                                                        ? player.getMainHandItem()
+                                                                        : player
+                                                                                .getOffhandItem()))),
+                        item.edge().get().family(),
+                        state.swungAt,
+                        now,
+                        hit,
+                        own,
+                        own || Trail.near(player));
         trail.draw(
-                TrailFiles.styles()
-                        .player(
-                                Gear.identity(
-                                        main ? player.getMainHandItem() : player.getOffhandItem())),
-                state.swungAt,
-                now,
-                hit,
-                own,
-                distance < 144,
-                item,
-                stack.last().pose(),
-                buffers,
-                time ->
-                        local.apply(
-                                body(player, state, time, (float) Math.clamp(time - ticks, 0, 1))));
+                stroke,
+                new DrawnEdge(
+                        own ? Vec3.ZERO : Trail.eye(),
+                        now,
+                        new Matrix4f(stack.last().pose()),
+                        time ->
+                                local.apply(
+                                        body(
+                                                player,
+                                                state,
+                                                time,
+                                                (float) Math.clamp(time - ticks, 0, 1))),
+                        item,
+                        item.edge().get()),
+                buffers);
     }
 
     private static Body body(Player player, State state, double now, float partialTick) {

@@ -60,8 +60,7 @@ public final class WeaponGear implements GearMod {
                 new Identity(
                         data.rarity(),
                         data.named(),
-                        data.named().isEmpty()
-                                && data.base().filter(Base.CRAFTED::equals).isPresent()));
+                        data.base().filter(Base::crafted).isPresent()));
     }
 
     @Override

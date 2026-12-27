@@ -37,6 +37,8 @@ public final class RecoilParts {
     }
 
     public void add(MobRecoil r, EntityModel<?> model, PoseStack stack) {
+        // Another mod may have ended the last drawing early.
+        restore();
         float side = r.side(), back = r.back(), down = r.down();
         if (model instanceof HumanoidModel<?> human) {
             // Swing the shoulder line around the belt. Keep arm sockets and neck attached.

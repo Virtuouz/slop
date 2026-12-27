@@ -16,6 +16,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
@@ -94,9 +95,7 @@ public final class ClientImpacts {
         var hit = contact.hit;
         double age = ticks + partial - contact.start;
         if (age <= 0 || age >= 11) return null;
-        double yaw =
-                Math.toRadians(
-                        net.minecraft.util.Mth.rotLerp(partial, entity.yBodyRotO, entity.yBodyRot));
+        double yaw = Math.toRadians(Mth.rotLerp(partial, entity.yBodyRotO, entity.yBodyRot));
         float side = (float) (hit.x() * Math.cos(yaw) + hit.z() * Math.sin(yaw));
         float back = (float) (hit.x() * Math.sin(yaw) - hit.z() * Math.cos(yaw));
         float force = (float) (ClientSettings.get().reactions() * Math.sqrt(hit.force()));

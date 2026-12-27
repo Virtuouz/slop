@@ -139,7 +139,9 @@ public final class Swings {
         @Nullable DualWielding.Pair pair;
         Item offItem;
         final Set<UUID> hurt = new HashSet<>();
+        // What each enemy lost. Both weapons of a pair may hit the same one.
         final Map<LivingEntity, Float> impacts = new HashMap<>();
+        @Nullable private Impacts.Aim aim;
         ServerLevel level;
         ServerPlayer player;
         double moveSpeed;
@@ -164,6 +166,30 @@ public final class Swings {
 
         double hitsAt() {
             return start + attack.hitTick(length);
+        }
+
+        /** Asked for once the attacker's look at the hit moment is known. */
+        Impacts.Aim aim() {
+            if (aim == null) {
+                int hand = player.getMainArm() == HumanoidArm.RIGHT ? 1 : -1;
+                int shown = step;
+                if (pair != null) {
+                    hand *=
+                            switch (pair.hand(step, heavy)) {
+                                case OFF -> -1;
+                                case MAIN -> 1;
+                                case BOTH -> 0;
+                            };
+                    shown = pair.handStep(step, heavy);
+                }
+                aim =
+                        new Impacts.Aim(
+                                yRot,
+                                xRot,
+                                SwingPose.of(attack, shown, heavy, length, false).orElse(null),
+                                hand);
+            }
+            return aim;
         }
     }
 
@@ -503,33 +529,9 @@ public final class Swings {
         long now = now(player);
         // What this swing earns counts from the next one on.
         strikeAll(state, swing, state.stacks.factor(swing.moveset, now));
-        if (!swing.impacts.isEmpty()) {
-            // Both weapons of a pair may have hit the same enemy.
-            int side = player.getMainArm() == HumanoidArm.RIGHT ? 1 : -1;
-            int step = swing.step;
-            if (swing.pair != null) {
-                side *=
-                        switch (swing.pair.hand(step, swing.heavy)) {
-                            case OFF -> -1;
-                            case MAIN -> 1;
-                            case BOTH -> 0;
-                        };
-                step = swing.pair.handStep(step, swing.heavy);
-            }
-            var pose = SwingPose.of(swing.attack, step, swing.heavy, swing.length, false);
-            for (var hit : swing.impacts.entrySet()) {
-                Impacts.hit(
-                        player,
-                        swing.number,
-                        hit.getKey(),
-                        hit.getValue(),
-                        swing.yRot,
-                        swing.xRot,
-                        pose.orElse(null),
-                        side);
-            }
-            swing.impacts.clear();
-        }
+        swing.impacts.forEach((target, damage) ->
+                Impacts.send(player, swing.number, target, damage, swing.aim()));
+        swing.impacts.clear();
         if (swing.struck && swing.run != null && player.isAlive() && swing.run.hit(swing.step)) {
             state.stacks.add(swing.moveset, swing.reward, now);
             int stacks = state.stacks.count(swing.moveset, now);
@@ -762,6 +764,20 @@ public final class Swings {
     }
 
     /**
+     * What a knockback makes of its target's motion. The push of a light hit keeps the feet on the
+     * ground. What Knockback or a sprint adds afterwards is vanilla's, hop and all.
+     */
+    public static Vec3 push(LivingEntity target, Vec3 motion) {
+        if (blow == null || blow.hurting != target) {
+            return motion;
+        }
+        float lost = blow.lost(target) + blow.swing.impacts.getOrDefault(target, 0F);
+        return Impacts.keepsFooting(target, lost, blow.swing.aim())
+                ? Impacts.grounded(target, motion)
+                : motion;
+    }
+
+    /**
      * The weapon of a pair whose hit this is: during it that is the main hand's item, as far as the
      * game is concerned.
      */
@@ -787,6 +803,10 @@ public final class Swings {
         // The weapon and the first enemy that was really hurt, to wear it for.
         @Nullable private ItemStack weapon;
         @Nullable private LivingEntity first;
+
+        // While the game takes health from it, and what it had before.
+        @Nullable private LivingEntity hurting;
+        private float before;
 
         private Blow(State state, Swing swing, double damage, double stagger) {
             this.state = state;
@@ -850,8 +870,14 @@ public final class Swings {
                     || !this.hurt.add(living)) {
                 return false;
             }
-            float before = living.getHealth() + living.getAbsorptionAmount();
-            boolean done = unprotected(living, () -> hurt.hurt(damage));
+            before = living.getHealth() + living.getAbsorptionAmount();
+            hurting = living;
+            boolean done;
+            try {
+                done = unprotected(living, () -> hurt.hurt(damage));
+            } finally {
+                hurting = null;
+            }
             if (done) {
                 swing.struck |= enemy;
                 swing.hurt.add(living.getUUID());
@@ -859,7 +885,7 @@ public final class Swings {
                 state.mayHurtAgain.put(
                         living.getUUID(),
                         now + swing.length - swing.attack.hitTick(swing.length) - 2);
-                float dealt = before - living.getHealth() - living.getAbsorptionAmount();
+                float dealt = lost(living);
                 if (dealt > 0) {
                     swing.impacts.merge(living, dealt, Float::sum);
                     CombatSignals.HIT
@@ -873,6 +899,10 @@ public final class Swings {
                 }
             }
             return done;
+        }
+
+        private float lost(LivingEntity target) {
+            return before - target.getHealth() - target.getAbsorptionAmount();
         }
 
         private static boolean unprotected(LivingEntity target, BooleanSupplier hurt) {
