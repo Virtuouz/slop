@@ -11,9 +11,10 @@ import software.bernie.geckolib.cache.object.GeoQuad;
 import software.bernie.geckolib.cache.object.GeoVertex;
 
 /**
- * The dull glow in the burned edge of a cloth. A still one looks painted, so it wanders: each corner
- * of the cloth has its own light, which rises and falls with time and with where the corner is. Which
- * texels take it is in the texture {@code <name>_embers.png}. Only {@link #glimmers cloth} is asked.
+ * The dull glow in the burned edge of a cloth. A still one looks painted, so it wanders: each
+ * corner of the cloth has its own light, which rises and falls with time and with where the corner
+ * is. Which texels take it is in the texture {@code <name>_embers.png}. Only {@link #glimmers
+ * cloth} is asked.
  */
 final class Embers {
     /** The most light it gives, of a full one. */
