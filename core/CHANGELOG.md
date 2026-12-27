@@ -1,8 +1,12 @@
 # Unreleased
 
-- New in 0.48.0, `Fortune` (`api.fortune`) lets a mod decide how good finds and how strong mobs are, `SharedPlace`
+- New in 0.49.0, `Fortune` (`api.fortune`) lets a mod decide how good finds and how strong mobs are, `SharedPlace`
   and the structure tag `slop_core:shared_place` say which places' visitors belong together, and `Gear.draw`,
   `Gear.roll` and `Gear.isRolled` roll found gear. Without such a mod nothing changes.
+- In 0.48.0 a held model can also give the striking edge of its picture to Slop Combat through
+  `BladeModel.edge()`. Models that only give the outline still work. `GearMod.identity` tells a
+  piece's rarity, its name if it has one and whether it was crafted. Client renderers can ask
+  `BossTrails` for a sweep of any style, and read how a struck mob gives way with `MobRecoil.of`.
 - New in 0.47.0: `MoveDriver` (`api.combat`) lets a boss or a creature do a move of the combat engine by its ID, `MoveView`
   shows it in players' games, and
   `HitShare` says how much a hit counts for effects. Nothing uses either yet.

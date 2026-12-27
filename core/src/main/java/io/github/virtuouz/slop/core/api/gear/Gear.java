@@ -30,6 +30,15 @@ public final class Gear {
         return GearMods.all().stream().flatMap(mod -> mod.worn(player).stream()).toList();
     }
 
+    /** Without a roll or without any gear mods the piece is plain. */
+    public static GearMod.Identity identity(ItemStack stack) {
+        for (GearMod mod : GearMods.all()) {
+            var value = mod.identity(stack);
+            if (value.isPresent()) return value.get();
+        }
+        return GearMod.Identity.PLAIN;
+    }
+
     /** The gem this item is, if it is some gear mod's gem item. */
     public static Optional<ResourceLocation> gemOf(ItemStack stack) {
         return GearMods.all().stream().flatMap(mod -> mod.gemOf(stack).stream()).findFirst();

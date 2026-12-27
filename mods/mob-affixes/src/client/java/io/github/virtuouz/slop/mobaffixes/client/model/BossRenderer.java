@@ -3,6 +3,7 @@ package io.github.virtuouz.slop.mobaffixes.client.model;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import io.github.virtuouz.slop.core.client.BossFlash;
+import io.github.virtuouz.slop.core.client.MobRecoil;
 import io.github.virtuouz.slop.mobaffixes.body.BodyPose;
 import io.github.virtuouz.slop.mobaffixes.client.ClientSettings;
 import io.github.virtuouz.slop.mobaffixes.client.VisibleBosses;
@@ -13,6 +14,7 @@ import java.util.Set;
 import java.util.WeakHashMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.util.Mth;
@@ -52,6 +54,8 @@ final class BossRenderer extends GeoReplacedEntityRenderer<Mob, BossAnimations> 
     private final Map<Mob, Integer> moved = new WeakHashMap<>();
     // While the glow is drawn, the faces that have any of it. Null to draw every face.
     @Nullable private Map<GeoCube, GeoQuad[]> glowing;
+    // How the mob now drawn gives way to a hit, or null.
+    @Nullable private MobRecoil recoil;
 
     BossRenderer(EntityRendererProvider.Context context, LookSpec look) {
         this(context, look, new BossGeoModel(look));
@@ -97,8 +101,51 @@ final class BossRenderer extends GeoReplacedEntityRenderer<Mob, BossAnimations> 
                     mob.lerpTargetY() - Mth.lerp(partialTick, mob.yOld, mob.getY()),
                     mob.lerpTargetZ() - Mth.lerp(partialTick, mob.zOld, mob.getZ()));
         }
+        recoil = look.boss() ? null : MobRecoil.of(mob, partialTick);
         super.render(mob, yaw, partialTick, pose, buffers, light);
         pose.popPose();
+    }
+
+    @Override
+    public void renderRecursively(
+            PoseStack pose,
+            BossAnimations animatable,
+            GeoBone bone,
+            RenderType type,
+            MultiBufferSource buffers,
+            VertexConsumer buffer,
+            boolean isReRender,
+            float partialTick,
+            int light,
+            int overlay,
+            int color) {
+        var turn = recoil == null ? null : recoil.turn(bone.getName());
+        float x = bone.getRotX(), y = bone.getRotY(), z = bone.getRotZ();
+        try {
+            if (turn != null) {
+                bone.setRotX(x + turn.x);
+                bone.setRotY(y + turn.y);
+                bone.setRotZ(z + turn.z);
+            }
+            super.renderRecursively(
+                    pose,
+                    animatable,
+                    bone,
+                    type,
+                    buffers,
+                    buffer,
+                    isReRender,
+                    partialTick,
+                    light,
+                    overlay,
+                    color);
+        } finally {
+            if (turn != null) {
+                bone.setRotX(x);
+                bone.setRotY(y);
+                bone.setRotZ(z);
+            }
+        }
     }
 
     /** Sets which faces the next drawing is limited to, or null for all of them. */
@@ -180,7 +227,17 @@ final class BossRenderer extends GeoReplacedEntityRenderer<Mob, BossAnimations> 
     public Vec3 getRenderOffset(Mob entity, float partialTick) {
         Vec3 offset = super.getRenderOffset(entity, partialTick);
         BodyPose body = VisibleBosses.body(entity);
-        return body == null ? offset : offset.add(0, -body.sink(), 0);
+        float sink = body == null ? 0 : body.sink();
+        // A death can interrupt a dive or a breach. The pile rests on the same floor either way.
+        if (entity.isDeadOrDying()
+                && look.model().equals(LookSpec.geo("look/skeleton/skeleton_nether_star"))) {
+            sink =
+                    Mth.lerp(
+                            Math.min(1, (entity.deathTime + partialTick) / 10),
+                            sink,
+                            1.5F * entity.getScale() / look.size());
+        }
+        return offset.add(0, -sink, 0);
     }
 
     /**

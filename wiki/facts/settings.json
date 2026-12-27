@@ -394,7 +394,12 @@
     "stamina_per_second": 20.0
   },
   "slop_combat_client": {
-    "drawn_animations": true
+    "drawn_animations": true,
+    "reactions": 1.0,
+    "shake": 0.55,
+    "sparks": 1.0,
+    "stop": 1.0,
+    "trail": 1.0
   },
   "slop_core": {
     "armor_gems": 2,
@@ -504,7 +509,7 @@
       "stilt_leg_spread": 4.5,
       "stilt_lowered_height": 1.0
     },
-    "config_version": 15,
+    "config_version": 16,
     "cosmetics": {
       "form_names": true,
       "particles": true,

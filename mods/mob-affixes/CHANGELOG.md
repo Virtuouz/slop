@@ -1,13 +1,20 @@
 # Unreleased
 
 - With Slop Fortune, the chances of tiers follow how well the players nearby are equipped. Without it they stay as
-  before. Needs Slop Core 0.48.0.
+  before. Needs Slop Core 0.49.0.
+- With Slop Combat, a hit bends the head, chest and arms of mobs with a model of their own.
+  Minibosses keep their stagger. Needs Slop Core 0.48.0.
+- The Marrow King gives his orders with a sweep of the arm. A wave runs down the Ossuary
+  Leviathan before it strikes. Both stagger under a blow, fall apart bone by bone and take
+  longer to die. Attack timings and damage stay the same.
+
 - The Charnel Titan hauls itself into each blow. The Grave of Nations strikes in a wave from
   tail to hands and draws its whole length in to cast the chain. Both stagger when hit and
   take 3.4 s to collapse. Loot still drops at once.
 - By default their cleave lands after 1.1 s (was 0.6 s), or 0.8 s when enraged (was 0.4 s).
   The stone falls after 1.25 s (was 1 s). Each cleave hits harder to keep up the same damage
   per second through Protection IV Netherite. Against plain iron it is a little less than before.
+  A config file from an earlier version now takes over the new times, unless you had changed them.
   Other moves and existing settings keep their damage.
 - The Bloodfire Behemoth crouches and lunges. World-Ender rears up and slams both
   fists down. Step aside during the warning, now at least 0.9 and 1.1 seconds

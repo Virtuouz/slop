@@ -7,6 +7,11 @@ Fighting with a rhythm: combos, heavy attacks, rolls, blocks, stamina and a stag
 ### Attacking
 Each tap plays the next attack of the weapon's combo and hits everything in its path. Hold the key for a heavy attack, which costs stamina. Clicking faster than the weapon swings gains nothing. Keep the rhythm and one attack flows into the next. A heavy weapon needs a moment to wind up, but its strike is as fast as any.
 
+### Seeing a hit
+A streak follows the edge of a swinging weapon. The material gives it color and grain. It grows a little at each rarity from Common to Legendary. Weapons without a rarity leave the common trail. Crafted weapons go up to Rare. Named weapons can leave a wide painted sweep of their own.
+
+When you deal damage, your swing can hang for a moment and sparks fly. An enemy can flinch or duck and still fight. Only a strong blow, Knockback or a sprint lifts it off its feet. These effects leave the timing of your next attack alone. You can turn each one down or off in your settings.
+
 ### Two weapons
 Put a weapon into each hand and both fight. A two-handed weapon needs both hands, unless a gem or an effect says otherwise.
 

@@ -1,0 +1,9 @@
+{
+  "required": true,
+  "package": "io.github.virtuouz.slop.combat.test.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": ["PlayerStrikesMixin"],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
