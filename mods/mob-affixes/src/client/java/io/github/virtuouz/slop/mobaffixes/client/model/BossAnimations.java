@@ -71,7 +71,8 @@ final class BossAnimations implements GeoReplacedEntity {
     private static final class Body extends AnimationController<BossAnimations> {
         private final Pace pace = new Pace();
         private int lastSerial;
-        // The move it plays, or a version of it. Kept, as what decides it can change on the way.
+        private String move = "";
+        // That move or a version of it. Kept, as what decides it can change on the way.
         private String playing = "";
         // Whether the speed follows the mob's, and so changes while the animation runs.
         private boolean paced;
@@ -181,8 +182,10 @@ final class BossAnimations implements GeoReplacedEntity {
             return state.setAndContinue(DEATH);
         }
         if (pose != null && moves.containsKey(pose.move()) && model.has(this, pose.move())) {
-            if (pose.serial() != body.lastSerial || !moves.containsKey(body.playing)) {
+            // A command that changes the mob's data makes it count from 1 again.
+            if (pose.serial() != body.lastSerial || !pose.move().equals(body.move)) {
                 body.lastSerial = pose.serial();
+                body.move = pose.move();
                 body.playing = version(pose);
                 body.moving = false;
                 state.getController().forceAnimationReset();

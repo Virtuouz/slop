@@ -1021,7 +1021,7 @@ final class VoidHeraldMoves extends MoveSet {
 
         @Override
         int recovery(Attack attack) {
-            return byTier(tier(attack.mob), super.recovery(attack), 24, 32);
+            return byTier(tier(attack.mob), super.recovery(attack), 30, 32);
         }
 
         @Override

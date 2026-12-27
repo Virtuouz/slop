@@ -75,12 +75,12 @@ export function starMoves(m){
   {t:.35,hip:[-3,-7,5],hipR:[0,-6,0],chest:[-4,-14,-4],neck:[2,10,0],handR:[25,38,-4],wristR:[10,0,0]},
   {t:.55,footL:[0,6,-9,8]},
   {t:.75,footL:[0,0,-20,0]},
-  {t:.98,hip:[3,-17,-13],hipR:[-5,12,-2],chest:[-24,20,6],neck:[24,-14,0],head:[0,0,-10],handR:[7,74,-95],handL:[-25,38,18],elbowR:[1,-.1,.1,1],wristR:[10,0,0],clawsR:36,thumbR:-25},
-  {t:1.22,handR:[7,73,-94],clawsR:-70,thumbR:45},
-  {t:1.6,hip:[0,-15,-3],hipR:[-1,2,0],chest:[-12,4,0],neck:[14,-4,4],handR:[14,72,-82],handL:[-24,36,14],clawsR:-76,rift:2,eye:1.3},
-  {t:1.8,hip:[-4,-12,6],hipR:[3,-12,3],chest:[4,-16,-6],neck:[2,4,6],handR:[40,66,-42],elbowR:[1,-.4,.6,1],wristR:[-10,0,0],rift:5,eye:1.8},
-  {t:2.1,hip:[-7,-9,11],hipR:[5,-22,5],chest:[13,-34,-10],neck:[-6,30,8],head:[0,0,14],handR:[58,70,26],handL:[-20,36,-22],wristR:[-20,0,0],clawsR:-60,thumbR:30,rift:4},
-  {t:2.5,hip:[-3,-7,5],hipR:[1,-8,1],chest:[2,-12,-3],neck:[0,10,2],handR:[32,42,8],clawsR:0,thumbR:0,footL:[0,0,-20,0],elbowR:[1,-.4,.6,.5]},
+  {t:.98,hip:[3,-17,-13],hipR:[-5,12,-2],chest:[-24,20,6],neck:[24,-14,0],head:[0,0,-10],handR:[9,122,-74],handL:[-40,48,30],elbowR:[1,-.1,.1,1],wristR:[10,0,0],clawsR:36,thumbR:-25},
+  {t:1.22,handR:[9,120,-74],clawsR:-70,thumbR:45},
+  {t:1.6,hip:[0,-15,-3],hipR:[-1,2,0],chest:[-12,4,0],neck:[14,-4,4],handR:[18,108,-68],handL:[-40,48,20],clawsR:-76,rift:2,eye:1.3},
+  {t:1.8,hip:[-4,-12,6],hipR:[3,-12,3],chest:[4,-16,-6],neck:[2,4,6],handR:[46,82,-46],elbowR:[1,-.4,.6,1],wristR:[-10,0,0],rift:5,eye:1.8},
+  {t:2.1,hip:[-7,-9,11],hipR:[5,-22,5],chest:[13,-34,-10],neck:[-6,30,8],head:[0,0,14],handR:[66,50,34],handL:[-34,82,-50],wristR:[-20,0,0],clawsR:-60,thumbR:30,rift:4},
+  {t:2.5,hip:[-3,-7,5],hipR:[1,-8,1],chest:[2,-12,-3],neck:[0,10,2],handR:[36,36,8],handL:[-26,50,-34],clawsR:0,thumbR:0,footL:[0,0,-20,0],elbowR:[1,-.4,.6,.5]},
   {t:2.72,footL:[0,6,-8,12]},{t:2.88,footL:[0,0,0,0],hip:[0,-2,1],chest:[-2,-1,0],neck:[1,1,0],handR:[14,30,-6],wristR:[0,0,0],elbowR:[1,-.4,.6,0],rift:1,handL:[-13,26,-10]},
  ]);
 
@@ -149,7 +149,7 @@ export function starMoves(m){
   c.hip=add(c.hip,[w*4,(e-1)*1.6,0]);c.hipR=add(c.hipR,[0,-w*4,w*2]);c.chest=add(c.chest,[(e-1)*2.5,w*9,sin(t,5,-.05)*-4]);c.neck=add(c.neck,[(1-e)*2,w*9,w*8]);c.head=add(c.head,[0,0,w*9]);
   c.clawsR=[-8-9*(1-Math.cos(4*Math.PI*t/5))/2];c.clawsL=[-8-9*(1-Math.cos(4*Math.PI*t/5))/2];cover(c,1)}});
  // One hand never leaves the face.
- A.sightless_swipe=clip(2.55,rake.map(({handL,...p})=>({...p,...(p.t>2&&p.handR&&{handR:undefined}),...(p.chest&&{chest:add(p.chest,[-6,0,0])}),eye:.1})).concat([{t:.25,hangR:1,palmR:[0,-1,0,0,0,1]},{t:2.1,hangR:1,handR:[28,58,-52]},{t:2.4,hangR:0,palmR:COVER.palmR}]),
+ A.sightless_swipe=clip(2.55,rake.map(({handL,...p})=>({...p,...(p.t>2&&p.handR&&{handR:undefined}),...(p.chest&&{chest:add(p.chest,[-6,0,0])})})).concat([{t:.25,hangR:1,palmR:[0,-1,0,0,0,1]},{t:2.1,hangR:1,handR:[28,58,-52]},{t:2.4,hangR:0,palmR:COVER.palmR}]),
   {from:blind,to:blind,own:(t,c)=>{cover(c,1,'L');cover(c,Math.max(1-ease(t/.35),ease((t-2.1)/.4)),'R')}});
  A.sightless_walk=gait('walk',{hands:true,pose:{...COVER,eye:.1},own:(u,c)=>{const w=Math.sin(2*Math.PI*u);c.hip[1]-=6;c.chest=add(c.chest,[-20,0,0]);c.neck=add(c.neck,[-12,5*w,7*w]);c.head=add(c.head,[0,0,8*w]);cover(c,1)}});
  A.eye_opens=clip(2,[{t:0,...blind},{t:.6,hip:[0,-26,5],hipR:[-6,0,0],chest:[-41,0,0],neck:[-12,0,0]},{t:.98,hip:[0,-20,4],chest:[-28,0,0],neck:[-8,0,0],eye:.1,hangR:0,hangL:0,clawsR:-14,clawsL:-14},

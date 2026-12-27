@@ -28,9 +28,11 @@ export function check(m,b,{speeds={},joins=[],hands=false,sunk=[],touch=.12}){
    Object.assign(was,at)}
   r.still=longest/120;
   const say=(bad,what)=>bad&&wrong.push(m.id+' '+name+': '+what);
+  say(JSON.stringify(m.anims[name].keys).includes('null'),'has a key that is no number');
   say(r.floor[0]<b.floor-.6,`through the ground by ${(-r.floor[0]).toFixed(1)}, ${r.floor[1]}`);say(r.slide>.8&&name!='death',`slides ${r.slide.toFixed(2)}, ${r.who}`);
   say(r.inside[0]>.9,`${r.inside[1]} by ${r.inside[0].toFixed(1)}`);say(r.still>.2&&name!='death',`still for ${r.still.toFixed(2)} s`);say(r.fast[0]>32,`whips ${r.fast[0].toFixed(0)} degrees in 1/120 s, ${r.fast[1]}`)}
  for(const[f,t,g,u]of joins){m.pose=m.sample(f,t);const a=Object.fromEntries(solid.map(n=>[n,b.corners[n].map(p=>point(m.matrix(b.bones[n]),p))]));const from=m.pose;m.pose=m.sample(g,u);let gap=0,who='';
   for(const n of solid){if(from[n]&&!m.pose[n])wrong.push(`${m.id} ${g} leaves out ${n}`);const M=m.matrix(b.bones[n]);b.corners[n].forEach((p,i)=>{const d=dist(a[n][i],point(M,p));if(d>gap){gap=d;who=n}})}
+  for(const n in from)if(t==99&&from[n].r&&m.pose[n]?.r)from[n].r.forEach((v,i)=>{if(Math.abs(v-m.pose[n].r[i])>90)wrong.push(`${m.id} ${f} to ${g}: ${n} would turn ${Math.round(v-m.pose[n].r[i])} degrees back`)});
   if(gap>1.6)wrong.push(`${m.id} ${f} to ${g}: jumps ${gap.toFixed(1)} at ${who}`)}
  m.pose=null;return{wrong,report}}

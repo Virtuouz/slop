@@ -29,7 +29,16 @@ function carrying(m,quad){const item=n=>bone(m,'item_'+n).pivot;
   bone(m,'carried_block').pivot=[quad?+grip[0].toFixed(1):0,+grip[1].toFixed(1),+grip[2].toFixed(1)]}m.pose=null;
  return carry}
 
+/** An arm that has gone round once ends at 360 instead of 0, which looks the same, but the game would turn it all the way
+  * back when it blends into what follows. So shortly before the end each turn is written as the next clip writes it. */
+function unwind(m,joins){const E=.0001,near=(v,w)=>v.map((x,i)=>x+360*Math.round((w[i]-x)/360)),far=(v,w)=>Math.max(...v.map((x,i)=>Math.abs(x-w[i])));
+ for(const[from,end,to]of joins){const clip=m.anims[from];if(end!=99||clip.loop=='loop'||!clip.keys)continue;const next=m.sample(to,0),T=+(clip.length-.15).toFixed(4),now=m.sample(from,T);
+  for(const[b,{r}]of Object.entries(clip.keys)){if(!r||!next[b]?.r)continue;const last=r.at(-1)[1],goal=next[b].r;if(far(last,goal)<90)continue;
+   const same=near(last,goal),other=near([last[0]+180,180-last[1],last[2]+180],goal),flip=far(other,goal)<far(same,goal);
+   const by=(flip?other:same).map((v,i)=>flip&&i==1?v+last[1]:v-last[i]),write=v=>v.map((x,i)=>+(flip&&i==1?by[1]-x:x+by[i]).toFixed(2));
+   clip.keys[b].r=[...r.filter(([t])=>t<T),[T,now[b].r],[+(T+E).toFixed(4),write(now[b].r)],...r.filter(([t])=>t>T+E).map(([t,v])=>[t,write(v)])]}}}
+
 /** All the clips of one boss. Throws if one of them breaks what must hold for all: see enderman_checks.mjs. */
-const all=(m,quad,own,moves)=>{const made=moves(m);m.anims={...made,angry:angry(m),carry:carrying(m,quad)};const{wrong}=check(m,m.body,own.CHECKS);if(wrong.length&&!process.env.LOOSE)throw Error(wrong.join('\n'));return m.anims};
+const all=(m,quad,own,moves)=>{const made=moves(m);m.anims={...made,angry:angry(m),carry:carrying(m,quad)};unwind(m,own.CHECKS.joins);const{wrong}=check(m,m.body,own.CHECKS);if(wrong.length&&!process.env.LOOSE)throw Error(wrong.join('\n'));return m.anims};
 export const colossusMoves=m=>all(m,true,colossus,colossus.colossusMoves),starMoves=m=>all(m,false,star,star.starMoves);
 export const SETTINGS={colossus:{strikes:colossus.strikes,walk:colossus.GAITS},star:{strikes:star.strikes,walk:star.GAITS}};

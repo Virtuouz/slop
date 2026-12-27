@@ -123,17 +123,17 @@ export function colossusMoves(m){
  A.rift_orbs=orbs(3,[1,1.6,2.2]);A.rift_orbs_enraged=orbs(4.2,[1,1.6,2.2,2.8,3.4]);
 
  // It drags all the air there is under its chest, folds up round it, and tears it apart: the one time it stands upright.
- A.enrage=clip(2.2,[
+ A.enrage=clip(2.5,[
   {t:.25,hip:[0,-9,6],chest:[-4,0,0],neck:[-6,0,0],handR:[38,18,-40],handL:[-33,15,-36],palmR:[.4,-.4,-1,-.5,-1,0],palmL:[-.4,-.4,-1,.5,-1,0],clawsR:25,clawsL:25},{t:.8,gaze:[0,0,0,158]},
   {t:.72,hip:[0,-22,8],hipR:[-6,0,0],chest:[-14,0,0],neck:[14,0,0],handR:[13,17,-32],handL:[-7,21,-27],hangR:1,hangL:1,wristR:[-70,0,0],wristL:[-70,0,0],clawsR:-60,clawsL:-60,elbowR:[1,.6,.3,1],elbowL:[-1,.6,.3,1],eye:.4,rift:-1.5},
   {t:.9,hip:[0,-24,7],hipR:[-8,0,0],chest:[-17,0,0],neck:[16,0,0],handR:[14,18,-33],handL:[-5,23,-25]},
   {t:1,hip:[0,-4,3],hipR:[8,0,0],chest:[22,0,0],neck:[50,0,0],handR:[52,70,-34],handL:[-50,66,-30],wristR:[-20,0,0],wristL:[-20,0,0],clawsR:40,clawsL:40,elbowR:[.3,-1,.4,1],elbowL:[-.3,-1,.4,1],rift:8,split:5,eye:1.9,gaze:[.8,0,0,158]},
   {t:1.14,hip:[2,1,1],hipR:[14,-4,2],chest:[34,-5,-3],neck:[100,-6,6],gaze:[1,8,0,172],handR:[69,92,4],handL:[-65,84,8],wristR:[0,0,0],wristL:[-10,0,0],split:4},
-  {t:1.36,hip:[-2,0,2],hipR:[13,4,-2],chest:[31,6,4],neck:[96,8,-6],gaze:[1,4,0,146],handR:[72,84,6],handL:[-68,92,2],hangR:1,hangL:1,wristR:[-10,0,0],wristL:[0,0,0],split:6,rift:7},
-  {t:1.52,hip:[0,-3,-2],hipR:[3,0,0],chest:[12,0,0],neck:[70,0,0],handR:[42,52,-44],handL:[-38,50,-40],palmR:FLAT,palmL:FLAT,hangR:.3,hangL:.3,elbowR:[1,.3,.3,1],elbowL:[-1,.3,.3,1],clawsR:20,clawsL:20},
-  {t:1.68,hip:[0,-15,-6],hipR:[-6,0,0],chest:[-10,0,0],neck:[34,0,0],gaze:[0,0,0,158],handR:[...R0],handL:[...L0],palmR:FLAT,palmL:FLAT,hangR:0,hangL:0,clawsR:0,clawsL:0,elbowR:[1,.3,.3,0],elbowL:[-1,.3,.3,0],rift:3,split:1},
-  {t:1.88,hip:[0,-9,-2],chest:[-4,0,0],neck:[-8,0,0],eye:1.2},
- ],{steps:[1.68],own:(t,c)=>{const on=swell(t,.98,1.12,1.5);c.chest=add(c.chest,[0,0,Math.sin(t*46)*1.6*on]);c.head=add(c.head,[0,0,Math.sin(t*52)*7*on])}});
+  {t:1.4,hip:[-2,0,2],hipR:[13,4,-2],chest:[31,6,4],neck:[96,8,-6],gaze:[1,4,0,146],handR:[72,84,6],handL:[-68,92,2],hangR:1,hangL:1,wristR:[-10,0,0],wristL:[0,0,0],split:6,rift:7},
+  {t:1.68,hip:[0,-3,-2],hipR:[3,0,0],chest:[12,0,0],neck:[70,0,0],handR:[42,52,-44],handL:[-38,50,-40],palmR:FLAT,palmL:FLAT,hangR:.3,hangL:.3,elbowR:[1,.3,.3,1],elbowL:[-1,.3,.3,1],clawsR:20,clawsL:20},
+  {t:1.95,hip:[0,-15,-6],hipR:[-6,0,0],chest:[-10,0,0],neck:[34,0,0],gaze:[0,0,0,158],handR:[...R0],handL:[...L0],palmR:FLAT,palmL:FLAT,hangR:0,hangL:0,clawsR:0,clawsL:0,elbowR:[1,.3,.3,0],elbowL:[-1,.3,.3,0],rift:3,split:1},
+  {t:2.18,hip:[0,-9,-2],chest:[-4,0,0],neck:[-8,0,0],eye:1.2},
+ ],{steps:[1.95],own:(t,c)=>{const on=swell(t,.98,1.12,1.62);c.chest=add(c.chest,[0,0,Math.sin(t*46)*1.6*on]);c.head=add(c.head,[0,0,Math.sin(t*52)*7*on])}});
 
  // Sightless. One hand goes over the face and stays there, the other feels along the ground before it.
  const LOW={hip:[-2,-17,7],hipR:[-3,4,0],chest:[-4,6,3],neck:[4,-6,-8],head:[0,0,0],eye:[.1]};
@@ -152,7 +152,7 @@ export function colossusMoves(m){
    const a=t<1.4?ease(t/1.4):1-ease((t-1.4)/1.4),up=Math.sin(Math.PI*((t/1.4)%1));c.handR=add(FEEL,[-30*a,up*8,-8*Math.sin(Math.PI*a)]);c.palmR=[.2-.5*a,-.35*up,-1,0,-1,.2*up];c.clawsR=[-16*up];
    c.handL=over({...LOW,hip:c.hip,hipR:c.hipR,chest:c.chest,neck:c.neck,head:c.head})}});
  // It needs the left hand to stand on while the right one swings, and then hides its face again.
- A.sightless_swipe=clip(1.9,rake.map(p=>({...p,...(p.hip&&{hip:add(p.hip,[0,-1,2])}),eye:.1})).concat([{t:.32,handL:[...L0],palmL:FLAT,clawsL:0,elbowL:[-1,.5,.1,.3]},{t:1.45,handL:[...L0],palmL:FLAT,clawsL:0,elbowL:[-1,.5,.1,.3]},{t:1.72,handR:FEEL,palmR:feel.palmR,elbowR:feel.elbowR}]),
+ A.sightless_swipe=clip(1.9,rake.map(p=>({...p,...(p.hip&&{hip:add(p.hip,[0,-1,2])})})).concat([{t:.32,handL:[...L0],palmL:FLAT,clawsL:0,elbowL:[-1,.5,.1,.3]},{t:1.45,handL:[...L0],palmL:FLAT,clawsL:0,elbowL:[-1,.5,.1,.3]},{t:1.72,handR:FEEL,palmR:feel.palmR,elbowR:feel.elbowR}]),
   {from:blind,to:blind,own:(t,c)=>{const k=Math.max(1-ease((t-.05)/.2),ease((t-1.5)/.35));if(k){const g=over({...LOW,hip:c.hip,hipR:c.hipR,chest:c.chest,neck:c.neck,head:c.head});c.handL=c.handL.map((v,i)=>v+(g[i]-v)*k)}}});
  A.sightless_walk=gait('walk',{pose:{eye:.1},own:(u,c)=>{c.hip[1]-=4;c.chest[0]-=4;c.neck=add(c.neck,[14,26*Math.sin(2*Math.PI*u),0]);c.head=add(c.head,[0,0,14*Math.sin(2*Math.PI*(u-.1))])}});
  // The hand is torn from the face, and the head comes up after it.
