@@ -82,6 +82,44 @@ These are for finding what is wrong, not proof that something is right. Look at 
 - The server decides when a move strikes. Where that happens in a clip is written in both places, so
   change both.
 
+### Long deaths and staggers
+
+For mobs with a look (`mods/mob-affixes`) this takes only data. Without these fields everything is as in the
+normal game: a body lies for 20 ticks and is red all the while, and `hurt` is cut off with the red flash.
+
+**How long a dead body stays** is the server's: `data/<namespace>/slop_death_ticks/<mob>.json` in
+`mods/mob-affixes/src/main/resources`, such as `data/minecraft/slop_death_ticks/creeper.json`:
+
+```json
+{ "netherite": 70, "nether_star": 82 }
+```
+
+- 20 to 1200 ticks for each tier. A tier that isn't there keeps 20. Data packs can change it.
+- Two ticks go into the blend, so it takes at least the length of `death` in seconds times 20, plus 2. `DeathTicksTest`
+  checks this for every look but the evokers', which are cut 0.1 s short today.
+- It counts for every mob of that kind and tier, whatever its title, as they all have the same look.
+- Loot, experience and advancements still come with the killing blow.
+
+**The rest** is in the look's settings file, `looks/<mob>/<look>.json`. Each look needs its own, also if
+it shares the animation of a lower one:
+
+```json
+{
+  "hurt": { "to_end": true, "loops": ["unburdened"] },
+  "death": { "red_ticks": 10 },
+  "own_recovery": ["headbutt", "ember_spit"]
+}
+```
+
+| Field | What it does |
+| --- | --- |
+| `hurt.to_end` | `hurt` moves the whole body and plays to its end. A move, a walk or a climb takes over at once, and it doesn't come back after that. A new hit doesn't break into it. If the body still flashes from one when it ends, it plays again |
+| `hurt.loops` | It doesn't play during a loop of the server, such as a weak state, unless that is named here. Only for loops in which the body stands as in `idle`, since `hurt` begins and ends there |
+| `death.red_ticks` | The body is red for so many ticks after its death |
+| `own_recovery` | The warning still stretches to the server's time, but after the strike the move goes on at the speed it was made for. For moves whose recovery on the server has a fixed length |
+
+A wrong value is named in the game's log and counts as left out. `LookMotionTest` fails on one in our own files.
+
 ## Players: a fist never opens, an elbow stays home
 
 Players' weapons keep rule 8, and two more. A player's hand is a closed block. It can't open its fingers
