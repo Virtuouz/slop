@@ -1,5 +1,8 @@
 # Unreleased
 
+- A drawn pose can drag a blade over the ground. Its back follows the steps behind the player.
+  Needs Slop Core 0.39.0.
+
 - Movements of the whole body: other mods can say that a player crawls, kneels beside somebody or is
   pulled up, and Slop Combat draws it from files that resource packs can replace, also for the own
   hands. Slop Downed uses it. `drawn_animations` turns it off. Needs Slop Core 0.36.0.

@@ -7,6 +7,9 @@
     not shoved.
   - `Effects.hold`, `Effects.areFriends`, and `Effects.damage` with a kind of damage of one's own
     (`api.gear.effect`), for spells.
+- New in 0.39.0, a held model can tell Slop Combat where its grip and the back of its blade are
+  through `BladeModel` in `api.combat`.
+
 - New in 0.37.0, `api.biome.BiomeLife` lets mods ask a biome about elite chances and preferred
   boss arrival sites. Without a provider both answers leave the game unchanged.
 - `BodyMoves` (`api.body`): a mod says what a player's whole body does, such as crawling hurt or being

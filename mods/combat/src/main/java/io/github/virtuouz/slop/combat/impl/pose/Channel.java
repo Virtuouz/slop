@@ -70,7 +70,9 @@ public enum Channel {
      * How much walking shows in the legs and hips while the body moves, 0 to 1. At 0 they stay as
      * drawn, however it moves.
      */
-    WALK(1);
+    WALK(1),
+    /** How far the back of the free blade settles onto the ground. */
+    DRAG(1);
 
     /** All numbers of a pose. */
     public static final int SIZE;

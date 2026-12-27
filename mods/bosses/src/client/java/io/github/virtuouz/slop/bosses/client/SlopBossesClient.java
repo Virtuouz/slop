@@ -19,6 +19,7 @@ import io.github.virtuouz.slop.bosses.client.render.EmberBallRenderer;
 import io.github.virtuouz.slop.bosses.client.render.PillarRenderer;
 import io.github.virtuouz.slop.bosses.client.render.VeilThreadRenderer;
 import io.github.virtuouz.slop.bosses.client.scene.ClientScenes;
+import io.github.virtuouz.slop.bosses.client.shatter.ClientBreaks;
 import io.github.virtuouz.slop.bosses.client.sky.SkyClient;
 import io.github.virtuouz.slop.bosses.entity.Bosses;
 import io.github.virtuouz.slop.bosses.follower.FollowerKinds;
@@ -44,6 +45,7 @@ public final class SlopBossesClient implements ClientModInitializer {
         ClientPossession.register();
         ClientScenes.register();
         ClientBeams.register();
+        ClientBreaks.register();
         HoleClient.register();
         SkyClient.register();
         EntityRendererRegistry.register(Bolts.type(), BoltRenderer::new);

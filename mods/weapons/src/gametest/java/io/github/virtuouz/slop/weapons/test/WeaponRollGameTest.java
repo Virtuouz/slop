@@ -84,8 +84,16 @@ public final class WeaponRollGameTest implements FabricGameTest {
             helper.assertTrue(shares <= maxShare + 1e-9, "Shares " + shares);
         }
         helper.assertTrue(best > ROLLS / 20 && best < ROLLS / 2, "Above 205: " + best);
-        helper.assertTrue(items.size() == 3, "Types: " + items);
-        items.values().forEach(count -> near(helper, ROLLS / 3, count, "One type"));
+        helper.assertTrue(
+                items.keySet()
+                        .equals(
+                                Set.of(
+                                        WeaponItems.SWORD,
+                                        WeaponItems.DAGGER,
+                                        WeaponItems.HAMMER,
+                                        WeaponItems.ULTRA_GREATSWORD)),
+                "Types: " + items);
+        items.values().forEach(count -> near(helper, ROLLS / 4, count, "One type"));
         helper.succeed();
     }
 

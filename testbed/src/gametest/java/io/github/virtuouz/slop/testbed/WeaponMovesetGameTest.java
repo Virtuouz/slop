@@ -12,7 +12,7 @@ import net.minecraft.world.item.ItemStack;
 public final class WeaponMovesetGameTest implements FabricGameTest {
     @GameTest(template = EMPTY_STRUCTURE)
     public void theWeaponsHaveTheirMovesets(GameTestHelper helper) {
-        for (String name : new String[] {"sword", "dagger", "hammer"}) {
+        for (String name : new String[] {"sword", "dagger", "hammer", "ultra_greatsword"}) {
             ItemStack stack =
                     new ItemStack(
                             BuiltInRegistries.ITEM.get(
@@ -21,7 +21,8 @@ public final class WeaponMovesetGameTest implements FabricGameTest {
                     Movesets.of(helper.getLevel().registryAccess(), stack)
                             .map(found -> found.id().toString())
                             .orElse("none");
-            helper.assertTrue(moveset.equals("slop_combat:" + name), name + " has " + moveset);
+            String namespace = name.equals("ultra_greatsword") ? "slop_weapons:" : "slop_combat:";
+            helper.assertTrue(moveset.equals(namespace + name), name + " has " + moveset);
         }
         helper.succeed();
     }
