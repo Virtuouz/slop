@@ -17,6 +17,9 @@
     "java": ">=${java}",
     "fabric-api": "*"
   },
+  "suggests": {
+    "slop_core": ">=0.43.0"
+  },
   "custom": {
     "slop:side": "server"
   }

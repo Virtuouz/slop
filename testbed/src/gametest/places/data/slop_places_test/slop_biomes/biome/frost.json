@@ -1,0 +1,9 @@
+{
+  "ground": { "top": "minecraft:snow_block" },
+  "mood": { "sky": "#75869e", "fog": "#bccadb", "temperature": 0 },
+  "places": {
+    "chance": 0.8,
+    "kinds": { "slop_places_test:house": 1 },
+    "styles": { "slop_places_test:timber": 0 }
+  }
+}

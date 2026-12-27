@@ -16,6 +16,9 @@ With Slop Biomes in your own game the fog can draw closer, the sky grow darker a
 ### Who lives there
 A land can have different mobs by day and at night. In the Nether and the End it can have others again. With [Mob Affixes](/mods/mob-affixes/) a land can have more or fewer elites, even among just one kind of mob. [Bula](/bosses/bula/) can favor a land and still turn up elsewhere in the Overworld.
 
+### What stands there
+With [Slop POI](/mods/poi/) and Slop Core, a land can favor certain places and styles from a data pack. The same house might have timber walls in one land and stone in another.
+
 ### Where they will be
 - At least 60 % of every kind of land stays the game's. Rivers, oceans, beaches and caves stay too.
 - Ordinary lands turn up on the way. Rare ones are a journey, but there is always one to find.

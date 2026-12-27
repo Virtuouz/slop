@@ -1,0 +1,8 @@
+{
+  "trigger": "test:begin",
+  "phases": [
+    { "name": "Dusk", "scene": "slop_events:warning", "ticks": 240, "actions": [{ "id": "test:sky" }] },
+    { "name": "Dawn", "ticks": 10, "until": { "fact": "test:done" } }
+  ],
+  "reward": "slop_events:example"
+}

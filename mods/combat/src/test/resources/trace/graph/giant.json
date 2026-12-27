@@ -1,0 +1,21 @@
+{
+  "ways": [{"to": "reap"}],
+  "edges": {"blade": [[0, 0, 0.5], [0, 0, 16]]},
+  "shoulders": 12,
+  "nodes": {
+    "reap": {
+      "ticks": 20,
+      "clip": "trace:giant",
+      "blows": [
+        {
+          "id": "reap",
+          "at": [4, 8],
+          "track": "main",
+          "edge": "blade",
+          "radius": 0.05,
+          "damage": 1
+        }
+      ]
+    }
+  }
+}

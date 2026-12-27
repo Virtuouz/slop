@@ -129,15 +129,17 @@ public final class GearLootFunction extends LootItemConditionalFunction {
 
     @Override
     protected ItemStack run(ItemStack stack, LootContext context) {
+        GearSource from = source.orElseGet(() -> source(context));
         return registration
                 .roller
                 .roll(
                         new LootRequest(
-                                score,
+                                // A named item is as good as its file says.
+                                named.isPresent() ? score : GearDraws.asked(context, from, score),
                                 type,
                                 Optional.empty(),
                                 named,
-                                Optional.of(source.orElseGet(() -> source(context)))),
+                                Optional.of(from)),
                         context.getLevel(),
                         context.getRandom())
                 .map(gear -> {

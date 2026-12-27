@@ -1,0 +1,22 @@
+{
+  "main": {"items": "minecraft:golden_hoe"},
+  "off": {"items": "minecraft:golden_hoe"},
+  "light": [
+    {
+      "hand": "main",
+      "attack": {"shape": {"type": "arc", "reach": 3, "angle": 90}, "hit_at": 0.2, "duration": 1, "damage": 1}
+    },
+    {
+      "hand": "off",
+      "attack": {"shape": {"type": "arc", "reach": 3, "angle": 90}, "hit_at": 0.2, "duration": 1, "damage": 1}
+    }
+  ],
+  "heavy": {
+    "shape": {"type": "arc", "reach": 3, "angle": 90},
+    "hit_at": 0.2,
+    "duration": 1.6,
+    "damage": 1.7,
+    "stagger": 15
+  },
+  "moves": {"light": "slop_combat_test:keys", "heavy": "slop_combat_test:keys_heavy"}
+}

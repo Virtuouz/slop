@@ -39,12 +39,12 @@ class ZombieLookFilesTest {
         }
     }
 
-    // The game removes a dead mob after 20 ticks, and the change to the animation takes two.
+    // DeathTicks says when a dead mob is removed. The change to the animation takes two ticks.
     @Test
     void eachDeathIsOverBeforeTheBodyIsGone() throws IOException {
         for (String look : LOOKS) {
             double seconds = length(look, "death");
-            assertTrue(seconds <= 0.9, look + " takes " + seconds);
+            assertTrue(seconds <= DeathTicksTest.longest(look), look + " takes " + seconds);
         }
     }
 
@@ -58,6 +58,21 @@ class ZombieLookFilesTest {
                         .getAsJsonObject("strikes")
                         .get("rise")
                         .getAsDouble());
+    }
+
+    @Test
+    void gravelordClipsFitTheirServerClocks() throws IOException {
+        for (String look : List.of("zombie_netherite", "zombie_nether_star")) {
+            JsonObject strikes = json("looks/zombie/" + look + ".json").getAsJsonObject("strikes");
+            for (String cleave : List.of("cleave", "unburdened_cleave")) {
+                assertEquals(22 / 20.0, strikes.get(cleave).getAsDouble());
+                assertEquals(44 / 20.0, length(look, cleave));
+            }
+            assertEquals(25 / 20.0, strikes.get("stone_falls").getAsDouble());
+            assertEquals(38 / 20.0, length(look, "stone_falls"));
+            assertEquals(68 / 20.0, length(look, "death"));
+            assertTrue(length(look, "hurt") >= 1);
+        }
     }
 
     private double length(String look, String animation) throws IOException {

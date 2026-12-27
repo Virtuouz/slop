@@ -25,7 +25,7 @@ function build({ data, change, ...options } = {}) {
   fs.cpSync(path.join(root, 'wiki/texts'), texts, { recursive: true });
   if (data) {
     from = path.join(at, 'project');
-    for (const mod of ['core', ...fs.readdirSync(path.join(root, 'mods')).map(m => `mods/${m}`)]) {
+    for (const mod of ['core', 'testbed', ...fs.readdirSync(path.join(root, 'mods')).map(m => `mods/${m}`)]) {
       for (const part of ['src', 'sample-config.json', 'build.gradle', 'gradle.properties']) if (fs.existsSync(path.join(root, mod, part))) fs.cpSync(path.join(root, mod, part), path.join(from, mod, part), { recursive: true });
     }
     for (const part of ['facts', 'site', 'spoilers.json']) fs.cpSync(path.join(root, 'wiki', part), path.join(from, 'wiki', part), { recursive: true });

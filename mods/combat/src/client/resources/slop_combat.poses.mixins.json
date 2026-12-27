@@ -3,6 +3,8 @@
   "package": "io.github.virtuouz.slop.combat.client.mixin",
   "compatibilityLevel": "JAVA_21",
   "client": [
+    "QuadrupedParts",
+    "RecoilMixin",
     "CapeLayerMixin",
     "CubeAccessor",
     "DashFacingMixin",

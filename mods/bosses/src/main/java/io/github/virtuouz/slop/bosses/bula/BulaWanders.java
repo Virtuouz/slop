@@ -7,6 +7,7 @@ import io.github.virtuouz.slop.bosses.entity.Bosses;
 import io.github.virtuouz.slop.bosses.entity.Bula;
 import io.github.virtuouz.slop.bosses.lives.BetweenLives;
 import io.github.virtuouz.slop.core.api.biome.BiomeLife;
+import io.github.virtuouz.slop.core.api.scene.Scenes;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Predicate;
@@ -36,14 +37,16 @@ public final class BulaWanders {
     private BulaWanders() {}
 
     public static void register() {
-        ServerTickEvents.END_WORLD_TICK.register(level -> {
-            if (level.dimension() == Level.OVERWORLD && level.getGameTime() % EVERY == 0) {
-                WanderSettings settings = BossConfig.get().bula();
-                if (comes(settings.hoursBetween(), level.getRandom().nextDouble())) {
-                    appear(level, settings, level.getRandom());
-                }
-            }
-        });
+        ServerTickEvents.END_WORLD_TICK.register(
+                Scenes.BEFORE,
+                level -> {
+                    if (level.dimension() == Level.OVERWORLD && level.getGameTime() % EVERY == 0) {
+                        WanderSettings settings = BossConfig.get().bula();
+                        if (comes(settings.hoursBetween(), level.getRandom().nextDouble())) {
+                            appear(level, settings, level.getRandom());
+                        }
+                    }
+                });
     }
 
     /**

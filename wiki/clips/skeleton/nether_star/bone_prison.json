@@ -2,15 +2,15 @@
   "still": "bone_prison.webp",
   "width": 960,
   "height": 540,
-  "filmed": "2026-12-26",
+  "filmed": "2026-12-27",
   "from": [
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/animations/look/skeleton/skeleton_nether_star.animation.json#animations/bone_prison",
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/geo/look/skeleton/skeleton_nether_star.geo.json",
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/skeleton/skeleton_nether_star.png",
     "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/BoneSovereignMoves.java#BonePrison"
   ],
-  "fingerprint": "ea7209ef736f5350",
+  "fingerprint": "7d4e197acaef2f90",
   "video": "bone_prison.mp4",
-  "asset": "skeleton-nether_star-bone_prison-b3533e92.mp4",
-  "sha256": "b3533e9298510efa95e1d991c7cf5d6dbbdf52cc1022161d0201ab3e3eb0a18f"
+  "asset": "skeleton-nether_star-bone_prison-7bd5c765.mp4",
+  "sha256": "7bd5c765f8f421d5f199ce03afbec20ac8d0ce2b57567e6abf296a65763dfeac"
 }

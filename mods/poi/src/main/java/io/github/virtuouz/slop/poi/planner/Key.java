@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.poi.planner;
 
 import io.github.virtuouz.slop.poi.planner.plan.Damage;
 import io.github.virtuouz.slop.poi.planner.plan.Door;
+import io.github.virtuouz.slop.poi.planner.plan.Grounds;
 import io.github.virtuouz.slop.poi.planner.plan.Marker;
 import io.github.virtuouz.slop.poi.planner.plan.Opening;
 import io.github.virtuouz.slop.poi.planner.plan.Room;
@@ -20,6 +21,10 @@ import java.util.Optional;
 @SuppressWarnings("unused") // T only types what is stored under the key
 public record Key<T>(String name) {
     public static final Key<Optional<Damage>> DAMAGE = new Key<>("damage");
+
+    /** Only a place of several buildings has it, see {@link StepContext#grounds}. */
+    public static final Key<Optional<Grounds>> GROUNDS = new Key<>("grounds");
+
     public static final Key<Theme> THEME = new Key<>("theme");
     public static final Key<RoomMap> ROOM_MAP = new Key<>("room_map");
     public static final Key<List<SpotFacts>> SPOT_FACTS = new Key<>("spot_facts");

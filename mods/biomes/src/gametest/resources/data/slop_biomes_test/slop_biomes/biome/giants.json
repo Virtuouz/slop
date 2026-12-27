@@ -1,0 +1,24 @@
+{
+  "growth": {
+    "things": {
+      "slop_biomes_test:giant": {
+        "apart": 40,
+        "slope": {
+          "min": 0,
+          "max": 6
+        }
+      },
+      "slop_biomes_test:ribs": {
+        "apart": 48,
+        "share": 0.8,
+        "slope": {
+          "min": 0,
+          "max": 5
+        }
+      },
+      "slop_biomes_test:fern": {
+        "apart": 9
+      }
+    }
+  }
+}

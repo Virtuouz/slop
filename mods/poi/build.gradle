@@ -9,6 +9,11 @@ dependencies {
     gametestImplementation project(path: ':core', configuration: 'namedElements')
 }
 
+// The plain test castle, for the unit tests and the in-game ones.
+tasks.named('processGametestResources') {
+    from('src/test/resources/castle/data') { into 'data' }
+}
+
 // The unit tests read the example files that the in-game tests load.
 tasks.named('test') {
     systemProperty 'slop.poi.examples', file('src/gametest/resources/data').absolutePath
@@ -51,6 +56,11 @@ tasks.named('test') {
 // -PpoiSites=200 measures the search for sites on real land with that many spots. See SiteSurvey.
 tasks.withType(net.fabricmc.loom.task.RunGameTask).configureEach {
     systemProperty 'slop.poi.sites', project.findProperty('poiSites') ?: ''
+}
+
+// -PlargePlaces=10 builds and walks that many castles in the Nether instead of one, with times.
+tasks.withType(net.fabricmc.loom.task.RunGameTask).configureEach {
+    systemProperty 'slop.poi.large', project.findProperty('largePlaces') ?: ''
 }
 
 // -PdamagePlans=10000 walks that many damaged houses in all.

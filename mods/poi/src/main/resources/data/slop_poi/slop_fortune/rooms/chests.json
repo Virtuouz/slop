@@ -1,0 +1,9 @@
+{
+  "slop_poi:chests/barracks": -5,
+  "slop_poi:chests/pantry": -10,
+  "slop_poi:chests/prison": -5,
+  "slop_poi:chests/storeroom": -10,
+  "slop_poi:chests/crypt": 5,
+  "slop_poi:chests/valuables": 10,
+  "slop_poi:chests/hoard": 20
+}

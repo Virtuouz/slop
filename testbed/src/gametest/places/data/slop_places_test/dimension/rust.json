@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:overworld",
+  "generator": {
+    "type": "minecraft:flat",
+    "settings": {
+      "biome": "slop_places_test:rust",
+      "layers": [
+        { "height": 127, "block": "minecraft:stone" },
+        { "height": 1, "block": "minecraft:terracotta" }
+      ],
+      "structure_overrides": []
+    }
+  }
+}

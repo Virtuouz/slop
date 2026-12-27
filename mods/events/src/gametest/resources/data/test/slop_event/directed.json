@@ -1,0 +1,13 @@
+{
+  "director": { "kind": "small", "weight": 5, "pause_seconds": 10 },
+  "conditions": { "facts": { "fact": "test:fit" } },
+  "radius": 8,
+  "phases": [
+    { "name": "Hold", "ticks": 600 },
+    {
+      "name": "Wave",
+      "ticks": 600,
+      "actions": [{ "id": "slop_events:wave", "mob": "minecraft:spider", "count": 10 }]
+    }
+  ]
+}

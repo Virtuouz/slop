@@ -29,6 +29,19 @@ public interface Canvas {
         set(x, y, z, Blocks.AIR.defaultBlockState());
     }
 
+    /** Makes room in the land. Unlike {@link #clear} it takes water and lava away too. */
+    default void carve(int x, int y, int z) {
+        set(x, y, z, Blocks.AIR.defaultBlockState());
+    }
+
+    /** Fills up the land: only where there is nothing, or only a plant, water or lava. */
+    default void fill(int x, int y, int z, BlockState state) {
+        set(x, y, z, state);
+    }
+
+    /** Closes the land: only where there is water or lava, or sand that would fall. */
+    default void seal(int x, int y, int z, BlockState state) {}
+
     /** A chest that is filled from the loot table when it is first opened. */
     void chest(int x, int y, int z, Direction facing, String lootTable);
 

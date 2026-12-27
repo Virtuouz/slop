@@ -1,0 +1,12 @@
+{
+  "sigil": "slop_magic:forked_tongue",
+  "kind": "buff",
+  "color": "#FF5C7A",
+  "cooldown": 20,
+  "charge": 1,
+  "grows": ["time"],
+  "sound": "minecraft:entity.cat.hiss",
+  "actions": [
+    { "type": "slop_magic:grant", "state": "slop_magic:split_shots", "seconds": 8, "amount": 0.5 }
+  ]
+}
