@@ -90,7 +90,8 @@ public final class ThirdPerson {
         float yaw = model.head.yRot;
         float pitch = model.head.xRot;
         weapon(model, player, partialTick);
-        if (Bodies.pose(model, player, yaw, pitch, partialTick)) {
+        if (BowMotion.body(model, player, yaw, pitch, partialTick)
+                || Bodies.pose(model, player, yaw, pitch, partialTick)) {
             MOVED.add(model);
             chest = placed(model.body).mul(before.invert());
             swingOut = 0;

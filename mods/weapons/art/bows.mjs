@@ -288,3 +288,34 @@ export function layers({ id, cross, limbs, handle, strings, cover }, icon = fals
     });
     return [limbs, handle, cords, cover].map((part) => place(part, position));
 }
+
+// The short bow grows a collar, spurs, a second band and finally bright pins.
+// Keep the spurs on their stations through the bend. Row zero is the unstrung hand.
+export function shortBow(family, form, row, icon = false) {
+    const draw = Math.max(0, row - 1) / 16;
+    const parts = bow('short', draw, family);
+    const { at } = flex(staves.short, draw * 16);
+    const magic = family === 'arcane', bone = family === 'bone';
+    const trim = magic ? 'light' : bone ? 'tooth' : form === 5 ? 'gold' : 'm';
+    for (const side of [-1, 1]) {
+        const pin = (i, v, r) => circ(trim, ...at(i, 0, v), r, 6, bright);
+        const extra = [];
+        if (form >= 2) extra.push(line(trim, [at(0, 2, -3), at(1, 0, -2)].map(p => [...p, 1.6]), 4, bright));
+        if (form >= 3) extra.push(poly(trim, [at(2, -3, -1), at(2, 3, -1), at(2, 4, -7)], 4));
+        if (form >= 4) extra.push(line(bone ? 'vein' : 'black', [[...at(1, 1, 0), 2], [...at(2, 1, 0), 3]], 5), pin(2, 0, 1.4));
+        if (form === 5) extra.push(pin(3, -1, 2), line(trim, [[...at(2, 4, -6), 1.5], [...at(3, 1, -5), 1]], 3));
+        parts.limbs.push(...place(extra, { scale: side, across: 1 }));
+        if (form > 1) parts.handle.push(circ(trim, side * 5, -3, 0.6 + form * 0.32, 6, bright));
+    }
+    if (row) {
+        const n = 10 + draw * 16, tip = n - 31;
+        parts.strings[0][1][0] = 3;
+        parts.cover = [
+            stroke('wood', [[3, n, 1.4], [3, tip, 1.4]], 2, 4),
+            poly('old', [[3, tip], [5, tip + 4], [1, tip + 4]], 3, bright),
+            poly('linen', [[3, n], [5, n - 1], [4, n - 6], [3, n - 5]], 2, bright),
+        ];
+    }
+    const [limbs, handle, strings, arrow] = layers(parts, icon);
+    return [[...strings, ...limbs, ...arrow], handle];
+}

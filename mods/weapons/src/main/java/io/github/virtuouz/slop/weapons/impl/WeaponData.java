@@ -152,18 +152,18 @@ public record WeaponData(
                     VERSION);
 
     public Optional<ResourceLocation> part(Part.Slot slot) {
-        return slot == Part.Slot.BLADE ? blade : handle;
+        return slot.core() ? blade : handle;
     }
 
     /** What this part is made of. */
     public Optional<ResourceLocation> material(Part.Slot slot) {
-        return slot == Part.Slot.HANDLE && handleMaterial.isPresent() ? handleMaterial : material;
+        return !slot.core() && handleMaterial.isPresent() ? handleMaterial : material;
     }
 
     /** The same weapon with another blade or handle of this material; everything else stays. */
     public WeaponData withPart(
             Part.Slot slot, ResourceLocation part, Optional<ResourceLocation> of) {
-        boolean head = slot == Part.Slot.BLADE;
+        boolean head = slot.core();
         return new WeaponData(
                 score,
                 base.map(Base::refitted),

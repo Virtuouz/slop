@@ -50,7 +50,7 @@ record PartTab(Part.Slot slot) implements BenchTab {
 
     @Override
     public boolean makes(ItemStack item, Item other) {
-        return item.getItem() instanceof WeaponItem && other instanceof WeaponItem;
+        return item.getItem() instanceof MeleeWeapon && other instanceof MeleeWeapon;
     }
 
     @Override

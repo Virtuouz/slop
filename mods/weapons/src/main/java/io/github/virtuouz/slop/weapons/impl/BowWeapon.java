@@ -1,0 +1,173 @@
+package io.github.virtuouz.slop.weapons.impl;
+
+import io.github.virtuouz.slop.core.api.combat.DrawnBow;
+import io.github.virtuouz.slop.core.api.combat.Held;
+import io.github.virtuouz.slop.core.api.combat.Rolling;
+import io.github.virtuouz.slop.core.api.gear.MaterialFamily;
+import io.github.virtuouz.slop.core.api.gear.Volley;
+import io.github.virtuouz.slop.weapons.impl.data.Base;
+import io.github.virtuouz.slop.weapons.impl.data.WeaponRegistries;
+import java.util.List;
+import java.util.Optional;
+import net.fabricmc.fabric.api.item.v1.EnchantingContext;
+import net.minecraft.core.Holder;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.stats.Stats;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.AbstractArrow;
+import net.minecraft.world.item.BowItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.level.Level;
+
+/** Vanilla owns the ammunition, flight, pickup and projectile enchantments. */
+public final class BowWeapon extends BowItem implements WeaponItem, DrawnBow {
+    private static final Shape SHORT = new Shape(22f / 64, 10f / 64, 16f / 64, 3f / 64);
+
+    @Override
+    public Shape shape(ItemStack stack) {
+        return SHORT;
+    }
+
+    BowWeapon() {
+        super(new Item.Properties().durability(DURABILITY).component(WeaponComponent.TYPE, iron()));
+    }
+
+    private static WeaponComponent iron() {
+        var plain =
+                new WeaponData(
+                        0,
+                        Optional.empty(),
+                        Optional.of(WeaponItems.id("iron")),
+                        Optional.of(WeaponItems.id("short_limbs")),
+                        Optional.of(WeaponItems.id("bow_grip")),
+                        List.of(),
+                        List.of(),
+                        Optional.empty(),
+                        WeaponData.VERSION);
+        return WeaponComponent.of(plain.withBase(Base.CRAFTED));
+    }
+
+    @Override
+    public int getEnchantmentValue() {
+        return ENCHANTABILITY;
+    }
+
+    @Override
+    public int drawTicks(ItemStack stack, HolderLookup.Provider registries) {
+        boolean bone =
+                Weapons.material(registries, stack)
+                        .filter(m -> m.family().equals(MaterialFamily.BONE))
+                        .isPresent();
+        double rate =
+                WeaponRegistries.typeOf(registries, this)
+                        .map(type -> Weapons.base(stack, registries, type).hitsPerSecond())
+                        .orElse(1.25);
+        return Math.max(
+                10, (int) Math.round((20 / rate - (bone ? 2 : 0)) / Weapons.rolled(stack).speed()));
+    }
+
+    private static boolean ready(Player player, ItemStack stack) {
+        return player.isAlive()
+                && !player.isSpectator()
+                && !Rolling.is(player)
+                && !(player instanceof ServerPlayer server && Held.is(server))
+                && !Weapons.isBroken(stack);
+    }
+
+    @Override
+    public InteractionResultHolder<ItemStack> use(
+            Level level, Player player, InteractionHand hand) {
+        ItemStack stack = player.getItemInHand(hand);
+        return ready(player, stack)
+                ? super.use(level, player, hand)
+                : InteractionResultHolder.fail(stack);
+    }
+
+    @Override
+    public void releaseUsing(ItemStack stack, Level level, LivingEntity user, int remaining) {
+        if (!(level instanceof ServerLevel world)
+                || !(user instanceof ServerPlayer player)
+                || !ready(player, stack)
+                || player.getUseItem() != stack
+                || player.getItemInHand(player.getUsedItemHand()) != stack) return;
+        // Both edges of the use travel over the same connection. No client clock or charge.
+        int ticks = player.getTicksUsingItem();
+        if (ticks < 4) return;
+        var ammo = draw(stack, player.getProjectile(stack), player);
+        if (ammo.isEmpty()) return;
+        int full = drawTicks(stack, level.registryAccess());
+        boolean perfect = Math.abs(ticks - full) <= 2;
+        float power = Math.min(1f, (float) ticks / (full - 2));
+        float speed = 3f * power;
+        float error = ticks > shakeAfter(full) ? 6 : 0;
+        double damage =
+                Weapons.shot(stack, level.registryAccess(), Network.Settings.own()).damage();
+        Volley volley = new Volley(player, stack, perfect);
+        float spread = EnchantmentHelper.processProjectileSpread(world, stack, player, 0);
+        for (int i = 0; i < ammo.size(); i++) {
+            AbstractArrow arrow =
+                    (AbstractArrow) createProjectile(world, player, stack, ammo.get(i), false);
+            // Vanilla multiplies by impact speed. A weak shot loses both speed and force.
+            arrow.setBaseDamage(
+                    arrow.getBaseDamage() / 2 * damage / 3 * power * (perfect ? 1.2 : 1));
+            volley.attach(arrow);
+            float angle = ammo.size() == 1 ? 0 : spread * (2f * i / (ammo.size() - 1) - 1);
+            shootProjectile(player, arrow, i, speed, error, angle, null);
+            // Start at the bow when there is room. Never skip a wall or a nearby target.
+            var ahead = arrow.getDeltaMovement().normalize().scale(.82);
+            var path = arrow.getBoundingBox().expandTowards(ahead);
+            if (world.noCollision(arrow, path) && world.getEntities(player, path).isEmpty()) {
+                arrow.setPos(arrow.position().add(ahead));
+            }
+            world.addFreshEntity(arrow);
+        }
+        if (perfect) {
+            var at = player.getEyePosition().add(player.getLookAngle().scale(1.1));
+            world.sendParticles(ParticleTypes.CRIT, at.x, at.y - .1, at.z, 6, .1, .1, .1, .12);
+        }
+        stack.hurtAndBreak(1, player, LivingEntity.getSlotForHand(player.getUsedItemHand()));
+        world.playSound(
+                null,
+                player.getX(),
+                player.getY(),
+                player.getZ(),
+                SoundEvents.ARROW_SHOOT,
+                SoundSource.PLAYERS,
+                1,
+                perfect ? 1.45f : 0.8f + power * 0.3f);
+        player.awardStat(Stats.ITEM_USED.get(this));
+    }
+
+    @Override
+    public void inventoryTick(
+            ItemStack stack, Level level, Entity entity, int slot, boolean selected) {
+        WeaponItem.tick(stack, level, entity, selected);
+    }
+
+    @Override
+    public boolean canBeEnchantedWith(
+            ItemStack stack, Holder<Enchantment> enchantment, EnchantingContext context) {
+        return WeaponItem.fits(this, enchantment)
+                && super.canBeEnchantedWith(stack, enchantment, context);
+    }
+
+    @Override
+    public void appendHoverText(
+            ItemStack stack, Item.TooltipContext context, List<Component> lines, TooltipFlag flag) {
+        WeaponItem.describe(stack, context, lines);
+    }
+}

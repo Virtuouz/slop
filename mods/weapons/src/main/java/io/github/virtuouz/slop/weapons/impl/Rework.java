@@ -44,7 +44,7 @@ public final class Rework {
 
     /** The kind of one of our own weapons. No other item ever gets a part. */
     static Optional<Kinds.Kind> kind(HolderLookup.Provider registries, ItemStack weapon) {
-        return weapon.getItem() instanceof WeaponItem
+        return weapon.getItem() instanceof MeleeWeapon
                 ? Kinds.of(registries).of(weapon.getItem())
                 : Optional.empty();
     }
@@ -56,6 +56,7 @@ public final class Rework {
             Part.Slot slot,
             ResourceLocation part) {
         WeaponData data = Weapons.data(weapon);
+        if (slot != Part.Slot.BLADE && slot != Part.Slot.HANDLE) return Optional.empty();
         Optional<ResourceLocation> chosen = Optional.of(part);
         return kind(registries, weapon)
                 .flatMap(now ->

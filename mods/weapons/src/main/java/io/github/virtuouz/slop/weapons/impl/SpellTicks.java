@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.weapons.impl;
 
 import io.github.virtuouz.slop.core.api.combat.CombatSignals;
 import io.github.virtuouz.slop.core.api.combat.DualWield;
+import io.github.virtuouz.slop.core.api.gear.Volley;
 import io.github.virtuouz.slop.core.api.gear.effect.Effects;
 import io.github.virtuouz.slop.core.api.gear.effect.Foes;
 import io.github.virtuouz.slop.weapons.impl.SpellActions.AfterPause;
@@ -64,9 +65,11 @@ final class SpellTicks {
     }
 
     private static int idle(ServerPlayer player) {
-        // Vanilla records the victim just after firing the weapon effects.
+        // Arrows already recorded this victim. Use the previous hit from the signal.
         int since =
-                CombatSignals.isActive() || player.getLastHurtMobTimestamp() == 0
+                CombatSignals.isActive()
+                                || Volley.weapon(player).isPresent()
+                                || player.getLastHurtMobTimestamp() == 0
                         ? Integer.MAX_VALUE
                         : player.tickCount - player.getLastHurtMobTimestamp();
         Integer last = LAST_HIT.get(player);

@@ -222,7 +222,7 @@ public final class Weapons {
             modifiers = known.modifiers();
         } else {
             Loadout loadout = loadout(stack, registries, kind.get(), settings);
-            modifiers = modifiers(loadout, broken);
+            modifiers = modifiers(loadout, broken, !kind.get().type().ranged());
             // Whether one such effect works is up to the combat engine's settings.
             if (component != null
                     && loadout.effects().stream()
@@ -498,32 +498,42 @@ public final class Weapons {
                 : Optional.empty();
     }
 
-    private static ItemAttributeModifiers modifiers(Loadout loadout, boolean broken) {
+    static WeaponStats shot(
+            ItemStack stack, HolderLookup.Provider registries, Network.Settings settings) {
+        return Kinds.of(registries)
+                .of(stack.getItem())
+                .map(kind -> loadout(stack, registries, kind, settings).stats())
+                .orElse(new WeaponStats(1, 1, List.of()));
+    }
+
+    private static ItemAttributeModifiers modifiers(
+            Loadout loadout, boolean broken, boolean melee) {
         WeaponStats stats = loadout.stats();
         double reach = loadout.reach();
 
-        ItemAttributeModifiers.Builder builder =
-                ItemAttributeModifiers.builder()
-                        .add(
-                                Attributes.ATTACK_DAMAGE,
-                                new AttributeModifier(
-                                        Item.BASE_ATTACK_DAMAGE_ID,
-                                        broken ? 0 : stats.damage() - PLAYER_DAMAGE,
-                                        AttributeModifier.Operation.ADD_VALUE),
-                                EquipmentSlotGroup.MAINHAND)
-                        .add(
-                                Attributes.ATTACK_SPEED,
-                                new AttributeModifier(
-                                        Item.BASE_ATTACK_SPEED_ID,
-                                        stats.attackSpeed() - PLAYER_ATTACK_SPEED,
-                                        AttributeModifier.Operation.ADD_VALUE),
-                                EquipmentSlotGroup.MAINHAND);
-        // One that is rolled may also be a little shorter.
-        if (reach != 0 && !broken) {
+        ItemAttributeModifiers.Builder builder = ItemAttributeModifiers.builder();
+        if (melee) {
             builder.add(
-                    Attributes.ENTITY_INTERACTION_RANGE,
-                    new AttributeModifier(REACH, reach, AttributeModifier.Operation.ADD_VALUE),
-                    EquipmentSlotGroup.MAINHAND);
+                            Attributes.ATTACK_DAMAGE,
+                            new AttributeModifier(
+                                    Item.BASE_ATTACK_DAMAGE_ID,
+                                    broken ? 0 : stats.damage() - PLAYER_DAMAGE,
+                                    AttributeModifier.Operation.ADD_VALUE),
+                            EquipmentSlotGroup.MAINHAND)
+                    .add(
+                            Attributes.ATTACK_SPEED,
+                            new AttributeModifier(
+                                    Item.BASE_ATTACK_SPEED_ID,
+                                    stats.attackSpeed() - PLAYER_ATTACK_SPEED,
+                                    AttributeModifier.Operation.ADD_VALUE),
+                            EquipmentSlotGroup.MAINHAND);
+            // One that is rolled may also be a little shorter.
+            if (reach != 0 && !broken) {
+                builder.add(
+                        Attributes.ENTITY_INTERACTION_RANGE,
+                        new AttributeModifier(REACH, reach, AttributeModifier.Operation.ADD_VALUE),
+                        EquipmentSlotGroup.MAINHAND);
+            }
         }
         // Of the main hand only, so a second weapon in the off hand adds nothing.
         material(builder, Attributes.ARMOR, loadout.trade().armor());

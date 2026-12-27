@@ -7,6 +7,7 @@ import io.github.virtuouz.slop.combat.impl.net.RollMessage;
 import io.github.virtuouz.slop.combat.impl.net.RollReply;
 import io.github.virtuouz.slop.combat.impl.net.RollSettingsMessage;
 import io.github.virtuouz.slop.core.api.combat.Downed;
+import io.github.virtuouz.slop.core.api.combat.DrawnBow;
 import io.github.virtuouz.slop.core.api.combat.Rolling;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
@@ -172,7 +173,9 @@ public final class ClientRolls {
                 && !player.isFallFlying()
                 && !player.isAutoSpinAttack()
                 && !player.getAbilities().flying
-                && (!player.isUsingItem() || player.getUseItem().getUseAnimation() == UseAnim.BLOCK)
+                && (!player.isUsingItem()
+                        || player.getUseItem().getItem() instanceof DrawnBow
+                        || player.getUseItem().getUseAnimation() == UseAnim.BLOCK)
                 && ticks - groundedAt <= GROUND_GRACE
                 // A tick more than the server asks, so that an uneven line doesn't get refusals.
                 && ticks - start > settings.ticks() + settings.restTicks()
@@ -195,7 +198,9 @@ public final class ClientRolls {
         factor = slowness(player);
         swings.roll(settings.ticks());
         ClientBlocks.lower();
-        if (player.isUsingItem()) {
+        if (player.getUseItem().getItem() instanceof DrawnBow) {
+            player.stopUsingItem();
+        } else if (player.isUsingItem()) {
             client.gameMode.releaseUsingItem(player);
         }
         sprinted = player.isSprinting();

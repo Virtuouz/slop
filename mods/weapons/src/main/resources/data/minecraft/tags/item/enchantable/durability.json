@@ -1,5 +1,6 @@
 {
   "values": [
-    "#slop_weapons:weapons"
+    "#slop_weapons:weapons",
+    "slop_weapons:short_bow"
   ]
 }

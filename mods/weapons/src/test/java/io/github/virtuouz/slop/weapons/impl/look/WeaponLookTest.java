@@ -23,6 +23,33 @@ import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Test;
 
 class WeaponLookTest {
+    @Test
+    void limbsStayOnTheirGripAndEveryFormDraws() {
+        var pictures = new java.util.HashSet<Integer>();
+        for (String family : List.of("metal", "bone", "arcane")) {
+            var made = made(IRON, family);
+            for (int form = 1; form <= 5; form++) {
+                var request =
+                        new WeaponLook.Request(
+                                "short_bow",
+                                Optional.empty(),
+                                Optional.empty(),
+                                Optional.empty(),
+                                form);
+                var bow = WeaponLook.compose(SHIPPED, request, made, made);
+                assertEquals(64, bow.picture().size());
+                assertEquals(22, bow.gripX());
+                assertEquals(32, bow.gripY());
+                assertTrue(drawn(bow.icon()));
+                assertTrue(pictures.add(Arrays.hashCode(bow.picture().colors())), family + form);
+                var bent = WeaponLook.compose(SHIPPED, request, made, made, 17);
+                assertTrue(pictures.add(Arrays.hashCode(bent.picture().colors())), family + form);
+                assertEquals(family.equals("arcane"), glowing(bent.picture()) > 0);
+                assertTrue(bent.picture().colors()[29 * 64 + 47] != 0, "Missing nock");
+            }
+        }
+    }
+
     private static final WeaponLook.Files SHIPPED =
             new WeaponLook.Files() {
                 @Override

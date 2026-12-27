@@ -1,0 +1,32 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "group": "slop_weapons:short_bow",
+  "pattern": [
+    " MS",
+    "L S",
+    " MS"
+  ],
+  "key": {
+    "M": {
+      "item": "slop_weapons:boss_bone"
+    },
+    "L": {
+      "item": "minecraft:leather"
+    },
+    "S": {
+      "item": "minecraft:string"
+    }
+  },
+  "result": {
+    "id": "slop_weapons:short_bow",
+    "components": {
+      "slop_weapons:weapon": {
+        "base": {},
+        "material": "slop_weapons:boss_bone",
+        "blade": "slop_weapons:short_limbs",
+        "handle": "slop_weapons:bow_grip"
+      }
+    }
+  }
+}
