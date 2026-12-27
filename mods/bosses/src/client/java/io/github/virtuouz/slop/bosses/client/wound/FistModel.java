@@ -73,7 +73,7 @@ public final class FistModel {
         corners = new double[faces * CORNERS * NUMBERS];
         shades = new int[faces];
         double lowest = 0;
-        double[][] shut = matrices(2, WoundPose.STUCK, 0, null);
+        double[][] shut = matrices(2, WoundPose.STUCK, 0);
         for (int i = 0; i < mesh.bones.length; i++) {
             for (double[] face : mesh.bones[i].faces) {
                 for (int c = 0; c < CORNERS; c++) {
@@ -132,9 +132,6 @@ public final class FistModel {
             double reach,
             WoundPose pose,
             double bend,
-            @Nullable HandClips.Pose casting,
-            @Nullable Vec3 focus,
-            Paint.Brush lightThread,
             double age,
             double light,
             int warm) {
@@ -143,7 +140,7 @@ public final class FistModel {
         // What is higher than this is still on the other side.
         double top = wrist / scale;
         Vec3 side = left ? palm.cross(way) : way.cross(palm);
-        double[][] bones = matrices(pose.curl(), bend, age, casting);
+        double[][] bones = matrices(pose.curl(), bend, age);
         Vec3 middle = from.add(way.scale(wrist));
         Vec3 camera = paint.camera();
         double[] at = new double[3];
@@ -152,15 +149,6 @@ public final class FistModel {
         for (int i = 0; i < bones.length; i++) {
             if (bones[i] == null) {
                 continue;
-            }
-            double[] tip = focus == null ? null : HandClips.get().tip(mesh.bones[i].name);
-            if (focus != null && tip != null) {
-                apply(bones[i], tip, 0, 1, at);
-                Vec3 start =
-                        middle.add(side.scale(at[0] * scale))
-                                .subtract(way.scale(at[1] * scale))
-                                .subtract(palm.scale(at[2] * scale));
-                thread(lightThread, start, focus, fingers[i], age);
             }
             for (double[] face : mesh.bones[i].faces) {
                 apply(bones[i], face, 0, 0, normal);
@@ -196,31 +184,17 @@ public final class FistModel {
                 double shine = 1 / (1 + (top - lowest) * scale * 0.35);
                 double toward = Math.max(0, -(nx * way.x + ny * way.y + nz * way.z));
                 double bright = light * (0.84 + 0.16 * ny) * (0.92 + 0.08 * Math.abs(nx));
-                shades[faces++] = lit(bright, (0.25 + 0.75 * toward) * shine * 0.8, warm);
+                double power = pose.power();
+                shades[faces++] =
+                        lit(
+                                bright * (0.74 + 0.26 * power),
+                                (0.25 + 0.75 * toward) * shine * (0.35 + 0.45 * power),
+                                warm);
             }
         }
-        draw(paint.solid("celophane_fist_" + skin), faces, true);
-        draw(paint.solid("celophane_fist_" + skin + "_glow"), faces, false);
-    }
-
-    /** A violet thread drawn taut, with a bead of gold running up it. */
-    private static void thread(Paint.Brush brush, Vec3 tip, Vec3 focus, int finger, double age) {
-        double lit = Paint.ease(age, 0, 10);
-        double beat = (age / 24 + finger * 0.21) % 1;
-        Vec3 across = focus.subtract(tip).cross(new Vec3(0, 1, 0)).normalize();
-        Vec3 from = tip;
-        for (int i = 1; i <= 16; i++) {
-            double t = i / 16.0;
-            double bow = Math.sin(t * Math.PI) * (finger - 2 + 0.4 * Math.sin(age * 0.12 - t * 5));
-            Vec3 to = tip.lerp(focus, t).add(across.scale(bow));
-            int violet = Paint.light(0x9644FF, lit * 0.24);
-            double pulse = Math.max(0, 1 - Math.abs(t - beat) * 6);
-            int gold = Paint.light(0xFFCE72, lit * (0.46 + 0.54 * pulse));
-            brush.band(from, to, 0.32, 0.32, violet, violet);
-            brush.band(from, to, 0.065, 0.065, gold, gold);
-            from = to;
-        }
-        brush.sprite(tip, 0.15, Paint.light(0xFFF5CA, lit));
+        draw(paint.solid("celophane_fist_" + skin), faces, true, 0);
+        // Its own light covers it as far as it burns, so it is darker without any.
+        draw(paint.solid("celophane_fist_" + skin + "_glow"), faces, false, glow(pose));
     }
 
     private static int lit(double bright, double shine, int warm) {
@@ -235,9 +209,13 @@ public final class FistModel {
         return (int) Math.clamp(255 * bright + warm * shine, 0, 255);
     }
 
-    private void draw(Paint.Brush brush, int faces, boolean shaded) {
+    private static int glow(WoundPose pose) {
+        return Paint.light(-1, 0.42 + 0.58 * pose.power());
+    }
+
+    private void draw(Paint.Brush brush, int faces, boolean shaded, int plain) {
         for (int f = 0; f < faces; f++) {
-            int color = shaded ? shades[f] : -1;
+            int color = shaded ? shades[f] : plain;
             for (int c = 0; c < CORNERS; c++) {
                 int at = (f * CORNERS + c) * NUMBERS;
                 brush.corner(
@@ -252,8 +230,7 @@ public final class FistModel {
     }
 
     /** Where each bone has gone: three rows of four numbers, or null for one that is hidden. */
-    private double[][] matrices(
-            double curl, double bend, double age, @Nullable HandClips.Pose casting) {
+    private double[][] matrices(double curl, double bend, double age) {
         double[][] all = new double[mesh.bones.length][];
         for (int i = 0; i < all.length; i++) {
             Bone bone = mesh.bones[i];
@@ -264,20 +241,19 @@ public final class FistModel {
                 scale = HAND;
             } else if (bone.name.equals("back")) {
                 // The tendons stand out as it becomes a fist.
-                scale = Paint.ease(casting == null ? curl : casting.curl(0), 1.2, 1.9);
+                scale = Paint.ease(curl, 1.2, 1.9);
                 if (scale == 0) {
                     continue;
                 }
             } else if (fingers[i] >= 0) {
-                double own = casting == null ? curl : casting.curl(fingers[i]);
-                if (casting == null && curl > 0 && curl < 2) {
-                    double late = fingers[i] == 4 ? 0.1 : (3 - fingers[i]) * 0.12;
-                    double play =
-                            curl < 1
-                                    ? 0.14 * Math.sin(age * 0.09 + fingers[i] * 0.8) * (1 - curl)
-                                    : 0;
-                    own = curl - late * Math.sin(Math.PI * curl / 2) + play;
-                }
+                // The little finger shuts first, and an open hand is never quite still.
+                double late = fingers[i] == 4 ? 0.1 : (3 - fingers[i]) * 0.12;
+                double play =
+                        curl < 1 ? 0.14 * Math.sin(age * 0.09 + fingers[i] * 0.8) * (1 - curl) : 0;
+                double own =
+                        curl <= 0 || curl >= 2
+                                ? curl
+                                : curl - late * Math.sin(Math.PI * curl / 2) + play;
                 turn = pose(bone.poses, Math.clamp(own, 0, 2));
             }
             double[] own = matrix(bone.pivot, turn, scale);

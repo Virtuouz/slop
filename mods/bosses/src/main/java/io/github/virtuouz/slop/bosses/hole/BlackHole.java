@@ -26,10 +26,6 @@ public class BlackHole extends Entity {
             SynchedEntityData.defineId(BlackHole.class, EntityDataSerializers.LONG);
     private static final EntityDataAccessor<Long> CLOSES =
             SynchedEntityData.defineId(BlackHole.class, EntityDataSerializers.LONG);
-    private static final EntityDataAccessor<Integer> GROWTH =
-            SynchedEntityData.defineId(BlackHole.class, EntityDataSerializers.INT);
-    private static final EntityDataAccessor<Long> WEAKENED =
-            SynchedEntityData.defineId(BlackHole.class, EntityDataSerializers.LONG);
     private static final long NEVER = -1;
     private static final Codec<HoleLook> CODEC = HoleLook.CODEC;
 
@@ -63,13 +59,6 @@ public class BlackHole extends Entity {
         entityData.set(LOOK, (CompoundTag) tag);
     }
 
-    /** A growing hole keeps its age even if the drawing had to be made anew. */
-    public void grow(long since, int ticks, long weakened) {
-        entityData.set(OPENED, since);
-        entityData.set(GROWTH, ticks);
-        entityData.set(WEAKENED, weakened);
-    }
-
     /** Starts to collapse now, unless it already does. */
     public void collapse() {
         if (!isCollapsing()) {
@@ -87,14 +76,7 @@ public class BlackHole extends Entity {
         float age = level().getGameTime() - entityData.get(OPENED) + partialTick;
         long closes = entityData.get(CLOSES);
         float closing = closes == NEVER ? -1 : level().getGameTime() - closes + partialTick;
-        HolePhase phase = HolePhase.at(look(), age, closing);
-        int growth = entityData.get(GROWTH);
-        if (growth <= 0) {
-            return phase;
-        }
-        long weakened = entityData.get(WEAKENED);
-        float since = weakened == NEVER ? -1 : level().getGameTime() - weakened + partialTick;
-        return phase.growing((age - Math.max(0, closing)) / growth, since);
+        return HolePhase.at(look(), age, closing);
     }
 
     /** Seconds since it opened, for the turning. */
@@ -118,8 +100,6 @@ public class BlackHole extends Entity {
         builder.define(LOOK, new CompoundTag());
         builder.define(OPENED, 0L);
         builder.define(CLOSES, NEVER);
-        builder.define(GROWTH, 0);
-        builder.define(WEAKENED, NEVER);
     }
 
     @Override

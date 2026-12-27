@@ -26,6 +26,10 @@ class WaltzTest {
     private static final double LARGE = 3.2 * 1.9;
     private static final double SMALL = 3.2 * 1.5;
     private static final double APART = 1.5;
+    // As in slop_wound/uppercut.json.
+    private static final int UP_WARNS = 34;
+    private static final int UP_GAP = 14;
+    private static final double UPPERCUT = 5.6;
     private static final double ARENA = 14;
     private static final double FIELD = 60;
     private static final Vec3 HER = new Vec3(0, 0, -30);
@@ -57,18 +61,27 @@ class WaltzTest {
                 }
             }
         }
+        int last = (BARS * Waltz.BEATS - 1) * BEAT + WARNS;
+        for (int i = 0; i < 2; i++) {
+            Vec3 wish = new Vec3(random.nextDouble() * 8 - 4, 0, random.nextDouble() * 8 - 4);
+            fall(blows, last + i * UP_GAP, wish, UPPERCUT, UP_WARNS);
+        }
         return blows;
     }
 
     private static Vec3 fall(List<Blow> blows, int now, Vec3 wish, double radius) {
+        return fall(blows, now, wish, radius, WARNS);
+    }
+
+    private static Vec3 fall(List<Blow> blows, int now, Vec3 wish, double radius, int warns) {
         List<WoundSpots.Taken> taken =
                 blows.stream()
-                        .filter(blow -> blow.falls() + STAYS > now)
+                        .filter(blow -> blow.radius() == UPPERCUT || blow.falls() + STAYS > now)
                         .map(blow -> new WoundSpots.Taken(blow.at(), blow.radius()))
                         .toList();
         Vec3 at = WoundSpots.find(wish, radius, taken, APART, radius + APART + 6, one -> one);
         if (at != null) {
-            blows.add(new Blow(at, radius, now, now + WARNS));
+            blows.add(new Blow(at, radius, now, now + warns));
         }
         return at;
     }

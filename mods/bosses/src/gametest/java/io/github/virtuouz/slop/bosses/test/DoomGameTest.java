@@ -1,6 +1,5 @@
 package io.github.virtuouz.slop.bosses.test;
 
-import io.github.virtuouz.slop.bosses.SlopBosses;
 import io.github.virtuouz.slop.bosses.beam.BeamHandle;
 import io.github.virtuouz.slop.bosses.celophane.CelophaneFight;
 import io.github.virtuouz.slop.bosses.celophane.DoomFight;
@@ -9,11 +8,9 @@ import io.github.virtuouz.slop.bosses.config.LightningSettings;
 import io.github.virtuouz.slop.bosses.entity.Boss;
 import io.github.virtuouz.slop.bosses.entity.BossPart;
 import io.github.virtuouz.slop.bosses.entity.Bosses;
-import io.github.virtuouz.slop.bosses.field.FieldTypes;
 import io.github.virtuouz.slop.bosses.field.ForceField;
 import io.github.virtuouz.slop.bosses.field.ForceFields;
 import io.github.virtuouz.slop.bosses.hole.BlackHole;
-import io.github.virtuouz.slop.bosses.hole.HolePhase;
 import java.util.List;
 import java.util.stream.Collectors;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
@@ -91,65 +88,6 @@ public class DoomGameTest implements FabricGameTest {
         arrow.shoot(-front.x, -front.y, -front.z, 2, 0);
         boss.invulnerableTime = 0;
         scene.level.addFreshEntity(arrow);
-    }
-
-    /** No settings overlay. A normal cast still has its warning, column and constant size. */
-    @GameTest(template = EMPTY_STRUCTURE, batch = "doom", timeoutTicks = 1100)
-    public void herOwnHandsStillHoldTheOriginalDoom(GameTestHelper helper) {
-        Scene scene = new Scene(helper, 230);
-        archer(scene);
-        Boss boss = scene.still("celophane", 0, -12);
-        DoomFight doom = fight(boss);
-        start(scene, boss);
-        scene.after(
-                OPEN - 5,
-                () -> {
-                    scene.check(doom.state() == DoomFight.State.WARNING, "Warning cut short");
-                    scene.check(
-                            boss.animation().equals("doom_start"), "She didn't raise her hands");
-                    scene.check(
-                            boss.hiddenBones().contains("doom_star"), "The star is still there");
-                    scene.check(doom.field() == null && doom.hole() == null, "Opened early");
-                });
-        scene.after(
-                OPEN + 5,
-                () -> {
-                    scene.check(
-                            doom.state() == DoomFight.State.CASTING,
-                            "Not open after three seconds");
-                    scene.check(
-                            doom.field()
-                                    .type()
-                                    .equals(FieldTypes.get(SlopBosses.id("doom")).orElseThrow()),
-                            "The column changed");
-                    scene.near(doom.hole().getY() - boss.getY(), 30, 0.6, "Height");
-                    scene.check(boss.loop().equals("doom"), "Wrong pose");
-                });
-        scene.after(
-                OPEN + 85,
-                () -> {
-                    BlackHole hole = doom.hole();
-                    scene.check(
-                            hole.phase(0).equals(HolePhase.at(hole.look(), 85, -1)),
-                            "Hole still growing");
-                    for (int i = 0; i < 5; i++) {
-                        doom.strike(boss, 1);
-                    }
-                    scene.check(doom.isDown(1), "Five hits");
-                    scene.check(
-                            hole.phase(0).sphere() == 1 && hole.phase(0).glow() == 1,
-                            "Flicker or shrink");
-                });
-        scene.after(
-                OPEN + 905,
-                () -> {
-                    scene.check(
-                            doom.state() == DoomFight.State.CASTING,
-                            "The bell ended ordinary Doom");
-                    scene.check(doom.hole().phase(0).sphere() == 1, "Size changed");
-                    scene.near(doom.field().strength(), 2.0 / 3, 1.0E-6, "Pull");
-                    scene.end();
-                });
     }
 
     @GameTest(template = EMPTY_STRUCTURE, batch = "doom", timeoutTicks = 500)

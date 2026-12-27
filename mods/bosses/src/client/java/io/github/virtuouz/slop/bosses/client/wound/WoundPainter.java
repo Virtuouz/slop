@@ -1,16 +1,19 @@
 package io.github.virtuouz.slop.bosses.client.wound;
 
+import io.github.virtuouz.slop.bosses.SlopBosses;
 import io.github.virtuouz.slop.bosses.attack.AttackEffect;
 import io.github.virtuouz.slop.bosses.attack.Terrain;
 import io.github.virtuouz.slop.bosses.client.attack.AttackEffectRenderer;
 import io.github.virtuouz.slop.bosses.client.attack.Paint;
 import io.github.virtuouz.slop.bosses.wound.WoundLook;
 import io.github.virtuouz.slop.bosses.wound.Wounds;
+import io.github.virtuouz.slop.core.client.BossTrails;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LightLayer;
@@ -46,6 +49,15 @@ public final class WoundPainter {
     private static final int SHARDS = 26;
     private static final double GRAVITY = 0.035;
 
+    private static final ResourceLocation TRAIL_STYLE = SlopBosses.id("wound_fist");
+    // How long before and after the blow its light can be seen, in ticks.
+    private static final double TRAIL = 9;
+    private static final int FINS = 5;
+    private static final int CRUMBS = 26;
+    private static final double CRUMBLES_FOR = 26;
+    private static final int CHIPS = 16;
+    private static final double CHIPS_FOR = 15;
+
     private WoundPainter() {}
 
     public static void register() {
@@ -64,14 +76,16 @@ public final class WoundPainter {
         final boolean left;
         final float yaw;
         final int stays;
-        final int needed;
+        final int worn;
+        final int hits;
+        final CompoundTag shape;
         final int seed;
         final List<Ground> lit;
         final List<Ground> marked;
         final double[] around = new double[SEGMENTS + 1];
 
         Drawing(AttackEffect effect, Vec3 at) {
-            CompoundTag shape = effect.shape();
+            shape = effect.shape();
             look = Wounds.lookOf(shape);
             art = WoundTextures.of(look.colors());
             ground = at;
@@ -79,7 +93,8 @@ public final class WoundPainter {
             left = shape.getBoolean("left");
             yaw = shape.getFloat("yaw");
             stays = shape.getInt("stays");
-            needed = shape.getInt("needed");
+            worn = shape.getInt("worn");
+            hits = shape.getInt("hits");
             seed = shape.getInt("seed");
             double radius = look.ring().radius();
             lit = ground(effect.level(), at, radius == 0 ? 0 : look.ring().light());
@@ -98,7 +113,8 @@ public final class WoundPainter {
     }
 
     static void paint(Paint paint, AttackEffect effect, Vec3 at, float age, float partialTick) {
-        if (!(effect.drawing instanceof Drawing)) {
+        // It is told anew how it goes home.
+        if (!(effect.drawing instanceof Drawing before) || before.shape != effect.shape()) {
             effect.drawing = new Drawing(effect, at);
         }
         Drawing drawing = (Drawing) effect.drawing;
@@ -109,7 +125,12 @@ public final class WoundPainter {
                         ? age - effect.stageAge() - partialTick
                         // By itself, if nobody sends it home before.
                         : look.warnTicks() + drawing.stays;
-        WoundPose pose = WoundPose.at(look, drawing.stays, age, letsGo);
+        double worn =
+                drawing.worn == 0
+                        ? 0
+                        : Math.min(
+                                1, (lets ? drawing.hits : effect.stage()) / (double) drawing.worn);
+        WoundPose pose = WoundPose.at(look, drawing.stays, age, letsGo, worn);
         Vec3 way = Vec3.directionFromRotation(0, drawing.yaw);
         Vec3 middle =
                 look.flat()
@@ -118,7 +139,11 @@ public final class WoundPainter {
         ring(paint, drawing, at, pose, age, letsGo);
         tear(paint, drawing, middle, way, pose, age, letsGo);
         if (look.fist().size() > 0 && pose.reach() > 0) {
-            fist(paint, effect, drawing, at, middle, way, pose, age, letsGo, partialTick);
+            fist(paint, effect, drawing, at, middle, way, pose, age, partialTick);
+            dust(paint, effect, drawing, at, pose, age, partialTick);
+            if (age < letsGo) {
+                trail(paint, drawing, at, middle, way, age);
+            }
         }
     }
 
@@ -140,7 +165,7 @@ public final class WoundPainter {
                 (0.45 + 0.35 * Paint.ease(age, 0, warn)) * Paint.ease(age, 0, 2)
                         + 0.25 * Math.max(0, 1 - Math.abs(since) / 3);
         if (since > 0) {
-            power = Mth.lerp(Paint.ease(since, 3, 12), power, 0.3);
+            power = Mth.lerp(Paint.ease(since, 3, 12), power, 0.12 + 0.18 * pose.power());
         }
         power *= (0.94 + 0.06 * Math.sin(age * 0.9)) * left;
         if (power > 0.02) {
@@ -737,41 +762,12 @@ public final class WoundPainter {
             Vec3 way,
             WoundPose pose,
             double age,
-            double letsGo,
             double partialTick) {
         WoundLook look = drawing.look;
-        Vec3 whole = look.flat() ? new Vec3(0, look.height(), 0) : at.subtract(middle);
-        Vec3 straight = whole.normalize();
-        // Under it is where its palm looks, or before it, if it stands upright.
-        Vec3 under = across(look.flat() ? way : new Vec3(0, -1, 0), straight);
+        Vec3 whole = whole(look, at, middle);
+        Vec3 under = under(look, whole, way);
         double raise = Math.toRadians(pose.raise());
         double bend = pose.bend();
-        double reach = pose.reach();
-        HandClips.Pose casting = null;
-        Vec3 focus = null;
-        double sinceStrike = age - look.warnTicks();
-        if (look.fist().opens() && Math.min(age, letsGo) >= look.warnTicks()) {
-            CompoundTag shape = effect.shape();
-            double held = Math.min(age, letsGo);
-            double strain = shape.contains("alone") ? held - shape.getInt("alone") : 0;
-            casting =
-                    HandClips.get()
-                            .at(
-                                    held - look.warnTicks(),
-                                    strain,
-                                    age - letsGo,
-                                    look.backTicks(),
-                                    drawing.left);
-            int hits = shape.contains("lastHits") ? shape.getInt("lastHits") : effect.stage();
-            double worn = Math.min(1, hits / (double) Math.max(1, drawing.needed));
-            casting.tighten(worn * (1 - Paint.ease(age, letsGo, letsGo + 8)));
-            raise = Math.toRadians(casting.raise());
-            bend = casting.bend();
-            reach = casting.reach();
-            if (age < letsGo) {
-                focus = new Vec3(shape.getDouble("x"), shape.getDouble("y"), shape.getDouble("z"));
-            }
-        }
         if (effect.stage() > 0 && effect.stage() < Wounds.LETS_GO) {
             // A hit makes it flinch.
             double since = effect.stageAge() + partialTick;
@@ -779,7 +775,7 @@ public final class WoundPainter {
             raise += 0.09 * flinch;
             bend += 24 * flinch;
         }
-        Vec3 arm = straight.scale(Math.cos(raise)).subtract(under.scale(Math.sin(raise)));
+        Vec3 arm = raised(whole, under, raise);
         FistModel.get()
                 .paint(
                         paint,
@@ -789,15 +785,135 @@ public final class WoundPainter {
                         arm,
                         across(under, arm),
                         look.fist().size(),
-                        whole.length() * reach,
+                        whole.length() * pose.reach(),
                         pose,
                         bend,
-                        casting,
-                        focus,
-                        paint.glowing(drawing.art.plain()),
-                        look.fist().opens() ? sinceStrike : age,
+                        age,
                         brightness(effect.level(), at, (float) partialTick),
                         look.colors().light());
+    }
+
+    /** From where it comes out to where it strikes. */
+    private static Vec3 whole(WoundLook look, Vec3 at, Vec3 middle) {
+        return look.flat() ? new Vec3(0, look.height(), 0) : at.subtract(middle);
+    }
+
+    /** Where its palm looks: under it, or before it if it stands upright. */
+    private static Vec3 under(WoundLook look, Vec3 whole, Vec3 way) {
+        return across(look.flat() ? way : new Vec3(0, -1, 0), whole.normalize());
+    }
+
+    /** Which way the arm points, lifted so far in radians. */
+    private static Vec3 raised(Vec3 whole, Vec3 under, double raise) {
+        return whole.normalize().scale(Math.cos(raise)).subtract(under.scale(Math.sin(raise)));
+    }
+
+    /**
+     * The light of the blow, left where the fist really was: thin sheets that stand out from its
+     * knuckles all round, each of them torn in its own way.
+     */
+    private static void trail(
+            Paint paint, Drawing drawing, Vec3 at, Vec3 middle, Vec3 way, double age) {
+        WoundLook look = drawing.look;
+        double hit = look.warnTicks();
+        if (Math.abs(age - hit) > TRAIL) {
+            return;
+        }
+        Vec3 whole = whole(look, at, middle);
+        Vec3 under = under(look, whole, way);
+        double size = look.fist().size();
+        for (int i = 0; i < FINS; i++) {
+            int fin = i;
+            double angle = Math.PI * 2 * (i + 0.5) / FINS;
+            paint.trail(
+                    TRAIL_STYLE,
+                    age,
+                    hit,
+                    time -> {
+                        WoundPose pose = WoundPose.at(look, drawing.stays, time, 1.0E6, 0);
+                        Vec3 arm = raised(whole, under, Math.toRadians(pose.raise()));
+                        Vec3 one = across(under, arm);
+                        Vec3 out =
+                                one.scale(Math.cos(angle))
+                                        .add(arm.cross(one).scale(Math.sin(angle)));
+                        Vec3 knuckles =
+                                middle.add(arm.scale(whole.length() * pose.reach() - size * 0.45));
+                        double wild =
+                                0.62
+                                        + 0.2 * Math.sin(time * 5.3 + fin * 2.1 + drawing.seed)
+                                        + 0.1 * Math.sin(time * 11.7 + fin * 4.7);
+                        return new BossTrails.Edge(
+                                knuckles.add(out.scale(size * 0.12)),
+                                knuckles.add(out.scale(size * wild)));
+                    });
+        }
+    }
+
+    /** What crumbles from a hand that hangs there, and flies off where it is hit. */
+    private static void dust(
+            Paint paint,
+            AttackEffect effect,
+            Drawing drawing,
+            Vec3 foot,
+            WoundPose pose,
+            double age,
+            double partialTick) {
+        WoundLook look = drawing.look;
+        double since = age - look.warnTicks();
+        if (!look.fist().opens() || since < 6) {
+            return;
+        }
+        WoundLook.Colors colors = look.colors();
+        int pale = WoundTextures.mix(-1, WoundTextures.opaque(colors.echo()), 0.45);
+        int dull =
+                WoundTextures.mix(
+                        WoundTextures.opaque(colors.echo()),
+                        WoundTextures.opaque(colors.deep()),
+                        0.35);
+        double size = look.fist().size();
+        double high = look.height() * pose.reach();
+        Paint.Brush brush = paint.solid(drawing.art.plain());
+        for (int i = 0; i < CRUMBS; i++) {
+            double life = since / CRUMBLES_FOR + WoundTextures.random(i, 21);
+            int turn = (int) Math.floor(life);
+            double done = life - turn;
+            int own = i + turn * 61;
+            // Only what broke off while it hung there.
+            if (since - done * CRUMBLES_FOR < 8 || WoundTextures.random(own, 26) < pose.power()) {
+                continue;
+            }
+            double angle = Math.PI * 2 * WoundTextures.random(own, 22);
+            double out = size * (0.45 + 0.5 * WoundTextures.random(own, 23)) * (1 + 0.3 * done);
+            double fallen = done * CRUMBLES_FOR;
+            double y =
+                    high * (0.45 + 0.52 * WoundTextures.random(own, 24))
+                            - GRAVITY * 0.35 * fallen * fallen;
+            if (y > 0.05) {
+                brush.sprite(
+                        foot.add(Math.cos(angle) * out, y, Math.sin(angle) * out),
+                        size * (0.035 + 0.045 * WoundTextures.random(own, 25)) * (1 - 0.4 * done),
+                        i % 3 == 0 ? pale : dull);
+            }
+        }
+        double struck = effect.stageAge() + partialTick;
+        if (effect.stage() > 0 && effect.stage() < Wounds.LETS_GO && struck < CHIPS_FOR) {
+            for (int i = 0; i < CHIPS; i++) {
+                int own = i + effect.stage() * 43;
+                double angle = Math.PI * 2 * WoundTextures.random(own, 31);
+                double out = size * 0.6 + struck * (0.08 + 0.16 * WoundTextures.random(own, 32));
+                double y =
+                        0.8
+                                + 3 * WoundTextures.random(own, 33)
+                                + struck * (0.05 + 0.2 * WoundTextures.random(own, 34))
+                                - GRAVITY * struck * struck;
+                if (y > 0.05) {
+                    brush.sprite(
+                            foot.add(Math.cos(angle) * out, y, Math.sin(angle) * out),
+                            size * 0.075 * (1 - struck / CHIPS_FOR),
+                            i % 2 == 0 ? pale : WoundTextures.opaque(colors.light()));
+                }
+            }
+        }
     }
 
     /** What of a direction is across another one. */

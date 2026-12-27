@@ -52,14 +52,6 @@ test('builds a page for every mob, form and boss', () => {
   assert.match(site.read('mobs/creeper/netherite/index.html'), /<h1>Bloodfire Behemoth<\/h1>/);
 });
 
-test('Celophane only shows the beam she uses in the fight', () => {
-  for (const file of ['bosses/celophane/index.html', 'models/celophane.json']) {
-    const text = site.read(file);
-    assert.match(text, /doom_beam_fire/);
-    assert.doesNotMatch(text, /ground_beam|rising_hands|ground_hand|barrage/);
-  }
-});
-
 test('a mob without a text fails the build and says what to do', () => {
   fails(t => fs.rmSync(path.join(t, 'mobs/creeper.md')), /wiki\/texts\/mobs\/creeper\.md: the texts for the mob "creeper" are missing/, /Copy another file/);
   fails(t => fs.rmSync(path.join(t, 'bosses/ondine.md')), /the texts for the boss "ondine" are missing/);

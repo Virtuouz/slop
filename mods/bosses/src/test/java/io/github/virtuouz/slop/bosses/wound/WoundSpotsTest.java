@@ -22,11 +22,19 @@ class WoundSpotsTest {
     private static final double FARTHEST = RADIUS + APART + 6;
     private static final double ARENA = 14;
     private static final int FISTS = 12;
+    // As in slop_wound/uppercut.json and the uppercuts of celophane.json.
+    private static final int UP_WARNS = 34;
+    private static final int UP_GAP = 14;
+    private static final double UP_RADIUS = 5.6;
+    private static final int UPPERCUTS = 2;
     // So large that no ring lies at its edge, which would be a wall.
     private static final double FIELD = 34;
 
+    private int uppercuts;
+
     /** What the attack does with players who run about at random, but always the same. */
-    private static List<Blow> fists(int players, long seed) {
+    private List<Blow> fists(int players, long seed) {
+        int fists = Math.min(FISTS, 2 + players);
         Random random = new Random(seed);
         List<Vec3> at = new ArrayList<>();
         List<Vec3> way = new ArrayList<>();
@@ -37,7 +45,7 @@ class WoundSpotsTest {
             way.add(new Vec3(Math.cos(angle) * speed, 0, Math.sin(angle) * speed));
         }
         List<Blow> blows = new ArrayList<>();
-        for (int i = 0; i < FISTS; i++) {
+        for (int i = 0; i < fists; i++) {
             int now = i * GAP;
             List<WoundSpots.Taken> taken =
                     blows.stream()
@@ -56,6 +64,31 @@ class WoundSpotsTest {
                 assertEquals(true, between >= APART - 1.0E-9, "too near: " + between);
             }
             blows.add(new Blow(place, RADIUS, now, now + WARNS));
+        }
+        // As the last one strikes the uppercuts begin, among all the fists that are still stuck.
+        int last = (fists - 1) * GAP + WARNS;
+        for (int i = 0; i < UPPERCUTS; i++) {
+            int now = last + i * UP_GAP;
+            List<WoundSpots.Taken> taken =
+                    blows.stream()
+                            .filter(blow ->
+                                    blow.radius() == UP_RADIUS || blow.falls() + STAYS > now)
+                            .map(blow -> new WoundSpots.Taken(blow.at(), blow.radius()))
+                            .toList();
+            int whom = i % players;
+            Vec3 straight = at.get(whom).add(way.get(whom).scale(now + UP_WARNS * 0.5));
+            Vec3 place =
+                    WoundSpots.find(
+                            new Vec3(turned(straight.x), 0, turned(straight.z)),
+                            UP_RADIUS,
+                            taken,
+                            APART,
+                            UP_RADIUS + APART + 6,
+                            one -> one);
+            if (place != null) {
+                blows.add(new Blow(place, UP_RADIUS, now, now + UP_WARNS));
+                uppercuts++;
+            }
         }
         return blows;
     }
@@ -77,6 +110,8 @@ class WoundSpotsTest {
                         players + " players, seed " + seed);
             }
         }
+        // Rings that found no room would prove nothing.
+        assertEquals(4 * 4 * UPPERCUTS, uppercuts);
     }
 
     @Test

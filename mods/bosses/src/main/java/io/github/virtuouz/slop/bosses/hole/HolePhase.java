@@ -47,18 +47,6 @@ public record HolePhase(
         return after >= 1 ? OVER : new HolePhase(0, 0, 0, 0, (1 - after) * (1 - after), 0, 0);
     }
 
-    /** The sphere carries the disk with it. Losing a hand sends a shiver through both. */
-    public HolePhase growing(float share, float sinceLoss) {
-        float size = 0.45F + 0.55F * clamp(share);
-        float light = glow;
-        if (sinceLoss >= 0) {
-            float shake = (float) (Math.exp(-sinceLoss / 7) * Math.cos(sinceLoss * 1.3));
-            size *= 1 - 0.16F * smooth(clamp(sinceLoss / 10)) - 0.08F * shake;
-            light *= 1 - 0.65F * Math.abs(shake);
-        }
-        return new HolePhase(sphere * size, disk, light, point, flare, spin, dust);
-    }
-
     private static float clamp(float value) {
         return Math.clamp(value, 0, 1);
     }

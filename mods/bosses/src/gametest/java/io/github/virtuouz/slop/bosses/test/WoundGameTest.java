@@ -7,19 +7,14 @@ import io.github.virtuouz.slop.bosses.attack.FightFiles;
 import io.github.virtuouz.slop.bosses.celophane.CelophaneFight;
 import io.github.virtuouz.slop.bosses.celophane.DoomFight;
 import io.github.virtuouz.slop.bosses.entity.Boss;
-import io.github.virtuouz.slop.bosses.entity.Bosses;
-import io.github.virtuouz.slop.bosses.field.ForceField;
-import io.github.virtuouz.slop.bosses.field.ForceFields;
-import io.github.virtuouz.slop.bosses.hole.BlackHole;
-import io.github.virtuouz.slop.bosses.hole.HoleLook;
 import io.github.virtuouz.slop.bosses.wound.Wounds;
 import java.util.ArrayList;
 import java.util.List;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -227,7 +222,7 @@ public class WoundGameTest implements FabricGameTest {
         return boss;
     }
 
-    @GameTest(template = EMPTY_STRUCTURE, batch = "wound", timeoutTicks = 300)
+    @GameTest(template = EMPTY_STRUCTURE, batch = "wound", timeoutTicks = 600)
     public void theBarrageKeepsItsBeat(GameTestHelper helper) {
         Scene scene = new Scene(helper, 425);
         scene.player(0, 6).setInvulnerable(true);
@@ -242,8 +237,12 @@ public class WoundGameTest implements FabricGameTest {
                                     fists(scene).size() == shown,
                                     "Rings: " + fists(scene).size() + " and not " + shown));
         }
+        // Six rings, the last after five beats, and it strikes 36 ticks later.
         scene.after(
-                CAST + 200,
+                CAST + 1 + 60 + 36 + 20,
+                () -> scene.check(uppercuts(scene).size() == 2, "It doesn't end with uppercuts"));
+        scene.after(
+                CAST + 370,
                 () -> {
                     scene.check(boss.attacks().running().isEmpty(), "It never ends");
                     scene.check(fists(scene).isEmpty(), "Something is left of it");
@@ -251,296 +250,194 @@ public class WoundGameTest implements FabricGameTest {
                 });
     }
 
-    private static final int RISEN = CAST + 36;
+    // The first uppercut's ring shows as the one fist strikes, the second one's 14 ticks later.
+    private static final int UP = FALLS + 34;
+    private static final int UP_AGAIN = UP + 14;
+    private static final double UP_RADIUS = 5.6;
+    private static final String TWO_UPPERCUTS =
+            "{\"fists\": 1, \"fists_per_player\": 0, \"uppercuts\": {\"fists\": 2}}";
+
+    private static List<AttackEffect> uppercuts(Scene scene) {
+        return fists(scene).stream().filter(one -> Wounds.lookOf(one.shape()).flat()).toList();
+    }
+
+    private static Boss volley(Scene scene) {
+        Boss boss = scene.still("celophane", 0, -12);
+        boss.attacks()
+                .setRules(
+                        FightFiles.with(
+                                SlopBosses.id("celophane"),
+                                ONE.replace(
+                                        "{\"fists\": 1, \"fists_per_player\": 0}", TWO_UPPERCUTS)));
+        scene.after(
+                CAST,
+                () -> {
+                    String why = boss.attacks().cast("fists");
+                    scene.check(why == null, "No fists: " + why);
+                });
+        return boss;
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "wound", timeoutTicks = 300)
+    public void anUppercutThrowsUpWhoStandsOnIt(GameTestHelper helper) {
+        Scene scene = new Scene(helper, 426);
+        ServerPlayer inside = scene.player(0, 6);
+        ServerPlayer outside = scene.player(8, 6);
+        Boss boss = volley(scene);
+        scene.after(FALLS - 4, () -> scene.move(inside, scene.spot(0, 18)));
+        scene.after(FALLS - 4, () -> scene.move(outside, scene.spot(10, 18)));
+        scene.after(
+                UP - 4,
+                () -> {
+                    List<AttackEffect> both = uppercuts(scene);
+                    scene.check(both.size() == 2, "Uppercuts: " + both.size());
+                    double apart = both.get(0).position().distanceTo(both.get(1).position());
+                    scene.check(apart >= UP_RADIUS * 2 + 1.4, "Too near: " + apart);
+                    AttackEffect first =
+                            both.get(0).age() > both.get(1).age() ? both.get(0) : both.get(1);
+                    Vec3 at = first.position();
+                    double step = 0.05 + Math.ulp((float) at.x) + Math.ulp((float) at.z);
+                    inside.getAttribute(Attributes.MAX_HEALTH).setBaseValue(200);
+                    inside.setHealth(200);
+                    inside.invulnerableTime = 0;
+                    Vec3 away =
+                            at.subtract(
+                                            both.get(0) == first
+                                                    ? both.get(1).position()
+                                                    : both.get(0).position())
+                                    .normalize();
+                    scene.move(inside, at.add(away.scale(UP_RADIUS - step)));
+                    scene.move(outside, at.add(away.scale(UP_RADIUS + step)));
+                });
+        scene.after(
+                UP + 2,
+                () -> {
+                    scene.check(inside.getHealth() <= 152.5F, "Health: " + inside.getHealth());
+                    scene.check(
+                            inside.getDeltaMovement().y > 0.7,
+                            "Not thrown up: " + inside.getDeltaMovement());
+                    scene.check(
+                            outside.getHealth() == outside.getMaxHealth(), "Hurt beside the ring");
+                    scene.check(!doom(boss).casting(), "They cast Doom");
+                    scene.end();
+                });
+    }
 
     private static DoomFight doom(Boss boss) {
         return ((CelophaneFight) boss.behavior()).doom();
     }
 
-    @GameTest(template = EMPTY_STRUCTURE, batch = "wound", timeoutTicks = 300)
-    public void tenHitsBringEachRisenHandDown(GameTestHelper helper) {
-        Scene scene = new Scene(helper, 426);
-        ServerPlayer player = scene.player(0, 0);
-        Boss boss =
-                ordered(
-                        scene,
-                        "rising_hands",
-                        "{\"distance\": 14, \"between\": 20, \"kills_after_seconds\": 10}");
-        List<AttackEffect> hands = new ArrayList<>();
-        DoomFight doom = doom(boss);
-        ServerPlayer other = scene.player(0, 4);
-        scene.after(
-                CAST - 1,
-                () -> {
-                    boss.fight().join(player.getUUID(), scene.level.getGameTime());
-                    boss.fight().join(other.getUUID(), scene.level.getGameTime());
-                });
-        scene.after(
-                RISEN - 4,
-                () -> {
-                    scene.check(doom.state() == DoomFight.State.WARNING, "No warning");
-                    scene.check(
-                            doom.hole() == null && doom.field() == null, "Pull before the blow");
-                    scene.check(!doom.fire(boss), "Beam before the blow");
-                });
-        scene.after(
-                RISEN + 4,
-                () -> {
-                    hands.addAll(fists(scene));
-                    scene.check(hands.size() == 2, "Hands: " + hands.size());
-                    scene.check(doom.state() == DoomFight.State.CASTING, "Hands without Doom");
-                    Vec3 middle = hands.getFirst().position().lerp(hands.getLast().position(), 0.5);
-                    scene.near(
-                            doom.hole().position().distanceTo(middle.add(0, 30, 0)),
-                            0,
-                            0.6,
-                            "Hole");
-                    scene.check(
-                            doom.field().center().equals(doom.hole().position()), "Pull elsewhere");
-                    scene.check(doom.field().strength() == 1, "Weak from the start");
-                    scene.check(
-                            !boss.hiddenBones().contains("doom_star") && boss.loop().isEmpty(),
-                            "She casts it herself");
-                    scene.check(player.getHealth() == player.getMaxHealth(), "Hurt between them");
-                });
-        // Blows of one player count every ten ticks, so nine on one take a while.
-        for (int i = 0; i < 11; i++) {
-            int blow = i;
-            scene.after(
-                    RISEN + 5 + i * 10,
-                    () -> {
-                        for (int twice = 0; twice < 2 && blow < 10; twice++) {
-                            hands.get(0).hurt(scene.level.damageSources().playerAttack(player), 1);
-                        }
-                        if (blow == 9 || blow == 10) {
-                            scene.check(
-                                    hands.get(0).stage() >= Wounds.LETS_GO, "Up after ten hits");
-                            scene.check(hands.get(1).stage() == 0, "The other one went too");
-                            scene.check(hands.get(1).shape().contains("alone"), "No strain");
-                            scene.near(doom.field().strength(), 2.0 / 3, 1.0E-6, "Pull with one");
-                            scene.check(doom.hole().look().uneven() > 0, "The disk turns evenly");
-                        } else {
-                            scene.check(
-                                    hands.get(0).stage() == blow + 1,
-                                    "Hits: " + hands.get(0).stage() + " after " + (blow + 1));
-                        }
-                    });
-        }
-        scene.after(RISEN + 10 * 20 - 4, () -> scene.check(player.isAlive(), "Dead early"));
-        scene.after(
-                RISEN + 10 * 20 + 5,
-                () -> {
-                    // One still stood.
-                    scene.check(!player.isAlive(), "Alive after the time was up");
-                    scene.check(!other.isAlive(), "The other fighter survived");
-                    scene.check(
-                            scene.seen(player, boss).stream()
-                                            .filter("sound minecraft:block.bell.use"::equals)
-                                            .count()
-                                    >= 10,
-                            "No countdown");
-                    scene.check(
-                            player.getLastDamageSource().getMsgId().equals("slop_bosses.doom"),
-                            "Not Doom");
-                    scene.check(doom.field() == null && doom.hole() == null, "Doom stays");
-                    scene.check(boss.attacks().running().isEmpty(), "It goes on");
-                    scene.end();
-                });
-    }
-
-    @GameTest(template = EMPTY_STRUCTURE, batch = "wound", timeoutTicks = 450)
-    public void groundHandsHoldDoomThroughHerBeam(GameTestHelper helper) {
+    /** However hard they are hit, they stay for their time. Then they go, and she with them. */
+    @GameTest(template = EMPTY_STRUCTURE, batch = "wound", timeoutTicks = 500)
+    public void theUppercutsStayStuckAndAreHers(GameTestHelper helper) {
         Scene scene = new Scene(helper, 427);
-        ServerPlayer player = scene.player(0, 0);
-        Boss boss = scene.still("celophane", 0, -12);
-        DoomFight doom = doom(boss);
+        ServerPlayer player = scene.player(0, 6);
+        player.setInvulnerable(true);
+        Boss boss = volley(scene);
+        List<AttackEffect> hands = new ArrayList<>();
         scene.after(
-                CAST,
+                UP_AGAIN + 6,
                 () -> {
-                    scene.hit(boss, player, 1);
-                    var source =
-                            scene.level
-                                    .getServer()
-                                    .createCommandSourceStack()
-                                    .withLevel(scene.level)
-                                    .withPosition(boss.position());
-                    var commands = scene.level.getServer().getCommands();
-                    commands.performPrefixedCommand(
-                            source, "slop_bosses wound slop_bosses:ground_hand");
-                    scene.check(fists(scene).isEmpty(), "A hand alone");
-                    commands.performPrefixedCommand(source, "slop_bosses move rising_hands");
-                    scene.check(fists(scene).size() == 2, "The command did not open both Wounds");
+                    hands.addAll(uppercuts(scene));
+                    scene.check(hands.size() == 2, "Uppercuts: " + hands.size());
+                    scene.check(boss.loop().equals("arms_held"), "Loop: " + boss.loop());
+                    for (AttackEffect hand : hands) {
+                        for (int i = 1; i <= 15; i++) {
+                            float before = boss.getHealth();
+                            boss.invulnerableTime = 0;
+                            hand.hurt(scene.level.damageSources().playerAttack(player), 5);
+                            scene.check(boss.getHealth() < before, "Blow " + i + " did nothing");
+                        }
+                        scene.check(hand.stage() == 15, "Hits: " + hand.stage());
+                    }
                 });
+        float[] health = new float[1];
         scene.after(
-                RISEN + 8,
+                UP_AGAIN + 40,
                 () -> {
-                    scene.check(
-                            doom.hole().look().colors().equals(HoleLook.DOOM.colors()),
-                            "Wrong light");
-                    scene.check(boss.part("hand_left").getY() < boss.getY() + 30, "Her hand rose");
-                    AttackEffect left =
-                            fists(scene).stream()
-                                    .filter(hand -> hand.shape().getBoolean("left"))
-                                    .findFirst()
-                                    .orElseThrow();
-                    Vec3 at = left.position().add(0, 3, 12);
+                    // A real arrow, high up on the arm.
+                    health[0] = boss.getHealth();
+                    boss.invulnerableTime = 0;
+                    Vec3 at = hands.get(0).position().add(0, 11, 0);
                     Arrow arrow =
                             new Arrow(
                                     scene.level,
-                                    at.x,
-                                    at.y,
-                                    at.z,
+                                    player,
                                     new ItemStack(Items.ARROW),
-                                    null);
-                    arrow.setOwner(player);
-                    arrow.shoot(0, 0, -1, 2, 0);
+                                    new ItemStack(Items.BOW));
+                    arrow.setPos(at.add(6, 0, 0));
+                    arrow.shoot(-1, 0, 0, 3, 0);
                     scene.level.addFreshEntity(arrow);
                 });
-        float[] size = new float[1];
         scene.after(
-                RISEN + 75,
-                () -> {
-                    scene.check(doom.hits(0) == 1, "An arrow didn't count");
-                    size[0] = doom.hole().phase(0).sphere();
-                    scene.check(size[0] > 0, "Still dark");
-                });
+                UP_AGAIN + 48,
+                () ->
+                        scene.check(
+                                boss.getHealth() < health[0] && hands.get(0).stage() == 16,
+                                "The arrow did nothing"));
         scene.after(
-                RISEN + 235,
+                UP + 138,
                 () -> {
-                    scene.check(doom.beam() == null, "Beam before twelve seconds");
-                    scene.check(doom.hole().phase(0).sphere() > size[0], "No growth");
-                });
-        scene.after(
-                RISEN + 245,
-                () -> {
-                    scene.check(
-                            doom.beam() != null && boss.animation().equals("ground_beam_charge"),
-                            "No face beam");
-                    size[0] = doom.hole().phase(0).sphere();
-                    for (int i = 0; i < 9; i++) {
-                        doom.strike(boss, 0);
+                    for (AttackEffect hand : hands) {
+                        scene.check(hand.stage() < Wounds.LETS_GO, "Gone before its time");
                     }
-                    scene.check(doom.isDown(0) && !doom.isDown(1), "The arrow and nine blows");
-                    scene.check(doom.hole().phase(0).glow() < 0.8, "No flicker");
                 });
         scene.after(
-                RISEN + 262,
+                UP_AGAIN + 143,
                 () -> {
-                    BlackHole hole = doom.hole();
-                    ForceField pull = doom.field();
-                    var beam = doom.beam();
-                    scene.check(hole.phase(0).sphere() < size[0], "No shrink");
-                    scene.check(beam != null && !beam.over(), "One hand ended the beam");
-                    for (int i = 0; i < 10; i++) {
-                        doom.strike(boss, 1);
+                    for (AttackEffect hand : hands) {
+                        scene.check(hand.stage() >= Wounds.LETS_GO, "Still stuck");
+                        double back = Wounds.lookOf(hand.shape()).times().back();
+                        scene.check(Math.abs(back - 1.3 / 2.5) < 0.01, "Goes home in " + back);
                     }
-                    scene.check(
-                            hole.isCollapsing() && !pull.isActive(), "Doom outlasted both hands");
-                    scene.check(beam.over() && !doom.casting(), "Beam outlasted both hands");
-                    scene.check(!boss.isWeak() && boss.loop().isEmpty(), "She fell with the hands");
-                    scene.check(boss.attacks().cast("fists") == null, "She can't go on");
+                    scene.check(!doom(boss).casting(), "They cast Doom");
+                    scene.check(boss.animation().equals("arms_out"), "Plays " + boss.animation());
+                });
+        scene.after(
+                UP_AGAIN + 205,
+                () -> {
+                    scene.check(boss.attacks().running().isEmpty(), "Still going on");
+                    scene.check(boss.loop().isEmpty(), "Loop: " + boss.loop());
+                    scene.check(fists(scene).isEmpty(), "Something is left of it");
                     scene.end();
                 });
     }
 
-    @GameTest(template = EMPTY_STRUCTURE, batch = "wound", timeoutTicks = 250)
-    public void aRestartLeavesNeitherHandsNorHole(GameTestHelper helper) {
+    /** Doom can come at once in her last phase: a cry lets go of her hands. */
+    @GameTest(template = EMPTY_STRUCTURE, batch = "wound", timeoutTicks = 500)
+    public void aNewPhaseFreesHerAndBringsHerOwnDoom(GameTestHelper helper) {
         Scene scene = new Scene(helper, 428);
-        scene.player(0, 0);
-        Boss boss = ordered(scene, "rising_hands", "{}");
-        CompoundTag saved = new CompoundTag();
+        ServerPlayer player = scene.player(0, 6);
+        player.setInvulnerable(true);
+        Boss boss = scene.still("celophane", 0, -12);
+        boss.attacks()
+                .setRules(
+                        FightFiles.with(
+                                SlopBosses.id("celophane"),
+                                ONE.replace("\"doom\": {\"off\": true}", "\"doom\": {}")
+                                        .replace("\"first_pause_seconds\": 600, ", "")
+                                        .replace(
+                                                "{\"fists\": 1, \"fists_per_player\": 0}",
+                                                TWO_UPPERCUTS)));
+        scene.after(CAST, () -> boss.attacks().cast("fists"));
         scene.after(
-                RISEN + 8,
+                UP_AGAIN + 10,
                 () -> {
-                    BlackHole hole = doom(boss).hole();
-                    ForceField pull = doom(boss).field();
-                    boss.saveWithoutId(saved);
-                    boss.discard();
-                    scene.check(hole.isRemoved() && !pull.isActive(), "Doom outlived her");
-                });
-        Boss[] back = new Boss[1];
-        scene.after(
-                RISEN + 12,
-                () -> {
-                    back[0] = Bosses.type("celophane").create(scene.level);
-                    back[0].load(saved);
-                    back[0].setNoAi(true);
-                    scene.level.addFreshEntity(back[0]);
-                    scene.keep(back[0]);
+                    scene.check(uppercuts(scene).size() == 2, "Uppercuts missing");
+                    boss.setHealth(boss.getMaxHealth() * 0.31F);
+                    scene.hit(boss, player, boss.getMaxHealth() * 0.05F);
                 });
         scene.after(
-                RISEN + 20,
+                UP_AGAIN + 20,
                 () -> {
-                    scene.check(
-                            !doom(back[0]).casting() && fists(scene).isEmpty(),
-                            "The hands came back");
-                    scene.check(
-                            ForceFields.near(scene.level, back[0].position(), 64).isEmpty(),
-                            "The pull came back");
-                    scene.end();
-                });
-    }
-
-    @GameTest(template = EMPTY_STRUCTURE, batch = "wound", timeoutTicks = 200)
-    public void theLastFighterLeavesDuringDoom(GameTestHelper helper) {
-        Scene scene = new Scene(helper, 429);
-        ServerPlayer player = scene.player(0, 0);
-        Boss boss = ordered(scene, "rising_hands", "{}");
-        scene.after(CAST - 1, () -> boss.fight().join(player.getUUID(), scene.level.getGameTime()));
-        BlackHole[] hole = new BlackHole[1];
-        ForceField[] pull = new ForceField[1];
-        scene.after(
-                RISEN + 6,
-                () -> {
-                    hole[0] = doom(boss).hole();
-                    pull[0] = doom(boss).field();
-                    scene.leave(player);
+                    scene.check(uppercuts(scene).size() == 2, "They went with the cry");
+                    scene.check(boss.loop().isEmpty(), "Her arms stay in: " + boss.loop());
                 });
         scene.after(
-                RISEN + 10,
+                UP_AGAIN + 220,
                 () -> {
-                    scene.check(hole[0].isCollapsing() && !pull[0].isActive(), "Doom stayed");
-                    scene.check(
-                            fists(scene).stream().noneMatch(AttackEffect::isPickable),
-                            "Hands stayed");
-                    scene.end();
-                });
-    }
-
-    @GameTest(template = EMPTY_STRUCTURE, batch = "wound", timeoutTicks = 200)
-    public void theEndOfHerLifeEndsTheCast(GameTestHelper helper) {
-        Scene scene = new Scene(helper, 430);
-        ServerPlayer player = scene.player(0, 0);
-        Boss boss = ordered(scene, "rising_hands", "{}");
-        scene.after(
-                RISEN + 6,
-                () -> {
-                    BlackHole hole = doom(boss).hole();
-                    ForceField pull = doom(boss).field();
-                    scene.hit(boss, player, 100000);
-                    scene.check(hole.isCollapsing() && !pull.isActive(), "Doom outlived her");
-                    scene.check(
-                            fists(scene).stream().noneMatch(AttackEffect::isPickable),
-                            "Hands stayed");
-                    scene.end();
-                });
-    }
-
-    @GameTest(template = EMPTY_STRUCTURE, batch = "wound", timeoutTicks = 200)
-    public void sheVanishesWhileTheHandsAreUp(GameTestHelper helper) {
-        Scene scene = new Scene(helper, 431);
-        scene.player(0, 0);
-        Boss boss = ordered(scene, "rising_hands", "{}");
-        scene.after(
-                RISEN + 6,
-                () -> {
-                    BlackHole hole = doom(boss).hole();
-                    ForceField pull = doom(boss).field();
-                    boss.vanish(60);
-                    scene.check(hole.isCollapsing() && !pull.isActive(), "Doom stayed behind");
-                    scene.check(
-                            fists(scene).stream().noneMatch(AttackEffect::isPickable),
-                            "Hands stayed");
+                    scene.check(doom(boss).casting(), "No Doom from her own hands");
+                    scene.check(uppercuts(scene).isEmpty(), "Uppercuts left over");
                     scene.end();
                 });
     }

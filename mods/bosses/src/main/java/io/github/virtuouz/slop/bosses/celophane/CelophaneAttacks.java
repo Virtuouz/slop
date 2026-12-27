@@ -20,7 +20,6 @@ public final class CelophaneAttacks {
     static final String FISTS = "fists";
     static final String FACE_BEAM = "face_beam";
     static final String LIGHTNING = "lightning";
-    static final String RISING_HANDS = "rising_hands";
 
     private CelophaneAttacks() {}
 
@@ -38,9 +37,7 @@ public final class CelophaneAttacks {
                         .withoutTarget()
                         .limit(0)
                         // Without phases there is no last one.
-                        .when((boss, numbers) ->
-                                !boss.phaseHealth().isEmpty()
-                                        && !boss.attacks().running().contains(RISING_HANDS))
+                        .when((boss, numbers) -> !boss.phaseHealth().isEmpty())
                         .hurtsWith(DoomDeath.TYPE.location()));
         AttackKinds.register(
                 new AttackKind<>(
@@ -61,7 +58,7 @@ public final class CelophaneAttacks {
                         .withoutTarget()
                         .limit(0)
                         .when((boss, numbers) -> !CelophaneFight.fighters(boss).isEmpty())
-                        .hurtsWith(WoundAttack.DAMAGE));
+                        .hurtsWith(WoundAttack.DAMAGE, WoundAttack.UPPERCUT));
         AttackKinds.register(
                 new AttackKind<>(
                                 fight.withSuffix("/" + BARRAGE),
@@ -72,18 +69,7 @@ public final class CelophaneAttacks {
                         .steadfast()
                         .withoutTarget()
                         .limit(0)
-                        .hurtsWith(WoundAttack.DAMAGE));
-        AttackKinds.register(
-                new AttackKind<>(
-                                fight.withSuffix("/" + RISING_HANDS),
-                                RisingHandsAttack.Numbers.CODEC,
-                                RisingHandsAttack::new)
-                        .reserves(AttackKind.BODY, LightningAttack.HANDS)
-                        .survives(Ending.WEAK, Ending.PHASE)
-                        .steadfast()
-                        .withoutTarget()
-                        .limit(0)
-                        .hurtsWith(WoundAttack.DAMAGE, DoomDeath.TYPE.location()));
+                        .hurtsWith(WoundAttack.DAMAGE, WoundAttack.UPPERCUT));
         AttackKinds.register(
                 new AttackKind<>(
                                 fight.withSuffix("/" + LIGHTNING),

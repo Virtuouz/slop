@@ -72,7 +72,8 @@ public record WoundLook(
 
     /**
      * @param size against her own hand; 0 for a Wound without a fist
-     * @param opens the hand opens once it has struck, and stands there open
+     * @param opens its strength leaves it once it has struck: the fingers open, its light goes out,
+     *     and it hangs there until it wakes and goes home
      */
     public record Fist(double size, boolean opens) {
         static final Fist USUAL = new Fist(1.7, false);
@@ -193,10 +194,29 @@ public record WoundLook(
         return ticks(times.close);
     }
 
+    /** The same, but the fist goes home so many times as fast. */
+    public WoundLook hurried(double by) {
+        return new WoundLook(
+                length,
+                width,
+                lean,
+                flat,
+                height,
+                behind,
+                echoes,
+                new Times(times.warn, Math.clamp(times.back / by, 0.2, 10), times.close),
+                ring,
+                fist,
+                colors);
+    }
+
     /** From letting go until nothing is left of it. It begins to close before the fist is home. */
     public int endTicks() {
         return backTicks() + closeTicks() + EMBER_TICKS;
     }
+
+    /** So long before one that {@link Fist#opens} goes home its strength comes back. */
+    public static final int WAKE_TICKS = 26;
 
     /** The last embers fall so long after it has closed. */
     public static final int EMBER_TICKS = 16;

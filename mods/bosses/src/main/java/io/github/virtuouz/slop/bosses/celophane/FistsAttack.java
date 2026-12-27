@@ -6,10 +6,10 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.virtuouz.slop.bosses.SlopBosses;
 import io.github.virtuouz.slop.bosses.attack.AttackEffect;
 import io.github.virtuouz.slop.bosses.attack.Ending;
-import io.github.virtuouz.slop.bosses.wound.WoundAttack;
 import io.github.virtuouz.slop.bosses.wound.WoundLook;
 import io.github.virtuouz.slop.bosses.wound.Wounds;
 import io.github.virtuouz.slop.core.api.config.Settings;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.resources.ResourceLocation;
@@ -22,9 +22,11 @@ import org.jetbrains.annotations.Nullable;
  * over a player. One after the other, on each of them in turn, a little ahead of who runs. Their
  * rings never touch, so there is always a way out between them.
  *
- * <p>Her clips for it are {@code arm_in}, {@code arm_held} and {@code arm_out}.
+ * <p>Her clips for it are {@code arm_in}, {@code arm_held} and {@code arm_out}. If it ends with
+ * {@link Uppercuts}, her other arm goes into the ground too ({@code arms_join}), and both are stuck
+ * there as long as her fists are ({@code arms_held}, {@code arms_out}).
  */
-final class FistsAttack extends WoundAttack<FistsAttack.Numbers> {
+final class FistsAttack extends VolleyAttack<FistsAttack.Numbers> {
     /**
      * @param wound how a Wound over a player looks, and how long it warns
      * @param sleeve the same of the one beside her
@@ -38,6 +40,7 @@ final class FistsAttack extends WoundAttack<FistsAttack.Numbers> {
      * @param letsGoAfter hits, after which it goes home sooner; 0 for never
      * @param apart free ground between two rings, in blocks
      * @param lead how far ahead of a running player: 1 is where they are when it strikes
+     * @param uppercuts what comes as its last fist strikes
      */
     record Numbers(
             ResourceLocation wound,
@@ -51,7 +54,8 @@ final class FistsAttack extends WoundAttack<FistsAttack.Numbers> {
             double staysSeconds,
             int letsGoAfter,
             double apart,
-            double lead) {
+            double lead,
+            Uppercuts uppercuts) {
         static final Codec<Numbers> CODEC =
                 RecordCodecBuilder.create(i ->
                         i.group(
@@ -82,7 +86,9 @@ final class FistsAttack extends WoundAttack<FistsAttack.Numbers> {
                                         count("lets_go_after", 0, 4)
                                                 .forGetter(Numbers::letsGoAfter),
                                         number("apart", 1, 16, 1.5).forGetter(Numbers::apart),
-                                        number("lead", 0, 3, 0.5).forGetter(Numbers::lead))
+                                        number("lead", 0, 3, 0.5).forGetter(Numbers::lead),
+                                        Uppercuts.setting(Uppercuts.NONE)
+                                                .forGetter(Numbers::uppercuts))
                                 .apply(i, Numbers::new));
 
         private static MapCodec<Integer> count(String name, int min, int usual) {
@@ -105,7 +111,11 @@ final class FistsAttack extends WoundAttack<FistsAttack.Numbers> {
     private static final String IN = "arm_in_";
     private static final String HELD = "arm_held_";
     private static final String OUT = "arm_out_";
-    private static final int CLIP = 52;
+    static final int CLIP = 52;
+    private static final String JOIN = "arms_join_";
+    private static final String BOTH = "arms_held";
+    private static final String BOTH_OUT = "arms_out";
+    static final int JOIN_TICKS = 36;
     // Of arm_out, when her hand has left the crack.
     private static final int LEAVES = 26;
 
@@ -119,12 +129,15 @@ final class FistsAttack extends WoundAttack<FistsAttack.Numbers> {
 
     private String side = "";
     @Nullable private WoundLook look;
-    @Nullable private AttackEffect sleeve;
+    private final List<AttackEffect> sleeves = new ArrayList<>();
     private int left;
     private int turn;
     // Whether her arm is in it: no longer once she cries out or takes it back.
     private boolean reaching;
     private boolean leaving;
+    // Until its last fist strikes, and whether both arms are in after that.
+    private boolean ending;
+    private boolean both;
 
     FistsAttack(Start<Numbers> start) {
         super(start);
@@ -145,15 +158,35 @@ final class FistsAttack extends WoundAttack<FistsAttack.Numbers> {
         boss.play(IN + side, CLIP);
         loop(HELD + side);
         reaching = true;
-        openSleeve(front, onLeft ? RIGHT_CRACK : LEFT_CRACK);
+        openSleeve(side);
         left = settings.count(targets.size());
         for (int i = 0; i < left; i++) {
             at(REACH + i * ticks(settings.gapSeconds()), this::next);
         }
+        if (settings.uppercuts().fists() > 0) {
+            ending = true;
+            at(REACH + (left - 1) * ticks(settings.gapSeconds()) + look.warnTicks(), this::end);
+        }
         return true;
     }
 
-    private void openSleeve(Vec3 front, Vec3 crack) {
+    /** Its last fist strikes, and the first ring of those from below shows. */
+    private void end() {
+        ending = false;
+        if (!reaching
+                || punchUp(settings.uppercuts(), settings.skins(), side.equals("left")) == 0) {
+            return;
+        }
+        both = true;
+        endLoop(HELD + side);
+        boss.play(JOIN + side, JOIN_TICKS);
+        loop(BOTH);
+        openSleeve(side.equals("left") ? "right" : "left");
+    }
+
+    private void openSleeve(String side) {
+        Vec3 crack = side.equals("left") ? LEFT_CRACK : RIGHT_CRACK;
+        Vec3 front = Vec3.directionFromRotation(0, boss.yBodyRot);
         WoundLook small = Wounds.look(settings.sleeve()).orElse(null);
         if (small == null) {
             return;
@@ -168,7 +201,7 @@ final class FistsAttack extends WoundAttack<FistsAttack.Numbers> {
                                 crack.y * scale - small.height(),
                                 -front.x * crack.x * scale);
         // It closes when she takes her arm out, however long that is.
-        sleeve =
+        sleeves.add(
                 Wounds.open(
                         level,
                         boss,
@@ -180,12 +213,7 @@ final class FistsAttack extends WoundAttack<FistsAttack.Numbers> {
                                 false,
                                 20 * 600,
                                 0,
-                                boss.getId()));
-    }
-
-    /** An operator who isn't in the fight can look at it too. */
-    private List<? extends LivingEntity> targets() {
-        return CelophaneFight.targets(boss, isOrdered() ? everyone() : List.of());
+                                boss.getId() + sleeves.size())));
     }
 
     private void next() {
@@ -196,15 +224,10 @@ final class FistsAttack extends WoundAttack<FistsAttack.Numbers> {
             return;
         }
         LivingEntity target = targets.get(turn++ % targets.size());
-        Vec3 ahead =
-                ((CelophaneFight) boss.behavior())
-                        .lightning()
-                        .heading(target.getUUID())
-                        .scale(look.warnTicks() * settings.lead());
         double radius = look.ring().radius();
         Vec3 at =
                 room(
-                        target.position().add(ahead),
+                        target.position().add(ahead(target, look, settings.lead())),
                         radius,
                         settings.apart(),
                         radius + settings.apart() + FARTHEST);
@@ -224,14 +247,19 @@ final class FistsAttack extends WoundAttack<FistsAttack.Numbers> {
 
     @Override
     protected void act() {
-        if (reaching && !boss.animation().isEmpty() && !boss.animation().equals(IN + side)) {
+        if (reaching
+                && !boss.animation().isEmpty()
+                && !boss.animation().equals(IN + side)
+                && !boss.animation().equals(JOIN + side)) {
             // Her cry at the change of phase. What is on its way strikes all the same.
             reaching = false;
+            noMorePunches();
             endLoop(HELD + side);
-            closeSleeve();
+            endLoop(BOTH);
+            closeSleeves();
             letGo();
         }
-        if (left > 0 || !fists().isEmpty()) {
+        if (left > 0 || ending || isPunching() || !fists().isEmpty()) {
             return;
         }
         if (!reaching && !leaving) {
@@ -239,17 +267,15 @@ final class FistsAttack extends WoundAttack<FistsAttack.Numbers> {
         } else if (reaching && tick >= CLIP) {
             reaching = false;
             leaving = true;
-            endLoop(HELD + side);
-            boss.play(OUT + side, CLIP);
-            at(tick + LEAVES, this::closeSleeve);
+            endLoop(both ? BOTH : HELD + side);
+            boss.play(both ? BOTH_OUT : OUT + side, CLIP);
+            at(tick + LEAVES, this::closeSleeves);
             at(tick + CLIP, this::finish);
         }
     }
 
-    private void closeSleeve() {
-        if (sleeve != null) {
-            Wounds.letGo(sleeve);
-        }
+    private void closeSleeves() {
+        sleeves.forEach(Wounds::letGo);
     }
 
     /** She stays as she is while her arm is in it. */
@@ -261,12 +287,13 @@ final class FistsAttack extends WoundAttack<FistsAttack.Numbers> {
     @Override
     protected void ended(Ending ending) {
         super.ended(ending);
-        if (sleeve != null && ending == Ending.UNLOADED) {
-            sleeve.discard();
+        if (ending == Ending.UNLOADED) {
+            sleeves.forEach(AttackEffect::discard);
         }
-        closeSleeve();
+        closeSleeves();
         if (ending != Ending.WHOLE
-                && (boss.animation().equals(IN + side) || boss.animation().equals(OUT + side))) {
+                && List.of(IN + side, OUT + side, JOIN + side, BOTH_OUT)
+                        .contains(boss.animation())) {
             boss.stopAnimation();
         }
     }

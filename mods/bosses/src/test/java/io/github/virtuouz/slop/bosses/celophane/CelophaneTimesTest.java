@@ -40,11 +40,15 @@ class CelophaneTimesTest {
         }
         check(clips, CelophaneFight.PHASE_TICKS, "phase");
         check(clips, DoomFight.RAISE_TICKS, "doom_start");
+        check(clips, FistsAttack.CLIP, "arms_out");
         check(clips, DoomFight.BEAM_END_TICKS, "beam_end");
-        for (String state : List.of("doom", "doom_limp_left", "doom_limp_right", "ground")) {
+        for (String state : List.of("doom", "doom_limp_left", "doom_limp_right")) {
             check(clips, DoomFight.BEAM_END_TICKS, state + "_beam_end");
         }
         for (String side : DoomHands.SIDES) {
+            check(clips, FistsAttack.CLIP, "arm_in_" + side);
+            check(clips, FistsAttack.CLIP, "arm_out_" + side);
+            check(clips, FistsAttack.JOIN_TICKS, "arms_join_" + side);
             check(clips, DoomFight.HIT_TICKS, "doom_hit_" + side);
             check(clips, DoomFight.HIT_TICKS, "doom_last_hit_" + side);
             check(clips, DoomFight.DOWN_TICKS, "doom_down_" + side);

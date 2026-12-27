@@ -5,8 +5,10 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import io.github.virtuouz.slop.bosses.SlopBosses;
 import io.github.virtuouz.slop.bosses.attack.AttackEffect;
 import io.github.virtuouz.slop.bosses.attack.Terrain;
+import io.github.virtuouz.slop.core.client.BossTrails;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.function.DoubleFunction;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -56,6 +58,19 @@ public final class Paint {
 
     public Vec3 camera() {
         return camera;
+    }
+
+    /**
+     * The light that an edge leaves on its real way, drawn by whichever mod does that, see {@link
+     * BossTrails}. Nothing without one.
+     *
+     * @param now and {@code hit} in ticks, on the same clock as the edge
+     */
+    public void trail(
+            ResourceLocation style, double now, double hit, DoubleFunction<BossTrails.Edge> edge) {
+        BossTrails.draw(style, now, hit, edge, buffers);
+        // It has asked for a kind of its own.
+        open = null;
     }
 
     /** A color out of its parts from 0 to 255, darker or weaker by its strength from 0 to 1. */

@@ -34,6 +34,9 @@ import org.jetbrains.annotations.Nullable;
 public abstract class WoundAttack<S> extends Attack<S> {
     public static final ResourceLocation DAMAGE = SlopBosses.id("wound_fist");
 
+    /** Of one that comes up out of the ground. */
+    public static final ResourceLocation UPPERCUT = SlopBosses.id("wound_uppercut");
+
     /** Who is higher over the ring than this has left it. */
     private static final double HIGH = 5;
 
@@ -46,8 +49,29 @@ public abstract class WoundAttack<S> extends Attack<S> {
      * @param damage of the blow, before armor
      * @param stays how long the fist is stuck in the ground, in ticks
      * @param letsGoAfter hits, after which it goes home at once; 0 for never
+     * @param throwsUp how high it throws whom it hits, in blocks; 0 to only push them aside
+     * @param wornAfter hits, after which it is as badly hurt as it can be; 0 for never
+     * @param hurries how many times as fast as usual one that is so badly hurt goes home
      */
-    public record Blow(String skin, boolean left, double damage, int stays, int letsGoAfter) {}
+    public record Blow(
+            String skin,
+            boolean left,
+            double damage,
+            int stays,
+            int letsGoAfter,
+            double throwsUp,
+            int wornAfter,
+            double hurries) {
+        public Blow(String skin, boolean left, double damage, int stays, int letsGoAfter) {
+            this(skin, left, damage, stays, letsGoAfter, 0, 0, 1);
+        }
+
+        double pace(int hits) {
+            return wornAfter == 0
+                    ? 1
+                    : Mth.lerp(Math.min(1, hits / (double) wornAfter), 1, hurries);
+        }
+    }
 
     /** One fist and its ring, from the first sign until it goes home. */
     protected static final class Fist {
@@ -126,12 +150,6 @@ public abstract class WoundAttack<S> extends Attack<S> {
      * @param yaw which way the fist strikes, in degrees
      */
     protected final Fist strike(WoundLook look, Vec3 at, float yaw, Blow blow) {
-        return strike(look, at, yaw, blow, null);
-    }
-
-    /** A hand that opens toward a point in the sky. */
-    protected final Fist strike(
-            WoundLook look, Vec3 at, float yaw, Blow blow, @Nullable Vec3 focus) {
         Fist fist =
                 new Fist(
                         Wounds.open(
@@ -144,9 +162,8 @@ public abstract class WoundAttack<S> extends Attack<S> {
                                         blow.skin,
                                         blow.left,
                                         blow.stays,
-                                        look.fist().opens() ? blow.letsGoAfter : 0,
-                                        boss.getRandom().nextInt(10000)),
-                                focus),
+                                        blow.wornAfter,
+                                        boss.getRandom().nextInt(10000))),
                         look,
                         blow);
         fists.add(fist);
@@ -175,17 +192,52 @@ public abstract class WoundAttack<S> extends Attack<S> {
         double radius = fist.look.ring().radius();
         for (LivingEntity one : victims(new AABB(at, at).inflate(radius + 1, HIGH, radius + 1))) {
             if (one.position().subtract(at).horizontalDistance() <= radius
-                    && hurt(one, DAMAGE, fist.blow.damage, null)) {
-                fling(one, at, 0.5);
+                    && hurt(one, fist.look.flat() ? UPPERCUT : DAMAGE, fist.blow.damage, null)) {
+                if (fist.blow.throwsUp > 0) {
+                    throwUp(one, at, fist.blow.throwsUp);
+                } else {
+                    fling(one, at, 0.5);
+                }
             }
         }
-        // A shot can also hit a rising hand at the top of its arm.
+        // As wide as the fist, and as high as an arm can be reached: all of one that stands
+        // upright.
         fist.wound.hittable(
                 (float) (size * 1.7),
                 (float) (fist.look.flat() ? fist.look.height() : size * 3),
                 (wound, source, amount) -> hit(fist, source, amount));
         at(tick + fist.blow.stays, () -> sendHome(fist));
+        if (fist.look.fist().opens() && fist.blow.stays > WoundLook.WAKE_TICKS) {
+            at(tick + fist.blow.stays - WoundLook.WAKE_TICKS, () -> wake(fist));
+        }
         landed(fist);
+    }
+
+    /** To hear that its strength comes back. {@code WoundPose} shows it. */
+    private void wake(Fist fist) {
+        if (!fist.home) {
+            sound(fist.wound.position(), SoundEvents.RESPAWN_ANCHOR_CHARGE, 3, 0.7F);
+        }
+    }
+
+    /** So that they rise about so many blocks, and come down a little beside the place. */
+    private static void throwUp(LivingEntity victim, Vec3 from, double blocks) {
+        Vec3 way = victim.position().subtract(from).multiply(1, 0, 1);
+        way = way.lengthSqr() < 1.0E-4 ? Vec3.ZERO : way.normalize().scale(0.25);
+        victim.setDeltaMovement(way.x, upward(blocks), way.z);
+        victim.hurtMarked = true;
+    }
+
+    /**
+     * The speed at which a body rises so many blocks: back from the highest place, tick by tick, as
+     * it falls and slows down.
+     */
+    static double upward(double blocks) {
+        double speed = 0.04;
+        for (double high = speed; high + speed / 0.98 + 0.08 <= blocks; high += speed) {
+            speed = speed / 0.98 + 0.08;
+        }
+        return speed;
     }
 
     /** The ground shakes for those near it, and dust of what lies there flies up. */
@@ -251,7 +303,7 @@ public abstract class WoundAttack<S> extends Attack<S> {
             return;
         }
         fist.home = true;
-        Wounds.letGo(fist.wound);
+        Wounds.letGo(fist.wound, fist.blow.pace(fist.hits));
         sound(fist.wound.position(), SoundEvents.AMETHYST_BLOCK_RESONATE, 2, 0.7F);
         wentHome(fist);
     }

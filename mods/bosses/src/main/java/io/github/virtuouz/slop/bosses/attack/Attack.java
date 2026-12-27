@@ -368,11 +368,6 @@ public abstract class Attack<S> {
         return reserved;
     }
 
-    /** Which attacks may come during this one, by the host named in their file. */
-    protected boolean hosts(String name) {
-        return entry.name().equals(name);
-    }
-
     /** Ticks since it opened, or -1. */
     final int openFor() {
         return openedAt < 0 ? -1 : tick - openedAt;

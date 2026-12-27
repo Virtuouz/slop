@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.bosses.celophane;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.gson.JsonArray;
@@ -11,7 +12,6 @@ import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.Reader;
 import java.nio.charset.StandardCharsets;
-import java.util.List;
 import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.Test;
 
@@ -50,19 +50,39 @@ class FistsTest {
         throw new AssertionError("No " + name);
     }
 
-    /** They wait for the parts of her fight that they belong to. */
+    /**
+     * The barrage waits for the part of her fight that it belongs to. Until then only the fists end
+     * with uppercuts, and not before her health is below the first mark.
+     */
     @Test
-    void theBarrageAndTheHandsOnlyComeWhenOrdered() throws IOException {
+    void theUppercutsComeFromTheSecondPhaseOn() throws IOException {
+        JsonObject file;
         try (Reader in =
                 new InputStreamReader(
                         FistsTest.class.getResourceAsStream(
                                 "/data/slop_bosses/boss_fight/celophane.json"),
                         StandardCharsets.UTF_8)) {
-            JsonObject attacks =
-                    JsonParser.parseReader(in).getAsJsonObject().getAsJsonObject("attacks");
-            for (String name : List.of(CelophaneAttacks.BARRAGE, CelophaneAttacks.RISING_HANDS)) {
-                assertTrue(attacks.getAsJsonObject(name).get("off").getAsBoolean(), name);
-            }
+            file = JsonParser.parseReader(in).getAsJsonObject();
         }
+        JsonObject attacks = file.getAsJsonObject("attacks");
+        assertTrue(attacks.getAsJsonObject(CelophaneAttacks.BARRAGE).get("off").getAsBoolean());
+        assertEquals(2, uppercuts(attacks, CelophaneAttacks.BARRAGE));
+        assertEquals(0, uppercuts(attacks, CelophaneAttacks.FISTS));
+        // Phases count from 1, and what changes in one stays so in the next.
+        JsonObject phases = file.getAsJsonObject("phases");
+        assertFalse(phases.getAsJsonObject("1").has("attacks"));
+        assertEquals(
+                2,
+                uppercuts(
+                        phases.getAsJsonObject("2").getAsJsonObject("attacks"),
+                        CelophaneAttacks.FISTS));
+    }
+
+    private static int uppercuts(JsonObject attacks, String name) {
+        return attacks.getAsJsonObject(name)
+                .getAsJsonObject("settings")
+                .getAsJsonObject("uppercuts")
+                .get("fists")
+                .getAsInt();
     }
 }

@@ -21,7 +21,7 @@ import org.junit.jupiter.api.Test;
 
 /** The Wounds that come with the mod, and the fist in them. */
 class WoundFilesTest {
-    private static final List<String> LOOKS = List.of("fist", "sky_fist", "ground_hand", "sleeve");
+    private static final List<String> LOOKS = List.of("fist", "sky_fist", "uppercut", "sleeve");
 
     private static Reader open(String path) {
         var in = WoundFilesTest.class.getResourceAsStream(path);
@@ -72,14 +72,15 @@ class WoundFilesTest {
         for (String name : LOOKS) {
             look(name);
         }
-        assertTrue(look("ground_hand").flat());
+        assertTrue(look("uppercut").flat());
+        assertTrue(look("uppercut").fist().opens());
         assertEquals(0, look("sleeve").fist().size());
     }
 
     /** The edge of the ring is that of the danger: nothing else may lie across it. */
     @Test
     void aTearInTheGroundStaysInItsRing() throws IOException {
-        WoundLook look = look("ground_hand");
+        WoundLook look = look("uppercut");
         double farthest = WoundLook.FARTHEST_EDGE * look.length() / 2;
         assertTrue(farthest < look.ring().radius(), "its ends: " + farthest);
         double echo = look.echoes() == 0 ? 0 : look.echoSide(1) + look.width() / 2 * 0.87;

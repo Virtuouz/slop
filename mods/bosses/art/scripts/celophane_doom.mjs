@@ -177,14 +177,10 @@ export function doomClips({m,ARM,CHAINS,set,R,mv_,sc,fingers,clip,bowPose,open,k
  // ---- the beam over each state: the head, face, body and rings; the arms stay as they are
  function beam(now,k,shake=0){R(now,'neck',[-6*k,0,shake*.6]);R(now,'head',[-12*k+shake,0,0]);R(now,'torso',[2*k,0,0]);
   for(const r of RINGS)sc(now,r+'_tilt',1+.12*k);for(const[,n]of SIDES)mv_(now,'eye_'+n,[0,-.35*k,0]);return now}
- // When the hands in the ground cast, only her face opens. Her arms stay where they rest.
- const standing=t=>{const now=structuredClone(STAND),breath=Math.sin(t/L*TAU);
-  mv_(now,'float',[0,2*breath,0]);R(now,'torso',[.8*breath,0,0]);return now};
- for(const s of [...Object.keys(STATES),'ground']){
-  const base=(t,ts=t)=>s=='ground'?standing(t):held(s,t,{},ts);
-  if(s!='ground')out[s+'_face_open']=clip(m,2.5,'hold',t=>open(held(s,t),ease((t-.3)/2.1)),20);
+ for(const s of Object.keys(STATES)){
+  out[s+'_face_open']=clip(m,2.5,'hold',t=>open(held(s,t),ease((t-.3)/2.1)),20);
   // the light takes nearly 6 seconds, and she breathes on until it falls
-  out[s+'_beam_charge']=clip(m,2*L,'hold',t=>{const now=beam(base(t),S(t,.1,2.1));for(const[i,r]of RINGS.entries())R(now,r,[0,0,(i==1?-1:1)*(t<3?10*t*t:90+60*(t-3))]);return open(now,ease((t-.9)/1.9))},20);
-  out[s+'_beam_fire']=clip(m,1,'loop',t=>{const now=beam(base(0,t),1,Math.sin(t*9*TAU)*1.1+Math.sin(t*13*TAU)*.6);R(now,'head',[4,0,0]);for(const[i,r]of RINGS.entries())R(now,r,[0,0,(i==1?-1:1)*360*t]);return open(now,1)},20);
-  out[s+'_beam_end']=clip(m,LET_GO,'hold',t=>open(beam(base(s=='ground'?t*L/LET_GO:t),1-S(t,.2,2.4)),1-S(t,.15,1.8)),20)}
+  out[s+'_beam_charge']=clip(m,2*L,'hold',t=>{const now=beam(held(s,t),S(t,.1,2.1));for(const[i,r]of RINGS.entries())R(now,r,[0,0,(i==1?-1:1)*(t<3?10*t*t:90+60*(t-3))]);return open(now,ease((t-.9)/1.9))},20);
+  out[s+'_beam_fire']=clip(m,1,'loop',t=>{const now=beam(held(s,0,{},t),1,Math.sin(t*9*TAU)*1.1+Math.sin(t*13*TAU)*.6);R(now,'head',[4,0,0]);for(const[i,r]of RINGS.entries())R(now,r,[0,0,(i==1?-1:1)*360*t]);return open(now,1)},20);
+  out[s+'_beam_end']=clip(m,LET_GO,'hold',t=>open(beam(held(s,t),1-S(t,.2,2.4)),1-S(t,.15,1.8)),20)}
  return out}

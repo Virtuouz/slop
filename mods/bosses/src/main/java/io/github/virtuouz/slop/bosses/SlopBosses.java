@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.bosses;
 
+import io.github.virtuouz.slop.bosses.attack.AttackEffect;
 import io.github.virtuouz.slop.bosses.attack.AttackEffects;
 import io.github.virtuouz.slop.bosses.attack.FightFiles;
 import io.github.virtuouz.slop.bosses.beam.GreatBeams;
@@ -105,7 +106,10 @@ public final class SlopBosses implements ModInitializer {
             }
         });
         // What a fighting mod needs, through the core. Without one, nothing asks.
-        EnemyHitboxes.register(entity -> entity instanceof BossPart);
+        EnemyHitboxes.register(entity ->
+                entity instanceof BossPart
+                        // A fist that is stuck: a wide swing takes it along as it does her hands.
+                        || entity instanceof AttackEffect effect && effect.isKind(Wounds.KIND));
         WeakStates.register(id("boss"), entity -> entity instanceof Boss boss && boss.isWeak());
         Stagger.register(id("boss"), mob -> mob instanceof Boss boss ? boss.staggerTarget() : null);
     }

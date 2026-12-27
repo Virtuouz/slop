@@ -9,6 +9,11 @@
     "2": {
       "pause_seconds": 6,
       "attacks": {
+        "fists": {
+          "settings": {
+            "uppercuts": {"fists": 2}
+          }
+        },
         "lightning": {
           "settings": {
             "strikes": 3
@@ -60,7 +65,19 @@
         "stays_seconds": 2,
         "lets_go_after": 4,
         "apart": 1.5,
-        "lead": 0.5
+        "lead": 0.5,
+        "uppercuts": {
+          "fists": 0,
+          "wound": "slop_bosses:uppercut",
+          "damage": 48,
+          "throws_up": 7,
+          "gap_seconds": 0.7,
+          "stays_seconds": 7,
+          "worn_after": 12,
+          "hurries": 2.5,
+          "apart": 1.5,
+          "lead": 0.5
+        }
       }
     },
     "lightning": {
@@ -89,22 +106,19 @@
         "stays_seconds": 0.5,
         "players_at_once": 4,
         "apart": 1.5,
-        "lead": 0.5
-      }
-    },
-    "rising_hands": {
-      "off": true,
-      "weight": 10,
-      "settings": {
-        "wound": "slop_bosses:ground_hand",
-        "skins": {"usual": "galaxy"},
-        "damage": 60,
-        "hits_per_hand": 10,
-        "kills_after_seconds": 45,
-        "distance": 22,
-        "between": 24,
-        "height": 30,
-        "one_hand_strength": 0.6666666666666666
+        "lead": 0.5,
+        "uppercuts": {
+          "fists": 2,
+          "wound": "slop_bosses:uppercut",
+          "damage": 48,
+          "throws_up": 7,
+          "gap_seconds": 0.7,
+          "stays_seconds": 7,
+          "worn_after": 12,
+          "hurries": 2.5,
+          "apart": 1.5,
+          "lead": 0.5
+        }
       }
     }
   }

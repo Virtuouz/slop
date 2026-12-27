@@ -69,23 +69,11 @@ public final class Wounds {
     }
 
     public static Set<ResourceLocation> names() {
-        return looks.keySet().stream()
-                .filter(name -> look(name).isPresent())
-                .collect(java.util.stream.Collectors.toUnmodifiableSet());
+        return looks.keySet();
     }
 
     public static Optional<WoundLook> look(ResourceLocation name) {
-        return Optional.ofNullable(looks.get(name)).filter(look -> !needsCast(look));
-    }
-
-    private static boolean needsCast(WoundLook look) {
-        return look.fist().opens() || look.flat() && look.fist().size() > 0;
-    }
-
-    /** The hands that open can only be shown with the hole they hold. */
-    public static Optional<WoundLook> castingHand(ResourceLocation name) {
-        return Optional.ofNullable(looks.get(name))
-                .filter(look -> look.flat() && look.fist().opens() && look.fist().size() > 0);
+        return Optional.ofNullable(looks.get(name));
     }
 
     /**
@@ -95,10 +83,11 @@ public final class Wounds {
      * @param skin of the fist
      * @param left whether it is the left one
      * @param stays how long the fist stays after it has struck, in ticks
-     * @param needed how many hits bring its hand down, 0 if that isn't how it ends
+     * @param worn after how many hits a hand that {@link WoundLook.Fist#opens} looks as badly hurt
+     *     as it can; 0 for never
      * @param seed of its jagged edge
      */
-    public record Spot(float yaw, String skin, boolean left, int stays, int needed, int seed) {}
+    public record Spot(float yaw, String skin, boolean left, int stays, int worn, int seed) {}
 
     /**
      * Opens one, which strikes after its warning and closes by itself.
@@ -108,31 +97,13 @@ public final class Wounds {
      */
     public static AttackEffect open(
             ServerLevel level, @Nullable Boss boss, WoundLook look, Vec3 ground, Spot spot) {
-        return open(level, boss, look, ground, spot, null);
-    }
-
-    static AttackEffect open(
-            ServerLevel level,
-            @Nullable Boss boss,
-            WoundLook look,
-            Vec3 ground,
-            Spot spot,
-            @Nullable Vec3 focus) {
-        if (needsCast(look) != (focus != null)) {
-            throw new IllegalArgumentException("An open hand needs its casting point");
-        }
         CompoundTag shape = new CompoundTag();
-        if (focus != null) {
-            shape.putDouble("x", focus.x);
-            shape.putDouble("y", focus.y);
-            shape.putDouble("z", focus.z);
-        }
         shape.put("look", WoundLook.CODEC.encodeStart(NbtOps.INSTANCE, look).getOrThrow());
         shape.putFloat("yaw", spot.yaw);
         shape.putString("skin", spot.skin);
         shape.putBoolean("left", spot.left);
         shape.putInt("stays", spot.stays);
-        shape.putInt("needed", spot.needed);
+        shape.putInt("worn", spot.worn);
         shape.putInt("seed", spot.seed);
         int life = look.warnTicks() + spot.stays + look.endTicks();
         return AttackEffects.show(level, boss, KIND, ground, life, shape).outlivesItsBoss();
@@ -150,11 +121,20 @@ public final class Wounds {
 
     /** The fist goes home and the Wound closes, now. One that has not struck yet never will. */
     public static void letGo(AttackEffect wound) {
+        letGo(wound, 1);
+    }
+
+    /**
+     * @param pace how many times as fast as usual the fist goes home
+     */
+    public static void letGo(AttackEffect wound, double pace) {
         if (wound.stage() < LETS_GO && !wound.isRemoved()) {
-            WoundLook look = lookOf(wound.shape());
+            WoundLook look = lookOf(wound.shape()).hurried(pace);
             if (look.fist().opens()) {
+                // It is still as hurt as it was, though its stage says something else from now on.
                 CompoundTag shape = wound.shape().copy();
-                shape.putInt("lastHits", wound.stage());
+                shape.put("look", WoundLook.CODEC.encodeStart(NbtOps.INSTANCE, look).getOrThrow());
+                shape.putInt("hits", wound.stage());
                 wound.reshape(shape);
             }
             wound.breakUp(LETS_GO, look.endTicks());

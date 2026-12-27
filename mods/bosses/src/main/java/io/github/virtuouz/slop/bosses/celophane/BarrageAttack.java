@@ -4,7 +4,6 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.virtuouz.slop.bosses.SlopBosses;
-import io.github.virtuouz.slop.bosses.wound.WoundAttack;
 import io.github.virtuouz.slop.bosses.wound.WoundLook;
 import io.github.virtuouz.slop.bosses.wound.Wounds;
 import io.github.virtuouz.slop.core.api.config.Settings;
@@ -19,12 +18,13 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * Fists rain out of the sky to the beat of a {@link Waltz}. A ring shows a whole bar before it is
- * struck, so each bar strikes what the one before it has shown.
+ * struck, so each bar strikes what the one before it has shown. After the last one her {@link
+ * Uppercuts} come.
  *
  * <p>It doesn't move her. It is meant for when she looks down through the broken sky, which is not
  * part of it: until then it only comes when it is ordered.
  */
-final class BarrageAttack extends WoundAttack<BarrageAttack.Numbers> {
+final class BarrageAttack extends VolleyAttack<BarrageAttack.Numbers> {
     /**
      * @param wound how a Wound looks at size 1, and how long it warns
      * @param skins of the fists, by her form
@@ -37,6 +37,7 @@ final class BarrageAttack extends WoundAttack<BarrageAttack.Numbers> {
      * @param playersAtOnce how many it falls on in one bar; more of them take turns
      * @param apart free ground between two rings, in blocks
      * @param lead how far ahead of a running player: 1 is where they are when it strikes
+     * @param uppercuts what comes as its last fist strikes
      */
     record Numbers(
             ResourceLocation wound,
@@ -49,7 +50,8 @@ final class BarrageAttack extends WoundAttack<BarrageAttack.Numbers> {
             double staysSeconds,
             int playersAtOnce,
             double apart,
-            double lead) {
+            double lead,
+            Uppercuts uppercuts) {
         static final Codec<Numbers> CODEC =
                 RecordCodecBuilder.create(i ->
                         i.group(
@@ -76,7 +78,9 @@ final class BarrageAttack extends WoundAttack<BarrageAttack.Numbers> {
                                                         "players_at_once", Codec.intRange(1, 20), 4)
                                                 .forGetter(Numbers::playersAtOnce),
                                         number("apart", 1, 16, 1.5).forGetter(Numbers::apart),
-                                        number("lead", 0, 3, 0.5).forGetter(Numbers::lead))
+                                        number("lead", 0, 3, 0.5).forGetter(Numbers::lead),
+                                        Uppercuts.setting(Uppercuts.TWO)
+                                                .forGetter(Numbers::uppercuts))
                                 .apply(i, Numbers::new));
 
         private static MapCodec<Double> number(String name, double min, double max, double usual) {
@@ -91,6 +95,8 @@ final class BarrageAttack extends WoundAttack<BarrageAttack.Numbers> {
     private WoundLook small;
     private int left;
     private int turn;
+    // Until its last fist strikes.
+    private boolean ending;
     // The large rings of this bar.
     private final List<Vec3> ones = new ArrayList<>();
 
@@ -111,11 +117,14 @@ final class BarrageAttack extends WoundAttack<BarrageAttack.Numbers> {
             int beat = i % Waltz.BEATS;
             at(1 + ticks(i * settings.beatSeconds()), () -> beat(beat));
         }
+        ending = true;
+        at(
+                1 + ticks((left - 1) * settings.beatSeconds()) + look.warnTicks(),
+                () -> {
+                    ending = false;
+                    punchUp(settings.uppercuts(), settings.skins(), false);
+                });
         return true;
-    }
-
-    private List<? extends LivingEntity> targets() {
-        return CelophaneFight.targets(boss, isOrdered() ? everyone() : List.of());
     }
 
     private void beat(int beat) {
@@ -131,11 +140,7 @@ final class BarrageAttack extends WoundAttack<BarrageAttack.Numbers> {
         List<? extends LivingEntity> targets = targets();
         for (int i = 0; i < Math.min(targets.size(), settings.playersAtOnce()); i++) {
             LivingEntity target = targets.get(turn++ % targets.size());
-            Vec3 ahead =
-                    ((CelophaneFight) boss.behavior())
-                            .lightning()
-                            .heading(target.getUUID())
-                            .scale(large.warnTicks() * settings.lead());
+            Vec3 ahead = ahead(target, large, settings.lead());
             Vec3 one = fall(large, target.position().add(ahead), beat);
             if (one != null) {
                 ones.add(one);
@@ -167,7 +172,7 @@ final class BarrageAttack extends WoundAttack<BarrageAttack.Numbers> {
 
     @Override
     protected void act() {
-        if (left <= 0 && fists().isEmpty()) {
+        if (left <= 0 && !ending && !isPunching() && fists().isEmpty()) {
             finish();
         }
     }

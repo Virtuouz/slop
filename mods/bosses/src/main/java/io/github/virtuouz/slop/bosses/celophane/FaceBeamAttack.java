@@ -21,7 +21,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
-/** Her face opens for a great beam. It comes during {@link DoomCast} and ends with it. */
+/** Her face opens for a great beam. It comes during {@link DoomAttack} and ends with it. */
 final class FaceBeamAttack extends Attack<FaceBeamAttack.Numbers> {
     /**
      * @param beam which of the {@code slop_beam} files, with its times and its width
@@ -44,7 +44,7 @@ final class FaceBeamAttack extends Attack<FaceBeamAttack.Numbers> {
     }
 
     private final CelophaneFight hers = (CelophaneFight) boss.behavior();
-    private final DoomCast doom = hers.doom().attack();
+    private final DoomAttack doom = hers.doom().attack();
     @Nullable private BeamHandle beam;
     private Vec3 aim = Vec3.ZERO;
     private boolean firing;
@@ -61,7 +61,7 @@ final class FaceBeamAttack extends Attack<FaceBeamAttack.Numbers> {
     @Override
     protected boolean begin() {
         List<ServerPlayer> open =
-                doom == null || doom.state != DoomFight.State.CASTING ? List.of() : inTheOpen();
+                doom == null || doom.state() != DoomFight.State.CASTING ? List.of() : inTheOpen();
         if (open.isEmpty()) {
             return false;
         }
@@ -78,14 +78,9 @@ final class FaceBeamAttack extends Attack<FaceBeamAttack.Numbers> {
         }
         beam = fired.get();
         hers.doom().beamBegins(this);
-        boss.play(pose() + "_beam_charge", chargeTicks(beam));
+        boss.play(doom.clip() + "_beam_charge", chargeTicks(beam));
         doom.face(aim);
         return true;
-    }
-
-    private String pose() {
-        String clip = doom.hands.clip();
-        return clip.isEmpty() ? "ground" : clip;
     }
 
     /** Whom it can be aimed at without coming near someone in the grasp. */
@@ -96,7 +91,7 @@ final class FaceBeamAttack extends Attack<FaceBeamAttack.Numbers> {
         double keep =
                 GreatBeams.definition(settings.beam()).map(d -> d.radius()).orElse(6.0)
                         + settings.spares();
-        ForceField field = doom.field;
+        ForceField field = doom.field();
         List<ServerPlayer> held =
                 fighters.stream().filter(p -> field != null && field.holds(p)).toList();
         List<ServerPlayer> open = new ArrayList<>();
@@ -127,9 +122,9 @@ final class FaceBeamAttack extends Attack<FaceBeamAttack.Numbers> {
     protected void act() {
         BeamPhase phase = beam.phase();
         if (beam.over() || phase == BeamPhase.FADE || phase == BeamPhase.FIRE) {
-            boss.loop(doom.hands.clip());
-            boss.play(pose() + "_beam_end", DoomFight.BEAM_END_TICKS);
-            doom.face(doom.spot.ground());
+            boss.loop(doom.clip());
+            boss.play(doom.clip() + "_beam_end", DoomFight.BEAM_END_TICKS);
+            doom.face(doom.ground());
             finish();
             return;
         }
@@ -137,9 +132,9 @@ final class FaceBeamAttack extends Attack<FaceBeamAttack.Numbers> {
         if (phase == BeamPhase.COLUMN) {
             if (!boss.animation().startsWith("doom_down_")) {
                 if (!firing) {
-                    boss.play(pose() + "_beam_fire", 1);
+                    boss.play(doom.clip() + "_beam_fire", 1);
                 }
-                boss.loop(pose() + "_beam_fire");
+                boss.loop(doom.clip() + "_beam_fire");
             }
             firing = true;
         }
