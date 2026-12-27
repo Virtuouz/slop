@@ -68,9 +68,9 @@ export function workshops(assets) {
         const { box, model, turn } = bench(assets, 1), bright = lit ? { bright: 1 } : {};
         // A foot, a belly and a shoulder of masonry: it leans in towards the top like something that crouches.
         box('stone', [0, 0, 0], [16, 3, 16]);
-        box('stone', [1, 3, 3], [3.5, 12, 15]);
-        box('stone', [12.5, 3, 3], [15, 12, 15]);
-        box('stone', [3.5, 3, 12], [12.5, 12, 15]);
+        box('stone', [1, 3, 3], [3.5, 11, 15]);
+        box('stone', [12.5, 3, 3], [15, 11, 15]);
+        box('stone', [3.5, 3, 12], [12.5, 11, 15]);
         box('brick', [1, 11, 2], [15, 14, 15]);
         box('brick', [3, 14, 4], [13, 16, 14]);
         // The hearth goes deep into it.
@@ -130,7 +130,8 @@ export function workshops(assets) {
         box('metal', [2, 3, 1.5], [14, 5.5, 14.5]);
         box('metal', [4.5, 5.5, 3], [11.5, 9, 13]);
         box('metal', [3, 9, 0.5], [13, 10.5, 15.5]);
-        box('metal', [2, 10.5, -1], [14, 15, 17], { up: 'top' });
+        // In three parts: a side longer than 16 would read past the edge of its texture.
+        for (const [a, b] of [[-1, 0], [0, 16], [16, 17]]) box('metal', [2, 10.5, a], [14, 15, b], a ? {} : { up: 'top' });
         // Two square horns, turned down at the ends like the head of a ram.
         for (const s of [0, 1]) {
             const Z = (a, b) => (s ? [16 - b, 16 - a] : [a, b]), at = (x0, x1, y0, y1, a, b) => { const [p, q] = Z(a, b); return [[x0, y0, p], [x1, y1, q]]; };

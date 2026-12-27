@@ -27,11 +27,10 @@ const tin = still([
 /** Long gray hair, that runs in thin strands from block to block, and here and there an end hangs out. */
 function silver() {
     const p = new Pic(null, { wrap: true }), k = Math.PI / 8;
-    const strands = [[2.6, 1.8, 0.4], [6.6, 2.3, 0.4], [10.6, 1.8, 3.4], [13, 2, 2.6]].map(([y, a, f]) => [...Array(16)].map((_, x) => Math.round(y + a * Math.sin(x * k + f) + 0.5 * Math.sin(x * 2 * k + f * 3))));
-    const down = (row, x, f) => { const y = row[x], z = row[(x + 15) % 16]; for (let i = Math.min(y, z + Math.sign(y - z)); i <= Math.max(y, z + Math.sign(y - z)); i++) f(x, i); };
-    for (const row of strands) row.forEach((_, x) => down(row, x, (a, y) => p.set(a, y + 1, '0').set(a, y - 1, '1', true)));
-    strands.forEach((row, n) => row.forEach((_, x) => down(row, x, (a, y) => p.set(a, y, (x + n * 5) % 16 < 9 ? '4' : (x + n * 5) % 16 < 13 ? '3' : '2'))));
-    for (const pts of [[[5, 9], [6, 10], [6, 11]], [[12, 7], [13, 8], [13, 9], [12, 10]]]) for (const [x, y] of pts) p.set(x - 1, y, '0', true).set(x, y, '3');
+    // Across the block each strand keeps its distance, and down the block it sways: [where, how far, from which row, how long].
+    const strands = [[1.5, 1.4, 0.4, 0, 16], [4.4, 1.7, 0.7, 5, 12], [7.6, 1.5, 0.3, 0, 16], [10.4, 1.8, 0.9, 12, 11], [13.2, 1.3, 0.6, 0, 16]].map(([x, a, f, from, n]) => [...Array(n)].map((_, i) => [Math.round(x + a * Math.sin((from + i) * k + f)), from + i, i / n, n < 16]));
+    for (const s of strands) for (const [x, y] of s) p.set(x + 1, y, '0');
+    strands.forEach((s, n) => s.forEach(([x, y, t, loose]) => p.set(x, y, loose && t > 0.75 ? '2' : (y + n * 5) % 16 < 9 ? '4' : '3')));
     return [p];
 }
 
