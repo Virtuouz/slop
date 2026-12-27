@@ -18,7 +18,9 @@ import org.slf4j.LoggerFactory;
  * of the game. With {@code /tick rate} the game is slowed until the computer can draw that many.
  *
  * <p>{@code view own} looks through the player's eyes and {@code view <x> <y> <z> <x> <y> <z>} from
- * the first place to the second. {@code film <name> <ticks>} films into {@code film/<name>}.
+ * the first place to the second. {@code follow <x> <y> <z> <x> <y> <z>} does so too, but counts
+ * from the player's feet and goes along with them. {@code film <name> <ticks>} films into {@code
+ * film/<name>} and leaves a {@link Trace} there.
  */
 public final class Film {
     /** Where the camera is and what it looks at. */
@@ -65,6 +67,8 @@ public final class Film {
             late = 0;
             frames = Integer.parseInt(parts[2]) * PER_TICK;
             folder(name).mkdirs();
+            // Such as those about new recipes.
+            game.getToasts().clear();
             Trace.start(new File(folder(name), "trace.jsonl"));
         } else {
             return false;

@@ -89,7 +89,7 @@ def script(jobs, takes, rate):
     if packs:
         step("packs " + ",".join("file/" + Path(p).name for p in packs))
     for line in ("gamerule sendCommandFeedback false", "gamerule doMobLoot false", "gamerule doDaylightCycle false", "gamerule doWeatherCycle false",
-                 "time set 5000", "weather clear", "steady", "recipe give @a *", f"gui 1 {WIDE} {HIGH}", "gamemode survival @a", "effect give @a resistance infinite 9 true",
+                 "time set 5000", "weather clear", "steady", 'config slop_mob_affixes {"enabled":false}', f"gui 1 {WIDE} {HIGH}", "gamemode survival @a", "effect give @a resistance infinite 9 true",
                  f"tp @a 0.0 {GROUND} 0.0 0 0"):
         step(line, 1)
     # Stripes show whether a foot stands or slides.
@@ -196,8 +196,9 @@ def data(jobs, out):
 
 # How a table shows a measure: what it is called, its unit and digits.
 ROWS = {
-    "gap": ("From the last hit", 1), "gather": ("Gathering", 1), "strike": ("Strike", 1), "rest": ("Weapon rests between hits", 1),
-    "contact": ("Edge passes before (−) or after the server's hit", 1), "miss": ("Edge misses the body by, px", 1),
+    "gap": ("From the last hit", 1), "gather": ("Gathering", 1), "strike": ("Edge is fast for", 1), "rest": ("Weapon rests between hits", 1),
+    "contact": ("Edge arrives before (−) or after the server's hit", 1), "miss": ("Edge misses the body by, px", 1),
+    "meets": ("Meets the body with, 0 grip to 1 tip", 2),
     "hips": ("Hips turn, °", 0), "chest": ("Chest turns, °", 0), "lead_hips": ("Hips fastest before the edge", 1),
     "lead_chest": ("Chest fastest before the edge", 1), "lead_hand": ("Hand fastest before the edge", 1),
     "hip_drop": ("Hips sink, px", 1), "head_drop": ("Head sinks, px", 1), "lean": ("Lean at the hit, °", 0), "step": ("Foot goes, px", 1),
@@ -210,7 +211,7 @@ ROWS = {
 
 def flat(blow, seen):
     """One blow's measures by the names of the bar."""
-    out = {k: blow.get(k) for k in ("gap", "gather", "strike", "rest", "contact", "miss", "hip_drop", "head_drop", "lean", "step", "contact_slide",
+    out = {k: blow.get(k) for k in ("gap", "gather", "strike", "rest", "contact", "miss", "meets", "hip_drop", "head_drop", "lean", "step", "contact_slide",
                                    "slide", "jump", "wrist", "elbow")}
     out.update(hips=blow["range"]["hips"], chest=blow["range"]["chest"], lead_hips=blow["leads"]["hips"], lead_chest=blow["leads"]["chest"],
                lead_hand=blow["leads"]["hand"])
@@ -266,9 +267,10 @@ def verdict(name, move, out, bar):
         if whom == "data":
             limits.pop("contact", None)
             limits.pop("miss", None)
+            limits.pop("meets", None)
         if whom == "walk":
             # Whoever walks takes steps, and the target isn't always at the same distance.
-            for key in ("slide", "contact_slide", "step", "miss", "contact", "hip_drop", "head_drop", "levels", "alike"):
+            for key in ("slide", "contact_slide", "step", "miss", "meets", "contact", "hip_drop", "head_drop", "levels", "alike"):
                 limits.pop(key, None)
         said = judge(rows, whole, limits)
         result["takes"][whom] = {"blows": body, "own": seen, "whole": whole, "misses": said}
@@ -296,7 +298,7 @@ def verdict(name, move, out, bar):
         lines.append("")
         if said:
             lines += ["Furthest from the bar: " + "; ".join(
-                f"{ROWS[key][0].lower()}{f' in blow {i}' if i else ''} ({value:.{ROWS[key][1]}f})" for _, key, i, value in said[:5]) + ".", ""]
+                f"{ROWS[key][0][0].lower()}{ROWS[key][0][1:]}{f' in blow {i}' if i else ''} ({value:.{ROWS[key][1]}f})" for _, key, i, value in said[:5]) + ".", ""]
     text = "\n".join(lines)
     (out / f"{name}.md").write_text(text)
     (out / f"{name}.json").write_text(json.dumps(result, indent=1))

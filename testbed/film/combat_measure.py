@@ -139,10 +139,9 @@ def gap(a, b, low, high):
 
 
 def beside(a, b, at):
-    """How far a blade points past somebody's middle, seen from above, in degrees, and whether it points up or down instead."""
-    way, there = (b[0] - a[0], b[2] - a[2]), (at[0] - a[0], at[2] - a[2])
-    turn = math.degrees(math.atan2(way[0], way[1]) - math.atan2(there[0], there[1]))
-    return abs((turn + 180) % 360 - 180) + abs(math.degrees(math.atan2(b[1] - a[1], math.hypot(*way))))
+    """How far a blade points past somebody's middle, seen from above, in degrees."""
+    turn = math.degrees(math.atan2(b[0] - a[0], b[2] - a[2]) - math.atan2(at[0] - a[0], at[2] - a[2]))
+    return abs((turn + 180) % 360 - 180)
 
 
 def torso(at, height):
@@ -188,16 +187,15 @@ def body(trace, hits, press, hands=()):
     hip_turn, chest_turn = turned(p["left_hip"], p["right_hip"]), turned(p["left_shoulder"], p["right_shoulder"])
     tips = {s: speeds(here[s + "_tip"], PIXEL) for s in armed}
     floor = min(c[1] for s in SIDES for i in range(4) for c in p[f"{s}_sole{i}"][:trace.index(press)] or [[0, 0, 0]])
-    calm = trace.index(press)
-    stands = [c[1] for c in crown[:calm]], [h[1] for h in hips[:calm]]
-    stands = [sum(s) / len(s) for s in stands]
+    # The model of somebody who stands straight.
+    stands = floor + 32 * PIXEL, floor + 12 * PIXEL
     goal = trace.target(trace.targets[0]) if trace.targets else None
     tall = trace.frames[0]["targets"][0]["height"] if trace.targets else 1.95
     out = []
     for n, hit in enumerate(hits):
         before = hits[n - 1] if n else press
         after = hits[n + 1] if n + 1 < len(hits) else min(hit + 12, trace.end - 0.5)
-        # What the picture shows counts, which may be a little before the server's word: when the edge points nearest to whom
+        # What the picture shows counts, which may be a little before the server's word: when the edge is nearest to whom
         # it hits.
         a, b = trace.index(hit - 2.5), trace.index(hit + 1)
         nearest, peaks = {}, {}
@@ -205,8 +203,12 @@ def body(trace, hits, press, hands=()):
             nearest[s] = trace.index(hit)
             if goal:
                 through = [i for i in range(a, b + 1) if enters(p[s + "_grip"][i], p[s + "_tip"][i], *torso(goal[i], tall)) is not None]
-                nearest[s] = max(through, key=lambda i: tips[s][i]) if through else min(
-                    range(a, b + 1), key=lambda i: beside(p[s + "_grip"][i], p[s + "_tip"][i], goal[i]))
+                if through:
+                    nearest[s] = max(through, key=lambda i: tips[s][i])
+                else:
+                    away = {i: gap(p[s + "_grip"][i], p[s + "_tip"][i], *torso(goal[i], tall)) for i in range(a, b + 1)}
+                    nearest[s] = min((i for i in away if away[i] < min(away.values()) + 2 * PIXEL),
+                                     key=lambda i: beside(p[s + "_grip"][i], p[s + "_tip"][i], goal[i]))
             peaks[s] = max(range(max(0, nearest[s] - 10), min(trace.steps, nearest[s] + 9)), key=lambda i: tips[s][i])
         strikes = hands[n] if n < len(hands) else "both"
         both = [s for s in armed if strikes in (s, "both")] or armed
@@ -215,10 +217,13 @@ def body(trace, hits, press, hands=()):
         first = peak
         while first > 0 and tips[main][first - 1] > STRIKING * top:
             first -= 1
+        slows = peak
+        while slows < trace.steps - 1 and tips[main][slows + 1] > STRIKING * top:
+            slows += 1
         last = max(i for i in range(peak, min(trace.steps, peak + 40)) if tips[main][i] > STRIKING * top)
         t = lambda i: trace.start + i * STEP
         blow = {"hit": hit, "gap": hit - before if n else None, "hand": "both" if len(both) > 1 else main, "begins": t(first), "ends": t(last),
-                "passes": t(h), "strike": t(h) - t(first), "gather": t(first) - (out[-1]["ends"] if n else press), "top": top, "peak": t(peak) - t(h)}
+                "passes": t(h), "strike": t(slows) - t(first), "gather": t(first) - out[-1]["ends"] if n else None, "top": top, "peak": t(peak) - t(h)}
         # From the ground up: when is each fastest, and when does it set off, before the edge is fastest.
         window = range(max(0, trace.index(max(before, t(first) - 5))), min(trace.steps, peak + int(2 / STEP)))
         chain = {"hips": [x / STEP for x in rates(hip_turn)], "chest": [x / STEP for x in rates(chest_turn)],
@@ -252,15 +257,15 @@ def body(trace, hits, press, hands=()):
         blow["step"] = max(size(sub(p[f"{s}_sole0"][to], p[f"{s}_sole0"][from_])) for s in SIDES) / PIXEL
         blow["travel"] = size(sub(at[trace.index(after)], at[trace.index(before)]))
         # A joint that is somewhere else at once. The strike itself and the stop at the hit may be as sudden as they like.
-        jump, where = 0, None
+        jump, spot = 0, None
         for name in [s + x for s in SIDES for x in ("_fist", "_elbow", "_knee", "_hip", "_shoulder")] + [s + "_tip" for s in armed]:
             for i in range(trace.index(before + 3 if n else press), trace.index(t(first) - 1)):
                 much = leap(here[name], i)
                 if name.endswith("_tip"):
                     much /= 2
                 if much > jump:
-                    jump, where = much, (name, t(i))
-        blow["jump"], blow["jump_at"] = jump, where
+                    jump, spot = much, (name, t(i))
+        blow["jump"], blow["jump_at"] = jump, spot
         # The arm that others see.
         ends = trace.index(min(t(last), after))
         blow["wrist"], blow["wrist_at"] = 0, None
@@ -293,6 +298,8 @@ def body(trace, hits, press, hands=()):
                         close = away
             blow["contact"] = (t(h) if inside is None else inside) - hit
             blow["miss"] = 0 if inside is not None else close
+            where = enters(p[main + "_grip"][h], p[main + "_tip"][h], *torso(goal[h], tall))
+            blow["meets"] = where
         # The way of the edge as it passes whom it hits.
         way = sub(here[main + "_tip"][min(trace.steps - 1, h + 4)], here[main + "_tip"][max(0, h - 4)])
         blow["way"], blow["heading"] = named(way), heading(way) if named(way) not in ("thrust", "back") else None

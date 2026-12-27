@@ -51,7 +51,8 @@ class Measures(unittest.TestCase):
         blows, _ = self.one([frame(t, blade=swing(t, 20)) for t in TIMES])
         blow = blows[0]
         self.assertEqual("left", blow["way"])
-        self.assertAlmostEqual(2, blow["strike"], delta=0.35)
+        self.assertAlmostEqual(4, blow["strike"], delta=0.4)
+        self.assertGreater(blow["meets"], 0.7)
         self.assertEqual(0, blow["miss"])
         self.assertLess(abs(blow["contact"]), 1)
         self.assertAlmostEqual(0, blow["hip_drop"], delta=0.01)
