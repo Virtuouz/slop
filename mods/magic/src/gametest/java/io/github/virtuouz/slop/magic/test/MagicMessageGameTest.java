@@ -8,6 +8,7 @@ import io.github.virtuouz.slop.magic.impl.trace.TracePoint;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import java.util.List;
+import java.util.Optional;
 import java.util.Random;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.gametest.framework.GameTest;
@@ -37,7 +38,15 @@ public final class MagicMessageGameTest implements FabricGameTest {
         FriendlyByteBuf buffer = new FriendlyByteBuf(Unpooled.buffer());
         try {
             for (SpellShape.Side side : SpellShape.Side.values()) {
-                var view = new SpellShape.View(shape, 137, 0xab78ff, side);
+                var view =
+                        new SpellShape.View(
+                                shape,
+                                137,
+                                0xab78ff,
+                                side,
+                                side == SpellShape.Side.OWN
+                                        ? Optional.empty()
+                                        : Optional.of(Casters.spell("old_bone")));
                 SpellShape.View.CODEC.encode(buffer, view);
                 helper.assertTrue(
                         SpellShape.View.CODEC.decode(buffer).equals(view), "Changed the drawing");

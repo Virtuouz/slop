@@ -3,6 +3,8 @@
 - Long Nail flies and sticks, Shed Skin folds up, Forked Tongue lashes from the wand, Bone Fence cracks
   with each blow and Many Hands reaches up to grip feet. Colors show the kind of spell and the bindings
   show whose it is. Fewer particles and Hide Lightning Flashes simplify the shapes.
+- Each spell can choose a pixel texture. The split hide has holes you can see through, the tongue
+  ripples out of a gold ring, and stained bone, knuckles and iron show wear.
 - Data packs can choose painters and mods can register new ones. Update server and clients together
   for the new spell messages. Existing spell files, books and settings still work.
 

@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.magic.client.paint;
 
 import io.github.virtuouz.slop.core.client.look.Facets;
+import io.github.virtuouz.slop.core.client.look.Facets.Patch;
 import io.github.virtuouz.slop.core.client.look.Facets.Section;
 import io.github.virtuouz.slop.magic.client.SpellPainters.Frame;
 import io.github.virtuouz.slop.magic.impl.cast.GroundAim;
@@ -11,13 +12,13 @@ public final class BoneFence {
     private static final double[] UP = {-.06, .06, .13, .24, .41, .60, .76, .89, .97, 1};
     private static final double[] BEND = {0, .05, .11, .22, .31, .28, .15, -.04, -.25, -.41};
     private static final double[] WIDTH = {.15, .23, .14, .12, .135, .125, .109, .084, .054, 0};
-    private static final int[] BONE = {
-        0x584058, 0xd1a887, 0x92685e, 0xbda37a, 0xd3b789, 0xe3ca99, 0xeed7ab, 0xf6e3bc, 0xffedc5
-    };
+    // Length along the curve, in pixels. The shorter outer ribs show less of the grain.
+    private static final int[] ROW = {0, 6, 10, 15, 23, 32, 40, 47, 51, 53};
 
     private BoneFence() {}
 
     public static void draw(Facets b, Frame f) {
+        f.paint(b, "old_bone");
         double width = f.shape().width();
         int ribs = Math.clamp((int) Math.round(width) + 1, 2, 24);
         Vec3 ahead = f.shape().way();
@@ -34,7 +35,16 @@ public final class BoneFence {
                     f.shape().height() * (1 - .19 * edge) * (1 - Math.pow(1 - rise, 3)) * fall;
             if (height < .02) continue;
             int cracks = (f.shape().hits() + i) / ribs;
-            rib(b, f, foot, ahead, side.scale(offset > 0 ? 1 : -1), height, cracks, i);
+            rib(
+                    b,
+                    f,
+                    foot,
+                    ahead,
+                    side.scale(offset > 0 ? 1 : -1),
+                    height,
+                    cracks,
+                    i,
+                    1 - .19 * edge);
         }
     }
 
@@ -46,17 +56,22 @@ public final class BoneFence {
             Vec3 out,
             double height,
             int cracks,
-            int index) {
+            int index,
+            double length) {
         Section last = null;
         for (int j = 0; j < UP.length; j++) {
             Vec3 center = foot.add(out.scale(BEND[j] * height / 3)).add(0, UP[j] * height, 0);
             double w = WIDTH[j];
             Section next = new Section(center, out.scale(w), normal.scale(.82 * w));
             if (last != null) {
-                b.join(last, next, BONE[j - 1]);
-                if (!f.simple() && j >= 4) {
-                    b.shaft(last.b(), next.b(), .018, j == 9 ? 0 : .014, 0xffefc6);
-                    b.shaft(last.c(), next.c(), .018, j == 9 ? 0 : .014, 0xffefc6);
+                int pixels = Math.clamp((int) Math.round(16 * (WIDTH[j - 1] + w)), 1, 5);
+                double u = 1 + 5 * (index % 6) + (5 - pixels) / 2;
+                double row = Math.round(ROW[j - 1] * length);
+                Patch strip = new Patch(u, 2 + row, pixels, Math.round(ROW[j] * length) - row);
+                b.join(last, next, 0xffffff, strip);
+                if (!f.simple() && (j == 5 || j == 8)) {
+                    b.shaft(last.b(), next.b(), .012, 0, 0xffefc6);
+                    b.shaft(last.c(), next.c(), .012, 0, 0xffefc6);
                 }
                 if (j == 2 && !f.simple()) {
                     for (int sign = -1; sign <= 1; sign += 2) {
@@ -66,7 +81,8 @@ public final class BoneFence {
                                 spur.add(0, -.13, 0).add(normal.scale(sign * .19)),
                                 .086,
                                 .015,
-                                0xd8b69c);
+                                0xffffff,
+                                new Patch(1 + 5 * (index % 6), 12, 2, 4));
                     }
                 }
                 if (j == 3) {
@@ -74,11 +90,13 @@ public final class BoneFence {
                     b.join(
                             new Section(center.add(0, -.14, 0), out.scale(.17), normal.scale(.137)),
                             cuff,
-                            f.color());
+                            f.color(),
+                            new Patch(1, 60, 5, 2));
                     b.join(
                             cuff,
                             new Section(center.add(0, .10, 0), out.scale(.141), normal.scale(.115)),
-                            f.binding());
+                            f.binding(),
+                            new Patch(1, 61, 5, 1));
                 }
                 if ((j == 4 + index % 3 && cracks > 0) || (j == 7 && cracks > 1)) {
                     crack(b, f, last.a(), last.b(), next.a(), next.b());

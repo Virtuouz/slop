@@ -97,6 +97,12 @@ public final class SpellPainters {
             return view.color();
         }
 
+        /** A spell may replace the painter's sheet in its data. */
+        public void paint(Facets brush, String fallback) {
+            ResourceLocation sheet = view.texture().orElseGet(() -> id(fallback));
+            brush.texture(sheet.withPath(path -> "textures/spell/" + path + ".png"), 32, 64);
+        }
+
         public int binding() {
             return switch (view.side()) {
                 case OWN -> 0xfff4ce;
@@ -166,13 +172,13 @@ public final class SpellPainters {
 
     private void draw(WorldRenderContext context) {
         if (drawings.isEmpty() || context.world() != level) return;
-        Facets brush = new Facets(context);
+
         float part = context.tickCounter().getGameTimeDeltaPartialTick(true);
         for (Seen seen : drawings.values()) {
             Painter painter = PAINTERS.get(seen.view.shape().painter());
             if (painter != null) {
                 Frame frame = frame(seen, context.camera(), part);
-                if (frame.left() > 0) painter.draw(brush, frame);
+                if (frame.left() > 0) painter.draw(new Facets(context), frame);
             }
         }
     }

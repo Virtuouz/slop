@@ -3,6 +3,7 @@ package io.github.virtuouz.slop.magic.api;
 import io.github.virtuouz.slop.core.api.gear.effect.Effects;
 import io.github.virtuouz.slop.magic.SlopMagic;
 import io.github.virtuouz.slop.magic.impl.Messages;
+import java.util.Optional;
 import java.util.concurrent.atomic.AtomicInteger;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
@@ -52,12 +53,15 @@ public record SpellShape(
                                 : Effects.areFriends(cast.caster(), viewer)
                                         ? Side.FRIEND
                                         : Side.FOE;
-                Messages.send(viewer, new View(this, cast.caster().getId(), cast.color(), side));
+                Messages.send(
+                        viewer,
+                        new View(this, cast.caster().getId(), cast.color(), side, cast.texture()));
             }
         }
     }
 
-    public record View(SpellShape shape, int owner, int color, Side side)
+    public record View(
+            SpellShape shape, int owner, int color, Side side, Optional<ResourceLocation> texture)
             implements CustomPacketPayload {
         public static final Type<View> TYPE = new Type<>(SlopMagic.id("shape"));
         public static final StreamCodec<FriendlyByteBuf, View> CODEC =
@@ -83,6 +87,7 @@ public record SpellShape(
             out.writeVarInt(owner);
             out.writeInt(color);
             out.writeEnum(side);
+            out.writeOptional(texture, FriendlyByteBuf::writeResourceLocation);
         }
 
         private static View read(FriendlyByteBuf in) {
@@ -99,7 +104,12 @@ public record SpellShape(
                             in.readVarInt(),
                             in.readVarInt(),
                             in.readVarInt());
-            return new View(shape, in.readVarInt(), in.readInt(), in.readEnum(Side.class));
+            return new View(
+                    shape,
+                    in.readVarInt(),
+                    in.readInt(),
+                    in.readEnum(Side.class),
+                    in.readOptional(FriendlyByteBuf::readResourceLocation));
         }
     }
 }

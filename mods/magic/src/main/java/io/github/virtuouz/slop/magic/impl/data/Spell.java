@@ -42,6 +42,7 @@ public record Spell(
         Optional<Double> aim,
         Optional<Holder<SoundEvent>> sound,
         Map<String, ResourceLocation> painters,
+        Optional<ResourceLocation> texture,
         List<SpellAction> actions) {
     /** So many actions may be inside each other. */
     static final int MOST_DEEP = 4;
@@ -112,6 +113,9 @@ public record Spell(
                                                     Codec.unboundedMap(Codec.STRING, PAINTER)
                                                             .optionalFieldOf("painters", Map.of())
                                                             .forGetter(Spell::painters),
+                                                    ResourceLocation.CODEC
+                                                            .optionalFieldOf("texture")
+                                                            .forGetter(Spell::texture),
                                                     SpellActions.list()
                                                             .fieldOf("actions")
                                                             .forGetter(Spell::actions))
@@ -126,6 +130,7 @@ public record Spell(
                     "aim",
                     "sound",
                     "painters",
+                    "texture",
                     "actions");
 
     public Grown grown(double strength) {

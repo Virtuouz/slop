@@ -71,7 +71,7 @@ turquoise a friend's and scarlet an enemy's. The ring of rising hands warns befo
 Each blow opens or widens cracks in the fence.
 
 Turning down particles removes fine details and some of the hands. **Hide Lightning Flashes** also
-steadies the hands and hide, slows the tongue and removes the streak behind the nail. Close ribs
+steadies the hands and hide, slows the tongue and removes the glints in the nail's cuts. Close ribs
 and hides give way to the camera. Sounds are the game's.
 
 **In groups and against bosses:**
@@ -195,6 +195,7 @@ spells ready.
 | `kind` | `damage`, `control`, `utility` or `buff` | |
 | `color` | The sigil and accents on the spell | |
 | `painters` | Which shapes show it, by part of the spell | Built-in shapes |
+| `texture` | Pixel sheet for the spell's painters | Each painter's own |
 | `cooldown` | In seconds | |
 | `charge` | Seconds a staff takes to charge it | `1` |
 | `grows` | What a stronger cast has more of: `damage`, `time`, `range`, `size`, `toughness`. All numbers of that sort in the spell are multiplied, the others stay | |
@@ -224,6 +225,13 @@ painter ID. Use the matching kind of painter so it receives the dimensions it ex
 | `tongue` | Split shots are active | `tongue` on the wand |
 
 A missing painter on the client leaves that drawing out. It never changes who gets hit.
+
+Set `"texture": "mypack:rust"` beside `painters` to use
+`assets/mypack/textures/spell/rust.png` from the player's resource pack. Use the layout of the
+matching sheet in `slop_magic`. The nail uses `iron`, the ribs `old_bone`, the hands `hands`, the
+hide `hide` and the tongue `tongue`. These sheets are 32 by 64 pixels, painted at 16 pixels per
+block at rest. Transparent pixels are holes. Keep the top left pixel white for solid marks.
+Run `node mods/magic/art/spells.mjs` from the repository root to draw them again.
 
 ### Actions
 
@@ -304,7 +312,9 @@ SpellPainters.register(ResourceLocation.parse("mypack:thorn"), (brush, frame) ->
 
 The brush is the core's `Facets`. Use `frame.binding()` for the owner's mark, `simple()` for less
 detail and `quiet()` for reduced motion. `registerWand` gives a painter the moving wand tip and
-whether it is in first person. Put client code in the client entrypoint only.
+whether it is in first person. Use `frame.paint(brush, "iron")` to select a spell's sheet with
+`slop_magic:iron` as the fallback. Pass a `Facets.Patch` to the brush in pixel coordinates. Put
+client code in the client entrypoint only.
 
 ## What it costs
 

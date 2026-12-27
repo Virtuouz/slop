@@ -32,7 +32,8 @@ public record Cast(
         Vec3 look,
         Vec3 place,
         Optional<LivingEntity> target,
-        Map<String, ResourceLocation> painters) {
+        Map<String, ResourceLocation> painters,
+        Optional<ResourceLocation> texture) {
     public Cast(
             ServerPlayer caster,
             ServerLevel level,
@@ -44,7 +45,19 @@ public record Cast(
             Vec3 look,
             Vec3 place,
             Optional<LivingEntity> target) {
-        this(caster, level, spell, color, source, grown, from, look, place, target, Map.of());
+        this(
+                caster,
+                level,
+                spell,
+                color,
+                source,
+                grown,
+                from,
+                look,
+                place,
+                target,
+                Map.of(),
+                Optional.empty());
     }
 
     /** The painter a pack chose for this part, or the built-in one. */
@@ -65,7 +78,8 @@ public record Cast(
                 look,
                 place,
                 Optional.of(other),
-                painters);
+                painters,
+                texture);
     }
 
     /** The same from a place on, without a target. */
@@ -81,13 +95,15 @@ public record Cast(
                 look,
                 there,
                 Optional.empty(),
-                painters);
+                painters,
+                texture);
     }
 
     /** The same, but going another way. */
     public Cast towards(Vec3 way) {
         return new Cast(
-                caster, level, spell, color, source, grown, from, way, place, target, painters);
+                caster, level, spell, color, source, grown, from, way, place, target, painters,
+                texture);
     }
 
     /** The way it looks over the ground, one block long. */

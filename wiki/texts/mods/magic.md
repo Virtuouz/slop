@@ -10,7 +10,9 @@ Hold the use key, trace the sigil, let it end in the ring. The spell then waits 
 ### Reading a fight
 Red means damage, green utility, gold a buff and violet control. The bindings are ivory for your spells, turquoise for a friend's and scarlet for an enemy's. Look at the wrists, the ribs, the seams of a skin, the head of the nail or the root of the tongue.
 
-Fewer particles simplify the shapes. Hide Lightning Flashes also steadies the skin and hands, slows the tongue and takes the streak off the nail.
+Look for red cuts in the black iron and a gold ring around the forked tongue. The empty skin hangs open down the back and folds in on itself as the spell ends.
+
+Fewer particles simplify the shapes. Hide Lightning Flashes also steadies the skin and hands, slows the tongue and dims the glints on the nail.
 
 ### The spells
 Their damage counts in blows: one light hit of a sword of the same material.

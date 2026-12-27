@@ -68,11 +68,16 @@ record Skin(double seconds, double radius) implements SpellAction {
 
     private final class Left extends Standing {
         final SkinEntity body;
+        final Vec3 stance;
+        final float height;
         final int number = SpellShape.next();
 
         Left(Cast cast, Vec3 at, SkinEntity body) {
             super(cast, at, cast.grown().ticks(seconds), 0);
             this.body = body;
+            // Freeze the facing, head tilt and crouch before the caster slides away.
+            stance = cast.ahead().add(0, cast.look().y, 0);
+            height = cast.caster().getBbHeight();
             sound(1.2F);
         }
 
@@ -116,10 +121,10 @@ record Skin(double seconds, double radius) implements SpellAction {
                             number,
                             cast.painter("hide"),
                             at,
-                            cast.ahead(),
+                            stance,
                             0,
                             body.getBbWidth(),
-                            body.getBbHeight(),
+                            height,
                             1,
                             0,
                             age(),

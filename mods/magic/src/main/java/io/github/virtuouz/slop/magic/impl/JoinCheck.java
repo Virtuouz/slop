@@ -18,7 +18,7 @@ public final class JoinCheck implements CustomPacketPayload {
     /** Raise the number when the messages change, so older games are turned away too. */
     public static final CustomPacketPayload.Type<JoinCheck> TYPE =
             new CustomPacketPayload.Type<>(
-                    ResourceLocation.fromNamespaceAndPath(SlopMagic.MOD_ID, "protocol_3"));
+                    ResourceLocation.fromNamespaceAndPath(SlopMagic.MOD_ID, "protocol_4"));
 
     private static final JoinCheck INSTANCE = new JoinCheck();
 

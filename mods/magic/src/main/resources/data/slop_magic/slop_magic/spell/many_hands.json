@@ -2,6 +2,7 @@
   "sigil": "slop_magic:many_hands",
   "kind": "control",
   "color": "#B768FF",
+  "texture": "slop_magic:hands",
   "painters": {"warning": "slop_magic:summon", "hands": "slop_magic:hands"},
   "cooldown": 20,
   "charge": 1.5,
