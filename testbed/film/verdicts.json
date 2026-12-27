@@ -182,13 +182,31 @@
       "headbutt": ["anew", "film", "8 blocks of stone throw the head in 0.35 s like a ram; the shoulders should wind up first and catch it"],
       "enrage": ["fine", "film", "the head is thrown back, fire out of the open back"]
     },
+    "spider_netherite": {
+      "slash": ["fine", "film", "rears up on its last legs and falls into the cut, one blade after the other"],
+      "web_pounce": ["fine", "film", "the sac rises over the head, then the leap; all legs land one by one"],
+      "silk_spit": ["fine", "film", "draws up and back, then throws head and forelegs after the silk"],
+      "silk_lash": ["fine", "film", "the whole body turns with the strand, a foreleg points the way"],
+      "ambush": ["fine", "film", "almost still but for one tapping claw, then gone up the thread"],
+      "ambush_drop": ["fine", "film", "the closed legs open just above the ground, the body lands after them"],
+      "enrage": ["fine", "film", "stands up, four legs open round it like a crown"],
+      "cocoon_hatch": ["fine", "film", "bulges, then one leg comes through"],
+      "cocoon_burst": ["fine", "film", "unfolds from small to full size"],
+      "hurt": ["fine", "film", "a stagger from the shoulder to the sac, one leg gives"],
+      "death": ["fine", "film", "rears up, rolls onto its back, the legs close one by one"]
+    },
     "spider_nether_star": {
-      "slash": ["touch", "film", "the two raised legs are clear, the body drops with them; but the legs are back at once"],
-      "web_pounce": ["fine", "film", "the body sinks on its thread, then the leap"],
-      "silk_spit": ["touch", "film", "the ball grows well; the legs don't take part"],
-      "silk_lash": ["fine", "film", "the body swings on its thread like a pendulum, nobody else could do it"],
-      "ambush": ["fine", "film", "lets itself down and fades away"],
-      "enrage": ["touch", "film", "all masks spread at once; one after the other would be more frightening"]
+      "slash": ["fine", "film", "the hub lifts, then the legs cut one after another and the knot comes after them"],
+      "web_pounce": ["fine", "film", "it folds up small, leaps, and its weight lands last"],
+      "silk_spit": ["fine", "film", "rears back and throws the whole knot after the spit"],
+      "silk_lash": ["fine", "film", "the knot swings round like a wrecking ball, the front legs step over it"],
+      "ambush": ["fine", "film", "the legs come in until it stands on a point; only the mouth moves"],
+      "ambush_drop": ["fine", "film", "the legs strike first, the knot falls through them"],
+      "enrage": ["fine", "film", "the faces spread one after another while the knot is thrown about"],
+      "cocoon_hatch": ["fine", "film", "the halves are pressed apart, wider each time"],
+      "cocoon_burst": ["fine", "film", "one leg after another heaves the knot up"],
+      "hurt": ["fine", "film", "the knot is thrown and two legs catch it"],
+      "death": ["fine", "film", "the knot falls first, the legs slide out one by one"]
     },
     "enderman_nether_star": {
       "swipe": ["fine", "film", "one arm far back, then the whole body goes down with it"],
