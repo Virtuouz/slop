@@ -45,10 +45,14 @@ steps such as sky breaks, beams and boss animations. Existing files and saved sc
 A knight in pale ceremonial armor, with a burned banner for a cape and a broken circlet. She starts
 upright with the scythe planted beside her. In stage 1 she balances on one point, in stage 2 the grown
 arm pulls her sideways, and in stage 3 she hangs in the rising heat with her empty armor around her.
-Only standing, walking and running in stage 3 are made for this body so far; her other moves were made
-for the one before it and still have to be fitted.
+When the ash takes her arm, the white armor on that side breaks off and falls. In the last change what
+is left of it leaves her and drifts, and the cape stands up behind her as a sail. She dies as herself, in
+her plain coat.
 Try `/slop_bosses stage 2`, then `/slop_bosses weak` to see her struggle to stand.
-Her head and body hitboxes lower and rise over a second each, following the kneel.
+Her hitboxes for head, body and claw go along with what she does, tick by tick. In stage 3 she hangs so
+high that her own box ends below her face. Their places are in `assets/slop_bosses/boxes/aveline.json`,
+which `AvelineBoxesTest` makes from the model: after a change of a clip, run it twice and commit the file.
+In stage 2 the claw swings far while she walks. Its box is then where the claw is on average.
 Her dash and turning cut are animation studies. She has no attacks in her fight yet.
 
 From the repository root, `node mods/bosses/art/scripts/aveline_check.mjs` checks foot plants,

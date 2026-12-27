@@ -4,5 +4,6 @@ issues: 84, 162, 281, 505
 forms: At the start, First growth, Second growth, Last form
 
 Aveline was champion of a throne that burned. She still wears its pale armor, its broken circlet
-and its banner. As the growth weighs down her arm, she fights for balance. In her last stage
+and its banner. When the growth takes
+her arm, the white armor on it breaks off, and she fights for balance under its weight. In her last stage
 nothing holds her to the ground: she hangs in the rising heat, her empty armor floating around her.
