@@ -12,12 +12,13 @@ Made by `testbed/film/measure.py`: don't edit it here, but `testbed/film/verdict
   guess: too short, no echo, all at once, doesn't come home. Numbers can't see beauty or character, so film the move
   before working on it.
 
-The looks from Leather to Netherite were not filmed. Their `attack` and `death` keep to the times of the game.
+Of the looks from Leather to Netherite only the Rift Colossus was filmed. The `attack` and `death` of the others keep
+to the times of the game.
 
 | Verdict | Seen on film | From numbers only |
 | --- | --- | --- |
-| Fine | 89 | 606 |
-| Touch up | 24 | 202 |
+| Fine | 98 | 600 |
+| Touch up | 24 | 199 |
 | Make anew | 2 | 14 |
 
 ## Aveline
@@ -800,11 +801,11 @@ The looks from Leather to Netherite were not filmed. Their `attack` and `death` 
 | `enrage` | 3 s | 1.25, 1.5 | 40 of 56 | 4.54 | 1.05 s |  | Fine | film | folds to the ground, then rises to its full height with both arms |
 | `eye_seals` | 1.8 s | 0.4, 0.9 | 38 of 56 | 2.51 | 0.52 s |  | Fine | numbers |  |
 | `sightless` | 5 s | loop | 29 of 56 | 0.1 | 1.48 s |  | Fine | numbers |  |
-| `sightless_swipe` | 2.55 s | 1, 1.45 | 36 of 56 | 8.54 | 0.8 s |  | Touch up | numbers | doesn't come home |
+| `sightless_swipe` | 2.55 s | 1, 1.45 | 36 of 56 | 8.54 | 0.8 s |  | Fine | numbers | ends in `sightless`, with the hands at the face, and not in `idle` |
 | `sightless_walk` | 1.21 s | loop | 33 of 56 | 1.25 | 0.43 s |  | Fine | numbers |  |
 | `eye_opens` | 2 s | 0.95, 1 | 38 of 56 | 2.61 | 0.83 s |  | Fine | numbers |  |
 | `hurt` | 1.7 s | 0.4, 1.2 | 35 of 56 | 1.49 | 0.5 s |  | Fine | numbers |  |
-| `death` | 4.6 s | 0.15, 3.15 | 40 of 56 | 1.57 | 1.42 s |  | Fine | numbers |  |
+| `death` | 4.6 s | 0.15, 3.15 | 40 of 56 | 1.57 | 1.42 s |  | Fine | film | opens its face, sinks to its knees, tips over and folds up on the ground like a spider |
 | `spawn` | 3.2 s | 2, 1.15 | 40 of 56 | 0.87 | 1.18 s |  | Fine | numbers |  |
 | `angry` | 1.6 s | loop | 6 of 56 | 0.1 | 0 s | 26 | Fine | numbers |  |
 | `carry` | 1 s | loop | 0 of 56 | 0 | 0 s | 21 | Fine | numbers |  |
@@ -818,21 +819,21 @@ The looks from Leather to Netherite were not filmed. Their `attack` and `death` 
 | `idle` | 8 s | loop | 24 of 48 | 0.47 | 1.87 s |  | Fine | numbers |  |
 | `walk` | 1.17 s | loop | 24 of 48 | 2.03 | 0.12 s |  | Fine | numbers |  |
 | `run` | 0.95 s | loop | 24 of 48 | 2.68 | 0.47 s |  | Fine | numbers |  |
-| `swipe` | 1.9 s | 0.7, 0.9 | 26 of 48 | 14.24 | 0.28 s |  | Fine | numbers |  |
+| `swipe` | 1.9 s | 0.7, 0.9 | 26 of 48 | 14.24 | 0.28 s |  | Fine | film | steps in, the whole arm sweeps past and swings out behind it |
 | `attack` | 1.9 s | 0.7, 0.9 | 26 of 48 | 14.24 | 0.28 s |  | Fine | numbers |  |
-| `veil` | 2.6 s | 1.35, 0.8 | 30 of 48 | 9.66 | 0.38 s |  | Fine | numbers |  |
-| `void_pull` | 2.6 s | 1.4, 1 | 29 of 48 | 5.39 | 0.42 s |  | Fine | numbers |  |
-| `void_gaze` | 4.2 s | 3.8, 0.35 | 30 of 48 | 1.88 | 0.38 s |  | Touch up | numbers | no echo |
-| `rift_orbs` | 3 s | 0.95, 1.5 | 26 of 48 | 9.06 | 0.7 s |  | Fine | numbers |  |
-| `rift_orbs_enraged` | 4.2 s | 0.95, 2.7 | 26 of 48 | 9.06 | 0.7 s |  | Fine | numbers |  |
-| `enrage` | 2.5 s | 0.9, 1.25 | 30 of 48 | 8.09 | 0.78 s |  | Fine | numbers |  |
+| `veil` | 2.6 s | 1.35, 0.8 | 30 of 48 | 9.66 | 0.38 s |  | Fine | film | crosses its arms before itself like a curtain and tears them open behind its target |
+| `void_pull` | 2.6 s | 1.4, 1 | 29 of 48 | 5.39 | 0.42 s |  | Fine | film | takes hold of the air, heaves with back and hips, and the air gives way late |
+| `void_gaze` | 4.2 s | 3.8, 0.35 | 30 of 48 | 1.88 | 0.38 s |  | Fine | film | stands low on both hands, only neck and head reach out; the back carries them |
+| `rift_orbs` | 3 s | 0.95, 1.5 | 26 of 48 | 9.06 | 0.7 s |  | Fine | film | tears each one out behind its shoulder and throws it with the whole arm |
+| `rift_orbs_enraged` | 4.2 s | 0.95, 2.7 | 26 of 48 | 9.06 | 0.7 s |  | Fine | film | the same five times, hand after hand, without a stop |
+| `enrage` | 2.5 s | 0.9, 1.25 | 30 of 48 | 8.09 | 0.78 s |  | Fine | film | folds over its fists, rears up screaming and sinks back onto its hands |
 | `eye_seals` | 1.2 s | 0.2, 0.9 | 27 of 48 | 2.55 | 0.18 s |  | Touch up | numbers | all bones set off at once |
 | `sightless` | 2.8 s | loop | 24 of 48 | 1.22 | 0.45 s |  | Fine | numbers |  |
-| `sightless_swipe` | 1.9 s | 0.7, 0.95 | 27 of 48 | 14.21 | 0.28 s |  | Touch up | numbers | doesn't come home |
+| `sightless_swipe` | 1.9 s | 0.7, 0.95 | 27 of 48 | 14.21 | 0.28 s |  | Fine | numbers | ends in `sightless`, with a hand on the face, and not in `idle` |
 | `sightless_walk` | 1.17 s | loop | 25 of 48 | 3.18 | 0.1 s |  | Fine | numbers |  |
 | `eye_opens` | 1.3 s | 0.65, 0.55 | 27 of 48 | 3.89 | 0.7 s |  | Fine | numbers |  |
 | `hurt` | 1.15 s | 0.35, 0.75 | 28 of 48 | 1.42 | 0.1 s |  | Fine | numbers |  |
-| `death` | 3.7 s | 1.45, 1.1 | 30 of 48 | 1.83 | 0.48 s |  | Fine | numbers |  |
+| `death` | 3.7 s | 1.45, 1.1 | 30 of 48 | 1.83 | 0.48 s |  | Fine | film | the arms give way one after the other, then hips and head; it lies there for a second |
 | `spawn` | 2.4 s | 1.55, 0.7 | 31 of 48 | 3.91 | 1.23 s |  | Fine | numbers |  |
 | `angry` | 1.6 s | loop | 6 of 48 | 0.15 | 0 s | 17 | Fine | numbers |  |
 | `carry` | 1 s | loop | 0 of 48 | 0 | 0 s | 15 | Fine | numbers |  |
