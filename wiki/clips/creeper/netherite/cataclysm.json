@@ -2,15 +2,15 @@
   "still": "cataclysm.webp",
   "width": 960,
   "height": 540,
-  "filmed": "2026-12-26",
+  "filmed": "2026-12-27",
   "from": [
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/animations/look/creeper/creeper_netherite.animation.json#animations/cataclysm",
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/geo/look/creeper/creeper_netherite.geo.json",
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/creeper/creeper_netherite.png",
     "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/CataclysmMoves.java#Cataclysm"
   ],
-  "fingerprint": "c15f6edce0d69c20",
+  "fingerprint": "4fb09890e71fce76",
   "video": "cataclysm.mp4",
-  "asset": "creeper-netherite-cataclysm-d2e1c89c.mp4",
-  "sha256": "d2e1c89cba203ac2248be60201cbf0f3b42935cdf8f973f0dee38805cad84466"
+  "asset": "creeper-netherite-cataclysm-e4ea5c3a.mp4",
+  "sha256": "e4ea5c3abef5a0d22d0386c163ecbd809fdf6a9e646193839316ed6e8ba2df78"
 }
