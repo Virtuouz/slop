@@ -22,9 +22,8 @@ import net.minecraft.world.entity.MobCategory;
  * BossBehavior} named in the kind.
  */
 public final class Bosses {
-    // Made at four times her size, and drawn 1.27 times as large as she was made. The first stage
-    // is
-    // shown as two of the fight's four: she stands there in all her armor.
+    // Made at four times her size, and drawn 1.27 times as large as she was made. Two of the
+    // fight's four stages show the first body: she stands there in all her armor.
     private static final Look AVELINE =
             Look.of("aveline")
                     .drawn(0.3175F)

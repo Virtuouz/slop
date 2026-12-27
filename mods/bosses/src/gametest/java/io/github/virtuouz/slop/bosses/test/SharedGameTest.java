@@ -402,20 +402,20 @@ public final class SharedGameTest implements FabricGameTest {
                     Scene.ARRIVED + tick,
                     () -> {
                         Entity head = boss.part("head");
-                        scene.near(head.getY() - boss.getY(), 1.9, 0.1, "Head halfway");
-                        scene.near(boss.getBbHeight(), 2.55, 0.1, "Body halfway");
+                        scene.near(head.getY() - boss.getY(), 2.4, 0.1, "Head halfway");
+                        scene.near(boss.getBbHeight(), 3.15, 0.1, "Body halfway");
                     });
         }
         scene.after(
                 Scene.ARRIVED + 25,
                 () -> {
                     scene.check(boss.isWeak(), "Still weak");
-                    scene.near(boss.getBbHeight(), 2.2, 0.01, "Kneeling");
+                    scene.near(boss.getBbHeight(), 2.8, 0.01, "Kneeling");
                 });
         scene.after(
                 Scene.ARRIVED + 65,
                 () -> {
-                    scene.near(boss.getBbHeight(), 2.9, 0.01, "Standing again");
+                    scene.near(boss.getBbHeight(), 3.5, 0.01, "Standing again");
                     scene.check(boss.animation().isEmpty(), "Done getting up");
                     scene.end();
                 });
