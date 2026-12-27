@@ -2,15 +2,15 @@
   "still": "enraged_cleave.webp",
   "width": 960,
   "height": 540,
-  "filmed": "2026-12-25",
+  "filmed": "2026-12-27",
   "from": [
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/animations/look/zombie/zombie_nether_star.animation.json#animations/cleave",
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/geo/look/zombie/zombie_nether_star.geo.json",
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/zombie/zombie_nether_star.png",
     "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/GravelordMoves.java#Cleave"
   ],
-  "fingerprint": "d5dc22736834951f",
+  "fingerprint": "ef91a17dee87f0fa",
   "video": "enraged_cleave.mp4",
-  "asset": "zombie-nether_star-enraged_cleave-481bfcbe.mp4",
-  "sha256": "481bfcbe3d930e5c23e3b315cb9949657c7456ac603c5817512840cf73a2b4b4"
+  "asset": "zombie-nether_star-enraged_cleave-a240e21c.mp4",
+  "sha256": "a240e21ccf786e43a5283600236c57f0e541e10ba5e86073e0fbf73235811a7b"
 }

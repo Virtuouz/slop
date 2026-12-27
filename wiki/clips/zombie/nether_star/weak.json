@@ -2,15 +2,15 @@
   "still": "weak.webp",
   "width": 960,
   "height": 540,
-  "filmed": "2026-12-25",
+  "filmed": "2026-12-27",
   "from": [
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/animations/look/zombie/zombie_nether_star.animation.json#animations/unburdened",
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/geo/look/zombie/zombie_nether_star.geo.json",
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/zombie/zombie_nether_star.png",
     "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/GravelordMoves.java#Unburdened"
   ],
-  "fingerprint": "b55ca39076b2a1c6",
+  "fingerprint": "5d26887de46924ad",
   "video": "weak.mp4",
-  "asset": "zombie-nether_star-weak-1b2cb805.mp4",
-  "sha256": "1b2cb8055d2db707a15764ee81f9de06ce90ec3ef9218e3b1573e12845edb3d0"
+  "asset": "zombie-nether_star-weak-9430c897.mp4",
+  "sha256": "9430c89734643d327f5dfa45d8c6ba9d84891fb82f40629dfc7dd426b73b244c"
 }

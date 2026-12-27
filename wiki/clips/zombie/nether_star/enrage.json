@@ -2,15 +2,15 @@
   "still": "enrage.webp",
   "width": 960,
   "height": 540,
-  "filmed": "2026-12-25",
+  "filmed": "2026-12-27",
   "from": [
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/animations/look/zombie/zombie_nether_star.animation.json#animations/enrage",
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/geo/look/zombie/zombie_nether_star.geo.json",
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/zombie/zombie_nether_star.png",
     "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/GravelordMoves.java#Beating"
   ],
-  "fingerprint": "957d70efd53237ae",
+  "fingerprint": "fcb216376cbf2eb4",
   "video": "enrage.mp4",
-  "asset": "zombie-nether_star-enrage-648466d1.mp4",
-  "sha256": "648466d15b89289bc07c32335cec5b4a93dd01801808b24207217e374a9d7bf9"
+  "asset": "zombie-nether_star-enrage-29eb730d.mp4",
+  "sha256": "29eb730d1fa7e8469b68968ec374b279588e399cb82ee40385bb4a3a3a412285"
 }
