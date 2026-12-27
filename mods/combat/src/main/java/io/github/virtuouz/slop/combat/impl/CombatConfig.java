@@ -111,7 +111,7 @@ public record CombatConfig(
         return staminaDelaySeconds * 20;
     }
 
-    int holdTicks() {
+    public int holdTicks() {
         return (int) Math.round(heavyHoldSeconds * 20);
     }
 

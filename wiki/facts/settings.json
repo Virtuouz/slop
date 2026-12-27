@@ -497,7 +497,7 @@
       "stilt_leg_spread": 4.5,
       "stilt_lowered_height": 1.0
     },
-    "config_version": 15,
+    "config_version": 16,
     "cosmetics": {
       "form_names": true,
       "particles": true,
