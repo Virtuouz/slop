@@ -104,7 +104,7 @@ public final class Course {
     /**
      * Before the body moves in a tick: a leap that takes off in it looks where it can go.
      *
-     * @param stand where the body stands
+     * @param stand where the body stands, with the facing that its steps follow
      */
     public void look(Stand stand, Room room, long tick) {
         Graph.Flight flight = run.part().flight().orElse(null);

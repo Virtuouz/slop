@@ -25,12 +25,21 @@ public final class Travel {
     }
 
     /**
+     * Where a body in a move is and which way its steps go: along the facing of the move, not where
+     * the body looks by now.
+     *
+     * @param last as the last tick left it
+     */
+    public static Stand standing(LivingEntity body, Stand last) {
+        return new Stand(body.position(), last.yaw(), last.pitch());
+    }
+
+    /**
      * Moves the body for one tick and says what came of it. If it was put somewhere else since the
      * last one, the tick begins there: a blade never passes over what lies in between.
      */
     public static Footing move(LivingEntity body, Run run, Stand last, long tick) {
-        Stand before =
-                leapt(body, last) ? new Stand(body.position(), last.yaw(), last.pitch()) : last;
+        Stand before = leapt(body, last) ? standing(body, last) : last;
         Vec3 wanted = wanted(run, before, tick);
         if (wanted.lengthSqr() > 0) {
             body.move(MoverType.SELF, wanted);
@@ -67,9 +76,12 @@ public final class Travel {
     /** Toward where the body looks, as far as the move lets it turn in this tick. */
     public static Stand turned(Run run, Stand before, Stand wanted, long tick) {
         double at = run.tick(tick - 1);
+        // The tick of a take-off still begins before it, but the way was looked at already.
+        boolean leaps =
+                run.part().flight().filter(flight -> run.time(flight.launch()) < tick).isPresent();
         double most =
                 run.part().turn().stream()
-                        .filter(turn -> at >= turn.first() && at < turn.end())
+                        .filter(turn -> !leaps && at >= turn.first() && at < turn.end())
                         .mapToDouble(Graph.Turn::degrees)
                         .max()
                         .orElse(0);

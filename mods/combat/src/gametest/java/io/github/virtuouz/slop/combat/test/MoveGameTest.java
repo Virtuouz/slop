@@ -395,13 +395,38 @@ public final class MoveGameTest implements FabricGameTest {
     @GameTest(template = EMPTY_STRUCTURE)
     public void aLeapEndsBeforeLava(GameTestHelper helper) {
         Doer doer = hop(helper);
-        for (int x = 0; x < 8; x++) {
-            for (int z = 3; z < 7; z++) {
+        lava(helper, 0, 7, 3, 6);
+        // The stone ends 1.5 blocks ahead, and the body may stand on its very edge.
+        hops(helper, doer, "hop", 0.9, 1.8);
+    }
+
+    private static void lava(GameTestHelper helper, int x0, int x1, int z0, int z1) {
+        for (int x = x0; x <= x1; x++) {
+            for (int z = z0; z <= z1; z++) {
                 helper.setBlock(new BlockPos(x, 0, z), Blocks.STONE);
                 helper.setBlock(new BlockPos(x, 1, z), Blocks.LAVA);
             }
         }
-        // The stone ends 1.5 blocks ahead, and the body may stand on its very edge.
+    }
+
+    /** The turning is over by then, and the take-off is still to come. */
+    private static void looksWestBeforeTheLaunch(GameTestHelper helper, Doer doer) {
+        helper.runAfterDelay(2, () -> doer.mob.setYRot(90));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void aLeapLooksWhereItGoesAndNotWhereTheHeadTurned(GameTestHelper helper) {
+        Doer doer = hop(helper);
+        lava(helper, 0, 7, 3, 6);
+        looksWestBeforeTheLaunch(helper, doer);
         hops(helper, doer, "hop", 0.9, 1.8);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void lavaWhereOnlyTheHeadTurnedShortensNoLeap(GameTestHelper helper) {
+        Doer doer = hop(helper);
+        lava(helper, 0, 1, 0, 6);
+        looksWestBeforeTheLaunch(helper, doer);
+        hops(helper, doer, "hop", 2.4, 2.6);
     }
 }

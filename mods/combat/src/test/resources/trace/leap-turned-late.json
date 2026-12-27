@@ -1,0 +1,17 @@
+{
+  "about": "Begun in the middle of a tick. It turns 5 times 8 degrees and no more once the way was looked at.",
+  "move": "leap",
+  "speed": 0.8,
+  "start": 0.4,
+  "yaw": 90,
+  "facing": 0,
+  "from": ["ground"],
+  "stands": true,
+  "expect": {
+    "end": [41, "done"],
+    "nodes": [[0.4, "vault"], [17, "crush"]],
+    "contacts": [],
+    "stands": [-1.31, 1.56],
+    "facing": 90
+  }
+}

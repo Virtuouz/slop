@@ -111,6 +111,7 @@ public final class Engine {
 
     /**
      * Goes on where a move ended a moment ago: with what {@link Rules#link} made of its last run.
+     * The body was free in between, so the run faces where it looks now, as a new move does.
      *
      * @return false if one runs already or the fighter can't
      */
@@ -171,7 +172,7 @@ public final class Engine {
                 finish(active);
                 continue;
             }
-            active.course.look(Travel.stand(body), new WorldRoom(body), now(body));
+            active.course.look(Travel.standing(body, active.stand), new WorldRoom(body), now(body));
             Footing footing = Travel.move(body, active.course.run(), active.stand, now(body));
             active.stand = footing.to();
             active.course.tick(footing, new WorldField(active.fighter), active);
