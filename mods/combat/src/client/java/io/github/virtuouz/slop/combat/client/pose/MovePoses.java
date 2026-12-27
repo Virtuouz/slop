@@ -431,8 +431,9 @@ public final class MovePoses {
         into(main, solved.main(), built);
         into(other, solved.other(), built);
         if (!rides || solved.hips().distance(all.hips()) > 0.01F) {
-            into(mainLeg, solved.mainLeg(), built);
-            into(otherLeg, solved.otherLeg(), built);
+            // A leg that was straight would snap at the knee as soon as the hips sink a little.
+            into(mainLeg, solved.mainLeg(), how);
+            into(otherLeg, solved.otherLeg(), how);
         }
         drawn = player;
         stance = all;
