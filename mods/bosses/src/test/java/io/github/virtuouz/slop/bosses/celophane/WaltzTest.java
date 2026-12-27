@@ -79,7 +79,8 @@ class WaltzTest {
                         .filter(blow -> blow.radius() == UPPERCUT || blow.falls() + STAYS > now)
                         .map(blow -> new WoundSpots.Taken(blow.at(), blow.radius()))
                         .toList();
-        Vec3 at = WoundSpots.find(wish, radius, taken, APART, radius + APART + 6, one -> one);
+        double farthest = (radius == UPPERCUT ? 2 : 1) * (radius + APART) + 6;
+        Vec3 at = WoundSpots.find(wish, radius, taken, APART, farthest, one -> one);
         if (at != null) {
             blows.add(new Blow(at, radius, now, now + warns));
         }

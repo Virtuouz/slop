@@ -97,7 +97,8 @@ abstract class VolleyAttack<S> extends WoundAttack<S> {
         }
     }
 
-    // Beside what the ring needs itself.
+    // Beside what the ring and the one before it need themselves: with less, the second often finds
+    // no room.
     private static final double FARTHEST = 6;
 
     // Those whose ring has not shown yet.
@@ -166,7 +167,7 @@ abstract class VolleyAttack<S> extends WoundAttack<S> {
                         target.position().add(ahead(target, look, numbers.lead)),
                         radius,
                         numbers.apart,
-                        radius + numbers.apart + FARTHEST);
+                        2 * (radius + numbers.apart) + FARTHEST);
         if (at != null) {
             strike(
                     look,

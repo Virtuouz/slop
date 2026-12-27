@@ -1,6 +1,6 @@
 {
   "width": 1,
   "ticks": 5,
-  "opacity": 0.9,
+  "opacity": 1,
   "texture": "slop_bosses:textures/trail/wound_fist.png"
 }

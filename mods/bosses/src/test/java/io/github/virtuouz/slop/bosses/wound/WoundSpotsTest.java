@@ -26,6 +26,7 @@ class WoundSpotsTest {
     private static final int UP_WARNS = 34;
     private static final int UP_GAP = 14;
     private static final double UP_RADIUS = 5.6;
+    private static final double UP_FARTHEST = 2 * (UP_RADIUS + APART) + 6;
     private static final int UPPERCUTS = 2;
     // So large that no ring lies at its edge, which would be a wall.
     private static final double FIELD = 34;
@@ -83,7 +84,7 @@ class WoundSpotsTest {
                             UP_RADIUS,
                             taken,
                             APART,
-                            UP_RADIUS + APART + 6,
+                            UP_FARTHEST,
                             one -> one);
             if (place != null) {
                 blows.add(new Blow(place, UP_RADIUS, now, now + UP_WARNS));
@@ -123,6 +124,18 @@ class WoundSpotsTest {
                 assertNull(
                         field.trapped(blows, FreeGround.SPRINT, 6),
                         players + " players, seed " + seed);
+            }
+        }
+    }
+
+    /** Her fists of before still stand around, and the second one has to find room beside them. */
+    @Test
+    void bothUppercutsAlwaysFindRoom() {
+        for (int players : new int[] {1, 2, 4}) {
+            for (long seed = 0; seed < 300; seed++) {
+                uppercuts = 0;
+                fists(players, seed);
+                assertEquals(UPPERCUTS, uppercuts, players + " players, seed " + seed);
             }
         }
     }

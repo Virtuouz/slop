@@ -839,11 +839,11 @@ public final class WoundPainter {
                         Vec3 knuckles =
                                 middle.add(arm.scale(whole.length() * pose.reach() - size * 0.45));
                         double wild =
-                                0.62
-                                        + 0.2 * Math.sin(time * 5.3 + fin * 2.1 + drawing.seed)
-                                        + 0.1 * Math.sin(time * 11.7 + fin * 4.7);
+                                1.05
+                                        + 0.3 * Math.sin(time * 2.1 + fin * 2.1 + drawing.seed)
+                                        + 0.12 * Math.sin(time * 5.3 + fin * 4.7);
                         return new BossTrails.Edge(
-                                knuckles.add(out.scale(size * 0.12)),
+                                knuckles.add(out.scale(size * 0.25)),
                                 knuckles.add(out.scale(size * wild)));
                     });
         }
