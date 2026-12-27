@@ -85,7 +85,7 @@ export function rig(m){
    if(!only)for(const b of always){P[b]={p:[0,0,0],r:[0,0,0],s:1,...P[b]}}
    for(const[b,ch]of Object.entries(P))for(const[c,v]of Object.entries(ch)){if(![v].flat().every(Number.isFinite))throw Error(`${m.id} ${name} ${b} ${c} ${t}`);((keys[b]??={})[c]??=[]).push([t,v])}}
   const leg=b=>isLeg(b);
-  for(const[b,ch]of Object.entries(keys))for(const c of Object.keys(ch)){if(ch[c].length!=N+1)throw Error(`${m.id} ${name}: ${b} ${c} comes and goes`);ch[c]=thin(ch[c],c=='s'?.002:c=='p'?.02:leg(b)||b=='body'||b=='root'?.02:.06);
+  for(const[b,ch]of Object.entries(keys))for(const c of Object.keys(ch)){if(ch[c].length!=N+1)throw Error(`${m.id} ${name}: ${b} ${c} comes and goes`);ch[c]=thin(ch[c],c=='s'?.004:leg(b)||b=='body'||b=='root'?(star?.018:.03):c=='p'?.08:.2);
    if(ch[c].length==2&&JSON.stringify(ch[c][0][1])==JSON.stringify(ch[c][1][1]))ch[c].pop()}
   return{length,loop,keys}}
 

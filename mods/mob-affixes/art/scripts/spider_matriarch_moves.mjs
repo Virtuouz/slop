@@ -35,8 +35,10 @@ export function matriarchMoves(m){
  const old=m.anims.climb,A=m.anims={},g=rig(m),L=m.rest,side=n=>n.endsWith('right')?1:-1,out=(n,k,y=0)=>[L[n].dir[0]*k,y,L[n].dir[2]*k];
  // a bone that one move turns must be put back by every other one
  const always=['body','root','head','abdomen','jaw_right','jaw_left','hand',...QUARTERS.map(q=>q[0]),...[...Array(7)].map((_,i)=>'brood_'+(i+1)),...g.legs];
- const alive=(pose,T)=>t=>{const P=pose(t),k=Math.min(1,t/.12,(T-t)/.12),b=P.bones,w=TAU*t/1.7;if(b?.abdomen?.r)b.abdomen.r=add(b.abdomen.r,[1.3*sin(w)*k,1.1*sin(w*.7+1)*k,0]);if(b?.head?.r)b.head.r=add(b.head.r,[.7*sin(w+2)*k,0,.8*sin(w*.8+.5)*k]);return P};
- const make=(name,length,loop,pose)=>A[name]=g.bake(name,length,loop,loop=='once'?alive(pose,length):pose,{always});
+ const alive=(pose,T,home)=>t=>{const P=pose(t),k=Math.min(1,t/.12,(T-t)/.12),b=P.bones,w=TAU*t/1.7;if(b?.abdomen?.r)b.abdomen.r=add(b.abdomen.r,[1.3*sin(w)*k,1.1*sin(w*.7+1)*k,0]);if(b?.head?.r)b.head.r=add(b.head.r,[.7*sin(w+2)*k,0,.8*sin(w*.8+.5)*k]);
+  // the brood comes back to where it is as she stands
+  if(b&&home){const q=Math.max(home==2?0:1-ease(t/.2),ease((t-T+.3)/.3)),B=brood(0,1);for(const n in B)if(b[n])b[n]={s:b[n].s+(B[n].s-b[n].s)*q,p:b[n].p.map((v,i)=>v+(B[n].p[i]-v)*q)}}return P};
+ const make=(name,length,loop,pose)=>A[name]=g.bake(name,length,loop,loop=='once'?alive(pose,length,name=='cocoon_rise'?2:!/cocoon_(torn|heal|hatch)/.test(name)):pose,{always});
  const once=(name,pose,loop='once')=>make(name,TIMES[name][1],loop,pose);
  const steps=(ways)=>t=>map(g.legs,n=>ways[n]?ways[n](t):{w:O});
  // she never holds her breath: it goes on under every move, and is nothing where moves join

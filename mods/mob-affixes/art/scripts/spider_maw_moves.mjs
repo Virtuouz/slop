@@ -127,8 +127,8 @@ export function mawMoves(m){
  const hatching=t=>{const k=strain(t),P=inside(t,{apart:.13*k,big:.03*k,shake:tremble(t,.1,1.2,7)*.9,x:tremble(t,.1,1.2,3)*4,roll:tremble(t,.1,1.2,3.4)*7,pitch:-5*k,face:.35*k,y:-6*ease(t/1.2)-3*k});P.feet=map(g.legs,n=>brace[n](t));P.bones={...P.bones,...jaws(.5*k)};return P};
  once('cocoon_hatch',hatching,'hold');
  // the shell is flung off; the hub heaves up on one leg after another and hauls the knot after it, last of all
- {const T=TIMES.cocoon_burst[1],y=flow([0,SIT-13.2],[.1,-38],[.42,10],[.62,13],[.86,-10],[1.12,3],[T,0]),h=flow([0,LOW],[.16,2],[.34,8],[.78,70],[.98,56],[1.2,67],[T,DROP]),sx=flow([0,hatching(1.2).knot.p[0]],[.3,-6],[.7,7],[1.05,-3],[T,0]);
- once('cocoon_burst',t=>({body:{p:[0,y(t),0],r:[0,0,.6*sx(t)]},feet:map(g.legs,n=>way(out(n,-6),[.06+ORDER.indexOf(n)*.055,.3+ORDER.indexOf(n)*.055,O,{h:26}])(t)),knot:{p:[sx(t),h(t)-(DROP-lowered('cocoon_burst',t)),0],r:[-12*flow([0,1],[.3,-1],[.8,1],[1.1,-.3],[T,0])(t),0,2*sx(t-.05)]},
+ {const T=TIMES.cocoon_burst[1],y=flow([0,SIT-13.2],[.1,-38],[.42,10],[.62,13],[.86,-10],[1.12,3],[T,0]),h=flow([0,LOW],[.16,2],[.34,8],[.78,70],[.98,56],[1.2,67],[T,DROP]),H=hatching(1.2),rz=flow([0,H.knot.r[2]],[.33,-12],[.74,14],[1.1,-6],[T,0]),bx=flow([0,H.body.p[0]],[.3,0],[T,0]),bz=flow([0,H.body.r[2]],[.3,-3.6],[.7,4.2],[1.05,-1.8],[T,0]),sx=flow([0,H.knot.p[0]],[.3,-6],[.7,7],[1.05,-3],[T,0]);
+ once('cocoon_burst',t=>({body:{p:[bx(t),y(t),0],r:[0,0,bz(t)]},feet:map(g.legs,n=>way(out(n,-6),[.06+ORDER.indexOf(n)*.055,.3+ORDER.indexOf(n)*.055,O,{h:26}])(t)),knot:{p:[sx(t),h(t)-(DROP-lowered('cocoon_burst',t)),0],r:[-12*flow([0,1],[.3,-1],[.8,1],[1.1,-.3],[T,0])(t),0,rz(t)]},
   bones:{...faces(i=>flow([0,.84],[.16,1.7],[.6,1.3],[1,.3],[T,0])(t-.01*i)),...jaws(flow([0,1.2],[.14,1.7],[.6,1.3],[.9,0],[T,0])(t)),...shell(flow([0,.31],[.2,1.3],[.6,1.8],[T,1.8])(t),flow([0,1.07],[.2,1.12],[.42,.9],[.7,0],[T,0])(t))}}));}
 
  // ---- torn out: all eight legs give way outward, and the knot lies on its side beneath them and gasps

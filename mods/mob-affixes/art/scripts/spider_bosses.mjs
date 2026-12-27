@@ -6,7 +6,9 @@ import{sh}from'./kit.mjs';
 import*as L from'./spider_lib.mjs';
 import{matriarch,QUARTERS}from'./spider_matriarch.mjs';
 import{maw}from'./spider_star.mjs';
-import{matriarchAnims,mawAnims,STRIKES,SPEEDS,ARRIVE}from'./spider_boss_anims.mjs';
+import{check}from'./spider_boss_anims.mjs';
+import*as QUEEN from'./spider_matriarch_moves.mjs';
+import*as MAW from'./spider_maw_moves.mjs';
 
 // ---- warnings. Sickly white and, on her, crimson: strong only before an attack.
 const hot=(c)=>(f,w,h,r)=>(x,y)=>[...sh(c,.85+r()*.3),1];
@@ -91,21 +93,21 @@ export function boss(star){
   moonlit(m,[112,100,116],(c,b)=>b.name=='abdomen'&&sac(c)&&c.from[1]+c.size[1]>crest-3,1);}
  // her cocoon has no light of its own, only a cold rim on its crown
  if(!star)moonlit(m,[146,136,120],(c,b)=>b.name=='pod_hoops'&&c.from[1]>=38,1);
- (star?mawAnims:matriarchAnims)(m);return m;}
+ const g=star?MAW.mawMoves(m):QUEEN.matriarchMoves(m);m.check=()=>check(m,g);return m;}
 const FACE=['warn_face_upper_right','warn_face_upper_left','warn_face_lower_right','warn_face_lower_left'];
 const BLADES=['warn_blade_right','warn_blade_right_tip','warn_blade_left','warn_blade_left_tip'];
 const CORE2=['upper_right','upper_left','lower_right','lower_left'].map(q=>'warn_core2_'+q),CORE3=CORE2.map(n=>n.replace('2','3'));
-export function settings(star){
- const n=i=>'warn_face_'+i,quiet={cocoon_spin:[],cocoon_heal:[],cocoon_torn:[],cocoon_rise:[],cocoon_burst:[]};
+export function settings(star,m){
+ const n=i=>'warn_face_'+i,quiet={cocoon_spin:[],cocoon_heal:[],cocoon_hatch:[],cocoon_torn:[],cocoon_rise:[],cocoon_burst:[]};
  const warnings=star?{default:[[n(1)],[n(2),n(5)],[n(3),n(4)],[n(6),n(7),n(8)],['warn_maw']],slash:[BLADES,['warn_maw']],
    silk_spit:[['warn_glow_1'],['warn_glow_2'],['warn_glow_3','warn_maw']],...quiet}
   :{default:[FACE,['warn_seam_1',...CORE2],['warn_seam_2','warn_seam_core2',...CORE3],['warn_maw','warn_seam_core3']],
    slash:[[...BLADES,...FACE],['warn_seam_1',...CORE2],['warn_maw','warn_seam_2','warn_seam_core2',...CORE3]],...quiet};
- return{size:star?4.2:2.6,shadow:star?3.5:2.2,speeds:star?{walk:SPEEDS[1]}:{walk:SPEEDS[0],climb:SPEEDS[0]},strikes:star?{...STRIKES,spawn:ARRIVE}:STRIKES,warnings,
+ return{size:star?4.2:2.6,shadow:star?3.5:2.2,speeds:Object.fromEntries(Object.entries(m.speeds).map(([k,v])=>[k,+v.toFixed(2)])),strikes:{...Object.fromEntries(Object.entries((star?MAW:QUEEN).TIMES).map(([k,v])=>[k,v[0]])),...(star?{spawn:MAW.ARRIVE}:{})},warnings,
   parts:star?{playing_cocoon:{show:['shell'],hide:[]}}
   // the server marks her as wrapped and how far it is broken; the two are never drawn together
   :{wrapped:{show:['pod'],hide:['body']},cocoon_split_1:{show:['pod_split_1'],hide:['pod_bands_a']},cocoon_split_2:{show:['pod_split_2'],hide:['pod_bands_b']},
-   playing_cocoon_spin:{show:['wisps'],hide:[]},playing_cocoon_torn:{show:['shreds'],hide:[]},playing_cocoon_burst:{show:['shreds'],hide:[]}},...(star?{}:{tracking:{bone:'mask',yaw:18,pitch:10}})};}
+   playing_cocoon_spin:{show:['wisps'],hide:[]},playing_cocoon_hatch:{show:['pod','shreds'],hide:[]},playing_cocoon_torn:{show:['shreds'],hide:[]},playing_cocoon_burst:{show:['shreds'],hide:[]}},...(star?{}:{tracking:{bone:'mask',yaw:18,pitch:10}})};}
 export function writeLook(m,set){
  const names=new Set(m.bones.map(b=>b.name));
  for(const b of Object.values(set.warnings).flat(2))if(!names.has(b))throw Error(`${m.id}: no bone ${b}`);
@@ -119,4 +121,4 @@ export function writeLook(m,set){
  put(`out/looks/spider/${m.id}.bbmodel`,JSON.stringify(m.bbmodel()));
  console.log(m.id,'cubes',m.bones.flatMap(b=>b.cubes).length,'tex',m.tw,m.th,'bounds',JSON.stringify(m.bounds()))}
 
-if(process.argv[1]?.endsWith('spider_bosses.mjs'))for(const star of[false,true])writeLook(boss(star),settings(star));
+if(process.argv[1]?.endsWith('spider_bosses.mjs'))for(const star of[false,true]){const m=boss(star);m.check();writeLook(m,settings(star,m))}
