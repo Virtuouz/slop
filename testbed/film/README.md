@@ -9,9 +9,32 @@ computer, or one without a graphics card, makes no difference.
 | `film.py` | For working on an animation: one move from three sides, and beside an older version. `docs/animation.md` explains it, once #278 is in |
 | `wiki.py` | For the wiki: every attack and ability once, with a target, in a place that suits it |
 | `combat.py` | For players' combos: always the same takes, a picture sheet, and numbers against [the bar](../../docs/combat-bar.md) |
+| `castle.py` | For places of the POI engine made of parts: the plain test castle in the Nether, on a hill and in the End, from outside, above and cut open. Its head says how |
 
-All need a screen (or Xvfb) and ffmpeg. If they aren't found by themselves, name them in `DISPLAY` and
+All need a screen (or Xvfb), and all but the last ffmpeg. If they aren't found by themselves, name them in `DISPLAY` and
 `FFMPEG`. `SLOP_GRADLE` is another command for Gradle.
+
+## Trails and hits
+
+For five blows against a husk, spider, cow and Barrow Zombie, use
+`python3 testbed/film/reactions.py > build/reactions.shots` and give the result to BossShots.
+The second sword cut rises. Aim it down to test the other horizontal direction.
+
+For the same overhead strike in both views, give BossShots
+`-Pshots="@$PWD/testbed/film/trails.shots"`. The takes go from Common to Legendary, then
+Gravemaker, iron and amethyst at Rare, and a vanilla sword. Use the Rare bone take again
+between iron and amethyst to compare materials. The hammers have matching test rolls.
+
+Give BossShots `-Pshots="@$PWD/testbed/film/impacts.shots"` for six takes with effects off
+(`plain`), the same six with them on (`after`), three mobs and six hammers. The last two minutes
+measure thirty players in view with effects off and on fourteen times each. Run in the disposable shots
+world. This writes the combat and mob affix settings there.
+
+`duels 30` joins thirty players to the server with the local player's weapons. They attack
+one husk each every sixteen ticks until the game ends. Low-health targets heal between attacks.
+Look for `Duels` in the log for hits
+that took health and the time inside the attacks and target resets. The separate `measured`
+lines give frame times on the one watching client.
 
 ## Morwenna, Eclipsed
 

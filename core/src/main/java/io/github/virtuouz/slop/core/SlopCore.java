@@ -10,6 +10,7 @@ import io.github.virtuouz.slop.core.impl.SlopCommand;
 import io.github.virtuouz.slop.core.impl.combat.JumpUses;
 import io.github.virtuouz.slop.core.impl.combat.RollDashes;
 import io.github.virtuouz.slop.core.impl.effect.EffectQueue;
+import io.github.virtuouz.slop.core.impl.fortune.SpawnReasons;
 import io.github.virtuouz.slop.core.impl.gear.BenchTabs;
 import io.github.virtuouz.slop.core.impl.jobs.ServerJobs;
 import io.github.virtuouz.slop.core.impl.loot.BagKinds;
@@ -50,6 +51,7 @@ public final class SlopCore implements ModInitializer {
         DragonMemory.register();
         PlacedBlocks.register();
         Scenes.register();
+        SpawnReasons.register();
         ServerLifecycleEvents.SERVER_STARTED.register(GateRules::warnUnreachable);
     }
 }

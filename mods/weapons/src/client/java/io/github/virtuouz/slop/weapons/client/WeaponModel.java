@@ -33,6 +33,12 @@ public final class WeaponModel implements BakedModel, BladeModel {
     private final BakedModel base;
     private final WeaponModel icon;
     private final Optional<Outline> outline;
+    private final Optional<Edge> edge;
+
+    @Override
+    public Optional<Edge> edge() {
+        return edge;
+    }
 
     @Override
     public Optional<Outline> outline() {
@@ -45,13 +51,15 @@ public final class WeaponModel implements BakedModel, BladeModel {
             TextureAtlasSprite sprite,
             BakedModel base,
             WeaponModel icon,
-            Optional<Outline> outline) {
+            Optional<Outline> outline,
+            Optional<Edge> edge) {
         this.quads = quads;
         this.transforms = transforms;
         this.sprite = sprite;
         this.base = base;
         this.icon = icon;
         this.outline = outline;
+        this.edge = edge;
     }
 
     /**
@@ -62,6 +70,8 @@ public final class WeaponModel implements BakedModel, BladeModel {
      */
     static WeaponModel of(
             WeaponLook.Result look,
+            String family,
+            int form,
             OptionalDouble size,
             float first,
             BakedModel base,
@@ -91,6 +101,7 @@ public final class WeaponModel implements BakedModel, BladeModel {
                         sprite,
                         base,
                         null,
+                        Optional.empty(),
                         Optional.empty());
         return new WeaponModel(
                 PixelMesh.of(look.picture(), Skin.tinted(sprite)),
@@ -98,7 +109,8 @@ public final class WeaponModel implements BakedModel, BladeModel {
                 sprite,
                 base,
                 icon,
-                look.outline());
+                look.outline(),
+                look.edge(family, form));
     }
 
     /** For the smallest inventory size. */

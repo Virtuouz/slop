@@ -1,6 +1,8 @@
 package io.github.virtuouz.slop.weapons.test;
 
+import io.github.virtuouz.slop.core.api.gear.Gear;
 import io.github.virtuouz.slop.core.api.gear.GearDraw;
+import io.github.virtuouz.slop.core.api.gear.GearMod;
 import io.github.virtuouz.slop.core.api.gear.GearSource;
 import io.github.virtuouz.slop.core.api.gear.RolledEffect;
 import io.github.virtuouz.slop.core.api.gear.score.Range;
@@ -151,6 +153,32 @@ public final class FoundBaseGameTest implements FabricGameTest {
         near(helper, 1.6, speed(netherite), "Speed");
         near(helper, 0, more(netherite, Attributes.ENTITY_INTERACTION_RANGE), "Reach");
         near(helper, 5.4, damage(sword(registries, "bone", "bone", Base.CRAFTED)), "Bone");
+        helper.succeed();
+    }
+
+    /** Trails of crafted weapons stop at Rare, so what is found must never count as crafted. */
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void aFoundOneIsNeverTakenForACraftedOne(GameTestHelper helper) {
+        RegistryAccess registries = helper.getLevel().registryAccess();
+        Base plain = new Base(1, 1, 1, 1, 1);
+        for (ItemStack found : List.of(sword(registries, "iron", "iron", plain), found(plain))) {
+            helper.assertFalse(Gear.identity(found).crafted(), "Found: " + Weapons.data(found));
+        }
+        ItemStack crafted = sword(registries, "iron", "iron", Base.CRAFTED);
+        for (ItemStack stack : List.of(crafted, found(Base.CRAFTED))) {
+            helper.assertTrue(Gear.identity(stack).crafted(), "Crafted: " + Weapons.data(stack));
+        }
+        // It stays so when parts change, and when the weapon is saved.
+        swap(helper, crafted, Items.DIAMOND, "straight_blade");
+        var context = registries.createSerializationContext(NbtOps.INSTANCE);
+        ItemStack loaded =
+                ItemStack.CODEC
+                        .parse(context, ItemStack.CODEC.encodeStart(context, crafted).getOrThrow())
+                        .getOrThrow();
+        helper.assertTrue(Gear.identity(loaded).crafted(), "Loaded: " + Weapons.data(loaded));
+        helper.assertTrue(
+                Gear.identity(new ItemStack(Items.IRON_SWORD)).equals(GearMod.Identity.PLAIN),
+                "Without a roll");
         helper.succeed();
     }
 

@@ -1,12 +1,16 @@
 package io.github.virtuouz.slop.poi.world.outside;
 
 import io.github.virtuouz.slop.poi.planner.data.Style;
+import io.github.virtuouz.slop.poi.planner.plan.Box;
+import io.github.virtuouz.slop.poi.planner.plan.Grounds;
+import io.github.virtuouz.slop.poi.site.Relief;
 import io.github.virtuouz.slop.poi.world.Builder;
 import io.github.virtuouz.slop.poi.world.Canvas;
 import io.github.virtuouz.slop.poi.world.Prepared;
 import io.github.virtuouz.slop.poi.world.SavedPlace;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 
@@ -84,6 +88,18 @@ public final class OutsideBuilder implements Builder {
             return boxes;
         }
         BlockPos origin = saved.origin();
+        if (setting.relief().isPresent() && saved.plan().grounds().isPresent()) {
+            Relief relief = setting.relief().get();
+            Box area = saved.plan().grounds().get().area();
+            int out = Shaping.reach(relief);
+            boxes.add(
+                    BoundingBox.fromCorners(
+                            origin.offset(-out, area.from().y() - 8, -out),
+                            origin.offset(
+                                    area.width() - 1 + out,
+                                    area.from().y() + area.height() + relief.headroom(),
+                                    area.length() - 1 + out)));
+        }
         if (!setting.path().isEmpty()) {
             int low = way.y();
             int high = way.y();
@@ -123,13 +139,19 @@ public final class OutsideBuilder implements Builder {
                         new Palette(place),
                         new Pen(canvas, place.saved().plan()),
                         Way.of(place.saved().plan()));
-        if (measured) {
+        Optional<Grounds> grounds = job.plan().grounds();
+        Optional<Relief> relief = job.setting().relief();
+        if (grounds.isPresent() && relief.isPresent()) {
+            Shaping.draw(grounds.get(), relief.get(), canvas, job.plan().seed());
+        } else if (measured) {
             Ground.clearing(job);
         }
+        grounds.ifPresent(all -> Yard.ground(job, all));
         inside.build(place, canvas);
-        if (measured) {
+        if (measured && relief.isEmpty()) {
             Ground.foundation(job);
         }
+        grounds.ifPresent(all -> Yard.battlements(job, all));
         if (job.look() != null && !job.volumes().isEmpty()) {
             String feature = Features.choose(job);
             Roofs roofs =

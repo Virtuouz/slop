@@ -382,6 +382,7 @@
       "fall_delay_seconds": 8.0,
       "fall_per_second": 3.0,
       "full_hold_seconds": 60.0,
+      "interrupt_seconds": 0.5,
       "max_extra_players": 4.0,
       "per_extra_player": 0.5,
       "player_memory_seconds": 60.0,
@@ -394,7 +395,12 @@
     "stamina_per_second": 20.0
   },
   "slop_combat_client": {
-    "drawn_animations": true
+    "drawn_animations": true,
+    "reactions": 1.0,
+    "shake": 0.55,
+    "sparks": 1.0,
+    "stop": 1.0,
+    "trail": 1.0
   },
   "slop_core": {
     "armor_gems": 2,
@@ -438,6 +444,18 @@
     ],
     "max_mobs": 16,
     "participation_ticks": 100
+  },
+  "slop_fortune": {
+    "empty_slot": 40.0,
+    "fall_minutes": 20.0,
+    "far_blocks": 512.0,
+    "loot": true,
+    "mobs": true,
+    "most_enchantment": 30.0,
+    "nearby_blocks": 64.0,
+    "other_enchantment": 2.5,
+    "strong_enchantment": 20.0,
+    "weapon_percent": 40.0
   },
   "slop_magic": {
     "blow": 6.0,
@@ -1657,6 +1675,8 @@
           "swipe_arc_degrees": 120.0,
           "swipe_cooldown_seconds": 1.5,
           "swipe_damage": 1.0,
+          "swipe_nether_star_multiplier": 1.3435,
+          "swipe_netherite_multiplier": 1.21,
           "swipe_picks": "main",
           "swipe_reach": 2.0,
           "swipe_windup_seconds": 0.5,

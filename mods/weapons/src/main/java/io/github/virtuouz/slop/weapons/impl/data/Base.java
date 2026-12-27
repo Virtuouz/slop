@@ -14,10 +14,23 @@ import io.github.virtuouz.slop.core.api.gear.DataCodecs;
  * @param speed on its attack speed; the damage of a hit stays
  * @param reach on the whole reach, the player's own included
  * @param block on how well it blocks: what a block lets through and costs is divided by it
+ * @param crafted whether a player made it. A found one can roll the same numbers. Saved only if
+ *     true; weapons from before it was saved count as found
  */
-public record Base(double damage, double speed, double reach, double durability, double block) {
+public record Base(
+        double damage,
+        double speed,
+        double reach,
+        double durability,
+        double block,
+        boolean crafted) {
     /** Every crafted weapon. */
-    public static final Base CRAFTED = new Base(1, 1, 1, 1, 1);
+    public static final Base CRAFTED = new Base(1, 1, 1, 1, 1, true);
+
+    /** A found one. */
+    public Base(double damage, double speed, double reach, double durability, double block) {
+        this(damage, speed, reach, durability, block, false);
+    }
 
     public static final Codec<Base> CODEC =
             RecordCodecBuilder.create(i ->
@@ -26,7 +39,10 @@ public record Base(double damage, double speed, double reach, double durability,
                                     factor("speed").forGetter(Base::speed),
                                     factor("reach").forGetter(Base::reach),
                                     factor("durability").forGetter(Base::durability),
-                                    factor("block").forGetter(Base::block))
+                                    factor("block").forGetter(Base::block),
+                                    Codec.BOOL
+                                            .optionalFieldOf("crafted", false)
+                                            .forGetter(Base::crafted))
                             .apply(i, Base::new));
 
     private static MapCodec<Double> factor(String name) {

@@ -13,6 +13,7 @@
       "io.github.virtuouz.slop.poi.world.StairsGameTest",
       "io.github.virtuouz.slop.poi.world.OutsideGameTest",
       "io.github.virtuouz.slop.poi.world.InsideGameTest",
+      "io.github.virtuouz.slop.poi.world.LargePlaceGameTest",
       "io.github.virtuouz.slop.poi.review.CommandGameTest",
       "io.github.virtuouz.slop.poi.locate.LocateGameTest",
       "io.github.virtuouz.slop.poi.locate.SearchCostGameTest",

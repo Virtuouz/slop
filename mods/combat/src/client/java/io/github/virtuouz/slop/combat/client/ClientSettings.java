@@ -12,8 +12,14 @@ import io.github.virtuouz.slop.core.api.config.Settings;
  * @param drawnAnimations players move with their weapons as drawn. Otherwise by the simpler poses
  *     worked out from an attack's numbers
  */
-public record ClientSettings(boolean drawnAnimations) {
-    private static final ClientSettings DEFAULT = new ClientSettings(true);
+public record ClientSettings(
+        boolean drawnAnimations,
+        double trail,
+        double stop,
+        double sparks,
+        double shake,
+        double reactions) {
+    private static final ClientSettings DEFAULT = new ClientSettings(true, 1, 1, 1, .55, 1);
 
     private static final Codec<ClientSettings> CODEC =
             RecordCodecBuilder.create(i ->
@@ -22,7 +28,25 @@ public record ClientSettings(boolean drawnAnimations) {
                                                     "drawn_animations",
                                                     Codec.BOOL,
                                                     DEFAULT.drawnAnimations)
-                                            .forGetter(ClientSettings::drawnAnimations))
+                                            .forGetter(ClientSettings::drawnAnimations),
+                                    Settings.setting(
+                                                    "trail", Codec.doubleRange(0, 1), DEFAULT.trail)
+                                            .forGetter(ClientSettings::trail),
+                                    Settings.setting("stop", Codec.doubleRange(0, 1), DEFAULT.stop)
+                                            .forGetter(ClientSettings::stop),
+                                    Settings.setting(
+                                                    "sparks",
+                                                    Codec.doubleRange(0, 1),
+                                                    DEFAULT.sparks)
+                                            .forGetter(ClientSettings::sparks),
+                                    Settings.setting(
+                                                    "shake", Codec.doubleRange(0, 1), DEFAULT.shake)
+                                            .forGetter(ClientSettings::shake),
+                                    Settings.setting(
+                                                    "reactions",
+                                                    Codec.doubleRange(0, 1),
+                                                    DEFAULT.reactions)
+                                            .forGetter(ClientSettings::reactions))
                             .apply(i, ClientSettings::new));
 
     private static ConfigFile<ClientSettings> file;

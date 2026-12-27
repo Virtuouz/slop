@@ -12,6 +12,7 @@ import io.github.virtuouz.slop.core.api.combat.CombatSignals;
 import io.github.virtuouz.slop.core.api.combat.Stagger;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -257,6 +258,79 @@ public final class SwingGameTest implements FabricGameTest {
                                             end(helper, one, two);
                                         });
                             });
+                });
+    }
+
+    /** One that can be pushed about, unlike those without AI. */
+    private static Mob loose(GameTestHelper helper, Vec3 at) {
+        Mob mob = mob(helper, EntityType.CREEPER, at);
+        mob.setNoAi(false);
+        mob.setSilent(true);
+        return mob;
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200)
+    public void aLightHitPushesAsFarAsVanillasButLiftsNobody(GameTestHelper helper) {
+        for (int x = 0; x < 8; x++) {
+            for (int z = 0; z < 8; z++) {
+                helper.setBlock(new BlockPos(x, 1, z), Blocks.STONE);
+            }
+        }
+        ItemStack knocking = sword();
+        knocking.enchant(
+                helper.getLevel()
+                        .registryAccess()
+                        .lookupOrThrow(Registries.ENCHANTMENT)
+                        .getOrThrow(Enchantments.KNOCKBACK),
+                1);
+        List<ServerPlayer> players =
+                List.of(
+                        player(helper, new Vec3(1.5, 2, 0.5), sword()),
+                        player(helper, new Vec3(4, 2, 0.5), sword()),
+                        player(helper, new Vec3(6.5, 2, 0.5), knocking));
+        List<Mob> mobs = new ArrayList<>();
+        for (ServerPlayer player : players) {
+            Vec3 at = helper.relativeVec(player.position());
+            mobs.add(loose(helper, at.add(0, 0, 1.6)));
+        }
+        double[] highest = new double[3];
+        helper.onEachTick(() -> {
+            for (int i = 0; i < 3; i++) {
+                highest[i] = Math.max(highest[i], helper.relativeVec(mobs.get(i).position()).y - 2);
+            }
+        });
+        helper.runAfterDelay(
+                10,
+                () -> {
+                    helper.assertTrue(mobs.getFirst().onGround(), "Not standing yet");
+                    Arrays.fill(highest, 0);
+                    var waited = (LivingEntityAccessor) players.get(1);
+                    waited.slop_combat$updateEquipment();
+                    waited.slop_combat$setAttackStrengthTicker(100);
+                    players.get(1).attack(mobs.get(1));
+                    for (int i : new int[] {0, 2}) {
+                        helper.assertTrue(swing(players.get(i), 1), "Swing refused");
+                    }
+                    helper.runAfterDelay(
+                            HIT,
+                            () -> {
+                                hit(players.get(0), 1, mobs.get(0));
+                                hit(players.get(2), 1, mobs.get(2));
+                            });
+                });
+        helper.runAfterDelay(
+                50,
+                () -> {
+                    double engine = helper.relativeVec(mobs.get(0).position()).z - 2.1;
+                    double vanilla = helper.relativeVec(mobs.get(1).position()).z - 2.1;
+                    helper.assertTrue(lost(mobs.get(0)) > 0, "No damage");
+                    helper.assertTrue(highest[1] > 0.5, "Vanilla lifts, but " + highest[1]);
+                    helper.assertTrue(highest[0] < 0.01, "Lifted by " + highest[0]);
+                    helper.assertTrue(highest[2] > 0.2, "Knockback's hop: " + highest[2]);
+                    helper.assertTrue(
+                            Math.abs(engine / vanilla - 1) < 0.1,
+                            "Pushed by " + engine + ", vanilla " + vanilla);
+                    end(helper, players.toArray(ServerPlayer[]::new));
                 });
     }
 
