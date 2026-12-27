@@ -67,6 +67,7 @@ public final class CelophaneArrival {
         SceneSteps.register(ArrivedStep.TYPE, ArrivedStep.CODEC);
         BeamClearStep.register();
         IslandChunks.register();
+        CelophaneBattle.register();
         ServerTickEvents.END_WORLD_TICK.register(CelophaneArrival::tick);
         ServerEntityEvents.ENTITY_UNLOAD.register((entity, level) -> {
             Entity.RemovalReason reason = entity.getRemovalReason();

@@ -47,6 +47,12 @@ Most of these are for trying things out. They mean the boss nearest to you.
 - `slop_bosses reset confirm`: Clears it, within a minute of your own preview. **It deletes for good.**
 - `slop_bosses reset cancel`: Stops it. What is gone stays gone.
 - `slop_bosses reset status`: How far it is.
+- `slop_bosses island preview` (surprise): Marks the side of the End's island that would break off and counts its blocks. Changes nothing.
+- `slop_bosses island break` (surprise): Breaks that side off after a warning. It grows back after two minutes, or after so many seconds.
+- `slop_bosses island restore` (surprise): Lets everything grow back now.
+- `slop_bosses island give_up` (surprise): For when a mod is gone whose blocks stood on the broken side. Says which blocks nobody knows any more, and changes nothing yet.
+- `slop_bosses island give_up confirm` (surprise): Gives those blocks up for good and lets everything else grow back. The files are copied first.
+- `slop_bosses island status` (surprise): Says what is broken and how far it is.
 - `slop_bosses possess`: Makes a player's body fight for a caster, as in [Bula's fight](/bosses/bula/#possession).
 - `slop_bosses possess alone`: Allows possession even when the player is alone.
 - `slop_bosses bula peel`: Breaks Bula's surface or sets how far it has broken, from 0 to 1, at once or over some seconds.
