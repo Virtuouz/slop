@@ -3,6 +3,7 @@ package io.github.virtuouz.slop.mobaffixes.client.model;
 import io.github.virtuouz.slop.mobaffixes.client.Footsteps;
 import io.github.virtuouz.slop.mobaffixes.client.VisibleBosses;
 import io.github.virtuouz.slop.mobaffixes.miniboss.BossPoses;
+import io.github.virtuouz.slop.mobaffixes.mob.HurtReaction;
 import io.github.virtuouz.slop.mobaffixes.mob.MoveClock;
 import io.github.virtuouz.slop.mobaffixes.mob.Pace;
 import java.util.HashMap;
@@ -63,7 +64,8 @@ final class BossAnimations implements GeoReplacedEntity {
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
         controllers.add(new Body(this));
-        if (!look.creeperBoss()) {
+        // One that plays to its end moves the whole body, so the body's controller has it.
+        if (!look.motion().hurtToEnd()) {
             controllers.add(new AnimationController<>(this, "hurt", BLEND_TICKS, this::hurt));
         }
         MobStates.register(controllers, this, look, model);
@@ -82,6 +84,7 @@ final class BossAnimations implements GeoReplacedEntity {
         private boolean moving;
         private boolean blended;
         private final MoveClock clock = new MoveClock();
+        private final HurtReaction reaction = new HurtReaction();
         private Entity walker;
         private double moveSpeed;
         // What turns GeckoLib's time into ticks since the move began.
@@ -121,23 +124,19 @@ final class BossAnimations implements GeoReplacedEntity {
 
         /** Keeps the move's strike on the server's tick. */
         private void time(
-                AnimationState<BossAnimations> state,
-                Entity entity,
-                float strikeAt,
-                boolean fixedRecovery) {
-            double strike = strikeAt * 20;
-            float passed = VisibleBosses.passed(entity, state.getPartialTick());
-            // Changed wind-up times stretch the animation, so the strike still fits the damage.
-            int warning = VisibleBosses.windUpTicks(entity);
-            moveSpeed = strike / warning;
-            // A longer warning must not also stretch the volley or cut the recovery short.
-            if (fixedRecovery && passed >= warning) {
-                passed += (float) (strike - warning);
-                moveSpeed = 1;
-            }
-            moveOffset = passed - state.getAnimationTick();
+                AnimationState<BossAnimations> state, Entity entity, LookSpec look, String move) {
+            double strike = look.strikes().get(move) * 20;
+            MoveClock.Timing timing =
+                    MoveClock.timing(
+                            VisibleBosses.passed(entity, state.getPartialTick()),
+                            strike,
+                            VisibleBosses.windUpTicks(entity),
+                            look.motion().ownRecovery().contains(move));
+            moveSpeed = timing.speed();
+            moveOffset = timing.passed() - state.getAnimationTick();
             if (!moving) {
-                blended = !down && MoveClock.blends(passed, moveSpeed, strike, BLEND_TICKS);
+                blended =
+                        !down && MoveClock.blends(timing.passed(), moveSpeed, strike, BLEND_TICKS);
                 clock.start(strike, blended);
                 moving = true;
             }
@@ -191,7 +190,22 @@ final class BossAnimations implements GeoReplacedEntity {
             return state.setAndContinue(DEATH);
         }
         RawAnimation move = pose == null ? null : moves.get(pose.move());
-        if (move != null && model.has(this, pose.move())) {
+        boolean ordered = move != null && model.has(this, pose.move());
+        String loop = pose == null ? "" : pose.loop();
+        boolean looping = !loop.isEmpty() && model.has(this, loop);
+        boolean reacts =
+                look.motion().hurtToEnd()
+                        && entity instanceof LivingEntity hurt
+                        && model.has(this, "hurt")
+                        && body.reaction.plays(
+                                hurt.hurtTime,
+                                !ordered
+                                        && (!looping || look.motion().hurtLoops().contains(loop))
+                                        && !state.isMoving()
+                                        && !MobStates.is(entity, "climbing"),
+                                HURT.equals(body.getCurrentRawAnimation())
+                                        && body.hasAnimationFinished());
+        if (ordered) {
             // Reloading a creeper's data can reuse the serial while the old move is still playing.
             if (pose.serial() != body.lastSerial
                     || look.creeperBoss() && !move.equals(body.getCurrentRawAnimation())) {
@@ -199,39 +213,29 @@ final class BossAnimations implements GeoReplacedEntity {
                 body.moving = false;
                 state.getController().forceAnimationReset();
             }
-            boolean fixedRecovery =
-                    look.creeperBoss()
-                            && switch (pose.move()) {
-                                case "headbutt", "ember_spit", "enrage", "relight", "pulse" -> true;
-                                default -> false;
-                            };
-            body.time(state, entity, look.strikes().get(pose.move()), fixedRecovery);
+            body.time(state, entity, look, pose.move());
             return state.setAndContinue(move);
         }
         body.moving = false;
-        String loop = pose == null ? "" : pose.loop();
-        // A spent creeper breathes in place until its feet have ground to cover.
-        if (look.creeperBoss()
-                && loop.equals("burnout")
-                && entity != null
-                && model.has(this, "crawl")
-                && Math.hypot(entity.getX() - entity.xOld, entity.getZ() - entity.zOld) > 0.005) {
-            loop = "crawl";
-            body.follow(state, look, loop, entity);
+        if (reacts) {
+            if (body.reaction.begins()) {
+                body.forceAnimationReset();
+            }
+            return state.setAndContinue(HURT);
         }
-        if (!loop.isEmpty() && model.has(this, loop)) {
+        if (looping) {
+            // A spent creeper breathes in place until its feet have ground to cover.
+            if (look.creeperBoss()
+                    && loop.equals("burnout")
+                    && entity != null
+                    && model.has(this, "crawl")
+                    && Math.hypot(entity.getX() - entity.xOld, entity.getZ() - entity.zOld)
+                            > 0.005) {
+                loop = "crawl";
+                body.follow(state, look, loop, entity);
+            }
             return state.setAndContinue(
                     loops.computeIfAbsent(loop, name -> RawAnimation.begin().thenLoop(name)));
-        }
-        // Their shrug moves the legs too. Let it finish after the flash, unless a move takes over.
-        if (look.creeperBoss()
-                && entity instanceof LivingEntity living
-                && !state.isMoving()
-                && (living.hurtTime > 0
-                        || HURT.equals(body.getCurrentRawAnimation())
-                                && !body.hasAnimationFinished())
-                && model.has(this, "hurt")) {
-            return state.setAndContinue(HURT);
         }
         RawAnimation doing = MobStates.doing(entity, state.isMoving(), this, look, model);
         if (doing != null) {

@@ -7,6 +7,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import io.github.virtuouz.slop.mobaffixes.SlopMobAffixes;
 import io.github.virtuouz.slop.mobaffixes.behavior.Behaviors;
 import io.github.virtuouz.slop.mobaffixes.mob.AffixedMobs;
+import io.github.virtuouz.slop.mobaffixes.mob.DeathTicks;
 import io.github.virtuouz.slop.mobaffixes.mob.MobAffixes;
 import io.github.virtuouz.slop.mobaffixes.mob.Sizes;
 import io.github.virtuouz.slop.mobaffixes.mob.Tier;
@@ -21,26 +22,14 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.monster.Creeper;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Constant;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.ModifyConstant;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(LivingEntity.class)
 abstract class LivingEntityMixin {
-    @Unique
-    private static int slop_mob_affixes$deathLength(Tier tier, int normal) {
-        return switch (tier) {
-            case NETHERITE -> 70;
-            case NETHER_STAR -> 82;
-            default -> normal;
-        };
-    }
-
     @Inject(method = "tickDeath", at = @At("TAIL"))
     private void slop_mob_affixes$lastSmoke(CallbackInfo ci) {
         if ((Object) this instanceof Creeper creeper
@@ -48,8 +37,9 @@ abstract class LivingEntityMixin {
                 && creeper.deathTime % 3 == 0) {
             Tier tier = AffixedMobs.get(creeper).tier();
             boolean star = tier == Tier.NETHER_STAR;
-            int left = slop_mob_affixes$deathLength(tier, 0) - creeper.deathTime;
-            if (left > 2 && left < 22) {
+            int left = DeathTicks.of(creeper, 0) - creeper.deathTime;
+            // Only the two giants have coals that smoke on.
+            if ((star || tier == Tier.NETHERITE) && left > 2 && left < 22) {
                 double yaw = Math.toRadians(creeper.yBodyRot);
                 double side = star ? 0 : -1.3;
                 double forward = star ? 1.2 : 0.7;
@@ -65,15 +55,6 @@ abstract class LivingEntityMixin {
                         .015);
             }
         }
-    }
-
-    /** Allow the last breath and the two ticks blending into it before vanilla removes the body. */
-    @ModifyConstant(method = "tickDeath", constant = @Constant(intValue = 20))
-    private int slop_mob_affixes$lastBreath(int ticks) {
-        if ((Object) this instanceof Creeper creeper && !creeper.level().isClientSide()) {
-            return slop_mob_affixes$deathLength(AffixedMobs.get(creeper).tier(), ticks);
-        }
-        return ticks;
     }
 
     /**
@@ -106,6 +87,12 @@ abstract class LivingEntityMixin {
                 size.eyeHeight() * tall / size.height(),
                 size.attachments(),
                 size.fixed());
+    }
+
+    /** Only when the body goes. Loot and experience came with the killing blow. */
+    @ModifyExpressionValue(method = "tickDeath", at = @At(value = "CONSTANT", args = "intValue=20"))
+    private int slop_mob_affixes$stayUntilFallen(int ticks) {
+        return (Object) this instanceof Mob mob ? DeathTicks.of(mob, ticks) : ticks;
     }
 
     /** Fabric can only cancel damage, not change it. */

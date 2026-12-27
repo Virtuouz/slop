@@ -159,7 +159,9 @@ export function settings(star){
  return{size:star?3.5:2.2,shadow:star?3.2:2,speeds:{walk:SPEEDS[+star],crawl:crawlSpeed},strikes:{cataclysm:2,magma_breath:1.5,fissure:1.5,lunge:1.5,ember_spit:1,...strikes(star),enrage:1,relight:1.25,spawn:2.5},
   warnings:{default:low(warn),fuse,cataclysm:fuse,pulse:fuse,enrage:fuse,
   // a blow and the catching of its fire aren't made of fire
-  headbutt:[['warn_mouth','warn_jaw']],relight:low(fuse),spawn:[[],['warn_mouth','warn_jaw'],['warn_fire_1','warn_fire_2']]},parts:{playing_burnout:{hide:[...Array(n)].map((_,i)=>'fire_rest_'+(i+1))}}};
+  headbutt:[['warn_mouth','warn_jaw']],relight:low(fuse),spawn:[[],['warn_mouth','warn_jaw'],['warn_fire_1','warn_fire_2']]},parts:{playing_burnout:{hide:[...Array(n)].map((_,i)=>'fire_rest_'+(i+1))}},
+  // The reaction to a hit moves the whole body, and these recoveries last as long as the server's
+  hurt:{to_end:true},death:{red_ticks:10},own_recovery:['headbutt','ember_spit','enrage','relight','pulse']};
 }
 export const boss=star=>{const m=star?worldEnder():behemoth();animate(m,star);return m};
 if(process.argv[1].endsWith('creeper_bosses.mjs'))for(const star of[false,true])writeLook(boss(star),settings(star));

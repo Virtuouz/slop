@@ -5,6 +5,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -16,6 +17,11 @@ final class SpawnSites {
     }
 
     static boolean clear(ServerLevel level, BlockPos pos, AABB box, EntityType<?> type) {
+        return clear(level, pos, box, type, false);
+    }
+
+    static boolean clear(
+            ServerLevel level, BlockPos pos, AABB box, EntityType<?> type, boolean allowGrass) {
         if (!level.isPositionEntityTicking(pos)
                 || !level.getWorldBorder().isWithinBounds(box)
                 || box.maxY > level.getMaxBuildHeight()
@@ -25,7 +31,13 @@ final class SpawnSites {
                         BlockPos.containing(box.minX, box.minY, box.minZ),
                         BlockPos.containing(box.maxX, box.maxY, box.maxZ))) {
             var chunk = level.getChunkSource().getChunkNow(block.getX() >> 4, block.getZ() >> 4);
-            if (chunk == null || !chunk.getBlockState(block).isAir()) return false;
+            if (chunk == null) return false;
+            var state = chunk.getBlockState(block);
+            if (!state.isAir()
+                    && !(allowGrass
+                            && (state.is(Blocks.SHORT_GRASS)
+                                    || state.is(Blocks.TALL_GRASS)
+                                    || state.is(Blocks.FERN)))) return false;
         }
         var floor = level.getBlockState(pos.below());
         if (!floor.isFaceSturdy(level, pos.below(), Direction.UP)

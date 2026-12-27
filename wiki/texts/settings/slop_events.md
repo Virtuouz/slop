@@ -3,7 +3,7 @@ for: server
 
 Read at startup and with `/slop reload`.
 
-- `disabled`: IDs to leave off, including the bundled example by default.
+- `disabled`: IDs to leave off, including both bundled examples by default.
 - `max_mobs`: Most creatures in one event, including those looking for a place to spawn.
 - `participation_ticks`: Time nearby to count as a participant, added across visits. Players who qualify this way must also attend the finishing phase. Hurting an event creature qualifies by itself.
 - `director.enabled`: Schedule events that opt in. Switch off to pause future draws. Running events continue.

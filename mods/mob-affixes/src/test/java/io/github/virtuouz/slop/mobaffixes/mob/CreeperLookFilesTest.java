@@ -44,7 +44,7 @@ class CreeperLookFilesTest {
         }
     }
 
-    // LivingEntityMixin changes removal for the two bosses. The blend takes two ticks.
+    // DeathTicks says when a dead mob is removed. The change to the animation takes two ticks.
     @Test
     void eachDeathIsOverBeforeTheBodyIsGone() throws IOException {
         for (String look : LOOKS) {
@@ -55,16 +55,10 @@ class CreeperLookFilesTest {
                             .getAsJsonObject("death")
                             .get("animation_length")
                             .getAsDouble();
-            int ticks =
-                    switch (look) {
-                        case "creeper_netherite" -> 70;
-                        case "creeper_nether_star" -> 82;
-                        default -> 20;
-                    };
-            if (ticks > 20) {
+            if (look.endsWith("netherite") || look.endsWith("nether_star")) {
                 assertTrue(seconds >= 3, file + " ends too soon");
             }
-            assertTrue(seconds * 20 + 2 <= ticks, file + " takes " + seconds);
+            assertTrue(seconds <= DeathTicksTest.longest(look), file + " takes " + seconds);
         }
     }
 

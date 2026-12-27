@@ -130,5 +130,18 @@
         "fire_rest_3"
       ]
     }
-  }
+  },
+  "hurt": {
+    "to_end": true
+  },
+  "death": {
+    "red_ticks": 10
+  },
+  "own_recovery": [
+    "headbutt",
+    "ember_spit",
+    "enrage",
+    "relight",
+    "pulse"
+  ]
 }

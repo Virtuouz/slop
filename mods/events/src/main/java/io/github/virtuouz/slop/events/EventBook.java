@@ -21,6 +21,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.FileToIdConverter;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
@@ -46,6 +47,9 @@ final class EventBook extends SavedData {
     private final Map<ResourceLocation, List<ResourceLocation>> triggers = new HashMap<>();
     final Map<ResourceLocation, String> lastFailures = new HashMap<>();
     final EventDirector director;
+    final Home.Cache homes = new Home.Cache();
+    final Approach.Budget paths = new Approach.Budget();
+    int tickNumber;
     private boolean stopping;
 
     EventBook(MinecraftServer server, CompoundTag saved) {
@@ -67,7 +71,7 @@ final class EventBook extends SavedData {
                 var level = server.getLevel(dimension);
                 if (level == null)
                     throw new IllegalArgumentException("Missing dimension " + dimension.location());
-                running.put(id, EventRun.load(event, level, tag));
+                running.put(id, EventRun.load(this, event, level, tag));
             } catch (RuntimeException error) {
                 SlopEvents.LOG.error("Cannot resume {}", id, error);
             }
@@ -151,6 +155,7 @@ final class EventBook extends SavedData {
         running.put(
                 id,
                 new EventRun(
+                        this,
                         definitions.get(id),
                         UUID.randomUUID(),
                         anchor.serverLevel(),
@@ -187,6 +192,8 @@ final class EventBook extends SavedData {
         if (running.isEmpty()) return;
         COST.enter();
         try {
+            tickNumber++;
+            paths.tick();
             for (var run : List.copyOf(running.values())) {
                 try {
                     var result = run.tick();
@@ -217,9 +224,17 @@ final class EventBook extends SavedData {
             var id = run.event.id();
             String reason = "Last run cancelled. " + failure;
             lastFailures.put(id, reason);
+            for (var player : run.watching)
+                player.sendSystemMessage(Component.literal(reason + " No reward."));
             SlopEvents.LOG.warn("Event {} at {}: {}", id, run.origin, reason);
         }
-        stop(run, result == EventRun.Result.COMPLETE && failure == null);
+        boolean success = result == EventRun.Result.COMPLETE && failure == null;
+        if (success && run.event.requireClear() && !run.waves.clear()) {
+            success = false;
+            for (var player : run.watching)
+                player.sendSystemMessage(Component.literal("The attackers draw off. No reward."));
+        }
+        stop(run, success);
     }
 
     void stop(EventRun run, boolean success) {

@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.mobaffixes.client.model;
 
 import io.github.virtuouz.slop.mobaffixes.client.VisibleBosses;
+import io.github.virtuouz.slop.mobaffixes.mob.LookMotion;
 import io.github.virtuouz.slop.mobaffixes.mob.LookNames;
 import java.util.HashMap;
 import java.util.List;
@@ -150,7 +151,8 @@ public final class BossModels {
                     parts(name, toned),
                     null,
                     toned ? standIns : Map.of(),
-                    toned ? anchors : Map.of());
+                    toned ? anchors : Map.of(),
+                    LookMotion.USUAL);
         }
     }
 
