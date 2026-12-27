@@ -110,7 +110,11 @@ hand's moveset says.
   `both`. An attack's `damage` only shares the pair's damage out between the hits: the engine scales
   them to the 15%.
 - `heavy` (none), `block` (the main hand's angle with `dual.block_reduction`), `speed` (a factor on
-  the average attack speed, 1), `move_speed` (0.6), `combo_reset` (1), `full_combo` (none).
+  the average attack speed, 1), `move_speed` (0.6), `combo_reset` (1), `full_combo` (none), `moves` (none).
+- `moves`: `light` and, if there is one, `heavy`, each the ID of a move in `slop_combat/graph`. The pair
+  then does these instead of the attacks above. A moveset takes the same field. This is groundwork: no
+  weapon uses it yet, and moves don't do damage yet. If a named move is missing, the log says so and
+  the attacks above stay.
 
 The file that names both hands most exactly wins (an item over a tag over a moveset), then the
 higher `priority`, then the ID in alphabetical order.
@@ -277,6 +281,66 @@ torch, the other hand goes to `other_hand` instead. Two weapons that fight as a 
 
 Each player can turn drawn animations off for their own game with `drawn_animations` in
 `config/slop_combat_client.json`.
+
+### Trails and hits
+
+In the same file each player can set these from 0 (off) to 1 (full). Missing fields use the defaults.
+
+| Setting | Default | What changes |
+|---|---|---|
+| `trail` | 1 | How bright a streak follows each drawn weapon |
+| `stop` | 1 | How long your drawn swing holds on a confirmed hit, up to 29 ms for a light attack and 52.5 ms for a heavy one |
+| `sparks` | 1 | How many sparks fly from the enemy |
+| `shake` | 0.55 | A small vertical shift in first person. Distortion Effects scales it too. The view never turns |
+| `reactions` | 1 | How far a mob's model recoils |
+
+A trail follows the tip and part of the striking edge, which the held model gives with
+`BladeModel.edge()`. For other models the game finds the edge in a square sprite, or takes the
+diagonal from the grip. The trail ends exactly on the drawn weapon. Behind it, sudden turns of the
+pose are rounded off. Only the sixteen closest players in front of the camera and within 32 blocks
+leave trails. Beyond twelve blocks the strokes merge into one band and there are fewer sparks.
+Beyond 32 there are none.
+
+A resource pack can replace `assets/slop_combat/textures/trail/metal.png`, `bone.png` and
+`arcane.png`. Time runs from the left to the right, the tip along the top.
+
+A resource pack chooses the look by ID under `assets/<namespace>/slop_combat/trail/`.
+
+| File | Example contents |
+|---|---|
+| `style/steel.json` | `{"width":0.44,"ticks":2.2,"opacity":0.48,"profile":"split"}` |
+| `rarity/rare.json` | `{"style":"example:steel"}` |
+| `named/moon.json` | `{"style":"example:eclipse"}` |
+| `style/eclipse.json` | `{"width":1.4,"ticks":4,"opacity":1,"texture":"example:textures/trail/moon.png"}` |
+
+In the namespace `example`, this maps the rarity `example:rare` to `example:steel`.
+A named weapon's mapping wins. Unknown or missing rarities use `slop_combat:common`.
+The IDs come from Core's `GearMod.identity`. No gear mod is required. Crafted items stop at the
+width, time, opacity and profile of `slop_combat:rare`. The material changes only color and grain.
+
+Width is a fraction of the edge from tip to midpoint. Ticks are how long the streak lasts.
+All three numbers must be positive. Normal styles allow up to 0.85 width, 4 ticks and 0.6
+opacity. The optional `profile` sets the strokes. From Common through Legendary they are
+`thread` (one fine line), `edge` (a clearer rim), `band` (the default), `split` (a band
+and a second line) and `crown` (two extra lines). Only named weapons and bosses can have a style
+with a `texture` or a larger one, up to 2 wide, 5 ticks and opacity 1. Bosses ask for any style
+directly.
+The first-person view reduces the sweep and fades it close to the crosshair. Reload the resource
+packs with F3 + T after edits.
+
+The server sends one impact per enemy damaged in a swing. Direction, damage and knockback resistance
+decide the recoil. The head and shoulders give way before the arms and hips. A reaction peaks after
+two to three ticks and takes seven more to settle. Humanoids, quadrupeds and spiders keep their
+normal foot motion. Vanilla has their legs fly apart when hurt, which is held back. Other vanilla
+models compress and turn a little. Bosses, protected creatures and riders keep their own movements.
+Custom renderers can use Core's `MobRecoil` to join in.
+
+An enemy that flinches, staggers or ducks keeps its feet on the ground. Vanilla lifts everything it
+knocks back, so the push is made stronger instead, by as much as the hop would have carried it
+further on that ground. Strong level and rising hits lift as in vanilla. So does what Knockback or a
+sprint adds, and all knockback in water, in the air or by anything but a swing.
+
+Only the striker's own pose pauses. Attack timing, movement and hit detection stay the same.
 
 ### Body movements
 

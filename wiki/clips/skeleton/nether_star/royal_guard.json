@@ -2,15 +2,15 @@
   "still": "royal_guard.webp",
   "width": 960,
   "height": 540,
-  "filmed": "2026-12-25",
+  "filmed": "2026-12-27",
   "from": [
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/animations/look/skeleton/skeleton_nether_star.animation.json#animations/royal_guard",
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/geo/look/skeleton/skeleton_nether_star.geo.json",
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/skeleton/skeleton_nether_star.png",
     "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/BoneSovereignMoves.java#RoyalGuard"
   ],
-  "fingerprint": "6bed1799e809ece8",
+  "fingerprint": "957b98b633574593",
   "video": "royal_guard.mp4",
-  "asset": "skeleton-nether_star-royal_guard-42bbeba4.mp4",
-  "sha256": "42bbeba42e5b6f6a067eb24228fbf84fcad04897dee96b1e14ccff8f7962a897"
+  "asset": "skeleton-nether_star-royal_guard-015281ac.mp4",
+  "sha256": "015281acd8bcd2bbf1dd4248d84bc81bd9292608b1030b9338831fd13751455b"
 }

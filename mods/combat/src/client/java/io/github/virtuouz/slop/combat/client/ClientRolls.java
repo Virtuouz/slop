@@ -147,7 +147,8 @@ public final class ClientRolls {
         while (key.consumeClick()) {
             pressedAt = ticks;
         }
-        if (pressedAt >= 0 && ticks - pressedAt > REMEMBERED) {
+        // A blow that a roll waits for can take longer than a press is remembered.
+        if (pressedAt >= 0 && ticks - pressedAt > REMEMBERED && !MoveKeys.rollWaits(player)) {
             pressedAt = -1;
         }
         if (pressedAt >= 0 && mayRoll(client)) {

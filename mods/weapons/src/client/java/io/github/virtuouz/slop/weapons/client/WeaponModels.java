@@ -144,6 +144,8 @@ public final class WeaponModels {
                         files, key.request(), made(files, key.blade()), made(files, key.handle()));
         return WeaponModel.of(
                 look,
+                key.blade().family(),
+                key.request().form(),
                 key.size(),
                 key.first(),
                 base,

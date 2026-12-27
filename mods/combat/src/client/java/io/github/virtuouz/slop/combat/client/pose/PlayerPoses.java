@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.combat.client.pose;
 
+import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.virtuouz.slop.combat.api.Attack;
 import io.github.virtuouz.slop.combat.api.DualWielding;
 import io.github.virtuouz.slop.combat.api.Hand;
@@ -8,6 +9,7 @@ import io.github.virtuouz.slop.combat.api.Movesets;
 import io.github.virtuouz.slop.combat.api.Steering;
 import io.github.virtuouz.slop.combat.api.Step;
 import io.github.virtuouz.slop.combat.api.StepWay;
+import io.github.virtuouz.slop.combat.client.ClientSettings;
 import io.github.virtuouz.slop.combat.impl.StepMotion;
 import io.github.virtuouz.slop.combat.impl.SwingTimer;
 import io.github.virtuouz.slop.combat.impl.net.ActionMessage;
@@ -21,20 +23,25 @@ import io.github.virtuouz.slop.combat.impl.pose.HandPose;
 import io.github.virtuouz.slop.combat.impl.pose.Holding;
 import io.github.virtuouz.slop.combat.impl.pose.Sway;
 import io.github.virtuouz.slop.combat.impl.pose.SwingPose;
+import io.github.virtuouz.slop.core.api.gear.Gear;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Function;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
+import org.joml.Matrix4f;
 
 /**
  * What every player in sight is doing with their weapon, as far as this game knows: the own
@@ -176,6 +183,9 @@ public final class PlayerPoses {
         long holdUntil;
         // When the last swing began, and the dash that it has, if any.
         long swungAt;
+        @Nullable Swing striking;
+        final Trail mainTrail = new Trail();
+        final Trail otherTrail = new Trail();
         double dashFrom;
         double dashTo = NEVER;
 
@@ -210,6 +220,7 @@ public final class PlayerPoses {
     }
 
     public static void register() {
+        Trail.register();
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             if (client.player != null && !client.isPaused()) {
                 ticks++;
@@ -384,9 +395,11 @@ public final class PlayerPoses {
             state.main.stop(ticks);
             state.off.stop(ticks);
             state.body.stop(ticks);
+            state.striking = null;
             state.guard = false;
         } else if (player.getOffhandItem().getItem() != state.offWeapon) {
             state.off.stop(ticks);
+            state.striking = null;
             state.paired = false;
         }
     }
@@ -462,6 +475,7 @@ public final class PlayerPoses {
         BodyMotion.Blow blow = swing.blow();
         state.body.swing(ticks, blow, blow(after));
         state.swungAt = ticks;
+        state.striking = swing;
         state.dash(swing);
         // A light attack swings the game's arm as it begins, a heavy one as it hits.
         state.armUntil =
@@ -471,10 +485,10 @@ public final class PlayerPoses {
     }
 
     /** The running swing hits something, which stops the weapon for a moment. */
-    public static void bite(Player player) {
+    public static void bite(Player player, float partial, double amount) {
         State state = PLAYERS.get(player.getId());
         if (state != null) {
-            state.body.bite(ticks);
+            state.body.bite(ticks + partial, amount);
         }
     }
 
@@ -486,6 +500,7 @@ public final class PlayerPoses {
             return;
         }
         state.body.correct(ticks, swing.blow(), blow(after));
+        state.striking = swing;
         state.dash(swing);
         // The one that started last is the one corrected. The server may give it the other hand.
         HandPose running =
@@ -515,6 +530,7 @@ public final class PlayerPoses {
             state.main.stop(ticks);
             state.off.stop(ticks);
             state.body.stop(ticks);
+            state.striking = null;
             state.dashTo = NEVER;
         }
     }
@@ -605,6 +621,7 @@ public final class PlayerPoses {
         state.main.stop(ticks);
         state.off.stop(ticks);
         state.body.stop(ticks);
+        state.striking = null;
         state.dashTo = NEVER;
         state.rollStart = ticks;
         state.rollTicks = length;
@@ -708,6 +725,70 @@ public final class PlayerPoses {
                 ? null
                 : new Shown(
                         frame, off, state.twoHanded, roll, state.rollX, state.rollZ, flash, body);
+    }
+
+    /**
+     * The trail of the weapon that is being drawn, if its hand is striking.
+     *
+     * @param own whether it is the player's own in first person
+     * @param stack where the weapon is drawn
+     * @param local the same by the pose alone
+     */
+    static void trail(
+            Player player,
+            boolean main,
+            boolean own,
+            ItemGrip item,
+            PoseStack stack,
+            MultiBufferSource buffers,
+            Function<Body, Matrix4f> local) {
+        State state = PLAYERS.get(player.getId());
+        if (state == null
+                || state.striking == null
+                || state.guard
+                || state.body.set() == null
+                || item.edge().isEmpty()) return;
+        Swing swing = state.striking;
+        if ((main ? Hand.MAIN : Hand.OFF).share(swing.hand()) <= 0) return;
+        double hit = state.swungAt + swing.attack().hitTick(swing.length());
+        double now = state.shownAt;
+        if (now < hit - Trail.BEFORE || now >= state.swungAt + swing.length()) return;
+        if (own ? ClientSettings.get().trail() <= 0 : !Trail.shows(player)) return;
+        Trail trail = main ? state.mainTrail : state.otherTrail;
+        Trail.Stroke stroke =
+                new Trail.Stroke(
+                        trail.style(
+                                state.swungAt,
+                                () ->
+                                        TrailFiles.styles()
+                                                .player(
+                                                        Gear.identity(
+                                                                main
+                                                                        ? player.getMainHandItem()
+                                                                        : player
+                                                                                .getOffhandItem()))),
+                        item.edge().get().family(),
+                        state.swungAt,
+                        now,
+                        hit,
+                        own,
+                        own || Trail.near(player));
+        trail.draw(
+                stroke,
+                new DrawnEdge(
+                        own ? Vec3.ZERO : Trail.eye(),
+                        now,
+                        new Matrix4f(stack.last().pose()),
+                        time ->
+                                local.apply(
+                                        body(
+                                                player,
+                                                state,
+                                                time,
+                                                (float) Math.clamp(time - ticks, 0, 1))),
+                        item,
+                        item.edge().get()),
+                buffers);
     }
 
     private static Body body(Player player, State state, double now, float partialTick) {

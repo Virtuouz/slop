@@ -1,5 +1,9 @@
 # Unreleased
 
+- In 0.48.0 a held model can also give the striking edge of its picture to Slop Combat through
+  `BladeModel.edge()`. Models that only give the outline still work. `GearMod.identity` tells a
+  piece's rarity, its name if it has one and whether it was crafted. Client renderers can ask
+  `BossTrails` for a sweep of any style, and read how a struck mob gives way with `MobRecoil.of`.
 - New in 0.47.0: `MoveDriver` (`api.combat`) lets a boss or a creature do a move of the combat engine by its ID, `MoveView`
   shows it in players' games, and
   `HitShare` says how much a hit counts for effects. Nothing uses either yet.
