@@ -8,7 +8,7 @@
       "clip": "slop_combat_test:sword_throw",
       "tilt": 40,
       "throw": {"track": "thrown", "hand": "main", "leave": 4, "back": 13},
-      "blows": [{"id": "throw", "at": [4, 7], "track": "thrown", "edge": "blade", "radius": 0.05, "damage": 1}]
+      "blows": [{"id": "throw", "at": [4, 7], "track": "thrown", "edge": "blade", "radius": 0.05, "damage": 1.6}]
     }
   }
 }
