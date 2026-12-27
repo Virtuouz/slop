@@ -270,7 +270,8 @@ public final class MoveGameTest implements FabricGameTest {
                     }
                 };
         helper.assertTrue(MoveDriver.start(husk, CROSS, 1, doer), "The move didn't start");
-        helper.runAfterDelay(2, () -> husk.teleportTo(husk.getX() + 5.9, husk.getY(), husk.getZ()));
+        // In the very tick in which the first blow strikes.
+        helper.runAfterDelay(3, () -> husk.teleportTo(husk.getX() + 5.9, husk.getY(), husk.getZ()));
         helper.runAfterDelay(
                 25,
                 () -> {
