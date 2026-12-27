@@ -94,7 +94,12 @@ class WikiFactsTest {
                 } else if (title == Keywords.VOID_HERALD && name.equals("swipe_damage")) {
                     now = VoidHeraldMoves.swipeDamage(tier, values);
                 }
-                if (Math.abs(now - usual) > 0.01) {
+                if (title == Keywords.WALKING_CATACLYSM && name.equals("headbutt_windup_seconds")) {
+                    now = CataclysmMoves.headbuttWarning(tier, values) / 20.0;
+                }
+                if (title == Keywords.WALKING_CATACLYSM && name.equals("headbutt_damage")) {
+                    changed.addProperty(name, CataclysmMoves.headbuttDamage(tier, values));
+                } else if (Math.abs(now - usual) > 0.01) {
                     changed.addProperty(name, Math.round(now * 100) / 100.0);
                 }
             }

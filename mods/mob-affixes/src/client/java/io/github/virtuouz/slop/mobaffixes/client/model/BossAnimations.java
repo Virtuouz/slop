@@ -210,7 +210,10 @@ final class BossAnimations implements GeoReplacedEntity {
                                         && body.hasAnimationFinished());
         if (ordered) {
             // A command that changes the mob's data makes it count from 1 again.
-            if (pose.serial() != body.lastSerial || !pose.move().equals(body.move)) {
+            if (pose.serial() != body.lastSerial
+                    || !pose.move().equals(body.move)
+                    || look.creeperBoss()
+                            && !moves.get(version(pose)).equals(body.getCurrentRawAnimation())) {
                 body.lastSerial = pose.serial();
                 body.move = pose.move();
                 body.playing = version(pose);
@@ -228,6 +231,19 @@ final class BossAnimations implements GeoReplacedEntity {
             return state.setAndContinue(HURT);
         }
         if (looping) {
+            if (state.isMoving() && loop.equals("unburdened_walk")) {
+                body.follow(state, look, loop, entity);
+            }
+            // A spent creeper breathes in place until its feet have ground to cover.
+            if (look.creeperBoss()
+                    && loop.equals("burnout")
+                    && entity != null
+                    && model.has(this, "crawl")
+                    && Math.hypot(entity.getX() - entity.xOld, entity.getZ() - entity.zOld)
+                            > 0.005) {
+                loop = "crawl";
+                body.follow(state, look, loop, entity);
+            }
             return state.setAndContinue(
                     loops.computeIfAbsent(loop, name -> RawAnimation.begin().thenLoop(name)));
         }

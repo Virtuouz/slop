@@ -13,19 +13,50 @@ import io.github.virtuouz.slop.mobaffixes.mob.Sizes;
 import io.github.virtuouz.slop.mobaffixes.mob.Tier;
 import io.github.virtuouz.slop.mobaffixes.mob.TierStats;
 import net.minecraft.core.Holder;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.world.entity.monster.Creeper;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(LivingEntity.class)
 abstract class LivingEntityMixin {
+    @Inject(method = "tickDeath", at = @At("TAIL"))
+    private void slop_mob_affixes$lastSmoke(CallbackInfo ci) {
+        if ((Object) this instanceof Creeper creeper
+                && creeper.level() instanceof ServerLevel level
+                && creeper.deathTime % 3 == 0) {
+            Tier tier = AffixedMobs.get(creeper).tier();
+            boolean star = tier == Tier.NETHER_STAR;
+            int left = DeathTicks.of(creeper, 0) - creeper.deathTime;
+            // Only the two giants have coals that smoke on.
+            if ((star || tier == Tier.NETHERITE) && left > 2 && left < 22) {
+                double yaw = Math.toRadians(creeper.yBodyRot);
+                double side = star ? 0 : -1.3;
+                double forward = star ? 1.2 : 0.7;
+                level.sendParticles(
+                        ParticleTypes.CAMPFIRE_COSY_SMOKE,
+                        creeper.getX() + side * Math.cos(yaw) - forward * Math.sin(yaw),
+                        creeper.getY() + (star ? 3.15 : 2.5),
+                        creeper.getZ() + side * Math.sin(yaw) + forward * Math.cos(yaw),
+                        left > 12 ? 2 : 1,
+                        .3,
+                        .1,
+                        .3,
+                        .015);
+            }
+        }
+    }
+
     /**
      * A hitbox of its own, set for the mob's tier. See {@code Sizes}. What rides it keeps its seat,
      * which is where players' games put it too.
