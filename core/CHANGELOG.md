@@ -1,5 +1,8 @@
 # Unreleased
 
+- In 0.46.0, mods can offer phase actions and safe creatures through `EventActions`, check
+  for a loaded gate with `Gates.exists` and play temporary scenes with `Scenes.present`.
+
 - New in 0.43.0, `api.biome.BiomePlaces` shares place chances, weights and the top block of a
   biome with the workers that plan and locate structures.
 

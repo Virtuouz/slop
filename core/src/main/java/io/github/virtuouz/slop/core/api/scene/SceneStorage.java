@@ -85,7 +85,9 @@ public final class SceneStorage extends SavedData {
     @Override
     public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
         ListTag list = new ListTag();
-        runs.values().stream().filter(run -> !run.isOver()).forEach(run -> list.add(run.save()));
+        runs.values().stream()
+                .filter(run -> !run.isOver() && !run.transientScene)
+                .forEach(run -> list.add(run.save()));
         tag.put("runs", list);
         ListTag remove = new ListTag();
         toRemove.forEach(uuid -> {

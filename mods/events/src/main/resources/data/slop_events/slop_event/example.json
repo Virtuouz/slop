@@ -1,0 +1,27 @@
+{
+  "trigger": "slop_events:try_example",
+  "conditions": {
+    "dimension": "minecraft:overworld",
+    "players": 1,
+    "min_y": -64,
+    "from": 0,
+    "to": 23999,
+    "facts": { "not": { "fact": "slop_events:rest" } },
+    "gate": "slop_events:example"
+  },
+  "radius": 48,
+  "phases": [
+    { "name": "Warning", "ticks": 80, "scene": "slop_events:warning" },
+    {
+      "name": "Spiders",
+      "ticks": 600,
+      "until": "clear",
+      "actions": [
+        { "id": "slop_events:wave", "mob": "minecraft:spider", "count": 2 }
+      ]
+    },
+    { "name": "Quiet", "ticks": 60, "title": "All quiet" }
+  ],
+  "end": { "ticks": 800, "signal": "slop_events:event_ended" },
+  "reward": "slop_events:example"
+}

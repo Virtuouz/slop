@@ -4,6 +4,8 @@ import io.github.virtuouz.slop.core.SlopCore;
 import io.github.virtuouz.slop.core.api.gate.Gates;
 import io.github.virtuouz.slop.core.api.perf.Perf;
 import io.github.virtuouz.slop.core.api.scene.net.SceneMessages;
+import io.github.virtuouz.slop.core.api.scene.step.SoundStep;
+import io.github.virtuouz.slop.core.api.scene.step.TitleStep;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -144,6 +146,47 @@ public final class Scenes {
             }
         }
         return false;
+    }
+
+    /**
+     * Play presentation steps alongside other scenes. The caller owns the clock on disk and stops
+     * the run when its effects should go away. Nothing is saved independently.
+     */
+    public static SceneRun present(
+            ServerLevel level,
+            ResourceLocation id,
+            List<SceneDefinition.Timed> steps,
+            Vec3 origin,
+            double radius,
+            int clock) {
+        checkPresentation(steps);
+        var scene =
+                new SceneDefinition(
+                        radius,
+                        0,
+                        SceneDefinition.IfBusy.REFUSE,
+                        SceneDefinition.WhenEmpty.PAUSE,
+                        SceneDefinition.WhenRemoved.END,
+                        SceneDefinition.Restart.END,
+                        Optional.empty(),
+                        List.of(),
+                        steps);
+        SceneRun run = new SceneRun(UUID.randomUUID(), id, scene, origin);
+        run.transientScene = true;
+        SceneStorage.of(level).add(run);
+        // After a jump, the next world tick advances before showing the scene.
+        if (clock > 0) run.jump(clock - 1);
+        return run;
+    }
+
+    /** Only steps without world state can be rebuilt from a clock alone. */
+    public static void checkPresentation(List<SceneDefinition.Timed> steps) {
+        for (var timed : steps) {
+            if (!(timed.step() instanceof TitleStep || timed.step() instanceof SoundStep)) {
+                throw new IllegalArgumentException(
+                        "Not a presentation step: " + timed.step().type());
+            }
+        }
     }
 
     /** The scenes that play in this level. */
