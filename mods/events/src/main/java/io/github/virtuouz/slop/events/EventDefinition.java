@@ -23,6 +23,7 @@ record EventDefinition(
         @Nullable ResourceLocation trigger,
         Requirements conditions,
         int radius,
+        int graceSeconds,
         List<Phase> phases,
         int limit,
         ResourceLocation signal,
@@ -37,7 +38,16 @@ record EventDefinition(
             List<Supplier<EventActions.Action>> actions) {}
 
     static EventDefinition read(MinecraftServer server, ResourceLocation id, JsonObject json) {
-        var f = new Fields(json, "trigger", "conditions", "radius", "phases", "end", "reward");
+        var f =
+                new Fields(
+                        json,
+                        "trigger",
+                        "conditions",
+                        "radius",
+                        "grace_seconds",
+                        "phases",
+                        "end",
+                        "reward");
         String source = json.toString();
         if (source.length() > 20000) throw new IllegalArgumentException("Event too large");
         var requirements =
@@ -66,6 +76,7 @@ record EventDefinition(
                 f.optional("trigger"),
                 requirements,
                 f.number("radius", 8, 1024, 48),
+                f.number("grace_seconds", 0, 3600, 10),
                 List.copyOf(phases),
                 end.number("ticks", 1, 10000000, 10000000),
                 end.json().has("signal") ? end.id("signal") : SlopEvents.id("event_ended"),

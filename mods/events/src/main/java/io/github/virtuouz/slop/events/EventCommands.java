@@ -33,7 +33,12 @@ final class EventCommands {
                                                                         .contains(id)
                                                                 ? " (disabled)"
                                                                 : "");
-                                source.sendSuccess(() -> Component.literal(line), false);
+                                var last = book.lastFailures.get(id);
+                                source.sendSuccess(
+                                        () ->
+                                                Component.literal(
+                                                        last == null ? line : line + " / " + last),
+                                        false);
                             }
                             book.problems.forEach((id, why) ->
                                     source.sendFailure(Component.literal(id + " / " + why)));
@@ -66,7 +71,7 @@ final class EventCommands {
         var book = EventBook.of(source.getServer());
         var player = source.getPlayer();
         if (verb.equals("why") || verb.equals("start")) {
-            var why = book.reason(id, player);
+            var why = verb.equals("why") ? book.reason(id, player) : book.blocked(id, player);
             if (why != null) {
                 source.sendFailure(Component.literal(id + " / " + why));
                 return 0;

@@ -44,6 +44,7 @@ final class EventBook extends SavedData {
     final Map<ResourceLocation, EventRun> running = new LinkedHashMap<>();
     final Map<ResourceLocation, String> problems = new TreeMap<>();
     private final Map<ResourceLocation, List<ResourceLocation>> triggers = new HashMap<>();
+    final Map<ResourceLocation, String> lastFailures = new HashMap<>();
     private boolean stopping;
 
     EventBook(MinecraftServer server, CompoundTag saved) {
@@ -91,6 +92,7 @@ final class EventBook extends SavedData {
 
     void reload() {
         definitions.clear();
+        lastFailures.clear();
         triggers.clear();
         problems.clear();
         var names = FileToIdConverter.json("slop_event");
@@ -122,6 +124,13 @@ final class EventBook extends SavedData {
 
     @Nullable
     String reason(ResourceLocation id, @Nullable ServerPlayer anchor) {
+        var blocked = blocked(id, anchor);
+        if (blocked != null) return blocked;
+        return lastFailures.get(id);
+    }
+
+    @Nullable
+    String blocked(ResourceLocation id, @Nullable ServerPlayer anchor) {
         if (stopping) return "Server is stopping";
         if (problems.containsKey(id)) return problems.get(id);
         var event = definitions.get(id);
@@ -133,7 +142,8 @@ final class EventBook extends SavedData {
     }
 
     boolean start(ResourceLocation id, ServerPlayer anchor) {
-        if (reason(id, anchor) != null) return false;
+        if (blocked(id, anchor) != null) return false;
+        lastFailures.remove(id);
         running.put(
                 id,
                 new EventRun(
@@ -174,7 +184,8 @@ final class EventBook extends SavedData {
             for (var run : List.copyOf(running.values())) {
                 try {
                     var result = run.tick();
-                    if (result != EventRun.Result.RUNNING)
+                    if (result == EventRun.Result.NO_SITE) noSite(run);
+                    else if (result != EventRun.Result.RUNNING)
                         stop(run, result == EventRun.Result.COMPLETE);
                 } catch (RuntimeException error) {
                     var id = run.event.id();
@@ -195,7 +206,20 @@ final class EventBook extends SavedData {
         setDirty();
     }
 
+    private void noSite(EventRun run) {
+        var id = run.event.id();
+        String reason =
+                "Last run cancelled: could not place the wave or return a survivor. Check ground, gates and mob limit before retrying.";
+        lastFailures.put(id, reason);
+        SlopEvents.LOG.warn("Event {} at {}: {}", id, run.origin, reason);
+        stop(run, false);
+    }
+
     void stop(EventRun run, boolean success) {
+        if (success && run.waves.unplaced()) {
+            noSite(run);
+            return;
+        }
         if (!running.remove(run.event.id(), run)) return;
         setDirty();
         run.release();

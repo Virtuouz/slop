@@ -18,6 +18,11 @@ import net.minecraft.world.phys.Vec3;
 
 /** The roster, including requests still looking for a place. Never save creatures in chunks. */
 final class Waves {
+    private static final int HIDDEN = 20;
+    private static final int EDGE = 40;
+    private static final int LIMIT = 64;
+    private static final int COLUMNS = 4;
+
     static void register() {
         EventActions.offerMob(EntityType.SPIDER);
         EventActions.offerMob(EntityType.CAVE_SPIDER);
@@ -27,20 +32,38 @@ final class Waves {
 
     private static final class Entry {
         final EntityType<? extends Mob> type;
+        final int wave;
+        boolean placed;
         int tries;
         float health;
         Mob mob;
+        BlockPos edge;
+        double separation;
 
-        Entry(EntityType<? extends Mob> type) {
+        Entry(EntityType<? extends Mob> type, int wave) {
             this.type = type;
+            this.wave = wave;
+        }
+
+        void recall() {
+            health = mob.getHealth();
+            if (!mob.isRemoved()) mob.discard();
+            mob = null;
+            tries = 0;
+            edge = null;
+            separation = 0;
         }
     }
 
     private final List<Entry> roster = new ArrayList<>();
+    // Bodies finish their vanilla animation unless cleanup has to happen first.
+    private final List<Mob> dying = new ArrayList<>();
     private final ServerLevel level;
     private final UUID owner;
     private final BlockPos origin;
     private final int radius;
+    private int sequence;
+    private boolean failed;
 
     Waves(ServerLevel level, UUID owner, BlockPos origin, int radius) {
         this.level = level;
@@ -62,95 +85,135 @@ final class Waves {
     void request(EntityType<? extends Mob> type, int count) {
         if (EventActions.mob(EntityType.getKey(type)) != type)
             throw new IllegalArgumentException("Unsafe mob " + EntityType.getKey(type));
+        int wave = ++sequence;
+        if (count > 0 && roster.size() >= SlopEvents.CONFIG.get().maxMobs()) failed = true;
         for (int i = 0; i < count && roster.size() < SlopEvents.CONFIG.get().maxMobs(); i++)
-            roster.add(new Entry(type));
+            roster.add(new Entry(type, wave));
     }
 
     boolean clear() {
         return roster.isEmpty();
     }
 
-    private void removeDead() {
+    boolean unplaced() {
+        return failed || roster.stream().anyMatch(entry -> !entry.placed);
+    }
+
+    private void reconcile() {
+        dying.removeIf(Mob::isRemoved);
         roster.removeIf(entry -> {
-            if (entry.mob == null || entry.mob.isAlive()) return false;
-            entry.mob.discard();
-            return true;
+            var mob = entry.mob;
+            if (mob == null) return false;
+            if (mob.isDeadOrDying()) {
+                if (!mob.isRemoved()) dying.add(mob);
+                return true;
+            }
+            if (mob.isRemoved() || mob.distanceToSqr(origin.getCenter()) > radius * radius)
+                entry.recall();
+            return false;
         });
     }
 
-    void tick() {
-        removeDead();
+    boolean tick() {
+        reconcile();
         while (roster.size() > SlopEvents.CONFIG.get().maxMobs()) {
             var last = roster.removeLast();
             if (last.mob != null) last.mob.discard();
+            if (!last.placed && roster.stream().noneMatch(e -> e.wave == last.wave)) failed = true;
         }
         for (var iterator = roster.iterator(); iterator.hasNext(); ) {
             var entry = iterator.next();
             if (entry.mob != null) continue;
-            if (++entry.tries > 60) {
-                iterator.remove();
-                return;
+            if (!Gates.check(level.getServer(), Gates.spawnGate(entry.type)).open())
+                entry.tries = LIMIT;
+            for (int i = 0; i < COLUMNS && entry.tries < LIMIT; i++) {
+                var site = search(entry);
+                if (site != null && spawn(entry, site)) {
+                    for (var other : roster) if (other.wave == entry.wave) other.placed = true;
+                    break;
+                }
             }
-            attempt(entry);
-            return;
+            if (entry.mob == null && entry.tries >= LIMIT) {
+                // Never silently count an absent survivor or a whole missing wave as beaten.
+                if (!entry.placed || entry.health > 0) failed = true;
+                iterator.remove();
+            }
+            break;
         }
+        return !failed;
     }
 
-    // At most one column each tick, even when no site is safe.
-    private void attempt(Entry entry) {
-        if (!Gates.check(level.getServer(), Gates.spawnGate(entry.type)).open()) return;
-        double angle = level.random.nextDouble() * 2 * Math.PI;
-        double distance = 6 + level.random.nextDouble() * (Math.min(radius, 32) - 7);
+    private BlockPos search(Entry entry) {
+        int attempt = entry.tries++;
+        boolean edge = radius < 24 && attempt >= EDGE;
+        double angle =
+                edge
+                        ? (attempt - EDGE) * 2 * Math.PI / (LIMIT - EDGE)
+                        : level.random.nextDouble() * 2 * Math.PI;
+        double distance =
+                edge ? radius - 0.6 : 6 + level.random.nextDouble() * (Math.min(radius, 32) - 7);
         var column =
                 origin.offset(
                         (int) Math.round(Math.cos(angle) * distance),
                         0,
                         (int) Math.round(Math.sin(angle) * distance));
-        if (level.getChunkSource().getChunkNow(column.getX() >> 4, column.getZ() >> 4) == null)
-            return;
-        for (int y = 4; y >= -4; y--) {
-            var pos = column.above(y);
-            if (!level.getBlockState(pos).isAir() || level.getBlockState(pos.below()).isAir())
-                continue;
-            var feet = Vec3.atBottomCenterOf(pos);
-            var box = entry.type.getDimensions().makeBoundingBox(feet);
-            if (!SpawnSites.fits(level, pos, box, entry.type)) continue;
-            // finalizeSpawn can create an unowned rider.
-            Mob mob = entry.type.create(level);
-            if (mob == null) return;
-            mob.moveTo(feet.x, feet.y, feet.z, 0, 0);
-            if (!box.equals(mob.getBoundingBox())
-                    && !SpawnSites.fits(level, pos, mob.getBoundingBox(), entry.type)) return;
-            mob.setPersistenceRequired();
-            mob.setCanPickUpLoot(false);
-            if (entry.health > 0) mob.setHealth(entry.health);
-            ((EventMob) mob).slopEvents$own(owner);
-            entry.mob = mob;
-            if (!level.addFreshEntity(mob)) entry.mob = null;
-            return;
+        if (level.getChunkSource().getChunkNow(column.getX() >> 4, column.getZ() >> 4) != null) {
+            for (int y = 4; y >= -4; y--) {
+                var pos = column.above(y);
+                if (!level.getBlockState(pos).isAir() || level.getBlockState(pos.below()).isAir())
+                    continue;
+                var feet = Vec3.atBottomCenterOf(pos);
+                if (feet.distanceToSqr(origin.getCenter()) > radius * radius) continue;
+                var box = entry.type.getDimensions().makeBoundingBox(feet);
+                if (!SpawnSites.clear(level, pos, box, entry.type)) continue;
+                if (SpawnSites.covered(level, box)
+                        || attempt >= HIDDEN && SpawnSites.distant(level, feet)) return pos;
+                if (edge) {
+                    double separation = SpawnSites.nearest(level, feet);
+                    if (separation > entry.separation) {
+                        entry.separation = separation;
+                        entry.edge = pos;
+                    }
+                }
+            }
         }
+        return entry.tries == LIMIT ? entry.edge : null;
+    }
+
+    private boolean spawn(Entry entry, BlockPos pos) {
+        // finalizeSpawn can create an unowned rider.
+        Mob mob = entry.type.create(level);
+        if (mob == null) return false;
+        var feet = Vec3.atBottomCenterOf(pos);
+        mob.moveTo(feet.x, feet.y, feet.z, 0, 0);
+        // Recheck the actual dimensions and any edge site chosen on a previous tick.
+        if (!SpawnSites.clear(level, pos, mob.getBoundingBox(), entry.type)) return false;
+        mob.setPersistenceRequired();
+        mob.setCanPickUpLoot(false);
+        if (entry.health > 0) mob.setHealth(entry.health);
+        ((EventMob) mob).slopEvents$own(owner);
+        if (!level.addFreshEntity(mob)) return false;
+        entry.mob = mob;
+        return true;
     }
 
     void release() {
-        removeDead();
-        for (var entry : roster) {
-            if (entry.mob != null) {
-                entry.health = entry.mob.getHealth();
-                entry.tries = 0;
-                entry.mob.discard();
-                entry.mob = null;
-            }
-        }
+        reconcile();
+        dying.forEach(Mob::discard);
+        dying.clear();
+        for (var entry : roster) if (entry.mob != null) entry.recall();
     }
 
     ListTag save() {
         var list = new ListTag();
         for (var entry : roster) {
-            if (entry.mob != null && !entry.mob.isAlive()) continue;
+            if (entry.mob != null && entry.mob.isDeadOrDying()) continue;
             var tag = new CompoundTag();
             tag.putString("type", EntityType.getKey(entry.type).toString());
             tag.putFloat("health", entry.mob == null ? entry.health : entry.mob.getHealth());
-            tag.putInt("tries", entry.mob == null ? entry.tries : 0);
+            tag.putInt("tries", entry.mob == null ? Math.min(EDGE, entry.tries) : 0);
+            tag.putInt("wave", entry.wave);
+            tag.putBoolean("placed", entry.placed);
             list.add(tag);
         }
         return list;
@@ -159,8 +222,13 @@ final class Waves {
     void load(ListTag list) {
         for (int i = 0; i < list.size() && roster.size() < SlopEvents.CONFIG.get().maxMobs(); i++) {
             var tag = list.getCompound(i);
-            var entry = new Entry(EventActions.mob(ResourceLocation.parse(tag.getString("type"))));
+            var entry =
+                    new Entry(
+                            EventActions.mob(ResourceLocation.parse(tag.getString("type"))),
+                            tag.getInt("wave"));
+            sequence = Math.max(sequence, entry.wave);
             entry.health = tag.getFloat("health");
+            entry.placed = tag.getBoolean("placed") || entry.health > 0;
             entry.tries = tag.getInt("tries");
             roster.add(entry);
         }

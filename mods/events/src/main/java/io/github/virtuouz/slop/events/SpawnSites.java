@@ -12,6 +12,10 @@ final class SpawnSites {
     private SpawnSites() {}
 
     static boolean fits(ServerLevel level, BlockPos pos, AABB box, EntityType<?> type) {
+        return clear(level, pos, box, type) && covered(level, box);
+    }
+
+    static boolean clear(ServerLevel level, BlockPos pos, AABB box, EntityType<?> type) {
         if (!level.isPositionEntityTicking(pos)
                 || !level.getWorldBorder().isWithinBounds(box)
                 || box.maxY > level.getMaxBuildHeight()
@@ -29,6 +33,10 @@ final class SpawnSites {
                 || type.isBlockDangerous(floor)
                 || !level.noCollision(box)
                 || !level.getEntities(null, box).isEmpty()) return false;
+        return true;
+    }
+
+    static boolean covered(ServerLevel level, AABB box) {
         for (var player : level.players()) {
             var eye = player.getEyePosition();
             if (eye.distanceToSqr(box.getCenter()) > 256 * 256) continue;
@@ -43,6 +51,27 @@ final class SpawnSites {
             }
         }
         return true;
+    }
+
+    static boolean distant(ServerLevel level, Vec3 feet) {
+        boolean far = true;
+        boolean unseen = true;
+        for (var player : level.players()) {
+            double distance = player.distanceToSqr(feet);
+            if (distance < 12 * 12) return false;
+            if (distance < 24 * 24) far = false;
+            // Treat the entire forward hemisphere as visible.
+            if (player.getLookAngle().dot(feet.subtract(player.getEyePosition())) >= 0)
+                unseen = false;
+            if (!far && !unseen) return false;
+        }
+        return true;
+    }
+
+    static double nearest(ServerLevel level, Vec3 feet) {
+        double nearest = Double.MAX_VALUE;
+        for (var player : level.players()) nearest = Math.min(nearest, player.distanceToSqr(feet));
+        return nearest;
     }
 
     // A collision ray also hits clear glass. Require opaque cover, without fetching chunks.

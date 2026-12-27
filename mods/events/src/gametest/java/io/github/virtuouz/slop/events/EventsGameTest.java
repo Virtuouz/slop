@@ -46,17 +46,17 @@ public final class EventsGameTest implements FabricGameTest {
     private static final ResourceLocation SKY = ResourceLocation.parse("test:sky");
     private static final ResourceLocation WAVE = ResourceLocation.parse("test:wave");
 
-    private static ServerPlayer join(GameTestHelper h, BlockPos pos) {
+    static ServerPlayer join(GameTestHelper h, BlockPos pos) {
         var player = h.makeMockServerPlayerInLevel();
         player.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, 0, 0);
         return player;
     }
 
-    private static void leave(ServerPlayer player) {
+    static void leave(ServerPlayer player) {
         player.serverLevel().getServer().getPlayerList().remove(player);
     }
 
-    private static EventBook reset(ServerLevel level) {
+    static EventBook reset(ServerLevel level) {
         var old = EventBook.of(level.getServer());
         old.shutdown();
         var fresh = new EventBook(level.getServer(), new CompoundTag());
@@ -65,8 +65,7 @@ public final class EventsGameTest implements FabricGameTest {
     }
 
     // Exercise the actual SavedData writer and read the compressed file with no live objects.
-    private static EventBook restart(GameTestHelper h, EventBook book, boolean crash)
-            throws IOException {
+    static EventBook restart(GameTestHelper h, EventBook book, boolean crash) throws IOException {
         var level = h.getLevel();
         var file = Files.createTempFile("events", ".dat");
         if (!crash) book.shutdown();
@@ -80,7 +79,7 @@ public final class EventsGameTest implements FabricGameTest {
         return back;
     }
 
-    private static int bags(ServerPlayer player) {
+    static int bags(ServerPlayer player) {
         return player.getInventory().countItem(Items.TRIAL_KEY);
     }
 
@@ -294,7 +293,7 @@ public final class EventsGameTest implements FabricGameTest {
         h.succeed();
     }
 
-    private static List<Mob> mobs(ServerLevel level, UUID run) {
+    static List<Mob> mobs(ServerLevel level, UUID run) {
         var result = new ArrayList<Mob>();
         for (var entity : level.getAllEntities())
             if (entity instanceof Mob mob && run.equals(((EventMob) mob).slopEvents$owner()))
@@ -375,7 +374,7 @@ public final class EventsGameTest implements FabricGameTest {
                             && wave.stream().anyMatch(m -> m.getHealth() < m.getMaxHealth()),
                     "Wave lost health or size");
             var late = join(h, pos);
-            wave.forEach(Mob::discard);
+            wave.forEach(mob -> mob.hurt(level.damageSources().genericKill(), 100));
             book.tick();
             h.assertTrue(book.running.isEmpty() && TestEffects.SKY.isEmpty(), "Clear left effects");
             h.assertTrue(
@@ -471,13 +470,15 @@ public final class EventsGameTest implements FabricGameTest {
         var book = reset(level);
         book.start(SKY, first);
         for (int i = 0; i < 100; i++) book.tick();
+        book.running.get(SKY).fought(first.getUUID());
         leave(first);
         book.tick();
         book = restart(h, book, false);
         book.tick();
         var run = book.running.get(SKY);
         book.skip(run);
-        book.skip(run);
+        book.tick();
+        if (book.running.containsKey(SKY)) book.skip(run);
         h.assertTrue(
                 BagStore.of(server).of(first.getUUID()).equals(Map.of(EXAMPLE, 1))
                         && bags(second) == 1,

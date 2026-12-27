@@ -25,7 +25,8 @@ final class EventRun {
     enum Result {
         RUNNING,
         COMPLETE,
-        EMPTY
+        EMPTY,
+        NO_SITE
     }
 
     final EventDefinition event;
@@ -35,6 +36,9 @@ final class EventRun {
     final UUID anchor;
     final Waves waves;
     final Map<UUID, Integer> participation = new HashMap<>();
+    private final Set<UUID> fighters = new HashSet<>();
+    private final Set<UUID> present = new HashSet<>();
+    private int absent;
     final Set<ServerPlayer> watching = new HashSet<>();
     private final List<Effect> effects = new ArrayList<>();
     private SceneRun scene;
@@ -103,7 +107,12 @@ final class EventRun {
                 + current.name()
                 + " ("
                 + Math.min(event.limit() - elapsed, current.ticks() - ticks)
-                + " ticks left)";
+                + " ticks left)"
+                + (absent > 0
+                        ? " paused, "
+                                + Math.max(0, event.graceSeconds() * 20 - absent)
+                                + " ticks to return"
+                        : "");
     }
 
     private boolean nearby(ServerPlayer player) {
@@ -115,9 +124,30 @@ final class EventRun {
 
     Result tick() {
         var players = level.players();
-        if (players.stream().noneMatch(this::nearby))
-            return awaiting ? Result.RUNNING : Result.EMPTY;
+        var online = level.getServer().getPlayerList();
+        watching.removeIf(player -> {
+            boolean connected = online.getPlayer(player.getUUID()) == player;
+            if (connected && nearby(player)) return false;
+            leave(player);
+            if (connected && player.isAlive() && !player.isSpectator()) {
+                player.sendSystemMessage(
+                        Component.literal(
+                                "Leaving "
+                                        + event.id()
+                                        + ". If nobody stays, return within "
+                                        + event.graceSeconds()
+                                        + " seconds."));
+            }
+            return true;
+        });
+        if (players.stream().noneMatch(this::nearby)) {
+            if (awaiting && (absent == 0 || online.getPlayerCount() == 0)) return Result.RUNNING;
+            if (online.getPlayerCount() == 0 || ++absent >= event.graceSeconds() * 20)
+                return Result.EMPTY;
+            return Result.RUNNING;
+        }
         awaiting = false;
+        absent = 0;
         var current = event.phases().get(phase);
         if (!active) {
             for (var factory : current.actions()) {
@@ -137,23 +167,17 @@ final class EventRun {
             entered = true;
             active = true;
         }
-        watching.removeIf(player -> {
-            if (nearby(player)
-                    && level.getServer().getPlayerList().getPlayer(player.getUUID()) == player)
-                return false;
-            leave(player);
-            return true;
-        });
         for (var player : players) {
             if (!nearby(player)) continue;
             if (watching.add(player)) {
                 player.sendSystemMessage(Component.literal(status()));
                 for (var effect : effects) effect.action.view(player, true);
             }
+            present.add(player.getUUID());
             participation.merge(player.getUUID(), 1, Integer::sum);
         }
         for (var effect : effects) effect.action.tick(effect);
-        waves.tick();
+        if (!waves.tick()) return Result.NO_SITE;
         ticks++;
         elapsed++;
         if (elapsed >= event.limit()) return Result.COMPLETE;
@@ -169,6 +193,7 @@ final class EventRun {
         if (phase + 1 >= event.phases().size()) return Result.COMPLETE;
         closePhase();
         phase++;
+        present.clear();
         ticks = 0;
         entered = false;
         data = new CompoundTag();
@@ -176,13 +201,14 @@ final class EventRun {
     }
 
     void fought(UUID player) {
-        participation.merge(player, SlopEvents.CONFIG.get().participation(), Math::max);
+        fighters.add(player);
     }
 
     Set<UUID> participants() {
-        var result = new HashSet<UUID>();
+        var result = new HashSet<>(fighters);
         participation.forEach((id, time) -> {
-            if (time >= SlopEvents.CONFIG.get().participation()) result.add(id);
+            if (present.contains(id) && time >= SlopEvents.CONFIG.get().participation())
+                result.add(id);
         });
         return result;
     }
@@ -231,6 +257,15 @@ final class EventRun {
         var players = new CompoundTag();
         participation.forEach((id, time) -> players.putInt(id.toString(), time));
         tag.put("players", players);
+        tag.putInt("absent", absent);
+        tag.put("fighters", ids(fighters));
+        tag.put("present", ids(present));
+        return tag;
+    }
+
+    private static CompoundTag ids(Set<UUID> players) {
+        var tag = new CompoundTag();
+        for (var id : players) tag.putBoolean(id.toString(), true);
         return tag;
     }
 
@@ -255,6 +290,11 @@ final class EventRun {
         var players = tag.getCompound("players");
         for (var id : players.getAllKeys())
             back.participation.put(UUID.fromString(id), players.getInt(id));
+        back.absent = tag.getInt("absent");
+        for (var id : tag.getCompound("fighters").getAllKeys())
+            back.fighters.add(UUID.fromString(id));
+        for (var id : tag.getCompound("present").getAllKeys())
+            back.present.add(UUID.fromString(id));
         back.awaiting = true;
         return back;
     }
