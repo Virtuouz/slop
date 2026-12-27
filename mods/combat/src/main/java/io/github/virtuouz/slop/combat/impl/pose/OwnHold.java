@@ -13,9 +13,9 @@ import org.joml.Vector3f;
  */
 public record OwnHold(Vector3f fist, Vector3f forearm, Quaternionf weapon) {
     // The box of the arm has to go on until it is out of sight, however wide the view is.
-    private static final float FAR = 4;
-    // A forearm points ahead by at least so much.
-    private static final float AHEAD = 0.2F;
+    private static final float FAR = 6;
+    // A forearm never points back by more than this, as a sine.
+    private static final float AHEAD = -0.05F;
     // As near to the eyes as that the arm may not come, or one would look into it.
     private static final float CLEAR = 0.2F;
 

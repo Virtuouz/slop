@@ -72,6 +72,8 @@ class DrawingTest {
                                         .result()
                                         .orElse(null);
                 if (plan == null) {
+                    // The game tests have two with mistakes, on purpose.
+                    assertTrue(Set.of("broken", "pathless").contains(name), id + " has a mistake");
                     continue;
                 }
                 ResourceLocation clip = graph.nodes().values().iterator().next().clip();
@@ -274,7 +276,7 @@ class DrawingTest {
     static void outOfSight(OwnHold own, int side, String where) {
         // Up to a field of view of 110 degrees, on a screen twice as wide as high.
         double high = Math.tan(Math.toRadians(55));
-        Vector3f end = new Vector3f(own.fist()).fma(-4.7F, own.forearm());
+        Vector3f end = new Vector3f(own.fist()).fma(-6, own.forearm());
         boolean behind = end.z > -0.05;
         boolean beside =
                 Math.abs(end.x) > 2 * high * -end.z + 0.2 || Math.abs(end.y) > high * -end.z + 0.2;

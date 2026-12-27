@@ -443,7 +443,7 @@ public final class MovePoses {
                                             .moved(0, ground, 0)
                                             .mix(base.otherFoot(), walk));
             if (player.isCrouching()) {
-                shown = shown.sunk(2.5F).leaning(0.2F);
+                shown = shown.sunk(1.5F).leaning(0.1F);
             }
         } else {
             Stance held =

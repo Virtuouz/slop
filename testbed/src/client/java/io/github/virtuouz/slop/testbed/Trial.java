@@ -19,6 +19,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.resources.ResourceLocation;
@@ -47,7 +48,7 @@ final class Trial {
 
     @Nullable private static ResourceLocation light;
     @Nullable private static ResourceLocation heavy;
-    @Nullable private static Run run;
+    @Nullable private static volatile Run run;
     private static int action;
     private static boolean pressed;
     private static int held;
@@ -58,6 +59,13 @@ final class Trial {
         ClientTickEvents.START_CLIENT_TICK.register(game -> {
             if (light != null && game.player != null && !game.isPaused()) {
                 tick(game, game.player, game.getSingleplayerServer());
+            }
+        });
+        // The engine steps for creatures so far. A player's own game says where they are.
+        ServerTickEvents.START_SERVER_TICK.register(server -> {
+            LocalPlayer player = Minecraft.getInstance().player;
+            if (run != null && player != null && !server.getPlayerList().getPlayers().isEmpty()) {
+                server.getPlayerList().getPlayers().getFirst().setPos(player.position());
             }
         });
     }
@@ -211,11 +219,13 @@ final class Trial {
         if (run == null || run.end() < tick - 1 || ClientRuns.of(player.getId()) == null) {
             return;
         }
-        Vec3 step = Travel.wanted(run, ClientRuns.of(player.getId()).stand(), tick);
-        if (step.lengthSqr() > 0) {
-            step = room(player, Steps.stopBeforeOthers(player, step));
-            player.setDeltaMovement(step.x, player.getDeltaMovement().y, step.z);
+        if (run.step().isEmpty()) {
+            return;
         }
+        // Also as the step is over: what is left of its speed would carry the feet further.
+        Vec3 step = Travel.wanted(run, ClientRuns.of(player.getId()).stand(), tick);
+        step = room(player, Steps.stopBeforeOthers(player, step));
+        player.setDeltaMovement(step.x, player.getDeltaMovement().y, step.z);
     }
 
     /** A step ends where the blade still has room before whoever stands ahead. */

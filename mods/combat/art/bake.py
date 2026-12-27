@@ -156,7 +156,10 @@ def forearms(end, held, side=1, per_tick=4, ways=60, tilts=(-24, -12, 0, 12, 24)
                 elbow = tuple(f-.5*w for f, w in zip(fist, way))
                 off = 1-sum(u*v for u, v in zip(way, usual))
                 # Not ahead of the fist, not above it and not over to the other side.
-                off += 30*max(0, .3-way[2])**2 + 200*max(0, elbow[1]-fist[1]+.03)**2 + 200*max(0, min(.25, side*fist[0]+.1)-side*elbow[0])**2
+                off += 60*max(0, .3-way[2])**2 + 200*max(0, elbow[1]-fist[1]+.08)**2 + 200*max(0, min(.25, side*fist[0]+.1)-side*elbow[0])**2
+                # Nor so near past the eyes that one would look into it.
+                past = max(0, sum(u*v for u, v in zip(fist, way)))
+                off += 60*max(0, .5-sqrt(sum((f-past*w)**2 for f, w in zip(fist, way))))**2
                 rows.append(way)
                 price.append(off + .1*(tilt/24)**2)
         fists.append(fist)
