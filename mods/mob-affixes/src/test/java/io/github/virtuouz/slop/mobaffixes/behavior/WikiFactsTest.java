@@ -89,6 +89,11 @@ class WikiFactsTest {
                         name.endsWith("_windup_seconds")
                                 ? values.ticks(name) / 20.0
                                 : values.get(name);
+                if (title == Keywords.VOID_HERALD && name.endsWith("_windup_seconds")) {
+                    now = VoidHeraldMoves.warning(tier, values, name) / 20.0;
+                } else if (title == Keywords.VOID_HERALD && name.equals("swipe_damage")) {
+                    now = VoidHeraldMoves.swipeDamage(tier, values);
+                }
                 if (title == Keywords.WALKING_CATACLYSM && name.equals("headbutt_windup_seconds")) {
                     now = CataclysmMoves.headbuttWarning(tier, values) / 20.0;
                 }

@@ -2,15 +2,15 @@
   "still": "swipe.webp",
   "width": 960,
   "height": 540,
-  "filmed": "2026-12-26",
+  "filmed": "2026-12-27",
   "from": [
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/animations/look/enderman/enderman_nether_star.animation.json#animations/swipe",
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/geo/look/enderman/enderman_nether_star.geo.json",
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/enderman/enderman_nether_star.png",
     "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/VoidHeraldMoves.java#Swipe"
   ],
-  "fingerprint": "2efd1b312bfc6553",
+  "fingerprint": "41682236ffe1afa9",
   "video": "swipe.mp4",
-  "asset": "enderman-nether_star-swipe-644721d0.mp4",
-  "sha256": "644721d0041320a3ed4a6176709adbe4855e219c75049379dfdde85dedc4c837"
+  "asset": "enderman-nether_star-swipe-90139510.mp4",
+  "sha256": "9013951080ffac2c3b53a06508a677207bf82b0fbace9aeaa98fa0a15b6773a3"
 }

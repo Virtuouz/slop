@@ -757,6 +757,8 @@
         "swipe_reach": 2.0,
         "swipe_arc_degrees": 120.0,
         "swipe_damage": 1.0,
+        "swipe_netherite_multiplier": 1.21,
+        "swipe_nether_star_multiplier": 1.3435,
         "veil_windup_seconds": 1.5,
         "veil_cooldown_seconds": 12.0,
         "veil_picks": "other",
