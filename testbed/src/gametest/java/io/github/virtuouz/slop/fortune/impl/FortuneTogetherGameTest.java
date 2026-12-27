@@ -17,6 +17,7 @@ import java.util.UUID;
 import java.util.function.Function;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -60,6 +61,30 @@ public final class FortuneTogetherGameTest implements FabricGameTest {
 
     private static void say(String text, Object... values) {
         SlopFortune.LOGGER.info(String.format(Locale.ROOT, text, values));
+    }
+
+    /** A new metal's axe counts like the one it strikes as. Its other tools count as little. */
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void axesOfNewMetalsHaveTheirWorth(GameTestHelper helper) {
+        var registries = helper.getLevel().registryAccess();
+        String[][] pairs = {{"copper", "stone"}, {"steel", "iron"}};
+        for (String[] pair : pairs) {
+            for (String tool : List.of("axe", "pickaxe")) {
+                ItemStack ours = item("slop_metals:" + pair[0] + "_" + tool);
+                ItemStack games = item("minecraft:" + pair[1] + "_" + tool);
+                helper.assertValueEqual(
+                        Worth.of(ours, registries), Worth.of(games, registries), "worth of " + ours);
+                helper.assertTrue(
+                        Worth.of(ours, registries).isPresent() == tool.equals("axe"),
+                        "Whether " + ours + " counts");
+            }
+        }
+        helper.succeed();
+    }
+
+    private static ItemStack item(String id) {
+        return new ItemStack(
+                BuiltInRegistries.ITEM.getOptional(ResourceLocation.parse(id)).orElseThrow());
     }
 
     private static void near(

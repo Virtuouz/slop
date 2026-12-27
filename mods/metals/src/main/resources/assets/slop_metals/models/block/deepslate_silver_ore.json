@@ -1,0 +1,9 @@
+{
+  "parent": "slop_metals:block/ore",
+  "textures": {
+    "side": "minecraft:block/deepslate",
+    "end": "minecraft:block/deepslate_top",
+    "ore": "slop_metals:block/silver_ore",
+    "particle": "minecraft:block/deepslate"
+  }
+}

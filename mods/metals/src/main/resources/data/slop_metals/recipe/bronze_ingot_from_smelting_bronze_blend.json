@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:smelting",
+  "category": "misc",
+  "group": "bronze_ingot",
+  "ingredient": {
+    "item": "slop_metals:bronze_blend"
+  },
+  "result": {
+    "id": "slop_metals:bronze_ingot"
+  },
+  "experience": 0.3,
+  "cookingtime": 200
+}

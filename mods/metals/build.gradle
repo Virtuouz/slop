@@ -1,0 +1,44 @@
+plugins { id 'slop.publish' }
+
+// How many ores a chunk has and how long it takes. Only by hand, see OreCounts and the README.
+// ./gradlew :mods:metals:runOreCounts             with our ores
+// ./gradlew :mods:metals:runOreCounts -Pwithout   the game alone, on the same seed
+// -Pkeep goes on in the world of the run before.
+// Like the game tests, it accepts Minecraft's EULA for its own throwaway server.
+def withoutMod = project.hasProperty('without')
+loom.runs {
+    register('oreCounts') {
+        inherit server
+        configName = 'Ore counts'
+        source sourceSets.gametest
+        runDir = 'build/run/counts'
+        property 'slop.metals.counts', withoutMod ? 'without' : 'with'
+        // One thread for the chunks, which makes the clock steadier.
+        property 'max.bg.threads', '1'
+        if (withoutMod) {
+            property 'fabric.debug.disableModIds', 'slop_metals'
+        }
+        vmArg '-Xmx2g'
+    }
+}
+
+def countsDir = layout.buildDirectory.dir('run/counts').get().asFile
+def keepWorld = project.hasProperty('keep')
+tasks.named('runOreCounts') {
+    doFirst {
+        if (!keepWorld) {
+            new File(countsDir, 'world').deleteDir()
+        }
+        countsDir.mkdirs()
+        new File(countsDir, 'eula.txt').text = 'eula=true\n'
+        new File(countsDir, 'server.properties').text = """\
+            level-seed=532
+            online-mode=false
+            server-ip=127.0.0.1
+            server-port=0
+            generate-structures=false
+            sync-chunk-writes=false
+            max-tick-time=-1
+            """.stripIndent()
+    }
+}
