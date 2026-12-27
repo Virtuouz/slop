@@ -1,6 +1,8 @@
 # Unreleased
 
-- New in 0.51.0:
+- New in 0.53.0: `GearWorth` (`api.gear.score`) says what a weapon, a piece of armor or a whole set is worth,
+  ours, vanilla's and other mods', with or without enchantments. It was Slop Fortune's.
+- New in 0.52.0:
   - `Fortune.spawnReason` says how a mob that is appearing came, and `Fortune.spawnedBy` lets a mod say it for
     mobs it places itself.
 - New in 0.50.0:

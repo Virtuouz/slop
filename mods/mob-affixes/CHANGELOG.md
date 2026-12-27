@@ -2,7 +2,7 @@
 
 - The rewards of ordinary mobs run dry at farms: after 40 hostile mobs killed by one player within 32 blocks and 10
   minutes the chance falls, and after 80 there are none until they move on or wait. Bosses, event swarms and places
-  keep theirs. Set in `farm_limit`. Needs Slop Core 0.51.0.
+  keep theirs. Set in `farm_limit`. Needs Slop Core 0.52.0.
 - The Rift Colossus and the Star-Eater move anew from head to foot. The Colossus takes hold of the air and
   tears it with its back and hips, the Star-Eater moves in long, slow curves. Their claws are announced for
   longer, 0.85 s and 1.15 s instead of 0.5 s, and hit harder for it: through Protection IV on Netherite they
