@@ -101,7 +101,7 @@
         "arrival_seconds": 2.5,
         "bar_range": 48.0,
         "calm_range": 64.0,
-        "death_seconds": 3.0,
+        "death_seconds": 7.2,
         "health": 600.0,
         "phase_health": [
           0.66,
@@ -261,7 +261,7 @@
       "hours_between": 25.0,
       "nearest": 72.0
     },
-    "config_version": 3,
+    "config_version": 4,
     "followers": {
       "morwenna": {
         "attack_pause_seconds": 2.5,

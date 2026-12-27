@@ -230,14 +230,7 @@ final class AvelineScenes {
     /** Wind along the ground that reaches the players: dust, and a shove that doesn't hurt. */
     private static void gust(Boss boss, double shove, int count) {
         dust(boss, boss.position(), count, 0.3 + shove);
-        ring(
-                boss,
-                FLUNG_ASH,
-                boss.position().add(0, 0.25, 0),
-                0.8,
-                count,
-                0.35 + shove,
-                0.08);
+        ring(boss, FLUNG_ASH, boss.position().add(0, 0.25, 0), 0.8, count, 0.35 + shove, 0.08);
         for (ServerPlayer player : ((ServerLevel) boss.level()).players()) {
             Vec3 away = player.position().subtract(boss.position()).multiply(1, 0, 1);
             double range = WIND_RANGE * Math.max(1, boss.getScale());
