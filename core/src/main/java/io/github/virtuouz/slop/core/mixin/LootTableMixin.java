@@ -6,11 +6,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.storage.loot.LootContext;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.LootTable;
-import net.minecraft.world.level.storage.loot.parameters.LootContextParamSet;
-import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
-import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 
@@ -20,8 +16,6 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
  */
 @Mixin(LootTable.class)
 public abstract class LootTableMixin {
-    @Shadow @Final private LootContextParamSet paramSet;
-
     @ModifyVariable(
             method =
                     "getRandomItems(Lnet/minecraft/world/level/storage/loot/LootContext;Ljava/util/function/Consumer;)V",
@@ -30,10 +24,7 @@ public abstract class LootTableMixin {
     private Consumer<ItemStack> slopCore$context(
             Consumer<ItemStack> consumer, LootContext context) {
         return GearDraws.found(
-                consumer,
-                paramSet,
-                context.getLevel(),
-                context.getParamOrNull(LootContextParams.THIS_ENTITY));
+                consumer, (LootTable) (Object) this, context.getLevel(), context::getParamOrNull);
     }
 
     @ModifyVariable(
@@ -43,10 +34,7 @@ public abstract class LootTableMixin {
             argsOnly = true)
     private Consumer<ItemStack> slopCore$params(Consumer<ItemStack> consumer, LootParams params) {
         return GearDraws.found(
-                consumer,
-                paramSet,
-                params.getLevel(),
-                params.getParamOrNull(LootContextParams.THIS_ENTITY));
+                consumer, (LootTable) (Object) this, params.getLevel(), params::getParamOrNull);
     }
 
     @ModifyVariable(
@@ -57,9 +45,6 @@ public abstract class LootTableMixin {
     private Consumer<ItemStack> slopCore$seeded(
             Consumer<ItemStack> consumer, LootParams params, long seed) {
         return GearDraws.found(
-                consumer,
-                paramSet,
-                params.getLevel(),
-                params.getParamOrNull(LootContextParams.THIS_ENTITY));
+                consumer, (LootTable) (Object) this, params.getLevel(), params::getParamOrNull);
     }
 }
