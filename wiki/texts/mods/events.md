@@ -17,11 +17,13 @@ If the event finishes with a reward, everyone who took part gets a [loot bag](/m
 Creatures prefer cover. On open ground, watch the horizon and look behind you. A creature that strays outside can come back with the health it had left. If a whole wave cannot appear, the event ends without a reward.
 
 ### Defending a house
-A swarm looks for a home near your respawn point. Away from home it comes after you where you are. Its attackers hunt players and pass through open doors. They circle a sealed house and take another look when you open a way in.
+A swarm looks for a home near your respawn point. Away from home it comes after you where you are. Attackers can split up between houses or turn on someone outside. They follow stairs, cross water and pass through open doors. They circle a sealed house and take another look when you open a way in.
 
 Listen for blows and watch for cracks on a closed wooden door or a weak wall. Stop the attacker before it breaks through. Pick up the dropped block to repair the gap. Stone holds, and the attackers leave storage and its supports alone. Turning off `mobGriefing` stops them from breaking blocks.
 
-If the swarm cannot find nearby dry ground at about the same height, it gives up. Chat tells you why. There is no reward for a siege that never arrived.
+Watch the other sides of the house. After a minute out of reach a stranded attacker can return from another direction when nobody can see it. If the swarm finds no suitable dry ground, it gives up and chat tells you why.
+
+To earn the siege reward, defeat every attacker before time runs out. Otherwise they draw off without a reward or penalty. Packs can choose to reward holding out instead.
 
 ### Leaving
 Walk away or change dimension and the effects fade. When the last living player steps away or dies, the clock pauses. A warning tells you how long you have to get back. Creatures stay. If time runs out or everyone logs out, the event ends without rewards. After a server restart, it waits for someone to return before continuing.

@@ -56,6 +56,15 @@ public final class SwarmCostGameTest implements FabricGameTest {
 
     @GameTest(template = EMPTY_STRUCTURE)
     public void threeBases(GameTestHelper h) {
+        compare(h, false);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void threeHills(GameTestHelper h) {
+        compare(h, true);
+    }
+
+    private static void compare(GameTestHelper h, boolean hill) {
         var level = h.getLevel();
         var saved = SlopEvents.CONFIG;
         var cramming = level.getGameRules().getRule(GameRules.RULE_MAX_ENTITY_CRAMMING);
@@ -98,7 +107,10 @@ public final class SwarmCostGameTest implements FabricGameTest {
                             new EventSettings(List.of(), SIZE, 100));
             var book = EventsGameTest.reset(level);
             level.random.setSeed(224L);
-            for (var p : floor) level.setBlock(p, Blocks.STONE.defaultBlockState(), 18);
+            for (var p : floor) {
+                int depth = depth(p, sites, hill);
+                level.setBlock(p.below(depth), Blocks.STONE.defaultBlockState(), 18);
+            }
             for (var site : sites) {
                 for (var p : BlockPos.betweenClosed(site.offset(-4, 0, -4), site.offset(4, 3, 4))) {
                     if (Math.abs(p.getX() - site.getX()) == 4
@@ -147,7 +159,7 @@ public final class SwarmCostGameTest implements FabricGameTest {
             book.tick();
             var starts = pack.stream().map(Mob::position).toList();
             var targets = pack.stream().map(Mob::getTarget).toList();
-            measure(h, book, pack, time);
+            measure(h, book, pack, time, hill);
             for (var site : sites)
                 h.assertTrue(
                         level.getBlockState(site.south(4)).is(Blocks.OAK_DOOR),
@@ -162,7 +174,7 @@ public final class SwarmCostGameTest implements FabricGameTest {
                 level.addFreshEntity(mob);
                 plain.add(mob);
             }
-            measure(h, null, plain, time);
+            measure(h, null, plain, time, hill);
         } finally {
             SlopEvents.CONFIG = saved;
             cramming.set(previous, null);
@@ -173,12 +185,27 @@ public final class SwarmCostGameTest implements FabricGameTest {
             for (var site : sites)
                 for (var p : BlockPos.betweenClosed(site.offset(-4, 0, -4), site.offset(4, 3, 4)))
                     level.setBlock(p, Blocks.AIR.defaultBlockState(), 18);
-            for (var p : floor) level.setBlock(p, Blocks.AIR.defaultBlockState(), 18);
+            for (var p : floor)
+                level.setBlock(p.below(depth(p, sites, hill)), Blocks.AIR.defaultBlockState(), 18);
         }
         h.succeed();
     }
 
-    private static void measure(GameTestHelper h, EventBook book, List<Mob> pack, long time) {
+    private static int depth(BlockPos pos, List<BlockPos> sites, boolean hill) {
+        if (!hill) return 0;
+        int distance = 40;
+        for (var site : sites)
+            distance =
+                    Math.min(
+                            distance,
+                            Math.max(
+                                    Math.abs(site.getX() - pos.getX()),
+                                    Math.abs(site.getZ() - pos.getZ())));
+        return Math.clamp((distance - 4) / 2, 0, 10);
+    }
+
+    private static void measure(
+            GameTestHelper h, EventBook book, List<Mob> pack, long time, boolean hill) {
         var level = h.getLevel();
         long[] total = new long[TICKS];
         long[] directing = new long[TICKS];
@@ -213,8 +240,9 @@ public final class SwarmCostGameTest implements FabricGameTest {
         h.assertTrue(
                 book == null || paths > 80, "Missing exterior searches, got " + paths + " slices");
         SlopEvents.LOG.info(
-                "MEASURED {} for {} hunters, 10 players, 3 bases, {} samples. Mob and event tick {}. Event alone {}",
+                "MEASURED {} {} for {} hunters, 10 players, 3 bases, {} samples. Mob and event tick {}. Event alone {}",
                 book == null ? "vanilla" : "swarm",
+                hill ? "hill" : "flat",
                 pack.size(),
                 TICKS,
                 stats(total),

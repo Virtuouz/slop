@@ -26,7 +26,7 @@ the center. From the console use `execute as <player> run slop_events start <id>
 | `list` | Lists events, disabled files, errors, failed placements and current phases |
 | `why <id>` | Checks eligibility here and reports the last failed placement |
 | `start <id>` | Starts if those checks pass |
-| `skip <id>` | Goes to the next phase, or finishes the last one with rewards |
+| `skip <id>` | Goes to the next phase, or finishes the last one under the event’s success rule |
 | `stop <id>` | Cancels without rewards |
 
 ## Automatic starts
@@ -201,9 +201,16 @@ normal speed. Everything else is optional.
 - `until` can advance early on a core fact condition or `"clear"` when the whole event has
   no creatures or pending spawns left. Death counts immediately. The body falls and vanishes
   as usual, unless cleanup ends the animation early. Living creatures carry into the next phase.
-- Finishing the last phase or reaching `end.ticks` completes the event. Both phase and total
+- Finishing the last phase or reaching `end.ticks` ends the event. Both phase and total
   limits are at most 10,000,000 ticks. The total defaults to that limit.
-  `end.signal` defaults to `slop_events:event_ended`. It carries `event` (the ID),
+- `end.success` decides whether that ending earns a reward and sends the completion signal.
+  Use `"clear"` to require every attacker dead and no pending spawns. This is the default
+  for any event with a swarm. If time runs out with attackers left, chat announces their
+  withdrawal. They disappear without a reward or penalty. Use `"survive"` for holding
+  out until the end. Ordinary waves and other events keep that default. For example,
+  `"end": {"ticks": 2400, "success": "clear"}` gives two minutes to win.
+  Add `"until": "clear"` to the last combat phase to finish early on the last kill.
+- On success `end.signal` defaults to `slop_events:event_ended`. It carries `event` (the ID),
   `outcome` (`survived`) and everyone who took part. A core fact file decides what to remember.
 - `reward` names a [core loot bag](../../core/README.md#loot-bags). Each participant gets one,
   including those who died or logged out, on their return. No event edits a chest.
@@ -248,26 +255,32 @@ entry or use the action in any phase.
   entities, their supports, hanging items, fluids and falling blocks overhead.
   It abandons the break if the worker dies, moves away or the block changes.
 
-The starting player stays the focus while nearby. The event circle stays fixed.
-The swarm checks a same-dimension respawn point within half the event radius, at most
-24 blocks away. It looks for at least 12 core placement marks in a 17 × 5 × 17 box,
-64 positions per tick over 23 ticks. Surveys use loaded chunks, are shared by respawn
-point and expire after five minutes. A missing, distant or unmarked home sends the
-swarm to the player's position instead.
+The event circle stays fixed. At deployment the swarm checks each nearby player's
+same-dimension respawn point within half the event radius, at most 24 blocks away.
+It looks for at least 12 core placement marks in a 17 × 5 × 17 box, 64 positions
+per tick over 23 ticks. Surveys use loaded chunks, are shared by respawn point
+and expire after five minutes. A missing, distant or unmarked home sends attackers
+toward that player's position.
 
 Leave room around the house. Try a radius of 32 or more. Attackers seek hidden,
-dry, ticking surface ground outside the surveyed walls, within three blocks of the
-focus height. After 20 misses a site at least 12 blocks behind all players also works.
-A floating house, a deep bunker or open water with no such approach cancels the event.
-Players get the reason and no reward. A sealed house with reachable ground is a
-defense. Attackers try other sides and circle outside, watching for an opening.
+dry, ticking surface ground outside the surveyed walls. After 20 misses a site at
+least 12 blocks behind all players also works. A route can lead up or down as
+much as 12 blocks. Close to the home's elevation, attackers can also surround a
+sealed house, circle and watch for an opening. If no approach works, chat explains
+why the event ended without a reward.
 
-One reverse search per wave favors clear passages and open doors, then closed wooden
-doors, then other weak blocks. The server advances at most two searches each tick,
-up to 80 cells each. Attackers can follow one-block steps. The search is local and
-doesn't plan long detours or complex stairs. The saved roster keeps the remaining
-block budget and break duration. A restart rebuilds surveys and routes, resets partial
-cracks and places survivors under the usual event rules.
+Each wave searches back from all players in range. Attackers follow the cheapest
+route to a reachable player, favoring open doors over breaking a door or a wall.
+They can cross stairs, slabs, ladders and water, climb out and drop up to three blocks.
+The server advances at most two searches per tick. A single search can visit
+80 cells. Two searches can visit 56 each. The search is local. Long detours
+and intricate interiors can still defeat it.
+
+After a minute without reaching a player or working on a breach, an attacker
+can return on another side. Both places must be out of sight. It keeps its health.
+The saved roster keeps the remaining block budget and break duration. A restart
+rebuilds surveys and routes, resets partial cracks and places survivors under the
+usual event rules.
 
 ## Settings and cleanup
 
@@ -327,11 +340,22 @@ damage for both groups to keep their counts equal. After 80 warmup ticks, the
 standalone GameTest times 240 calls to tick all the mobs and, for the swarm, the event
 book. It advances game time. Setup, placement and other server work are excluded.
 
-| Shared machine, milliseconds per tick | Median | p95 |
-|---|---:|---:|
-| Swarm including mob ticks | 3.97 | 5.58 |
-| Event book alone within that run | 0.28 | 0.51 |
-| Vanilla hunters | 8.26 | 10.81 |
+The hill trial repeats the same setup on three slopes descending a block every
+two horizontal blocks to a depth of ten.
+
+| Milliseconds per tick | Flat median | Flat p95 | Hill median | Hill p95 |
+|---|---:|---:|---:|---:|
+| Swarm including mob ticks | 4.295 | 6.622 | 3.962 | 5.159 |
+| Event book alone within that run | 0.397 | 0.657 | 0.480 | 0.671 |
+| Vanilla hunters | 8.927 | 11.251 | 9.208 | 12.246 |
 
 Performance depends on the machine and terrain. The test checks population and the
 search budget, with no pass or fail threshold on wall time.
+
+Add `-PswarmSurvey=true` to the GameTest command to generate 30 fixed sites across
+three seeds using the normal Overworld generator. The test copies terrain through
+the features stage into the ticking arena and builds a marked cabin with a bed.
+In the standalone run, attackers reached melee range with sight of the defender
+at 27 sites with an open door and 26 with a closed one. The `TRIAL` lines give
+coordinates and outcomes for each attempt. Two entrances were buried and one
+opened over a cliff. One more closed door held on a beach.

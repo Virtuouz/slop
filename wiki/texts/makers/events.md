@@ -18,6 +18,7 @@ Copy that file to `data/watch/slop_event/path.json` in your pack. Remove `trigge
 - Each phase needs a `name` and `ticks`. Add a `title`, a [scene](/makers/scenes/) of titles and sounds, or `actions` by ID. A missing action leaves just that event off.
 - A wave tries to place its creatures on clear ground behind cover. Use `minecraft:spider`, `minecraft:cave_spider` or `minecraft:endermite`. After 20 attempts a creature can also appear at least 24 blocks from everyone, or at least 12 blocks away and behind everyone. A small circle can use the farthest edge. A partial wave continues. If none can appear, the event ends without rewards. Check `/slop_events why` for the reason. The limit includes those waiting for a place.
 - `until` advances early when a fact condition holds, or with `clear` when no creatures remain. The last phase or the total limit in `end.ticks` finishes the event.
+- `end.success` controls rewards and completion signals. The default for events with a swarm is `clear`. Every attacker must be dead and no spawns pending when the event ends. Other events, including ordinary waves, default to `survive`, so holding out until the end wins. Set either value explicitly to change it. Use `"until": "clear"` on the final combat phase to finish early on the last kill.
 - `reward` is a [loot bag](/makers/loot-bags/) ID. Players qualify by dealing damage, or by spending enough time nearby and being there during the finishing phase. The signal in `end.signal` carries the event ID, the outcome `survived` and everyone who took part.
 
 ### Send a swarm
@@ -28,7 +29,7 @@ Remove `slop_events:swarm` from `disabled`, run `/slop reload` and try `/slop_ev
 - Copy the action into any phase. Use `minecraft:vindicator` or `minecraft:endermite`. Each additional nearby player adds `per_player` to `count` before director pressure and the mob cap.
 - `blocks` limits the whole swarm. Set it to zero for no damage. One attacker at a time spends `break_ticks` on each breach. Both door halves cost one block. Restarts keep the remaining budget.
 - Replace the block tag in `data/slop_events/tags/block/swarm_breakable.json` to narrow the list or add simple weak blocks. The tag cannot override storage and fluid checks or `mobGriefing`.
-- The swarm looks for blocks players placed near the starting player's respawn point. Without a nearby home it seeks the player. Leave room for dry surface ground outside the walls. A sealed house can win a siege. A swarm that cannot appear cancels the event without a reward.
+- The swarm surveys nearby players’ homes and hunts the nearest defender it can reach by a shared route. Leave room for dry ground outside the walls. A path can lead up or down as much as 12 blocks. A swarm that cannot appear cancels the event without a reward.
 
 ### Let the director choose
 Set `director.enabled` in `config/slop_events.json` to `true` to start or `false` to pause. Run `/slop reload` in game. Use `/slop_events director` to see the schedule and check eligibility. Only events with a `director` entry enter the draw.

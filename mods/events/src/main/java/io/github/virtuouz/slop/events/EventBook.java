@@ -228,7 +228,13 @@ final class EventBook extends SavedData {
                 player.sendSystemMessage(Component.literal(reason + " No reward."));
             SlopEvents.LOG.warn("Event {} at {}: {}", id, run.origin, reason);
         }
-        stop(run, result == EventRun.Result.COMPLETE && failure == null);
+        boolean success = result == EventRun.Result.COMPLETE && failure == null;
+        if (success && run.event.requireClear() && !run.waves.clear()) {
+            success = false;
+            for (var player : run.watching)
+                player.sendSystemMessage(Component.literal("The attackers draw off. No reward."));
+        }
+        stop(run, success);
     }
 
     void stop(EventRun run, boolean success) {

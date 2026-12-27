@@ -234,7 +234,8 @@ final class Waves {
         var feet = Vec3.atBottomCenterOf(pos);
         mob.moveTo(feet.x, feet.y, feet.z, 0, 0);
         // Recheck the actual dimensions and any edge site chosen on a previous tick.
-        if (!SpawnSites.clear(level, pos, mob.getBoundingBox(), entry.type)) return false;
+        if (!SpawnSites.clear(level, pos, mob.getBoundingBox(), entry.type, entry.swarm != null))
+            return false;
         if (entry.swarm != null) {
             entry.progress = new Swarm.Progress();
             Swarm.prepare(mob);

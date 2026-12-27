@@ -12,6 +12,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -21,9 +22,11 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.GsonHelper;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.decoration.ItemFrame;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
@@ -32,8 +35,11 @@ import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.LadderBlock;
+import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 public final class SwarmGameTest implements FabricGameTest {
     private static final ResourceLocation ID = ResourceLocation.parse("test:swarm");
@@ -240,7 +246,7 @@ public final class SwarmGameTest implements FabricGameTest {
             h.assertTrue(
                     closest < 64 && inside == enter,
                     "Approach " + kind + " closest squared " + closest + " entered " + inside);
-            h.assertTrue(bags(house.player) == 1, "No reward");
+            h.assertTrue(bags(house.player) == 0, "Paid for hiding");
             if (kind == Kind.WOOD || kind == Kind.OPEN || kind == Kind.GRIEF_OFF) {
                 h.assertTrue(
                         level.getBlockState(pos.east(4)).is(Blocks.GLASS)
@@ -497,6 +503,273 @@ public final class SwarmGameTest implements FabricGameTest {
                     blocked = true;
                 }
                 h.assertTrue(blocked, "Admitted " + type);
+            }
+        }
+        h.succeed();
+    }
+
+    private static EventRun begin(House f, boolean swarm, String success, int ticks) {
+        String type = swarm ? "swarm" : "wave";
+        String mob = swarm ? "vindicator" : "spider";
+        String end = success.isEmpty() ? "" : "\"success\":\"" + success + "\"";
+        var json =
+                GsonHelper.parse(
+                        """
+                        {"radius":32,"end":{%s},"phases":[{"name":"defense","ticks":%d,"until":"clear",
+                          "actions":[{"id":"slop_events:%s","mob":"minecraft:%s","count":1}]}],
+                          "reward":"slop_events:example"}
+                        """
+                                .formatted(end, ticks, type, mob));
+        f.book.add(EventDefinition.read(f.level.getServer(), ID, json));
+        f.h.assertTrue(f.book.start(ID, f.player), "Start " + type);
+        var run = f.book.running.get(ID);
+        run.fought(f.player.getUUID());
+        return run;
+    }
+
+    private static Mob spawn(House f, EventRun run) {
+        for (int i = 0; i < 80; i++) {
+            f.book.tick();
+            var live = mobs(f.level, run.run);
+            if (!live.isEmpty()) return live.getFirst();
+        }
+        throw new AssertionError("No attacker");
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void successRules(GameTestHelper h) {
+        for (boolean swarm : List.of(true, false)) {
+            for (String success : List.of("", "survive", "clear")) {
+                try (var f = new House(h, Kind.STONE)) {
+                    var run = begin(f, swarm, success, 140);
+                    var mob = spawn(f, run);
+                    for (int i = 0; i < 141; i++) f.book.tick();
+                    boolean pay = success.equals("survive") || success.isEmpty() && !swarm;
+                    h.assertTrue(
+                            mob.isRemoved()
+                                    && f.book.running.isEmpty()
+                                    && bags(f.player) == (pay ? 1 : 0),
+                            "Timeout swarm=" + swarm + " success=" + success);
+                }
+            }
+        }
+        try (var f = new House(h, Kind.STONE)) {
+            var run = begin(f, true, "", 140);
+            spawn(f, run).kill();
+            f.book.tick();
+            h.assertTrue(
+                    f.book.running.isEmpty() && bags(f.player) == 1, "No reward after last death");
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void newSideAfterMinute(GameTestHelper h) {
+        try (var f = new House(h, Kind.STONE)) {
+            var run = begin(f, true, "", 1650);
+            var mob = spawn(f, run);
+            var pit = f.pos.east(10).below(4);
+            for (var p : BlockPos.betweenClosed(pit.offset(-1, -1, -1), pit.offset(1, 3, 1)))
+                f.put(
+                        p,
+                        p.getX() == pit.getX() && p.getZ() == pit.getZ() && p.getY() >= pit.getY()
+                                ? Blocks.AIR
+                                : Blocks.STONE);
+            mob.moveTo(pit, 0, 0);
+            mob.setHealth(7);
+            for (int i = 0; i < 1199; i++) {
+                f.book.tick();
+                f.level.tickNonPassenger(mob);
+                h.assertTrue(mob.blockPosition().equals(pit), "Recalled early");
+            }
+            for (int i = 0; i < 220 && mob.blockPosition().equals(pit); i++) f.book.tick();
+            h.assertTrue(
+                    mob.isAlive()
+                            && mob.getHealth() == 7
+                            && mob.getX() < f.pos.getX() + 0.5
+                            && SpawnSites.covered(f.level, mob.getBoundingBox()),
+                    "Failed to move hidden attacker to other side");
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void neighboringHomes(GameTestHelper h) {
+        try (var f = new House(h, Kind.OPEN)) {
+            var center = f.pos.east(13);
+            var other = join(h, center);
+            try {
+                other.setRespawnPosition(f.level.dimension(), center, 0, true, false);
+                for (var p :
+                        BlockPos.betweenClosed(center.offset(-3, 0, -3), center.offset(3, 3, 3))) {
+                    if (p.getY() == center.getY() + 3
+                            || Math.abs(p.getX() - center.getX()) == 3
+                            || Math.abs(p.getZ() - center.getZ()) == 3) {
+                        f.put(p, Blocks.STONE);
+                        PlacedBlocks.set(f.level, p, true);
+                    }
+                }
+                f.put(center.south(3), Blocks.AIR);
+                f.put(center.south(3).above(), Blocks.AIR);
+                var run = begin(f, true, "", 900);
+                var first = spawn(f, run);
+                for (int i = 0; i < 40; i++) f.book.tick();
+                var second =
+                        mobs(f.level, run.run).stream()
+                                .filter(m -> m != first)
+                                .findFirst()
+                                .orElseThrow();
+                first.moveTo(f.pos.south(9), 0, 0);
+                second.moveTo(center.south(9), 0, 0);
+                for (int i = 0; i < 130; i++) {
+                    f.book.tick();
+                    f.level.tickNonPassenger(first);
+                    f.level.tickNonPassenger(second);
+                }
+                h.assertTrue(
+                        first.isWithinMeleeAttackRange(f.player)
+                                && second.isWithinMeleeAttackRange(other),
+                        "Ignored second home");
+                other.moveTo(center.south(10), 0, 0);
+                f.put(f.door, Blocks.STONE);
+                f.put(f.door.above(), Blocks.STONE);
+                for (int i = 0; i < 160; i++) f.book.tick();
+                first.moveTo(f.pos.south(5), 0, 0);
+                for (int i = 0; i < 180; i++) {
+                    f.book.tick();
+                    f.level.tickNonPassenger(first);
+                }
+                h.assertTrue(
+                        first.getTarget() == other && first.isWithinMeleeAttackRange(other),
+                        "Preferred closer unreachable player");
+            } finally {
+                leave(other);
+            }
+        }
+        h.succeed();
+    }
+
+    private static void climb(GameTestHelper h, boolean up) {
+        try (var f = new House(h, Kind.STONE)) {
+            var run = begin(f, true, "", 900);
+            var mob = spawn(f, run);
+            var low = f.pos.south(10).west(6).above(5);
+            var high = low.east(12).above(8);
+            for (int x = -2; x <= 14; x++) {
+                int dy = Math.clamp(x - 2, 0, 8);
+                var tile = low.east(x).above(dy - 1);
+                if (x > 2 && x <= 10) {
+                    f.put(tile, Blocks.OAK_STAIRS);
+                    f.level.setBlock(
+                            tile,
+                            Blocks.OAK_STAIRS
+                                    .defaultBlockState()
+                                    .setValue(StairBlock.FACING, Direction.EAST),
+                            18);
+                } else f.put(tile, x == 1 ? Blocks.OAK_SLAB : Blocks.OAK_PLANKS);
+            }
+            f.player.moveTo(up ? high : low, 0, 0);
+            for (int i = 0; i < 105; i++) f.book.tick();
+            mob.moveTo(up ? low : high, 0, 0);
+            for (int i = 0; i < 220; i++) {
+                f.book.tick();
+                f.level.tickNonPassenger(mob);
+                if (mob.isWithinMeleeAttackRange(f.player)) break;
+            }
+            h.assertTrue(
+                    mob.isWithinMeleeAttackRange(f.player),
+                    "Stairs up=" + up + " stopped at " + mob.blockPosition().subtract(low));
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void upperFloor(GameTestHelper h) {
+        climb(h, true);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void cellar(GameTestHelper h) {
+        climb(h, false);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void swimToBank(GameTestHelper h) {
+        try (var f = new House(h, Kind.OPEN)) {
+            var run = begin(f, true, "", 900);
+            var mob = spawn(f, run);
+            var pool = f.pos.south(12);
+            for (var p : BlockPos.betweenClosed(pool.offset(-5, -4, -4), pool.offset(5, -1, 4))) {
+                int depth = p.getZ() < pool.getZ() - 2 ? 1 : 3;
+                f.put(p, p.getY() < pool.getY() - depth ? Blocks.STONE : Blocks.WATER);
+            }
+            for (int i = 0; i < 140; i++) f.book.tick();
+            mob.moveTo(pool.below(3), 0, 0);
+            for (int i = 0; i < 300; i++) {
+                f.book.tick();
+                f.level.tickNonPassenger(mob);
+                if (mob.isWithinMeleeAttackRange(f.player)) break;
+            }
+            h.assertTrue(
+                    mob.isWithinMeleeAttackRange(f.player),
+                    "Stranded at " + mob.position().subtract(pool.getCenter()));
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void dropLimit(GameTestHelper h) {
+        try (var f = new House(h, Kind.STONE)) {
+            var base = f.pos.above(8);
+            f.put(base.below(), Blocks.STONE);
+            f.put(base.east().above(2), Blocks.STONE);
+            f.put(base.west().above(3), Blocks.STONE);
+            var search = new Approach(f.level, new Breach(f.level, 0, 80), f.book.paths, true);
+            for (int i = 0; i < 4; i++) {
+                f.book.paths.tick();
+                search.seek(Map.of(f.player.getUUID(), base));
+            }
+            h.assertTrue(
+                    search.next(base.east().above(3)) != null
+                            && search.next(base.west().above(4)) == null,
+                    "Unsafe or absent drop");
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void ladder(GameTestHelper h) {
+        try (var f = new House(h, Kind.STONE)) {
+            var run = begin(f, true, "", 900);
+            var mob = spawn(f, run);
+            var low = f.pos.south(10);
+            for (int i = 0; i < 6; i++) {
+                f.put(low.above(i).north(), Blocks.STONE);
+                f.put(low.above(i), Blocks.LADDER);
+                f.level.setBlock(
+                        low.above(i),
+                        Blocks.LADDER
+                                .defaultBlockState()
+                                .setValue(LadderBlock.FACING, Direction.SOUTH),
+                        18);
+            }
+            f.put(low.above(5).north(2), Blocks.STONE);
+            f.player.moveTo(low.above(6).north(2), 0, 0);
+            for (int i = 0; i < 110; i++) f.book.tick();
+            for (var start : List.of(low.south(2), low.east(3), low.west(3))) {
+                mob.moveTo(start, 0, 0);
+                mob.setDeltaMovement(Vec3.ZERO);
+                for (int i = 0; i < 180; i++) {
+                    f.book.tick();
+                    f.level.tickNonPassenger(mob);
+                    if (mob.isWithinMeleeAttackRange(f.player)) break;
+                }
+                h.assertTrue(
+                        mob.isWithinMeleeAttackRange(f.player),
+                        "Ladder from "
+                                + start.subtract(low)
+                                + " stopped at "
+                                + mob.position().subtract(low.getCenter()));
             }
         }
         h.succeed();

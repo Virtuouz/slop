@@ -27,6 +27,7 @@ record EventDefinition(
         int graceSeconds,
         List<Phase> phases,
         int limit,
+        boolean requireClear,
         ResourceLocation signal,
         @Nullable ResourceLocation reward) {
 
@@ -34,6 +35,7 @@ record EventDefinition(
             String name,
             int ticks,
             boolean clear,
+            boolean hasSwarm,
             @Nullable Condition until,
             List<SceneDefinition.Timed> steps,
             List<Supplier<EventActions.Action>> actions) {}
@@ -71,7 +73,17 @@ record EventDefinition(
                 new Fields(
                         json.has("end") ? json.getAsJsonObject("end") : new JsonObject(),
                         "ticks",
-                        "signal");
+                        "signal",
+                        "success");
+        boolean requireClear =
+                end.json().has("success")
+                        ? switch (end.text("success")) {
+                            case "clear" -> true;
+                            case "survive" -> false;
+                            default ->
+                                    throw new IllegalArgumentException("Expected clear or survive");
+                        }
+                        : phases.stream().anyMatch(Phase::hasSwarm);
         var reward = f.optional("reward");
         if (reward != null && !LootBags.exists(reward))
             throw new IllegalArgumentException("Unknown reward " + reward);
@@ -85,6 +97,7 @@ record EventDefinition(
                 f.number("grace_seconds", 0, 3600, 10),
                 List.copyOf(phases),
                 end.number("ticks", 1, 10000000, 10000000),
+                requireClear,
                 end.json().has("signal") ? end.id("signal") : SlopEvents.id("event_ended"),
                 reward);
     }
@@ -124,12 +137,14 @@ record EventDefinition(
                                     3,
                                     0.5,
                                     Optional.empty())));
+        boolean swarm = false;
         var actions = new ArrayList<Supplier<EventActions.Action>>();
         if (json.has("actions"))
             for (var entry : json.getAsJsonArray("actions")) {
                 var options = entry.getAsJsonObject().deepCopy();
                 var type = new Fields(options).id("id");
                 options.remove("id");
+                swarm |= type.equals(SlopEvents.id("swarm"));
                 actions.add(EventActions.read(type, options));
             }
         boolean clear =
@@ -144,6 +159,7 @@ record EventDefinition(
                 f.text("name"),
                 f.number("ticks", 1, 10000000, 0),
                 clear,
+                swarm,
                 until,
                 List.copyOf(steps),
                 List.copyOf(actions));
