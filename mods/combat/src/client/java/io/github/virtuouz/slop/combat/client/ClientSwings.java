@@ -53,6 +53,9 @@ import org.jetbrains.annotations.Nullable;
  * way.
  */
 final class ClientSwings {
+    /** A tap seldom lasts longer, in ticks. */
+    private static final int TAP = 2;
+
     private final StaminaBar stamina;
     private SwingTimer timer = new SwingTimer();
     private long ticks;
@@ -380,7 +383,8 @@ final class ClientSwings {
             return;
         }
         if (Weapon.of(player).isPresent()) {
-            if (heavy && holding > HoldMessage.AFTER) {
+            // Sooner than the others are told, or little would be seen of it before it begins.
+            if (heavy && holding > TAP) {
                 MovePoses.hold(player, keys);
             }
             return;
