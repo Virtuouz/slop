@@ -90,19 +90,22 @@ function pose(m,d){const R=poser(m),{set,reach,drape,at,bone,aim,orient,place,ro
  if(made.some(s=>s<3))for(const[k,[n,l]]of Object.entries(CAPE))drape(seq(n,l),c[k],c.back,k=='b'?1:1.6);
  if(made.includes(3)){const up=d.sail??1,lie=k=>c[{s:'b',s1:'br',s2:'bl',s3:'br'}[k]];
   for(const[k,[n,l]]of Object.entries(SAIL))drape(seq(n,l),up==1?c[k]:c[k].map((v,i)=>between(lie(k)[Math.min(i,3)],unit(v),up)),up==1?c.sailBack:between(c.back,c.sailBack,up),1.5);
+  // whatever is loose lies on the ground, not in it
+  const lift=b=>{const deep=.1-lowestOf(m,RegExp(`^${b}$`));if(deep>0)set(b,'p',add(R.P[b].p,[0,deep,0]))};
   // d.worn says how far each piece still is where it was before it took to the air: on her limb, or on the ground
   for(const[n,o]of Object.entries(d.shell??shell(0))){const b='s3_ash_'+n,k=d.worn?.[n]??0,limb=LIMB[n];set(b,'s',WORN);
-   if(!k||!limb){set(b,'p',o.p);set(b,'r',o.r);continue}
+   if(!k||!limb){set(b,'p',o.p);set(b,'r',o.r);lift(b);continue}
    const own=bone(b).pivot,lies=FALLEN[n]&&!d.dropping,from=d.dropping?[own[0]*2.3,1.2,own[2]*2+(own[0]>0?-3:2)]:lies?FALLEN[n]:at(limb,own);
    const A=d.dropping||lies?mat([84,own[0]*14,10]):flip(rotOf(limb));
-   set(b,'p',sub(between(add(own,o.p),from,k),own));set(b,'r',euler(between_turns(mat(o.r),A,k)))}
+   set(b,'p',sub(between(add(own,o.p),from,k),own));set(b,'r',euler(between_turns(mat(o.r),A,k)));lift(b)}
   // the empty glove goes on holding the shaft
   const G=add(g,mul(u,d.glove??7)),Y=perp([.9,.35,.3],u);set('s3_glove','p',G);orient('s3_glove',[cross(Y,u),Y,u]);set('s3_glove','s',WORN)}
  // what breaks off her flies from where it was at that moment, falls, and lies there
  for(const[n,{t,seen}]of Object.entries(d.shed??{})){const b=bone(n);if(t<0){delete seen.p;continue}
   if(!seen.p){seen.p=at(b.parent,b.pivot);seen.r=flip(rotOf(b.parent))}
   const out=unit([seen.p[0]*1.5-2,0,seen.p[2]-1.5]),land=1.1,y=seen.p[1]+14*t-150*t*t,down=(14+Math.sqrt(196+600*Math.max(0,seen.p[1]-land)))/300,u=Math.min(t,down),k=Math.min(1,t/down);
-  place(n,[seen.p[0]+out[0]*15*u,Math.max(land,y),seen.p[2]+out[2]*15*u],flip(between_turns(seen.r,mat([-86,out[0]*40,24]),k)))}
+  const spot=[seen.p[0]+out[0]*15*u,Math.max(land,y),seen.p[2]+out[2]*15*u],lies=flip(between_turns(seen.r,mat([-86,out[0]*40,24]),k));
+  place(n,spot,lies);const deep=.1-lowestOf(m,RegExp(`^${n}$`));if(deep>0)place(n,add(spot,[0,deep,0]),lies)}
  drape(['scythe_rag_fine'],d.cloth.flag,[0,0,1]);
  const out=m.pose;m.pose=null;return out}
 
@@ -118,7 +121,7 @@ const LIMB={shoulder_left:'arm_left',shoulder_right:'arm_right',forearm_left:'fo
 const cornersOf=new WeakMap();
 /** The lowest corner of some bones in the pose being made. */
 function lowestOf(m,re){const all=cornersOf.get(m)??cornersOf.set(m,new Map()).get(m),key=String(re);
- if(!all.has(key)){const P=m.pose,st=m.stage;m.pose=null;m.stage=3;const o=new Map();for(const q of m.quads())if(re.test(q.b)){if(!o.has(q.b))o.set(q.b,new Map());for(const p of q.p)o.get(q.b).set(p.join(),p)}m.pose=P;m.stage=st;all.set(key,[...o].map(([b,v])=>[m.bones.find(x=>x.name==b),[...v.values()]]))}
+ if(!all.has(key)){const P=m.pose,st=m.stage;m.pose=null;const o=new Map();for(const stage of [0,2,3]){m.stage=stage;for(const q of m.quads())if(re.test(q.b)){if(!o.has(q.b))o.set(q.b,new Map());for(const p of q.p)o.get(q.b).set(p.join(),p)}}m.pose=P;m.stage=st;all.set(key,[...o].map(([b,v])=>[m.bones.find(x=>x.name==b),[...v.values()]]))}
  let low=99;for(const[b,ps]of all.get(key)){const M=m.matrix(b);for(const p of ps)low=Math.min(low,M[4]*p[0]+M[5]*p[1]+M[6]*p[2]+M[7])}return low}
 /** The stages whose bones the moves being made can show: two while she changes. */
 let made=[0];
