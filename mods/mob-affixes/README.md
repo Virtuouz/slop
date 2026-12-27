@@ -265,4 +265,6 @@ It is never in a bag.
 
 ## Hit reactions
 
-Ordinary GeckoLib models can react to Slop Combat hits. Minibosses keep their stagger. Needs Slop Core 0.42.0.
+With Slop Combat a hit bends a mob's model. In our own models it moves the bones that the core's
+`MobRecoil` knows by name: `head`, `top`, `torso`, `chest`, `abdomen`, `hips` and the arms.
+Minibosses keep their stagger.

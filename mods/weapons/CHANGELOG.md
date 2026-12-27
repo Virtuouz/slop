@@ -2,7 +2,9 @@
 
 - The held model gives Slop Combat the edge of the finished weapon and its material family.
   The roll supplies the rarity for trails, even on other weapons. Gravemaker has its own
-  painted sweep. Needs Slop Core 0.42.0.
+  painted sweep. Needs Slop Core 0.47.0.
+- A crafted weapon's roll says that it was crafted (`crafted` in its `base`), so a found one with the
+  same numbers isn't taken for one. Weapons crafted before this count as found.
 
 - The ultra greatsword and its first blade, the Coulter. Find one as loot or put the blade on a
   hammer's handle at the workbench. It drags behind you. With Slop Combat it can block, sweep,

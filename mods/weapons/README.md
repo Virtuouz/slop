@@ -404,9 +404,9 @@ them. A weapon wears the first of these that exists:
 
 The finished weapon gives the edge and the material gives the color and grain. Rarity sets the
 width, light and duration through [trail styles](../combat/README.md#trails-and-hits). This works
-on other rolled weapons too. No rarity gives Common. A stored base of all ones means crafted, so
-its trail reaches at most Rare, even after an anvil roll. A weapon with a stored score has no
-crafting record. Named weapons have their own IDs.
+on other rolled weapons too. No rarity gives Common. The trail of a crafted weapon reaches at most
+Rare, even after an anvil roll: `crafted` in its stored `base` says that it is one. Weapons crafted
+before that was stored count as found.
 
 In `assets/slop_weapons/slop_combat/trail`, `rarity/rare.json` chooses `slop_combat:rare`.
 The override in `named/gravemaker.json` chooses `slop_weapons:shallow_grave`. Its picture,

@@ -1,12 +1,13 @@
 # Unreleased
 
-- The five trail profiles have distinct strokes. Struck mobs bend with the blow and keep their footing.
-
-- Packs choose a trail style by rarity and can override it for a named weapon. A weapon
-  without a rarity leaves the common trail. Crafting caps the trail at Rare.
-- A confirmed hit can give off sparks, pause the striker's pose, nudge
-  their view and show the enemy recoil. Each player can adjust each effect or turn it off.
-  Needs Slop Core 0.42.0.
+- A swinging weapon leaves a trail along its edge, with more strokes the rarer it is. Named weapons
+  can have a painted one. Resource packs choose the styles. A weapon without a rarity leaves the
+  common trail, a crafted one at most the rare one.
+- A hit that does damage throws sparks, holds the striker's pose for a moment, nudges their view and
+  bends the enemy. Each player can turn each of these down or off in
+  `config/slop_combat_client.json`. Old files keep working. Needs Slop Core 0.47.0.
+- Enemies that only flinch, stagger or duck keep their feet on the ground. They are pushed as far as
+  before. Strong level and rising hits still lift, and so do Knockback and sprinting.
 
 - A drawn pose can drag a blade over the ground. Its back follows the steps behind the player.
   Needs Slop Core 0.39.0.

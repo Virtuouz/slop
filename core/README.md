@@ -506,9 +506,9 @@ For items that are vanilla's or another mod's, there is more:
   family and its drawing's form (1 through 5).
   `BladeModel.Edge.of` reads a square picture with its tip at the upper right. Give it the grip in
   pixels from the top left and a test for a filled pixel, in row order.
-- `GearMod.identity` supplies rarity and named IDs and whether the piece is crafted, even for gear
-  rolled on another mod's item. `Gear.identity(stack)` returns `GearMod.Identity.PLAIN` without a
-  provider. Slop Combat uses these IDs to choose trails independently of the drawing.
+- `GearMod.identity` tells the IDs of a piece's rarity and name and whether it was crafted, also for
+  gear rolled on another mod's item. `Gear.identity(stack)` asks all gear mods and returns
+  `GearMod.Identity.PLAIN` if none knows the piece. Slop Combat chooses trails by it.
 - `MobRecoil.of(mob, partialTick)` on the client gives the current response to a hit, or null.
   Add `turn(boneName)` when present for this draw only. The angles are in radians for GeckoLib.
 - A boss renderer can call `BossTrails.draw` on the client with a style ID, move age and contact

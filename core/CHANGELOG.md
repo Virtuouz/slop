@@ -1,11 +1,9 @@
 # Unreleased
 
-- Client renderers can read a struck mob’s reaction with `MobRecoil.of`.
-
-- In 0.42.0 a held model can also give the striking edge of its picture to Slop Combat through
-  `BladeModel.edge()`. Models that only give the outline still work.
-  `GearMod.identity` supplies rarity and named IDs. Client renderers can ask `BossTrails` for a
-  sweep of any style.
+- In 0.47.0 a held model can also give the striking edge of its picture to Slop Combat through
+  `BladeModel.edge()`. Models that only give the outline still work. `GearMod.identity` tells a
+  piece's rarity, its name if it has one and whether it was crafted. Client renderers can ask
+  `BossTrails` for a sweep of any style, and read how a struck mob gives way with `MobRecoil.of`.
 - In 0.46.0, mods can offer phase actions and safe creatures through `EventActions`, check
   for a loaded gate with `Gates.exists` and play temporary scenes with `Scenes.present`.
 
