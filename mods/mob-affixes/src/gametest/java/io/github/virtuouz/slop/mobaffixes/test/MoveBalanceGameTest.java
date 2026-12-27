@@ -34,6 +34,7 @@ import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -98,6 +99,65 @@ public final class MoveBalanceGameTest implements FabricGameTest {
                     "smoke_step",
                     "iron_halo",
                     "magma_breath");
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 120, batch = "balance_headbutts")
+    public void headbuttsKeepTheirRateAgainstProtectionFour(GameTestHelper helper) {
+        loadChunks(helper);
+        for (int i = 0; i < 6; i++) {
+            boolean star = i >= 3;
+            Tier tier = star ? Tier.NETHER_STAR : Tier.NETHERITE;
+            boolean iron = i % 3 != 0;
+            int protection = i % 3 == 1 ? 0 : 4;
+            int height = LOWEST + i * APART;
+            floor(helper, height, Blocks.BEDROCK);
+            Keyword title = Keywords.WALKING_CATACLYSM;
+            Creeper boss = TestMobs.spawnFullSize(helper, EntityType.CREEPER, tier, title);
+            Vec3 at = Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(4, height + 1, 1)));
+            boss.moveTo(at.x, at.y, at.z, 0, 0);
+            TestMobs.onlyMoves(boss, title);
+            ServerPlayer player =
+                    tank(
+                            helper,
+                            at.add(0, 0, distance("headbutt", boss)),
+                            iron ? IRON_ARMOR : NETHERITE_ARMOR,
+                            protection);
+            // Measure the whole blow even when iron would not save a player.
+            player.getAttribute(Attributes.MAX_HEALTH).setBaseValue(100);
+            player.setHealth(100);
+            helper.runAtTickTime(
+                    PLAYER_READY,
+                    () -> {
+                        double edge =
+                                boss.getBbWidth() / 2
+                                        + boss.getScale() / Behaviors.designSize(title);
+                        TestMobs.near(
+                                helper,
+                                star ? 95.096 : 58.609,
+                                edge * 16,
+                                "headbutt reach in model units");
+                        boss.setNoAi(false);
+                        boss.setTarget(player);
+                        helper.assertTrue(Behaviors.startMove(boss, "headbutt"), "starts headbutt");
+                        TestMobs.onlyMoves(boss, title);
+                    });
+            helper.runAtTickTime(
+                    PLAYER_READY + 28,
+                    () -> {
+                        double lost = 100 - player.getHealth();
+                        String kit = tier + (iron ? " iron " : " netherite ") + protection;
+                        LOGGER.info("BALANCE headbutt {}: {}", kit, lost);
+                        double expected =
+                                iron
+                                        ? (star ? 59.961 : 33.958) * (protection == 4 ? .36 : 1)
+                                        : (star ? 10.8 * 66 : 4.752 * 58) / 39;
+                        TestMobs.near(helper, expected, lost, kit);
+                        helper.getLevel().getServer().getPlayerList().remove(player);
+                        boss.discard();
+                        floor(helper, height, Blocks.AIR);
+                    });
+        }
+        helper.runAtTickTime(PLAYER_READY + 29, helper::succeed);
+    }
 
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 500, batch = "balance_walking_cataclysm")
     public void walkingCataclysmLeavesNetheriteStanding(GameTestHelper helper) {
