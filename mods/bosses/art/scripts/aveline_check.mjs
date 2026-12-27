@@ -72,26 +72,48 @@ function clearance(limbs,where){
      if(trunk.some(box=>inside(box,p)))throw Error(where+' inside body '+b)}}}
 }
 
-// Check the straight blend into the first pose of each gait.
+// Stopping mid-stride can straighten the leg through the floor even when
+// both poses are clear. Sample the four ticks of the actual angle blend.
 function blend(from,to,limbs){
- const start=m.sample(from,0),end=m.sample(to,0);
- for(let i=1;i<24;i++){
-  m.pose={};
-  for(const [b,channels] of Object.entries(end)){
-   m.pose[b]={};
-   for(const [c,v] of Object.entries(channels)){
-    const a=start[b][c];
-    m.pose[b][c]=v.map((x,j)=>a[j]+(x-a[j])*i/24)}}
-  clearance(limbs,from+' -> '+to+' '+i+'/24')}}
+ const end=m.sample(to,0);
+ for(let phase=0;phase<16;phase++){
+  const start=m.sample(from,m.anims[from].length*phase/16),last={};
+  for(let i=0;i<=24;i++){
+   const where=from+' -> '+to+' phase '+phase+'/16 frame '+i+'/24';
+   m.pose={};
+   for(const [b,channels] of Object.entries(end)){
+    m.pose[b]={};
+    for(const [c,v] of Object.entries(channels)){
+     const a=start[b][c];
+     m.pose[b][c]=v.map((x,j)=>a[j]+(x-a[j])*i/24)}}
+   // BossModel.supportPoints uses pixels at four times the artist's scale.
+   const low=Math.min(spot('tip_right')[1],spot('tip_left')[1]);
+   const lift=Math.max(0,.4-low);
+   limit('support',lift,1.8,where);
+   if(!phase&&lift)clearance(limbs,where);
+   m.pose.hips.p[1]+=lift;m.pose.scythe.p[1]+=lift;
+   clearance(limbs,where);
+   for(const b of joints){
+    const p=spot(b);
+    if(last[b])limit('blend step',distance(p,last[b]),4,where+' '+b);
+    last[b]=p}}}}
+
+const joints=['hips','chest','head','hand_left','hand_right','tip_left','tip_right'];
+function spot(name){
+ const b=bones.get(name);
+ return point(m.matrix(b),b.pivot)}
+
+for(let stage=0;stage<4;stage++){
+ const limbs=[...corners].filter(([b])=>shown(b,stage));
+ const gaits=['idle','walk','run'].map(name=>name+'_'+stage);
+ for(const from of gaits)for(const to of gaits)if(from!==to)blend(from,to,limbs);
+ blend('weak_'+stage,'weak_end_'+stage,limbs)}
 
 for(const [name,clip] of Object.entries(m.anims)){
  if(clip.loop==='loop')join(name,name);
  const [stage,from]=stages(name),plants={},last={};
  const limbs=[...corners].filter(([b])=>shown(b,stage,from));
- if(clip.speed){
-  assert.deepEqual(clip.steps,[clip.length/4,3*clip.length/4]);
-  blend('idle_'+stage,name,limbs);
-  if(name.startsWith('run'))blend('walk_'+stage,name,limbs)}
+ if(clip.speed)assert.deepEqual(clip.steps,[clip.length/4,3*clip.length/4]);
  const frames=2*Math.ceil(clip.length*60);
  for(let i=0;i<=frames;i++){
   const t=clip.length*i/frames,where=name+' '+t.toFixed(4);
@@ -99,11 +121,14 @@ for(const [name,clip] of Object.entries(m.anims)){
   if(name.startsWith('hurt_'))m.pose={...m.sample('idle_'+stage,t),...m.pose};
   clearance(limbs,where);
   const shaft=bones.get('scythe'),M=m.matrix(shaft),g=point(M,shaft.pivot);
-  const hand=bones.get('grip_right'),grip=point(m.matrix(hand),hand.pivot);
+  const grip=spot('grip_right');
   const u=[M[1],M[5],M[9]],along=u.reduce((v,x,j)=>v+x*(grip[j]-g[j]),0);
   limit('grip',distance(grip,g.map((x,j)=>x+along*u[j])),.55,where);
-  for(const b of ['hips','chest','head','hand_left','hand_right','tip_left','tip_right']){
-   const bone=bones.get(b),p=point(m.matrix(bone),bone.pivot);
+  if(name==='run_0'){
+   const left=spot('grip_left'),a=u.reduce((v,x,j)=>v+x*(left[j]-g[j]),0);
+   limit('left grip',distance(left,g.map((x,j)=>x+a*u[j])),.55,where)}
+  for(const b of joints){
+   const p=spot(b);
    if(last[b])limit('step',distance(p,last[b]),4,where+' '+b);
    last[b]=p;
    if(!b.startsWith('tip_'))continue;

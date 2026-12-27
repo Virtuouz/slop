@@ -45,7 +45,10 @@ Her head and body hitboxes lower and rise over a second each, following the knee
 Her dash and turning cut are animation studies. She has no attacks in her fight yet.
 
 From the repository root, `node mods/bosses/art/scripts/aveline_check.mjs` checks foot plants,
-the grip, ground clearance and joins. To regenerate the clips and preview sheets, run
+both grips on the charge, ground clearance and joins. It starts each change of gait at
+16 points in the previous cycle. During the four ticks of a blend, the client raises her
+hips and scythe together if straightening a knee would drive a point through the floor.
+To regenerate the clips and preview sheets, run
 `OUT=build/aveline/ node mods/bosses/art/scripts/aveline_sheet.mjs`.
 
 ## Celophane's arrival

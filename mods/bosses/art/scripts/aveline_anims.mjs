@@ -180,7 +180,7 @@ const RUN=[
  [.64,9.5,(p,r)=>{const a=p*TAU,c=C_(a*2);return{wing:[0,0,0],hips:[0,-4-c*.8,0],hipsR:[-8,S(a)*5,0],waist:[-9,-S(a)*3,0],chest:[-9,-S(a)*4,0],head:[23,S(a)*2,0],
   feet:{right:foot(p,0,1.6,r,7,[.1,.2,-1]),left:foot(p,.5,-1.6,r,7,[-.1,.2,-1])},
   scythe:{at:[5,23-c*.5,-8],up:[-.6,.72,-.34],blade:[-.55,-.6,-.6]},
-  hands:{right:{grip:0,pole:[1,-.4,.6]},left:{grip:12,pole:[-1,-.8,.3]}},...stream(p,-.15)}}],
+  hands:{right:{grip:0,pole:[1,-.4,.6]},left:{grip:14.8,pole:[-1,-.8,.3]}},...stream(p,-.15)}}],
  // as approved: low and long, the scythe trailing
  [.56,10,(p,r)=>{const a=p*TAU,c=C_(a*2);return{wing:[0,0,0],hips:[0,-4.6-c*.9,0],hipsR:[-8,S(a)*9,0],waist:[-16,-S(a)*7,0],chest:[-14,-S(a)*9,0],head:[30,S(a)*4,-4],
   feet:{right:foot(p,0,1.6,r,7,[.16,.2,-1]),left:foot(p,.5,-1.6,r,7,[-.16,.2,-1])},
@@ -191,11 +191,11 @@ const RUN=[
   feet:{right:foot(p,0,2.4,r,7,[.25,.2,-1]),left:foot(p,.5,-2.4,r,3.5,[-.25,.2,-1])},
   scythe:{at:[7.5,18-c*.4,-.5],up:[.24,-.24,.94],blade:[.95,-.05,-.25]},
   hands:{right:{grip:0,pole:[1,.2,.7]},left:{at:[-8,19+c*2,-8-sw*6],pole:[-1,.3,.5],open:.2}},...stream(p,-.25)}}],
- // on three limbs: the back nearly level, the claw striking the ground ahead of her
+ // The claw reaches ahead. The grown knee turns out to clear the thorns when she stops.
  [.5,9,(p,r)=>{const a=p*TAU,c=C_(a*2),q=(p+.25)%1,st=q<.5,u=st?q*2:(q-.5)*2;return{wing:[42+c*9,S(a)*5,c*5],hips:[0,-8.2-c*1.3,1],hipsR:[-18,S(a)*8,3],waist:[-20,-S(a)*5,3],chest:[-15,-S(a)*6,3],head:[42+c*6,S(a)*5,-8],
-  feet:{right:foot(p,0,4,r,7.5,[.6,.2,-1],1),left:foot(p,.5,-4,r,7.5,[-.6,.2,-1],1)},
+  feet:{right:foot(p,0,4,r,7.5,[.6,.2,-1],1),left:foot(p,.5,-4,r,7.5,[-1.75,.2,-1],1)},
   scythe:short([12,16+c,-2+S(a)*3],[.41,-.04,-.91],[.8,-.22,.54],17),
-  hands:{right:{grip:17,pole:[1,.6,.6]},left:{at:[-10.8,15.3+(st?0:S(u*Math.PI)*9),st?-18+14*u:-4-14*ease(u)],pole:[-1,0,.15],open:.15}},...stream(p,.1)}}],
+  hands:{right:{grip:17,pole:[1,.6,.6]},left:{at:[-10.8,16.5+(st?0:S(u*Math.PI)*9),st?-18+14*u:-4-14*ease(u)],pole:[-1,0,.15],open:.15}},...stream(p,.1)}}],
 ];
 
 // ---------------------------------------------------------------- the dash and the turn
