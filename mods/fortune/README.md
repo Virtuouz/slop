@@ -56,7 +56,9 @@ about as good and 13 clearly better, 4 of these by more than 25.
   a name, a lore or numbers of its own stays as it is. So do items that aren't on a [ladder](#data-packs),
   such as axes, bows and other mods' items.
 - With Slop Weapons or Slop Armor, a find that no material is good enough for gets a roll.
-- A chest never gives more than it can today: a score of 165. Where a loot table asks for a `score` itself, the
+- These odds hold from about iron to netherite. Below, some kinds of armor have no material in between, and above, the
+  limit of chests cuts the best ones off.
+- A chest never gives more than a good one can without this mod: a score of 165. Where a loot table asks for a `score` itself, the
   finds stay within it. That is how a file gives a vault more: `"score": [130, 190], "source": "strong_mob"`.
 - Everything else is as before: fishing, trades, mobs' drops and trial spawners. What bosses drop and their bags keep
   their own ranges.

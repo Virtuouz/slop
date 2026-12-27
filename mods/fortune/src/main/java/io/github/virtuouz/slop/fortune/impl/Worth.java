@@ -44,7 +44,8 @@ public final class Worth {
         OptionalDouble bare =
                 worn == null
                         ? weapon(stack, registries)
-                        : worn.getEquipmentSlot().isArmor()
+                        // Not a horse's.
+                        : worn.getEquipmentSlot().getType() == EquipmentSlot.Type.HUMANOID_ARMOR
                                 ? armor(stack, worn.getEquipmentSlot(), registries)
                                 : OptionalDouble.empty();
         return bare.isEmpty() ? bare : OptionalDouble.of(bare.getAsDouble() + enchantments(stack));

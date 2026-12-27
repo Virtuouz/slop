@@ -1,26 +1,33 @@
 package io.github.virtuouz.slop.fortune.impl;
 
+import com.mojang.authlib.GameProfile;
 import io.github.virtuouz.slop.core.api.fortune.Fortune;
 import io.github.virtuouz.slop.core.api.gear.Gear;
 import io.github.virtuouz.slop.fortune.SlopFortune;
 import io.github.virtuouz.slop.mobaffixes.mob.AffixedMobs;
 import io.github.virtuouz.slop.mobaffixes.mob.Tier;
+import io.netty.channel.embedded.EmbeddedChannel;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.UUID;
 import java.util.function.Function;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.Connection;
+import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -85,8 +92,14 @@ public final class FortuneTogetherGameTest implements FabricGameTest {
             say(
                     "finds at %.0f: %.1f worse, %.1f same, %.1f better, %.1f far; best %.0f,"
                             + " rolled %.0f%%",
-                    score, odds.worse(), odds.same(), odds.better(), odds.far(), most,
+                    score,
+                    odds.worse(),
+                    odds.same(),
+                    odds.better(),
+                    odds.far(),
+                    most,
                     100.0 * rolled / n);
+            helper.assertTrue(most <= 165 + 1e-6, "An ordinary chest gave " + most);
             if (score >= 100 && score <= 133) {
                 near(helper, "Worse at " + score, odds.worse(), 48, 4);
                 near(helper, "Same at " + score, odds.same(), 39, 4);
@@ -118,8 +131,7 @@ public final class FortuneTogetherGameTest implements FabricGameTest {
             for (int i = 0; i < tiers.length; i++) {
                 double wanted = row[i + 1] / 100;
                 int count = counts.getOrDefault(tiers[i], 0);
-                said.append(
-                        String.format(Locale.ROOT, " %s %.3f", tiers[i], 100.0 * count / n));
+                said.append(String.format(Locale.ROOT, " %s %.3f", tiers[i], 100.0 * count / n));
                 near(
                         helper,
                         tiers[i] + " at " + row[0],
@@ -133,7 +145,19 @@ public final class FortuneTogetherGameTest implements FabricGameTest {
     }
 
     private static ServerPlayer dressed(GameTestHelper helper) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        MinecraftServer server = helper.getLevel().getServer();
+        CommonListenerCookie cookie =
+                CommonListenerCookie.createInitial(
+                        new GameProfile(UUID.randomUUID(), "fortune"), false);
+        ServerPlayer player =
+                new ServerPlayer(
+                        server,
+                        helper.getLevel(),
+                        cookie.gameProfile(),
+                        cookie.clientInformation());
+        Connection connection = new Connection(PacketFlow.SERVERBOUND);
+        new EmbeddedChannel(connection);
+        server.getPlayerList().placeNewPlayer(connection, player, cookie);
         player.setGameMode(GameType.SURVIVAL);
         player.setPos(helper.absoluteVec(new Vec3(1, 2, 1)));
         player.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.NETHERITE_SWORD));
@@ -164,7 +188,9 @@ public final class FortuneTogetherGameTest implements FabricGameTest {
         return 100.0 * strong / n;
     }
 
-    /** Through the real way a mob takes. Whatever is still locked counts as the highest open one. */
+    /**
+     * Through the real way a mob takes. Whatever is still locked counts as the highest open one.
+     */
     @GameTest(template = EMPTY_STRUCTURE, batch = "fortune_spawns")
     public void naturalMobsFollowThePlayerAndSpawnersDoNot(GameTestHelper helper) {
         ServerPlayer player = dressed(helper);
@@ -197,9 +223,15 @@ public final class FortuneTogetherGameTest implements FabricGameTest {
      *
      * @param room how much better the finds are there
      * @param enchanted what each piece worn has on top
+     * @param counted whether finds go by that too, as they do
      */
     private static double[] climb(
-            GameTestHelper helper, double start, double room, double enchanted, int[] stops) {
+            GameTestHelper helper,
+            double start,
+            double room,
+            double enchanted,
+            boolean counted,
+            int[] stops) {
         RandomSource random = RandomSource.create(490);
         int players = 60;
         double[] scores = new double[stops.length];
@@ -208,14 +240,14 @@ public final class FortuneTogetherGameTest implements FabricGameTest {
             Arrays.fill(worn, start + enchanted);
             int stop = 0;
             for (int found = 0; stop < stops.length; found++) {
-                double score =
-                        0.4 * worn[0] + 0.6 * (worn[1] + worn[2] + worn[3] + worn[4]) / 4;
+                double score = 0.4 * worn[0] + 0.6 * (worn[1] + worn[2] + worn[3] + worn[4]) / 4;
                 if (found == stops[stop]) {
                     scores[stop++] += score / players;
                 }
                 int slot = random.nextInt(GEAR.length);
                 ItemStack stack =
-                        finds(helper, score + room).find(new ItemStack(GEAR[slot]), random);
+                        finds(helper, score + room - (counted ? 0 : enchanted))
+                                .find(new ItemStack(GEAR[slot]), random);
                 double worth =
                         Worth.of(stack, helper.getLevel().registryAccess()).orElseThrow()
                                 + enchanted;
@@ -229,19 +261,26 @@ public final class FortuneTogetherGameTest implements FabricGameTest {
     public void alwaysWearingTheBestEndsAtTheLimitOfChests(GameTestHelper helper) {
         int[] stops = {0, 5, 10, 20, 40, 80, 160, 320};
         double[][] cases = {
-            {100, 0, 0}, {133, 0, 0}, {100, 0, ENCHANTED}, {133, 0, ENCHANTED}, {100, 20, 0}
+            {100, 0, 0, 1},
+            {133, 0, 0, 1},
+            {100, 20, 0, 1},
+            {100, 0, ENCHANTED, 1},
+            {133, 0, ENCHANTED, 1},
+            // To compare: finds that leave the enchantments out.
+            {100, 0, ENCHANTED, 0},
+            {133, 0, ENCHANTED, 0}
         };
         for (double[] each : cases) {
-            double[] scores = climb(helper, each[0], each[1], each[2], stops);
+            double[] scores = climb(helper, each[0], each[1], each[2], each[3] == 1, stops);
             StringBuilder said = new StringBuilder();
             for (int i = 0; i < stops.length; i++) {
                 said.append(String.format(Locale.ROOT, " %d: %.0f", stops[i], scores[i]));
                 helper.assertTrue(
-                        scores[i] <= 170 + each[2], "Chests alone bring " + scores[i]);
+                        scores[i] <= 165 + each[2] + 1e-6, "Chests alone bring " + scores[i]);
             }
             say(
-                    "climb from %.0f, room %+.0f, enchantments %.0f, finds of gear:%s",
-                    each[0], each[1], each[2], said);
+                    "climb from %.0f, room %+.0f, enchantments %.0f (%s), finds of gear:%s",
+                    each[0], each[1], each[2], each[3] == 1 ? "counted" : "left out", said);
         }
         helper.succeed();
     }
@@ -282,7 +321,9 @@ public final class FortuneTogetherGameTest implements FabricGameTest {
             say(
                     "cost of one player each second: %.1f us",
                     micros(5_000, () -> Players.update(players.get(0), 0)));
-            say("whole spawn: with %.1f us", micros(1, () -> strong(helper, MobSpawnType.NATURAL, 3_000)) / 3_000);
+            say(
+                    "whole spawn: with %.1f us",
+                    micros(1, () -> strong(helper, MobSpawnType.NATURAL, 3_000)) / 3_000);
             for (String id :
                     List.of(
                             "minecraft:chests/simple_dungeon",
@@ -306,7 +347,9 @@ public final class FortuneTogetherGameTest implements FabricGameTest {
                         id, with, without, found.size() / 2_000.0);
             }
             Fortune.provide(null);
-            say("whole spawn: without %.1f us", micros(1, () -> strong(helper, MobSpawnType.NATURAL, 3_000)) / 3_000);
+            say(
+                    "whole spawn: without %.1f us",
+                    micros(1, () -> strong(helper, MobSpawnType.NATURAL, 3_000)) / 3_000);
         } finally {
             Fortune.provide(new Odds());
             players.forEach(level.getServer().getPlayerList()::remove);
@@ -317,13 +360,8 @@ public final class FortuneTogetherGameTest implements FabricGameTest {
     private static void openOnce(ServerLevel level, Vec3 at, LootTable table, ServerPlayer by) {
         table.getRandomItems(
                 new LootParams.Builder(level)
-                        .withParameter(
-                                LootContextParams.ORIGIN,
-                                at)
-                        .withParameter(
-                                LootContextParams.THIS_ENTITY,
-                                by)
-                        .create(
-                                LootContextParamSets.CHEST));
+                        .withParameter(LootContextParams.ORIGIN, at)
+                        .withParameter(LootContextParams.THIS_ENTITY, by)
+                        .create(LootContextParamSets.CHEST));
     }
 }

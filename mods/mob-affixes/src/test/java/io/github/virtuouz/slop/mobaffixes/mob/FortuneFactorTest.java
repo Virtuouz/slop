@@ -48,15 +48,14 @@ class FortuneFactorTest {
                         .parse(
                                 JsonOps.INSTANCE,
                                 JsonParser.parseString(
-                                        "{\"tiers\": {\"leather\": {\"chance\": 0},"
-                                                + " \"gold\": {\"chance\": 16}}}"))
+                                        "{\"tiers\": {\"leather\": {\"chance_percent\": 0},"
+                                                + " \"gold\": {\"chance_percent\": 16}}}"))
                         .getOrThrow();
         AffixRoller roller = new AffixRoller(config, RandomSource.create(490));
         Map<Tier, Integer> counts = new EnumMap<>(Tier.class);
         int n = 200_000;
         for (int i = 0; i < n; i++) {
-            Tier tier =
-                    roller.rollTier(Tier.NETHER_STAR, 1, each -> each == Tier.IRON ? 10 : 1.5);
+            Tier tier = roller.rollTier(Tier.NETHER_STAR, 1, each -> each == Tier.IRON ? 10 : 1.5);
             assertNotEquals(Tier.LEATHER, tier);
             counts.merge(tier, 1, Integer::sum);
         }

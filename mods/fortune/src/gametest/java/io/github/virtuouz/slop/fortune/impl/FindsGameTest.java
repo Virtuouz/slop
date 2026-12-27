@@ -2,6 +2,10 @@ package io.github.virtuouz.slop.fortune.impl;
 
 import io.github.virtuouz.slop.core.api.gear.score.ScoreRange;
 import io.github.virtuouz.slop.fortune.SlopFortune;
+import java.util.stream.IntStream;
+import java.util.Arrays;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.entity.MobSpawnType;
 import java.util.List;
 import java.util.Optional;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
@@ -75,7 +79,8 @@ public final class FindsGameTest implements FabricGameTest {
         sword.set(DataComponents.CUSTOM_NAME, Component.literal("Somebody's own"));
         ItemStack named = finds(helper, 200).find(sword.copy(), RandomSource.create(1));
         helper.assertTrue(ItemStack.matches(named, sword), "A named sword became " + named);
-        for (var item : List.of(Items.BREAD, Items.IRON_PICKAXE, Items.ELYTRA)) {
+        for (var item :
+                List.of(Items.BREAD, Items.IRON_PICKAXE, Items.ELYTRA, Items.IRON_HORSE_ARMOR)) {
             ItemStack other = finds(helper, 200).find(new ItemStack(item), RandomSource.create(1));
             helper.assertTrue(ItemStack.matches(other, new ItemStack(item)), "Now " + other);
         }
@@ -115,7 +120,7 @@ public final class FindsGameTest implements FabricGameTest {
             for (int i = 0; i < 60; i++) {
                 worth[2] += average(helper, chest(helper, player)) / 60;
             }
-            player.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
+            player.setGameMode(GameType.CREATIVE);
             helper.assertTrue(plain(chest(helper, player)), "Creative players change nothing");
         }
         for (double each : worth) {
@@ -132,7 +137,7 @@ public final class FindsGameTest implements FabricGameTest {
         chest.setLootTable(GEAR, helper.getLevel().random.nextLong() | 1);
         chest.unpackLootTable(opener);
         List<ItemStack> found =
-                java.util.stream.IntStream.range(0, chest.getContainerSize())
+                IntStream.range(0, chest.getContainerSize())
                         .mapToObj(chest::getItem)
                         .filter(stack -> !stack.isEmpty())
                         .map(ItemStack::copy)
@@ -143,7 +148,7 @@ public final class FindsGameTest implements FabricGameTest {
     }
 
     private static boolean plain(List<ItemStack> found) {
-        return java.util.Arrays.stream(Party.IRON)
+        return Arrays.stream(Party.IRON)
                 .allMatch(item -> found.stream().anyMatch(stack -> stack.is(item)));
     }
 
@@ -181,7 +186,7 @@ public final class FindsGameTest implements FabricGameTest {
                             .tiers(
                                     helper.getLevel(),
                                     player.blockPosition(),
-                                    net.minecraft.world.entity.MobSpawnType.NATURAL)
+                                    MobSpawnType.NATURAL)
                             .isEmpty(),
                     "Mobs still follow the player");
         } finally {

@@ -5,10 +5,10 @@ import io.github.virtuouz.slop.core.api.fortune.SharedPlace;
 import java.util.List;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.SectionPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -21,6 +21,7 @@ import net.minecraft.world.item.enchantment.ItemEnchantments;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraft.world.level.levelgen.structure.pieces.PiecesContainer;
 import net.minecraft.world.level.levelgen.structure.structures.DesertPyramidPiece;
@@ -185,12 +186,19 @@ public final class PlayersGameTest implements FabricGameTest {
             // Outside of the walls, but only few blocks from the first.
             ServerPlayer outside = party.join(-10);
             BlockPos at = strong.blockPosition().offset(-5, 0, -5);
-            castle(level, at, at.east(110), List.of(strong, far, outside));
+            BlockPos yard = at.offset(60, 1, 5);
+            castle(
+                    level,
+                    at,
+                    at.east(110),
+                    List.of(
+                            strong.blockPosition(),
+                            far.blockPosition(),
+                            outside.blockPosition(),
+                            yard));
             List.of(strong, far, outside).forEach(player -> Players.update(player, 0));
             helper.assertTrue(
-                    SharedPlace.at(level, at.offset(60, 1, 10)).isEmpty()
-                            || Players.place(strong).isPresent(),
-                    "The yard between the pieces");
+                    SharedPlace.at(level, yard).isPresent(), "The yard between the towers");
             helper.assertTrue(Players.place(strong).isPresent(), "In the castle");
             helper.assertTrue(Players.place(outside).isEmpty(), "Before the walls");
             Party.near(helper, "Both ends", average(strong), (133 + 40) / 2.0, 0.5);
@@ -209,29 +217,27 @@ public final class PlayersGameTest implements FabricGameTest {
 
     /** Two towers with nothing but a yard between them. */
     private static void castle(
-            ServerLevel level, BlockPos one, BlockPos two, List<ServerPlayer> visitors) {
+            ServerLevel level, BlockPos one, BlockPos two, List<BlockPos> spots) {
         Structure structure =
                 level.registryAccess()
                         .registryOrThrow(Registries.STRUCTURE)
                         .getOrThrow(
-                                net.minecraft.resources.ResourceKey.create(
+                                ResourceKey.create(
                                         Registries.STRUCTURE,
                                         ResourceLocation.parse("slop_fortune_test:castle")));
         ChunkPos chunk = new ChunkPos(one);
         var pieces =
                 List.of(one, two).stream()
                         .map(pos ->
-                                (net.minecraft.world.level.levelgen.structure.StructurePiece)
+                                (StructurePiece)
                                         new DesertPyramidPiece(
                                                 level.random, pos.getX(), pos.getZ()))
                         .toList();
         pieces.forEach(piece -> piece.move(0, one.getY() - 64 - 2, 0));
         StructureStart start = new StructureStart(structure, chunk, 0, new PiecesContainer(pieces));
         level.getChunk(chunk.x, chunk.z).setStartForStructure(structure, start);
-        for (ServerPlayer player : visitors) {
-            SectionPos section = SectionPos.of(player);
-            level.getChunk(section.x(), section.z())
-                    .addReferenceForStructure(structure, chunk.toLong());
+        for (BlockPos spot : spots) {
+            level.getChunk(spot).addReferenceForStructure(structure, chunk.toLong());
         }
     }
 }

@@ -53,9 +53,14 @@ record ChestFinds(double score, FortuneFiles.Loaded files, HolderLookup.Provider
         }
         double wanted = score + files.finds().draw(random);
         ItemStack plain = material(stack, wanted);
-        ItemStack best = plain.copy();
-        Gear.draw(best, GearSource.CHEST, registries, random);
+        ItemStack drawn = plain.copy();
+        Gear.draw(drawn, GearSource.CHEST, registries, random);
+        // Otherwise rolled finds stay as rare as they are without us.
+        if (!Gear.isRolled(drawn) && wanted <= top(plain)) {
+            return drawn;
+        }
         double most = GearScore.usual(GearSource.CHEST).max();
+        ItemStack best = bare(drawn) <= most ? drawn : plain;
         for (int i = 0; i < ROLLS && off(best, wanted) > CLOSE; i++) {
             ItemStack rolled = plain.copy();
             Gear.roll(rolled, GearSource.CHEST, registries, random);
@@ -67,6 +72,16 @@ record ChestFinds(double score, FortuneFiles.Loaded files, HolderLookup.Provider
             }
         }
         return best;
+    }
+
+    /** What the item is worth in its best material. */
+    private double top(ItemStack stack) {
+        List<Item> ladder = files.ladders().getOrDefault(stack.getItem(), List.of());
+        double top = Worth.of(stack, registries).orElse(0);
+        for (Item item : ladder) {
+            top = Math.max(top, Worth.of(inMaterial(stack, item), registries).orElse(0));
+        }
+        return top;
     }
 
     /** The enchantments' part of it isn't what the limit of chests is about. */
