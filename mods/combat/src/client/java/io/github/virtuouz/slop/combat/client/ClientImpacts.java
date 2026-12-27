@@ -23,8 +23,7 @@ import org.jetbrains.annotations.Nullable;
 
 /** A short reaction on top of the mob's own motion. All of it is only seen. */
 public final class ClientImpacts {
-    // How far the legs of a mob that keeps its feet on the ground may swing, 1 being a run, and for
-    // how many ticks.
+    // How far the legs of a struck mob may swing, 1 being a run, and for how many ticks.
     private static final float STRIDE = 0.4F;
     private static final int STEADY = 8;
 
@@ -87,12 +86,13 @@ public final class ClientImpacts {
         }
     }
 
-    /** The game has the legs of whatever is hurt fly apart, which only suits one in the air. */
+    /** The game has the legs of whatever is hurt fly apart, up to a split. */
     private static void steady(LivingEntity mob, Contact contact) {
-        if (contact.hit.reaction().stands()
-                && ticks - contact.start < STEADY
-                && mob.walkAnimation.speed() > STRIDE) {
-            mob.walkAnimation.setSpeed(STRIDE);
+        var legs = mob.walkAnimation;
+        if (ticks - contact.start < STEADY && legs.speed() > STRIDE) {
+            legs.setSpeed(STRIDE);
+            // Also for the picture between this tick and the last.
+            legs.update(STRIDE, 1);
         }
     }
 
