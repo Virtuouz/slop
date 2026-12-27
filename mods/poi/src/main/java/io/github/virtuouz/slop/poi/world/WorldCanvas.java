@@ -16,6 +16,7 @@ import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.ChestBlock;
+import net.minecraft.world.level.block.FallingBlock;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
@@ -94,6 +95,30 @@ final class WorldCanvas implements Canvas {
             }
         }
         level.setBlock(pos, Blocks.AIR.defaultBlockState(), 2);
+    }
+
+    @Override
+    public void carve(int x, int y, int z) {
+        if (at(x, y, z) && !level.getBlockState(pos).isAir()) {
+            level.setBlock(pos, Blocks.AIR.defaultBlockState(), 2);
+        }
+    }
+
+    @Override
+    public void fill(int x, int y, int z, BlockState state) {
+        if (at(x, y, z) && level.getBlockState(pos).canBeReplaced()) {
+            level.setBlock(pos, state, 2);
+        }
+    }
+
+    @Override
+    public void seal(int x, int y, int z, BlockState state) {
+        if (at(x, y, z)) {
+            BlockState there = level.getBlockState(pos);
+            if (!there.getFluidState().isEmpty() || there.getBlock() instanceof FallingBlock) {
+                level.setBlock(pos, state, 2);
+            }
+        }
     }
 
     @Override

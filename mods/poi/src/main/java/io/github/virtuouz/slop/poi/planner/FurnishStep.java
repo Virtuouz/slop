@@ -59,6 +59,9 @@ final class FurnishStep implements Step {
         return Set.of(Key.MARKERS, GROUPS);
     }
 
+    /** Blocks of floor from which on a room counts as a hall. */
+    private static final int WIDE = 65;
+
     /** A room being filled. */
     private static final class Filling {
         final Room room;
@@ -79,6 +82,10 @@ final class FurnishStep implements Step {
         List<int[]> first = List.of();
 
         boolean dry;
+
+        /** Whether what is in it grows more slowly than the room once that is large. */
+        boolean sparse;
+
         boolean boss;
         int chests;
 
@@ -133,6 +140,7 @@ final class FurnishStep implements Step {
                                             .clear()),
                             new Random(random.nextLong()));
             filling.dry = context.site().climate() == Damage.Climate.NETHER;
+            filling.sparse = context.grounds().isPresent();
             filling.door = door(filling, doors);
             filling.doorWall = wall(filling, doors);
             fill(recipe, context.get(Key.THEME).style(), history, map, filling, markers);
@@ -232,7 +240,12 @@ final class FurnishStep implements Step {
                             + filling.random.nextInt(piece.count().max() - piece.count().min() + 1);
             // A large room holds more of what a small one has a few of.
             if (piece.count().max() > 1 && count > 0) {
-                count += Math.max(0, filling.space.width * filling.space.length - 25) / 8;
+                int area = filling.space.width * filling.space.length;
+                // Halls of a place of parts are meant to look wide, not to be full.
+                count +=
+                        filling.sparse && area > WIDE
+                                ? (WIDE - 25) / 8 + (area - WIDE) / 50
+                                : Math.max(0, area - 25) / 8;
             }
             for (int i = count; i > 0; i--) {
                 if (!place(piece, filling, first, dark, history, markers)) {

@@ -1,5 +1,8 @@
 package io.github.virtuouz.slop.poi.planner;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
 import com.mojang.serialization.JsonOps;
 import io.github.virtuouz.slop.poi.planner.plan.Facing;
 import io.github.virtuouz.slop.poi.planner.plan.Plan;
@@ -9,6 +12,7 @@ import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.List;
+import java.util.TreeMap;
 
 /** One number for many plans, to see whether any of them changed. */
 public final class SamePlans {
@@ -36,9 +40,27 @@ public final class SamePlans {
 
     private static String line(Recipe recipe, Site site, long seed) {
         Planner.Result result = Planner.standard().plan(recipe, site, seed);
-        return result.plan()
-                .map(plan -> Plan.CODEC.encodeStart(JsonOps.INSTANCE, plan).getOrThrow().toString())
-                .orElse(result.reason());
+        return result.plan().map(SamePlans::written).orElse(result.reason());
+    }
+
+    /** As it is saved, with the fields in the order of their names: a new one may move the rest. */
+    public static String written(Plan plan) {
+        return sorted(Plan.CODEC.encodeStart(JsonOps.INSTANCE, plan).getOrThrow()).toString();
+    }
+
+    private static JsonElement sorted(JsonElement json) {
+        if (json.isJsonArray()) {
+            JsonArray array = new JsonArray();
+            json.getAsJsonArray().forEach(element -> array.add(sorted(element)));
+            return array;
+        }
+        if (!json.isJsonObject()) {
+            return json;
+        }
+        JsonObject object = new JsonObject();
+        new TreeMap<>(json.getAsJsonObject().asMap())
+                .forEach((name, value) -> object.add(name, sorted(value)));
+        return object;
     }
 
     public static String hash(List<String> lines) {

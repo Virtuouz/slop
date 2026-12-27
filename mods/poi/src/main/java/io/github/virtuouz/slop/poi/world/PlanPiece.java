@@ -76,6 +76,17 @@ public final class PlanPiece extends StructurePiece {
         return place == null ? null : place.saved();
     }
 
+    /** Whether it is all of a place of parts, which shapes the land itself. */
+    boolean large() {
+        return place != null && place.saved().plan().grounds().isPresent();
+    }
+
+    /** What the game smooths the land around a structure by. */
+    @Override
+    public boolean isCloseToChunk(ChunkPos chunk, int distance) {
+        return !large() && super.isCloseToChunk(chunk, distance);
+    }
+
     @Override
     protected void addAdditionalSaveData(
             StructurePieceSerializationContext context, CompoundTag tag) {

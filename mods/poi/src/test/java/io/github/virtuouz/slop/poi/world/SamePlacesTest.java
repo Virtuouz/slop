@@ -2,7 +2,6 @@ package io.github.virtuouz.slop.poi.world;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import com.mojang.serialization.JsonOps;
 import io.github.virtuouz.slop.poi.planner.HistoryTest;
 import io.github.virtuouz.slop.poi.planner.Recipe;
 import io.github.virtuouz.slop.poi.planner.SamePlans;
@@ -35,7 +34,7 @@ class SamePlacesTest {
     @Test
     void plansStay() {
         Map<String, String> expected =
-                Map.of("samples", "e3b7b68c95e5c557", "houses", "7b3d803b9797f53a");
+                Map.of("samples", "b944e6b2be9a8acc", "houses", "e9f9a7fcd7f59713");
         assertEquals(
                 new TreeMap<>(expected),
                 new TreeMap<>(Map.of("samples", SamePlans.samples(), "houses", houses())));
@@ -46,7 +45,7 @@ class SamePlacesTest {
         for (String history : HISTORIES) {
             Recipe recipe = HistoryTest.house(history);
             for (int seed = 1; seed <= 25; seed++) {
-                lines.add(encoded(HistoryTest.plan(recipe, seed, Damage.Climate.MILD)));
+                lines.add(SamePlans.written(HistoryTest.plan(recipe, seed, Damage.Climate.MILD)));
             }
         }
         return SamePlans.hash(lines);
@@ -54,10 +53,6 @@ class SamePlacesTest {
 
     private static final List<String> HISTORIES =
             List.of("review:whole", "slop_poi:abandoned", "slop_poi:burned", "slop_poi:occupied");
-
-    private static String encoded(Plan plan) {
-        return Plan.CODEC.encodeStart(JsonOps.INSTANCE, plan).getOrThrow().toString();
-    }
 
     @Test
     void blocksStay() {

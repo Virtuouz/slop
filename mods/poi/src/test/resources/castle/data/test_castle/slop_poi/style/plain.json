@@ -1,0 +1,68 @@
+{
+ "blocks": {
+  "wall": [
+   {
+    "id": "minecraft:nether_bricks",
+    "weight": 8
+   },
+   {
+    "id": "minecraft:cracked_nether_bricks",
+    "weight": 1
+   }
+  ],
+  "base": [
+   {
+    "id": "minecraft:polished_blackstone_bricks",
+    "weight": 1
+   }
+  ],
+  "trim": [
+   {
+    "id": "minecraft:polished_blackstone_bricks",
+    "weight": 1
+   }
+  ],
+  "floor": [
+   {
+    "id": "minecraft:polished_blackstone",
+    "weight": 1
+   }
+  ],
+  "roof": [
+   {
+    "id": "minecraft:red_nether_bricks",
+    "weight": 1
+   }
+  ],
+  "rampart": [
+   {
+    "id": "minecraft:nether_bricks",
+    "weight": 1
+   }
+  ],
+  "yard": [
+   {
+    "id": "minecraft:blackstone",
+    "weight": 3
+   },
+   {
+    "id": "minecraft:gravel",
+    "weight": 1
+   },
+   {
+    "id": "minecraft:basalt",
+    "weight": 1
+   }
+  ]
+ },
+ "roof_shapes": [
+  {
+   "id": "slop_poi:parapet"
+  }
+ ],
+ "window_shapes": [
+  {
+   "id": "slop_poi:slit"
+  }
+ ]
+}
