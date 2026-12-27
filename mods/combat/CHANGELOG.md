@@ -14,6 +14,10 @@
 - Such a move can be drawn as a clip, which resource packs can replace. Body, weapon and the own hands
   follow the path that the server strikes along, from any pose into the move and out of it. Without a
   clip the usual body follows it. The game's attack indicator fills until the next move may begin.
+- More groundwork for them: a move's step runs on the server and at once in the player's own game, stops at
+  ledges, walls and before others, and a difference is walked off instead of jumping. A leap never lands in
+  somebody. Players with a slow connection strike creatures where they saw them, up to 0.2 seconds back, but
+  never bosses or other players.
 - Movesets and pairs can name such moves for a tap and for holding, with the new optional field `moves`.
   Files without it work as before.
 

@@ -13,7 +13,7 @@
       "class": "light",
       "main": "minecraft:iron_sword",
       "speed": 1.6,
-      "setup": ["trial slop_combat_test:sword slop_combat_test:sword_heavy"],
+      "setup": ["trial minecraft:iron_sword slop_combat_test:sword_trial"],
       "presses": [0, 7, 19],
       "hits": [4, 12, 29],
       "length": 40

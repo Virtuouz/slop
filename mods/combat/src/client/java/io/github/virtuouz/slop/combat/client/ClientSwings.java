@@ -9,6 +9,8 @@ import io.github.virtuouz.slop.combat.api.Movesets;
 import io.github.virtuouz.slop.combat.api.Steering;
 import io.github.virtuouz.slop.combat.api.StepWay;
 import io.github.virtuouz.slop.combat.client.mixin.MultiPlayerGameModeAccessor;
+import io.github.virtuouz.slop.combat.client.move.OwnMove;
+import io.github.virtuouz.slop.combat.client.pose.MovePoses;
 import io.github.virtuouz.slop.combat.client.pose.PlayerPoses;
 import io.github.virtuouz.slop.combat.impl.AttackKey;
 import io.github.virtuouz.slop.combat.impl.SwingTimer;
@@ -305,6 +307,7 @@ final class ClientSwings {
             slot = player.getInventory().selected;
             held = item;
             lockedUntil = Math.max(lockedUntil, ticks + MoveKeys.left(player));
+            OwnMove.changed(Math.max(lockedUntil, timer.freeAt()) - ticks);
             moves.leave();
             timer.resetCombo();
             ClientSteps.stop();
@@ -373,6 +376,13 @@ final class ClientSwings {
         tellOthers(heavy && holding > HoldMessage.AFTER);
         if (weapon.isEmpty()) {
             PlayerPoses.release(player);
+            MovePoses.release(player);
+            return;
+        }
+        if (Weapon.of(player).isPresent()) {
+            if (heavy && holding > HoldMessage.AFTER) {
+                MovePoses.hold(player, keys);
+            }
             return;
         }
         Held held = weapon.get();
@@ -407,10 +417,13 @@ final class ClientSwings {
             return;
         }
         Optional<Held> weapon = message.down() ? held(player) : Optional.empty();
-        if (weapon.isPresent()) {
+        if (weapon.isPresent() && Weapon.of(player).isPresent()) {
+            MovePoses.hold(player, Steering.NONE);
+        } else if (weapon.isPresent()) {
             show(player, HoldMessage.AFTER, weapon.get(), 0, true, Steering.NONE);
         } else {
             PlayerPoses.release(player);
+            MovePoses.release(player);
         }
     }
 

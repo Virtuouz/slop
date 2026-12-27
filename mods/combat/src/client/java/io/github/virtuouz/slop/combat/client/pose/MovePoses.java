@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.combat.client.pose;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import io.github.virtuouz.slop.combat.api.Steering;
 import io.github.virtuouz.slop.combat.client.move.ClientRuns;
 import io.github.virtuouz.slop.combat.impl.clip.Clip;
 import io.github.virtuouz.slop.combat.impl.clip.Drawing;
@@ -9,9 +10,11 @@ import io.github.virtuouz.slop.combat.impl.clip.Halt;
 import io.github.virtuouz.slop.combat.impl.clip.Playing;
 import io.github.virtuouz.slop.combat.impl.clip.Ready;
 import io.github.virtuouz.slop.combat.impl.move.Graph;
+import io.github.virtuouz.slop.combat.impl.move.MoveData;
 import io.github.virtuouz.slop.combat.impl.move.Run;
 import io.github.virtuouz.slop.combat.impl.move.Seen;
 import io.github.virtuouz.slop.combat.impl.move.Stand;
+import io.github.virtuouz.slop.combat.impl.move.engine.Wish;
 import io.github.virtuouz.slop.combat.impl.pose.Bend;
 import io.github.virtuouz.slop.combat.impl.pose.Limb;
 import io.github.virtuouz.slop.combat.impl.pose.Stance;
@@ -224,6 +227,20 @@ public final class MovePoses {
                                                 player.getXRot())))
                 .playing
                 .hold(ClientRuns.now(), first);
+    }
+
+    /**
+     * The same with whatever heavy move the weapon has now, if it has one.
+     *
+     * @param keys where the player steers
+     */
+    public static void hold(Player player, Steering keys) {
+        Wish.of(player, Graph.Input.HEAVY, keys, false, false)
+                .flatMap(ask ->
+                        MoveData.plan(player.level().registryAccess(), ask.move())
+                                .flatMap(plan ->
+                                        Run.begin(0, plan, ask, ClientRuns.now(), leap -> true)))
+                .ifPresentOrElse(first -> hold(player, first), () -> release(player));
     }
 
     /** The attack key isn't down any more, or leads nowhere. */

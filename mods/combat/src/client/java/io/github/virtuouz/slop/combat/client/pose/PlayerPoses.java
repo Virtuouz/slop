@@ -10,6 +10,7 @@ import io.github.virtuouz.slop.combat.api.Steering;
 import io.github.virtuouz.slop.combat.api.Step;
 import io.github.virtuouz.slop.combat.api.StepWay;
 import io.github.virtuouz.slop.combat.client.ClientSettings;
+import io.github.virtuouz.slop.combat.client.move.OwnMove;
 import io.github.virtuouz.slop.combat.impl.StepMotion;
 import io.github.virtuouz.slop.combat.impl.SwingTimer;
 import io.github.virtuouz.slop.combat.impl.net.ActionMessage;
@@ -240,6 +241,7 @@ public final class PlayerPoses {
         }
         if (message.kind() == ActionMessage.PERFECT) {
             guard(p, Guarding.PERFECT, twoHanded(p));
+            OwnMove.perfectBlock(p);
             return;
         }
         if (message.kind() == ActionMessage.BLOCK) {
