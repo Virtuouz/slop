@@ -3,6 +3,7 @@ package io.github.virtuouz.slop.bosses.reset;
 import com.google.gson.JsonParseException;
 import io.github.virtuouz.slop.bosses.Parts;
 import io.github.virtuouz.slop.bosses.SlopBosses;
+import io.github.virtuouz.slop.core.api.scene.Scenes;
 import it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet;
 import java.util.ArrayList;
 import java.util.List;
@@ -108,7 +109,8 @@ public final class ArenaReset {
         ResetSettings.register();
         ArenaAreas.register();
         ResetCommand.register();
-        ServerTickEvents.END_WORLD_TICK.register(Parts.ARENA_RESET.world(ArenaReset::tick));
+        ServerTickEvents.END_WORLD_TICK.register(
+                Scenes.BEFORE, Parts.ARENA_RESET.world(ArenaReset::tick));
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> counting.clear());
     }
 

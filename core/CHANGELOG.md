@@ -1,5 +1,8 @@
 # Unreleased
 
+- In 0.42.0, mods can play scenes (`api.scene`) and check which blocks players placed
+  (`api.placed`) without Slop Bosses. Both read the saves made by Slop Bosses.
+
 - New in 0.41.0: `BossFlash` on the client gives boss renderers a half-strength red flash on hits.
 - New in 0.40.0:
   - `Immovable` (`api.combat`) and the tag `slop_core:immovable`: the one place that says which creatures no gem,

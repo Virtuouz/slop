@@ -2,9 +2,9 @@ package io.github.virtuouz.slop.bosses.celophane;
 
 import com.mojang.serialization.MapCodec;
 import io.github.virtuouz.slop.bosses.SlopBosses;
-import io.github.virtuouz.slop.bosses.scene.EndReason;
-import io.github.virtuouz.slop.bosses.scene.SceneStep;
-import io.github.virtuouz.slop.bosses.scene.StepContext;
+import io.github.virtuouz.slop.core.api.scene.EndReason;
+import io.github.virtuouz.slop.core.api.scene.SceneStep;
+import io.github.virtuouz.slop.core.api.scene.StepContext;
 import net.minecraft.resources.ResourceLocation;
 
 /** The first step of her scenes: it is told how the scene ended, however far it got. */

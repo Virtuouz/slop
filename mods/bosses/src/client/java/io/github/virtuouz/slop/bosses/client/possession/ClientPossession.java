@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.bosses.client.possession;
 
 import io.github.virtuouz.slop.bosses.possession.Possessed;
 import io.github.virtuouz.slop.bosses.possession.Puppet;
+import io.github.virtuouz.slop.core.api.scene.Scenes;
 import java.util.Locale;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
@@ -25,7 +26,7 @@ public final class ClientPossession {
     public static void register() {
         EntityRendererRegistry.register(Puppet.type(), PuppetRenderer::new);
         ClientTickEvents.START_CLIENT_TICK.register(ClientPossession::ignoreKeys);
-        ClientTickEvents.END_CLIENT_TICK.register(ClientPossession::follow);
+        ClientTickEvents.END_CLIENT_TICK.register(Scenes.BEFORE, ClientPossession::follow);
         HudRenderCallback.EVENT.register(
                 (graphics, timer) -> draw(graphics, timer.getGameTimeDeltaPartialTick(false)));
     }
