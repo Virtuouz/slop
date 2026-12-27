@@ -37,8 +37,8 @@ const pullAt=(t,k)=>pulse(t,k*.2,k-.16,k-.035,k+.065);
 // Every order starts with a change of footing. He still looks at the mark as
 // the hips turn away. The robe, braid and pages finish the gesture after him.
 function king(m,g){
- const pull=mul(AIM,19),draw=drawer(m,pull),wrist=g.pivot('item_right');
- const string=aim(m,'forearm_right',wrist,sum(wrist,pull)),heart=aim(m,'forearm_right',wrist,g.pivot('soul'));
+ const pull=mul(AIM,15),draw=drawer(m,pull),wrist=g.pivot('item_right');
+ const string=aim(m,'forearm_right',wrist,sum(wrist,pull)),heart=aim(m,'forearm_right',wrist,sum(g.pivot('soul'),[7.5,0,-1]));
  return (o,name,t,len)=>{
   const [k]=take[name]??[0],walk=name=='walk',idle=name=='idle';
   const arrow=name=='aimed_arrow',rain=name=='arrow_rain',lance=name=='soul_lance';
@@ -72,6 +72,8 @@ function king(m,g){
   R(o,'neck',-lean*.58-6*coil,-YAW-turn*.5,-side*(coil*6-order*3));
   R(o,'head',-lean*.42+live*breath(.28)*4+(rage?22:rain?15:hurt?8:0)*issue(.14),
     18-turn*.5+live*breath(.4,1)*10,side*(order*(hurt?14:5)-coil*4)+live*breath(.45,1)*8);
+  // Keep the hanging chin clear of the long draw arm.
+  P(o,'head',0,6.5,0);
   R(o,'jaw',live*breath(.32,3)*4+issue(.15)*(rage?39:hurt?12:6)+echo(.15)*9);
   const arm=issue(.115),hand=issue(.18),close=gather(.11);
   // A level sight, a vertical draw, a spear pulled out of his own ribs.
@@ -79,13 +81,13 @@ function king(m,g){
   const spread=arrow?36:rain?8:lance?61:guard?46:bars?50:rage?62:17;
   R(o,'arm_left',lift*arm-14*close-(bars?85:guard?12:0)*snap,
     spread*arm-bars*38*snap,close*14+rhythm*14);
-  R(o,'forearm_left',-hand*(guard?6:bars?45:rain?97:rage?74:26),hand*12,hand*(guard?26:6));
+  R(o,'forearm_left',-hand*(guard?6:bars?45:rain?38:rage?48:26),hand*12,hand*(guard?26:6));
   const decree=guard?20:bars?70:rage?72:hurt?14:0;
   R(o,'arm_right',-close*9+rhythm*6+arm*(guard?60:bars?30:rage?23:0),-arm*decree+snap*(bars?34:0),
     arm*(guard?10:rage?-13:hurt?9:0)-snap*(bars?38:guard?4:0)+live*breath(.13)*4);
-  const reach=lance?gather(.04):0;
-  R(o,'forearm_right',...sum(sum(mul(string.r,drawn),mul(heart.r,reach)),[0,-hand*(guard||bars?15:decree*.3),hand*(guard?100:bars?95:rage?37:-decree*.77)-snap*(bars?87:0)]));
-  S(o,'forearm_right',1+(string.s-1)*drawn+(heart.s-1)*reach);
+  const reach=lance?gather(.04):0,tension=drawn*(1-reach);
+  R(o,'forearm_right',...sum(sum(mul(string.r,tension),mul(heart.r,reach)),[0,-hand*(guard||bars?15:decree*.3),hand*(guard?100:bars?95:rage?37:-decree*.77)-snap*(bars?87:0)]));
+  S(o,'forearm_right',1+(string.s-1)*tension+(heart.s-1)*reach);
   // Pivot the high arrow on its nock. Both ends of the string stay on the spine.
   if(rain)R(o,'arrow',18*arm,0,24*arm);
   draw(o,drawn);
@@ -165,10 +167,10 @@ function beast(m,g){
    const seize=brace?0:bars?reach*(1-rush(0)):guard?rear(.255-s*.115):reach;
    const high=bars?54:guard?53:rage?14:arrow?14:rain?22:lance?9:24;
    const hand=seize*high+3*sin(PI*seize)+lift*16+claw*10+19*dive(.08)+roar*17;
-   P(o,arm,s*(seize*spread*(rage?.83:.62)-claw*7+roar*15+lift*4),0,
+   P(o,arm,s*((s>0?15:7)+seize*spread*(rage?.72:.49)+claw*12+roar*15+lift*4),0,
      walk?z:claw*10-seize*(arrow?7:guard?19:rage?-13:12)-roar*10);
    R(o,arm,lift*12+seize*(bars?29:hurt?-12:10)-claw*12,0,-s*seize*14);
-   R(o,fore,claw*23+seize*(bars?17:hurt?20:12)+lift*16,s*(claw*12-seize*(hurt?-15:16)),s*seize*9);
+   R(o,fore,claw*23+seize*(bars?17:hurt?20:12)+lift*16,s*(claw*2-seize*(hurt?-15:16)),s*seize*9);
    g.shift(arm,[0,24.35+hand-min(g.lowest(arm),g.lowest(fore))-100*rise(.24+s*.165),0])
   }
   if(!spawn)g.shift('neck',[0,max(0,24.5-min(g.lowest('jaw'),g.lowest('head'))),0]);
@@ -246,7 +248,7 @@ function scatter(m,g,star,stand){
    // its drawing grows by exactly the factor the server shrinks the mob.
    if(n=='head'&&!death){
     const tip=sin(PI*u);
-    o.head={s:1+(.29*skullSize(star)-1)*v,
+    o.head={p:mul(base.p??[0,0,0],1-v),s:1+(.29*skullSize(star)-1)*v,
      r:sum(mul(base.r??[0,0,0],1-v),[tip*13,-tip*17,tip*19])};
     o.jaw={r:[-tip*28,0,0]};
     if(star)for(const [side,sign]of sides){

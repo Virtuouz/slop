@@ -1015,16 +1015,16 @@ Except for the Marrow King, the looks from Leather to Netherite were not filmed.
 | `aimed_arrow` | 1.8 s | 0.95, 0.75 | 31 of 66 | 2.95 | 0.18 s |  | Fine | film | one hand braces as the head lunges |
 | `arrow_rain` | 2.3 s | 1.45, 0.75 | 31 of 66 | 3.22 | 0.3 s |  | Fine | film | antlers dive and the open jaws break the surface pointing up |
 | `soul_lance` | 2.4 s | 1.45, 0.85 | 31 of 66 | 3.17 | 0.23 s |  | Fine | film | light passes down the back into wide open jaws |
-| `bone_prison` | 2.3 s | 1.25, 0.9 | 30 of 66 | 4.56 | 0.25 s |  | Fine | film | raises both hands then bears down between them |
+| `bone_prison` | 2.3 s | 1.25, 0.9 | 30 of 66 | 4.44 | 0.25 s |  | Fine | film | raises both hands then bears down between them |
 | `royal_guard` | 2.8 s | 2.15, 0.6 | 30 of 66 | 2.03 | 0.38 s |  | Fine | film | dives and lifts the two hands in a wide sweep |
-| `enrage` | 1.8 s | 0.7, 1 | 30 of 66 | 3.14 | 0.2 s |  | Fine | film | rears with arms cast back and antlers wide |
+| `enrage` | 1.8 s | 0.45, 1.25 | 30 of 66 | 2.7 | 0.2 s |  | Fine | film | rears with arms cast back and antlers wide |
 | `hurt` | 1.05 s | 0.15, 0.85 | 28 of 66 | 2.34 | 0.1 s |  | Fine | film | rolls onto the hooked hand and flings the other out |
-| `collapse` | 1 s | 0.35, 0.45 | 29 of 66 | 4.37 | 0.27 s |  | Fine | film | breaks from the far end and brings the antlers in around the skull |
-| `death` | 3.6 s | 1.75, 0.5 | 29 of 66 | 2.55 | 1.02 s |  | Fine | film | the spine breaks in a wave and the rack falls after the jaw |
-| `rebuild` | 1.5 s | 0.45, 0.75 | 29 of 66 | 2.32 | 0.58 s |  | Fine | film | the back arches up into the skull and the last charms swing home |
-| `rebuild_cracked` | 4 s | 1.65, 1.9 | 29 of 66 | 3.89 | 0.17 s |  | Fine | film | the back tries twice to lift the head before the horns unfurl |
-| `unstrung` | 0.8 s | loop | 18 of 66 | 2.62 | 0.12 s |  | Fine | film | pitches in flight with the charms trailing |
-| `unstrung_rest` | 0.8 s | loop | 18 of 66 | 1.71 | 0.12 s |  | Fine | film | jaws open close to the floor and the antlers sway |
+| `collapse` | 1 s | 0.35, 0.4 | 29 of 66 | 4.58 | 0.27 s |  | Fine | film | breaks from the far end and brings the antlers in around the skull |
+| `death` | 3.6 s | 1.75, 0.5 | 29 of 66 | 2.52 | 1.02 s |  | Fine | film | the spine breaks in a wave and the rack falls after the jaw |
+| `rebuild` | 1.5 s | 0.5, 0.7 | 29 of 66 | 2.39 | 0.58 s |  | Fine | film | the back arches up into the skull and the last charms swing home |
+| `rebuild_cracked` | 4 s | 1.65, 1.9 | 29 of 66 | 4.14 | 0.17 s |  | Fine | film | the back tries twice to lift the head before the horns unfurl |
+| `unstrung` | 0.8 s | loop | 18 of 66 | 2.72 | 0.12 s |  | Fine | film | pitches in flight with the charms trailing |
+| `unstrung_rest` | 0.8 s | loop | 18 of 66 | 1.8 | 0.12 s |  | Fine | film | jaws open close to the floor and the antlers sway |
 
 ## Skeleton netherite
 
@@ -1034,9 +1034,9 @@ Except for the Marrow King, the looks from Leather to Netherite were not filmed.
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `idle` | 8 s | loop | 34 of 50 | 0.08 | 0.45 s |  | Fine | film | the hanging skull searches while the pages pass the shoulders |
 | `walk` | 1.4 s | loop | 35 of 50 | 0.88 | 0.1 s |  | Fine | film | the book drops onto each stride and the planted toes hold |
-| `aimed_arrow` | 1.8 s | 0.95, 0.6 | 41 of 50 | 2.4 | 0.23 s |  | Fine | film | the knees load the draw and the spine straightens to sight |
-| `arrow_rain` | 2.3 s | 1.45, 0.7 | 41 of 50 | 2.42 | 0.4 s |  | Fine | film | arches back and sights high along the shaft |
-| `soul_lance` | 2.4 s | 1.4, 0.75 | 42 of 50 | 2.78 | 0.37 s |  | Fine | film | draws the lance from his own ribs |
+| `aimed_arrow` | 1.8 s | 0.95, 0.6 | 41 of 50 | 1.88 | 0.24 s |  | Fine | film | the knees load the draw and the spine straightens to sight |
+| `arrow_rain` | 2.3 s | 1.45, 0.65 | 41 of 50 | 1.89 | 0.38 s |  | Fine | film | arches back and sights high along the shaft |
+| `soul_lance` | 2.4 s | 1.4, 0.75 | 42 of 50 | 2.78 | 0.39 s |  | Fine | film | draws the lance from his own ribs |
 | `bone_prison` | 2.3 s | 1.3, 0.75 | 39 of 50 | 6.32 | 0.73 s |  | Fine | film | lifts a bent arm and drives the hand down from the hips |
 | `royal_guard` | 2.8 s | 2.25, 0.35 | 39 of 50 | 2.45 | 0.96 s |  | Fine | film | opens the elbow and the pages sail out after the order |
 | `enrage` | 1.8 s | 0.75, 0.95 | 39 of 50 | 1.81 | 0.53 s |  | Fine | film | flings the pages wide and throws his head back |
@@ -1044,9 +1044,9 @@ Except for the Marrow King, the looks from Leather to Netherite were not filmed.
 | `collapse` | 1 s | 0.4, 0.5 | 37 of 50 | 4.03 | 0.32 s |  | Fine | film | knees go first and the crown lands among falling pages |
 | `death` | 3.6 s | 1, 1.25 | 37 of 50 | 1.93 | 0.77 s |  | Fine | film | legs buckle and the last pages settle well after the hands |
 | `rebuild` | 1.5 s | 0.7, 0.6 | 37 of 50 | 2.19 | 0.6 s |  | Fine | film | feet return first and the pages catch up after the shoulders |
-| `rebuild_cracked` | 4 s | 1.7, 2 | 37 of 50 | 2.75 | 0.28 s |  | Fine | film | two failed lifts before the arms catch |
-| `unstrung` | 0.4 s | loop | 14 of 50 | 3.5 | 0.07 s |  | Fine | film | braid whips after the hopping crown |
-| `unstrung_rest` | 0.8 s | loop | 14 of 50 | 0.6 | 0.12 s |  | Fine | film | small rocking motion on the chin |
+| `rebuild_cracked` | 4 s | 1.7, 2 | 37 of 50 | 2.91 | 0.28 s |  | Fine | film | two failed lifts before the arms catch |
+| `unstrung` | 0.4 s | loop | 14 of 50 | 3.96 | 0.07 s |  | Fine | film | braid whips after the hopping crown |
+| `unstrung_rest` | 0.8 s | loop | 14 of 50 | 0.73 | 0.12 s |  | Fine | film | small rocking motion on the chin |
 
 ## Spider diamond
 

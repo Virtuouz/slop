@@ -1,5 +1,5 @@
 // Model space throughout. The King's crossed legs have neither parallel knees nor equal links.
-// Keep each bone's original length and bend its knee towards its own side of the bow.
+// Bend each knee towards its own side of the bow, keeping the sole flat even at full reach.
 const {hypot,sqrt,atan2,PI,max,min}=Math;
 export const sub=(a,b)=>a.map((v,i)=>v-b[i]), sum=(a,b)=>a.map((v,i)=>v+b[i]);
 export const mul=(v,s)=>v.map(x=>x*s), mix=(a,b,u)=>sum(a,mul(sub(b,a),u));
@@ -25,6 +25,10 @@ export function skeletonRig(m){
  const bones=Object.fromEntries(m.bones.map(b=>[b.name,b])),points={},centres={};
  for(const q of m.quads())(points[q.b]??=[]).push(...q.p);
  for(const [n,v] of Object.entries(points)){
+  // quads includes the sculpted turns of every ancestor. Undo them once
+  // so the live matrix applies them exactly once, including on the jaw.
+  const M=m.matrix(bones[n]),origin=at(M,[0,0,0]);
+  for(let i=0;i<v.length;i++)v[i]=local(M,sub(v[i],origin));
   centres[n]=mul(v.reduce(sum),1/v.length);
   points[n]=[...new Map(v.map(p=>[p.join(),p])).values()]
  }
@@ -53,14 +57,16 @@ export function skeletonRig(m){
   const upper=sub(K,H),lower=sub(A,K),u=dot(upper,upper),v=dot(lower,lower);
   const pole=n=='left'?[-1,0,-.4]:[1,0,-.24];
   const bend=unit(sub(pole,mul(axis,dot(pole,axis))));
-  const reach=hypot(...d),along=(u-v+reach**2)/(2*reach);
-  const k=sum(h,sum(mul(axis,along),mul(bend,sqrt(max(.5,u-along**2)))));
-  m.pose[thigh]={p:sub(h,H),r:angles(turn(upper,sub(k,h)))};
+  // At full extension share the extra reach between the two links. Without
+  // it the ankle can leave a planted foot as the other hip swings up.
+  const reach=hypot(...d),scale=max(1,(reach+.04)/(sqrt(u)+sqrt(v)));
+  const along=((u-v)*scale**2+reach**2)/(2*reach);
+  const k=sum(h,sum(mul(axis,along),mul(bend,sqrt(max(0,u*scale**2-along**2)))));
+  m.pose[thigh]={s:scale,p:sub(h,H),r:angles(turn(upper,sub(k,h)))};
   const T=matrix(thigh);
   m.pose[shin]={r:angles(turn(lower,sub(a,k)).map(x=>local(T,x)))};
   const S=matrix(shin);
-  // A long stride can just outstretch the last link. Keep the sole flat even then.
-  m.pose[foot]={p:local(S,sub(a,at(S,A))),r:angles(axes.map(x=>local(S,x)))}
+  m.pose[foot]={s:1/scale,r:angles(axes.map(x=>local(S,x)))}
  }
  return {bones,points,centres,centre,matrix,pivot,lowest,shift,string,leg}
 }
