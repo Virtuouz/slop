@@ -240,7 +240,8 @@ final class LargeSite {
     private Spot spot(int atX, int atZ, List<String> refused, Random random) {
         // The larger side counts for both ways the gate can face.
         int half = Math.max(width, length) / 2;
-        if (Math.max(Math.abs(atX - middleX), Math.abs(atZ - middleZ)) + half + rim + 8 > REACH) {
+        int out = Relief.widest(rim, closed) + Relief.SEALED;
+        if (Math.max(Math.abs(atX - middleX), Math.abs(atZ - middleZ)) + half + out > REACH) {
             refused.add("it would reach further than the game builds");
             return null;
         }

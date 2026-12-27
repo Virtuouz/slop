@@ -8,6 +8,7 @@ import io.github.virtuouz.slop.poi.planner.Planner;
 import io.github.virtuouz.slop.poi.planner.Recipe;
 import io.github.virtuouz.slop.poi.planner.Site;
 import io.github.virtuouz.slop.poi.planner.plan.Plan;
+import io.github.virtuouz.slop.poi.site.Relief;
 import io.github.virtuouz.slop.poi.site.SiteFinder;
 import io.github.virtuouz.slop.poi.world.outside.Setting;
 import io.github.virtuouz.slop.poi.world.outside.Surveyor;
@@ -84,11 +85,13 @@ class LargeSiteTest {
                 Site site = result.found().get().site();
                 BlockPos origin = result.found().get().origin();
                 ChunkPos start = new ChunkPos(300 + 40 * spot, 100);
-                // The game builds 8 chunks out from the start.
-                assertTrue(origin.getX() >= (start.x - 8) * 16);
-                assertTrue(origin.getZ() >= (start.z - 8) * 16);
-                assertTrue(origin.getX() + site.width() <= (start.x + 9) * 16);
-                assertTrue(origin.getZ() + site.length() <= (start.z + 9) * 16);
+                int rim = result.found().get().relief().orElseThrow().rim();
+                int out = Relief.widest(rim, true) + Relief.SEALED;
+                // The game builds 8 chunks out from the start, and the land around counts too.
+                assertTrue(origin.getX() - out >= (start.x - 8) * 16);
+                assertTrue(origin.getZ() - out >= (start.z - 8) * 16);
+                assertTrue(origin.getX() + site.width() + out <= (start.x + 9) * 16);
+                assertTrue(origin.getZ() + site.length() + out <= (start.z + 9) * 16);
             }
         }
         assertTrue(found > 0, "no castle at any of " + SPOTS + " spots");

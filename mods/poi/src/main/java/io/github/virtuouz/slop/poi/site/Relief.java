@@ -40,6 +40,12 @@ public record Relief(
     /** For a column that is solid all the way up. */
     public static final int ROCK = 400;
 
+    /** How far beyond the shaped land the rock is closed against fluids. */
+    public static final int SEALED = 4;
+
+    /** The furthest that land is shaped, whatever the rim. Chunks further out aren't asked. */
+    public static final int WIDEST = 27;
+
     public static final Codec<Relief> CODEC =
             RecordCodecBuilder.create(instance ->
                     instance.group(
@@ -58,6 +64,12 @@ public record Relief(
 
     public Relief {
         ground = List.copyOf(ground);
+    }
+
+    /** How far out from the place the land is shaped at most. */
+    public static int widest(int rim, boolean closed) {
+        double wide = rim * 1.35;
+        return (int) Math.ceil(closed ? wide : Math.min(WIDEST, wide * 1.35));
     }
 
     /** The first free y above the ground at a column, between the measured ones. */

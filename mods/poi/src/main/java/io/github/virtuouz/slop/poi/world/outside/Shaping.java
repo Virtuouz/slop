@@ -20,12 +20,6 @@ final class Shaping {
     /** How deep below its surface open space is filled. Deeper drops keep their depth. */
     private static final int FILLED = 24;
 
-    /** How far beyond the shaped land the rock is closed against fluids. */
-    private static final int SEALED = 4;
-
-    /** The furthest that land is shaped, whatever the rim. Chunks further out aren't asked. */
-    private static final int WIDEST = 27;
-
     /** Fluids above the place would run down on it from this far out. */
     private static final int DRIPS = 8;
 
@@ -54,8 +48,7 @@ final class Shaping {
 
     /** How far out from the place anything is drawn. */
     static int reach(Relief relief) {
-        double wide = relief.rim() * 1.35;
-        return (int) Math.ceil(relief.closed() ? wide : Math.min(WIDEST, wide * 1.35)) + SEALED + 1;
+        return Relief.widest(relief.rim(), relief.closed()) + Relief.SEALED + 1;
     }
 
     private void draw() {
@@ -81,13 +74,13 @@ final class Shaping {
         if (!relief.closed()) {
             // A high hillside is cut back further, so that no quarry wall is left.
             double high = Math.max(0, Math.min(1, (land - base) / 30));
-            wide = Math.min(WIDEST, wide * (1 + 0.35 * high));
+            wide = Math.min(Relief.WIDEST, wide * (1 + 0.35 * high));
         }
         if (d > wide) {
-            if (d <= wide + SEALED) {
-                int over = base + vault(inX, inZ, base) + SEALED;
+            if (d <= wide + Relief.SEALED) {
+                int over = base + vault(inX, inZ, base) + Relief.SEALED;
                 // Under the sky only what is cut into can leak. A lake beside it stays open.
-                seal(x, z, base - SEALED, relief.closed() ? over : Math.min(over, (int) land));
+                seal(x, z, base - Relief.SEALED, relief.closed() ? over : Math.min(over, (int) land));
             }
             return;
         }
@@ -104,7 +97,7 @@ final class Shaping {
             for (int y = floor + 1; y <= top; y++) {
                 canvas.carve(x, y, z);
             }
-            int over = d <= DRIPS ? relief.top() + TREES : top + SEALED;
+            int over = d <= DRIPS ? relief.top() + TREES : top + Relief.SEALED;
             seal(x, z, Math.max(floor, top) + 1, over);
             return;
         }
