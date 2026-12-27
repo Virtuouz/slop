@@ -136,27 +136,15 @@ public final class Deaths {
 
     private static boolean begin(
             GraveStore store, ServerPlayer player, ServerLevel level, List<Kept> kept, int xp) {
-        List<Vec3> others =
-                store.all().stream()
-                        .filter(one -> one.inWorld() && one.level() == level.dimension())
-                        .map(GraveRecord::pos)
-                        .toList();
         long move = Moves.next(player);
-        GraveRecord grave =
-                new GraveRecord(
-                        UUID.randomUUID(),
-                        player.getUUID(),
-                        player.getScoreboardName(),
-                        move,
-                        level.dimension(),
-                        Places.find(level, player.position(), Ground.last(player, level), others),
-                        player.getCombatTracker().getDeathMessage(),
-                        System.currentTimeMillis(),
-                        SlopGraves.CONFIG.get().ticks(),
-                        State.STANDING,
-                        List.copyOf(kept),
-                        Math.max(0, xp),
-                        List.of());
+        GraveRecord grave;
+        try {
+            grave = dig(store, player, level, kept, xp, move);
+        } catch (RuntimeException e) {
+            // Nothing has happened yet, and the items must not go down with a mistake.
+            SlopGraves.LOGGER.error("No grave for {}", player.getScoreboardName(), e);
+            return false;
+        }
         if (!store.put(grave)) {
             return false;
         }
@@ -168,8 +156,37 @@ public final class Deaths {
             store.confirm(player.getUUID(), move);
         }
         Step.DEATH_DONE.reached();
+        GraveRecord begun = grave;
         Words.guarded(
-                () -> GraveEvents.BEGUN.invoker().begun(level.getServer(), store.view(grave)));
+                () -> GraveEvents.BEGUN.invoker().begun(level.getServer(), store.view(begun)));
         return true;
+    }
+
+    private static GraveRecord dig(
+            GraveStore store,
+            ServerPlayer player,
+            ServerLevel level,
+            List<Kept> kept,
+            int xp,
+            long move) {
+        List<Vec3> others =
+                store.all().stream()
+                        .filter(one -> one.inWorld() && one.level() == level.dimension())
+                        .map(GraveRecord::pos)
+                        .toList();
+        return new GraveRecord(
+                UUID.randomUUID(),
+                player.getUUID(),
+                player.getScoreboardName(),
+                move,
+                level.dimension(),
+                Places.find(level, player.position(), Ground.last(player, level), others),
+                player.getCombatTracker().getDeathMessage(),
+                System.currentTimeMillis(),
+                SlopGraves.CONFIG.get().ticks(),
+                State.STANDING,
+                List.copyOf(kept),
+                Math.max(0, xp),
+                List.of());
     }
 }

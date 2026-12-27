@@ -73,7 +73,7 @@ public final class GraveKeeper {
     }
 
     /** One tick less, if the owner plays. */
-    private static void run(GraveStore store, GraveRecord grave) {
+    static void run(GraveStore store, GraveRecord grave) {
         int left = store.clocks().left(grave);
         if (left > 0 && store.server().getPlayerList().getPlayer(grave.owner()) != null) {
             store.clocks().set(grave.id(), --left);

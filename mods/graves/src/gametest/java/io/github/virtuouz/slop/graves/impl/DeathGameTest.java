@@ -75,8 +75,11 @@ public final class DeathGameTest implements FabricGameTest {
             ServerPlayer player = party.join(4, 4);
             player.getInventory().setItem(3, new ItemStack(Items.DIAMOND, 40));
             player.giveExperienceLevels(5);
+            // Another mod that drops something all the same.
+            player.addTag("slop_graves_test");
             Party.die(player);
             party.is(party.graves(player).size(), 0, "Graves");
+            party.is(party.lying(Items.TOTEM_OF_UNDYING), 1, "The other mod's drops");
             player = party.respawn(player);
             party.is(Party.on(player, Items.DIAMOND), 40, "Diamonds kept");
         } finally {
@@ -133,6 +136,22 @@ public final class DeathGameTest implements FabricGameTest {
             party.is(Party.in(grave, Items.TOTEM_OF_UNDYING), 1, "From the other mod's slots");
             party.is(Party.in(grave, Items.NETHER_STAR), 0, "Kept back by the other mod");
             party.is(party.items().size(), 0, "Items in the world");
+        }
+        helper.succeed();
+    }
+
+    /** Such as a stack larger than the game can save. */
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void whatCantBeSavedDrops(GameTestHelper helper) {
+        try (Party party = new Party(helper)) {
+            ServerPlayer player = party.join(4, 4);
+            player.getInventory().setItem(3, new ItemStack(Items.DIAMOND, 200));
+            player.getInventory().setItem(4, new ItemStack(Items.EMERALD, 10));
+            Party.die(player);
+            GraveRecord grave = party.grave(player);
+            party.is(Party.in(grave, Items.DIAMOND), 0, "Diamonds in the grave");
+            party.is(party.lying(Items.DIAMOND), 200, "Diamonds on the ground");
+            party.is(Party.in(grave, Items.EMERALD), 10, "Emeralds in the grave");
         }
         helper.succeed();
     }
@@ -204,6 +223,9 @@ public final class DeathGameTest implements FabricGameTest {
             player.teleportTo(nether, 8, 70, 8, 0, 0);
             helper.assertTrue(player.level() == nether, "Not in the Nether");
             Party.die(player);
+            helper.assertTrue(player.isAlive(), "The game spares them until they have arrived");
+            player.hasChangedDimension();
+            Party.die(player);
             GraveRecord grave = party.grave(player);
             helper.assertTrue(grave.level() == Level.NETHER, "It is in " + grave.level());
             helper.assertTrue(
@@ -220,7 +242,8 @@ public final class DeathGameTest implements FabricGameTest {
             ServerPlayer player = party.join(4, 4);
             player.getInventory().setItem(0, new ItemStack(Items.DIAMOND, 40));
             party.leave(player);
-            Party.die(player);
+            player.setHealth(0);
+            player.die(player.damageSources().genericKill());
             party.is(Party.in(party.grave(player), Items.DIAMOND), 40, "Diamonds in the grave");
             player = party.join(player.getGameProfile());
             party.is(party.count(player, Items.DIAMOND), 40, "Diamonds after coming back");

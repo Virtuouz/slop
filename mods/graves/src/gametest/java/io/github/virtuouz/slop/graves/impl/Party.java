@@ -186,11 +186,10 @@ final class Party implements AutoCloseable {
             Step.test = now -> {};
         }
         helper.assertTrue(crashed, step + " never came");
-        Vec3 pos = player.position();
         leave(player);
         write(file, saved[0]);
         GraveStore.forget();
-        reloadItems(pos);
+        reloadItems(at(4.5, 2, 4.5));
         return join(player.getGameProfile());
     }
 

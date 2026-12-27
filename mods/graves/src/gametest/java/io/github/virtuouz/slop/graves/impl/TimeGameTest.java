@@ -12,6 +12,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
+import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
@@ -48,9 +49,13 @@ public final class TimeGameTest implements FabricGameTest {
         return party.respawn(player);
     }
 
-    private static void ticks(Party party, int count) {
+    /** Time for this grave alone, without the look at it that comes once a second. */
+    private static void ticks(Party party, GraveRecord grave, int count) {
         for (int i = 0; i < count; i++) {
-            GraveKeeper.tick(party.level.getServer());
+            GraveRecord now = party.store().find(grave.id());
+            if (now.state() == State.STANDING) {
+                GraveKeeper.run(party.store(), now);
+            }
         }
     }
 
@@ -61,10 +66,10 @@ public final class TimeGameTest implements FabricGameTest {
             GraveRecord grave = party.grave(player);
             Clocks clocks = party.store().clocks();
             int before = clocks.left(grave);
-            ticks(party, 10);
+            ticks(party, grave, 10);
             party.is(clocks.left(grave), before - 10, "Ticks left after ten");
             party.leave(player);
-            ticks(party, 10);
+            ticks(party, grave, 10);
             party.is(clocks.left(grave), before - 10, "Ticks left after ten without them");
             var registries = party.level.registryAccess();
             Clocks again = Clocks.load(clocks.save(new CompoundTag(), registries), registries);
@@ -73,21 +78,27 @@ public final class TimeGameTest implements FabricGameTest {
         helper.succeed();
     }
 
-    @GameTest(template = EMPTY_STRUCTURE)
+    // Alone, as the players of other tests would be near too.
+    @GameTest(template = EMPTY_STRUCTURE, batch = "graves_near")
     public void itPopsOnceSomebodyIsNear(GameTestHelper helper) {
         try (Party party = new Party(helper)) {
             ServerPlayer player = dead(party);
             GraveRecord grave = party.grave(player);
             player.setPos(party.at(4, 2, 4).add(0, 200, 0));
             party.store().clocks().set(grave.id(), 1);
-            ticks(party, 1);
+            ticks(party, grave, 1);
             helper.assertTrue(party.grave(player).state() == State.DUE, "Its time isn't up");
-            // Other tests' players may be near, so what is asked for here is its area.
             helper.assertTrue(
-                    party.level.isPositionEntityTicking(
-                            net.minecraft.core.BlockPos.containing(grave.pos())),
+                    party.level.isPositionEntityTicking(BlockPos.containing(grave.pos())),
                     "The area doesn't tick");
+            GraveKeeper.look(party.store(), party.level, grave.id());
+            party.is(Party.in(party.grave(player), Items.DIAMOND), 40, "Diamonds with nobody near");
             player.setPos(party.at(4, 2, 4));
+            boolean before = party.level.noSave;
+            party.level.noSave = true;
+            GraveKeeper.look(party.store(), party.level, grave.id());
+            party.level.noSave = before;
+            party.is(Party.in(party.grave(player), Items.DIAMOND), 40, "Diamonds after save-off");
             GraveKeeper.look(party.store(), party.level, grave.id());
             party.is(party.lying(Items.DIAMOND), 40, "Diamonds on the ground");
             party.is(party.lying(Items.EMERALD), 10, "Emeralds on the ground");
@@ -125,7 +136,8 @@ public final class TimeGameTest implements FabricGameTest {
                             grave.handovers());
             party.store().put(far);
             party.store().clocks().set(grave.id(), 5);
-            ticks(party, 60);
+            ticks(party, grave, 60);
+            GraveKeeper.look(party.store(), nether, grave.id());
             GraveRecord now = party.grave(player);
             helper.assertTrue(now.state() == State.DUE, "The time stood still");
             party.is(Party.in(now, Items.DIAMOND), 40, "Diamonds in the grave");
@@ -144,7 +156,7 @@ public final class TimeGameTest implements FabricGameTest {
             GraveRecord grave = party.grave(player);
             SAVED.add(player.getUUID());
             party.store().clocks().set(grave.id(), 1);
-            ticks(party, 1);
+            ticks(party, grave, 1);
             GraveKeeper.look(party.store(), party.level, grave.id());
             GraveStore.forget();
             Grave saved = Graves.get(party.level.getServer(), grave.id()).orElseThrow();
@@ -169,7 +181,7 @@ public final class TimeGameTest implements FabricGameTest {
             GraveRecord grave = party.grave(player);
             FAILING.add(player.getUUID());
             party.store().clocks().set(grave.id(), 1);
-            ticks(party, 1);
+            ticks(party, grave, 1);
             helper.assertTrue(party.grave(player).state() == State.DUE, "Its time isn't up");
         }
         helper.succeed();
@@ -183,10 +195,10 @@ public final class TimeGameTest implements FabricGameTest {
             GraveRecord grave = party.grave(player);
             GraveStore.forget();
             party.store().clocks().set(grave.id(), 1);
-            ticks(party, 2);
+            ticks(party, grave, 2);
             helper.assertTrue(party.grave(player).state() == State.STANDING, "Its time is up");
             party.store().confirm(player.getUUID(), Moves.done(player));
-            ticks(party, 1);
+            ticks(party, grave, 1);
             helper.assertTrue(party.grave(player).state() == State.DUE, "Its time isn't up");
         }
         helper.succeed();

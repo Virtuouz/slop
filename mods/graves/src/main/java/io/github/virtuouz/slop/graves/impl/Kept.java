@@ -28,12 +28,17 @@ record Kept(int slot, ItemStack stack, @Nullable Tag unread) {
 
     /** Whether a stack comes back from the save as it was. */
     static boolean canBeSaved(ItemStack stack, DynamicOps<Tag> ops) {
-        return ItemStack.CODEC
-                .encodeStart(ops, stack)
-                .flatMap(tag -> ItemStack.CODEC.parse(ops, tag))
-                .result()
-                .filter(back -> ItemStack.matches(back, stack))
-                .isPresent();
+        try {
+            return ItemStack.CODEC
+                    .encodeStart(ops, stack)
+                    .flatMap(tag -> ItemStack.CODEC.parse(ops, tag))
+                    .result()
+                    .filter(back -> ItemStack.matches(back, stack))
+                    .isPresent();
+        } catch (RuntimeException e) {
+            // Another mod's part of the item.
+            return false;
+        }
     }
 
     static ListTag save(List<Kept> all, DynamicOps<Tag> ops) {
