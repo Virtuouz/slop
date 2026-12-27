@@ -523,25 +523,46 @@ public final class PredictionGameTest implements FabricGameTest {
 
     private static final int FIGHTS = 12;
 
+    /** So long an enemy walks about, and so long they stand still after it. */
+    private static final int WALKS = 50;
+
+    private static final int SETTLES = 40;
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 9000)
+    public void aCrowdedFightIsMendedSoftly(GameTestHelper helper) {
+        fights(helper, 1000);
+    }
+
+    // In these, on an uneven line, a place was refused and the player stood there for good.
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 9000)
+    public void whoStandsWhereTheyCannotIsToldSo(GameTestHelper helper) {
+        fights(helper, 12700);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 9000)
+    public void theyAreToldAfterAHitchToo(GameTestHelper helper) {
+        fights(helper, 11800);
+    }
+
     /**
      * Phrases against somebody who walks about before the player, at a zombie's pace and faster:
-     * their own game sees them late, so it can't always stop at the same place as the server.
+     * their own game sees them late, so it can't always stop at the same place as the server. Once
+     * the enemy stands still, both have to agree.
      */
-    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 6000)
-    public void aCrowdedFightIsMendedSoftly(GameTestHelper helper) {
+    private static void fights(GameTestHelper helper, int seed) {
         floor(helper, Blocks.STONE);
         Map<Trial, List<Double>> greatest = new LinkedHashMap<>();
         Map<Trial, double[]> worst = new LinkedHashMap<>();
         int start = 1;
         for (Trial trial : TRIALS) {
             greatest.put(trial, new ArrayList<>());
-            worst.put(trial, new double[] {0, 10, 10, 0, 0, 10});
+            worst.put(trial, new double[] {0, 10, 10, 0, 0, 10, 0});
             for (int i = 0; i < FIGHTS; i++) {
-                Random random = new Random(1000 + i);
+                Random random = new Random(seed + i);
                 Random stalls = trial.uneven ? new Random(77 * i + trial.delay) : null;
                 List<Line> lines = new ArrayList<>();
                 helper.runAfterDelay(start, () -> lines.add(fight(helper, trial, random, stalls)));
-                start += 50;
+                start += WALKS + SETTLES;
                 helper.runAfterDelay(
                         start - 1, () -> judge(lines, greatest.get(trial), worst.get(trial)));
             }
@@ -569,7 +590,9 @@ public final class PredictionGameTest implements FabricGameTest {
         int[] tick = {0};
         line.world =
                 () -> {
-                    if (tick[0]++ % 8 == 0) {
+                    if (tick[0] >= WALKS) {
+                        way[0] = STILL;
+                    } else if (tick[0]++ % 8 == 0) {
                         // Mostly toward the player, as those who attack do.
                         Vec3 there = line.player.position().subtract(husk.position());
                         double turn = (random.nextDouble() - 0.5) * 2.4;
@@ -601,6 +624,7 @@ public final class PredictionGameTest implements FabricGameTest {
         worst[3] = Math.max(worst[3], line.teleports);
         worst[4] = Math.max(worst[4], line.longest);
         worst[5] = Math.min(worst[5], line.lastThere);
+        worst[6] = Math.max(worst[6], line.apart());
     }
 
     private static String report(Trial trial, List<Double> all, double[] worst) {
@@ -609,7 +633,8 @@ public final class PredictionGameTest implements FabricGameTest {
                         Locale.ROOT,
                         "fights, %s: %d corrections in %d phrases, the greatest %.3f, at most %.3f"
                                 + " in a tick, %.0f put back, nearest %.3f, in their own game %.3f,"
-                                + " overlapping for %.0f ticks at most, %.3f at the end",
+                                + " overlapping for %.0f ticks at most, %.3f at the end and %.3f"
+                                + " apart",
                         trial,
                         all.size(),
                         FIGHTS,
@@ -619,7 +644,8 @@ public final class PredictionGameTest implements FabricGameTest {
                         worst[1],
                         worst[2],
                         worst[4],
-                        worst[5]);
+                        worst[5],
+                        worst[6]);
         SlopCombat.LOGGER.info("STEP {}", told);
         return told;
     }
@@ -633,5 +659,6 @@ public final class PredictionGameTest implements FabricGameTest {
         helper.assertTrue(worst[1] > 0, told);
         helper.assertTrue(worst[3] == 0, told);
         helper.assertTrue(worst[5] > 0, told);
+        helper.assertTrue(worst[6] < 0.12, told);
     }
 }
