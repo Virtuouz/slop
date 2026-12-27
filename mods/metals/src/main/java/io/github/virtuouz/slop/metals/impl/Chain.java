@@ -75,9 +75,11 @@ public final class Chain {
 
     static Chain read(HolderLookup.Provider registries) {
         List<Step> steps = new ArrayList<>();
+        // A server without the mod sends none.
         registries
-                .lookupOrThrow(Metal.REGISTRY)
-                .listElements()
+                .lookup(Metal.REGISTRY)
+                .stream()
+                .flatMap(HolderLookup::listElements)
                 .forEach(holder ->
                         holder.value()
                                 .value()
@@ -119,6 +121,10 @@ public final class Chain {
 
     /** What the chain asks of whoever mines the block, or empty if it is none of its business. */
     Optional<Need> need(BlockState state) {
+        if (steps.isEmpty()) {
+            // Such a server lets a stone pickaxe mine iron, and the player's game has to go along.
+            return Optional.empty();
+        }
         for (Step step : steps) {
             if (state.is(step.needs)) {
                 return Optional.of(new Need(step.metal.level(), true));

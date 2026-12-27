@@ -4,7 +4,9 @@ import io.github.virtuouz.slop.metals.SlopMetals;
 import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.stream.Stream;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
@@ -159,6 +161,16 @@ public final class ChainGameTest implements FabricGameTest {
                             .isCorrectToolForDrops(state("minecraft:diamond_ore")),
                     "Steel mines diamonds");
         });
+        helper.succeed();
+    }
+
+    /** A player with the mod on a server without it, which sends no metals but tags. */
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void withoutMetalsThereIsNoChain(GameTestHelper helper) {
+        Chain none = Chain.read(HolderLookup.Provider.create(Stream.empty()));
+        for (String ore : List.of("minecraft:iron_ore", "minecraft:gold_ore")) {
+            helper.assertTrue(none.need(state(ore)).isEmpty(), "Something asks for " + ore);
+        }
         helper.succeed();
     }
 
