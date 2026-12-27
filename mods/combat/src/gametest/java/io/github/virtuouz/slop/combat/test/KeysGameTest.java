@@ -29,6 +29,8 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.network.protocol.game.ClientboundPlayerPositionPacket;
+import net.minecraft.network.protocol.game.ServerboundAcceptTeleportationPacket;
 import net.minecraft.network.protocol.game.ServerboundInteractPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -93,11 +95,12 @@ public final class KeysGameTest implements FabricGameTest {
                             cookie.gameProfile(),
                             cookie.clientInformation());
             connection = new Connection(PacketFlow.SERVERBOUND);
-            new EmbeddedChannel(connection);
+            EmbeddedChannel channel = new EmbeddedChannel(connection);
             level.getServer().getPlayerList().placeNewPlayer(connection, player, cookie);
             player.setGameMode(GameType.SURVIVAL);
             Vec3 spot = helper.absoluteVec(PLAYER);
             player.teleportTo(level, spot.x, spot.y, spot.z, 0, 0);
+            answerTeleports(channel);
             player.setYHeadRot(0);
             player.setOnGround(true);
             player.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(item));
@@ -106,6 +109,17 @@ public final class KeysGameTest implements FabricGameTest {
             husk.setNoAi(true);
             caught = Caught.of(player);
             begun = now();
+        }
+
+        /** As their game does. Until then no step moves them. */
+        private void answerTeleports(EmbeddedChannel channel) {
+            channel.runPendingTasks();
+            for (Object message : channel.outboundMessages()) {
+                if (message instanceof ClientboundPlayerPositionPacket packet) {
+                    player.connection.handleAcceptTeleportPacket(
+                            new ServerboundAcceptTeleportationPacket(packet.getId()));
+                }
+            }
         }
 
         long now() {

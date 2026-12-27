@@ -36,7 +36,10 @@ public final class Walk {
     private static final int SILENT = 6;
 
     /** So many ticks, and those a message takes, their game has to come back to the right place. */
-    private static final int PATIENCE = 8;
+    private static final int PATIENCE = 16;
+
+    /** So many, and those a message takes, until they are told once more. */
+    private static final int AGAIN = 8;
 
     private static final int MOST_PING = 10;
 
@@ -363,7 +366,7 @@ public final class Walk {
      * word at the end of a step.
      */
     private void correct(long tick, boolean always) {
-        if (!always && tick - toldAt <= PATIENCE + ping() || last == null) {
+        if (!always && tick - toldAt <= AGAIN + ping() || last == null) {
             return;
         }
         toldAt = tick;
@@ -400,7 +403,10 @@ public final class Walk {
             Vec3 allowed = stride.toward(word);
             player.move(MoverType.SELF, allowed.subtract(player.position()));
             moved();
-            settle();
+            // Not as long as they are still on their way back out of somebody.
+            if (near(allowed, word) || since > PATIENCE + ping()) {
+                settle();
+            }
         } else if (claim != null || since > PATIENCE + ping()) {
             settle();
         }

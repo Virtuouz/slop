@@ -125,7 +125,32 @@ public final class Stride {
     private Vec3 stop(Vec3 move) {
         AABB own = body.getBoundingBox();
         AABB way = own.expandTowards(move).inflate(0.1, 0, 0.1);
-        return Steps.stopBefore(own, body.position(), move, crowd.near(way, false));
+        List<AABB> others = crowd.near(way, false);
+        Vec3 before = Steps.stopBefore(own, body.position(), move, others);
+        return beside(own, before, others);
+    }
+
+    /** Along somebody's side a step is free, but never into them. */
+    private static Vec3 beside(AABB own, Vec3 move, List<AABB> others) {
+        double x = move.x;
+        double z = move.z;
+        for (AABB other : others) {
+            if (overlap(own, other)) {
+                continue;
+            }
+            if (overlap(own.move(x, 0, 0), other)) {
+                x = 0;
+            }
+            if (overlap(own.move(x, 0, z), other)) {
+                z = 0;
+            }
+        }
+        return new Vec3(x, move.y, z);
+    }
+
+    /** Seen from above. */
+    private static boolean overlap(AABB a, AABB b) {
+        return a.minX < b.maxX && a.maxX > b.minX && a.minZ < b.maxZ && a.maxZ > b.minZ;
     }
 
     /** How far the body gets toward a place under the rules of a step, blocks aside. */

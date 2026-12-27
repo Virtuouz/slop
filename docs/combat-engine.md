@@ -135,7 +135,7 @@ Everybody may **call** the types above and what the table names. A file belongs 
 
 Shared by all: `SlopCombat`, `SlopCombatClient`, the mixin lists, `ClientSettings`, `CHANGELOG.md`. Add lines for your area, change nobody else's.
 
-**What is a stub now:** `PlayerMoves.input` (1) refuses everything. `PlayerStrikes.strike` (2) hurts nobody. Area 3 has no stubs left, see below.
+**What is a stub now:** `PlayerStrikes.strike` (2) hurts nobody. Areas 1 and 3 have no stubs left, see below.
 
 ## A step over a slow line
 
@@ -143,7 +143,7 @@ Shared by all: `SlopCombat`, `SlopCombatClient`, the mixin lists, `ClientSetting
 - **On the server** `Walk` moves the body and only notes what the player's game says of its place. After the step their word counts again. Where something held the step up here and not there, they are told, with the same `RunMessage` once more.
 - **In their own game** `Prediction` runs the move at once. It compares the server's word with where the body was at the same tick of the move, and walks a difference off, at most 0.15 blocks in a tick. Nobody is teleported.
 - **After a hitch in the line** a press comes late, and all that follows comes too early for it. As long as that move lasts, the server lets those words wait for as many ticks, 6 at most.
-- **Keys** go through `OwnMove.send`, and `OwnMove.provide` says what they come to and which move that is.
+- **Keys** go from `MoveKeys` to `OwnMove.send`, which numbers, predicts and sends them. `Wish` makes the same `Ask` there as on the server. A roll ends the move in their own game at once; if the server lets it wait for a blow, its answer only comes later, and if it refuses the roll, the move goes on.
 - **Others** see a run on their own clock. `RunClock` keeps nodes joined although messages come unevenly.
 - A knockback or a teleport ends the step of that node, on both sides. The move goes on.
 
