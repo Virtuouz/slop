@@ -1,0 +1,217 @@
+{
+  "name": "Spear (two hands)",
+  "status": "proposed",
+  "today": null,
+  "two_handed": true,
+  "speed": 1.25,
+  "swings": 3.5,
+  "ticks": 56,
+  "damage": 3.5,
+  "count": "tick-tick ...... swish-tock-THRUST",
+  "phrase": [
+    {
+      "name": "Thrust",
+      "move": "thrust",
+      "tap": 1,
+      "hand": "main",
+      "start": 0,
+      "hit": 4,
+      "end": 7,
+      "damage": 0.55,
+      "tip": 2.5,
+      "step": { "distance": 0.4, "foot": "left", "from": 0, "to": 3 },
+      "weight": "a little back, side on, left foot in front",
+      "leads": "rear hand from the hip",
+      "how": "Straight along the look, shaft running through the front hand.",
+      "next": "Drawn back only half way. The point draws a small round with both hands turning."
+    },
+    {
+      "name": "Thrust again",
+      "move": "thrust",
+      "tap": 1,
+      "hand": "main",
+      "start": 7,
+      "hit": 10,
+      "end": 22,
+      "damage": 0.8,
+      "tip": 2.6,
+      "step": { "distance": 0.4, "foot": "left", "from": 7, "to": 9 },
+      "weight": "falls further forward",
+      "leads": "rear hand, then shoulder",
+      "how": "Out of the round, longer than the first.",
+      "next": "The point does not come home. It veers out right, the front hand slides back."
+    },
+    {
+      "name": "Sweep",
+      "move": "level_cut",
+      "tap": 2,
+      "hand": "main",
+      "start": 22,
+      "hit": 27,
+      "end": 31,
+      "damage": 0.6,
+      "tip": 2.3,
+      "step": { "distance": 0.6, "foot": "right", "from": 23, "to": 26 },
+      "weight": "passes onto the right foot",
+      "leads": "hips, body turning square",
+      "how": "Level, right to left, with the blade.",
+      "next": "The turn that carries the blade behind brings the butt forward."
+    },
+    {
+      "name": "Butt",
+      "move": "butt",
+      "tap": 2,
+      "hand": "main",
+      "start": 31,
+      "hit": 34,
+      "end": 38,
+      "damage": 0.4,
+      "tip": 1.4,
+      "step": { "distance": 0.3, "foot": "left", "from": 31, "to": 33 },
+      "edge": "butt",
+      "weight": "over the left foot",
+      "leads": "right hand pushes, left pulls",
+      "how": "The butt rises at the chin.",
+      "next": "The blade is behind and falls over the head back into line."
+    },
+    {
+      "name": "Long thrust",
+      "move": "thrust",
+      "tap": 3,
+      "hand": "main",
+      "start": 38,
+      "hit": 42,
+      "end": 56,
+      "damage": 1.15,
+      "tip": 2.75,
+      "step": { "distance": 0.9, "foot": "left", "from": 38, "to": 41 },
+      "weight": "far over the left knee, rear arm fully out",
+      "leads": "back heel, hip, rear hand",
+      "how": "The whole length, straight.",
+      "next": "Back half way, feet gather, point never still."
+    }
+  ],
+  "path": {
+    "main": [
+      [0, 8, -6, 1.55],
+      [1.4, 9, -7, 1.45],
+      [4, 0, 0, 2.5],
+      [5.3, -5, 5, 1.95],
+      [7.2, 5, 8, 1.7],
+      [10, 0, 0, 2.6],
+      [12, 10, 3, 2.15],
+      [16.5, 62, 16, 1.75],
+      [21.5, 112, 12, 1.7],
+      [24, 112, 6, 1.8],
+      [27, 0, 0, 2.3],
+      [29, -85, -6, 2.05],
+      [31.2, -140, -6, 1.7],
+      [34, -180, -16, 1.5],
+      [36.3, -180, 50, 1.45],
+      [39.3, -180, 155, 1.5],
+      [42, -180, 180, 2.75],
+      [44, -181, 178, 2.05],
+      [49, -177, 176, 1.6],
+      [56, -172, 186, 1.55]
+    ]
+  },
+  "steer": {
+    "forward": 0.9,
+    "back": 0.9,
+    "left": 0.5,
+    "right": 0.5
+  },
+  "heavy": {
+    "name": "Pass and let the shaft run",
+    "swings": 1.4,
+    "ticks": 22.4,
+    "hit": 4,
+    "damage": 1.6,
+    "stagger": 12,
+    "tip": 3.0,
+    "step": { "distance": 1.2, "foot": "right", "from": 0, "to": 3 },
+    "how": "Held: point low, rear hand far back. Let go: a full passing step, the shaft runs through the front hand until both fists meet. Draw back short.",
+    "path": [
+      [0, 14, -12, 1.35],
+      [1.4, 14, -12, 1.3],
+      [4, 0, 0, 3.0],
+      [6, 3, -3, 2.3],
+      [12, 9, -10, 1.6],
+      [22.4, 8, -6, 1.55]
+    ]
+  },
+  "ways_in": {
+    "sprint": {
+      "name": "Couched run",
+      "instead_of_tap": 1,
+      "hand": "main",
+      "ticks": 22,
+      "hit": 4,
+      "damage": 1.35,
+      "tip": 2.7,
+      "step": { "distance": 1.1, "foot": "left", "from": 0, "to": 3 },
+      "how": "Shaft under the arm. The run goes straight through the point, then brake into the round.",
+      "path": [
+        [0, 10, -12, 1.6],
+        [1.6, 9, -12, 1.68],
+        [4, 0, 0, 2.7],
+        [6, 34, 2, 1.94],
+        [22, 112, 11, 1.72]
+      ]
+    },
+    "jump": {
+      "name": "Point down",
+      "instead_of_tap": 2,
+      "hand": "main",
+      "ticks": 16,
+      "hit": 5,
+      "damage": 1.0,
+      "tip": 2.4,
+      "step": { "distance": 0.3, "foot": "left", "from": 1, "to": 4 },
+      "how": "Rear heel tucks, the point looks down first and the body follows it. Rock back into line.",
+      "path": [
+        [0, 5, 20, 1.5],
+        [2.5, 4, 20, 1.58],
+        [5, 0, -14, 2.4],
+        [7, 0, 6, 1.73],
+        [16, 0, 70, 1.4783333333333333]
+      ]
+    },
+    "roll": {
+      "name": "Up the middle",
+      "instead_of_tap": 3,
+      "hand": "main",
+      "ticks": 18,
+      "hit": 4,
+      "damage": 1.15,
+      "tip": 2.6,
+      "step": { "distance": 0.6, "foot": "left", "from": 0, "to": 3 },
+      "how": "Point first from low, stand up behind it. It ends the phrase.",
+      "path": [
+        [0, 12, -40, 1.4],
+        [1.6, 11, -40, 1.47],
+        [4, 0, -4, 2.6],
+        [6, 2, -4, 1.87],
+        [18, 8, -6, 1.55]
+      ]
+    },
+    "perfect_block": {
+      "name": "Beat and thrust",
+      "instead_of_tap": 3,
+      "hand": "main",
+      "ticks": 18,
+      "hit": 3,
+      "damage": 1.15,
+      "tip": 2.7,
+      "step": { "distance": 0.4, "foot": "left", "from": 0, "to": 2 },
+      "how": "One small circle beats the weapon aside, the same circle ends in the thrust.",
+      "path": [
+        [0, 20, 20, 1.6],
+        [1.2, 18, 20, 1.68],
+        [3, 0, 0, 2.7],
+        [5, 2, -1, 1.94],
+        [18, 8, -6, 1.55]
+      ]
+    }
+  }
+}
