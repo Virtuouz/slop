@@ -180,7 +180,17 @@ final class BossRenderer extends GeoReplacedEntityRenderer<Mob, BossAnimations> 
     public Vec3 getRenderOffset(Mob entity, float partialTick) {
         Vec3 offset = super.getRenderOffset(entity, partialTick);
         BodyPose body = VisibleBosses.body(entity);
-        return body == null ? offset : offset.add(0, -body.sink(), 0);
+        float sink = body == null ? 0 : body.sink();
+        // A death can interrupt a dive or a breach. The pile rests on the same floor either way.
+        if (entity.isDeadOrDying()
+                && look.model().equals(LookSpec.geo("look/skeleton/skeleton_nether_star"))) {
+            sink =
+                    Mth.lerp(
+                            Math.min(1, (entity.deathTime + partialTick) / 10),
+                            sink,
+                            1.5F * entity.getScale() / look.size());
+        }
+        return offset.add(0, -sink, 0);
     }
 
     /**
