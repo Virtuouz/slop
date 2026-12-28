@@ -219,10 +219,7 @@ public final class BowGameTest implements FabricGameTest {
                 reroll.accepts(player, new ItemStack(WeaponItems.SWORD), payment)
                         && !reroll.accepts(player, bow, payment),
                 "Rerolled limbs");
-        for (var slot : Part.Slot.values())
-            h.assertTrue(
-                    Rework.offered(player.registryAccess(), bow, slot).isEmpty(),
-                    "Swappable " + slot);
+        h.assertTrue(Rework.offered(player.registryAccess(), bow).isEmpty(), "Another grip");
         var registry = player.registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
         for (var key :
                 List.of(
