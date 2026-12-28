@@ -109,6 +109,9 @@ import org.slf4j.LoggerFactory;
  * <p>{@code daylight <from> <to> <ticks>} moves the Overworld clock between two times of day. Use
  * it in a shots world with the daylight cycle off.
  *
+ * <p>{@code land <seed>} opens a new world of the usual kind with structures. {@code go}, {@code
+ * look} and {@code let go} are those of {@link Guide}.
+ *
  * <p>{@code biome <id> [name]} takes the pictures of {@link BiomeShots}. Use {@code biome_client
  * off} or {@code biome_client on} before the step to compare the same land. A script with it opens
  * a new world of the usual kind instead of a flat one. {@code packs <id,id>} switches data packs on
@@ -162,6 +165,7 @@ public final class BossShots implements ClientModInitializer {
         ClientTickEvents.END_CLIENT_TICK.register(this::tick);
         WorldRenderEvents.END.register(context -> {
             frame();
+            Guide.frame(Minecraft.getInstance());
             Hand.frame(Minecraft.getInstance());
         });
     }
@@ -185,12 +189,13 @@ public final class BossShots implements ClientModInitializer {
         }
         BiomeShots.tick(game, server);
         // The script waits for the pictures of a biome.
-        if (!BiomeShots.busy()) {
+        if (!BiomeShots.busy() && !Guide.busy()) {
             tick++;
         }
         Film.tick();
         Keys.tick();
         Hand.tick();
+        Guide.tick(game);
         for (int id : others) {
             if (game.level.getEntity(id) instanceof RemotePlayer other) {
                 move(other);
@@ -198,7 +203,7 @@ public final class BossShots implements ClientModInitializer {
         }
         server.execute(this::friends);
         server.execute(() -> Walk.tick(server));
-        String step = BiomeShots.busy() ? null : steps.remove(tick);
+        String step = BiomeShots.busy() || Guide.busy() ? null : steps.remove(tick);
         if (step != null) {
             step.lines().forEach(line -> run(game, server, line));
         }
@@ -211,7 +216,11 @@ public final class BossShots implements ClientModInitializer {
         if (measuring != null && tick >= measureUntil) {
             report();
         }
-        if (steps.isEmpty() && measuring == null && !Film.busy() && !BiomeShots.busy()) {
+        if (steps.isEmpty()
+                && measuring == null
+                && !Film.busy()
+                && !BiomeShots.busy()
+                && !Guide.busy()) {
             game.stop();
         }
     }
@@ -243,12 +252,13 @@ public final class BossShots implements ClientModInitializer {
     }
 
     private void run(Minecraft game, MinecraftServer server, String line) {
-        if (line.startsWith("packs ") || line.startsWith("reopen ")) {
+        if (line.startsWith("packs ") || line.startsWith("land ") || line.startsWith("reopen ")) {
             return; // read before the world is made
         }
         if (Film.run(game, line)
                 || Keys.run(game, line)
                 || Hand.run(game, line)
+                || Guide.run(line)
                 || Walk.run(server, line)
                 || PackSteps.run(game, server, line, friends::get, others)
                 || BiomeShots.run(game, server, line)) {
@@ -705,7 +715,8 @@ public final class BossShots implements ClientModInitializer {
         GameRules rules = new GameRules();
         rules.getRule(GameRules.RULE_DOMOBSPAWNING).set(false, null);
         rules.getRule(GameRules.RULE_DAYLIGHT).set(false, null);
-        boolean biomes = !asked("biome").isEmpty();
+        boolean land = !asked("land").isEmpty();
+        boolean biomes = land || !asked("biome").isEmpty();
         if (biomes) {
             rules.getRule(GameRules.RULE_WEATHER_CYCLE).set(false, null);
         }
@@ -723,7 +734,8 @@ public final class BossShots implements ClientModInitializer {
                                 biomes || !asked("packs").isEmpty()
                                         ? packs(game, world)
                                         : WorldDataConfiguration.DEFAULT),
-                        new WorldOptions(1, false, false),
+                        new WorldOptions(
+                                land ? Long.parseLong(asked("land").getFirst()) : 1, land, false),
                         registries ->
                                 registries
                                         .registryOrThrow(Registries.WORLD_PRESET)

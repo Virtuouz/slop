@@ -4,11 +4,16 @@ import io.github.virtuouz.slop.bosses.entity.Boss;
 import java.io.File;
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.StandardOpenOption;
+import java.util.Locale;
 import java.util.concurrent.atomic.AtomicInteger;
 import net.minecraft.Util;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
+import net.minecraft.client.resources.sounds.SoundInstance;
+import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
@@ -26,7 +31,7 @@ import org.slf4j.LoggerFactory;
  * {@link Walk} moves. {@code beside <x> <y> <z>} looks from there at the middle between the player
  * and the nearest boss and goes along with it, and {@code watch <on|off>} keeps the player's own
  * eyes on that boss. {@code film <name> <ticks>} films into {@code film/<name>} and leaves a {@link
- * Trace} there.
+ * Trace} and a list of the sounds there.
  */
 public final class Film {
     /** Where the camera is and what it looks at. */
@@ -140,6 +145,41 @@ public final class Film {
             return false;
         }
         return true;
+    }
+
+    /** Into {@code sounds.jsonl}: when, which file, how loud and high, and where from the ears. */
+    public static void heard(SoundManager sounds, SoundInstance sound) {
+        Minecraft game = Minecraft.getInstance();
+        if (name == null || game.player == null || sound.resolve(sounds) == null) {
+            return;
+        }
+        Vec3 from =
+                sound.isRelative()
+                        ? Vec3.ZERO
+                        : new Vec3(sound.getX(), sound.getY(), sound.getZ())
+                                .subtract(game.player.getEyePosition())
+                                .yRot((float) Math.toRadians(game.player.getYRot()));
+        String line =
+                String.format(
+                        Locale.ROOT,
+                        "{\"t\":%d,\"file\":\"%s\",\"volume\":%.3f,\"pitch\":%.3f,"
+                                + "\"at\":[%.2f,%.2f,%.2f]}%n",
+                        ticks,
+                        sound.getSound().getLocation(),
+                        sound.getVolume(),
+                        sound.getPitch(),
+                        -from.x,
+                        from.y,
+                        from.z);
+        try {
+            Files.writeString(
+                    folder(name).toPath().resolve("sounds.jsonl"),
+                    line,
+                    StandardOpenOption.CREATE,
+                    StandardOpenOption.APPEND);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
     }
 
     private static Vec3 point(String[] parts, int from) {

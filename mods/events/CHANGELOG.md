@@ -1,5 +1,12 @@
 # Unreleased
 
+- Add three small encounters: the Lantern Line, the Bell Under the Ground and the
+  Borrowed Face. Players with the mod see figures of their own, others see husks in disguise.
+- Add `quiet` for events without chat lines, and the condition `home_blocks`. A big event
+  sweeps quiet encounters aside, and one with a sky keeps them out of its whole dimension.
+- Let players keep their skin from the Borrowed Face with `/borrowed_face keep`, and servers
+  with `borrow_player_skins`.
+
 - Preserve running events when the host closes a single-player world. Include the time
   to the next phase or sunrise in the countdown.
 

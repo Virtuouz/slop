@@ -19,6 +19,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Stream;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -37,6 +38,14 @@ public final class DirectorGameTest implements FabricGameTest {
     private static final ResourceLocation FIT = ResourceLocation.parse("test:fit");
     private static final ResourceLocation BRIEF = ResourceLocation.parse("test:brief");
     private static final ResourceLocation PRESSURE = SlopEvents.id("bosses_defeated");
+
+    /** What the mod brings itself stays out of these draws. */
+    private static final List<ResourceLocation> OTHERS =
+            Stream.concat(
+                            EventSettings.DEFAULTS.disabled().stream(),
+                            Stream.of("lantern_line", "buried_bell", "borrowed_face")
+                                    .map(SlopEvents::id))
+                    .toList();
 
     private static final class World implements AutoCloseable {
         final GameTestHelper h;
@@ -71,7 +80,7 @@ public final class DirectorGameTest implements FabricGameTest {
                             "test",
                             Path.of("unused"),
                             EventSettings.CODEC,
-                            new EventSettings(EventSettings.DEFAULTS.disabled(), 16, 100, config));
+                            new EventSettings(OTHERS, 16, 100, config));
         }
 
         ServerPlayer player(int up) {
