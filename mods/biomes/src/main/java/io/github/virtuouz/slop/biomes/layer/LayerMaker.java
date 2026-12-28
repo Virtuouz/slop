@@ -109,7 +109,7 @@ public final class LayerMaker {
         Layer.Usual usual = (x, y, z) -> dimension.source.getNoiseBiome(x, y, z, dimension.climate);
         if (dimension.key == Level.OVERWORLD
                 && dimension.source instanceof MultiNoiseBiomeSource source
-                && here.stream().anyMatch(one -> own(one).raise() != 0 || own(one).shape().basin().isPresent())) {
+                && here.stream().anyMatch(one -> !own(one).shape().isNone())) {
             usual = new ShapeClimate(source, dimension.climate);
         }
         return new LayerMaker(registry, dimension, settings, usual).make(here);
@@ -136,7 +136,16 @@ public final class LayerMaker {
             // Twice as common is twice the area, so the squares get smaller by the root.
             double every = spot.every().orElse(0) * dimension.scale / Math.sqrt(common);
             String name = own.id().toString();
-            all.add(new Placed(name, biome, spot, takes, every, 1, Hash.of(seed, Hash.of(name))));
+            all.add(
+                    new Placed(
+                            name,
+                            biome,
+                            own.shape(),
+                            spot,
+                            takes,
+                            every,
+                            1,
+                            Hash.of(seed, Hash.of(name))));
         }
         double[] rare = new double[kinds.size()];
         List<Placed> placed = thinned(all, rare);

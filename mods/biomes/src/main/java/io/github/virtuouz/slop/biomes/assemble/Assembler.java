@@ -196,6 +196,13 @@ public final class Assembler {
             problems.add(new Problem(path, String.join("; ", mistakes), true));
             return Optional.empty();
         }
+        if (!shape.orElseThrow().isNone()
+                && location.orElseThrow().dimensions().entrySet().stream()
+                        .noneMatch(spot ->
+                                spot.getKey().equals("minecraft:overworld")
+                                        && spot.getValue().rare())) {
+            hints.add("shape: only for a rare land in the Overworld, with every in its location");
+        }
         Maker maker = new Maker(game, order, hints::add);
         MobSpawnSettings spawns =
                 new LifeMaker(known, hints::add).make(life.orElseThrow(), location.orElseThrow());

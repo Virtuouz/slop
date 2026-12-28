@@ -2,7 +2,7 @@ package io.github.virtuouz.slop.biomes.mixin;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.sugar.Local;
-import io.github.virtuouz.slop.biomes.layer.Basins;
+import io.github.virtuouz.slop.biomes.layer.Landforms;
 import io.github.virtuouz.slop.biomes.layer.Terrain;
 import net.minecraft.world.level.levelgen.NoiseChunk;
 import net.minecraft.world.level.levelgen.NoiseRouter;
@@ -14,12 +14,12 @@ import org.spongepowered.asm.mixin.injection.At;
 
 /** Both the single column for a structure and the whole chunk go through this constructor. */
 @Mixin(NoiseChunk.class)
-abstract class NoiseChunkMixin implements Terrain.Hollow {
-    @Unique private @Nullable Basins slopBiomes$basins;
+abstract class NoiseChunkMixin implements Terrain.Shaped {
+    @Unique private @Nullable Landforms slopBiomes$landforms;
 
     @Override
-    public @Nullable Basins slopBiomes$basins() {
-        return slopBiomes$basins;
+    public @Nullable Landforms slopBiomes$landforms() {
+        return slopBiomes$landforms;
     }
 
     @ModifyExpressionValue(
@@ -35,13 +35,10 @@ abstract class NoiseChunkMixin implements Terrain.Hollow {
             @Local(argsOnly = true, ordinal = 1) int blockX,
             @Local(argsOnly = true, ordinal = 2) int blockZ) {
         Terrain terrain = Terrain.of(state);
-        if (terrain == null) {
-            return router;
+        if (terrain != null) {
+            slopBiomes$landforms = terrain.near(blockX, blockZ);
         }
-        // The aquifer asks about cells some way outside of the chunk.
-        if (!terrain.basins.near(blockX + 8, blockZ + 8, 48).isEmpty()) {
-            slopBiomes$basins = terrain.basins;
-        }
-        return terrain.router(router, blockX, blockZ);
+        // Most chunks go on with the game's own functions.
+        return slopBiomes$landforms == null ? router : terrain.router(router);
     }
 }

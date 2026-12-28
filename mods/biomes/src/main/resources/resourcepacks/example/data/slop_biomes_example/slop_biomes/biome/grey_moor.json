@@ -1,5 +1,12 @@
 {
-  "shape": { "basin": { "depth": 28, "floor": 55, "slope": 72, "terraces": 6 } },
+  "shape": {
+    "profile": [
+      { "at": 0, "height": -28 },
+      { "at": 55, "height": -28 },
+      { "at": 127, "height": 0 }
+    ],
+    "terraces": 7
+  },
   "ground": {
     "base": "slop_biomes_example:grey",
     "top": "minecraft:coarse_dirt",

@@ -23,7 +23,7 @@ import org.jetbrains.annotations.Nullable;
  * @param whole false for a stand-in: the file has a mistake, and the biome is only there so that
  *     land and files that name it don't break. New land never gets it.
  * @param ground null if it has the dimension's own
- * @param shape what is done to the land's heights
+ * @param shape of the land, {@link Shape#NONE} for the game's own hills
  * @param places preferences for generating places
  * @param location where new land gets it
  * @param atmosphere extra effects for players with the mod
@@ -44,11 +44,7 @@ public record OwnBiome(
             @Nullable GroundBlocks ground,
             Places places,
             Location location) {
-        this(id, whole, ground, new Shape(0, Optional.empty()), places, location, Atmosphere.NONE, List.of());
-    }
-
-    public double raise() {
-        return shape.raise();
+        this(id, whole, ground, Shape.NONE, places, location, Atmosphere.NONE, List.of());
     }
 
     /** Implemented by every {@link Biome}, through a mixin. */
