@@ -55,14 +55,13 @@ final class SorrowAnimatable implements GeoReplacedEntity {
         if (shown == null) {
             return PlayState.STOP;
         }
+        double elapsed = shown.elapsed(state.getPartialTick());
+        body.at = shown.clip().loops() ? -1 : Math.max(0, elapsed - shown.clip().blend());
         if (shown.serial() != body.serial) {
             body.serial = shown.serial();
             // Somebody who comes later sees the rest of it, not all of it from the start.
-            body.missed =
-                    shown.clip().loops() || shown.since() <= Clip.BLEND
-                            ? 0
-                            : shown.since() - shown.clip().blend();
-            body.transitionLength(body.missed > 0 ? 0 : shown.clip().blend());
+            boolean late = elapsed > Clip.BLEND;
+            body.transitionLength(late ? 0 : shown.clip().blend());
             body.forceAnimationReset();
         }
         return state.setAndContinue(clips.get(shown.clip()));
@@ -70,7 +69,8 @@ final class SorrowAnimatable implements GeoReplacedEntity {
 
     private static final class Body extends AnimationController<SorrowAnimatable> {
         private int serial;
-        private int missed;
+        // Where in its clip it is by the server's time, in ticks, or less than 0 for a loop.
+        private double at;
 
         Body(SorrowAnimatable sorrow) {
             super(sorrow, "body", 0, state -> sorrow.play(state, (Body) state.getController()));
@@ -78,8 +78,8 @@ final class SorrowAnimatable implements GeoReplacedEntity {
 
         @Override
         protected double adjustTick(double tick) {
-            return super.adjustTick(tick)
-                    + (getAnimationState() == State.TRANSITIONING ? 0 : missed);
+            double own = super.adjustTick(tick);
+            return at < 0 || getAnimationState() == State.TRANSITIONING ? own : at;
         }
     }
 }

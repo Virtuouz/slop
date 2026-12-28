@@ -16,6 +16,7 @@ public final class SeenSorrows {
     public static final class Shown {
         private Clip clip;
         private int since;
+        private long at;
         private int serial;
 
         /** Where its head is turned, in degrees, and when that was last worked out. */
@@ -30,16 +31,18 @@ public final class SeenSorrows {
         private void told(Messages.Merchant told) {
             clip = told.clip();
             since = told.since();
-            serial++;
+            at = SeenGraves.ticks();
+            // Never the number of one that was out of sight for a while.
+            serial = ++serials;
         }
 
         public Clip clip() {
             return clip;
         }
 
-        /** How many ticks the clip had been running when this game heard of it. */
-        public int since() {
-            return since;
+        /** For how many ticks the clip has been running, wherever this player was meanwhile. */
+        public double elapsed(float partialTick) {
+            return since + (SeenGraves.ticks() - at) + (double) partialTick;
         }
 
         /** Another number for each time a clip began. */
@@ -48,6 +51,7 @@ public final class SeenSorrows {
         }
     }
 
+    private static int serials;
     private static final Map<Integer, Shown> ALL = new HashMap<>();
     private static Function<EntityRendererProvider.Context, EntityRenderer<?>> factory =
             context -> null;
