@@ -6,6 +6,7 @@ public enum Role {
     WOOD,
     ROOT,
     ROCK,
+    SLAB,
     /** Takes the place of the uppermost blocks of wood or rock. */
     TOP,
     /** Of a piece built by hand. */

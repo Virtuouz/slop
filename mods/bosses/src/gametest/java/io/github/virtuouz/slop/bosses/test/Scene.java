@@ -243,4 +243,15 @@ final class Scene {
     void release() {
         chunks().forEach(chunk -> level.setChunkForced(chunk.x, chunk.z, false));
     }
+
+    /** Whether none of its chunks is loaded any more. Loads none itself. */
+    boolean isGone() {
+        return chunks().stream()
+                .allMatch(chunk -> level.getChunkSource().getChunkNow(chunk.x, chunk.z) == null);
+    }
+
+    /** Loads its chunks again. What was in them comes a little later. */
+    void load() {
+        keepTicking();
+    }
 }

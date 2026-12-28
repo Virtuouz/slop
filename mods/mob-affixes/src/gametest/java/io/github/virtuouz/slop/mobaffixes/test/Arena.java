@@ -14,6 +14,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /** Room for giants, far from every test structure and from each other. */
@@ -48,6 +49,27 @@ record Arena(ServerLevel level, BlockPos floor, int halfWidth) {
         ChunkPos from = new ChunkPos(floor.offset(-halfWidth, 0, -halfWidth));
         ChunkPos to = new ChunkPos(floor.offset(halfWidth, 0, halfWidth));
         return ChunkPos.rangeClosed(from, to).toList();
+    }
+
+    /** Lets its chunks be unloaded, with all that is in them. */
+    void release() {
+        chunks().forEach(chunk -> level.setChunkForced(chunk.x, chunk.z, false));
+    }
+
+    /** Whether none of its chunks is loaded any more. Loads none itself. */
+    boolean isGone() {
+        return chunks().stream()
+                .allMatch(chunk -> level.getChunkSource().getChunkNow(chunk.x, chunk.z) == null);
+    }
+
+    /** Loads its chunks again. What was in them comes a little later. */
+    void load() {
+        TestMobs.keepTicking(level, chunks());
+    }
+
+    /** All that is over its floor, and a little around it. */
+    AABB space() {
+        return new AABB(floor).inflate(halfWidth + 8, 30, halfWidth + 8);
     }
 
     void fill(int x1, int y1, int z1, int x2, int y2, int z2, Block block) {
@@ -89,6 +111,6 @@ record Arena(ServerLevel level, BlockPos floor, int halfWidth) {
         for (Mob mob : mobs) {
             mob.discard();
         }
-        chunks().forEach(chunk -> level.setChunkForced(chunk.x, chunk.z, false));
+        release();
     }
 }
