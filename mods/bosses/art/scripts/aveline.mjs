@@ -1,391 +1,204 @@
-// Aveline, Champion of the Ashen Throne: a fallen hero with a scythe (#162, concept #84). Run aveline_sheet.mjs.
-// A woman first: a face at four texels to the unit, a body at two, a closed bodice with a long split coat-skirt; below
-// the knee her legs run out into two points of dark horn. A growth spreads over her in three stages: the bones named
-// growth_1*, growth_2* and growth_3* are shown one after another (stage 3 shows all three).
-// 16 units are one block. She faces -Z, +X is her right. The scythe hangs on its own bone under the root, so that it
-// can change hands, be thrown or be left standing; grip_right and grip_left mark where it sits in a fist.
-import fs from'node:fs';import{png,FACES}from'../../../mob-affixes/art/scripts/lib.mjs';import{sh,mix}from'../../../mob-affixes/art/scripts/kit.mjs';import{Fine}from'./aveline_lib.mjs';import{anims}from'./aveline_anims.mjs';import{story}from'./aveline_story.mjs';
+// Aveline, Champion of the Ashen Throne (#162, look #505): a knight in ceremonial armor that turns to ash, a burned
+// banner on her back, a scythe. One skeleton for all her stages. She faces -Z, +X is her right, 16 units are a block
+// before she is drawn larger (SIZE). A bone named s01_, s012_, s2_, s23_ or s3_ shows in those stages only, every other
+// one always. Run aveline_sheet.mjs.
+import fs from'node:fs';import{png}from'../../../mob-affixes/art/scripts/lib.mjs';import{Fine,SIZE}from'./aveline_lib.mjs';import{anims}from'./aveline_anims.mjs';import{story}from'./aveline_story.mjs';
+import{fight}from'./aveline_fight/bake.mjs';import{streaks,glow}from'./aveline_fight/light.mjs';import*as P from'./aveline_paint.mjs';import*as A from'./aveline_head.mjs';
+const{steel,quilt,leather,pale,growth,horn,hollow,cloth,outline,fitted,fingers,cl,mix,sh,wob,TEAL,SOOT}=P;
+export{SIZE};
+const HEAD=.82;
+// ---- her outline: [height, half breadth, front, back]
+const TORSO=outline([[21.6,4.2,1.95,2.5],[23.2,4.7,2,3.05],[24.6,4.5,2,2.75],[26,3.75,1.9,2],[27.4,2.95,1.7,1.45],[28.4,2.8,1.65,1.4],[29.6,3,1.85,1.6],[30.8,3.3,2.25,1.9],[31.8,3.5,2.7,2.05],[32.8,3.65,2.85,2.15],[33.8,3.7,2.45,2.15],[34.8,3.6,1.85,2],[35.6,3,1.4,1.75],[36.4,1.9,1.3,1.5],[37,1.3,1.2,1.3]]);
+const THIGH=outline([[12.4,1.25,1.5,1.2],[13.6,1.3,1.6,1.2],[15.5,1.6,1.65,1.5],[18,1.95,1.9,1.9],[21,2.25,2.1,2.4],[23.6,2.3,2,2.75]]);
+const SHIN=outline([[0,.25,.25,.25],[1.5,.45,.5,.5],[3.5,.6,.7,.7],[5.5,.8,.85,1],[7.5,1.1,1.05,1.5],[9.5,1.32,1.15,1.8],[11,1.3,1.25,1.6],[12.4,1.2,1.45,1.2],[13.4,1.25,1.55,1.15]]);
+const ARM=outline([[21.2,.62,.7,.6],[23,.72,.8,.7],[25.5,.95,1,.95],[27.4,1.05,1.05,1.05],[29,.92,.95,.95],[31,1,1.05,1.05],[33.2,1.15,1.2,1.25],[34.4,1.1,1.1,1.15],[35.4,.8,.85,.9],[36,.5,.6,.6]]);
+const LEGX=2.3,ARMX=4.05;
 
-// ---------------------------------------------------------------- materials
-const TEAL=[92,226,204],EMBER=[255,128,32];
-const grid=(w,h,r)=>[...Array(w*h)].map(()=>r());
-const dim=(c,f)=>f=='down'?sh(c,.6):c;
-const cl=(v,a,b)=>Math.max(a,Math.min(b,v));
-/** Paints by the place of each texel in the model, so that several boxes read as one surface. */
-const EDGE=[108,170,182,.62],VEIN=[196,92,40,.6];
-const world=fn=>(f,w,h,r,c)=>{const q=FACES[f].c;return(i,j)=>{const a=(i+.5)/w,b=(j+.5)/h,p=[0,1,2].map(k=>c.from[k]+c.size[k]*(q[0][k]+(q[1][k]-q[0][k])*a+(q[3][k]-q[0][k])*b));return fn(p[0],p[1],p[2],f,i,j,w,h,c)}};
-/** Her coat: dark, fitted, a closing seam down the front, two dart seams, a soft light on the middle. */
-const coat=world((x,y,z,f,i,j,w)=>{let c=[60,51,59];const a=Math.abs(x);c=sh(c,1.1-cl(a/5,0,1)*.28);
- if(f=='north'){if(x>-.1&&x<.45)c=[104,90,92];else if(x>=.45&&x<.95)c=[34,28,34];else if(Math.abs(a-(1.2+Math.abs(y-29)*.13))<.25)c=sh(c,.68)}
- if(f=='south'&&a<.3)c=sh(c,.68);if(f=='up')c=sh(c,1.3);if(f=='down')c=sh(c,.6);
- if(f=='north'||f=='south'){if((i==0||i==w-1)&&a>1.2)return[...EDGE];if(Math.abs(x-1.1*Math.sin(y*.8)+.9)<.2&&Math.floor(y*2)%9<6)return[...VEIN]}
- return[...sh(c,1+((Math.floor(x*2)*7+Math.floor(y*2)*3+Math.floor(z*2))%5-2)*.012),0]});
-/** Sleeves and trousers: smooth cloth with a soft fold here and there. */
-const cloth2=(base,fold=5)=>(f,w,h,r)=>{const col=[...Array(w)].map((_,i)=>{const u=w>1?i/(w-1):.5;return 1.12-Math.abs(u-.4)*.34}),o=Math.floor(r()*fold);
- return(x,y)=>{let k=col[x];if((y+o+(x>>1))%fold==0)k*=.84;if(f=='down')k*=.6;if(f=='up')k*=1.2;return[...sh(base,k*(.98+r()*.04)),0]}};
-/** Old leather: boots, belt, bracer. A lit lip on top, a stitched line under it. */
-const leather=(base=[52,40,40])=>(f,w,h,r)=>(x,y)=>{let k=1.08-.2*(y/h);if(y==0)k*=1.55;if(y==2&&x%3&&h>4)k*=1.3;if(x==0||x==w-1)k*=.78;return[...dim(sh(base,k*(.96+r()*.08)),f),0]};
-/** A glow of SOFT: her skin gives light of its own, at about two thirds of its colour, with the shading painted in. */
-const SOFT=-1;
-const skin=(k=1,drop=0)=>(f,w,h,r)=>(x,y)=>{const e=w>2&&(x==0||x==w-1)?.84:1,under=1-drop*Math.max(0,1-y/h*1.5);return[...sh([222,200,194],k*e*under*(.985+r()*.03)*(f=='down'?1.3:1)),SOFT]};
-/** The cold light from inside: only at the throat, the ribs and one knee. */
-const cold=()=>(x,y)=>[...sh(TEAL,y?.75:1),.9];
-/** Burnt lacquer, like bark: nearly black, a warm gloss on the upper edge, a ragged lower edge. */
-const lacquer=(f,w,h,r)=>{const torn=[...Array(w)].map(()=>Math.floor(r()*3)),seam=1+Math.floor(r()*Math.max(1,w-2));return(x,y)=>{
- if(f!='up'&&f!='down'&&h>4&&y>=h-torn[x])return null;let c=[36,28,32];if(y==0)c=[112,88,92];else if(y==1)c=[68,52,58];else if(x==seam&&y<h*.7)c=[62,46,48];return[...dim(sh(c,.95+r()*.1),f),0]}};
-/** Horn that has grown onto the blade: dark at the root, a pale point, ridged. */
-const bone_=(f,w,h,r)=>(x,y)=>{let c=x==0?[112,82,80]:[54,38,44];if(y<3&&w<=2)c=[190,164,150];return[...dim(c,f),0]};
-const paleClaw=(f,w,h,r)=>(x,y)=>[...dim(sh(mix([66,46,48],[206,180,156],h>1?y/(h-1):1),x==0?1.08:.9),f),.1];
-/** Fine thorns. */
-const thorn=(f,w,h,r)=>(x,y)=>[...dim(mix([134,112,100],[36,28,32],h>1?Math.min(1,y/(h-1)*1.6):0),f),0];
-/** The torn coat tails: long folds, soot to the hem, and a hem that is really in rags. */
-const tails=(base,hem)=>(f,w,h,r)=>{const col=[...Array(w)].map((_,i)=>[1.16,1.05,.86,.74,.9,1.02][i%6]),torn=[];let t=0;for(let i=0;i<w;i++){if(i%2==0)t=Math.floor(r()*r()*h*.6);torn.push(t+Math.floor(r()*3))}
- const vein=1+Math.floor(r()*Math.max(1,w-2));
- return(x,y)=>{if(hem&&y>=h-torn[x])return null;if((f=='east'||f=='west')&&hem)return null;
- if(hem&&y==h-torn[x]-1&&(f=='north'||f=='south'))return[...EDGE];if((f=='north'||f=='south')&&w>2&&x==vein+((y>>2)%2)&&y%11<7&&y>h*.3)return[...VEIN];let c=sh(base,col[x]*(.97+r()*.06));if(y>h*.6)c=mix(c,[30,24,28],(y/h-.6)*hem*1.6);return[...dim(c,f),0]}};
-const wood=(f,w,h,r)=>{const col=[...Array(w)].map((_,i)=>i%3==1?1.14:i%3==2?.84:1),sy=r()*h;return(x,y)=>{let c=sh([148,122,98],col[x]*(.95+r()*.1));
- if((y+x*3)%13==0)c=sh(c,.74);if(Math.abs(y-sy)<4)c=mix(c,[96,32,28],.65);return[...dim(c,f),0]}};
-const cord=(f,w,h,r)=>(x,y)=>[...sh((y+x/2|0)%3?[66,46,38]:[40,30,28],.95+r()*.1),0];
-/** Black iron, a little rusted, with a thin cold edge that still shows at night. */
-const iron=(edge=1)=>(f,w,h,r)=>{const g=grid(w,h,r);return(x,y)=>{let c=sh([66,66,76],(x<2?1.28:.96)+g[y*w+x]*.1);if(g[y*w+x]>.94)c=[88,62,52];
- if((f=='east'||f=='west')&&edge){const u=Math.abs(x-(f=='east'?w-1:0));if((edge>0?u:w-1-u)<2)return g[y*w+x]>.08?[168,200,214,.45]:[110,76,66,0]}return[...dim(c,f),0]}};
-const shroud=(base)=>tails(base,1);
-/** Hair on the head: fine strands that run from the top down, pale blue-green with a faint light of their own. */
-const HAIRC=[190,228,228],HAIRD=[104,168,178];
-const scalp=(glow=.24)=>(f,w,h,r)=>{const col=[...Array(w)].map((_,i)=>[1.05,.93,1,.85,1.08,.97,.8][(i*3+Math.floor(r()*2))%7]);
- return(x,y)=>{let k=col[x]*(f=='down'?.7:1);if(f=='up')k=col[x]*.82;let c=sh(HAIRC,k*(.98+r()*.04));if(k<.9)c=mix(c,HAIRD,.4);return[...c,glow]}};
-/** The fringe, 24 by 20 texels: each lock [root x, root y, tip x, tip y, width]. Long over the overgrown half. */
-const LOCKS=[[10,0,1,17,5],[9,0,3,9,4],[10,0,6,8,3],[11,0,14,11,4],[12,0,19.5,15,5],[13,0,21.5,19,4],[13,0,17,9,4.5],[17,0,19.5,11,4.5],[15,0,18.5,8,4],[3,0,0,19,4],[21,0,23.5,19,3.5]];
-const fringe=()=>(x,y)=>{let best=null;for(const[i,[ax,ay,bx,by,wd]]of LOCKS.entries()){if(y>by)continue;const t=y/by,c=ax+(bx-ax)*t*t*.6+(bx-ax)*t*.4,half=wd/2*(1-t*t)+.3,u=(x+.5-c)/half;
-  if(Math.abs(u)<=1){const k=(u<-.35?1.07:u>.45?.82:.97)*(i%2?.97:1.02);let col=sh(HAIRC,k);if(k<.9)col=mix(col,HAIRD,.35);if(t>.7)col=mix(col,[108,212,204],.55);best=[...col,.26]}}
- return best||(y<3?[...sh(HAIRC,.96+(x%3)*.03),.24]:null)};
-const only=(side,mat)=>(f,...a)=>f==side?mat(f,...a):()=>null;
-const locks=end=>(f,w,h,r)=>{const L=[...Array(w)].map((_,i)=>end(w>1?i/(w-1):.5,r,i)*h),col=[...Array(w)].map((_,i)=>[1.05,.9,1,.82,1.09,.95][(i*5+1)%6]);
- return(x,y)=>{if(y>=L[x])return null;const low=y>L[x]-h*.22;let c=sh(HAIRC,col[x]*(.97+r()*.06));if(col[x]<.92)c=mix(c,HAIRD,.4);if(low)c=mix(c,[96,210,200],.6);return[...c,low?.45:.26]}};
-/** One long tail, painted as one piece over all its segments. from/to: where this segment lies along the tail.
- * dark: the same strands, taken by the growth. */
-const HAIR=[...Array(40)].map((_,i)=>{const k=Math.sin(i*91.7)*43758.5453;return k-Math.floor(k)});
-const strands=(from,to,length,side,dark)=>(f,w,h,r)=>(x,y)=>{const s=(from+(to-from)*(y+.5)/h)/length,c=(f=='south'||f=='west'?w-1-x:x)+(f=='east'||f=='west'?11:0)+(side<0?5:0),n=HAIR[c%40],m=HAIR[(c*7+3)%40];
- const mid=(w-1)/2,u=Math.abs(x-mid)/(mid||1);
- if(s>1-u*.34-n*.3)return null;                                           // every strand has its own end; the outer ones stop first
- if(s>.64&&(c%3==1&&n<.7||s>.82&&c%2))return null;                        // they part toward the tip
- if(s>.42&&c%5==2&&m<.4)return null;
- const k=[1.05,.92,1,.82,1.09,.96,.87][(c*3+(c>>2))%7];
- if(dark){if(s>.72+n*.2)return null;const vein=c%7==3&&((y>>1)+c)%5<2;return vein&&(y>>3)%3==1?[232,112,36,.85]:[...sh([44,30,42],k*(c%4==0?1.7:1)),0]}
- let col=sh(HAIRC,k*(.98+r()*.04));if(k<.9)col=mix(col,HAIRD,.45);const t=cl((s-.4)/.55,0,1);col=mix(col,[84,208,198],t*.9);return[...col,.24+t*.4]};
+/** A scrap of ash, thin as paper. */
+const scrap=seed=>(f,w,h)=>(x,y)=>{const u=(x+.5)/w-.5,v=(y+.5)/h-.5;return Math.hypot(u,v)>.34+.2*wob(Math.atan2(v,u)*1.6+4,1,seed)?null:[...sh([164,156,152],.8+.4*wob(x*.4,y*.4,seed)),0]};
 
-/** The ribbons in her hair, the colour of an old banner. */
-const ribbon=(f,w,h,r)=>(x,y)=>[...dim(sh([138,44,54],(y==0?1.35:x==0?1.15:.9)*(.95+r()*.1)),f),0];
-const ribbonEnd=(f,w,h,r)=>(x,y)=>y>h-3&&Math.abs(x-(w-1)/2)<(y-h+3)*.7?null:[...dim(sh([138,44,54],(x==0?1.2:.92)*(1-y/h*.25)),f),0];
-// ---- what is left of her armor: dull, scratched plates with the crest of the throne she served: a crown, a solid band
-// under three points. It mirrors left to right and nothing in it crosses; wear and cracks never take from its outline,
-// as a worn crest with gaps reads as other signs from a few steps away.
-const CREST={odd:['#..#..#','##.#.##','#######','#######'],even:['#..##..#','##.##.##','########','########']};
-const steel=({crest,crack}={})=>(f,w,h,r)=>{const g=grid(w,h,r),scratch=[0,1,2].map(()=>[Math.floor(r()*w),Math.floor(r()*h)]),cx=Math.floor(w/2);
- const C=CREST[w%2?'odd':'even'],left=(w-C[0].length)>>1,top=Math.max(0,(h-C.length)>>1),gilt=(x,y)=>crest==f&&C[y-top]?.[x-left]=='#';
- return(x,y)=>{if(gilt(x,y))return[...dim(sh([184,146,76],g[y*w+x]<.8?1:.8),f),0];if(crack&&(f=='north'||f=='south'||f=='east'||f=='west')&&Math.abs(x-cx-((y>>1)%3-1))<.6&&w>2)return y%5==2?[255,128,34,.95]:[24,18,24,0];
-  let c=sh([112,108,114],.86+g[y*w+x]*.2);if(g[y*w+x]>.9)c=[108,80,66];if(scratch.some(([a,b])=>x-a==y-b&&x-a>=0&&x-a<3))c=[176,172,176];
-  if(y==0)c=sh(c,1.3);if(y==h-1||x==0||x==w-1)c=sh(c,.66);
-  return[...dim(c,f),0]}};
-const strap=(f,w,h,r)=>(x,y)=>[...dim(sh([74,54,48],(y==0?1.3:.95)+r()*.08),f),0];
-
-// ---------------------------------------------------------------- her face, four texels to the unit
-// As the viewer sees it: left of the picture is her right. 20 texels wide, from the hairline (y 45) to the chin.
-const ART=['','','','','','','','',
- '...bbbb......bbbb...',
- '..b..............b..',
- '..LLLLL......LLLLL..',
- '.LLwTTwL....LwTTwLL.',
- '...wtqtw....wtqtw...',
- '...wtptw....wtptw...',
- '....uuu......uuu....',
- '..rr.....n......rr..',
- '..rr.....n......rr..',
- '.........no.........',
- '....................',
- '........llll........',
- '.......MMMMMM.......',
- '........mhhm........',
- '.........ss.........','',''];
-const SKIN=[232,216,212],KEY={'.':SKIN,s:[214,194,196],u:[198,172,184],n:[206,184,184],o:[150,118,128],b:[122,128,140],L:[40,26,38],w:[242,240,240],
- q:[250,255,255],t:[88,200,190],T:[36,104,112],p:[18,16,24],B:[190,96,20],A:[255,214,110],a:[248,152,32],r:[230,192,194],l:[174,96,112],M:[112,54,72],m:[190,110,122],h:[218,150,154]};
-/** Her left eye as the growth leaves it, from the first stage on. */
-const AMBER=ART.map((row,j)=>j>=11&&j<=13?row.slice(0,13)+row.slice(13).replace(/T/g,'B').replace(/t/g,'a'):'');
-const cell=(X,Y)=>[cl(Math.floor((2.5-X)*4),0,19),cl(Math.floor((45+DY-Y)*4),0,24)];
-const EYES=(col,row)=>row>=11&&row<=13&&(col>=4&&col<=6||col>=13&&col<=15);
-const face=world((X,Y,Z,f)=>{const[col,row]=cell(X,Y);let ch=f=='north'?ART[row]?.[col]||'.':'.';let c=KEY[ch]||SKIN,g=SOFT;
- if(ch=='a'||ch=='A'||ch=='B')g=1;else if(ch=='t')g=.55;else if(ch=='q')g=.9;else{const side=Math.abs(col-9.5),lit=(row<7?.86:1)*(side>7.5?.82:side>6.5?.92:1)*(row>22?.84:1)*(row==8&&side<8?.96:1);c=sh(c,lit)}
- if(f=='east'||f=='west')c=sh(c,.92);if(f=='down')c=sh(c,1.3);if(f=='up')c=sh(c,.9);return[...c,g]});
-/** The growth on her face, one layer per stage: a patch at the eye; jaw, cheek and temple; then her whole left half. */
-const FACE_RUNS=[null,
- [[[17.5,9],[18,12],[17,15],[16,17]],[[18,11],[16.5,10],[14,9]],[[17,15],[14.5,15.5]]],
- [[[12,24],[15,21.5],[17.5,19],[18.5,15],[19,9],[17,5],[15,3]],[[17.5,19],[14,18],[13,16]],[[18.5,15],[15,16]],[[19,9],[14,7.5],[11.5,9]]],
- [[[10.5,24],[12,20],[11,17],[11.5,13]],[[13,16],[11,14],[9.5,11],[8,9],[6,6]],[[14,9],[11,5],[11.5,1]],[[14,19],[9,23],[6,24]]]];
-const near=(x,y,[a,b],[c,d])=>{const t=cl(((x-a)*(c-a)+(y-b)*(d-b))/((c-a)**2+(d-b)**2||1),0,1);return Math.hypot(x-a-(c-a)*t,y-b-(d-b)*t)};
-const TAR=[34,24,32],HORNL=[112,76,76],CRACK=[255,128,34];
-/** Mouth and cheek, up to a band along her jaw. The growth leaves them bare at every stage, so that her eyes, nose and
- * mouth can be read, and so that nothing it has taken is given back as it spreads. */
-const CHEEK=(col,row)=>row>=14&&col<(row==14?13:row<17?17:row<19?16:row<20?15:row<22?14:row<23?12:10);
-const faceGrowth=stage=>world((X,Y,Z,f)=>{if(f=='up'||f=='down')return null;const[col,row]=cell(X,Y);if(CHEEK(col,row))return null;const iris=AMBER[row]?.[col];if(stage==1&&f=='north'&&col>=13&&(iris=='B'||iris=='a'))return[...KEY[iris],1];
- if(EYES(col,row)||X>1.4&&stage<3)return null;
- let d=9;for(const line of FACE_RUNS[stage])for(let k=1;k<line.length;k++)d=Math.min(d,near(col+.5,row+.5,line[k-1],line[k]));
- // the last stage fills her left half, ragged toward the middle
- const solid=stage==3&&X<-.55-((row*7)%5)*.12&&!(row>=19&&row<=21&&col<14);
- if(!solid&&d>(stage==1?1.15:1.05))return null;const n=(col*13+row*7+stage*5)%17;
- if(d<.55&&n<3&&f=='north')return[...CRACK,.95];if(!solid&&d>.75)return[...HORNL,0];return[...(n<6?[62,44,52]:TAR),0]});
-/** Burnt root and tar in thin branching runs over her body, one set per stage, in the model's own front plane.
- * A run is [points..., width at the start]; it thins to its end. */
-const RUNS=[null,
- [[[-2.5,35.5],[-1.2,34],[-1.6,32],[-.4,31],1.1],[[-3,35],[-4,33],[-3,31],[-3.8,29],.9],[[-2.5,35.5],[-.6,35.8],[.2,36.6],.7],[[-1.6,32],[-2.8,31],[-2.6,29.5],.6]],
- [[[-3.8,29],[-2.8,27],[-4,24.5],[-3,22.5],[-3.8,20],.9],[[-4,33],[-2.5,32],[-4,28],.6],[[-.4,31],[-1.4,29],[-.2,27],[-1.6,24.5],[-.8,22],1],[[-1.4,29],[-2.6,27],[-2.2,24],.7],[[.2,36.6],[-.6,38],[-.2,39],.6],[[-1.2,34],[.4,33],[1,31.5],.7]],
- [[[1,31.5],[.4,29],[1.8,27],[.8,24],[2.4,21],.9],[[-.2,27],[1.4,26],[2.6,24],.7],[[.4,33],[2,34],[3,33],.8],[[-1.6,24.5],[-3.2,22],[-2,18],[-3.6,15],1],[[-.8,22],[.2,19],[-1,16],.8],[[-2.6,29.5],[-1,28],[-2.4,26],.9],[[-3,35],[-1.8,33],[-3,30],[-1.2,28],1.2],[[1,31.5],[3,29],[3.8,26],[3,23],.7]]];
-const runsAt=(u,y,stages)=>{let d=9,w=0;for(const i of stages)for(const run of RUNS[i]){const pts=run.slice(0,-1),wd=run.at(-1);for(let k=1;k<pts.length;k++){const e=near(u,y,pts[k-1],pts[k]),here=wd*(1-.6*(k-1)/(pts.length-1));if(e/here<d){d=e/here;w=here}}}return d};
-const veins=stage=>world((x,y,z,f,i,j)=>{const u=f=='east'||f=='west'?x+z*.7:x,v=y-DY,d=runsAt(u+Math.sin(v*2.3)*.22,v,[stage]);if(d>.82)return null;
- const n=(Math.floor(u*4)*5+Math.floor(v*2)*11)%13;if(d<.28&&n<2)return[...CRACK,.9];if(d>.55)return[...HORNL,.06];return[...TAR,0]});
-/** The same stuff where it stands off her: twisted, black, a warm edge, a glowing split now and then. */
-const root=(f,w,h,r)=>{const g=grid(w,h,r);return(x,y)=>{const i=y*w+x;if(g[i]>.965&&w>1)return[...CRACK,.85];return[...dim(sh(x==0?HORNL:TAR,.85+g[i]*.3),f),0]}};
-/** Thick bark of burnt root and horn: ridges that twist round the limb, a thin ember vein here and there. */
-const bark=world((x,y,z,f)=>{const t=Math.floor(((x+z)*1.3+Math.sin(y*.8+x)*1.4)),k=((t%4)+4)%4;let c=k==0?[92,62,66]:k==1?[58,40,48]:TAR;
- if(k==2&&((Math.floor(x*2)*5+Math.floor(y*2)*3+Math.floor(z*2))%47+47)%47<2)return[...CRACK,.8];if(f=='down')c=sh(c,.65);if(f=='up')c=sh(c,1.2);return[...c,0]});
-/** The same bark with its outer edges rubbed to pale bone-brown, so that the claw arm reads against dark hair. */
-const paleEdge=(f,w,h,r,c)=>{const under=bark(f,w,h,r,c);return(x,y)=>(f=='north'||f=='south')&&(x<2||x>=w-2)?[...sh([168,132,108],(x==0||x==w-1?1.12:.86)*(y%5==0?.8:1)),.12]:under(x,y)};
-/** Cloth drowned in tar: heavy runs, a lit fold, a ragged lower edge with drips. */
-const tarred=end=>(f,w,h,r)=>{const cut=[...Array(w)].map((_,i)=>end?Math.floor(r()*r()*h*.55)+(i%3==1?0:2):0),v=Math.floor(r()*w),col=[...Array(w)].map((_,i)=>[1.5,1.1,.85,1,.75,1.25][(i+v)%6]);
- return(x,y)=>{if(f=='up'||f=='down')return end?null:[...TAR,0];if(y>=h-cut[x])return null;if(x==v&&(y+v)%29<3)return[...CRACK,.75];
-  if(end&&y==h-cut[x]-1&&x%2)return[...EDGE];return[...sh([44,30,40],col[x]*(.95+r()*.1)),0]}};
-/** Skin of tar stretched between the limbs of the wing: folds, a torn lower edge, a few holes, a thin ember vein. */
-const membrane=(f,w,h,r)=>{const cut=[...Array(w)].map((_,i)=>Math.floor(r()*h*.18)+(i%4==3?Math.floor(h*.22):0)),o=Math.floor(r()*7),v=2+Math.floor(r()*Math.max(1,w-4)),hx=Math.floor(r()*w),hy=Math.floor(h*(.55+r()*.2));
- return(x,y)=>{if(y>=h-cut[x]||Math.hypot(x-hx,(y-hy)*.6)<1.8)return null;if(x==v+((y>>2)%3-1)&&y>2&&y<h*.45)return[...CRACK,.7];
-  const k=(x+o+(y>>3))%7;let c=k==0?[96,64,70]:k<3?[62,40,50]:k<5?[46,30,40]:[34,23,32];if(y>=h-cut[x]-2)c=[112,62,58];return[...c,y>=h-cut[x]-1?.18:0]}};
-const rag=(f,w,h,r)=>{const cut=[...Array(w)].map((_,i)=>h*(.35+.65*r())*(i%3==2?.6:1));return(x,y)=>y>cut[x]||(x*3+y)%11==0?null:(x+(y>>2))%9==4?[190,80,30,.6]:[...sh([42,28,38],1+(x%3)*.12),0]};
-/** Dark horn: her legs below the knee. A long lit ridge down the front, fine growth rings. */
-const horn=world((x,y,z,f)=>{const a=Math.abs(x)-1.5;let c=[78,58,68];if(f=='north'&&Math.abs(a)<.3)c=[186,156,158];else if(f=='east'||f=='west')c=[98,74,82];
- if(Math.floor(y*2)%5==0)c=sh(c,.72);if(y<4)c=mix(c,[204,184,170],(4-y)/4);if(f=='down')c=sh(c,.6);return[...c,0]});
-
-// ---------------------------------------------------------------- rig
-const DY=1;
 export function build(){
-const m=new Fine('aveline',1024,1024,84);
-const B=(n,p,v)=>m.bone(n,p,v),C=(b,f,s,mat,o)=>m.cube(b,f,s,mat,o);
-/** A box centred on x and z. */
+const m=new Fine('aveline',1024,512,505);
+const B=(n,p,v,r)=>{m.bone(n,p,v,r);return n},bone=n=>m.bones.find(b=>b.name==n),C=(b,f,s,mat,o)=>m.cube(b,f,s,mat,o);
+/** A part of a bone that only some stages have. */
+const SHOWN={1:'s01',12:'s012',2:'s2',3:'s3',23:'s23'},S=(st,b,tag='')=>{const n=`${SHOWN[st]}_${b}${tag}`;return bone(n)?n:B(n,b,[...bone(b).pivot])};
 const box=(b,x,y,z,s,mat,o)=>C(b,[x-s[0]/2,y,z-s[2]/2],s,mat,o);
-/** Boxes of her body over which the growth runs. */
-const covered=[],body=(b,x,y,z,s,mat,o)=>{box(b,x,y,z,s,mat,o);covered.push(m.bones.find(q=>q.name==b).cubes.at(-1))};
-B('root',null,[0,0,0]);B('hips','root',[0,23.5,0]);
-body('hips',0,23,0,[4,2,3],coat);body('hips',0,24.5,0,[3.5,2,2.75],coat);
-B('waist','hips',[0,26.5,0]);
-body('waist',0,26,0,[3,4,2.5],coat);box('waist',0,26,0,[3.5,1,3],leather([66,46,48]));box('waist',0,26,-1.6,[1,1,.5],leather([134,108,96]));
-B('chest','waist',[0,30,0]);
-body('chest',0,29.5,0,[3.5,2,2.75],coat);body('chest',0,31,0,[4.5,2.5,3.25],coat);body('chest',0,33,0,[5,2,3],coat);
-body('chest',0,34.5,0,[5.5,.5,2.5],coat);for(const s of[-1,1])C('chest',[s*1.9-1.25,34.6,-1.25],[2.5,1,2.5],coat,{rot:[0,0,-s*20]});       // sloping shoulders
-C('chest',[-.25,34.75,-1.75],[.5,.5,.5],cold);C('chest',[.5,31.5,-1.9],[1,.5,.5],cold);                                   // throat, ribs
-for(const s of[-1,1])C('chest',[s*1.1-.25,35.25,-1],[.5,2,2.25],coat,{rot:[0,0,-s*16],pivot:[s*1.1,35.25,0]});box('chest',0,35.25,1.25,[2.5,2.25,.5],coat);  // collar
-C('chest',[-2,32.6,-1.85],[2.5,.5,.5],leather([78,60,70]),{rot:[0,0,-34]});C('chest',[-.5,32.6,-1.9],[2.5,.5,.5],leather([78,60,70]),{rot:[0,0,34]});   // crossed neckline
-B('neck','chest',[0,36,0]);body('neck',0,35,0,[1.5,4.5,1.75],skin(.93,.22));
+const plate=(b,mid,s,rot,o={})=>C(b,mid.map((v,i)=>v-s[i]/2),s,o.mat||steel(o),{px:4,rot,pivot:o.pivot||mid});
+const bar=(b,a,e,t,mat,o={})=>{const d=e.map((v,i)=>v-a[i]),l=Math.hypot(...d),q=a.map((v,i)=>(v+e[i])/2),H=Math.max(.5,Math.round((l+t*.35)*2)/2);C(b,[q[0]-t/2,q[1]-H/2,q[2]-t/2],[t,H,t],mat,{rot:[Math.asin(cl(d[2]/l,-1,1))*180/Math.PI,0,Math.atan2(-d[0],d[1])*180/Math.PI],...o})};
+const root=(b,pts,t0,t1,seed=1,tip=true)=>pts.slice(1).forEach((p,i)=>{const n=pts.length-1,t=Math.max(.5,Math.round((t0+(t1-t0)*i/Math.max(1,n-1))*2)/2);bar(b,pts[i],p,t,tip&&i==n-1?horn(.2,1,{flip:true}):growth({seed:seed+i,light:.3,n:i%2?1:2}))});
+/** A round body from an outline: crossed boxes, so that its corners are cut. A new ring starts where the outline has moved
+ * by more than tol; arms and legs need two boxes to a ring, her body three. */
+const round=(b,O,y0,y1,tol,mat,{cx=0,k=1,deep=2}={})=>{for(let y=y0;y<y1-.01;){let e=y+.5;const from=O(y);while(e<y1-.01&&O(e+.5).every((v,i)=>Math.abs(v-from[i])<=tol))e+=.5;
+ const step=e-y,[hw,f,bk]=O((y+e)/2),w=hw*2*k,d=(f+bk)*k,z=(bk-f)/2*k;if(deep==1||w<1.9)box(b,cx,y,z,[w*.94,step,d*.92],mat);else{box(b,cx,y,z,[w,step,d*.62],mat);box(b,cx,y,z,[w*.68,step,d],mat);if(deep==3&&w>6.3)box(b,cx,y,z,[w*.86,step,d*.84],mat)}y=e}};
 
-// ---- head
-// the game turns head_look to whom she looks at; no animation moves it
-B('head_look','neck',[0,39,0]);B('head','head_look',[0,39,0]);
-const SLABS=[[4.5,42.75,2,-2.5],[4.75,41.25,1.5,-2.5],[4.5,40.25,1,-2.5],[3.5,39.5,.75,-2.5],[2.25,39,.5,-2.5],[1.25,38.75,.25,-2.5]];
-const slab=(b,[w,y,h,z],mat,o)=>C(b,[-w/2,y,z],[w,h,.5-z],mat,{px:4,...o});
-for(const q of SLABS)slab('head',q,face);
-C('head',[-.25,40.75,-2.6],[.5,.75,.25],skin(1),{px:4,rot:[-9,0,0],pivot:[0,41.5,-2.5]});                          // a small nose
-for(const n of[1,2,3]){B(`growth_${n}_face`,'head',[0,39,0]);for(const q of SLABS)slab(`growth_${n}_face`,q,faceGrowth(n),{inflate:.02+n*.02})}
-box('head',0,40.5,1.4,[5,4.5,3.5],scalp());box('head',0,39.5,1.5,[4,1,3],scalp());box('head',0,45,.1,[4.5,.5,4.5],scalp());box('head',0,45.5,.3,[3,.5,3],scalp());
-box('head',0,44.5,-1.9,[5,1,1.5],scalp());
-for(const s of[-1,1])C('head',[s*2.4-.25,40,0],[.5,5,2],scalp(),{inflate:.05});
-C('head',[-3,40.5,-2.85],[6,5,0],only('north',fringe),{px:4,name:'fringe'});
-for(const s of[-1,1]){C('head',[s*2.4-.25,40.75,-.9],[.5,1.25,.75],skin(.9),{px:4,name:'ear'});C('head',[s*2.7,37,-1.6],[0,8,1],only(s>0?'east':'west',locks((u,r)=>.6+r()*.4)),{name:'sideburn'});
- C('head',[s*2.7-.75,33,-2.45],[1.5,11.5,0],only('north',locks((u,r,i)=>i==1?1:.6+r()*.35)),{rot:[-4,0,s*3],pivot:[s*2.6,44.5,-2.55],name:'lock'});
- box('head',s*2.6,42.5,1.1,[1.5,2.5,2.5],scalp(),{name:'knot'});box('head',s*3.2,43.4,1,[.75,1.25,1],ribbon,{px:4,name:'ribbon'});
- for(const d of[-1,1]){C('head',[s*3.3-.25,43.6,1+d*1.2-1],[.5,1,2],ribbon,{px:4,name:'ribbon_loop',rot:[-d*24,0,0],pivot:[s*3.3,44.1,1]});
-  C('head',[s*3.35-.25,40,1+d*.5-.5],[.5,3.5,1],ribbonEnd,{px:4,name:'ribbon_end',rot:[-d*11,0,s*7],pivot:[s*3.35,43.6,1]})}}
-box('head',0,43.5,1.9,[5.5,1.5,2],scalp(),{rot:[-20,0,0]});box('head',0,45.25,-.6,[3.5,.5,2],scalp(),{rot:[8,0,0]});
+B('root',null,[0,0,0]);B('hips','root',[0,24.5,0]);B('waist','hips',[0,27.5,0]);B('chest','waist',[0,31,0]);B('neck','chest',[0,36.6,0]);B('head_look','neck',[0,40,0]);B('head','head_look',[0,40,0]);
+// ---------------------------------------------------------------- body
+const coat=fitted(TORSO,'coat'),dark=fitted(TORSO,'growth');
+const TOL=[.62,.5];for(const[st,mat,k,tol,deep]of[['12',coat,1,TOL[0],3],['3',dark,.93,TOL[1],2]]){round(S(st,'hips'),TORSO,21.5,27,tol,mat,{k,deep});round(S(st,'waist'),TORSO,26.5,31,tol,mat,{k,deep});round(S(st,'chest'),TORSO,30.5,36.5,tol,mat,{k,deep})}
+// belt: a narrow one at the waist, a broader one that rides on her left hip
+const waist=S('12','waist'),hip=S('12','hips'),chest=S('12','chest');
+box(waist,0,27.5,0,[5.75,1,2.6],leather());box(waist,0,27.5,.05,[4.1,1,3.75],leather());box(waist,0,27.5,.02,[5.25,1,3.25],leather());plate(waist,[.3,28,-1.95],[1.25,1.25,.25],[0,0,0],{mat:pale(1.05)});
+for(const[w,d]of[[9.25,3.4],[8,4.6],[6.5,5.1]])C(hip,[-w/2,24.5,.25-d/2],[w,1,d],leather([94,66,56]),{rot:[0,0,6],pivot:[0,25,0]});C(hip,[1.2,20.4,-2.4],[1,4.5,.25],leather([112,78,62]),{rot:[-3,0,5],pivot:[1.6,25,-2]});
+// closed high collar
+for(const[st,q]of[['12',quilt([70,66,88],{step:3})],['3',quilt([58,53,70],{step:3,hem:.14})]]){const n=S(st,'neck');C(n,[-1.4,36,-1.65],[2.75,2.25,.5],q,{rot:[7,0,0],pivot:[0,36,-1.4]});if(st=='12'){C(n,[-1.5,36,1.1],[3,3,.5],q,{rot:[-6,0,0],pivot:[0,36,1.2]});for(const s of[-1,1])C(n,[s*1.5-.25,36,-1.4],[.5,2.75,2.75],q,{rot:[0,0,-s*7],pivot:[s*1.4,36,0]});C(n,[-1.4,38.05,-1.9],[2.75,.25,.5],leather([92,60,54]),{rot:[7,0,0],pivot:[0,38,-1.6]})}}
+box('neck',0,35.8,.05,[1.75,4.6,1.75],(f,w,h)=>(x,y)=>[...sh([232,206,196],.74+.14*y/h),0]);
+root(S('3','neck'),[[-1.4,36,.6],[-2.4,38.2,1.2],[-3.4,39.6,1.8]],1,.5,40);
+// a light where her heart was, behind strands of growth
+{const c=S('3','chest');C(c,[-1.25,31.4,-3],[2.5,3,1],hollow,{px:4,rot:[0,0,6]});for(const s of[-1,1]){bar(c,[s*2.6,34.6,-2],[s*1.6,31.6,-2.9],1,growth({seed:21+s}));bar(c,[s*1.7,31.8,-2.8],[s*.5,29.9,-1.9],1,growth({seed:24+s}));bar(c,[s*2.4,34.4,-2.2],[s*.9,33.9,-2.8],1,growth({seed:31+s}))}
+ bar(S('3','waist'),[1.9,30.2,-1.4],[2.6,26.4,-1.7],1,growth({seed:6}));bar(S('3','waist'),[-1.4,30.4,-1.7],[-2.6,26.2,-1.8],1,growth({seed:7}))}
 
-// ---- arms: slim, a flared cuff, a small hand
-for(const[side,s]of[['right',1],['left',-1]]){
- const x=3.4*s;
- B('arm_'+side,'chest',[x,34.25,0]);
- body('arm_'+side,x,33,0,[2,2,2.25],coat);body('arm_'+side,x,27.5,0,[1.5,6,1.75],cloth2([66,54,66]));
- B('forearm_'+side,'arm_'+side,[x,28,0]);
- body('forearm_'+side,x,24,0,[1.5,4.5,1.5],cloth2([64,52,64]));body('forearm_'+side,x,21.5,0,[2,3,2],cloth2([74,58,68],3));box('forearm_'+side,x,20,0,[1,1.5,1],skin(.92));
- B('hand_'+side,'forearm_'+side,[x,20.5,0]);
- const y=20.5,h=skin(1);
- C('hand_'+side,[x+(s>0?.75:-1.25),y-3.5,-1],[.5,3.5,2],h);
- B('f1_'+side,'hand_'+side,[x+s*.9,y-3.25,0]);B('f2_'+side,'f1_'+side,[x-s*1,y-3.25,0]);
- for(let i=0;i<4;i++){const z=-1+i*.5,l=[0,.5,.5,-.5][i];
-  C('f1_'+side,[x-1,y-3.5,z],[2,.5,.5],skin(i%2?.9:1));C('f2_'+side,[x-s*1.1-.25,y-3.5,z],[.5,2+l,.5],skin(i%2?.88:.98))}
- B('thumb_'+side,'hand_'+side,[x+s*.9,y-.9,-.75]);C('thumb_'+side,[x-1,y-1.25,-1.25],[2,.5,.5],h);
- B('grip_'+side,'hand_'+side,[x,y-2.2,0]);
-}
-B('cast','chest',[0,32,-3]);
-// ---- armor: no breastplate. One shoulder, both forearms and a hip. A set of bones for every stage, armor_N_*:
-// whole, cracked and lifting, torn open, and only the remains.
-for(const stage of[0,1,2,3]){
- const piece=(name,on,pivot)=>{const n=`armor_${stage}_${name}`;B(n,on,pivot);return(from,size,mat,o={})=>C(n,from,size,mat,{px:4,...o})};
- const out=[0,.35,1,0][stage],crack=stage==1||stage==2,plate=o=>steel({crack,...o});
- { // left shoulder
-  const p=piece('pauldron','arm_left',[-3.4,34.25,0]),lift=out,tip=stage*9;
-  if(stage<3){p([-5.3-lift*.6,35.1+lift*.5,-2],[3.25,1,4],plate(),{rot:[0,0,12+tip],pivot:[-3.4,35.5,0]});
-   p([-6-lift,32.6+lift*.3,-2.1],[1,3,4.25],plate({crest:'west'}),{rot:[crack?stage*5:0,0,-9-tip],pivot:[-5.5,35.5,0]});
-   p([-6.2-lift*1.5,31.2,-1.85],[1,1.5,3.75],plate(),{rot:[crack?-stage*8:0,0,-16-tip],pivot:[-5.7,32.75,0]});
-   p([-4.6,32.4,-1.55],[2.5,.5,.25],strap)}
-  else{p([-6.4,35,-1],[1,2.25,2.75],steel({crest:'west'}),{rot:[16,0,-44],pivot:[-5.5,35.5,0]});p([-4.6,32.4,-1.55],[2,.5,.25],strap,{rot:[0,0,24]})}}
- for(const s of[-1,1]){const side=s>0?'right':'left',x=3.4*s,far=s<0&&stage==2?1.7:out*.5;
-  if(stage==3&&s<0)continue;
-  const p=piece('guard_'+side,'forearm_'+side,[x,28,0]),at=(dx,y,z,w)=>[s>0?x+dx:x-dx-w,y,z];
-  if(stage<3){p(at(.75+far,crack?24.2:21.75,-1.25,.75),[.75,crack?2.5:4.75,2.5],plate({crest:s<0?null:'east'}),{rot:[0,0,s*(crack?-stage*7:0)],pivot:[x+s*1,28,0]});
-   if(crack)p(at(.75+far*1.3,21.4,-1.25,.75),[.75,2.25,2.5],plate(),{rot:[stage*6,0,s*stage*8],pivot:[x+s*1,21.5,0]});
-   p([x-1.15,22,-1.15],[2.25,.75,2.25],strap);p([x-1.15,25.5,-1.15],[2.25,.5,2.25],strap)}
-  else{p(at(.8,25,-.9,.75),[.75,2,1.75],steel(),{rot:[-12,0,s*-16],pivot:[x+s,27,0]});p([x-1.15,25.5,-1.15],[2.25,.5,2.25],strap)}}
- { // right hip
-  const p=piece('tasset','hips',[0,23.5,0]);
-  p([1.6,24.6,-1.75],[1,.75,3.25],strap);
-  if(stage<3){p([3.3+out*.5,20.25,-2.25],[1,crack?4.5-stage*.5:4.5,4],plate({crest:'east'}),{rot:[0,0,13+stage*5],pivot:[3.3,25,0]});
-   p([3.9+out*1.3,18.4-out*.5,-2],[.75,2.25,3.5],plate(),{rot:[stage*7,0,18+stage*9],pivot:[4,20.5,0]})}
-  else p([3.6,21,-.75],[1,3.5,2.25],steel({crest:'east'}),{rot:[16,0,32],pivot:[3.6,25,0]})}
-}
-// ---- the split coat-skirt: long panels behind, at the sides and at both front edges
-const chain=(name,x,y,z,parts,base,side)=>{let p='hips',top=y;parts.forEach(([w,h],i)=>{const n=name+'_'+(i+1),end=i==parts.length-1;B(n,p,[x,top,z]);
- C(n,[x-w/2,top-h-.5,z-.25],[w,h+1,.5],tails(base,end?1:0),{inflate:i%2?-.05:0});
- if(side)C(n,[x+side*w/2-.25,top-h-.5,z-.25-w*.5],[.5,h+1,w],tails(base,end?1:0));p=n;top-=h})};
-chain('shroud_right',1.2,25.5,1.7,[[2.5,4.5],[3,4.5],[3.5,4],[3.5,4]],[74,56,72]);
-chain('shroud_left',-1.2,25.5,1.9,[[2.5,4.5],[3,4.5],[3.5,4],[3.5,3.5]],[62,48,64]);
-chain('rag_right',2.3,25.5,.6,[[1.5,5],[2,5],[2,4.5]],[80,62,76],1);
-chain('rag_left',-2.3,25.5,.8,[[1.5,5],[2,5],[2,4]],[58,44,58],-1);
-chain('front_right',2.3,25.5,-1.4,[[1,4],[1.5,4],[1.5,3.5]],[90,70,82]);
-chain('front_left',-2.3,25.5,-1.5,[[1,4],[1.5,3.5],[1,3.5]],[78,60,74]);
-// ---- two heavy tails of hair tied high at the sides of her head
-const LEN=[4,5,7,8,8,7,6],WIDE=[2.5,4.5,6,6.5,6,5,3.5],total=LEN.reduce((a,b)=>a+b);
-for(const[side,s]of[['right',1],['left',-1]]){
- const x=3*s,y=44.5,z=1;let p='head',top=y,at=0;
- LEN.forEach((h,i)=>{const n=i<6?`tail_${side}_${i+1}`:`tail_${side}_tip`;B(n,p,[x,top,z]);const over=i?1.5:0,w=WIDE[i];
-  const layer=(dark,bone,extra)=>{const q=k=>strands(at-over,at+h+1,total+1,k,dark);
-   C(bone,[x-w/2,top-h-1,z],[w,h+1+over,0],q(s),{name:'hair',inflate:(i%2?.06:.02)+extra});
-   C(bone,[x,top-h-1,z-(w-1)/2],[0,h+1+over,w-1],q(s),{name:'hair_side',rot:[0,s*(i%2?16:-12),0],pivot:[x,top,z],inflate:extra});
-   if(i>0&&i<6)C(bone,[x-w/2+.5,top-h-1,z+.8],[w-1,h+1+over,0],q(-s),{name:'hair_back',rot:[0,s*28,0],pivot:[x,top,z],inflate:extra});
-   if(i>0&&i<5)C(bone,[x-w/2+.5,top-h-1,z-.8],[w-1,h+1+over,0],q(-s),{name:'hair_front',rot:[0,-s*28,0],pivot:[x,top,z],inflate:extra})};
-  if(s<0){const c=`clean_hair_${i+1}`;B(c,n,[x,top,z]);layer(false,c,0);B(`growth_2_hair_${i+1}`,n,[x,top,z]);layer(true,`growth_2_hair_${i+1}`,0)}else layer(false,n,0);
-  p=n;top-=h;at+=h});
-}
-// ---- the growth over her body: flat runs on the clothes first
-const bone=n=>m.bones.find(q=>q.name==n);
-for(const n of[1,2,3])for(const c of covered){const b=c.name,[x,y,z]=c.from,[w,h,d]=c.size;
- let hit=false;for(let i=0;i<=4&&!hit;i++)for(let j=0;j<=4;j++){const px=x+w*i/4,py=y+h*j/4;if(runsAt(px,py,[n])<1.1||runsAt(px+z*.7,py,[n])<1.1||runsAt(px+(z+d)*.7,py,[n])<1.1){hit=true;break}}
- if(!hit)continue;const g=`growth_${n}_${b}`;if(!bone(g))B(g,b,[...bone(b).pivot]);C(g,[...c.from],[...c.size],veins(n),{inflate:.04+n*.03,rot:[...c.rotation],pivot:[...c.pivot]})}
-/** ... and where it stands off her: a crooked run of bars from point to point, thinning to a thorn. */
-const branch=(stage,on,pts,th=1,mat=root)=>{const g=`growth_${stage}_${on}`;if(!bone(g))B(g,on,[...bone(on).pivot]);
- for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i],d=b.map((v,k)=>v-a[k]),l=Math.hypot(...d),mid=a.map((v,k)=>(v+b[k])/2),H=Math.round((l+.4)*2)/2,t=Math.max(.5,Math.round(th*(1-(i-1)/(pts.length-.6))*2)/2);
-  C(g,[mid[0]-t/2,mid[1]-H/2,mid[2]-t/2],[t,H,t],mat,{rot:[Math.asin(d[2]/l)*180/Math.PI,0,Math.atan2(-d[0],d[1])*180/Math.PI]})}};
-// stage 1: a few hooks at the left shoulder and temple
-branch(1,'arm_left',[[-4.2,34.5,0],[-5.2,36,.4],[-5,37.8,.8]],1);branch(1,'arm_left',[[-4,33.5,.8],[-5.6,34.2,1.6],[-6.6,35.6,2]],1);
-branch(1,'chest',[[-2.2,35,1],[-3.2,36.8,1.8],[-2.8,38,2.4]],1);branch(1,'head',[[-2.3,42,-1],[-3.4,43.2,-.4],[-3.2,44.8,.4]],.5);
-// stage 2: her left arm in a thick sleeve of root, ending in long claws; then down over hip, skirt and leg
-const G=(stage,on)=>{const g=`growth_${stage}_${on}`;if(!bone(g))B(g,on,[...bone(on).pivot]);return g};
-const lump=(stage,on,x,y,z,sz,a=0,mat=bark)=>C(G(stage,on),[x-sz[0]/2,y-sz[1]/2,z-sz[2]/2],sz,mat,{rot:[0,a*2,a]});
-lump(2,'arm_left',-3.9,33,0,[3.5,4.5,3.5],-8);lump(2,'arm_left',-3.8,29.5,0,[3,4,3],6);
-lump(2,'forearm_left',-4,26,0,[3.5,4.5,3.5],-7,paleEdge);lump(2,'forearm_left',-4.2,22.5,0,[4.5,4.5,4.5],5,paleEdge);lump(2,'hand_left',-3.9,19.5,0,[3.5,3,3.5],-5,paleEdge);
-branch(2,'arm_left',[[-5,33,.5],[-7.6,33.5,1.4],[-8.4,36.5,2]],2);branch(2,'forearm_left',[[-5,26,.5],[-7.8,25,1.4],[-10,27.5,2]],2);
-branch(2,'forearm_left',[[-5.5,22,1],[-7.6,19.5,2],[-7.4,15.5,2.6]],1.5);
-for(const[dx,dz,l]of[[-2.2,-.8,8],[-.6,-1.6,10],[1,-.4,7]])branch(2,'hand_left',[[-3.9+dx*.6,19,dz],[-4.8+dx*2,19-l*.6,dz*1.6]],2,paleClaw),branch(2,'hand_left',[[-4.8+dx*2,19-l*.6,dz*1.6],[-3.4+dx*1.7,18-l*1.15,dz*1.6-1.6]],1,paleClaw);
-branch(2,'neck',[[-1,36,.2],[-1.4,38,.8],[-2.2,39.6,1.2]],.5);branch(2,'head',[[-2.4,44,0],[-3.8,46.2,.6],[-3.4,48,1.4]],1);
-/** Tar over one strip of the skirt. */
-const drown=(stage,name,n,grow=1)=>{for(let i=1;i<=n;i++){const b=bone(name+'_'+i),c=b.cubes[0],[x,y,z]=c.from,[w,h]=c.size;
- C(G(stage,b.name),[x-grow/2,y,z-.45],[w+grow,h,1.5],tarred(i==n?1:0))}};
-drown(2,'front_left',3,1.5);drown(2,'rag_left',3,1);
-lump(2,'hips',-2.4,23.5,-.2,[3,4,4],12);branch(2,'hips',[[-2.6,24,-1],[-4.8,22,-1.6],[-6,18,-1.8]],2);
-// stage 3: the gown and the other leg too
-drown(3,'front_right',3,1.5);drown(3,'rag_right',3,1.5);drown(3,'shroud_left',4,1.5);drown(3,'shroud_right',4,1);
-lump(3,'hips',1.6,23.5,0,[3.5,4,4],-12);lump(3,'waist',-.8,27.5,0,[4,4,3.5],9);
-// ---- the wing: heavy curved limbs of burnt root from the shoulder blade, torn skins of tar hung between them
-B('growth_3_wing','chest',[-1.5,33,2]);
-/** A curved, tapering limb through three points. */
-const limb=(a,b,c,n,t0,t1)=>{const at=t=>a.map((v,i)=>(1-t)*(1-t)*v+2*(1-t)*t*b[i]+t*t*c[i]);
- for(let k=0;k<n;k++){const p=at(k/n),q=at((k+1)/n),d=q.map((v,i)=>v-p[i]),l=Math.hypot(...d),mid=p.map((v,i)=>(v+q[i])/2),t=Math.max(.5,Math.round((t0+(t1-t0)*k/(n-1||1))*2)/2),H=Math.round((l+t*.45)*2)/2;
-  C('growth_3_wing',[mid[0]-t/2,mid[1]-H/2,mid[2]-t/2],[t,H,t],bark,{rot:[Math.asin(d[2]/l)*180/Math.PI,0,Math.atan2(-d[0],d[1])*180/Math.PI]})}return at};
-const top=limb([-1.5,34,2],[-7,57,5],[-25,51,7],7,5,1.5),
- mid=limb([-2,32,2.5],[-13,43,6.5],[-27,32,8],6,4,1),
- low=limb([-2,30,2.5],[-11,31,7],[-16,17,8.5],5,3,1);
-limb(top(1),[-31,48,7.5],[-31,39,8],3,1.5,.5);limb(mid(1),[-30,27,8.4],[-28,20,8.6],2,1,.5);limb(top(.5),[-13,60,5.5],[-19,62,6],2,2,.5);limb(top(.8),[-25,58,7],[-30,59,7.5],2,1.5,.5);
-/** Strips of skin from a limb down, overlapping like torn layers. */
-const skins=(edge,from,to,n,drop,z)=>{for(let k=0;k<n;k++){const t=from+(to-from)*(k+.5)/n,p=edge(t),w=Math.round((Math.abs(edge(to)[0]-edge(from)[0])/n+1.6)*2)/2,h=Math.round(drop(k/(n-1||1))*2)/2;
- C('growth_3_wing',[p[0]-w/2,p[1]-h,p[2]+z+(k%2)*.35],[w,h,0],membrane,{rot:[0,0,(k-n/2)*-4],pivot:[p[0],p[1],p[2]+z]})}};
-skins(top,.08,.98,8,u=>13+Math.sin(u*Math.PI)*5-u*3,.6);skins(mid,.08,.95,6,u=>12-u*5,.2);skins(low,.1,.9,4,u=>9-u*3,-.3);skins(top,.05,.55,4,u=>8+u*2,-.8);
-branch(3,'head',[[-1.6,45,.6],[-2.6,48,1.2],[-4.6,49.6,2]],1);branch(3,'head',[[-2.5,40.5,-.6],[-4.2,40,-.4],[-5.4,41.6,0]],.5);
-branch(3,'arm_right',[[4,33.5,.8],[5.2,35,1.6],[5,36.8,2.2]],.5);
-// the scythe, built upright around its lower grip
-const gx=11,gy=19,gz=-1;
-B('scythe','root',[gx,gy,gz]);
-const sc=(f,s,mat,o={})=>C('scythe',[gx+f[0],gy+f[1],gz+f[2]],s,mat,{...o,pivot:o.pivot&&[gx+o.pivot[0],gy+o.pivot[1],gz+o.pivot[2]]});
-// a crooked bough: each length leans its own way
-sc([-.75,-15,-.75],[1.5,13,1.5],wood,{rot:[-3,0,2]});sc([-.75,-3,-.75],[1.5,12,1.5],wood);sc([-.75,8,-.5],[1.5,12,1.5],wood,{rot:[3,0,-2]});
-sc([-.75,19,-.2],[1.5,12,1.5],wood,{rot:[-2,0,1]});sc([-.75,30,-.6],[1.5,8,1.5],wood,{rot:[2,0,0]});
-sc([-1,-2,-1],[2,5,2],cord);sc([-1,13,-.8],[2,4,2],cord);sc([-.5,5,.6],[1,1,3],wood,{rot:[18,0,0]});            // two grips and a peg
-sc([-1.5,34,-1.5],[3,4,3],iron(0));sc([-1.5,31,-1.3],[3,2,3],cord);
-sc([-.5,-21,-.5],[1,6,1],iron(0));sc([-1,-16,-1],[2,2,2],iron(0));                                              // butt spike
-// the head: a long jaw of black iron that bends down to a hook, toothed on the inside
-const blade=[[36.5,-1,7],[38,-7,7],[37.5,-13,6],[35,-18,5],[30.5,-22,4],[24,-23.5,2]];
-for(let i=1;i<blade.length;i++){const[y0,z0,wd]=blade[i-1],[y1,z1]=blade[i],dy=y1-y0,dz=z1-z0,len=Math.round(Math.hypot(dy,dz))+1,a=Math.atan2(dz,dy)*180/Math.PI,my=(y0+y1)/2,mz=(z0+z1)/2;
- // turned so that its height runs along the curve; its depth then lies across it, the edge on the inner side
- sc([-.5,my-len/2,mz-wd/2],[1,len,wd],iron(i%2?1:1),{rot:[a,0,0],pivot:[0,my,mz]});}
-for(const[i,f,l]of[[1,.45,4],[2,.25,3],[2,.8,4],[3,.5,3],[4,.4,3]]){const[y0,z0,w0]=blade[i-1],[y1,z1]=blade[i],d=Math.hypot(y1-y0,z1-z0),uy=(y1-y0)/d,uz=(z1-z0)/d;
- let ny=-uz,nz=uy;if(ny*(24-y0)+nz*(-8-z0)<0){ny=-ny;nz=-nz}const y=y0+(y1-y0)*f+ny*(w0/2-1),z=z0+(z1-z0)*f+nz*(w0/2-1),a=Math.atan2(nz+uz*.6,ny+uy*.6)*180/Math.PI;
- sc([-.5,y,z-.5],[1,l,1],iron(0),{rot:[a,0,0],pivot:[0,y,z]});}
-sc([-.5,37,.5],[1,3,6],iron(1),{rot:[-24,0,0],pivot:[0,38,1]});sc([-.5,35.5,3.5],[1,2,4],iron(0),{rot:[34,0,0],pivot:[0,37,4]});   // back hook
+// ---------------------------------------------------------------- head of concept A, made a little smaller for her height
+const mark=m.bones.length;
+// her brow is cracked in stage 2; the rest of her face changes only in the last one
+const SLABS=[[4,45.75,.5,2.3],[4.75,43.75,2,2.5],[5,41.75,2,2.5],[4.5,41,.75,2.5],[4,40.25,.75,2.45],[3,39.75,.5,2.35],[1.75,39.5,.25,2.2]];
+SLABS.forEach(([w,y,h,d],i)=>{for(const[st,f]of i==1?[['1',1],['2',2],['3',3]]:[['12',1],['3',3]])C(S(st,'head'),[-w/2,y,-d],[w,h,d+.5],A.face(f),{px:4})});
+C('head',[-.25,41.75,-2.75],[.5,.75,.25],A.skin(1.02),{px:4,rot:[-12,0,0],pivot:[0,42.5,-2.5]});
+box('head',0,41.5,1.3,[5.25,4,3.5],A.scalp);box('head',0,45.25,.2,[4.75,.75,5],A.scalp);box('head',0,45.9,.2,[4,.75,4.25],A.scalp);box('head',0,46.5,.4,[2.75,.5,3],A.scalp);C('head',[-2,42,2.9],[4,3.5,1],A.scalp);box('head',0,39.75,1.5,[4.25,2,2.75],A.scalp);
+C('head',[-3,38.75,-2.8],[6,8,0],A.curtain,{px:4,name:'fringe'});
+for(const s of[-1,1]){C('head',[s*2.75-.25,39.5,-2.2],[.5,5.75,3.5],A.scalp);C('head',[s*2.45-.75,33,-2.75],[1.5,8.5,.25],A.lock(s+3),{rot:[-3,0,s*4],pivot:[s*2.5,41.5,-2.6],name:'lock'});C('head',[s*3,34,-1.8],[0,8,2],A.lock(s+9),{rot:[0,0,s*4],pivot:[s*3,42,0],name:'lock'})}
+C('head',[-2.5,33.5,2.6],[5,8.5,.5],A.lock(4),{name:'nape'});
+{const L=[4,5.5,6,6,6,5.5,5],W=[2,3,3.5,3.5,3,2.5,2],all=38;for(const[side,s]of[['right',1],['left',-1]]){let p='head',top=42.5,at=0;const x=s*3.4,z=1.6;
+ L.forEach((h,i)=>{const n=i<6?`tail_${side}_${i+1}`:`tail_${side}_tip`;B(n,p,[x,top,z]);const w=W[i];
+  // the ends stay as they were until the dark reaches them
+  for(const[st,dk]of s<0?(i<4?[['1',0],['2',.25],['3',.62]]:[['12',0],['3',.62]]):i<4?[['12',0],['3',.2]]:[['',0]]){const t=st?S(st,n):n,q=k=>A.tail(at-(i?.7:0),at+h+.6,all,s*3+k,dk);C(t,[x-w/2,top-h-.6,z-.75],[w,h+.6+(i?.7:0),1.5],q(0),{name:'hair'});if(i&&i<5)C(t,[x-w/2-.4,top-h-.6,z-.2],[w+.8,h+.6+(i?.7:0),0],q(7),{name:'hair',rot:[0,s*24,0],pivot:[x,top,z]})}
+  if(i==0)box(n,x,top-3.2,z,[2.5,2,2],A.wrap);if(i==3)box(n,x,top-1.4,z,[2.5,1.5,1.75],A.wrap);p=n;top-=h;at+=h})}}
+// ---- the circlet: a narrow band under her parting; its ash leaves rise at the temples, on her left they are broken off
+B('circlet','head',[0,45,0]);{const st=o=>steel({n:0,ash:0,k:1.1,...o}),leaf=(x,z,a,h,w,roll,o={})=>C('circlet',[x-w/2,45.4,z-.125],[w,h,.25],st({shape:'spire',seed:Math.round(h*9+a),...o}),{px:4,rot:[4,a,roll],pivot:[x,45,z]});
+ C('circlet',[-2.75,45.4,-3.05],[5.5,.25,.25],st({seed:2}),{px:4});C('circlet',[2.95,45.4,-2.9],[.25,.25,4.25],st({seed:3}),{px:4});C('circlet',[-3.2,45.4,-2.9],[.25,.25,1.75],st({seed:4}),{px:4});
+ leaf(1.5,-3.1,-8,1.25,.75,-14);leaf(2.5,-3,-24,2.25,1,-17);leaf(3.15,-1.9,-72,3,1.25,-16);leaf(3.2,-.3,-88,2.5,1,-14);leaf(-1.5,-3.1,8,1.25,.75,14);leaf(-2.5,-3,24,1.25,1,17,{ash:.4,from:'up'});leaf(-3.15,-1.9,72,1,1,14,{ash:.5,from:'up'});
+ box('circlet',0,45.2,-3.2,[.5,.5,.25],pale(1.1),{px:4,rot:[0,0,45],pivot:[0,45.45,-3.2]})}
+// everything on her head shrinks about her chin; its painters still see the old places
+{const o=[0,39.7,0],f=v=>v.map((q,i)=>o[i]+(q-o[i])*HEAD);for(const b of m.bones){if(m.bones.indexOf(b)<mark)continue;b.pivot=f(b.pivot);for(const c of b.cubes){const at={...c,from:[...c.from],size:[...c.size]},mat=c.mat;c.mat=(a,w,h,r)=>mat(a,w,h,r,at);c.from=f(c.from);c.pivot=f(c.pivot);c.size=c.size.map(v=>v*HEAD);c.px/=HEAD}}for(const c of bone('head').cubes){const at={...c,from:[...c.from],size:[...c.size]},mat=c.mat;c.mat=(a,w,h,r)=>mat(a,w,h,r,at);c.from=f(c.from);c.pivot=f(c.pivot);c.size=c.size.map(v=>v*HEAD);c.px/=HEAD}}
 
-B('scythe_rag_fine','scythe',[gx,gy+32,gz]);
-sc([.8,23,-2],[0,10,4],shroud([96,52,46]));
-{const c=m.bones.find(b=>b.name=='scythe'),r=c.cubes.pop(),b=m.bones.find(b=>b.name=='scythe_rag_fine');r.name=b.name;b.cubes.push(r)}
-B('scythe_edge','scythe',[gx,gy+35,gz-19]);B('scythe_point','scythe',[gx,gy+3,gz-20]);B('scythe_butt','scythe',[gx,gy-21,gz]);
-// the growth takes the shaft and the head of the scythe
-const sg=(...p)=>branch(3,'scythe',p.map(([x,y,z])=>[gx+x,gy+y,gz+z]),1);
-for(const[y,a]of[[-8,0],[4,4]]){const r=k=>[Math.cos(a+k*1.6)*1.3,y+k*2,Math.sin(a+k*1.6)*1.3];sg(r(0),r(1),r(2),r(3))}
-const hornY=(f,s,o={})=>C(G(3,'scythe'),[gx+f[0],gy+f[1],gz+f[2]],s,bone_,{...o,pivot:o.pivot&&[gx+o.pivot[0],gy+o.pivot[1],gz+o.pivot[2]]});
-/** A length of horn blade in the plane of the head, from one [y,z] to the next. */
-const jag=([y0,z0],[y1,z1],wd,th=1.5)=>{const dy=y1-y0,dz=z1-z0,l=Math.round((Math.hypot(dy,dz)+.8)*2)/2,a=Math.atan2(dz,dy)*180/Math.PI,my=(y0+y1)/2,mz=(z0+z1)/2;
- hornY([-th/2,my-l/2,mz-wd/2],[th,l,wd],{rot:[a,0,0],pivot:[0,my,mz]})};
-jag([26,-23.5],[18,-25],4);jag([18,-25],[10,-23.5],3);jag([10,-23.5],[4,-19.5],1.5,1);       // the new, longer point
-// one horn leaving the back of the blade and bending on with its sweep
-for(const[wd,...p]of[[2.5,[37,-15],[39.5,-19.5],[38.5,-24]]])
- for(let k=1;k<p.length;k++){const t=1-(k-1)/(p.length-1);jag(p[k-1],p[k],Math.max(1,Math.round(wd*t*2)/2),k==1?1.5:1)}
-// everything above the hips stands one higher; then the legs
-for(const b of m.bones)if(b.name!='root'){b.pivot=[b.pivot[0],b.pivot[1]+DY,b.pivot[2]];for(const c of b.cubes){c.from=[c.from[0],c.from[1]+DY,c.from[2]];c.pivot=[c.pivot[0],c.pivot[1]+DY,c.pivot[2]]}}
-for(const[side,s]of[['right',1],['left',-1]]){
- const x=1.5*s,dark=cloth2([54,44,54],7);
- B('leg_'+side,'hips',[x,24.5,0]);
- box('leg_'+side,x,18.5,0,[2.5,6.5,2.5],dark);box('leg_'+side,x,12.5,0,[2,6.5,2],dark);
- B('shin_'+side,'leg_'+side,[x,13,0]);
- // one long point of horn from the knee to the ground
- box('shin_'+side,x,10.5,0,[2.5,3,2.5],horn);box('shin_'+side,x,7,0,[2,4,2],horn);box('shin_'+side,x,4,0,[1.5,3.5,1.5],horn);box('shin_'+side,x,1.75,0,[1,2.75,1],horn);box('shin_'+side,x,0,0,[.5,2,.5],horn);
- C('shin_'+side,[x-.5,12,-1.75],[1,3,.5],horn,{rot:[-16,0,0],pivot:[x,12,-1.5]});C('shin_'+side,[x+s*1.1-.25,9,0],[.5,3,.5],horn,{rot:[0,0,-s*18],pivot:[x+s*1,9,0]});
- if(s>0)C('shin_right',[x-.5,12,-1.9],[1,.5,.5],cold);
- B('tip_'+side,'shin_'+side,[x,0,0]);
-}
-// the growth takes her legs
-lump(2,'leg_left',-1.9,20,0,[3.5,5,3.5],7);lump(2,'leg_left',-1.6,15,0,[3,5.5,3],-6);lump(2,'shin_left',-1.6,10,0,[3.5,5,3.5],8);lump(2,'shin_left',-1.5,5,0,[2.5,5.5,2.5],-6);
-branch(2,'shin_left',[[-2.5,11,0],[-4.6,8,.6],[-5,3,1]],1.5);
-lump(3,'leg_right',1.9,18,0,[3.5,6,3.5],-6);lump(3,'shin_right',1.6,10,0,[3.5,5,3.5],-7);lump(3,'shin_right',1.5,5,0,[2.5,5.5,2.5],6);
-branch(3,'shin_right',[[2.4,10,0],[5,7,.8],[5.4,1,1.4]],1.5);branch(3,'shin_left',[[-2,7,.8],[-3.4,3,3.4],[-3.6,0,5]],1.5);
-// no two faces in one plane
-let k=0;for(const b of m.bones)for(const c of b.cubes)if(c.px<4)c.inflate=+(c.inflate+(k++%11)*.004).toFixed(3);
-m.pack();solidGlow(m);anims(m);story(m);return m}
+// ---------------------------------------------------------------- arms
+for(const[side,s]of[['right',1],['left',-1]]){const x=ARMX*s,y=21.5,own=s>0?'12':'1',gone=s>0?'3':'23';
+ B('arm_'+side,'chest',[x,35,0]);B('forearm_'+side,'arm_'+side,[x,28.4,0]);B('hand_'+side,'forearm_'+side,[x,y,0]);B('grip_'+side,'hand_'+side,[x,y-2.2,0]);
+ const sl=fitted(ARM,'sleeve',x);round(S(own,'arm_'+side),ARM,28,36,.3,sl,{cx:x});round(S(own,'forearm_'+side),ARM,21,29,.3,sl,{cx:x,deep:1});
+ B('f1_'+side,'hand_'+side,[x+s*.75,y-2.7,0]);B('f2_'+side,'f1_'+side,[x-s*.85,y-2.7,0]);B('thumb_'+side,'hand_'+side,[x+s*.75,y-.8,-.65]);
+ // palm with a plate over its back, four fingers that close round the shaft as one, a thumb
+ const hand=(st,g,e,more,back)=>{const h=S(st,'hand_'+side);C(h,[x+(s>0?.35:-.85),y-2.75,-.95],[.5,2.75,2],g,{px:4});C(h,[x+(s>0?.75:-1),y-2.4,-.8],[.25,2.25,1.5],back,{px:4,rot:[0,0,-s*5]});
+  C(S(st,'f1_'+side),[x-.85,y-2.95,-1],[1.75,.5,2],fingers(g),{px:4});C(S(st,'f2_'+side),[x-s*.95-.25,y-2.95,-1],[.5,2.25+more,2],fingers(e,[.8,1,.92,.68]),{px:4});C(S(st,'thumb_'+side),[x-.85,y-1.15,-1.3],[1.75,.5,.5],g,{px:4})};
+ hand(own,pale(.94),pale(1.02),0,pale(1.1));
+ if(s>0){const g=fitted(ARM,'growth',x);round(S('3','arm_right'),ARM,28,36,.35,g,{cx:x,k:.9});round(S('3','forearm_right'),ARM,21,29,.3,g,{cx:x,k:.9});hand('3',horn(.1,.5),horn(.4,1,{flip:true}),1.25,horn(.1,.3));root(S('3','forearm_right'),[[x+.6,27.6,.8],[x+1.5,30,2],[x+1.3,32,2.8]],1,.5,45);continue}
+ // the claw arm: growth wound in strands, swelling toward the wrist; as long to the wrist as her own arm
+ const a=S('23','arm_left'),fo=S('23','forearm_left'),h=S('23','hand_left');
+ box(a,x,32.6,0,[3,3.5,3.25],growth({seed:61,n:3}),{rot:[0,20,-8]});box(a,x-.1,28,0,[2.75,5.5,2.75],growth({seed:62,n:2,light:.4}),{rot:[0,-15,4]});
+ box(fo,x,24.8,0,[3.5,4,3.5],growth({seed:63,n:3,light:.4}),{rot:[0,25,6]});box(fo,x-.3,20.8,0,[4.5,5,4],growth({seed:64,n:4,light:.4}),{rot:[0,-12,-4]});
+ root(fo,[[x-1.4,27.4,.9],[x-3,25,1.8],[x-2.7,21,2.2]],1.5,1.5,66,false);root(fo,[[x-1.4,25,.8],[x-4,27,1.8],[x-5.2,30.6,3]],1.5,.5,67);root(fo,[[x-1.8,22,.8],[x-4.6,23,1.8],[x-6.6,26,2.8]],1.5,.5,68);
+ root(a,[[x-.6,34.6,.6],[x-2.8,37.2,1.6],[x-3.2,40.4,2.4],[x-5,43.4,3]],2,.5,69);root(a,[[x-1.2,32,.9],[x-4,33.4,1.8],[x-6,36.2,2.8]],1.5,.5,75);
+ plate(fo,[x-2.1,22.6,-1],[.75,4.5,3.25],[8,24,-10],{seed:71,ash:.35,shape:'shard',n:0});plate(a,[x-1.7,31.6,-.9],[.75,3.75,3],[-8,16,-14],{seed:73,ash:.35,shape:'shard',n:0});
+ box(h,x,16.4,0,[5,5.5,3],growth({seed:80,n:3,light:.4}));const y0=16.8;
+ [[2,-1,5,5.5,.1],[.6,-1.3,6.5,6.5,0],[-1,-1.2,6,6.5,-.12],[-2.4,-.8,5,5.5,-.3]].forEach(([dx,z,p,q,o],i)=>{const n=B(`s23_claw_${i+1}a`,'hand_left',[x+dx,y0,z]),e=B(`s23_claw_${i+1}b`,n,[x+dx+o*p,y0-p,z]),X=x+dx+o*p,Y=y0-p;bar(n,[x+dx,y0+.4,z],[X,Y,z],2,growth({seed:81+i,light:.4}));
+  C(e,[X-1,Y-.8,z-1.1],[2,1.75,2.25],growth({seed:91+i}));bar(e,[X+o*q*.4,Y-q*.6,z],[X,Y+.4,z],1.75,horn(.7,.05));bar(e,[X+o*q*.1,Y-q*1.05,z+.8],[X+o*q*.4,Y+.3-q*.6,z],1,horn(1,.6));bar(e,[X-o*q*.2,Y-q*1.35,z+1.6],[X+o*q*.1,Y+.2-q*1.05,z+.8],.5,horn(1,.9))});
+ const n=B('s23_claw_5a','hand_left',[x+2.2,18.6,-1]),e=B('s23_claw_5b',n,[x+4.4,15.6,-2]);bar(n,[x+2,19,-1],[x+4.4,15.6,-2],1.5,growth({seed:99}));bar(e,[x+4,11.6,-3],[x+4.4,15.8,-2],1,horn(1,.05))}
 
+// ---------------------------------------------------------------- legs: thigh, knee, calf, and a point to stand on
+for(const[side,s]of[['right',1],['left',-1]]){const x=LEGX*s,own=s>0?'12':'1',gone=s>0?'3':'23';B('leg_'+side,'hips',[x,24,0]);B('shin_'+side,'leg_'+side,[x,13,0]);B('tip_'+side,'shin_'+side,[x,0,0]);
+ round(S('12','leg_'+side),THIGH,12.4,23.4,.4,fitted(THIGH,'trousers',x),{cx:x});round(S('3','leg_'+side),THIGH,12.4,23.4,.36,fitted(THIGH,'growth',x),{cx:x,k:.92});
+ round(S(own,'shin_'+side),SHIN,2,12.5,.38,fitted(SHIN,'boot',x),{cx:x});box(S(own,'shin_'+side),x,0,0,[.5,2.25,.5],pale(1.1),{px:4});
+ const g=S(gone,'shin_'+side);round(g,SHIN,5,13,.34,fitted(SHIN,'growth',x),{cx:x});box(g,x,3,0,[1.5,2.5,1.5],horn(0,.5));box(g,x,1.2,0,[1,2.25,1],horn(.5,.8));box(g,x,0,0,[.5,1.5,.5],horn(.8,1));root(g,[[x+s*.8,11.6,-.4],[x+s*1.8,13.4,-1.4],[x+s*1.8,15.4,-2]],1,.5,58)}
+root(S('2','leg_left'),[[-3.4,22,-1.6],[-3.6,18,-2.2],[-2.6,14,-2]],1.5,1,208,false);
 
-/** GeckoLib cuts a glowing pixel out of the base texture and draws it from the mask alone, so a half-clear one leaves
- * a near hole. What was meant to glow (eyes, embers, the cold light, edges, the lower ends of her tails) becomes fully
- * solid in its own colour; the faint wash on skin and hair is dropped. */
-function solidGlow(m){const g=m.glow;for(let i=0;i<g.length;i+=4){if(g[i+3]==254)g[i+3]=255;else if(g[i+3]>=112){g.set(m.tex.subarray(i,i+3),i);g[i+3]=255}else g.fill(0,i,i+4)}}
+// ---------------------------------------------------------------- armor on her figure
+/** Lames round a shoulder: [angle from the top, breadth front to back, length, shape]. */
+const shell=(b,x,y,s,R,L,fire,seed,o={})=>L.forEach(([a,d,l,shape='scale'],i)=>{const t=a*Math.PI/180,r=R-i*.1;plate(b,[x+s*r*Math.sin(t),y+r*Math.cos(t),0],[.5,l,d],[0,0,s*(90-a)],{seed:seed+i,ash:fire*(.5+.35*i),shape:i==0?'full':shape,n:0,...(o[i]||{})})});
+const small=(b,x,s,y,fire)=>{shell(b,x-s*.3,y-1.3,s,2.75,[[16,3.75,2.5],[58,4.25,3.25],[98,4,3.25]],fire,101,{1:{band:true}});for(const z of[-1,1])plate(b,[x+s*.3,y-.5,z*2],[3.5,3.75,.5],[-z*9,z*s*12,-s*8],{seed:105+z,ash:fire,shape:'cap',n:0})};
+const great=(b,x,s,y,fire,few)=>{shell(b,x-s*.3,y-1.5,s,3.4,[[10,4.75,2.75],[60,5.75,5],[102,5.25,4.25],[108,3.75,5,'point']].slice(0,few?3:4),fire,111,{1:{sign:true,ash:fire*.3},2:{band:true}});for(const z of[-1,1])plate(b,[x+s*.6,y-.8,z*2.55],[4.5,5,.5],[-z*9,z*s*13,-s*10],{seed:117+z,ash:fire*.9,shape:'cap',n:1});
+ plate(b,[x-s*1.5,y+2.8,.3],[.5,4,4.5],[-2,s*7,-s*17],{seed:121,ash:fire*.7,shape:'wall',from:'up',n:0})};
+const vam=(b,x,s,y0,y1,fire,seed)=>{const h=y0-y1,my=(y0+y1)/2;plate(b,[x+s*1.2,my,0],[.5,h,2.5],[0,0,s*4],{seed,ash:fire,n:0,band:true,shape:'taper'});plate(b,[x,my+.1,-1.25],[2.25,h-.4,.5],[-4,0,0],{seed:seed+1,ash:fire,n:0,shape:'taper'});plate(b,[x,my-.1,1.2],[2.25,h-.6,.5],[4,0,0],{seed:seed+2,ash:fire,n:0,shape:'taper'});
+ plate(b,[x+s*1.45,y0+.7,.5],[.5,3.5,3],[-14,0,-s*12],{seed:seed+4,ash:fire*.6,shape:'horn',n:0})};
+const cuff=(b,x,s,y,fire,seed)=>{plate(b,[x+s*1,y,0],[.5,2,2.25],[0,0,s*12],{seed,ash:fire,shape:'scale',n:0});plate(b,[x,y,-1.1],[2,1.75,.5],[-10,0,0],{seed:seed+1,ash:fire,n:0})};
+// hip plates, no two alike: a long leaf in front, a broad pair at the side, a small point behind
+const TAS=[['front_r',2.6,-2.15,-20,'leaf'],['side_r',4.6,.1,-86,'pair'],['back_r',2.9,2.6,-154,'point'],['front_l',-2.7,-2.15,22,'short'],['side_l',-4.6,.1,86,'scale']];
+const tasset=(b,[,x,z,a,kind],fire,seed)=>{const at=(w,l,y,out,o)=>C(b,[x-w/2,25-y-l,z-.25+(o.dz||0)],[w,l,.5],steel({seed,ash:fire,n:0,...o}),{px:4,rot:[out,a+(o.turn||0),o.roll||0],pivot:[x,25,z]});
+ if(kind=='leaf'){at(3,4.5,0,12,{shape:'scale',ash:fire*.4,band:true});at(2.5,7,2.6,14,{shape:'leaf',dz:.35,seed:seed+1})}
+ if(kind=='pair'){at(4.25,4,0,14,{shape:'scale',ash:fire*.3,band:true});at(4,4.5,2.6,17,{shape:'scale',dz:.35,seed:seed+1});at(3,4,5.4,19,{shape:'scale',dz:.7,seed:seed+2,ash:fire*1.3})}
+ if(kind=='point')at(2.75,7.5,0,12,{shape:'point',ash:fire});
+ if(kind=='short'){at(3.25,4.75,0,13,{shape:'scale',ash:fire});at(1.75,3.5,3.2,16,{shape:'point',dz:.35,seed:seed+1,roll:-6})}
+ if(kind=='scale')at(4.25,6.5,0,16,{shape:'scale',ash:fire*1.2})};
+const greave=(b,x,s,fire,seed)=>{plate(b,[x,7.4,-1.3],[3,9,.5],[-3.5,0,0],{seed,ash:fire,n:1,shape:'taper'});for(const q of[-1,1])plate(b,[x+q*1.25,7.8,.15],[.5,8,3.25],[0,0,-q*4.5],{shape:'taper',seed:seed+2+q,ash:fire,n:0});plate(b,[x,13,-1.85],[2.5,4,.5],[-6,0,0],{seed:seed+4,ash:fire*.5,shape:'horn',n:0});};
+{const N=(st,on)=>S(st,on,'_plate');great(N('1','arm_left'),-ARMX,-1,35,.06);small(N('1','arm_right'),ARMX,1,35,.02);small(N('2','arm_right'),ARMX,1,35,.22);
+ vam(N('1','forearm_right'),ARMX,1,27.6,23,.02,125);vam(N('2','forearm_right'),ARMX,1,27.6,23,.22,125);vam(N('1','forearm_left'),-ARMX,-1,27.6,23,.1,115);cuff(N('12','forearm_right'),ARMX,1,22,.02,161);cuff(N('1','forearm_left'),-ARMX,-1,22,.06,159);
+ TAS.forEach((t,i)=>{tasset(N('1','hips'),t,[.02,.03,.1,.22,.16][i],170+i*4);if(i<3)tasset(N('2','hips'),t,[.32,.16,.3][i],170+i*4)});
+ greave(N('1','shin_right'),LEGX,1,.02,137);greave(N('2','shin_right'),LEGX,1,.24,137);greave(N('1','shin_left'),-LEGX,-1,.08,123);
+ const c=S('2','chest'),h=S('2','hips');root(c,[[-2.8,34.4,-1.9],[-1.4,33,-2.8],[-2,31,-2.4],[-.9,29.4,-1.9]],1,.5,201,false);root(c,[[-3.2,33.4,-1.9],[-2.2,29,-2]],1.5,1,205,false);root(h,[[-1.8,29,-1.8],[-4,23.8,-2]],1.5,1,209,false);root(h,[[-3.8,25.6,-.6],[-5,22.4,-.4],[-4.6,18,-.8]],1.5,.5,212);
+ root(c,[[-2.4,35.2,1.4],[-3.6,38,3],[-3.4,41.6,3.8],[-4.8,44.4,4.2]],1.5,.5,214)}
+// ---- dagged skirts of the coat, same strips as today
+const skirt=(name,x,z,parts,turn,st)=>{let p='hips',y=25;parts.forEach(([w,h],i)=>{const n=name+'_'+(i+1),e=i==parts.length-1;if(!bone(n))B(n,p,[x,y,z]);for(const[t,mat]of st)C(S(t,n),[x-w/2,y-h-.5,z-.25],[w,h+1,.5],mat(i,e),{rot:[0,turn,0],pivot:[x,y,z],inflate:i%2*-.05});p=n;y-=h})};
+const own=(i,e)=>quilt([68,64,86],{hem:e?1.1:0,seed:i,step:4}),burnt=(i,e)=>growth({seed:140+i,ragged:e?.5:0});
+skirt('shroud_right',2.3,2.3,[[4,4],[4.5,4],[4.5,4],[4.5,3]],-12,[['12',own],['3',burnt]]);skirt('shroud_left',-2.3,2.3,[[4,4],[4.5,4],[4.5,4],[4.5,2.5]],12,[['1',own],['23',burnt]]);
+skirt('rag_right',4.4,.3,[[3.5,4],[3.5,4],[3.5,4]],-84,[['12',own]]);skirt('rag_left',-4.4,.3,[[3.5,4],[3.5,4],[3.5,3.5]],84,[['1',own],['23',burnt]]);skirt('front_right',2.9,-1.9,[[2.5,4],[2.5,4],[2.5,3.5]],-16,[['12',own]]);skirt('front_left',-2.9,-1.9,[[2.5,4],[2.5,3.5],[2.5,3.5]],16,[['1',own],['2',burnt]]);
 
-/** The game gets her at four times the size, so that every box has whole sizes; her renderer draws at 1/K. */
-export const K=4;
-function scaled(m){const k=v=>v.map(x=>+(x*K).toFixed(4)),g=m.geo(),d=g['minecraft:geometry'][0].description;
- Object.assign(d,{visible_bounds_width:7,visible_bounds_height:5,visible_bounds_offset:[0,2,0]});
- for(const b of g['minecraft:geometry'][0].bones){b.pivot=k(b.pivot);for(const c of b.cubes){c.origin=k(c.origin);c.size=k(c.size);if(c.pivot)c.pivot=k(c.pivot);if(c.inflate)c.inflate=+(c.inflate*K).toFixed(4);
-   if(c.size.some(v=>v%1))throw Error('size '+c.size)}}
+// ---------------------------------------------------------------- the banner. Stages 1 and 2: cape with two forks.
+const TOP=36,Z0=2.5;
+{const half=Y=>Math.min(11,6.4+Y*.2),D=burn=>({half,burn,k:1.3,top:8}),one=D((X,Y)=>Math.max(Y-(37+X*.25)+(wob(X*.5,Y*.4,3)-.5)*7,2.8-Math.hypot((X+5)*1.1,(Y-30)*.7)-wob(X,Y,5)*1.4)),
+ two=D((X,Y)=>Math.max(Y-(38+X*.4)+(wob(X*.5,Y*.4,3)-.5)*9,-(X+9.4-Math.max(0,Y-20)*.22)+(wob(X*.6,Y*.5,8)-.5)*3,2.2-Math.hypot((X-5)*1.1,(Y-32)*.6)-wob(X,Y,5)*1.4));
+ const put=(st,d,n,X0,Y0,w,h,z,o)=>C(S(st,n),[X0,o.top-h,z],[w,h+o.over,0],cloth((u,v)=>[X0+w*u,Y0+(h+o.over)*v-o.over],d),{name:'banner',...o});
+ let y=TOP,d=0;[6,6,6,6].forEach((l,i)=>{const n=B('banner_'+(i+1),i?'banner_'+i:'chest',[0,y,Z0]),W=2*half(d+l),c=7,o=(W-c)/2;for(const[st,q]of[['1',one],['2',two]])for(const[x0,w,turn,pv]of[[-c/2,c,0,0],[-c/2-o,o,-22,-c/2],[c/2,o,22,c/2]])put(st,q,n,x0,d,w,l,Z0,{top:y,over:i?2:0,rot:[0,turn,0],pivot:[pv,y,Z0]});y-=l;d+=l});
+ for(const[side,s]of[['right',1],['left',-1]]){let yy=y,dd=d;[4,4,4,4].forEach((l,i)=>{const n=B(`banner_${side}_${i+1}`,i?`banner_${side}_${i}`:'banner_4',[s*5.5,yy,Z0]),inn=Y=>Math.max(-.3,(Y-25)*.2);for(const[st,q]of[['1',one],['2',two]])put(st,{...q,mid:Y=>s*(11+inn(Y))/2,half:Y=>(11-inn(Y))/2},n,s>0?.1:-11.1,dd,11,l,Z0+.03*i,{top:yy,over:1,rot:[0,s*8,0],pivot:[s*5.5,yy,Z0]});yy-=l;dd+=l})}
+ for(const s of[-1,1]){const n=s<0?S('1','chest'):'chest';plate(n,[s*2.5,35.5,-1.75],[1.5,1.5,.5],[-18,0,-s*20],{seed:220+s,shape:'dome',ash:.02,n:0,k:1.1});C(n,[s*2.5-.75,35.6,-1.7],[1.5,.5,4.25],leather([142,50,56]),{rot:[3,0,-s*22]})}}
+// Stage 3: the same cloth stands over her in the rising heat. Its breadths are turned against each other, so that it
+// bellies like a sail and has depth from the side.
+{const strip=(name,on,pv,L,parts,def)=>{let y=pv[1],d=0;L.forEach((l,i)=>{const n=B(`s3_${name}_${i+1}`,i?`s3_${name}_${i}`:on,[pv[0],y,pv[2]]),at=d,ov=i?(parts.length>1?3:1.2):0;for(const[x0,w,turn,hinge]of parts)C(n,[pv[0]+x0,y-l,pv[2]],[w,l+ov,0],cloth((u,v)=>[x0+w*u,at+(l+ov)*v-ov],def),{name:'banner',inflate:i%2*.05,rot:[0,turn,0],pivot:[pv[0]+hinge,y,pv[2]]});y-=l;d+=l})};
+ const edge=(sd,l,w)=>(X,Y)=>Math.max(Math.abs(X)-(w/2-.2-wob(Y*.35,1,sd)*w*.16-Math.max(0,Y-l*.55)/(l*.45)*w*.42),Y-l+wob(X,2,sd)*3),plain={half:()=>99,k:0,top:999},w=Y=>10.5-Math.max(0,11-Y)*.42;
+ strip('sail','chest',[1.8,35.6,Z0-.4],[7,8,8,8,8,8,7],[[-4,8,0,0],[-10.5,6.5,38,-4],[4,6.5,-38,4]],{half:w,k:1.2,rise:31,sx:-.4,burn:(X,Y)=>Math.max(Y-(48-Math.abs(X-3)*1.1)+(wob(X*.5,Y*.3,3)-.5)*9,-(X+9.6-Math.max(0,Y-30)*.32)+(wob(1,Y*.28,8)-.5)*4,2.4-Math.hypot((X-5.5)*1.1,(Y-35)*.45)-wob(X,Y,5))});
+ for(const[n,on,pv,L,wd,sd]of[['shred_1','chest',[3.4,35,Z0],[7,8,8,8,7,6],7,5],['shred_2','chest',[-1.8,35,Z0],[6,7,7,7,6,6],6.5,8],['shred_3','chest',[-2.6,34.6,Z0+.4],[6,6,6,5],4.5,13]])strip(n,on,pv,L,[[-wd/2,wd,0,0]],{...plain,burn:edge(sd,L.reduce((a,b)=>a+b),wd)})}
+// ---- the knight she was: her armor stays in the air in the old outline, each piece on a bone of its own
+{const F=(n,p)=>B('s3_ash_'+n,'root',p);great(F('shoulder_left',[-ARMX,35,0]),-ARMX,-1,35,.14,true);small(F('shoulder_right',[ARMX,35,0]),ARMX,1,35,.12);vam(F('forearm_left',[-ARMX,26,0]),-ARMX,-1,27.6,23,.2,115);
+ TAS.forEach((t,i)=>{if(i!=2)tasset(F('hip_'+t[0],[t[1],22,t[2]]),t,[.2,.14,0,.22,.18][i],170+i*4)});greave(F('shin_right',[LEGX,8,0]),LEGX,1,.16,137);greave(F('shin_left',[-LEGX,8,0]),-LEGX,-1,.24,123);
+ const b=B('s3_glove','root',[0,0,0]);vam(b,0,1,9.6,5,.1,125);cuff(b,0,1,4,.05,161);C(b,[.4,-.2,-1],[.5,3.5,2],pale(1),{px:4});C(b,[-1.1,-.5,-1],[2,.5,2],fingers(pale(.97)),{px:4});C(b,[-1.4,-.4,-1],[.5,1.75,2],fingers(pale(1.03),[.85,1,.95,.75]),{px:4});C(b,[-1.1,1.4,-1.4],[2,.5,.5],pale(1),{px:4});box(b,0,7.4,0,[1.5,1.5,1.5],hollow,{px:4});
+ for(let i=0;i<6;i++){const a=i*2.4,r=7+(i*5%9),p=[Math.cos(a)*r,4+i*5.2,Math.sin(a)*r*.7],w=1.25+(i%3)*.75,h=1.5+(i*3%4)*.5;C(F('flake_'+(i+1),p),[p[0]-w/2,p[1]-h/2,p[2]],[w,h,0],scrap(300+i),{px:4,rot:[i*37%90-45,i*71%180,i*53%120],pivot:p})}}
+
+// ---------------------------------------------------------------- the scythe, as in concept B
+const gx=11,gy=20,gz=-1;B('scythe','root',[gx,gy,gz]);const G=p=>[gx+p[0],gy+p[1],gz+p[2]];
+const wood=(f,w,h,r)=>{const o=r()*9;return(x,y)=>{let k=[1.15,.92,.7][x%3];const n=(y+x*5+o)%17;let c=sh([112,88,76],k*(n<1?.6:1));if(((y*.5+Math.sin(x+y*.3)*3+o)%31)<9)c=sh([50,42,46],k*1.1);return[...sh(c,f=='down'?.6:1),0]}};
+const cord=(f,w,h)=>(x,y)=>[...sh((y+(x>>1))%3?[146,54,58]:[100,36,42],(y+(x>>1))%3==1?1.2:.95),0];
+const SH=[[0,-19,0],[.35,-9,-.5],[-.1,1,.1],[.1,12,.3],[-.4,22,-.35],[.25,31,.1],[0,38.5,0]];SH.slice(1).forEach((p,i)=>bar('scythe',G(SH[i]),G(p),i==5?2:1.5,wood));
+// knots where branches were hacked off
+bar('scythe',G([.2,6.5,.2]),G([1.8,8.2,.8]),1,wood);
+C('scythe',G([-1.05,-2,-1]),[2,5,2],cord);C('scythe',G([-1.05,12.5,-.75]),[2,4.5,2],cord);C('scythe',G([-1.25,31,-1.25]),[2.5,3.5,2.5],cord);
+bar('scythe',G([0,-25,0]),G([0,-18,0]),1,pale(.9));C('scythe',G([-1,-19,-1]),[2,1.5,2],pale(.8));
+/** Blade: old iron, broken teeth, a bright whetted inner edge. inner says on which side of the box the edge lies. */
+const iron=(seed,edge)=>(f,w,h,r,c)=>{const crk=w>4?cracksOf(w,h,seed):null;return(x,y)=>{if(f!='east'&&f!='west')return[...sh([92,92,104],f=='up'?1.2:.8),0];const u=f=='east'?w-1-x:x,d=edge>0?w-1-u:u,b=w-1-d;          // d: texels from the whetted edge
+  const bite=Math.max(0,Math.floor((wob(y*.42,1,seed)-.45)*9));if(d<bite)return null;const e=d-bite;if(e==0)return[214,244,240,.75];if(e==1)return[196,206,206,0];if(e==2)return[110,122,136,0];
+  let t=.95+.35*wob(x*.5,y*.16,seed+4)-.25*(e/w);if(b==0)t=1.7;else if(b==1)t=.6;let col=sh([88,86,100],t);if((y+u*2+seed*3)%19<2&&e>3)col=sh(col,1.5);const k=crk?.[y*w+x];if(k==2)return wob(y*.12,2,seed)>.42?[...TEAL,1]:[20,20,26,0];if(k==1)col=sh(col,.6);if(wob(x*.25,y*.2,seed+8)>.8)col=mix(col,[126,78,58],.6);return[...col,0]}};
+const cracksOf=(w,h,seed)=>{const g=new Uint8Array(w*h);let x=w*.5;for(let y=0;y<h;y++){x+=(wob(y*.5,2,seed)-.5)*1.6;const X=cl(Math.round(x),3,w-4);g[y*w+X]=2;if(y%9==4)for(let k=1;k<4;k++){const Q=X+(y%2?k:-k),Y=y+k;if(Q>2&&Q<w-2&&Y<h)g[Y*w+Q]=1}}return g};
+const BL=[[36.5,2.5,6],[39,-4,8],[39.2,-10.5,7.5],[36.6,-16.5,6.5],[32,-21,5],[26.5,-23.6,3.5],[21,-24.2,2]];
+for(let i=1;i<BL.length;i++){const[y0,z0,w0]=BL[i-1],[y1,z1,w1]=BL[i],dy=y1-y0,dz=z1-z0,l=Math.hypot(dy,dz),w=Math.round((w0+w1))/2,h=Math.round((l+1.4)*2)/2,a=Math.atan2(dz,dy)*180/Math.PI,p=G([0,(y0+y1)/2,(z0+z1)/2]);C('scythe',[p[0]-.5,p[1]-h/2,p[2]-w/2],[1,h,w],iron(i+3,-1),{px:2,rot:[a,0,0],name:'blade'})}
+// the spine: splinters of other blades set along the back
+for(const[y,z,l,a]of[[42,-3,5,-28],[42.6,-9,4,-52],[40.4,-15.4,4.5,-74],[35.6,-20.8,3.5,-104]]){const p=G([0,y,z]);C('scythe',[p[0]-.25,p[1]-l/2,p[2]-1],[.5,l,2],horn(.5,1,{flip:true}),{rot:[a,0,0]})}
+C('scythe',G([-.5,34,1.5]),[1,3,6.5],iron(12,1),{rot:[-28,0,0],pivot:G([0,36,1])});C('scythe',G([-1.5,34.5,-1.75]),[3,3.5,3.5],iron(13,1));
+B('scythe_rag_fine','scythe',G([0,31.5,0]));C('scythe_rag_fine',G([.9,20.5,-1.75]),[0,11,3.5],(f,w,h)=>(x,y)=>{const l=h*(.55+.45*wob(x*.7,1,33));return y>=l?null:y>l-2?[...SOOT,0]:[...sh(P.MADDER[2+(x%3==1?1:0)],1-.25*(y/h)),0]});
+B('scythe_heel','scythe',G([0,35,-1.5]));B('scythe_edge','scythe',G([0,33.6,-13]));B('scythe_point','scythe',G([0,22,-24]));B('scythe_butt','scythe',G([0,-25,0]));
+root(S('3','scythe'),[G([.8,2,.8]),G([1.4,6,-1]),G([-1.2,10,-1.2]),G([-1.4,14,1.2]),G([1.2,18,1.4])],1,.5,240);
+let k=0;for(const b of m.bones)for(const c of b.cubes)if(c.name!='banner'&&c.px<4)c.inflate=+(c.inflate+(k++%9)*.004).toFixed(3);
+// where light and dust hang: the heel of the blade, its middle, its point and the butt are on the scythe
+B('cast','chest',[0,32,-3.2]);B('heart','chest',[0,32.8,-2.8]);B('claw_palm','hand_left',[-ARMX,14.4,-1.5]);
+m.pack();solid(m);anims(m);story(m);return m}
+
+/** GeckoLib cuts a glowing pixel out of the base texture and draws it from the mask alone: every one is solid or none. */
+function solid(m){const g=m.glow;for(let i=0;i<g.length;i+=4)if(g[i+3]>=112){g.set(m.tex.subarray(i,i+3),i);g[i+3]=255}else g.fill(0,i,i+4)}
+/** The texels of the banner that may glimmer. */
+export function embers(m){const e=new Uint8ClampedArray(m.tex.length);for(const b of m.bones)if(/banner|sail|shred/.test(b.name))for(const c of b.cubes){const w=2*(c.size[0]+c.size[2])*c.px,h=(c.size[1]+c.size[2])*c.px;
+  for(let y=c.uv[1];y<c.uv[1]+h;y++)for(let x=c.uv[0];x<c.uv[0]+w;x++){const i=(y*m.tw+x)*4;if(m.tex[i+3]&&P.RIM.every((v,k)=>m.tex[i+k]==v)){const k=.35+.65*wob(x*1.3,y*1.3,77);e.set([255*k,84*k,36*k,255],i)}}}return e}
+
+/** The game gets her at four times the size, as the other files of this mod; her renderer draws at SIZE/K. Her head has
+ * finer steps than whole units there: faces are laid out one by one, so GeckoLib doesn't need them whole. */
+export const K=4;const THIN=.4;
+function scaled(m){const n=v=>+(v*K).toFixed(3),k=v=>v.map(n),g=m.geo(),d=g['minecraft:geometry'][0].description;
+ Object.assign(d,{visible_bounds_width:9,visible_bounds_height:9,visible_bounds_offset:[0,3,0]});
+ for(const b of g['minecraft:geometry'][0].bones){b.pivot=k(b.pivot);for(const c of b.cubes){c.origin=k(c.origin);c.size=k(c.size);
+  // Both sides of a cloth without depth would be drawn in one plane, and flicker through each other.
+  c.size.forEach((v,i)=>{if(!v){c.size[i]=THIN;c.origin[i]=+(c.origin[i]-THIN/2).toFixed(3)}});if(c.pivot)c.pivot=k(c.pivot);if(c.inflate)c.inflate=n(c.inflate)}}
  const a=m.gecko();for(const A of Object.values(a.animations))for(const ch of Object.values(A.bones))for(const q of Object.values(ch.position||{}))q.vector=k(q.vector);
  return{g,a}}
-export function write(m){const art=new URL('../',import.meta.url),assets=new URL('../../src/main/resources/assets/slop_bosses/',import.meta.url),{g,a}=scaled(m);
+export function write(m){const art=new URL('../',import.meta.url),assets=new URL('../../src/main/resources/assets/slop_bosses/',import.meta.url),data=new URL('../../src/main/resources/data/slop_bosses/slop_combat/',import.meta.url),drawn=m.bbmodel();
+ // the moves of her fight are paths in scripts, too close together to be worked on by hand
+ const moves=fight(m);for(const[n,x]of Object.entries(moves))m.anims['fight_'+n]=x.clip;
+ const{g,a}=scaled(m);
  const f=(base,n,d)=>{const u=new URL(n,base);fs.mkdirSync(new URL('.',u),{recursive:true});fs.writeFileSync(u,n.endsWith('.json')?String(d).trimEnd()+'\n':d)};
- f(art,'aveline.bbmodel',JSON.stringify(m.bbmodel()));f(assets,'geo/entity/aveline.geo.json',JSON.stringify(g));f(assets,'animations/entity/aveline.animation.json',JSON.stringify(a));
- f(assets,'textures/entity/aveline.png',png(m.tw,m.th,m.tex));f(assets,'textures/entity/aveline_glowmask.png',png(m.tw,m.th,m.glow));
+ f(art,'aveline.bbmodel',JSON.stringify(drawn));f(assets,'geo/entity/aveline.geo.json',JSON.stringify(g));f(assets,'animations/entity/aveline.animation.json',JSON.stringify(a));
+ f(assets,'textures/entity/aveline.png',png(m.tw,m.th,m.tex));f(assets,'textures/entity/aveline_glowmask.png',png(m.tw,m.th,m.glow));f(assets,'textures/entity/aveline_embers.png',png(m.tw,m.th,embers(m)));
+ for(const[n,x]of Object.entries(moves)){f(data,`graph/aveline/${n}.json`,JSON.stringify(x.graph,null,1));f(data,`path/aveline/${n}.json`,JSON.stringify(x.path));f(assets,`move/aveline/${n}.json`,JSON.stringify(x.scene))}
+ f(assets,'textures/effect/aveline_streaks.png',png(2048,64,streaks()));f(assets,'textures/effect/aveline_glow.png',png(64,64,glow()));
  console.log('boxes',m.bones.flatMap(b=>b.cubes).length,'bones',m.bones.length,'texture',m.tw+'x'+m.th,'rows used',m.used)}

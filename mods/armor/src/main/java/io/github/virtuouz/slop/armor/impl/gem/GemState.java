@@ -24,6 +24,9 @@ final class GemState {
     /** Patient Shell: the plates, and the ticks since the last attack or change. */
     int plates;
 
+    /** How much of a plate small blows have worn off. */
+    double worn;
+
     int calm;
 
     /** Old Grudge: who hit last, and until when that counts. */
@@ -62,6 +65,7 @@ final class GemState {
             state.body = player;
             state.leapt = false;
             state.plates = 0;
+            state.worn = 0;
             state.calm = 0;
             state.grudge = null;
             state.asleep = false;

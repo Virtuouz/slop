@@ -6,6 +6,8 @@ import io.github.virtuouz.slop.poi.planner.Recipe;
 import io.github.virtuouz.slop.poi.planner.Review;
 import io.github.virtuouz.slop.poi.planner.Site;
 import io.github.virtuouz.slop.poi.planner.plan.Plan;
+import io.github.virtuouz.slop.poi.site.Relief;
+import io.github.virtuouz.slop.poi.site.SiteFinder;
 import io.github.virtuouz.slop.poi.world.Building;
 import io.github.virtuouz.slop.poi.world.PoiWorld;
 import io.github.virtuouz.slop.poi.world.SavedPlace;
@@ -19,6 +21,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.BiFunction;
 import java.util.function.Function;
 import java.util.stream.Stream;
 import net.minecraft.commands.CommandSourceStack;
@@ -88,6 +91,7 @@ final class BuildJob {
     private final List<Step> steps = new ArrayList<>();
     private State state = State.PLANNING;
     private int next;
+    private Building building;
     private int waited;
     private int builtUp;
     @Nullable private BlockPos firstBuiltUp;
@@ -103,17 +107,71 @@ final class BuildJob {
         // As world generation measures it: what the generator foretells, not what was since built.
         Function<BlockPos, Surveyor.Land> land =
                 origin -> Surveyor.of(chunks.getGenerator(), level, chunks.randomState(), origin);
+        BiFunction<Spot, Site, Optional<Relief>> relief =
+                (spot, site) ->
+                        spot.recipe()
+                                .assembly()
+                                .map(parts ->
+                                        SiteFinder.around(
+                                                new SiteFinder.Request(
+                                                        chunks.getGenerator(),
+                                                        level,
+                                                        chunks.randomState(),
+                                                        new ChunkPos(
+                                                                spot.origin()
+                                                                        .offset(
+                                                                                site.width() / 2,
+                                                                                0,
+                                                                                site.length() / 2)),
+                                                        level.getSeed(),
+                                                        level.registryAccess(),
+                                                        null),
+                                                spot.recipe(),
+                                                site,
+                                                spot.origin()));
+        String dimension = level.dimension().location().toString();
+        var biomes = chunks.getGenerator().getBiomeSource();
+        var random = chunks.randomState();
+        Function<Spot, Site> sites =
+                spot -> {
+                    Site flat = spot.site();
+                    BlockPos middle = spot.origin().offset(flat.width() / 2, 1, flat.length() / 2);
+                    return new Site(
+                            flat.kind(),
+                            flat.width(),
+                            flat.length(),
+                            flat.height(),
+                            flat.entrance(),
+                            flat.ground(),
+                            dimension,
+                            SiteFinder.climate(biomes, random, middle));
+                };
         this.planning =
                 CompletableFuture.supplyAsync(
-                        () -> spots.stream().map(spot -> plan(planner, spot, top, land)).toList(),
+                        () ->
+                                spots.stream()
+                                        .map(spot ->
+                                                plan(
+                                                        planner,
+                                                        spot,
+                                                        sites.apply(spot),
+                                                        top,
+                                                        land,
+                                                        relief))
+                                        .toList(),
                         net.minecraft.Util.backgroundExecutor());
     }
 
     private static Planned plan(
-            Planner planner, Spot spot, int top, Function<BlockPos, Surveyor.Land> land) {
+            Planner planner,
+            Spot spot,
+            Site site,
+            int top,
+            Function<BlockPos, Surveyor.Land> land,
+            BiFunction<Spot, Site, Optional<Relief>> relief) {
         Planner.Result result;
         try {
-            result = planner.plan(spot.recipe(), spot.site(), spot.seed());
+            result = planner.plan(spot.recipe(), site, spot.seed());
         } catch (RuntimeException e) {
             SlopPoi.LOGGER.error("Could not plan {} seed {}", spot.recipe().id(), spot.seed(), e);
             return new Planned(spot, null, null, e.toString());
@@ -122,7 +180,6 @@ final class BuildJob {
             return new Planned(spot, null, null, result.reason());
         }
         Plan plan = result.plan().get();
-        Site site = spot.site();
         SavedPlace place =
                 new SavedPlace(
                         spot.origin(),
@@ -135,6 +192,7 @@ final class BuildJob {
                                         spot.recipe(),
                                         site,
                                         plan,
+                                        relief.apply(spot, site),
                                         (x, z) -> true)));
         BlockPos origin = spot.origin();
         BoundingBox area =
@@ -296,27 +354,34 @@ final class BuildJob {
             Planned one = step.planned();
             BoundingBox area = one.area();
             int floor = one.place().origin().getY();
+            boolean shaped = one.place().plan().grounds().isPresent();
             BlockState air = Blocks.AIR.defaultBlockState();
             // Above the floor only: the ground stays, and the builder draws its own floors.
             forColumns(
                     area,
                     step.chunk(),
                     pos -> {
-                        if (pos.getY() > floor && !level.getBlockState(pos).isAir()) {
+                        // Around a place of parts the land is shaped instead, without a clean edge.
+                        if (!shaped && pos.getY() > floor && !level.getBlockState(pos).isAir()) {
                             level.setBlock(pos, air, 2 | 16);
                         }
                     });
             try {
-                new Building(one.place())
-                        .chunk(
-                                level,
-                                new BoundingBox(
-                                        step.chunk().getMinBlockX(),
-                                        level.getMinBuildHeight(),
-                                        step.chunk().getMinBlockZ(),
-                                        step.chunk().getMaxBlockX(),
-                                        level.getMaxBuildHeight() - 1,
-                                        step.chunk().getMaxBlockZ()));
+                if (next == 0 || steps.get(next - 1).planned() != one) {
+                    building = null;
+                }
+                if (building == null) {
+                    building = new Building(one.place());
+                }
+                building.chunk(
+                        level,
+                        new BoundingBox(
+                                step.chunk().getMinBlockX(),
+                                level.getMinBuildHeight(),
+                                step.chunk().getMinBlockZ(),
+                                step.chunk().getMaxBlockX(),
+                                level.getMaxBuildHeight() - 1,
+                                step.chunk().getMaxBlockZ()));
             } catch (RuntimeException e) {
                 SlopPoi.LOGGER.error(
                         "Could not build {} seed {}",

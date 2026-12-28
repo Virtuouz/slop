@@ -15,11 +15,12 @@ import io.github.virtuouz.slop.bosses.lives.BetweenLives;
 import io.github.virtuouz.slop.bosses.lives.Life;
 import io.github.virtuouz.slop.bosses.lives.LivesFiles;
 import io.github.virtuouz.slop.bosses.net.ShakeMessage;
-import io.github.virtuouz.slop.bosses.scene.Scenes;
 import io.github.virtuouz.slop.core.api.combat.CombatSignals;
 import io.github.virtuouz.slop.core.api.combat.HitPauses;
+import io.github.virtuouz.slop.core.api.combat.MoveDriver;
 import io.github.virtuouz.slop.core.api.combat.StaggerTarget;
 import io.github.virtuouz.slop.core.api.combat.WeakStates;
+import io.github.virtuouz.slop.core.api.scene.Scenes;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -29,6 +30,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.BooleanSupplier;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -128,6 +130,7 @@ public class Boss extends Monster implements Animated {
     private static final double MOST_HEALTH = 1024;
     private static final int THINK_TICKS = 10;
     private static final int BAR_TICKS = 5;
+    private static final boolean TITLES = FabricLoader.getInstance().isModLoaded("slop_titles");
     private static final int PHASE_TICKS = 30;
     private static final int WEAK_END_TICKS = 20;
     // How fast parts go to where the weak state has them, unless its kind says how long it takes.
@@ -199,7 +202,7 @@ public class Boss extends Monster implements Animated {
             new StaggerTarget() {
                 @Override
                 public double capacity(Mob mob) {
-                    return isAlive() && !isArriving() && !isGone() && !isWeak()
+                    return isAlive() && !isArriving() && !isGone() && !isWeak() && !isChanging()
                             ? settings().staggerBar()
                             : 0;
                 }
@@ -349,6 +352,15 @@ public class Boss extends Monster implements Animated {
         SpawnGroupData result = super.finalizeSpawn(level, difficulty, reason, data);
         prepare();
         return result;
+    }
+
+    /**
+     * The game makes one mob in twenty left-handed. A boss's model and clips are made for the right
+     * hand, and its moves would be mirrored without them. Also for one that was saved as such.
+     */
+    @Override
+    public boolean isLeftHanded() {
+        return false;
     }
 
     private static int ticks(double seconds) {
@@ -815,6 +827,11 @@ public class Boss extends Monster implements Animated {
         return entityData.get(GONE);
     }
 
+    /** Between two stages: it can't be hurt and does nothing else. Known to the server only. */
+    public boolean isChanging() {
+        return behavior.changing(this);
+    }
+
     /** Which phase it is in, from 0. */
     public int phase() {
         return phase;
@@ -844,6 +861,7 @@ public class Boss extends Monster implements Animated {
                 || isArriving()
                 || isGone()
                 || isWeak()
+                || isChanging()
                 || ticks <= 0) {
             return false;
         }
@@ -944,6 +962,11 @@ public class Boss extends Monster implements Animated {
                 .orElse(0);
     }
 
+    /** Its stagger bar is full, and it is about to fall into its weak state. */
+    public boolean isBroughtDown() {
+        return staggered && !isWeak() && !isChanging() && level().getGameTime() >= noWeakBefore;
+    }
+
     /** What the combat engine asks of its stagger bar, or null if it has none. */
     @Nullable
     public StaggerTarget staggerTarget() {
@@ -998,7 +1021,7 @@ public class Boss extends Monster implements Animated {
             if (weakLeft > 0 && --weakLeft == 0) {
                 endWeak();
             }
-            if (staggered && !isWeak() && level().getGameTime() >= noWeakBefore) {
+            if (isBroughtDown() && (attacks == null || !attacks.kneelsLater())) {
                 staggered = false;
                 if (attacks == null || attacks.staggers()) {
                     behavior.staggered(this);
@@ -1151,7 +1174,8 @@ public class Boss extends Monster implements Animated {
     }
 
     private void move() {
-        if (isNoAi() || isWeak() || behavior.hovers()) {
+        // A move of the combat engine takes its own steps.
+        if (isNoAi() || isWeak() || isChanging() || behavior.hovers() || MoveDriver.busy(this)) {
             return;
         }
         if (fight.engaged()) {
@@ -1199,7 +1223,7 @@ public class Boss extends Monster implements Animated {
     }
 
     private void turn() {
-        if (isArriving() || isWeak()) {
+        if (isArriving() || isWeak() || isChanging()) {
             return;
         }
         float goal = getYRot();
@@ -1350,7 +1374,7 @@ public class Boss extends Monster implements Animated {
                 barName != null
                         ? barName
                         : life().name()
-                                .<Component>map(Component::translatable)
+                                .<Component>map(this::lifeName)
                                 .orElseGet(this::getDisplayName);
         if (bar == null) {
             bar = new ServerBossEvent(name, kind.barColor(), BossEvent.BossBarOverlay.PROGRESS);
@@ -1358,6 +1382,9 @@ public class Boss extends Monster implements Animated {
         bar.setName(name);
         bar.setColor(isWeak() ? BossEvent.BossBarColor.WHITE : kind.barColor());
         bar.setProgress(Math.clamp(getHealth() / getMaxHealth(), 0F, 1F));
+        if (TITLES) {
+            SlopTitlesSupport.describe(this, bar);
+        }
         double range = behavior.range(this, settings().barRange());
         List<ServerPlayer> fighting = fight.present(this, settings().calmRange());
         List<ServerPlayer> here = ((ServerLevel) level()).players();
@@ -1372,6 +1399,12 @@ public class Boss extends Monster implements Animated {
         List.copyOf(bar.getPlayers()).stream()
                 .filter(player -> !here.contains(player))
                 .forEach(bar::removePlayer);
+    }
+
+    /** Carries what kind of boss it is, like the game's own names, for mods that dress the bar. */
+    private Component lifeName(String key) {
+        return Component.translatable(key)
+                .withStyle(style -> style.withHoverEvent(createHoverEvent()));
     }
 
     private void removeBar() {
@@ -1389,7 +1422,8 @@ public class Boss extends Monster implements Animated {
                 || hasNoBody()
                         && struckPart == null
                         && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)
-                || (isArriving() || isGone()) && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)
+                || (isArriving() || isGone() || isChanging())
+                        && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)
                 || Followers.sameSide(this, source.getEntity())
                         && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)
                 || source.is(DamageTypes.IN_WALL)
@@ -1565,6 +1599,9 @@ public class Boss extends Monster implements Animated {
         if (!level().isClientSide() && deathTime >= kind.farewellTicks()) {
             entityData.set(FAREWELL, false);
         }
+        if (!level().isClientSide()) {
+            behavior.dying(this, deathTime);
+        }
         if (deathTime >= dyingTicks() && !level().isClientSide() && !isRemoved()) {
             if (!kind().ownDeath() && !hasNoBody()) {
                 level().broadcastEntityEvent(this, EntityEvent.POOF);
@@ -1622,7 +1659,7 @@ public class Boss extends Monster implements Animated {
 
     @Override
     protected boolean isImmobile() {
-        return super.isImmobile() || isArriving() || isGone() || isWeak();
+        return super.isImmobile() || isArriving() || isGone() || isWeak() || isChanging();
     }
 
     @Override
@@ -1725,7 +1762,12 @@ public class Boss extends Monster implements Animated {
         return new BodyRotationControl(this) {
             @Override
             public void clientTick() {
-                if (!kind.rooted()) {
+                if (kind.rooted()) {
+                    return;
+                }
+                if (behavior.facesAhead()) {
+                    yBodyRot = getYRot();
+                } else {
                     super.clientTick();
                 }
             }

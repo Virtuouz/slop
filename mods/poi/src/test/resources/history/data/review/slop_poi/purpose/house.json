@@ -1,0 +1,13 @@
+{
+  "shape": "slop_poi:line",
+  "rooms": {
+    "required": [
+      { "id": "slop_poi:gate" },
+      { "id": "slop_poi:kitchen" },
+      { "id": "slop_poi:guard_room" },
+      { "id": "slop_poi:storeroom" }
+    ]
+  },
+  "room_count": { "min": 4, "max": 4 },
+  "route_length": { "min": 4, "max": 4 }
+}

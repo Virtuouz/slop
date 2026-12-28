@@ -1,0 +1,31 @@
+{
+  "length": 12.5,
+  "width": 7.75,
+  "lean": 13.5,
+  "flat": false,
+  "height": 9.4,
+  "behind": 4.9,
+  "echoes": 4,
+  "times": {
+    "warn_seconds": 1.2,
+    "back_seconds": 0.9,
+    "close_seconds": 0.6
+  },
+  "ring": {
+    "radius": 4,
+    "curtain": 1.8,
+    "light": 13
+  },
+  "fist": {
+    "size": 1.7,
+    "opens": false
+  },
+  "colors": {
+    "edge": "#fffaff",
+    "light": "#ffe296",
+    "rim": "#be9442",
+    "echo": "#8e6cd6",
+    "cloud": "#e08a3c",
+    "deep": "#3a1858"
+  }
+}

@@ -1,8 +1,7 @@
 # Slop Weapons
 
-Weapons with random effects whose total power is still known, which only loot goes by. **It is in
-development: there are three weapons with seven effects, three gems and one named weapon. Only bosses of
-Mob Affixes drop these three yet; vanilla's and other mods' weapons roll too.**
+Weapons with random effects whose total power is still known, which only loot goes by. There are four
+kinds of weapons. Bosses of Mob Affixes drop them. Vanilla's and other mods' weapons roll too.
 
 For Fabric on Minecraft 1.21.1. The server and every player need it. It works without Slop Combat
 and gets better with it. Fabric API is required, and the Slop core is included.
@@ -42,11 +41,12 @@ Players see it nowhere. They compare the numbers in the tooltip.
 
 ## The weapons
 
-Sword, dagger and hammer are in the Combat tab. A weapon given without anything else is a plain one, one with a
+Sword, dagger, hammer and ultra greatsword are in the Combat tab. A weapon given without anything else is a plain one, one with a
 `base` is as strong as its materials, and one with a `score` as strong as that:
 
 ```
 /give @s slop_weapons:hammer
+/give @s slop_weapons:ultra_greatsword[slop_weapons:weapon={base:{damage:1.0d},rarity:"slop_weapons:rare",material:"slop_weapons:iron",blade:"slop_weapons:coulter",handle:"slop_weapons:long_handle"}]
 /give @s slop_weapons:sword[slop_weapons:weapon={base:{damage:1.1,reach:1.02},material:"slop_weapons:diamond",blade:"slop_weapons:straight_blade",handle:"slop_weapons:short_grip"}]
 /give @s slop_weapons:hammer[slop_weapons:weapon={score:0.72,rarity:"slop_weapons:rare",material:"slop_weapons:bone",blade:"slop_weapons:maul_head",handle:"slop_weapons:long_handle"}]
 ```
@@ -59,6 +59,7 @@ them makes one kind of weapon, or none yet:
 | Straight blade | Sword | none |
 | Short blade | Dagger | none |
 | Hammer head | none | Hammer |
+| Great blade | none | Ultra greatsword |
 
 The parts, each rolled as often as the other:
 
@@ -67,6 +68,7 @@ The parts, each rolled as often as the other:
 | Sword | `straight_blade`, `cleaver_blade` (slower, harder) | `short_grip`, `long_grip` (+0.25 reach, costs 4% power) |
 | Dagger | `shiv_blade`, `hook_blade` (slower, harder) | `short_grip`, `long_grip` |
 | Hammer | `maul_head`, `grave_slab` (slower, harder) | `long_handle` (+0.5 reach, costs 6% power), `short_haft` (Stout Haft) |
+| Ultra greatsword | `coulter` (balanced) | `long_handle`, `short_haft` |
 
 **Each part has its own material,** from which it gets its color. Durability is two thirds of the
 head's and one third of the handle's.
@@ -83,13 +85,13 @@ glowing light holds together.
 | Bone | bone | 6 | 900 | 4 | yes |
 | Wither Bone | bone | 7 | 1200 | 2 | yes |
 | Boss Bone | bone | 8 | 1550 | 1 | yes |
-| Lapis Lazuli | arcane | 6 | 1200 | 4 | not yet; the workbench makes parts of it |
-| Amethyst | arcane | 7 | 1561 | 4 | not yet, the same |
-| Echo Shard | arcane | 8 | 2031 | 1 | not yet, the same |
+| Lapis Lazuli | arcane | 6 | 804 | 4 | yes |
+| Amethyst | arcane | 7 | 1046 | 4 | yes |
+| Echo Shard | arcane | 8 | 1361 | 1 | yes |
 
-The level is the damage of a plain sword of it, before what its family takes. Wither skeletons that
-a player kills drop a Wither Bone one time in three. The Wither and the bosses of other Slop mods
-drop one or two Boss Bones.
+Durability above includes the family's cost. The level is the damage of a plain sword before
+that cost. Wither skeletons that a player kills drop a Wither Bone one time in three. The Wither
+and the bosses of other Slop mods drop one or two Boss Bones.
 
 **What it is made of has an advantage and a price,** by family:
 
@@ -97,7 +99,7 @@ drop one or two Boss Bones.
 |---|---|---|
 | Metal | Full damage, the most durability | nothing |
 | Bone | Blocks let 20% less through and cost 25% less stamina, +2 armor while held | 10% less damage |
-| Arcane | nothing yet | nothing yet |
+| Arcane | Can carry an active [lesser spell](#lesser-spells) | 12% less damage and 33% less durability even with an empty slot |
 
 - The head counts for two thirds and the handle for one. An iron blade on a bone handle does 3% less
   damage, and its blocks let 7% less through.
@@ -117,12 +119,65 @@ config) and what you make at the workbench. On the item, `material` is the head'
 `handle_material` the handle's, if it is another.
 
 - Loading a weapon never changes its kind, whatever its parts are. Only the workbench does.
-- The hammer is two-handed: while it is in the main hand, the off hand does nothing.
+- A hammer or ultra greatsword in the main hand takes both hands.
 - With Slop Combat each has its own moveset, attached by data files in
   `data/slop_weapons/slop_combat/weapon/`.
 - They take enchantments, see below.
 - At 0 durability a weapon stays, but does 1 damage until it is repaired at an anvil with its
   head's material. A weapon without a material can't be repaired that way.
+
+### The Coulter
+
+The workbench recipe is a `great_blade` on a `long` handle. Choose the Coulter on an ordinary
+hammer and pay the blade material's usual swap cost. It also rolls in the same pool as the other
+three kinds. A new great blade only needs a part of that class, its name and pictures. Give it
+weight 10 for the same chance as the Coulter. Change its `speed_factor`, `share` or `reach` there.
+
+The balanced blade has a base speed of 0.8 and a damage factor of 1. Its `held_size` of 2.685
+makes the steel picture about 2.6 blocks from pommel to point on a standing player. With Slop
+Combat's drawn animations the back of the blade rests on the ground behind the hand. The contact
+comes from the [picture](art/README.md) of that blade in its material and form.
+
+The [moveset](src/main/resources/data/slop_weapons/slop_combat/moveset/ultra_greatsword.json)
+and [poses](src/main/resources/assets/slop_weapons/slop_combat/animation/ultra_greatsword.json)
+belong to the kind. The first four blows carry you forward. Hold a direction on the fifth click.
+
+| Blow | Hit by tick | Movement |
+|---|---:|---|
+| Sweep out | 7 | Half a block |
+| Sweep back | 7 | Half a block |
+| Whirlwind | 9 | Half a block |
+| Overhead smash | 10 | 0.6 blocks |
+| Dash and cut | 9 | Two blocks in five ticks, forward by default. Back gives a small hop |
+
+Only the smash needs ten ticks from the start of the swing. Seven lift the blade to full
+stretch with about four blocks of headroom and the last three strike into a deep crouch.
+The combo takes 165 ticks (8.25 seconds) at base speed. Hurt an enemy with every blow for
+4% more damage, up to five times. The last complete combo starts the 12 seconds of
+`full_combo.seconds` anew. Missing earns nothing and leaves the old stacks on their clock.
+Hold attack for a straight thrust. The weapon's own block covers 120 degrees and takes
+60% off incoming damage before material and other changes.
+
+#### Checking the movement
+
+`CoulterTest` plays the files through both views and checks all four endings, including the
+return to the first sweep. It also checks the steel picture against the tread under it.
+In first person it samples the blade beyond the fist every tenth of a tick, using the game's
+70° hand view at 16:9. The blade can leave the frame for at most four ticks in a row, even
+across the change from one light attack to the next.
+On a stationary wide player the steel point rises to about 3.57
+blocks. The front knee bends about 113 degrees at the hit. In samples 0.05 ticks apart the
+point moved at most 0.22 model pixels across a change of blows. The dash leans about 46
+degrees forward, 32 back or 42 to the side with walking turned off. `BladeGroundTest` checks
+the support under the blade on a flat floor, a flight of steps and an earlier tread.
+
+From the repository root, [these BossShots lines](../../testbed/film/coulter.shots) film the
+idle, the whole combo from the side and through the player's eyes, each dash separately and
+a walk up and down half steps. They leave the pictures in `testbed/run/shots/film/coulter_*`.
+
+```sh
+./gradlew :testbed:runBossShots -Pshots="@$PWD/testbed/film/coulter.shots"
+```
 
 ## Enchantments
 
@@ -171,7 +226,7 @@ material takes the `color` in its data. How to change or add looks is in [art](a
 
 ### Size in the hand
 
-A weapon is held raised, so that it shows from the front and side. How large it looks there is its
+Most weapons are held raised so they show from the front and side. How large it looks there is its
 size; reach, damage and hit areas don't change, nor does the inventory.
 
 | Size | Factor | Dagger | Who has it |
@@ -263,13 +318,13 @@ planks under them, two planks as legs). An axe mines it quickest.
 
 Put a weapon in the upper slot and a material in the lower one, choose Blade or Handle, pick a
 part and press Swap. The new part is made of that material and takes 4 of it; the old part breaks. The
-same part of another material is a swap too. Rarity, effects, gems, enchantments, name, wear and what the
+same part of another material is a swap too. Rarity, effects, gems, spell, enchantments, name, wear and what the
 weapon rolled as its base (or its stored score) stay; damage, speed, reach, durability and the effects' numbers are worked out again.
 
 If blade and handle now belong to another kind, the weapon becomes one; the screen says so before.
 What isn't meant for the new kind stays on it: effects fall asleep and cost no damage until
 another swap wakes them, and enchantments go on working. A pair that makes no kind isn't offered.
-With the mod's own parts a sword and a dagger become each other; nothing else becomes a hammer yet.
+Swap blades to turn a sword into a dagger or a hammer into an ultra greatsword and back.
 
 The line under the slots says why something can't be done, such as a weapon too worn for a weaker
 part. A weapon without a material, such as one
@@ -345,6 +400,18 @@ them. A weapon wears the first of these that exists:
 
 `node mods/weapons/art/tooltips.mjs` draws them.
 
+## Trails with Slop Combat
+
+The finished weapon gives the edge and the material gives the color and grain. Rarity sets the
+width, light and duration through [trail styles](../combat/README.md#trails-and-hits). This works
+on other rolled weapons too. No rarity gives Common. The trail of a crafted weapon reaches at most
+Rare, even after an anvil roll: `crafted` in its stored `base` says that it is one. Weapons crafted
+before that was stored count as found.
+
+In `assets/slop_weapons/slop_combat/trail`, `rarity/rare.json` chooses `slop_combat:rare`.
+The override in `named/gravemaker.json` chooses `slop_weapons:shallow_grave`. Its picture,
+`assets/slop_weapons/textures/trail/gravemaker.png`, leaves pale grave markers in turned earth.
+
 ## Effects
 
 A rolled weapon gets as many effects as its rarity says. Their cost comes out of its damage, so
@@ -401,10 +468,53 @@ Effect and gem files may name `slots`, where they can be; without it they are fo
 Other mods add triggers, conditions, actions and prices through
 `io.github.virtuouz.slop.core.api.gear.effect`.
 
+## Lesser spells
+
+Each weapon of ours has one spell slot beside its effects and gems. A fully arcane weapon has a
+50% chance to fill it when found or re-rolled. With only an arcane head the chance is one in three,
+with only an arcane handle one in six. The other materials give no chance by default. The eligible
+spells are equally likely, whatever the rarity.
+
+| Spell | What it does |
+|---|---|
+| Echo | Every fourth hit on the same enemy, a ghost of the striking weapon repeats the swing half a second later for half the damage of that hit. Another enemy starts the count over. |
+| Gathering Light | After 4 seconds without hitting anyone, four crystals fly into your next hit and shatter, throwing the target about 5 blocks on level ground. A boss stays put and takes 15 stagger instead. |
+| Late Fire | A heavy hit marks an enemy for 4 seconds. The rune bursts for 30% of the damage your subsequent hits dealt to that enemy, up to 1.5 times the planting blow. Other enemies within 2.5 blocks take half the burst. It rests 10 seconds from planting. |
+
+The ghost keeps the blade, handle, materials and size it had on the hit. Late Fire’s shards
+reach the edge of the burst and grow as you feed it. Each release takes one message. The
+client draws the motion, dims it with Hide Lightning Flashes and uses fewer shards with
+lower particle settings.
+
+- A spell sleeps when the weapon breaks or loses its last arcane part. The workbench keeps the
+  slot as it was. A re-roll replaces it and can leave it empty, even if it held a spell.
+- In a pair, the striking weapon sets off its spell. Both hands share counts and rests, even
+  across swaps. Either hand can feed an existing rune. Damage from effects and spells never counts.
+- Without Slop Combat, fully ready swings count, bosses have no stagger bar and Late Fire
+  sleeps and doesn't roll.
+- Existing weapons start with the slot empty. Arcane parts already on them pay the same price.
+  Wear is clipped if necessary so the change alone cannot break a weapon.
+
+The optional `spell` in `slop_weapons:weapon` holds only the ID. A missing spell file leaves the ID
+on the weapon. For example, give yourself Echo with
+
+```
+/give @s slop_weapons:sword[slop_weapons:weapon={base:{damage:1.0d},material:"slop_weapons:amethyst",blade:"slop_weapons:straight_blade",handle:"slop_weapons:short_grip",spell:"slop_weapons:echo"}]
+```
+
+Pack files in `data/<pack>/slop_weapons/spell/<name>.json` use the [effect](#own-effects) format
+with a trigger and actions. Leave out price and share. Use a distinct ID from other effects and
+name it with `effect.<pack>.<name>`. See the [three files](src/main/resources/data/slop_weapons/slop_weapons/spell)
+for the `after_pause` condition and the `echo`, `flash`, `throw`, `in_full` and `late_fire` actions.
+`in_full` holds another `action` and counts even a small blow as a whole swing.
+Times, including `cooldown`, are in seconds. For Late Fire, `cap` counts heavy blows and
+`splash` is the fraction of the burst that nearby enemies take.
+
 ## Re-roll at an anvil
 
 Put a weapon on the left and 8 amethyst shards on the right. For 10 levels you get the same weapon
-with a new rarity and new effects. Base or stored score, type, parts, material, name and wear stay.
+with a new rarity, new effects and another roll for the spell slot. Base or stored score, type,
+parts, material, name and wear stay.
 
 - The result slot shows `???`: nothing is rolled until you take the weapon, so there is no looking
   first. Each roll is as likely as for a new weapon, so you may get the same or a worse one.
@@ -470,7 +580,7 @@ that already exist are updated when they are next in a player's inventory.
 head.
 
 Data packs change `data/<pack>/slop_weapons/` `weapon_type`, `head_class`, `handle_length`, `part`,
-`material`, `material_family`, `found_base`, `rarity`, `effect`, `gem`, `named`, `size` and `power_curve`, read when the world starts. A file
+`material`, `material_family`, `found_base`, `rarity`, `effect`, `spell`, `gem`, `named`, `size` and `power_curve`, read when the world starts. A file
 with a mistake is skipped and the log names it.
 
 ### Own rarities
@@ -489,7 +599,7 @@ It takes no code. A glaive with a head of its own on our long handles:
 | `part/glaive_blade.json` | `{ "slot": "blade", "class": "<pack>:glaive", "weight": 10 }` |
 | `weapon_type/glaive.json` | `{ "item": "<pack>:glaive", "head": "<pack>:glaive", "handle": "slop_weapons:long", "attack_speed": 1.0, "damage_factor": 1.0, "weight": 10 }` |
 
-- **Classes and lengths:** ours are `straight`, `short` and `hammer`, and `short` and `long`. A new
+- **Classes and lengths:** our heads are `straight`, `short`, `hammer` and `great_blade`. Handles are `short` or `long`. A new
   length is `handle_length/<name>.json` with `{ "two_handed": true }`; kinds with such a handle take both
   hands unless they say `two_handed` themselves.
 - **Parts:** a blade has a `class`, a handle a `length`. `speed_factor` (1), `reach` (0), `share` (0) and
@@ -511,8 +621,8 @@ It takes no code. A glaive with a head of its own on our long handles:
   `block_leak` (what a block lets through) and `block_cost` are factors, armor is at most 8, and
   what is left out changes nothing. `without_combat` takes the place of `armor` and the blocks
   without Slop Combat. A material with a `trade` of the same fields replaces single numbers of its
-  family. `spell_chance` does nothing yet, and a family with `only_with_spells`, as arcane, neither
-  gains nor pays until there are spells.
+  family. `spell_chance` is the chance from 0 to 1 of filling the spell slot. Head and handle
+  contribute in the same proportions as for damage. The trades marked `only_with_spells` now apply.
 - **The item** has to be there before data is read, so the pack must be a mod: a jar whose
   `fabric.mod.json` names it, still without code. The kind's item is then `<mod ID>:glaive`.
 

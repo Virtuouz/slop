@@ -11,6 +11,7 @@ import io.github.virtuouz.slop.core.api.gear.GearSlot;
 import io.github.virtuouz.slop.core.api.gear.GemData;
 import io.github.virtuouz.slop.core.api.gear.Loaded;
 import io.github.virtuouz.slop.core.api.gear.Rarity;
+import io.github.virtuouz.slop.weapons.impl.data.Base;
 import io.github.virtuouz.slop.weapons.impl.data.WeaponRegistries;
 import io.github.virtuouz.slop.weapons.impl.gem.GemItem;
 import io.github.virtuouz.slop.weapons.impl.gem.Gems;
@@ -49,6 +50,17 @@ public final class WeaponGear implements GearMod {
         return stack.is(GemItem.ITEM)
                 ? Optional.ofNullable(stack.get(GemItem.GEM))
                 : Optional.empty();
+    }
+
+    @Override
+    public Optional<Identity> identity(ItemStack stack) {
+        if (!hasRoll(stack)) return Optional.empty();
+        WeaponData data = Weapons.data(stack);
+        return Optional.of(
+                new Identity(
+                        data.rarity(),
+                        data.named(),
+                        data.base().filter(Base::crafted).isPresent()));
     }
 
     @Override
@@ -149,7 +161,18 @@ public final class WeaponGear implements GearMod {
 
         @Override
         public List<GearEffect> effects() {
-            return holder == null ? List.of() : Weapons.effects(stack, holder.registryAccess());
+            if (holder == null) {
+                return List.of();
+            }
+            // During a paired hit the engine puts the striking weapon in this hand.
+            List<GearEffect> effects = Weapons.effects(stack, registries);
+            Optional<GearEffect> spell = LesserSpells.of(registries, stack);
+            if (spell.isEmpty()) {
+                return effects;
+            }
+            List<GearEffect> together = new ArrayList<>(effects);
+            together.add(spell.get());
+            return together;
         }
 
         @Override

@@ -1,13 +1,16 @@
 package io.github.virtuouz.slop.combat.impl.data;
 
 import io.github.virtuouz.slop.combat.SlopCombat;
+import io.github.virtuouz.slop.combat.api.Moves;
 import io.github.virtuouz.slop.combat.api.Moveset;
 import io.github.virtuouz.slop.combat.api.Movesets;
+import io.github.virtuouz.slop.combat.impl.move.MoveData;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Stream;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.registry.DynamicRegistries;
 import net.minecraft.core.Registry;
@@ -59,8 +62,15 @@ public final class CombatData {
                                 + ": the light combo isn't balanced. Its damage divided by"
                                 + " its duration is "
                                 + loaded.value().get().comboDamagePerTime()
-                                + ", not 0.98 to 1.02");
+                                + ", not 0.98 to 1.02"
+                                + (loaded.value().get().light().stream()
+                                                .anyMatch(a -> a.choices().isPresent())
+                                        ? ", with the choices that make it so"
+                                        : ""));
             }
+            loaded.value()
+                    .flatMap(Moveset::moves)
+                    .ifPresent(moves -> missing(registries, file(MOVESETS, id), moves, problems));
         });
         all(registries, WEAPONS)
                 .forEach((id, loaded) -> {
@@ -79,8 +89,24 @@ public final class CombatData {
                     if (loaded.value().isEmpty()) {
                         problems.add(file(DUALS, id) + " is skipped: " + loaded.error());
                     }
+                    loaded.value()
+                            .flatMap(entry -> entry.style().moves())
+                            .ifPresent(
+                                    moves -> missing(registries, file(DUALS, id), moves, problems));
                 });
         return problems;
+    }
+
+    private static void missing(
+            RegistryAccess registries, String file, Moves moves, List<String> problems) {
+        Stream.concat(Stream.of(moves.light()), moves.heavy().stream())
+                .filter(move -> MoveData.plan(registries, move).isEmpty())
+                .forEach(move ->
+                        problems.add(
+                                file
+                                        + ": moves: there is no move "
+                                        + move
+                                        + ". It swings as without them"));
     }
 
     /** The pair files that could be read. */

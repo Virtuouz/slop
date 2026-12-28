@@ -7,44 +7,30 @@
           "texture": "aveline",
           "animations": "aveline",
           "viewer_skin": false,
-          "scale": 0.25,
+          "scale": 0.3175,
           "stages": [
             {
-              "bones": "growth_1_",
-              "first": 1
-            },
-            {
-              "bones": "growth_2_",
-              "first": 2
-            },
-            {
-              "bones": "growth_3_",
-              "first": 3
-            },
-            {
-              "bones": "clean_hair_",
+              "bones": "s01_",
               "first": 0,
               "last": 1
             },
             {
-              "bones": "armor_0_",
+              "bones": "s012_",
               "first": 0,
-              "last": 0
+              "last": 2
             },
             {
-              "bones": "armor_1_",
-              "first": 1,
-              "last": 1
-            },
-            {
-              "bones": "armor_2_",
+              "bones": "s2_",
               "first": 2,
               "last": 2
             },
             {
-              "bones": "armor_3_",
-              "first": 3,
-              "last": 3
+              "bones": "s23_",
+              "first": 2
+            },
+            {
+              "bones": "s3_",
+              "first": 3
             }
           ],
           "dying": [
@@ -83,6 +69,39 @@
           "stages": [],
           "dying": []
         }
+      }
+    },
+    "morwenna_beast": {
+      "looks": {
+        "": {
+          "model": "morwenna_beast",
+          "texture": "morwenna_beast",
+          "animations": "morwenna_beast",
+          "viewer_skin": false,
+          "scale": 1.0,
+          "stages": [],
+          "dying": []
+        }
+      },
+      "settings": {
+        "bar_range": 48.0,
+        "aggro_range": 32.0,
+        "calm_range": 64.0,
+        "death_seconds": 3.4,
+        "weak_min_gap_seconds": 25.0,
+        "stagger_bar": 250.0,
+        "xp": 0,
+        "weapon_score": [
+          0.0,
+          0.0
+        ],
+        "arrival_seconds": 1.6,
+        "phase_health": [],
+        "weak_seconds": 6.0,
+        "weak_damage_multiplier": 1.5,
+        "health": 800.0,
+        "armor": 8.0,
+        "scale": 1.0
       }
     },
     "celophane": {
@@ -406,7 +425,7 @@
         "health": 20.0
       }
     },
-    "config_version": 3,
+    "config_version": 4,
     "group": {
       "max_extra_players": 4,
       "calm_seconds": 30.0,
@@ -511,7 +530,7 @@
         "bar_range": 48.0,
         "aggro_range": 32.0,
         "calm_range": 64.0,
-        "death_seconds": 3.0,
+        "death_seconds": 7.9,
         "weak_min_gap_seconds": 25.0,
         "stagger_bar": 250.0,
         "xp": 500,

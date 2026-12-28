@@ -1,16 +1,25 @@
 package io.github.virtuouz.slop.magic.impl;
 
 import io.github.virtuouz.slop.magic.SlopMagic;
+import io.github.virtuouz.slop.magic.api.Source;
+import io.github.virtuouz.slop.magic.impl.data.MagicData;
 import java.util.List;
 import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
+import net.fabricmc.fabric.api.loot.v3.LootTableEvents;
 import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.level.storage.loot.BuiltInLootTables;
+import net.minecraft.world.level.storage.loot.LootPool;
+import net.minecraft.world.level.storage.loot.LootTable;
+import net.minecraft.world.level.storage.loot.entries.NestedLootTable;
 
 /** One wand and one book. Their parts come later (issues #366 and #367). */
 public final class MagicItems {
@@ -32,9 +41,11 @@ public final class MagicItems {
                             .component(
                                     PAGES,
                                     List.of(
-                                            SlopMagic.id("gust"),
-                                            SlopMagic.id("ember_lance"),
-                                            SlopMagic.id("ward"))));
+                                            SlopMagic.id("long_nail"),
+                                            SlopMagic.id("shed_skin"),
+                                            SlopMagic.id("forked_tongue"),
+                                            SlopMagic.id("bone_fence"),
+                                            SlopMagic.id("many_hands"))));
 
     private MagicItems() {}
 
@@ -42,6 +53,15 @@ public final class MagicItems {
         Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE, SlopMagic.id("pages"), PAGES);
         Registry.register(BuiltInRegistries.ITEM, SlopMagic.id("wand"), WAND);
         Registry.register(BuiltInRegistries.ITEM, SlopMagic.id("spell_book"), SPELL_BOOK);
+        ResourceKey<LootTable> found =
+                ResourceKey.create(Registries.LOOT_TABLE, SlopMagic.id("found"));
+        LootTableEvents.MODIFY.register((key, table, source, registries) -> {
+            if (source.isBuiltin()
+                    && (key.equals(BuiltInLootTables.SIMPLE_DUNGEON)
+                            || key.equals(BuiltInLootTables.STRONGHOLD_LIBRARY))) {
+                table.withPool(LootPool.lootPool().add(NestedLootTable.lootTableReference(found)));
+            }
+        });
         ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.COMBAT)
                 .register(entries -> {
                     entries.accept(WAND);
@@ -53,10 +73,28 @@ public final class MagicItems {
         return player.getMainHandItem().is(WAND);
     }
 
-    /** The spells the player can cast with what is in their hands: none without wand and book. */
+    /**
+     * What a traced spell is cast with. The one wand and book count as crafted ones of the material
+     * that the settings say, until they are made of parts.
+     *
+     * @param trace what the trace was worth
+     */
+    public static Source source(Player player, double trace) {
+        return Source.book(trace, 1, MagicConfig.get().blow());
+    }
+
+    /**
+     * The spells the player can cast with what is in their hands: none without wand and book. A
+     * page whose spell no data pack has any more stays in the book, but doesn't count.
+     */
     public static List<ResourceLocation> pages(Player player) {
-        return holdsWand(player) && player.getOffhandItem().is(SPELL_BOOK)
-                ? player.getOffhandItem().getOrDefault(PAGES, List.of())
-                : List.of();
+        if (!holdsWand(player) || !player.getOffhandItem().is(SPELL_BOOK)) {
+            return List.of();
+        }
+        List<ResourceLocation> pages = player.getOffhandItem().getOrDefault(PAGES, List.of());
+        return pages.stream()
+                .filter(spell -> MagicData.spell(player.registryAccess(), spell).isPresent())
+                .distinct()
+                .toList();
     }
 }

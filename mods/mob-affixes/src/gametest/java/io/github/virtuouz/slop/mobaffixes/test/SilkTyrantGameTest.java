@@ -57,27 +57,67 @@ public final class SilkTyrantGameTest implements FabricGameTest {
     // Above the other tests, for shots that travel further than the structure is wide.
     private static final int HIGH = 60;
 
-    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 100)
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 130)
     public void slashStrikesAfterItsWindUpAndCanBeDodged(GameTestHelper helper) {
         floor(helper);
         Mob boss = boss(helper, NEST);
         Mob cow = cow(helper, NEST.south(2));
         float full = cow.getHealth();
         use(helper, boss, cow, "slash", 2);
-        helper.runAtTickTime(10, () -> near(helper, full, cow.getHealth(), "before the strike"));
+        helper.runAtTickTime(18, () -> near(helper, full, cow.getHealth(), "before the strike"));
         helper.runAtTickTime(
-                15,
+                24,
                 () -> {
                     helper.assertTrue(cow.getHealth() < full, "cut");
                     cow.setHealth(full);
                 });
-        use(helper, boss, cow, "slash", 45);
-        helper.runAtTickTime(46, () -> move(helper, cow, NEST.south(5)));
+        use(helper, boss, cow, "slash", 70);
+        helper.runAtTickTime(71, () -> move(helper, cow, NEST.south(5)));
         helper.runAtTickTime(
-                70,
+                100,
                 () -> {
                     near(helper, full, cow.getHealth(), "stepped out of reach");
                     end(helper, boss, cow);
+                });
+    }
+
+    /**
+     * The Maw swings longer and harder, and what is caught doesn't make her deadlier than before.
+     */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 100)
+    public void mawSlashesLaterAndHarder(GameTestHelper helper) {
+        floor(helper);
+        List<Mob> cows = new ArrayList<>();
+        List<Mob> bosses = new ArrayList<>();
+        for (int i = 0; i < 2; i++) {
+            Mob boss = spawn(helper, EntityType.SPIDER, Tier.NETHER_STAR, Keywords.SILK_TYRANT);
+            boss.setPos(center(helper, new BlockPos(1 + 5 * i, 2, 1)));
+            TestMobs.onlyMoves(boss, Keywords.SILK_TYRANT);
+            Mob cow = cow(helper, new BlockPos(1 + 5 * i, 2, 3));
+            cows.add(cow);
+            bosses.add(boss);
+        }
+        Mob plain = cows.get(0);
+        Mob caught = cows.get(1);
+        use(helper, bosses.get(0), plain, "slash", 2);
+        helper.runAtTickTime(22, () -> near(helper, 200, plain.getHealth(), "before the strike"));
+        helper.runAtTickTime(
+                27,
+                () -> {
+                    near(helper, 50 * 0.96, 200 - plain.getHealth(), "a plain blow");
+                    bosses.get(0).discard();
+                    caught.setHealth(200);
+                    caught.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 100));
+                    Cooldowns.start(caught, "silk_tyrant.snared", 100);
+                });
+        use(helper, bosses.get(1), caught, "slash", 40);
+        helper.runAtTickTime(
+                66,
+                () -> {
+                    near(helper, 50 * 0.96 * 1.2, 200 - caught.getHealth(), "a blow on prey");
+                    bosses.get(1).discard();
+                    cows.forEach(Mob::discard);
+                    helper.succeed();
                 });
     }
 
@@ -195,7 +235,7 @@ public final class SilkTyrantGameTest implements FabricGameTest {
         cows.get(3).addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 100));
         Cooldowns.start(cows.get(3), "silk_tyrant.snared", 100);
         helper.runAtTickTime(
-                20,
+                26,
                 () -> {
                     float plain = 200 - cows.get(0).getHealth();
                     helper.assertTrue(plain > 0, "cut");
@@ -237,10 +277,10 @@ public final class SilkTyrantGameTest implements FabricGameTest {
                     health[0] = full;
                 });
         // Behind it is out of the arc.
-        use(helper, boss, cow, "silk_lash", 100);
-        helper.runAtTickTime(124, () -> move(helper, cow, new BlockPos(3, 2, 0)));
+        use(helper, boss, cow, "silk_lash", 106);
+        helper.runAtTickTime(130, () -> move(helper, cow, new BlockPos(3, 2, 0)));
         helper.runAtTickTime(
-                170,
+                176,
                 () -> {
                     near(helper, full, cow.getHealth(), "out of the arc");
                     end(helper, boss, cow);
@@ -314,34 +354,34 @@ public final class SilkTyrantGameTest implements FabricGameTest {
         Mob cow = cow(helper, mark);
         float full = cow.getHealth();
         use(helper, boss, cow, "ambush", 2);
-        helper.runAtTickTime(18, () -> helper.assertTrue(!boss.isInvisible(), "still climbing"));
+        helper.runAtTickTime(34, () -> helper.assertTrue(!boss.isInvisible(), "still climbing"));
         helper.runAtTickTime(
-                30,
+                42,
                 () -> {
                     helper.assertTrue(boss.isInvisible(), "gone");
                     same(helper, "", pose(boss).move(), "hidden");
                 });
         helper.runAtTickTime(
-                60,
+                68,
                 () -> {
                     same(helper, "ambush_drop", pose(boss).move(), "animation");
                     helper.assertTrue(boss.isInvisible(), "still gone");
                 });
         helper.runAtTickTime(
-                78,
+                86,
                 () -> {
                     helper.assertTrue(!boss.isInvisible(), "seen as she falls");
                     near(helper, full, cow.getHealth(), "no damage before she lands");
                 });
         helper.runAtTickTime(
-                86,
+                94,
                 () -> {
                     helper.assertTrue(cow.getHealth() < full, "landed on it");
                     double off = boss.position().distanceTo(center(helper, mark));
                     helper.assertTrue(off < 0.5, "off the mark by " + off);
                 });
         helper.runAtTickTime(
-                110,
+                120,
                 () -> {
                     helper.assertTrue(!Behaviors.isAttacking(boss), "over");
                     helper.assertTrue(!boss.isInvisible(), "visible");
@@ -360,22 +400,22 @@ public final class SilkTyrantGameTest implements FabricGameTest {
         float full = cow.getHealth();
         use(helper, boss, cow, "ambush", 45);
         use(helper, raging, other, "ambush", 45);
-        // The calm one lands at 125 ticks, the enraged one 15 before. The mark holds from 113.
-        helper.runAtTickTime(102, () -> helper.assertTrue(other.getHealth() == full, "not yet"));
+        // The calm one lands at 133 ticks, the enraged one 15 before. The mark holds from 121.
+        helper.runAtTickTime(110, () -> helper.assertTrue(other.getHealth() == full, "not yet"));
         helper.runAtTickTime(
-                115,
+                123,
                 () -> {
                     helper.assertTrue(other.getHealth() < full, "enraged one is down already");
                     move(helper, cow, new BlockPos(1, 2, 6));
                 });
         helper.runAtTickTime(
-                118,
+                126,
                 () -> {
                     raging.discard();
                     other.discard();
                 });
         helper.runAtTickTime(
-                140,
+                148,
                 () -> {
                     near(helper, full, cow.getHealth(), "escaped");
                     end(helper, boss, cow);
@@ -393,7 +433,7 @@ public final class SilkTyrantGameTest implements FabricGameTest {
         use(helper, dying, cow, "ambush", 2);
         use(helper, saved, cow, "ambush", 2);
         helper.runAtTickTime(
-                40,
+                42,
                 () -> {
                     helper.assertTrue(dying.isInvisible() && saved.isInvisible(), "gone");
                     kill(helper, dying);
@@ -511,6 +551,20 @@ public final class SilkTyrantGameTest implements FabricGameTest {
                 });
     }
 
+    /** Long enough for their deaths to be seen to the end. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 160)
+    public void theirBodiesStayAsLongAsTheyDie(GameTestHelper helper) {
+        Mob matriarch = spawn(helper, EntityType.SPIDER, Tier.NETHERITE, Keywords.SILK_TYRANT);
+        Mob maw = spawn(helper, EntityType.SPIDER, Tier.NETHER_STAR, Keywords.SILK_TYRANT);
+        matriarch.kill();
+        maw.kill();
+        helper.succeedWhen(() -> {
+            helper.assertTrue(matriarch.isRemoved() && maw.isRemoved(), "still there");
+            same(helper, 90, matriarch.deathTime, "ticks of the Matriarch");
+            same(helper, 98, maw.deathTime, "ticks of the Maw");
+        });
+    }
+
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 100)
     public void deathMidSweepStopsTheLash(GameTestHelper helper) {
         floor(helper);
@@ -531,7 +585,7 @@ public final class SilkTyrantGameTest implements FabricGameTest {
     }
 
     /** Netherite with Protection IV survives each move at the highest tier. */
-    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 800, batch = "silk_players")
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 1100, batch = "silk_players")
     public void movesLeaveNetheriteStandingAndShieldsBlock(GameTestHelper helper) {
         floor(helper);
         Mob boss =
@@ -566,7 +620,7 @@ public final class SilkTyrantGameTest implements FabricGameTest {
                         Cooldowns.start(boss, "move." + name, 1_000_000);
                     });
             helper.runAtTickTime(
-                    at + 95,
+                    at + 125,
                     () -> {
                         float damage = player.getMaxHealth() - player.getHealth();
                         LOGGER.info(
@@ -574,7 +628,7 @@ public final class SilkTyrantGameTest implements FabricGameTest {
                         helper.assertTrue(damage > 0, name + " did no damage");
                         helper.assertTrue(player.isAlive() && damage < 15, name + " did " + damage);
                     });
-            at += 100;
+            at += 140;
         }
         // The lash before it is still recovering.
         int blocked = at + 20;
@@ -766,7 +820,7 @@ public final class SilkTyrantGameTest implements FabricGameTest {
                 });
     }
 
-    /** She heals by the second, throws webs when it bursts and attacks at once. */
+    /** She heals by the second, breaks out, throws webs as it bursts, unfolds and attacks. */
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 320, batch = "cocoon_burst")
     public void cocoonHealsThenBurstsIntoWebs(GameTestHelper helper) {
         floor(helper);
@@ -782,9 +836,12 @@ public final class SilkTyrantGameTest implements FabricGameTest {
         helper.runAtTickTime(40, () -> near(helper, 150, boss.getHealth(), "spinning heals none"));
         helper.runAtTickTime(60, () -> near(helper, 163.5, boss.getHealth(), "one second"));
         helper.runAtTickTime(80, () -> near(helper, 177, boss.getHealth(), "two seconds"));
+        helper.runAtTickTime(120, () -> same(helper, "", pose(boss).move(), "still wound up"));
         helper.runAtTickTime(
                 140,
                 () -> {
+                    same(helper, "cocoon_hatch", pose(boss).move(), "breaking out");
+                    helper.assertTrue(!MobLooks.isMarked(boss, "wrapped"), "drawn with it");
                     same(helper, 0, websAround(helper).size(), "no webs yet");
                     boss.setPos(center(helper, new BlockPos(4, 2, 4)));
                     move(helper, cow, new BlockPos(4, 2, 5));
@@ -802,7 +859,9 @@ public final class SilkTyrantGameTest implements FabricGameTest {
                     }
                 });
         helper.runAtTickTime(
-                164, () -> helper.assertTrue(Behaviors.isAttacking(boss), "attacks at once"));
+                170, () -> helper.assertTrue(!Behaviors.isAttacking(boss), "unfolds first"));
+        helper.runAtTickTime(
+                190, () -> helper.assertTrue(Behaviors.isAttacking(boss), "then attacks"));
         helper.runAtTickTime(
                 262,
                 () -> {

@@ -2,24 +2,37 @@ title: Slop Biomes
 state: work
 label: mod:biomes
 
-Lands of our own beside the game's: what the ground is made of, what grows and lives there, and the color of the sky. A few will be rare finds and others ordinary country, and most of the world stays as the game makes it.
+Look for the rust-red crowns of Rustwood or the low violet hills of Sleepers' Heath in new Overworld land. Both use the game's blocks. Most of the world stays as the game makes it.
 
-**The mod brings no lands of its own yet.** The machine that builds them from files is done, and so is the one that finds each a place in the world. The lands themselves come next.
+{{biomes}}
 
-### Where they will be
+### What you see and hear
+The server sends the colors of the sky, fog, water, grass and leaves, the drifting particles, the sounds and the music. The game blends the colors at borders. Try turning up "Biome Blend" if the grass changes color too sharply.
+
+With Slop Biomes in your own game the fog can draw closer, the sky grow darker and daylight pulse slowly. Climb out of Grey Moor and the extra fog thins away. In Grey Wood it follows you up. Turn these effects off in `config/slop_biomes_client.json`. They also switch off while an Iris shader pack is active. "Hide Lightning Flashes" stops the pulse.
+
+### Who lives there
+A land can have different mobs by day and at night. In the Nether and the End it can have others again. With [Mob Affixes](/mods/mob-affixes/) a land can have more or fewer elites, even among just one kind of mob. [Bula](/bosses/bula/) can favor a land and still turn up elsewhere in the Overworld.
+
+### What stands there
+With [Slop POI](/mods/poi/) and Slop Core, a land can favor certain places and styles from a data pack. The same house might have timber walls in one land and stone in another.
+
+### Where to look
 - At least 60 % of every kind of land stays the game's. Rivers, oceans, beaches and caves stay too.
-- Ordinary lands turn up on the way. Rare ones are a journey, but there is always one to find.
-- The Overworld, the Nether and the outer End all get some. The dragon's island is never touched.
+- Use `/slop_biomes nearest slop_biomes:rustwood` or `/slop_biomes nearest slop_biomes:sleepers_heath` to find the nearest one.
+- Data packs can add lands in the Nether and the outer End too. The dragon's island is never touched.
 - In a world you already have, only land that nobody has visited yet gets them. Where it meets the old land, there can be a hard border.
 - `/locate biome` finds them.
 
-### Trying it out
+### Trying the examples
 Two example biomes come with the mod, switched off. When you create a world:
 
 1. Open "More" and then "Data Packs", and select "Slop Biomes: example".
 2. Create the world. A tenth of the forests is now Grey Wood, and Grey Moor is a rare find.
 
-For a world of nothing else, click "World Type" until it says "Example: Grey Wood" or "Example: Grey Moor".
+In a normal world the examples also try a change in height. Grey Wood rises and Grey Moor sinks, with the change fading out before the border.
+
+For a world of nothing else, with the usual hills, click "World Type" until it says "Example: Grey Wood" or "Example: Grey Moor".
 
 ### If you remove it
 Land in one of our biomes keeps its blocks and becomes plains: the sky, the grass and the mobs of plains. That is for good, also if the mod comes back.
@@ -28,4 +41,4 @@ Land in one of our biomes keeps its blocks and becomes plains: the sky, the gras
 [Biomes in a data pack](/makers/biomes/) shows how to write one.
 
 ### What you need
-Only the server needs it.
+Only the server needs it. The extra fog, darker sky and pulse are optional on your side.

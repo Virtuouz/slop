@@ -3,6 +3,7 @@ package io.github.virtuouz.slop.poi.planner;
 import io.github.virtuouz.slop.poi.planner.plan.Box;
 import io.github.virtuouz.slop.poi.planner.plan.Door;
 import io.github.virtuouz.slop.poi.planner.plan.Facing;
+import io.github.virtuouz.slop.poi.planner.plan.Grounds;
 import io.github.virtuouz.slop.poi.planner.plan.Marker;
 import io.github.virtuouz.slop.poi.planner.plan.Opening;
 import io.github.virtuouz.slop.poi.planner.plan.Plan;
@@ -13,7 +14,9 @@ import io.github.virtuouz.slop.poi.planner.plan.Stairs;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.BitSet;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -64,6 +67,12 @@ public final class Walkthrough {
     private final List<Stairs> stairs;
     private final List<Opening> openings;
     private final List<Marker> markers;
+
+    /** The yard and walls of a place of several buildings, and the buildings' outer walls. */
+    private final Optional<Grounds> grounds;
+
+    private Map<Pos, List<Marker>> furniture;
+
     private final WalkGrid grid;
     private final List<Gate> gates = new ArrayList<>();
     private final List<Problem> problems = new ArrayList<>();
@@ -75,13 +84,15 @@ public final class Walkthrough {
             List<Door> doors,
             List<Stairs> stairs,
             List<Opening> openings,
-            List<Marker> markers) {
+            List<Marker> markers,
+            Optional<Grounds> grounds) {
         this.map = map;
         this.rooms = rooms;
         this.doors = doors;
         this.stairs = stairs;
         this.openings = openings;
         this.markers = markers;
+        this.grounds = grounds;
         this.grid = grid();
     }
 
@@ -92,7 +103,8 @@ public final class Walkthrough {
                 plan.doors(),
                 plan.stairs(),
                 plan.openings(),
-                plan.markers());
+                plan.markers(),
+                plan.grounds());
     }
 
     static Report walk(
@@ -101,8 +113,9 @@ public final class Walkthrough {
             List<Door> doors,
             List<Stairs> stairs,
             List<Opening> openings,
-            List<Marker> markers) {
-        return new Walkthrough(map, rooms, doors, stairs, openings, markers).walk();
+            List<Marker> markers,
+            Optional<Grounds> grounds) {
+        return new Walkthrough(map, rooms, doors, stairs, openings, markers, grounds).walk();
     }
 
     private Report walk() {
@@ -155,6 +168,7 @@ public final class Walkthrough {
         stairs.forEach(flight -> boxes.add(flight.box()));
         openings.forEach(opening -> boxes.add(opening.box()));
         markers.forEach(marker -> boxes.add(new Box(marker.pos(), 1, 1, 1)));
+        grounds.ifPresent(all -> all.open().forEach(open -> boxes.add(open.box())));
         int[] low = {Integer.MAX_VALUE, Integer.MAX_VALUE, Integer.MAX_VALUE};
         int[] high = {Integer.MIN_VALUE, Integer.MIN_VALUE, Integer.MIN_VALUE};
         for (Box box : boxes) {
@@ -172,7 +186,33 @@ public final class Walkthrough {
         return new WalkGrid(new Pos(low[0], low[1], low[2]), new Pos(high[0], high[1], high[2]));
     }
 
+    /** The open ground, and what stands in it, which the rooms are then cut out of. */
+    private void drawGrounds(Grounds all) {
+        for (Grounds.Open open : all.open()) {
+            if (!open.kind().equals(Grounds.YARD)) {
+                continue;
+            }
+            Box box = open.box();
+            for (int z = box.from().z(); z < box.from().z() + box.length(); z++) {
+                for (int x = box.from().x(); x < box.from().x() + box.width(); x++) {
+                    int feet = open.feetAt(x, z);
+                    for (int y = feet; y < feet + Grounds.HEADROOM; y++) {
+                        grid.set(x, y, z, WalkGrid.AIR);
+                    }
+                }
+            }
+        }
+        all.walls().forEach(wall -> grid.fill(wall, WalkGrid.SOLID));
+        all.parts().forEach(part -> grid.fill(part.box(), WalkGrid.SOLID));
+        for (Grounds.Open open : all.open()) {
+            if (!open.kind().equals(Grounds.YARD)) {
+                grid.fill(open.box(), WalkGrid.AIR);
+            }
+        }
+    }
+
     private void draw() {
+        grounds.ifPresent(this::drawGrounds);
         rooms.forEach(room -> grid.fill(room.box(), WalkGrid.AIR));
         for (Door door : doors) {
             grid.fill(door.box(), WalkGrid.AIR);
@@ -425,9 +465,13 @@ public final class Walkthrough {
     private List<Integer> floor(BitSet reached, int spot) {
         Box box = room(spot).box();
         List<Integer> floor = new ArrayList<>();
+        Optional<Grounds.Open> open =
+                grounds.flatMap(
+                        all -> all.open().stream().filter(one -> one.spot() == spot).findFirst());
         for (int z = box.from().z(); z < box.from().z() + box.length(); z++) {
             for (int x = box.from().x(); x < box.from().x() + box.width(); x++) {
-                int at = grid.spot(x, box.from().y(), z);
+                int y = open.isEmpty() ? box.from().y() : open.get().feetAt(x, z);
+                int at = grid.spot(x, y, z);
                 if (at >= 0 && reached.get(at)) {
                     floor.add(at);
                 }
@@ -551,6 +595,11 @@ public final class Walkthrough {
                 add(what + name(spot) + " can't be reached", room.box().from());
             }
         }
+        for (Grounds.Open open : grounds.map(Grounds::open).orElse(List.of())) {
+            if (floor(thorough, open.spot()).isEmpty()) {
+                add(name(open.spot()) + " can't be reached", open.box().from());
+            }
+        }
     }
 
     private void chestsAndMobs(BitSet reached) {
@@ -649,11 +698,22 @@ public final class Walkthrough {
         }
     }
 
-    private void inTheWay(Pos pos, String what) {
-        for (Marker marker : markers) {
-            if (marker.kind() == Marker.Kind.FURNITURE && marker.pos().equals(pos)) {
-                problems.add(new Problem(what, pos, Optional.of(marker)));
+    /** By where it stands. */
+    private Map<Pos, List<Marker>> furniture() {
+        if (furniture == null) {
+            furniture = new HashMap<>();
+            for (Marker marker : markers) {
+                if (marker.kind() == Marker.Kind.FURNITURE) {
+                    furniture.computeIfAbsent(marker.pos(), pos -> new ArrayList<>()).add(marker);
+                }
             }
+        }
+        return furniture;
+    }
+
+    private void inTheWay(Pos pos, String what) {
+        for (Marker marker : furniture().getOrDefault(pos, List.of())) {
+            problems.add(new Problem(what, pos, Optional.of(marker)));
         }
     }
 
@@ -661,6 +721,11 @@ public final class Walkthrough {
         for (Room room : rooms) {
             if (room.spot() == spot) {
                 return room;
+            }
+        }
+        for (Grounds.Open open : grounds.map(Grounds::open).orElse(List.of())) {
+            if (open.spot() == spot) {
+                return new Room(spot, open.box(), 0, List.of());
             }
         }
         throw new IllegalArgumentException("There is no room for spot " + spot);

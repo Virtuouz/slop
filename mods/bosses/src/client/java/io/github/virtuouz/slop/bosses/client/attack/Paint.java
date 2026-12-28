@@ -5,13 +5,16 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import io.github.virtuouz.slop.bosses.SlopBosses;
 import io.github.virtuouz.slop.bosses.attack.AttackEffect;
 import io.github.virtuouz.slop.bosses.attack.Terrain;
+import io.github.virtuouz.slop.core.client.BossTrails;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.function.DoubleFunction;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FastColor;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
@@ -57,6 +60,19 @@ public final class Paint {
         return camera;
     }
 
+    /**
+     * The light that an edge leaves on its real way, drawn by whichever mod does that, see {@link
+     * BossTrails}. Nothing without one.
+     *
+     * @param now and {@code hit} in ticks, on the same clock as the edge
+     */
+    public void trail(
+            ResourceLocation style, double now, double hit, DoubleFunction<BossTrails.Edge> edge) {
+        BossTrails.draw(style, now, hit, edge, buffers);
+        // It has asked for a kind of its own.
+        open = null;
+    }
+
     /** A color out of its parts from 0 to 255, darker or weaker by its strength from 0 to 1. */
     public static int light(int rgb, double strength) {
         float s = (float) Math.clamp(strength, 0, 1);
@@ -86,7 +102,25 @@ public final class Paint {
         return new Brush(RenderType.entityCutoutNoCull(texture(picture)), false);
     }
 
-    private static net.minecraft.resources.ResourceLocation texture(String picture) {
+    // The same with a picture that isn't one of the files, such as one made by the game.
+
+    public Brush glowing(ResourceLocation picture) {
+        return new Brush(RenderType.eyes(picture), true);
+    }
+
+    public Brush solid(ResourceLocation picture) {
+        return new Brush(RenderType.entityCutoutNoCull(picture), false);
+    }
+
+    /**
+     * Whole pixels in the picture's own colors. Only those show whose alpha is no less than that of
+     * the color given, so that a picture can burn away.
+     */
+    public Brush dissolving(ResourceLocation picture) {
+        return new Brush(RenderType.dragonExplosionAlpha(picture), false);
+    }
+
+    private static ResourceLocation texture(String picture) {
         return SlopBosses.id("textures/effect/" + picture + ".png");
     }
 
@@ -110,12 +144,17 @@ public final class Paint {
         }
 
         private void corner(Vec3 at, double u, double v, int color) {
+            corner(at.x, at.y, at.z, u, v, color);
+        }
+
+        /** One corner of a face, four of which make one. For what is too much for {@link #face}. */
+        public void corner(double x, double y, double z, double u, double v, int color) {
             buffer(type)
                     .addVertex(
                             pose,
-                            (float) (at.x - origin.x),
-                            (float) (at.y - origin.y),
-                            (float) (at.z - origin.z))
+                            (float) (x - origin.x),
+                            (float) (y - origin.y),
+                            (float) (z - origin.z))
                     .setColor(color)
                     .setUv((float) u, (float) v)
                     .setOverlay(OverlayTexture.NO_OVERLAY)
@@ -144,6 +183,16 @@ public final class Paint {
                 corner(c, u1, v1, second);
                 corner(b, u1, v0, first);
                 corner(a, u0, v0, first);
+            }
+        }
+
+        /** Four corners in turn, each with its own place in the picture. */
+        public void quad(Vec3[] at, double[][] uv, int color) {
+            for (int i = 0; i < 4; i++) {
+                corner(at[i], uv[i][0], uv[i][1], color);
+            }
+            for (int i = 3; twice && i >= 0; i--) {
+                corner(at[i], uv[i][0], uv[i][1], color);
             }
         }
 

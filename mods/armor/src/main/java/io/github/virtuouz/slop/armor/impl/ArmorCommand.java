@@ -7,6 +7,7 @@ import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import io.github.virtuouz.slop.core.api.gear.Gear;
 import io.github.virtuouz.slop.core.api.gear.GearCommands;
+import io.github.virtuouz.slop.core.api.gear.Loaded;
 import io.github.virtuouz.slop.core.api.gear.tooltip.GearTooltip;
 import io.github.virtuouz.slop.core.api.loot.LootRequest;
 import java.util.ArrayList;
@@ -115,16 +116,17 @@ final class ArmorCommand {
             source.sendFailure(Component.translatable("commands.slop_armor.give.from"));
             return 0;
         }
-        Optional<ItemStack> armor =
-                ArmorRoller.create(request.get(), source.registryAccess(), player.getRandom());
-        if (armor.isEmpty()) {
-            source.sendFailure(Component.translatable("commands.slop_armor.give.nothing"));
+        if (rarity.isPresent()
+                && Loaded.get(source.registryAccess(), ArmorRegistries.RARITIES, rarity.get())
+                        .isEmpty()) {
+            source.sendFailure(Component.translatable("commands.slop_armor.rarity"));
             return 0;
         }
-        if (rarity.isPresent()
-                && !ArmorRoller.roll(
-                        armor.get(), source.registryAccess(), player.getRandom(), rarity.get())) {
-            source.sendFailure(Component.translatable("commands.slop_armor.rarity"));
+        Optional<ItemStack> armor =
+                ArmorRoller.create(
+                        request.get(), source.registryAccess(), player.getRandom(), rarity);
+        if (armor.isEmpty()) {
+            source.sendFailure(Component.translatable("commands.slop_armor.give.nothing"));
             return 0;
         }
         Component name = armor.get().getDisplayName();
@@ -196,7 +198,7 @@ final class ArmorCommand {
         } else {
             gems.add(id);
         }
-        new ArmorRoll(roll.tier(), roll.rarity(), roll.effects(), gems).write(armor);
+        roll.withGems(gems).write(armor);
         source.sendSuccess(
                 () ->
                         Component.translatable(

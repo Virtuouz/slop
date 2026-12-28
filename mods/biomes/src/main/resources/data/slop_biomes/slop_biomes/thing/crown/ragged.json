@@ -1,0 +1,12 @@
+{
+  "crown": {
+    "shape": "ragged",
+    "size": {
+      "min": 4,
+      "max": 6
+    },
+    "full": 0.65,
+    "from": 0.4,
+    "block": "minecraft:spruce_leaves"
+  }
+}

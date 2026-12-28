@@ -1,6 +1,11 @@
 plugins { id 'slop.publish' }
 
+// Slop Titles is optional: compiled against, never needed to run. See SlopTitlesSupport.
+def titles = evaluationDependsOn(':mods:titles')
+
 dependencies {
+    compileOnly project(path: ':mods:titles', configuration: 'namedElements')
+    clientCompileOnly titles.sourceSets.client.output
     // Draws the boss models. Only players' games need it, so the server is built and tested without.
     modClientCompileOnly libs.geckolib
 }
@@ -9,6 +14,8 @@ dependencies {
 sourceSets.test {
     compileClasspath += sourceSets.client.output + sourceSets.client.compileClasspath
     runtimeClasspath += sourceSets.client.output + sourceSets.client.runtimeClasspath
+    // Unit tests pose bones with the remapped client library. Game tests still run without it.
+    runtimeClasspath += sourceSets.client.compileClasspath.filter { it.name.contains('geckolib') }
 }
 
 publishMods {

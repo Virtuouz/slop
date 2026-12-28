@@ -1,0 +1,26 @@
+{
+  "parent": "slop_titles:iron/card",
+  "card": {
+    "name": {
+      "ink": [
+        "#dce4e6",
+        "#a8b8bc",
+        "#74868c",
+        "#465258"
+      ]
+    },
+    "line": {
+      "ink": "#a8b8bc",
+      "divider_mark": "#5ce0e0"
+    },
+    "pieces": [
+      {
+        "texture": "slop_titles:textures/titles/iron/crest_deep.png",
+        "width": 37,
+        "height": 15,
+        "x": -18,
+        "y": -7
+      }
+    ]
+  }
+}

@@ -1,5 +1,27 @@
 # Unreleased
 
+- Arcane weapons can turn up in loot with Echo, Gathering Light or Late Fire. Late Fire needs
+  Slop Combat. The weapon workbench keeps the spell, and losing the last arcane part puts it to
+  sleep. A new roll at the anvil can change, add or remove a spell.
+- Echo swings a ghost of the weapon you hit with. Gathering Light shatters four crystals in
+  the blow. Late Fire splits its rune into shards that show the reach of the burst.
+- Arcane parts now cost 12% damage and 33% durability. This includes existing weapons, which
+  start with an empty spell slot. Packs can add lesser spells in `slop_weapons/spell`.
+- With Slop Fortune, weapons in chests follow how well the players nearby are equipped. Needs Slop Core 0.49.0.
+- The held model gives Slop Combat the edge of the finished weapon and its material family.
+  The roll supplies the rarity for trails, even on other weapons. Gravemaker has its own
+  painted sweep. Needs Slop Core 0.48.0.
+- A crafted weapon's roll says that it was crafted (`crafted` in its `base`), so a found one with the
+  same numbers isn't taken for one. Weapons crafted before this count as found.
+
+- The ultra greatsword and its first blade, the Coulter. Find one as loot or put the blade on a
+  hammer's handle at the workbench. It drags behind you. With Slop Combat it can block, sweep,
+  spin, smash and dash. Landing every blow of the combo adds damage for the next one.
+- In first person the Coulter now sweeps low across the picture during the whirlwind and only
+  slips out of sight briefly as it passes behind you.
+- Held weapons can use pictures 64 pixels across. Needs Slop Core 0.39.0.
+
+- Embers glow up and fade in the cracks of a wither skeleton's bone. Needs Slop Core 0.35.0.
 - Weapons have no tier anymore. How good one is as a whole is a hidden number for loot; compare the numbers in
   the tooltip. Every weapon you have is as strong as before.
 - The moving frame belongs to Legendary and to named weapons now.
@@ -7,7 +29,7 @@
   worth. Gravemaker looks as before. Reach and damage never went by it.
 - `/slopweapons give` takes a source such as `boss` or a score such as `150-200`, and `/slopweapons score`
   says what a weapon has. The loot function takes `score`; `tiers` is still read. Data packs give a weapon
-  type a `size`; `sizes` and a size's `tiers` do nothing now. Needs Slop Core 0.34.0.
+  type a `size`; `sizes` and a size's `tiers` do nothing now.
 - What a weapon is made of sets how strong it is: copper, iron, diamond and netherite as vanilla's swords,
   bone, wither bone and boss bone, lapis, amethyst and echo shards in the same steps. The head counts
   for two thirds, the handle for one.
@@ -32,7 +54,6 @@
   gives a little armor; without Slop Combat it gives more armor and knockback resistance. Metal is as
   before. The head counts for two thirds, the handle for one. Weapons you have change with it. All
   numbers are data (`material_family`, and `trade` in a material).
-- Lapis lazuli has the durability of iron for now.
 - A weapon whose material becomes weaker through changed data is worn by it at most, never broken.
 - Head and handle decide the kind of weapon: classes of heads and lengths of handles are data, and a
   pack adds a kind, its parts and its item with files only. At the workbench
@@ -45,7 +66,6 @@
   pieces held by purple light that glows in the dark. Bone weapons stay as they were. Drawn for ten
   kinds, also those still to come. A material's `light` gives another color.
 - The workbench says first that the old part breaks, in words that always fit.
-- Lapis lazuli, the first arcane material. Only the workbench makes parts of it yet.
 - The Short Haft is called Stout Haft now. Its ID and all saved weapons stay as they are.
 - Numbers of weapons are worked out once instead of every tick. `/slop perf` lists them as
   `weapon numbers`.

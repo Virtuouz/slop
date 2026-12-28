@@ -40,6 +40,28 @@ public record BossConfig(
         WanderSettings bula) {
     private static final List<Double> TWO_PHASES = List.of(0.66, 0.33);
 
+    /**
+     * Those of Morwenna's last form, which is only summoned by command as yet. They get a place in
+     * the file once she is part of the fight.
+     */
+    public static final BossSettings MORWENNA_BEAST =
+            new BossSettings(
+                    800,
+                    8,
+                    1,
+                    1.6,
+                    List.of(),
+                    6,
+                    1.5,
+                    25,
+                    250,
+                    0,
+                    new ScoreRange(0, 0),
+                    48,
+                    32,
+                    64,
+                    3.4);
+
     /** A field for each boss, so that each has its own defaults. */
     public record Numbers(
             BossSettings aveline,
@@ -56,7 +78,7 @@ public record BossConfig(
 
         static final Numbers DEFAULT =
                 new Numbers(
-                        big(600, 8, TWO_PHASES, 48, 32, 64, 3),
+                        big(600, 8, TWO_PHASES, 48, 32, 64, 7.9),
                         big(800, 8, TWO_PHASES, 48, 32, 64, 3.4),
                         // Her last phase, and with it Doom, starts at 30 %.
                         big(1500, 10, List.of(0.66, 0.3), 128, 64, 128, 1),
@@ -150,10 +172,11 @@ public record BossConfig(
     /**
      * Version 1 has bags for everyone in place of a set of drops for a share of the damage. Version
      * 2 adds less health for each further player with Slop Combat, where the file has the old
-     * default. Version 3 asks for a weapon by {@code weapon_score}.
+     * default. Version 3 asks for a weapon by {@code weapon_score}. Version 4 has a longer death
+     * for Aveline.
      */
     static final ConfigFile.Upgrade UPGRADE =
-            new ConfigFile.Upgrade(3, Set.of(), 0, BossConfig::change);
+            new ConfigFile.Upgrade(4, Set.of(), 0, BossConfig::change);
 
     private static void change(JsonObject file) {
         if (file.get("group") instanceof JsonObject group) {
@@ -170,6 +193,13 @@ public record BossConfig(
             bosses.asMap().values().stream()
                     .filter(JsonElement::isJsonObject)
                     .forEach(boss -> weaponScore(boss.getAsJsonObject()));
+            // Her new death was cut off half way at the old default.
+            if (bosses.get("aveline") instanceof JsonObject aveline
+                    && aveline.get("death_seconds") instanceof JsonPrimitive death
+                    && death.isNumber()
+                    && death.getAsDouble() == 3) {
+                aveline.remove("death_seconds");
+            }
         }
     }
 

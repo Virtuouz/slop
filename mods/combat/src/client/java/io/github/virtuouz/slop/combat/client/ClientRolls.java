@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.combat.client;
 
+import io.github.virtuouz.slop.combat.client.move.OwnMove;
 import io.github.virtuouz.slop.combat.client.pose.PlayerPoses;
 import io.github.virtuouz.slop.combat.impl.RollCurve;
 import io.github.virtuouz.slop.combat.impl.Swings;
@@ -109,6 +110,7 @@ public final class ClientRolls {
 
     /** The server moved the player some other way, such as by a knockback: that counts. */
     public static void interrupt() {
+        ClientSteps.stop();
         if (instance != null) {
             instance.moving = false;
         }
@@ -146,7 +148,8 @@ public final class ClientRolls {
         while (key.consumeClick()) {
             pressedAt = ticks;
         }
-        if (pressedAt >= 0 && ticks - pressedAt > REMEMBERED) {
+        // A blow that a roll waits for can take longer than a press is remembered.
+        if (pressedAt >= 0 && ticks - pressedAt > REMEMBERED && !MoveKeys.rollWaits(player)) {
             pressedAt = -1;
         }
         if (pressedAt >= 0 && mayRoll(client)) {
@@ -191,8 +194,9 @@ public final class ClientRolls {
                                 0,
                                 forward * Math.cos(yaw) + left * Math.sin(yaw))
                         .normalize();
-        factor = slowness();
+        factor = slowness(player);
         swings.roll(settings.ticks());
+        OwnMove.roll(settings.ticks());
         ClientBlocks.lower();
         if (player.isUsingItem()) {
             client.gameMode.releaseUsingItem(player);
@@ -225,10 +229,10 @@ public final class ClientRolls {
     }
 
     /**
-     * What slows the player also shortens the roll. What speeds them up doesn't lengthen it, and
-     * the slowing of a swing that the roll ends doesn't count.
+     * What slows the player also shortens a roll or an attack's step. What speeds them up doesn't
+     * lengthen it, and the slowing of the swing itself doesn't count.
      */
-    private double slowness() {
+    static double slowness(LocalPlayer player) {
         AttributeInstance speed = player.getAttribute(Attributes.MOVEMENT_SPEED);
         if (speed == null) {
             return 1;
@@ -255,6 +259,7 @@ public final class ClientRolls {
         }
         moving = false;
         start = -1000;
+        OwnMove.rollRefused();
         PlayerPoses.stopRoll(player);
     }
 }

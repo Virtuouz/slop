@@ -6,7 +6,7 @@ for: server
 - `config_version`: Leave it as it is. The mod uses it to bring an older file up to date.
 - `enabled`: Off, nothing new rolls. Armor that has a roll keeps it.
 - `excluded`: Items or whole mods, by ID, that never roll.
-- `free_pieces`: Whether loot and the workbench give our own pieces that belong to no set. Off until they have looks of their own, as they borrow those of the named sets.
+- `free_pieces`: Whether loot and the workbench give our own pieces that belong to no set.
 - `chest_chance`: How often armor from chests rolls. 1 is always.
 - `fishing_chance`: The same for armor that is fished.
 - `trade_chance`: The same for armor from a trade.
@@ -18,11 +18,11 @@ for: server
 - `gem_chests.*`: Which gems a chest may also hold: the loot table of the chest, and one of the tables with gems. Read by the game's `/reload`.
 - `reroll_materials`: How many amethyst shards a new roll at the anvil takes.
 - `reroll_levels`: How many levels it takes.
-- `found.raised_armor`: Armor points that the second best armor has more than its item. It is only found.
-- `found.best_armor`: The same for the best.
-- `found.weights`: How often armor like iron, like diamond, like netherite, the second best and the best come up where several are possible.
-- `found.boss_chance`: How often one of the strongest bosses gives a piece of such armor with its weapon.
-- `found.deep_chests`: Loot tables that may hold a piece of the best two. Read by the game's `/reload`.
+- `found.raised_armor`: The smaller armor bonus on older finds. New finds ignore this setting.
+- `found.best_armor`: The larger bonus on older finds.
+- `found.weights`: How often iron, diamond and netherite come up when several materials fit. The last three weights count together for netherite.
+- `found.boss_chance`: How often one of the strongest bosses gives extra armor with its weapon.
+- `found.deep_chests`: Loot tables that may hold extra armor. Read by the game's `/reload`.
 - `found.deep_chest_chance`: How often such a chest does.
 - `effects.armor`: How many armor points a full share is worth. Effects are paid for with it.
 - `effects.max_share`: The most that the effects of one piece may cost, as a share.

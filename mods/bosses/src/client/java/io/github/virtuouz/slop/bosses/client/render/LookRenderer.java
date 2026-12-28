@@ -3,7 +3,10 @@ package io.github.virtuouz.slop.bosses.client.render;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import io.github.virtuouz.slop.bosses.entity.Animated;
+import io.github.virtuouz.slop.bosses.entity.Boss;
 import io.github.virtuouz.slop.bosses.entity.Look;
+import io.github.virtuouz.slop.core.client.BossFlash;
+import io.github.virtuouz.slop.core.client.MobRecoil;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -35,10 +38,16 @@ final class LookRenderer<E extends Entity & Animated>
     private boolean overlayPass;
     // For a model with worn parts, which draws its boxes by itself; or null.
     @Nullable private final WornRenderer worn;
+    private final boolean crumbles;
     // Whether what is drawn now flies about her and must not cross the view close to the eye.
     private boolean orbits;
     // Whether what is drawn now is light that no side of the world dims.
     private boolean evenLight;
+    // Whether what is drawn now is the glow in burned cloth, and at what time.
+    private boolean embersPass;
+    private float embersTime;
+    // How the follower now drawn gives way to a hit, or null.
+    @Nullable private MobRecoil recoil;
 
     static <E extends Entity & Animated> LookRenderer<E> create(
             EntityRendererProvider.Context context,
@@ -73,11 +82,16 @@ final class LookRenderer<E extends Entity & Animated>
         if (files.overlay() != null && BossFiles.glows(files.overlay())) {
             addRenderLayer(new Glow(this, files.overlay(), true));
         }
+        ResourceLocation embers = files.viewerSkin() ? null : BossFiles.embers(files.texture());
+        if (embers != null) {
+            addRenderLayer(new EmberLayer(this, embers));
+        }
         WornParts parts = WornParts.of(look.model());
         worn = parts == null ? null : new WornRenderer(this, parts);
         if (worn != null) {
             addRenderLayer(new WornLight(this, worn, files.texture()));
         }
+        crumbles = look.model().equals("aveline");
         withScale(files.drawScale());
         shadowRadius = width * 0.6F;
     }
@@ -103,9 +117,11 @@ final class LookRenderer<E extends Entity & Animated>
     @Override
     public int getPackedOverlay(BossAnimatable animatable, float white, float partialTick) {
         E entity = getCurrentEntity();
-        return entity != null && entity.isDying()
-                ? OverlayTexture.NO_OVERLAY
-                : super.getPackedOverlay(animatable, white, partialTick);
+        if (entity != null && entity.isDying()) {
+            return OverlayTexture.NO_OVERLAY;
+        }
+        int overlay = super.getPackedOverlay(animatable, white, partialTick);
+        return entity instanceof Boss ? BossFlash.overlay(overlay) : overlay;
     }
 
     /** A death animation already ends where the body is meant to lie. */
@@ -145,6 +161,11 @@ final class LookRenderer<E extends Entity & Animated>
                 light,
                 overlay,
                 color);
+        E entity = getCurrentEntity();
+        recoil =
+                entity instanceof LivingEntity mob && !(entity instanceof Boss)
+                        ? MobRecoil.of(mob, partialTick)
+                        : null;
         if (worn != null && !isReRender) {
             worn.begin(getCurrentEntity(), partialTick);
         }
@@ -178,24 +199,43 @@ final class LookRenderer<E extends Entity & Animated>
         if (entity != null
                 && (look.hides(
                                 bone.getName(),
-                                look.shownStages(
-                                        entity.stage(), entity.animation(), entity.isDying()))
+                                animatable.blending(getInstanceId(animatable))
+                                        ? look.stagesBefore(entity.stage(), entity.animation())
+                                        : look.shownStages(
+                                                entity.stage(),
+                                                entity.animation(),
+                                                entity.isDying()))
                         || entity.hiddenBones().contains(bone.getName())
                                 != bone.getName().startsWith(Look.EXTRA_BONES))) {
             return;
         }
-        super.renderRecursively(
-                pose,
-                animatable,
-                bone,
-                type,
-                buffers,
-                buffer,
-                isReRender,
-                partialTick,
-                light,
-                overlay,
-                color);
+        var turn = recoil == null ? null : recoil.turn(bone.getName());
+        float x = bone.getRotX(), y = bone.getRotY(), z = bone.getRotZ();
+        try {
+            if (turn != null) {
+                bone.setRotX(x + turn.x);
+                bone.setRotY(y + turn.y);
+                bone.setRotZ(z + turn.z);
+            }
+            super.renderRecursively(
+                    pose,
+                    animatable,
+                    bone,
+                    type,
+                    buffers,
+                    buffer,
+                    isReRender,
+                    partialTick,
+                    light,
+                    overlay,
+                    color);
+        } finally {
+            if (turn != null) {
+                bone.setRotX(x);
+                bone.setRotY(y);
+                bone.setRotZ(z);
+            }
+        }
     }
 
     /** A face that looks up is lit fully, so light drawn as one shows as it was painted. */
@@ -208,6 +248,28 @@ final class LookRenderer<E extends Entity & Animated>
             int light,
             int overlay,
             int color) {
+        if (crumbles && getCurrentEntity() instanceof LivingEntity boss && boss.deathTime > 0) {
+            Vector3f middle = Crumble.middle(quad);
+            float gone =
+                    Crumble.gone(
+                            Crumble.share(
+                                    boss,
+                                    Minecraft.getInstance()
+                                            .getTimer()
+                                            .getGameTimeDeltaPartialTick(true)),
+                            middle);
+            if (gone >= 1) {
+                return;
+            }
+            if (gone > 0) {
+                quad = Crumble.shrunk(quad, middle, gone);
+                color = Crumble.darker(color, gone);
+            }
+        }
+        if (embersPass) {
+            Embers.draw(quad, pose, buffer, embersTime);
+            return;
+        }
         Vector3f lit = evenLight ? new Vector3f(0, 1, 0) : normal;
         if (worn != null && worn.fades()) {
             worn.fadeIn(quad, pose, lit, buffer, light, overlay);
@@ -225,6 +287,9 @@ final class LookRenderer<E extends Entity & Animated>
             int light,
             int overlay,
             int color) {
+        if (embersPass && !Embers.glimmers(bone.getName())) {
+            return;
+        }
         if (worn != null) {
             worn.draw(pose, bone, buffer, light, overlay, color);
         } else if (look.draws(bone.getName(), overlayPass) && !turnedOff(bone.getName())) {
@@ -301,6 +366,50 @@ final class LookRenderer<E extends Entity & Animated>
                     overlay,
                     renderer.getRenderColor(animatable, partialTick, light).argbInt());
             renderer.overlayPass = false;
+        }
+    }
+
+    /** The glow that wanders through burned cloth, added to what is drawn already. */
+    private static final class EmberLayer extends GeoRenderLayer<BossAnimatable> {
+        private final LookRenderer<?> renderer;
+        private final RenderType type;
+
+        EmberLayer(LookRenderer<?> renderer, ResourceLocation texture) {
+            super(renderer);
+            this.renderer = renderer;
+            this.type = RenderType.eyes(texture);
+        }
+
+        @Override
+        public void render(
+                PoseStack pose,
+                BossAnimatable animatable,
+                BakedGeoModel model,
+                @Nullable RenderType baseType,
+                MultiBufferSource buffers,
+                @Nullable VertexConsumer base,
+                float partialTick,
+                int light,
+                int overlay) {
+            Entity entity = renderer.getCurrentEntity();
+            // As with the glowmask: what can't be seen has no glow.
+            if (entity == null || entity.isInvisible()) {
+                return;
+            }
+            renderer.embersTime = entity.tickCount + partialTick;
+            renderer.embersPass = true;
+            renderer.reRender(
+                    model,
+                    pose,
+                    buffers,
+                    animatable,
+                    type,
+                    buffers.getBuffer(type),
+                    partialTick,
+                    light,
+                    overlay,
+                    -1);
+            renderer.embersPass = false;
         }
     }
 

@@ -1,5 +1,19 @@
 # Unreleased
 
+- Large places made of parts, up to 160 blocks wide: a `parts` file puts several buildings around a
+  yard, with a wall one can walk on, towers, gate, wings beside and floors above and below each
+  other, joined into one place. A castle, a village behind a palisade, a monastery.
+- Room is made for such places in the land: of 9 positions the one with the fewest blocks to move is
+  taken, hills are cut and hollows filled with uneven edges, caves are opened in the Nether and below
+  ground, water and lava are closed off. They keep clear of other structures.
+- Rooms can be higher than a storey. New conditions `top_floor` and `lowest_floor`.
+- A plan names posts on wall walks, tower tops, at the gate and in the yard, for guards.
+- Everybody inside a large place counts together with Slop Fortune, in the yard and on the walls too.
+- Places without parts stay as they were for every seed.
+- With Slop Fortune, everybody inside one of our places counts together, and stores have poorer finds than treasuries
+  and hoards.
+- With Slop Core 0.43.0 or newer, biomes can thin out places, limit their kinds, favor styles
+  and supply the ground by the walls. Without preferences the same seeds give the same places.
 - The base of the POI engine: data pack files for places, purposes, rooms, styles and histories,
   settings in `config/slop_poi.json` and the room map: entrance, main route, side
   branches, loops, hidden doors and locks, in the shapes of a line, a hub or a net.
@@ -23,3 +37,9 @@
 - Below a ceiling, as in the Nether, 16 positions near a spot are tried instead of 4, so a seed gets
   about twice as many places there. With several kinds of place for the Nether, a spot that had one
   can now have another. In the other dimensions every seed keeps its places.
+- Data packs can choose `slop_poi:abandoned`, `slop_poi:burned` and `slop_poi:occupied`.
+  The same house can have a leaking roof, a burned-out hearth or guards and stores. The planner
+  walks the damaged rooms again. Old histories and unfinished places keep their old look.
+- Abandoned houses keep their timbers. Plaster flakes off, moss follows the rain down the
+  masonry, and vines and leaves hang below the eaves. A rafter can still span a roof gap.
+- Naming a style or history in a review command now keeps the furniture and mob limit.

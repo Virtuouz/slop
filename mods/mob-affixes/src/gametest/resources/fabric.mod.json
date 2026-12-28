@@ -33,6 +33,7 @@
       "io.github.virtuouz.slop.mobaffixes.test.MoveBalanceGameTest",
       "io.github.virtuouz.slop.mobaffixes.test.ExposureGameTest",
       "io.github.virtuouz.slop.mobaffixes.test.StaggerGameTest",
+      "io.github.virtuouz.slop.mobaffixes.test.UnloadGameTest",
       "io.github.virtuouz.slop.mobaffixes.test.StatKeywordsGameTest",
       "io.github.virtuouz.slop.mobaffixes.test.HitKeywordsGameTest",
       "io.github.virtuouz.slop.mobaffixes.test.ActionKeywordsGameTest",
@@ -55,7 +56,9 @@
       "io.github.virtuouz.slop.mobaffixes.test.BodyGameTest",
       "io.github.virtuouz.slop.mobaffixes.test.BreakthroughGameTest",
       "io.github.virtuouz.slop.mobaffixes.test.AvoidanceGameTest",
-      "io.github.virtuouz.slop.mobaffixes.test.SpawnEggGameTest"
+      "io.github.virtuouz.slop.mobaffixes.test.SpawnEggGameTest",
+      "io.github.virtuouz.slop.mobaffixes.test.DeathTicksGameTest",
+      "io.github.virtuouz.slop.mobaffixes.test.FarmLimitGameTest"
     ]
   }
 }

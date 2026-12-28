@@ -78,8 +78,54 @@ class PartsTest {
         assertTrue(mistake("{base: {}}").startsWith("base"));
     }
 
+    @Test
+    void onlyAnExplicitRaiseMovesLand() {
+        Parts shapes = new Parts(Map.of(PartKind.SHAPE, Map.of("a:high", json("{raise: 8}"))));
+        assertEquals(0.0, PartKind.SHAPE.read(json("{}").getAsJsonObject()).raise());
+        assertEquals(
+                -3.5,
+                PartKind.SHAPE
+                        .read(
+                                shapes.resolve(
+                                        PartKind.SHAPE,
+                                        json("{base: 'a:high', raise: -3.5}"),
+                                        hints))
+                        .raise());
+        for (String bad : List.of("{raise: -9}", "{raise: 8.1}", "{raise: true}", "{hill: 1}")) {
+            assertThrows(Mistake.class, () -> PartKind.SHAPE.read(json(bad).getAsJsonObject()));
+        }
+    }
+
     private String mistake(String part) {
         return assertThrows(Mistake.class, () -> parts.resolve(PartKind.LIFE, json(part), hints))
                 .getMessage();
+    }
+
+    /** The ground's layers lie as they are written, also after another file changed one. */
+    @Test
+    void orderStays() {
+        Parts ground =
+                new Parts(
+                        Map.of(
+                                PartKind.GROUND,
+                                Map.of(
+                                        "a:soil",
+                                        json("{below: {'a:dirt': 2, 'a:clay': 1, 'a:tuff': 4}}"))));
+        JsonElement changed = json("{base: 'a:soil', below: {'a:clay': 5, 'a:mud': 1}}");
+        assertEquals(
+                "{\"below\":{\"a:dirt\":2,\"a:clay\":5,\"a:tuff\":4,\"a:mud\":1}}",
+                ground.resolve(PartKind.GROUND, changed, hints).toString());
+        assertEquals(
+                List.of("a:dirt", "a:clay", "a:dirt"),
+                PartKind.GROUND
+                        .read(
+                                json("{below: [{'a:dirt': 2, 'a:clay': 1}, {'a:dirt': 3}]}")
+                                        .getAsJsonObject())
+                        .below()
+                        .orElseThrow()
+                        .list()
+                        .stream()
+                        .map(Ground.Layers.Layer::block)
+                        .toList());
     }
 }

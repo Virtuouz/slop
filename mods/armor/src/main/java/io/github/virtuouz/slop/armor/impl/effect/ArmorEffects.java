@@ -159,7 +159,7 @@ public final class ArmorEffects {
 
         @Override
         public void run(EffectContext context) {
-            int ticks = (int) Math.round(amount.get(context.strength()) * 20);
+            int ticks = (int) Math.round(amount.get(context.strength()) * context.share() * 20);
             context.target()
                     .ifPresent(target ->
                             target.addEffect(
@@ -239,7 +239,8 @@ public final class ArmorEffects {
 
         @Override
         public void run(EffectContext context) {
-            Moves.quicken(context.owner(), amount.get(context.strength()), seconds);
+            Moves.quicken(
+                    context.owner(), amount.get(context.strength()), seconds * context.share());
         }
 
         @Override

@@ -1,8 +1,12 @@
 package io.github.virtuouz.slop.testbed;
 
 import com.mojang.authlib.GameProfile;
+import io.github.virtuouz.slop.combat.impl.Swings;
 import io.github.virtuouz.slop.combat.impl.net.ActionMessage;
+import io.github.virtuouz.slop.core.api.body.BodyMoves;
 import io.github.virtuouz.slop.core.api.config.ConfigFile;
+import io.github.virtuouz.slop.graves.api.GraveEvents;
+import io.github.virtuouz.slop.magic.impl.cast.Casting;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.io.File;
 import java.io.IOException;
@@ -17,11 +21,14 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.UUID;
+import java.util.stream.Stream;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
+import net.fabricmc.fabric.api.resource.ResourcePackActivationType;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
@@ -41,8 +48,15 @@ import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.monster.Husk;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.flag.FeatureFlags;
+import net.minecraft.world.level.DataPackConfig;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
@@ -50,6 +64,8 @@ import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 import org.lwjgl.glfw.GLFWCursorPosCallback;
 import org.slf4j.Logger;
@@ -57,7 +73,9 @@ import org.slf4j.LoggerFactory;
 
 /**
  * Opens a new flat world, spawns a miniboss, runs commands and takes pictures, then quits. Does
- * nothing unless started with {@code :testbed:runBossShots}.
+ * nothing unless started with {@code :testbed:runBossShots}. {@code -Pworld=<name>} opens that
+ * folder of {@code run/shots/saves} instead (or use {@code reopen shots-<number>} in a script), to
+ * see land that a server has made.
  *
  * <p>{@code slop.shots} is a list of steps separated by semicolons, or {@code @} and the path of a
  * file with one, as a long list doesn't fit on a command line. Each is a tick and then a command or
@@ -67,19 +85,39 @@ import org.slf4j.LoggerFactory;
  * block the player looks at and moves the first {@code n} hotbar items into its first slots, and
  * {@code gui <scale> <width> <height>} resizes the window and its screens. {@code point <x> <y>}
  * and {@code click <x> <y>} do that in the open screen, counted from its middle. {@code distance
- * <chunks>} is how far the game draws. {@code hud off} hides the hud and the hand, {@code flashes
- * off} turns off the game's flashes, {@code steady} keeps the camera still when the player is hurt
- * or slowed, and shows the dark brightly. {@code view} and {@code film} are those of {@link Film},
- * {@code press} that of {@link Keys} and {@code trace} that of {@link Hand}. {@code players <n>}
- * shows that many other players in rows of five around 0, 0, who wear what the player wears, every
- * other one with slim arms; {@code inventory} opens the player's inventory and {@code close} any
- * screen. {@code hold <forward|sneak|jump> <0|1>} presses or lets go of a key. {@code other <x> <z>
- * <yaw> <wide|slim> [cape]} adds one more who holds and wears what the player does at that moment,
- * and {@code pose <stand|walk|sneak|swing>} is what they all do from then on. {@code act <kind>
- * <step> <ticks>} has them all do one of Slop Combat's moves, by the numbers of its message. {@code
- * friend <name> <x> <y> <z>} lets a second player join the server, who stands still, and {@code
- * helps <name> <ticks>} has them hold the use key on the player. {@code settle} stops the script
- * until the world around the camera is loaded and drawn, and logs how much of it that is.
+ * <chunks>} is how far the game draws, and {@code settle} stops the script until the world around
+ * the camera is loaded and drawn, and logs how much of it that is. {@code hud off}
+ * hides the hud and the hand, {@code boxes on} shows the boxes in which creatures are hit, {@code
+ * flashes off} turns off the game's flashes, {@code steady} keeps the camera still when the player
+ * is hurt or slowed, and shows the dark brightly. {@code view}, {@code beside}, {@code watch} and
+ * {@code film} are those of {@link Film}, {@code press} that of {@link Keys} and {@code trace} that
+ * of {@link Hand}. {@code players <n>} shows that many other players in rows of five around 0, 0,
+ * who wear what the player wears, every other one with slim arms; {@code inventory} opens the
+ * player's inventory, {@code pause} pauses the game and {@code close} closes any screen. {@code
+ * pack <name> <on|off>} adds or removes a resource pack. {@code hold <forward|sneak|jump> <0|1>}
+ * presses or lets go of a key. {@code other <x> <z> <yaw> <wide|slim> [cape] [left]} adds one more
+ * who holds and wears what the player does at that moment, and {@code pose
+ * <stand|walk|sneak|swing>} is what they all do from then on. {@code act <kind> <step> <ticks>} has
+ * them all do one of Slop Combat's moves, by the numbers of its message, and {@code body <movement>
+ * <other movement> <0 to 1>} puts them into body movements, two and two with each other, until
+ * {@code body none}. {@code friend <name> <x> <y> <z>} lets a second player join the server, who
+ * stands still, and {@code helps <name> <ticks>} has them hold the use key on the player. {@code
+ * shoots <name>} has them attack with a wand of Slop Magic. {@code save graves} saves every grave
+ * from then on instead of letting it pop. {@code walk}, {@code hunt} and {@code halt} are those of
+ * {@link Walk}, {@code wears} and {@code stance} those of {@link PackSteps}. {@code choices
+ * <active>} gives the player five trinkets to choose from and {@code wheel <steps>} scrolls the
+ * mouse wheel.
+ *
+ * <p>{@code daylight <from> <to> <ticks>} moves the Overworld clock between two times of day. Use
+ * it in a shots world with the daylight cycle off.
+ *
+ * <p>{@code land <seed>} opens a new world of the usual kind with structures. {@code go}, {@code
+ * look} and {@code let go} are those of {@link Guide}.
+ *
+ * <p>{@code biome <id> [name]} takes the pictures of {@link BiomeShots}. Use {@code biome_client
+ * off} or {@code biome_client on} before the step to compare the same land. A script with it opens
+ * a new world of the usual kind instead of a flat one. {@code packs <id,id>} switches data packs on
+ * for either; {@code file/<name>} is a folder or zip in {@code run/shots/datapacks}.
  */
 public final class BossShots implements ClientModInitializer {
     private static final int SETTLE_TICKS = 60;
@@ -93,9 +131,16 @@ public final class BossShots implements ClientModInitializer {
     // On the server's thread.
     private final Map<String, ServerPlayer> friends = new TreeMap<>();
     private String pose = "stand";
+    // Two body movements, how far they have run out, and since when.
+    private String[] body = {};
+    private int bodySince;
     private String helper = "";
     private int helps;
     private boolean opened;
+    private int dayStart;
+    private int dayEnd;
+    private int daySince;
+    private int dayTicks;
     private String measuring;
     private int measureUntil;
     private long lastFrame;
@@ -120,9 +165,15 @@ public final class BossShots implements ClientModInitializer {
             String[] parts = step.strip().split(" ", 2);
             steps.merge(Integer.valueOf(parts[0]), parts[1], (a, b) -> a + "\n" + b);
         }
+        ResourceManagerHelper.registerBuiltinResourcePack(
+                ResourceLocation.fromNamespaceAndPath("slop_testbed", "places"),
+                FabricLoader.getInstance().getModContainer("slop_testbed").orElseThrow(),
+                ResourcePackActivationType.NORMAL);
+        Trace.register();
         ClientTickEvents.END_CLIENT_TICK.register(this::tick);
         WorldRenderEvents.END.register(context -> {
             frame();
+            Guide.frame(Minecraft.getInstance());
             Hand.frame(Minecraft.getInstance());
         });
     }
@@ -147,24 +198,40 @@ public final class BossShots implements ClientModInitializer {
         if (waited >= 0 && !settled(game)) {
             return;
         }
-        tick++;
+        BiomeShots.tick(game, server);
+        // The script waits for the pictures of a biome.
+        if (!BiomeShots.busy() && !Guide.busy()) {
+            tick++;
+        }
         Film.tick();
         Keys.tick();
         Hand.tick();
+        Guide.tick(game);
         for (int id : others) {
             if (game.level.getEntity(id) instanceof RemotePlayer other) {
                 move(other);
             }
         }
         server.execute(this::friends);
-        String step = steps.remove(tick);
+        server.execute(() -> Walk.tick(server));
+        String step = BiomeShots.busy() || Guide.busy() ? null : steps.remove(tick);
         if (step != null) {
             step.lines().forEach(line -> run(game, server, line));
+        }
+        // Vanilla sends daylight once a second. Keep a time lapse smooth between those packets.
+        if (dayTicks > 0 && tick - daySince <= dayTicks) {
+            long day = dayStart + (long) (dayEnd - dayStart) * (tick - daySince) / dayTicks;
+            game.level.setDayTime(-day);
+            server.execute(() -> server.overworld().setDayTime(day));
         }
         if (measuring != null && tick >= measureUntil) {
             report();
         }
-        if (steps.isEmpty() && measuring == null && !Film.busy()) {
+        if (steps.isEmpty()
+                && measuring == null
+                && !Film.busy()
+                && !BiomeShots.busy()
+                && !Guide.busy()) {
             game.stop();
         }
     }
@@ -213,12 +280,27 @@ public final class BossShots implements ClientModInitializer {
     }
 
     private void run(Minecraft game, MinecraftServer server, String line) {
-        if (Film.run(game, line) || Keys.run(game, line) || Hand.run(game, line)) {
+        if (line.startsWith("packs ") || line.startsWith("land ") || line.startsWith("reopen ")) {
+            return; // read before the world is made
+        }
+        if (Film.run(game, line)
+                || Keys.run(game, line)
+                || Hand.run(game, line)
+                || Guide.run(line)
+                || Walk.run(server, line)
+                || PackSteps.run(game, server, line, friends::get, others)
+                || BiomeShots.run(game, server, line)) {
             return;
         }
         if (line.equals("settle")) {
             waited = 0;
             quiet = 0;
+        } else if (line.startsWith("daylight ")) {
+            String[] span = line.split(" ");
+            dayStart = Integer.parseInt(span[1]);
+            dayEnd = Integer.parseInt(span[2]);
+            dayTicks = Integer.parseInt(span[3]);
+            daySince = tick;
         } else if (line.startsWith("measure ")) {
             String[] parts = line.split(" ");
             measuring = parts[1];
@@ -232,6 +314,15 @@ public final class BossShots implements ClientModInitializer {
         } else if (line.startsWith("menu ")) {
             int items = Integer.parseInt(line.substring(5));
             server.execute(() -> openMenu(server.getPlayerList().getPlayers().getFirst(), items));
+        } else if (line.startsWith("choices ")) {
+            int active = Integer.parseInt(line.substring(8));
+            server.execute(
+                    () -> ChoiceShots.show(server.getPlayerList().getPlayers().getFirst(), active));
+        } else if (line.startsWith("wheel ")) {
+            long window = game.getWindow().getWindow();
+            var scroll = GLFW.glfwSetScrollCallback(window, null);
+            GLFW.glfwSetScrollCallback(window, scroll);
+            scroll.invoke(window, 0, Double.parseDouble(line.substring(6)));
         } else if (line.startsWith("gui ")) {
             String[] parts = line.split(" ");
             game.getWindow().setWindowed(Integer.parseInt(parts[2]), Integer.parseInt(parts[3]));
@@ -256,6 +347,8 @@ public final class BossShots implements ClientModInitializer {
             game.options.renderDistance().set(Integer.valueOf(line.substring(9)));
             // The server sends no more chunks than the player's game has asked for.
             game.options.broadcastOptions();
+        } else if (line.startsWith("boxes ")) {
+            game.getEntityRenderDispatcher().setRenderHitBoxes(line.endsWith("on"));
         } else if (line.startsWith("other ")) {
             String[] parts = line.split(" ");
             addPlayer(
@@ -264,7 +357,16 @@ public final class BossShots implements ClientModInitializer {
                     Double.parseDouble(parts[2]),
                     Float.parseFloat(parts[3]),
                     parts[4].equals("slim") ? PlayerSkin.Model.SLIM : PlayerSkin.Model.WIDE,
-                    line.endsWith(" cape"));
+                    line.contains(" cape"));
+            if (line.endsWith(" left")) {
+                ((RemotePlayer) game.level.getEntity(others.getLast()))
+                        .setMainArm(HumanoidArm.LEFT);
+            }
+        } else if (line.startsWith("body ")) {
+            String[] parts = line.substring(5).split(" ");
+            body = parts.length < 3 ? new String[0] : parts;
+            bodySince = tick;
+            BodyMoves.when(ResourceLocation.parse("slop_testbed:others"), 1000, this::bodyOf);
         } else if (line.startsWith("pose ")) {
             pose = line.substring(5);
         } else if (line.startsWith("hold ")) {
@@ -289,6 +391,23 @@ public final class BossShots implements ClientModInitializer {
             game.player.closeContainer();
         } else if (line.equals("inventory")) {
             game.setScreen(new InventoryScreen(game.player));
+        } else if (line.startsWith("pack ")) {
+            // Reloads in the background, which takes some seconds.
+            String pack = "file/" + line.split(" ")[1];
+            List<String> packs = new ArrayList<>(game.getResourcePackRepository().getSelectedIds());
+            packs.remove(pack);
+            if (line.endsWith(" on")) {
+                packs.add(pack);
+            }
+            game.getResourcePackRepository().setSelected(packs);
+            game.reloadResourcePacks();
+        } else if (line.equals("pause")) {
+            game.pauseGame(false);
+        } else if (line.equals("save graves")) {
+            GraveEvents.TIME_UP.register((all, grave) -> true);
+        } else if (line.startsWith("duels ")) {
+            int count = Integer.parseInt(line.substring(6));
+            server.execute(() -> duels(server, count));
         } else if (line.startsWith("friend ")) {
             server.execute(() -> join(server, line.split(" ")));
         } else if (line.startsWith("helps ")) {
@@ -297,6 +416,8 @@ public final class BossShots implements ClientModInitializer {
                 helper = parts[1];
                 helps = Integer.parseInt(parts[2]);
             });
+        } else if (line.startsWith("shoots ")) {
+            server.execute(() -> Casting.attack(friends.get(line.split(" ")[1])));
         } else if (line.equals("steady")) {
             game.options.damageTiltStrength().set(0.0);
             game.options.bobView().set(false);
@@ -317,10 +438,26 @@ public final class BossShots implements ClientModInitializer {
         }
     }
 
+    @Nullable
+    private BodyMoves.Move bodyOf(Player player) {
+        int place = others.indexOf(player.getId());
+        if (place < 0 || body.length == 0) {
+            return null;
+        }
+        // The first with the second, the third with the fourth.
+        int with = place ^ 1;
+        return new BodyMoves.Move(
+                ResourceLocation.parse(body[place % 2]),
+                tick - bodySince,
+                Double.parseDouble(body[2]),
+                with < others.size() ? player.level().getEntity(others.get(with)) : null);
+    }
+
     /** What their own games would do: let them live on, and use what they point at. */
     private void friends() {
         friends.values().removeIf(ServerPlayer::isRemoved);
         friends.values().forEach(ServerPlayer::doTick);
+        if (!duels.isEmpty()) fight();
         ServerPlayer friend = friends.get(helper);
         // A held key acts again every four ticks.
         if (helps > 0 && helps-- % 4 == 0 && friend != null) {
@@ -329,6 +466,69 @@ public final class BossShots implements ClientModInitializer {
             UseEntityCallback.EVENT
                     .invoker()
                     .interact(friend, friend.level(), InteractionHand.MAIN_HAND, player, null);
+        }
+    }
+
+    private record Duel(ServerPlayer player, Husk target, Vec3 mark) {}
+
+    private final List<Duel> duels = new ArrayList<>();
+    private int elapsed;
+    private int blows;
+    private long work;
+
+    /** duels N gives N friends the player's weapons and one training dummy each. */
+    private void duels(MinecraftServer server, int count) {
+        ServerPlayer owner = server.getPlayerList().getPlayers().getFirst();
+        for (int i = 0; i < count; i++) {
+            String name = "Duel" + i;
+            int x = (i % 5 - 2) * 3;
+            int z = -4 * (i / 5);
+            join(
+                    server,
+                    new String[] {"friend", name, Integer.toString(x), "-60", Integer.toString(z)});
+            ServerPlayer player = friends.get(name);
+            player.setYRot(0);
+            player.setYHeadRot(0);
+            player.setYBodyRot(0);
+            player.setItemSlot(EquipmentSlot.MAINHAND, owner.getMainHandItem().copy());
+            player.setItemSlot(EquipmentSlot.OFFHAND, owner.getOffhandItem().copy());
+            Husk target = new Husk(EntityType.HUSK, server.overworld());
+            target.setNoAi(true);
+            target.setSilent(true);
+            target.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000);
+            target.setHealth(1000);
+            target.moveTo(x, -60, z + 1.55, 180, 0);
+            server.overworld().addFreshEntity(target);
+            duels.add(new Duel(player, target, target.position()));
+        }
+    }
+
+    private void fight() {
+        long begin = System.nanoTime();
+        for (int i = 0; i < duels.size(); i++) {
+            Duel duel = duels.get(i);
+            int phase = elapsed - i % 16;
+            if (phase < 0) continue;
+            int number = 1 + phase / 16;
+            if (phase % 16 == 0) {
+                duel.target.setPos(duel.mark);
+                if (duel.target.getHealth() < 200) duel.target.setHealth(1000);
+                duel.target.setDeltaMovement(Vec3.ZERO);
+                Swings.attack(duel.player, number, 0);
+            } else if (phase % 16 == 2) {
+                float before = duel.target.getHealth();
+                Swings.hits(duel.player, number, List.of(duel.target.getId()));
+                if (duel.target.getHealth() < before) blows++;
+            }
+        }
+        work += System.nanoTime() - begin;
+        if (++elapsed % 160 == 0) {
+            LOGGER.info(
+                    "Duels: {} hits in 160 ticks, {} ms per tick inside fight",
+                    blows,
+                    work / 160e6);
+            blows = 0;
+            work = 0;
         }
     }
 
@@ -493,13 +693,73 @@ public final class BossShots implements ClientModInitializer {
                 .forEach(ConfigFile::load);
     }
 
-    private static void open(Minecraft game) {
+    /** The script's lines that begin with this word, without it. */
+    private List<String> asked(String word) {
+        return steps.values().stream()
+                .flatMap(String::lines)
+                .filter(line -> line.startsWith(word + " "))
+                .map(line -> line.substring(word.length() + 1))
+                .toList();
+    }
+
+    /** Switches packs on and brings those of {@code run/shots/datapacks} into the new world. */
+    private WorldDataConfiguration packs(Minecraft game, String world) {
+        List<String> packs = new ArrayList<>(List.of("vanilla", "fabric"));
+        asked("packs").forEach(line -> packs.addAll(List.of(line.split(","))));
+        if (asked("biome").stream().anyMatch(id -> id.startsWith("slop_biomes_example:"))) {
+            packs.add("slop_biomes:example");
+        }
+        Path from = Path.of(System.getProperty("slop.shots.folder"), "datapacks");
+        Path to = game.gameDirectory.toPath().resolve("saves/" + world + "/datapacks");
+        for (String pack : packs) {
+            if (pack.startsWith("file/")) {
+                copy(from.resolve(pack.substring(5)), to.resolve(pack.substring(5)));
+            }
+        }
+        return new WorldDataConfiguration(
+                new DataPackConfig(packs, List.of()), FeatureFlags.DEFAULT_FLAGS);
+    }
+
+    private static void copy(Path from, Path to) {
+        try (Stream<Path> files = Files.walk(from)) {
+            for (Path file : files.toList()) {
+                Path copy = to.resolve(from.relativize(file).toString());
+                if (Files.isDirectory(file)) {
+                    Files.createDirectories(copy);
+                } else {
+                    Files.createDirectories(copy.getParent());
+                    Files.copy(file, copy);
+                }
+            }
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    private void open(Minecraft game) {
+        String saved = System.getProperty("slop.shots.world", "");
+        if (saved.isEmpty())
+            saved =
+                    asked("reopen").stream()
+                            .filter(name -> name.matches("shots-[0-9]+"))
+                            .findFirst()
+                            .orElse("");
+        if (!saved.isEmpty()) {
+            game.createWorldOpenFlows().openWorld(saved, game::stop);
+            return;
+        }
         GameRules rules = new GameRules();
         rules.getRule(GameRules.RULE_DOMOBSPAWNING).set(false, null);
         rules.getRule(GameRules.RULE_DAYLIGHT).set(false, null);
+        boolean land = !asked("land").isEmpty();
+        boolean biomes = land || !asked("biome").isEmpty();
+        if (biomes) {
+            rules.getRule(GameRules.RULE_WEATHER_CYCLE).set(false, null);
+        }
+        String world = "shots-" + System.currentTimeMillis();
         game.createWorldOpenFlows()
                 .createFreshLevel(
-                        "shots-" + System.currentTimeMillis(),
+                        world,
                         new LevelSettings(
                                 "shots",
                                 GameType.CREATIVE,
@@ -507,12 +767,16 @@ public final class BossShots implements ClientModInitializer {
                                 Difficulty.NORMAL,
                                 true,
                                 rules,
-                                WorldDataConfiguration.DEFAULT),
-                        new WorldOptions(1, false, false),
+                                biomes || !asked("packs").isEmpty()
+                                        ? packs(game, world)
+                                        : WorldDataConfiguration.DEFAULT),
+                        new WorldOptions(
+                                land ? Long.parseLong(asked("land").getFirst()) : 1, land, false),
                         registries ->
                                 registries
                                         .registryOrThrow(Registries.WORLD_PRESET)
-                                        .getHolderOrThrow(WorldPresets.FLAT)
+                                        .getHolderOrThrow(
+                                                biomes ? WorldPresets.NORMAL : WorldPresets.FLAT)
                                         .value()
                                         .createWorldDimensions(),
                         game.screen);

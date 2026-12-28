@@ -3,6 +3,7 @@ package io.github.virtuouz.slop.poi.review;
 import io.github.virtuouz.slop.poi.SlopPoi;
 import io.github.virtuouz.slop.poi.planner.Recipe;
 import io.github.virtuouz.slop.poi.planner.Review;
+import io.github.virtuouz.slop.poi.world.LargePlaceGameTest;
 import io.github.virtuouz.slop.poi.world.PlanPiece;
 import io.github.virtuouz.slop.poi.world.PoiWorld;
 import io.github.virtuouz.slop.poi.world.SavedPlace;
@@ -235,6 +236,23 @@ public final class CommandGameTest implements FabricGameTest {
     private static void done(GameTestHelper helper) {
         letWorkHappen(helper);
         helper.assertTrue(Jobs.current() == null, "Still building");
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "slopPoiPlaceLarge", timeoutTicks = TIMEOUT)
+    public void aPlaceOfPartsIsPutIntoTheLand(GameTestHelper helper) {
+        Sender sender = new Sender(helper, 45_000);
+        sender.run("slop_poi place test_castle:village 5");
+        helper.startSequence()
+                .thenWaitUntil(() -> done(helper))
+                .thenExecute(() -> {
+                    helper.assertTrue(built(sender).size() == 1, "Not built: " + sender.heard);
+                    SavedPlace village = built(sender).get(0);
+                    helper.assertTrue(
+                            village.setting().orElseThrow().relief().isPresent(),
+                            "The land around was not measured");
+                    LargePlaceGameTest.check(helper, sender.level, village);
+                })
+                .thenSucceed();
     }
 
     @GameTest(template = EMPTY_STRUCTURE, batch = "slopPoiGrid", timeoutTicks = TIMEOUT)

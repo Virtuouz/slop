@@ -6,10 +6,20 @@ Zombie of Blinking". The rarest are minibosses with their own titles, attacks an
 For Fabric on Minecraft 1.21.1. Only the server needs it, so players can join without installing
 anything. It also works in single player. Fabric API is required, and the Slop core is included.
 
+With Slop Core 0.51.0 a [swarm](../events/README.md#swarms-for-pack-makers) can
+request a `slop_mob_affixes:netherite` leader. Eligible creatures get Netherite rank
+and the Titanic and Shieldbreaker keywords where enabled and applicable. These
+count as summons, including when an event rebuilds them after a restart.
+Event creatures skip the normal random roll so returning to the field cannot
+give them new powers or create another miniboss.
+
 Players who install this mod and [GeckoLib](https://modrinth.com/mod/geckolib) 4.9.6 or newer (4.x)
 see custom models and animations for the seven titled minibosses, and for creepers, zombies,
 skeletons, spiders, endermen, witches and evokers from Leather to Diamond. Everyone else sees the
 normal mob, with the same attacks and sounds; particle shapes have fewer dots for them.
+
+With those models, Netherite and Nether Star bosses flash red about half as strongly when hit.
+Other mobs keep the usual flash.
 
 If you want the vanilla models from Leather to Diamond, set `tier_looks` to `false` in
 `config/slop_mob_affixes_client.json` and restart the game. A file from an older version still says
@@ -31,11 +41,20 @@ look like vanilla ones, except during an ability. Bigger mobs keep all three up 
 | Dark red | Netherite (miniboss) | 0.09% | 2 miniboss and up to 2 normal |
 | Light purple | Nether Star (miniboss) | 0.01% | 2 miniboss and 3 normal |
 
-The other 72% or so are ordinary vanilla mobs.
+The other 72% or so are ordinary vanilla mobs. These are the base chances.
+
+With [Slop Biomes](../biomes/README.md#life), a biome can multiply the chance of any tier for
+all eligible mobs and again for a family, by exact entity id. The factors multiply together.
+The total stops at 100% with the same proportions between tiers. A factor of zero leaves the mob
+ordinary. This applies on the first roll where the mob appears. Moving, loading a save, explicitly
+giving a tier, and rolling for summoned or split mobs ignore the land.
 
 Diamond and Netherite unlock when a player first enters the Nether, and Nether Star when the Ender
 Dragon has been killed. Until then a higher roll becomes the highest unlocked tier. A miniboss that
 rolls too close to world spawn, or to where another one recently appeared, becomes Diamond.
+
+With [Slop Fortune](../fortune/README.md), natural mobs are stronger where players are better equipped. It
+multiplies these chances, so your own settings keep their proportions.
 
 Every keyword is listed in [SPEC.md](SPEC.md).
 
@@ -115,12 +134,35 @@ Commands and the config call them `walking_cataclysm`, `gravelord`, `bone_sovere
 | Miniboss | What makes it different | How to beat it |
 | --- | --- | --- |
 | Bloodfire Behemoth, World-Ender (creeper) | A huge blast it survives, and burning ground that takes away your room. Its moves burn up its fire, and then it goes cold, its fire close by going out, and crawls to any flame to relight, though for the first 3 s none will take | Get clear of the blast, then keep it from the fire that is left for 8 seconds: put fires out, lead it away, douse it with water, and hit it for 75% more damage |
-| Charnel Titan, Grave of Nations (zombie) | Raises zombies that leave open graves, and raises them again from there. The gravestone blocks most damage from behind. Now and then it tears off: he only cleaves, and then walks back to lift it again | Stand on a grave for a second to seal it, and fight from the front. While the stone is down, hit his bare back for double damage, also while he lifts it |
+| Charnel Titan, Grave of Nations (zombie) | Raises zombies that leave open graves, and raises them again from there. The gravestone blocks most damage from behind. Now and then it tears off: he only cleaves, and then walks back to lift it again | Stand on a grave for a second to seal it, and fight from the front. While the stone is down, hit his bare back for triple damage, also while he lifts it |
 | Crimson Matriarch, Thousandfold Maw (spider) | Hunts whoever is caught in silk, for 60% more damage. Wraps herself in a cocoon to heal | Stay out of webs, drink milk against the slowness, and jump over the lash. Tear the cocoon open before she heals: fire stops the healing |
 | Rift Colossus, Star-Eater (enderman) | Attacks from behind, punishes looking at it, and pulls you into a collapsing rift | Turn around when it vanishes, look away from the gaze, and lead its slow orbs into a wall or block them with a shield. When its eye seals shut it hunts by sound: hit it, then sneak aside |
 | Crimson Pontiff, Sleeping God (evoker) | Patterns of fangs, pages and turning beams, behind a ward that lasts while its followers live. Then the grimoire chains him to his knees and throws his followers back, and they walk to him to be sacrificed (Blood Price) | Stand in the gaps, walk with the beams, and kill the followers first. While he kneels, split between hitting him and stopping the walkers |
 | Blight Matron, Mother of Plagues (witch) | Her curses pile up. Each makes her hits stronger and heals her, up to a tenth of her health in all. When her lantern goes out they all fly back to her, and each one makes her easier to hurt while she flees | Drink milk, and break her line of sight to end the lantern's tether. Carry curses into the Reckoning for a bigger opening, then chase her |
 | Marrow King, Ossuary Leviathan (skeleton) | A sniper. Projectiles can't harm it while its guards live. After a few attacks he falls apart and only his skull is left, which flees | Use walls against the Soul Lance, a roof against the arrow rain, and kill the guards or get close. Chase the skull down: hurt it enough and he is slow to get up |
+
+Watch the Marrow King's bow. He sights along it for a single shot and tips it up for arrow
+rain. The Ossuary Leviathan braces one hand for a single shot and dives before arrow rain
+or a call to its guards. When either boss falls apart, look for the moving skull. A cracked
+crown takes two tries to lift the bones before they come together. On the final blow the
+jaw comes away and the bones stay on the ground for over a second.
+
+Watch the creeper's shoulders at close range. The Behemoth sinks low and draws its head
+back between its shoulders. World-Ender rears up on its hind legs. Step sideways
+before the Behemoth lunges or World-Ender brings both forefeet down.
+The warning lasts at least 0.9 s for the Behemoth and 1.1 s for World-Ender.
+A longer `headbutt_windup_seconds` in `keywords.walking_cataclysm.values` still applies.
+
+Only the headbutt hits harder. At the defaults on Normal, one hit costs a player
+in full Protection IV netherite about 7.07 health from the Behemoth and 18.28
+from World-Ender. Plain iron won't save a player at 20 health from either hit.
+The longer gaps between blows keep the old damage per second against that netherite
+set. To adjust it, `headbutt_damage` still multiplies both bosses' melee damage
+for this move. The same settings group has `headbutt_netherite_multiplier` and
+`headbutt_nether_star_multiplier` for the two individual bosses.
+
+After the roar, wait out **two more pulses** after each blast. When the back goes dark,
+attack while it crawls. If the chest starts glowing again, get outside the ring.
 
 With Slop Combat installed, each of them also has a stagger bar under its boss bar. Heavy attacks
 and perfect blocks fill it, and a full bar brings its weak state sooner: after the move it is making,
@@ -129,6 +171,18 @@ goes cold after it. Attacks count as before, and whichever comes first starts th
 is 150 points in Netherite and 250 in Nether Star (`stagger_bar` in `tiers`) for one player, and
 Slop Combat makes it larger for a group. Without Slop Combat fights are unchanged, and players still
 need no mod.
+
+The Charnel Titan plants one hand and swings the other. The Grave of Nations rears up from
+the tail and dives. Watch the wind-up, then step aside when the boss stops turning. Both take
+1.1 s to cleave, or 0.8 s when enraged. Without the stone they take 0.9 s or 0.65 s. When the
+chains snap, leave the ring before the stone lands at 1.25 s, then circle round to the bare back.
+These are the defaults under `keywords.gravelord.values`. Each cleave hits harder to keep
+the same damage per second through full Protection IV Netherite on Normal if every swing
+lands. A single ordinary cleave from the Titan then takes about 3.10 hearts, and one from the
+Grave about 7.05. Either can kill a player in plain iron at full health.
+
+`cleave_damage` multiplies all four kinds of cleave. On top of it each kind has a multiplier
+per tier, such as `cleave_netherite_multiplier` or `unburdened_enraged_cleave_nether_star_multiplier`.
 
 Bosses are meant to take a while: about 2 to 3 minutes in Netherite and 4 to 6 in Nether Star for a
 lone player in full Netherite gear. Slop Combat makes a player's swings stronger, so while it is
@@ -187,6 +241,7 @@ afterwards.
   [group fights](#fighting-a-boss-together): `health_percent_per_extra_player`,
   `combat_health_percent_per_extra_player`, `max_extra_players`, `threshold_percent_per_extra_player`,
   `calm_seconds` (0 never calms), `calm_range` and `calm_heal_percent_per_second`.
+- `farm_limit`: [what stops farms](#farms).
 - `tiers`, `rewards`, `keywords`: all balance numbers. A reward's `chance` from 0 to 1 says how often
   it drops. Each keyword can be turned off or made rarer
   with `weight`. Effect levels are as shown in the game, so 1 is level I. A reward is an item, or a
@@ -204,6 +259,25 @@ entries added to them. A tier with an empty or missing reward list stays without
 In a file from before version 13, boss rewards that were never changed move to the smaller ones that go
 with the bags, and `reward_min_damage_percent` goes. In one from before version 14, the health for further
 players gets the new number if it was still off, and the damage for weak states if it was still 60.
+
+## Farms
+
+The rewards of ordinary mobs run dry at a mob farm. What counts is how many hostile mobs one player has killed
+lately at one spot, with or without a tier:
+
+- Within 32 blocks and 10 minutes, the first 40 kills earn a tier's rewards as usual.
+- Over the next 40 the chance falls a little with each kill, and from the 81st on there is nothing.
+- It comes back by itself: as kills get older than 10 minutes, or 32 blocks further on. Nothing is saved, so a
+  restart forgets it too. Nobody is told.
+
+Only the rewards in the table below and `rewards` in the config are limited: items, books and weapons of Leather to
+Diamond. Experience, what the game itself drops and weapons carried by the mob stay. Bosses always drop theirs,
+and so do mobs of [Slop Events](../events/README.md) swarms and those that came with a structure, such as the
+inhabitants of a [Slop POI](../poi/README.md) place. Mobs from spawners, raids and the dark are all limited.
+
+`farm_limit` in the config changes it: `enabled`, `radius`, `minutes`, `free_kills`, `fading_kills`, and
+`exempt_spawns`, the ways of spawning that are never limited, by the game's names (`triggered` is how swarms
+count).
 
 ## Weapon rewards
 
@@ -253,3 +327,9 @@ It is never in a bag.
 - Minibosses despawn like other monsters when no player is near.
 - An Unstable creeper blows up before its flashing looks finished, because the player's game doesn't
   know about the shorter fuse.
+
+## Hit reactions
+
+With Slop Combat a hit bends a mob's model. In our own models it moves the bones that the core's
+`MobRecoil` knows by name: `head`, `top`, `torso`, `chest`, `abdomen`, `hips` and the arms.
+Minibosses keep their stagger.

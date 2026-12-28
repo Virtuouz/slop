@@ -1,5 +1,72 @@
 # Unreleased
 
+- New in 0.61.0:
+  - `Scenes.presentEverywhere` shows a sky, title or sound to everybody in a dimension.
+  - `WorldEvents.runningAt` answers for the whole Overworld during a Blood Moon.
+- New in 0.59.0: with `MoveDriver.Entry` a creature turns and steps out of one move into the next, and a move
+  that is started in `Doer.over` begins without a gap. `MoveView.Shown.passage` tells its picture how far it got.
+- New in 0.56.0, `api.choice` lets mods share a row of choices, controls and an order screen.
+  Players can switch during a fight. The spell book of Slop Magic is the first. Only outside fights can they change which entries are awake.
+
+- New in 0.54.0, `client.look.Facets` draws shaded faces and tapering sections in world or model space.
+  Use a solid color or a patch of a pixel texture, including cutouts.
+
+- New in 0.53.0: `GearWorth` (`api.gear.score`) says what a weapon, a piece of armor or a whole set is worth,
+  ours, vanilla's and other mods', with or without enchantments. It was Slop Fortune's.
+- New in 0.52.0:
+  - `Fortune.spawnReason` says how a mob that is appearing came, and `Fortune.spawnedBy` lets a mod say it for
+    mobs it places itself.
+- New in 0.51.0:
+  - Scenes can show a temporary sky by ID, with fog and outdoor light. It fades in and out within
+    four seconds when a scene starts or stops, and a skipped phase doesn't make it jump.
+  - Mods can offer swarm leaders through `EventActions`.
+  - `WorldEvents` (`api.event`) says whether a world event such as the Blood Moon runs in a
+    dimension or at a place, and tells when one starts and ends.
+- New in 0.50.0:
+  - Effects go by `HitShare`: small blows set off together what one whole swing does. An action of another mod
+    multiplies what adds up by the new `EffectContext.share()`. For whole swings nothing changes.
+  - `OneBlow` (`api.combat`) says which hits belong to one blow, and `CombatSignals.INTERRUPTED` that a heavy
+    blow broke off what a creature was doing.
+- New in 0.49.0, `Fortune` (`api.fortune`) lets a mod decide how good finds and how strong mobs are, `SharedPlace`
+  and the structure tag `slop_core:shared_place` say which places' visitors belong together, and `Gear.draw`,
+  `Gear.roll` and `Gear.isRolled` roll found gear. Without such a mod nothing changes.
+- In 0.48.0 a held model can also give the striking edge of its picture to Slop Combat through
+  `BladeModel.edge()`. Models that only give the outline still work. `GearMod.identity` tells a
+  piece's rarity, its name if it has one and whether it was crafted. Client renderers can ask
+  `BossTrails` for a sweep of any style, and read how a struck mob gives way with `MobRecoil.of`.
+- New in 0.47.0: `MoveDriver` (`api.combat`) lets a boss or a creature do a move of the combat engine by its ID, `MoveView`
+  shows it in players' games, and
+  `HitShare` says how much a hit counts for effects. Nothing uses either yet.
+
+- In 0.46.0, mods can offer phase actions and safe creatures through `EventActions`, check
+  for a loaded gate with `Gates.exists` and play temporary scenes with `Scenes.present`.
+
+- New in 0.43.0, `api.biome.BiomePlaces` shares place chances, weights and the top block of a
+  biome with the workers that plan and locate structures.
+
+- In 0.42.0, mods can play scenes (`api.scene`) and check which blocks players placed
+  (`api.placed`) without Slop Bosses. Both read the saves made by Slop Bosses.
+
+- New in 0.41.0: `BossFlash` on the client gives boss renderers a half-strength red flash on hits.
+- New in 0.40.0:
+  - `Immovable` (`api.combat`) and the tag `slop_core:immovable`: the one place that says which creatures no gem,
+    effect or spell of a player throws, pulls or holds: bosses, and what belongs to a boss's fight. The actions
+    `pin` and `shove` ask it, so called creatures and a boss's followers are now slowed instead of pinned, and
+    not shoved.
+  - `Effects.hold`, `Effects.areFriends`, and `Effects.damage` with a kind of damage of one's own
+    (`api.gear.effect`), for spells.
+- New in 0.39.0, a held model can tell Slop Combat where its grip and the back of its blade are
+  through `BladeModel` in `api.combat`.
+
+- New in 0.37.0, `api.biome.BiomeLife` lets mods ask a biome about elite chances and preferred
+  boss arrival sites. Without a provider both answers leave the game unchanged.
+- `BodyMoves` (`api.body`): a mod says what a player's whole body does, such as crawling hurt or being
+  held, and a mod that draws it asks. Several rules may answer: the highest rank wins, and the ID
+  decides a tie. This is 0.36.0.
+- Looks that move (`assets/<namespace>/moving`, `core.client.look`): items with loops of frames and pixels that
+  shine in the dark, blocks with faces that shine, and one clock for all of it (`LookClock`), which stands still
+  while the game is paused. The model of a picture (`PixelMesh`, `api.look.Picture`) moved here from Slop Weapons.
+  This is 0.35.0.
 - New in 0.34.0:
   - `GearScore` and `ScoreRange` (`api.gear.score`): one hidden number for how good a piece of gear is, which loot
     asks for. `GearMod.score` answers for a mod's pieces. `Tiers` and `TierRange` are gone, and a `LootRequest`

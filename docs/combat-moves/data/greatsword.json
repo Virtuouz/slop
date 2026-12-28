@@ -1,0 +1,200 @@
+{
+  "name": "Greatsword (two hands)",
+  "status": "proposed",
+  "today": null,
+  "two_handed": true,
+  "speed": 1.2,
+  "swings": 4.2,
+  "ticks": 70,
+  "damage": 4.2,
+  "count": "one .. two ........ three-FOUR",
+  "phrase": [
+    {
+      "name": "Rising cut",
+      "move": "rising_cut",
+      "tap": 1,
+      "hand": "main",
+      "start": 0,
+      "hit": 6,
+      "end": 13,
+      "damage": 0.85,
+      "tip": 2.3,
+      "step": { "distance": 0.7, "foot": "right", "from": 2, "to": 5 },
+      "weight": "onto the right foot, hips rising",
+      "leads": "right foot and hip",
+      "how": "From low right up to the left: the cut lifts the hands to the brow.",
+      "next": "On over the head and behind the shoulders, without a halt."
+    },
+    {
+      "name": "Ringed back cut",
+      "move": "level_cut",
+      "tap": 2,
+      "hand": "main",
+      "start": 13,
+      "hit": 19,
+      "end": 36,
+      "damage": 1.2,
+      "tip": 2.3,
+      "step": { "distance": 0.6, "foot": "left", "from": 15, "to": 18 },
+      "weight": "onto the left foot",
+      "leads": "left hip, chest a tick later",
+      "how": "Falls over the left arm, level through to the right.",
+      "next": "The blade never comes back. It climbs behind the right shoulder and goes round over the head: the long silence."
+    },
+    {
+      "name": "Full ring",
+      "move": "full_turn",
+      "tap": 3,
+      "hand": "main",
+      "start": 36,
+      "hit": 44,
+      "end": 47,
+      "damage": 0.8,
+      "tip": 2.3,
+      "step": { "distance": 0.6, "foot": "right", "from": 40, "to": 43 },
+      "turn": 360,
+      "weight": "turns on the left foot, lands on the right",
+      "leads": "hips a quarter turn ahead of the blade",
+      "how": "The whole circle drops to chest height and passes all sides, still left to right.",
+      "next": "Hands stay right, arms crossed. Only the point swings forward into line."
+    },
+    {
+      "name": "Thrust from the end of the ring",
+      "move": "thrust",
+      "tap": 4,
+      "hand": "main",
+      "start": 47,
+      "hit": 52,
+      "end": 70,
+      "damage": 1.35,
+      "tip": 2.75,
+      "step": { "distance": 0.5, "foot": "left", "from": 48, "to": 51 },
+      "weight": "feet stand, the weight goes from back to front",
+      "leads": "back leg, then both hands as one",
+      "how": "Straight over the crossed arms.",
+      "next": "Pulling back lets the blade fall right and behind: the first cut again."
+    }
+  ],
+  "path": {
+    "main": [
+      [0, 110, -30, 1.6],
+      [3, 122, -22, 1.7],
+      [6, 0, 0, 2.3],
+      [8, -75, 32, 2.05],
+      [11, -126, 50, 1.75],
+      [15, -130, 32, 1.75],
+      [19, 0, 0, 2.3],
+      [21.2, 82, 14, 2.05],
+      [26, 128, 45, 1.7],
+      [32, 178, 66, 1.6],
+      [38, 235, 48, 1.65],
+      [41, 262, 16, 1.85],
+      [44, 360, 0, 2.3],
+      [46, 436, 6, 2.05],
+      [48.6, 424, 10, 1.5],
+      [52, 360, 0, 2.75],
+      [54, 366, -2, 2.1],
+      [60, 410, -22, 1.6],
+      [70, 470, -30, 1.6]
+    ]
+  },
+  "steer": {
+    "forward": 0.5,
+    "back": 0.7,
+    "left": 0.7,
+    "right": 0.7
+  },
+  "heavy": {
+    "name": "Ring, then the point",
+    "swings": 1.6,
+    "ticks": 26.67,
+    "hit": 6,
+    "damage": 1.8,
+    "stagger": 18,
+    "tip": 2.8,
+    "step": { "distance": 1.2, "foot": "right", "from": 1, "to": 5 },
+    "how": "Held: hilt at the right shoulder, pommel against it, point at the enemy. Let go: drive off the rear leg behind the point, then let it fall out low right.",
+    "path": [
+      [0, 18, 10, 1.5],
+      [2.6, 22, 12, 1.4],
+      [6, 0, 0, 2.8],
+      [8.5, 4, -4, 2.2],
+      [14, 55, -25, 1.6],
+      [26.67, 110, -30, 1.6]
+    ]
+  },
+  "ways_in": {
+    "sprint": {
+      "name": "Wave cut",
+      "instead_of_tap": 1,
+      "hand": "main",
+      "ticks": 13,
+      "hit": 6,
+      "damage": 0.85,
+      "tip": 2.3,
+      "step": { "distance": 1.1, "foot": "right", "from": 1, "to": 5 },
+      "how": "Blade streams behind. The first braking step throws it forward and up.",
+      "path": [
+        [0, 135, -25, 1.7],
+        [3.5, 140, -25, 1.78],
+        [6, 0, 0, 2.3],
+        [8, -75, 23, 2.02],
+        [13, -128, 41, 1.75]
+      ]
+    },
+    "jump": {
+      "name": "Straight down",
+      "instead_of_tap": 2,
+      "hand": "main",
+      "ticks": 23,
+      "hit": 6,
+      "damage": 1.2,
+      "tip": 2.3,
+      "step": { "distance": 0.2, "foot": "both", "from": 2, "to": 5 },
+      "how": "Blade falls over the shoulder in the air. The feet are down before the edge. The ring gathers out of the crouch.",
+      "path": [
+        [0, 8, 125, 1.7],
+        [3.5, 8, 125, 1.78],
+        [6, 0, -6, 2.3],
+        [8, -6, -36, 1.95],
+        [23, 36, 126, 1.6333333333333333]
+      ]
+    },
+    "roll": {
+      "name": "Low ring",
+      "instead_of_tap": 2,
+      "hand": "main",
+      "ticks": 23,
+      "hit": 6,
+      "damage": 1.2,
+      "tip": 2.3,
+      "step": { "distance": 0.4, "foot": "left", "from": 2, "to": 5 },
+      "how": "Up off the outside foot in a wide low cut. The ring follows.",
+      "path": [
+        [0, -120, -35, 1.6],
+        [3.5, -125, -35, 1.68],
+        [6, 0, -5, 2.3],
+        [8, 75, 26, 2.02],
+        [23, 216, 54, 1.6333333333333333]
+      ]
+    },
+    "perfect_block": {
+      "name": "Back edge, step across",
+      "instead_of_tap": 3,
+      "hand": "main",
+      "ticks": 11,
+      "hit": 5,
+      "damage": 0.8,
+      "tip": 2.3,
+      "step": { "distance": 0.5, "foot": "right", "from": 1, "to": 4 },
+      "how": "The weapon glances off high. Step across and turn the back edge in below it. The thrust follows.",
+      "path": [
+        [0, -70, 55, 1.5],
+        [2.5, -73, 55, 1.58],
+        [5, 0, 5, 2.3],
+        [7, 50, -2, 2.02],
+        [11, 71, 8, 1.8384615384615384]
+      ]
+    }
+  }
+}

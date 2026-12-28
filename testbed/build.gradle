@@ -15,6 +15,39 @@ dependencies {
     modLocalRuntime libs.geckolib
 }
 
+// The same house and styles in the combined tests and in BossShots.
+def places = copySpec {
+    from('src/gametest/places/data')
+    from(rootProject.file('mods/poi/src/gametest/resources/outside/slop_poi')) {
+        include 'style/gloom.json', 'style/timber.json'
+        into 'slop_places_test/slop_poi'
+    }
+    from(rootProject.file('mods/poi/src/test/resources/history/data/review/slop_poi')) {
+        include 'purpose/house.json', 'history/whole.json'
+        into 'slop_places_test/slop_poi'
+    }
+}
+
+tasks.named('processResources') {
+    from('src/gametest/places/pack.mcmeta') { into 'resourcepacks/places' }
+    into('resourcepacks/places/data') { with places }
+}
+
+// What the tests of single mods have too. The population of Biomes is counted with Mob Affixes here.
+tasks.named('processGametestResources') {
+    into('data') { with places }
+    from(rootProject.file('mods/biomes/src/gametest/resources/data')) {
+        include 'slop_biomes_test/slop_biomes/biome/mire.json'
+        include 'slop_biomes_test/slop_biomes/life/residents.json'
+        into 'data'
+    }
+    // The way of a blade, for a boss that chops with it.
+    from(rootProject.file('mods/combat/src/gametest/resources/data')) {
+        include 'slop_combat_test/slop_combat/path/chop.json'
+        into 'data'
+    }
+}
+
 // The stress test brings the POI engine's example places with it.
 tasks.named('processResources') {
     from(rootProject.file('mods/poi/src/gametest/resources/data')) {
@@ -43,8 +76,13 @@ loom.runs {
         inherit client
         configName = 'Boss shots'
         runDir = 'run/shots'
-        property 'slop.shots', (project.findProperty('shots') ?: '') as String
+        // -Pbiome=<id> is short for a script with the step for the pictures of that biome.
+        def biome = project.findProperty('biome')
+        def packs = project.findProperty('packs')
+        def shots = biome ? (packs ? "5 packs ${packs};" : '') + "10 biome ${biome}" : ''
+        property 'slop.shots', (project.findProperty('shots') ?: shots) as String
         property 'slop.shots.folder', file('run/shots').absolutePath
+        property 'slop.shots.world', (project.findProperty('world') ?: '') as String
         // -Pwithout=slop_combat leaves mods out, to see the others without them.
         if (project.hasProperty('without')) {
             property 'fabric.debug.disableModIds', project.findProperty('without') as String
@@ -52,6 +90,13 @@ loom.runs {
         // The name decides which of the game's skins the player has.
         programArgs '--width', '1280', '--height', '720', '--username', 'Player'
     }
+}
+
+// Plays combos from their files without starting the game. testbed/film/combat.py --data calls it.
+tasks.register('moveSamples', JavaExec) {
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'io.github.virtuouz.slop.testbed.MoveSamples'
+    args providers.gradleProperty('jobs').getOrElse('')
 }
 
 // A real server with the finished jars, as players would run it.

@@ -4,9 +4,7 @@
   "compatibilityLevel": "JAVA_21",
   "client": [
     "CameraMixin",
-    "ForceFieldMoveMixin",
-    "SkyCloudsMixin",
-    "SkyCloudColorMixin"
+    "ForceFieldMoveMixin"
   ],
   "injectors": {
     "defaultRequire": 1

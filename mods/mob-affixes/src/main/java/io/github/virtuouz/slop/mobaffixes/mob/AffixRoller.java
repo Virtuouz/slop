@@ -8,6 +8,7 @@ import io.github.virtuouz.slop.mobaffixes.keyword.Keywords;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.ToDoubleFunction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
 
@@ -23,9 +24,29 @@ public final class AffixRoller {
 
     /** Rolls a tier. One above {@code highest} becomes {@code highest}. */
     public Tier rollTier(Tier highest) {
-        double roll = random.nextDouble() * 100;
+        return rollTier(highest, 1);
+    }
+
+    /** Keep the tiers in proportion even when the biome makes every mob an elite. */
+    public Tier rollTier(Tier highest, double factor) {
+        return rollTier(highest, factor, tier -> 1);
+    }
+
+    /**
+     * The same with a further factor on each tier's chance, such as for well-equipped players
+     * nearby. Factors rather than chances, so that a server's own settings keep their proportions.
+     */
+    public Tier rollTier(Tier highest, double factor, ToDoubleFunction<Tier> each) {
+        if (factor == 0) {
+            return Tier.NONE;
+        }
+        double total = 0;
         for (Tier tier : Tier.values()) {
-            roll -= config.tiers().chance(tier);
+            total += config.tiers().chance(tier) * each.applyAsDouble(tier);
+        }
+        double roll = random.nextDouble() * Math.max(100 / factor, total);
+        for (Tier tier : Tier.values()) {
+            roll -= config.tiers().chance(tier) * each.applyAsDouble(tier);
             if (roll < 0) {
                 return tier.compareTo(highest) > 0 ? highest : tier;
             }

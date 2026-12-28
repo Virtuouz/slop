@@ -1,8 +1,9 @@
 # Slop Bosses
 
-Six bosses of their own: Aveline, Morwenna, Celophane, Ondine, Frater 474 and Bula. **In preparation:**
-this is what they share. Bula has his fight and comes into the world by himself. The fights of the
-others are still to come, and nothing summons them in a world yet but the command.
+Six bosses with stories of their own: Aveline, Morwenna, Celophane, Ondine, Frater 474 and Bula. **In
+preparation.** Bula comes into the world by himself, Celophane after the first dragon. Morwenna and
+[her last form](#the-eclipses-beast) have separate fights, and only a command brings her last form.
+Commands and eggs can summon every boss.
 
 For Fabric on Minecraft 1.21.1. The server and every player need it, with Fabric API, and every
 player needs [GeckoLib](https://modrinth.com/mod/geckolib) too. The server doesn't. A player
@@ -30,12 +31,68 @@ For operators.
 | `/slop_bosses giant <move>` | [The giant](#the-giant-beside-the-island) beside the End's island |
 | `/slop_bosses move <name>` | Starts one of its moves: `dance`, `teleport` or `revive` for Morwenna |
 
-The boss `placeholder` is a plain figure for trying these out.
+The boss `placeholder` is a plain figure for trying these out. `morwenna_beast` is Morwenna's last form, with
+[a fight of her own](#the-eclipses-beast). Only `/slop_bosses spawn` brings it.
 
 `/slop_bosses scene` plays [scenes](SCENES.md), timelines for entrances and other big moments.
+[Slop Core](../../core/README.md#scenes) runs them. Slop Bosses supplies the command and
+steps such as sky breaks, beams and boss animations. Existing files and saved scenes keep their IDs.
 `/slop_bosses sky` breaks [the sky](SKY.md) like glass.
+Slop Core 0.51.0 shares the cloud fade with scene backgrounds. Cracks and pieces
+draw in front of a background, and each scene can end independently.
 
 `/slop_bosses beam` fires [great beams](BEAMS.md).
+
+### Aveline
+
+A knight in pale ceremonial armor, with a burned banner for a cape and a broken circlet. She starts
+upright with the scythe planted beside her. In stage 1 she balances on one point, in stage 2 the grown
+arm pulls her sideways, and in stage 3 she hangs in the rising heat with her empty armor around her.
+When the ash takes her arm, the white armor on that side breaks off and falls. In the last change what
+is left of it leaves her and drifts, and the cape stands up behind her as a sail. She dies as herself, in
+her plain coat.
+
+With her second and third phase she changes to the next stage, for 3.5 and 4.5 seconds. Meanwhile
+nothing hurts her and she does nothing else; dust, wind and light reach the players around her, without
+harm. If she kneels at that moment she stands up first. A blow that skips a stage shows both changes, one
+after the other. After a restart in the middle of a change she is in the new stage.
+Her death takes 7.7 seconds. She falls to her knees and holds herself up by the planted scythe. Her armor
+falls first, piece by piece, and lies still; then the claw falls to ash, her grip slides down the shaft,
+and she tips over with it. `Crumble` then takes
+the drawn faces away from her feet to her head, and her own ash rises there.
+`AvelineScenes` has the sounds, the dust, the sparks and the ash to her clips, and `AvelineMoments` the
+moments and places. `art/scripts/aveline_particles.mjs` draws the sparks and the ash.
+Try `/slop_bosses stage 2`, then `/slop_bosses weak` to see her struggle to stand.
+Her hitboxes for head, body and claw go along with what she does, tick by tick. In stage 3 she hangs so
+high that her own box ends below her face. Their places are in `assets/slop_bosses/boxes/aveline.json`,
+which `AvelineBoxesTest` makes from the model: after a change of a clip, run it twice and commit the file.
+In stage 2 the claw swings far while she walks. Its box is then where the claw is on average.
+
+**Her fight.** Moves of the combat engine, in `data/slop_bosses/boss_fight/aveline.json`: twelve in her first
+stage, fourteen in her second. Her last stage gets its own; until then it has those of the second.
+- Every blow is the scythe where it really is. Its path, her body and the light come from one source,
+  `art/scripts/aveline_fight`. `node mods/bosses/art/scripts/aveline.mjs` bakes them, and
+  `aveline_fight/check.mjs` measures picture against path.
+- One move runs into the next without a gap. Only after `verdict`, `leap` and `long_leap` the blade is stuck in the
+  ground for a second: that is the time to hit her.
+- One of three moves in a row is a wide one, two of three against three or more players: `measure`, `waltz`, `parting`
+  and `fullmoon`. `turns_high` and `turns_low` go to a different player with each stroke.
+- In her second stage the claw hits too, along a path of its own, and so do the furrows of `raked`. The hook in
+  `phrase` and `harvest` hauls people in: over the floor, not through walls or over edges, and never who is down.
+- Whoever hits the claw while the scythe is stuck in `split`, `anchor` or `harvest` keeps every attack of the sort `claw`
+  away for seven seconds. `own_first`, `own_answer` and `own_measure` only come then.
+- Without Slop Combat the same file gives her plain hits.
+
+To see one: `/slop_bosses spawn aveline`, then `/slop_bosses move waltz`. For the second stage, `/slop_bosses stage 2` comes first.
+
+Her dash and turning cut are animation studies.
+
+From the repository root, `node mods/bosses/art/scripts/aveline_check.mjs` checks foot plants,
+both grips on the charge, ground clearance and joins. `ONLY=idle,walk` checks these kinds alone. It starts each change of gait at
+16 points in the previous cycle. During the four ticks of a blend, the client raises her
+hips and scythe together if straightening a knee would drive a point through the floor.
+To regenerate the clips and preview sheets, run
+`OUT=build/aveline/ node mods/bosses/art/scripts/aveline_sheet.mjs`.
 
 ## Celophane's arrival
 
@@ -124,8 +181,8 @@ One in four of a boss's [loot bags](#configuration) holds its template. For a lo
 ## The order of our world
 
 [Gates](../../core/README.md#gates) say which boss opens what. Today only [scenes](SCENES.md) ask
-them; only Celophane comes by herself ([her arrival](#celophanes-arrival)). `/slop_bosses spawn` and
-the [spawn eggs](#spawn-eggs) are creative tools: they never ask a gate.
+them. [Celophane](#celophanes-arrival) follows the dragon and [Bula](#bula) wanders freely.
+`/slop_bosses spawn` and the [spawn eggs](#spawn-eggs) are creative tools and never ask a gate.
 
 | Boss | Comes after | Hint |
 | --- | --- | --- |
@@ -197,6 +254,7 @@ caster.
 - At 66% and 33% of its health a new phase starts (Celophane: 66% and 30%). She takes 4.5 seconds for
   it, in which she doesn't attack. If she is in her weak state she stays in her bow.
 - In a weak state it stands still, its bar turns white and it takes half as much damage again.
+- Bosses flash red at about half the usual strength when hit, so their markings stay visible.
 - After a hit there is the game's pause of half a second, but each player has it for themselves, so
   nobody's blow blocks another's. A player's weapons, shots and pets share one.
 - Each further player who has hurt it adds 50% health, up to four.
@@ -218,6 +276,43 @@ armor trim of Slop Armor. Rolls, ender pearls and chorus fruit work as always. I
 for whoever dies, leaves `calm_range`, the world or the game. In code this is a rule of the core's
 `MayMove`.
 
+## The eclipse's beast
+
+**Morwenna, Eclipsed** (`morwenna_beast`) has a demon's jaw and scythes at the ends of her arms.
+She strides on tiptoe, each knee lifting the torn front of her burning gown. One point drags.
+Watch for a blade rising beside her head. She runs in, stops dead, goes round you and comes again.
+
+Which attack comes when, and every number, is in
+`data/slop_bosses/boss_fight/morwenna_beast.json` ([how](#attacks)). `/slop_bosses move <attack>` starts
+one now. No order is fixed, but none stays away for long.
+
+- `swipes`: one to three in a row, with one scythe or both. She closes in while she raises it. For the
+  last 0.45 seconds she neither moves nor turns, and the edge of what she will reach (4.6 blocks, before
+  her) lies on the ground. The blow leaves a slash in the air there. It hurts only for its first 3 ticks.
+- `pool`: she dives into a pool, two to four times in a row. It hunts one player, slightly faster than a
+  sprint: a burning thread runs to them, and a small eclipse is over their head. Then it lies still for
+  about a second and shows what comes. `uppercut`: a circle fills around it, with fire on all sides.
+  `swipe`: one side of it fills. `dash`: it closes, and a portal opens 7.5 blocks beside them, with the
+  lane she will fly down. Each of the three comes as often as the others.
+- `volley`: she rises at a distance, with a ring of gold around her, and throws orbs all around, and one
+  at each player outside. The answer is to run to her: nobody in the ring is hurt. Outside, every
+  splash is marked, and whatever is solid stops an orb. Then she is weak for 6 seconds.
+- `reach` is a single dive out of its turn, if she has had no way to her prey for 1.5 seconds.
+
+With several players each dive and each attack goes to another one: whoever she has hunted least, and
+nobody who is down while others stand. How she moves between her attacks is under `boss` in that file.
+She comes up only where there is ground under her and room for all of her, never in lava, deep water
+or a wall. A dash ends before a wall or a drop. If the server stops while she is under the ground, she
+rises where she dived.
+
+Her head, body and scythes can each be hit. The server uses `boxes/morwenna_beast.json` for their
+positions, sampled every tick of an attack and averaged over each gait.
+
+From the repository root, `node mods/bosses/art/scripts/morwenna_beast.mjs` checks the steps and the
+veil, then writes the model, textures, clips and Blockbench file. Run `:mods:bosses:test` afterwards.
+If the table changed, `BoxesTest` updates it and fails once. Run it again and include the new table.
+[Film the result](../../testbed/film/README.md#morwenna-eclipsed) from the front and side.
+
 ## Bula
 
 Bula, twenty blocks tall, hovers six blocks over the land and drifts across it, through trees and
@@ -227,6 +322,12 @@ Overworld by himself, at random and very rarely: once a minute it is drawn, with
 one in 25 for each hour somebody plays there. He appears at least 72 blocks from a player, never
 while another Bula is loaded, in peaceful, or with `doMobSpawning` off. After a day of the game he
 wanders off, once nobody fights him or is within 160 blocks.
+
+With [Slop Biomes](../biomes/README.md#life), each of the eight places he tries that is in
+loaded, ticking land inside the border has weight three if its biome names `slop_bosses:bula`
+and one otherwise. If none names him he takes the first usable place as usual. The chance to
+come stays the same, and any biome will do. This leaves Celophane's fixed landing, summons and
+boss slots alone.
 
 **His instruments.** What he carries is dull while he is at rest: the eye, the staff's spiral, the
 moon, the sun, the horses, the skulls, the flowers, the stars and the raised hands. Each can wake by
@@ -324,14 +425,27 @@ For operators, at the nearest Celophane: `/slop_bosses doom start|stop|left|righ
 
 She is slow and solemn and never walks after anyone.
 
-**The dance of the flame pillars.** With her target within 24 blocks she lifts her arms, then waves
-one hand after the other, one wave every 0.8 seconds for about 10 seconds, turning a little so that
-her target is on the side of the waving hand. Each wave marks a circle on the ground, and one beat
-later a pillar of black flame with a red-orange rim stands there. The waves go around among the players, in turn at their
-place and where they are heading. A last wave of both hands makes a ring around her, and she stands
-spent for a moment. Below a third of her health the beat quickens toward the end and each wave calls
-two. The pillars hurt and set on fire but leave the blocks alone; fire resistance takes most of the
-harm and not all. A weak state or her death breaks the dance off.
+**The dance of the flame pillars.** With her target within 24 blocks she lifts her arms, then waves one
+hand after the other, one wave every 0.8 seconds for about 10 seconds, turning a little so that one of
+the players is on the side of the waving hand. Each wave marks a circle for every player in the fight,
+in turn at their place and where they are heading, and one beat later a pillar of black flame with a
+red-orange rim stands there. Whoever stands right beside another shares a circle. Below a third of her
+health the beat quickens toward the end, and each wave calls a second pillar near each player; with
+several players only where a way between the pillars stays free. The pillars hurt and set on fire but
+leave the blocks alone; fire resistance takes most of the harm and not all. A weak state or her death
+breaks the dance off.
+
+**The rings of fire.** A last wave of both hands ends the dance, and she stands spent for a moment.
+Meanwhile rings of black flame spread from her, a little faster than a player sprints: each is 4 blocks
+wide and right outside the last, and one burns every 0.65 seconds, up to 24 blocks away. Each lies on
+the ground between two bright borders for 1.4 seconds and turns black from the inside until it burns,
+for 0.2 seconds. Then its ground is safe, and the way out is **inward**, over what has just burnt: up to
+the border, wait, and across. The warning is a lead, though: whoever sprints straight out within a
+quarter of a second is caught only from within 3 blocks of her, and from farther out gets past the last
+ring just ahead of it. Within 4 blocks of her none of them burns. They follow the land up and down 3
+blocks, go on behind walls and over holes, and hit up to 5 blocks over the ground. Each hits once, and
+spares whoever the one before it has hit. They stay when she leaves through her pool, and go out when
+she falls weak or dies.
 
 **Into the pool.** When players stay within 7 blocks of her for 4 seconds, or take much of her
 health from there, she sinks into her pool and rises from a second one 10 to 16 blocks from the
@@ -340,11 +454,14 @@ between. The pool she left holds and drowns whoever stands in it for 4 seconds, 
 third of her health, further pools open with the true one: she is the one that comes up with her sun.
 She looks for flat, dry ground 9 blocks wide; failing that, 7 wide with one block of difference, then
 5 wide with two, where her pool is drawn smaller. Never over lava or a drop. With nowhere to go she
-stays, and pillars close around her instead.
+stays and sends out the same rings, but the first one burns the ground at her feet: step out of it, and
+in again before the next.
 
 **The three nuns.** They kneel at the foot of her gown and are creatures of their own: a few good
 hits fell one, her light goes out and her cloak stays. No drops and no experience. Only one casts at
-a time, and none while Morwenna dances.
+a time, and none while Morwenna dances. Each stays at her place as if she were fixed to Morwenna: she
+turns with her, sinks into the pool and rises with her, and nothing pushes her away. In front of a
+wall she comes closer. A small bar over her head shows her health, and goes with the hud (F1).
 
 | Nun | Spell | Against it |
 | --- | --- | --- |
@@ -354,8 +471,8 @@ a time, and none while Morwenna dances.
 
 A nun who has lain for 10 seconds is raised: Morwenna draws her cloak up for 3 seconds, and enough
 damage breaks it off. The nun comes back with half her health. No more often than every 25 seconds;
-below a third of her health all the fallen at once. When she leaves through her pool they follow on
-their knees. They die with her.
+below a third of her health all the fallen at once. A cloak stays at its place beside her too, also
+through the pool, and waits while she turns to raise it. They die with her.
 
 **Changing her numbers.** They are in `data/slop_bosses/boss_fight/morwenna.json`, for the engine under
 [Attacks](#attacks). A server's owner changes them in `config/slop_bosses/fights/morwenna.json`, with
@@ -369,7 +486,8 @@ only what is different, and a data pack in a file of the same name as ours:
 | --- | --- |
 | `attacks.dance` | The dance. `range` is how near her target is; `phases.1.pause_seconds` is the pause after it, `first_pause_seconds` the one after her arrival |
 | `attacks.teleport` | Into the pool. `cooldown_seconds` counts from when she begins to sink |
-| `attacks.answer` | The pillars that close around her, with a `pillar` of their own. It shares the rest of `teleport` |
+| `attacks.answer` | The rings when she can't leave, with `rings` of their own. It shares the rest of `teleport` |
+| `rings` of both | `start` (from her to the first; 0 burns her feet too), `width`, `reach`, `height`, `warn_seconds` that each is marked before it burns, `beat_seconds` from one to the next, `burn_seconds`, `damage`, `fire_seconds`, `fire_resistant_share`. `width` divided by `beat_seconds` is how fast they travel: a player walks 4.3 blocks a second and sprints 5.6 |
 | `attacks.revive` | Raising the fallen. When is in `boss.nuns.revive_delay_seconds` |
 | `boss` | `close_range`, `close_seconds` and `close_damage_share`: what makes her leave. `nuns`: their spells |
 
@@ -377,9 +495,10 @@ only what is different, and a data pack in a file of the same name as ours:
 `dance` shows the last row's.
 
 These numbers were in `config/slop_bosses.json` under `morwenna` before. **What was changed there still
-counts**, over data packs and under `config/slop_bosses/fights/morwenna.json`. A number that is still
-as it came doesn't. Changes to the pillar count for the dance and the answer. New configs
-don't have that part any more, and it can be deleted once nothing in it is needed.
+counts**, over data packs and under `config/slop_bosses/fights/morwenna.json`. A number that is still as
+it came doesn't. The pillar's `damage`, `fire_seconds` and `fire_resistant_share` count for the rings
+too; `ring_radius`, `ring_pillars` and `answer_radius` have no meaning any more. New configs don't have
+that part any more, and it can be deleted once nothing in it is needed.
 
 The nuns' health and turns, and how long raising takes, stay in `config/slop_bosses.json` under
 `followers`: `morwenna`, `nun_ember`, `nun_chain` and `nun_veil`.
@@ -407,9 +526,75 @@ finger opens towards the ring, a bolt strikes there. A few steps are enough to g
 For operators, at the nearest Celophane: `/slop_bosses lightning <position> [strikes]`. Other bosses can
 call the same bolts (package `bolt`).
 
+## Fists out of the Wound
+
+Celophane's fists (#403). She reaches into a Wound beside her, a golden tear into another time, as into a
+sleeve. Over a player another one tears open, and her fist comes down out of it.
+
+- **The ring on the ground is exactly what is struck.** It shows 1.2 seconds before, with the first flash
+  of the Wound, and shuts like a countdown. Walking out at once is enough from anywhere in it; who
+  sprints has 0.3 seconds to notice.
+- Three fists for one player and one more for each further one, 12 at most, 0.7 seconds apart, on each
+  player in turn. They are aimed halfway to where a runner is heading.
+- Rings never touch: at least 1.5 blocks of free ground lie between two. A test works out for many such
+  rows that nobody is ever shut in (`WoundSpotsTest`).
+- 40 damage, less with armor. Shields don't help.
+- Then the fist is stuck in the ground for 2 seconds. What hits it hurts her, and after 4 hits it goes home.
+  As it lets go, the ring's scar burns away: nothing falls there any more.
+- What has begun strikes also through a change of phase. If she dies, fists that have not struck go home.
+
+**Uppercuts.** Below the first mark of her health (66 %) the volley ends with two of them:
+
+- As the last fist strikes, a Wound opens flat in the ground under a player, and 0.7 seconds later the
+  next one, under the same player or another. Each ring shuts in 1.7 seconds. Walking out at once is enough, and who
+  sprints has 0.3 seconds to notice. The tests count the volley before it and that both lie close together.
+- 48 damage, less with armor, and it throws up by about 7 blocks. Shields don't help.
+- Her other arm goes into the ground after the first, and **both are stuck for 7 seconds**: the fists hang limp and
+  open, dark, and dust falls from them. Blades and arrows on them hurt her as on her own hands. They
+  don't go sooner, however often they are hit, but the more they are hit (12 at most) the lower they
+  hang and the faster they are pulled down in the end, up to 2.5 times as fast.
+- 1.3 seconds before they go they wake: the light comes back, the fingers shut and the fist trembles.
+- They don't cast Doom. That is only for the two hands she [raises herself](#doom). At a change of phase
+  she lets go of them and is free; those that are out stay for their time.
+
+`/slop_bosses move fists` starts it, and `/slop_bosses wound <name> [<place> [<yaw> [<skin> [<size>
+[<seconds>]]]]]` only shows a Wound, which hurts nobody.
+
+One more attack is ready but **switched off** (`"off": true`), as it belongs to a part of her fight that
+isn't there yet. Operators can look at it:
+
+| | |
+| --- | --- |
+| `/slop_bosses move barrage` | Fists out of the sky for 17 seconds, to a waltz: on one a large ring on the player, on two and three smaller ones to its left and right. Each ring shows a whole bar before it is struck. Toward her or away from her is always free. It always ends with the uppercuts |
+
+### A Wound for another boss
+
+A Wound is a file in `data/<namespace>/slop_wound/`: [ours](src/main/resources/data/slop_bosses/slop_wound).
+Lengths are in blocks.
+
+| In the file | |
+| --- | --- |
+| `length`, `width`, `lean` | Of the tear, wide open; `lean` in degrees to its side |
+| `flat` | It lies in the ground, and the fist comes up |
+| `height`, `behind` | Where its middle hangs over the struck place and behind it; with `flat`, how high the fist goes |
+| `echoes` | How many broken outlines stand beside it |
+| `times` | `warn_seconds` from the first sign to the blow, `back_seconds` for the fist's way home, `close_seconds` for the tear |
+| `ring` | `radius` is what is struck, 0 for none; `curtain` is the height of the light on it, `light` how far it shines |
+| `fist` | `size` against her own hand, 0 for none; `opens` for one whose strength leaves it once it has struck: it hangs there limp, and wakes before it goes |
+| `colors` | `edge`, `light`, `rim`, `echo`, `cloud`, `deep` |
+
+A `Blow` says how a fist strikes: with `throwsUp` it throws people up, and after `wornAfter` hits it goes home
+`hurries` times as fast. The light of a blow comes from the fist's real way through `BossTrails`, in the style
+`slop_bosses:wound_fist` (`assets/slop_bosses/slop_combat/trail/style`); without Slop Combat there is none.
+
+An attack extends `WoundAttack`, looks for a place with `room`, and calls `strike`. `landed` is called when
+the fist has struck, `hit` when somebody hits it, `wentHome` when it lets go. `Wounds.skinOf` takes the skin that goes with the
+boss's form. The skins of the fist are
+`porcelain`, `night` and `galaxy`; the model and its pictures are made by `art/scripts/celophane_fist.mjs`.
+
 ## Celophane's file
 
-Every number of [Doom](#doom) and her [lightning](#lightning) is in
+Every number of [Doom](#doom), her [lightning](#lightning) and her [fists](#fists-out-of-the-wound) is in
 [`celophane.json`](src/main/resources/data/slop_bosses/boss_fight/celophane.json), for the engine of
 [Attacks](#attacks). A server's owner changes them in `config/slop_bosses/fights/celophane.json`, with only
 what is different, and a data pack in a file of the same name as ours:
@@ -423,6 +608,9 @@ what is different, and a data pack in a file of the same name as ours:
 | `attacks.doom` | `cooldown_seconds` is the time from one Doom to the next. In `settings`: `hits_per_hand`; `hits_from`, `ranged` or `all` for blades too; `one_hand_strength`, what is left of the pull with one hand down; `warning_seconds`; `kills_after_seconds`, how long after the hole opened everyone in the fight dies, 0 for never; `height` of the hole; its `distance` from the island's middle |
 | `attacks.face_beam` | The beam during Doom. `first_after_seconds` counts from the opening of the hole, `cooldown_seconds` from beam to beam. `beam` is a file in `slop_beam`, `spares` how far it stays from someone in the grasp |
 | `attacks.lightning` | `strikes` in a row, `gap_seconds` between them at least, `lead` (1 aims where a runner will be), `warning_seconds`, `width`, `damage` |
+| `attacks.fists` | `fists` for one player, `fists_per_player` more for each further one, `most_fists`; `gap_seconds` from ring to ring; `damage`; `stays_seconds` in the ground; `lets_go_after` hits, 0 for never; `apart`, free ground between two rings; `lead`; `skins` by her form, `usual` for all others; `wound` and `sleeve`, files in `slop_wound`; `uppercuts`, see below. Under `phases` they get two from the second phase on |
+| `uppercuts` in it | `fists`, how many, 0 for none; `damage`; `throws_up`, in blocks; `gap_seconds` from ring to ring; `stays_seconds`; `worn_after` hits and `hurries`, how much faster it goes then; `apart`, `lead` and `wound` as for the fists |
+| `attacks.barrage` | `bars` of three beats, `beat_seconds`; `large` and `small`, the sizes; `players_at_once`; and as for the fists, `uppercuts` too |
 | `phases` | `pause_seconds` from her last strike to the next ring, and from the second phase on three `strikes` |
 | `first_pause_seconds` | The same after her arrival and after each weak state |
 
@@ -508,8 +696,9 @@ Its commands need permission level 3, which command blocks don't have.
 | `/slop_bosses reset status`, `cancel` | How far it is, or stops it. What is gone stays gone |
 
 - `everything` removes placed blocks and all else that doesn't belong to the area; `recorded` only
-  what a player, or a dispenser, was seen placing. The record starts when the mod is installed. The
-  area's list of entities goes in both.
+  what a player, or a dispenser, was seen placing. Slop Core 0.42.0 keeps the
+  [record](../../core/README.md#blocks-players-placed) even before Slop Bosses is installed.
+  Earlier marks from Slop Bosses still count. The area's list of entities goes in both.
 - Blocks leave nothing. Contents of containers, armor stands and item frames drop, a share in each
   tick; shulker boxes drop with their contents. Items already lying around stay, as do holes.
 - Only chunks that are loaded when it starts are touched, and none is loaded for it. It goes on
@@ -538,6 +727,82 @@ island. All of its settings are needed, and a file with a mistake is refused:
 types, `ArenaReset` starts a reset from code along a `Sweep`, and `PlacedBlocks.isPlaced` answers
 whether a player placed a block.
 
+## The island that breaks
+
+For Celophane's last phase: a side of the End's main island breaks away, then the other, and all of it
+grows back after the fight. **Her fight doesn't use it yet**, only this command does. It needs
+permission level 3.
+
+| Command | What it does |
+| --- | --- |
+| `/slop_bosses island preview <part>` | Marks the ground and counts what would go. Changes nothing |
+| `/slop_bosses island break <part> [seconds]` | Warns, then breaks it off. After so many seconds (120) it grows back |
+| `/slop_bosses island restore` | Lets everything grow back now |
+| `/slop_bosses island status` | What is broken, how far it is, the longest tick, and what waits for a missing mod |
+| `/slop_bosses island give_up <part>` | Says which blocks nobody knows any more. With `confirm` everything but those comes back, for good |
+
+The parts are `slop_bosses:end_west` and `slop_bosses:end_east`. What stays is a strip from north to
+south, about 46 blocks wide, with the exit portal in its middle.
+
+- **The warning** is on the ground for 15 seconds: hatched where it will go, a border of light where the
+  safe ground begins, and cracks that run out from where the blow will fall. From the farthest rim there
+  is time to run. Whoever stays falls into the void, and so do items on the ground and wild creatures.
+  Tamed animals, villagers and whatever has a name tag are moved to the ground that stays.
+- **The wave** runs outward from the whole line that the blow strikes, as long as her arm. The ground comes
+  apart in slabs of all sizes: near the blow they are thrown up, elsewhere they tip into the gap, and they turn,
+  snap and tumble into the void, with dust and single blocks coming loose. The rim goes last. This is only
+  drawn, by each player's game from the ground it has, and a slab begins to fall when its real blocks go. At
+  most 700 pieces fall at once, fewer with the game's particle setting: half with fewer particles, a quarter
+  with the least. Far away the slabs are thicker, so there are fewer.
+- **The End's towers** stay up until it has passed them. Then each topples outward, snaps in two and sinks into the void as a
+  whole. That is only drawn too: its blocks are gone, so it hurts nobody. Players far away don't see it. When the
+  island grows back, the towers grow out of the ground again, with their cages and crystals at the end.
+- **It comes back as it was at the blow**, block by block, with towers, crystals, gateways, full chests, item
+  frames, armor stands and carts. What somebody mines or takes before the wave gets there is theirs and doesn't
+  come back. All of it is written to `slop_bosses_broken` in the dimension's `data` folder before the first
+  block goes. These files are only deleted once the saved world has been read again and lacks nothing, so
+  not while saving is off.
+- **If a mod is missing** when it grows back, the chunks with its blocks stay as they are and the log names
+  them. They come back when the server starts with that mod again. If it is gone for good, an operator can
+  give up on those blocks: their places stay empty, and a copy of the files is kept. Any other single thing that can't be put back
+  is written to `slop_bosses_kept` beside that folder. If a file can't be read at all, the log says so and it
+  is kept.
+- **It grows back by itself** ten seconds after the last sign of a fight, whether it was won, lost or
+  Celophane was removed. After a restart it waits a minute for players to come back into the fight.
+- What players built there meanwhile goes as with an [arena reset](#arena-reset), by its `mode` as it was when
+  the part broke. What it held is laid down on the ground that stays. With `mode` `off` nothing of theirs is
+  deleted: what is in the way drops there too.
+- Whoever stands where the ground comes back is lifted on top of it. Whoever logs in where the ground is
+  missing starts on the ground that stays, and nobody logs in buried.
+- The work is spread out by `millis_per_tick` of the arena reset, and the waves wait for it if it takes longer
+  than their speed allows. Chunks are loaded for it.
+- It won't break while a dragon lives or is being summoned, while Celophane is arriving, or during an arena
+  reset. No reset starts before it is whole again.
+
+While Celophane's fight goes on, **the exit portal lets nobody through**, and a line above the hotbar says why.
+That includes the time between two of her lives, when she isn't there. It opens once the fight is won, lost
+or called off, and nothing of its own is remembered, so it can't stay shut. Meanwhile, and while part of the island is missing, no dragon
+can be summoned: its towers would be raised over nothing. Crystals can't be placed on the portal.
+
+A part is `data/<namespace>/arena_break/<name>.json`. All of its settings are needed:
+
+| Setting | Meaning |
+| --- | --- |
+| `area` | The `arena_reset` area it is in, for the dimension and for what belongs there |
+| `center`, `radius`, `min_y`, `max_y` | An upright cylinder, as in that area |
+| `toward`, `from` | The direction `[x, z]` the part lies in, and how far from the center it begins |
+| `middle` | Around the center, never broken |
+| `ragged`, `seed` | How far the edge wanders to both sides, and another number for another edge |
+| `blow` | How far from the center the blow falls, if the fight doesn't say where |
+| `blow_length` | How long the line is that it strikes, across `toward`. 0 for a point |
+| `warning_seconds` | How long players are warned |
+| `break_blocks_per_second`, `restore_blocks_per_second` | How fast the waves run |
+| `spares` | Boxes `from`, `to` that stay, such as the platform on which players arrive |
+
+From code: `IslandBreaks.breakOff(level, part, blow, true)` warns and breaks; `true` lets what players
+built on it during the fight go for good. It stays broken while a fight given to `IslandBreaks.keptBy`
+goes on, and for Celophane that is `CelophaneBattle.goesOn`, also between two of her lives.
+
 ## Configuration
 
 `config/slop_bosses.json` is written on the first start, and `/slop reload` reads it again. Under
@@ -556,6 +821,10 @@ whether a player placed a block.
 | `xp` | Experience it leaves |
 | `weapon_score` | How good the weapon from Slop Weapons is that it may drop, if installed, as a [gear score](../../core/README.md#the-gear-score) from the least to the most; `[0, 0]` for none |
 | `bar_range`, `aggro_range`, `calm_range` | How near to see its bar, to be noticed, and to stay in the fight |
+
+While a player is in a boss's fight, they can switch between the active entries of a
+[choice row](../../core/README.md#choosing-during-a-fight), but cannot change their order.
+This uses the same check as the one that stops leaps out of the fight.
 
 Changes to health, armor and scale apply to bosses summoned afterwards. The drops are the loot
 tables `slop_bosses:entities/<boss>`, and what the bags hold is in `slop_bosses:bags/<boss>`. A data
@@ -729,6 +998,8 @@ hold back attacks with `first` either; cooldowns still only run while it fights.
 | `retry_seconds` | When it is asked again after it found no way to begin, 5 if left out. 0 is the next tick |
 | `first` | Goes before all others and doesn't wait for the pause, as soon as its code wants to |
 | `alone`, `never_with` | What it isn't used beside |
+| `never_after` | What it never follows directly, whatever else is left |
+| `sorts` | What it is, such as `["wide"]`, for the `rules` of the choice |
 | `pause_seconds` | The pause after it, instead of the phase's |
 | `during` | An attack that this one belongs to: it comes only while that one is open for it, and ends with it. Needs `first`, and an `at_once` of 2 or more. `first_after_seconds` counts from the opening |
 | `off` | `true`: never by itself, only by command |
@@ -764,6 +1035,9 @@ and the square root of that).
 | `down` | How many lie on the ground, with Slop Downed. They count in none of the others but `distance`, `angle` and `health`, if the boss has nobody else to turn to |
 | `own_health` | The boss's, from 0 to 1 |
 | `followers_lost` | How many of its followers are dead or away |
+| `crowded` | The share of those who stand that is within `radius` (3) of the boss |
+| `spread` | How many degrees round the boss those within `radius` (9) take up, 0 for one alone |
+| `after` | 1 if the last attack was one of `attacks`, else 0 |
 | `space` | How open it is within `reach` (12, at most 32) blocks: 1 without a wall, 0 walled in |
 
 `choice` holds for the whole file:
@@ -773,9 +1047,31 @@ and the square root of that).
 | `must_come_after` | As `at_latest_after`, for every attack with a weight that doesn't have its own (0 there: never). Only others that came while its phase and the number of players allowed it count. It has to be more than the number of attacks in a phase, and twice as many is good: when several are due they come in a fixed order, the longest wait first |
 | `grows_to` | The same for all of these |
 | `best_share` | How likely the best attack is at most where the situation has a say, 0.75 if left out. One that is likelier by its weight alone stays so |
+| `never_twice` | `true`: every attack is in its own `never_after` |
+| `rules` | How often attacks of a `sort` come: `{"wide": {"sort": "wide", "at_least": 1, "of": 3, "players": [1, 2]}}`. Passed over while none of the sort is possible. If two rules press at once and can't both be met, the first in the file counts |
+| `nobody_alone_seconds` | The next attack is for whoever no attack was meant for in so long, if one can reach them. If none reaches the boss's target either, it is for the nearest one that it can reach |
+
+`"kneels": "after_attack"` beside `choice` lets the boss end its attack before a full stagger bar brings it
+down. Nothing new begins then.
 
 So the best attack is likely and never certain, each comes in time, and the same one never twice in a row
 unless nothing else is left. A weight of 0 at one end rules it out there, until it is due.
+
+**Moves of the combat engine.** `slop_bosses:move` runs one or more moves from `slop_combat/graph`, its
+`strokes`, each from the moment at which the last one ends. The next attack does the same if there is no
+pause. Per stroke:
+
+| Setting | |
+|---|---|
+| `move` | The move's file |
+| `aim` | `target`, `farthest`, or `neglected`: whoever was left alone longest, but not the one of the stroke before. Settled as the stroke begins |
+| `way` | How it gets into the stroke: `ticks` at least, `turn_most` and `turn_speed` in degrees, and up to `forward` or `back` blocks to stand at `distance`. It doesn't begin if they stand further round, or if a blow would come before it is there |
+| `stands` | How many degrees it stands turned at the end against the way its blows went, clockwise from above |
+| `stuck_from`, `stuck_to` | While its weapon is stuck, in ticks of the stroke, attacks `during` this one can come |
+| `threatens` | Whoever is within so many blocks at a blow doesn't count as left alone |
+| `plain` | Without Slop Combat: `clip`, `ticks`, the ticks of its `hits`, `reach` and `degrees` |
+
+`damage` is that of a blow with the factor 1 in the move's file.
 
 **Moments of the fight.** `landmarks` begin something at a share of the boss's health:
 
@@ -942,7 +1238,10 @@ back. `/slop_bosses followers` lists those of the nearest boss, and `followers d
 To add a follower kind:
 
 1. **Its line in `follower/FollowerKinds`:** name, boss, size, `DEAD` or `AWAY`, how long it takes
-   to fall and to rise, how near it stays, its `Look`s and its places beside the boss.
+   to fall and to rise, how near it stays, its `Look`s and its places beside the boss. One that is
+   `fixed` never leaves its place: it turns and jumps with the boss, and `followers().sink(down, up)` takes it
+   down with a boss that sinks away. With `bar` players see its health over its head,
+   and one that is `firstLifeOnly` isn't there in a later [life](#lives-and-forms) of the boss.
 2. **Its numbers** in `follower/FollowerConfig`: a `FollowerSettings` field, and a `TroopSettings`
    field if it is the boss's first. In the file they are under `followers`.
 3. **What it does:** a subclass of `FollowerBehavior`. Ask `takeTurn` before an attack, so that
@@ -1056,10 +1355,15 @@ turn in it. How our bosses should move, and how to film a move, is in
 
 A hurt animation must not switch lights off and on, as fast weapons would make them flicker. The
 mod keeps the glow from turning red with each hit. Animations blend in over 4 ticks and `hurt`
-at once; `Look.blendTicks` has the value for each. A model with an empty bone `smooth_joins`, as
+at once; `Look.blendTicks` has the value for each. A clip waits while it blends in, so its blow
+lands that much later. A model with an empty bone `smooth_joins`, as
 Celophane's, has each animation bent into the next instead ([how](../../docs/animation.md#how-the-game-joins-clips)),
 and flinches to the end of `hurt`. A bone called `look` or `head_look`
 that no animation moves turns toward the target. Sound keyframes make a footstep.
+
+A box with a negative width is turned inside out. Light is drawn without the backs of faces, so a
+slightly larger box of that kind that glows all over is a burning outline: `outline` in
+`morwenna_beast.mjs`.
 
 `.withEgg(shell, spots)` on its line in `entity/Bosses` puts a spawn egg of those colors in the
 creative tab. It needs no files.
@@ -1136,3 +1440,8 @@ how far they fall behind that, allowing for what walking, sprinting and jumping 
 them there once it is more than 2 blocks. So a game that ignores a field gets no farther than the
 best play without that could.
 
+## Hit reactions
+
+With Slop Combat a hit bends a follower's model. It moves the bones that the core's `MobRecoil`
+knows by name: `head`, `top`, `torso`, `chest`, `abdomen`, `hips` and the arms. A model without
+them stays as it is. Bosses keep their stagger.

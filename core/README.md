@@ -8,6 +8,205 @@ other (`api.combat`, `api.loot`, `api.poi`), [loot bags](#loot-bags), the world'
 open once it remembers something (`api.gate`). And it has what all gear shares: rarity, effects,
 gems, rolling and re-rolling (`api.gear`).
 
+## Choosing during a fight
+
+Since 0.56.0, mods can share a short row of choices through `api.choice`. Register a
+`Choices.Provider` with `Choices.register(id, provider)` at common startup. Until a mod does,
+there are no keys or display. The first provider in ID order with a nonempty row wins.
+
+- `row(player)` returns an optional `ChoiceRow(entries, active, selected)`. The server asks each
+  tick and again on input. Answer only while the player has the right equipment. Keep this cheap.
+- Give up to 16 entries in the player's order. Each `ChoiceEntry` has a unique, stable ID,
+  a display stack with its name, an amount (-1 hides it), the game tick when its rest ends
+  and the full rest in ticks (both zero for none). The stack is only a picture.
+- The first `active` places are awake. Read `row.selected()` when using the choice. It falls back
+  to the first awake entry if the old one is asleep or gone, and is empty if all sleep.
+  A rest doesn't prevent selection. The provider checks whether the choice can be used.
+- `save(player, row)` gets the new order and selection on the server. Write the IDs back to
+  the item or player. The core saves nothing. [ChoiceShots](../testbed/src/main/java/io/github/virtuouz/slop/testbed/ChoiceShots.java)
+  is a small example that remembers them for the film.
+
+An item isn't the right picture for everything. On the client, `ChoiceLooks.register(id, look)` lets the
+provider's mod draw its own icons, show the row in its own HUD, hold the keys back for a moment and
+play a sound. `ChoiceLooks.row(id)` is the row as the player sees it. The spell book of
+[Slop Magic](../mods/magic/README.md) does all of this.
+
+**G** goes forward, **J** back. Hold **Left Alt** and scroll down or up for the same steps.
+The gold frame moves at once. The server checks the ID against the awake entries and sends
+the result, including corrections. Blue bars shrink as rests run out. **K** opens the order
+screen, where each arrow exchanges two neighbors. All four keys can be changed in Controls.
+
+`Choices.locked(player)` prevents any swap during Minecraft combat, for the same 300 ticks
+after dealing damage to a living target, and while a rule registered with
+`Choices.fightingWhen` holds. Slop Bosses uses the same check as for leaps. If your own
+screen changes the order too, check the lock on the server before writing.
+
+The keys 1, 2 and 3 stay free for the abilities of weapons (#521).
+
+## Shapes in the world
+
+In `WorldRenderEvents.AFTER_ENTITIES`, a `client.look.Facets` takes the render context and draws
+solid RGB faces at world positions. Use `shaft` for a taper or a point, or `join` successive
+rectangular `Section`s to bend a shape and `cap` its ends. It subtracts the camera before rounding
+to floats. Finish the shape before changing buffers. For a held item you can pass your own buffers,
+pose and origin. Available from 0.54.0.
+
+Call `texture(file, width, height)` with a PNG resource and its size in pixels. Give `face`,
+`join` or `shaft` a `Facets.Patch(x, y, width, height)` from that sheet. A block normally takes
+16 pixels. The face shade multiplies the painted color and transparent pixels leave holes.
+Keep the upper left pixel white for solid marks. For a curved strip use `patch.slice(start, end)`
+with the two fractions along its length, so the grain continues from one section to the next.
+
+## Event actions
+
+From 0.46.0 a mod can offer [Slop Events](../mods/events/README.md) an action through
+`api.event.EventActions`. Only depend on the core. Register during startup.
+
+```java
+EventActions.register(id("spiders"), options -> () -> (context, resumed) -> {
+    if (!resumed) context.wave(EntityType.SPIDER, 2);
+});
+```
+
+The reader gets the action object without its `id`. Validate options there. Throwing
+an exception disables only the event that asked. Return a supplier of fresh
+`EventActions.Action` instances. On the server thread the engine calls these methods.
+
+- `open(context, resumed)` starts the phase or restores it. Store progress in
+  `context.data()`. The run UUID, level, origin and elapsed phase ticks belong to the context.
+- `view(player, true)` shows current effects to each player, including late arrivals.
+  Undo them on `view(player, false)`. Keep sky, light and bars temporary, keyed by run.
+- `tick(context)` runs while the phase is active. Use [jobs](#jobs-heavy-work-beside-the-server-thread)
+  for heavy calculations. Check that the action still owns the result before applying it.
+- `close()` releases everything, including on server shutdown and after a partial start.
+
+Use `context.wave(type, count)` for spawns. The engine caps and places them, remembers
+survivors and discards them at the end. A mod can opt in a safe type with
+`EventActions.offerMob(type)` after registration. It must work without spawn initialization
+and tolerate rebuilding with its remaining health. No block damage, conversions, inventory,
+additional spawns or chunk tickets. An action must never break or fill a container.
+
+`Gates.exists(id)` distinguishes a loaded gate from an unknown one. `Scenes.present`
+plays sound, title and sky steps alongside other scenes, without an independent save. The caller
+owns the saved clock and stops the scene on cleanup.
+
+From 0.51.0 `EventActions.offerLeader(id, provider)` lets a mod strengthen an event
+creature. The provider gets the mob before addition to the level. Apply the same
+changes on recall, without spawning anything else or giving another reward.
+Return false to leave the mob untouched for the caller's fallback.
+Use `EventActions.owned(mob)` at spawn to exclude temporary creatures from random rolls.
+
+To react to an event, use `WorldEvents` (0.51.0). Without an engine nothing ever runs:
+
+```java
+if (WorldEvents.running(level, WorldEvents.BLOOD_MOON)) { ... } // anywhere in this dimension
+if (WorldEvents.runningAt(level, WorldEvents.BLOOD_MOON, pos)) { ... } // where its sky shows
+WorldEvents.STARTED.register((level, event, center, radius) -> { ... });
+WorldEvents.ENDED.register((level, event, center, radius) -> { ... });
+```
+
+An event counts from its first phase, the warning included, and while it pauses. `ENDED` comes
+however it ended. A restart in the middle tells neither, so ask `running` when you load.
+
+## Scenes
+
+From 0.42.0 a mod can play a scene without Slop Bosses. Put it in
+`data/<namespace>/slop_scene/<path>.json` and call `Scenes.play(level, id, origin)` on the
+server thread. The core ships no scenes or scene command. See the
+[file format and examples](../mods/bosses/SCENES.md).
+
+- `api.scene` has the timeline, `SceneSteps.register`, `SceneConditions.register` and
+  `SceneTriggers.register`. Use `SceneTriggers.fire` when a trigger happens.
+- From 0.51.0, a step such as `{"at":0,"type":"slop_core:sky","sky":"watch:storm","stage":0,"ticks":400}`
+  shows a background for up to 400 ticks. The optional `sunrise` flag tells a look
+  to fade at dawn. On the client use `client.sky.SceneSkies.offer(id, look)` to supply
+  drawing, fog, extra daylight and opacity on the scene clock. Missing looks are skipped.
+  The core eases opacity and stage, so a sky never jumps, and keeps its fog out of caves.
+  The lowest run UUID wins a tie. Sky breaks draw over the background. On stop
+  or departure the remaining scenes take over. No sky is saved separately.
+- From 0.61.0 `Scenes.presentEverywhere` shows presentation steps to everybody in the
+  dimension, however far away, also to those who join or come back later.
+- `client.scene.ClientScenes.present` registers what a player sees or hears. The server
+  sends the scene and its clock to clients that can receive them.
+- The core reads `slop_bosses:place_entity`, `sound`, `title`, `wait`, `player_near`,
+  `entity_gone` and `dragon_fight_ended`, all with the same `slop_bosses:` prefix.
+  The IDs and the per-dimension file `slop_bosses_scenes.dat` stay the same for old
+  packs and running scenes. Steps supplied by a mod still need that mod.
+
+## Blocks players placed
+
+`api.placed.PlacedBlocks.isPlaced(level, pos)` checks a loaded chunk. It returns false
+if the chunk is unloaded. Use `PlacedBlocks.set(chunk, pos, placed)` when moving blocks
+in code. A mark stays through changes until the position becomes air. Pistons, falling
+blocks and flowing fluids carry it along.
+
+From 0.42.0 the core records placements in every dimension, including worlds without
+Slop Bosses. It keeps the old attachments `slop:placed_blocks` and `slop:placed_falling`.
+There is no scan each tick. A section with any marks uses 64 longs (512 bytes of bits)
+plus array and map overhead. Removing its last mark frees the bitmap. A chunk with no
+marks has no record.
+
+### Measuring the record
+
+```sh
+./gradlew :core:runGameTest --rerun
+grep 'MEASURED placed' core/build/run/gameTestPassed/logs/latest.log
+```
+
+`PlacedCostGameTest` compares a floor, one mark per section, a fixed random half and
+full sections. It reports bitmap bytes, bytes allocated while setting marks (including
+temporary objects), and the change in compressed chunk bytes with the game's default
+compression, before region file padding. Times are medians in nanoseconds per batch
+after warmup. Divide by the logged count for time per operation.
+
+One run on a busy 16-CPU host (about 77% CPU in use) gave these sizes in bytes
+for one chunk. The sparse, half and full cases span 16 sections.
+
+| Workload | Marks | Bitmap | Allocated while setting | Extra compressed bytes |
+|---|---:|---:|---:|---:|
+| One floor | 256 | 512 | 1,016 | 57 |
+| One mark per section | 16 | 8,192 | 9,416 | 160 |
+| Half at random | 32,750 | 8,192 | 9,416 | 8,502 |
+| Full | 65,536 | 8,192 | 9,416 | 160 |
+
+In the same run, 64 sets, 64 lookups and 64 clears in an already marked section
+took **8.6 µs per tick** at the median and **28.3 µs** at the 95th percentile over
+100 server ticks after 20 warmup ticks. This times only the record operations.
+The game's work to place blocks, update neighbors and save chunks is outside the timer.
+
+For time per tick on a running server, use `/slop perf start`, build and break blocks,
+then use `/slop perf report` and `/slop perf stop`. The `placed blocks` row for
+`slop_core` in the [report](../docs/performance.md) covers setting and clearing marks.
+
+## Life in a biome
+
+`api.biome.BiomeLife` (0.37.0) answers two questions on the server thread. A biome mod can
+call `BiomeLife.provide` with a `Provider` during startup. It receives the actual biome and an
+entity id. The default when no mod answers, or the provider fails, is neutral.
+
+- `BiomeLife.eliteFactor(level, pos, mobId)` gives a nonnegative multiplier, usually 1. Mob Affixes
+  applies it to the chance of any tier before checking unlocks.
+- `BiomeLife.prefers(level, pos, bossId)` says whether to favor a possible arrival site. A false
+  answer still leaves the site available.
+
+## Places in a biome
+
+Since 0.43.0 a biome mod can register a provider at startup with `BiomePlaces.provide`
+in `api.biome`. Structure and locate workers call `BiomePlaces.rules(biome, floorY)`
+with the generator's biome and a block height. Read only immutable data attached to the
+biome. Loading chunks here can stall generation.
+
+`Rules` supplies a chance from 0 to 1, two maps keyed by full ids with weights from 0 to
+100, and an optional stable top block. A nonempty `kinds` map lists eligible places.
+`styles` multiplies their own style weights. A missing or failing provider returns
+`Rules.NONE`, with chance 1, empty maps and no block.
+[Slop POI](../mods/poi/README.md#biome-preferences) uses the same answers for planning and searches.
+
+## A lighter hit
+
+Boss renderers use `BossFlash.overlay` on the client for a lighter red flash on a hit. It selects one
+spare pixel in the game's overlay texture. Ordinary mobs use the original red.
+
 ## Boss slots
 
 A generated place (Slop POI) can keep room for a boss and name it by ID. The mod with that boss
@@ -105,6 +304,54 @@ A kind is a file, `data/<namespace>/slop_loot_bag/<path>.json`:
   table it needs no mod to be there; without one it gives nothing.
 - The bag is a trial key with data on it and not an item of its own, as players without the mods could
   not join a server with one. They see a key with the bag's name, and can open it all the same.
+
+## Looks that move
+
+No flame, ember or smoke on an item, a block or armor stands still. What moves is data, in
+`assets/<namespace>/moving/<model>.json`, beside the model in `models/<model>.json`. A broken file is
+logged and leaves the model as it was.
+
+**An item** has a picture of what stands still and one or two loops:
+
+```json
+{
+  "still": "slop_armor:item/gem_old_grudge",
+  "loops": [{ "frames": "slop_armor:item/gem_old_grudge_moving", "millis": 180 }]
+}
+```
+
+- `frames` is a texture as wide as `still`, with the frames one under another, any size up to 64 pixels.
+  Two loops of different length repeat only after a long while.
+- **Glow**: a pixel with an alpha from 128 to 254 is as bright at night as by day. Ours use 250.
+- **Thickness**: `<texture>_depth.png` beside a texture, if there is one. Its gray divided by 32 is how many
+  pixels thick the item is there, from 1 to 7. In pictures smaller than 32 pixels it counts in 32nds of the
+  item. Without the file a pixel is 2 thick, like the game's own items.
+- All layers are laid into one picture before it becomes a model, and **the thickest pixel counts**, of the
+  same thickness the last loop. So draw a fire thinner than the basket that holds it. Two models one in
+  the other would flicker.
+
+**A block** is built into the world, so its flames move by the game's own `.mcmeta` files. The file here only
+says which faces shine in the dark: `{ "shines": ["slop_armor:block/armor_workbench_flame"] }`. They may have
+holes. An item with the block's model needs a file of its own.
+
+`core/art/moving.mjs` draws embers that breathe (`embers`) and small flames (`flame`), and stops if an ember
+would blink. `bags.mjs` shows how it is used.
+
+In Java, for looks that are put together in the game (`core.client.look`):
+
+```java
+var picture = new MovingPicture(basket, List.of(new Loop(first, 70), new Loop(second, 90)));
+Skin skin = Skin.tinted(whiteSprite);                 // the item's color provider returns the tint index
+var quads = new MovingQuads(picture, skin, List.of(skin, skin));
+// in BakedModel.getQuads, for the side null:
+return quads.at(LookClock.millis());
+```
+
+- `LookClock` is the time for everything that moves by itself. It is the game's, so it stands still while the
+  game is paused, and runs at half speed with the game's setting "Hide Lightning Flashes".
+- `Breath` is how coal glows, for tints: in quickly, out slowly, and no two breaths alike.
+- `PixelMesh` makes the model of a picture. `MovingQuads` makes what stands still once and each moment when it is
+  first seen, and forgets the moments after 20 seconds without anybody looking.
 
 ## Effects
 
@@ -328,6 +575,21 @@ For items that are vanilla's or another mod's, there is more:
   commands for it share.
 - `LootRequests.addTo` adds items to what other mods ask for, such as a boss's reward.
 - `SyncedSettings` (`api.config`) sends the settings that tooltips need to players.
+- A held item model can implement `BladeModel` (`api.combat`). Its optional outline gives the grip
+  from the center of the picture, the length from there to the tip, and points along the back of
+  the blade, all in widths of the picture. Slop Combat uses them to rest the blade on the ground.
+  Its optional `edge()` gives two points on the striking side in the same units, the blade's material
+  family and its drawing's form (1 through 5).
+  `BladeModel.Edge.of` reads a square picture with its tip at the upper right. Give it the grip in
+  pixels from the top left and a test for a filled pixel, in row order.
+- `GearMod.identity` tells the IDs of a piece's rarity and name and whether it was crafted, also for
+  gear rolled on another mod's item. `Gear.identity(stack)` asks all gear mods and returns
+  `GearMod.Identity.PLAIN` if none knows the piece. Slop Combat chooses trails by it.
+- `MobRecoil.of(mob, partialTick)` on the client gives the current response to a hit, or null.
+  Add `turn(boneName)` when present for this draw only. The angles are in radians for GeckoLib.
+- A boss renderer can call `BossTrails.draw` on the client with a style ID, move age and contact
+  time in ticks, a function returning the world positions of the edge at a fractional tick and
+  the buffers. Slop Combat draws it when present. Without a renderer the call does nothing.
 - `ArmorWeight.provide` (`api.combat`) tells the combat engine what a player's armor changes about
   rolls, stamina, blocks and knockback. Without the engine nobody asks.
 - `WeaponGuard.provide` (`api.combat`) does the same for what a single weapon changes about blocks.
@@ -335,6 +597,20 @@ For items that are vanilla's or another mod's, there is more:
 - `Held.is(player)` (`api.combat`) says that a player doesn't move their own body, as in a
   possession. Don't set off an effect of moving then. `Held.when` adds a rule; Slop Combat then lets
   them neither swing, block nor roll.
+- `MoveDriver.start(mob, id, speed, doer)` (`api.combat`) lets a boss or a creature do a move of the
+  combat engine. The engine times it and says whom its blades met; the damage is yours. It is false
+  without the engine: then do your own attack.
+- `MoveView.of(entity)` (`api.combat`) is that move in a player's game: when its blows and its throw come,
+  and where a blade is and was, for a thrown weapon and its trail.
+- `HitShare.of(attacker)` (`api.combat`) says how much the hit being done counts, where a whole swing is
+  1. Scale by it what a hit sets off, or weapons with many small blows get stronger.
+  Effects do so already: one that counts hits, or rests afterwards, waits for a whole swing's worth, a chance
+  shrinks, and everything else acts each time with `EffectContext.share()`. An action of yours multiplies by
+  that whatever adds up: damage, healing, seconds. `EffectContext.damage()` has it in already.
+- `OneBlow.now()` (`api.combat`) is the same for all hits of one blow, which may meet its victims over
+  several ticks, and null if the engine doesn't say.
+- `CombatSignals.INTERRUPTED`: a heavy blow broke off what an ordinary creature was doing. The engine stops
+  its goals; stop there whatever else your creature began. It never comes for a boss.
 - `HitPauses` (`api.combat`) is for bosses: pass every hit on one through `hurt`, and each player has
   the half second after a hit for themselves. For one player alone nothing changes.
 
@@ -344,6 +620,10 @@ For items that are vanilla's or another mod's, there is more:
   Downed brings them. They are `Held` too, so whoever asks for that needs nothing more. It works on
   the server and in players' games. Whoever chooses one of several players passes them through
   `Downed.standingFirst`: those who are down are left out as long as somebody stands.
+- `BodyMoves.when(id, rank, rule)` (`api.body`) says what a player's whole body does, such as
+  crawling hurt, for a mod that draws it. Slop Combat does. If several rules have an answer, the
+  highest rank wins, and among equal ones the ID that comes first in the alphabet. Only for looks,
+  and only in players' games.
   `Downed.neverInsteadOf` keeps a death a death, and `Downed.when` is for a mod that brings players down.
 - `WithoutSwing.is(source)` (`api.combat`) says that no swing dealt this damage. A combat engine makes swings
   stronger, so a boss that is tougher against them leaves the rest alone: arrows, tridents, fireballs and
@@ -391,6 +671,38 @@ a score with what its source rolls, and the closest if nothing can.
   as a bow, counts as iron, as that is about what it does in a second.
 - `/slopweapons score` and `/sloparmor score` tell operators the score of the piece in their hand.
 - `"tiers": [4, 5]` in older loot tables and bags is still read, as the scores those steps gave.
+
+### What gear is worth
+
+`GearWorth` (`api.gear.score`) judges any weapon or armor on this scale, also vanilla's and other mods', without
+any mod of ours that has gear: the mod's own answer if `Gear.score` has one, else the item's damage or armor.
+
+- `GearWorth.of(stack, registries)` is one piece without its enchantments. With `GearWorth.Enchantments` as a
+  third value they add the points it names.
+- `GearWorth.set(items, registries)` is the best set that a list of items makes: 40% the best weapon, 60% the best
+  piece for each armor slot. An empty slot counts 40. The longer form takes weapons and armor apart, with `Rules`
+  of your own.
+- `GearWorth.diamondSet(registries)` is vanilla's diamond set by the same rules, the mark for "as good as
+  diamond". It is a little below 117, as a diamond sword is.
+
+### Finds and mobs that follow the players
+
+`Fortune` (`api.fortune`) lets one mod decide how good finds are and how strong mobs, such as
+[Slop Fortune](../mods/fortune/README.md). Without one, everything is as it is by itself.
+
+- `Fortune.provide(provider)` is for that mod. For a chest and its like (tables of the kinds `chest`, `vault` and
+  `archaeology`) it is asked once, with the place, the opener and the table, and then about each item. A loot
+  function of a gear mod gets the score from it too, within what the file asks for.
+- Whoever has tiers of mobs asks `Fortune.tiers(level, mob)` as a mob appears and multiplies its chances with the
+  answer, by the tier's name. It is empty if nobody knows how the mob came. `Fortune.provideDice` lets commands
+  try the dice.
+- `Fortune.spawnReason(mob)` says how a mob that is appearing came. A mod that places mobs without the game's way
+  of saying so calls `Fortune.spawnedBy(mob, reason)` before adding them to the world.
+- `Gear.roll` gives an item its roll for sure, where `Gear.draw` goes by the chances. A `GearDraw` implements `roll`
+  for that.
+- `SharedPlace.at(level, pos)` is the place around a spot whose visitors belong together, however large. It is a
+  structure of the tag `slop_core:shared_place`. A mod adds its own with a file and needs neither the core nor
+  anything else.
 
 ### Slots
 
@@ -450,6 +762,10 @@ MayMove.rule(MY_ID, request -> inMyArena(request.player()) ? Optional.of(WHY) : 
 `by` says what wants to move them and `to` where to, if that is known, so a rule can allow some and
 refuse others. A rule that fails counts as a no. Whoever is `Held` is never moved. Walking, rolling,
 ender pearls and chorus fruit don't ask. With Slop Bosses, nobody in the fight of a boss may be moved.
+
+For mobs it is `Immovable.is(mob)`: bosses and whatever belongs to a boss's fight are never thrown, pulled or
+held. Name your own in the tag `slop_core:immovable` of entity types. `Effects.hold` asks by itself and slows
+them instead.
 
 ### One jump, one use
 

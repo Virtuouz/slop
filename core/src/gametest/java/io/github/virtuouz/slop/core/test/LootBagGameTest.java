@@ -112,7 +112,8 @@ public final class LootBagGameTest implements FabricGameTest {
         use(player);
         helper.assertTrue(bags(player, TRIAL) == 0, "both opened");
         helper.assertTrue(count(player, Items.DIAMOND) == 6, "both contents");
-        helper.assertTrue(atFeet(player).isEmpty(), "nothing fell");
+        List<ItemEntity> fallen = atFeet(player);
+        helper.assertTrue(fallen.isEmpty(), "nothing fell: " + fallen);
         leave(player);
         helper.succeed();
     }

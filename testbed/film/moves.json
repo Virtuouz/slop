@@ -5,7 +5,8 @@
     "celophane_veil": { "height": 40, "stand": 34, "spawn": "slop_bosses spawn celophane ~ ~ ~", "setup": ["slop_bosses look veil"] },
     "celophane_cosmos": { "height": 40, "stand": 34, "spawn": "slop_bosses spawn celophane ~ ~ ~", "setup": ["slop_bosses look cosmos"] },
     "morwenna": { "height": 7, "stand": 9 },
-    "aveline": { "height": 4, "stand": 7 },
+    "morwenna_beast": { "height": 6.4, "stand": 10, "back": 1.65 },
+    "aveline": { "height": 5.5, "stand": 9 },
     "ondine": { "height": 6.5, "stand": 9 },
     "frater": { "height": 3, "stand": 6 },
     "zombie_nether_star": {

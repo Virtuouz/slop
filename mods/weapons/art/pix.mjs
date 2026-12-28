@@ -90,10 +90,10 @@ export function ray(shapes, u, v, degrees) {
 
 /**
  * Pixels of the shapes at a size, later ones on top: {k, d} or null. A shape with small counts that
- * much more in the icon, where it would drown.
+ * much more in the icon, where it would drown. A great blade is drawn on a field of 64 units.
  */
-export function raster(shapes, size = N, enough = 7) {
-    const unit = N / size;
+export function raster(shapes, size = N, enough = 7, field = N) {
+    const unit = field / size;
     const out = [];
     for (let y = 0; y < size; y++) {
         for (let x = 0; x < size; x++) {
@@ -102,13 +102,13 @@ export function raster(shapes, size = N, enough = 7) {
             for (let j = 0; j < 4; j++) {
                 for (let i = 0; i < 4; i++) {
                     const px = (x + (i + 0.5) / 4) * unit, py = (y + (j + 0.5) / 4) * unit;
-                    const u = (px + (N - py)) * HALF, v = (N - py - px) * HALF;
+                    const u = (px + (field - py)) * HALF, v = (field - py - px) * HALF;
                     let top = -1;
                     for (let s = shapes.length - 1; s >= 0; s--) {
                         if (shapes[s].test(u, v)) { top = s; break; }
                     }
                     if (top < 0 || shapes[top].k === 'erase') empty++;
-                    else hits[top] += (size < N && shapes[top].small) || 1;
+                    else hits[top] += (size < field && shapes[top].small) || 1;
                 }
             }
             const best = hits.indexOf(Math.max(...hits));

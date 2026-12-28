@@ -10,6 +10,9 @@ final class TrimMap {
     private static final int LEGGINGS = 2;
     private static final float WIDE = 64;
     private static final float HIGH = 32;
+    // What lies beyond vanilla's armor takes its outermost pixel, and never the line between two:
+    // there the colors of both would flicker.
+    private static final float INSIDE = 0.05F;
 
     private TrimMap() {}
 
@@ -67,6 +70,9 @@ final class TrimMap {
     }
 
     private static float part(float at, float size) {
-        return Math.clamp(at, 0, size);
+        if (at < 0) {
+            return INSIDE;
+        }
+        return at > size ? size - INSIDE : at;
     }
 }

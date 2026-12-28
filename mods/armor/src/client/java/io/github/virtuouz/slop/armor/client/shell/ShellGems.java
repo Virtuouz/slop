@@ -13,7 +13,8 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * Where gems sit on the two named sets: in front of what stands out there, and clear of the eye.
+ * Where gems sit on shells: in front of what stands out there. The two named sets have places of
+ * their own here, clear of the eye; every other model says itself where.
  */
 public final class ShellGems {
     private static final ResourceLocation BONE = SlopArmor.id("bone_set");
@@ -26,7 +27,7 @@ public final class ShellGems {
     }
 
     private static GemPlace place(ItemStack stack, EquipmentSlot slot, int place) {
-        if (!(stack.getItem() instanceof ShellArmor)) {
+        if (!(stack.getItem() instanceof ShellArmor item)) {
             return null;
         }
         var registries = ArmorRegistries.current();
@@ -38,13 +39,28 @@ public final class ShellGems {
         int form = Armor.form(stack, registries);
         boolean bone = shell.equals(BONE);
         if (!bone && !shell.equals(RIFT)) {
-            return null;
+            return written(stack, item, place);
         }
         return switch (slot) {
             case HEAD -> bone ? skull(form, place) : hood(form, place);
             case CHEST -> bone ? ribs(form, place) : glass(form, place);
             case LEGS -> hip(form, place, bone);
             default -> shin(form, place, bone);
+        };
+    }
+
+    private static GemPlace written(ItemStack stack, ShellArmor item, int place) {
+        ShellModels.Look look = ShellRenderer.look(stack);
+        int piece = Shells.PIECES.indexOf(item);
+        float[] at = look == null ? null : look.model().gem(piece, place);
+        if (at == null) {
+            return null;
+        }
+        return switch (item.getEquipmentSlot()) {
+            case HEAD -> new GemPlace(Part.HEAD, at[0], at[1], at[2], 0, 0, 1, false);
+            case CHEST -> new GemPlace(Part.BODY, at[0], at[1], at[2], 0, 0, 1, false);
+            case LEGS -> small(Part.BODY, at[0], at[1], at[2]);
+            default -> small(place == 0 ? Part.RIGHT_LEG : Part.LEFT_LEG, at[0], at[1], at[2]);
         };
     }
 

@@ -340,14 +340,15 @@ public final class BodyGameTest implements FabricGameTest {
                     boss.setTarget(null);
                 });
         helper.runAtTickTime(
-                680,
+                // Before it strikes again.
+                667,
                 () -> {
                     Interaction body = Bodies.parts(boss).getFirst();
                     near(helper, 5, body.getY() - boss.getY(), "up again");
                     helper.assertTrue(Behaviors.startMove(boss, "vulnerable"), "weak state");
                 });
         helper.runAtTickTime(
-                700,
+                687,
                 () -> {
                     Interaction body = Bodies.parts(boss).getFirst();
                     near(helper, 1, body.getY() - boss.getY(), "down in her weak state");

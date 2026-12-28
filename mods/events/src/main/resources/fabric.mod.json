@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "id": "slop_events",
+  "version": "${version}",
+  "name": "Slop Events",
+  "description": "World events and encounters from data packs.",
+  "authors": ["Virtuouz"],
+  "license": "All-Rights-Reserved",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["io.github.virtuouz.slop.events.SlopEvents"],
+    "client": [
+      "io.github.virtuouz.slop.events.client.EventSkies",
+      "io.github.virtuouz.slop.events.client.SlopEventsClient"
+    ]
+  },
+  "mixins": [
+    "slop_events.mixins.json",
+    { "config": "slop_events.client.mixins.json", "environment": "client" }
+  ],
+  "depends": {
+    "fabricloader": ">=${loader}",
+    "minecraft": "~${minecraft}",
+    "java": ">=${java}",
+    "fabric-api": "*",
+    "slop_core": ">=0.61.0"
+  },
+  "custom": { "slop:side": "server" }
+}

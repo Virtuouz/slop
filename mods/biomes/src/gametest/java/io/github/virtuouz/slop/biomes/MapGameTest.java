@@ -3,6 +3,7 @@ package io.github.virtuouz.slop.biomes;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import io.github.virtuouz.slop.biomes.data.PartKind;
+import io.github.virtuouz.slop.biomes.data.Places;
 import io.github.virtuouz.slop.biomes.layer.Layer;
 import io.github.virtuouz.slop.biomes.layer.LayerMaker;
 import io.github.virtuouz.slop.biomes.layer.Layers;
@@ -101,6 +102,56 @@ public final class MapGameTest implements FabricGameTest {
         private Layer layer(List<Holder<Biome>> ours) {
             return layer(ours, USUAL, 1);
         }
+    }
+
+    /** The list gives shares of dry land, while a file gives a share of eligible biomes. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 2000)
+    public void everydayLand(GameTestHelper helper) {
+        Registry<Biome> registry =
+                helper.getLevel().registryAccess().registryOrThrow(Registries.BIOME);
+        Holder<Biome> wood =
+                registry.getHolder(ResourceLocation.parse("slop_biomes:rustwood")).orElseThrow();
+        Holder<Biome> heath =
+                registry.getHolder(ResourceLocation.parse("slop_biomes:sleepers_heath"))
+                        .orElseThrow();
+        List<Holder<Biome>> both = List.of(wood, heath);
+        Map<Holder<Biome>, Integer> counts = new HashMap<>();
+        int land = 0;
+        for (long seed : List.of(1L, 382L, 416L)) {
+            Layer layer = new World(helper, Level.OVERWORLD, seed).layer(both);
+            Survey map = Survey.of(layer, 0, 0, 384, 256);
+            for (int i = 0; i < map.now().length; i++) {
+                Holder<Biome> before = map.usual()[i];
+                Holder<Biome> after = map.now()[i];
+                if (!before.is(BiomeTags.IS_OCEAN) && !before.is(BiomeTags.IS_RIVER)) {
+                    land++;
+                }
+                if (before != after) {
+                    boolean allowed =
+                            after == wood
+                                    ? before.is(Biomes.FOREST) || before.is(Biomes.TAIGA)
+                                    : after == heath
+                                            && (before.is(Biomes.PLAINS)
+                                                    || before.is(Biomes.WINDSWEPT_HILLS));
+                    helper.assertTrue(allowed, "Unexpected replacement of " + name(before));
+                    counts.merge(after, 1, Integer::sum);
+                }
+            }
+            for (Survey.Found part : map.found()) {
+                SlopBiomes.LOGGER.info(
+                        "Seed {} {} of map {}, eligible {}",
+                        seed,
+                        name(part.biome()),
+                        part.ofAll(),
+                        part.ofItsLand());
+            }
+        }
+        for (Holder<Biome> biome : both) {
+            int found = counts.getOrDefault(biome, 0);
+            SlopBiomes.LOGGER.info("{} takes {} of {} land points", name(biome), found, land);
+            near(helper, name(biome), (double) found / land, 0.04, 0.004);
+        }
+        helper.succeed();
     }
 
     /** Shares are of the land that a biome may have, in every dimension. */
@@ -761,7 +812,7 @@ public final class MapGameTest implements FabricGameTest {
                         ResourceLocation.fromNamespaceAndPath("t", name),
                         true,
                         null,
-                        new JsonObject(),
+                        Places.NONE,
                         PartKind.LOCATION.read(location))
                 .attach(biome);
         return Holder.direct(biome);

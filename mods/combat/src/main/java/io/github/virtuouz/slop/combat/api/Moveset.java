@@ -6,6 +6,7 @@ import static io.github.virtuouz.slop.combat.impl.data.DataCodecs.number;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import io.github.virtuouz.slop.combat.impl.DamagePerTime;
 import io.github.virtuouz.slop.combat.impl.data.DataCodecs;
 import java.util.List;
 import java.util.Optional;
@@ -22,6 +23,8 @@ import java.util.Optional;
  *     swing at the weapon's attack speed
  * @param grip how much of the grip attribute holding it in one hand of a pair takes, if it is
  *     two-handed
+ * @param fullCombo what a light combo earns in which every attack hits, if anything
+ * @param moves what it does instead of all these swings, if anything
  */
 public record Moveset(
         boolean twoHanded,
@@ -30,7 +33,9 @@ public record Moveset(
         Optional<Attack> heavy,
         Optional<Guard> block,
         double comboReset,
-        double grip) {
+        double grip,
+        Optional<FullCombo> fullCombo,
+        Optional<Moves> moves) {
     /** How far a light combo's damage per time may be from single swings. */
     public static final double BALANCE_TOLERANCE = 0.02;
 
@@ -67,7 +72,13 @@ public record Moveset(
                                                             .forGetter(Moveset::comboReset),
                                                     number("grip", 0, 1024)
                                                             .optionalFieldOf("grip", 1.0)
-                                                            .forGetter(Moveset::grip))
+                                                            .forGetter(Moveset::grip),
+                                                    named("full_combo", FullCombo.CODEC)
+                                                            .optionalFieldOf("full_combo")
+                                                            .forGetter(Moveset::fullCombo),
+                                                    named("moves", Moves.CODEC)
+                                                            .optionalFieldOf("moves")
+                                                            .forGetter(Moveset::moves))
                                             .apply(i, Moveset::new)))
                     .codec();
 
@@ -85,22 +96,59 @@ public record Moveset(
         this(twoHanded, moveSpeed, light, heavy, block, comboReset, 1);
     }
 
+    public Moveset(
+            boolean twoHanded,
+            double moveSpeed,
+            List<Attack> light,
+            Optional<Attack> heavy,
+            Optional<Guard> block,
+            double comboReset,
+            double grip) {
+        this(twoHanded, moveSpeed, light, heavy, block, comboReset, grip, Optional.empty());
+    }
+
+    public Moveset(
+            boolean twoHanded,
+            double moveSpeed,
+            List<Attack> light,
+            Optional<Attack> heavy,
+            Optional<Guard> block,
+            double comboReset,
+            double grip,
+            Optional<FullCombo> fullCombo) {
+        this(
+                twoHanded,
+                moveSpeed,
+                light,
+                heavy,
+                block,
+                comboReset,
+                grip,
+                fullCombo,
+                Optional.empty());
+    }
+
     /** The same weapon, held in one hand or in both. */
     public Moveset withTwoHanded(boolean both) {
         return both == twoHanded
                 ? this
-                : new Moveset(both, moveSpeed, light, heavy, block, comboReset, grip);
+                : new Moveset(
+                        both, moveSpeed, light, heavy, block, comboReset, grip, fullCombo, moves);
     }
 
-    /** The light combo's damage per time, where single swings are 1. */
+    /**
+     * The light combo's damage per time, where single swings are 1. Where the player has a choice,
+     * it is that of the choices furthest from 1.
+     */
     public double comboDamagePerTime() {
-        return light.stream().mapToDouble(Attack::damage).sum()
-                / light.stream().mapToDouble(Attack::duration).sum();
+        double most = DamagePerTime.most(light).ratio();
+        double least = DamagePerTime.least(light).ratio();
+        return most - 1 >= 1 - least ? most : least;
     }
 
     /**
      * A balanced combo does as much damage over time as single swings, so a moveset never changes
-     * how strong a weapon is.
+     * how strong a weapon is, whatever the player chooses.
      */
     public boolean balanced() {
         // The tiny extra keeps a combo of exactly 0.98 or 1.02 inside, despite rounding.

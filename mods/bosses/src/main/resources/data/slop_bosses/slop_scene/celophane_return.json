@@ -19,7 +19,7 @@
     {"at": 13, "type": "slop_bosses:sound", "sound": "minecraft:entity.ender_dragon.growl", "pitch": 0.5, "volume": 0.5, "everywhere": true},
     {"at": 19, "type": "slop_bosses:sound", "sound": "minecraft:block.beacon.ambient", "pitch": 0.5, "volume": 1, "everywhere": true},
     {"at": 19, "safe": true, "type": "slop_bosses:celophane_descend", "name": "celophane", "spot": [0, 0, -28], "height": 48, "seconds": 6},
-    {"at": 19.5, "type": "slop_bosses:title", "title": {"translate": "slop_bosses.celophane.name"}, "subtitle": {"translate": "slop_bosses.celophane.epithet"}, "seconds": 4},
+    {"at": 19.5, "type": "slop_bosses:title", "title": {"translate": "slop_bosses.celophane.name"}, "subtitle": {"translate": "slop_bosses.celophane.epithet"}, "seconds": 4, "style": "slop_bosses:celophane"},
     {"at": 20, "safe": true, "type": "slop_bosses:celophane_beam", "target": "celophane", "beam": "slop_bosses:celophane", "to": [[-56, 0, 8], [56, 0, 8]], "area": "slop_bosses:end_island"},
     {"at": 21, "type": "slop_bosses:sound", "sound": "minecraft:block.beacon.deactivate", "pitch": 0.5, "volume": 1, "everywhere": true},
     {"at": 21, "safe": true, "type": "slop_bosses:sky", "effect": "close", "seconds": 6},

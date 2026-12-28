@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.combat.impl.pose;
 
+import io.github.virtuouz.slop.combat.api.StepWay;
 import io.github.virtuouz.slop.combat.impl.pose.AnimationSet.Hands;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -23,6 +24,9 @@ public final class BodyMotion {
     private static final double HELD = -0.25;
 
     private static final double BLEND = 2.5;
+    // How long a weapon of so much weight takes to come up into a block past its own arm.
+    private static final double OVER = 5;
+    private static final double HEAVY = 0.5;
     private static final double SEAM = 5;
     private static final double ARMS = 5;
     private static final double EVEN = 3;
@@ -32,8 +36,9 @@ public final class BodyMotion {
     private static final double RECOVER = 11;
     // A perfect block's jolt is over after this.
     private static final double JOLT = 6;
-    // How a weapon is stopped short by what it hits: how fast, and how long it takes to go on.
-    private static final double BITE = 0.8;
+    // How long what a weapon hits stops it, light and heavy, and when it has caught up again.
+    private static final double LIGHT_STOP = 0.58;
+    private static final double HEAVY_STOP = 1.05;
     private static final double BITTEN = 4;
     // A combo comes around again, for everybody with such a weapon, and a movement takes a while to
     // work out. Those that nobody used for longest are forgotten. Several threads use it.
@@ -53,11 +58,20 @@ public final class BodyMotion {
      *
      * @param hands which hands strike, if it is a light one
      * @param step its place among the attacks of the same hands
+     * @param way which of the ways it can go
      * @param hit when it hits, in ticks from its start
      * @param length how long it takes
      */
-    public record Blow(Hands hands, int step, boolean heavy, double hit, double length) {
-        /** Whether it is the same one, however long it takes. */
+    public record Blow(
+            Hands hands, int step, StepWay way, boolean heavy, double hit, double length) {
+        public Blow(Hands hands, int step, boolean heavy, double hit, double length) {
+            this(hands, step, StepWay.NONE, heavy, hit, length);
+        }
+
+        /**
+         * Whether it is the same one, however long it takes and wherever it goes: until it begins,
+         * the player may change their mind about that.
+         */
         boolean is(@Nullable Blow other) {
             return other != null
                     && hands == other.hands
@@ -123,6 +137,7 @@ public final class BodyMotion {
     private double uneven;
     private double evened = 1;
     private double bitten = -1.0E9;
+    private double pause;
     private double perfectAt = -1.0E9;
 
     // How much the body stands ready to fight, and carries the weapon as in a sprint.
@@ -251,18 +266,30 @@ public final class BodyMotion {
      * Works out how a weapon's attacks move before the first of them is asked for, as that takes
      * too long for the thread that draws. May run on any thread.
      *
-     * @param combo the light attacks in their order
+     * @param combo the light attacks in their order, each in all the ways it can go
      * @param heavy the heavy one, or null
      * @param holdTicks how long the key is held for it
      */
     public static void prepare(
-            AnimationSet set, List<Blow> combo, @Nullable Blow heavy, double holdTicks) {
+            AnimationSet set, List<List<Blow>> combo, @Nullable Blow heavy, double holdTicks) {
         int count = combo.size();
-        new Planned(set, null, combo.get(0), null, PRESS).flow();
-        new Planned(set, null, combo.get(0), combo.get(1 % count), PRESS).flow();
+        // The first one comes out of the stance, and so does any other that is asked for late.
         for (int i = 0; i < count; i++) {
-            Blow before = combo.get((i + count - 1) % count);
-            new Planned(set, before, combo.get(i), combo.get((i + 1) % count), 0).flow();
+            for (Blow attack : combo.get(i)) {
+                new Planned(set, null, attack, null, PRESS).flow();
+                for (Blow after : combo.get((i + 1) % count)) {
+                    new Planned(set, null, attack, after, PRESS).flow();
+                }
+            }
+        }
+        for (int i = 0; i < count; i++) {
+            for (Blow before : combo.get((i + count - 1) % count)) {
+                for (Blow attack : combo.get(i)) {
+                    for (Blow after : combo.get((i + 1) % count)) {
+                        new Planned(set, before, attack, after, 0).flow();
+                    }
+                }
+            }
         }
         if (heavy != null) {
             new Planned(set, null, heavy, null, Math.max(1, holdTicks - 1 - PRESS)).flow();
@@ -274,7 +301,10 @@ public final class BodyMotion {
         if (attack == null) {
             return null;
         }
-        Track track = attack.heavy() ? set.heavy() : set.light(attack.hands(), attack.step());
+        Track track =
+                attack.heavy()
+                        ? set.heavy(attack.way())
+                        : set.light(attack.hands(), attack.step(), attack.way());
         return new Flow.Part(track, attack.hit(), attack.length());
     }
 
@@ -372,11 +402,6 @@ public final class BodyMotion {
             if (u >= 0 && u < 1) {
                 time += ahead * Leftover.place(u) + faster * Leftover.pace(u) * evened;
             }
-            double since = now - bitten;
-            if (since > 0 && since < BITTEN) {
-                double deep = 0.35 + 0.35 * set.weight();
-                time -= deep * smooth(Math.min(1, since / BITE)) * Leftover.place(since / BITTEN);
-            }
             return time;
         }
         // Drawn back so far, and waiting there.
@@ -392,10 +417,15 @@ public final class BodyMotion {
         return most - soft * Math.log1p(Math.exp((most - t) / soft));
     }
 
-    /** What the weapon hit stops it for a moment. */
-    public void bite(double now) {
+    /**
+     * What the weapon hit stops it for a moment.
+     *
+     * @param amount 0 not at all, 1 fully
+     */
+    public void bite(double now, double amount) {
         if (doing == Doing.SWINGING) {
             bitten = now;
+            pause = amount * (blow.heavy() ? HEAVY_STOP : LIGHT_STOP);
         }
     }
 
@@ -403,7 +433,9 @@ public final class BodyMotion {
     public void correct(double now, Blow attack, @Nullable Blow after) {
         if (set == null
                 || doing != Doing.SWINGING
-                || attack.is(blow) && Math.abs(attack.length() - blow.length()) < 0.01) {
+                || attack.is(blow)
+                        && attack.way() == blow.way()
+                        && Math.abs(attack.length() - blow.length()) < 0.01) {
             return;
         }
         change(
@@ -429,7 +461,9 @@ public final class BodyMotion {
         }
         fight(now);
         if (up && doing != Doing.BLOCKING) {
-            change(now, BLEND, () -> doing = Doing.BLOCKING);
+            // A light weapon is out of the arm's way at once. A heavy one goes over the arm.
+            boolean over = own && set.weight() >= HEAVY && Leftover.passes(pose(now), set.block());
+            change(now, over ? OVER : BLEND, over, () -> doing = Doing.BLOCKING);
         } else if (!up && doing == Doing.BLOCKING) {
             stand(now, 4);
         }
@@ -461,6 +495,13 @@ public final class BodyMotion {
     }
 
     private double[] pose(double now) {
+        double since = now - bitten;
+        if (doing == Doing.SWINGING && pause > 0 && since > 0 && since < BITTEN) {
+            now -=
+                    since <= pause
+                            ? since
+                            : pause * Leftover.place((since - pause) / (BITTEN - pause));
+        }
         double[] pose = aimed(now);
         if (leftover != null) {
             leftover.add(pose, now);
@@ -531,6 +572,13 @@ public final class BodyMotion {
     }
 
     private void change(double now, double ticks, Runnable to) {
+        change(now, ticks, false, to);
+    }
+
+    /**
+     * @param over whether a weapon goes over the arm that is in its way
+     */
+    private void change(double now, double ticks, boolean over, Runnable to) {
         if (set == null) {
             to.run();
             return;
@@ -542,7 +590,7 @@ public final class BodyMotion {
         // An arm that has no strike to be in time for may settle after its weapon.
         boolean strikes = doing == Doing.PRESSING || doing == Doing.SWINGING;
         double arms = strikes ? whole : Math.max(whole, ARMS);
-        leftover = new Leftover(was, is, LITTLE, now, whole, arms, own ? this::aimed : null);
+        leftover = new Leftover(was, is, LITTLE, now, whole, arms, own ? this::aimed : null, over);
     }
 
     private static double[] mix(double[] a, double[] b, double part) {

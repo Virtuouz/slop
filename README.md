@@ -7,18 +7,26 @@ Slop is a set of Fabric mods for Minecraft 1.21.1, kept in one repository: a sha
 - [Slop Combat](mods/combat/README.md): movesets, rolls, blocks and stagger
 - [Slop Weapons](mods/weapons/README.md): weapons with random effects (in preparation)
 - [Slop Armor](mods/armor/README.md): the same for any armor (in preparation)
-- [Slop Magic](mods/magic/README.md): spells cast by tracing a sigil with the mouse (a prototype)
+- [Slop Magic](mods/magic/README.md): spells cast by tracing a sigil with the mouse
 - [Slop Tooltips](mods/tooltips/README.md): tooltips that wrap, scroll and show details on Shift
+- [Slop Titles](mods/titles/README.md): title cards for biomes, places and bosses, and boss bars in the same style
 - [Slop Downed](mods/downed/README.md): fall and bleed out instead of dying at once, until a friend helps you up
+- [Slop Graves](mods/graves/README.md): what you lose at death waits for you in a grave
+- [Slop Fortune](mods/fortune/README.md): better gear draws stronger mobs and better finds
+- [Slop Metals](mods/metals/README.md): new ores and metals, and a pickaxe for each step on the way to diamond (in preparation)
+- [Slop Packs](mods/packs/README.md): six backpacks, worn beside armor or an elytra
 - [Slop POI](mods/poi/README.md): generated places that make sense (in preparation)
-- [Slop Biomes](mods/biomes/README.md): biomes put together from files, and where they are (in preparation)
+- [Slop Biomes](mods/biomes/README.md): Rustwood, Sleepers' Heath and the parts to make more lands
+- [Slop Events](mods/events/README.md) runs world events and encounters from data packs
 - [Slop Bosses](mods/bosses/README.md): standalone bosses (in preparation)
 
 What all of it does, for players, is in the [wiki](https://virtuouz.github.io/slop/), which is built
 from this repository.
 
 Architecture, decisions and the reasons for them are in [project-setup.md](project-setup.md). The
-agreed design of Slop Combat and Slop Weapons is in [docs/combat-and-weapons.md](docs/combat-and-weapons.md).
+agreed design of Slop Combat and Slop Weapons is in [docs/combat-and-weapons.md](docs/combat-and-weapons.md),
+the contract of the rebuilt attacks in [docs/combat-engine.md](docs/combat-engine.md).
+How metals and the chain of pickaxes are built is in [docs/metals.md](docs/metals.md).
 How bosses and mobs should move, and the tool that films them, is in [docs/animation.md](docs/animation.md).
 
 ## Requirements
@@ -41,6 +49,7 @@ It turns on the pre-push hook, which runs `./gradlew build` before anything is p
 | Command | What it does |
 |---|---|
 | `./gradlew build` | Format check, compile, unit tests, in-game tests, jars |
+| `./gradlew :mods:<name>:runGameTest --rerun` | One mod's in-game tests, even if nothing changed. Without `--rerun`, and in `build`, tests that passed are skipped until something they use changes |
 | `./gradlew jars` | Builds all mods, without tests, and puts their jars into `dist/` |
 | `./gradlew spotlessApply` | Fixes formatting |
 | `./gradlew :testbed:runClient` | The game with all mods, Mod Menu and Cloth Config |
@@ -79,7 +88,8 @@ the frame time of a player's game.
 4. Add `mods/<name>/src/main/resources/fabric.mod.json`. Copy the core's, change the IDs and
    entry points, set `slop:side`, and add `"slop_core": ">=0.1.0"` to `depends`.
 5. For in-game tests, add `mods/<name>/src/gametest/resources/fabric.mod.json` like the core's.
-   Its presence turns them on.
+   Its presence turns them on. They share a flat world with nothing in the way (see `testworld/`):
+   tests start at a random place in it, so none may count on what stands there.
 6. Add `wiki/texts/mods/<name>.md`, its page in the wiki.
 
 The folder joins the build automatically. A feature mod may depend on the core, but never

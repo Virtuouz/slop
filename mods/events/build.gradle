@@ -1,0 +1,8 @@
+plugins { id 'slop.publish' }
+
+// Generating thirty normal-world sites is an opt-in field trial.
+tasks.named('runGameTest') {
+    if (providers.gradleProperty('swarmSurvey').isPresent()) {
+        jvmArgs '-Dslop.swarmSurvey=true'
+    }
+}

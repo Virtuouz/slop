@@ -1,7 +1,7 @@
 # Enderman looks: how the game shows them
 
-Leather to Diamond are in the game. Netherite and Nether Star are drawn here and in Blockbench, but
-not installed: until their bosses get these bodies, a titled boss keeps the Void Herald's model.
+All six are in the game. Netherite and Nether Star are the two bosses, the Rift Colossus and the
+Star-Eater. What follows is about Leather to Diamond, unless it says otherwise.
 
 ## What the game does
 - The ability moves (`rift_step` and `stray_orb` from Iron, `glance` and `undertow` on Diamond) play
@@ -30,7 +30,15 @@ script lights the pixels that were painted at half strength or more, and leaves 
 So the pale faces and the Omen's own hands have no light of their own at night.
 
 ## Death
-0.9 seconds: the game removes a dead mob after 20 ticks.
+0.9 seconds: the game removes a dead mob after 20 ticks. The bosses take 3.7 and 4.6 seconds, and
+`data/minecraft/slop_death_ticks/enderman.json` leaves them lying for as long.
+
+## The two bosses
+- `enderman_colossus.mjs` and `enderman_star.mjs` have their movements, `enderman_body.mjs` turns where
+  hands and feet should be into angles, and `enderman_checks.mjs` stops at what must never happen.
+- `rift_orbs_enraged` plays instead of `rift_orbs` while enraged, and `sightless_swipe` instead of
+  `swipe` while it has lost its eye. Any boss can have such versions: `<move>_enraged` and
+  `sightless_<move>`, with a strike in the settings file.
 
 Settings (strikes, speeds, warnings, tracking) come from `register` in
 `art/scripts/enderman_moves.mjs`.

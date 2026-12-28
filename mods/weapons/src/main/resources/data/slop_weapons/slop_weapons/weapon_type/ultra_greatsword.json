@@ -1,0 +1,9 @@
+{
+  "item": "slop_weapons:ultra_greatsword",
+  "head": "slop_weapons:great_blade",
+  "handle": "slop_weapons:long",
+  "attack_speed": 0.8,
+  "damage_factor": 1.0,
+  "weight": 10,
+  "held_size": 2.685
+}

@@ -1,6 +1,8 @@
 package io.github.virtuouz.slop.bosses.entity;
 
 import io.github.virtuouz.slop.bosses.SlopBosses;
+import io.github.virtuouz.slop.bosses.aveline.AvelineBehavior;
+import io.github.virtuouz.slop.bosses.beast.BeastBehavior;
 import io.github.virtuouz.slop.bosses.celophane.CelophaneFight;
 import io.github.virtuouz.slop.bosses.config.BossConfig;
 import io.github.virtuouz.slop.bosses.giant.GiantBehavior;
@@ -22,22 +24,19 @@ import net.minecraft.world.entity.MobCategory;
  * BossBehavior} named in the kind.
  */
 public final class Bosses {
-    // Made at four times her size. Her growth comes out in three stages, which also take her hair.
+    // Made at four times her size, and drawn 1.27 times as large as she was made. Two of the
+    // fight's four stages show the first body: she stands there in all her armor.
     private static final Look AVELINE =
             Look.of("aveline")
-                    .drawn(0.25F)
+                    .drawn(0.3175F)
                     .stages(
-                            Look.StageBones.from("growth_1_", 1),
-                            Look.StageBones.from("growth_2_", 2),
-                            Look.StageBones.from("growth_3_", 3),
-                            Look.StageBones.until("clean_hair_", 1),
-                            // Her armor is a set for each stage.
-                            new Look.StageBones("armor_0_", 0, 0),
-                            new Look.StageBones("armor_1_", 1, 1),
-                            new Look.StageBones("armor_2_", 2, 2),
-                            new Look.StageBones("armor_3_", 3, 3))
+                            Look.StageBones.until("s01_", 1),
+                            Look.StageBones.until("s012_", 2),
+                            new Look.StageBones("s2_", 2, 2),
+                            Look.StageBones.from("s23_", 2),
+                            Look.StageBones.from("s3_", 3))
                     .dying(3, 0)
-                    .gaits(List.of(1.94, 2.43, 1.5, 2.46), List.of(3.71, 4.46, 3.63, 4.5));
+                    .gaits(List.of(2.46, 3.09, 1.91, 3.12), List.of(4.71, 5.66, 4.61, 5.72));
 
     private static final Look ONDINE = Look.of("ondine").gaits(List.of(1.64), List.of());
 
@@ -70,25 +69,28 @@ public final class Bosses {
             List.of(
                     new BossKind(
                                     "aveline",
-                                    0.8F,
-                                    2.9F,
-                                    2.6F,
+                                    1,
+                                    3.5F,
+                                    3.25F,
                                     false,
                                     0,
                                     false,
                                     BossBarColor.RED,
-                                    7,
-                                    5,
-                                    // Standing it is inside her own box.
-                                    List.of(new PartSpec("head", 0, 2.35, 0, 0.6F, 0.6F)),
+                                    8,
+                                    // In the last stage the banner stands this high over her.
+                                    8.5F,
+                                    // As she stands at first. AvelineBoxes takes them along.
+                                    List.of(
+                                            new PartSpec("head", 0, 2.68, 0, 0.5F, 0.92F),
+                                            new PartSpec("torso", 0, 1.58, 0, 0.78F, 1.28F),
+                                            new PartSpec("claw", 0, 1.58, 0, 0.78F, 1.28F)),
                                     Map.of("", AVELINE),
                                     1.5F,
-                                    // On her knees her head comes down and forward.
-                                    WeakPose.of(new PartSpec("head", -0.1, 1.45, 0.4, 0.6F, 0.6F))
-                                            .withHeight(2.2F),
+                                    // Four ticks to blend and sixteen to kneel or stand.
+                                    new WeakPose(List.of(), false, 20, 20, 2.8F),
                                     0,
                                     BossConfig.Numbers::aveline,
-                                    BossBehavior::new)
+                                    AvelineBehavior::new)
                             // She ends kneeling: no puff covers her.
                             .withOwnDeath()
                             .withEgg(0x3c2c3c, 0xf08428),
@@ -123,6 +125,48 @@ public final class Bosses {
                                     BossConfig.Numbers::morwenna,
                                     MorwennaBehavior::new)
                             .withEgg(0x141018, 0xa01030),
+                    // The beast of the eclipse that is left of her (#393). Only the command summons
+                    // it: it has no egg, no gate and no bag.
+                    new BossKind(
+                                    "morwenna_beast",
+                                    1.6F,
+                                    4.5F,
+                                    4.4F,
+                                    false,
+                                    0,
+                                    true,
+                                    BossBarColor.RED,
+                                    14,
+                                    10,
+                                    // As she stands. Her attacks take the scythes along.
+                                    List.of(
+                                            new PartSpec("head", 0, 3.6, 0.5, 1.3F, 1.7F),
+                                            new PartSpec("scythe_right", 1.7, 0.1, 1.9, 1.7F, 2.5F),
+                                            new PartSpec("scythe_left", -2.3, 0.2, 1.5, 1.7F, 2.7F),
+                                            new PartSpec("body", 0, 2.1, 0, 1.4F, 1.6F)),
+                                    Map.of(
+                                            "",
+                                            Look.of("morwenna_beast")
+                                                    .gaits(List.of(2.35), List.of(7.2))),
+                                    2,
+                                    // On one knee, her face low and ahead of her, the scythes flat
+                                    // before it.
+                                    new WeakPose(
+                                            List.of(
+                                                    new PartSpec("head", 0, 1.3, 1.8, 1.4F, 1.7F),
+                                                    new PartSpec(
+                                                            "scythe_right", 2.1, 0, 2.3, 2, 1.6F),
+                                                    new PartSpec(
+                                                            "scythe_left", -2.1, 0, 2.1, 2, 1.6F),
+                                                    new PartSpec("body", 0, 0.9, 0.3, 1.4F, 1.6F)),
+                                            false,
+                                            16,
+                                            20,
+                                            2.5F),
+                                    0,
+                                    numbers -> BossConfig.MORWENNA_BEAST,
+                                    BeastBehavior::new)
+                            .withOwnDeath(),
                     new BossKind(
                                     "celophane",
                                     6,

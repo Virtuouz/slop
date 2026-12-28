@@ -1,0 +1,6 @@
+{
+  "base": [
+    "slop_biomes:trunk/stump",
+    "slop_biomes:roots/flare"
+  ]
+}

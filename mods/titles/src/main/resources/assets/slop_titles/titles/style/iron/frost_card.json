@@ -1,0 +1,26 @@
+{
+  "parent": "slop_titles:iron/card",
+  "card": {
+    "name": {
+      "ink": [
+        "#ffffff",
+        "#cfe2ea",
+        "#93b2c4",
+        "#566f82"
+      ]
+    },
+    "line": {
+      "ink": "#cfe2ea",
+      "divider_mark": "#d2f4ff"
+    },
+    "pieces": [
+      {
+        "texture": "slop_titles:textures/titles/iron/crest_frost.png",
+        "width": 37,
+        "height": 15,
+        "x": -18,
+        "y": -7
+      }
+    ]
+  }
+}

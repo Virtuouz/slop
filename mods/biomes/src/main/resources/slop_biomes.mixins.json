@@ -6,13 +6,26 @@
     "AskingBiomeSourceMixin",
     "BiomeMixin",
     "BiomeSourceMixin",
+    "ChunkGeneratorMixin",
     "ChunkGeneratorStructureStateMixin",
     "ChunkMapMixin",
+    "ChunkSerializerMixin",
+    "ChunkStatusTasksMixin",
     "ClimateSamplerMixin",
     "EndBiomeSourceMixin",
     "FeatureSorterMixin",
+    "MobSpawnSettingsMixin",
+    "NaturalSpawnerMixin",
+    "NetherWorldCarverMixin",
     "NoiseBasedChunkGeneratorMixin",
-    "RegistryDataLoaderMixin"
+    "NoiseChunkMixin",
+    "ProtoChunkMixin",
+    "RandomStateMixin",
+    "RegistryDataLoaderMixin",
+    "ServerLevelMixin",
+    "SpawnListMixin",
+    "SpawnStateMixin",
+    "WorldCarverMixin"
   ],
   "injectors": {
     "defaultRequire": 1

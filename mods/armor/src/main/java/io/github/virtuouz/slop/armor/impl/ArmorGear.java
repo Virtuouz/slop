@@ -29,7 +29,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
 /** Armor as the core sees it: the rolled pieces a player wears, and the trims that are effects. */
-final class ArmorGear implements GearMod {
+public final class ArmorGear implements GearMod {
     static final List<EquipmentSlot> SLOTS =
             List.of(
                     EquipmentSlot.HEAD,
@@ -123,19 +123,25 @@ final class ArmorGear implements GearMod {
                 GearSource source,
                 HolderLookup.Provider registries,
                 RandomSource random) {
-            ArmorConfig config = ArmorConfig.file().get();
-            if (!Armor.canRoll(stack, config)
-                    || ArmorRoll.present(stack)
-                    || random.nextDouble() >= config.chances().of(source)) {
-                return;
+            if (canRoll(stack)
+                    && random.nextDouble() < ArmorConfig.file().get().chances().of(source)) {
+                ArmorRoller.draw(stack, registries, random, source);
             }
-            ArmorRoller.roll(
-                    stack,
-                    registries,
-                    random,
-                    source == GearSource.CRAFTED
-                            ? Optional.of(config.chances().craftedMaxRarity())
-                            : Optional.empty());
+        }
+
+        private static boolean canRoll(ItemStack stack) {
+            return Armor.canRoll(stack, ArmorConfig.file().get()) && !ArmorRoll.present(stack);
+        }
+
+        @Override
+        public void roll(
+                ItemStack stack,
+                GearSource source,
+                HolderLookup.Provider registries,
+                RandomSource random) {
+            if (canRoll(stack)) {
+                ArmorRoller.draw(stack, registries, random, source);
+            }
         }
 
         @Override

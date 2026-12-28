@@ -3,9 +3,11 @@ package io.github.virtuouz.slop.biomes.layer;
 import io.github.virtuouz.slop.biomes.data.Location.Range;
 import io.github.virtuouz.slop.biomes.layer.Areas.Area;
 import io.github.virtuouz.slop.biomes.layer.Areas.Rares;
+import io.github.virtuouz.slop.biomes.world.OwnBiome;
 import it.unimi.dsi.fastutil.objects.Reference2IntMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.stream.IntStream;
 import net.minecraft.core.Holder;
 import net.minecraft.core.QuartPos;
@@ -130,6 +132,11 @@ public final class Layer {
         return placed.stream().map(Placed::biome).toList();
     }
 
+    /** The game's biomes of the dimension. */
+    public Set<Holder<Biome>> kinds() {
+        return kinds.keySet();
+    }
+
     /** What whoever writes the files should know. */
     public List<String> notes() {
         return notes;
@@ -137,6 +144,23 @@ public final class Layer {
 
     public Holder<Biome> usual(int x, int y, int z) {
         return usual.at(x, y, z);
+    }
+
+    boolean shapesLand() {
+        return usual instanceof ShapeClimate
+                && biomes().stream()
+                        .anyMatch(one -> OwnBiome.of(one.value()).orElseThrow().raise() != 0);
+    }
+
+    /** Protected land and ambiguous choices keep their heights even if we replace the biome. */
+    @Nullable
+    Holder<Biome> forShape(int x, int y, int z) {
+        Holder<Biome> game = usual.at(x, y, z);
+        if (game.is(LayerMaker.STAYS)) {
+            return null;
+        }
+        Holder<Biome> here = at(x, y, z, game);
+        return here != game && ((ShapeClimate) usual).certain(x, y, z, game) ? here : null;
     }
 
     /** A height above all caves. */

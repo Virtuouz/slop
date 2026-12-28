@@ -3,6 +3,11 @@ package io.github.virtuouz.slop.core.client;
 import io.github.virtuouz.slop.core.api.effect.Effects;
 import io.github.virtuouz.slop.core.api.effect.Shape;
 import io.github.virtuouz.slop.core.api.gear.tooltip.TooltipLines;
+import io.github.virtuouz.slop.core.client.choice.ChoiceControls;
+import io.github.virtuouz.slop.core.client.look.MovingLooks;
+import io.github.virtuouz.slop.core.client.scene.ClientScenes;
+import io.github.virtuouz.slop.core.client.sky.SceneSkies;
+import io.github.virtuouz.slop.core.impl.choice.ChoiceServer;
 import io.github.virtuouz.slop.core.impl.effect.EffectsPayload;
 import io.github.virtuouz.slop.core.impl.gear.GearSettings;
 import net.fabricmc.api.ClientModInitializer;
@@ -16,8 +21,14 @@ import net.minecraft.world.phys.Vec3;
 public final class SlopCoreClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
+        if (ChoiceServer.enabled()) {
+            ChoiceControls.register();
+        }
         AnvilMarks.register();
         BagLooks.register();
+        MovingLooks.register();
+        ClientScenes.register();
+        SceneSkies.register();
         GearSettings.synced().ifPresent(SettingsReceiver::register);
         // Vanilla draws a line as long as it is, off the screen if need be. Slop Tooltips wraps.
         if (!FabricLoader.getInstance().isModLoaded("slop_tooltips")) {

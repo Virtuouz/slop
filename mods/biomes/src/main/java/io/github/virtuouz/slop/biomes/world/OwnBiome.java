@@ -1,10 +1,18 @@
 package io.github.virtuouz.slop.biomes.world;
 
-import com.google.gson.JsonObject;
+import io.github.virtuouz.slop.biomes.data.Atmosphere;
 import io.github.virtuouz.slop.biomes.data.Location;
+import io.github.virtuouz.slop.biomes.data.Places;
+import io.github.virtuouz.slop.biomes.growth.Kind;
+import java.util.List;
 import java.util.Optional;
+import java.util.function.Function;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -14,15 +22,30 @@ import org.jetbrains.annotations.Nullable;
  * @param whole false for a stand-in: the file has a mistake, and the biome is only there so that
  *     land and files that name it don't break. New land never gets it.
  * @param ground null if it has the dimension's own
- * @param places its part {@code places} as written, for #385. Empty if there is none.
+ * @param raise signed height offset in blocks, zero without a shape
+ * @param places preferences for generating places
  * @param location where new land gets it
+ * @param atmosphere extra effects for players with the mod
+ * @param things trees, rocks and more from parts that stand there
  */
 public record OwnBiome(
         ResourceLocation id,
         boolean whole,
         @Nullable GroundBlocks ground,
-        JsonObject places,
-        Location location) {
+        double raise,
+        Places places,
+        Location location,
+        Atmosphere atmosphere,
+        List<Kind> things) {
+    public OwnBiome(
+            ResourceLocation id,
+            boolean whole,
+            @Nullable GroundBlocks ground,
+            Places places,
+            Location location) {
+        this(id, whole, ground, 0, places, location, Atmosphere.NONE, List.of());
+    }
+
     /** Implemented by every {@link Biome}, through a mixin. */
     public interface Carrier {
         @Nullable
@@ -39,6 +62,16 @@ public record OwnBiome(
     static @Nullable GroundBlocks groundOf(Biome biome) {
         OwnBiome own = ((Carrier) (Object) biome).slopBiomes$own();
         return own == null ? null : own.ground;
+    }
+
+    /** Whether the ground of a biome of ours has this block and so may have laid it here. */
+    public static boolean laid(
+            BlockState block, BlockPos pos, Function<BlockPos, Holder<Biome>> biomes) {
+        if (block.isAir() || !block.getFluidState().isEmpty() || block.is(Blocks.BEDROCK)) {
+            return false;
+        }
+        GroundBlocks ground = groundOf(biomes.apply(pos).value());
+        return ground != null && ground.has(block.getBlock());
     }
 
     public void attach(Biome biome) {

@@ -3,6 +3,7 @@ package io.github.virtuouz.slop.poi.world;
 import io.github.virtuouz.slop.poi.planner.plan.Box;
 import io.github.virtuouz.slop.poi.planner.plan.Door;
 import io.github.virtuouz.slop.poi.planner.plan.Facing;
+import io.github.virtuouz.slop.poi.planner.plan.Grounds;
 import io.github.virtuouz.slop.poi.planner.plan.Marker;
 import io.github.virtuouz.slop.poi.planner.plan.Opening;
 import io.github.virtuouz.slop.poi.planner.plan.Plan;
@@ -26,7 +27,7 @@ import net.minecraft.world.level.block.state.properties.SlabType;
  * the space inside them carved out, and one block for each marker. Enough to walk through and check
  * a plan until there is a better builder. Every door is an open doorway.
  *
- * <p>A history's damage breaks only the upper parts of the outer walls and roofs, never what is the
+ * <p>Legacy damage breaks only the upper parts of the outer walls and roofs, never what is the
  * floor of a room or corridor or what stands around stairs: the plan was walked without it.
  *
  * <p>What has no volume around it, below ground, is closed on every side, so that no water or lava
@@ -51,7 +52,11 @@ final class PlainBuilder implements Builder {
         // First all that is solid, then all that is open, so that no wall is carved by its
         // neighbor.
         for (Volume volume : plan.volumes()) {
-            draw.fill(inside(volume.box()), null, Blocks.AIR);
+            // What is left between the rooms of a large building is solid, not a dark cave.
+            draw.fill(
+                    inside(volume.box()),
+                    plan.grounds().isPresent() ? "wall" : null,
+                    plan.grounds().isPresent() ? Blocks.STONE_BRICKS : Blocks.AIR);
         }
         for (Room room : plan.rooms()) {
             draw.walls(room.box());
@@ -71,11 +76,20 @@ final class PlainBuilder implements Builder {
         for (Room room : plan.rooms()) {
             draw.clear(room.box());
         }
+        for (Grounds.Open open : plan.grounds().map(Grounds::open).orElse(List.of())) {
+            if (!open.kind().equals(Grounds.YARD)) {
+                draw.clear(open.box());
+            }
+        }
         for (Door door : plan.doors()) {
             draw.clear(door.box());
             door.passage().forEach(draw::clear);
         }
         for (Opening opening : plan.openings()) {
+            if (plan.damage().isPresent() && opening.kind().equals("breach")) {
+                // Weathering cuts through the finished roof too.
+                continue;
+            }
             if (opening.kind().equals("window")) {
                 draw.fill(opening.box(), "window", Blocks.IRON_BARS);
             } else {
@@ -102,8 +116,20 @@ final class PlainBuilder implements Builder {
         return stairs.box().height() - (stairs.kind().equals(Stairs.LADDER) ? 2 : 3);
     }
 
+    /** A roof that stairs lead up to, as if it were a room. */
+    private static Room open(Plan plan, int spot) {
+        return plan.grounds().orElseThrow().open().stream()
+                .filter(open -> open.spot() == spot)
+                .findFirst()
+                .map(open -> new Room(spot, open.box(), 0, List.of()))
+                .orElseThrow();
+    }
+
     private static Room room(Plan plan, int spot) {
-        return plan.rooms().stream().filter(room -> room.spot() == spot).findFirst().orElseThrow();
+        return plan.rooms().stream()
+                .filter(room -> room.spot() == spot)
+                .findFirst()
+                .orElseGet(() -> open(plan, spot));
     }
 
     /**
@@ -260,13 +286,36 @@ final class PlainBuilder implements Builder {
             }
         }
 
+        /**
+         * What the highest layer of a volume is: its roof, or the floor of the part of a large
+         * place that stands on it. Null under a yard, which is drawn already.
+         */
+        private String over(Plan plan, Box box, int x, int y, int z) {
+            if (plan.grounds().isEmpty()) {
+                return "roof";
+            }
+            for (Volume other : plan.volumes()) {
+                Box on = other.box();
+                if (on.from().y() == y
+                        && on != box
+                        && x >= on.from().x()
+                        && x < on.from().x() + on.width()
+                        && z >= on.from().z()
+                        && z < on.from().z() + on.length()) {
+                    return "floor";
+                }
+            }
+            Grounds.Open yard = plan.grounds().get().open().get(0);
+            return yard.covers(x, z) && yard.feetAt(x, z) - 1 == y ? null : "roof";
+        }
+
         /** The floor, roof and outer walls of a volume, with a rail on top. */
         void faces(Plan plan, Box box) {
             Pos from = box.from();
             int lastX = from.x() + box.width() - 1;
             int lastZ = from.z() + box.length() - 1;
             int roof = from.y() + box.height() - 1;
-            double damage = place.saved().history().damage();
+            double damage = place.saved().history().legacyDamage();
             for (int x = Math.max(from.x(), canvas.minX());
                     x <= Math.min(lastX, canvas.maxX());
                     x++) {
@@ -280,7 +329,10 @@ final class PlainBuilder implements Builder {
                         if (y == from.y()) {
                             role = "floor";
                         } else if (y == roof) {
-                            role = "roof";
+                            role = over(plan, box, x, y, z);
+                            if (role == null) {
+                                continue;
+                            }
                         } else if (sideX && sideZ) {
                             role = "trim";
                         } else if (sideX || sideZ) {

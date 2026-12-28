@@ -11,6 +11,7 @@
     ],
     "fabric-gametest": [
       "io.github.virtuouz.slop.armor.test.FormGameTest",
+      "io.github.virtuouz.slop.armor.test.FoundBaseGameTest",
       "io.github.virtuouz.slop.armor.test.ArmorValueGameTest",
       "io.github.virtuouz.slop.armor.test.ArmorRollGameTest",
       "io.github.virtuouz.slop.armor.test.ArmorEffectGameTest",

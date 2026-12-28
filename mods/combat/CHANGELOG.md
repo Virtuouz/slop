@@ -1,5 +1,53 @@
 # Unreleased
 
+- A swinging weapon leaves a trail along its edge, with more strokes the rarer it is. Named weapons
+  can have a painted one. Resource packs choose the styles. A weapon without a rarity leaves the
+  common trail, a crafted one at most the rare one.
+- A hit that does damage throws sparks, holds the striker's pose for a moment, nudges their view and
+  bends the enemy. Each player can turn each of these down or off in
+  `config/slop_combat_client.json`. Old files keep working. Needs Slop Core 0.48.0.
+- Enemies that only flinch, stagger or duck keep their feet on the ground. They are pushed as far as
+  before. Strong level and rising hits still lift, and so do Knockback and sprinting. The legs of a
+  struck enemy no longer fly apart.
+- The groundwork for new attacks: moves as files, with blade paths that the server follows. No weapon uses
+  them yet, and fights are as before. Server and players need the same version.
+  - Their blows hurt with the weapon of the hand that strikes. What a whole attack does once, such as pushing,
+    wearing the weapon or setting fire, several small blows do once together.
+  - A heavy blow can break off what an ordinary creature is doing, never a boss. New setting
+    `stagger.interrupt_seconds` (0.5).
+  - Each moment of a blow shows on the enemy as a swing's hit does, along the way the blade really goes.
+- More groundwork for them: a move's step runs on the server and at once in the player's own game, stops at
+  ledges, walls and before others, and a difference is walked off instead of jumping. A leap never lands in
+  somebody. Players with a slow connection strike creatures where they saw them, up to 0.2 seconds back, but
+  never bosses or other players.
+  A step ends so far from whoever stands ahead that the blade has room, big or small. A move's file can say
+  how far.
+- Creatures can go from one of these moves into the next without a gap, and players see their body where the server
+  has it, also in a leap. Needs Slop Core 0.59.0.
+- A creature's blow with these moves is judged for each player by their own line, up to 200 ms: who got out of the way
+  in time on their screen isn't hit any more.
+- Movesets and pairs can name such moves for a tap and for holding, with the new optional field `moves`.
+  Files without it work as before.
+
+- A drawn pose can drag a blade over the ground. Its back follows the steps behind the player.
+  Needs Slop Core 0.39.0.
+
+- Movements of the whole body: other mods can say that a player crawls, kneels beside somebody or is
+  pulled up, and Slop Combat draws it from files that resource packs can replace, also for the own
+  hands. Slop Downed uses it. `drawn_animations` turns it off. Needs Slop Core 0.36.0.
+- With Slop Titles the stagger bar of a boss lies inside its styled boss bar.
+- An attack can carry the player over the ground, as part of the swing, and the movement keys can
+  direct it: ahead, back or to a side, each with its own distance, hop, shape, timing and look. It
+  can be a dash, in which the legs don't walk. A direction held at the click still counts if the keys
+  are let go before the attack begins.
+- A drawn attack can turn the whole body about itself, and hold back the walking of the legs. The
+  own view doesn't turn with it.
+- A moveset can reward a light combo in which every attack hits an enemy with a little more damage,
+  which adds up and quickly runs out. Small fields below the crosshair show it.
+- In your own view a heavy weapon goes over the arm on its way into a block, instead of
+  whipping the arm around.
+- Steps and rewards are for data packs. None of the engine's own weapons does either yet, and without
+  the new fields a moveset works as before.
 - Tells other mods who is in a roll, on the server and in the player's own game. Needs Slop Core 0.30.0.
 - Whoever is down, with Slop Downed, neither swings, blocks nor rolls.
 - A weapon's tooltip can say how much its block stops and costs, for Slop Weapons.

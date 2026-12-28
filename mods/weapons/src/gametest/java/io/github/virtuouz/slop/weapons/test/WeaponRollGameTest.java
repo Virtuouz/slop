@@ -5,6 +5,7 @@ import io.github.virtuouz.slop.core.api.gear.RolledEffect;
 import io.github.virtuouz.slop.core.api.gear.score.ScoreRange;
 import io.github.virtuouz.slop.core.api.loot.LootRequest;
 import io.github.virtuouz.slop.core.api.loot.LootRequests;
+import io.github.virtuouz.slop.weapons.impl.LesserSpells;
 import io.github.virtuouz.slop.weapons.impl.WeaponComponent;
 import io.github.virtuouz.slop.weapons.impl.WeaponConfig;
 import io.github.virtuouz.slop.weapons.impl.WeaponData;
@@ -15,6 +16,7 @@ import io.github.virtuouz.slop.weapons.impl.data.Part;
 import io.github.virtuouz.slop.weapons.impl.data.WeaponRegistries;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -49,7 +51,10 @@ public final class WeaponRollGameTest implements FabricGameTest {
                     "slop_weapons:netherite",
                     "slop_weapons:bone",
                     "slop_weapons:wither_bone",
-                    "slop_weapons:boss_bone");
+                    "slop_weapons:boss_bone",
+                    "slop_weapons:lapis",
+                    "slop_weapons:amethyst",
+                    "slop_weapons:echo");
 
     @GameTest(template = EMPTY_STRUCTURE)
     public void onlyTheAskedScoresAreRolled(GameTestHelper helper) {
@@ -84,8 +89,16 @@ public final class WeaponRollGameTest implements FabricGameTest {
             helper.assertTrue(shares <= maxShare + 1e-9, "Shares " + shares);
         }
         helper.assertTrue(best > ROLLS / 20 && best < ROLLS / 2, "Above 205: " + best);
-        helper.assertTrue(items.size() == 3, "Types: " + items);
-        items.values().forEach(count -> near(helper, ROLLS / 3, count, "One type"));
+        helper.assertTrue(
+                items.keySet()
+                        .equals(
+                                Set.of(
+                                        WeaponItems.SWORD,
+                                        WeaponItems.DAGGER,
+                                        WeaponItems.HAMMER,
+                                        WeaponItems.ULTRA_GREATSWORD)),
+                "Types: " + items);
+        items.values().forEach(count -> near(helper, ROLLS / 4, count, "One type"));
         helper.succeed();
     }
 
@@ -133,17 +146,32 @@ public final class WeaponRollGameTest implements FabricGameTest {
         var registries = helper.getLevel().registryAccess();
         RandomSource random = RandomSource.create(4);
         int mixed = 0;
+        Set<String> seen = new HashSet<>();
+        Set<String> spells = new HashSet<>();
+        int arcane = 0;
+        int filled = 0;
         for (int i = 0; i < ROLLS; i++) {
             ItemStack stack = roll(request(0, 265, null), registries, random);
             WeaponData data = Weapons.data(stack);
             for (Part.Slot slot : Part.Slot.values()) {
                 String material = data.material(slot).orElseThrow().toString();
+                seen.add(material);
                 helper.assertTrue(FOUND.contains(material), "Found " + material);
+            }
+            if (data.spell().isPresent()) {
+                spells.add(data.spell().get().getPath());
+                helper.assertTrue(LesserSpells.chance(registries, data) > 0, "No arcane part");
+            }
+            if (LesserSpells.chance(registries, data) == 0.5) {
+                arcane++;
+                if (data.spell().isPresent()) {
+                    filled++;
+                }
             }
             if (data.handleMaterial().isPresent()) {
                 mixed++;
-                int head = durability(registries, data, Part.Slot.BLADE);
-                int handle = durability(registries, data, Part.Slot.HANDLE);
+                double head = durability(registries, data, Part.Slot.BLADE);
+                double handle = durability(registries, data, Part.Slot.HANDLE);
                 double crafted = (head * 2 + handle) / 3.0;
                 helper.assertTrue(
                         stack.getMaxDamage()
@@ -152,6 +180,12 @@ public final class WeaponRollGameTest implements FabricGameTest {
             }
         }
         near(helper, ROLLS / 10, mixed, "Mixed");
+        helper.assertTrue(seen.equals(FOUND), "Materials " + seen);
+        helper.assertTrue(
+                spells.equals(Set.of("echo", "gathering_light")), "Without Combat " + spells);
+        helper.assertTrue(
+                arcane > 1000 && Math.abs(filled * 2 - arcane) < arcane * 0.1,
+                "Spells on " + filled + " of " + arcane);
         helper.succeed();
     }
 
@@ -376,12 +410,15 @@ public final class WeaponRollGameTest implements FabricGameTest {
         helper.succeed();
     }
 
-    private static int durability(
+    private static double durability(
             HolderLookup.Provider registries, WeaponData data, Part.Slot slot) {
-        return WeaponRegistries.get(
-                        registries, WeaponRegistries.MATERIALS, data.material(slot).orElseThrow())
-                .orElseThrow()
-                .durability();
+        var material =
+                WeaponRegistries.get(
+                                registries,
+                                WeaponRegistries.MATERIALS,
+                                data.material(slot).orElseThrow())
+                        .orElseThrow();
+        return material.durability() * (material.family().getPath().equals("arcane") ? 0.67 : 1);
     }
 
     private static void run(

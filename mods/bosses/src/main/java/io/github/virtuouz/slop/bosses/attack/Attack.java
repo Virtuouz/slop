@@ -14,6 +14,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.TickTask;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
@@ -193,6 +194,16 @@ public abstract class Attack<S> {
         openedAt = tick;
     }
 
+    /** From now on none can come during this one. */
+    protected final void close() {
+        openedAt = -1;
+    }
+
+    /** The same as {@link #finishNow}, and the next one begins at once if there is no pause. */
+    protected final void goOn() {
+        attacks.goOnFrom(this);
+    }
+
     /** It is over here and now, having run its course. */
     protected final void finishNow() {
         attacks.finishNow(this);
@@ -328,6 +339,18 @@ public abstract class Attack<S> {
                 new DamageSource(holder, from == null ? boss : from, boss), (float) amount);
     }
 
+    /**
+     * Takes something out of the world as the attack is broken off. While a chunk is unloaded the
+     * game goes through all that is in it, and nothing may leave it then: it has to wait a moment.
+     */
+    protected final void takeAway(Ending ending, Runnable what) {
+        if (ending == Ending.UNLOADED) {
+            level.getServer().tell(new TickTask(level.getServer().getTickCount(), what));
+        } else {
+            what.run();
+        }
+    }
+
     /** Throws someone away from a place, a little upward. */
     protected static void fling(LivingEntity victim, Vec3 from, double strength) {
         Vec3 way = victim.position().subtract(from).multiply(1, 0, 1);
@@ -403,7 +426,7 @@ public abstract class Attack<S> {
         undo.forEach(Runnable::run);
         undo.clear();
         if (ending != Ending.WHOLE) {
-            summoned.forEach(Entity::discard);
+            takeAway(ending, () -> summoned.forEach(Entity::discard));
             if (!clip.isEmpty() && boss.animation().equals(clip)) {
                 boss.stopAnimation();
             }

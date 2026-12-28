@@ -1,0 +1,9 @@
+{
+  "type": "slop_graves:items",
+  "mark": 4,
+  "values": {
+    "minecraft:heart_of_the_sea": 1,
+    "#minecraft:trim_templates": 0.5,
+    "a_mod_that_is_missing:pearl": 100
+  }
+}

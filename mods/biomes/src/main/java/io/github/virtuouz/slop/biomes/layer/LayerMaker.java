@@ -27,13 +27,14 @@ import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.biome.Climate;
+import net.minecraft.world.level.biome.MultiNoiseBiomeSource;
 import net.minecraft.world.level.biome.TheEndBiomeSource;
 import org.jetbrains.annotations.Nullable;
 
 /** Works out who gets which land in a dimension, from the files and the settings. */
 public final class LayerMaker {
     /** What only those replace that name it: water, shores, caves. */
-    private static final TagKey<Biome> STAYS =
+    public static final TagKey<Biome> STAYS =
             TagKey.create(
                     Registries.BIOME,
                     ResourceLocation.fromNamespaceAndPath(SlopBiomes.MOD_ID, "stays"));
@@ -64,18 +65,11 @@ public final class LayerMaker {
         private String id() {
             return key.location().toString();
         }
-
-        private Holder<Biome> usual(double x, double z) {
-            return source.getNoiseBiome(
-                    QuartPos.fromBlock((int) x),
-                    QuartPos.fromBlock(top),
-                    QuartPos.fromBlock((int) z),
-                    climate);
-        }
     }
 
     private final Registry<Biome> registry;
     private final Dimension dimension;
+    private final Layer.Usual usual;
     private final long seed;
     private final double untouched;
     private final Settings.Limits limits;
@@ -83,8 +77,10 @@ public final class LayerMaker {
     private final List<Holder<Biome>> kinds;
     private final List<String> notes = new ArrayList<>();
 
-    private LayerMaker(Registry<Biome> registry, Dimension dimension, Settings settings) {
+    private LayerMaker(
+            Registry<Biome> registry, Dimension dimension, Settings settings, Layer.Usual usual) {
         this.registry = registry;
+        this.usual = usual;
         this.dimension = dimension;
         seed = Hash.of(dimension.seed, Hash.of(dimension.id()));
         untouched = dimension.source instanceof TheEndBiomeSource ? END_MIDDLE : 0;
@@ -107,7 +103,16 @@ public final class LayerMaker {
             Settings settings) {
         List<Holder<Biome>> here =
                 biomes.stream().filter(biome -> spot(biome, dimension) != null).toList();
-        return here.isEmpty() ? null : new LayerMaker(registry, dimension, settings).make(here);
+        if (here.isEmpty()) {
+            return null;
+        }
+        Layer.Usual usual = (x, y, z) -> dimension.source.getNoiseBiome(x, y, z, dimension.climate);
+        if (dimension.key == Level.OVERWORLD
+                && dimension.source instanceof MultiNoiseBiomeSource source
+                && here.stream().anyMatch(one -> own(one).raise() != 0)) {
+            usual = new ShapeClimate(source, dimension.climate);
+        }
+        return new LayerMaker(registry, dimension, settings, usual).make(here);
     }
 
     private static @Nullable Spot spot(Holder<Biome> biome, Dimension dimension) {
@@ -145,7 +150,7 @@ public final class LayerMaker {
             numbers.put(kind, numbers.size());
         }
         return new Layer(
-                (x, y, z) -> dimension.source.getNoiseBiome(x, y, z, dimension.climate),
+                usual,
                 dimension.climate,
                 numbers,
                 placed,
@@ -228,7 +233,12 @@ public final class LayerMaker {
             double z = (Hash.fraction(Hash.of(seed, i, 12)) - 0.5) * 2 * SAMPLED * dimension.scale;
             if (x * x + z * z >= untouched * untouched) {
                 all++;
-                int kind = kinds.indexOf(dimension.usual(x, z));
+                int kind =
+                        kinds.indexOf(
+                                usual.at(
+                                        QuartPos.fromBlock((int) x),
+                                        QuartPos.fromBlock(dimension.top),
+                                        QuartPos.fromBlock((int) z)));
                 if (kind >= 0) {
                     land[kind]++;
                 }

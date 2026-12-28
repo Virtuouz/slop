@@ -36,6 +36,7 @@ for: server
 - `stagger.stun_seconds`: How long a full bar stops one of the game's own bosses.
 - `stagger.stun_damage`: How much more damage it takes meanwhile, as a factor.
 - `stagger.full_hold_seconds`: How long the full bar of another mod's boss waits for its weak state.
+- `stagger.interrupt_seconds`: How long a heavy blow that interrupts keeps an ordinary creature from acting, never a boss. No weapon has such a blow yet.
 - `dual.damage_bonus`: The damage over time of two weapons, where one weapon's is 1.
 - `dual.block_reduction`: The part of a hit that a block with two weapons stops.
 - `dual.items`: Changes single items: their moveset, whether they need both hands, and whether they can be one of a pair.

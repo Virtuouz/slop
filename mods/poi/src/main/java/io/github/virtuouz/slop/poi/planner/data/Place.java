@@ -22,9 +22,22 @@ public interface Place {
      * @param floor the storey: 0 is the entrance's, below it counts down
      * @param outerWall whether a side of it has the open air beyond
      * @param largest whether no room has more floor
+     * @param top whether nothing is on a storey above it, and {@code bottom} below it
      */
     record Space(
-            int width, int length, int height, int floor, boolean outerWall, boolean largest) {}
+            int width,
+            int length,
+            int height,
+            int floor,
+            boolean outerWall,
+            boolean largest,
+            boolean top,
+            boolean bottom) {
+        public Space(
+                int width, int length, int height, int floor, boolean outerWall, boolean largest) {
+            this(width, length, height, floor, outerWall, largest, false, false);
+        }
+    }
 
     /** Every spot, at the position of its id. */
     List<SpotFacts> all();

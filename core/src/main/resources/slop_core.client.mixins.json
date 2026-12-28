@@ -4,7 +4,15 @@
   "compatibilityLevel": "JAVA_21",
   "client": [
     "BagModelMixin",
-    "GuiNameColorMixin"
+    "ChoiceScrollMixin",
+    "SkyCloudsMixin",
+    "SkyCloudColorMixin",
+    "SkyLightMixin",
+    "SkyFogMixin",
+    "GlowingQuadMixin",
+    "GuiNameColorMixin",
+    "OverlayTextureMixin",
+    "RenderSystemAccessor"
   ],
   "injectors": {
     "defaultRequire": 1

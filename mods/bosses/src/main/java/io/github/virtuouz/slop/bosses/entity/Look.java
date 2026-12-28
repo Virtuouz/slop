@@ -191,6 +191,15 @@ public record Look(
     }
 
     /**
+     * The same while the animation is still blended in. Its first sizes hide what isn't there yet,
+     * but only once it has begun.
+     */
+    public int[] stagesBefore(int stage, String animation) {
+        Matcher change = CHANGE.matcher(animation);
+        return new int[] {change.matches() ? Integer.parseInt(change.group(1)) : stage};
+    }
+
+    /**
      * Whether a pass draws the bone's own boxes. Its children are asked for themselves.
      *
      * @param overlayPass the second pass
@@ -211,6 +220,8 @@ public record Look(
         }
         return switch (animation) {
             case "hurt", "weak_hurt", "sink", "rise", "dance" -> 0;
+            // Morwenna's last form comes out of a pool or a portal, from where nobody saw her.
+            case "uppercut", "pool_swipe", "portal_dash" -> 0;
             // So large a body doesn't snap into it.
             case "peel" -> 6;
             default -> 4;

@@ -3,8 +3,8 @@
   "package": "io.github.virtuouz.slop.weapons.client.mixin",
   "compatibilityLevel": "JAVA_21",
   "client": [
-    "ItemRendererMixin",
-    "RenderSystemAccessor"
+    "HandTraceMixin",
+    "ItemRendererMixin"
   ],
   "injectors": {
     "defaultRequire": 1

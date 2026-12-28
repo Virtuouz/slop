@@ -42,11 +42,13 @@ it. One to three sentences for an ability.
 | `items.md` | Trophies and named weapons |
 | `weapons/<type>.md` | One kind of weapon: when to take it, its combo and its heavy attack |
 | `gear/parts.md`, `gear/gems.md` | Every blade, head and handle, and every gem |
+| `gear/spells.md` | Each lesser spell on a weapon |
 | `gear/weapon_effects.md`, `gear/armor_effects.md` | Every effect |
 | `gear/sets.md` | The named armor sets: each shell, its bonuses for two and four pieces, each lining |
 | `gear/planned.md` | Gear that isn't in the game yet, each with its issue |
 | `gear/<page>.md` | The other pages about gear, a text for each heading |
 | `mods/<folder>.md` | One mod, or the core |
+| `biomes/<name>.md` | A biome of Slop Biomes |
 | `pages/<address>.md` | Any other page |
 | `makers/<address>.md` | A page for those who make data packs and mods |
 | `settings/<file>.md` | Every setting of `config/<file>.json` |
@@ -76,7 +78,7 @@ It goes cold for {vulnerable_seconds} s and lets {some_share%} of the damage thr
   `{bosses.morwenna.health}`. A number of the boss itself, under `boss` in its file for the attack
   engine, works on its page too, such as `{close_seconds}` or `{nuns.veil_share%}`, and so does one of a phase, such as `{phases.1.pause_seconds}`. On other pages it is a path in Mob Affixes' config, in that of the
   bosses with `bosses.` in front, or in any with its name in front, such as `{slop_combat.roll_cost}`.
-- Under a part, a gem or an effect, `{seconds}` is the number of that name in its data file. If there
+- Under a part, a gem, a spell or an effect, `{seconds}` is the number of that name in its data file. If there
   are several, write the path, such as `{actions.0.seconds}`. `{weapons.active_gems}` and
   `{armor.effects.fall_blocks}` are settings. An armor effect's strength is `{low}` to `{high}`. A
   weapon effect's on crafted netherite is the same over all kinds, or `{sword.low}` on one.
@@ -117,7 +119,7 @@ engine, they are the attacks in `data/slop_bosses/boss_fight/<id>.json` that it 
 A model with a file in `wear/` is offered in three forms, to be named with `forms:`: as it is met, with
 all it can wake awake, and broken.
 
-**A weapon part, gem, effect, material or rarity.** Its data file is found by itself. All but materials
+**A weapon part, gem, spell, effect, material or rarity.** Its data file is found by itself. All but materials
 and rarities need a text in `texts/gear`. The pictures and the 3D view are put together from
 the layers in `assets/<mod>/weapon_looks`, by the same rules as in the game.
 
@@ -138,7 +140,7 @@ says in which file its line is missing:
 ```
 - `roll_cost`: What a roll costs.
 - `bosses.*.health`: One text for several. `*` is any one name, `**` at the end everything below.
-- `slop_bosses possess` (surprise): Only shown after a click.
+- `slop_bosses lives` (surprise): Only shown after a click.
 ```
 
 The first line that fits a setting counts. A line for something that is gone fails the build too.
@@ -158,6 +160,17 @@ who may use a command come from the project.
 | `{{bars KB \| Name: 192 98}}` | Measured numbers, before and after. `bars ms, one, other` gives the two other names |
 | `{{clip combat/roll A roll}}` | A clip, or the place where it will be |
 
+**A biome.** Its files in `mods/*/src/main/resources/data/*/slop_biomes` are found by themselves, so
+not the examples or the tests' biomes. It needs a name in a language file (`biome.<namespace>.<name>`)
+and a text in `texts/biomes/<name>.md`, without numbers, which come from the files. One with `every`
+is a rare find: its page is behind the veil, and its name may be read nowhere without a click. For
+its pictures, take them in the game and cut them:
+
+```sh
+./gradlew :testbed:runBossShots -Pbiome=<id>    # map and four pictures, in testbed/run/shots
+node wiki/biome-pictures.mjs <name>             # into wiki/clips/biome/<name>, needs ffmpeg
+```
+
 **A mod.** Its folder is found by itself. Add `texts/mods/<folder>.md`.
 
 ## Surprises
@@ -165,10 +178,12 @@ who may use a command come from the project.
 What players should find out by themselves is only shown after a click. Until then it is in no title,
 no link preview, no list and no search result.
 
-- `spoiler:` as a field hides a whole page, a boss, an ability or an item. A teaser may follow, such
-  as `spoiler: Someone who wanders`.
+- `spoiler:` as a field hides a whole page, a boss, an ability, a trim or an item. A teaser may
+  follow, such as `spoiler: After the last boss`.
 - `spoilers.json` lists issues that are hidden, and words that may nowhere be read without a click. An
   issue with such a word in its title is hidden too, also a new one.
+- `KEPT` in `lib/site.mjs` leaves out looks that players never meet, such as Bula's pristine model.
+  His worn model and its stages appear on his page like any other boss's.
 
 The build searches the whole site for those words and for the names of hidden pages, bosses and items,
 and fails if it finds one. It doesn't search for the names of hidden abilities, as they are often

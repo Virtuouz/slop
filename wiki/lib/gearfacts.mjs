@@ -67,10 +67,13 @@ export function readGear(root, problems) {
 
   /** All layers of one kind of weapon, for weapon.js. */
   function kit(type) {
-    const [ns, item] = type.data.item.split(':'), size = 32;
+    const [ns, item] = type.data.item.split(':');
     const looks = (space, file) => under('assets', `weapon_looks/${file}`).find(x => x.ns === space)?.at;
     // A part's pictures for this weapon, else those it has for all.
     const folder = (space, file, family) => [item, 'part'].flatMap(f => (family ? [`${f}/${family}`, f] : [f])).find(f => looks(space, `${f}/${file}.png`)) || item;
+    const grip = type.handles[0], space = parts.get(grip)?.ns;
+    const picture = grip && looks(space, `${folder(space, grip)}/${grip}.png`);
+    const size = picture && png(picture).height === 64 ? 64 : 32;
     const layer = (space, file, dir, column = 0, row = 0) => {
       const at = looks(space, `${dir}/${file}.png`), thick = looks(space, `${dir}/${file}_depth.png`);
       if (!at) return null;
@@ -142,6 +145,7 @@ export function readGear(root, problems) {
   const chance = table => readJson(under('data', `loot_table/${plainId(table)}.json`).find(x => x.ns === table.split(':')[0]).at).pools[0].conditions?.find(c => c.condition === 'minecraft:random_chance')?.chance ?? 1;
   return {
     lang, name, tag, types, parts, materials, named, gems,
+    hasSpells: weapons.spells, spells: registry('slop_weapons/spell', 'effect'),
     effects: registry('slop_weapons/effect', 'effect'), armorEffects: registry('slop_armor/effect', 'effect'),
     rarities: rarities('slop_weapons/rarity'), armorRarities: rarities('slop_armor/rarity'),
     trims: registry('slop_armor/trim_pattern'), trimMaterials: registry('slop_armor/trim_material'),

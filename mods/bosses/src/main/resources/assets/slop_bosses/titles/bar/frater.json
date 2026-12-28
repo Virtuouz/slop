@@ -1,0 +1,10 @@
+{
+  "entities": [
+    "slop_bosses:frater"
+  ],
+  "names": [
+    "entity.slop_bosses.frater"
+  ],
+  "style": "slop_bosses:frater",
+  "weak_color": "white"
+}
