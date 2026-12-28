@@ -1,0 +1,5 @@
+{
+  "signal": "slop_events:event_ended",
+  "where": { "event": "slop_events:blood_moon" },
+  "facts": ["slop_events:blood_moon"]
+}
