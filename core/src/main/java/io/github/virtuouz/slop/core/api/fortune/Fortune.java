@@ -4,6 +4,7 @@ import io.github.virtuouz.slop.core.api.gear.score.ScoreRange;
 import io.github.virtuouz.slop.core.impl.Guard;
 import io.github.virtuouz.slop.core.impl.fortune.SpawnReasons;
 import java.util.Optional;
+import java.util.OptionalDouble;
 import java.util.function.ToDoubleFunction;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
@@ -48,6 +49,14 @@ public final class Fortune {
          * @param asked what the table asks for, if it does; the answer stays within
          */
         ScoreRange score(Optional<ScoreRange> asked, RandomSource random);
+
+        /**
+         * The score that these finds are around: what is above it is a good find. Empty if it isn't
+         * known.
+         */
+        default OptionalDouble around() {
+            return OptionalDouble.empty();
+        }
     }
 
     /** For the mod that decides about both. */

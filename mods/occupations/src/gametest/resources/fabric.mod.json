@@ -8,7 +8,8 @@
     "fabric-gametest": [
       "io.github.virtuouz.slop.occupations.impl.OccupationsGameTest",
       "io.github.virtuouz.slop.occupations.impl.VanillaLifeGameTest",
-      "io.github.virtuouz.slop.occupations.impl.FightsGameTest"
+      "io.github.virtuouz.slop.occupations.impl.FightsGameTest",
+      "io.github.virtuouz.slop.occupations.impl.GearGameTest"
     ]
   }
 }
