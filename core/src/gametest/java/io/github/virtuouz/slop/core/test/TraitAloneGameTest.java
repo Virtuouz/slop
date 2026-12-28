@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.core.test;
 
 import io.github.virtuouz.slop.core.SlopCore;
 import io.github.virtuouz.slop.core.api.combat.CombatSignals;
+import io.github.virtuouz.slop.core.api.gear.Volley;
 import io.github.virtuouz.slop.core.impl.trait.Traits;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
@@ -15,6 +16,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -53,6 +55,15 @@ public final class TraitAloneGameTest implements FabricGameTest {
         enemy.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000);
         enemy.setHealth(1000);
         float[] hits = new float[2];
+        // An arrow doesn't spend what the weapon in the hand has built up.
+        helper.runAfterDelay(
+                69,
+                () -> {
+                    Arrow arrow = new Arrow(EntityType.ARROW, helper.getLevel());
+                    arrow.setOwner(metal);
+                    new Volley(metal, new ItemStack(Items.BOW), false).attach(arrow);
+                    Volley.hit(arrow, enemy, 1);
+                });
         helper.runAfterDelay(
                 70,
                 () -> {

@@ -7,6 +7,7 @@ import io.github.virtuouz.slop.core.api.combat.DualWield;
 import io.github.virtuouz.slop.core.api.combat.HitShare;
 import io.github.virtuouz.slop.core.api.combat.OneBlow;
 import io.github.virtuouz.slop.core.api.combat.RollChange;
+import io.github.virtuouz.slop.core.api.gear.Volley;
 import io.github.virtuouz.slop.core.api.perf.Perf;
 import io.github.virtuouz.slop.core.impl.gear.EffectEngine;
 import java.util.ArrayList;
@@ -139,7 +140,8 @@ public final class Traits {
             }
         });
         CombatSignals.HIT.register((attacker, target, damage, heavy, swing) -> {
-            if (attacker instanceof ServerPlayer player) {
+            // An arrow may come from a weapon that was put away since, so shots don't count.
+            if (attacker instanceof ServerPlayer player && Volley.weapon(player).isEmpty()) {
                 hit(player, target, damage, heavy);
             }
         });

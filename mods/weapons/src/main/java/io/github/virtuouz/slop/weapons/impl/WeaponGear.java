@@ -106,7 +106,8 @@ public final class WeaponGear implements GearMod {
             return Map.of();
         }
         Map<ResourceLocation, Double> metals = new HashMap<>();
-        for (Part.Slot slot : Part.Slot.values()) {
+        // Each weapon has these two: a bow answers with its limbs and its grip.
+        for (Part.Slot slot : List.of(Part.Slot.BLADE, Part.Slot.HANDLE)) {
             // The same shares as for everything else that a material does.
             double share = slot == Part.Slot.BLADE ? Trade.mix(1, 0) : Trade.mix(0, 1);
             Weapons.material(registries, stack, slot)
