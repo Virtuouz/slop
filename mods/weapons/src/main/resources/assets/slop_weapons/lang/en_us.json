@@ -142,5 +142,5 @@
   "item.slop_weapons.blade.hint": "Needs a handle from a weapon workbench",
   "item.slop_weapons.blade.unknown": "Nobody knows what it was made for",
   "workbench.slop_weapons.join": "Join",
-  "workbench.slop_weapons.may_roll": "May turn out better than plain."
+  "workbench.slop_weapons.may_roll": "May turn out better."
 }
