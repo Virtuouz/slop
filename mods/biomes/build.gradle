@@ -34,6 +34,7 @@ loom.runs {
         source sourceSets.gametest
         runDir = 'build/run/times'
         property 'slop.biomes.times', giants ? 'slop_biomes_test:giants' : timedBiome
+        property 'slop.biomes.shapeTimes', project.hasProperty('shapeTimes').toString()
         // One thread for the chunks, which makes the clock steadier.
         property 'max.bg.threads', '1'
         vmArg '-Xmx2g'
