@@ -1,7 +1,15 @@
 {
   "variants": {
-    "": {
-      "model": "slop_metals:block/deepslate_silver_ore"
-    }
+    "": [
+      {
+        "model": "slop_metals:block/deepslate_silver_ore_0"
+      },
+      {
+        "model": "slop_metals:block/deepslate_silver_ore_1"
+      },
+      {
+        "model": "slop_metals:block/deepslate_silver_ore_2"
+      }
+    ]
   }
 }

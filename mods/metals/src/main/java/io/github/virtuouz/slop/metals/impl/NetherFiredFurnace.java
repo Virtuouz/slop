@@ -40,6 +40,7 @@ public final class NetherFiredFurnace extends AbstractFurnaceBlock {
                             .requiresCorrectToolForDrops()
                             .strength(3.5F)
                             .sound(SoundType.NETHER_BRICKS)
+                            .noOcclusion()
                             .lightLevel(state -> state.getValue(LIT) ? 13 : 0));
     static final BlockEntityType<NetherFiredEntity> ENTITY =
             BlockEntityType.Builder.of(NetherFiredEntity::new, BLOCK).build();
@@ -90,12 +91,24 @@ public final class NetherFiredFurnace extends AbstractFurnaceBlock {
                     0.7F,
                     false);
         }
+        // The fire burns behind the bars, and its smoke leaves through the flue.
         Direction front = state.getValue(FACING);
-        double aside = random.nextDouble() * 0.5 - 0.25;
-        x += front.getStepX() * 0.54 + front.getStepZ() * aside;
-        z += front.getStepZ() * 0.54 + front.getStepX() * aside;
-        double y = pos.getY() + 0.2 + random.nextDouble() * 0.25;
-        level.addParticle(ParticleTypes.SMOKE, x, y, z, 0, 0, 0);
-        level.addParticle(ParticleTypes.SMALL_FLAME, x, y, z, 0, 0, 0);
+        double aside = random.nextDouble() * 0.44 - 0.22;
+        level.addParticle(
+                ParticleTypes.SMALL_FLAME,
+                x + front.getStepX() * 0.24 + front.getStepZ() * aside,
+                pos.getY() + 0.24 + random.nextDouble() * 0.2,
+                z + front.getStepZ() * 0.24 + front.getStepX() * aside,
+                0,
+                0,
+                0);
+        level.addParticle(
+                ParticleTypes.SMOKE,
+                x + random.nextDouble() * 0.2 - 0.1,
+                pos.getY() + 1.15,
+                z + random.nextDouble() * 0.2 - 0.1,
+                0,
+                0.03,
+                0);
     }
 }

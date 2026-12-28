@@ -1,36 +1,67 @@
-// node mods/metals/art/draw.mjs: writes every picture and model of the metals into the mod.
+// node mods/metals/art/draw.mjs [armor]: writes every picture and model of the metals into the mod. With "armor" also the
+// armor, which takes a while. Colors are in metals.mjs, shapes in ores, items, tools, swords, relief (blocks), cuts and armor.
 import fs from 'node:fs';
 import path from 'node:path';
 import url from 'node:url';
-import { encode } from '../../weapons/art/canvas.mjs';
-import { block, blockPace, ingot, nugget, raw } from './items.mjs';
-import { metals } from './metals.mjs';
-import { crater, craterColors, ores, pace } from './ores.mjs';
-import { strip } from './pic.mjs';
-import { forged, sword } from './swords.mjs';
+import { save } from '../../armor/art/export.mjs';
+import { legendary } from './armor.mjs';
+import { cuts } from './cuts.mjs';
+import { blend, cast, ingot, mined, nugget, raw } from './items.mjs';
+import { hexOf, metals, played } from './metals.mjs';
+import { homes, ore } from './ores.mjs';
+import { block, crater, rubble } from './relief.mjs';
+import { fire, flow, screen } from './screen.mjs';
+import { kinds, tool } from './tools.mjs';
 import { workshops } from './workshops.mjs';
 
-export const assets = path.join(path.dirname(url.fileURLToPath(import.meta.url)), '../src/main/resources/assets/slop_metals');
+const assets = path.join(path.dirname(url.fileURLToPath(import.meta.url)), '../src/main/resources/assets/slop_metals/');
 const file = (name, data) => {
     const to = path.join(assets, name);
     fs.mkdirSync(path.dirname(to), { recursive: true });
     fs.writeFileSync(to, data);
 };
-const moving = (name, frames, metal, ticks) => {
-    file(`textures/block/${name}.png`, strip(frames, metal).png());
-    if (frames.length > 1) file(`textures/block/${name}.png.mcmeta`, `${JSON.stringify({ animation: { frametime: ticks } })}\n`);
+const json = (name, data) => file(name, `${JSON.stringify(data, null, 2)}\n`);
+const moves = (name, frametime) => json(`textures/${name}.png.mcmeta`, { animation: { frametime } });
+const picture = (name, { png, ticks }) => { file(`textures/${name}.png`, png()); if (ticks) moves(name, ticks); };
+const at = (name) => `slop_metals:${name}`;
+
+const item = (name, pic, parent = 'generated') => { picture(`item/${name}`, pic); json(`models/item/${name}.json`, { parent: `minecraft:item/${parent}`, textures: { layer0: at(`item/${name}`) } }); };
+const cube = (name, pic) => {
+    picture(`block/${name}`, pic);
+    json(`models/block/${name}.json`, { parent: 'minecraft:block/cube_all', textures: { all: at(`block/${name}`) } });
+    json(`models/item/${name}.json`, { parent: at(`block/${name}`) });
+    json(`blockstates/${name}.json`, { variants: { '': { model: at(`block/${name}`) } } });
 };
-if (process.argv[1] === url.fileURLToPath(import.meta.url)) {
-    // Only what lies in the rock, for a model that shows the game's own rock below it.
-    for (const [name, draw] of Object.entries(ores)) moving(`${name}_ore_overlay`, draw(), name, pace[name]);
-    moving('crater_rock', [crater()], craterColors);
-    for (const [name, draw] of Object.entries(block)) moving(`${name}_block`, draw(), name, blockPace[name]);
-    for (const [prefix, suffix, set] of [['raw_', '', raw], ['', '_ingot', ingot], ['', '_nugget', nugget]]) for (const [name, draw] of Object.entries(set)) file(`textures/item/${prefix}${name}${suffix}.png`, strip([draw()], name).png());
-    workshops(assets);
-    // Swords are drafts: common and legendary, for the hand and for a slot.
-    for (const name of forged) for (const [form, rarity] of [[1, 'common'], [5, 'legendary']]) for (const icon of [false, true]) {
-        const n = icon ? 16 : 32;
-        file(`textures/item/draft/${name}_sword_${rarity}${icon ? '_icon' : ''}.png`, encode(n, n, sword(name, form, icon)));
-    }
-    console.log(Object.keys(metals).join(', '));
+
+// The rock is the game's own block. The second cube shows the ore on it, with a tint index by which the client knows it
+// and lets its pixels shine through.
+const faces = (texture, more) => Object.fromEntries(['down', 'up', 'north', 'south', 'west', 'east'].map((side) => [side, { texture: texture(side), cullface: side, ...more }]));
+const whole = { from: [0, 0, 0], to: [16, 16, 16] };
+json('models/block/ore.json', { parent: 'minecraft:block/block', elements: [
+    { ...whole, faces: faces((side) => (side === 'up' || side === 'down' ? '#end' : '#side')) },
+    { ...whole, faces: faces(() => '#ore', { tintindex: 1 }) },
+] });
+for (const id of new Set(homes.map((h) => h.id))) for (const v of [0, 1, 2]) picture(`block/${id}_ore_${v}`, ore(id, v));
+for (const { id, name, side, end } of homes) {
+    for (const v of [0, 1, 2]) json(`models/block/${name}_${v}.json`, { parent: at('block/ore'), textures: { side, end, ore: at(`block/${id}_ore_${v}`), particle: side } });
+    json(`models/item/${name}.json`, { parent: at(`block/${name}_0`) });
+    json(`blockstates/${name}.json`, { variants: { '': [0, 1, 2].map((v) => ({ model: at(`block/${name}_${v}`) })) } });
+}
+cube('crater_rock', crater());
+for (const id of cast) { cube(`${id}_block`, block(id)); item(`${id}_ingot`, ingot(id)); item(`${id}_nugget`, nugget(id)); }
+for (const id of mined) { cube(`raw_${id}_block`, rubble(id)); item(`raw_${id}`, raw(id)); }
+item('bronze_blend', blend(['copper', 0.75], ['tin']));
+item('steel_blend', blend(['steel', 0.45], ['netherite']));
+for (const id of ['copper', 'steel', ...played]) for (const kind of kinds) if (kind !== 'sword' || played.includes(id)) item(`${id}_${kind}`, tool(id, kind), 'handheld');
+
+workshops(assets);
+file('textures/gui/container/nether_fired_furnace.png', screen());
+for (const [name, png] of [['lit_progress', fire()], ['burn_progress', flow()]]) { const to = `gui/sprites/container/nether_fired_furnace/${name}`; file(`textures/${to}.png`, png); moves(to, 2); }
+
+// What our own weapons are colored with, once these are materials there.
+for (const id of played) json(`weapon_looks/material/${id}.json`, { color: hexOf(metals[id].ramp[3]), fleck: hexOf(metals[id].odd[0]), ...(metals[id].spark ? { light: metals[id].spark } : {}) });
+
+if (process.argv.includes('armor')) for (const id of played) {
+    for (const [cut, make] of Object.entries(cuts)) save(`${cut}_${id}`, (_, slim) => make(id, slim), assets, [1]);
+    if (legendary[id]) save(`plate_${id}`, (_, slim) => legendary[id](slim), assets, [5]);
 }
