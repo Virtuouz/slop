@@ -5,11 +5,18 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import com.mojang.serialization.JsonOps;
 import io.github.virtuouz.slop.core.api.combat.MoveDriver;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 
 /** How a boss gets from one stroke into the next, and whom a plain one meets. */
@@ -76,18 +83,68 @@ class MoveSettingsTest {
     }
 
     @Test
+    void howFarOneStandsRoundIt() {
+        assertEquals(90, MoveAttack.between(new Vec3(0, 0, 3), new Vec3(-5, 2, 0)), 1.0E-3);
+        assertEquals(20, MoveAttack.between(way(170), way(-170)), 1.0E-3);
+    }
+
+    private static Vec3 way(double degrees) {
+        return new Vec3(Math.cos(Math.toRadians(degrees)), 0, Math.sin(Math.toRadians(degrees)));
+    }
+
+    /** What is wrong with one stroke of these settings, or null. */
+    @Nullable
+    private static String problem(String json) {
+        MoveSettings.Stroke stroke =
+                MoveSettings.Stroke.CODEC
+                        .parse(JsonOps.INSTANCE, JsonParser.parseString(json.replace('\'', '"')))
+                        .getOrThrow();
+        return new MoveSettings(1, List.of(stroke)).problem();
+    }
+
+    @Test
     void mistakes() {
         assertEquals("strokes is empty", new MoveSettings(1, List.of()).problem());
-        MoveSettings.Plain late = new MoveSettings.Plain("", 20, List.of(21), 4, 120);
-        MoveSettings.Stroke usual =
-                MoveSettings.Stroke.CODEC.parse(JsonOps.INSTANCE, new JsonObject()).getOrThrow();
-        assertNull(new MoveSettings(1, List.of(usual)).problem());
-        MoveSettings.Stroke wrong =
-                new MoveSettings.Stroke(usual.move(), usual.aim(), usual.way(), 0, 0, 0, 0, late);
-        assertTrue(new MoveSettings(1, List.of(wrong)).problem().contains("21"));
-        MoveSettings.Stroke stuck =
-                new MoveSettings.Stroke(
-                        usual.move(), usual.aim(), usual.way(), 0, 9, 5, 0, usual.plain());
-        assertTrue(new MoveSettings(1, List.of(stuck)).problem().contains("stuck_from"));
+        assertNull(problem("{}"));
+        assertTrue(problem("{'plain': {'ticks': 20, 'hits': [21]}}").contains("21"));
+        assertTrue(problem("{'stuck_from': 9, 'stuck_to': 5}").contains("stuck_from"));
+        String frees = "'frees': {'part': 'claw', 'sort': 'claw'}";
+        assertTrue(problem("{" + frees + "}").contains("frees"));
+        assertNull(problem("{'stuck_from': 5, 'stuck_to': 9, " + frees + "}"));
+    }
+
+    /** The blows that her file speaks of are blows of that move. */
+    @Test
+    void herFileNamesBlowsThatThereAre() throws IOException {
+        JsonObject attacks = read("boss_fight/aveline.json").getAsJsonObject("attacks");
+        int named = 0;
+        for (String attack : attacks.keySet()) {
+            for (JsonElement each :
+                    attacks.getAsJsonObject(attack)
+                            .getAsJsonObject("settings")
+                            .getAsJsonArray("strokes")) {
+                MoveSettings.Stroke stroke =
+                        MoveSettings.Stroke.CODEC.parse(JsonOps.INSTANCE, each).getOrThrow();
+                List<String> blows = new ArrayList<>();
+                read("slop_combat/graph/" + stroke.move().getPath() + ".json")
+                        .getAsJsonObject("nodes")
+                        .getAsJsonObject("stroke")
+                        .getAsJsonArray("blows")
+                        .forEach(blow -> blows.add(blow.getAsJsonObject().get("id").getAsString()));
+                List<String> told = new ArrayList<>();
+                stroke.once().forEach(told::addAll);
+                stroke.pulls().forEach(pull -> told.add(pull.blow()));
+                assertTrue(blows.containsAll(told), attack + ": " + told + " of " + blows);
+                named += told.size();
+            }
+        }
+        assertTrue(named > 0);
+    }
+
+    private static JsonObject read(String file) throws IOException {
+        try (var in = MoveSettings.class.getResourceAsStream("/data/slop_bosses/" + file)) {
+            return JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8))
+                    .getAsJsonObject();
+        }
     }
 }

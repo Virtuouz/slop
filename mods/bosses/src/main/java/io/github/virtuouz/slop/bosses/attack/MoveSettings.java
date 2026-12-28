@@ -6,6 +6,7 @@ import io.github.virtuouz.slop.bosses.SlopBosses;
 import io.github.virtuouz.slop.core.api.combat.MoveDriver;
 import io.github.virtuouz.slop.core.api.config.Settings;
 import java.util.List;
+import java.util.Optional;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.util.StringRepresentable;
@@ -37,7 +38,9 @@ public record MoveSettings(double damage, List<Stroke> strokes) {
         TARGET("target"),
         /** Whoever was left alone for longest, but for the one of the stroke before. */
         NEGLECTED("neglected"),
-        FARTHEST("farthest");
+        FARTHEST("farthest"),
+        /** Whoever stands farthest round the boss from the one of the stroke before. */
+        OPPOSITE("opposite");
 
         static final Codec<Aim> CODEC = StringRepresentable.fromEnum(Aim::values);
 
@@ -62,6 +65,10 @@ public record MoveSettings(double damage, List<Stroke> strokes) {
      * @param stuckFrom from which of its ticks on the weapon is stuck, and {@code stuckTo} until
      *     when, or both 0. Attacks {@code during} this one can come then
      * @param threatens whoever is so near when a blow falls doesn't count as left alone
+     * @param once groups of blows that count as one: whoever is met by one of them is safe from the
+     *     others
+     * @param pulls blows that take whom they meet along
+     * @param frees what a hit does while the weapon is stuck, or empty
      * @param plain what it does without Slop Combat
      */
     public record Stroke(
@@ -72,6 +79,9 @@ public record MoveSettings(double damage, List<Stroke> strokes) {
             int stuckFrom,
             int stuckTo,
             double threatens,
+            List<List<String>> once,
+            List<Pull> pulls,
+            Optional<Frees> frees,
             Plain plain) {
         static final Codec<Stroke> CODEC =
                 RecordCodecBuilder.create(i ->
@@ -94,9 +104,64 @@ public record MoveSettings(double damage, List<Stroke> strokes) {
                                                 .forGetter(Stroke::stuckTo),
                                         Settings.setting("threatens", Codec.doubleRange(0, 64), 0.0)
                                                 .forGetter(Stroke::threatens),
+                                        Settings.setting(
+                                                        "once",
+                                                        Codec.STRING.listOf().listOf(),
+                                                        List.<List<String>>of())
+                                                .forGetter(Stroke::once),
+                                        Settings.setting(
+                                                        "pulls",
+                                                        Pull.CODEC.listOf(),
+                                                        List.<Pull>of())
+                                                .forGetter(Stroke::pulls),
+                                        Frees.CODEC
+                                                .optionalFieldOf("frees")
+                                                .forGetter(Stroke::frees),
                                         Settings.setting("plain", Plain.CODEC, Plain.USUAL)
                                                 .forGetter(Stroke::plain))
                                 .apply(i, Stroke::new));
+    }
+
+    /**
+     * A blow that hooks whoever it meets and takes them along, over the floor and never through a
+     * wall.
+     *
+     * @param ahead where to: so many blocks before the boss, and {@code aside} to its left
+     * @param until the stroke's tick by which they are there
+     * @param speed how many blocks a tick at most
+     */
+    public record Pull(String blow, double ahead, double aside, int until, double speed) {
+        static final Codec<Pull> CODEC =
+                RecordCodecBuilder.create(i ->
+                        i.group(
+                                        Settings.setting("blow", Codec.STRING, "hook")
+                                                .forGetter(Pull::blow),
+                                        Settings.setting("ahead", Codec.doubleRange(0, 16), 2.0)
+                                                .forGetter(Pull::ahead),
+                                        Settings.setting("aside", Codec.doubleRange(-16, 16), 0.0)
+                                                .forGetter(Pull::aside),
+                                        Settings.setting("until", Codec.intRange(0, 400), 20)
+                                                .forGetter(Pull::until),
+                                        Settings.setting("speed", Codec.doubleRange(0, 2), 0.8)
+                                                .forGetter(Pull::speed))
+                                .apply(i, Pull::new));
+    }
+
+    /**
+     * Whoever hits this part of the boss while its weapon is stuck keeps attacks of a sort away for
+     * a while, which counts from when the weapon is free again.
+     */
+    public record Frees(String part, String sort, double seconds) {
+        static final Codec<Frees> CODEC =
+                RecordCodecBuilder.create(i ->
+                        i.group(
+                                        Settings.setting("part", Codec.STRING, "")
+                                                .forGetter(Frees::part),
+                                        Settings.setting("sort", Codec.STRING, "")
+                                                .forGetter(Frees::sort),
+                                        Settings.setting("seconds", Codec.doubleRange(0, 600), 6.0)
+                                                .forGetter(Frees::seconds))
+                                .apply(i, Frees::new));
     }
 
     /**
@@ -233,6 +298,9 @@ public record MoveSettings(double damage, List<Stroke> strokes) {
         for (Stroke stroke : strokes) {
             if (stroke.stuckFrom > stroke.stuckTo) {
                 return "stuck_from is after stuck_to";
+            }
+            if (stroke.frees.isPresent() && stroke.stuckTo == 0) {
+                return "frees needs stuck_from and stuck_to";
             }
             for (int hit : stroke.plain.hits) {
                 if (hit > stroke.plain.ticks) {

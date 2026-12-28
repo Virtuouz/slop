@@ -67,8 +67,8 @@ high that her own box ends below her face. Their places are in `assets/slop_boss
 which `AvelineBoxesTest` makes from the model: after a change of a clip, run it twice and commit the file.
 In stage 2 the claw swings far while she walks. Its box is then where the claw is on average.
 
-**Her fight.** Twelve moves of the combat engine, in `data/slop_bosses/boss_fight/aveline.json`, for now in all
-three stages. They are those of her first stage; the other two get their own.
+**Her fight.** Moves of the combat engine, in `data/slop_bosses/boss_fight/aveline.json`: twelve in her first
+stage, fourteen in her second. Her last stage gets its own; until then it has those of the second.
 - Every blow is the scythe where it really is. Its path, her body and the light come from one source,
   `art/scripts/aveline_fight`. `node mods/bosses/art/scripts/aveline.mjs` bakes them, and
   `aveline_fight/check.mjs` measures picture against path.
@@ -76,9 +76,13 @@ three stages. They are those of her first stage; the other two get their own.
   ground for a second: that is the time to hit her.
 - One of three moves in a row is a wide one, two of three against three or more players: `measure`, `waltz`, `parting`
   and `fullmoon`. `turns_high` and `turns_low` go to a different player with each stroke.
+- In her second stage the claw hits too, along a path of its own, and so do the furrows of `raked`. The hook in
+  `phrase` and `harvest` hauls people in: over the floor, not through walls or over edges, and never who is down.
+- Whoever hits the claw while the scythe is stuck in `split`, `anchor` or `harvest` keeps every attack of the sort `claw`
+  away for seven seconds. `own_first`, `own_answer` and `own_measure` only come then.
 - Without Slop Combat the same file gives her plain hits.
 
-To see one: `/slop_bosses spawn aveline`, then `/slop_bosses move waltz`.
+To see one: `/slop_bosses spawn aveline`, then `/slop_bosses move waltz`. For the second stage, `/slop_bosses stage 2` comes first.
 
 Her dash and turning cut are animation studies.
 

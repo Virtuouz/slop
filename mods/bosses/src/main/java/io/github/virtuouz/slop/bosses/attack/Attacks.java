@@ -60,6 +60,9 @@ public final class Attacks {
     /** How much further round the body stands than it faces, by the last move it did. */
     double stands;
 
+    // Until when attacks of a sort are held back.
+    private final Map<String, Long> heldBack = new HashMap<>();
+
     // The last move of the combat engine that it began, and when.
     @Nullable private ResourceLocation move;
     private long moveBegan;
@@ -164,6 +167,15 @@ public final class Attacks {
     void beginsMove(ResourceLocation began) {
         move = began;
         moveBegan = boss.level().getGameTime();
+    }
+
+    /** For so many ticks attacks of this sort are held back, for {@code held_back} to measure. */
+    void holdBack(String sort, int ticks) {
+        heldBack.put(sort, boss.level().getGameTime() + ticks);
+    }
+
+    boolean isHeldBack(String sort) {
+        return heldBack.getOrDefault(sort, 0L) > boss.level().getGameTime();
     }
 
     /** The move of the combat engine that it does right now, or null. */

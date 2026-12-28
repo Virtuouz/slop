@@ -17,8 +17,11 @@ chance.
 
 More players are no way out: then most of her strokes are wide ones, and she turns from one of you to the next.
 
-For now she fights with these moves in all three stages. Moves of their own for the second and third
-stage are still to come.
+In her second stage she fights in another way. The claw does not obey her: it hooks, tears and strikes
+when she doesn't mean it to. Hit the claw while her scythe is stuck, and for some seconds her arm is her own again. Then she
+fights with the scythe alone.
+
+Moves of her own for the last stage are still to come. Until then she keeps those of the second.
 
 ## first: First Cut
 animation: fight_first
@@ -75,3 +78,55 @@ She jumps at someone a few blocks away and brings the scythe down where they sto
 ## long_leap: Long Leap
 animation: fight_long_leap
 The same over a long distance. Running straight away from her does not save you. Move to the side.
+
+## leash: Off the Leash
+animation: fight_leash
+Second stage. The claw drags her low across the floor at someone far away and flings her round it, and the scythe comes round behind her. Run in past the claw, to where she came from. The claw holds on to the floor for a moment afterwards: that is your chance.
+
+## split: Split
+animation: fight_split
+Second stage. The scythe comes down along one line and sticks for more than a second. That is your chance. Then she drives it out through the floor, straight ahead: be at her side by then.
+
+## anchor: Anchor
+animation: fight_anchor
+Second stage. She holds on to the planted scythe and swings around it, legs first. Stay away from it, then strike while it is still in the ground.
+
+## phrase: Hook and Claw
+animation: fight_phrase
+Second stage. The scythe hooks you from behind and hauls you in, and the claw comes down where you arrive. Get out of the hook to the side. Her cut follows, and when she seems done, the claw strikes once more.
+
+## wrong: Wrong Hand
+animation: fight_wrong
+Second stage. A wide cut, and when you step in after it, the claw. Wait for the claw before you go close.
+
+## dragged: Dragged Round
+animation: fight_dragged
+Second stage. The scythe drags her round twice, the second time wider. Jump over the first, then get out or come close.
+
+## quarrel: Quarrel
+animation: fight_quarrel
+Second stage. Blade and claw each take one half around her, then they swap. The claw is short. Get out of reach.
+
+## raked: Rake
+animation: fight_raked
+Second stage. The claw rakes across the floor, and five furrows break open outwards. Stand between two of them.
+
+## minds: Two Minds
+animation: fight_minds_cut
+Second stage, against two or more. She cuts at one of you, and the claw turns on whoever stands behind her. Then the claw is stuck.
+
+## harvest: Harvest
+animation: fight_harvest
+Second stage, against two or more. The hook gathers everyone before her and the scythe comes down among you. Leave as soon as it lets go. The scythe is stuck afterwards.
+
+## own_first: Her Own Cut
+animation: fight_own_first
+Second stage, only while her arm is her own. A wide cut without the claw.
+
+## own_answer: Her Own Answer
+animation: fight_own_answer
+Second stage, only while her arm is her own. The cut back the other way.
+
+## own_measure: Her Own Measure
+animation: fight_own_measure
+Second stage, only while her arm is her own. Level half circles while she strides on.

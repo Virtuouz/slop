@@ -19,7 +19,7 @@ import org.jetbrains.annotations.Nullable;
  *
  * @param rows four a tick: when, how long the light is that the blade leaves (in turns), how
  *     bright, how hard it bites the floor, how many turns it has made, and where its lowest point
- *     is (x, z)
+ *     is (x, z). Where the light gathers at the blade, as after a blow that sticks, also how much
  * @param step when, and how far the body has stepped: x, z
  * @param starts when the blade starts from a standstill
  * @param breaks where the floor breaks
@@ -34,7 +34,8 @@ public record MoveScene(
         Break[] breaks,
         float[][][] furrows,
         float[][] stones,
-        Sound[] sounds) {
+        Sound[] sounds,
+        Limb[] limbs) {
     /**
      * @param until when the last sparks fly from it
      * @param force 1 for the longest cracks
@@ -43,6 +44,25 @@ public record MoveScene(
     public record Break(float at, float until, float force, float[] foot) {}
 
     public record Sound(float at, String sound) {}
+
+    /**
+     * What else of the body leaves light, such as the points of a claw.
+     *
+     * @param edge how wide it is
+     * @param point what of the bone leaves it, in the model's units, or null for its pivot
+     * @param rows four a tick: when, how long the light is (in turns), how bright, and how many
+     *     turns it has made
+     */
+    public record Limb(
+            String bone,
+            ScytheLight.Edge edge,
+            float @Nullable [] point,
+            float[] starts,
+            float[][] rows) {
+        float since(double tick) {
+            return MoveScene.since(starts, tick);
+        }
+    }
 
     private static final Map<ResourceLocation, MoveScene> READ = new HashMap<>();
     private static final MoveScene NONE =
@@ -53,7 +73,8 @@ public record MoveScene(
                     new Break[0],
                     new float[0][][],
                     new float[0][],
-                    new Sound[0]);
+                    new Sound[0],
+                    new Limb[0]);
 
     /** After a reload of the resources they are read anew. */
     static void forget() {
@@ -89,7 +110,8 @@ public record MoveScene(
                         or(scene.breaks, NONE.breaks),
                         or(scene.furrows, NONE.furrows),
                         or(scene.stones, NONE.stones),
-                        or(scene.sounds, NONE.sounds));
+                        or(scene.sounds, NONE.sounds),
+                        or(scene.limbs, NONE.limbs));
     }
 
     private static <T> T or(@Nullable T given, T none) {
@@ -134,8 +156,21 @@ public record MoveScene(
         return at(rows, 4, tick);
     }
 
+    /** From 0 to 1: how much of the light has run into where the blade struck. */
+    float gathered(double tick) {
+        int row = 0;
+        while (row < rows.length - 1 && rows[row][0] < tick) {
+            row++;
+        }
+        return rows[row].length > 7 ? rows[row][7] : 0.02F;
+    }
+
     /** How long ago the blade started from a standstill, or 0 if it hasn't yet. */
     float since(double tick) {
+        return since(starts, tick);
+    }
+
+    private static float since(float[] starts, double tick) {
         float since = 0;
         for (float start : starts) {
             if (tick > start) {

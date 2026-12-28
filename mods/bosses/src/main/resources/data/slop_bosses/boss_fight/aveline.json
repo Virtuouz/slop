@@ -22,6 +22,11 @@
           3,
           100
         ]
+      },
+      "opening": {
+        "sort": "opening",
+        "at_least": 1,
+        "of": 4
       }
     }
   },
@@ -33,6 +38,7 @@
   "attacks": {
     "first": {
       "kind": "slop_bosses:move",
+      "to_phase": 1,
       "weight": 10,
       "range": [
         0,
@@ -105,6 +111,7 @@
     },
     "answer": {
       "kind": "slop_bosses:move",
+      "to_phase": 1,
       "weight": 10,
       "range": [
         0,
@@ -173,6 +180,7 @@
     },
     "shaft": {
       "kind": "slop_bosses:move",
+      "to_phase": 1,
       "weight": 8,
       "range": [
         0,
@@ -245,6 +253,7 @@
     },
     "reap": {
       "kind": "slop_bosses:move",
+      "to_phase": 1,
       "weight": 10,
       "range": [
         0,
@@ -313,6 +322,7 @@
     },
     "moon": {
       "kind": "slop_bosses:move",
+      "to_phase": 1,
       "weight": 10,
       "range": [
         0,
@@ -373,6 +383,7 @@
     },
     "measure": {
       "kind": "slop_bosses:move",
+      "to_phase": 1,
       "weight": 10,
       "range": [
         0,
@@ -450,6 +461,7 @@
     },
     "waltz": {
       "kind": "slop_bosses:move",
+      "to_phase": 1,
       "weight": 10,
       "range": [
         0,
@@ -530,6 +542,7 @@
     },
     "parting": {
       "kind": "slop_bosses:move",
+      "to_phase": 1,
       "weight": 10,
       "range": [
         0,
@@ -610,6 +623,7 @@
     },
     "fullmoon": {
       "kind": "slop_bosses:move",
+      "to_phase": 1,
       "weight": 8,
       "range": [
         0,
@@ -682,6 +696,7 @@
     },
     "turns_high": {
       "kind": "slop_bosses:move",
+      "to_phase": 1,
       "weight": 12,
       "range": [
         0,
@@ -804,6 +819,7 @@
     },
     "turns_low": {
       "kind": "slop_bosses:move",
+      "to_phase": 1,
       "weight": 12,
       "range": [
         0,
@@ -923,6 +939,7 @@
     },
     "verdict": {
       "kind": "slop_bosses:move",
+      "to_phase": 1,
       "weight": 10,
       "range": [
         0,
@@ -1006,6 +1023,7 @@
     },
     "leap": {
       "kind": "slop_bosses:move",
+      "to_phase": 1,
       "weight": 14,
       "range": [
         6.2,
@@ -1084,6 +1102,7 @@
     },
     "long_leap": {
       "kind": "slop_bosses:move",
+      "to_phase": 1,
       "weight": 14,
       "range": [
         9.2,
@@ -1155,6 +1174,1075 @@
               ],
               "reach": 10,
               "degrees": 40
+            }
+          }
+        ]
+      }
+    },
+    "leash": {
+      "kind": "slop_bosses:move",
+      "from_phase": 2,
+      "weight": 10,
+      "range": [
+        2.5,
+        10.5
+      ],
+      "sorts": [
+        "opening",
+        "claw"
+      ],
+      "considers": {
+        "far": {
+          "measure": "distance",
+          "from": 9.5,
+          "to": 10.5,
+          "weight": [
+            1,
+            0.5
+          ]
+        },
+        "close": {
+          "measure": "distance",
+          "from": 4,
+          "to": 6.5,
+          "weight": [
+            0.25,
+            1
+          ]
+        },
+        "her_arm": {
+          "measure": "held_back",
+          "sort": "claw",
+          "from": 0,
+          "to": 1,
+          "weight": [
+            1,
+            0
+          ]
+        }
+      },
+      "at_latest_after": 6,
+      "grows_to": 3,
+      "others_between": 2,
+      "settings": {
+        "damage": 20,
+        "strokes": [
+          {
+            "move": "slop_bosses:aveline/leash",
+            "way": {
+              "ticks": 8,
+              "turn_speed": 15,
+              "turn_most": 180,
+              "distance": 7.0,
+              "forward": 2.5,
+              "back": 1.6
+            },
+            "stands": -87,
+            "stuck_from": 34,
+            "stuck_to": 59,
+            "threatens": 9,
+            "once": [
+              [
+                "drag",
+                "bend"
+              ]
+            ],
+            "plain": {
+              "clip": "fight_leash",
+              "ticks": 61,
+              "hits": [
+                24
+              ],
+              "reach": 9,
+              "degrees": 60
+            }
+          }
+        ]
+      }
+    },
+    "split": {
+      "kind": "slop_bosses:move",
+      "from_phase": 2,
+      "weight": 10,
+      "range": [
+        0,
+        7.4
+      ],
+      "sorts": [
+        "opening",
+        "claw"
+      ],
+      "considers": {
+        "far": {
+          "measure": "distance",
+          "from": 6.4,
+          "to": 7.9,
+          "weight": [
+            1,
+            0.13
+          ]
+        },
+        "close": {
+          "measure": "distance",
+          "from": 1.7,
+          "to": 3.2,
+          "weight": [
+            0.13,
+            1
+          ]
+        },
+        "her_arm": {
+          "measure": "held_back",
+          "sort": "claw",
+          "from": 0,
+          "to": 1,
+          "weight": [
+            1,
+            0
+          ]
+        }
+      },
+      "at_latest_after": 6,
+      "grows_to": 3,
+      "others_between": 2,
+      "settings": {
+        "damage": 20,
+        "strokes": [
+          {
+            "move": "slop_bosses:aveline/split",
+            "way": {
+              "ticks": 8,
+              "turn_speed": 15,
+              "turn_most": 180,
+              "distance": 4.8,
+              "forward": 1.6,
+              "back": 1.6
+            },
+            "stands": 5,
+            "stuck_from": 30,
+            "stuck_to": 56,
+            "threatens": 7,
+            "frees": {
+              "part": "claw",
+              "sort": "claw",
+              "seconds": 7
+            },
+            "plain": {
+              "clip": "fight_split",
+              "ticks": 75,
+              "hits": [
+                25,
+                67
+              ],
+              "reach": 7,
+              "degrees": 50
+            }
+          }
+        ]
+      }
+    },
+    "anchor": {
+      "kind": "slop_bosses:move",
+      "from_phase": 2,
+      "weight": 10,
+      "range": [
+        0,
+        5.9
+      ],
+      "sorts": [
+        "opening"
+      ],
+      "considers": {
+        "far": {
+          "measure": "distance",
+          "from": 4.9,
+          "to": 6.4,
+          "weight": [
+            1,
+            0.13
+          ]
+        },
+        "crowded": {
+          "from": 0.4,
+          "to": 0.5,
+          "weight": [
+            0.8,
+            1.6
+          ]
+        }
+      },
+      "at_latest_after": 6,
+      "grows_to": 3,
+      "others_between": 2,
+      "settings": {
+        "damage": 20,
+        "strokes": [
+          {
+            "move": "slop_bosses:aveline/anchor",
+            "way": {
+              "ticks": 8,
+              "turn_speed": 15,
+              "turn_most": 180,
+              "distance": 3.3,
+              "forward": 1.6,
+              "back": 1.6
+            },
+            "stands": 18,
+            "stuck_from": 38,
+            "stuck_to": 50,
+            "threatens": 5,
+            "once": [
+              [
+                "right_leg",
+                "left_leg"
+              ]
+            ],
+            "frees": {
+              "part": "claw",
+              "sort": "claw",
+              "seconds": 7
+            },
+            "plain": {
+              "clip": "fight_anchor",
+              "ticks": 51,
+              "hits": [
+                26
+              ],
+              "reach": 5,
+              "degrees": 360
+            }
+          }
+        ]
+      }
+    },
+    "phrase": {
+      "kind": "slop_bosses:move",
+      "from_phase": 2,
+      "weight": 10,
+      "range": [
+        0,
+        6.6
+      ],
+      "sorts": [
+        "claw"
+      ],
+      "considers": {
+        "far": {
+          "measure": "distance",
+          "from": 5.6,
+          "to": 7.1,
+          "weight": [
+            1,
+            0.13
+          ]
+        },
+        "close": {
+          "measure": "distance",
+          "from": 0.9,
+          "to": 2.4,
+          "weight": [
+            0.13,
+            1
+          ]
+        },
+        "her_arm": {
+          "measure": "held_back",
+          "sort": "claw",
+          "from": 0,
+          "to": 1,
+          "weight": [
+            1,
+            0
+          ]
+        }
+      },
+      "never_after": [
+        "wrong"
+      ],
+      "settings": {
+        "damage": 20,
+        "strokes": [
+          {
+            "move": "slop_bosses:aveline/phrase",
+            "way": {
+              "ticks": 8,
+              "turn_speed": 15,
+              "turn_most": 154,
+              "distance": 4.0,
+              "forward": 1.6,
+              "back": 1.6
+            },
+            "stands": 43,
+            "stuck_from": 31,
+            "stuck_to": 38,
+            "threatens": 5,
+            "pulls": [
+              {
+                "blow": "hook",
+                "ahead": 2.1,
+                "until": 26,
+                "speed": 0.8
+              }
+            ],
+            "plain": {
+              "clip": "fight_phrase",
+              "ticks": 76,
+              "hits": [
+                17,
+                28,
+                48,
+                70
+              ],
+              "reach": 5,
+              "degrees": 150
+            }
+          }
+        ]
+      }
+    },
+    "wrong": {
+      "kind": "slop_bosses:move",
+      "from_phase": 2,
+      "weight": 10,
+      "range": [
+        0,
+        7.8
+      ],
+      "sorts": [
+        "claw"
+      ],
+      "considers": {
+        "far": {
+          "measure": "distance",
+          "from": 6.8,
+          "to": 8.3,
+          "weight": [
+            1,
+            0.13
+          ]
+        },
+        "close": {
+          "measure": "distance",
+          "from": 2.1,
+          "to": 3.6,
+          "weight": [
+            0.13,
+            1
+          ]
+        },
+        "her_arm": {
+          "measure": "held_back",
+          "sort": "claw",
+          "from": 0,
+          "to": 1,
+          "weight": [
+            1,
+            0
+          ]
+        }
+      },
+      "never_after": [
+        "phrase",
+        "split"
+      ],
+      "settings": {
+        "damage": 20,
+        "strokes": [
+          {
+            "move": "slop_bosses:aveline/wrong",
+            "way": {
+              "ticks": 8,
+              "turn_speed": 15,
+              "turn_most": 151,
+              "distance": 5.2,
+              "forward": 1.6,
+              "back": 1.6
+            },
+            "stands": 43,
+            "threatens": 6,
+            "plain": {
+              "clip": "fight_wrong",
+              "ticks": 41,
+              "hits": [
+                13,
+                36
+              ],
+              "reach": 6,
+              "degrees": 150
+            }
+          }
+        ]
+      }
+    },
+    "dragged": {
+      "kind": "slop_bosses:move",
+      "from_phase": 2,
+      "weight": 10,
+      "range": [
+        0,
+        7.9
+      ],
+      "sorts": [
+        "wide",
+        "claw"
+      ],
+      "considers": {
+        "far": {
+          "measure": "distance",
+          "from": 6.2,
+          "to": 7.7,
+          "weight": [
+            1,
+            0.13
+          ]
+        },
+        "close": {
+          "measure": "distance",
+          "from": 1.5,
+          "to": 3.0,
+          "weight": [
+            0.13,
+            1
+          ]
+        },
+        "spread": {
+          "from": 60,
+          "to": 120,
+          "weight": [
+            1,
+            2
+          ]
+        },
+        "her_arm": {
+          "measure": "held_back",
+          "sort": "claw",
+          "from": 0,
+          "to": 1,
+          "weight": [
+            1,
+            0
+          ]
+        }
+      },
+      "settings": {
+        "damage": 20,
+        "strokes": [
+          {
+            "move": "slop_bosses:aveline/dragged",
+            "way": {
+              "ticks": 8,
+              "turn_speed": 15,
+              "turn_most": 172,
+              "distance": 4.6,
+              "forward": 1.6,
+              "back": 1.6
+            },
+            "stands": 60,
+            "threatens": 7,
+            "plain": {
+              "clip": "fight_dragged",
+              "ticks": 42,
+              "hits": [
+                16,
+                32
+              ],
+              "reach": 7,
+              "degrees": 360
+            }
+          }
+        ]
+      }
+    },
+    "quarrel": {
+      "kind": "slop_bosses:move",
+      "from_phase": 2,
+      "weight": 10,
+      "range": [
+        0,
+        7.0
+      ],
+      "sorts": [
+        "wide",
+        "claw"
+      ],
+      "considers": {
+        "far": {
+          "measure": "distance",
+          "from": 6.0,
+          "to": 7.5,
+          "weight": [
+            1,
+            0.13
+          ]
+        },
+        "close": {
+          "measure": "distance",
+          "from": 1.3,
+          "to": 2.8,
+          "weight": [
+            0.13,
+            1
+          ]
+        },
+        "spread": {
+          "from": 60,
+          "to": 120,
+          "weight": [
+            0.8,
+            2
+          ]
+        },
+        "her_arm": {
+          "measure": "held_back",
+          "sort": "claw",
+          "from": 0,
+          "to": 1,
+          "weight": [
+            1,
+            0
+          ]
+        }
+      },
+      "never_after": [
+        "raked"
+      ],
+      "settings": {
+        "damage": 20,
+        "strokes": [
+          {
+            "move": "slop_bosses:aveline/quarrel",
+            "way": {
+              "ticks": 8,
+              "turn_speed": 15,
+              "turn_most": 172,
+              "distance": 4.4,
+              "forward": 1.6,
+              "back": 1.6
+            },
+            "stands": -140,
+            "threatens": 5.5,
+            "once": [
+              [
+                "blade_before",
+                "claw_behind"
+              ],
+              [
+                "blade_behind",
+                "claw_before"
+              ]
+            ],
+            "plain": {
+              "clip": "fight_quarrel",
+              "ticks": 40,
+              "hits": [
+                14,
+                33
+              ],
+              "reach": 5.5,
+              "degrees": 360
+            }
+          }
+        ]
+      }
+    },
+    "raked": {
+      "kind": "slop_bosses:move",
+      "from_phase": 2,
+      "weight": 10,
+      "range": [
+        0,
+        10.5
+      ],
+      "sorts": [
+        "wide",
+        "claw"
+      ],
+      "considers": {
+        "far": {
+          "measure": "distance",
+          "from": 8.5,
+          "to": 10.5,
+          "weight": [
+            1,
+            0.4
+          ]
+        },
+        "close": {
+          "measure": "distance",
+          "from": 1.8,
+          "to": 3.3,
+          "weight": [
+            0.13,
+            1
+          ]
+        },
+        "crowded": {
+          "from": 0.4,
+          "to": 0.5,
+          "weight": [
+            1,
+            2
+          ]
+        },
+        "her_arm": {
+          "measure": "held_back",
+          "sort": "claw",
+          "from": 0,
+          "to": 1,
+          "weight": [
+            1,
+            0
+          ]
+        }
+      },
+      "settings": {
+        "damage": 20,
+        "strokes": [
+          {
+            "move": "slop_bosses:aveline/raked",
+            "way": {
+              "ticks": 8,
+              "turn_speed": 15,
+              "turn_most": 180,
+              "distance": 4.9,
+              "forward": 1.6,
+              "back": 1.6
+            },
+            "stands": 82,
+            "threatens": 9,
+            "once": [
+              [
+                "claw",
+                "rake",
+                "furrow_1",
+                "furrow_2",
+                "furrow_3",
+                "furrow_4",
+                "furrow_5"
+              ]
+            ],
+            "plain": {
+              "clip": "fight_raked",
+              "ticks": 32,
+              "hits": [
+                14,
+                19
+              ],
+              "reach": 9,
+              "degrees": 130
+            }
+          }
+        ]
+      }
+    },
+    "minds": {
+      "kind": "slop_bosses:move",
+      "from_phase": 2,
+      "weight": 10,
+      "range": [
+        0,
+        7.5
+      ],
+      "players": [
+        2,
+        100
+      ],
+      "sorts": [
+        "wide",
+        "opening",
+        "claw"
+      ],
+      "considers": {
+        "far": {
+          "measure": "distance",
+          "from": 6.5,
+          "to": 8.0,
+          "weight": [
+            1,
+            0.13
+          ]
+        },
+        "close": {
+          "measure": "distance",
+          "from": 1.8,
+          "to": 3.3,
+          "weight": [
+            0.13,
+            1
+          ]
+        },
+        "spread": {
+          "from": 100,
+          "to": 150,
+          "weight": [
+            0.1,
+            2
+          ]
+        },
+        "her_arm": {
+          "measure": "held_back",
+          "sort": "claw",
+          "from": 0,
+          "to": 1,
+          "weight": [
+            1,
+            0
+          ]
+        }
+      },
+      "others_between": 2,
+      "settings": {
+        "damage": 20,
+        "strokes": [
+          {
+            "move": "slop_bosses:aveline/minds_cut",
+            "way": {
+              "ticks": 8,
+              "turn_speed": 15,
+              "turn_most": 166,
+              "distance": 4.9,
+              "forward": 1.6,
+              "back": 1.6
+            },
+            "stands": 42,
+            "threatens": 6,
+            "plain": {
+              "clip": "fight_minds_cut",
+              "ticks": 17,
+              "hits": [
+                14
+              ],
+              "reach": 6,
+              "degrees": 150
+            }
+          },
+          {
+            "move": "slop_bosses:aveline/minds_claw",
+            "aim": "opposite",
+            "way": {
+              "ticks": 7,
+              "turn_speed": 24,
+              "turn_most": 180,
+              "distance": 4.1,
+              "forward": 1.6,
+              "back": 1.6
+            },
+            "stands": 27,
+            "stuck_from": 14,
+            "stuck_to": 34,
+            "threatens": 5,
+            "plain": {
+              "clip": "fight_minds_claw",
+              "ticks": 39,
+              "hits": [
+                10
+              ],
+              "reach": 5,
+              "degrees": 60
+            }
+          }
+        ]
+      }
+    },
+    "harvest": {
+      "kind": "slop_bosses:move",
+      "from_phase": 2,
+      "weight": 10,
+      "range": [
+        0,
+        7.4
+      ],
+      "players": [
+        2,
+        100
+      ],
+      "sorts": [
+        "wide",
+        "opening",
+        "claw"
+      ],
+      "considers": {
+        "far": {
+          "measure": "distance",
+          "from": 6.4,
+          "to": 7.9,
+          "weight": [
+            1,
+            0.13
+          ]
+        },
+        "close": {
+          "measure": "distance",
+          "from": 1.7,
+          "to": 3.2,
+          "weight": [
+            0.13,
+            1
+          ]
+        },
+        "her_arm": {
+          "measure": "held_back",
+          "sort": "claw",
+          "from": 0,
+          "to": 1,
+          "weight": [
+            1,
+            0
+          ]
+        }
+      },
+      "at_latest_after": 6,
+      "grows_to": 3,
+      "others_between": 3,
+      "settings": {
+        "damage": 20,
+        "strokes": [
+          {
+            "move": "slop_bosses:aveline/harvest",
+            "way": {
+              "ticks": 8,
+              "turn_speed": 15,
+              "turn_most": 180,
+              "distance": 4.8,
+              "forward": 1.6,
+              "back": 1.6
+            },
+            "stands": 4,
+            "stuck_from": 45,
+            "stuck_to": 70,
+            "threatens": 6,
+            "pulls": [
+              {
+                "blow": "hook",
+                "ahead": 4.1,
+                "until": 26,
+                "speed": 0.8
+              }
+            ],
+            "frees": {
+              "part": "claw",
+              "sort": "claw",
+              "seconds": 7
+            },
+            "plain": {
+              "clip": "fight_harvest",
+              "ticks": 79,
+              "hits": [
+                19,
+                40
+              ],
+              "reach": 6,
+              "degrees": 150
+            }
+          }
+        ]
+      }
+    },
+    "own_first": {
+      "kind": "slop_bosses:move",
+      "from_phase": 2,
+      "weight": 10,
+      "range": [
+        0,
+        7.5
+      ],
+      "sorts": [
+        "own"
+      ],
+      "considers": {
+        "far": {
+          "measure": "distance",
+          "from": 6.5,
+          "to": 8.0,
+          "weight": [
+            1,
+            0.13
+          ]
+        },
+        "close": {
+          "measure": "distance",
+          "from": 1.8,
+          "to": 3.3,
+          "weight": [
+            0.13,
+            1
+          ]
+        },
+        "her_arm": {
+          "measure": "held_back",
+          "sort": "claw",
+          "from": 0,
+          "to": 1,
+          "weight": [
+            0,
+            1
+          ]
+        }
+      },
+      "settings": {
+        "damage": 20,
+        "strokes": [
+          {
+            "move": "slop_bosses:aveline/own_first",
+            "way": {
+              "ticks": 6,
+              "turn_speed": 15,
+              "turn_most": 180,
+              "distance": 4.9,
+              "forward": 1.6,
+              "back": 1.6
+            },
+            "stands": -15,
+            "threatens": 6,
+            "plain": {
+              "clip": "fight_own_first",
+              "ticks": 19,
+              "hits": [
+                14
+              ],
+              "reach": 6,
+              "degrees": 150
+            }
+          }
+        ]
+      }
+    },
+    "own_answer": {
+      "kind": "slop_bosses:move",
+      "from_phase": 2,
+      "weight": 10,
+      "range": [
+        0,
+        6.9
+      ],
+      "sorts": [
+        "own"
+      ],
+      "considers": {
+        "far": {
+          "measure": "distance",
+          "from": 5.9,
+          "to": 7.4,
+          "weight": [
+            1,
+            0.13
+          ]
+        },
+        "close": {
+          "measure": "distance",
+          "from": 1.2,
+          "to": 2.7,
+          "weight": [
+            0.13,
+            1
+          ]
+        },
+        "her_arm": {
+          "measure": "held_back",
+          "sort": "claw",
+          "from": 0,
+          "to": 1,
+          "weight": [
+            0,
+            1
+          ]
+        }
+      },
+      "settings": {
+        "damage": 20,
+        "strokes": [
+          {
+            "move": "slop_bosses:aveline/own_answer",
+            "way": {
+              "ticks": 6,
+              "turn_speed": 15,
+              "turn_most": 180,
+              "distance": 4.3,
+              "forward": 1.6,
+              "back": 1.6
+            },
+            "stands": 18,
+            "threatens": 5.5,
+            "plain": {
+              "clip": "fight_own_answer",
+              "ticks": 20,
+              "hits": [
+                14
+              ],
+              "reach": 5.5,
+              "degrees": 150
+            }
+          }
+        ]
+      }
+    },
+    "own_measure": {
+      "kind": "slop_bosses:move",
+      "from_phase": 2,
+      "weight": 10,
+      "range": [
+        0,
+        10.5
+      ],
+      "sorts": [
+        "own",
+        "wide"
+      ],
+      "considers": {
+        "far": {
+          "measure": "distance",
+          "from": 8,
+          "to": 10.5,
+          "weight": [
+            1,
+            0.3
+          ]
+        },
+        "close": {
+          "measure": "distance",
+          "from": 2.1,
+          "to": 3.6,
+          "weight": [
+            0.13,
+            1
+          ]
+        },
+        "her_arm": {
+          "measure": "held_back",
+          "sort": "claw",
+          "from": 0,
+          "to": 1,
+          "weight": [
+            0,
+            1
+          ]
+        }
+      },
+      "settings": {
+        "damage": 20,
+        "strokes": [
+          {
+            "move": "slop_bosses:aveline/own_measure",
+            "way": {
+              "ticks": 6,
+              "turn_speed": 15,
+              "turn_most": 180,
+              "distance": 5.2,
+              "forward": 1.6,
+              "back": 1.6
+            },
+            "stands": -21,
+            "threatens": 7,
+            "plain": {
+              "clip": "fight_own_measure",
+              "ticks": 48,
+              "hits": [
+                15,
+                27,
+                41
+              ],
+              "reach": 7,
+              "degrees": 270
             }
           }
         ]
