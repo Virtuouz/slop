@@ -404,6 +404,13 @@ final class BiomeShots {
                 int x = at.x() + dx;
                 int z = at.z() + dz;
                 int ground = ground(x, z);
+                Integer land = Nearest.floor(plan.level(), x, z, plan.height());
+                if (!plan.level().dimensionType().hasCeiling()
+                        && land != null
+                        && ground > land + 6) {
+                    // On top of a tree.
+                    continue;
+                }
                 // Lower where there is little room, as in the caves of the Nether.
                 Vec3 eye = new Vec3(x + 0.5, ground + 4, z + 0.5);
                 if (!plan.level().isEmptyBlock(BlockPos.containing(eye))) {
@@ -419,10 +426,7 @@ final class BiomeShots {
                                     Math.min(
                                             seen(player, eye, yaw - 25, 0),
                                             seen(player, eye, yaw + 25, 0)));
-                    // Nor may a branch hang across the picture above or below that.
-                    double near =
-                            Math.min(
-                                    seen(player, eye, yaw, -20), seen(player, eye, yaw, 20));
+                    double near = clear(player, eye, yaw);
                     if (near < CLEAR) {
                         seen -= 5 * (CLEAR - near);
                     }
@@ -438,6 +442,17 @@ final class BiomeShots {
         }
         double eyes = player.getAttributeValue(Attributes.SCALE) * 1.62;
         move(server, best.x, best.y - eyes, best.z, towards, 8);
+    }
+
+    /** How near the nearest thing is anywhere in the picture, such as a branch across it. */
+    private static double clear(ServerPlayer player, Vec3 eye, float yaw) {
+        double near = CLEAR;
+        for (int aside = -40; aside <= 40; aside += 10) {
+            for (int down = -20; down <= 20; down += 5) {
+                near = Math.min(near, seen(player, eye, yaw + aside, down));
+            }
+        }
+        return near;
     }
 
     private static double seen(ServerPlayer player, Vec3 eye, float yaw, float pitch) {
