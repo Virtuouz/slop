@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.vigils.test;
 
 import io.github.virtuouz.slop.core.api.combat.BossFights;
 import io.github.virtuouz.slop.vigils.fire.Fire;
+import io.github.virtuouz.slop.vigils.fire.Fires;
 import io.github.virtuouz.slop.vigils.fire.Vigil;
 import io.github.virtuouz.slop.vigils.fire.Visits;
 import io.github.virtuouz.slop.vigils.journey.Journeys;
@@ -234,6 +235,30 @@ public final class InterruptedGameTest implements FabricGameTest {
                             helper.setBlock(x, 6, z, Blocks.AIR);
                         }
                     }
+                    helper.succeed();
+                });
+    }
+
+    /** As after a crash: the list knows a fire that the world doesn't. */
+    @GameTest(template = Stage.EMPTY, timeoutTicks = 260)
+    public void aFireMissingFromTheWorldIsStruck(GameTestHelper helper) {
+        Stage stage = new Stage(helper);
+        ServerPlayer alice = stage.join(1.5, 1.5);
+        Fire here = stage.place(alice, 3, 3);
+        Fire there = stage.far(alice);
+        ServerPlayer bob = stage.traveler(here, there);
+        Vec3 stood = bob.position();
+        helper.getLevel().removeBlockEntity(there.at().pos());
+        helper.getLevel().setBlockAndUpdate(there.at().pos(), Blocks.AIR.defaultBlockState());
+        Fires fires = Fires.of(bob.server);
+        helper.assertTrue(fires.get(there.id()) != null, "Struck before anybody looked");
+        helper.runAfterDelay(
+                170,
+                () -> {
+                    stage.told(bob, "why.gone");
+                    helper.assertTrue(bob.position().distanceTo(stood) < 0.1, "Went somewhere");
+                    helper.assertTrue(fires.get(there.id()) == null, "Still on the list");
+                    stage.close();
                     helper.succeed();
                 });
     }

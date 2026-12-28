@@ -14,6 +14,7 @@ import net.minecraft.world.phys.Vec3;
 public final class Showing {
     // How long the picture takes to follow a blow, in ticks.
     private static final double SLIDES = 6;
+    private static final double TURNS = 10;
 
     final JourneyPicture picture;
     final ClientLevel level;
@@ -21,6 +22,8 @@ public final class Showing {
     private double since;
     private double shownBefore;
     private double hitAt = -1000;
+    private double turnedAt = -1000;
+    private float foughtBefore;
     private double stoppedAt;
 
     /** Which way their body is turned, in degrees. Kept for when they are gone. */
@@ -37,6 +40,10 @@ public final class Showing {
 
     void hear(JourneyMessage message) {
         shownBefore = done();
+        if (message.fighting() != last.fighting()) {
+            foughtBefore = fight();
+            turnedAt = ClientJourneys.now();
+        }
         last = message;
         since = ClientJourneys.now();
         if (message.stage() == Stage.HIT) {
@@ -87,8 +94,10 @@ public final class Showing {
         return last.perTick() <= 0 ? 1000 : (1 - done()) / last.perTick();
     }
 
-    public boolean fighting() {
-        return last.fighting();
+    /** From 0 in peace to 1 in a fight, without a jump when one breaks out. */
+    public float fight() {
+        float by = Noise.step(0, TURNS, ClientJourneys.now() - turnedAt);
+        return Noise.mix(foughtBefore, last.fighting() ? 1 : 0, by);
     }
 
     public Vec3 at() {

@@ -35,6 +35,10 @@ import org.joml.Vector3f;
  */
 final class AshPicture implements JourneyPicture {
     // In ticks: how long the flakes fly, when the body is whole, when the stone has fallen off.
+    // Pieces this high, in pixels, would be large squares right before the traveler's own eyes.
+    private static final float BEFORE_EYES = 15;
+    // How far the ash may close in a fight.
+    private static final double FIGHT_VEIL = 0.2;
     private static final double FLIES = 18;
     private static final double WHOLE = 14;
     private static final double FALLS_FROM = 19;
@@ -95,6 +99,11 @@ final class AshPicture implements JourneyPicture {
     private static float bows(Showing now) {
         double done = now.stage() == Stage.CAME ? 1 - thaws(now) : now.done();
         return Noise.step(0, 0.81, done);
+    }
+
+    /** In a fight the traveler's own arms stay low, as they would hide the enemy. */
+    private static float ownBow(Showing now) {
+        return bows(now) * (1 - 0.9F * now.fight());
     }
 
     @Override
@@ -179,7 +188,7 @@ final class AshPicture implements JourneyPicture {
                 (PlayerRenderer)
                         Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(player);
         PlayerModel<AbstractClientPlayer> model = renderer.getModel();
-        float by = bows(now);
+        float by = ownBow(now);
         stack.pushPose();
         // Looks down on the arms, as if the head were bowed.
         stack.mulPose(Axis.XP.rotationDegrees(20 + 15 * by));
@@ -232,7 +241,7 @@ final class AshPicture implements JourneyPicture {
 
     @Override
     public float view(Showing now) {
-        return 1 - 0.2F * bows(now);
+        return 1 - 0.2F * ownBow(now);
     }
 
     // The traveler's own view
@@ -244,17 +253,16 @@ final class AshPicture implements JourneyPicture {
             closed = 1 - Noise.step(11, 38, now.age());
         } else {
             closed = Math.pow(Math.clamp((now.done() - 0.15) / 0.85, 0, 1), 1.25) * 0.96;
-            if (now.fighting() && now.goes()) {
-                // Whoever is being hit sees by whom, until the very last second.
-                double last = Noise.step(20, 0, now.left());
-                closed = Math.min(closed, 0.42 + 0.54 * last);
-            }
+            // Whoever is being hit sees by whom, until the very last second.
+            double last = now.goes() ? 1 - Noise.step(0, 20, now.left()) : 0;
+            double most = FIGHT_VEIL + (0.96 - FIGHT_VEIL) * last;
+            closed -= Math.max(0, closed - most) * now.fight();
         }
         AshVeil.draw(graphics, closed);
         double hit = now.sinceHit();
         if (hit < FLASH) {
             boolean calm = Minecraft.getInstance().options.hideLightningFlash().get();
-            int strong = (int) ((calm ? 40 : 115) * (1 - hit / FLASH));
+            int strong = (int) ((calm ? 40 : 70) * (1 - hit / FLASH));
             graphics.fill(0, 0, graphics.guiWidth(), graphics.guiHeight(), strong << 24 | 0x96140A);
         }
     }
@@ -305,10 +313,10 @@ final class AshPicture implements JourneyPicture {
         boolean falls = now.stage() == Stage.CAME && age > FALLS_FROM;
         boolean stopped = now.stage() == Stage.STOPPED;
         if (front > 0.02 && front < 1.04 && !hides(now)) {
-            crumbs(now, pose, out, right, up, front, falls || stopped ? 40 : 14, light);
+            crumbs(now, pose, out, right, up, front, falls || stopped ? 40 : 14, own, light);
         }
         if (now.sinceHit() < 22) {
-            burst(now, pose, out, right, up, (float) now.sinceHit() / 20, light);
+            burst(now, pose, out, right, up, (float) now.sinceHit() / 20, own, light);
         }
     }
 
@@ -375,6 +383,7 @@ final class AshPicture implements JourneyPicture {
             Vector3f up,
             double front,
             int count,
+            boolean own,
             int light) {
         double time = ClientJourneys.now() / 20;
         for (int i = 0; i < count; i++) {
@@ -388,6 +397,9 @@ final class AshPicture implements JourneyPicture {
                             + 1
                             + 8 * age * Noise.at(i, turn, 3)
                             - 55 * age * age;
+            if (own && high > BEFORE_EYES) {
+                continue;
+            }
             boolean hot = Noise.at(i, turn, 4) < 0.4F && age < 0.5F;
             Drawing.square(
                     out,
@@ -413,11 +425,15 @@ final class AshPicture implements JourneyPicture {
             Vector3f right,
             Vector3f up,
             float age,
+            boolean own,
             int light) {
         for (int i = 0; i < 70; i++) {
             double way = Noise.at(i, 7, 1) * 6.28;
             float far = (3 + 20 * (0.4F + Noise.at(i, 7, 2)) * age) / 16;
             float high = 20 + 20 * (0.5F + Noise.at(i, 7, 3) * 1.3F) * age - 60 * age * age;
+            if (own && high > BEFORE_EYES && far < 1) {
+                continue;
+            }
             boolean hot = Noise.at(i, 7, 4) < 0.45F;
             float half = (0.6F + Noise.at(i, 7, 5) * 0.9F) * Math.clamp(2.2F - age * 2, 0, 1) / 32;
             Drawing.square(

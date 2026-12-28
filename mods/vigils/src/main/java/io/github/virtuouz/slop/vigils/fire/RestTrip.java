@@ -4,6 +4,7 @@ import io.github.virtuouz.slop.vigils.SlopVigils;
 import io.github.virtuouz.slop.vigils.journey.Trip;
 import java.util.Optional;
 import java.util.UUID;
+import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
@@ -52,7 +53,10 @@ final class RestTrip implements Trip {
         }
         Known.teach(player, fire);
         Visits.show(player, fire);
-        Visits.tell(player, Component.translatable("slop_vigils.known", fire.title()));
+        Visits.tell(
+                player,
+                Component.translatable("slop_vigils.known", fire.title())
+                        .withStyle(ChatFormatting.GOLD));
         return Optional.empty();
     }
 
