@@ -90,6 +90,41 @@ public final class SightGameTest implements FabricGameTest {
         helper.succeed();
     }
 
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void whoeverDrawsTheFlameGetsNoParticles(GameTestHelper helper) {
+        try (Party party = new Party(helper)) {
+            GraveRecord grave = party.grave(dead(party));
+            ServerPlayer without = party.join(5, 5);
+            ServerPlayer with = party.watcher(5, 5);
+            party.particles(without);
+            Look.burn(party.level, grave.pos(), 1, 0);
+            Look.pop(party.level, grave.pos());
+            helper.assertTrue(party.particles(without) >= 3, "None without the mod");
+            party.is(party.particles(with), 0, "Particles with the mod");
+        }
+        helper.succeed();
+    }
+
+    /** Nothing is written yet, so the grave comes back as it was and pops again. */
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void aCrashWhileTheFlameFallsLosesNothing(GameTestHelper helper) {
+        try (Party party = new Party(helper)) {
+            ServerPlayer player = dead(party);
+            player.setPos(party.at(4, 2, 4));
+            GraveRecord grave = party.grave(player);
+            party.store().put(grave.with(State.DUE));
+            GraveKeeper.look(party.store(), party.level, grave.id());
+            helper.assertTrue(party.store().falling().containsKey(grave.id()), "It doesn't fall");
+            GraveStore.forget();
+            party.is(Party.in(party.grave(player), Items.DIAMOND), 40, "Diamonds in the grave");
+            GraveKeeper.look(party.store(), party.level, grave.id());
+            Popping.falls(party.store(), party.level, party.grave(player), Integer.MAX_VALUE);
+            party.is(party.count(player, Items.DIAMOND), 40, "Diamonds");
+            party.is(party.lying(Items.DIAMOND), 40, "Diamonds on the ground");
+        }
+        helper.succeed();
+    }
+
     private static void ends(GameTestHelper helper, boolean saved) {
         try (Party party = new Party(helper)) {
             ServerPlayer player = dead(party);
@@ -102,8 +137,9 @@ public final class SightGameTest implements FabricGameTest {
                 Popping.timeUp(party.store(), grave);
                 helper.assertTrue(party.grave(player).state() == State.SAVED, "Not saved");
             } else {
-                Popping.pop(party.store(), party.level, grave);
-                party.is(party.graves(player).size(), 0, "Graves");
+                party.store().put(grave.with(State.DUE));
+                GraveKeeper.look(party.store(), party.level, grave.id());
+                party.is(party.graves(player).size(), 1, "Graves while the flame falls");
             }
             var should =
                     new Messages.Ended(

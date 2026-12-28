@@ -1,6 +1,6 @@
 title: Spells
 state: work
-issues: 365
+issues: 365, 369
 
 A spell of [Slop Magic](/mods/magic/) is a file made of actions that can be put inside each other. This one blows enemies in front of the caster back and makes them bleed:
 
@@ -24,7 +24,10 @@ A spell can set `painters` beside `color`. For example, `"painters": {"bolt":"sl
 Use `"texture":"mypack:rust"` to paint the nail with `assets/mypack/textures/spell/rust.png` in the player's resource pack. Follow the layout of `slop_magic:iron`, 32 by 64 pixels, with a white pixel at the top left. Omitting `texture` keeps each painter's usual sheet.
 
 ### Actions
-- `slop_magic:bolt` and `slop_magic:area` find whom the actions inside them act on.
+- `slop_magic:bolt`, `slop_magic:bite` and `slop_magic:area` find targets for their actions.
+- An area can warn for `delay` seconds and repeat `every` few seconds. Use `open_sky` to keep it out of buildings. Such a spell stays in the hand where there is a roof.
+- A killing `hurt` can shorten the rest to `rest_after_kill` seconds.
+- `slop_magic:candle` charges until something strikes it. `slop_magic:beam` follows the caster's aim.
 - `slop_magic:hurt`, `slop_magic:throw` and `slop_magic:hold` need such a target. Damage is given in `blows`.
 - `slop_magic:effect` runs any action of a [weapon effect](/gear/).
 - `slop_magic:slide`, `slop_magic:grant`, `slop_magic:fence` and `slop_magic:skin` are for the caster.

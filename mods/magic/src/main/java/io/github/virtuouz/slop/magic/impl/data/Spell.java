@@ -20,6 +20,8 @@ import net.minecraft.network.chat.TextColor;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.util.StringRepresentable;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * A spell, from {@code data/<namespace>/slop_magic/spell}.
@@ -135,6 +137,13 @@ public record Spell(
 
     public Grown grown(double strength) {
         return new Grown(Set.copyOf(grows), strength);
+    }
+
+    /** What keeps it from working at a place, or empty if it can be released there. */
+    public Optional<Component> obstacle(Level level, Vec3 place) {
+        return actions.stream()
+                .flatMap(action -> action.obstacle(level, place).stream())
+                .findFirst();
     }
 
     private static DataResult<Spell> check(Spell spell) {

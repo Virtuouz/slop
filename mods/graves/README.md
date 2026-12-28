@@ -5,7 +5,8 @@ which its jar brings along, and none of the other Slop mods.
 
 - **The grave** stands where you died, on the first ground below. Over lava it stands above the
   surface, and if you fell into the void, where you last stood. It is no block: nothing can break,
-  push or cover it. For now a pale flame marks it; its real look is still to come.
+  push or cover it. A pale flame marks it that burns the wrong way up
+  and pours down onto the ground.
 - **Taking.** Use it, and everything goes back where it was. What doesn't fit stays inside.
 - **Only you** can open it. A setting lets everybody.
 - **Never in the way.** Blows, arrows and blocks go through it, as if it weren't there. Only your use button
@@ -20,12 +21,13 @@ which its jar brings along, and none of the other Slop mods.
 - **Experience** that would have dropped is in it too.
 - **Time.** It stands for 30 minutes of your played time. While you are offline the clock stands still.
   Then it pops as soon as somebody is near, and the items lie there for anybody, as after an ordinary death.
+  The flame shows it without numbers: calm at first, restless in the last quarter, thrown about in the last minutes.
 - **No grave** with `keepInventory`, or if there is nothing to lose. Curse of Vanishing still destroys.
 - **With Slop Downed** only the real death counts.
 
 ## Who needs it
 
-The server. Players without the mod can join, and see and use graves as everybody does: a flame, the
+The server. Players who have it too see the real flame. Without it they can join, and see and use graves: small blue flames, the
 death message above it, and messages in English. In their games it has a small box at the ground, half a
 block wide, which still catches a blow aimed right at it.
 
