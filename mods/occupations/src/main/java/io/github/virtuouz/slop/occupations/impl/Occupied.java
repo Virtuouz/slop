@@ -8,6 +8,7 @@ import io.github.virtuouz.slop.occupations.SlopOccupations;
 import java.util.List;
 import java.util.Optional;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
+import net.fabricmc.fabric.api.attachment.v1.AttachmentSyncPredicate;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
@@ -22,10 +23,18 @@ import net.minecraft.world.item.ItemStack;
 
 /** The mobs with an occupation: gives it, keeps it and takes it away. */
 public final class Occupied {
-    /** Only its name is saved, so a changed file counts for old mobs too. */
+    /**
+     * Only its name is saved, so a changed file counts for old mobs too. Players' games are told,
+     * to show it.
+     */
     private static final AttachmentType<ResourceLocation> OCCUPATION =
-            AttachmentRegistry.createPersistent(
-                    SlopOccupations.id("occupation"), ResourceLocation.CODEC);
+            AttachmentRegistry.create(
+                    SlopOccupations.id("occupation"),
+                    builder ->
+                            builder.persistent(ResourceLocation.CODEC)
+                                    .syncWith(
+                                            ResourceLocation.STREAM_CODEC,
+                                            AttachmentSyncPredicate.all()));
 
     /** What ends each skill a mob in the world is using. */
     private static final AttachmentType<List<Runnable>> RUNNING =

@@ -280,7 +280,10 @@ public final class GearTogetherGameTest implements FabricGameTest {
         return all.stream().mapToDouble(Strength::both).average().orElseThrow();
     }
 
-    /** Next to the tier that about as many mobs have at that score as have an occupation. */
+    /**
+     * Below Iron up to a score of 100, and below Diamond above it. A pillager with a tier shoots,
+     * so it is given a sword here to be comparable.
+     */
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 2000)
     public void aWellArmedMobIsNoStrongerThanATier(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
@@ -296,7 +299,7 @@ public final class GearTogetherGameTest implements FabricGameTest {
                         .toList()) {
             Pool pool = pool(helper, player.score);
             for (EntityType<? extends Mob> type :
-                    List.of(EntityType.PIGLIN, EntityType.VINDICATOR)) {
+                    List.of(EntityType.PIGLIN, EntityType.VINDICATOR, EntityType.PILLAGER)) {
                 // Seeds in a row would all begin alike.
                 RandomSource seeds = RandomSource.create(546);
                 List<Strength> armed = new ArrayList<>();
@@ -334,7 +337,9 @@ public final class GearTogetherGameTest implements FabricGameTest {
                                 new ItemStack(
                                         type == EntityType.PIGLIN
                                                 ? Items.GOLDEN_SWORD
-                                                : Items.IRON_AXE));
+                                                : type == EntityType.VINDICATOR
+                                                        ? Items.IRON_AXE
+                                                        : Items.IRON_SWORD));
                         if (tier != Tier.NONE) {
                             AffixedMobs.give(mob, tier, List.of());
                         }

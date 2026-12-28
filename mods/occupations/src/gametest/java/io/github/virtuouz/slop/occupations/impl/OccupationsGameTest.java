@@ -43,7 +43,7 @@ import net.minecraft.world.level.levelgen.structure.structures.DesertPyramidPiec
 public final class OccupationsGameTest implements FabricGameTest {
     /** Everybody who can gets one. Only for what happens within this call. */
     private static void always(Runnable run) {
-        settings(new OccupationConfig(true, 100, 100, 100, 100, GearRules.DEFAULT), run);
+        settings(new OccupationConfig(true, 100, 100, 100, 100, 4, GearRules.DEFAULT), run);
     }
 
     static void settings(OccupationConfig settings, Runnable run) {
@@ -182,7 +182,7 @@ public final class OccupationsGameTest implements FabricGameTest {
             List.of(baby, vindicator, named, chosen).forEach(Mob::discard);
         });
         settings(
-                new OccupationConfig(false, 100, 100, 100, 100, GearRules.DEFAULT),
+                new OccupationConfig(false, 100, 100, 100, 100, 4, GearRules.DEFAULT),
                 () -> {
                     Mob mob =
                             TestMobs.spawn(
@@ -235,7 +235,7 @@ public final class OccupationsGameTest implements FabricGameTest {
         // The switch and changed files count at once.
         var source = helper.getLevel().getServer().createCommandSourceStack();
         settings(
-                new OccupationConfig(false, 0, 0, 0, 0, GearRules.DEFAULT),
+                new OccupationConfig(false, 0, 0, 0, 0, 4, GearRules.DEFAULT),
                 () -> {
                     ConfigReload.EVENT.invoker().reloaded(source);
                     helper.assertTrue(
@@ -258,6 +258,7 @@ public final class OccupationsGameTest implements FabricGameTest {
     @GameTest(template = EMPTY_STRUCTURE)
     public void theKitFitsTheOccupationAndTheMob(GameTestHelper helper) {
         int armored = 0;
+        int illagers = 0;
         for (int i = 0; i < 40; i++) {
             Mob piglin = TestMobs.with(helper, EntityType.PIGLIN, GUARD);
             ItemStack weapon = piglin.getMainHandItem();
@@ -268,14 +269,24 @@ public final class OccupationsGameTest implements FabricGameTest {
 
             Mob pillager = TestMobs.with(helper, EntityType.PILLAGER, GUARD);
             helper.assertFalse(pillager.getMainHandItem().isEmpty(), "A guard without a weapon");
-            for (ItemStack armor : pillager.getArmorSlots()) {
-                helper.assertTrue(armor.isEmpty(), "Nobody can see the armor of a pillager");
-            }
+            illagers += pillager.getItemBySlot(EquipmentSlot.CHEST).isEmpty() ? 0 : 1;
             Mob marksman = TestMobs.with(helper, EntityType.PIGLIN, MARKSMAN);
             helper.assertTrue(marksman.getMainHandItem().is(Items.CROSSBOW), "No crossbow");
             List.of(piglin, pillager, marksman).forEach(Mob::discard);
         }
         helper.assertTrue(armored > 10, "Only " + armored + " of 40 piglins have a chestplate");
+        helper.assertTrue(illagers > 10, "Only " + illagers + " of 40 pillagers have one");
+        helper.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void whoCantShowArmorGetsNone(GameTestHelper helper) {
+        for (int i = 0; i < 20; i++) {
+            Mob zombie = TestMobs.with(helper, EntityType.HUSK, TestMobs.GRAVEDIGGER);
+            helper.assertTrue(
+                    zombie.getItemBySlot(EquipmentSlot.HEAD).isEmpty(), "It wears a helmet");
+            zombie.discard();
+        }
         helper.succeed();
     }
 
