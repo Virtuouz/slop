@@ -11,6 +11,8 @@ import io.github.virtuouz.slop.fortune.impl.FindsAt;
 import io.github.virtuouz.slop.mobaffixes.mob.AffixedMobs;
 import io.github.virtuouz.slop.mobaffixes.mob.Tier;
 import io.github.virtuouz.slop.occupations.SlopOccupations;
+import io.github.virtuouz.slop.weapons.impl.Weapons;
+import io.github.virtuouz.slop.weapons.impl.data.Material;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
@@ -96,6 +98,11 @@ public final class GearTogetherGameTest implements FabricGameTest {
             ItemStack stack = pool.draw(kind(kinds.get(i % kinds.size())), random);
             helper.assertFalse(stack.isEmpty(), "Nothing drawn");
             helper.assertFalse(Gear.isSpecial(stack), id + " got the special " + stack);
+            helper.assertFalse(
+                    Weapons.material(helper.getLevel().registryAccess(), stack)
+                            .filter(Material::isSpecial)
+                            .isPresent(),
+                    id + " got a boss's bones: " + stack);
             double worth = pool.worth(stack);
             sides[worth < score - 10 ? 0 : worth <= score + 10 ? 1 : 2] += 100.0 / DRAWS;
             sum += worth;

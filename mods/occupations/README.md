@@ -32,7 +32,7 @@ they are there, with its rolls.
 - **With [Slop Fortune](../fortune/README.md)** it is as good as what the players nearby would find in a chest: worse, the same
   or better than their own, on average for a group. Where nobody is near, and without that mod, it is mostly wood to iron and
   seldom diamond (`usual_odds`).
-- **Never** what is special: named weapons, what bosses give and their trims. The item tag `slop_core:special` and the
+- **Never** what is special: named weapons, what bosses give, weapons of boss bone, and boss trims. The item tag `slop_core:special` and the
   trim tag of the same name decide it for all mods.
 - **What you see is what it has.** Everything is drawn as the mob gets its occupation, enchantments too, and that very piece
   may fall when a player kills it: 5%, worn, and more with Looting. With Mob Affixes, many kills at one spot stop
@@ -47,9 +47,9 @@ piglins with and without a tier:
 | Players' [gear score](../../core/README.md#the-gear-score) | Its set | Dies in | A blow costs | Guard | No tier | Iron | Diamond |
 |---|---|---|---|---|---|---|---|
 | 60, stone and gold | 59 | 3.7 blows | 5.2 hearts | 38 | 22 | 71 | 158 |
-| 100, iron | 77 | 3.7 blows | 4.0 hearts | 30 | 12 | 39 | 94 |
-| 133, netherite | 103 | 3.9 blows | 2.3 hearts | 18 | 4 | 13 | 30 |
-| 165, the best rolls | 119 | 3.5 blows | 2.6 hearts | 18 | 3 | 10 | 24 |
+| 100, iron | 77 | 3.7 blows | 4.1 hearts | 30 | 12 | 39 | 94 |
+| 133, netherite | 103 | 3.8 blows | 2.3 hearts | 18 | 4 | 13 | 30 |
+| 165, the best rolls | 119 | 3.3 blows | 2.7 hearts | 18 | 3 | 10 | 24 |
 
 A vindicator guard wears no armor yet and is about as strong as any vindicator.
 
