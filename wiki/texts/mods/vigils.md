@@ -25,7 +25,7 @@ Choose a fire from the list. Stone climbs up your body for {slop_vigils.travel_s
 - You come out beside the fire, on safe ground. If it is walled in or stands in lava you stay where you are, and read why.
 - Only you go, with what you carry. Leads drop beside the animal, and your pets sit down and wait.
 - A fire that was moved is a new one. Everybody who knew it is told, and has to rest at it again.
-- During a blood moon all fires of that dimension are out.
+- There are nights on which every fire of a dimension goes out. You will know them.
 
 ### What you need
 The server and every player need the mod. Servers can change the numbers in the [settings](/settings/vigils/), and can let everybody travel without resting first.

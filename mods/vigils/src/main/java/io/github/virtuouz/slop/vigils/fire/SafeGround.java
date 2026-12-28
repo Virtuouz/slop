@@ -33,6 +33,8 @@ final class SafeGround {
                                         fire.offset(within, 1, within))
                                 .spliterator(),
                         false)
+                // Not on the keeper's head.
+                .filter(pos -> pos.getX() != fire.getX() || pos.getZ() != fire.getZ())
                 .map(BlockPos::immutable)
                 .sorted(
                         Comparator.comparingDouble((BlockPos pos) -> pos.distToCenterSqr(liked))

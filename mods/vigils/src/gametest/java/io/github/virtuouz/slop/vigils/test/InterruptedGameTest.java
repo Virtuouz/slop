@@ -191,10 +191,10 @@ public final class InterruptedGameTest implements FabricGameTest {
         Fire there = stage.far(alice);
         ServerPlayer bob = stage.traveler(here, there);
         Vec3 stood = bob.position();
+        helper.runAfterDelay(40, () -> stage.leave(bob));
         helper.runAfterDelay(
-                40,
+                42,
                 () -> {
-                    stage.leave(bob);
                     helper.assertTrue(!Journeys.isOn(bob), "Goes on without them");
                     ServerPlayer back = stage.join(bob.getGameProfile());
                     helper.assertTrue(back.position().distanceTo(stood) < 0.1, "Somewhere else");

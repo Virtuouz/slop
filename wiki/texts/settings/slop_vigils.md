@@ -14,4 +14,4 @@ for: server
 - `arrive_within`: How many blocks from the fire safe ground is looked for.
 - `land_seconds`: How long you wait at most for land that is still loading.
 - `only_owner_breaks`: Off, anybody can take a fire down.
-- `out_during`: The events during which the fires of their dimension are out.
+- `out_during` (surprise): The events during which the fires of their dimension are out.

@@ -28,7 +28,6 @@ import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.fabricmc.fabric.api.event.player.UseItemCallback;
 import net.fabricmc.fabric.api.networking.v1.EntityTrackingEvents;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
-import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.core.Holder;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -116,11 +115,6 @@ public final class Journeys {
             if (victim instanceof ServerPlayer player && taken > 0 && !blocked) {
                 hit(player, source);
             }
-        });
-        // Before the player is saved.
-        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
-            stop(handler.player, null);
-            ARRIVED.remove(handler.player.getUUID());
         });
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
             RUNNING.clear();
@@ -271,6 +265,11 @@ public final class Journeys {
 
     private static void tick(Journey journey) {
         ServerPlayer player = journey.player;
+        // Asked here, as the event for it may come from the thread of the network.
+        if (player.hasDisconnected() || player.isRemoved()) {
+            stop(player, null);
+            return;
+        }
         journey.ticks++;
         Optional<Component> hindrance = body(player).or(() -> moved(journey));
         if (hindrance.isEmpty() && journey.ticks % ASK_EVERY == 0) {
