@@ -17,6 +17,7 @@ public final class AvelineFightGameTest implements FabricGameTest {
     private static final Set<String> WIDE = Set.of("measure", "waltz", "parting", "fullmoon");
 
     private static final int FIGHTS = 6;
+    private static final double LONGEST = 13.4;
 
     /** A move, how far away its blade is meant to meet somebody, and how often. */
     private record Aimed(String move, double blocks, int hits) {}
@@ -144,7 +145,10 @@ public final class AvelineFightGameTest implements FabricGameTest {
             if (moves.isEmpty()) {
                 return;
             }
-            idle[0] = MoveDriver.busy(boss) ? 0 : idle[0] + 1;
+            // Beyond her longest move she runs to them, which is no standing about.
+            boolean far =
+                    boss.getTarget() != null && boss.distanceTo(boss.getTarget()) > LONGEST;
+            idle[0] = MoveDriver.busy(boss) || far ? 0 : idle[0] + 1;
             idle[1] = Math.max(idle[1], idle[0]);
             if (idle[0] == 5) {
                 why.addAll(boss.attacks().describe());
