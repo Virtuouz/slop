@@ -1,5 +1,6 @@
 # Unreleased
 
+- No boss is left-handed any more. The game drew that for one in twenty.
 - A boss's fight locks the order of choices supplied by other mods until the player is out of
   the fight. Needs Slop Core 0.56.0.
 - Aveline has a new body: pale ceremonial armor that burns away, a banner for a cape, a broken
