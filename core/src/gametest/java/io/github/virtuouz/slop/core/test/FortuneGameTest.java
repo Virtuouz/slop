@@ -24,12 +24,18 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.animal.Chicken;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.chunk.ProtoChunk;
+import net.minecraft.world.level.chunk.UpgradeData;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
@@ -191,8 +197,12 @@ public final class FortuneGameTest implements FabricGameTest {
         try {
             Fortune.provide(new Provider(Optional.empty()));
             helper.assertTrue(Fortune.tiers(level, zombie).isEmpty(), "Nobody knows how it came");
+            // Never a baby on a chicken, which would be saved with the chicken only.
             zombie.finalizeSpawn(
-                    level, level.getCurrentDifficultyAt(pos), MobSpawnType.CHUNK_GENERATION, null);
+                    level,
+                    level.getCurrentDifficultyAt(pos),
+                    MobSpawnType.CHUNK_GENERATION,
+                    new Zombie.ZombieGroupData(false, false));
             // As the game does with the mobs of a new chunk.
             CompoundTag saved = new CompoundTag();
             zombie.save(saved);
@@ -207,6 +217,66 @@ public final class FortuneGameTest implements FabricGameTest {
             read.discard();
         } finally {
             Fortune.provide(null);
+        }
+        helper.succeed();
+    }
+
+    /** A baby zombie in a new chunk may come on a chicken, and is saved with it. */
+    @GameTest(template = EMPTY_STRUCTURE, batch = "fortune")
+    public void aRiderRemembersHowItCameToo(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos pos = helper.absolutePos(new BlockPos(1, 2, 1));
+        List<Entity> read = new ArrayList<>();
+        try {
+            Fortune.provide(new Provider(Optional.empty()));
+            Zombie zombie = null;
+            for (int seed = 0; seed < 1000 && (zombie == null || !zombie.isPassenger()); seed++) {
+                zombie = EntityType.ZOMBIE.create(level);
+                zombie.moveTo(pos, 0, 0);
+                level.random.setSeed(seed);
+                zombie.finalizeSpawn(
+                        level,
+                        level.getCurrentDifficultyAt(pos),
+                        MobSpawnType.CHUNK_GENERATION,
+                        new Zombie.ZombieGroupData(true, true));
+            }
+            helper.assertTrue(zombie.isPassenger(), "Never comes on a chicken");
+            helper.assertTrue(!zombie.save(new CompoundTag()), "Is saved without its chicken");
+            ProtoChunk chunk =
+                    new ProtoChunk(
+                            new ChunkPos(pos),
+                            UpgradeData.EMPTY,
+                            level,
+                            level.registryAccess().registryOrThrow(Registries.BIOME),
+                            null);
+            // This one is in the world already, which made it forget. In a new chunk it isn't.
+            Fortune.spawnedBy((Mob) zombie.getVehicle(), MobSpawnType.JOCKEY);
+            chunk.addEntity(zombie.getVehicle());
+            chunk.addEntity(zombie);
+            zombie.getVehicle().discard();
+            EntityType.loadEntitiesRecursive(chunk.getEntities(), level).forEach(read::add);
+            helper.assertTrue(
+                    read.size() == 2
+                            && read.get(0) instanceof Chicken
+                            && read.get(1) instanceof Zombie rider
+                            && rider.getVehicle() == read.get(0),
+                    "Read " + read);
+            for (int i = 0; i < 2; i++) {
+                Mob mob = (Mob) read.get(i);
+                MobSpawnType came = i == 0 ? MobSpawnType.JOCKEY : MobSpawnType.CHUNK_GENERATION;
+                Provider.reason = null;
+                helper.assertTrue(Fortune.tiers(level, mob).isPresent(), "Not asked about " + mob);
+                helper.assertTrue(Provider.reason == came, mob + " came by " + Provider.reason);
+            }
+            level.addFreshEntityWithPassengers(read.get(0));
+            for (Entity mob : read) {
+                helper.assertTrue(
+                        Fortune.tiers(level, (Mob) mob).isEmpty(), mob + " is there already");
+            }
+        } finally {
+            Fortune.provide(null);
+            read.forEach(Entity::discard);
+            level.random.setSeed(System.nanoTime());
         }
         helper.succeed();
     }

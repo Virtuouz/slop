@@ -1,0 +1,15 @@
+{
+  "values": [
+    "slop_metals:tin_ore",
+    "slop_metals:deepslate_tin_ore",
+    "slop_metals:silver_ore",
+    "slop_metals:deepslate_silver_ore",
+    "slop_metals:raw_tin_block",
+    "slop_metals:raw_silver_block",
+    "slop_metals:tin_block",
+    "slop_metals:silver_block",
+    "slop_metals:bronze_block",
+    "slop_metals:steel_block",
+    "slop_metals:nether_fired_furnace"
+  ]
+}

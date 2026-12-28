@@ -1,0 +1,9 @@
+{
+  "parent": "slop_metals:block/ore",
+  "textures": {
+    "side": "minecraft:block/blackstone",
+    "end": "minecraft:block/blackstone_top",
+    "ore": "slop_metals:block/eclipse_ore_2",
+    "particle": "minecraft:block/blackstone"
+  }
+}

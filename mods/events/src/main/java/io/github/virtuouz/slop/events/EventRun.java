@@ -7,6 +7,7 @@ import io.github.virtuouz.slop.core.api.scene.SceneRun;
 import io.github.virtuouz.slop.core.api.scene.Scenes;
 import io.github.virtuouz.slop.core.api.scene.step.SkyStep;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -32,14 +33,16 @@ final class EventRun {
         EMPTY,
         SUNRISE,
         PEACE,
-        NO_SITE
+        NO_SITE,
+        /** An encounter has told its end itself. */
+        TOLD
     }
 
     final EventDefinition event;
     final EventBook book;
     final UUID run;
     final ServerLevel level;
-    final BlockPos origin;
+    BlockPos origin;
     final UUID anchor;
     final Waves waves;
     final Map<UUID, Integer> participation = new HashMap<>();
@@ -59,6 +62,9 @@ final class EventRun {
     private boolean entered;
     private boolean active;
     private boolean awaiting;
+    // Only encounters set these. Nobody earns anything by merely being there.
+    private @Nullable Set<UUID> earned;
+    private boolean told;
 
     EventRun(
             EventBook book,
@@ -77,7 +83,7 @@ final class EventRun {
         waves = new Waves(this);
     }
 
-    private final class Effect implements Swarm.Context {
+    private final class Effect implements Swarm.Context, Encounter.Context {
         private final EventActions.Action action;
         private final CompoundTag state;
 
@@ -110,6 +116,22 @@ final class EventRun {
         @Override
         public CompoundTag data() {
             return state;
+        }
+
+        @Override
+        public void finish(Collection<UUID> players) {
+            earned = new HashSet<>(players);
+            told = true;
+        }
+
+        @Override
+        public void follow(BlockPos center) {
+            origin = center;
+        }
+
+        @Override
+        public boolean nearby(ServerPlayer player) {
+            return EventRun.this.nearby(player);
         }
 
         @Override
@@ -193,7 +215,7 @@ final class EventRun {
             boolean connected = online.getPlayer(player.getUUID()) == player;
             if (connected && nearby(player)) return false;
             leave(player);
-            if (connected && player.isAlive() && !player.isSpectator()) {
+            if (connected && !event.quiet() && player.isAlive() && !player.isSpectator()) {
                 player.sendSystemMessage(
                         Component.literal(
                                 "Leaving "
@@ -220,6 +242,7 @@ final class EventRun {
             for (var factory : current.actions()) {
                 var effect = new Effect(factory.get(), Integer.toString(effects.size()));
                 effects.add(effect);
+                if (effect.action instanceof Encounter && earned == null) earned = new HashSet<>();
                 effect.action.open(effect, entered);
             }
             if (!current.steps().isEmpty())
@@ -237,15 +260,22 @@ final class EventRun {
         for (var player : players) {
             if (!nearby(player)) continue;
             if (watching.add(player) || opening) {
-                player.sendSystemMessage(
-                        Component.literal(
-                                event.name() + " / " + current.name() + " (" + clock() + " left)"));
+                if (!event.quiet())
+                    player.sendSystemMessage(
+                            Component.literal(
+                                    event.name()
+                                            + " / "
+                                            + current.name()
+                                            + " ("
+                                            + clock()
+                                            + " left)"));
                 for (var effect : effects) effect.action.view(player, true);
             }
             present.add(player.getUUID());
             participation.merge(player.getUUID(), 1, Integer::sum);
         }
         for (var effect : effects) effect.action.tick(effect);
+        if (told) return Result.TOLD;
         if (!waves.tick()) return Result.NO_SITE;
         ticks++;
         elapsed++;
@@ -304,7 +334,13 @@ final class EventRun {
         fighters.add(player);
     }
 
+    /** Whether an encounter ran, and nobody has earned anything in it. */
+    boolean unearned() {
+        return earned != null && earned.isEmpty();
+    }
+
     Set<UUID> participants() {
+        if (earned != null) return earned;
         var result = new HashSet<>(fighters);
         participation.forEach((id, time) -> {
             if (present.contains(id) && time >= SlopEvents.CONFIG.get().participation())

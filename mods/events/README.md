@@ -5,6 +5,8 @@ Slop Events, which includes Slop Core 0.61.0. Players with the core see scene ti
 scene sounds. Everyone nearby gets the event name, phase and time remaining in chat.
 
 The spider wave, siege and Blood Moon are **disabled**. Automatic starts are off too.
+Three [small encounters](../../docs/encounters.md) are in the draw as soon as the director is on.
+Players who install Slop Events themselves see their figures; others see husks in disguise.
 An operator or a signal can start an event around a living player. Different events can run
 at once. Each ID runs once at a time across the world.
 
@@ -214,11 +216,14 @@ its [gate](src/main/resources/data/slop_events/slop_gate/example.json),
 | `min_y`, `max_y` | Inclusive height limits |
 | `floor` | `placed`, `natural` (no core placement mark below the player), or `any` |
 | `players` | Minimum living players in range, excluding spectators, default 1 |
+| `home_blocks` | 0 to 64, default 0. Refuses within so many blocks of an online player's respawn point, a village or a place players built |
 | `from`, `to` | Inclusive time of day in ticks, 0 to 23999. A later start wraps past dawn |
 | `moon` | 0 for full through 7 for waxing gibbous |
 | `weather` | `clear`, `rain`, `thunder` or `any` |
 | `facts` | A [core condition](../../core/README.md#the-worlds-memory), e.g. `{"fact":"watch:ready"}`. Player facts refer to the starting player |
 | `gate` | ID of a loaded core gate that must be open |
+
+- `quiet` (default false) keeps the event out of chat. A big event that starts nearby ends quiet ones.
 
 ### Phases and end
 
@@ -262,6 +267,24 @@ normal speed. Everything else is optional.
   `outcome` (`survived`) and everyone who took part. A core fact file decides what to remember.
 - `reward` names a [core loot bag](../../core/README.md#loot-bags). Each participant gets one,
   including those who died or logged out, on their return. No event edits a chest.
+
+### Encounters for pack makers
+
+`slop_events:lantern_line`, `slop_events:buried_bell` and `slop_events:borrowed_face` are actions
+that each tell a whole encounter. They end the event themselves, name who gets the `reward`, and
+are over after a restart. Use one alone in a `quiet` event with a single long phase. To change one,
+copy its [file](src/main/resources/data/slop_events/slop_event/lantern_line.json).
+
+| Action | Options and defaults |
+|---|---|
+| `lantern_line` | `look` `lantern_bearer`, `bearers` 7 (3–15), `gap` 4 (how many walk before it), `distance` 600 (100–2000, how far away the hidden place may be) |
+| `buried_bell` | `look` `buried_bell`, `health` 60, `damage` 9, `stroke_ticks` 90 (30–400), `steps` 4 (1–12, loud strokes until it comes up) |
+| `borrowed_face` | `look` `borrowed_face`, `health` 45, `damage` 8, `delay_ticks` 16 (1–100, how late it copies), `patience_ticks` 3600 |
+
+The Lantern Line leads to structures of `slop_poi`, or else to those in the tag
+`slop_events:lantern_line_leads_to`. `borrow_player_skins` in the settings and `/borrowed_face keep`
+for each player keep skins out of the Borrowed Face. Its figures carry the command tags
+`slop_events.` and their look.
 
 ### Swarms for pack makers
 

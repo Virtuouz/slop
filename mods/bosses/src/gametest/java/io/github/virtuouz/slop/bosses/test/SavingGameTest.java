@@ -86,12 +86,13 @@ public final class SavingGameTest implements FabricGameTest {
                 });
     }
 
-    @GameTest(template = EMPTY_STRUCTURE, batch = "bosses", timeoutTicks = 200)
+    @GameTest(template = EMPTY_STRUCTURE, batch = "bosses", timeoutTicks = 300)
     public void aLongDeathDropsOnceAlsoAcrossARestart(GameTestHelper helper) {
         Scene scene = new Scene(helper, 62);
         ServerPlayer player = scene.player(0, 14);
-        // Hers takes three seconds.
+        // Hers takes seven seconds.
         Boss boss = scene.still("aveline", 0, 0);
+        int left = boss.dyingTicks() - 30;
         CompoundTag saved = new CompoundTag();
         int[] drops = new int[1];
         Boss[] back = new Boss[1];
@@ -123,15 +124,14 @@ public final class SavingGameTest implements FabricGameTest {
                     scene.keep(loaded);
                     back[0] = loaded;
                 });
-        // 30 of the 60 ticks were left.
         scene.after(
-                Scene.ARRIVED + 55,
+                Scene.ARRIVED + 35 + left - 10,
                 () -> {
                     scene.check(!back[0].isRemoved(), "The death goes on");
                     scene.check(back[0].bossBar() == null, "No bar for the defeated");
                 });
         scene.after(
-                Scene.ARRIVED + 80,
+                Scene.ARRIVED + 35 + left + 15,
                 () -> {
                     scene.check(back[0].isRemoved(), "Then it is gone");
                     scene.check(

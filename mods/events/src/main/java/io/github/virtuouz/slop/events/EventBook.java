@@ -152,12 +152,35 @@ final class EventBook extends SavedData {
         if (running.containsKey(id)) return "Already running";
         if (anchor == null) return "Needs an online player";
         if (event.unfit(anchor.serverLevel())) return "Peaceful difficulty";
+        if (event.quiet())
+            for (var run : running.values())
+                if (run.level == anchor.serverLevel()
+                        && crowds(run.event, run.origin, event, anchor.blockPosition()))
+                    return "During " + run.event.name();
         return event.conditions().reason(anchor, event.radius());
+    }
+
+    /**
+     * Whether a big event leaves no room for an encounter. One that changes the sky leaves none
+     * anywhere in its dimension.
+     */
+    private static boolean crowds(
+            EventDefinition big, BlockPos center, EventDefinition small, BlockPos pos) {
+        return !big.quiet()
+                && (big.sky() != null
+                        || big.big() && center.closerThan(pos, big.radius() + small.radius()));
     }
 
     boolean start(ResourceLocation id, ServerPlayer anchor) {
         if (blocked(id, anchor) != null) return false;
         lastFailures.remove(id);
+        // A big event sweeps encounters aside instead of waiting for them.
+        var event = definitions.get(id);
+        for (var run : List.copyOf(running.values()))
+            if (run.event.quiet()
+                    && run.level == anchor.serverLevel()
+                    && crowds(event, anchor.blockPosition(), run.event, run.origin))
+                stop(run, false);
         running.put(
                 id,
                 new EventRun(
@@ -275,7 +298,10 @@ final class EventBook extends SavedData {
                 player.sendSystemMessage(Component.literal(reason + " No reward."));
             SlopEvents.LOG.warn("Event {} at {}: {}", id, run.origin, reason);
         }
-        boolean success = result == EventRun.Result.COMPLETE && failure == null;
+        boolean success =
+                (result == EventRun.Result.COMPLETE || result == EventRun.Result.TOLD)
+                        && failure == null
+                        && !run.unearned();
         if (success && run.event.requireClear() && !run.waves.clear()) {
             success = false;
             for (var player : run.watching)
@@ -287,7 +313,7 @@ final class EventBook extends SavedData {
     void stop(EventRun run, boolean success) {
         if (!running.remove(run.event.id(), run)) return;
         setDirty();
-        if (success)
+        if (success && !run.event.quiet())
             for (var player : run.watching)
                 player.sendSystemMessage(Component.literal(run.event.name() + " survived."));
         run.release();

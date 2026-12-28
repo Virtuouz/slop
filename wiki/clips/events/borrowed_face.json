@@ -1,0 +1,14 @@
+{
+  "still": "borrowed_face.webp",
+  "width": 960,
+  "height": 540,
+  "filmed": "2026-12-28",
+  "from": [
+    "mods/events/src/main/java/io/github/virtuouz/slop/events/BorrowedFace.java",
+    "mods/events/src/main/resources/assets/slop_events/figure/borrowed_face.json"
+  ],
+  "fingerprint": "e10f26413693c3cd",
+  "video": "borrowed_face.mp4",
+  "asset": "events-borrowed_face-7701d129.mp4",
+  "sha256": "7701d129c8a841e005eb845465fcb770ad97f65b5939eee1d44889e823802a6e"
+}

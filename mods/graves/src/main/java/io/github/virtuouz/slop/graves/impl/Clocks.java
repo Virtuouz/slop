@@ -3,6 +3,7 @@ package io.github.virtuouz.slop.graves.impl;
 import com.mojang.serialization.DynamicOps;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -11,6 +12,7 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.item.ItemStack;
@@ -29,6 +31,8 @@ public final class Clocks extends SavedData {
 
     private final Map<UUID, Integer> left = new HashMap<>();
     private final Map<UUID, Last> last = new HashMap<>();
+    // Graves whose compass was taken from somebody, until the owner is here to get another.
+    private final Set<UUID> compasses = new HashSet<>();
 
     static Clocks of(MinecraftServer server) {
         return server.overworld()
@@ -55,6 +59,22 @@ public final class Clocks extends SavedData {
 
     void keep(Set<UUID> graves) {
         if (left.keySet().retainAll(graves)) {
+            setDirty();
+        }
+    }
+
+    Set<UUID> takenCompasses() {
+        return Set.copyOf(compasses);
+    }
+
+    void compassTaken(UUID grave) {
+        if (compasses.add(grave)) {
+            setDirty();
+        }
+    }
+
+    void compassReturned(UUID grave) {
+        if (compasses.remove(grave)) {
             setDirty();
         }
     }
@@ -109,6 +129,9 @@ public final class Clocks extends SavedData {
             owners.add(one);
         });
         tag.put("last", owners);
+        ListTag taken = new ListTag();
+        compasses.forEach(grave -> taken.add(StringTag.valueOf(grave.toString())));
+        tag.put("compasses", taken);
         return tag;
     }
 
@@ -127,6 +150,8 @@ public final class Clocks extends SavedData {
                     .forEach(kept -> lost.add(kept.stack()));
             clocks.last.put(one.getUUID("owner"), new Last(one.getUUID("grave"), lost));
         }
+        tag.getList("compasses", Tag.TAG_STRING)
+                .forEach(one -> clocks.compasses.add(UUID.fromString(one.getAsString())));
         return clocks;
     }
 }

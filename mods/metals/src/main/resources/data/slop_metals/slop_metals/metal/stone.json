@@ -1,0 +1,7 @@
+{
+  "level": 1,
+  "pickaxe": "minecraft:stone_pickaxe",
+  "tools": [
+    "#minecraft:incorrect_for_stone_tool"
+  ]
+}

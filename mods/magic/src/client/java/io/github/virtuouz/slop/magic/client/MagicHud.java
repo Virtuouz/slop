@@ -1,5 +1,7 @@
 package io.github.virtuouz.slop.magic.client;
 
+import io.github.virtuouz.slop.core.client.choice.ChoiceLooks;
+import io.github.virtuouz.slop.magic.impl.BookPages;
 import io.github.virtuouz.slop.magic.impl.MagicItems;
 import io.github.virtuouz.slop.magic.impl.data.MagicData;
 import io.github.virtuouz.slop.magic.impl.data.Spell;
@@ -62,6 +64,7 @@ final class MagicHud {
 
     static void register(Tracer tracer) {
         MagicHud hud = new MagicHud(tracer);
+        ChoiceLooks.register(BookPages.ID, tracer.look(hud));
         HudRenderCallback.EVENT.register((graphics, delta) -> hud.draw(graphics));
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> hud.icons.clear());
     }
@@ -299,6 +302,20 @@ final class MagicHud {
                     p -> Strokes.faded(share < 1 ? UNREADY | 0xFF000000 : icon.color, alpha));
         }
         return Spell.name(pages.get(active));
+    }
+
+    /** A sigil for the screen that puts the pages in order. */
+    void icon(GuiGraphics graphics, ResourceLocation id, int x, int y) {
+        LocalPlayer player = Minecraft.getInstance().player;
+        if (player == null) {
+            return;
+        }
+        icons.computeIfAbsent(id, spell -> icon(player, spell))
+                .ifPresent(icon -> {
+                    Strokes strokes = new Strokes(graphics);
+                    strokes.line(icon.line, new Strokes.Place(x, y, 7), 0.2, 1, p -> icon.color);
+                    strokes.finish();
+                });
     }
 
     private static Optional<Icon> icon(LocalPlayer player, ResourceLocation id) {
