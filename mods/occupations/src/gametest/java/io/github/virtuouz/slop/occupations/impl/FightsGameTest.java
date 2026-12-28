@@ -63,12 +63,20 @@ public final class FightsGameTest implements FabricGameTest {
                 });
     }
 
-    @GameTest(template = EMPTY_STRUCTURE, batch = "occupation_far", timeoutTicks = 200, skyAccess = true)
+    @GameTest(
+            template = EMPTY_STRUCTURE,
+            batch = "occupation_far",
+            timeoutTicks = 200,
+            skyAccess = true)
     public void aPillagerShootsFromFurtherAway(GameTestHelper helper) {
         shootsFromFar(helper, EntityType.PILLAGER);
     }
 
-    @GameTest(template = EMPTY_STRUCTURE, batch = "occupation_far_piglin", timeoutTicks = 200, skyAccess = true)
+    @GameTest(
+            template = EMPTY_STRUCTURE,
+            batch = "occupation_far_piglin",
+            timeoutTicks = 200,
+            skyAccess = true)
     public void aPiglinShootsFromFurtherAway(GameTestHelper helper) {
         shootsFromFar(helper, EntityType.PIGLIN);
     }
