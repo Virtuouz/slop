@@ -93,7 +93,8 @@ world: every item entity that is added while `ServerPlayer.die` runs `dropAllDea
 experience. This is after `ALLOW_DEATH`, where Slop Downed keeps players alive, so only the real
 death counts. It follows that:
 
-- Slots of other mods that drop there go in. They come back into the ordinary inventory.
+- Slots of other mods that drop there go in. They come back into the ordinary inventory, unless the mod has
+  named its place, see below.
 - What a mod keeps with the player, such as a soulbound item, never drops and so doesn't go in.
 - What a mod drops later, for example in `AFTER_DEATH`, drops as usual.
 - `keepInventory` and Curse of Vanishing are the game's own, and stay.
@@ -144,9 +145,16 @@ In `io.github.virtuouz.slop.graves.api`, on the server's thread:
 |---|---|
 | `Graves.of(server, owner)`, `Graves.get(server, id)` | The menu (#512) and the compass (#511). A `Grave` is a copy of how it is now |
 | `Graves.give(player, id)` | Handing over a grave from anywhere: operators (#512), the merchant (#515). It doesn't ask whose it is |
+| `Graves.addPlace(id, place)` | A place of the mod's own that players wear one item in, such as the back (Slop Packs) or a ring (#212) |
 | `GraveEvents.BEGUN`, `GraveEvents.ENDED` | A grave stands. It was emptied, has popped or is saved |
 | `GraveEvents.TIME_UP` | Saving instead of popping (#513) |
 | `Graves.lost(server, owner)`, `Graves.takeLost(...)` | What came out of the last grave that popped and was gone before anybody picked it up. An encounter (#226) can give back a part of it without doubling anything |
+
+**A place of its own** (`WornPlace`) says what is in it, whether it accepts a stack, and takes it. The mod still
+drops the item itself at a death. The grave saves the place's ID with the item. On taking, the place is asked
+before anything moves. If it is taken, says no or doesn't exist any more, the item goes into the inventory like
+any other. Moves and crashes work as for the inventory, but only because what is worn is **saved in the
+player's own file**. A mod that saves it elsewhere must not name a place.
 
 A grave can move, so whoever shows the way asks for its position again. After a crash a grave can be
 put aside or refilled when its owner joins, without an event: ask again on joining too.

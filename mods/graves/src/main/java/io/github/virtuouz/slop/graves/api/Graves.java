@@ -2,9 +2,11 @@ package io.github.virtuouz.slop.graves.api;
 
 import io.github.virtuouz.slop.graves.impl.GraveStore;
 import io.github.virtuouz.slop.graves.impl.Taking;
+import io.github.virtuouz.slop.graves.impl.WornPlaces;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
@@ -39,6 +41,17 @@ public final class Graves {
      */
     public static Given give(ServerPlayer player, UUID grave) {
         return Taking.give(player, grave);
+    }
+
+    /**
+     * Names a place of a mod that players wear something in, so that it comes back there. For when
+     * the game starts.
+     *
+     * @param id is saved with the item. If there is no such place any more, the item goes into the
+     *     inventory
+     */
+    public static void addPlace(ResourceLocation id, WornPlace place) {
+        WornPlaces.add(id, place);
     }
 
     /**

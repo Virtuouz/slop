@@ -36,8 +36,8 @@ block wide, which still catches a blow aimed right at it.
 
 ## Other mods
 
-Whatever drops with you at death goes in, from other mods' slots as well, and comes back into the
-ordinary inventory. Don't use a second graves mod beside it: whichever comes first gets the items.
+Whatever drops with you at death goes in, from other mods' slots as well. It comes back into the
+ordinary inventory, or into its own slot if that mod says how: a pack of Slop Packs is on your back again. Don't use a second graves mod beside it: whichever comes first gets the items.
 
 Mods can list graves, hand them over, hear of them and save one instead of letting it pop. See
 [how it works](../../docs/graves.md).
