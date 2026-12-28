@@ -57,7 +57,8 @@ picks a point of one of them.
 | `turn` | `[pitch, yaw, roll]` in degrees, after the offset |
 | `late` | Ticks by which its turning is followed late and softly. Its place is followed at once |
 | `else` | Another attachment, used when the bone is not there (or not drawn) |
-| `ground` | *(later)* true: the point drops onto the ground below it |
+| `ground` | *(later)* true: the point drops onto the ground below it; a ring or wall follows the ground piece by piece |
+| `reach` | *(later)* Blocks: the point lies this far ahead of where the attachment looks, or at the first block in the way. For where a beam strikes |
 
 A mob's model tells the engine where its bones are through `FxBones` (Slop Bosses does it for every
 GeckoLib boss). If no bone and no `else` fits, the feet of the holder are used. A layer between two
@@ -133,29 +134,36 @@ The sheet is pixel art on purpose, like everything else in the game.
 
 | Key | Meaning | Default |
 |---|---|---|
-| `shape` | `fan`: around the attachment, in the plane left/up, flames blow outward. `wall`: along left, flames blow up | `fan` |
-| `from`, `to` | Fan: degrees from the top, clockwise seen from the front; numbers. Wall: blocks to the left and right | needed |
+| `shape` | `fan`: around the attachment, in the plane left/up, flames blow outward. `wall`: along left, flames blow up. `plumes`: single flames that fan out from the attachment, each a strip that bends, trails and sways by itself | `fan` |
+| `from`, `to` | Fan and plumes: degrees from the top, clockwise seen from the front; numbers. Wall: blocks to the left and right | needed |
+| `plumes`, `broad` | Plumes: how many (1 to 16), and how broad the strip of each is in blocks. The flame fills about two thirds of it | 7, 1 |
 | `inner`, `outer` | Where the fire starts and how far the longest tongue reaches, in blocks; numbers | needed |
-| `pixels` | `[along, outward]`, the size of the picture | `[96, 40]` |
-| `grain` | `[along, outward]`: how many swirls fit; more is finer | `[9, 2.2]` |
+| `pixels` | `[along, outward]`, the size of the picture; of each plume | `[96, 40]`, plumes `[24, 64]` |
+| `grain` | `[along, outward]`: how many tongues stand side by side, and how many swirls fit between root and tip. Plumes use only the second | `[9, 2.2]` |
 | `speed` | Share of the sheet the fire travels outward in a tick, a number | 0.02 |
 | `churn` | How fast the turbulence itself changes | 0.02 |
 | `ragged` | 0 a smooth edge, 1 torn to pieces | 0.6 |
 | `tongues` | 0 all the same length, 1 very different | 0.5 |
+| `curl` | How far the tips bend along the sheet, clockwise seen from the front: in widths of a tongue, for plumes in blocks | 0 |
+| `seams` | 0 to 1: how much a dull line of embers shows where one tongue lies over the next | 0 |
 | `inside`, `inside_tip` | Color at the root and at the tips of the body | black |
 | `inside_alpha` | How much the body covers, a number | 0.95 |
 | `edge`, `edge_hot` | Color of the rim, and where the fire is youngest | orange, white-gold |
 | `glow` | Light added around the rim, 0 for none; a number | 0.5 |
-| `sheets` | So many behind each other, each with a fire of its own | 1 |
-| `apart` | Blocks between the sheets | 0.25 |
+| `alpha` | How much of all of it is there, a number | 1 |
+| `sheets` | Fan and wall: so many behind each other, each with a fire of its own | 1 |
+| `apart` | Blocks between the sheets; plumes stand at three depths this far apart | 0.25 |
 | `lag` | Ticks the tips are behind the root when it moves: trailing | 0 |
 | `rise` | Blocks the tips are bent upwards | 0 |
 | `sweep` | Blocks the tips are bent backward, more for the sheets behind | 0 |
 | `fold` | true: where blocks are in the way, the sheet is drawn in to fit | false |
 | `face` | 0 to 1: how far it turns towards the eye | 0 |
+| `round` | *(later)* Wall: blocks of the circle it is bent around, a number. For a ring of fire | straight |
+| `pieces` | Fan and wall: along the sheet at level 0 | 24 |
 
-A mod adds a kind with `FxLayers.register(id, reader)` in its client code. The reader gets the
-layer's keys and says what is wrong with them; unknown keys are mistakes.
+A mod adds a kind in two steps while the game starts: `FxKinds.register(id, reader)` reads the
+layer's keys into a plan and says what is wrong with them (unknown keys are mistakes), and in its
+client code `FxLayers.register(Plan.class, begin)` gives what draws that plan.
 
 ### Mistakes
 
@@ -178,6 +186,8 @@ halo.stop();               // at once
 Fx.play(level, effect, place, yaw, 200);      // at a spot, remembered 200 ticks for who comes late
 Fx.between(first, second, effect);            // on two targets (later: for beams)
 ```
+
+An effect is on a holder only once: attaching it again gives the handle of the one that plays.
 
 - **Message.** `slop_core:fx`, server to client only: begin (number, effect, targets, age, strength,
   values), change (strength, values), end (softly or at once). Only players whose game has the core
@@ -217,8 +227,8 @@ only a shader gives (bending what is behind it, for one), it gets a plain form f
   player without the core sees no effect at all: a mod that such players can join warns with
   `Effects.warn` as before.
 - **Budget.** The nearest 8 effects may be at level 0, the nearest 24 at level 1 or better, the rest
-  at level 2; beyond 64 the farthest are left out (warnings never). At most 16 fire pictures are
-  worked out in a tick; more take turns.
+  at level 2; beyond 64 the farthest are left out (warnings never). At most 4 fire pictures are
+  worked out for one picture of the game; more take turns, and far ones are worked out less often.
 - **Settings**, the game's own: *Particles: Decreased* raises every level by one, *Minimal* draws
   all at level 2. *Hide Lightning Flashes* halves added light and lets nothing become brighter in
   less than 6 ticks.
@@ -228,3 +238,87 @@ only a shader gives (bending what is behind it, for one), it gets a plain form f
   in use every effect is drawn one level plainer than otherwise, so that less depends on added
   light.
 - **House rules.** Fire always moves. Light comes from where a blade really was. Only our own art.
+
+## 5. What exists today, and what moving it over would take
+
+Surveyed 2026-12-28. Nothing of this has been touched. "Needs" lists what the engine lacks today.
+
+| Code | What it is | Needs from the engine | Hard part |
+|---|---|---|---|
+| bosses `beam/` (Celophane) | Warning on the ground, gathering light, line, column, fire; sky beams; own shaders set by hand, drawn after the world without fog | `beam` layer between two moving points; `disc` on the ground; a warning; width as a number | Ground cut to the blocks it lies on (`GroundPiece`); seen without fog from very far; beams out of the sky have no near end |
+| bosses `morwenna/RingsPainter` | Rings of fire running outward over the land, black fill as time runs out, three walls of black flame | `ring` and `flame_sheet` (wall bent round) that follow the ground; `left` | The server's timing of every ring (`FireRings.Course`) must reach the file as values; ground heights per piece, with holes |
+| bosses `bula/RingPainter` | Light running inward, a low wall of flame to jump | The same as above, one ring | Height of the wall is a rule of the fight: the picture must show exactly it |
+| bosses `hole/` | A black hole: light followed round it for a grid of coarse pixels | Nothing fits: a painter of its own. Could become a kind of layer as it is | All of it. Stay |
+| bosses `move/MoveLight`, `ScytheLight` | Light from where Aveline's blade really was; furrows, stones and cracks in the floor | `ribbon` from a path sampled finer than ticks; marks on the floor in the floor's own texture | The path comes from the move files, twelve moments a tick; strands that each end by themselves. It is the bar: move last, if ever |
+| bosses `render/BoltRenderer` | Ring, closing ring, a jagged bolt with burst and splinters | `disc`, a `bolt` layer, `burst` | Small. The bolt's shape must stay the same for its whole life |
+| bosses `render/PillarRenderer` | Eclipse on the ground, then a pillar of black fire that faces the eye | `disc`, `flame_sheet` as a wall with `face` 1 or as plumes, `left` | Little: this is the nearest to what exists now |
+| bosses `attack/AttackEffectRenderer` | Gives each attack effect its painter by name | Could play a file by the attack's name | Painters read the attack's own shape; each needs its values named |
+| bosses `sky/` | A break in the sky: pane, cracks, what falls out | Nothing fits: it draws into the sky before the world | Stay |
+| combat `pose/Trail`, `TrailFiles` | A weapon's trail from where its edge was, styles from files | `ribbon`, hung on a hand or weapon | First person, and paths asked between pictures. It has files already: gain is small |
+| graves `FlameRenderer` | A flame of two flat pictures and soot on the ground | `flame_sheet` wall or one plume, `disc` | Soot cut to the ground; frames chosen by the grave's time left |
+| weapons `SpellLight`, `SpellVisuals` | Light of drawn runes; fire and light of a released spell | `ribbon`, `burst`, `flame_sheet` | Runes must stay sharp: no trail |
+| magic `SpellPainters` | Fifteen painters by name: bites, candles, a beam, ribs, hands, bolts | Most: `mesh`, `burst`, `beam`, `disc` | Many small ones; each alone is easy, together a week |
+| core `look/GlowingQuad` | Part of an item's model that is bright at night | Nothing: it is a model, not an effect | Stay |
+| core `sky/` | Backgrounds of scenes, clouds fading | Nothing: the sky | Stay |
+
+## 6. How the next ones would be written
+
+Not built. They show that the format carries them: only kinds of layers and the keys marked
+*(later)* are added, no file of today changes.
+
+**Celophane's beam.** One file, played with `Fx.between(celophane, target)` or, where it strikes
+whatever is in the way, with `far` found by `reach`. The server sets `width` and `fire`; the
+warning is the same file before `fire` rises, so it can never be left out or come late.
+
+```json
+{
+  "warning": true, "range": 160,
+  "life": { "start": 0, "end": 12 },
+  "values": { "width": { "from": 0.2, "rise": 4 }, "fire": { "from": 0, "rise": 3 } },
+  "layers": [
+    { "kind": "slop_core:disc", "until": 2, "at": { "bone": "eye", "reach": 96, "ground": true },
+      "radius": { "by": "width", "points": [[0, 0.6], [3, 3.4]] }, "fill": { "by": "fire", "points": [[0, 0.5], [1, 1]] } },
+    { "kind": "slop_core:beam", "until": 2, "at": { "bone": "eye" }, "far": { "bone": "eye", "reach": 96 },
+      "width": { "by": "width", "times": { "by": "fire" } }, "core": "#fff6e0", "texture": "…/beam_core" },
+    { "kind": "slop_core:beam", "until": 1, "at": { "bone": "eye" }, "far": { "bone": "eye", "reach": 96 },
+      "width": { "by": "width", "times": 2.6 }, "scroll": 0.8, "twist": 0.3, "light": true, "texture": "…/beam_outer" },
+    { "kind": "slop_core:flame_sheet", "until": 1, "shape": "plumes", "plumes": 9, "from": -80, "to": 80,
+      "at": { "bone": "eye", "reach": 96 }, "outer": { "by": "fire", "points": [[0, 0], [1, 3]] } },
+    { "kind": "slop_core:burst", "until": 0, "at": { "bone": "eye", "reach": 96 }, "every": 2 }
+  ]
+}
+```
+
+The thin line of the first layer at `fire` 0 with the disc is the warning; a core, a moving outer
+light, the place where it strikes and a growing width are each a layer or a number.
+
+**Morwenna's rings over the land.** Played at a spot; the server sets `radius` as its fight says.
+
+```json
+{
+  "warning": true,
+  "values": { "radius": { "from": 0 } },
+  "layers": [
+    { "kind": "slop_core:ring", "until": 2, "at": { "ground": true, "turn": [90, 0, 0] },
+      "inner": { "by": "radius", "plus": -0.6 }, "outer": { "by": "radius" }, "texture": "…/fire_ring" },
+    { "kind": "slop_core:flame_sheet", "until": 1, "shape": "wall", "round": { "by": "radius" },
+      "at": { "ground": true }, "from": 0, "to": 360, "outer": 1.4 }
+  ]
+}
+```
+
+**Her pillars of black flame.** Played at a spot; they rise with `start` and fall with `end`.
+
+```json
+{
+  "warning": true,
+  "life": { "start": 24, "hold": 30, "end": 16 },
+  "layers": [
+    { "kind": "slop_core:disc", "until": 2, "at": { "ground": true }, "radius": 1.6,
+      "fill": { "by": "age", "points": [[0, 0], [24, 1]] } },
+    { "kind": "slop_core:flame_sheet", "until": 2, "shape": "plumes", "plumes": 5, "from": -14, "to": 14,
+      "at": { "ground": true }, "face": 1, "broad": 2.2,
+      "outer": { "by": "age", "points": [[20, 0], [28, 7]], "ease": "smooth", "times": { "by": "end", "points": [[0, 1], [1, 0.2]] } } }
+  ]
+}
+```
