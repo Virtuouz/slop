@@ -49,7 +49,7 @@ class SpellDataTest {
     void theShippedSpellsReadAndKeepWhatTheySay() throws IOException {
         var spells = Shipped.all("spell", Spell.CODEC);
         var sigils = Shipped.all("sigil", io.github.virtuouz.slop.magic.impl.trace.Sigil.CODEC);
-        assertEquals(5, spells.size());
+        assertEquals(9, spells.size());
         spells.forEach((name, spell) -> {
             assertTrue(sigils.containsKey(spell.sigil().getPath()), name + " has no sigil");
             // As it travels to players.
@@ -61,6 +61,31 @@ class SpellDataTest {
     @Test
     void aPlainOneIsRead() {
         assertTrue(Shipped.read(Spell.CODEC, spell("['damage']", bolt(HURT))).result().isPresent());
+    }
+
+    @Test
+    void paintersAreOptionalAndMayBelongToAnotherMod() {
+        String plain = spell("['damage']", bolt(HURT));
+        assertTrue(Shipped.read(Spell.CODEC, plain).getOrThrow().painters().isEmpty());
+        String custom = plain.replaceFirst("\\{", "{\"painters\":{\"bolt\":\"other:thorn\"},");
+        assertEquals(
+                "other:thorn",
+                Shipped.read(Spell.CODEC, custom).getOrThrow().painters().get("bolt").toString());
+        refused(custom.replace("other:thorn", "Not an ID"), "painters");
+    }
+
+    @Test
+    void texturesAreOptionalAndMayBelongToAnotherPack() {
+        String plain = spell("['damage']", bolt(HURT));
+        assertTrue(Shipped.read(Spell.CODEC, plain).getOrThrow().texture().isEmpty());
+        String painted = plain.replaceFirst("\\{", "{\"texture\":\"pack:iron\",");
+        assertEquals(
+                "pack:iron",
+                Shipped.read(Spell.CODEC, painted).getOrThrow().texture().orElseThrow().toString());
+        assertTrue(
+                Shipped.read(Spell.CODEC, painted.replace("pack:iron", "Bad ID"))
+                        .error()
+                        .isPresent());
     }
 
     @Test
