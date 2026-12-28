@@ -1,5 +1,8 @@
 # Unreleased
 
+- A server that stops no longer hangs at "Saving worlds" with a busy processor and nothing saved. It could happen, with
+  or without mods, if a chunk that was about to be unloaded was needed again just before. No chunk is saved or
+  unloaded differently for it.
 - New in 0.58.0, `Limbs` on the client bends elbows and knees of models shaped like a player, with the armor on them, if a
   mod can do it. Slop Combat can. Without one limbs stay straight.
 - New in 0.55.0, `Occupations` (`api.mob`) gives a mob an occupation such as a guard, asks for it and tells of changes.
