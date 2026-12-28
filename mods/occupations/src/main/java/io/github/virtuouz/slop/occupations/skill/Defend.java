@@ -47,6 +47,7 @@ public record Defend(int radius) implements Skill {
         private static final int RECENT_TICKS = 100;
 
         private final int radius;
+        private int wait;
         private @Nullable LivingEntity culprit;
 
         private Avenge(Mob mob, int radius) {
@@ -57,10 +58,10 @@ public record Defend(int radius) implements Skill {
 
         @Override
         public boolean canUse() {
-            if (mob.getTarget() != null
-                    || mob.getRandom().nextInt(reducedTickDelay(TICKS_BETWEEN_LOOKS)) != 0) {
+            if (mob.getTarget() != null || --wait > 0) {
                 return false;
             }
+            wait = reducedTickDelay(TICKS_BETWEEN_LOOKS);
             culprit =
                     mob
                             .level()
