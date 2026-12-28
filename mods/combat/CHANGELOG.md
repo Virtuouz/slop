@@ -9,6 +9,9 @@
 - Enemies that only flinch, stagger or duck keep their feet on the ground. They are pushed as far as
   before. Strong level and rising hits still lift, and so do Knockback and sprinting. The legs of a
   struck enemy no longer fly apart.
+- Whoever an attack made of moves strikes turns red, cries out and falls dead when the blade is seen to
+  arrive, not a moment before.
+- The Legendary trail shines a little stronger. A resource pack's ordinary trail may be up to 0.7 opaque.
 - The groundwork for new attacks: moves as files, with blade paths that the server follows. No weapon uses
   them yet, and fights are as before. Server and players need the same version.
   - Their blows hurt with the weapon of the hand that strikes. What a whole attack does once, such as pushing,
