@@ -48,7 +48,7 @@
   "screen.slop_graves.compass_hint": "A new compass to this grave. The old one stops working.",
   "screen.slop_graves.none": "You have left no graves. May it stay that way.",
   "screen.slop_graves.asking": "Listening for your dead...",
-  "screen.slop_graves.more": "%s older graves are not shown.",
+  "screen.slop_graves.hidden": "%s older graves are not shown.",
   "screen.slop_graves.keys": "Arrows choose, Enter gives the compass",
   "screen.slop_graves.note.given": "You have a new compass. The old one no longer works.",
   "screen.slop_graves.note.waits": "Your hands are full. The compass waits until there is room.",

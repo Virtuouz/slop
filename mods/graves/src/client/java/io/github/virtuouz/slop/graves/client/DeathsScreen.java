@@ -160,7 +160,7 @@ final class DeathsScreen extends Screen {
             List<Line> lines = new ArrayList<>();
             wrap(
                     lines,
-                    Component.translatable("screen.slop_graves.more", listing.more()),
+                    Component.translatable("screen.slop_graves.hidden", listing.more()),
                     listWidth() - 8,
                     Palette.MUTED);
             add(null, lines, lines.size() * LINE + 4);
