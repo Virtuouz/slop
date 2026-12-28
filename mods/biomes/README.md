@@ -196,6 +196,8 @@ The same field works in a shared `shape` file.
   sea level can look much as it did before. If another biome crosses the column in this band,
   the whole column keeps its height. The game still cuts the caves and chooses the water levels.
 - Changing `raise` does not move blocks already made. The log warns of a possible seam on restart.
+- It costs time. In one run on a busy machine, chunks of such a land took 21 to 27 % more processor
+  time than the same land without it. Worlds where no land asks for it pay nothing.
 
 ### `growth`
 
