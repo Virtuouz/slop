@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.core.client.scene;
 
+import io.github.virtuouz.slop.core.api.scene.SceneDefinition;
 import io.github.virtuouz.slop.core.api.scene.SceneStep;
 import io.github.virtuouz.slop.core.api.scene.SceneTimeline;
 import java.util.ArrayList;
@@ -41,6 +42,10 @@ public final class ClientScene {
 
     public ClientLevel level() {
         return level;
+    }
+
+    public SceneDefinition definition() {
+        return timeline.scene();
     }
 
     public double radius() {

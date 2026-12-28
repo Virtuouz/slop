@@ -6,6 +6,13 @@ Zombie of Blinking". The rarest are minibosses with their own titles, attacks an
 For Fabric on Minecraft 1.21.1. Only the server needs it, so players can join without installing
 anything. It also works in single player. Fabric API is required, and the Slop core is included.
 
+With Slop Core 0.51.0 a [swarm](../events/README.md#swarms-for-pack-makers) can
+request a `slop_mob_affixes:netherite` leader. Eligible creatures get Netherite rank
+and the Titanic and Shieldbreaker keywords where enabled and applicable. These
+count as summons, including when an event rebuilds them after a restart.
+Event creatures skip the normal random roll so returning to the field cannot
+give them new powers or create another miniboss.
+
 Players who install this mod and [GeckoLib](https://modrinth.com/mod/geckolib) 4.9.6 or newer (4.x)
 see custom models and animations for the seven titled minibosses, and for creepers, zombies,
 skeletons, spiders, endermen, witches and evokers from Leather to Diamond. Everyone else sees the
