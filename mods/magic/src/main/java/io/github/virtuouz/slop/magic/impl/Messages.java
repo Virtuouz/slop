@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.magic.impl;
 
 import io.github.virtuouz.slop.core.api.config.SyncedSettings;
 import io.github.virtuouz.slop.magic.SlopMagic;
+import io.github.virtuouz.slop.magic.api.SpellShape;
 import io.github.virtuouz.slop.magic.impl.cast.Casting;
 import io.github.virtuouz.slop.magic.impl.trace.Grade;
 import io.github.virtuouz.slop.magic.impl.trace.Judge;
@@ -188,6 +189,7 @@ public final class Messages {
     }
 
     public static void register() {
+        PayloadTypeRegistry.playS2C().register(SpellShape.View.TYPE, SpellShape.View.CODEC);
         settings =
                 SyncedSettings.register(
                         Settings.TYPE,
