@@ -8,7 +8,9 @@ import net.minecraft.client.particle.SpriteSet;
 import net.minecraft.client.particle.TextureSheetParticle;
 import net.minecraft.util.Mth;
 
-/** Draws {@link AvelineParticles}. Both are never still: sparks flicker out, ash turns as it falls. */
+/**
+ * Draws {@link AvelineParticles}. Both are never still: sparks flicker out, ash turns as it falls.
+ */
 public final class AvelineMotes {
     private AvelineMotes() {}
 
@@ -91,7 +93,9 @@ public final class AvelineMotes {
         @Override
         public float getQuadSize(float delta) {
             float old = Math.min(1, (age + delta) / lifetime);
-            return size * (1 - old * old) * (0.8F + 0.2F * Mth.sin((age + delta) * 1.7F + size * 90));
+            return size
+                    * (1 - old * old)
+                    * (0.8F + 0.2F * Mth.sin((age + delta) * 1.7F + size * 90));
         }
 
         @Override

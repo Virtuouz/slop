@@ -72,7 +72,8 @@ class AvelineScenesTest {
         for (Vec3 spot : AvelineMoments.SCYTHE) {
             assertTrue(isAt(spot, scythe), spot + " is on the scythe");
         }
-        assertTrue(isAt(AvelineMoments.BODY.getFirst(), drawn("tip_.*|shin_.*|s01.*_shin_.*", 139)));
+        assertTrue(
+                isAt(AvelineMoments.BODY.getFirst(), drawn("tip_.*|shin_.*|s01.*_shin_.*", 139)));
         assertTrue(isAt(AvelineMoments.BODY.get(3), drawn("s01.*_chest", 139)));
         assertTrue(isAt(AvelineMoments.BODY.getLast(), drawn("s01.*_head", 139)));
     }

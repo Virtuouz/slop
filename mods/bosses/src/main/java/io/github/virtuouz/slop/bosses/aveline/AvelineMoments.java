@@ -31,7 +31,9 @@ public final class AvelineMoments {
 
     public static final int CRUMBLED = 153;
 
-    /** Places of her as she lies, from feet to head: right of her middle, up and ahead, in blocks. */
+    /**
+     * Places of her as she lies, from feet to head: right of her middle, up and ahead, in blocks.
+     */
     static final List<Vec3> BODY =
             List.of(
                     new Vec3(0.36, 0.15, -1.2),

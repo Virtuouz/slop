@@ -530,7 +530,7 @@
         "bar_range": 48.0,
         "aggro_range": 32.0,
         "calm_range": 64.0,
-        "death_seconds": 7.2,
+        "death_seconds": 7.9,
         "weak_min_gap_seconds": 25.0,
         "stagger_bar": 250.0,
         "xp": 500,
