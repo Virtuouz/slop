@@ -197,7 +197,11 @@ public final class Attacks {
     }
 
     private boolean free() {
-        return boss.isAlive() && !boss.isArriving() && !boss.isWeak() && !boss.isGone();
+        return boss.isAlive()
+                && !boss.isArriving()
+                && !boss.isWeak()
+                && !boss.isGone()
+                && !boss.isChanging();
     }
 
     public void tick() {

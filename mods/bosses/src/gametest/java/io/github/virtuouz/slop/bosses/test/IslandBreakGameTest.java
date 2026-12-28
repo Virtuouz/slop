@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.bosses.test;
 
 import io.github.virtuouz.slop.bosses.SlopBosses;
+import io.github.virtuouz.slop.bosses.attack.FightFiles;
 import io.github.virtuouz.slop.bosses.celophane.CelophaneBattle;
 import io.github.virtuouz.slop.bosses.celophane.SkyShard;
 import io.github.virtuouz.slop.bosses.config.GroupRules;
@@ -87,6 +88,7 @@ import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.entity.ShulkerBoxBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.PalettedContainer;
 import net.minecraft.world.level.chunk.storage.SimpleRegionStorage;
 import net.minecraft.world.level.dimension.end.EndDragonFight;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -96,6 +98,7 @@ import net.minecraft.world.level.storage.loot.BuiltInLootTables;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Breaking the sides of a real End island off and having them back. Each test has a batch of its
@@ -107,8 +110,15 @@ public final class IslandBreakGameTest implements FabricGameTest {
     private static final int REACH = 10;
     private static final AABB ALL = new AABB(-176, 0, -176, 176, 256, 176);
     private static final int LONG = 60_000;
+    // Many times what any of them takes. While it waits for the disk, a tick takes at least 20 ms.
+    private static final int STEP_TICKS = 10_000;
+    // Leaves enough of LONG to put the island back after a failure.
+    private static final int TEST_TICKS = LONG - 3 * STEP_TICKS;
 
-    private record Step(BooleanSupplier until, Runnable then) {}
+    /**
+     * @param from the line of the test that asked for it
+     */
+    private record Step(String from, BooleanSupplier until, Runnable then) {}
 
     private static final class After implements BooleanSupplier {
         private int left;
@@ -159,7 +169,10 @@ public final class IslandBreakGameTest implements FabricGameTest {
         }
     }
 
-    /** The whole island, loaded, with a dragon fight that keeps to itself. */
+    /**
+     * The whole island, loaded, with a dragon fight that keeps to itself. A test that fails or
+     * waits for too long first puts the island back as it was, as the next one needs it.
+     */
     @SuppressWarnings("deprecation") // the dragon fight is only ever set by tests
     private static final class Island {
         final GameTestHelper helper;
@@ -169,7 +182,13 @@ public final class IslandBreakGameTest implements FabricGameTest {
         final BreakShape east;
         private final EndDragonFight fight;
         private final List<Step> steps = new ArrayList<>();
+        private final Map<ChunkPos, List<PalettedContainer<BlockState>>> stood = new HashMap<>();
+        private Set<String> stoodCrystals = Set.of();
         private boolean ready;
+        private int ticks;
+        // Since the last step.
+        private int waited;
+        @Nullable private RuntimeException failure;
 
         Island(GameTestHelper helper, int number) {
             this.helper = helper;
@@ -182,6 +201,7 @@ public final class IslandBreakGameTest implements FabricGameTest {
             while (!chunks().stream()
                     .allMatch(c -> end.isPositionEntityTicking(c.getWorldPosition()))) {
                 if (System.nanoTime() > giveUp) {
+                    chunks().forEach(c -> end.setChunkForced(c.x, c.z, false));
                     throw new GameTestAssertException("the End didn't load");
                 }
                 if (!end.getChunkSource().pollTask()) {
@@ -210,6 +230,126 @@ public final class IslandBreakGameTest implements FabricGameTest {
         }
 
         private void tick() {
+            ticks++;
+            waited++;
+            try {
+                advance();
+                if (waited > STEP_TICKS || failure == null && ticks > TEST_TICKS) {
+                    throw new GameTestAssertException(tooLong());
+                }
+            } catch (RuntimeException e) {
+                if (failure != null) {
+                    if (e != failure) {
+                        SlopBosses.LOGGER.error("The island is not as it was", e);
+                        release();
+                    }
+                    throw failure;
+                }
+                failure = e;
+                SlopBosses.LOGGER.error("A test failed. Putting the island back", e);
+                putBack();
+            }
+        }
+
+        private String tooLong() {
+            String from =
+                    !ready
+                            ? "the island to load"
+                            : steps.isEmpty()
+                                    ? "a step, but none is left"
+                                    : steps.getFirst().from();
+            return "Waited "
+                    + waited
+                    + " ticks, "
+                    + ticks
+                    + " in all, for "
+                    + from
+                    + ". Chunks there: "
+                    + chunks().stream().filter(this::isThere).count()
+                    + " of "
+                    + chunks().size()
+                    + ", players in the End: "
+                    + end.players()
+                    + ", broken: "
+                    + IslandBreaks.status(end);
+        }
+
+        /** Takes ticks, as the ground grows back in its own time. Fails the test at the end. */
+        private void putBack() {
+            waited = 0;
+            steps.clear();
+            end.noSave = false;
+            Ticks.took = null;
+            // They would keep their chunks loaded, and her fight going.
+            strangers();
+            Scenes.running(end).forEach(run -> Scenes.stop(end, run));
+            for (Boss boss : all(Boss.class)) {
+                if (boss.isDeadOrDying()) {
+                    // Or her next life would come.
+                    boss.kill();
+                }
+                boss.discard();
+            }
+            chunks().forEach(c -> end.setChunkForced(c.x, c.z, true));
+            when(this::isLoaded, () -> IslandBreaks.restore(end));
+            when(
+                    this::whole,
+                    () -> {
+                        for (IslandBreaks.Report part : IslandBreaks.status(end)) {
+                            // Only does something if blocks of a missing mod are waited for.
+                            command(end, "slop_bosses island give_up " + part.shape() + " confirm");
+                        }
+                    });
+            when(
+                    this::whole,
+                    () -> {
+                        if (!stood.isEmpty()) {
+                            putBlocksBack();
+                            for (Entity entity : all(Entity.class)) {
+                                boolean stays =
+                                        entity instanceof ServerPlayer
+                                                || entity instanceof EndCrystal crystal
+                                                        && stoodCrystals.contains(name(crystal));
+                                if (!stays) {
+                                    entity.discard();
+                                }
+                            }
+                        }
+                        release();
+                        throw failure;
+                    });
+        }
+
+        private void putBlocksBack() {
+            stood.forEach((at, sections) -> {
+                var chunk = end.getChunk(at.x, at.z);
+                for (int index = 0; index < sections.size(); index++) {
+                    int bottom = end.getSectionYFromSectionIndex(index) << 4;
+                    var then = sections.get(index);
+                    var now = chunk.getSection(index);
+                    for (int i = 0; i < 4096; i++) {
+                        BlockState state = then.get(i & 15, i >> 8, i >> 4 & 15);
+                        if (now.getBlockState(i & 15, i >> 8, i >> 4 & 15) != state
+                                && !state.is(Blocks.FIRE)) {
+                            Arena.set(
+                                    end,
+                                    new BlockPos(
+                                            at.getMinBlockX() + (i & 15),
+                                            bottom + (i >> 8),
+                                            at.getMinBlockZ() + (i >> 4 & 15)),
+                                    state);
+                        }
+                    }
+                }
+            });
+        }
+
+        /** Also those whom a failed test of another class has left here. */
+        private void strangers() {
+            List.copyOf(end.players()).forEach(end.getServer().getPlayerList()::remove);
+        }
+
+        private void advance() {
             if (!ready) {
                 if (!chunks().stream().allMatch(c -> end.areEntitiesLoaded(c.toLong()))) {
                     // Ticks of a test don't wait for a slow disk.
@@ -222,16 +362,40 @@ public final class IslandBreakGameTest implements FabricGameTest {
                 end.getDragons().forEach(EnderDragon::discard);
                 end.getEntitiesOfClass(ItemEntity.class, ALL).forEach(ItemEntity::discard);
                 end.getEntitiesOfClass(Boss.class, ALL).forEach(Boss::discard);
+                strangers();
+                for (ChunkPos at : chunks()) {
+                    List<PalettedContainer<BlockState>> sections = new ArrayList<>();
+                    for (var section : end.getChunk(at.x, at.z).getSections()) {
+                        sections.add(section.getStates().copy());
+                    }
+                    stood.put(at, sections);
+                }
+                stoodCrystals = crystals();
             }
             while (!steps.isEmpty() && steps.getFirst().until.getAsBoolean()) {
+                waited = 0;
                 steps.removeFirst().then.run();
             }
         }
 
         /** Runs the step once the one before has run and this is true. */
         Island when(BooleanSupplier until, Runnable then) {
-            steps.add(new Step(until, then));
+            steps.add(new Step(caller(), until, then));
             return this;
+        }
+
+        private static String caller() {
+            return StackWalker.getInstance()
+                    .walk(frames ->
+                            frames.filter(frame ->
+                                            !frame.getClassName().equals(Island.class.getName()))
+                                    .findFirst()
+                                    .map(frame ->
+                                            "the step of "
+                                                    + frame.getMethodName()
+                                                    + ", line "
+                                                    + frame.getLineNumber())
+                                    .orElse("a step"));
         }
 
         Island first(Runnable then) {
@@ -310,8 +474,12 @@ public final class IslandBreakGameTest implements FabricGameTest {
 
         Set<String> crystals() {
             return end.getEntitiesOfClass(EndCrystal.class, ALL).stream()
-                    .map(crystal -> crystal.position() + " " + crystal.showsBottom())
+                    .map(Island::name)
                     .collect(Collectors.toCollection(TreeSet::new));
+        }
+
+        private static String name(EndCrystal crystal) {
+            return crystal.position() + " " + crystal.showsBottom();
         }
 
         int items() {
@@ -358,8 +526,21 @@ public final class IslandBreakGameTest implements FabricGameTest {
             BlockPos at = surface(0, -28);
             boss.moveTo(at.getX(), at.getY(), at.getZ(), 0, 0);
             boss.setNoAi(true);
+            quiet(boss);
             end.addFreshEntity(boss);
             return boss;
+        }
+
+        /**
+         * Without attacks, which she draws by chance: they could kill who stands here for a test.
+         */
+        static void quiet(Boss boss) {
+            ResourceLocation fight = SlopBosses.id(boss.kind().name());
+            String off =
+                    FightFiles.with(fight, "{}").names().stream()
+                            .map(attack -> "\"" + attack + "\": {\"off\": true}")
+                            .collect(Collectors.joining(", ", "{\"attacks\": {", "}}"));
+            boss.attacks().setRules(FightFiles.with(fight, off));
         }
 
         /** The world is saved for good, as it is every few minutes. */
@@ -378,8 +559,10 @@ public final class IslandBreakGameTest implements FabricGameTest {
         void restart(Runnable meanwhile, Runnable unloaded) {
             // In front of what comes after this step.
             List<Step> next = new ArrayList<>();
+            String from = "a restart in " + caller();
             next.add(
                     new Step(
+                            from,
                             () -> true,
                             () -> {
                                 save();
@@ -389,6 +572,7 @@ public final class IslandBreakGameTest implements FabricGameTest {
                             }));
             next.add(
                     new Step(
+                            from,
                             () -> waited(chunks().stream().noneMatch(this::isThere)),
                             () -> {
                                 meanwhile.run();
@@ -398,19 +582,19 @@ public final class IslandBreakGameTest implements FabricGameTest {
                             }));
             next.add(
                     new Step(
+                            from,
                             new After(2),
                             () -> chunks().forEach(c -> end.setChunkForced(c.x, c.z, true))));
-            next.add(
-                    new Step(
-                            () ->
-                                    waited(
-                                            chunks().stream()
-                                                    .allMatch(c ->
-                                                            end.areEntitiesLoaded(c.toLong())
-                                                                    && end.isPositionEntityTicking(
-                                                                            c.getWorldPosition()))),
-                            () -> {}));
+            next.add(new Step(from, this::isLoaded, () -> {}));
             steps.addAll(0, next);
+        }
+
+        private boolean isLoaded() {
+            return waited(
+                    chunks().stream()
+                            .allMatch(c ->
+                                    end.areEntitiesLoaded(c.toLong())
+                                            && end.isPositionEntityTicking(c.getWorldPosition())));
         }
 
         private boolean isThere(ChunkPos at) {
@@ -447,9 +631,16 @@ public final class IslandBreakGameTest implements FabricGameTest {
             IslandBreaks.restore(end);
             all(Boss.class).forEach(Entity::discard);
             end.getEntitiesOfClass(ItemEntity.class, ALL).forEach(ItemEntity::discard);
+            release();
+            helper.succeed();
+        }
+
+        private void release() {
+            // The game holds on to finished tests.
+            stood.clear();
             end.setDragonFight(fight);
             chunks().forEach(c -> end.setChunkForced(c.x, c.z, false));
-            scene.end();
+            scene.close();
         }
     }
 
@@ -851,7 +1042,10 @@ public final class IslandBreakGameTest implements FabricGameTest {
                                 paused[0]++;
                             }
                             for (Boss boss : island.all(Boss.class)) {
-                                boss.setNoAi(true);
+                                if (!boss.isNoAi()) {
+                                    boss.setNoAi(true);
+                                    Island.quiet(boss);
+                                }
                                 if (boss.lifeNumber() == 1 && !boss.isArriving()) {
                                     her[0] = boss;
                                 }
@@ -936,6 +1130,8 @@ public final class IslandBreakGameTest implements FabricGameTest {
                         },
                         () -> {
                             island.check(shut[0] == 200, "Shut for " + shut[0]);
+                            // No portal takes the dead.
+                            island.check(player[0].isAlive(), "They live");
                             island.check(player[0].portalProcess != null, "Open again");
                             player[0].portalProcess = null;
                             String line =
