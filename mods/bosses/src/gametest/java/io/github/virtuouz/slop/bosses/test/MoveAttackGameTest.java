@@ -131,9 +131,19 @@ public final class MoveAttackGameTest implements FabricGameTest {
     /** Whoever is too far for everything it has doesn't stop it either. */
     @GameTest(template = EMPTY_STRUCTURE, batch = "bosses", timeoutTicks = 600)
     public void anArcherOutOfReachDoesNotStopIt(GameTestHelper helper) {
-        Scene scene = new Scene(helper, 4794);
+        oneIsOutOfReach(helper, 4794, false);
+    }
+
+    /** Though it wants the archer, it strikes whoever is beside it. */
+    @GameTest(template = EMPTY_STRUCTURE, batch = "bosses", timeoutTicks = 600)
+    public void itTakesWhomItCanReach(GameTestHelper helper) {
+        oneIsOutOfReach(helper, 4795, true);
+    }
+
+    private static void oneIsOutOfReach(GameTestHelper helper, int number, boolean wanted) {
+        Scene scene = new Scene(helper, number);
         ServerPlayer near = sturdy(scene, 0, 3);
-        sturdy(scene, 0, 20);
+        ServerPlayer archer = sturdy(scene, 0, 20);
         Boss boss = scene.still("placeholder", 0, 0);
         boss.setNoAi(false);
         TrialAttacks.give(
@@ -148,7 +158,7 @@ public final class MoveAttackGameTest implements FabricGameTest {
                     tick,
                     () -> {
                         scene.move(near, boss.position().add(0, 0, 3));
-                        boss.setTarget(near);
+                        boss.setTarget(wanted ? archer : near);
                         idle[0] += boss.attacks().running().isEmpty() ? 1 : 0;
                     });
         }

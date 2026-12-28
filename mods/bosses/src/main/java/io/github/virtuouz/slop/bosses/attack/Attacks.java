@@ -469,14 +469,17 @@ public final class Attacks {
                 drawn = null;
             }
             Choice.Decision decision = Choice.decide(table, memory, situation, chance, drawn);
-            if (decision.pick() == null
-                    && decision.awaited() == null
-                    && focus != boss.getTarget()
-                    && !situation.busy()) {
-                // Nothing reaches whoever was left alone, and that is no reason to stand about.
+            for (LivingEntity other : others(table)) {
+                if (decision.pick() != null || decision.awaited() != null || situation.busy()) {
+                    break;
+                }
+                // Nothing reaches the one it wants, and that is no reason to stand about.
                 situation.refresh();
-                focus = boss.getTarget();
+                focus = other;
                 decision = Choice.decide(table, memory, situation, chance, drawn);
+            }
+            if (decision.pick() == null) {
+                focus = boss.getTarget();
             }
             awaited = decision.awaited() != null;
             Choice.Pick pick = decision.pick();
@@ -693,6 +696,20 @@ public final class Attacks {
     @Nullable
     LivingEntity focus() {
         return focus != null && focus.isAlive() && !focus.isRemoved() ? focus : boss.getTarget();
+    }
+
+    /** Whom an attack can be for instead: its target, then whoever is nearest. */
+    private List<LivingEntity> others(FightTable table) {
+        LivingEntity target = boss.getTarget();
+        if (target == null || table.nobodyAlone() == 0) {
+            return List.of();
+        }
+        List<LivingEntity> others = new ArrayList<>(prey(Fight.Pick.ALL));
+        others.sort(Comparator.comparingDouble(boss::distanceToSqr));
+        others.remove(target);
+        others.addFirst(target);
+        others.remove(focus);
+        return others;
     }
 
     private void lookAbout() {
