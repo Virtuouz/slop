@@ -5,6 +5,8 @@
 - You respawn with a compass for your grave: one for each, never dropped or buried, gone when the grave is.
 - A pale flame that pours downward marks a grave, and grows more restless the less time is left. If the grave pops,
   the flame falls as ash.
+- A menu of deaths lists your graves and gives their compasses again: press N or use the button in the inventory.
+  `/graves` does it in the chat, and operators can list and give back the graves of others.
 - After that it pops once somebody is near, and the items lie there for anybody.
 - A grave with gear as good as a full set of crafted diamond is saved instead, to be bought back later.
 - Other mods can name places of their own, so that what was worn there goes back there.
