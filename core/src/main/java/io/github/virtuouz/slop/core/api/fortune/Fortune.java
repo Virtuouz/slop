@@ -102,22 +102,6 @@ public final class Fortune {
     }
 
     /**
-     * How a mob that is coming into the world does so. It is forgotten once the mob is there, so
-     * ask as it appears. Empty if nobody said.
-     */
-    public static Optional<MobSpawnType> spawnReason(Mob mob) {
-        return Optional.ofNullable(SpawnReasons.of(mob));
-    }
-
-    /**
-     * For a mod that places mobs without the game's way of saying how, before it adds them to the
-     * world.
-     */
-    public static void spawnedBy(Mob mob, MobSpawnType reason) {
-        SpawnReasons.set(mob, reason);
-    }
-
-    /**
      * What a mob's tiers are multiplied with as it appears. Empty for the usual chances, also if
      * nobody knows how it came into the world.
      */

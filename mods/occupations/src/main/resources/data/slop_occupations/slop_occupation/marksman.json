@@ -1,0 +1,10 @@
+{
+  "mobs": ["minecraft:pillager", "minecraft:piglin"],
+  "weight": 10,
+  "kit": {
+    "mainhand": ["slop_occupations:crossbow"]
+  },
+  "skills": [
+    { "type": "slop_occupations:ranged", "from": 7, "to": 15 }
+  ]
+}
