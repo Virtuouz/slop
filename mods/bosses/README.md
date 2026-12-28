@@ -42,6 +42,39 @@ draw in front of a background, and each scene can end independently.
 
 `/slop_bosses beam` fires [great beams](BEAMS.md).
 
+### Aveline
+
+A knight in pale ceremonial armor, with a burned banner for a cape and a broken circlet. She starts
+upright with the scythe planted beside her. In stage 1 she balances on one point, in stage 2 the grown
+arm pulls her sideways, and in stage 3 she hangs in the rising heat with her empty armor around her.
+When the ash takes her arm, the white armor on that side breaks off and falls. In the last change what
+is left of it leaves her and drifts, and the cape stands up behind her as a sail. She dies as herself, in
+her plain coat.
+
+With her second and third phase she changes to the next stage, for 3.5 and 4.5 seconds. Meanwhile
+nothing hurts her and she does nothing else; dust, wind and light reach the players around her, without
+harm. If she kneels at that moment she stands up first. A blow that skips a stage shows both changes, one
+after the other. After a restart in the middle of a change she is in the new stage.
+Her death takes 7.7 seconds. She falls to her knees and holds herself up by the planted scythe. Her armor
+falls first, piece by piece, and lies still; then the claw falls to ash, her grip slides down the shaft,
+and she tips over with it. `Crumble` then takes
+the drawn faces away from her feet to her head, and her own ash rises there.
+`AvelineScenes` has the sounds, the dust, the sparks and the ash to her clips, and `AvelineMoments` the
+moments and places. `art/scripts/aveline_particles.mjs` draws the sparks and the ash.
+Try `/slop_bosses stage 2`, then `/slop_bosses weak` to see her struggle to stand.
+Her hitboxes for head, body and claw go along with what she does, tick by tick. In stage 3 she hangs so
+high that her own box ends below her face. Their places are in `assets/slop_bosses/boxes/aveline.json`,
+which `AvelineBoxesTest` makes from the model: after a change of a clip, run it twice and commit the file.
+In stage 2 the claw swings far while she walks. Its box is then where the claw is on average.
+Her dash and turning cut are animation studies. She has no attacks in her fight yet.
+
+From the repository root, `node mods/bosses/art/scripts/aveline_check.mjs` checks foot plants,
+both grips on the charge, ground clearance and joins. `ONLY=idle,walk` checks these kinds alone. It starts each change of gait at
+16 points in the previous cycle. During the four ticks of a blend, the client raises her
+hips and scythe together if straightening a knee would drive a point through the floor.
+To regenerate the clips and preview sheets, run
+`OUT=build/aveline/ node mods/bosses/art/scripts/aveline_sheet.mjs`.
+
 ## Celophane's arrival
 
 When the first Ender Dragon of a world dies, the End grows quiet, its sky breaks, and her face looks
