@@ -657,7 +657,9 @@ public record Thing(
                                                 + crown.map(Crown::reach).orElse(1.0));
                     };
         } else if (crown.isPresent()) {
-            far = crown.get().size.max * 1.3 + 1;
+            Crown low = crown.get();
+            // A fallen wing lies around its middle.
+            far = low.size.max * (low.shape == CrownShape.WINGS ? 0.68 : 1.3) + 1;
         }
         far = Math.max(far, ring.map(r -> r.size.max + 3).orElse(0.0));
         if (rock.isPresent()) {

@@ -20,6 +20,26 @@ final class HeightGuess implements Region.Guess {
 
     private static final int ROOM = 4;
 
+    private static final int LOW = 0;
+    private static final int HIGH = 192;
+
+    private static final Heightmap.Types SOLID = Heightmap.Types.OCEAN_FLOOR_WG;
+
+    /**
+     * Heights that all things of a level share, as they often ask for the same places. Threads may
+     * lose each other's entries, which only costs time.
+     */
+    static final class Memory {
+        private record Top(long key, int floor) {}
+
+        private final Top[] tops = new Top[1 << 14];
+
+        private static int slot(long key) {
+            return (int) (key * 0x9E3779B97F4A7C15L >>> 50);
+        }
+    }
+
+    private final Memory memory;
     private final ChunkGenerator generator;
     private final LevelHeightAccessor heights;
     private final RandomState state;
@@ -27,10 +47,12 @@ final class HeightGuess implements Region.Guess {
     private final Long2IntOpenHashMap known = new Long2IntOpenHashMap();
 
     HeightGuess(
+            Memory memory,
             ChunkGenerator generator,
             LevelHeightAccessor heights,
             RandomState state,
             boolean ceiling) {
+        this.memory = memory;
         this.generator = generator;
         this.heights = heights;
         this.state = state;
@@ -68,8 +90,29 @@ final class HeightGuess implements Region.Guess {
     }
 
     private int top(int x, int z) {
-        int free = generator.getBaseHeight(x, z, Heightmap.Types.OCEAN_FLOOR_WG, heights, state);
-        return free <= heights.getMinBuildHeight() ? Land.NONE : free - 1;
+        long key = ChunkPos.asLong(x, z);
+        int slot = Memory.slot(key);
+        Memory.Top before = memory.tops[slot];
+        if (before != null && before.key == key) {
+            return before.floor;
+        }
+        int free = free(x, z);
+        int floor = free <= heights.getMinBuildHeight() ? Land.NONE : free - 1;
+        memory.tops[slot] = new Memory.Top(key, floor);
+        return floor;
+    }
+
+    /** First looks where the ground nearly always is, as every block of height takes time. */
+    private int free(int x, int z) {
+        if (heights.getMinBuildHeight() <= LOW && heights.getMaxBuildHeight() >= HIGH) {
+            int free =
+                    generator.getBaseHeight(
+                            x, z, SOLID, LevelHeightAccessor.create(LOW, HIGH - LOW), state);
+            if (free > LOW && free < HIGH) {
+                return free;
+            }
+        }
+        return generator.getBaseHeight(x, z, SOLID, heights, state);
     }
 
     /** The floor nearest to a height that has some room above it. */
