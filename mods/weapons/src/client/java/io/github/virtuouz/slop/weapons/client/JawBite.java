@@ -37,7 +37,7 @@ final class JawBite {
         double wide = size * 0.62 + 0.14 + 0.3 * (1 - shut);
         double tooth = height * 0.62;
         // The lower jaw comes out of the floor and the upper one down on it.
-        row(facets, at, wide, height * (0.36 * shut - 0.3), tooth, 0, shut, light);
+        row(facets, at, wide, height * (0.42 * shut - 0.3), tooth, 0, shut, light);
         row(facets, at, wide, height * (1.02 + 0.9 * (1 - shut)), -tooth, 0.5, shut, light);
     }
 
@@ -50,24 +50,26 @@ final class JawBite {
             double turn,
             double shut,
             double light) {
-        Vec3 before = root(at, wide, base, turn - 1);
+        Vec3 before = root(at, wide, base, tooth, turn - 1);
         for (int i = 0; i < TEETH; i++) {
-            Vec3 root = root(at, wide, base, i + turn);
+            Vec3 root = root(at, wide, base, tooth, i + turn);
             // Every third one is a fang.
             double length = tooth * (i % 3 == 0 ? 1.35 : 0.95);
             Vec3 in = at.subtract(root.x, at.y, root.z).multiply(1, 0, 1).normalize();
             Vec3 tip = root.add(in.scale(wide * (0.5 * shut - 0.25))).add(0, length, 0);
             Vec3 bend = root.lerp(tip, 0.55).subtract(in.scale(0.05));
-            double thick = Math.abs(length) * 0.16;
+            double thick = Math.abs(length) * 0.14;
             facets.shaft(before, root, 0.055, 0.055, Facets.shade(GUM, light));
-            facets.shaft(root, bend, thick, thick * 0.72, Facets.shade(BONE, light * 0.86));
-            facets.shaft(bend, tip, thick * 0.72, 0, Facets.shade(BONE, light));
+            facets.shaft(root, bend, thick, thick * 0.6, Facets.shade(BONE, light * 0.86));
+            facets.shaft(bend, tip, thick * 0.6, 0, Facets.shade(BONE, light));
             before = root;
         }
     }
 
-    private static Vec3 root(Vec3 at, double wide, double base, double index) {
+    /** A jaw is no ring: both rows part toward the front and the back, and meet at the hinges. */
+    private static Vec3 root(Vec3 at, double wide, double base, double tooth, double index) {
         double angle = 2 * Math.PI * index / TEETH;
-        return at.add(wide * Math.cos(angle), base, wide * Math.sin(angle));
+        double hinge = tooth * 0.28 * Math.cos(2 * angle);
+        return at.add(1.1 * wide * Math.cos(angle), base + hinge, wide * Math.sin(angle));
     }
 }

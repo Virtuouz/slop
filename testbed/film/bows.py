@@ -98,8 +98,9 @@ def film(bow):
         walker(far)
         do('track -2.6 1.5 -3.2 -0.3 0.9 0')
         do(f'aim {speed}', 2)
-        do(f'walk -7 -60 {far} 1.15', 2)
-        take('jaw_bite', 100, [(4, 17), (29, 17)], 4)
+        do(f'walk -7 -60 {far} 0.7', 2)
+        # Not every arrow meets it, and two in a row have to.
+        take('jaw_bite', 150, [(4 + i * 24, 17) for i in range(5)], 4)
         do('aim off')
     # The found ones, and hands that were busy.
     for material, rarity in FOUND:
