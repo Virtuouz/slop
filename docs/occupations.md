@@ -42,8 +42,7 @@ Never: babies, bosses, creatures of a boss's fight, and mobs with a tier.
 
 What the mob already holds stays if it is of a kind in the kit, so an axe enchanted for a raid isn't lost. Armor and a captain's
 banner always stay; only empty slots are filled. What it once picked up from a player and holds is dropped, not deleted. Only mobs of the
-tag `slop_occupations:shows_armor` get armor, because a player must see what makes a mob tough. Illagers join it with
-their new bodies (#549).
+tag `slop_occupations:shows_armor` get armor, because a player must see what makes a mob tough.
 
 ## How it keeps and loses it
 
@@ -96,6 +95,28 @@ Mobs.spawnReason(mob);          // how a mob is coming into the world, until it 
   mistake the mob for an ordinary one.
 - `CHANGED` tells of every change, also of a loss by turning into another mob. It doesn't fire when a saved mob is loaded.
 
+## What players see
+
+Only the ID of an occupation is told to players' games, through Fabric's attachment sync. Everything else follows from it
+and from what the game says anyway: gear, a swing, a drawn crossbow.
+
+- **Who is drawn anew.** `Workers` is asked for each mob. It has an answer for those with an occupation whose kind has a
+  body in `looks.json`. All others, tiers too, keep their renderer.
+- **The body** is the bones of a player without the game's boxes, so the game's own armor layer works, and with it every
+  mod that draws armor through Fabric. Its boxes come from files. Each knows with which pieces of armor it is there, and
+  how it moves with the depth of a helmet or chestplate.
+- **How deep armor is** nobody has to say: `Depths` draws a piece once into a list of faces and measures those. Once for
+  each kind of piece, until the resources are loaded anew.
+- **The rare body** follows from the mob's UUID and the server's setting, so all players see the same one and nothing is
+  saved.
+- **Movements** are clips, one on top of the other: standing or walking, getting ready, a strike or a shot. They are only
+  looks. The game hurts at the start of a swing, so the pose before it is already drawn back, and the blade is down two
+  ticks later. A wind-up that a player can read needs the moves of #547.
+- **Elbows and knees** bend through the core's `Limbs`, if Slop Combat is there. Without it an arm points to where the hand
+  would be.
+
+One source for each look: `art/people.mjs` and `art/trades.mjs` draw, `art/export.mjs` writes the files.
+
 ## Left for later
 
 | Issue | Where it fits in |
@@ -103,5 +124,4 @@ Mobs.spawnReason(mob);          // how a mob is coming into the world, until it 
 | #546 gear from all loot | The draw in `Kits`. Kinds, tags and files stay |
 | #547 fighting like players | A skill type with a level |
 | #548 miner, flier, brewer | A skill type each |
-| #549 new bodies | `shows_armor`. Players' games aren't told about occupations yet; the bodies will need that |
 | #551 a share of the odds | `Chances` |
