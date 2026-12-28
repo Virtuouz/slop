@@ -41,6 +41,7 @@ public final class Workbench {
 
     public static final ResourceLocation HANDLE_TAB = id("handle");
     public static final ResourceLocation GEM_TAB = id("gems");
+    public static final ResourceLocation STRING_TAB = id("string");
 
     private Workbench() {}
 
@@ -57,5 +58,6 @@ public final class Workbench {
                 .register(entries -> entries.accept(ITEM));
         Benches.register(HANDLE_TAB, new HandleTab());
         Benches.register(GEM_TAB, new WeaponGemTab());
+        Benches.register(STRING_TAB, new StringTab());
     }
 }

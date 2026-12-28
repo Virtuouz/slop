@@ -46,14 +46,16 @@ import org.slf4j.LoggerFactory;
 
 public final class BowGameTest implements FabricGameTest {
     @GameTest(template = EMPTY_STRUCTURE)
-    public void everyPlainRecipeHasOnlyItsOwnMaterial(GameTestHelper h) {
+    public void everyWholeBowRecipeHasOnlyItsOwnMaterial(GameTestHelper h) {
         var access = h.getLevel().registryAccess();
+        // Metal limbs are shaped or crafted loose and strung: see LooseLimbsGameTest.
+        for (String material : List.of("iron", "copper", "diamond", "netherite")) {
+            h.assertTrue(
+                    h.getLevel().getRecipeManager().byKey(id(material + "_short_bow")).isEmpty(),
+                    "A " + material + " bow is still crafted whole");
+        }
         for (String material :
                 List.of(
-                        "iron",
-                        "copper",
-                        "diamond",
-                        "netherite",
                         "bone",
                         "wither_bone",
                         "boss_bone",

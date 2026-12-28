@@ -8,9 +8,20 @@ and gets better with it. Fabric API is required, and the Slop core is included.
 
 ## Short bow
 
-Use the crafting table. Put three strings down the right, two pieces of the same
-weapon material at top and bottom center, and leather at middle left. Any of the
-ten materials works. Use the game's arrows and bow enchantments. A plain
+A bow of copper, iron, diamond or netherite is made of loose limbs, which are shaped like [blades](#blades): at an anvil of
+[Slop Metals](../metals/README.md#anvils), or without it at the crafting table. Put them into the upper slot of the
+[weapon workbench](#weapon-workbench), 3 string under them and a leather at the bottom, pick the grip and press String it.
+The bow is exactly its metal's, and like a joined sword it has its one chance to roll as you take it.
+
+| Loose limbs | Copper or iron | Diamond | Netherite | Blows |
+|---|---|---|---|---|
+| At the anvil | 3 | 2 steel, 2 diamonds | 2 steel, 1 ingot | 4 |
+| At the table | 3 | 2 iron, 2 diamonds | 2 iron, 1 ingot | |
+
+Bows of bone, wither bone, boss bone, lapis, amethyst and echo are crafted whole: three strings down the right, two pieces of
+the material at top and bottom center, and leather at middle left.
+
+Use the game's arrows and bow enchantments. A plain
 `/give @s slop_weapons:short_bow` gives the iron one.
 
 Hold use for at least four ticks. An iron bow draws in 16 ticks, bone in 14.
@@ -31,7 +42,13 @@ A weapon type with `ranged: true` takes `limbs` by class and a `grip` by length.
 The weapon component stores their IDs in the existing `blade` and `handle` fields.
 The limbs own the material and rolls. The grip adds no second material. Neither
 part can be swapped and the bow cannot be rolled again at the anvil. Repair it
-with the limbs' material.
+with the limbs' material. The only way to another metal is another pair.
+
+A ranged type whose limbs can be loose says what strings them, the middle slot's `cord` and the bottom slot's `wrap`:
+`"stringing": { "cord": { "ingredient": { "item": "minecraft:string" }, "count": 3 }, "wrap": { "ingredient": { "item":
+"minecraft:leather" }, "count": 1 } }`. The loose limbs are a `slop_weapons:blade` item whose `blade` is a limbs part.
+Their picture is `weapon_looks/<item>/loose/<part>.png` in a resource pack, with its `_depth`, `_icon` and a `.json`
+with the `grip`; without them they show the bow's own limbs.
 
 ## How strong a weapon is
 

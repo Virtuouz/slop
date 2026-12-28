@@ -7,6 +7,7 @@ import io.github.virtuouz.slop.core.api.gear.DataCodecs;
 import java.util.Optional;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
+import net.minecraft.world.item.crafting.Ingredient;
 
 /**
  * One kind of weapon: {@code data/<pack>/slop_weapons/weapon_type/<name>.json}.
@@ -19,6 +20,7 @@ import net.minecraft.tags.TagKey;
  * @param handles more handles that fit; from before there were lengths
  * @param size the size it is held at, or empty for normal. A named weapon may have its own
  * @param heldSize how large the kind is held in the third person, times its size
+ * @param stringing what a workbench takes to string loose limbs of this kind, if it does
  */
 public record WeaponType(
         ResourceLocation item,
@@ -32,7 +34,31 @@ public record WeaponType(
         int weight,
         Optional<String> size,
         double heldSize,
-        boolean ranged) {
+        boolean ranged,
+        Optional<Stringing> stringing) {
+    /** The string goes into a bench's middle slot, what wraps the grip into its bottom one. */
+    public record Stringing(Cost cord, Cost wrap) {
+        static final Codec<Stringing> CODEC =
+                RecordCodecBuilder.create(i ->
+                        i.group(
+                                        Cost.CODEC.fieldOf("cord").forGetter(Stringing::cord),
+                                        Cost.CODEC.fieldOf("wrap").forGetter(Stringing::wrap))
+                                .apply(i, Stringing::new));
+    }
+
+    public record Cost(Ingredient ingredient, int count) {
+        static final Codec<Cost> CODEC =
+                RecordCodecBuilder.create(i ->
+                        i.group(
+                                        Ingredient.CODEC_NONEMPTY
+                                                .fieldOf("ingredient")
+                                                .forGetter(Cost::ingredient),
+                                        Codec.intRange(1, 64)
+                                                .fieldOf("count")
+                                                .forGetter(Cost::count))
+                                .apply(i, Cost::new));
+    }
+
     public Part.Slot core() {
         return ranged ? Part.Slot.LIMBS : Part.Slot.BLADE;
     }
@@ -80,7 +106,10 @@ public record WeaponType(
                                                             .forGetter(WeaponType::heldSize),
                                                     Codec.BOOL
                                                             .optionalFieldOf("ranged", false)
-                                                            .forGetter(WeaponType::ranged))
+                                                            .forGetter(WeaponType::ranged),
+                                                    Stringing.CODEC
+                                                            .optionalFieldOf("stringing")
+                                                            .forGetter(WeaponType::stringing))
                                             .apply(i, WeaponType::new))
                             .validate(WeaponType::check),
                     "item",
@@ -96,7 +125,8 @@ public record WeaponType(
                     // Of older packs, which is still allowed but does nothing.
                     "sizes",
                     "held_size",
-                    "ranged");
+                    "ranged",
+                    "stringing");
 
     private static DataResult<WeaponType> check(WeaponType type) {
         if (type.head.isEmpty() && type.blades.isEmpty()) {
