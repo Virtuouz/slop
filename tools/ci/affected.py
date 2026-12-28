@@ -512,8 +512,8 @@ def verdict(root, needs, ran):
         lines += [f'- {clean(n)}' for n in notes]
     elif result not in ('skipped', 'success'):
         problems.append(f'no part was chosen, but the parts ended with `{result}`')
+    lines.append('')
     if problems:
-        lines.append('')
         lines.append('**Failed:**')
         lines += [f'- {p}' for p in problems]
     else:
