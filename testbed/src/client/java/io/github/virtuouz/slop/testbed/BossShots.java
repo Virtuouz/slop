@@ -175,7 +175,7 @@ public final class BossShots implements ClientModInitializer {
         }
         BiomeShots.tick(game, server);
         // The script waits for the pictures of a biome.
-        if (!BiomeShots.busy()) {
+        if (!BiomeShots.busy() && !Guide.busy()) {
             tick++;
         }
         Film.tick();
@@ -188,14 +188,18 @@ public final class BossShots implements ClientModInitializer {
             }
         }
         server.execute(this::friends);
-        String step = BiomeShots.busy() ? null : steps.remove(tick);
+        String step = BiomeShots.busy() || Guide.busy() ? null : steps.remove(tick);
         if (step != null) {
             step.lines().forEach(line -> run(game, server, line));
         }
         if (measuring != null && tick >= measureUntil) {
             report();
         }
-        if (steps.isEmpty() && measuring == null && !Film.busy() && !BiomeShots.busy()) {
+        if (steps.isEmpty()
+                && measuring == null
+                && !Film.busy()
+                && !BiomeShots.busy()
+                && !Guide.busy()) {
             game.stop();
         }
     }

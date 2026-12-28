@@ -12,9 +12,13 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
@@ -112,14 +116,14 @@ final class BuriedBell extends Encounter {
                 ear.moved += way;
                 boolean jumped = ear.ground && !player.onGround() && pos.y - ear.last.y > 0.25;
                 boolean runs = player.isSprinting() && player.onGround() && way > 0.05;
-                if (runs || jumped) hear(player, jumped);
+                if (runs || jumped) noticed(player, jumped);
             }
             ear.last = pos;
             ear.ground = player.onGround();
         }
     }
 
-    private void hear(ServerPlayer player, boolean jumped) {
+    private void noticed(ServerPlayer player, boolean jumped) {
         noise = player.position();
         silence = 0;
         // It answers steps from below, so that one can find out what it hears.
@@ -170,10 +174,39 @@ final class BuriedBell extends Encounter {
     private void toll(double strength) {
         var from = beneath();
         double close = (double) near / options.steps;
-        sound(from, SoundEvents.BELL_BLOCK, strength * (1.1 + 1.4 * close), 0.5);
-        sound(from, SoundEvents.BELL_RESONATE, strength * (0.5 + 0.6 * close), 0.5);
-        sound(from, SoundEvents.WARDEN_HEARTBEAT, strength * (0.4 + close), 0.5);
+        ring(from, strength, 0.5);
+        hear(from, SoundEvents.BELL_RESONATE, strength * 0.7, 0.5);
+        hear(from, SoundEvents.WARDEN_HEARTBEAT, strength * close, 0.5);
         dust(at, 10 + near * 6, 1);
+    }
+
+    /** The game plays its bell twelve times as loud as it is told to. */
+    private void ring(Vec3 from, double strength, double pitch) {
+        hear(from, SoundEvents.BELL_BLOCK, strength / 12, pitch);
+    }
+
+    /**
+     * One has to hear from which side it comes and that it comes nearer, but the game's own sounds
+     * are either silent beyond 16 blocks or equally loud all the way. So each player gets it from
+     * close by, on the right side, as loud as it should be.
+     */
+    private void hear(Vec3 from, SoundEvent sound, double strength, double pitch) {
+        for (var player : players()) {
+            var way = from.subtract(player.getEyePosition());
+            double far = way.length();
+            double loud = strength / (1 + Math.pow(far / 11, 1.5));
+            var at = player.getEyePosition().add(way.normalize().scale(Math.min(far, 4)));
+            player.connection.send(
+                    new ClientboundSoundPacket(
+                            BuiltInRegistries.SOUND_EVENT.wrapAsHolder(sound),
+                            SoundSource.HOSTILE,
+                            at.x,
+                            at.y,
+                            at.z,
+                            (float) loud,
+                            (float) pitch,
+                            level.getRandom().nextLong()));
+        }
     }
 
     /** The ground trembles above it. */
@@ -220,14 +253,14 @@ final class BuriedBell extends Encounter {
                 return;
             }
             at = Vec3.atBottomCenterOf(floor.above());
-            sound(at, SoundEvents.BELL_BLOCK, 2, 0.6);
+            ring(at, 0.8, 0.6);
         }
         if (rising % 4 == 0) {
             sound(at, SoundEvents.ROOTED_DIRT_BREAK, 1.6, 0.5 + rising * 0.01);
             for (int i = 0; i < 12; i++)
                 dust(at.add(way(i * 30).scale(BURST * (0.55 + 0.45 * (rising % 8) / 4))), 3, 0.3);
         }
-        if (rising % 11 == 10) sound(at, SoundEvents.BELL_BLOCK, 1.8, 0.7 + rising * 0.012);
+        if (rising % 11 == 10) ring(at, 0.7, 0.7 + rising * 0.012);
         if (++rising < WARNING) return;
         rising = -1;
         body = new Figure(level, options.look, NAME, options.health);
@@ -241,7 +274,7 @@ final class BuriedBell extends Encounter {
         silence = 0;
         sound(at, SoundEvents.ROOTED_DIRT_BREAK, 2, 0.5);
         sound(at, SoundEvents.GENERIC_EXPLODE.value(), 0.9, 0.6);
-        sound(at, SoundEvents.BELL_BLOCK, 2.4, 0.5);
+        ring(at, 1, 0.5);
         dust(at, 90, 2.4);
         strike(at, BURST, true);
     }
@@ -268,7 +301,7 @@ final class BuriedBell extends Encounter {
     private void above() {
         if (body.isDeadOrDying()) {
             if (dead++ == 0) {
-                sound(at, SoundEvents.BELL_BLOCK, 2.5, 0.5);
+                ring(at, 1, 0.5);
                 sound(at, SoundEvents.ANVIL_LAND, 1, 0.5);
             }
             // The body falls in its own time.
@@ -310,7 +343,7 @@ final class BuriedBell extends Encounter {
                     strike(aim, SLAM, false);
                     dust(aim, 60, 2);
                     sound(aim, SoundEvents.GENERIC_EXPLODE.value(), 0.7, 0.8);
-                    sound(aim, SoundEvents.BELL_BLOCK, 1.6, 0.6);
+                    ring(aim, 0.7, 0.6);
                 }
                 if (since >= WIND_UP + STUCK) {
                     heard = false;

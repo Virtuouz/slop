@@ -11,7 +11,10 @@ final class Wild {
 
     private Wild() {}
 
-    /** Whether somebody online sleeps within so many blocks, or players have built there. */
+    /**
+     * Whether somebody online sleeps within so many blocks, players have built there or villagers
+     * live.
+     */
     static boolean homeNear(ServerLevel level, BlockPos middle, int blocks) {
         for (var player : level.getServer().getPlayerList().getPlayers()) {
             var bed = player.getRespawnPosition();
@@ -19,6 +22,7 @@ final class Wild {
                     && player.getRespawnDimension() == level.dimension()
                     && bed.closerThan(middle, blocks)) return true;
         }
+        if (level.isCloseToVillage(middle, Math.min(6, (blocks + 15) / 16))) return true;
         // Every other column and layer is enough to notice a hut.
         int marks = 0;
         var pos = new BlockPos.MutableBlockPos();

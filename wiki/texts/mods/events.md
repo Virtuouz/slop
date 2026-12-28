@@ -26,7 +26,7 @@ Watch the other sides of the house. After a minute out of reach a stranded attac
 To earn the siege reward, defeat every attacker before time runs out. Otherwise they draw off without a reward or penalty. Packs can choose to reward holding out instead.
 
 ### Small encounters
-Out in the wild, three things can cross your way: the Lantern Line, the Bell Under the Ground and the Borrowed Face. Chat says nothing about them. You see or hear them first, and you can leave each of them alone. None comes near a home, beside a boss or during a big event. They are drafts, and they only come by themselves if the server has switched the director on.
+Out in the wild, three things can cross your way: the Lantern Line, the Bell Under the Ground and the Borrowed Face. Chat says nothing about them. You see or hear them first, and you can leave each of them alone. None comes near a home or a village, beside a boss or during a big event. They are drafts, and they only come by themselves if the server has switched the director on.
 
 If you don't want the Borrowed Face to wear your skin, use `/borrowed_face keep`. `/borrowed_face lend` allows it again.
 

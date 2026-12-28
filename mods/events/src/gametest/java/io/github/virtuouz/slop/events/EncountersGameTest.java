@@ -18,12 +18,14 @@ import java.util.List;
 import java.util.UUID;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.ai.village.poi.PoiTypes;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 
@@ -360,6 +362,15 @@ public final class EncountersGameTest implements FabricGameTest {
                 PlacedBlocks.set(stage.level, at, false);
                 PlacedBlocks.set(stage.level, at.south(), false);
             }
+            var poi = stage.level.getPoiManager();
+            var bell = stage.player.blockPosition().offset(20, 3, 0);
+            var meeting =
+                    BuiltInRegistries.POINT_OF_INTEREST_TYPE.getHolderOrThrow(PoiTypes.MEETING);
+            poi.add(bell, meeting);
+            poi.take(type -> type.is(PoiTypes.MEETING), (type, at) -> at.equals(bell), bell, 1);
+            var village = stage.book.blocked(BELL, stage.player);
+            poi.remove(bell);
+            h.assertTrue("Too close to a home".equals(village), "Starts in a village: " + village);
             stage.start(BELL);
             var big =
                     EventDefinition.read(

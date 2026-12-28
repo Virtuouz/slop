@@ -420,6 +420,7 @@
     "risen_health_percent": 30.0
   },
   "slop_events": {
+    "borrow_player_skins": true,
     "director": {
       "boss_radius": 128,
       "ceiling_percent": 50,

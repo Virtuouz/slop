@@ -19,12 +19,11 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.tags.BiomeTags;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.Mth;
-import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
@@ -41,9 +40,10 @@ final class LanternLine extends Encounter {
     private static final double PACE = 0.12;
     private static final double FASTEST = 0.212; // a little below a player's walk
     private static final int DAWN = 23000;
-    private static final int LAST_LIGHT = 24500;
+    private static final int LAST_LIGHT = 23700;
     private static final int TOO_NEAR = 120;
     private static final double SEEN = 72;
+    private static final double WET = 20; // blocks over water
 
     private final Options options;
     private final List<Figure> line = new ArrayList<>(); // no entry for the gap
@@ -53,6 +53,7 @@ final class LanternLine extends Encounter {
     private float heading;
     private float wanted;
     private double pace = PACE;
+    private double wet;
     @Nullable private BlockPos goal;
     private boolean searching;
     @Nullable private ServerPlayer walker;
@@ -120,7 +121,7 @@ final class LanternLine extends Encounter {
             if (back < next) continue;
             next += SPACING;
             var later = onGround(passes.subtract(way.scale(back - 12)));
-            if (later != null && sees(player, later.add(0, 1.6, 0))) seen++;
+            if (later != null && sees(player, later.add(0, 0.9, 0))) seen++;
         }
         return new Route(steps, view + across, seen);
     }
@@ -203,13 +204,31 @@ final class LanternLine extends Encounter {
                                                             .getCenter()
                                                             .subtract(head)
                                                             .horizontalDistanceSqr());
-                                    if (far < TOO_NEAR && tries < 6) {
+                                    if ((far < TOO_NEAR || overSea(place.pos())) && tries < 8) {
                                         without.add(place.chunk().toLong());
                                         search(without, tries + 1, places);
-                                    } else goal = place.pos();
+                                    } else if (!overSea(place.pos())) goal = place.pos();
                                 },
                                 () -> searching = false);
         if (!begun) searching = false;
+    }
+
+    /** Asks only for biomes, as most of the land between isn't there yet. */
+    private boolean overSea(BlockPos place) {
+        var way = place.getCenter().subtract(head);
+        int steps = (int) (way.horizontalDistance() / 16);
+        int wide = 0;
+        for (int i = 1; i <= steps; i++) {
+            var at = head.add(way.scale((double) i / steps));
+            var biome =
+                    level.getUncachedNoiseBiome(
+                            (int) Math.floor(at.x) >> 2,
+                            level.getSeaLevel() >> 2,
+                            (int) Math.floor(at.z) >> 2);
+            wide = biome.is(BiomeTags.IS_OCEAN) || biome.is(BiomeTags.IS_RIVER) ? wide + 1 : 0;
+            if (wide > 1) return true;
+        }
+        return false;
     }
 
     @Override
@@ -227,9 +246,9 @@ final class LanternLine extends Encounter {
             return;
         }
         lastDay = now;
-        if (!lead()) {
+        if (!lead() || wet > WET) {
             vanish();
-            finish(Set.of());
+            finish(cameAlong());
             return;
         }
         for (int i = 0; i < line.size(); i++) {
@@ -280,6 +299,8 @@ final class LanternLine extends Encounter {
         if (next == null) return false;
         // Up a step or down a slope without a jolt.
         head = new Vec3(next.x, head.y + Mth.clamp(next.y - head.y, -0.22, 0.22), next.z);
+        boolean water = level.getFluidState(BlockPos.containing(head).below()).is(FluidTags.WATER);
+        wet = water ? wet + pace : 0;
         trail.addFirst(head);
         while (trail.size() > 1200) trail.removeLast();
         return true;
@@ -302,7 +323,7 @@ final class LanternLine extends Encounter {
                     break;
                 }
                 double climb = Math.abs(at.y - last);
-                if (climb > 1.1) cost += 3 + climb;
+                if (climb > 1.1) cost += 4 + climb * 2;
                 last = at.y;
                 cost += trouble(BlockPos.containing(at));
             }
@@ -316,7 +337,8 @@ final class LanternLine extends Encounter {
 
     private double trouble(BlockPos feet) {
         var floor = level.getBlockState(feet.below());
-        if (floor.getFluidState().is(FluidTags.WATER)) return 1.2;
+        // Over a brook if there is no other way, but never out to sea.
+        if (floor.getFluidState().is(FluidTags.WATER)) return 6;
         if (floor.is(Blocks.LAVA) || floor.is(Blocks.MAGMA_BLOCK) || floor.is(Blocks.CACTUS))
             return 40;
         if (floor.is(BlockTags.LOGS)) return 5;
@@ -379,7 +401,6 @@ final class LanternLine extends Encounter {
         }
         light.state("unlit");
         sound(player.position(), SoundEvents.WARDEN_HEARTBEAT, 1.5, 0.5);
-        player.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 110, 0, false, false));
         return false;
     }
 
@@ -412,13 +433,17 @@ final class LanternLine extends Encounter {
         }
         if (ending >= first + line.size() * 12 + 30) {
             vanish();
-            // Half a minute beside whoever walked in the place counts as having come along.
-            finish(
-                    walked.entrySet().stream()
-                            .filter(e -> e.getValue() >= 600)
-                            .map(Map.Entry::getKey)
-                            .toList());
+            finish(cameAlong());
         }
+    }
+
+    /** Half a minute beside whoever walked in the place counts. */
+    @Override
+    protected List<UUID> cameAlong() {
+        return walked.entrySet().stream()
+                .filter(e -> e.getValue() >= 600)
+                .map(Map.Entry::getKey)
+                .toList();
     }
 
     @Override

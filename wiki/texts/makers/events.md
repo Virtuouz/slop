@@ -13,7 +13,7 @@ Remove `slop_events:example` from `disabled` in `config/slop_events.json` and ru
 Copy that file to `data/watch/slop_event/path.json` in your pack. Remove `trigger` and `director` to start it only by hand. Change `count` or the phase lengths, run `/reload`, then `/slop_events start watch:path`. You can use the example's other files even with its event switched off.
 
 - `trigger` listens for a [signal](/makers/facts/). The first eligible player it names becomes the center. If it names nobody, any eligible player can start it.
-- `conditions` can check [facts and a gate](/makers/facts/), `dimension`, `biome`, `min_y`, `max_y`, the `floor` below the player (`placed` or `natural`), nearby `players`, time of day (`from` and `to`), `moon` and `weather`. `home_blocks` keeps it that far from where players sleep or have built.
+- `conditions` can check [facts and a gate](/makers/facts/), `dimension`, `biome`, `min_y`, `max_y`, the `floor` below the player (`placed` or `natural`), nearby `players`, time of day (`from` and `to`), `moon` and `weather`. `home_blocks` keeps it that far from where players sleep or have built, and from villages.
 - `quiet` keeps the event out of chat, for encounters that players should find out about by themselves.
 - `radius` is the distance in blocks from the starting place. Set `grace_seconds` to give players time to return or respawn. The default is 10 seconds. While nobody is in range, the event clock stands still.
 - Each phase needs a `name` and `ticks`. Add a `title`, a [scene](/makers/scenes/) of titles and sounds, or `actions` by ID. A missing action leaves just that event off.

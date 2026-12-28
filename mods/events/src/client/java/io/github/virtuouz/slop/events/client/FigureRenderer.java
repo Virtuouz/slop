@@ -320,6 +320,8 @@ public final class FigureRenderer extends EntityRenderer<LivingEntity> {
         stack.last().pose().identity().translate(at);
         stack.mulPose(entityRenderDispatcher.cameraOrientation());
         float half = size * (0.92F + 0.08F * shine);
+        // Whoever walks right beside a lantern would otherwise look through its glow at the sky.
+        shine *= Mth.clamp((at.length() - 1) / 3, 0, 1);
         quad(
                 stack,
                 buffers.getBuffer(RenderType.eyes(HALO)),

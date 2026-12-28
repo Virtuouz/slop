@@ -27,7 +27,7 @@ The engine got four small additions for this and keeps its shape:
 | Addition | What for |
 |---|---|
 | `quiet` in an event | No lines in chat. Players find out by what they see and hear |
-| `home_blocks` in the conditions | Refuses to begin if somebody online sleeps within so many blocks, or players have built there |
+| `home_blocks` in the conditions | Refuses to begin if somebody online sleeps within so many blocks, villagers live there or players have built there |
 | An encounter ends itself, and names who has earned the bag | Being near is worth nothing |
 | The middle of an encounter can move | The lanterns cross the land, and those who follow stay in the event |
 
@@ -37,7 +37,7 @@ The engine got four small additions for this and keeps its shape:
 
 **Can be left alone.** Each has a way that takes nothing but patience, and each ends when everybody has gone.
 
-**Never** inside or beside a home, and never beside a boss: each encounter looks around every two
+**Never** inside or beside a home or a village, and never beside a boss: each encounter looks around every two
 seconds and is gone if a boss is within 96 blocks or its figures come within 24 blocks of a home. A big
 event that begins sweeps it aside.
 
@@ -62,8 +62,10 @@ seen, in front of the player if it can. If hills or woods hide more than half, t
   the walker's pace, up to almost a normal walk. Three seconds out of place and the light goes out;
   one can step back in.
 - **The end of the way.** They go to the nearest place of the POI engine 120 to 600 blocks away. Without
-  one it is a ruined portal, a temple, a hut, an igloo, a wreck or trail ruins. They bow, and
+  one it is a ruined portal, a temple, a hut, an igloo, a beached wreck or trail ruins. They bow, and
   the lights go out from the back to the front. If they know no place, they stop at dawn.
+  They choose no place beyond the sea or a river, and are gone rather than lead anybody more than
+  20 blocks out over water. That counts as an end of the way too, and so does a village on it.
   Everyone who went along within 14 blocks for half a minute while the place was taken gets a bag.
 - **Strike one.** All lights go out in the same moment. For four seconds they stand in the dark and look
   at whoever struck. Then nobody is there. They can't be hurt, and they don't hurt.
@@ -72,8 +74,9 @@ seen, in front of the player if it can. If hills or woods hide more than half, t
 
 ### The Bell Under the Ground
 
-Every four and a half seconds a dull bell sounds from below, from where it really is, and the earth
-trembles there. It hears running and jumping, and knocks back from below so that one can find that out.
+Every four and a half seconds a dull bell sounds from below, and the earth trembles above it. At first
+it is quiet and off to one side, and with each step nearer it is louder and closer beneath. It hears
+running and jumping, and knocks back from below so that one can find that out.
 
 - **Run or jump,** and with each stroke it is a step nearer. At the fourth it comes up where it last
   heard somebody. The ground shakes in a ring there for 1.7 seconds first.
@@ -86,7 +89,7 @@ trembles there. It hears running and jumping, and knocks back from below so that
 
 ### The Borrowed Face
 
-By day somebody stands 30 to 41 blocks away and waves until they are looked at. No name is over their head.
+By day somebody stands 18 to 28 blocks away, in plain sight, and waves until they are looked at. No name is over their head.
 
 - **Whose face.** Somebody else who is online. Alone in a world, the player's own.
   `borrow_player_skins: false` turns that off for a server, `/borrowed_face keep` for one player.

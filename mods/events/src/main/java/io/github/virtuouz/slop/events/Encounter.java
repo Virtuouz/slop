@@ -63,7 +63,7 @@ abstract class Encounter implements EventActions.Action {
         figures.forEach(Figure::pass);
         if (age % CHECK == 0 && disturbed()) {
             vanish();
-            finish(Set.of());
+            finish(cameAlong());
             return;
         }
         step();
@@ -72,6 +72,11 @@ abstract class Encounter implements EventActions.Action {
     abstract void begin();
 
     abstract void step();
+
+    /** Who has earned something already if it has to stop here. */
+    protected Collection<UUID> cameAlong() {
+        return Set.of();
+    }
 
     private boolean disturbed() {
         return level.players().stream().anyMatch(p -> near(p) && EventDirector.bossNearby(p, BOSS))
@@ -96,13 +101,14 @@ abstract class Encounter implements EventActions.Action {
     }
 
     protected final boolean sees(ServerPlayer player, Vec3 at) {
+        return sees(player, at, ClipContext.Block.COLLIDER);
+    }
+
+    /** With {@code OUTLINE} grass and flowers are in the way too. */
+    protected final boolean sees(ServerPlayer player, Vec3 at, ClipContext.Block through) {
         var line =
                 new ClipContext(
-                        player.getEyePosition(),
-                        at,
-                        ClipContext.Block.COLLIDER,
-                        ClipContext.Fluid.NONE,
-                        player);
+                        player.getEyePosition(), at, through, ClipContext.Fluid.NONE, player);
         return level.clip(line).getType() == HitResult.Type.MISS;
     }
 

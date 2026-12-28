@@ -182,7 +182,7 @@ its [gate](src/main/resources/data/slop_events/slop_gate/example.json),
 | `min_y`, `max_y` | Inclusive height limits |
 | `floor` | `placed`, `natural` (no core placement mark below the player), or `any` |
 | `players` | Minimum living players in range, excluding spectators, default 1 |
-| `home_blocks` | 0 to 64, default 0. Refuses within so many blocks of an online player's respawn point or of a place players built |
+| `home_blocks` | 0 to 64, default 0. Refuses within so many blocks of an online player's respawn point, a village or a place players built |
 | `from`, `to` | Inclusive time of day in ticks, 0 to 23999. A later start wraps past dawn |
 | `moon` | 0 for full through 7 for waxing gibbous |
 | `weather` | `clear`, `rain`, `thunder` or `any` |

@@ -15,6 +15,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Pose;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
@@ -128,15 +129,22 @@ final class BorrowedFace extends Encounter {
             finish(Set.of());
             return;
         }
+        for (int i = 0; i < 4 && figure == null; i++) appearAt();
+    }
+
+    private void appearAt() {
         var random = guest.getRandom();
         double side = 55 + random.nextInt(60);
         double yaw = guest.getYRot() + (random.nextBoolean() ? side : -side);
-        var at = guest.position().add(way(yaw).scale(30 + random.nextInt(12)));
+        var at = guest.position().add(way(yaw).scale(18 + random.nextInt(11)));
         double y = ground(at.x, at.z);
         if (Double.isNaN(y) || Math.abs(y - guest.getY()) > 9) return;
         at = new Vec3(at.x, y, at.z);
+        // Where the grass is high everywhere, half of it has to do.
+        var through = tries < 100 ? ClipContext.Block.OUTLINE : ClipContext.Block.COLLIDER;
         if (!level.getFluidState(net.minecraft.core.BlockPos.containing(at).below()).isEmpty()
-                || !sees(guest, at.add(0, 1.6, 0))) return;
+                || !sees(guest, at.add(0, 1.6, 0), through)
+                || !sees(guest, at.add(0, 0.8, 0), through)) return;
         figure = new Figure(level, "disguised", NAME, options.health);
         figure.face(Faces.pick(guest));
         figure.struck = this::struck;
