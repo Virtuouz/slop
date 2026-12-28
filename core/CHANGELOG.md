@@ -1,5 +1,9 @@
 # Unreleased
 
+- New in 0.60.0, for whatever may not help a player out of a fight:
+  - `BossFights` (`api.combat`) says who is in a boss's fight and whether one goes on around a place. The core tells
+    of the dragon and the wither, and mods tell of their own bosses.
+  - `InCombat` (`api.combat`) says how long ago a player exchanged a blow.
 - A server that stops no longer hangs at "Saving worlds" with a busy processor and nothing saved. It could happen, with
   or without mods, if a chunk that was about to be unloaded was needed again just before. No chunk is saved or
   unloaded differently for it.
