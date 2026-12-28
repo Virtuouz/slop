@@ -6,6 +6,8 @@ Hostile mobs can come with prefixes and suffixes that change how they fight, in 
 
 [Some kinds of mobs](/mobs/) have their own bodies in every tier, and [keywords](/keywords/) work on other hostile mobs too, also on those of other mods.
 
+Creatures in [events](/mods/events/) keep the powers the event gives them. They skip the usual random roll when they appear or return.
+
 ### Spawn eggs
 The creative menu has an egg for each of the mobs with their own bodies, in every tier.
 
