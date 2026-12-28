@@ -171,6 +171,9 @@ blast furnace is worth it. It never takes more than waiting, and mining goes on 
 **A shape is a recipe** of the type `slop_metals:shaping`, in whichever mod its result belongs to. Slop Weapons has those of its blades, with the
 load condition that this mod is there, and recipes for the crafting table with the opposite one.
 
+**The limbs of bows aren't shaped yet.** A short bow of Slop Weapons is crafted whole at a crafting table, also a metal one, so neither the anvil
+nor its gate has a say in it. How limbs get onto the anvil, and what pays for string and grip at the workbench, is still to be decided.
+
 **The gate is asked when somebody shapes,** not when recipes are read, unlike with [heat](#heat): the screen shows what a better anvil could do.
 The server asks again before it takes anything. Only the game's diamond gear changes with the recipes, by the load condition
 `slop_metals:anvil_gates`. The files of the game's recipes are replaced, and its own versions are there under our names without the gates.
