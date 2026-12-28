@@ -90,7 +90,9 @@ final class Vigils {
                 if (thrown != null) {
                     Vec3 way = to.position().subtract(player.position());
                     thrown.setDeltaMovement(way.x * 0.09, 0.2, way.z * 0.09);
-                    thrown.setPickUpDelay(7);
+                    thrown.setPickUpDelay(9);
+                    // Not back into the hand it came from.
+                    thrown.setTarget(to.getUUID());
                 }
             }
             case "know" -> Fires.of(player.server).all().forEach(fire -> Known.teach(player, fire));
