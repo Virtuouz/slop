@@ -76,6 +76,7 @@ public final class MoveAttack extends Attack<MoveSettings> {
                 doer = last;
                 return false;
             }
+            attacks.beginsMove(now.move());
         }
         stroke++;
         attacks.stands = ENGINE ? now.stands() : 0;

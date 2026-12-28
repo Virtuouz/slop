@@ -46,11 +46,14 @@ public final class AvelineFightGameTest implements FabricGameTest {
         place.boss.attacks().setChance(most -> 0);
         List<String> missed = new ArrayList<>();
         int[] at = {0, -1};
+        // How high her head's hitbox gets.
+        double[] high = new double[1];
         helper.onEachTick(() -> {
             Boss boss = place.boss;
             if (boss.isArriving()) {
                 return;
             }
+            high[0] = Math.max(high[0], boss.part("head").getY() - boss.getY());
             Aimed now = MOVES.get(at[0]);
             if (at[1] < 0) {
                 MoveDriver.stop(boss);
@@ -66,6 +69,12 @@ public final class AvelineFightGameTest implements FabricGameTest {
                     missed.add(now.move + " " + place.hits(player));
                 }
                 at[1] = -1;
+                if (now.move.equals("leap")) {
+                    place.check(high[0] > 3.7, "Her head was only at " + high[0]);
+                } else if (!now.move.contains("leap")) {
+                    place.check(high[0] < 3.7, "Her head was at " + high[0] + " in " + now.move);
+                }
+                high[0] = 0;
                 if (++at[0] == MOVES.size()) {
                     place.check(missed.isEmpty(), "Other hits: " + missed);
                     place.end();

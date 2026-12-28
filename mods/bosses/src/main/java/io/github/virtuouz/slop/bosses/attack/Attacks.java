@@ -60,6 +60,10 @@ public final class Attacks {
     /** How much further round the body stands than it faces, by the last move it did. */
     double stands;
 
+    // The last move of the combat engine that it began, and when.
+    @Nullable private ResourceLocation move;
+    private long moveBegan;
+
     /** What a landmark began last, and which one it was. */
     @Nullable private Attack<?> called;
 
@@ -155,6 +159,22 @@ public final class Attacks {
     /** The names of those that go on, also those of which only something is left. */
     public List<String> running() {
         return running.stream().map(attack -> attack.entry().name()).toList();
+    }
+
+    void beginsMove(ResourceLocation began) {
+        move = began;
+        moveBegan = boss.level().getGameTime();
+    }
+
+    /** The move of the combat engine that it does right now, or null. */
+    @Nullable
+    public ResourceLocation move() {
+        return move != null && MoveDriver.busy(boss) ? move : null;
+    }
+
+    /** How many ticks ago that began. */
+    public int moveAge() {
+        return (int) (boss.level().getGameTime() - moveBegan);
     }
 
     /** One of them hasn't let go of the boss. */
