@@ -916,6 +916,8 @@ hold back attacks with `first` either; cooldowns still only run while it fights.
 | `retry_seconds` | When it is asked again after it found no way to begin, 5 if left out. 0 is the next tick |
 | `first` | Goes before all others and doesn't wait for the pause, as soon as its code wants to |
 | `alone`, `never_with` | What it isn't used beside |
+| `never_after` | What it never follows directly, whatever else is left |
+| `sorts` | What it is, such as `["wide"]`, for the `rules` of the choice |
 | `pause_seconds` | The pause after it, instead of the phase's |
 | `during` | An attack that this one belongs to: it comes only while that one is open for it, and ends with it. Needs `first`, and an `at_once` of 2 or more. `first_after_seconds` counts from the opening |
 | `off` | `true`: never by itself, only by command |
@@ -951,6 +953,9 @@ and the square root of that).
 | `down` | How many lie on the ground, with Slop Downed. They count in none of the others but `distance`, `angle` and `health`, if the boss has nobody else to turn to |
 | `own_health` | The boss's, from 0 to 1 |
 | `followers_lost` | How many of its followers are dead or away |
+| `crowded` | The share of those who stand that is within `radius` (3) of the boss |
+| `spread` | How many degrees round the boss those within `radius` (9) take up, 0 for one alone |
+| `after` | 1 if the last attack was one of `attacks`, else 0 |
 | `space` | How open it is within `reach` (12, at most 32) blocks: 1 without a wall, 0 walled in |
 
 `choice` holds for the whole file:
@@ -960,9 +965,30 @@ and the square root of that).
 | `must_come_after` | As `at_latest_after`, for every attack with a weight that doesn't have its own (0 there: never). Only others that came while its phase and the number of players allowed it count. It has to be more than the number of attacks in a phase, and twice as many is good: when several are due they come in a fixed order, the longest wait first |
 | `grows_to` | The same for all of these |
 | `best_share` | How likely the best attack is at most where the situation has a say, 0.75 if left out. One that is likelier by its weight alone stays so |
+| `never_twice` | `true`: every attack is in its own `never_after` |
+| `rules` | How often attacks of a `sort` come: `{"wide": {"sort": "wide", "at_least": 1, "of": 3, "players": [1, 2]}}`. Passed over while none of the sort is possible. If two rules press at once and can't both be met, the first in the file counts |
+| `nobody_alone_seconds` | The next attack is for whoever no attack was meant for in so long, if one can reach them |
+
+`"kneels": "after_attack"` beside `choice` lets the boss end its attack before a full stagger bar brings it
+down. Nothing new begins then.
 
 So the best attack is likely and never certain, each comes in time, and the same one never twice in a row
 unless nothing else is left. A weight of 0 at one end rules it out there, until it is due.
+
+**Moves of the combat engine.** `slop_bosses:move` runs one or more moves from `slop_combat/graph`, its
+`strokes`, each from the moment at which the last one ends. The next attack does the same if there is no
+pause. Per stroke:
+
+| Setting | |
+|---|---|
+| `move` | The move's file |
+| `aim` | `target`, `farthest`, or `neglected`: whoever was left alone longest, but not the one of the stroke before. Settled as the stroke begins |
+| `way` | How it gets into the stroke: `ticks` at least, `turn_most` and `turn_speed` in degrees, and up to `forward` or `back` blocks to stand at `distance`. It doesn't begin if they stand further round, or if a blow would come before it is there |
+| `stuck_from`, `stuck_to` | While its weapon is stuck, in ticks of the stroke, attacks `during` this one can come |
+| `threatens` | Whoever is within so many blocks at a blow doesn't count as left alone |
+| `plain` | Without Slop Combat: `clip`, `ticks`, the ticks of its `hits`, `reach` and `degrees` |
+
+`damage` is that of a blow with the factor 1 in the move's file.
 
 **Moments of the fight.** `landmarks` begin something at a share of the boss's health:
 
