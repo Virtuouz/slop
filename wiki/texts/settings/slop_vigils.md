@@ -1,0 +1,17 @@
+title: Slop Vigils
+for: server
+
+`/slop reload` reads it again.
+
+- `travel_seconds`: How long you turn to ash.
+- `combat_travel_seconds`: The same in a fight.
+- `combat_seconds`: How long after a blow you still count as in a fight. 0 for never.
+- `hit_setback_seconds`: How much of it a hit takes back.
+- `rest_minutes`: How long you rest between two journeys, while the server runs.
+- `resting_seconds`: How long you sit at a fire until it knows you.
+- `needs_resting`: Off, everybody can travel to every public fire without having been there.
+- `stay_within`: How many blocks you may be pushed until the journey breaks off.
+- `arrive_within`: How many blocks from the fire safe ground is looked for.
+- `land_seconds`: How long you wait at most for land that is still loading.
+- `only_owner_breaks`: Off, anybody can take a fire down.
+- `out_during` (surprise): The events during which the fires of their dimension are out.

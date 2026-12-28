@@ -2076,5 +2076,29 @@
       }
     ],
     "mod": "weapons"
+  },
+  {
+    "name": "vigils",
+    "argument": false,
+    "level": 2,
+    "runs": false,
+    "then": [
+      {
+        "name": "rested",
+        "argument": false,
+        "level": 2,
+        "runs": false,
+        "then": [
+          {
+            "name": "players",
+            "argument": true,
+            "level": 2,
+            "runs": true,
+            "then": []
+          }
+        ]
+      }
+    ],
+    "mod": "vigils"
   }
 ]

@@ -100,9 +100,10 @@ import org.slf4j.LoggerFactory;
  * two and two with each other, until {@code body none}. {@code friend <name> <x> <y> <z>} lets a
  * second player join the server, who stands still, and {@code helps <name> <ticks>} has them hold
  * the use key on the player. {@code shoots <name>} has them attack with a wand of Slop Magic.
- * {@code save graves} saves every grave from then on instead of letting it pop. {@code walk},
- * {@code hunt} and {@code halt} are those of {@link Walk}, {@code wears} and {@code stance} those
- * of {@link PackSteps}.
+ * {@code vigil} and {@code friend_vigil <name>} begin the steps of {@link Vigils}. {@code save
+ * graves} saves every grave from then on instead of letting it pop. {@code walk}, {@code hunt} and
+ * {@code halt} are those of {@link Walk}, {@code wears} and {@code stance} those of {@link
+ * PackSteps}.
  *
  * <p>{@code daylight <from> <to> <ticks>} moves the Overworld clock between two times of day. Use
  * it in a shots world with the daylight cycle off.
@@ -361,6 +362,14 @@ public final class BossShots implements ClientModInitializer {
             });
         } else if (line.startsWith("shoots ")) {
             server.execute(() -> Casting.attack(friends.get(line.split(" ")[1])));
+        } else if (line.startsWith("vigil ")) {
+            server.execute(() ->
+                    Vigils.run(server.getPlayerList().getPlayers().getFirst(), line.split(" ")));
+        } else if (line.startsWith("friend_vigil ")) {
+            // The friend's name comes second, as in the other steps with one.
+            String[] parts = line.split(" ", 3);
+            server.execute(
+                    () -> Vigils.run(friends.get(parts[1]), ("vigil " + parts[2]).split(" ")));
         } else if (line.equals("steady")) {
             game.options.damageTiltStrength().set(0.0);
             game.options.bobView().set(false);
