@@ -107,6 +107,15 @@ const biomeTexts = t => {
   for (const [id, text] of [['grey_wood', 'Old trees under a grey sky.'], ['grey_moor', 'Bare and wet.'], ['ash', 'Nothing grows.']]) fs.writeFileSync(path.join(t, `biomes/${id}.md`), `${text}\n`);
 };
 
+test('only an Overworld height request adds a line about shape', () => {
+  const height = (raise, dimension = 'minecraft:overworld') =>
+    Object.fromEntries(biomeFacts({ location: { [dimension]: { share: 1 } }, shape: { raise } }))['Height in the normal Overworld'];
+  assert.deepEqual(height(8), ['About 8 blocks higher inland']);
+  assert.deepEqual(height(-1), ['About 1 block lower inland']);
+  assert.equal(height(0), undefined);
+  assert.equal(height(8, 'minecraft:the_nether'), undefined);
+});
+
 test('a missing mob list has the life of its dimension and an empty one stays empty', () => {
   const facts = life => Object.fromEntries(biomeFacts({ location: {}, life }));
   assert.deepEqual(facts({}).Mobs, ['As in plains']);

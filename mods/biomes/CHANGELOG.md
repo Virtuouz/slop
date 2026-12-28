@@ -1,5 +1,9 @@
 # Unreleased
 
+- Optional `shape.raise` in the normal Overworld. The example pack tries higher ground in Grey
+  Wood and lower ground in Grey Moor, fading back inside their borders. Use
+  `runBiomeTimes -PshapeTimes` to compare the same lands with and without the change.
+
 - The optional `places` part sets the chance, kinds and preferred styles of generated places.
   Slop POI can use the biome's ground at their edges through Slop Core 0.43.0 or newer.
 - Players can install the mod for thicker or low fog, a darker sky and a slow pulse of daylight
