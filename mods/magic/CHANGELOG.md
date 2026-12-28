@@ -1,5 +1,14 @@
 # Unreleased
 
+- Long Nail flies and sticks, Shed Skin folds up, Forked Tongue lashes from the wand, Bone Fence cracks
+  with each blow and Many Hands reaches up to grip feet. Colors show the kind of spell and the bindings
+  show whose it is. Fewer particles and Hide Lightning Flashes simplify the shapes.
+- Each spell can choose a pixel texture. The split hide has holes you can see through, the tongue
+  ripples out of a gold ring, and stained bone, knuckles and iron show wear.
+- Data packs can choose painters and mods can register new ones. Update server and clients together
+  for the new spell messages. Existing spell files, books and settings still work.
+- Long Nail sticks for a moment in bosses and others it can't throw, and in whoever it kills.
+
 - Spells are data files made of actions that can be combined, for books, staffs and commands alike. Other mods can
   add actions. See the README.
 - Five spells: Long Nail, Shed Skin, Forked Tongue, Bone Fence and Many Hands. Gust, Ember Lance and Ward are gone.
