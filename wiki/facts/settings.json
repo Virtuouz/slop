@@ -464,7 +464,8 @@
   "slop_graves": {
     "enabled": true,
     "minutes": 30.0,
-    "open_to_all": false
+    "open_to_all": false,
+    "save_mark": 1.0
   },
   "slop_magic": {
     "blow": 6.0,

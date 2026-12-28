@@ -22,18 +22,32 @@ missing, stays in the grave's file as it is until the mod is back.
 
 ```
 death ──> STANDING ──time is up──> DUE ──somebody is near──> POPPING ──> gone
-             │                      │
-             │                      └──(a mod saves it)──> SAVED
+             │          │           │
+             │          └──(good enough, or a mod says so)──> SAVED
              └──emptied──> gone     (DUE and SAVED can be emptied too)
 ```
 
 - **STANDING.** Its time runs while the owner is online. Only the owner opens it, unless
   `open_to_all` is on.
-- When the time is up, `TIME_UP` is asked once, wherever the grave is. If a mod wants to save it, it
-  is **SAVED**: out of the world, but kept.
+- When the time is up, the grave is judged once, wherever it is. If it is worth enough, or a
+  `TIME_UP` listener wants to save it, it is **SAVED**: out of the world, but kept. The owner is told
+  then or on joining; the grave remembers until they were.
 - **DUE.** Otherwise it pops once a player who isn't a spectator is within 48 blocks and the area is
   loaded.
 - **POPPING** lasts less than a tick. Only a crash leaves a grave in it.
+
+## What a grave is worth
+
+Judges come from data packs, `data/<namespace>/slop_graves/judge/<name>.json`. Each looks at all
+that is in the grave, also inside containers, bundles and backpacks, and says how far it comes toward
+its own mark. The highest counts, and from `save_mark` (1) on the grave is saved.
+
+- `{"type": "slop_graves:gear"}`, the one that comes with the mod: the best set of weapon and four
+  pieces of armor against a set of crafted diamond, without enchantments (`GearWorth` in the core).
+- `{"type": "slop_graves:items", "mark": 64, "values": {"#c:gems/diamond": 1}}`: adds up the values
+  of items and tags, for ores and materials later. None ships.
+
+The number is kept with a saved grave (`Grave.worth`), for the price.
 
 ## Moves, and a crash between two files
 
@@ -172,10 +186,12 @@ In `io.github.virtuouz.slop.graves.api`, on the server's thread:
 |---|---|
 | `Graves.of(server, owner)`, `Graves.get(server, id)` | The menu (#512) and the compass (#511). A `Grave` is a copy of how it is now |
 | `Graves.compass(player, id)` | A new compass for a grave, in place of the old one: the menu (#512) |
-| `Graves.give(player, id)` | Handing over a grave from anywhere: operators (#512), the merchant (#515). It doesn't ask whose it is |
+| `Graves.give(player, id)` | Handing over a grave from anywhere, such as by operators (#512). It doesn't ask whose it is |
 | `Graves.addPlace(id, place)` | A place of the mod's own that players wear one item in, such as the back (Slop Packs) or a ring (#212) |
 | `GraveEvents.BEGUN`, `GraveEvents.ENDED` | A grave stands. It was emptied, has popped or is saved |
-| `GraveEvents.TIME_UP` | Saving instead of popping (#513) |
+| `GraveEvents.TIME_UP` | Saving a grave that wasn't worth enough |
+| `Graves.saved(server, owner)` | The saved graves of a player, with `worth` and `paid`: the merchant (#515) |
+| `Graves.redeem(player, id, pay)` | Selling one back to its owner. `pay` takes the price from the inventory, and is saved together with the items. What doesn't fit stays in the grave, paid for |
 | `Graves.lost(server, owner)`, `Graves.takeLost(...)` | What came out of the last grave that popped and was gone before anybody picked it up. An encounter (#226) can give back a part of it without doubling anything |
 
 **A place of its own** (`WornPlace`) says what is in it, whether it accepts a stack, and takes it. The mod still
