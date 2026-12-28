@@ -73,7 +73,8 @@ if (file('src/gametest/resources/fabric.mod.json').exists()) {
         // of running until the machine gives up. A slow machine may need wider limits:
         // -PgameTestStopMinutes for the time from "Stopping server" to the end, and
         // -PgameTestQuietMinutes for the time without a line in the log.
-        def mark = "-Dslop.gameTest=${project.path}".toString()
+        // With the folder: one Gradle daemon builds the same module of several worktrees.
+        def mark = "-Dslop.gameTest=${project.projectDir.absolutePath}".toString()
         def minutes = { String name, int usual ->
             (providers.gradleProperty(name).orNull ?: usual) as long
         }
@@ -86,6 +87,7 @@ if (file('src/gametest/resources/fabric.mod.json').exists()) {
             hangReport.delete()
             new io.github.virtuouz.slop.buildlogic.HangWatch(
                 task: path,
+                over: { state.executed },
                 mark: mark,
                 folder: runFolder,
                 log: new File(runFolder, 'logs/latest.log'),

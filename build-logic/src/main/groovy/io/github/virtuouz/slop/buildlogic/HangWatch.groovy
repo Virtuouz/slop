@@ -20,11 +20,13 @@ import org.gradle.api.logging.Logger
 class HangWatch implements Runnable {
     /** How the server says that all tests are over. */
     private static final String STOPPING = 'Stopping server'
-    private static final long LOOK_EVERY = 5_000
+    private static final long LOOK_EVERY = 1_000
     private static final long FIND_FOR = 120_000
 
     String task
-    /** A JVM argument only this server has. */
+    /** Whether the task has ended, well or not. The watch ends with it. */
+    Closure<Boolean> over
+    /** A JVM argument only this server has, in whichever worktree the same build runs. */
     String mark
     File folder
     File log
@@ -64,7 +66,7 @@ class HangWatch implements Runnable {
         }
         ProcessHandle server = null
         while (server == null) {
-            if (System.currentTimeMillis() - started > FIND_FOR) {
+            if (over.call() || System.currentTimeMillis() - started > FIND_FOR) {
                 logger.info("${task}: found no test server to watch")
                 return
             }
@@ -73,10 +75,15 @@ class HangWatch implements Runnable {
         }
         long heard = System.currentTimeMillis()
         long stopping = 0
-        while (server.alive) {
+        while (server.alive && !over.call()) {
             Thread.sleep(LOOK_EVERY)
             long now = System.currentTimeMillis()
-            String fresh = readOn()
+            String fresh = null
+            try {
+                fresh = readOn()
+            } catch (IOException ignored) {
+                // The log was replaced or is gone this moment. The next look reads it.
+            }
             if (fresh != null) {
                 heard = now
                 if (stopping == 0 && fresh.contains(STOPPING)) {
