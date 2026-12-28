@@ -18,13 +18,21 @@ class MoveSettingsTest {
 
     /** Facing south, so that those to the east stand to its left. */
     private static MoveDriver.Entry to(double x, double z) {
-        return WAY.to(new Vec3(5, 0, 5), 0, new Vec3(5 + x, 0, 5 + z));
+        return WAY.to(new Vec3(5, 0, 5), 0, 0, new Vec3(5 + x, 0, 5 + z));
     }
 
     private static void same(double turn, double approach, double ticks, MoveDriver.Entry is) {
         assertEquals(turn, is.turn(), 1.0E-4);
         assertEquals(approach, is.approach(), 1.0E-6);
         assertEquals(ticks, is.ticks(), 1.0E-4);
+    }
+
+    @Test
+    void itTurnsFromHowItStands() {
+        // The last move left it with its back to where it struck, and somebody is there.
+        MoveDriver.Entry entry = WAY.to(Vec3.ZERO, 0, 170, new Vec3(0, 0, -5));
+        assertEquals(180, Math.abs(entry.turn()), 1.0E-6);
+        assertEquals(WAY.ticks(), entry.ticks(), 1.0E-6);
     }
 
     @Test

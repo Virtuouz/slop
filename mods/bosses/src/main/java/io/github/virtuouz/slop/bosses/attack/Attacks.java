@@ -57,6 +57,9 @@ public final class Attacks {
     /** Whom the next attack is for. */
     @Nullable private LivingEntity focus;
 
+    /** How much further round the body stands than it faces, by the last move it did. */
+    double stands;
+
     /** What a landmark began last, and which one it was. */
     @Nullable private Attack<?> called;
 

@@ -1,6 +1,8 @@
 package io.github.virtuouz.slop.bosses.client.render;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import io.github.virtuouz.slop.bosses.client.move.BossMoves;
+import io.github.virtuouz.slop.bosses.client.move.MoveLight;
 import io.github.virtuouz.slop.bosses.entity.Boss;
 import io.github.virtuouz.slop.bosses.entity.BossKind;
 import io.github.virtuouz.slop.bosses.entity.Bosses;
@@ -18,6 +20,7 @@ final class BossRenderer extends EntityRenderer<Boss> {
     BossRenderer(EntityRendererProvider.Context context, BossKind kind) {
         super(context);
         // Made anew with every resource reload, which is also when files are looked for again.
+        BossMoves.forget();
         kind.looks()
                 .forEach((name, look) ->
                         looks.put(
@@ -55,6 +58,7 @@ final class BossRenderer extends EntityRenderer<Boss> {
         } else {
             look(boss).render(boss, yaw, partialTick, pose, buffers, light);
         }
+        MoveLight.draw(boss, pose, buffers, partialTick);
     }
 
     @Override

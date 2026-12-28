@@ -1,0 +1,1136 @@
+{
+  "first_pause_seconds": 0.4,
+  "kneels": "after_attack",
+  "choice": {
+    "never_twice": true,
+    "nobody_alone_seconds": 6,
+    "rules": {
+      "wide": {
+        "sort": "wide",
+        "at_least": 1,
+        "of": 3,
+        "players": [
+          1,
+          2
+        ]
+      },
+      "wide_in_groups": {
+        "sort": "wide",
+        "at_least": 2,
+        "of": 3,
+        "players": [
+          3,
+          100
+        ]
+      }
+    }
+  },
+  "phases": {
+    "1": {
+      "pause_seconds": 0
+    }
+  },
+  "attacks": {
+    "first": {
+      "kind": "slop_bosses:move",
+      "weight": 10,
+      "range": [
+        0,
+        7.5
+      ],
+      "considers": {
+        "after": {
+          "attacks": [
+            "answer",
+            "parting",
+            "fullmoon",
+            "turns_low",
+            "verdict",
+            "leap",
+            "long_leap"
+          ],
+          "weight": [
+            0.34,
+            1
+          ]
+        },
+        "far": {
+          "measure": "distance",
+          "from": 6.5,
+          "to": 8.0,
+          "weight": [
+            1,
+            0.13
+          ]
+        },
+        "close": {
+          "measure": "distance",
+          "from": 1.8,
+          "to": 3.3,
+          "weight": [
+            0.13,
+            1
+          ]
+        }
+      },
+      "settings": {
+        "damage": 20,
+        "strokes": [
+          {
+            "move": "slop_bosses:aveline/first",
+            "way": {
+              "ticks": 6,
+              "turn_speed": 15,
+              "turn_most": 180,
+              "distance": 4.9,
+              "forward": 1.6,
+              "back": 1.6
+            },
+            "stands": -15,
+            "threatens": 6,
+            "plain": {
+              "clip": "fight_first",
+              "ticks": 19,
+              "hits": [
+                14
+              ],
+              "reach": 6,
+              "degrees": 150
+            }
+          }
+        ]
+      }
+    },
+    "answer": {
+      "kind": "slop_bosses:move",
+      "weight": 10,
+      "range": [
+        0,
+        6.9
+      ],
+      "considers": {
+        "after": {
+          "attacks": [
+            "first",
+            "moon",
+            "measure"
+          ],
+          "weight": [
+            0.34,
+            1
+          ]
+        },
+        "far": {
+          "measure": "distance",
+          "from": 5.9,
+          "to": 7.4,
+          "weight": [
+            1,
+            0.13
+          ]
+        },
+        "close": {
+          "measure": "distance",
+          "from": 1.2,
+          "to": 2.7,
+          "weight": [
+            0.13,
+            1
+          ]
+        }
+      },
+      "settings": {
+        "damage": 20,
+        "strokes": [
+          {
+            "move": "slop_bosses:aveline/answer",
+            "way": {
+              "ticks": 6,
+              "turn_speed": 15,
+              "turn_most": 180,
+              "distance": 4.3,
+              "forward": 1.6,
+              "back": 1.6
+            },
+            "stands": 18,
+            "threatens": 5.5,
+            "plain": {
+              "clip": "fight_answer",
+              "ticks": 20,
+              "hits": [
+                14
+              ],
+              "reach": 5.5,
+              "degrees": 150
+            }
+          }
+        ]
+      }
+    },
+    "shaft": {
+      "kind": "slop_bosses:move",
+      "weight": 8,
+      "range": [
+        0,
+        6.6
+      ],
+      "considers": {
+        "after": {
+          "attacks": [
+            "answer",
+            "parting",
+            "fullmoon",
+            "turns_low",
+            "verdict",
+            "leap",
+            "long_leap"
+          ],
+          "weight": [
+            0.34,
+            1
+          ]
+        },
+        "far": {
+          "measure": "distance",
+          "from": 5.6,
+          "to": 7.1,
+          "weight": [
+            1,
+            0.13
+          ]
+        },
+        "close": {
+          "measure": "distance",
+          "from": 0.9,
+          "to": 2.4,
+          "weight": [
+            0.13,
+            1
+          ]
+        }
+      },
+      "settings": {
+        "damage": 20,
+        "strokes": [
+          {
+            "move": "slop_bosses:aveline/shaft",
+            "way": {
+              "ticks": 6,
+              "turn_speed": 15,
+              "turn_most": 172,
+              "distance": 4.0,
+              "forward": 1.6,
+              "back": 1.6
+            },
+            "stands": 11,
+            "threatens": 5,
+            "plain": {
+              "clip": "fight_shaft",
+              "ticks": 17,
+              "hits": [
+                13
+              ],
+              "reach": 5,
+              "degrees": 40
+            }
+          }
+        ]
+      }
+    },
+    "reap": {
+      "kind": "slop_bosses:move",
+      "weight": 10,
+      "range": [
+        0,
+        6.4
+      ],
+      "considers": {
+        "after": {
+          "attacks": [
+            "shaft",
+            "waltz",
+            "turns_high"
+          ],
+          "weight": [
+            0.34,
+            1
+          ]
+        },
+        "far": {
+          "measure": "distance",
+          "from": 5.4,
+          "to": 6.9,
+          "weight": [
+            1,
+            0.13
+          ]
+        },
+        "close": {
+          "measure": "distance",
+          "from": 0.7,
+          "to": 2.2,
+          "weight": [
+            0.13,
+            1
+          ]
+        }
+      },
+      "settings": {
+        "damage": 20,
+        "strokes": [
+          {
+            "move": "slop_bosses:aveline/reap",
+            "way": {
+              "ticks": 6,
+              "turn_speed": 15,
+              "turn_most": 180,
+              "distance": 3.8,
+              "forward": 1.6,
+              "back": 1.6
+            },
+            "stands": 177,
+            "threatens": 5.5,
+            "plain": {
+              "clip": "fight_reap",
+              "ticks": 24,
+              "hits": [
+                18
+              ],
+              "reach": 5.5,
+              "degrees": 200
+            }
+          }
+        ]
+      }
+    },
+    "moon": {
+      "kind": "slop_bosses:move",
+      "weight": 10,
+      "range": [
+        0,
+        5.5
+      ],
+      "considers": {
+        "after": {
+          "attacks": [
+            "shaft",
+            "reap",
+            "waltz",
+            "turns_high"
+          ],
+          "weight": [
+            0.34,
+            1
+          ]
+        },
+        "far": {
+          "measure": "distance",
+          "from": 4.5,
+          "to": 6.0,
+          "weight": [
+            1,
+            0.13
+          ]
+        }
+      },
+      "settings": {
+        "damage": 20,
+        "strokes": [
+          {
+            "move": "slop_bosses:aveline/moon",
+            "way": {
+              "ticks": 6,
+              "turn_speed": 15,
+              "turn_most": 180,
+              "distance": 2.9,
+              "forward": 1.6,
+              "back": 1.6
+            },
+            "stands": -12,
+            "threatens": 5,
+            "plain": {
+              "clip": "fight_moon",
+              "ticks": 24,
+              "hits": [
+                18
+              ],
+              "reach": 5,
+              "degrees": 360
+            }
+          }
+        ]
+      }
+    },
+    "measure": {
+      "kind": "slop_bosses:move",
+      "weight": 10,
+      "range": [
+        0,
+        7.8
+      ],
+      "sorts": [
+        "wide"
+      ],
+      "considers": {
+        "after": {
+          "attacks": [
+            "answer",
+            "parting",
+            "fullmoon",
+            "turns_low",
+            "verdict",
+            "leap",
+            "long_leap"
+          ],
+          "weight": [
+            0.34,
+            1
+          ]
+        },
+        "far": {
+          "measure": "distance",
+          "from": 6.8,
+          "to": 8.3,
+          "weight": [
+            1,
+            0.13
+          ]
+        },
+        "close": {
+          "measure": "distance",
+          "from": 2.1,
+          "to": 3.6,
+          "weight": [
+            0.13,
+            1
+          ]
+        }
+      },
+      "settings": {
+        "damage": 20,
+        "strokes": [
+          {
+            "move": "slop_bosses:aveline/measure",
+            "way": {
+              "ticks": 6,
+              "turn_speed": 15,
+              "turn_most": 180,
+              "distance": 5.2,
+              "forward": 1.6,
+              "back": 1.6
+            },
+            "stands": -21,
+            "threatens": 7,
+            "plain": {
+              "clip": "fight_measure",
+              "ticks": 48,
+              "hits": [
+                15,
+                27,
+                41
+              ],
+              "reach": 7,
+              "degrees": 270
+            }
+          }
+        ]
+      }
+    },
+    "waltz": {
+      "kind": "slop_bosses:move",
+      "weight": 10,
+      "range": [
+        0,
+        6.6
+      ],
+      "sorts": [
+        "wide"
+      ],
+      "considers": {
+        "after": {
+          "attacks": [
+            "first",
+            "moon",
+            "measure"
+          ],
+          "weight": [
+            0.34,
+            1
+          ]
+        },
+        "far": {
+          "measure": "distance",
+          "from": 5.6,
+          "to": 7.1,
+          "weight": [
+            1,
+            0.13
+          ]
+        },
+        "close": {
+          "measure": "distance",
+          "from": 0.9,
+          "to": 2.4,
+          "weight": [
+            0.13,
+            1
+          ]
+        },
+        "crowded": {
+          "from": 0.4,
+          "to": 0.5,
+          "weight": [
+            0.6,
+            2
+          ]
+        }
+      },
+      "settings": {
+        "damage": 20,
+        "strokes": [
+          {
+            "move": "slop_bosses:aveline/waltz",
+            "way": {
+              "ticks": 6,
+              "turn_speed": 15,
+              "turn_most": 180,
+              "distance": 4.0,
+              "forward": 1.6,
+              "back": 1.6
+            },
+            "stands": 14,
+            "threatens": 6,
+            "plain": {
+              "clip": "fight_waltz",
+              "ticks": 40,
+              "hits": [
+                17,
+                32
+              ],
+              "reach": 6,
+              "degrees": 360
+            }
+          }
+        ]
+      }
+    },
+    "parting": {
+      "kind": "slop_bosses:move",
+      "weight": 10,
+      "range": [
+        0,
+        7.5
+      ],
+      "sorts": [
+        "wide"
+      ],
+      "considers": {
+        "after": {
+          "attacks": [
+            "shaft",
+            "reap",
+            "waltz",
+            "turns_high"
+          ],
+          "weight": [
+            0.34,
+            1
+          ]
+        },
+        "far": {
+          "measure": "distance",
+          "from": 6.5,
+          "to": 8.0,
+          "weight": [
+            1,
+            0.13
+          ]
+        },
+        "close": {
+          "measure": "distance",
+          "from": 1.8,
+          "to": 3.3,
+          "weight": [
+            0.13,
+            1
+          ]
+        },
+        "spread": {
+          "from": 60,
+          "to": 100,
+          "weight": [
+            1.6,
+            0.35
+          ]
+        }
+      },
+      "settings": {
+        "damage": 20,
+        "strokes": [
+          {
+            "move": "slop_bosses:aveline/parting",
+            "way": {
+              "ticks": 6,
+              "turn_speed": 15,
+              "turn_most": 180,
+              "distance": 4.9,
+              "forward": 1.6,
+              "back": 1.6
+            },
+            "stands": 169,
+            "threatens": 6,
+            "plain": {
+              "clip": "fight_parting",
+              "ticks": 32,
+              "hits": [
+                22
+              ],
+              "reach": 6,
+              "degrees": 120
+            }
+          }
+        ]
+      }
+    },
+    "fullmoon": {
+      "kind": "slop_bosses:move",
+      "weight": 8,
+      "range": [
+        0,
+        5.8
+      ],
+      "sorts": [
+        "wide"
+      ],
+      "considers": {
+        "after": {
+          "attacks": [
+            "shaft",
+            "reap",
+            "waltz",
+            "turns_high"
+          ],
+          "weight": [
+            0.34,
+            1
+          ]
+        },
+        "far": {
+          "measure": "distance",
+          "from": 4.8,
+          "to": 6.3,
+          "weight": [
+            1,
+            0.13
+          ]
+        },
+        "near": {
+          "radius": 4,
+          "from": 1,
+          "to": 3,
+          "weight": [
+            0.3,
+            3
+          ]
+        }
+      },
+      "settings": {
+        "damage": 20,
+        "strokes": [
+          {
+            "move": "slop_bosses:aveline/fullmoon",
+            "way": {
+              "ticks": 6,
+              "turn_speed": 15,
+              "turn_most": 180,
+              "distance": 3.2,
+              "forward": 1.6,
+              "back": 1.6
+            },
+            "stands": -1,
+            "threatens": 6,
+            "plain": {
+              "clip": "fight_fullmoon",
+              "ticks": 28,
+              "hits": [
+                18
+              ],
+              "reach": 6,
+              "degrees": 360
+            }
+          }
+        ]
+      }
+    },
+    "turns_high": {
+      "kind": "slop_bosses:move",
+      "weight": 12,
+      "range": [
+        0,
+        7.5
+      ],
+      "players": [
+        2,
+        100
+      ],
+      "considers": {
+        "after": {
+          "attacks": [
+            "answer",
+            "parting",
+            "fullmoon",
+            "turns_low",
+            "verdict",
+            "leap",
+            "long_leap"
+          ],
+          "weight": [
+            0.34,
+            1
+          ]
+        },
+        "far": {
+          "measure": "distance",
+          "from": 6.5,
+          "to": 8.0,
+          "weight": [
+            1,
+            0.13
+          ]
+        },
+        "close": {
+          "measure": "distance",
+          "from": 1.8,
+          "to": 3.3,
+          "weight": [
+            0.13,
+            1
+          ]
+        }
+      },
+      "settings": {
+        "damage": 20,
+        "strokes": [
+          {
+            "move": "slop_bosses:aveline/first",
+            "way": {
+              "ticks": 6,
+              "turn_speed": 15,
+              "turn_most": 180,
+              "distance": 4.9,
+              "forward": 1.6,
+              "back": 1.6
+            },
+            "stands": -15,
+            "threatens": 6,
+            "plain": {
+              "clip": "fight_first",
+              "ticks": 19,
+              "hits": [
+                14
+              ],
+              "reach": 6,
+              "degrees": 150
+            }
+          },
+          {
+            "move": "slop_bosses:aveline/answer",
+            "aim": "neglected",
+            "way": {
+              "ticks": 6,
+              "turn_speed": 15,
+              "turn_most": 180,
+              "distance": 4.3,
+              "forward": 1.6,
+              "back": 1.6
+            },
+            "stands": 18,
+            "threatens": 5.5,
+            "plain": {
+              "clip": "fight_answer",
+              "ticks": 20,
+              "hits": [
+                14
+              ],
+              "reach": 5.5,
+              "degrees": 150
+            }
+          },
+          {
+            "move": "slop_bosses:aveline/shaft",
+            "aim": "neglected",
+            "way": {
+              "ticks": 6,
+              "turn_speed": 15,
+              "turn_most": 172,
+              "distance": 4.0,
+              "forward": 1.6,
+              "back": 1.6
+            },
+            "stands": 11,
+            "threatens": 5,
+            "plain": {
+              "clip": "fight_shaft",
+              "ticks": 17,
+              "hits": [
+                13
+              ],
+              "reach": 5,
+              "degrees": 40
+            }
+          }
+        ]
+      }
+    },
+    "turns_low": {
+      "kind": "slop_bosses:move",
+      "weight": 12,
+      "range": [
+        0,
+        6.4
+      ],
+      "players": [
+        2,
+        100
+      ],
+      "considers": {
+        "after": {
+          "attacks": [
+            "shaft",
+            "reap",
+            "waltz",
+            "turns_high"
+          ],
+          "weight": [
+            0.34,
+            1
+          ]
+        },
+        "far": {
+          "measure": "distance",
+          "from": 5.4,
+          "to": 6.9,
+          "weight": [
+            1,
+            0.13
+          ]
+        },
+        "close": {
+          "measure": "distance",
+          "from": 0.7,
+          "to": 2.2,
+          "weight": [
+            0.13,
+            1
+          ]
+        }
+      },
+      "settings": {
+        "damage": 20,
+        "strokes": [
+          {
+            "move": "slop_bosses:aveline/reap",
+            "way": {
+              "ticks": 6,
+              "turn_speed": 15,
+              "turn_most": 180,
+              "distance": 3.8,
+              "forward": 1.6,
+              "back": 1.6
+            },
+            "stands": 177,
+            "threatens": 5.5,
+            "plain": {
+              "clip": "fight_reap",
+              "ticks": 24,
+              "hits": [
+                18
+              ],
+              "reach": 5.5,
+              "degrees": 200
+            }
+          },
+          {
+            "move": "slop_bosses:aveline/moon",
+            "aim": "neglected",
+            "way": {
+              "ticks": 6,
+              "turn_speed": 15,
+              "turn_most": 180,
+              "distance": 2.9,
+              "forward": 1.6,
+              "back": 1.6
+            },
+            "stands": -12,
+            "threatens": 5,
+            "plain": {
+              "clip": "fight_moon",
+              "ticks": 24,
+              "hits": [
+                18
+              ],
+              "reach": 5,
+              "degrees": 360
+            }
+          },
+          {
+            "move": "slop_bosses:aveline/answer",
+            "aim": "neglected",
+            "way": {
+              "ticks": 6,
+              "turn_speed": 15,
+              "turn_most": 180,
+              "distance": 4.3,
+              "forward": 1.6,
+              "back": 1.6
+            },
+            "stands": 18,
+            "threatens": 5.5,
+            "plain": {
+              "clip": "fight_answer",
+              "ticks": 20,
+              "hits": [
+                14
+              ],
+              "reach": 5.5,
+              "degrees": 150
+            }
+          }
+        ]
+      }
+    },
+    "verdict": {
+      "kind": "slop_bosses:move",
+      "weight": 10,
+      "range": [
+        0,
+        8.3
+      ],
+      "sorts": [
+        "stuck"
+      ],
+      "considers": {
+        "after": {
+          "attacks": [
+            "answer",
+            "parting",
+            "fullmoon",
+            "turns_low",
+            "leap",
+            "long_leap"
+          ],
+          "weight": [
+            0.34,
+            1
+          ]
+        },
+        "far": {
+          "measure": "distance",
+          "from": 7.3,
+          "to": 8.8,
+          "weight": [
+            1,
+            0.13
+          ]
+        },
+        "close": {
+          "measure": "distance",
+          "from": 2.6,
+          "to": 4.1,
+          "weight": [
+            0.13,
+            1
+          ]
+        }
+      },
+      "others_between": 2,
+      "at_latest_after": 5,
+      "grows_to": 3,
+      "never_after": [
+        "leap",
+        "long_leap"
+      ],
+      "settings": {
+        "damage": 20,
+        "strokes": [
+          {
+            "move": "slop_bosses:aveline/verdict",
+            "way": {
+              "ticks": 6,
+              "turn_speed": 15,
+              "turn_most": 180,
+              "distance": 5.7,
+              "forward": 1.6,
+              "back": 1.6
+            },
+            "stands": 9,
+            "stuck_from": 18,
+            "stuck_to": 42,
+            "threatens": 6,
+            "plain": {
+              "clip": "fight_verdict",
+              "ticks": 46,
+              "hits": [
+                16
+              ],
+              "reach": 6,
+              "degrees": 40
+            }
+          }
+        ]
+      }
+    },
+    "leap": {
+      "kind": "slop_bosses:move",
+      "weight": 14,
+      "range": [
+        6.2,
+        9.9
+      ],
+      "considers": {
+        "after": {
+          "attacks": [
+            "answer",
+            "parting",
+            "fullmoon",
+            "turns_low",
+            "verdict",
+            "long_leap"
+          ],
+          "weight": [
+            0.34,
+            1
+          ]
+        },
+        "far": {
+          "measure": "distance",
+          "from": 9.9,
+          "to": 11.4,
+          "weight": [
+            1,
+            0.13
+          ]
+        },
+        "close": {
+          "measure": "distance",
+          "from": 5.2,
+          "to": 6.7,
+          "weight": [
+            0.13,
+            1
+          ]
+        }
+      },
+      "others_between": 2,
+      "never_after": [
+        "verdict",
+        "long_leap"
+      ],
+      "settings": {
+        "damage": 20,
+        "strokes": [
+          {
+            "move": "slop_bosses:aveline/leap",
+            "way": {
+              "ticks": 6,
+              "turn_speed": 15,
+              "turn_most": 180,
+              "distance": 8.3,
+              "forward": 1.6,
+              "back": 1.6
+            },
+            "stands": 9,
+            "stuck_from": 20,
+            "stuck_to": 43,
+            "threatens": 8,
+            "plain": {
+              "clip": "fight_leap",
+              "ticks": 48,
+              "hits": [
+                17
+              ],
+              "reach": 8,
+              "degrees": 40
+            }
+          }
+        ]
+      }
+    },
+    "long_leap": {
+      "kind": "slop_bosses:move",
+      "weight": 14,
+      "range": [
+        9.2,
+        13.5
+      ],
+      "considers": {
+        "after": {
+          "attacks": [
+            "answer",
+            "parting",
+            "fullmoon",
+            "turns_low",
+            "verdict",
+            "leap"
+          ],
+          "weight": [
+            0.34,
+            1
+          ]
+        },
+        "far": {
+          "measure": "distance",
+          "from": 12.6,
+          "to": 14.1,
+          "weight": [
+            1,
+            0.13
+          ]
+        },
+        "close": {
+          "measure": "distance",
+          "from": 7.9,
+          "to": 9.4,
+          "weight": [
+            0.13,
+            1
+          ]
+        }
+      },
+      "others_between": 2,
+      "never_after": [
+        "verdict",
+        "leap"
+      ],
+      "settings": {
+        "damage": 20,
+        "strokes": [
+          {
+            "move": "slop_bosses:aveline/long_leap",
+            "way": {
+              "ticks": 6,
+              "turn_speed": 15,
+              "turn_most": 180,
+              "distance": 11.0,
+              "forward": 1.6,
+              "back": 1.6
+            },
+            "stands": 9,
+            "stuck_from": 22,
+            "stuck_to": 45,
+            "threatens": 10,
+            "plain": {
+              "clip": "fight_long_leap",
+              "ticks": 50,
+              "hits": [
+                19
+              ],
+              "reach": 10,
+              "degrees": 40
+            }
+          }
+        ]
+      }
+    }
+  }
+}
