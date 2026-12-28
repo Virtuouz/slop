@@ -188,6 +188,14 @@ public final class FxServer {
             @Nullable Entity second,
             float yaw,
             int remembered) {
+        if (first != null && second == null) {
+            // Once on a holder: whoever forgot its handle gets it again instead of a second fire.
+            for (Playing there : HELD.getOrDefault(first, List.of())) {
+                if (there.live && there.second == null && there.effect.equals(effect)) {
+                    return there;
+                }
+            }
+        }
         Playing playing = new Playing(level, effect, first, at, second, yaw, remembered);
         if (first != null && (first.isRemoved() || second != null && second.isRemoved())) {
             playing.live = false;

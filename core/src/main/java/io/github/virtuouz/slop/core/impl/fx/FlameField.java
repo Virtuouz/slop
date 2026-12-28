@@ -100,7 +100,7 @@ public final class FlameField {
             float lean = (Noise.at(churned * 1.1F + own, 5.9F) - 0.5F) * 5.5F / count;
             float bend = 3.2F / count;
             if (single) {
-                half = great ? 0.3F : 0.17F;
+                half = great ? 0.34F : 0.2F;
                 lean = (Noise.at(churned * 1.1F + own, 5.9F) - 0.5F) * (great ? 0.3F : 0.5F);
                 bend = great ? 0.34F : 0.5F;
                 curl = 0;
@@ -125,8 +125,12 @@ public final class FlameField {
                 // A belly above the root, a point at the tip.
                 width[k] =
                         half
-                                * (float) Math.pow(1 - along, 0.65F)
-                                * (0.7F + 1.5F * along * (1 - along))
+                                // A single flame stays broad for long and ends in a short point.
+                                * (single
+                                        ? (float) Math.pow(1 - along, 0.42F)
+                                                * (0.85F + 0.8F * along * (1 - along))
+                                        : (float) Math.pow(1 - along, 0.65F)
+                                                * (0.7F + 1.5F * along * (1 - along)))
                                 // Puffs roll outward along its sides.
                                 * (0.72F
                                         + 0.56F

@@ -36,7 +36,10 @@ public final class Fx {
 
     private Fx() {}
 
-    /** On a mob or anything else that is in the world, for as long as that is there. */
+    /**
+     * On a mob or anything else that is in the world, for as long as that is there. An effect is on
+     * a holder only once: attaching it again gives the handle of the one that plays.
+     */
     public static Handle attach(Entity holder, ResourceLocation effect) {
         return FxServer.begin((ServerLevel) holder.level(), effect, holder, null, null, 0, 0);
     }

@@ -336,11 +336,11 @@ final class FlameSheetLayer implements FxLayer {
                         float t = j / (float) rows;
                         // Along the plume, and sideways where it bends: clockwise seen from the
                         // front.
-                        float far = inner + length * t, aside = bend * t * t;
+                        float far = inner + length * t, aside = bend * t * t * (float) Math.sqrt(t);
+                        float turn = 2.5F * bend * t * (float) Math.sqrt(t);
                         float x = sin * far + cos * aside, y = cos * far - sin * aside;
                         // Across it, square to the way it runs there.
-                        float tx = sin * length + cos * 2 * bend * t,
-                                ty = cos * length - sin * 2 * bend * t;
+                        float tx = sin * length + cos * turn, ty = cos * length - sin * turn;
                         float norm = plan.broad() / 2 / (float) Math.sqrt(tx * tx + ty * ty);
                         float ax = ty * norm, ay = -tx * norm;
                         float z =
