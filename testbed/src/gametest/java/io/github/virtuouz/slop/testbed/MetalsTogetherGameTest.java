@@ -47,7 +47,7 @@ public final class MetalsTogetherGameTest implements FabricGameTest {
     @GameTest(template = EMPTY_STRUCTURE)
     public void aTrimSmeltsOnlyWhatAPlainFurnaceDoes(GameTestHelper helper) {
         var registries = helper.getLevel().registryAccess();
-        Wearer wearer = Wearer.join(helper, List.of());
+        Wearer wearer = Wearer.join(helper, Wearer.MEDIUM);
         try {
             ArmorTrim rib =
                     new ArmorTrim(
