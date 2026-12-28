@@ -7,6 +7,7 @@ import io.github.virtuouz.slop.combat.impl.move.Ask;
 import io.github.virtuouz.slop.combat.impl.move.Plan;
 import io.github.virtuouz.slop.combat.impl.move.Run;
 import io.github.virtuouz.slop.combat.impl.move.Stand;
+import io.github.virtuouz.slop.core.api.combat.MoveDriver.Entry;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
@@ -14,6 +15,7 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * What somebody does now. Sent as a move begins, goes on in another node or locks a thrown weapon,
@@ -26,6 +28,9 @@ import net.minecraft.resources.ResourceLocation;
  * @param before how long the action took before this node
  * @param behind as in {@link Run}, and {@code held} and {@code far} too
  * @param at where the body stands, or stood as the weapon was locked
+ * @param feet where the body stands in any case
+ * @param entry as in {@link Ask}
+ * @param joined it began at the very moment at which the body's last move ended
  */
 public record RunMessage(
         int entity,
@@ -45,7 +50,10 @@ public record RunMessage(
         boolean locked,
         boolean held,
         double far,
-        Stand at)
+        Stand at,
+        Vec3 feet,
+        Entry entry,
+        boolean joined)
         implements CustomPacketPayload {
     public static final CustomPacketPayload.Type<RunMessage> TYPE =
             new CustomPacketPayload.Type<>(
@@ -58,6 +66,11 @@ public record RunMessage(
      * @param stand where the body stands. Not used while a thrown weapon is locked
      */
     public static RunMessage of(int entity, int answered, Run run, Stand stand, double now) {
+        return of(entity, answered, run, stand, now, false);
+    }
+
+    public static RunMessage of(
+            int entity, int answered, Run run, Stand stand, double now, boolean joined) {
         Ask ask = run.ask();
         return new RunMessage(
                 entity,
@@ -77,7 +90,10 @@ public record RunMessage(
                 run.lock() != null,
                 run.held(),
                 run.far(),
-                run.lock() != null ? run.lock() : stand);
+                run.lock() != null ? run.lock() : stand,
+                stand.feet(),
+                ask.entry(),
+                joined);
     }
 
     /**
@@ -86,7 +102,16 @@ public record RunMessage(
      * @param now that game's own time
      */
     public Optional<Run> run(Function<ResourceLocation, Optional<Plan>> plans, double now) {
-        Ask ask = new Ask(move, speed, mainLength, offLength, mirrored, Set.of(), Steering.NONE);
+        Ask ask =
+                new Ask(
+                        move,
+                        speed,
+                        mainLength,
+                        offLength,
+                        mirrored,
+                        Set.of(),
+                        Steering.NONE,
+                        entry);
         return plans.apply(move)
                 .filter(plan -> plan.node(node) != null && way < plan.graph().ways().size())
                 .filter(plan ->
@@ -121,28 +146,72 @@ public record RunMessage(
         to.writeVec3(message.at.feet());
         to.writeFloat((float) message.at.yaw());
         to.writeFloat((float) message.at.pitch());
+        if (message.locked) {
+            to.writeVec3(message.feet);
+        }
+        to.writeBoolean(message.joined);
+        boolean enters = !message.entry.equals(Entry.NONE);
+        to.writeBoolean(enters);
+        if (enters) {
+            to.writeFloat((float) message.entry.turn());
+            to.writeFloat((float) message.entry.approach());
+            to.writeFloat((float) message.entry.ticks());
+        }
     }
 
     private static RunMessage read(FriendlyByteBuf from) {
+        int entity = from.readVarInt();
+        int answered = from.readVarInt();
+        int action = from.readVarInt();
+        ResourceLocation move = from.readResourceLocation();
+        String node = from.readUtf(32);
+        int way = from.readByte();
+        StepWay steered = from.readEnum(StepWay.class);
+        float age = from.readFloat();
+        float before = from.readFloat();
+        double behind = from.readDouble();
+        double speed = from.readDouble();
+        float mainLength = from.readFloat();
+        float offLength = from.readFloat();
+        boolean mirrored = from.readBoolean();
+        boolean locked = from.readBoolean();
+        boolean held = from.readBoolean();
+        double far = from.readDouble();
+        Stand at = new Stand(from.readVec3(), from.readFloat(), from.readFloat());
+        Vec3 feet = locked ? from.readVec3() : at.feet();
+        boolean joined = from.readBoolean();
+        Entry entry =
+                from.readBoolean()
+                        ? entry(from.readFloat(), from.readFloat(), from.readFloat())
+                        : Entry.NONE;
         return new RunMessage(
-                from.readVarInt(),
-                from.readVarInt(),
-                from.readVarInt(),
-                from.readResourceLocation(),
-                from.readUtf(32),
-                from.readByte(),
-                from.readEnum(StepWay.class),
-                from.readFloat(),
-                from.readFloat(),
-                from.readDouble(),
-                from.readDouble(),
-                from.readFloat(),
-                from.readFloat(),
-                from.readBoolean(),
-                from.readBoolean(),
-                from.readBoolean(),
-                from.readDouble(),
-                new Stand(from.readVec3(), from.readFloat(), from.readFloat()));
+                entity,
+                answered,
+                action,
+                move,
+                node,
+                way,
+                steered,
+                age,
+                before,
+                behind,
+                speed,
+                mainLength,
+                offLength,
+                mirrored,
+                locked,
+                held,
+                far,
+                at,
+                feet,
+                entry,
+                joined);
+    }
+
+    /** Numbers that make no sense are no reason to lose the connection. */
+    private static Entry entry(float turn, float approach, float ticks) {
+        boolean sane = Float.isFinite(turn + approach) && ticks >= 1 && ticks <= 400;
+        return sane ? new Entry(turn, approach, ticks) : Entry.NONE;
     }
 
     @Override

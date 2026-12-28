@@ -352,6 +352,15 @@ public class Boss extends Monster implements Animated {
         return result;
     }
 
+    /**
+     * The game makes one mob in twenty left-handed. A boss's model and clips are made for the right
+     * hand, and its moves would be mirrored without them. Also for one that was saved as such.
+     */
+    @Override
+    public boolean isLeftHanded() {
+        return false;
+    }
+
     private static int ticks(double seconds) {
         return (int) Math.round(seconds * 20);
     }
