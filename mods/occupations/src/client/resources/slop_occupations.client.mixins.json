@@ -1,0 +1,12 @@
+{
+  "required": true,
+  "package": "io.github.virtuouz.slop.occupations.client.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "ArmorLayerAccess",
+    "EntityRenderDispatcherMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

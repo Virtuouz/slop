@@ -8,3 +8,4 @@ for: server
 - `place_percent`: The same in outposts, mansions, bastions and other places.
 - `patrol_percent`: The same in patrols.
 - `raid_percent`: The same in raids.
+- `sewn_face_percent`: How many illagers with an occupation have a rarer body, in percent. Only a look.

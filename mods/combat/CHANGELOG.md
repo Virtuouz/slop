@@ -1,5 +1,7 @@
 # Unreleased
 
+- Other mods can bend the limbs of their own bodies as players' do, through the core's `Limbs`. Needs Slop Core 0.58.0.
+  Players move as before.
 - A swinging weapon leaves a trail along its edge, with more strokes the rarer it is. Named weapons
   can have a painted one. Resource packs choose the styles. A weapon without a rarity leaves the
   common trail, a crafted one at most the rare one.
