@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:equipment",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "slop_weapons:hammer",
+          "functions": [{ "function": "slop_weapons:weapon", "named": "slop_weapons:gravemaker" }]
+        }
+      ]
+    }
+  ]
+}

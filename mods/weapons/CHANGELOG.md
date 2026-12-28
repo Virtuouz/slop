@@ -1,5 +1,7 @@
 # Unreleased
 
+- Mobs with an occupation of Slop Occupations can carry our swords, daggers and hammers, never a named weapon or one
+  of boss bone. Weapons that a loot table makes for ordinary mobs aren't of boss bone either.
 - Arcane weapons can turn up in loot with Echo, Gathering Light or Late Fire. Late Fire needs
   Slop Combat. The weapon workbench keeps the spell, and losing the last arcane part puts it to
   sleep. A new roll at the anvil can change, add or remove a spell.

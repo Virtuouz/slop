@@ -13,9 +13,11 @@ import io.github.virtuouz.slop.core.api.config.Settings;
  * @param viewTurning the view turns along while a force field swirls the player around
  * @param simpleGiant Celophane beside the island is drawn in the plain way, for another mod's
  *     renderer that can't show her otherwise: farther parts of her then lie before the ground
+ * @param trailing hair, cloth and loose armor of bosses come after their moves
  */
-public record ClientSettings(boolean cameraShake, boolean viewTurning, boolean simpleGiant) {
-    private static final ClientSettings DEFAULT = new ClientSettings(true, true, false);
+public record ClientSettings(
+        boolean cameraShake, boolean viewTurning, boolean simpleGiant, boolean trailing) {
+    private static final ClientSettings DEFAULT = new ClientSettings(true, true, false, true);
 
     private static final Codec<ClientSettings> CODEC =
             RecordCodecBuilder.create(i ->
@@ -28,7 +30,9 @@ public record ClientSettings(boolean cameraShake, boolean viewTurning, boolean s
                                             .forGetter(ClientSettings::viewTurning),
                                     Settings.setting(
                                                     "simple_giant", Codec.BOOL, DEFAULT.simpleGiant)
-                                            .forGetter(ClientSettings::simpleGiant))
+                                            .forGetter(ClientSettings::simpleGiant),
+                                    Settings.setting("trailing", Codec.BOOL, DEFAULT.trailing)
+                                            .forGetter(ClientSettings::trailing))
                             .apply(i, ClientSettings::new));
 
     private static ConfigFile<ClientSettings> file;
