@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.mobaffixes.mob;
 
+import com.mojang.serialization.Codec;
 import io.github.virtuouz.slop.core.api.biome.BiomeLife;
 import io.github.virtuouz.slop.core.api.combat.Called;
 import io.github.virtuouz.slop.core.api.event.EventActions;
@@ -46,6 +47,10 @@ public final class AffixedMobs {
     private static final AttachmentType<Tier> PENDING =
             AttachmentRegistry.createPersistent(SlopMobAffixes.id("pending_tier"), Tier.CODEC);
 
+    /** Kept with the mob, as it may be saved before anybody kills it. */
+    private static final AttachmentType<Boolean> EARNS =
+            AttachmentRegistry.createPersistent(SlopMobAffixes.id("always_earns"), Codec.BOOL);
+
     private static final Set<Mob> WAITING = new LinkedHashSet<>();
 
     private AffixedMobs() {}
@@ -90,8 +95,17 @@ public final class AffixedMobs {
                 && !SlopMobAffixes.CONFIG.get().excludes(typeOf(mob));
     }
 
+    /** Whether it came in a way that the farm limit leaves alone, such as with a place. */
+    public static boolean alwaysEarns(Mob mob) {
+        return mob.hasAttached(EARNS);
+    }
+
     /** Called for every mob the first time it enters the world, but not when it is loaded. */
     public static void onFirstSpawn(Mob mob) {
+        // Now, as how it came is forgotten once it is there.
+        Fortune.spawnReason(mob)
+                .filter(SlopMobAffixes.CONFIG.get().farmLimit().exemptSpawns()::contains)
+                .ifPresent(reason -> mob.setAttached(EARNS, true));
         Parts.APPEARING.enter();
         try {
             onFirstSpawnUnmeasured(mob);

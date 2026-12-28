@@ -1,4 +1,5 @@
 {
+  "shape": { "raise": -8 },
   "ground": {
     "base": "slop_biomes_example:grey",
     "top": "minecraft:coarse_dirt",

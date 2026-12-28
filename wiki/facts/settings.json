@@ -449,6 +449,7 @@
     "participation_ticks": 100
   },
   "slop_fortune": {
+    "config_version": 2,
     "empty_slot": 40.0,
     "fall_minutes": 20.0,
     "far_blocks": 512.0,
@@ -456,8 +457,8 @@
     "mobs": true,
     "most_enchantment": 30.0,
     "nearby_blocks": 64.0,
-    "other_enchantment": 2.5,
-    "strong_enchantment": 20.0,
+    "other_enchantment": 0.0,
+    "strong_enchantment": 0.0,
     "weapon_percent": 40.0
   },
   "slop_magic": {
@@ -538,6 +539,17 @@
       "minecraft:elder_guardian"
     ],
     "excluded_mods": [],
+    "farm_limit": {
+      "enabled": true,
+      "exempt_spawns": [
+        "structure",
+        "triggered"
+      ],
+      "fading_kills": 40,
+      "free_kills": 40,
+      "minutes": 10.0,
+      "radius": 32.0
+    },
     "giants": {
       "step_height": 1.1,
       "trample": true,
