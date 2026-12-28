@@ -1,0 +1,480 @@
+package io.github.virtuouz.slop.core.client.fx;
+
+import io.github.virtuouz.slop.core.SlopCore;
+import io.github.virtuouz.slop.core.api.fx.Attach;
+import io.github.virtuouz.slop.core.api.fx.FxFile;
+import io.github.virtuouz.slop.core.api.fx.Inputs;
+import io.github.virtuouz.slop.core.client.sky.SceneSkies;
+import io.github.virtuouz.slop.core.impl.fx.BuiltInKinds;
+import io.github.virtuouz.slop.core.impl.fx.FlamePlan;
+import io.github.virtuouz.slop.core.impl.fx.FxMessage;
+import io.github.virtuouz.slop.core.impl.fx.Playing;
+import io.github.virtuouz.slop.core.impl.fx.RingPlan;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
+import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
+import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.ParticleStatus;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.packs.PackType;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.LightLayer;
+import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
+import org.joml.Quaternionf;
+
+/**
+ * The effects this player sees. The server says which play ({@link FxMessage}); here they are kept,
+ * aged and drawn after the mobs, the farthest first. Nothing here touches the game's rules.
+ */
+public final class FxClient {
+    /** The nearest so many may be drawn with everything. */
+    public static final int FULL = 8;
+
+    /** The nearest so many may be drawn better than plainly. */
+    public static final int LESS = 24;
+
+    /** Beyond so many the farthest are left out, unless they warn. */
+    public static final int MOST = 64;
+
+    private static final Map<Integer, Live> LIVE = new LinkedHashMap<>();
+    private static int ticks;
+
+    private FxClient() {}
+
+    /** One effect and what it hangs on. */
+    private static final class Live {
+        final int number;
+        final ResourceLocation id;
+        final ClientLevel world;
+        final FxMessage.Target first;
+        @Nullable final FxMessage.Target second;
+        Playing playing;
+        FxLayer[] layers;
+        boolean[] broken;
+        boolean seen;
+        boolean dying;
+        // Where each attachment was last, for when the holder is gone or its turning is late.
+        final Map<Attach, Frame> last = new HashMap<>();
+        final Map<Attach, Quaternionf[]> late = new HashMap<>();
+        float day;
+        double distance;
+        int level;
+        Set<String> firstBones = Set.of();
+        Set<String> secondBones = Set.of();
+
+        Live(FxMessage message, FxFile file, ClientLevel world) {
+            number = message.number();
+            id = message.effect();
+            this.world = world;
+            first = message.first();
+            second = message.second();
+            playing = new Playing(file, message.age(), message.strength(), message.values());
+            begin(file);
+        }
+
+        void begin(FxFile file) {
+            layers = new FxLayer[file.layers().size()];
+            broken = new boolean[layers.length];
+            firstBones = new HashSet<>();
+            secondBones = new HashSet<>();
+            for (int i = 0; i < layers.length; i++) {
+                FxFile.Layer layer = file.layers().get(i);
+                layers[i] = FxLayers.begin(layer.plan());
+                for (Attach a = layer.at(); a != null; a = a.otherwise()) {
+                    if (!a.bone().isEmpty()) {
+                        (a.second() ? secondBones : firstBones).add(a.bone());
+                    }
+                }
+            }
+            want();
+        }
+
+        void want() {
+            if (!first.isPlace()) {
+                FxBones.want(first.entity(), firstBones);
+            }
+            if (second != null && !second.isPlace()) {
+                FxBones.want(second.entity(), secondBones);
+            }
+        }
+
+        void close() {
+            for (FxLayer layer : layers) {
+                if (layer != null) {
+                    layer.close();
+                }
+            }
+        }
+
+        @Nullable
+        Entity holder(FxMessage.Target target) {
+            return target.isPlace() || playing.frozen() ? null : world.getEntity(target.entity());
+        }
+    }
+
+    public static void register() {
+        BuiltInKinds.register();
+        FxLayers.register(RingPlan.class, RingLayer::new);
+        FxLayers.register(FlamePlan.class, FlameSheetLayer::new);
+        ResourceManagerHelper.get(PackType.CLIENT_RESOURCES).registerReloadListener(new FxFiles());
+        ClientPlayNetworking.registerGlobalReceiver(
+                FxMessage.TYPE, (message, context) -> receive(message, context.client().level));
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> clear());
+        ClientTickEvents.END_CLIENT_TICK.register(FxClient::tick);
+        WorldRenderEvents.START.register(context -> {
+            FxBones.nextPicture();
+            FlamePictures.nextPicture();
+        });
+        WorldRenderEvents.AFTER_ENTITIES.register(FxClient::draw);
+    }
+
+    /** How many are playing. */
+    public static int count() {
+        return LIVE.size();
+    }
+
+    private static void clear() {
+        LIVE.values().forEach(Live::close);
+        LIVE.clear();
+        FxBones.clear();
+    }
+
+    private static void receive(FxMessage message, @Nullable ClientLevel world) {
+        if (world == null) {
+            return;
+        }
+        Live live = LIVE.get(message.number());
+        switch (message.what()) {
+            case FxMessage.BEGIN -> {
+                // Told twice, as when coming near again: it goes on as it was.
+                if (live != null && live.world == world) {
+                    live.playing.change(message.strength(), message.values());
+                    return;
+                }
+                FxFile file = FxFiles.get(message.effect());
+                if (file != null) {
+                    if (live != null) {
+                        live.close();
+                    }
+                    LIVE.put(message.number(), new Live(message, file, world));
+                }
+            }
+            case FxMessage.CHANGE -> {
+                if (live != null) {
+                    live.playing.change(message.strength(), message.values());
+                }
+            }
+            default -> {
+                if (live != null) {
+                    if (message.softly()) {
+                        live.playing.end();
+                    } else {
+                        live.playing.stop();
+                    }
+                }
+            }
+        }
+    }
+
+    /** The files were read again: what plays goes on with the new ones. */
+    static void filesChanged() {
+        Iterator<Live> all = LIVE.values().iterator();
+        while (all.hasNext()) {
+            Live live = all.next();
+            live.close();
+            FxFile file = FxFiles.get(live.id);
+            if (file == null) {
+                all.remove();
+            } else {
+                live.playing = live.playing.reread(file);
+                live.begin(file);
+            }
+        }
+    }
+
+    private static boolean soft() {
+        return Minecraft.getInstance().options.hideLightningFlash().get();
+    }
+
+    private static void tick(Minecraft game) {
+        if (game.level == null) {
+            if (!LIVE.isEmpty()) {
+                clear();
+            }
+            return;
+        }
+        if (game.isPaused()) {
+            return;
+        }
+        long began = System.nanoTime();
+        ticks++;
+        boolean soft = soft();
+        Vec3 eye = game.gameRenderer.getMainCamera().getPosition();
+        // Asked anew each tick, so that nothing is asked for an effect that is over.
+        FxBones.forgetWanted();
+        Iterator<Live> all = LIVE.values().iterator();
+        while (all.hasNext()) {
+            Live live = all.next();
+            live.want();
+            if (live.world != game.level) {
+                live.playing.stop();
+            } else {
+                hold(live);
+            }
+            if (!live.playing.over() && (live.seen || live.first.isPlace())) {
+                live.playing.tick(soft);
+                Frame place = frame(live, Attach.PLAIN, 1);
+                live.day = day(live.world, place.at());
+                FxDraw d = context(live, eye, 1);
+                d.level = live.level;
+                for (int i = 0; i < live.layers.length; i++) {
+                    if (live.layers[i] != null && !live.broken[i]) {
+                        FxFile.Layer layer = live.playing.file().layers().get(i);
+                        late(live, layer.at());
+                        d.at = frame(live, layer.at(), 1);
+                        d.to = layer.far() == null ? null : frame(live, layer.far(), 1);
+                        try {
+                            live.layers[i].tick(d);
+                        } catch (RuntimeException failed) {
+                            broke(live, i, failed);
+                        }
+                    }
+                }
+            }
+            if (live.playing.over()) {
+                live.close();
+                all.remove();
+            }
+        }
+        FxStats.tickNanos += System.nanoTime() - began;
+        FxStats.ticks++;
+    }
+
+    /** Looks whether what it hangs on is still there. */
+    private static void hold(Live live) {
+        if (live.playing.frozen()) {
+            return;
+        }
+        for (FxMessage.Target target : new FxMessage.Target[] {live.first, live.second}) {
+            if (target == null || target.isPlace()) {
+                continue;
+            }
+            Entity holder = live.world.getEntity(target.entity());
+            if (holder == null) {
+                if (live.seen) {
+                    live.playing.holderGone(live.dying);
+                } else {
+                    live.playing.waitForHolder();
+                }
+                return;
+            }
+            if (target == live.first) {
+                live.dying = holder instanceof LivingEntity living && living.isDeadOrDying();
+            }
+        }
+        live.seen = true;
+    }
+
+    private static void broke(Live live, int layer, RuntimeException failed) {
+        live.broken[layer] = true;
+        SlopCore.LOGGER.error("Effect {}: layer {} failed and is left out", live.id, layer, failed);
+    }
+
+    /** By day added light soon goes white. */
+    private static float day(ClientLevel world, Vec3 at) {
+        BlockPos pos = BlockPos.containing(at);
+        int sky = world.getBrightness(LightLayer.SKY, pos) - world.getSkyDarken();
+        int light = Math.max(sky, world.getBrightness(LightLayer.BLOCK, pos));
+        return Mth.clamp((light - 4) / 11F, 0, 1);
+    }
+
+    /** The turning that follows late moves one tick on. */
+    private static void late(Live live, Attach attach) {
+        for (Attach a = attach; a != null; a = a.otherwise()) {
+            if (a.late() > 0) {
+                Frame now = exact(live, a, 1);
+                if (now != null) {
+                    Quaternionf[] own =
+                            live.late.computeIfAbsent(
+                                    a,
+                                    k ->
+                                            new Quaternionf[] {
+                                                new Quaternionf(now.turn()),
+                                                new Quaternionf(now.turn())
+                                            });
+                    own[1].set(own[0]);
+                    own[0].slerp(now.turn(), Math.min(1, 1.6F / a.late()));
+                    return;
+                }
+            }
+        }
+    }
+
+    /** Where an attachment is, or null if its bone can't be found. Without what is late. */
+    @Nullable
+    private static Frame exact(Live live, Attach attach, float partialTick) {
+        FxMessage.Target target = attach.second() && live.second != null ? live.second : live.first;
+        Entity holder = live.holder(target);
+        if (holder == null) {
+            if (!target.isPlace()) {
+                return null;
+            }
+            return Frame.of(target.place(), target.yaw()).moved(attach.offset(), attach.turn(), 1);
+        }
+        float scale = holder instanceof LivingEntity living ? living.getScale() : 1;
+        if (!attach.bone().isEmpty()) {
+            Frame bone = FxBones.get(holder, attach.bone(), partialTick);
+            return bone == null ? null : bone.moved(attach.offset(), attach.turn(), scale);
+        }
+        Vec3 at = holder.getPosition(partialTick);
+        float yaw =
+                holder instanceof LivingEntity living
+                        ? Mth.rotLerp(partialTick, living.yBodyRotO, living.yBodyRot)
+                        : holder.getViewYRot(partialTick);
+        at =
+                switch (attach.part()) {
+                    case FEET -> at;
+                    case MIDDLE -> at.add(0, holder.getBbHeight() / 2, 0);
+                    case EYES -> at.add(0, holder.getEyeHeight(), 0);
+                };
+        return Frame.of(at, yaw).moved(attach.offset(), attach.turn(), scale);
+    }
+
+    private static Frame frame(Live live, Attach attach, float partialTick) {
+        for (Attach a = attach; a != null; a = a.otherwise()) {
+            Frame frame = exact(live, a, partialTick);
+            if (frame != null) {
+                Quaternionf[] own = live.late.get(a);
+                if (own != null) {
+                    // The offset was turned exactly; only what hangs there turns late.
+                    frame =
+                            new Frame(
+                                    frame.at(), new Quaternionf(own[1]).slerp(own[0], partialTick));
+                }
+                live.last.put(attach, frame);
+                return frame;
+            }
+        }
+        Frame last = live.last.get(attach);
+        if (last != null) {
+            return last;
+        }
+        // No bone and nothing else: the holder's feet.
+        Frame feet = attach == Attach.PLAIN ? null : exact(live, Attach.PLAIN, partialTick);
+        return feet != null ? feet : Frame.of(live.first.place(), live.first.yaw());
+    }
+
+    private static FxDraw context(Live live, Vec3 eye, float partialTick) {
+        FxDraw d = new FxDraw();
+        d.world = live.world;
+        d.eye = eye;
+        d.partialTick = partialTick;
+        d.time = ticks + partialTick;
+        Entity holder = live.holder(live.first);
+        Inputs rest =
+                name ->
+                        switch (name) {
+                            case "time" -> d.time;
+                            case "distance" -> (float) live.distance;
+                            case "day" -> live.day;
+                            case "health" ->
+                                    holder instanceof LivingEntity living
+                                            ? living.getHealth()
+                                                    / Math.max(1, living.getMaxHealth())
+                                            : 1;
+                            case "speed" ->
+                                    holder == null
+                                            ? 0
+                                            : (float)
+                                                    Math.hypot(
+                                                            holder.getX() - holder.xo,
+                                                            holder.getZ() - holder.zo);
+                            case "hurt" ->
+                                    holder instanceof LivingEntity living && living.hurtDuration > 0
+                                            ? living.hurtTime / (float) living.hurtDuration
+                                            : 0;
+                            default -> 0;
+                        };
+        d.in = live.playing.inputs(partialTick, rest);
+        d.alpha = live.playing.level(partialTick);
+        d.added = soft() ? 0.5F : 1;
+        return d;
+    }
+
+    private static void draw(WorldRenderContext context) {
+        if (LIVE.isEmpty() || context.consumers() == null) {
+            return;
+        }
+        long began = System.nanoTime();
+        Minecraft game = Minecraft.getInstance();
+        float partialTick = context.tickCounter().getGameTimeDeltaPartialTick(false);
+        Vec3 eye = context.camera().getPosition();
+        List<Live> shown = new ArrayList<>();
+        for (Live live : LIVE.values()) {
+            if (live.world != context.world() || !live.seen && !live.first.isPlace()) {
+                continue;
+            }
+            live.distance = frame(live, Attach.PLAIN, partialTick).at().distanceTo(eye);
+            FxFile file = live.playing.file();
+            if (live.distance <= file.range() * (file.warning() ? 2 : 1)) {
+                shown.add(live);
+            }
+        }
+        shown.sort((a, b) -> Double.compare(a.distance, b.distance));
+        ParticleStatus amount = game.options.particles().get();
+        int plainer =
+                (amount == ParticleStatus.DECREASED ? 1 : amount == ParticleStatus.MINIMAL ? 2 : 0)
+                        + (SceneSkies.shaderPack() ? 1 : 0);
+        int vertices = 0;
+        // The farthest first, so that the nearer paints over it.
+        for (int n = shown.size() - 1; n >= 0; n--) {
+            Live live = shown.get(n);
+            FxFile file = live.playing.file();
+            if (n >= MOST && !file.warning()) {
+                continue;
+            }
+            int byDistance =
+                    live.distance > file.detail()[1] ? 2 : live.distance > file.detail()[0] ? 1 : 0;
+            int byCount = n < FULL ? 0 : n < LESS ? 1 : 2;
+            live.level = Math.min(FxFile.PLAIN, Math.max(byDistance, byCount) + plainer);
+            FxDraw d = context(live, eye, partialTick);
+            d.buffers = context.consumers();
+            d.level = live.level;
+            for (int i = 0; i < live.layers.length; i++) {
+                FxFile.Layer layer = file.layers().get(i);
+                if (live.layers[i] == null || live.broken[i] || layer.until() < live.level) {
+                    continue;
+                }
+                d.at = frame(live, layer.at(), partialTick);
+                d.to = layer.far() == null ? null : frame(live, layer.far(), partialTick);
+                try {
+                    live.layers[i].draw(d);
+                } catch (RuntimeException failed) {
+                    broke(live, i, failed);
+                }
+            }
+            vertices += d.vertices;
+        }
+        FxStats.drawNanos += System.nanoTime() - began;
+        FxStats.vertices += vertices;
+        FxStats.pictures++;
+        FxStats.drawn += shown.size();
+        FxStats.most = Math.max(FxStats.most, shown.size());
+    }
+}

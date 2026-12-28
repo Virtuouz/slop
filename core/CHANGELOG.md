@@ -1,5 +1,8 @@
 # Unreleased
 
+- New in 0.68.0: effects from files (`api.fx`, on the client `client.fx`). An effect is a file in a resource pack, built
+  from layers, hung on a mob's bone, a mob or a place; the server says which plays and how strong, a player's game
+  draws it. First layers: `ring` and `flame_sheet`. `/slop effect` plays one to try it. See `docs/effects.md`.
 - New in 0.67.0: `Gear.isSpecial` says whether an item is one of a kind, by its name or the item and trim tags
   `slop_core:special`. `Mobs.earnsLoot` asks the mod that limits farms, and `Fortune.Finds.around` says what score finds are
   around. What a mob with an occupation carries has its roll from the start and isn't drawn as it falls.

@@ -9,6 +9,7 @@
   "slop_core.choices.hint": "Swap neighbors with the arrows",
   "slop_core.choices.swap": "Swap %s and %s",
   "slop_core.choices.asleep": "Asleep",
+  "commands.slop_core.effect": "%s effects",
   "commands.slop_core.reload": "Reloaded %s Slop configs",
   "commands.slop_core.reload.failed": "Could not read: %s. See the server log.",
   "commands.slop_core.score": "%s has a score of %s",

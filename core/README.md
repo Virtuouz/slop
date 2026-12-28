@@ -383,6 +383,15 @@ A player whose game lacks the core gets at most `vanilla_effect_packets` particl
 (16, in the settings file and screen). Decoration is left out first. Warnings are thinned evenly
 along their whole shape and are never left out, even if that takes more packets than the setting.
 
+## Effects from files
+
+Not the particle shapes above: an effect that is a file, built from layers (a ring, a sheet of fire),
+hung on a mob's bone, a mob or a place. `Fx.attach(mob, id)` and `Fx.play(level, id, place, yaw,
+ticks)` in `api.fx` give a handle to set its strength and values and to end it softly or at once. The
+picture is the player's game's alone and never hurts. Format, rules, budget and how a mod adds a kind
+of layer are in [docs/effects.md](../docs/effects.md). Try one with `/slop effect play <id> on
+<entity>`.
+
 ## The world's memory
 
 Mods send **signals** about what happened. Data files say which signal is remembered as which
