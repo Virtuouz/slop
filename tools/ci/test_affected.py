@@ -316,6 +316,41 @@ class HalvesTest(Case):
         self.assertEqual(found['batches'], {'x'})
 
 
+class BalanceTest(Case):
+    def test_heavy_classes_part_and_batches_stay_together(self):
+        box = self.box
+        box.write('mods/slow/src/gametest/java/t/TwoGameTest.java', test_class('TwoGameTest', 'third@fire', 'fourth'))
+        box.write('mods/slow/src/gametest/java/t/ThreeGameTest.java', test_class('ThreeGameTest', 'fifth@ice'))
+        box.write(
+            'mods/slow/src/gametest/resources/fabric.mod.json',
+            TEST_JSON % '"t.OneGameTest", "t.TwoGameTest", "t.ThreeGameTest"',
+        )
+        cases = ''.join(
+            f'<testcase name="{name}" time="{time}"/>'
+            for name, time in (
+                ('onegametest.first', 1), ('onegametest.second', 20), ('twogametest.third', 30),
+                ('twogametest.fourth', 3), ('threegametest.fifth', 40),
+            )
+        )
+        box.write('tests.xml', f'<testsuite>{cases}</testsuite>')
+        repo = affected.Repo(box.root)
+        # One and Two share the batch "fire": 1 + 3 alone, 30 for the batch. Three takes 40.
+        first, sums = affected.balance(repo, ':mods:slow', [box.root / 'tests.xml'])
+        self.assertEqual(first, ['t.ThreeGameTest'])
+        self.assertEqual(sums, [40, 34])
+        # The log knows how long the batches really took.
+        box.write(
+            'latest.log',
+            "[23:59:50] [Server thread/INFO] (Minecraft) Running test batch 'fire:0' (2 tests)...\n"
+            "[00:00:40] [Server thread/INFO] (Minecraft) Running test batch 'defaultBatch:0' (2 tests)...\n"
+            "[00:00:48] [Server thread/INFO] (Minecraft) Running test batch 'ice:0' (1 tests)...\n"
+            '[00:00:58] [Server thread/INFO] (Minecraft) ========= 5 GAME TESTS COMPLETE IN 1.1 min ====\n',
+        )
+        first, sums = affected.balance(repo, ':mods:slow', [box.root / 'tests.xml', box.root / 'latest.log'])
+        self.assertEqual(first, ['t.OneGameTest', 't.TwoGameTest'])
+        self.assertEqual(sums, [58, 10])
+
+
 class VerdictTest(Case):
     def setUp(self):
         super().setUp()

@@ -6,7 +6,7 @@
   affected.py collect    gathers what one part ran, for the verdict (PART, STATUS)
   affected.py verdict    green only if every chosen part succeeded and no test was lost (NEEDS)
   affected.py history N  what it would have chosen for the last N merges of main
-  affected.py balance MODULE REPORT...   proposes halves from the times in test reports
+  affected.py balance MODULE FILE...   proposes halves from a run's test reports and server logs
 
 A change is tested in the modules it touches and in all that build on them. The links come from
 the build files, so a new mod needs no change here. Whenever something is unclear or goes wrong,
@@ -558,16 +558,37 @@ def history(root, number):
     return rows
 
 
-def balance(repo, module, reports):
-    """Proposes a first half from measured times: the heaviest classes first, each to the lighter half.
+def batch_seconds(log):
+    """Batch to the seconds it took, from the log of one test server."""
+    events = []
+    for line in log.splitlines():
+        found = re.match(r"\[(\d\d):(\d\d):(\d\d)\].*(?:Running test batch '(.+):\d+' \(|GAME TESTS COMPLETE)", line)
+        if found:
+            hours, minutes, seconds, batch = found.groups()
+            events.append((int(hours) * 3600 + int(minutes) * 60 + int(seconds), batch))
+    took = {}
+    for (start, batch), (end, _) in zip(events, events[1:]):
+        if batch is not None:
+            took[batch] = took.get(batch, 0) + (end - start) % 86400
+    return took
 
-    The tests of a named batch run at the same time, so the batch takes as long as its slowest test.
-    Classes that share a batch stay together. Tests without a batch are counted one after the other,
-    which is right for tests that work rather than wait. Measure both halves afterwards.
+
+def balance(repo, module, files):
+    """Proposes a first half from a run's reports (.xml) and server logs (.log).
+
+    The heaviest classes go first, each to the lighter half. Classes that share a batch stay
+    together. A named batch counts with the time the log gives it, or else with its slowest test,
+    as its tests run at the same time. Tests without a batch count with their own times, scaled to
+    what the log says they took together. Measure both halves afterwards.
     """
     times = {}
-    for report in reports:
-        times.update(report_tests(report))
+    took = {}
+    for file in files:
+        if str(file).endswith('.xml'):
+            times.update(report_tests(file))
+        else:
+            for batch, seconds in batch_seconds(Path(file).read_text(encoding='utf-8', errors='replace')).items():
+                took[batch] = took.get(batch, 0) + seconds
     classes = repo.test_classes(module)
     group = {name: name for name in classes}
 
@@ -577,24 +598,27 @@ def balance(repo, module, reports):
         return name
 
     owner = {}
-    for name, found in classes.items():
+    for name, found in sorted(classes.items()):
         for batch in sorted(found['batches']):
             if batch in owner:
                 group[top(name)] = top(owner[batch])
             else:
                 owner[batch] = name
     slowest = {}
-    weight = {}
+    plain = {}
     for name, found in classes.items():
-        weight.setdefault(top(name), 0.0)
         for test in found['tests']:
             batch = found['batch_of'].get(test)
             if batch is None:
-                weight[top(name)] += times.get(test, 0)
+                plain[name] = plain.get(name, 0.0) + times.get(test, 0)
             else:
                 slowest[batch] = max(slowest.get(batch, 0), times.get(test, 0))
-    for batch, seconds in slowest.items():
-        weight[top(owner[batch])] += seconds
+    scale = took['defaultBatch'] / sum(plain.values()) if took.get('defaultBatch') and sum(plain.values()) else 1
+    weight = {top(name): 0.0 for name in classes}
+    for name, seconds in plain.items():
+        weight[top(name)] += seconds * scale
+    for batch, name in owner.items():
+        weight[top(name)] += took.get(batch, slowest.get(batch, 0))
     first = set()
     sums = [0.0, 0.0]
     for leader, seconds in sorted(weight.items(), key=lambda item: (-item[1], item[0])):

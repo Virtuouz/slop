@@ -91,7 +91,7 @@ if one is missing. Tests of one batch must stay in one half, which is checked to
 | `python3 -m unittest discover -s tools/ci` | The tests of the choosing script |
 | `python3 tools/ci/affected.py history 60` | What it would have chosen for the last 60 merges |
 | `python3 tools/ci/affected.py check` | Whether the halves are sound |
-| `python3 tools/ci/affected.py balance :mods:<name> <reports>` | Proposes halves from `build/reports/gametest/*.xml`, the times of a run |
+| `python3 tools/ci/affected.py balance :mods:<name> <files>` | Proposes halves from a run of all its tests: `build/reports/gametest/tests.xml` and `build/run/gameTestPassed/logs/latest.log` |
 | `./gradlew :mods:<name>:runGameTest -PtestHalf=1` | One half, as GitHub runs it |
 
 ## The last step of every task
