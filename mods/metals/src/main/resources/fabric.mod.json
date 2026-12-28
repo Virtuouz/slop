@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "id": "slop_metals",
+  "version": "${version}",
+  "name": "Slop Metals",
+  "description": "Tin, silver, bronze and steel, and a pickaxe for each step on the way to diamond.",
+  "authors": ["Virtuouz"],
+  "license": "All-Rights-Reserved",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["io.github.virtuouz.slop.metals.SlopMetals"],
+    "client": ["io.github.virtuouz.slop.metals.client.SlopMetalsClient"]
+  },
+  "mixins": [
+    "slop_metals.mixins.json",
+    { "config": "slop_metals.client.mixins.json", "environment": "client" }
+  ],
+  "depends": {
+    "fabricloader": ">=${loader}",
+    "minecraft": "~${minecraft}",
+    "java": ">=${java}",
+    "fabric-api": "*",
+    "slop_core": ">=0.49.0"
+  },
+  "custom": {
+    "slop:side": "both"
+  }
+}

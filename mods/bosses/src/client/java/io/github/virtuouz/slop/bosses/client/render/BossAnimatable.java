@@ -166,6 +166,15 @@ final class BossAnimatable implements GeoReplacedEntity {
         }
     }
 
+    boolean blending(long id) {
+        var body =
+                getAnimatableInstanceCache()
+                        .getManagerForId(id)
+                        .getAnimationControllers()
+                        .get("body");
+        return body != null && body.getAnimationState() == AnimationController.State.TRANSITIONING;
+    }
+
     /** Bends the pose of a boss whose model asks for it, wherever one animation follows another. */
     void smooth(long id, Collection<GeoBone> bones, double tick) {
         Map<String, ? extends AnimationController<?>> controllers =

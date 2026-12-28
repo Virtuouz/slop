@@ -37,14 +37,14 @@ const KINDS = {
         colors: { x: '#b7ac93', y: '#8a7d68' },
         mark: ['........', '.x....x.', '..x..y..', '...xy...', '...yx...', '..y..x..', '.y....y.'],
     },
-    // Ash and embers, and her scythe.
+    // Cut from her red banner, with its pale hem, and her scythe.
     'mods/bosses/slop_bosses/aveline': {
-        cloth: ['#140c0e', '#2b1a1c', '#40282a', '#5c3c3a'], cord: ['#4a2e1c', '#80582f', '#b98a50'],
-        colors: { t: '#86ede0', g: '#a9adb5', b: '#8a6238', e: '#ff8a22', d: '#c04a18' },
-        mark: ['..ggtt..', '.gt..gb.', '.t...b..', 't...b..e', '...b..e.', '..b..d..', '.b..e...'],
-        hem: ['', '', '....e', '...........e'],
-        // Each spark for itself, those on the shaft one after another.
-        embers: (at) => embers(16, [...at('e'), ...at('d')].map(([x, y]) => [x, y, y === 12 ? 0.7 : 0.9, y < 7 ? x * 0.09 : (13 - y) * 0.07]), { low: 0.35 }),
+        cloth: ['#2c0a14', '#5c1624', '#8c2232', '#b83644'], cord: ['#5c5248', '#a8987c', '#ecdcb8'],
+        colors: { t: '#86ede0', g: '#3e3a52', b: '#4a3028', w: '#ecdcb8', e: '#5ce6d0', d: '#2c968e' },
+        mark: ['..ggww..', '.ttttgb.', '.t...b..', 't...b..e', '...b..d.', '..b..e..', '.b..d...'],
+        hem: ['', '', '....w', '...........w'],
+        // The light runs along the edge of the blade, and a few sparks of it come loose.
+        embers: (at) => embers(16, [...at('t'), ...at('e'), ...at('d')].map(([x, y]) => [x, y, y < 9 ? 0.9 : 0.7, y < 9 ? x * 0.09 : (13 - y) * 0.07]), { low: 0.35 }),
     },
     // The eclipse, under a crown of spikes.
     'mods/bosses/slop_bosses/morwenna': {

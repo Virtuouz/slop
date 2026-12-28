@@ -382,7 +382,9 @@ public final class SpellGameTest implements FabricGameTest {
                 2,
                 () -> {
                     helper.assertTrue(skin.isRemoved(), "Left behind");
-                    helper.assertTrue(after.getTarget() == null, "Still after somebody");
+                    // It may have found the player of a test next door by now.
+                    LivingEntity next = after.getTarget();
+                    helper.assertTrue(next != skin && next != player, "Still after " + next);
                     helper.succeed();
                 });
     }

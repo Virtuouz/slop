@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "###",
+    "###",
+    "###"
+  ],
+  "key": {
+    "#": {
+      "item": "slop_metals:silver_ingot"
+    }
+  },
+  "result": {
+    "id": "slop_metals:silver_block",
+    "count": 1
+  }
+}
