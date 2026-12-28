@@ -37,7 +37,7 @@ public final class SpellGameTest implements FabricGameTest {
     private static final ResourceLocation CHILL = ResourceLocation.parse("slop_weapons:chill");
 
     /** Without armor, and with health for many blows. */
-    private static Mob dummy(GameTestHelper helper, Vec3 at) {
+    static Mob dummy(GameTestHelper helper, Vec3 at) {
         Mob mob = enemy(helper, EntityType.HUSK, at);
         mob.getAttribute(Attributes.ARMOR).setBaseValue(0);
         mob.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(0);
@@ -247,7 +247,7 @@ public final class SpellGameTest implements FabricGameTest {
                 });
     }
 
-    private static Arrow arrow(GameTestHelper helper, LivingEntity owner, Vec3 at, double speed) {
+    static Arrow arrow(GameTestHelper helper, LivingEntity owner, Vec3 at, double speed) {
         Arrow arrow =
                 new Arrow(
                         helper.getLevel(),

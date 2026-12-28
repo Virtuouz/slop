@@ -49,7 +49,7 @@ class SpellDataTest {
     void theShippedSpellsReadAndKeepWhatTheySay() throws IOException {
         var spells = Shipped.all("spell", Spell.CODEC);
         var sigils = Shipped.all("sigil", io.github.virtuouz.slop.magic.impl.trace.Sigil.CODEC);
-        assertEquals(5, spells.size());
+        assertEquals(9, spells.size());
         spells.forEach((name, spell) -> {
             assertTrue(sigils.containsKey(spell.sigil().getPath()), name + " has no sigil");
             // As it travels to players.

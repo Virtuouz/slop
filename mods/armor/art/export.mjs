@@ -13,10 +13,8 @@ import * as plate from './plate.mjs';
 import { rift } from './rift.mjs';
 import * as wrap from './wrap.mjs';
 
-const assets = fileURLToPath(new URL('../src/main/resources/assets/slop_armor/', import.meta.url));
 const families = { bone_set: bone, rift_set: rift };
 for (const [cut, make] of Object.entries({ wrap, mail: mailcoat, plate })) for (const k of ['metal', 'bone', 'arcane']) families[`${cut}_${k}`] = make[k];
-const named = process.argv[2];
 const PIECES = ['helmet', 'chestplate', 'leggings', 'boots'];
 // Order and names as in ShellModel.Limb. A joint is where the limb bends, down from the part's own top.
 const PARTS = {
@@ -78,9 +76,9 @@ function level(c, y) {
     return joint ? Math.max(0, Math.min(4, Math.round(top - y - (joint - 2)))) : 0;
 }
 
-for (const [name, suit] of Object.entries(families)) {
-    if (named && name !== named) continue;
-    for (let form = 1; form <= 5; form++) {
+/** Writes a suit's models and textures into a mod's assets, or a pack's: suit(form, slim) by each form. */
+export function save(name, suit, assets, forms = [1, 2, 3, 4, 5]) {
+    for (const form of forms) {
         const m = boxes((slim) => suit(form, slim)), quads = m.quads(), by = new Map();
         for (const q of quads) by.set(q.c, [...(by.get(q.c) ?? []), q]);
         const px = (q, i, j) => ((q.uv[1] + j) * m.tw + q.uv[0] + i) * 4 + 3;
@@ -137,4 +135,9 @@ for (const [name, suit] of Object.entries(families)) {
         fs.writeFileSync(`${tex}${name}_${form}_glow.png`, png(m.tw, m.th, glow));
         console.log(name, form, `${list.length} boxes, ${faces} of ${list.length * 6} faces, texture ${m.used} of ${m.th} rows; far ${far} boxes, ${farFaces} faces`);
     }
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+    const own = fileURLToPath(new URL('../src/main/resources/assets/slop_armor/', import.meta.url)), named = process.argv[2];
+    for (const [name, suit] of Object.entries(families)) if (!named || name === named) save(name, suit, own);
 }

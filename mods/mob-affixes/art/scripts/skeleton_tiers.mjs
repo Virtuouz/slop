@@ -74,6 +74,14 @@ function step(u,stances,v,len){const n=stances.length;for(let i=0;i<n;i++){const
  for(let i=0;i<n;i++){const[a,d]=stances[i],[b,e]=stances[(i+1)%n],from=a+d,gap=((b-from)%1+1)%1||1,at=((u-from)%1+1)%1;if(at<gap){const k=at/gap;return[v*d*len/2+(-v*e*len/2-v*d*len/2)*ease(k),sin(PI*k),0]}}return[0,0,0]}
 function legs(o,r,u,len,v,list,lift,dy,dz=0){for(const[n,l]of Object.entries(list)){const g=r.legs[n],[z,up]=step(u,l.stances,v*l.speed??v,len),[a,b]=reach(g,g.foot[1]+up*lift*(l.lift??1),g.foot[2]+z,dy,dz);R(o,'leg_'+n,a);R(o,'shin_'+n,b);P(o,'leg_'+n,0,dy,dz);}P(o,'body',0,dy,dz)}
 
+/** Puts a foot without an ankle down. It tips as its shin does, so whichever corner is then lowest stays where the ground
+ * has it, and the foot rolls instead of sliding or going under. z: along the way. up: off the ground. out: degrees to the side. */
+function plant(o,m,r,n,z,up,dy,out=0){const g=r.legs[n],leg='leg_'+n,shin='shin_'+n,top=g.hip[1]+dy,soles=[...new Map(m.quads().filter(q=>q.b==shin).flatMap(q=>q.p).filter(p=>p[1]<g.foot[1]+1).map(p=>[p.join(),p])).values()];
+ let foot=g.foot,best,low=1e9;for(let i=0;i<8;i++){const[a,b]=reach({...g,foot},top-(top-foot[1]-up)/cos(out/DEG),foot[2]+z,dy),turns={[leg]:{r:[a,0,out],p:[0,dy,0]},[shin]:{r:[b,0,0]}};
+  m.pose=turns;const M=m.matrix(r.B(shin)),at=soles.map(p=>app(M,p)[1]),y=min(...at),next=soles[at.indexOf(y)];m.pose=null;
+  if(i&&Math.abs(y-g.foot[1]-up)<Math.abs(low-g.foot[1]-up)||!i){best=turns;low=y}if(next==foot)break;foot=next}
+ R(o,leg,...best[leg].r);P(o,leg,0,dy);R(o,shin,...best[shin].r)}
+
 // ---- the draw: a solved pose, as the bow is drawn in vanilla. A full draw takes 20 ticks.
 function descend(x,cost,step=40){let best=cost(x);for(;step>.3;step*=.6){let moved=1,it=0;while(moved&&it++<30){moved=0;for(let i=0;i<x.length;i++)for(const d of[step,-step]){const y=[...x];y[i]+=d;const c=cost(y);if(c<best-1e-6){best=c;x=y;moved=1;break}}}}return[x,best]}
 function solve(n,cost){let[x,c]=descend(Array(n).fill(0),cost);let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
@@ -155,15 +163,17 @@ function animate(m,t){const anim3=(mm,len,fn,o={})=>anim(mm,len,fn,{...o,carry:t
    R(o,'torso',-9+wav(u,wl,2,.15)*5+shake(u,wl,0),wav(u,wl,1)*7,wav(u,wl,1,.2)*6);R(o,'head',8+shake(u,wl,.2)*4,shake(u,wl,.5)*5,wav(u,wl,1,.45)*11);R(o,'arm_left',14+shake(u,wl,.3)*3,0,8+wav(u,wl,1,.6)*7);R(o,'forearm_left',6+shake(u,wl,.7)*5);
    R(o,'arm_right',30+wav(u,wl,2,.3)*16,wav(u,wl,1)*-8);R(o,'forearm_right',34+shake(u,wl,.9)*4);cloth(o,u,wl/2,1.6,11);}
   if(t==2){ // the living leg strides, the dead one is swung round stiff and lands late; the bow arm hangs
-   legs(o,r,p,wl,speed,{right:{stances:[[0,.34],[.5,.34]],speed:1},left:{stances:[[.36,.16],[.86,.16]],speed:1,lift:.35}},3,-1.8-max(0,wav(u,wl,2,.7))*1.2);
-   const heave=wav(u,wl,2,.05);R(o,'leg_left',0,0,-4-max(0,-heave)*6);R(o,'torso',-7+heave*4,-heave*8,-4+heave*5);R(o,'neck',0,0,-heave*5);R(o,'head',4,heave*6,-9+wav(u,wl,2,.3)*10);
+   // while it is off the ground he stands up on the living one and throws it out to the side, nearly straight
+   const heave=wav(u,wl,2,.05),dy=-1-max(0,wav(u,wl,2,.37))*2,put=(n,stances,lift,out)=>{const[z,up]=step(p,stances,40,wl);plant(o,m,r,n,z,lift*up,dy,out*up)};
+   put('right',[[0,.34],[.5,.34]],3,0);put('left',[[.36,.16],[.86,.16]],2.7,36);P(o,'body',0,dy);
+   R(o,'torso',-7+heave*4,-heave*8,-4+heave*5);R(o,'neck',0,0,-heave*5);R(o,'head',4,heave*6,-9+wav(u,wl,2,.3)*10);
    R(o,'arm_right',wav(u,wl,2,.5)*28+10,0,-4);R(o,'forearm_right',24+wav(u,wl,2,.6)*14);R(o,'arm_left',24+wav(u,wl,2,.82)*9,0,7+heave*3);R(o,'forearm_left',8+wav(u,wl,2,.98)*11);cloth(o,u,wl/2,1.2,8);}
   if(t==3){ // no steps at all: he glides, leaning into it, what is left of his legs trailing behind
    const b=wav(u,wl,1);P(o,'root',0,1.6+b*.9);R(o,'torso',-13+b*1.5,wav(u,wl,1,.3)*4);R(o,'neck',8);R(o,'head',4,wav(u,wl,1,.6)*4,0);
    for(const[n,s]of[['left',1],['right',-1]]){const ph=s>0?0:.41;R(o,'leg_'+n,22+wav(u,wl,1,ph)*7);R(o,'shin_'+n,24+wav(u,wl,1,ph+.25)*11);R(o,'arm_'+n,-10+wav(u,wl,2,ph)*6,s*wav(u,wl,1,ph)*5);R(o,'forearm_'+n,wav(u,wl,3,ph)*10,s*wav(u,wl,2,ph+.3)*10);
     R(o,'hand_'+n,wav(u,wl,3,ph)*18,s*wav(u,wl,2,ph+.2)*14,s*wav(u,wl,4,ph)*22);}
    R(o,'arrow',0,0,360*u/wl);cloth(o,u,wl/2,1.5,18);pages(o,m,u,wl,.25);}
- },{clear:t<3});
+ },{clear:t<3,fps:t==2?50:20});
  // the vanilla swing: with the main hand, which holds the bow
  A.attack=anim3(m,.7,(o,u)=>{const wind=pulse(u,0,.18,.22,.34),hit=pulse(u,.2,.3,.4,.7);
   R(o,'torso',wind*6-hit*14,-wind*22+hit*24,t==2?-hit*6:0);R(o,'arm_left',wind*84+hit*62,-hit*26,wind*34);R(o,'forearm_left',wind*46+hit*12);R(o,'arm_right',-wind*16+hit*-24,0,hit*-16);R(o,'head',hit*7,wind*14-hit*14,t==1?hit*12:0);

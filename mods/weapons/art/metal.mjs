@@ -22,7 +22,7 @@ function collar(form, to, wide = 4.6) {
 }
 
 /** A cross guard, arms wide to each side. */
-function guard(form, arm) {
+export function guard(form, arm) {
     if (form === 1) {
         return [line('m', [[0.8, arm, 2.7], [0, 0, 2.8], [0.2, -arm, 2.7]], 4), circ('m', 0.9, arm, 1.6, 5), circ('m', 0.3, -arm, 1.6, 5)];
     }
