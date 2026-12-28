@@ -13,9 +13,10 @@ import java.util.Locale;
 import org.junit.jupiter.api.Test;
 
 final class PictureTest {
-    private static final Path ART = Path.of("art/game/textures/grave");
+    private static final Path MOD = Path.of(System.getProperty("slop.graves.folder"));
+    private static final Path ART = MOD.resolve("art/game/textures/grave");
     private static final Path GAME =
-            Path.of("src/main/resources/assets/slop_graves/textures/grave");
+            MOD.resolve("src/main/resources/assets/slop_graves/textures/grave");
 
     @Test
     void theNumbersAreThoseOfTheArt() throws IOException {
