@@ -10,8 +10,8 @@ import software.bernie.geckolib.animation.keyframe.KeyframeStack;
 import software.bernie.geckolib.loading.math.MathValue;
 
 /**
- * An animation as plain numbers, to be asked for any moment. GeckoLib plays a clip by a clock of its
- * own, but a move of the combat engine has to be seen exactly where it strikes.
+ * An animation as plain numbers, to be asked for any moment. GeckoLib plays a clip by a clock of
+ * its own, but a move of the combat engine has to be seen exactly where it strikes.
  */
 public final class MoveClip {
     /** One number over time: straight from key to key. */
@@ -54,14 +54,13 @@ public final class MoveClip {
     private final Map<String, Line[]> bones = new HashMap<>();
 
     public MoveClip(Map<String, BoneAnimation> animation) {
-        animation.forEach(
-                (name, bone) -> {
-                    Line[] lines = new Line[9];
-                    put(lines, 0, bone.rotationKeyFrames());
-                    put(lines, 3, bone.positionKeyFrames());
-                    put(lines, 6, bone.scaleKeyFrames());
-                    bones.put(name, lines);
-                });
+        animation.forEach((name, bone) -> {
+            Line[] lines = new Line[9];
+            put(lines, 0, bone.rotationKeyFrames());
+            put(lines, 3, bone.positionKeyFrames());
+            put(lines, 6, bone.scaleKeyFrames());
+            bones.put(name, lines);
+        });
     }
 
     private static void put(Line[] lines, int first, KeyframeStack<Keyframe<MathValue>> keys) {

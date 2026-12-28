@@ -1,5 +1,7 @@
 # Unreleased
 
+- Aveline fights. She has twelve moves with her scythe, goes from one into the next, and picks them by how her
+  foes stand. For now they are the same in all three stages. Best with Slop Combat; without it her hits are plainer.
 - For makers of data packs: a boss's attack can be moves of the combat engine, one after the other
   without a gap. The file can name sorts of attacks and say how often each comes, what never follows
   what, that nobody is left alone for long, and that a full stagger bar waits for the end of an attack.

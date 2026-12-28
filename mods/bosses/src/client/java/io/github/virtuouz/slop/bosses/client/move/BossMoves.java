@@ -60,6 +60,12 @@ public final class BossMoves {
         MoveScene.forget();
     }
 
+    /** Whether a move of it, or what one left behind, is still to be drawn. */
+    public static boolean isSeen(Boss boss) {
+        BossMoves moves = ALL.get(boss);
+        return moves != null && !moves.played.isEmpty();
+    }
+
     static Map<Boss, BossMoves> all() {
         return ALL;
     }
@@ -228,8 +234,7 @@ public final class BossMoves {
      *
      * @param bones all of the model's
      */
-    public static void pose(
-            Boss boss, Model model, Collection<GeoBone> bones, float partialTick) {
+    public static void pose(Boss boss, Model model, Collection<GeoBone> bones, float partialTick) {
         Shape shape = SHAPES.get(boss.kind().name());
         if (shape == null) {
             return;
@@ -328,8 +333,7 @@ public final class BossMoves {
         Vector3f inside(Vec3 place) {
             Vec3 far = place.subtract(at);
             return world().invert()
-                    .transformPosition(
-                            new Vector3f((float) far.x, (float) far.y, (float) far.z));
+                    .transformPosition(new Vector3f((float) far.x, (float) far.y, (float) far.z));
         }
 
         Vec3 outside(Vector3f place) {
@@ -346,8 +350,7 @@ public final class BossMoves {
         }
         Joint root = joints.get(carriers.getFirst());
         Vector3f stepped = one.stepped(tick);
-        Vector3f way =
-                one.stand.from(one.stand.at(), shape.units).transformPosition(stepped);
+        Vector3f way = one.stand.from(one.stand.at(), shape.units).transformPosition(stepped);
         float turn = 2 * (float) Math.atan2(root.turn.y, root.turn.w) * Mth.RAD_TO_DEG;
         return new Body(
                 joints,
@@ -373,12 +376,11 @@ public final class BossMoves {
 
     private void put(Frame frame, Body from, Body to, float part) {
         GeoBone root = carriers.getFirst();
-        to.joints.forEach(
-                (bone, joint) -> {
-                    if (bone != root) {
-                        (part >= 1 ? joint : from.joints.get(bone).toward(joint, part)).put(bone);
-                    }
-                });
+        to.joints.forEach((bone, joint) -> {
+            if (bone != root) {
+                (part >= 1 ? joint : from.joints.get(bone).toward(joint, part)).put(bone);
+            }
+        });
         Vector3f at = frame.inside(from.at.lerp(to.at, part));
         root.updatePosition(-at.x, at.y + Mth.lerp(part, from.height, to.height), at.z);
         float yaw = from.yaw + Mth.wrapDegrees(to.yaw - from.yaw) * part;
@@ -435,7 +437,8 @@ public final class BossMoves {
 
     private Vec3[] feet(Frame frame) {
         return new Vec3[] {
-            frame.outside(Limbs.spot(bone("tip_right"))), frame.outside(Limbs.spot(bone("tip_left")))
+            frame.outside(Limbs.spot(bone("tip_right"))),
+            frame.outside(Limbs.spot(bone("tip_left")))
         };
     }
 
@@ -503,8 +506,7 @@ public final class BossMoves {
                                         > 2.2
                         ? 2
                         : 1;
-        boolean leftFirst =
-                stood[1].distanceToSqr(ready[1]) > stood[0].distanceToSqr(ready[0]);
+        boolean leftFirst = stood[1].distanceToSqr(ready[1]) > stood[0].distanceToSqr(ready[0]);
         Vector3f[] places = new Vector3f[2];
         float drop = 0;
         for (int i = 0; i < 2; i++) {

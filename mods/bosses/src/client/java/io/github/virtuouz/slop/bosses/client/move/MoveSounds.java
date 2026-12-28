@@ -18,13 +18,12 @@ public final class MoveSounds {
     /** Once a tick, also for a boss that is not in the picture. */
     public static void tick(ClientLevel level) {
         BossMoves.all()
-                .forEach(
-                        (boss, moves) -> {
-                            if (boss.level() == level && !boss.isRemoved()) {
-                                moves.look(boss, 1);
-                                moves.played().forEach(one -> hear(boss, one));
-                            }
-                        });
+                .forEach((boss, moves) -> {
+                    if (boss.level() == level && !boss.isRemoved()) {
+                        moves.look(boss, 1);
+                        moves.played().forEach(one -> hear(boss, one));
+                    }
+                });
     }
 
     private static void hear(Boss boss, Played one) {

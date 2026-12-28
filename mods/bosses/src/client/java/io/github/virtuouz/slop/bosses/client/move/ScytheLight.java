@@ -16,7 +16,8 @@ import org.joml.Vector3f;
  * the weapon and lies where that point has been, so the eye closes the circle by itself.
  */
 final class ScytheLight {
-    private static final ResourceLocation STREAKS = SlopBosses.id("textures/effect/aveline_streaks.png");
+    private static final ResourceLocation STREAKS =
+            SlopBosses.id("textures/effect/aveline_streaks.png");
     private static final ResourceLocation GLOW = SlopBosses.id("textures/effect/aveline_glow.png");
     private static final int TEAL = 0x8ffbe6;
     private static final int EMBER = 0xff7a2e;
@@ -240,9 +241,7 @@ final class ScytheLight {
             if (blade) v = (float) Math.pow(v, 1.35F);
             float fat = hash(id + 402);
             // Most are hairs, a few are broad.
-            float wide =
-                    (.0025F + .06F * fat * fat * fat)
-                            * (blade ? 1.15F - .6F * v : 1.6F);
+            float wide = (.0025F + .06F * fat * fat * fat) * (blade ? 1.15F - .6F * v : 1.6F);
             float reach =
                     Math.min(tail * length.of(v) * (.18F + 1.15F * hash(id + 403)), WHOLE)
                             * (blade ? 1.1F - .45F * v : 1);
@@ -490,11 +489,7 @@ final class ScytheLight {
     }
 
     private void flying(
-            Matrix4f stage,
-            IntFunction<Bite> samples,
-            float now,
-            int latest,
-            boolean chips) {
+            Matrix4f stage, IntFunction<Bite> samples, float now, int latest, boolean chips) {
         VertexConsumer out = chips ? solid() : light(GLOW);
         for (int i = Math.max(0, latest - 100); i <= latest; i++) {
             Bite s = samples.apply(i);
@@ -634,8 +629,7 @@ final class ScytheLight {
     }
 
     /** The groove glows on for a while after the blade has left it. */
-    private void scar(
-            VertexConsumer hot, Matrix4f stage, IntFunction<Bite> samples, int now) {
+    private void scar(VertexConsumer hot, Matrix4f stage, IntFunction<Bite> samples, int now) {
         for (int i = Math.max(0, now / 6 * 6 - 168); i <= now; i += 6) {
             Bite s = samples.apply(i);
             float left = s.strength() * (1 - (now - i) / 168F);
@@ -729,7 +723,17 @@ final class ScytheLight {
                 }
                 if (pass < 0) {
                     for (int side = -1; side <= 1; side += 2)
-                        slab(out, stage, p, way, side, ja + side * (wa + .6F), left * a[3], i, age, light);
+                        slab(
+                                out,
+                                stage,
+                                p,
+                                way,
+                                side,
+                                ja + side * (wa + .6F),
+                                left * a[3],
+                                i,
+                                age,
+                                light);
                     continue;
                 }
                 float hot = (float) Math.exp(-age * .16F) * smooth(age * 2) * effects;

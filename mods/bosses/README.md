@@ -66,7 +66,21 @@ Her hitboxes for head, body and claw go along with what she does, tick by tick. 
 high that her own box ends below her face. Their places are in `assets/slop_bosses/boxes/aveline.json`,
 which `AvelineBoxesTest` makes from the model: after a change of a clip, run it twice and commit the file.
 In stage 2 the claw swings far while she walks. Its box is then where the claw is on average.
-Her dash and turning cut are animation studies. She has no attacks in her fight yet.
+
+**Her fight.** Twelve moves of the combat engine, in `data/slop_bosses/boss_fight/aveline.json`, for now in all
+three stages. They are those of her first stage; the other two get their own.
+- Every blow is the scythe where it really is. Its path, her body and the light come from one source,
+  `art/scripts/aveline_fight`. `node mods/bosses/art/scripts/aveline.mjs` bakes them, and
+  `aveline_fight/check.mjs` measures picture against path.
+- One move runs into the next without a gap. Only after `verdict`, `leap` and `long_leap` the blade is stuck in the
+  ground for a second: that is the time to hit her.
+- One of three moves in a row is a wide one, two of three against three or more players: `measure`, `waltz`, `parting`
+  and `fullmoon`. `turns_high` and `turns_low` go to a different player with each stroke.
+- Without Slop Combat the same file gives her plain hits.
+
+To see one: `/slop_bosses spawn aveline`, then `/slop_bosses move waltz`.
+
+Her dash and turning cut are animation studies.
 
 From the repository root, `node mods/bosses/art/scripts/aveline_check.mjs` checks foot plants,
 both grips on the charge, ground clearance and joins. `ONLY=idle,walk` checks these kinds alone. It starts each change of gait at
@@ -980,6 +994,7 @@ pause. Per stroke:
 | `move` | The move's file |
 | `aim` | `target`, `farthest`, or `neglected`: whoever was left alone longest, but not the one of the stroke before. Settled as the stroke begins |
 | `way` | How it gets into the stroke: `ticks` at least, `turn_most` and `turn_speed` in degrees, and up to `forward` or `back` blocks to stand at `distance`. It doesn't begin if they stand further round, or if a blow would come before it is there |
+| `stands` | How many degrees it stands turned at the end against the way its blows went, clockwise from above |
 | `stuck_from`, `stuck_to` | While its weapon is stuck, in ticks of the stroke, attacks `during` this one can come |
 | `threatens` | Whoever is within so many blocks at a blow doesn't count as left alone |
 | `plain` | Without Slop Combat: `clip`, `ticks`, the ticks of its `hits`, `reach` and `degrees` |

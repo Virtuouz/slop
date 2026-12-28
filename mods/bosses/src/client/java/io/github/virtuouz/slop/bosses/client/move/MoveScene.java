@@ -11,13 +11,14 @@ import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * What is seen and heard of a move besides the body: {@code assets/<pack>/move/<move>.json}, written
- * by {@code art/scripts/aveline_fight/bake.mjs}. Ticks from the start of the move, and the model's
- * own units, 16 to a block before it is drawn larger, from where the move began, x to the right and
- * z backwards.
+ * What is seen and heard of a move besides the body: {@code assets/<pack>/move/<move>.json},
+ * written by {@code art/scripts/aveline_fight/bake.mjs}. Ticks from the start of the move, and the
+ * model's own units, 16 to a block before it is drawn larger, from where the move began, x to the
+ * right and z backwards.
  *
- * @param rows four a tick: when, how long the light is that the blade leaves (in turns), how bright,
- *     how hard it bites the floor, how many turns it has made, and where its lowest point is (x, z)
+ * @param rows four a tick: when, how long the light is that the blade leaves (in turns), how
+ *     bright, how hard it bites the floor, how many turns it has made, and where its lowest point
+ *     is (x, z)
  * @param step when, and how far the body has stepped: x, z
  * @param starts when the blade starts from a standstill
  * @param breaks where the floor breaks

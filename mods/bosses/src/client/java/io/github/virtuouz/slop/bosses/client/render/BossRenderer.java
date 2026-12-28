@@ -9,6 +9,7 @@ import io.github.virtuouz.slop.bosses.entity.Bosses;
 import java.util.HashMap;
 import java.util.Map;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.resources.ResourceLocation;
@@ -36,6 +37,13 @@ final class BossRenderer extends EntityRenderer<Boss> {
 
     private LookRenderer<Boss> look(Boss boss) {
         return looks.getOrDefault(boss.look(), looks.get(""));
+    }
+
+    @Override
+    public boolean shouldRender(Boss boss, Frustum frustum, double x, double y, double z) {
+        // The light of its blade reaches far around it, and what it broke stays where it was.
+        return super.shouldRender(boss, frustum, x, y, z)
+                || BossMoves.isSeen(boss) && boss.shouldRender(x, y, z);
     }
 
     @Override

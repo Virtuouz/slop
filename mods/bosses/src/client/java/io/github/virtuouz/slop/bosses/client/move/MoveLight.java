@@ -1,13 +1,11 @@
 package io.github.virtuouz.slop.bosses.client.move;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import io.github.virtuouz.slop.bosses.entity.Boss;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LevelRenderer;
-import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
@@ -205,16 +203,13 @@ public final class MoveLight {
 
     private static float height(BossMoves moves, Played one, double clock) {
         BossMoves.Held held = moves.weapon(clock);
-        return held == null
-                ? 0
-                : (float) (held.at().y - one.stand.at().y) * moves.shape().units();
+        return held == null ? 0 : (float) (held.at().y - one.stand.at().y) * moves.shape().units();
     }
 
     /** By day added light soon goes white. */
     private static float day(Boss boss) {
         BlockPos at = BlockPos.containing(boss.getEyePosition());
-        int sky =
-                boss.level().getBrightness(LightLayer.SKY, at) - boss.level().getSkyDarken();
+        int sky = boss.level().getBrightness(LightLayer.SKY, at) - boss.level().getSkyDarken();
         int light = Math.max(sky, boss.level().getBrightness(LightLayer.BLOCK, at));
         return Mth.clamp((light - 8) / 7F, 0, 1);
     }

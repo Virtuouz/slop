@@ -58,7 +58,7 @@ public final class BossMovesGameTest implements FabricGameTest {
     private static final int ROW = 700_000 + ThreadLocalRandom.current().nextInt(4096) * 512;
 
     /** A floor far from everything else, with a boss that is about to fight. */
-    private static final class Place {
+    static final class Place {
         final GameTestHelper helper;
         final ServerLevel level;
         final BlockPos floor;
@@ -123,7 +123,13 @@ public final class BossMovesGameTest implements FabricGameTest {
 
         /** Facing south. It walks nowhere, but attacks. */
         void boss(String more, String attacks) {
-            boss = Bosses.type("placeholder").create(level);
+            spawn("placeholder");
+            boss.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
+            rules(more, attacks);
+        }
+
+        void spawn(String kind) {
+            boss = Bosses.type(kind).create(level);
             Vec3 spot = spot(0, 0);
             boss.moveTo(spot.x, spot.y, spot.z, 0, 0);
             boss.finalizeSpawn(
@@ -134,8 +140,6 @@ public final class BossMovesGameTest implements FabricGameTest {
             PLACES.put(boss.getUUID(), this);
             level.addFreshEntity(boss);
             boss.setOnGround(true);
-            boss.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
-            rules(more, attacks);
         }
 
         void rules(String more, String attacks) {

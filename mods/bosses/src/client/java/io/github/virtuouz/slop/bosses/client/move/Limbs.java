@@ -30,8 +30,7 @@ final class Limbs {
 
     /** Turns a bone so that it faces this way in the model, whatever carries it. */
     static void face(GeoBone bone, Quaternionf way) {
-        Quaternionf above =
-                bone.getParent() == null ? new Quaternionf() : facing(bone.getParent());
+        Quaternionf above = bone.getParent() == null ? new Quaternionf() : facing(bone.getParent());
         Joint.turn(bone, above.conjugate().mul(way));
     }
 
@@ -70,15 +69,11 @@ final class Limbs {
                                             -1,
                                             1));
             axis.normalize();
-            Quaternionf by =
-                    new Quaternionf().rotationAxis(wanted - bent, axis.x, axis.y, axis.z);
+            Quaternionf by = new Quaternionf().rotationAxis(wanted - bent, axis.x, axis.y, axis.z);
             turn(lower, by);
             c.set(on).rotate(by).add(b);
         }
-        turn(
-                upper,
-                new Quaternionf()
-                        .rotationTo(new Vector3f(c).sub(a), new Vector3f(to).sub(a)));
+        turn(upper, new Quaternionf().rotationTo(new Vector3f(c).sub(a), new Vector3f(to).sub(a)));
         return new Vector3f(to).sub(spot(end));
     }
 }

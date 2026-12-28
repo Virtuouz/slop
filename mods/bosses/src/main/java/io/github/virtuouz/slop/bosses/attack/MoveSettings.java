@@ -171,7 +171,8 @@ public record MoveSettings(double damage, List<Stroke> strokes) {
             }
             double step = Math.clamp(away - distance, -back, forward);
             double least = Math.max(ticks, Math.abs(turn) / turnSpeed);
-            return new MoveDriver.Entry(turn + stands, step, step == 0 ? least : Math.max(1, least));
+            return new MoveDriver.Entry(
+                    turn + stands, step, step == 0 ? least : Math.max(1, least));
         }
     }
 

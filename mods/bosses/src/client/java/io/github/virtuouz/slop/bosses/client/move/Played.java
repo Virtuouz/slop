@@ -15,9 +15,7 @@ final class Played {
         Matrix4f from(Vec3 eye, float units) {
             return new Matrix4f()
                     .translate(
-                            (float) (at.x - eye.x),
-                            (float) (at.y - eye.y),
-                            (float) (at.z - eye.z))
+                            (float) (at.x - eye.x), (float) (at.y - eye.y), (float) (at.z - eye.z))
                     .rotateY((180 - yaw) * Mth.DEG_TO_RAD)
                     .scale(1 / units);
         }
@@ -38,7 +36,8 @@ final class Played {
     float turned;
     // How much of its sounds was heard.
     double heard = -1;
-    // Where the feet stood as the body began to pass into this move, and out of it. The right first.
+    // Where the feet stood as the body began to pass into this move, and out of it. The right
+    // first.
     @Nullable Vec3[] entered;
     @Nullable Vec3[] left;
 
