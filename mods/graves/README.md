@@ -15,7 +15,7 @@ which its jar brings along, and none of the other Slop mods.
   dimension, the place and what killed you; in another dimension it says where to go instead. There is one
   for each grave. It can't be dropped, goes into no grave and no recipe, and vanishes when the grave is emptied,
   pops or is saved, wherever it lies. With a full inventory it waits for room.
-- **The menu of deaths.** Press N, or the small flame button in the inventory: every grave of yours, the newest
+- **The menu of deaths.** Press H, or the small flame button in the inventory: every grave of yours, the newest
   first, with what killed you, where it is, how far and how long it has left, and a button that gives its
   compass again. Saved graves are listed apart. `/graves` shows the same in the chat.
 - **Experience** that would have dropped is in it too.

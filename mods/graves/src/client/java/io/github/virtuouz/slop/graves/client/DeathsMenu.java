@@ -14,7 +14,7 @@ import org.lwjgl.glfw.GLFW;
 /** The ways into the menu of deaths: a key, and a button in the inventory. */
 final class DeathsMenu {
     static final KeyMapping KEY =
-            new KeyMapping("key.slop_graves.menu", GLFW.GLFW_KEY_N, "key.categories.slop_graves");
+            new KeyMapping("key.slop_graves.menu", GLFW.GLFW_KEY_H, "key.categories.slop_graves");
 
     // Where the game's own inventory has nothing: below the crafting result, right of the recipe
     // book's button.
