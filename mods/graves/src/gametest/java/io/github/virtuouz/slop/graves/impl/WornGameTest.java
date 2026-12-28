@@ -89,6 +89,7 @@ public final class WornGameTest implements FabricGameTest {
             ServerPlayer player = wearing(party, Items.SHEARS);
             Party.die(player);
             player = party.respawn(player);
+            player.setPos(party.at(4, 2, 4));
             Hook.broken = true;
             try {
                 Graves.give(player, party.grave(player).id());

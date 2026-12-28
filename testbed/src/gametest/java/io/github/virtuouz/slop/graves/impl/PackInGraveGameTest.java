@@ -69,7 +69,8 @@ public final class PackInGraveGameTest implements FabricGameTest {
 
     private static int apples(ItemStack stack) {
         int inside =
-                PackContents.of(stack).copies()
+                PackContents.of(stack)
+                        .copies()
                         .filter(one -> one.is(Items.APPLE))
                         .mapToInt(ItemStack::getCount)
                         .sum();
@@ -81,12 +82,12 @@ public final class PackInGraveGameTest implements FabricGameTest {
     }
 
     private static ServerPlayer rise(ServerPlayer player) {
-        return player.server
-                .getPlayerList()
-                .respawn(player, false, Entity.RemovalReason.KILLED);
+        return player.server.getPlayerList().respawn(player, false, Entity.RemovalReason.KILLED);
     }
 
-    /** All packs and apples there are: on the back, in the inventory, in graves and lying around. */
+    /**
+     * All packs and apples there are: on the back, in the inventory, in graves and lying around.
+     */
     private static void whole(GameTestHelper helper, ServerPlayer player, String when) {
         var inventory = player.getInventory();
         List<ItemStack> all =

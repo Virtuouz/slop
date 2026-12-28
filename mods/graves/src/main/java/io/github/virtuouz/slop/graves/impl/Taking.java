@@ -126,8 +126,7 @@ public final class Taking {
      * @param worn what goes back into places of other mods
      * @param slots the whole inventory as it will be, null where nothing changes
      */
-    record Packing(
-            List<Kept> worn, ItemStack[] slots, List<Kept> given, List<Kept> left) {
+    record Packing(List<Kept> worn, ItemStack[] slots, List<Kept> given, List<Kept> left) {
         static Packing into(ServerPlayer player, List<Kept> kept) {
             List<Kept> worn = new ArrayList<>();
             List<Kept> others = new ArrayList<>();

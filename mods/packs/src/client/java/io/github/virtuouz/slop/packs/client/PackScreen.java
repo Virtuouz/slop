@@ -71,11 +71,9 @@ final class PackScreen extends AbstractContainerScreen<PackMenu> {
                     new PackButton(
                             left() + 8,
                             y - PackButton.HIGH * (3 - look.ordinal()),
-                            Component.translatable(
-                                    "screen.slop_packs." + look.getSerializedName()),
+                            Component.translatable("screen.slop_packs." + look.getSerializedName()),
                             pressed -> choose(look));
-            button.setTooltip(
-                    Tooltip.create(Component.translatable("screen.slop_packs.everyone")));
+            button.setTooltip(Tooltip.create(Component.translatable("screen.slop_packs.everyone")));
             looks.put(look, addRenderableWidget(button));
         }
         showChosen();

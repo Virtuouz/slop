@@ -17,8 +17,7 @@ import org.jetbrains.annotations.Nullable;
  * @param unread what is saved, if this game can't read it, such as an item of a mod that is
  *     missing. It is kept as it is until it can
  */
-record Kept(
-        int slot, @Nullable ResourceLocation place, ItemStack stack, @Nullable Tag unread) {
+record Kept(int slot, @Nullable ResourceLocation place, ItemStack stack, @Nullable Tag unread) {
     static final int NO_SLOT = -1;
 
     Kept(int slot, ItemStack stack) {
