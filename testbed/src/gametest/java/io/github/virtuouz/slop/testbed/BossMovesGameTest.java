@@ -231,7 +231,7 @@ public final class BossMovesGameTest implements FabricGameTest {
     /** Something stronger hurts the player all the time, and the boss's blows still land. */
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 800)
     public void anothersHitIsNoShield(GameTestHelper helper) {
-        Place place = new Place(helper, 20);
+        Place place = new Place(helper, 5);
         ServerPlayer player = place.player(0, 3);
         place.boss("", "'a': " + move(STROKE.formatted("")));
         helper.onEachTick(() -> {
@@ -251,7 +251,7 @@ public final class BossMovesGameTest implements FabricGameTest {
     /** A boss's own blow protects from its next one for half a second, as in vanilla. */
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 800)
     public void itsOwnHitIsOne(GameTestHelper helper) {
-        Place place = new Place(helper, 21);
+        Place place = new Place(helper, 6);
         ServerPlayer player = place.player(0, 3);
         place.boss("", "'a': " + move(STROKE.formatted("")));
         BooleanSupplier blow =
