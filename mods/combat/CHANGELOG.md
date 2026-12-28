@@ -4,6 +4,15 @@
   It protects half as long, and the rest after it is that of both. No metal does yet. Server and players need the
   same version. Needs Slop Core 0.66.0.
 
+- Show the short bow at full thickness. Carry it in the opposite hand and
+  draw the string with the main hand. Lower a shield or torch to take the grip.
+
+- Brace the short bow, draw to the cheek and release. Holding past full draw costs
+  stamina. Roll to cancel, keep holding use to draw again on exit. A perfect
+  release adds 10 stagger on the first hit.
+- Keep the forearms apart as the archer draws the string to the cheek.
+- Aim the arrow at the crosshair as the bow rises. Other players see the arrow
+  follow the archer’s look, including when aiming straight up or down.
 - A swinging weapon leaves a trail along its edge, with more strokes the rarer it is. Named weapons
   can have a painted one. Resource packs choose the styles. A weapon without a rarity leaves the
   common trail, a crafted one at most the rare one.

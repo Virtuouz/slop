@@ -199,7 +199,7 @@ public final class HeatGameTest implements FabricGameTest {
     public void withoutGatesAllMeltsAsInTheGame(GameTestHelper helper) {
         Map<String, String> with = cooking(recipes(helper, MetalsConfig.DEFAULT));
         Map<String, String> without =
-                cooking(recipes(helper, new MetalsConfig(true, false, 40, 240, true, true)));
+                cooking(recipes(helper, new MetalsConfig(true, false, 40, 240, true, true, true)));
         Map<String, String> back = new TreeMap<>(without);
         back.entrySet().removeAll(with.entrySet());
         Map<String, String> expected = new TreeMap<>();
@@ -219,7 +219,10 @@ public final class HeatGameTest implements FabricGameTest {
         for (String id : List.of("netherite_scrap", "netherite_scrap_from_blasting")) {
             var recipe =
                     (AbstractCookingRecipe)
-                            recipes(helper, new MetalsConfig(true, false, 40, 240, true, true))
+                            recipes(
+                                            helper,
+                                            new MetalsConfig(
+                                                    true, false, 40, 240, true, true, true))
                                     .byKey(ResourceLocation.withDefaultNamespace(id))
                                     .orElseThrow()
                                     .value();
@@ -238,7 +241,7 @@ public final class HeatGameTest implements FabricGameTest {
     @GameTest(template = EMPTY_STRUCTURE)
     public void steelMeltsAsLongAsTheSettingsSay(GameTestHelper helper) {
         helper.assertValueEqual(
-                cooking(recipes(helper, new MetalsConfig(true, true, 7, 240, true, true)))
+                cooking(recipes(helper, new MetalsConfig(true, true, 7, 240, true, true, true)))
                         .get("slop_metals:steel_ingot_from_blasting_steel_blend"),
                 "minecraft:blasting 140",
                 "7 seconds of steel");

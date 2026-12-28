@@ -39,7 +39,7 @@ public final class ChainGameTest implements FabricGameTest {
     }
 
     static void without(Runnable test) {
-        with(new MetalsConfig(false, true, 40, 240, true, true), test);
+        with(new MetalsConfig(false, true, 40, 240, true, true, true), test);
     }
 
     public static void with(MetalsConfig config, Runnable test) {

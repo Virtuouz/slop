@@ -54,8 +54,8 @@ record HandleTab() implements BenchTab {
 
     @Override
     public boolean makes(ItemStack item, Item other) {
-        return other instanceof WeaponItem
-                && (item.getItem() instanceof WeaponItem || item.getItem() instanceof LooseBlade);
+        return other instanceof MeleeWeapon
+                && (item.getItem() instanceof MeleeWeapon || item.getItem() instanceof LooseBlade);
     }
 
     @Override

@@ -1,10 +1,37 @@
 # Slop Weapons
 
-Weapons with random effects whose total power is still known, which only loot goes by. There are four
+Weapons with random effects whose total power is still known, which only loot goes by. There are five
 kinds of weapons. Bosses of Mob Affixes drop them. Vanilla's and other mods' weapons roll too.
 
 For Fabric on Minecraft 1.21.1. The server and every player need it. It works without Slop Combat
 and gets better with it. Fabric API is required, and the Slop core is included.
+
+## Short bow
+
+Use the crafting table. Put three strings down the right, two pieces of the same
+weapon material at top and bottom center, and leather at middle left. Any of the
+ten materials works. Use the game's arrows and bow enchantments. A plain
+`/give @s slop_weapons:short_bow` gives the iron one.
+
+Hold use for at least four ticks. An iron bow draws in 16 ticks, bone in 14.
+Release within two ticks either way for 20% extra damage before rounding.
+The server counts use ticks. A second past full draw the arm shakes and the
+arrow can stray. Slop Combat adds the body movement, stamina cost for holding,
+roll cancel and 10 stagger on a perfect shot. Keep the bow in the main
+slot. Slop Combat shows the main hand drawing the string and the other
+hand holding the bow. Without Slop Combat the usual bow pose works.
+
+A found bow can roll effects, a rarity and an arcane spell. Socket gems as usual.
+The first damaging hit of the whole shot can trigger them once, even with piercing
+and multishot. Switching weapons in flight changes nothing. After the shooter
+leaves or dies or the arrow reloads, it keeps its physical damage and enchantments
+but no longer triggers the shooter's gear.
+
+A weapon type with `ranged: true` takes `limbs` by class and a `grip` by length.
+The weapon component stores their IDs in the existing `blade` and `handle` fields.
+The limbs own the material and rolls. The grip adds no second material. Neither
+part can be swapped and the bow cannot be rolled again at the anvil. Repair it
+with the limbs' material.
 
 ## How strong a weapon is
 
@@ -364,7 +391,7 @@ keep their look, enchantments and abilities. A crafted one, and one that is firs
 anvil, keeps its exact damage, speed, reach and durability.
 
 **Which:** anything that doesn't stack and hits harder than a bare hand, such as swords, axes and the
-mace. Pickaxes, shovels and hoes don't roll, and bows, crossbows and tridents don't yet.
+mace. Pickaxes, shovels and hoes don't roll, and vanilla bows, crossbows and tridents don't yet.
 
 **When,** once in an item's life:
 
@@ -543,6 +570,7 @@ parts, material, name and wear stay.
   first. Each roll is as likely as for a new weapon, so you may get the same or a worse one.
 - The price is the same every time. Weapons never gather vanilla's repair cost, so repairing them
   doesn't get dearer either. Renaming in the same step costs 1 level more.
+- Short bows keep their rolls.
 - A damaged weapon with its repair material is repaired, not re-rolled.
 - Named weapons and weapons with damaged data are refused.
 - Gems without a slot in the new rarity break. The tooltip of the result warns first.

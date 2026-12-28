@@ -17,3 +17,4 @@
 - `anvil_gates` in the settings lets every anvil shape everything and brings back the game's recipes for diamond gear.
 - Pictures of their own for all ores, metals and tools. Ores lie in the rock of your resource pack, and no two of a vein need look alike.
 - The Nether-fired furnace is a kiln with bars before its fire, and has a screen of its own.
+- Bronze and steel work in place of iron, and silver in place of gold, in 29 more recipes. `metal_recipes` switches them off.

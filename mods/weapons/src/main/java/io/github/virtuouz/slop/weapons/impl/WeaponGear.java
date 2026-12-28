@@ -11,6 +11,7 @@ import io.github.virtuouz.slop.core.api.gear.GearSlot;
 import io.github.virtuouz.slop.core.api.gear.GemData;
 import io.github.virtuouz.slop.core.api.gear.Loaded;
 import io.github.virtuouz.slop.core.api.gear.Rarity;
+import io.github.virtuouz.slop.core.api.gear.Volley;
 import io.github.virtuouz.slop.weapons.impl.data.Base;
 import io.github.virtuouz.slop.weapons.impl.data.Material;
 import io.github.virtuouz.slop.weapons.impl.data.Part;
@@ -125,7 +126,7 @@ public final class WeaponGear implements GearMod {
         return pieces(
                 player,
                 player.registryAccess(),
-                Gems.places(player),
+                Volley.weapon(player).map(List::of).orElseGet(() -> Gems.places(player)),
                 WeaponConfig.file().get().gemsPerWeapon(),
                 DualWield.paired(player));
     }

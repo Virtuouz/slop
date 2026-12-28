@@ -8,6 +8,17 @@ other (`api.combat`, `api.loot`, `api.poi`), [loot bags](#loot-bags), the world'
 open once it remembers something (`api.gate`). And it has what all gear shares: rarity, effects,
 gems, rolling and re-rolling (`api.gear`).
 
+## Drawn weapons
+
+From 0.57.0, an item that implements `DrawnBow` supplies the full draw in ticks and the grip and
+string positions on its picture. Slop Combat can then animate it and interrupt a draw.
+
+Make one server-side `Volley` per release and attach every arrow before spawning it.
+Report health lost to `Volley.hit`. The first damaging impact raises `CombatSignals.HIT`
+even without Slop Combat. During its callbacks use `Volley.weapon(player)` for the
+weapon that fired. The live link ends when the shooter dies or leaves or the arrow
+unloads. Vanilla saves the weapon and damage separately on the arrow.
+
 ## Choosing during a fight
 
 Since 0.56.0, mods can share a short row of choices through `api.choice`. Register a
@@ -618,6 +629,10 @@ For items that are vanilla's or another mod's, there is more:
   Downed brings them. They are `Held` too, so whoever asks for that needs nothing more. It works on
   the server and in players' games. Whoever chooses one of several players passes them through
   `Downed.standingFirst`: those who are down are left out as long as somebody stands.
+- `BossFights.includes(player)` and `BossFights.reaches(level, place)` (`api.combat`) say whether somebody is in a
+  boss's fight, and whether one goes on around a place. The core tells of the dragon and the wither. If your mod has
+  bosses, tell of their fights with `BossFights.from`.
+- `InCombat.within(player, ticks)` (`api.combat`) says whether a player struck or was struck that lately.
 - `BodyMoves.when(id, rank, rule)` (`api.body`) says what a player's whole body does, such as
   crawling hurt, for a mod that draws it. Slop Combat does. If several rules have an answer, the
   highest rank wins, and among equal ones the ID that comes first in the alphabet. Only for looks,

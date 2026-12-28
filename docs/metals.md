@@ -171,6 +171,9 @@ blast furnace is worth it. It never takes more than waiting, and mining goes on 
 **A shape is a recipe** of the type `slop_metals:shaping`, in whichever mod its result belongs to. Slop Weapons has those of its blades, with the
 load condition that this mod is there, and recipes for the crafting table with the opposite one.
 
+**The limbs of bows aren't shaped yet.** A short bow of Slop Weapons is crafted whole at a crafting table, also a metal one, so neither the anvil
+nor its gate has a say in it. How limbs get onto the anvil, and what pays for string and grip at the workbench, is still to be decided.
+
 **The gate is asked when somebody shapes,** not when recipes are read, unlike with [heat](#heat): the screen shows what a better anvil could do.
 The server asks again before it takes anything. Only the game's diamond gear changes with the recipes, by the load condition
 `slop_metals:anvil_gates`. The files of the game's recipes are replaced, and its own versions are there under our names without the gates.
@@ -262,6 +265,45 @@ Rules that hold for all of them, in code:
   second for each player.
 
 Arrows and other shots neither get a change nor count as hits yet.
+
+## The new metals in old recipes
+
+Extra recipes next to the game's, with the same shape, in `data/slop_metals/recipe` as `<item>_from_workshop_metal` `<item>_from_silver` and `flint_and_steel_from_steel`. The setting `metal_recipes` switches them off, by the load condition `slop_metals:metal_recipes`.
+
+**Workshop metals** take bronze or steel where the game takes iron, also mixed, by the item tags `slop_metals:workshop_ingots` and
+`workshop_nuggets`. Both cost more than iron (copper and tin, or iron and coal, and a blast furnace), so a recipe that makes several
+things makes half again as many. One that makes a single thing makes one.
+
+| Group | Item (iron: theirs) | Why |
+|---|---|---|
+| Vessels and machines | Bucket, cauldron, hopper, piston, crafter, stonecutter, smithing table | Workshop goods, and bronze is the metal of workshops |
+| Rails and carts | Rail (16: 24), activator rail and detector rail (6: 9), minecart | Where iron goes in bulk |
+| Fittings | Iron bars (16: 24), iron door (3: 4), tripwire hook (2: 3), iron trapdoor, heavy pressure plate, chain, lantern, soul lantern | Building parts, which look as the game's do |
+| Hand goods | Shears, compass, shield, crossbow | Simple goods that open no step |
+| Fire | Flint and steel, of **steel only** | Bronze strikes no sparks |
+| Our benches | Armor workbench, weapon workbench, if their mod is there | Workshops again |
+
+**Silver** stands in for gold in the clock, the powered rail and the light pressure plate. It costs a player about what gold does, so
+these give as many as the game's.
+
+**Left out, with the reason:**
+
+| Recipes | Why not |
+|---|---|
+| Iron tools and armor, golden tools and armor | The furnace smelts them into iron or gold nuggets: a loop. Iron tools are also a step of the chain |
+| Iron and gold ingots, nuggets and blocks | They would be the loop itself. So no beacon base can be built of another metal either |
+| Anvil, blast furnace | Steps of the progression |
+| Golden apple, golden carrot, glistering melon slice | Gold food and brewing stays gold |
+| Netherite ingot | A step of the progression, which stays as the game has it |
+| Piglin bartering | It takes gold ingots, and none is made of silver |
+| Iron pack | The packs have a way of their own along the metals |
+
+**No loops** is held by the testbed's `MetalRecipesGameTest`, which reads every loaded recipe, the anvils' too: nothing made of bronze, steel or silver
+leads to a metal again, over any number of recipes, and no recipe between metals gives more than went in or turns a metal back into
+one of those it was made of.
+
+**Silver for magic** is not used yet. Wands and staffs (#368, #366) take `c:ingots/silver` as a part's material, and gem settings and
+rings (#212) as their setting. Each does that in its own mod's data, by the common tag, without needing this mod.
 
 ## What comes next, and where
 

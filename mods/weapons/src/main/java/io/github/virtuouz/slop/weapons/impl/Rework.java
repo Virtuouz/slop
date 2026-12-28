@@ -47,7 +47,7 @@ public final class Rework {
      * ever gets a part.
      */
     static Optional<Kinds.Kind> kind(HolderLookup.Provider registries, ItemStack weapon) {
-        return weapon.getItem() instanceof WeaponItem
+        return weapon.getItem() instanceof MeleeWeapon
                 ? Kinds.of(registries).of(weapon.getItem())
                 : LooseBlade.kind(registries, weapon);
     }

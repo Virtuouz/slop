@@ -1,7 +1,5 @@
 # Unreleased
 
-- A boss's fight locks the order of choices supplied by other mods until the player is out of
-  the fight. Needs Slop Core 0.56.0.
 - Aveline has a new body: pale ceremonial armor that burns away, a banner for a cape, a broken
   circlet and a new face. She stands about a quarter taller, and her hitboxes with her. In her last
   stage she floats, her empty armor around her. A dull glow wanders through the burned edge of her
@@ -17,6 +15,9 @@
 - Aveline has sparks and ash of her own, and her armor trim glints turquoise and red instead of
   orange. Players need this version to join.
 - Aveline's title card, boss bar and loot bag show her scythe and her red banner.
+- Other mods can ask whether somebody is in the fight of a boss, also between two of its lives. Needs Slop Core 0.60.0.
+- A boss's fight locks the order of choices supplied by other mods until the player is out of
+  the fight. Needs Slop Core 0.56.0.
 - Draw sky breaks over scene backgrounds and share cloud fading with Slop Core 0.51.0.
 
 - With Slop Combat, a hit bends the head, chest and arms of the bosses' followers. Bosses keep
