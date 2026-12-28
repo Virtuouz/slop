@@ -543,6 +543,12 @@ public final class Attacks {
     public void breakOff(Ending ending) {
         next = null;
         awaited = false;
+        if (ending == Ending.UNLOADED && !running.isEmpty()) {
+            // The game saves the boss only after this. As at a restart, what begins again has to be
+            // known then, or one that is under the ground stays there.
+            resumed = save().getList("again", Tag.TAG_COMPOUND);
+            interrupted = true;
+        }
         for (Attack<?> attack : List.copyOf(running)) {
             boolean survives = attack.entry().kind().survives(ending) && attack.survives(ending);
             if (!attack.isOver() && !survives) {

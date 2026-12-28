@@ -564,6 +564,11 @@ final class ArchsummonerMoves extends MoveSet {
 
         /** Sends those still alive back to the fight. */
         private void release() {
+            if (isLeaving()) {
+                // Whom they could go for depends on whom they see. They look for themselves.
+                walkers.clear();
+                return;
+            }
             LivingEntity prey = mob.getTarget();
             if (prey == null
                     || prey.isRemoved() // a player who left
