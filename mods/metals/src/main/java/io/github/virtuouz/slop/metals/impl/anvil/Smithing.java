@@ -110,8 +110,7 @@ public final class Smithing {
         if (laid.isEmpty()) {
             return List.of();
         }
-        ShapingMenu.Place place =
-                ShapingMenu.Place.of(((ShapingMenu) menu).slop_metals$anvil());
+        ShapingMenu.Place place = ShapingMenu.Place.of(((ShapingMenu) menu).slop_metals$anvil());
         return level.getRecipeManager().getAllRecipesFor(Shaping.TYPE).stream()
                 .filter(recipe -> recipe.value().matches(laid, level))
                 .sorted(Comparator.comparing(RecipeHolder::id))
@@ -178,8 +177,7 @@ public final class Smithing {
                         .map(recipe -> (Shaping) recipe.value())
                         .orElse(null);
         int[] takes = shaping == null ? null : shaping.takes(laid);
-        if (takes == null
-                || refusal(shaping, place, level, MetalsSettings.server()).isPresent()) {
+        if (takes == null || refusal(shaping, place, level, MetalsSettings.server()).isPresent()) {
             return false;
         }
         List<ItemStack> paid = List.of(laid.first().split(takes[0]), laid.second().split(takes[1]));

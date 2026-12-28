@@ -92,8 +92,7 @@ public final class MetalContent {
             new Item(
                     new Item.Properties()
                             .stacksTo(1)
-                            .component(
-                                    DataComponents.TOOL, new Tool(List.of(), 1, 0)));
+                            .component(DataComponents.TOOL, new Tool(List.of(), 1, 0)));
 
     private static final Map<String, Item> ITEMS = new LinkedHashMap<>();
 

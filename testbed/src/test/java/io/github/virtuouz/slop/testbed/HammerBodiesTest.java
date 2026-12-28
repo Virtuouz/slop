@@ -54,11 +54,9 @@ class HammerBodiesTest {
                     falls
                             ? SmithMoves.STRIKE
                             : tick / BLOW == 3 ? SmithMoves.BOUNCE : SmithMoves.RAISE;
-            clock.tick(tick, file(move), falls ? since - Rhythm.BEAT : since, 0, 0);
+            clock.tick(tick, file(move), tick - since + (falls ? Rhythm.BEAT : 0), 0, 0);
             for (int part = 0; part < PARTS; part++) {
-                film.add(
-                        Figure.of(
-                                clock.at(tick + part / (double) PARTS), 1, false, 0, 0, null));
+                film.add(Figure.of(clock.at(tick + part / (double) PARTS), 1, false, 0, 0, null));
             }
         }
         return film;
@@ -93,13 +91,15 @@ class HammerBodiesTest {
     @Test
     void nothingJumpsAndTheHammerStaysOnItsSide() {
         List<Figure> film = film();
+        Vector3f pace = new Vector3f();
         for (int i = PARTS; i < film.size(); i++) {
             Figure now = film.get(i);
             Figure last = film.get(i - 1);
             String at = " at tick " + i / (double) PARTS;
             assertTrue(fist(now).distance(fist(last)) < 3.5, "The hand jumps" + at);
-            assertTrue(
-                    now.body().at().distance(last.body().at()) < 0.6, "The body jumps" + at);
+            Vector3f moved = new Vector3f(now.body().at()).sub(last.body().at());
+            assertTrue(moved.distance(pace) < 0.35, "The body jumps" + at);
+            pace = moved;
             assertTrue(fist(now).x < 0.5, "The hammer crosses over" + at + ": " + fist(now).x);
             float head = Math.abs(now.head().transform(new Vector3f(0, 1, 0)).y);
             assertTrue(head > Math.cos(Math.toRadians(35)), "The head tilts" + at);

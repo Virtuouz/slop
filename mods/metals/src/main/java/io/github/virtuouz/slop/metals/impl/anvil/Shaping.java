@@ -26,8 +26,7 @@ import net.minecraft.world.level.Level;
  * @param ingredients what lies in the anvil's two slots, in any order
  * @param blows how many have to land
  */
-public record Shaping(
-        ResourceLocation metal, List<Part> ingredients, int blows, ItemStack result)
+public record Shaping(ResourceLocation metal, List<Part> ingredients, int blows, ItemStack result)
         implements Recipe<Shaping.Laid> {
     static final RecipeType<Shaping> TYPE =
             new RecipeType<>() {
@@ -90,13 +89,12 @@ public record Shaping(
                                                         .listOf()
                                                         .validate(parts ->
                                                                 parts.isEmpty() || parts.size() > 2
-                                                                        ? DataResult.error(
-                                                                                () ->
-                                                                                        "ingredients:"
-                                                                                                + " an anvil"
-                                                                                                + " has room"
-                                                                                                + " for one"
-                                                                                                + " or two")
+                                                                        ? DataResult.error(() ->
+                                                                                "ingredients:"
+                                                                                        + " an anvil"
+                                                                                        + " has room"
+                                                                                        + " for one"
+                                                                                        + " or two")
                                                                         : DataResult.success(parts))
                                                         .fieldOf("ingredients")
                                                         .forGetter(Shaping::ingredients),

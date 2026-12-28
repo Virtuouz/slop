@@ -117,9 +117,7 @@ public final class WorkbenchGameTest implements FabricGameTest {
 
                     // A slower head: fewer hits that each do more.
                     ItemStack slab =
-                            weapon(
-                                    WeaponItems.HAMMER,
-                                    with(hammer(), "grave_slab", "short_haft"));
+                            weapon(WeaponItems.HAMMER, with(hammer(), "grave_slab", "short_haft"));
                     Weapons.refresh(slab, player.registryAccess());
                     near(helper, budget * 0.88 * 1.1 / 0.72, damage(slab), "Slower hits");
                     near(helper, 0.72 - 4, sum(slab, Attributes.ATTACK_SPEED), "Speed");
@@ -198,7 +196,8 @@ public final class WorkbenchGameTest implements FabricGameTest {
                                     menu.rework(id(tab), row, Optional.empty()), tab + row);
                         }
                     }
-                    // A blade as a handle, the tab for blades that there once was, and another old part than there is.
+                    // A blade as a handle, the tab for blades that there once was, and another old
+                    // part than there is.
                     helper.assertFalse(
                             menu.rework(id("blade"), id("long_grip").toString(), Optional.empty()),
                             "The old tab");

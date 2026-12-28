@@ -22,8 +22,7 @@ public final class SlopMetalsClient implements ClientModInitializer {
         ShapeButtons.register();
         Hammering.register();
         EntityRendererRegistry.register(Anvils.workpiece(), WorkpieceRenderer::new);
-        ParticleFactoryRegistry.getInstance()
-                .register(Anvils.spark(), SparkParticle.Provider::new);
+        ParticleFactoryRegistry.getInstance().register(Anvils.spark(), SparkParticle.Provider::new);
         MenuScreens.register(NetherFiredMenu.TYPE, NetherFiredScreen::new);
         // Their pictures lie over the game's own stone, whatever resource pack that comes from.
         for (String ore :

@@ -1,12 +1,12 @@
 package io.github.virtuouz.slop.testbed;
 
 import com.mojang.authlib.GameProfile;
-import io.github.virtuouz.slop.metals.impl.anvil.Smithing;
 import io.github.virtuouz.slop.combat.impl.Swings;
 import io.github.virtuouz.slop.combat.impl.net.ActionMessage;
 import io.github.virtuouz.slop.core.api.body.BodyMoves;
 import io.github.virtuouz.slop.core.api.config.ConfigFile;
 import io.github.virtuouz.slop.magic.impl.cast.Casting;
+import io.github.virtuouz.slop.metals.impl.anvil.Smithing;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.io.File;
 import java.io.IOException;
@@ -101,8 +101,8 @@ import org.slf4j.LoggerFactory;
  * second player join the server, who stands still, and {@code helps <name> <ticks>} has them hold
  * the use key on the player. {@code shoots <name>} has them attack with a wand of Slop Magic.
  * {@code smiths <name> <shape>} has them shape what the player has in the hotbar's first slot on
- * the anvil that the player looks at, with a setting that strikes for them.
- * {@code walk}, {@code hunt} and {@code halt} are those of {@link Walk}.
+ * the anvil that the player looks at, with a setting that strikes for them. {@code walk}, {@code
+ * hunt} and {@code halt} are those of {@link Walk}.
  *
  * <p>{@code daylight <from> <to> <ticks>} moves the Overworld clock between two times of day. Use
  * it in a shots world with the daylight cycle off.
@@ -418,7 +418,8 @@ public final class BossShots implements ClientModInitializer {
 
     private static void smith(ServerPlayer friend, ServerPlayer player, ResourceLocation shape) {
         BlockHitResult hit = (BlockHitResult) player.pick(8, 0, false);
-        friend.lookAt(EntityAnchorArgument.Anchor.EYES, hit.getBlockPos().above().getBottomCenter());
+        friend.lookAt(
+                EntityAnchorArgument.Anchor.EYES, hit.getBlockPos().above().getBottomCenter());
         friend.setYBodyRot(friend.getYRot());
         friend.openMenu(
                 player.level()

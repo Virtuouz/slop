@@ -17,7 +17,6 @@ import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.ItemRenderer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
@@ -50,7 +49,10 @@ final class WorkpieceRenderer extends EntityRenderer<Workpiece> {
 
     // As it glows, the coldest first: red, orange, yellow, nearly white.
     private static final float[][] GLOW = {
-        {0.16F, 0.02F, 0.02F}, {0.62F, 0.09F, 0.03F}, {1, 0.38F, 0.06F}, {1, 0.76F, 0.26F},
+        {0.16F, 0.02F, 0.02F},
+        {0.62F, 0.09F, 0.03F},
+        {1, 0.38F, 0.06F},
+        {1, 0.76F, 0.26F},
         {1, 0.96F, 0.78F}
     };
 

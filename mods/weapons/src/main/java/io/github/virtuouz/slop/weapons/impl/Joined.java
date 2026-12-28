@@ -46,8 +46,7 @@ final class Joined {
         weapon.remove(UNDRAWN);
         GearChances chances = WeaponConfig.file().get().otherWeapons().chances();
         if (random.nextDouble() < chances.of(GearSource.CRAFTED)) {
-            WeaponRoller.crafted(
-                            weapon, level.registryAccess(), random, chances.craftedMaxRarity())
+            WeaponRoller.crafted(weapon, level.registryAccess(), random, chances.craftedMaxRarity())
                     .ifPresent(data -> Weapons.write(weapon, data));
         }
     }

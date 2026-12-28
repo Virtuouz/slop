@@ -89,8 +89,8 @@ public final class WayGameTest implements FabricGameTest {
                 boolean possible =
                         recipe.value() instanceof Shaping shaping
                                 ? have.stream()
-                                        .anyMatch(item ->
-                                                AnvilGameTest.shapes(helper, item, shaping))
+                                        .anyMatch(
+                                                item -> AnvilGameTest.shapes(helper, item, shaping))
                                 : place != null
                                         && (have.contains(place)
                                                 || place == Items.CRAFTING_TABLE && byHand);

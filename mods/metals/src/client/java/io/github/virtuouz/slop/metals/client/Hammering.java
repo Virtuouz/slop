@@ -4,9 +4,9 @@ import io.github.virtuouz.slop.metals.SlopMetals;
 import io.github.virtuouz.slop.metals.impl.anvil.SmithMoves;
 import io.github.virtuouz.slop.metals.impl.anvil.Smithing;
 import io.github.virtuouz.slop.metals.impl.anvil.Workpiece;
-import net.fabricmc.fabric.api.event.client.player.ClientPreAttackCallback;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.event.Event;
+import net.fabricmc.fabric.api.event.client.player.ClientPreAttackCallback;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
@@ -61,8 +61,7 @@ final class Hammering {
     }
 
     private static Workpiece pointedAt(Minecraft game, LocalPlayer player) {
-        return game.hitResult instanceof BlockHitResult hit
-                        && hit.getType() == HitResult.Type.BLOCK
+        return game.hitResult instanceof BlockHitResult hit && hit.getType() == HitResult.Type.BLOCK
                 ? pointedAt(player, hit.getBlockPos())
                 : null;
     }

@@ -119,8 +119,7 @@ public final class Workpiece extends Entity {
                 && state.getValue(AnvilBlock.FACING).getAxis() == Direction.Axis.Z) {
             along = Direction.NORTH;
         }
-        piece.moveTo(
-                anvil.getX() + 0.5, anvil.getY() + 1, anvil.getZ() + 0.5, along.toYRot(), 0);
+        piece.moveTo(anvil.getX() + 0.5, anvil.getY() + 1, anvil.getZ() + 0.5, along.toYRot(), 0);
         piece.held = paid.stream().filter(stack -> !stack.isEmpty()).toList();
         piece.smith = smith.getUUID();
         piece.byItself = byItself;
@@ -136,7 +135,8 @@ public final class Workpiece extends Entity {
 
     /** What is being worked on this anvil, if anything. */
     static Optional<Workpiece> on(Level level, BlockPos anvil) {
-        return level.getEntitiesOfClass(
+        return level
+                .getEntitiesOfClass(
                         Workpiece.class,
                         new AABB(anvil.above()).deflate(0.1),
                         piece -> piece.anvil().equals(anvil))
@@ -258,8 +258,7 @@ public final class Workpiece extends Entity {
     /** A blow of its smith's, as it arrives. */
     void strike(ServerPlayer player) {
         if (player.getUUID().equals(smith) && !byItself && ready(since())) {
-            double late =
-                    Rhythm.late(player.connection.latency(), done() == 0 && misses == 0);
+            double late = Rhythm.late(player.connection.latency(), done() == 0 && misses == 0);
             strike(misses >= Rhythm.PATIENCE || Rhythm.onBeat(since() - late));
         }
     }
@@ -486,8 +485,7 @@ public final class Workpiece extends Entity {
 
     @Override
     protected void readAdditionalSaveData(CompoundTag tag) {
-        RegistryOps<Tag> ops =
-                registryAccess().createSerializationContext(NbtOps.INSTANCE);
+        RegistryOps<Tag> ops = registryAccess().createSerializationContext(NbtOps.INSTANCE);
         held =
                 STACKS.parse(ops, tag.get("held"))
                         .resultOrPartial(SlopMetals.LOGGER::error)

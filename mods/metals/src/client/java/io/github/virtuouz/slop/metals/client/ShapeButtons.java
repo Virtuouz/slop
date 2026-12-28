@@ -161,8 +161,7 @@ final class ShapeButtons {
             }
             Minecraft game = Minecraft.getInstance();
             MutableComponent says = Component.empty();
-            List<Component> lines =
-                    Screen.getTooltipFromItem(game, now.shaping().result());
+            List<Component> lines = Screen.getTooltipFromItem(game, now.shaping().result());
             for (int i = 0; i < lines.size(); i++) {
                 says.append(i == 0 ? "" : "\n").append(lines.get(i));
             }
@@ -211,7 +210,12 @@ final class ShapeButtons {
                     HEIGHT);
             graphics.renderItem(choice.shaping().result(), getX() + 1, getY() + 2);
             if (!active) {
-                graphics.fill(getX() + 1, getY() + 1, getX() + WIDTH - 1, getY() + HEIGHT - 1, 300,
+                graphics.fill(
+                        getX() + 1,
+                        getY() + 1,
+                        getX() + WIDTH - 1,
+                        getY() + HEIGHT - 1,
+                        300,
                         0x90585858);
             }
         }

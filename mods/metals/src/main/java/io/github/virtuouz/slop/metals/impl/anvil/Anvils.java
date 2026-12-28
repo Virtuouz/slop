@@ -57,8 +57,7 @@ public final class Anvils {
 
     public static void register() {
         AnvilGates.register();
-        Registry.register(
-                BuiltInRegistries.RECIPE_TYPE, SlopMetals.id("shaping"), Shaping.TYPE);
+        Registry.register(BuiltInRegistries.RECIPE_TYPE, SlopMetals.id("shaping"), Shaping.TYPE);
         Registry.register(
                 BuiltInRegistries.RECIPE_SERIALIZER, SlopMetals.id("shaping"), Shaping.SERIALIZER);
         Registry.register(
@@ -119,8 +118,7 @@ public final class Anvils {
 
     /** Whether something near the anvil is hot enough to work metal by. */
     static boolean hot(Level level, BlockPos anvil) {
-        for (BlockPos pos :
-                BlockPos.withinManhattan(anvil, HEAT_BESIDE, HEAT_BELOW, HEAT_BESIDE)) {
+        for (BlockPos pos : BlockPos.withinManhattan(anvil, HEAT_BESIDE, HEAT_BELOW, HEAT_BESIDE)) {
             // Beyond the edge of what is loaded nothing is asked for.
             if (level.isLoaded(pos) && heats(level.getBlockState(pos))) {
                 return true;

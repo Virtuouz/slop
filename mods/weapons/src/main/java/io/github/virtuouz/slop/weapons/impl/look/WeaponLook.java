@@ -290,8 +290,7 @@ public final class WeaponLook {
         private void moveEnd(double x, double y) {
             int end = -1;
             for (int i = 0; i < colors.length; i++) {
-                if (colors[i] != 0
-                        && (end < 0 || i % size - i / size < end % size - end / size)) {
+                if (colors[i] != 0 && (end < 0 || i % size - i / size < end % size - end / size)) {
                     end = i;
                 }
             }

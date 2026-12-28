@@ -20,8 +20,8 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * The handles of our own weapons, at a bench: another one for a weapon, or the first one for a loose
- * blade, which makes it a weapon. The blade itself always stays what it is.
+ * The handles of our own weapons, at a bench: another one for a weapon, or the first one for a
+ * loose blade, which makes it a weapon. The blade itself always stays what it is.
  */
 record HandleTab() implements BenchTab {
     static final Component GEAR = Rework.line("gear");

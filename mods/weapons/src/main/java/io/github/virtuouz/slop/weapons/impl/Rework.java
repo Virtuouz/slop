@@ -57,9 +57,7 @@ public final class Rework {
             HolderLookup.Provider registries, ItemStack weapon, ResourceLocation handle) {
         Optional<ResourceLocation> blade = Weapons.data(weapon).blade();
         return kind(registries, weapon)
-                .flatMap(now ->
-                        Kinds.of(registries)
-                                .with(now, blade, Optional.of(handle)));
+                .flatMap(now -> Kinds.of(registries).with(now, blade, Optional.of(handle)));
     }
 
     /**
@@ -84,8 +82,8 @@ public final class Rework {
 
     /**
      * What a new handle would be made of: of what lies in the material slot, or with nothing there
-     * of what the old one is, and for a loose blade of what that is. Empty if nothing can be made of
-     * it.
+     * of what the old one is, and for a loose blade of what that is. Empty if nothing can be made
+     * of it.
      */
     static Optional<ResourceLocation> material(
             HolderLookup.Provider registries, ItemStack weapon, ItemStack payment) {
@@ -161,8 +159,7 @@ public final class Rework {
                             .orElseGet(() -> weapon.getItem().getDescription()));
         }
         if (fitted(weapon, Part.Slot.HANDLE).equals(Optional.of(id))
-                && (of.isEmpty()
-                        || of.equals(Weapons.data(weapon).material(Part.Slot.HANDLE)))) {
+                && (of.isEmpty() || of.equals(Weapons.data(weapon).material(Part.Slot.HANDLE)))) {
             return refuse("already_fitted");
         }
         double kept =
@@ -213,10 +210,7 @@ public final class Rework {
 
     /** A copy with this handle, whose numbers aren't worked out yet. */
     private static ItemStack with(
-            ItemStack weapon,
-            Item item,
-            ResourceLocation part,
-            Optional<ResourceLocation> of) {
+            ItemStack weapon, Item item, ResourceLocation part, Optional<ResourceLocation> of) {
         // Everything on the item comes along, also what other mods put there.
         ItemStack result = weapon.is(item) ? weapon.copy() : weapon.transmuteCopy(item);
         result.set(

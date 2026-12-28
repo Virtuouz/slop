@@ -95,9 +95,7 @@ public final class KindGameTest implements FabricGameTest {
                     helper.assertTrue(after.is(item("war_sickle")), "Became " + after);
                     WeaponData data = Weapons.data(after);
                     helper.assertTrue(
-                            data.equals(
-                                    Weapons.data(before)
-                                            .withHandle(POLE, Optional.of(COPPER))),
+                            data.equals(Weapons.data(before).withHandle(POLE, Optional.of(COPPER))),
                             "More than the handle: " + data);
                     helper.assertTrue(
                             data.material().equals(Optional.of(BONE))

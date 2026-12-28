@@ -13,6 +13,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.function.BiConsumer;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -77,6 +78,14 @@ public final class AnvilGameTest implements FabricGameTest {
 
     private static void remove(GameTestHelper helper, ServerPlayer player) {
         helper.getLevel().getServer().getPlayerList().remove(player);
+    }
+
+    /** As a connection that is lost: whoever listens hears of it before the player is saved. */
+    private static void leave(ServerPlayer player) {
+        ServerPlayConnectionEvents.DISCONNECT
+                .invoker()
+                .onPlayDisconnect(player.connection, player.getServer());
+        player.connection.onDisconnect(new DisconnectionDetails(Component.literal("gone")));
     }
 
     /** A player before an anvil with a fire beside it. What is left over is cleared away. */
@@ -164,8 +173,10 @@ public final class AnvilGameTest implements FabricGameTest {
     private static void has(
             GameTestHelper helper, ServerPlayer player, int copper, int made, String when) {
         helper.assertValueEqual(
-                player.getInventory().countItem(Items.COPPER_INGOT) + " copper, "
-                        + player.getInventory().countItem(MADE) + " made",
+                player.getInventory().countItem(Items.COPPER_INGOT)
+                        + " copper, "
+                        + player.getInventory().countItem(MADE)
+                        + " made",
                 copper + " copper, " + made + " made",
                 when);
     }
@@ -193,30 +204,33 @@ public final class AnvilGameTest implements FabricGameTest {
         }
         shapes.put(MetalAnvil.STEEL, List.of("copper", "steel", "diamond", "netherite"));
         shapes.put(MetalAnvil.NETHERITE, List.copyOf(paid.keySet()));
-        at(helper, Blocks.ANVIL, (player, pos) -> {
-            shapes.forEach((anvil, expected) -> {
-                helper.setBlock(AT, anvil);
-                helper.assertValueEqual(
-                        shaped(helper, player, paid), expected, "shaped on " + anvil);
-                ChainGameTest.with(
-                        new MetalsConfig(true, true, 40, 240, false, true),
-                        () ->
-                                helper.assertValueEqual(
-                                        shaped(helper, player, paid),
-                                        List.copyOf(paid.keySet()),
-                                        "without gates on " + anvil));
-            });
-            // The screen names the anvil that is missing.
-            helper.setBlock(AT, Blocks.ANVIL);
-            helper.assertTrue(
-                    refusal(helper, player, paid.get("diamond"))
-                            .contains("block.slop_metals.steel_anvil"),
-                    "Diamond asks for " + refusal(helper, player, paid.get("diamond")));
-            helper.assertTrue(
-                    refusal(helper, player, paid.get("hardest"))
-                            .contains("block.slop_metals.netherite_anvil"),
-                    "The hardest asks for " + refusal(helper, player, paid.get("hardest")));
-        });
+        at(
+                helper,
+                Blocks.ANVIL,
+                (player, pos) -> {
+                    shapes.forEach((anvil, expected) -> {
+                        helper.setBlock(AT, anvil);
+                        helper.assertValueEqual(
+                                shaped(helper, player, paid), expected, "shaped on " + anvil);
+                        ChainGameTest.with(
+                                new MetalsConfig(true, true, 40, 240, false, true),
+                                () ->
+                                        helper.assertValueEqual(
+                                                shaped(helper, player, paid),
+                                                List.copyOf(paid.keySet()),
+                                                "without gates on " + anvil));
+                    });
+                    // The screen names the anvil that is missing.
+                    helper.setBlock(AT, Blocks.ANVIL);
+                    helper.assertTrue(
+                            refusal(helper, player, paid.get("diamond"))
+                                    .contains("block.slop_metals.steel_anvil"),
+                            "Diamond asks for " + refusal(helper, player, paid.get("diamond")));
+                    helper.assertTrue(
+                            refusal(helper, player, paid.get("hardest"))
+                                    .contains("block.slop_metals.netherite_anvil"),
+                            "The hardest asks for " + refusal(helper, player, paid.get("hardest")));
+                });
     }
 
     private static List<String> shaped(
@@ -255,114 +269,132 @@ public final class AnvilGameTest implements FabricGameTest {
     @GameTest(template = EMPTY_STRUCTURE)
     public void itNeedsAFireNearby(GameTestHelper helper) {
         List<ItemStack> metal = List.of(copper(3), ItemStack.EMPTY);
-        at(helper, Blocks.ANVIL, (player, pos) -> {
-            BlockState campfire = Blocks.CAMPFIRE.defaultBlockState();
-            Map<BlockState, Boolean> fires = new LinkedHashMap<>();
-            fires.put(Blocks.AIR.defaultBlockState(), false);
-            fires.put(campfire, true);
-            fires.put(campfire.setValue(CampfireBlock.LIT, false), false);
-            fires.put(Blocks.FURNACE.defaultBlockState(), false);
-            fires.put(Blocks.TORCH.defaultBlockState(), false);
-            fires.put(Blocks.LAVA_CAULDRON.defaultBlockState(), true);
-            fires.forEach((state, hot) -> {
-                helper.setBlock(FIRE, state);
-                helper.assertValueEqual(
-                        refusal(helper, player, metal).isEmpty(), hot, "hot beside " + state);
-                helper.assertValueEqual(
-                        !shaped(helper, player, Map.of("copper", metal)).isEmpty(),
-                        hot,
-                        "shaped beside " + state);
-            });
-            helper.setBlock(FIRE, Blocks.AIR);
-            ChainGameTest.with(
-                    new MetalsConfig(true, true, 40, 240, true, false),
-                    () ->
-                            helper.assertValueEqual(
-                                    refusal(helper, player, metal), "", "refusal without heat"));
-        });
+        at(
+                helper,
+                Blocks.ANVIL,
+                (player, pos) -> {
+                    BlockState campfire = Blocks.CAMPFIRE.defaultBlockState();
+                    Map<BlockState, Boolean> fires = new LinkedHashMap<>();
+                    fires.put(Blocks.AIR.defaultBlockState(), false);
+                    fires.put(campfire, true);
+                    fires.put(campfire.setValue(CampfireBlock.LIT, false), false);
+                    fires.put(Blocks.FURNACE.defaultBlockState(), false);
+                    fires.put(Blocks.TORCH.defaultBlockState(), false);
+                    fires.put(Blocks.LAVA_CAULDRON.defaultBlockState(), true);
+                    fires.forEach((state, hot) -> {
+                        helper.setBlock(FIRE, state);
+                        helper.assertValueEqual(
+                                refusal(helper, player, metal).isEmpty(),
+                                hot,
+                                "hot beside " + state);
+                        helper.assertValueEqual(
+                                !shaped(helper, player, Map.of("copper", metal)).isEmpty(),
+                                hot,
+                                "shaped beside " + state);
+                    });
+                    helper.setBlock(FIRE, Blocks.AIR);
+                    ChainGameTest.with(
+                            new MetalsConfig(true, true, 40, 240, true, false),
+                            () ->
+                                    helper.assertValueEqual(
+                                            refusal(helper, player, metal),
+                                            "",
+                                            "refusal without heat"));
+                });
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
     public void itTakesWhatItCostsFromEitherSlot(GameTestHelper helper) {
-        at(helper, MetalAnvil.STEEL, (player, pos) -> {
-            for (boolean swapped : List.of(false, true)) {
-                ItemStack steel = stack("slop_metals:steel_ingot", 5);
-                ItemStack diamonds = new ItemStack(Items.DIAMOND, 3);
-                Workpiece piece =
-                        choose(
-                                        helper,
-                                        player,
-                                        swapped ? diamonds : steel,
-                                        swapped ? steel : diamonds,
-                                        shape("diamond"),
-                                        true)
-                                .orElseThrow();
-                helper.assertValueEqual(piece.blows(), 5, "blows");
-                tick(piece, 200);
-                helper.assertValueEqual(
-                        List.of(
-                                player.getInventory().countItem(Items.DIAMOND),
-                                player.getInventory()
-                                        .countItem(stack("slop_metals:steel_ingot", 1).getItem()),
-                                player.getInventory().countItem(Items.ELYTRA)),
-                        List.of(2, 3, 1),
-                        "diamonds, steel and what was made, swapped " + swapped);
-                player.getInventory().clearContent();
-            }
-            // Too little, or something else beside it, makes nothing.
-            for (List<ItemStack> wrong :
-                    List.of(
-                            List.of(copper(2), ItemStack.EMPTY),
-                            List.of(copper(3), new ItemStack(Items.DIRT)))) {
-                helper.assertTrue(
-                        shaped(helper, player, Map.of("copper", wrong)).isEmpty(),
-                        "Made of " + wrong);
-            }
-        });
+        at(
+                helper,
+                MetalAnvil.STEEL,
+                (player, pos) -> {
+                    for (boolean swapped : List.of(false, true)) {
+                        ItemStack steel = stack("slop_metals:steel_ingot", 5);
+                        ItemStack diamonds = new ItemStack(Items.DIAMOND, 3);
+                        Workpiece piece =
+                                choose(
+                                                helper,
+                                                player,
+                                                swapped ? diamonds : steel,
+                                                swapped ? steel : diamonds,
+                                                shape("diamond"),
+                                                true)
+                                        .orElseThrow();
+                        helper.assertValueEqual(piece.blows(), 5, "blows");
+                        tick(piece, 200);
+                        helper.assertValueEqual(
+                                List.of(
+                                        player.getInventory().countItem(Items.DIAMOND),
+                                        player.getInventory()
+                                                .countItem(
+                                                        stack("slop_metals:steel_ingot", 1)
+                                                                .getItem()),
+                                        player.getInventory().countItem(Items.ELYTRA)),
+                                List.of(2, 3, 1),
+                                "diamonds, steel and what was made, swapped " + swapped);
+                        player.getInventory().clearContent();
+                    }
+                    // Too little, or something else beside it, makes nothing.
+                    for (List<ItemStack> wrong :
+                            List.of(
+                                    List.of(copper(2), ItemStack.EMPTY),
+                                    List.of(copper(3), new ItemStack(Items.DIRT)))) {
+                        helper.assertTrue(
+                                shaped(helper, player, Map.of("copper", wrong)).isEmpty(),
+                                "Made of " + wrong);
+                    }
+                });
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
     public void blowsOnTheBeatFinishIt(GameTestHelper helper) {
-        at(helper, Blocks.ANVIL, (player, pos) -> {
-            Workpiece piece = begin(helper, player, false);
-            has(helper, player, 2, 0, "while it is worked");
-            for (int blow = 1; blow <= piece.blows(); blow++) {
-                helper.assertFalse(piece.isRemoved(), "Finished before blow " + blow);
-                blow(piece, player, Rhythm.BEAT);
-                helper.assertValueEqual(piece.done(), blow, "blows done");
-            }
-            helper.assertTrue(
-                    piece.tickCount >= 40 && piece.tickCount <= 80,
-                    "Not 2 to 4 seconds but " + piece.tickCount + " ticks");
-            tick(piece, Workpiece.COOLS);
-            helper.assertTrue(piece.isRemoved(), "Still there");
-            has(helper, player, 2, 1, "afterwards");
-        });
+        at(
+                helper,
+                Blocks.ANVIL,
+                (player, pos) -> {
+                    Workpiece piece = begin(helper, player, false);
+                    has(helper, player, 2, 0, "while it is worked");
+                    for (int blow = 1; blow <= piece.blows(); blow++) {
+                        helper.assertFalse(piece.isRemoved(), "Finished before blow " + blow);
+                        blow(piece, player, Rhythm.BEAT);
+                        helper.assertValueEqual(piece.done(), blow, "blows done");
+                    }
+                    helper.assertTrue(
+                            piece.tickCount >= 40 && piece.tickCount <= 80,
+                            "Not 2 to 4 seconds but " + piece.tickCount + " ticks");
+                    tick(piece, Workpiece.COOLS);
+                    helper.assertTrue(piece.isRemoved(), "Still there");
+                    has(helper, player, 2, 1, "afterwards");
+                });
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
     public void aMissCostsOnlyTime(GameTestHelper helper) {
-        at(helper, Blocks.ANVIL, (player, pos) -> {
-            Workpiece good = begin(helper, player, false);
-            for (int i = 0; i < 4; i++) {
-                blow(good, player, Rhythm.BEAT);
-            }
-            tick(good, Workpiece.COOLS);
-            ItemStack plain = made(player);
-            player.getInventory().clearContent();
+        at(
+                helper,
+                Blocks.ANVIL,
+                (player, pos) -> {
+                    Workpiece good = begin(helper, player, false);
+                    for (int i = 0; i < 4; i++) {
+                        blow(good, player, Rhythm.BEAT);
+                    }
+                    tick(good, Workpiece.COOLS);
+                    ItemStack plain = made(player);
+                    player.getInventory().clearContent();
 
-            Workpiece piece = begin(helper, player, false);
-            blow(piece, player, Rhythm.BEAT);
-            blow(piece, player, Rhythm.BEAT / 2);
-            helper.assertValueEqual(piece.done(), 1, "blows after a miss");
-            for (int i = 0; i < 3; i++) {
-                blow(piece, player, Rhythm.BEAT);
-            }
-            tick(piece, Workpiece.COOLS);
-            has(helper, player, 2, 1, "after a miss");
-            helper.assertTrue(ItemStack.matches(made(player), plain), "Another result");
-            helper.assertTrue(piece.tickCount > good.tickCount, "It cost no time");
-        });
+                    Workpiece piece = begin(helper, player, false);
+                    blow(piece, player, Rhythm.BEAT);
+                    blow(piece, player, Rhythm.BEAT / 2);
+                    helper.assertValueEqual(piece.done(), 1, "blows after a miss");
+                    for (int i = 0; i < 3; i++) {
+                        blow(piece, player, Rhythm.BEAT);
+                    }
+                    tick(piece, Workpiece.COOLS);
+                    has(helper, player, 2, 1, "after a miss");
+                    helper.assertTrue(ItemStack.matches(made(player), plain), "Another result");
+                    helper.assertTrue(piece.tickCount > good.tickCount, "It cost no time");
+                });
     }
 
     private static ItemStack made(ServerPlayer player) {
@@ -375,85 +407,104 @@ public final class AnvilGameTest implements FabricGameTest {
 
     @GameTest(template = EMPTY_STRUCTURE)
     public void whoeverKeepsMissingGetsThereToo(GameTestHelper helper) {
-        at(helper, Blocks.ANVIL, (player, pos) -> {
-            Workpiece piece = begin(helper, player, false);
-            int blows = 0;
-            while (!piece.isRemoved() && blows < 50) {
-                blow(piece, player, Rhythm.BEAT / 2);
-                blows++;
-            }
-            has(helper, player, 2, 1, "after missing every blow");
-            helper.assertValueEqual(blows, 4 * (Rhythm.PATIENCE + 1) + 1, "blows");
-        });
+        at(
+                helper,
+                Blocks.ANVIL,
+                (player, pos) -> {
+                    Workpiece piece = begin(helper, player, false);
+                    int blows = 0;
+                    while (piece.done() < piece.blows() && blows < 50) {
+                        blow(piece, player, Rhythm.BEAT / 2);
+                        blows++;
+                    }
+                    helper.assertValueEqual(blows, 4 * (Rhythm.PATIENCE + 1), "blows");
+                    tick(piece, Workpiece.COOLS);
+                    has(helper, player, 2, 1, "after missing every blow");
+                });
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
     public void itFinishesByItself(GameTestHelper helper) {
-        at(helper, Blocks.ANVIL, (player, pos) -> {
-            Workpiece piece = begin(helper, player, true);
-            tick(piece, 80);
-            has(helper, player, 2, 1, "without a blow of the player's");
+        at(
+                helper,
+                Blocks.ANVIL,
+                (player, pos) -> {
+                    Workpiece piece = begin(helper, player, true);
+                    tick(piece, 80);
+                    has(helper, player, 2, 1, "without a blow of the player's");
 
-            // Nobody else's does.
-            Workpiece other = begin(helper, player, false);
-            tick(other, 200);
-            helper.assertValueEqual(other.done(), 0, "blows without a player");
-        });
+                    // Nobody else's does.
+                    Workpiece other = begin(helper, player, false);
+                    tick(other, 200);
+                    helper.assertValueEqual(other.done(), 0, "blows without a player");
+                });
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
     public void othersCanNeitherStrikeNorTakeIt(GameTestHelper helper) {
-        at(helper, Blocks.ANVIL, (player, pos) -> {
-            ServerPlayer other = join(helper);
-            try {
-                Workpiece piece = begin(helper, player, false);
-                blow(piece, other, Rhythm.BEAT);
-                helper.assertValueEqual(piece.done(), 0, "blows of somebody else");
-                helper.assertTrue(
-                        refusal(helper, other, List.of(copper(3), ItemStack.EMPTY))
-                                .contains("message.slop_metals.busy"),
-                        "Not said to be busy");
-                helper.assertTrue(
-                        choose(helper, other, copper(3), ItemStack.EMPTY, shape("copper"), true)
-                                .isEmpty(),
-                        "Two on one anvil");
-                has(helper, other, 3, 0, "who was refused");
-                other.getInventory().clearContent();
-                Smithing.leave(other);
-                helper.assertFalse(piece.isRemoved(), "Ended as somebody else left");
+        at(
+                helper,
+                Blocks.ANVIL,
+                (player, pos) -> {
+                    ServerPlayer other = join(helper);
+                    try {
+                        Workpiece piece = begin(helper, player, false);
+                        blow(piece, other, Rhythm.BEAT);
+                        helper.assertValueEqual(piece.done(), 0, "blows of somebody else");
+                        helper.assertTrue(
+                                refusal(helper, other, List.of(copper(3), ItemStack.EMPTY))
+                                        .contains("message.slop_metals.busy"),
+                                "Not said to be busy");
+                        helper.assertTrue(
+                                choose(
+                                                helper,
+                                                other,
+                                                copper(3),
+                                                ItemStack.EMPTY,
+                                                shape("copper"),
+                                                true)
+                                        .isEmpty(),
+                                "Two on one anvil");
+                        has(helper, other, 3, 0, "who was refused");
+                        other.getInventory().clearContent();
+                        Smithing.leave(other);
+                        helper.assertFalse(piece.isRemoved(), "Ended as somebody else left");
 
-                // The beat goes on, so its own smith strikes on the next one.
-                for (int i = 0; i < 4; i++) {
-                    blow(piece, player, Rhythm.BEAT - (i == 0 ? Rhythm.STRIKE : 0));
-                }
-                tick(piece, Workpiece.COOLS);
-                has(helper, player, 2, 1, "its smith");
-                has(helper, other, 0, 0, "somebody else");
-                helper.assertTrue(items(helper).isEmpty(), "Something lies there");
-            } finally {
-                remove(helper, other);
-            }
-        });
+                        // The beat goes on, so its own smith strikes on the next one.
+                        for (int i = 0; i < 4; i++) {
+                            blow(piece, player, Rhythm.BEAT - (i == 0 ? Rhythm.STRIKE : 0));
+                        }
+                        tick(piece, Workpiece.COOLS);
+                        has(helper, player, 2, 1, "its smith");
+                        has(helper, other, 0, 0, "somebody else");
+                        helper.assertTrue(items(helper).isEmpty(), "Something lies there");
+                    } finally {
+                        remove(helper, other);
+                    }
+                });
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
     public void leavingMidwayGivesItBack(GameTestHelper helper) {
-        at(helper, Blocks.ANVIL, (player, pos) -> {
-            Workpiece piece = begin(helper, player, false);
-            blow(piece, player, Rhythm.BEAT);
-            stand(helper, player, new Vec3(3.5, 2, 11));
-            tick(piece, 1);
-            helper.assertTrue(piece.isRemoved(), "Goes on without its smith");
-            has(helper, player, 5, 0, "who walked away");
+        at(
+                helper,
+                Blocks.ANVIL,
+                (player, pos) -> {
+                    Workpiece piece = begin(helper, player, false);
+                    blow(piece, player, Rhythm.BEAT);
+                    stand(helper, player, new Vec3(3.5, 2, 11));
+                    tick(piece, 1);
+                    helper.assertTrue(piece.isRemoved(), "Goes on without its smith");
+                    has(helper, player, 5, 0, "who walked away");
 
-            // Whoever stands there and does nothing keeps no anvil for ever.
-            player.getInventory().clearContent();
-            stand(helper, player, new Vec3(3.5, 2, 5));
-            piece = begin(helper, player, false);
-            tick(piece, 20 * 61);
-            helper.assertTrue(piece.isRemoved(), "Never given up");
-            has(helper, player, 5, 0, "who did nothing");
-        });
+                    // Whoever stands there and does nothing keeps no anvil for ever.
+                    player.getInventory().clearContent();
+                    stand(helper, player, new Vec3(3.5, 2, 5));
+                    piece = begin(helper, player, false);
+                    tick(piece, 20 * 61);
+                    helper.assertTrue(piece.isRemoved(), "Never given up");
+                    has(helper, player, 5, 0, "who did nothing");
+                });
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
@@ -466,7 +517,7 @@ public final class AnvilGameTest implements FabricGameTest {
             for (int i = 0; i < blows; i++) {
                 blow(piece, player, Rhythm.BEAT);
             }
-            player.connection.onDisconnect(new DisconnectionDetails(Component.literal("gone")));
+            leave(player);
             helper.assertTrue(piece.isRemoved(), "Still there");
             // After the last blow it is the finished piece, never both.
             boolean done = blows == 4;
@@ -478,112 +529,126 @@ public final class AnvilGameTest implements FabricGameTest {
 
     @GameTest(template = EMPTY_STRUCTURE)
     public void theDeadLeaveItAtTheAnvilOnce(GameTestHelper helper) {
-        at(helper, Blocks.ANVIL, (player, pos) -> {
-            Workpiece piece = begin(helper, player, false);
-            player.getInventory().clearContent();
-            player.hurt(player.damageSources().genericKill(), Float.MAX_VALUE);
-            helper.assertTrue(player.isDeadOrDying(), "Alive");
-            tick(piece, 5);
-            helper.assertTrue(piece.isRemoved(), "Goes on");
-            helper.assertValueEqual(lying(helper, Items.COPPER_INGOT), 3, "copper on the ground");
-            has(helper, player, 0, 0, "the dead");
-        });
+        at(
+                helper,
+                Blocks.ANVIL,
+                (player, pos) -> {
+                    Workpiece piece = begin(helper, player, false);
+                    player.getInventory().clearContent();
+                    player.hurt(player.damageSources().genericKill(), Float.MAX_VALUE);
+                    helper.assertTrue(player.isDeadOrDying(), "Alive");
+                    tick(piece, 5);
+                    helper.assertTrue(piece.isRemoved(), "Goes on");
+                    helper.assertValueEqual(
+                            lying(helper, Items.COPPER_INGOT), 3, "copper on the ground");
+                    has(helper, player, 0, 0, "the dead");
+                });
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
     public void withAFullInventoryItWaitsForItsSmith(GameTestHelper helper) {
-        at(helper, Blocks.ANVIL, (player, pos) -> {
-            ServerPlayer thief = join(helper);
-            try {
-                fill(player);
-                player.getInventory().setItem(0, copper(3));
-                AnvilMenu menu = open(helper, player);
-                menu.clicked(menu.slots.size() - 9, 0, ClickType.QUICK_MOVE, player);
-                player.getInventory().setItem(0, new ItemStack(Items.STONE, 64));
-                helper.assertTrue(
-                        Smithing.choose(
-                                player,
-                                new Smithing.Choose(menu.containerId, shape("copper"), true)),
-                        "Refused");
-                Workpiece piece = Workpiece.on(helper.getLevel(), pos).orElseThrow();
-                tick(piece, 80);
-                has(helper, player, 0, 0, "with a full inventory");
-                helper.assertValueEqual(lying(helper, MADE), 1, "made, on the anvil");
-                ItemEntity item = items(helper).getFirst();
-                item.setNoPickUpDelay();
-                item.playerTouch(thief);
-                has(helper, thief, 0, 0, "somebody else");
-                player.getInventory().setItem(0, ItemStack.EMPTY);
-                item.playerTouch(player);
-                has(helper, player, 0, 1, "with room again");
-            } finally {
-                remove(helper, thief);
-            }
-        });
+        at(
+                helper,
+                Blocks.ANVIL,
+                (player, pos) -> {
+                    ServerPlayer thief = join(helper);
+                    try {
+                        fill(player);
+                        player.getInventory().setItem(0, copper(3));
+                        AnvilMenu menu = open(helper, player);
+                        menu.clicked(menu.slots.size() - 9, 0, ClickType.QUICK_MOVE, player);
+                        player.getInventory().setItem(0, new ItemStack(Items.STONE, 64));
+                        helper.assertTrue(
+                                Smithing.choose(
+                                        player,
+                                        new Smithing.Choose(
+                                                menu.containerId, shape("copper"), true)),
+                                "Refused");
+                        Workpiece piece = Workpiece.on(helper.getLevel(), pos).orElseThrow();
+                        tick(piece, 80);
+                        has(helper, player, 0, 0, "with a full inventory");
+                        helper.assertValueEqual(lying(helper, MADE), 1, "made, on the anvil");
+                        ItemEntity item = items(helper).getFirst();
+                        item.setNoPickUpDelay();
+                        item.playerTouch(thief);
+                        has(helper, thief, 0, 0, "somebody else");
+                        player.getInventory().setItem(0, ItemStack.EMPTY);
+                        item.playerTouch(player);
+                        has(helper, player, 0, 1, "with room again");
+                    } finally {
+                        remove(helper, thief);
+                    }
+                });
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
     public void withoutItsAnvilItGoesBack(GameTestHelper helper) {
-        at(helper, Blocks.ANVIL, (player, pos) -> {
-            Map<String, Runnable> ways = new LinkedHashMap<>();
-            ways.put("broken", () -> helper.getLevel().destroyBlock(pos, false));
-            // What a piston and a fall both leave behind.
-            ways.put("moved", () -> helper.setBlock(AT, Blocks.AIR));
-            ways.put("replaced", () -> helper.setBlock(AT, Blocks.STONE));
-            ways.forEach((what, way) -> {
-                helper.setBlock(AT, Blocks.ANVIL);
-                Workpiece piece = begin(helper, player, false);
-                way.run();
-                tick(piece, 1);
-                helper.assertTrue(piece.isRemoved(), "Goes on without an anvil: " + what);
-                has(helper, player, 5, 0, what);
-                helper.assertTrue(items(helper).isEmpty(), "Something lies there: " + what);
-                player.getInventory().clearContent();
-            });
-            // Worn down a step it is still an anvil.
-            helper.setBlock(AT, Blocks.ANVIL);
-            Workpiece piece = begin(helper, player, false);
-            helper.setBlock(AT, Blocks.CHIPPED_ANVIL);
-            tick(piece, 1);
-            helper.assertFalse(piece.isRemoved(), "Ended by a worn anvil");
-            // And a command that removes everything takes nobody's metal.
-            piece.kill();
-            helper.assertTrue(piece.isRemoved(), "Can't be removed");
-            has(helper, player, 5, 0, "killed");
-        });
+        at(
+                helper,
+                Blocks.ANVIL,
+                (player, pos) -> {
+                    Map<String, Runnable> ways = new LinkedHashMap<>();
+                    ways.put("broken", () -> helper.getLevel().destroyBlock(pos, false));
+                    // What a piston and a fall both leave behind.
+                    ways.put("moved", () -> helper.setBlock(AT, Blocks.AIR));
+                    ways.put("replaced", () -> helper.setBlock(AT, Blocks.STONE));
+                    ways.forEach((what, way) -> {
+                        helper.setBlock(AT, Blocks.ANVIL);
+                        Workpiece piece = begin(helper, player, false);
+                        way.run();
+                        tick(piece, 1);
+                        helper.assertTrue(piece.isRemoved(), "Goes on without an anvil: " + what);
+                        has(helper, player, 5, 0, what);
+                        helper.assertTrue(items(helper).isEmpty(), "Something lies there: " + what);
+                        player.getInventory().clearContent();
+                    });
+                    // Worn down a step it is still an anvil.
+                    helper.setBlock(AT, Blocks.ANVIL);
+                    Workpiece piece = begin(helper, player, false);
+                    helper.setBlock(AT, Blocks.CHIPPED_ANVIL);
+                    tick(piece, 1);
+                    helper.assertFalse(piece.isRemoved(), "Ended by a worn anvil");
+                    // And a command that removes everything takes nobody's metal.
+                    piece.kill();
+                    helper.assertTrue(piece.isRemoved(), "Can't be removed");
+                    has(helper, player, 5, 0, "killed");
+                });
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
     public void savedAndLoadedItGoesBackOnce(GameTestHelper helper) {
-        at(helper, Blocks.ANVIL, (player, pos) -> {
-            for (boolean here : List.of(true, false)) {
-                Workpiece piece = begin(helper, player, false);
-                blow(piece, player, Rhythm.BEAT);
-                CompoundTag saved = new CompoundTag();
-                helper.assertTrue(piece.save(saved), "Not saved with its chunk");
-                piece.setRemoved(Entity.RemovalReason.UNLOADED_TO_CHUNK);
-                has(helper, player, 2, 0, "as the chunk goes");
-                helper.assertTrue(items(helper).isEmpty(), "Dropped while unloading");
-                if (!here) {
-                    remove(helper, player);
-                }
-                Workpiece loaded =
-                        (Workpiece)
-                                EntityType.loadEntityRecursive(
-                                        saved,
-                                        helper.getLevel(),
-                                        entity -> {
-                                            helper.getLevel().addFreshEntity(entity);
-                                            return entity;
-                                        });
-                tick(loaded, 1);
-                helper.assertTrue(loaded.isRemoved(), "Goes on after loading");
-                has(helper, player, here ? 5 : 2, 0, "afterwards, here " + here);
-                helper.assertValueEqual(
-                        lying(helper, Items.COPPER_INGOT), here ? 0 : 3, "on the ground");
-                player.getInventory().clearContent();
-            }
-        });
+        at(
+                helper,
+                Blocks.ANVIL,
+                (player, pos) -> {
+                    for (boolean here : List.of(true, false)) {
+                        Workpiece piece = begin(helper, player, false);
+                        blow(piece, player, Rhythm.BEAT);
+                        CompoundTag saved = new CompoundTag();
+                        helper.assertTrue(piece.save(saved), "Not saved with its chunk");
+                        piece.setRemoved(Entity.RemovalReason.UNLOADED_TO_CHUNK);
+                        has(helper, player, 2, 0, "as the chunk goes");
+                        helper.assertTrue(items(helper).isEmpty(), "Dropped while unloading");
+                        if (!here) {
+                            remove(helper, player);
+                        }
+                        Workpiece loaded =
+                                (Workpiece)
+                                        EntityType.loadEntityRecursive(
+                                                saved,
+                                                helper.getLevel(),
+                                                entity -> {
+                                                    helper.getLevel().addFreshEntity(entity);
+                                                    return entity;
+                                                });
+                        tick(loaded, 1);
+                        helper.assertTrue(loaded.isRemoved(), "Goes on after loading");
+                        has(helper, player, here ? 5 : 2, 0, "afterwards, here " + here);
+                        helper.assertValueEqual(
+                                lying(helper, Items.COPPER_INGOT), here ? 0 : 3, "on the ground");
+                        player.getInventory().clearContent();
+                    }
+                });
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
@@ -603,29 +668,34 @@ public final class AnvilGameTest implements FabricGameTest {
     /** Renaming and repairing, which is what the game has anvils for. */
     @GameTest(template = EMPTY_STRUCTURE)
     public void allOfThemRepairAndRename(GameTestHelper helper) {
-        at(helper, Blocks.ANVIL, (player, pos) -> {
-            for (Block anvil : List.of(Blocks.ANVIL, MetalAnvil.STEEL, MetalAnvil.NETHERITE)) {
-                helper.setBlock(AT, anvil);
-                player.experienceLevel = 30;
-                AnvilMenu menu = open(helper, player);
-                ItemStack pickaxe = new ItemStack(Items.IRON_PICKAXE);
-                pickaxe.setDamageValue(200);
-                menu.getSlot(AnvilMenu.INPUT_SLOT).set(pickaxe);
-                menu.getSlot(AnvilMenu.ADDITIONAL_SLOT).set(new ItemStack(Items.IRON_INGOT, 2));
-                menu.setItemName("Old Friend");
-                helper.assertTrue(menu.stillValid(player), "Closed at once: " + anvil);
-                menu.clicked(AnvilMenu.RESULT_SLOT, 0, ClickType.PICKUP, player);
-                ItemStack taken = menu.getCarried().copy();
-                menu.setCarried(ItemStack.EMPTY);
-                player.closeContainer();
-                helper.assertTrue(
-                        taken.getDamageValue() < 200
-                                && taken.getHoverName().getString().equals("Old Friend")
-                                && player.experienceLevel < 30,
-                        anvil + " made " + taken);
-                player.getInventory().clearContent();
-            }
-        });
+        at(
+                helper,
+                Blocks.ANVIL,
+                (player, pos) -> {
+                    for (Block anvil :
+                            List.of(Blocks.ANVIL, MetalAnvil.STEEL, MetalAnvil.NETHERITE)) {
+                        helper.setBlock(AT, anvil);
+                        player.experienceLevel = 30;
+                        AnvilMenu menu = open(helper, player);
+                        ItemStack pickaxe = new ItemStack(Items.IRON_PICKAXE);
+                        pickaxe.setDamageValue(200);
+                        menu.getSlot(AnvilMenu.INPUT_SLOT).set(pickaxe);
+                        menu.getSlot(AnvilMenu.ADDITIONAL_SLOT)
+                                .set(new ItemStack(Items.IRON_INGOT, 2));
+                        menu.setItemName("Old Friend");
+                        helper.assertTrue(menu.stillValid(player), "Closed at once: " + anvil);
+                        menu.clicked(AnvilMenu.RESULT_SLOT, 0, ClickType.PICKUP, player);
+                        ItemStack taken = menu.getCarried().copy();
+                        menu.setCarried(ItemStack.EMPTY);
+                        player.closeContainer();
+                        helper.assertTrue(
+                                taken.getDamageValue() < 200
+                                        && taken.getHoverName().getString().equals("Old Friend")
+                                        && player.experienceLevel < 30,
+                                anvil + " made " + taken);
+                        player.getInventory().clearContent();
+                    }
+                });
     }
 
     /** One ingot of steel in the place of a stick or of a diamond, and none without the gates. */
@@ -639,8 +709,15 @@ public final class AnvilGameTest implements FabricGameTest {
                             helper, new MetalsConfig(true, true, 40, 240, gates, true));
             for (String piece :
                     List.of(
-                            "sword", "pickaxe", "axe", "shovel", "hoe", "helmet", "chestplate",
-                            "leggings", "boots")) {
+                            "sword",
+                            "pickaxe",
+                            "axe",
+                            "shovel",
+                            "hoe",
+                            "helmet",
+                            "chestplate",
+                            "leggings",
+                            "boots")) {
                 Item wanted = stack("minecraft:diamond_" + piece, 1).getItem();
                 List<CraftingRecipe> found =
                         recipes.getRecipes().stream()
@@ -664,10 +741,7 @@ public final class AnvilGameTest implements FabricGameTest {
     /** Whether shaping this is possible with one of these items as the anvil. For other tests. */
     public static boolean shapes(GameTestHelper helper, Item item, Shaping shaping) {
         int needed =
-                Loaded.get(
-                                helper.getLevel().registryAccess(),
-                                Metal.REGISTRY,
-                                shaping.metal())
+                Loaded.get(helper.getLevel().registryAccess(), Metal.REGISTRY, shaping.metal())
                         .map(Metal::level)
                         .orElse(0);
         int level = Anvils.level(Block.byItem(item).defaultBlockState());

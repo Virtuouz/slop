@@ -148,9 +148,12 @@ public final class LooseBladeGameTest implements FabricGameTest {
                         helper.assertFalse(sword.has(undrawn()), "Still to be drawn");
                         Optional<ResourceLocation> rarity = Weapons.data(sword).rarity();
                         for (int again = 0; again < 20; again++) {
-                            ResourceLocation handle = id(again % 2 == 0 ? "short_grip" : "long_grip");
+                            ResourceLocation handle =
+                                    id(again % 2 == 0 ? "short_grip" : "long_grip");
                             sword = join(helper, sword, handle, bones()).result();
-                            sword = ItemStack.parse(registries, sword.save(registries)).orElseThrow();
+                            sword =
+                                    ItemStack.parse(registries, sword.save(registries))
+                                            .orElseThrow();
                             helper.assertFalse(sword.has(undrawn()), "To be drawn again");
                             carry(sword, player);
                             helper.assertTrue(

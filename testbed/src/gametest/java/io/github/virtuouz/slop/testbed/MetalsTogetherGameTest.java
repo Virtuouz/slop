@@ -69,11 +69,10 @@ public final class MetalsTogetherGameTest implements FabricGameTest {
                 AABB around = new AABB(helper.absolutePos(ORE)).inflate(3);
                 var level = helper.getLevel();
                 level.getEntitiesOfClass(ItemEntity.class, around).forEach(ItemEntity::discard);
-                helper.setBlock(
-                        ORE, BuiltInRegistries.BLOCK.get(ResourceLocation.parse(ore)));
-                wearer.player().setItemInHand(
-                                InteractionHand.MAIN_HAND,
-                                new ItemStack(Items.NETHERITE_PICKAXE));
+                helper.setBlock(ORE, BuiltInRegistries.BLOCK.get(ResourceLocation.parse(ore)));
+                wearer.player()
+                        .setItemInHand(
+                                InteractionHand.MAIN_HAND, new ItemStack(Items.NETHERITE_PICKAXE));
                 helper.assertTrue(
                         wearer.player().gameMode.destroyBlock(helper.absolutePos(ORE)),
                         ore + " doesn't break");

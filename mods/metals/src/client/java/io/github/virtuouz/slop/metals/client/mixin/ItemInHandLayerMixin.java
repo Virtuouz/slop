@@ -28,7 +28,15 @@ abstract class ItemInHandLayerMixin {
             Operation<Void> usual) {
         HammerInHand.draw(() ->
                 usual.call(
-                        poseStack, buffers, light, holder, limbs, limbAmount, partial, age, yaw,
+                        poseStack,
+                        buffers,
+                        light,
+                        holder,
+                        limbs,
+                        limbAmount,
+                        partial,
+                        age,
+                        yaw,
                         pitch));
     }
 }
