@@ -14,7 +14,7 @@ In `WorldRenderEvents.AFTER_ENTITIES`, a `client.look.Facets` takes the render c
 solid RGB faces at world positions. Use `shaft` for a taper or a point, or `join` successive
 rectangular `Section`s to bend a shape and `cap` its ends. It subtracts the camera before rounding
 to floats. Finish the shape before changing buffers. For a held item you can pass your own buffers,
-pose and origin. Available from 0.52.0.
+pose and origin. Available from 0.54.0.
 
 Call `texture(file, width, height)` with a PNG resource and its size in pixels. Give `face`,
 `join` or `shaft` a `Facets.Patch(x, y, width, height)` from that sheet. A block normally takes

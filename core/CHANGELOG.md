@@ -1,6 +1,6 @@
 # Unreleased
 
-- New in 0.52.0, `client.look.Facets` draws shaded faces and tapering sections in world or model space.
+- New in 0.54.0, `client.look.Facets` draws shaded faces and tapering sections in world or model space.
   Use a solid color or a patch of a pixel texture, including cutouts.
 
 - New in 0.51.0:
