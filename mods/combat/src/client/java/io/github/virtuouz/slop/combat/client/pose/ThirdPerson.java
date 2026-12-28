@@ -94,7 +94,8 @@ public final class ThirdPerson {
         float pitch = model.head.xRot;
         weapon(model, player, partialTick);
         MovePoses.forget();
-        if (Bodies.of(player, partialTick) == null
+        // What a body gets out of fades over the move that it has begun by then.
+        if (!Bodies.moves(player)
                 && MovePoses.shows(player)
                 && MovePoses.pose(model, player, blades(model, player), yaw, pitch, partialTick)) {
             MOVED.add(model);

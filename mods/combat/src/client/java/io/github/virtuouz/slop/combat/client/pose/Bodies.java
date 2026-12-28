@@ -237,6 +237,12 @@ public final class Bodies {
                 && client.getSkin().model() == PlayerSkin.Model.SLIM;
     }
 
+    /** Whether a mod says something of the body now, not only of what is still fading. */
+    static boolean moves(Player player) {
+        State state = PLAYERS.get(player.getId());
+        return state != null && state.moves;
+    }
+
     /** The player's body now, or null where no mod says anything of it. */
     @Nullable
     static Shown of(Entity entity, float partial) {
