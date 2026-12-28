@@ -1,0 +1,158 @@
+package io.github.virtuouz.slop.metals.impl;
+
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+
+/** Walks the way from bare hands to netherite with the real recipes, drops and pickaxes. */
+public final class WayGameTest implements FabricGameTest {
+    private static final List<String> LAND =
+            List.of(
+                    "minecraft:oak_log",
+                    "minecraft:stone",
+                    "minecraft:coal_ore",
+                    "minecraft:copper_ore",
+                    "slop_metals:tin_ore",
+                    "minecraft:iron_ore",
+                    "minecraft:raw_iron_block",
+                    "minecraft:lapis_ore",
+                    "minecraft:gold_ore",
+                    "minecraft:redstone_ore",
+                    "minecraft:emerald_ore",
+                    "slop_metals:silver_ore",
+                    "minecraft:diamond_ore",
+                    "minecraft:netherrack",
+                    "minecraft:ancient_debris");
+
+    /**
+     * What makes each kind of recipe possible. Not a constant: the class may be loaded before the
+     * mod has registered its items, and a block that is asked too early never finds its own.
+     */
+    private static Map<RecipeType<?>, Item> places() {
+        return Map.of(
+                RecipeType.CRAFTING,
+                Items.CRAFTING_TABLE,
+                RecipeType.SMELTING,
+                Items.FURNACE,
+                RecipeType.BLASTING,
+                Items.BLAST_FURNACE,
+                NetherFiring.TYPE,
+                NetherFiredFurnace.BLOCK.asItem());
+    }
+
+    /**
+     * Everything one can get there.
+     *
+     * @param banned an item that can't be made
+     */
+    private static Set<String> reachable(GameTestHelper helper, List<String> land, String banned) {
+        var level = helper.getLevel();
+        var registries = level.registryAccess();
+        Map<RecipeType<?>, Item> places = places();
+        Set<Item> have = new HashSet<>();
+        int before = -1;
+        while (before != have.size()) {
+            before = have.size();
+            for (String name : land) {
+                BlockState state = ChainGameTest.state(name);
+                ItemStack tool =
+                        have.stream()
+                                .map(ItemStack::new)
+                                .filter(stack -> stack.isCorrectToolForDrops(state))
+                                .findFirst()
+                                .orElse(ItemStack.EMPTY);
+                if (!state.requiresCorrectToolForDrops() || !tool.isEmpty()) {
+                    Block.getDrops(state, level, BlockPos.ZERO, null, null, tool)
+                            .forEach(drop -> have.add(drop.getItem()));
+                }
+            }
+            for (RecipeHolder<?> recipe : level.getRecipeManager().getRecipes()) {
+                Item place = places.get(recipe.value().getType());
+                boolean byHand = recipe.value().canCraftInDimensions(2, 2);
+                if (place == null
+                        || !have.contains(place) && !(place == Items.CRAFTING_TABLE && byHand)) {
+                    continue;
+                }
+                List<Ingredient> needed =
+                        recipe.value().getIngredients().stream()
+                                .filter(ingredient -> !ingredient.isEmpty())
+                                .toList();
+                Item result = recipe.value().getResultItem(registries).getItem();
+                if (!needed.isEmpty()
+                        && !BuiltInRegistries.ITEM
+                                .getKey(result)
+                                .equals(ResourceLocation.parse(banned))
+                        && needed.stream()
+                                .allMatch(ingredient ->
+                                        have.stream().map(ItemStack::new).anyMatch(ingredient))) {
+                    have.add(result);
+                }
+            }
+        }
+        Set<String> names = new HashSet<>();
+        have.forEach(item -> names.add(BuiltInRegistries.ITEM.getKey(item).toString()));
+        return names;
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void nobodyGetsStuck(GameTestHelper helper) {
+        Set<String> all = reachable(helper, LAND, "minecraft:air");
+        for (String item :
+                List.of(
+                        "slop_metals:bronze_block",
+                        "slop_metals:silver_ingot",
+                        "slop_metals:steel_block",
+                        "minecraft:diamond_pickaxe",
+                        "minecraft:emerald",
+                        "minecraft:netherite_ingot")) {
+            helper.assertTrue(all.contains(item), "No way to " + item);
+        }
+        // Without any coal, charcoal does it.
+        List<String> poor = LAND.stream().filter(name -> !name.contains("coal")).toList();
+        helper.assertTrue(
+                reachable(helper, poor, "minecraft:air").contains("minecraft:diamond"),
+                "No way to diamonds without coal");
+        helper.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void noStepCanBeSkipped(GameTestHelper helper) {
+        skips(helper, "minecraft:stone_pickaxe", "minecraft:raw_copper");
+        skips(helper, "slop_metals:copper_pickaxe", "minecraft:raw_iron");
+        skips(helper, "slop_metals:copper_pickaxe", "slop_metals:raw_silver");
+        // Steel has no ore, so whoever has iron may go straight to its pickaxe.
+        skips(helper, "slop_metals:steel_pickaxe", "minecraft:diamond");
+        skips(helper, "minecraft:diamond_pickaxe", "minecraft:ancient_debris");
+        helper.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void noFurnaceCanBeSkipped(GameTestHelper helper) {
+        skips(helper, "minecraft:blast_furnace", "slop_metals:bronze_ingot");
+        skips(helper, "minecraft:blast_furnace", "slop_metals:silver_ingot");
+        skips(helper, "minecraft:blast_furnace", "slop_metals:steel_ingot");
+        skips(helper, "slop_metals:steel_ingot", "slop_metals:nether_fired_furnace");
+        skips(helper, "slop_metals:nether_fired_furnace", "minecraft:netherite_ingot");
+        helper.succeed();
+    }
+
+    private static void skips(GameTestHelper helper, String without, String next) {
+        helper.assertFalse(
+                reachable(helper, LAND, without).contains(next), next + " without " + without);
+    }
+}
