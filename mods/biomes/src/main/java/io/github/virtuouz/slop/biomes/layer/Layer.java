@@ -338,14 +338,13 @@ public final class Layer {
                 continue;
             }
             double land = land(one, middleX, middleZ);
+            Site site = null;
+            if (land > SOME_LAND && one.shaped() && usual instanceof ShapeClimate) {
+                site = site(rare, area.ids[size], middleX, middleZ);
+                // What counts here is room for the landform.
+                land = site == null ? 0 : GOOD_LAND * site.scale();
+            }
             if (land > most) {
-                Site site = null;
-                if (one.shaped() && usual instanceof ShapeClimate) {
-                    site = site(rare, area.ids[size], middleX, middleZ);
-                    if (site == null) {
-                        continue;
-                    }
-                }
                 most = land;
                 best = new Square(x, z, true, area.ids[size], site);
             }

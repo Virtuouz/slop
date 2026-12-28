@@ -102,7 +102,7 @@ public record Site(double x, double z, Shape shape, double scale, double turn, d
                 double aside = r * wide * Math.sin(angle);
                 double x = site.x + along * Math.cos(site.turn) - aside * Math.sin(site.turn);
                 double z = site.z + along * Math.sin(site.turn) + aside * Math.cos(site.turn);
-                if (!land.ours(x, z) || step > 8 && land.height(x, z) < LOWEST) {
+                if (!land.ours(x, z) || step > 8 && r > 0.7 && land.height(x, z) < LOWEST) {
                     return false;
                 }
             }
