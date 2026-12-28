@@ -1,0 +1,14 @@
+{
+  "sigil": "slop_magic:long_look",
+  "kind": "damage",
+  "color": "#FF3449",
+  "texture": "slop_magic:eye",
+  "painters": {"beam": "slop_magic:beam"},
+  "cooldown": 30,
+  "charge": 2,
+  "grows": ["damage"],
+  "sound": "minecraft:entity.guardian.attack",
+  "actions": [
+    { "type": "slop_magic:beam", "range": 20, "seconds": 4, "blows": 11, "walk": 0.4 }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "sigil": "slop_magic:corpse_candle",
+  "kind": "damage",
+  "color": "#FF3449",
+  "texture": "slop_magic:wax",
+  "painters": {"candle": "slop_magic:candle", "burst": "slop_magic:burst"},
+  "cooldown": 18,
+  "charge": 1.5,
+  "aim": 10,
+  "grows": ["damage"],
+  "sound": "minecraft:item.firecharge.use",
+  "actions": [
+    { "type": "slop_magic:candle", "seconds": 12, "radius": 3, "initial": 1.5, "full": 5.5, "charge": 6 }
+  ]
+}
