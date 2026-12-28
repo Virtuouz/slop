@@ -34,7 +34,9 @@ class ThingTest {
         mistake("{'trunk': {'hight': 9}}", "trunk: unknown field: hight");
         mistake("{'trunk': {'height': 99}}", "trunk: height: 99 is not from 1 to 48");
         mistake("{'trunk': {'height': {'min': 9, 'max': 3}}}", "height: min is larger than max");
-        mistake("{'crown': {'shape': 'square'}}", "not one of round, flat, ragged, bare, wings: square");
+        mistake(
+                "{'crown': {'shape': 'square'}}",
+                "not one of round, flat, ragged, bare, wings: square");
         mistake("{'crown': {'block': {}}}", "crown: block: there is no block in it");
         mistake("{'rock': {}, 'crown': {}}", "a thing is one of these");
         mistake("{'rock': {'shape': 'arch', 'size': 30, 'width': 10}}", "reaches up to 37 blocks");
