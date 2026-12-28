@@ -48,7 +48,8 @@ public final class FilesGameTest implements FabricGameTest {
                 helper.getLevel().registryAccess().registryOrThrow(Registries.BIOME);
         TagKey<Biome> villages =
                 TagKey.create(Registries.BIOME, ResourceLocation.parse(TEST + "village_plains"));
-        for (String id : List.of(
+        for (String id :
+                List.of(
                         "slop_biomes:rustwood",
                         "slop_biomes:sleepers_heath",
                         "slop_biomes:wingwood")) {

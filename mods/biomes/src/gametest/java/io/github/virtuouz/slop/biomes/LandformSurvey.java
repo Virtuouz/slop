@@ -190,7 +190,10 @@ final class LandformSurvey {
     }
 
     private static Landforms landforms(
-            MinecraftServer server, NoiseBasedChunkGenerator generator, List<Holder<Biome>> biomes, long seed) {
+            MinecraftServer server,
+            NoiseBasedChunkGenerator generator,
+            List<Holder<Biome>> biomes,
+            long seed) {
         RandomState[] states = new RandomState[2];
         for (int i = 0; i < 2; i++) {
             states[i] =

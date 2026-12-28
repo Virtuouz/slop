@@ -277,9 +277,7 @@ final class Palette {
         Blocks some =
                 painted
                         ? paints.get(Paint.of(Cells.number(cell)))
-                        : role == Role.PIECE
-                                ? piece.get(Cells.number(cell))
-                                : blocks.get(role);
+                        : role == Role.PIECE ? piece.get(Cells.number(cell)) : blocks.get(role);
         if (some == null || some.states.isEmpty()) {
             return null;
         }

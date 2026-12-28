@@ -50,8 +50,7 @@ final class Wings {
         static Gaze of(Crown crown, Dice dice) {
             double shut = crown.wings().shut();
             double blind = crown.wings().blind();
-            return new Gaze(
-                    shut > 0 && dice.chance(shut), blind > 0 && dice.chance(blind));
+            return new Gaze(shut > 0 && dice.chance(shut), blind > 0 && dice.chance(blind));
         }
     }
 
@@ -119,10 +118,8 @@ final class Wings {
             for (int z = -far; z <= far; z++) {
                 int blockX = (int) Math.round(top.x()) + x;
                 int blockZ = (int) Math.round(top.z()) + z;
-                double along =
-                        (blockX - top.x()) * alongX + (blockZ - top.z()) * alongZ;
-                double aside =
-                        (blockX - top.x()) * alongZ - (blockZ - top.z()) * alongX;
+                double along = (blockX - top.x()) * alongX + (blockZ - top.z()) * alongZ;
+                double aside = (blockX - top.x()) * alongZ - (blockZ - top.z()) * alongX;
                 int band = (int) Math.floor((along / (0.55 * s) + 9) / 17 * 14);
                 if (Math.floorMod(band, 3) != 0 || Math.abs(aside) > 2 * s + 1) {
                     continue;
@@ -151,10 +148,8 @@ final class Wings {
             double alongZ,
             double s) {
         Point middle =
-                head.plus(
-                        (alongX * 3 + outX * 1.6) * s, 3 * s, (alongZ * 3 + outZ * 1.6) * s);
-        Point end =
-                head.plus((alongX * 6 + outX * 4) * s, 4.5 * s, (alongZ * 6 + outZ * 4) * s);
+                head.plus((alongX * 3 + outX * 1.6) * s, 3 * s, (alongZ * 3 + outZ * 1.6) * s);
+        Point end = head.plus((alongX * 6 + outX * 4) * s, 4.5 * s, (alongZ * 6 + outZ * 4) * s);
         Limbs.draw(cells, head, middle, 0.5, 0.5, Role.WOOD);
         Limbs.draw(cells, middle, end, 0.5, 0.5, Role.WOOD);
         cells.number(

@@ -215,8 +215,7 @@ public record Thing(
                                         part("blind", 0).forGetter(Wings::blind))
                                 .apply(instance, Wings::new));
         static final Codec<Wings> CODEC = Fields.strict(FIELDS);
-        static final Wings USUAL =
-                CODEC.parse(JsonOps.INSTANCE, new JsonObject()).getOrThrow();
+        static final Wings USUAL = CODEC.parse(JsonOps.INSTANCE, new JsonObject()).getOrThrow();
     }
 
     /**
@@ -307,7 +306,8 @@ public record Thing(
      * @param plant what grows on it
      * @param share how much of it has a plant
      */
-    public record Ring(Mix block, Optional<Mix> edge, Span size, Optional<Mix> plant, double share) {
+    public record Ring(
+            Mix block, Optional<Mix> edge, Span size, Optional<Mix> plant, double share) {
         static final Codec<Ring> CODEC =
                 Fields.strict(
                         RecordCodecBuilder.mapCodec(instance ->
