@@ -66,7 +66,7 @@ The whole boss has these:
 A file after which a boss could have nothing to do in some phase, or for some number of players, is refused.
 
 ### The move that fits
-A boss can look around before it chooses. No boss of the mod does so yet. The file says what makes an attack likelier or rarer:
+A boss can look around before it chooses, as Aveline does. The file says what makes an attack likelier or rarer:
 
 {{example mods/bosses/src/test/resources/boss_fight/example_situation.json}}
 
@@ -104,7 +104,7 @@ With `nobody_alone_seconds`, the next attack is for whoever no attack was meant 
 With `starts_at`, each phase begins where the file says, and there can be as many as twenty.
 
 ### Moves with a weapon
-An attack of the kind `slop_bosses:move` is one or more moves of the [combat engine](https://github.com/Virtuouz/slop/blob/main/docs/combat-engine.md), one after the other without a gap. Whoever the blade meets is hit. No code is needed. No boss of the mod uses it yet.
+An attack of the kind `slop_bosses:move` is one or more moves of the [combat engine](https://github.com/Virtuouz/slop/blob/main/docs/combat-engine.md), one after the other without a gap. Whoever the blade meets is hit. No code is needed. Aveline fights with it.
 ```json
 "two_cuts": {
   "kind": "slop_bosses:move",
@@ -120,6 +120,7 @@ An attack of the kind `slop_bosses:move` is one or more moves of the [combat eng
 ```
 - **`aim`:** who a stroke is for: `target`, `farthest`, or `neglected` for whoever was left alone the longest.
 - **`way`:** how the boss gets into it: how long that takes, how far it turns and steps.
+- **`stands`:** how many degrees it stands turned at the end against the way its blows went.
 - **`stuck_from`, `stuck_to`:** when its weapon is stuck. Attacks `during` this one can come then.
 - **`threatens`:** whoever is so near when a blow falls doesn't count as left alone.
 - **`plain`:** what it does without Slop Combat: `clip`, `ticks`, `hits`, `reach` and `degrees`.
