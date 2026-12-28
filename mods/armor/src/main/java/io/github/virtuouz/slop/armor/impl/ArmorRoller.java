@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.armor.impl;
 
 import io.github.virtuouz.slop.armor.SlopArmor;
+import io.github.virtuouz.slop.armor.impl.shell.ShellArmor;
 import io.github.virtuouz.slop.armor.impl.shell.ShellMaterial;
 import io.github.virtuouz.slop.armor.impl.shell.Shells;
 import io.github.virtuouz.slop.core.api.combat.CombatSignals;
@@ -151,7 +152,15 @@ public final class ArmorRoller {
             Optional<ResourceLocation> requested) {
         Optional<EquipmentSlot> slot =
                 request.type().flatMap(type -> TYPES.getOrDefault(type, Optional.empty()));
-        if (request.type().map(type -> !TYPES.containsKey(type)).orElse(false)
+        // A piece of a named set may be asked for by its item.
+        Optional<ShellArmor> shell =
+                request.type()
+                        .flatMap(type ->
+                                Shells.PIECES.stream()
+                                        .filter(piece ->
+                                                BuiltInRegistries.ITEM.getKey(piece).equals(type))
+                                        .findFirst());
+        if (request.type().map(type -> !TYPES.containsKey(type)).orElse(false) && shell.isEmpty()
                 || request.pool().isPresent()
                 || request.named().isPresent()) {
             return Optional.empty();
@@ -175,6 +184,7 @@ public final class ArmorRoller {
         }
         List<Integer> weights = ArmorConfig.file().get().found().weights();
         List<Choice> choices = choices(registries, slot, rarity.get(), weights, random);
+        shell.ifPresent(piece -> choices.removeIf(choice -> !choice.stack().is(piece)));
         if (choices.isEmpty()) {
             return Optional.empty();
         }

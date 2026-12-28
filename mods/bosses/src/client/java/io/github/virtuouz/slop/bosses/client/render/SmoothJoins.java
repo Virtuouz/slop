@@ -107,7 +107,7 @@ final class SmoothJoins {
         return joints.computeIfAbsent(name, key -> new Joint());
     }
 
-    private static Quaterniond turn(GeoBone bone) {
+    static Quaterniond turn(GeoBone bone) {
         return new Quaterniond().rotationZYX(bone.getRotZ(), bone.getRotY(), bone.getRotX());
     }
 

@@ -27,8 +27,24 @@ stays what it is, a pillager or a piglin with its raids, trades and conversions,
   `ranged`. Player-like fighting (#547) and utilities such as digging (#548) become further types here, so an occupation
   can combine them freely and the format stays.
 
-**A kind of gear** has one ID and two files in the game's own formats. The item tag `kind/<name>` says what belongs to it,
-the loot table `kind/<name>` what a mob draws. #546 replaces the draw and keeps the tag.
+- **`signature`**: one item of its own, made by a loot table, with the chance to carry it and to drop it. The only way to a special item.
+
+**A kind of gear** is an item tag `kind/<name>`: whatever belongs to it is in the pool.
+
+## The draw
+
+`Pool` draws one piece, `Kits` puts it on.
+
+1. **A score.** From Slop Fortune the same draw as for a chest at that spot (`Fortune.Finds.score`), without it from
+   `usual_odds` in the settings. Capped by `best_score`.
+2. **Candidates.** Every item of the kind that isn't `Gear.isSpecial`. Items without numbers of their own, such as our weapons
+   and shells, are made to order: `LootRequests` with the item's ID as the type.
+3. **The closest.** One of those within 10 of the score, by `GearWorth`, on the right side of the players' own score. If no material
+   is as good, vanilla's gear is rolled until it is. Axes are measured against an iron axe, as a mob strikes as fast with
+   everything.
+
+The rolls are drawn then and there, and the core doesn't draw again as the piece falls. The farm limit is asked for through
+`Mobs.earnsLoot`.
 
 ## How a mob gets one
 
@@ -121,7 +137,6 @@ One source for each look: `art/people.mjs` and `art/trades.mjs` draw, `art/expor
 
 | Issue | Where it fits in |
 |---|---|
-| #546 gear from all loot | The draw in `Kits`. Kinds, tags and files stay |
-| #547 fighting like players | A skill type with a level |
+| #547 fighting like players | A skill type with a level. Heavy weapons strike as fast as light ones until then, so a hammer hits hard |
 | #548 miner, flier, brewer | A skill type each |
 | #551 a share of the odds | `Chances` |

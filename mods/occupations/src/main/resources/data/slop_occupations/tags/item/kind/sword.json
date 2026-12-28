@@ -1,5 +1,7 @@
 {
   "values": [
-    "#minecraft:swords"
+    "#minecraft:swords",
+    { "id": "slop_weapons:sword", "required": false },
+    { "id": "slop_weapons:dagger", "required": false }
   ]
 }
