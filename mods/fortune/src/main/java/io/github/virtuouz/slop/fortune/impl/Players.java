@@ -2,7 +2,9 @@ package io.github.virtuouz.slop.fortune.impl;
 
 import com.mojang.serialization.Codec;
 import io.github.virtuouz.slop.core.api.fortune.SharedPlace;
+import io.github.virtuouz.slop.core.api.gear.score.GearWorth;
 import io.github.virtuouz.slop.fortune.SlopFortune;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -17,7 +19,6 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
@@ -37,7 +38,6 @@ public final class Players {
     private static final Map<UUID, SharedPlace> PLACES = new HashMap<>();
 
     private static final int PAUSE = 20;
-    private static final int SLOTS = 4;
     // e^-3 is a twentieth: so little of the difference is left after the time in the config.
     private static final double FALL = 3;
 
@@ -104,27 +104,17 @@ public final class Players {
     /** What the player has right now: the best weapon at hand, and the armor on the body. */
     static double worn(ServerPlayer player) {
         FortuneConfig config = SlopFortune.CONFIG.get();
-        double armor = 0;
-        for (EquipmentSlot slot : EquipmentSlot.values()) {
-            if (slot.getType() == EquipmentSlot.Type.HUMANOID_ARMOR) {
-                armor +=
-                        Math.max(
-                                config.emptySlot(),
-                                Worth.of(player.getItemBySlot(slot), player.registryAccess())
-                                        .orElse(0));
-            }
-        }
-        double weapon = weapon(player, player.getOffhandItem());
+        List<ItemStack> weapons = new ArrayList<>();
+        weapons.add(player.getOffhandItem());
         for (int slot = 0; slot < Inventory.getSelectionSize(); slot++) {
-            weapon = Math.max(weapon, weapon(player, player.getInventory().getItem(slot)));
+            weapons.add(player.getInventory().getItem(slot));
         }
-        weapon = Math.max(config.emptySlot(), weapon);
-        double share = config.weaponPercent() / 100;
-        return share * weapon + (1 - share) * armor / SLOTS;
-    }
-
-    private static double weapon(ServerPlayer player, ItemStack stack) {
-        return Worth.isHeld(stack) ? Worth.of(stack, player.registryAccess()).orElse(0) : 0;
+        return GearWorth.set(
+                weapons,
+                player.getArmorSlots(),
+                player.registryAccess(),
+                new GearWorth.Rules(config.weaponPercent() / 100, config.emptySlot()),
+                Worth.points());
     }
 
     /** Everybody who belongs together there, or nobody. */

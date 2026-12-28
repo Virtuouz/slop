@@ -1,0 +1,9 @@
+{
+  "parent": "slop_metals:block/ore",
+  "textures": {
+    "side": "slop_metals:block/crater_rock",
+    "end": "slop_metals:block/crater_rock",
+    "ore": "slop_metals:block/skyiron_ore_2",
+    "particle": "slop_metals:block/crater_rock"
+  }
+}

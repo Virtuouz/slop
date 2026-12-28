@@ -1,9 +1,14 @@
 # Unreleased
 
-- New in 0.57.0, for whatever may not help a player out of a fight:
+- New in 0.60.0, for whatever may not help a player out of a fight:
   - `BossFights` (`api.combat`) says who is in a boss's fight and whether one goes on around a place. The core tells
     of the dragon and the wither, and mods tell of their own bosses.
   - `InCombat` (`api.combat`) says how long ago a player exchanged a blow.
+- New in 0.54.0, `client.look.Facets` draws shaded faces and tapering sections in world or model space.
+  Use a solid color or a patch of a pixel texture, including cutouts.
+
+- New in 0.53.0: `GearWorth` (`api.gear.score`) says what a weapon, a piece of armor or a whole set is worth,
+  ours, vanilla's and other mods', with or without enchantments. It was Slop Fortune's.
 - New in 0.52.0:
   - `Fortune.spawnReason` says how a mob that is appearing came, and `Fortune.spawnedBy` lets a mod say it for
     mobs it places itself.

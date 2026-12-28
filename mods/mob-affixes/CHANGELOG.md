@@ -1,6 +1,10 @@
 # Unreleased
 
-- Other mods can ask whether somebody is in the fight of a miniboss. Needs Slop Core 0.57.0.
+- Other mods can ask whether somebody is in the fight of a miniboss. Needs Slop Core 0.60.0.
+- World-Ender and the Bloodfire Behemoth no longer walk with their hind feet in the ground, and a planted
+  hand stays where it is. This also goes for their Fissure, their lunge and their arrival. The Charnel Titan
+  takes longer, heavier steps at the same speed. Iron skeletons swing their dead leg round instead of
+  dragging it. Attack timings, damage and speeds stay the same.
 - The rewards of ordinary mobs run dry at farms: after 40 hostile mobs killed by one player within 32 blocks and 10
   minutes the chance falls, and after 80 there are none until they move on or wait. Bosses, event swarms and places
   keep theirs. Set in `farm_limit`. Needs Slop Core 0.52.0.
