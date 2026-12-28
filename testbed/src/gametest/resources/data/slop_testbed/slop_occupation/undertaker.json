@@ -1,0 +1,5 @@
+{
+  "mobs": ["minecraft:piglin"],
+  "weight": 0,
+  "signature": { "loot": "slop_testbed:signature/gravemaker", "carry_percent": 100, "drop_percent": 10 }
+}

@@ -7,6 +7,7 @@
     "FilmDrawnMixin",
     "FilmFogMixin",
     "FilmSkyMixin",
+    "FilmSoundMixin",
     "TraceArmMixin",
     "TraceBodyMixin",
     "TraceItemMixin"

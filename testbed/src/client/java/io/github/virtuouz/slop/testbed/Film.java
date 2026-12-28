@@ -1,13 +1,21 @@
 package io.github.virtuouz.slop.testbed;
 
+import io.github.virtuouz.slop.bosses.entity.Boss;
 import java.io.File;
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.StandardOpenOption;
+import java.util.Locale;
 import java.util.concurrent.atomic.AtomicInteger;
 import net.minecraft.Util;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
+import net.minecraft.client.resources.sounds.SoundInstance;
+import net.minecraft.client.sounds.SoundManager;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
@@ -20,8 +28,10 @@ import org.slf4j.LoggerFactory;
  * <p>{@code view own} looks through the player's eyes and {@code view <x> <y> <z> <x> <y> <z>} from
  * the first place to the second. {@code follow <x> <y> <z> <x> <y> <z>} does so too, but counts
  * from the player's feet and goes along with them, and {@code track} from the feet of the mob that
- * {@link Walk} moves. {@code film <name> <ticks>} films into {@code film/<name>} and leaves a
- * {@link Trace} there.
+ * {@link Walk} moves. {@code beside <x> <y> <z>} looks from there at the middle between the player
+ * and the nearest boss and goes along with it, and {@code watch <on|off>} keeps the player's own
+ * eyes on that boss. {@code film <name> <ticks>} films into {@code film/<name>} and leaves a {@link
+ * Trace} and a list of the sounds there.
  */
 public final class Film {
     /** Where the camera is and what it looks at. */
@@ -29,6 +39,8 @@ public final class Film {
 
     private static final Logger LOGGER = LoggerFactory.getLogger("film");
     private static final int PER_TICK = 3;
+    // The camera stays with the boss if the player is farther off than twice this.
+    private static final double NEAR = 3;
     private static final int OWN_FOV = 70;
     private static final int VIEW_FOV = 60;
     private static final AtomicInteger UNSAVED = new AtomicInteger();
@@ -38,6 +50,11 @@ public final class Film {
     private static boolean track;
     // Where the mob was last, for when it is gone.
     private static Vec3 tracked = Vec3.ZERO;
+    // Between the player and the nearest boss, a tick ago and now.
+    private static boolean beside;
+    private static boolean watch;
+    private static Vec3 middle = Vec3.ZERO;
+    private static Vec3 middleBefore = Vec3.ZERO;
     @Nullable private static String name;
     private static int ticks;
     private static int frame;
@@ -48,6 +65,41 @@ public final class Film {
 
     static void tick() {
         ticks++;
+        Minecraft game = Minecraft.getInstance();
+        Boss boss = boss(game);
+        if (boss == null) {
+            return;
+        }
+        // Not quite as far as it moves, as a hand that follows would.
+        Vec3 way = game.player.position().subtract(boss.position());
+        Vec3 now =
+                boss.position().add(way.scale(Math.min(0.5, NEAR / Math.max(NEAR, way.length()))));
+        middleBefore = middle;
+        middle = middle.distanceTo(now) > 20 ? now : middle.lerp(now, 0.15);
+        if (watch) {
+            Vec3 look = boss.position().add(0, 2.2, 0).subtract(game.player.getEyePosition());
+            float yaw = (float) Math.toDegrees(Math.atan2(look.z, look.x)) - 90;
+            float pitch = (float) -Math.toDegrees(Math.atan2(look.y, look.horizontalDistance()));
+            float turn = Mth.wrapDegrees(yaw - game.player.getYRot());
+            game.player.setYRot(game.player.getYRot() + turn * 0.4F);
+            game.player.setXRot(Mth.lerp(0.4F, game.player.getXRot(), Mth.clamp(pitch, -40, 40)));
+        }
+    }
+
+    @Nullable
+    private static Boss boss(Minecraft game) {
+        if (game.level == null || game.player == null) {
+            return null;
+        }
+        Boss nearest = null;
+        for (Entity entity : game.level.entitiesForRendering()) {
+            if (entity instanceof Boss boss
+                    && (nearest == null
+                            || boss.distanceTo(game.player) < nearest.distanceTo(game.player))) {
+                nearest = boss;
+            }
+        }
+        return nearest;
     }
 
     /** Whether the step was one of this class's. */
@@ -56,6 +108,7 @@ public final class Film {
         if (line.equals("view own")) {
             follow = false;
             track = false;
+            beside = false;
             view = null;
             game.options.setCameraType(CameraType.FIRST_PERSON);
             game.options.fov().set(OWN_FOV);
@@ -64,10 +117,20 @@ public final class Film {
                 || line.startsWith("track ")) {
             follow = line.startsWith("follow ");
             track = line.startsWith("track ");
+            beside = false;
             view = new View(point(parts, 1), point(parts, 4));
             // Any that is not the player's own: this one draws the player too.
             game.options.setCameraType(CameraType.THIRD_PERSON_BACK);
             game.options.fov().set(VIEW_FOV);
+        } else if (line.startsWith("beside ")) {
+            follow = false;
+            track = false;
+            beside = true;
+            view = new View(point(parts, 1), new Vec3(0, 1.6, 0));
+            game.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+            game.options.fov().set(VIEW_FOV);
+        } else if (line.startsWith("watch ")) {
+            watch = parts[1].equals("on");
         } else if (line.startsWith("film ")) {
             name = parts[1];
             ticks = 0;
@@ -82,6 +145,41 @@ public final class Film {
             return false;
         }
         return true;
+    }
+
+    /** Into {@code sounds.jsonl}: when, which file, how loud and high, and where from the ears. */
+    public static void heard(SoundManager sounds, SoundInstance sound) {
+        Minecraft game = Minecraft.getInstance();
+        if (name == null || game.player == null || sound.resolve(sounds) == null) {
+            return;
+        }
+        Vec3 from =
+                sound.isRelative()
+                        ? Vec3.ZERO
+                        : new Vec3(sound.getX(), sound.getY(), sound.getZ())
+                                .subtract(game.player.getEyePosition())
+                                .yRot((float) Math.toRadians(game.player.getYRot()));
+        String line =
+                String.format(
+                        Locale.ROOT,
+                        "{\"t\":%d,\"file\":\"%s\",\"volume\":%.3f,\"pitch\":%.3f,"
+                                + "\"at\":[%.2f,%.2f,%.2f]}%n",
+                        ticks,
+                        sound.getSound().getLocation(),
+                        sound.getVolume(),
+                        sound.getPitch(),
+                        -from.x,
+                        from.y,
+                        from.z);
+        try {
+            Files.writeString(
+                    folder(name).toPath().resolve("sounds.jsonl"),
+                    line,
+                    StandardOpenOption.CREATE,
+                    StandardOpenOption.APPEND);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
     }
 
     private static Vec3 point(String[] parts, int from) {
@@ -104,6 +202,11 @@ public final class Film {
         Minecraft game = Minecraft.getInstance();
         if (follow && view != null && game.player != null) {
             Vec3 at = game.player.getPosition(game.getTimer().getGameTimeDeltaPartialTick(false));
+            return new View(view.eye().add(at), view.at().add(at));
+        }
+        if (beside && view != null) {
+            float part = game.getTimer().getGameTimeDeltaPartialTick(false);
+            Vec3 at = middleBefore.lerp(middle, part);
             return new View(view.eye().add(at), view.at().add(at));
         }
         if (track && view != null) {

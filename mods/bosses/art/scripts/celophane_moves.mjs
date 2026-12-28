@@ -4,6 +4,7 @@
 //  beam_charge, _fire, _end  she opens her arms for the light, breathes while it swells, and lets it go
 //  hurt, weak_hurt           she turns her face away from a hit, without haste; nothing below her shoulders cares
 //  arm_in_*, _held_, _out_*  she reaches into a crack beside her as into a sleeve (celophane_arm comes out above)
+//  arms_join_*, _held, _out  the other arm goes into its crack too, and both are stuck there
 // Every clip that begins or ends standing does so in the first pose of idle. What a move meets half way, the game bends
 // into it (Glide).
 import{add,sub,mul,unit,lerp,ease,dot,cross,T,mm,frame,turn}from'./celophane_lib.mjs';
@@ -103,7 +104,7 @@ export function moveClips({m,ARM,CHAINS,kit:{STAND,arm,put,strands},at,G,set,R,m
   for(const[,n]of SIDES)mv_(now,'shoulder_'+n,[0,1.4*flinch(Math.max(0,t-.07),FLINCH-.07),0]);return now},40)}
 
  // ---- an arm into the crack beside her
- m.pose=null;const IN=2.6,OUT=2.6;
+ m.pose=null;const IN=2.6,OUT=2.6,ARMS={};
  for(const[s,n]of SIDES){const A=ARM[n],o=n=='left'?'right':'left',Sh=at('shoulder_'+n,m.bones.find(b=>b.name=='arm_'+n).pivot);
   // what is left on this side when she has reached in, the angle her elbow keeps, and so where the crack is
   const LEFT=.36*A.Lf,REACH=Math.sqrt(A.Lu**2+LEFT**2-2*A.Lu*LEFT*Math.cos(152*Math.PI/180)),dir=unit([s*.92,-.16,-.42]),C=add(Sh,mul(dir,REACH));
@@ -127,5 +128,18 @@ export function moveClips({m,ARM,CHAINS,kit:{STAND,arm,put,strands},at,G,set,R,m
   out['arm_in_'+n]=move(IN,{[n]:there,[o]:poise},lean,(now,t)=>{side(now,S(t,.4,1.5));through(now,depth(t)[0],S(t,.75,1.4));if(t>1.3)pass(now,depth(t)[0])},40);
   const inside=there(IN),beside=poise(IN);
   out['arm_held_'+n]=move(4,{[n]:()=>inside,[o]:()=>beside},t=>add(LEANT,[.06*Math.sin(t/4*TAU)*s,.22*Math.sin(t/4*TAU),0,0]),(now,t)=>{side(now,1);R(now,'head',[0,1.6*Math.sin(t/4*TAU),0]);through(now,LEFT,1);pass(now,LEFT)},10,'loop');
-  out['arm_out_'+n]=move(OUT,{[n]:here,[o]:settle},upright,(now,t)=>{side(now,1-S(t,.5,1.9));through(now,back(t)[0],1-S(t,1.35,1.9));if(t<1.4)pass(now,back(t)[0])},40)}
+  out['arm_out_'+n]=move(OUT,{[n]:here,[o]:settle},upright,(now,t)=>{side(now,1-S(t,.5,1.9));through(now,back(t)[0],1-S(t,1.35,1.9));if(t<1.4)pass(now,back(t)[0])},40)
+  ARMS[n]={s,o,LEFT,TIPS,Lf:A.Lf,through,pass,side,open_,here,back,inside,LEANT}}
+ // ---- the other arm goes in after it, and both are stuck: she hangs between them, folded over, and pulls
+ const JOIN=1.8,HUNG=[0,.05,1,-.62],both=(now,k)=>{for(const[,n]of SIDES){const q=ARMS[n];q.through(now,q.LEFT*(1+.3*k),1);q.pass(now,q.LEFT*(1+.3*k))}};
+ for(const[,n]of SIDES){const q=ARMS[n],o=q.o,p=ARMS[o],len=path([[0,[p.TIPS]],[.8,[p.TIPS]],[1.2,[p.Lf+5]],[JOIN,[p.LEFT],0]]);
+  const follows=arm(o,[[0,P.balance],[.15,P.balance,0],[.55,P.aside],[1,p.open_],[JOIN,p.open_,0]]),down=path([[0,q.LEANT],[.45,[.8*q.s,.6,.2,.1]],[1.15,[-.2*q.s,.1,.8,-.3]],[JOIN,HUNG,0]]);
+  out['arms_join_'+n]=move(JOIN,{[n]:()=>q.inside,[o]:follows},down,(now,t)=>{q.side(now,1-S(t,.2,1.5));q.through(now,q.LEFT,1);q.pass(now,q.LEFT);p.through(now,len(t)[0],S(t,.4,.95));if(t>.85)p.pass(now,len(t)[0])},40)}
+ const IN_BOTH=Object.fromEntries(SIDES.map(([,n])=>[n,()=>ARMS[n].inside]));
+ // two pulls in each round, the second one harder; between them she sinks back
+ const pull=t=>{const w=(a,b,c)=>S(t,a,b)*(1-S(t,b+.12,c));return .7*w(.3,.95,1.9)+w(2.1,2.75,3.85)},tug=t=>{const k=pull(t),y=Math.sin(t/4*TAU);return[.22*y,.05+.75*k,1-.7*k,-.62+.75*k]};
+ out.arms_held=move(4,IN_BOTH,tug,(now,t)=>{const k=pull(t);both(now,k);R(now,'head',[0,2*Math.sin(t/4*TAU),0]);for(const[,n]of SIDES)mv_(now,'shoulder_'+n,[0,2.2*k,0])},20,'loop');
+ // they come free one just after the other, and she rises with them
+ {const free=path([[0,HUNG],[.5,[0,.6,.3,.25]],[1.1,[.15,.95,-.1,.3]],[1.9,[-.05,.35,.1,0]],[OUT,[0,0,0,0]]]),late={right:0,left:.12},T_=(t,n)=>Math.max(0,t-late[n]*(1-S(t,1.6,2.5)));
+ out.arms_out=move(OUT,Object.fromEntries(SIDES.map(([,n])=>[n,t=>ARMS[n].here(T_(t,n))])),free,(now,t)=>{for(const[,n]of SIDES){const q=ARMS[n],u=T_(t,n),l=q.back(u)[0];q.through(now,l,1-S(u,1.35,1.9));if(u<1.4)q.pass(now,l)}},40)}
  return out}

@@ -134,6 +134,7 @@ checked. Bad news and own mistakes go in the same message as the good news.
 - Bosses are grand and elegant, each with a body and a fight of its own, and choose moves by the
   situation instead of a script.
 - Weapons, armor and magic get their variety from parts that combine.
+- Normal looking women get the correct proportions of an adult woman, natural and fully covered.
 - Fire, smoke and embers on an item move, or the item does without them.
 - No sexual content.
 
