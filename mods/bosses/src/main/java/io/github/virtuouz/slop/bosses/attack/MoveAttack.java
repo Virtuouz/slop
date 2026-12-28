@@ -8,6 +8,7 @@ import io.github.virtuouz.slop.core.api.combat.MoveDriver;
 import java.util.List;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.AABB;
@@ -59,7 +60,12 @@ public final class MoveAttack extends Attack<MoveSettings> {
         MoveDriver.Entry way =
                 them == null
                         ? MoveDriver.Entry.NONE
-                        : now.way().to(boss.position(), boss.getYRot(), them.position());
+                        : now.way()
+                                .to(
+                                        boss.position(),
+                                        boss.getYRot(),
+                                        attacks.stands,
+                                        them.position());
         if (way == null) {
             return false;
         }
@@ -70,8 +76,10 @@ public final class MoveAttack extends Attack<MoveSettings> {
                 doer = last;
                 return false;
             }
+            attacks.beginsMove(now.move());
         }
         stroke++;
+        attacks.stands = ENGINE ? now.stands() : 0;
         aimed = them;
         if (them != null) {
             attacks.threats().meant(them);
@@ -117,6 +125,17 @@ public final class MoveAttack extends Attack<MoveSettings> {
         close();
         if (stroke + 1 >= settings.strokes().size() || boss.isBroughtDown() || !next()) {
             goOn();
+            turnRound();
+        }
+    }
+
+    /** If no other move goes on from how it stands now, it faces that way from here on. */
+    private void turnRound() {
+        if (attacks.stands != 0 && !MoveDriver.busy(boss)) {
+            boss.setYRot(Mth.wrapDegrees(boss.getYRot() + (float) attacks.stands));
+            boss.setYBodyRot(boss.getYRot());
+            boss.setYHeadRot(boss.getYRot());
+            attacks.stands = 0;
         }
     }
 
@@ -138,6 +157,7 @@ public final class MoveAttack extends Attack<MoveSettings> {
         if (doer != null && ending != Ending.WHOLE) {
             doer.stopped = true;
             MoveDriver.stop(boss);
+            attacks.stands = 0;
         }
     }
 

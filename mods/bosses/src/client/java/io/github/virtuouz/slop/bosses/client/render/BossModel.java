@@ -1,5 +1,8 @@
 package io.github.virtuouz.slop.bosses.client.render;
 
+import io.github.virtuouz.slop.bosses.client.move.BossMoves;
+import io.github.virtuouz.slop.bosses.client.move.MoveClip;
+import io.github.virtuouz.slop.bosses.client.move.MoveScene;
 import io.github.virtuouz.slop.bosses.entity.Animated;
 import io.github.virtuouz.slop.bosses.entity.Boss;
 import io.github.virtuouz.slop.bosses.entity.Look;
@@ -34,6 +37,10 @@ final class BossModel extends GeoModel<BossAnimatable> {
     // A missing animation is searched for every time, and several are asked for every frame.
     private final Map<String, Boolean> animations = new HashMap<>();
     private final Map<String, Map<String, BoneAnimation>> moved = new HashMap<>();
+
+    // What the combat engine's moves need of it.
+    @Nullable private BossMoves.Model moves;
+    private final Map<String, MoveClip> clips = new HashMap<>();
 
     BossModel(BossFiles files) {
         this.files = files;
@@ -133,6 +140,20 @@ final class BossModel extends GeoModel<BossAnimatable> {
                 supportPoints();
             }
             Aim.apply(this, boss, files.drawScale(), state.getPartialTick());
+            if (moves == null) {
+                moves =
+                        new BossMoves.Model(
+                                name -> getBone(name).orElse(null),
+                                name ->
+                                        clips.computeIfAbsent(
+                                                name, key -> new MoveClip(moved(animatable, key))),
+                                MoveScene::of);
+            }
+            BossMoves.pose(
+                    boss,
+                    moves,
+                    getAnimationProcessor().getRegisteredBones(),
+                    state.getPartialTick());
         }
     }
 

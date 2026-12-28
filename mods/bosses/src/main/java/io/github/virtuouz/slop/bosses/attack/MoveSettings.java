@@ -57,6 +57,8 @@ public record MoveSettings(double damage, List<Stroke> strokes) {
      * One move of the combat engine.
      *
      * @param move its file, in {@code slop_combat/graph}
+     * @param stands how many degrees it stands turned at the end against the way its blows went,
+     *     clockwise from above
      * @param stuckFrom from which of its ticks on the weapon is stuck, and {@code stuckTo} until
      *     when, or both 0. Attacks {@code during} this one can come then
      * @param threatens whoever is so near when a blow falls doesn't count as left alone
@@ -66,6 +68,7 @@ public record MoveSettings(double damage, List<Stroke> strokes) {
             ResourceLocation move,
             Aim aim,
             Way way,
+            double stands,
             int stuckFrom,
             int stuckTo,
             double threatens,
@@ -82,6 +85,9 @@ public record MoveSettings(double damage, List<Stroke> strokes) {
                                                 .forGetter(Stroke::aim),
                                         Settings.setting("way", Way.CODEC, Way.USUAL)
                                                 .forGetter(Stroke::way),
+                                        Settings.setting(
+                                                        "stands", Codec.doubleRange(-180, 180), 0.0)
+                                                .forGetter(Stroke::stands),
                                         Settings.setting("stuck_from", Codec.intRange(0, 400), 0)
                                                 .forGetter(Stroke::stuckFrom),
                                         Settings.setting("stuck_to", Codec.intRange(0, 400), 0)
@@ -147,10 +153,11 @@ public record MoveSettings(double damage, List<Stroke> strokes) {
         /**
          * From where the boss stands and faces to somebody.
          *
+         * @param stands how much further round its body stands than it faces
          * @return null if they are too far round
          */
         @Nullable
-        MoveDriver.Entry to(Vec3 boss, float yaw, Vec3 them) {
+        MoveDriver.Entry to(Vec3 boss, float yaw, double stands, Vec3 them) {
             double x = them.x - boss.x;
             double z = them.z - boss.z;
             double away = Math.sqrt(x * x + z * z);
@@ -158,13 +165,14 @@ public record MoveSettings(double damage, List<Stroke> strokes) {
             double turn =
                     away < 1.0E-3
                             ? 0
-                            : Mth.wrapDegrees(Mth.atan2(z, x) * Mth.RAD_TO_DEG - 90 - yaw);
+                            : Mth.wrapDegrees(Mth.atan2(z, x) * Mth.RAD_TO_DEG - 90 - yaw - stands);
             if (Math.abs(turn) > turnMost) {
                 return null;
             }
             double step = Math.clamp(away - distance, -back, forward);
             double least = Math.max(ticks, Math.abs(turn) / turnSpeed);
-            return new MoveDriver.Entry(turn, step, step == 0 ? least : Math.max(1, least));
+            return new MoveDriver.Entry(
+                    turn + stands, step, step == 0 ? least : Math.max(1, least));
         }
     }
 

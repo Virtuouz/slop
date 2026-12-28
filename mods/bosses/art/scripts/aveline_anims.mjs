@@ -452,6 +452,8 @@ function dash(m,s){
   return {...d,tails:between(...at(hair,t)),cloth:between(...at(coat,t))}
  },false,60)}
 
+/** Between two turns told in angles: how far the middle of their numbers is from the short way, and that way. */
+export const turning=(a,b)=>{const A=mat(a),B=mat(b);return{off:turned(mat(a.map((v,i)=>(v+b[i])/2)),between_turns(A,B,.5))/RAD,way:k=>euler(between_turns(A,B,k))}};
 /** Bring the left point to the axis before turning. The other foot stays put in
  * world space through the wind-up, then lifts clear of the cut. */
 function turn(m,s){
@@ -506,7 +508,7 @@ export function gripError(m,d){const P=pose(m,d),b=x=>m.bones.find(q=>q.name==x)
  for(const s of['right','left']){const h=d.hands[s];const g=spot('grip_'+s,b('grip_'+s).pivot);
   if(h.grip!==undefined){const want=add(d.scythe.at,mul(unit(d.scythe.up),h.grip));out[s]=+len(sub(g,want)).toFixed(1)}else out[s+'_free']=+len(sub(spot('hand_'+s,b('hand_'+s).pivot),h.at)).toFixed(1)}
  m.pose=null;return out}
-export{shell,glide,IDLE,WALK,RUN,DASH,AIM,STILL,hang,stream,wave,at,between,sampled,add,sub,mul,unit,ease,short};
+export{pose,shell,glide,IDLE,WALK,RUN,DASH,AIM,STILL,hang,stream,wave,at,between,sampled,add,sub,mul,unit,ease,short};
 
 // ---------------------------------------------------------------- keeping her out of herself and the floor
 const bones_=(m,names)=>m.bones.filter(b=>names.test(b.name));

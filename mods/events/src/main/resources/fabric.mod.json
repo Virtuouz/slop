@@ -9,9 +9,15 @@
   "environment": "*",
   "entrypoints": {
     "main": ["io.github.virtuouz.slop.events.SlopEvents"],
-    "client": ["io.github.virtuouz.slop.events.client.EventSkies"]
+    "client": [
+      "io.github.virtuouz.slop.events.client.EventSkies",
+      "io.github.virtuouz.slop.events.client.SlopEventsClient"
+    ]
   },
-  "mixins": ["slop_events.mixins.json"],
+  "mixins": [
+    "slop_events.mixins.json",
+    { "config": "slop_events.client.mixins.json", "environment": "client" }
+  ],
   "depends": {
     "fabricloader": ">=${loader}",
     "minecraft": "~${minecraft}",

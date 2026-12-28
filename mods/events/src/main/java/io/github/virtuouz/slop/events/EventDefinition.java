@@ -35,7 +35,12 @@ record EventDefinition(
         int limit,
         boolean requireClear,
         ResourceLocation signal,
-        @Nullable ResourceLocation reward) {
+        @Nullable ResourceLocation reward,
+        boolean quiet) {
+
+    boolean big() {
+        return director != null && director.kind() == Director.Kind.BIG;
+    }
 
     record Phase(
             String name,
@@ -62,7 +67,8 @@ record EventDefinition(
                         "grace_seconds",
                         "phases",
                         "end",
-                        "reward");
+                        "reward",
+                        "quiet");
         // Scheduling edits do not change a run already in progress.
         var content = json.deepCopy();
         content.remove("director");
@@ -115,7 +121,8 @@ record EventDefinition(
                 end.number("ticks", 1, 10000000, 10000000),
                 requireClear,
                 end.json().has("signal") ? end.id("signal") : SlopEvents.id("event_ended"),
-                reward);
+                reward,
+                f.flag("quiet"));
     }
 
     /** Its creatures vanish on peaceful difficulty, so it can't run there. */
