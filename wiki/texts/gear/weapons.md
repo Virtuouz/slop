@@ -10,7 +10,7 @@ You can make four plain blades and heads yourself, of copper, iron, diamond or n
 
 What you make is exactly as good as its metal. {weapons.other_weapons.crafted_chance%} of them also turn out with a rarity, Rare at best, when you first take them from the bench. Hammering well or badly doesn't change that, and neither does another handle later. Every other blade and head has to be found.
 
-The [short bow](/gear/weapons/short_bow/) has limbs and a grip. Limbs of copper, iron, diamond or netherite are made loose, like blades: hammer them at an anvil of [Slop Metals](/mods/metals/), or without that mod craft them at a table. Then string them at the workbench with 3 string and a leather. Bows of bone or of the arcane materials are still crafted whole. A bow keeps its limbs, their material and their rolls, and you can set gems in it. For a better metal, make another pair.
+The [short bow](/gear/weapons/short_bow/) has limbs and a grip. Limbs of copper, iron, diamond or netherite are made loose, like blades: hammer them at an anvil of [Slop Metals](/mods/metals/), or without that mod craft them at a table. Then string them at the workbench with three string and a leather. Bows of bone or of the arcane materials are still crafted whole. A bow keeps its limbs, their material and their rolls, and you can set gems in it. For a better metal, make another pair.
 
 ## strength
 Nothing on a weapon says how good it is as a whole. The tooltip has the bare numbers, and what a good one looks like you learn by finding many. The table is for weapons made by hand. The best found ones do up to half as much damage again.

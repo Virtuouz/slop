@@ -10,7 +10,7 @@ and gets better with it. Fabric API is required, and the Slop core is included.
 
 A bow of copper, iron, diamond or netherite is made of loose limbs, which are shaped like [blades](#blades): at an anvil of
 [Slop Metals](../metals/README.md#anvils), or without it at the crafting table. Put them into the upper slot of the
-[weapon workbench](#weapon-workbench), 3 string under them and a leather at the bottom, pick the grip and press String it.
+[weapon workbench](#weapon-workbench), 3 string under them and a leather at the bottom, pick the grip and press Join.
 The bow is exactly its metal's, and like a joined sword it has its one chance to roll as you take it.
 
 | Loose limbs | Copper or iron | Diamond | Netherite | Blows |

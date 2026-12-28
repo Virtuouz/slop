@@ -86,7 +86,6 @@
   "workbench.slop_weapons.swap": "Swap",
   "workbench.slop_weapons.gear": "a weapon or a loose blade",
   "workbench.slop_weapons.string_tab": "String",
-  "workbench.slop_weapons.string": "String it",
   "workbench.slop_weapons.pick_grip": "Pick a grip.",
   "workbench.slop_weapons.needs_cord": "Needs %s %s in the middle slot.",
   "workbench.slop_weapons.needs_wrap": "Needs %s %s in the bottom slot.",

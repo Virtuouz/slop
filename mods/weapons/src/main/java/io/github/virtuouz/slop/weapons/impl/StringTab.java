@@ -87,7 +87,7 @@ record StringTab() implements BenchTab {
 
     @Override
     public Component action(BenchView view, Optional<String> row) {
-        return Rework.line("string");
+        return Rework.line("join");
     }
 
     @Override
