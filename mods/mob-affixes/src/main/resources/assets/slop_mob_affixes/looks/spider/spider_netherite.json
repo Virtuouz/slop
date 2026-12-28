@@ -1,23 +1,38 @@
 {
   "size": 2.6,
   "shadow": 2.2,
+  "hurt": {
+    "to_end": true
+  },
+  "death": {
+    "red_ticks": 10
+  },
+  "own_recovery": [
+    "slash",
+    "web_pounce",
+    "silk_spit",
+    "silk_lash",
+    "ambush_drop",
+    "enrage"
+  ],
   "speeds": {
-    "walk": 1.45,
-    "climb": 1.45
+    "walk": 3.31,
+    "climb": 3.31
   },
   "strikes": {
-    "slash": 0.5,
+    "slash": 0.9,
     "web_pounce": 1.5,
     "silk_spit": 1,
     "silk_lash": 1.5,
-    "ambush": 1,
+    "ambush": 1.4,
     "ambush_drop": 1.5,
     "enrage": 1,
     "cocoon_spin": 1.5,
     "cocoon_heal": 0.2,
+    "cocoon_hatch": 1.2,
+    "cocoon_burst": 0.1,
     "cocoon_torn": 0.4,
-    "cocoon_rise": 0.4,
-    "cocoon_burst": 0.1
+    "cocoon_rise": 0.6
   },
   "warnings": {
     "default": [
@@ -77,6 +92,7 @@
     ],
     "cocoon_spin": [],
     "cocoon_heal": [],
+    "cocoon_hatch": [],
     "cocoon_torn": [],
     "cocoon_rise": [],
     "cocoon_burst": []
@@ -109,6 +125,13 @@
     "playing_cocoon_spin": {
       "show": [
         "wisps"
+      ],
+      "hide": []
+    },
+    "playing_cocoon_hatch": {
+      "show": [
+        "pod",
+        "shreds"
       ],
       "hide": []
     },

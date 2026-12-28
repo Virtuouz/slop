@@ -58,7 +58,7 @@ public final class SwarmGameTest implements FabricGameTest {
         GLASS
     }
 
-    private static final class House implements AutoCloseable {
+    static final class House implements AutoCloseable {
         final ServerLevel level;
         final GameTestHelper h;
         final BlockPos pos;

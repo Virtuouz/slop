@@ -236,6 +236,8 @@ final class SilkTyrantMoves extends MoveSet {
         private static final String SPLIT_2 = "cocoon_split_2";
         private static final int BACK_TICKS = 20;
         private static final int HEAL_TICKS = 20;
+        // How long before it bursts she starts to break out. She can still be torn out of it.
+        private static final int HATCH_TICKS = 24;
         // How bright her cocoon's veins are between heals, and while they can't happen.
         private static final float RESTING = 0.15F;
         private static final float STALLED = 0;
@@ -248,6 +250,7 @@ final class SilkTyrantMoves extends MoveSet {
         private float flare;
         private int healIn = HEAL_TICKS;
         private int paused;
+        private boolean hatching;
 
         @Override
         Control control() {
@@ -335,7 +338,23 @@ final class SilkTyrantMoves extends MoveSet {
             }
         }
 
+        /** The cocoon bulges and one leg comes through, as a warning of the burst. */
+        private void hatch() {
+            hatching = true;
+            // The cocoon and what comes out of it are now drawn together.
+            MobLooks.mark(mob, WRAPPED, false);
+            play("cocoon_hatch", HATCH_TICKS, HATCH_TICKS);
+            sound(SoundEvents.SPIDER_AMBIENT, 2.5, 0.4);
+        }
+
         private void stay() {
+            if (!hatching && remaining() <= HATCH_TICKS) {
+                hatch();
+            }
+            if (hatching && remaining() % 6 == 0) {
+                sound(SoundEvents.WOOL_BREAK, 2, 0.5 + 0.02 * (HATCH_TICKS - remaining()));
+                Fx.burst(level(), COBWEB, middle(), 14, mob.getBbWidth() * 0.4, 0.1);
+            }
             boolean burning = mob.isOnFire();
             if (age() % 10 == 0) {
                 drawShell();
@@ -385,7 +404,9 @@ final class SilkTyrantMoves extends MoveSet {
             mob.setAttached(COCOON_HEALED, mob.getAttachedOrElse(COCOON_HEALED, 0F) + amount);
             flare = 1;
             glow(1);
-            play("cocoon_heal", 4, 14);
+            if (!hatching) {
+                play("cocoon_heal", 4, 14);
+            }
             sound(SoundEvents.AMETHYST_BLOCK_CHIME, 3, 0.5);
             sound(SoundEvents.BEACON_AMBIENT, 2, 1.8);
             for (int i = 0; i < 16; i++) {
@@ -429,7 +450,7 @@ final class SilkTyrantMoves extends MoveSet {
             stage = Stage.TORN;
             unwrap();
             setRemaining(values.ticks("cocoon_stun_seconds"));
-            play("cocoon_torn", 8, 20);
+            play("cocoon_torn", 8, 32);
             loop("cocoon_back");
             glow(1);
             sound(SoundEvents.SPIDER_DEATH, 2, 0.6);
@@ -502,12 +523,12 @@ final class SilkTyrantMoves extends MoveSet {
                 return;
             }
             if (stage == Stage.TORN) {
-                playAfter("cocoon_rise", 8, 14);
+                playAfter("cocoon_rise", 12, 28);
                 sound(SoundEvents.SPIDER_AMBIENT, 2, 0.6);
                 return;
             }
             burst();
-            playAfter("cocoon_burst", 2, 8);
+            playAfter("cocoon_burst", 2, 30);
             LivingEntity threat = threat(mob, values);
             if (threat != null) {
                 mob.setTarget(threat);
@@ -573,9 +594,36 @@ final class SilkTyrantMoves extends MoveSet {
         private static final int LOCK_TICKS = 3;
         // The cosine of how far to the side the blades reach.
         private static final double ARC = 0.35;
+        private static final int MAW_RECOVERY = 30;
 
         private Slash() {
-            super("slash", 13);
+            super("slash", 24);
+        }
+
+        /** The Maw heaves far more weight about, and is slower and harder for it. */
+        private static String name(Mob mob, String value) {
+            return isMaw(mob) ? "slash_maw_" + value : "slash_" + value;
+        }
+
+        @Override
+        int windUp(Mob mob, Values values) {
+            return values.ticks(name(mob, "windup_seconds"));
+        }
+
+        @Override
+        int recovery(Attack attack) {
+            return isMaw(attack.mob)
+                    ? (int) Math.round(MAW_RECOVERY / attack.speed)
+                    : super.recovery(attack);
+        }
+
+        /** How hard it cuts this foe, as a share of her attack damage. */
+        private static double damage(Mob mob, LivingEntity foe, Values values) {
+            double damage = values.get(name(mob, "damage"));
+            if (isMaw(mob) && isPrey(foe)) {
+                return damage * values.get("slash_maw_prey_damage_multiplier");
+            }
+            return damage * preyBonus(foe, values);
         }
 
         @Override
@@ -637,8 +685,7 @@ final class SilkTyrantMoves extends MoveSet {
                         && (to.dot(front) >= ARC
                                 || foe.getBoundingBox().intersects(mob.getBoundingBox()))
                         && mob.hasLineOfSight(foe)
-                        && AreaAttacks.melee(
-                                mob, foe, attack.get("damage") * preyBonus(foe, attack.values))) {
+                        && AreaAttacks.melee(mob, foe, damage(mob, foe, attack.values))) {
                     Vec3 middle = foe.getBoundingBox().getCenter();
                     Fx.burst(level, ParticleTypes.DAMAGE_INDICATOR, middle, 6, 0.2, 0.1);
                 }
@@ -658,7 +705,7 @@ final class SilkTyrantMoves extends MoveSet {
         private static final double MAX_SPEED = 2.4;
 
         private WebPounce() {
-            super("web_pounce", 20);
+            super("web_pounce", 30);
         }
 
         @Override
@@ -809,7 +856,7 @@ final class SilkTyrantMoves extends MoveSet {
         private static final int LOCK_TICKS = 6;
 
         private SilkSpit() {
-            super("silk_spit", 14);
+            super("silk_spit", 24);
         }
 
         @Override
@@ -901,13 +948,13 @@ final class SilkTyrantMoves extends MoveSet {
         private static final double STRAND_HEIGHT = 0.35;
 
         private SilkLash() {
-            // The animation recovers for 0.6 s after the sweep.
+            // The animation recovers for a second after the sweep.
             super("silk_lash", 0);
         }
 
         @Override
         int recovery(Attack attack) {
-            return attack.ticks("seconds") + 12;
+            return attack.ticks("seconds") + 20;
         }
 
         @Override
@@ -1056,7 +1103,9 @@ final class SilkTyrantMoves extends MoveSet {
     private static final class Ambush extends Move {
         // She shows again this long before she lands, as the animation starts to fall.
         private static final int FALL_TICKS = 8;
-        private static final int LANDING = 16;
+        private static final int LANDING = 26;
+        // Her leap is seen before she is gone. It is part of the hidden time.
+        private static final int RISE_TICKS = 8;
 
         private Ambush() {
             super("ambush", 0);
@@ -1109,7 +1158,6 @@ final class SilkTyrantMoves extends MoveSet {
             // Where it went up, and how long it stays there.
             attack.spots.add(attack.mob.position());
             attack.spots.add(new Vec3(hidden(attack), 0, 0));
-            attack.mob.setInvisible(true);
             sound(attack, SoundEvents.FISHING_BOBBER_RETRIEVE, 2, 0.5);
             Vec3 middle = attack.mob.getBoundingBox().getCenter();
             Fx.burst(attack.level(), ParticleTypes.POOF, middle, 20, 0.6, 0.03);
@@ -1127,7 +1175,7 @@ final class SilkTyrantMoves extends MoveSet {
                 return;
             }
             // Its effects changing would show it again.
-            mob.setInvisible(tick < land - FALL_TICKS);
+            mob.setInvisible(tick >= Math.min(RISE_TICKS, hidden) && tick < land - FALL_TICKS);
 
             if (tick < hidden) {
                 Vec3 up = attack.spots.getFirst();
@@ -1191,7 +1239,7 @@ final class SilkTyrantMoves extends MoveSet {
 
     private static final class Shriek extends Enrage {
         private Shriek() {
-            super(Fx.SILK, SoundEvents.SPIDER_DEATH, 0.5, 16);
+            super(Fx.SILK, SoundEvents.SPIDER_DEATH, 0.5, 26);
         }
 
         @Override

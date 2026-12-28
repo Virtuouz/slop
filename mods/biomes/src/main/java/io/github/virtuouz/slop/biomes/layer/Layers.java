@@ -72,6 +72,15 @@ public final class Layers {
         if (layer == null) {
             return;
         }
+        Terrain.install(layer, generator.generatorSettings(), state);
+        attach(generator, state, layer);
+        SlopBiomes.LOGGER.info(
+                "{} has {} biomes from files", level.dimension().location(), layer.biomes().size());
+    }
+
+    /** The timing run also needs the same biomes on a second level without terrain changes. */
+    public static void attach(NoiseBasedChunkGenerator generator, RandomState state, Layer layer) {
+        BiomeSource source = generator.getBiomeSource();
         ((Layer.Carrier) (Object) state.sampler()).slopBiomes$layer(layer);
         ((Possible) source).slopBiomes$add(layer.biomes());
         // A world that was just created has made this list already, without ours.
@@ -81,8 +90,6 @@ public final class Layers {
                                 List.copyOf(source.possibleBiomes()),
                                 biome -> generator.generationSettingsGetter.apply(biome).features(),
                                 true));
-        SlopBiomes.LOGGER.info(
-                "{} has {} biomes from files", level.dimension().location(), layer.biomes().size());
     }
 
     private static Holder<Biome> holder(RegistryAccess access, OwnBiome own) {

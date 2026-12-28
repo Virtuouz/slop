@@ -38,8 +38,26 @@ and tolerate rebuilding with its remaining health. No block damage, conversions,
 additional spawns or chunk tickets. An action must never break or fill a container.
 
 `Gates.exists(id)` distinguishes a loaded gate from an unknown one. `Scenes.present`
-plays sound and title steps alongside other scenes, without an independent save. The caller
+plays sound, title and sky steps alongside other scenes, without an independent save. The caller
 owns the saved clock and stops the scene on cleanup.
+
+From 0.51.0 `EventActions.offerLeader(id, provider)` lets a mod strengthen an event
+creature. The provider gets the mob before addition to the level. Apply the same
+changes on recall, without spawning anything else or giving another reward.
+Return false to leave the mob untouched for the caller's fallback.
+Use `EventActions.owned(mob)` at spawn to exclude temporary creatures from random rolls.
+
+To react to an event, use `WorldEvents` (0.51.0). Without an engine nothing ever runs:
+
+```java
+if (WorldEvents.running(level, WorldEvents.BLOOD_MOON)) { ... } // anywhere in this dimension
+if (WorldEvents.runningAt(level, WorldEvents.BLOOD_MOON, pos)) { ... } // within its radius
+WorldEvents.STARTED.register((level, event, center, radius) -> { ... });
+WorldEvents.ENDED.register((level, event, center, radius) -> { ... });
+```
+
+An event counts from its first phase, the warning included, and while it pauses. `ENDED` comes
+however it ended. A restart in the middle tells neither, so ask `running` when you load.
 
 ## Scenes
 
@@ -50,12 +68,29 @@ server thread. The core ships no scenes or scene command. See the
 
 - `api.scene` has the timeline, `SceneSteps.register`, `SceneConditions.register` and
   `SceneTriggers.register`. Use `SceneTriggers.fire` when a trigger happens.
+- From 0.51.0, a step such as `{"at":0,"type":"slop_core:sky","sky":"watch:storm","stage":0,"ticks":400}`
+  shows a background for up to 400 ticks. The optional `sunrise` flag tells a look
+  to fade at dawn. On the client use `client.sky.SceneSkies.offer(id, look)` to supply
+  drawing, fog, extra daylight and opacity on the scene clock. Missing looks are skipped.
+  The core eases opacity and stage, so a sky never jumps, and keeps its fog out of caves.
+  The lowest run UUID wins a tie. Sky breaks draw over the background. On stop
+  or departure the remaining scenes take over. No sky is saved separately.
 - `client.scene.ClientScenes.present` registers what a player sees or hears. The server
   sends the scene and its clock to clients that can receive them.
 - The core reads `slop_bosses:place_entity`, `sound`, `title`, `wait`, `player_near`,
   `entity_gone` and `dragon_fight_ended`, all with the same `slop_bosses:` prefix.
   The IDs and the per-dimension file `slop_bosses_scenes.dat` stay the same for old
   packs and running scenes. Steps supplied by a mod still need that mod.
+
+## Occupations of mobs
+
+From 0.52.0 a place or a squad can give a mob an occupation, if [Slop Occupations](../mods/occupations/README.md) is there.
+
+- `Occupations.give(mob, id)` (`api.mob`) gives it with its gear, before or after the mob enters the world. A new mob needs its
+  `finalizeSpawn` first. It says whether the mob has it now, which is never the case without that mod.
+- `Occupations.of(mob)` asks for it, and `Occupations.CHANGED` tells when a mob got, changed or lost one.
+- `Mobs.hasTier(mob)` says whether a mod gave it a tier, which `Mobs.provideTiers` tells the core. Nobody has both.
+- `Mobs.spawnReason(mob)` says how a mob came, until it is in the world.
 
 ## Blocks players placed
 
@@ -607,6 +642,8 @@ a score with what its source rolls, and the closest if nothing can.
 - Whoever has tiers of mobs asks `Fortune.tiers(level, mob)` as a mob appears and multiplies its chances with the
   answer, by the tier's name. It is empty if nobody knows how the mob came. `Fortune.provideDice` lets commands
   try the dice.
+- `Fortune.spawnReason(mob)` says how a mob that is appearing came. A mod that places mobs without the game's way
+  of saying so calls `Fortune.spawnedBy(mob, reason)` before adding them to the world.
 - `Gear.roll` gives an item its roll for sure, where `Gear.draw` goes by the chances. A `GearDraw` implements `roll`
   for that.
 - `SharedPlace.at(level, pos)` is the place around a spot whose visitors belong together, however large. It is a

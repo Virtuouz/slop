@@ -42,14 +42,17 @@ import org.jetbrains.annotations.Nullable;
  * or how long it keeps the player busy, is asked here too.
  */
 public final class PlayerMoves {
-    /** A press may come so many ticks too early, for an uneven line. It then waits its turn. */
-    private static final double EARLY = 1;
+    /**
+     * A press may come so many ticks too early, for an uneven line. It is only kept until its turn
+     * comes, so nothing begins any sooner for it.
+     */
+    private static final double EARLY = 3;
 
     /** So many ticks after a roll the next move still begins out of it. */
-    private static final int AFTER_ROLL = 10;
+    public static final int AFTER_ROLL = 10;
 
     /** The same for a perfect block. The guard has to go down first, so it is longer. */
-    private static final int AFTER_BLOCK = 15;
+    public static final int AFTER_BLOCK = 15;
 
     private static final double EPSILON = 1.0E-6;
     private static final double NEVER = -1.0E9;

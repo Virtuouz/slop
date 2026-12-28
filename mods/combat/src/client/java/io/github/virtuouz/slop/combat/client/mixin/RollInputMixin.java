@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.combat.client.mixin;
 
 import io.github.virtuouz.slop.combat.client.ClientRolls;
 import io.github.virtuouz.slop.combat.client.ClientSteps;
+import io.github.virtuouz.slop.combat.client.move.OwnMove;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.Input;
 import net.minecraft.client.player.KeyboardInput;
@@ -23,7 +24,8 @@ abstract class RollInputMixin extends Input {
             leftImpulse = 0;
             jumping = false;
             shiftKeyDown = false;
-        } else if (ClientSteps.moves(Minecraft.getInstance().player)) {
+        } else if (ClientSteps.moves(Minecraft.getInstance().player)
+                || OwnMove.carries(Minecraft.getInstance().player)) {
             // An attack's step is no run-up for a leap.
             jumping = false;
         }
