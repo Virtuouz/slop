@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.graves.impl;
 
 import io.github.virtuouz.slop.graves.SlopGraves;
+import io.github.virtuouz.slop.graves.api.ItemsInside;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -36,9 +37,16 @@ public final class CompassItem {
     /** A shulker box has 27 slots, and no item holds more than this. */
     private static final int MOST_SLOTS = 256;
 
+    // Containers of other mods, such as backpacks.
+    private static final List<ItemsInside> MODDED = new ArrayList<>();
+
     record Tagged(UUID grave, UUID owner, int serial) {}
 
     private CompassItem() {}
+
+    public static void add(ItemsInside container) {
+        MODDED.add(container);
+    }
 
     public static boolean is(ItemStack stack) {
         return read(stack) != null;
@@ -123,6 +131,13 @@ public final class CompassItem {
      * @param gone asked once for each compass that is found
      */
     static boolean clean(ItemStack stack, Predicate<Tagged> gone) {
+        return clean(stack, gone, true);
+    }
+
+    /**
+     * @param modded whether to look into the containers of other mods too
+     */
+    static boolean clean(ItemStack stack, Predicate<Tagged> gone, boolean modded) {
         if (stack.isEmpty()) {
             return false;
         }
@@ -138,7 +153,7 @@ public final class CompassItem {
             for (int i = 0; i < inside.size(); i++) {
                 ItemStack one = inside.get(i);
                 int before = ItemStack.hashItemAndComponents(one);
-                if (clean(one, gone)) {
+                if (clean(one, gone, modded)) {
                     inside.set(i, ItemStack.EMPTY);
                     changed = true;
                 } else {
@@ -155,7 +170,7 @@ public final class CompassItem {
             boolean changed = false;
             for (ItemStack one : bundle.itemsCopy()) {
                 int before = ItemStack.hashItemAndComponents(one);
-                if (clean(one, gone)) {
+                if (clean(one, gone, modded)) {
                     changed = true;
                 } else {
                     inside.add(one);
@@ -164,6 +179,15 @@ public final class CompassItem {
             }
             if (changed) {
                 stack.set(DataComponents.BUNDLE_CONTENTS, new BundleContents(inside));
+            }
+        }
+        if (modded) {
+            for (ItemsInside container : MODDED) {
+                try {
+                    container.remove(stack, one -> clean(one, gone, true));
+                } catch (RuntimeException e) {
+                    SlopGraves.LOGGER.error("Can't look into {}", stack, e);
+                }
             }
         }
         return false;

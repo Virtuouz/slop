@@ -5,6 +5,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.virtuouz.slop.core.api.perf.Perf;
 import io.github.virtuouz.slop.graves.SlopGraves;
 import io.github.virtuouz.slop.graves.api.GraveEvents;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -155,7 +156,7 @@ public final class Compasses {
         boolean full = false;
         for (GraveRecord grave : missing) {
             Own own = own(player).get(grave.id());
-            if (own != null && holds(player, grave.id(), own.serial)) {
+            if (own != null && holds(player, grave.id(), own.serial, true)) {
                 set(player, grave.id(), new Own(own.serial, true));
                 continue;
             }
@@ -249,21 +250,34 @@ public final class Compasses {
         return own != null && own.serial == tagged.serial();
     }
 
-    /** Whether a player has this one on them: in a slot, on the cursor, or inside something. */
-    private static boolean holds(ServerPlayer player, UUID grave, int serial) {
-        boolean[] found = {false};
+    /** What a player has in slots and in the places of other mods, such as on their back. */
+    private static List<ItemStack> carried(ServerPlayer player) {
+        List<ItemStack> stacks = new ArrayList<>();
         Inventory inventory = player.getInventory();
-        for (int i = 0; i <= inventory.getContainerSize(); i++) {
-            ItemStack stack =
-                    i < inventory.getContainerSize()
-                            ? inventory.getItem(i)
-                            : player.containerMenu.getCarried();
+        for (int i = 0; i < inventory.getContainerSize(); i++) {
+            stacks.add(inventory.getItem(i));
+        }
+        WornPlaces.of(player).forEach(worn -> stacks.add(worn.stack()));
+        return stacks;
+    }
+
+    /**
+     * Whether a player has this one on them: in a slot, on the cursor, or inside something.
+     *
+     * @param modded whether to count what is in the containers of other mods
+     */
+    private static boolean holds(ServerPlayer player, UUID grave, int serial, boolean modded) {
+        boolean[] found = {false};
+        List<ItemStack> stacks = carried(player);
+        stacks.add(player.containerMenu.getCarried());
+        for (ItemStack stack : stacks) {
             CompassItem.clean(
                     stack.copy(),
                     tagged -> {
                         found[0] |= tagged.grave().equals(grave) && tagged.serial() == serial;
                         return false;
-                    });
+                    },
+                    modded);
         }
         return found[0];
     }
@@ -281,6 +295,9 @@ public final class Compasses {
                 point(player.server, stack);
             }
         }
+        WornPlaces.of(player)
+                .forEach(worn ->
+                        CompassItem.clean(worn.stack(), tagged -> !keeps(player, tagged, seen)));
         AbstractContainerMenu menu = player.containerMenu;
         ItemStack carried = menu.getCarried();
         if (CompassItem.clean(carried, tagged -> !keeps(player, tagged, seen))) {
@@ -303,7 +320,9 @@ public final class Compasses {
             }
             ItemStack stack = slot.getItem();
             int before = ItemStack.hashItemAndComponents(stack);
-            if (CompassItem.clean(stack, tagged -> !stays(player.server, tagged))) {
+            // An open backpack shows here what is also on the item in the inventory, so that must
+            // not count as a second one.
+            if (CompassItem.clean(stack, tagged -> !stays(player.server, tagged, false))) {
                 slot.set(ItemStack.EMPTY);
             } else if (before != ItemStack.hashItemAndComponents(stack)) {
                 slot.setChanged();
@@ -312,13 +331,14 @@ public final class Compasses {
     }
 
     /** For one that is not on a player: whether it may stay where it is. */
-    private static boolean stays(MinecraftServer server, CompassItem.Tagged tagged) {
+    private static boolean stays(
+            MinecraftServer server, CompassItem.Tagged tagged, boolean modded) {
         if (!valid(server, tagged)) {
             return false;
         }
         // A second of the same, as after a crash or from creative mode, goes.
         ServerPlayer owner = server.getPlayerList().getPlayer(tagged.owner());
-        return owner == null || !holds(owner, tagged.grave(), tagged.serial());
+        return owner == null || !holds(owner, tagged.grave(), tagged.serial(), modded);
     }
 
     private static void point(MinecraftServer server, ItemStack stack) {
@@ -373,7 +393,7 @@ public final class Compasses {
         if (entity instanceof ItemFrame frame) {
             ItemStack stack = frame.getItem().copy();
             int before = ItemStack.hashItemAndComponents(stack);
-            if (CompassItem.clean(stack, tagged -> !stays(server, tagged))) {
+            if (CompassItem.clean(stack, tagged -> !stays(server, tagged, true))) {
                 frame.setItem(ItemStack.EMPTY, false);
             } else if (before != ItemStack.hashItemAndComponents(stack)) {
                 frame.setItem(stack, false);
@@ -381,7 +401,7 @@ public final class Compasses {
         } else if (entity instanceof LivingEntity living && !(entity instanceof Player)) {
             for (EquipmentSlot slot : EquipmentSlot.values()) {
                 if (CompassItem.clean(
-                        living.getItemBySlot(slot), tagged -> !stays(server, tagged))) {
+                        living.getItemBySlot(slot), tagged -> !stays(server, tagged, true))) {
                     living.setItemSlot(slot, ItemStack.EMPTY);
                 }
             }
@@ -421,6 +441,9 @@ public final class Compasses {
                 inventory.setItem(i, ItemStack.EMPTY);
             }
         }
+        WornPlaces.of(player)
+                .forEach(worn ->
+                        CompassItem.clean(worn.stack(), tagged -> takeAway(player.server, tagged)));
         // At once, so that the player's file is saved without them and knows it.
         taken(GraveStore.of(player.server));
     }

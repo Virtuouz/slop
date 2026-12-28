@@ -188,7 +188,11 @@ public class BossBehavior {
      */
     public void projectileHit(Boss boss, String part, Projectile projectile) {}
 
-    /** It leaves the world without dying, such as when its chunk unloads. */
+    /**
+     * It leaves the world without dying, such as when its chunk unloads. The game is going through
+     * the chunk's entities then: reading a block or taking an entity away now stops the server, so
+     * that has to wait for a later task of the server.
+     */
     public void removed(Boss boss) {}
 
     /** For what has to survive a restart. */

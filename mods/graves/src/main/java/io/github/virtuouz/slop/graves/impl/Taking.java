@@ -8,9 +8,12 @@ import io.github.virtuouz.slop.graves.api.Graves.Given;
 import io.github.virtuouz.slop.graves.impl.GraveRecord.Handover;
 import io.github.virtuouz.slop.graves.impl.GraveRecord.State;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import net.minecraft.ChatFormatting;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -76,8 +79,7 @@ public final class Taking {
                 || player.isSpectator()) {
             return Given.NOT_POSSIBLE;
         }
-        Inventory inventory = player.getInventory();
-        Packing packed = Packing.into(inventory, grave.kept());
+        Packing packed = Packing.into(player, grave.kept());
         if (packed.given().isEmpty() && grave.xp() == 0) {
             return Given.NOTHING;
         }
@@ -90,7 +92,7 @@ public final class Taking {
         }
         Step.TAKE_WRITTEN.reached();
         Compasses.makeWay(player, packed.slots());
-        packed.apply(inventory);
+        packed.apply(player);
         player.giveExperiencePoints(grave.xp());
         Moves.set(player, move);
         Step.TAKE_ON_PLAYER.reached();
@@ -122,17 +124,32 @@ public final class Taking {
     /**
      * What fits where, worked out before anything moves.
      *
+     * @param worn what goes back into places of other mods
      * @param slots the whole inventory as it will be, null where nothing changes
      */
-    record Packing(ItemStack[] slots, List<Kept> given, List<Kept> left) {
-        static Packing into(Inventory inventory, List<Kept> kept) {
+    record Packing(List<Kept> worn, ItemStack[] slots, List<Kept> given, List<Kept> left) {
+        static Packing into(ServerPlayer player, List<Kept> kept) {
+            List<Kept> worn = new ArrayList<>();
+            List<Kept> others = new ArrayList<>();
+            Set<ResourceLocation> taken = new HashSet<>();
+            for (Kept one : kept) {
+                boolean fits = !taken.contains(one.place()) && WornPlaces.takes(player, one);
+                if (fits) {
+                    taken.add(one.place());
+                }
+                (fits ? worn : others).add(one);
+            }
+            Inventory inventory = player.getInventory();
             ItemStack[] now = new ItemStack[inventory.getContainerSize()];
             for (int i = 0; i < now.length; i++) {
                 // A compass to a grave gives its place back to what was there.
                 ItemStack there = inventory.getItem(i);
                 now[i] = CompassItem.is(there) ? ItemStack.EMPTY : there;
             }
-            return into(now, inventory.items.size(), kept);
+            Packing rest = into(now, inventory.items.size(), others);
+            List<Kept> given = new ArrayList<>(worn);
+            given.addAll(rest.given);
+            return new Packing(List.copyOf(worn), rest.slots, List.copyOf(given), rest.left);
         }
 
         /**
@@ -179,20 +196,22 @@ public final class Taking {
                 }
                 int moved = one.stack().getCount() - rest.getCount();
                 if (moved > 0) {
-                    given.add(new Kept(one.slot(), one.stack().copyWithCount(moved)));
+                    given.add(one.with(one.stack().copyWithCount(moved)));
                 }
                 if (!rest.isEmpty()) {
-                    left.add(new Kept(one.slot(), rest));
+                    left.add(one.with(rest));
                 }
             }
-            return new Packing(slots, List.copyOf(given), List.copyOf(left));
+            return new Packing(List.of(), slots, List.copyOf(given), List.copyOf(left));
         }
 
         private static ItemStack at(ItemStack[] now, @Nullable ItemStack[] slots, int i) {
             return slots[i] == null ? now[i] : slots[i];
         }
 
-        void apply(Inventory inventory) {
+        void apply(ServerPlayer player) {
+            worn.forEach(one -> WornPlaces.put(player, one));
+            Inventory inventory = player.getInventory();
             for (int i = 0; i < slots.length; i++) {
                 if (slots[i] != null) {
                     inventory.setItem(i, slots[i]);

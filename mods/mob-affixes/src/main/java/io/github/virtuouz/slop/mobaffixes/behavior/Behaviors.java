@@ -106,8 +106,11 @@ public final class Behaviors {
             }
         });
         ServerEntityEvents.ENTITY_UNLOAD.register((entity, level) -> {
+            // The game is going through the chunk's entities. Reading a block here loads the chunk
+            // again, and moving or removing an entity breaks the list: both stop the server. So
+            // this only undoes what is on the mob, and what is in the world goes later in the tick.
             if (entity instanceof Mob mob) {
-                MoveSet.release(mob);
+                MoveSet.unload(mob);
                 AbilityMoves.end(mob);
                 Bodies.unload(mob);
                 LOADED.remove(mob);
