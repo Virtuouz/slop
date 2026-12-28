@@ -19,6 +19,7 @@
     "NetherWorldCarverMixin",
     "NoiseBasedChunkGeneratorMixin",
     "NoiseChunkMixin",
+    "AquiferMixin",
     "ProtoChunkMixin",
     "RandomStateMixin",
     "RegistryDataLoaderMixin",

@@ -84,6 +84,10 @@ public final class BiomeTimes implements ModInitializer {
                 asked.equals("slop_biomes_test:giants")
                         ? giants(level(server, "slop_biomes_time", "giants"))
                         : compare(server, asked);
+        if (SHAPE) {
+            table = new ArrayList<>(table);
+            BasinSurvey.add(server, table);
+        }
         table.forEach(line -> SlopBiomes.LOGGER.info("{}", line));
         Path file =
                 FabricLoader.getInstance()
@@ -128,7 +132,13 @@ public final class BiomeTimes implements ModInitializer {
             make(without, -3000, -3000, 2 * SIDE);
             layer.biomes().stream()
                     .filter(biome ->
-                            !SHAPE || OwnBiome.of(biome.value()).orElseThrow().raise() != 0)
+                            !SHAPE
+                                    || OwnBiome.of(biome.value()).orElseThrow().raise() != 0
+                                    || OwnBiome.of(biome.value())
+                                            .orElseThrow()
+                                            .shape()
+                                            .basin()
+                                            .isPresent())
                     .filter(biome -> asked.equals("all") || asked.equals(id(biome)))
                     .forEach(biome -> table.add(line(with, without, layer, biome)));
         }
@@ -229,7 +239,14 @@ public final class BiomeTimes implements ModInitializer {
                 continue;
             }
             Search.Is is = (x, z) -> isAt(layer, biome, x, found.y(), z);
-            Search.Point middle = Spots.of(is, new Search.Point(found.x(), found.z())).middle();
+            Search.Point middle =
+                    square(
+                            with,
+                            biome,
+                            Spots.of(is, new Search.Point(found.x(), found.z())).middle());
+            if (middle == null) {
+                continue;
+            }
             int chunkX = (middle.x() >> 4) - SIDE / 2;
             int chunkZ = (middle.z() >> 4) - SIDE / 2;
             // Land is only made once, so no two squares may touch.
@@ -272,6 +289,20 @@ public final class BiomeTimes implements ModInitializer {
                 "",
                 String.format(Locale.ROOT, "%.1f", gone.clock / chunks),
                 String.format(Locale.ROOT, "%.1f", gone.processor / chunks));
+    }
+
+    /** Around a basin its middle, or null if there is none. */
+    private static Search.Point square(ServerLevel level, Holder<Biome> biome, Search.Point land) {
+        if (!SHAPE || OwnBiome.of(biome.value()).orElseThrow().shape().basin().isEmpty()) {
+            return land;
+        }
+        var sites =
+                Terrain.of(level.getChunkSource().randomState())
+                        .basins
+                        .near(land.x(), land.z(), 700);
+        return sites.isEmpty()
+                ? null
+                : new Search.Point((int) sites.get(0).x(), (int) sites.get(0).z());
     }
 
     private static boolean isAt(Layer layer, Holder<Biome> biome, int x, int y, int z) {

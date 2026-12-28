@@ -34,6 +34,9 @@ loom.runs {
         // One thread for the chunks, which makes the clock steadier.
         property 'max.bg.threads', '1'
         vmArg '-Xmx2g'
+        if (project.hasProperty('jfr')) {
+            vmArg "-XX:StartFlightRecording=filename=${file('build/run/times.jfr')},settings=profile"
+        }
     }
 }
 

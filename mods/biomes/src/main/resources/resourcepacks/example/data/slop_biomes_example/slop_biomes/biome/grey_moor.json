@@ -1,5 +1,5 @@
 {
-  "shape": { "raise": -8 },
+  "shape": { "basin": { "depth": 28, "floor": 55, "slope": 72, "terraces": 6 } },
   "ground": {
     "base": "slop_biomes_example:grey",
     "top": "minecraft:coarse_dirt",
@@ -41,6 +41,7 @@
         "#minecraft:is_forest": true,
         "#minecraft:is_taiga": true
       },
+      "size": "large",
       "every": 5000,
       "from_middle": {
         "min": 1500

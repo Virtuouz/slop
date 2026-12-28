@@ -207,7 +207,7 @@ public final class Assembler {
                         json.has(PartKind.GROUND.folder())
                                 ? maker.ground(ground.orElseThrow(), biome)
                                 : null,
-                        shape.orElseThrow().raise(),
+                        shape.orElseThrow(),
                         places.orElseThrow(),
                         location.orElseThrow(),
                         mood.orElseThrow().client(),

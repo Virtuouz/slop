@@ -109,7 +109,7 @@ public final class LayerMaker {
         Layer.Usual usual = (x, y, z) -> dimension.source.getNoiseBiome(x, y, z, dimension.climate);
         if (dimension.key == Level.OVERWORLD
                 && dimension.source instanceof MultiNoiseBiomeSource source
-                && here.stream().anyMatch(one -> own(one).raise() != 0)) {
+                && here.stream().anyMatch(one -> own(one).raise() != 0 || own(one).shape().basin().isPresent())) {
             usual = new ShapeClimate(source, dimension.climate);
         }
         return new LayerMaker(registry, dimension, settings, usual).make(here);

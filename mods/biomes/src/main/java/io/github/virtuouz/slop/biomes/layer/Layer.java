@@ -64,12 +64,13 @@ public final class Layer {
     private final Usual usual;
     private final Climate.Sampler climate;
     private final Reference2IntMap<Holder<Biome>> kinds;
-    private final List<Placed> placed;
+    final List<Placed> placed;
     private final int[] rares;
     private final boolean[] taken;
     // By size and kind of land. Null where nobody takes part.
     private final short[][][] owners;
-    private final Areas areas;
+    final Areas areas;
+    @Nullable Basins basins;
     private final int top;
     private final double untouched;
     private final List<String> notes;
@@ -78,7 +79,7 @@ public final class Layer {
     private final Square[][] squares;
 
     /** Where a rare biome is in one square of its grid. */
-    private record Square(int x, int z, boolean found, long area, double blockX, double blockZ) {}
+    record Square(int x, int z, boolean found, long area, double blockX, double blockZ) {}
 
     /**
      * @param climate without this layer, or it would ask itself
@@ -149,7 +150,10 @@ public final class Layer {
     boolean shapesLand() {
         return usual instanceof ShapeClimate
                 && biomes().stream()
-                        .anyMatch(one -> OwnBiome.of(one.value()).orElseThrow().raise() != 0);
+                        .anyMatch(one -> {
+                            OwnBiome own = OwnBiome.of(one.value()).orElseThrow();
+                            return own.raise() != 0 || own.shape().basin().isPresent();
+                        });
     }
 
     /** Protected land and ambiguous choices keep their heights even if we replace the biome. */
@@ -190,6 +194,12 @@ public final class Layer {
      * @param usual what the game has there
      */
     public Holder<Biome> at(int x, int y, int z, Holder<Biome> usual) {
+        Holder<Biome> here = onTheMap(x, y, z, usual);
+        // The game would have caves there, with biomes of their own.
+        return here == usual && basins != null ? basins.at(x, y, z, usual) : here;
+    }
+
+    Holder<Biome> onTheMap(int x, int y, int z, Holder<Biome> usual) {
         int kind = kinds.getInt(usual);
         if (kind < 0 || !taken[kind]) {
             return usual;
@@ -273,7 +283,7 @@ public final class Layer {
         return square.found && square.area == area.ids[size];
     }
 
-    private Square square(int rare, double blockX, double blockZ) {
+    Square square(int rare, double blockX, double blockZ) {
         Placed one = placed.get(rare);
         int x = (int) Math.floor(blockX / one.every() + shift(one, 0));
         int z = (int) Math.floor(blockZ / one.every() + shift(one, 1));
