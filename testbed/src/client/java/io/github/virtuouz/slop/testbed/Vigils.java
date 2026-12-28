@@ -7,6 +7,7 @@ import io.github.virtuouz.slop.vigils.fire.Known;
 import io.github.virtuouz.slop.vigils.fire.Vigil;
 import io.github.virtuouz.slop.vigils.fire.Visits;
 import io.github.virtuouz.slop.vigils.journey.Journeys;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
@@ -30,6 +31,12 @@ import org.slf4j.LoggerFactory;
  */
 final class Vigils {
     private static final Logger LOGGER = LoggerFactory.getLogger("vigil-shots");
+
+    private static boolean watches;
+    private static long began;
+    private static long ended;
+    private static long longestTick;
+    private static long longestStep;
 
     private Vigils() {}
 
@@ -67,6 +74,7 @@ final class Vigils {
                 Visits.travel(
                         player, fire(player, at(parts, 2)).id(), fire(player, at(parts, 5)).id());
             }
+            case "watch" -> watch(parts[2]);
             case "many" -> many(player, Integer.parseInt(parts[2]));
             case "list" -> {
                 var list = Visits.listFor(player, fire(player, at(parts, 2)));
@@ -95,6 +103,27 @@ final class Vigils {
             }
             default -> throw new IllegalArgumentException("No such step: " + parts[1]);
         }
+    }
+
+    /** Logs the longest tick since the last time, and the longest from one tick to the next. */
+    private static void watch(String what) {
+        if (!watches) {
+            watches = true;
+            ServerTickEvents.START_SERVER_TICK.register(server -> began = System.nanoTime());
+            ServerTickEvents.END_SERVER_TICK.register(server -> {
+                long now = System.nanoTime();
+                longestTick = Math.max(longestTick, now - began);
+                longestStep = Math.max(longestStep, ended == 0 ? 0 : now - ended);
+                ended = now;
+            });
+        }
+        LOGGER.info(
+                "{}: longest tick {} ms, longest from tick to tick {} ms",
+                what,
+                longestTick / 1e6,
+                longestStep / 1e6);
+        longestTick = 0;
+        longestStep = 0;
     }
 
     /** Far away, some of them in other dimensions. */

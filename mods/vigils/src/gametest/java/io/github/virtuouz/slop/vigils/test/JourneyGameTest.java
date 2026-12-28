@@ -1,6 +1,5 @@
 package io.github.virtuouz.slop.vigils.test;
 
-import io.github.virtuouz.slop.vigils.SlopVigils;
 import io.github.virtuouz.slop.vigils.fire.Fire;
 import io.github.virtuouz.slop.vigils.fire.Known;
 import io.github.virtuouz.slop.vigils.fire.Vigil;
@@ -155,7 +154,7 @@ public final class JourneyGameTest implements FabricGameTest {
                 });
     }
 
-    /** Far into land that nobody has loaded, in another dimension. Alone, to see what it costs. */
+    /** Far into land that nobody has loaded, in another dimension. */
     @GameTest(template = Stage.EMPTY, timeoutTicks = 1200, batch = "slop_vigils_asleep")
     public void travelsIntoAnotherDimensionThatIsAsleep(GameTestHelper helper) {
         Stage stage = new Stage(helper);
@@ -174,40 +173,24 @@ public final class JourneyGameTest implements FabricGameTest {
         Vigil.BLOCK.setPlacedBy(nether, pos, state, alice, new ItemStack(Vigil.ITEM));
         Fire there = stage.at(nether, pos);
         ServerPlayer[] bob = {null};
-        // The most work between two ticks on the way, and as long before while nothing happens.
-        double[] longest = {0};
-        double[] quiet = {0};
-        int[] waited = {0};
-        long[] rested = {System.nanoTime()};
+        int[] slept = {0};
         helper.onEachTick(() -> {
-            double work = (System.nanoTime() - rested[0]) / 1e6;
             // Tests race through their ticks, and land would seem to take minutes to load.
             LockSupport.parkNanos(40_000_000);
-            rested[0] = System.nanoTime();
             if (bob[0] == null) {
-                if (nether.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4)
-                        != null) {
-                    return;
+                boolean loaded =
+                        nether.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4)
+                                != null;
+                // It is only gone for good a while after nobody has it any more.
+                if (!loaded && ++slept[0] > 40) {
+                    bob[0] = stage.traveler(here, there);
+                    helper.assertTrue(Journeys.isOn(bob[0]), "Doesn't travel");
                 }
-                if (waited[0]++ < 120) {
-                    quiet[0] = waited[0] > 20 ? Math.max(quiet[0], work) : 0;
-                    return;
-                }
-                bob[0] = stage.traveler(here, there);
-                helper.assertTrue(Journeys.isOn(bob[0]), "Doesn't travel");
-                rested[0] = System.nanoTime();
                 return;
             }
             if (bob[0].level() != nether) {
-                longest[0] = Math.max(longest[0], work);
                 return;
             }
-            SlopVigils.LOGGER.info(
-                    "Into land that sleeps: at most {} ms of work between two ticks, {} ms in"
-                            + " quiet, {} ms to arrive",
-                    longest[0],
-                    quiet[0],
-                    work);
             double off = bob[0].position().distanceTo(Vec3.atBottomCenterOf(pos));
             helper.assertTrue(off < 4, "Came out " + off + " blocks away");
             stage.close();
