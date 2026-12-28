@@ -50,7 +50,8 @@ export function readGear(root, problems) {
     // As in Kinds.java: the parts of its class or length, and those that its tags name.
     const fitting = (slot, of, key, wanted) => [...new Set([
       ...(of ? tag('slop_weapons/part', of).map(plainId).filter(p => parts.has(p) || problems.add(of, `there is no part "${p}"`)) : []),
-      ...[...parts.values()].filter(p => p.data.slot === slot && wanted && p.data[key] === wanted).map(p => p.id),
+      // The plain ones first, which cost nothing: the pictures show them.
+      ...[...parts.values()].filter(p => p.data.slot === slot && wanted && p.data[key] === wanted).sort((a, b) => (a.data.share ?? 0) - (b.data.share ?? 0)).map(p => p.id),
     ])];
     const hands = t.data.two_handed ?? lengths.get(plainId(t.data.handle || ''))?.data.two_handed ?? false;
     const fight = fights.filter(f => f.data.items === t.data.item).sort((a, b) => (b.data.priority || 0) - (a.data.priority || 0))[0];

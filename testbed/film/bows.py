@@ -88,9 +88,9 @@ def film(bow):
         do('view own' if name == 'own' else 'view -1.3 -57.6 -3.2 0.2 -59 9')
         walker(far)
         do(f'aim {speed}', 2)
-        do(f'walk -7 -60 {far} 1.15', 2)
+        do(f'walk -7 -60 {far} 0.85', 2)
         again = full + 9
-        take(f'{bow}_moving_{name}', 3 * again + 34, [(8 + i * again, full + 1) for i in range(3)], 6)
+        take(f'{bow}_moving_{name}', 4 * again + 34, [(8 + i * again, full + 1) for i in range(4)], 6)
         do('aim off')
     if bow == 'jaw' and wanted('jaw_bite'):
         reset()
@@ -136,6 +136,8 @@ def main():
     now = 9
     for line in ('gamerule sendCommandFeedback false', 'gamerule doMobSpawning false', 'gamerule doDaylightCycle false',
                  'gamerule mobGriefing false', 'gamerule announceAdvancements false',
+                 # Else the first hit pops one up in the picture.
+                 'advancement grant @a everything',
                  'time set noon', 'difficulty normal', 'gamemode survival @a',
                  'tp @a 0.5 -60 0.5 0 0'):
         do(line)
