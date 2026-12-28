@@ -1193,7 +1193,8 @@ spiral. The force stays.
 ### A field of your own
 
 A data pack adds `data/<namespace>/force_field/<name>.json`. See
-[`doom.json`](src/main/resources/data/slop_bosses/force_field/doom.json).
+[`doom.json`](src/main/resources/data/slop_bosses/force_field/doom.json). A file with
+a mistake is left out whole, and the log says why.
 
 | Setting | Meaning |
 | --- | --- |

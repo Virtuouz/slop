@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.bosses.field;
 
 import com.google.gson.Gson;
 import com.google.gson.JsonElement;
+import com.mojang.serialization.DataResult;
 import com.mojang.serialization.JsonOps;
 import io.github.virtuouz.slop.bosses.SlopBosses;
 import java.util.Map;
@@ -46,12 +47,17 @@ public final class FieldTypes extends SimpleJsonResourceReloadListener
             ResourceManager resources,
             ProfilerFiller profiler) {
         Map<ResourceLocation, FieldType> read = new java.util.HashMap<>();
-        files.forEach((id, json) ->
-                FieldType.CODEC
-                        .parse(JsonOps.INSTANCE, json)
-                        .resultOrPartial(
-                                error -> SlopBosses.LOGGER.error("Force field {}: {}", id, error))
-                        .ifPresent(type -> read.put(id, type)));
+        files.forEach((id, json) -> {
+            DataResult<FieldType> type = FieldType.CODEC.parse(JsonOps.INSTANCE, json);
+            // Not what could be read of it: the rest would be the usual numbers, not the file's.
+            type.result().ifPresent(whole -> read.put(id, whole));
+            type.error()
+                    .ifPresent(error ->
+                            SlopBosses.LOGGER.error(
+                                    "Force field {} can't be loaded and is left out: {}",
+                                    id,
+                                    error.message()));
+        });
         types = Map.copyOf(read);
     }
 }

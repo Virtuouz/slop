@@ -1,5 +1,7 @@
 # Unreleased
 
+- A `force_field` or `possession` file with a mistake is left out whole and named in the log. Before, the part that
+  could be read counted, with the usual numbers for the rest.
 - Draw sky breaks over scene backgrounds and share cloud fading with Slop Core 0.51.0.
 
 - With Slop Combat, a hit bends the head, chest and arms of the bosses' followers. Bosses keep
