@@ -598,6 +598,9 @@ For items that are vanilla's or another mod's, there is more:
   `GearMod.Identity.PLAIN` if none knows the piece. Slop Combat chooses trails by it.
 - `MobRecoil.of(mob, partialTick)` on the client gives the current response to a hit, or null.
   Add `turn(boneName)` when present for this draw only. The angles are in radians for GeckoLib.
+- `Limbs.bend(limb, joint, angle)` on the client bends an elbow or knee of a model shaped like a player, and `Limbs.follow`
+  goes where the bend takes a hand. Without Slop Combat nothing bends, so a pose has to look right with straight limbs too.
+  Put a shared model back with an angle of 0 after each mob.
 - A boss renderer can call `BossTrails.draw` on the client with a style ID, move age and contact
   time in ticks, a function returning the world positions of the edge at a fractional tick and
   the buffers. Slop Combat draws it when present. Without a renderer the call does nothing.
