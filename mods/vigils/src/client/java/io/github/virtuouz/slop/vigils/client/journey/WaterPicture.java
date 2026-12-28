@@ -52,6 +52,8 @@ final class WaterPicture implements JourneyPicture {
     private static final float BEFORE_EYES = 15;
     private static final int[] DROPS = {0x576B8F, 0x33405C, 0x99B3DB};
     private static final float COIN = 0.36F;
+    // How much smaller the coin is in one's own view, where it is close to the eye.
+    private static final float OWN = 0.7F;
 
     private final ItemStack coin = new ItemStack(Obol.ITEM);
     private @Nullable Pool pool;
@@ -212,7 +214,7 @@ final class WaterPicture implements JourneyPicture {
         float by = lifts(now);
         stack.pushPose();
         // Low at the right, where it hides nothing.
-        stack.translate(0, -0.5 * (1 - by), 0);
+        stack.translate(0.06, -0.12 - 0.5 * (1 - by), 0);
         stack.mulPose(Axis.XP.rotationDegrees(20));
         stack.scale(-1, -1, 1);
         stack.translate(0, 0.275, 3.6 / 16);
@@ -231,7 +233,8 @@ final class WaterPicture implements JourneyPicture {
         sleeve.render(stack, flesh, light, OverlayTexture.NO_OVERLAY);
         arm.translateAndRotate(stack);
         // Upright between the fingers, with its face to the eye.
-        stack.translate(-1 / 16F, 11 / 16F, -(1 + 8 * COIN) / 16);
+        stack.translate(-1 / 16F, 11 / 16F, -(1 + 8 * COIN * OWN) / 16);
+        stack.scale(OWN, OWN, OWN);
         stack.mulPose(Axis.XP.rotationDegrees(75));
         stack.mulPose(Axis.ZP.rotationDegrees(180));
         coin(player, stack, buffers, light);

@@ -36,7 +36,7 @@ final class Pool implements AutoCloseable {
     private static final float BEYOND = 15;
     private static final float TALL = 0.86F;
     // How high his hood is, in his own pixels.
-    private static final float HEAD = 46;
+    private static final float HEAD = 40;
     // From further away nobody can tell what is in the water.
     private static final double SEES = 24;
     private static final float ABOVE = 0.015F;
@@ -229,7 +229,7 @@ final class Pool implements AutoCloseable {
         }
         if (look.near > 0.1F
                 && Noise.smooth(x * 0.55 + time * 1.7, z * 0.28 - time * 2.6)
-                        > 0.86F - look.near * 0.08F) {
+                        > 0.9F - look.near * 0.08F) {
             return WARM;
         }
         double ring = Math.sin(far * 1.05 - time * 6);
