@@ -45,6 +45,11 @@ public final class SmithMoves {
         return null;
     }
 
+    /** Whether the hammer is in their hand: until it has rested on the finished piece. */
+    public static boolean hammers(Player player) {
+        return of(player) != null;
+    }
+
     @Nullable
     static Move of(Player player) {
         Workpiece piece = player.isAlive() ? piece(player) : null;

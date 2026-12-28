@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Optional;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
@@ -22,7 +23,8 @@ public final class LooseBlade extends Item {
     public static final LooseBlade ITEM = new LooseBlade();
 
     private LooseBlade() {
-        super(new Properties().stacksTo(1));
+        // As whole as the weapon it becomes: a bench lets nothing change how worn an item is.
+        super(new Properties().stacksTo(1).component(DataComponents.DAMAGE, 0));
     }
 
     static ResourceLocation id() {

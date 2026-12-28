@@ -188,17 +188,17 @@ for (const [metal, rim] of [['steel', 'steel'], ['netherite', 'bronze']]) {
     body.save(`block/${metal}_anvil`);
     top.save(`block/${metal}_anvil_top`);
 }
+// The sides of a small model: the handle, a side of the head, and one of its two faces.
 const hammer = new Picture();
-for (let i = 0; i < 11; i++) {
-    hammer.set(2 + i, 13 - i, 'wood', 3);
-    hammer.set(3 + i, 13 - i, 'wood', 1);
+for (let y = 0; y < 12; y++) for (let x = 0; x < 2; x++) hammer.set(x, y, 'wood', y > 7 ? 1 + ((x + y) % 2) : 3 - x);
+for (let y = 0; y < 5; y++) for (let x = 0; x < 9; x++) {
+    const rim = x < 2 || x > 6;
+    hammer.set(3 + x, y, 'steel', y === 0 ? 4 : y === 4 ? 1 : rim ? 3 : 2);
 }
-// Its head lies across the end of the handle.
-for (let along = -3; along <= 3; along++) for (let deep = 0; deep < 4; deep++) {
-    const x = 11 + along + (deep >> 1), y = 3 + along - ((deep + 1) >> 1);
-    hammer.set(x, y, 'steel', Math.abs(along) === 3 ? 4 : 3 - (deep >> 1));
+for (let y = 0; y < 5; y++) for (let x = 0; x < 5; x++) {
+    hammer.set(3 + x, 6 + y, 'steel', x % 4 === 0 || y % 4 === 0 ? 2 : (x + y) % 3 ? 4 : 3);
 }
-hammer.outline('coal').save('item/smithing_hammer');
+hammer.save('item/smithing_hammer');
 const spark = new Picture();
 for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (Math.hypot(x - 7.5, y - 7.5) < 6) spark.set(x, y, 'silver', 4);
 spark.save('particle/spark');

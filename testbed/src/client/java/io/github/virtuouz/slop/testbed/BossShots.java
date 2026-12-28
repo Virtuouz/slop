@@ -419,6 +419,7 @@ public final class BossShots implements ClientModInitializer {
     private static void smith(ServerPlayer friend, ServerPlayer player, ResourceLocation shape) {
         BlockHitResult hit = (BlockHitResult) player.pick(8, 0, false);
         friend.lookAt(EntityAnchorArgument.Anchor.EYES, hit.getBlockPos().above().getBottomCenter());
+        friend.setYBodyRot(friend.getYRot());
         friend.openMenu(
                 player.level()
                         .getBlockState(hit.getBlockPos())

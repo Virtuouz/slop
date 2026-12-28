@@ -26,7 +26,7 @@ public final class HammerInHand {
     }
 
     public static ItemStack shown(LivingEntity holder, ItemStack held) {
-        if (drawing == 0 || !(holder instanceof Player player) || SmithMoves.piece(player) == null) {
+        if (drawing == 0 || !(holder instanceof Player player) || !SmithMoves.hammers(player)) {
             return held;
         }
         if (hammer.isEmpty()) {

@@ -39,7 +39,7 @@ final class WorkpieceRenderer extends EntityRenderer<Workpiece> {
     // The first bar next to the finished piece.
     private static final float SHORT = 0.42F;
     private static final float WIDE = 0.8F;
-    private static final float THICK = 3.4F;
+    private static final float HIGH = 0.13F;
     private static final float CROOKED = 0.16F;
 
     private static final float LONGEST = 0.98F;
@@ -69,6 +69,9 @@ final class WorkpieceRenderer extends EntityRenderer<Workpiece> {
         private float half = 0.01F;
         private float along;
         private float across;
+        // Its lowest point and how thick it is.
+        private float low;
+        private float deep;
 
         private float size;
         private float length;
@@ -130,7 +133,7 @@ final class WorkpieceRenderer extends EntityRenderer<Workpiece> {
 
     private static Shape shape(Workpiece piece, float partial, List<BakedQuad> quads) {
         Shape shape = new Shape();
-        float[] ends = {9, -9, 9, -9};
+        float[] ends = {9, -9, 9, -9, 9, -9};
         for (BakedQuad quad : quads) {
             for (int i = 0; i < 4; i++) {
                 float x = number(quad, i, 0);
@@ -139,11 +142,15 @@ final class WorkpieceRenderer extends EntityRenderer<Workpiece> {
                 ends[1] = Math.max(ends[1], (x + y) / ROOT);
                 ends[2] = Math.min(ends[2], (y - x) / ROOT);
                 ends[3] = Math.max(ends[3], (y - x) / ROOT);
+                ends[4] = Math.min(ends[4], number(quad, i, 2));
+                ends[5] = Math.max(ends[5], number(quad, i, 2));
             }
         }
         shape.half = Math.max(0.01F, (ends[1] - ends[0]) / 2);
         shape.along = (ends[0] + ends[1]) / 2;
         shape.across = (ends[2] + ends[3]) / 2;
+        shape.low = ends[4];
+        shape.deep = Math.max(0.01F, ends[5] - ends[4]);
         shape.size = Math.min(USUAL, LONGEST / (2 * shape.half));
 
         // A blow goes through the metal at once and swings out a little.
@@ -155,7 +162,7 @@ final class WorkpieceRenderer extends EntityRenderer<Workpiece> {
         float done = Mth.lerp(eased, before, shown) / piece.blows();
         shape.length = Mth.lerp(done, SHORT, 1);
         shape.width = Mth.lerp(done, WIDE, 1);
-        shape.thickness = Mth.lerp(done, THICK, 1);
+        shape.thickness = Mth.lerp(done, HIGH / (shape.deep * shape.size), 1);
         shape.crooked = CROOKED * (1 - done) * (shown % 2 == 0 ? 1 : -0.7F);
         shape.struck = 0.5F * Mth.sin(shown * 2.4F);
         shape.dent =
@@ -200,13 +207,13 @@ final class WorkpieceRenderer extends EntityRenderer<Workpiece> {
             float y = number(quad, i, 1);
             float along = ((x + y) / ROOT - shape.along) / shape.half;
             float across = (y - x) / ROOT - shape.across;
-            float deep = number(quad, i, 2) - 0.5F;
+            float deep = number(quad, i, 2) - shape.low;
 
             float u = along * shape.half * shape.size * shape.length;
             float v = across * shape.size * shape.width;
             v += shape.crooked * (along * along - 0.4F) * shape.half;
             // It lies on the anvil, and where the hammer fell it gives and the ends spring up.
-            float w = (deep + 0.035F) * shape.size * shape.thickness;
+            float w = deep * shape.size * shape.thickness;
             float from = along - shape.struck;
             w += shape.dent * (from * from - 0.25F * (float) Math.exp(-from * from * 12));
             w = Math.max(w, 0.002F + 0.02F * deep);

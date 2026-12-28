@@ -23,6 +23,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
@@ -128,6 +129,8 @@ public final class Workpiece extends Entity {
         piece.entityData.set(SMITH, smith.getId());
         piece.entityData.set(BLOWS, shaping.blows());
         level.addFreshEntity(piece);
+        // Laying it down. For others it also turns the smith's body to the anvil.
+        smith.swing(InteractionHand.MAIN_HAND, true);
         return piece;
     }
 
@@ -218,6 +221,8 @@ public final class Workpiece extends Entity {
             }
         } else if (byItself && landsAt < 0 && since() >= Rhythm.BEAT) {
             strike(true);
+            // Theirs is seen as they click. It also turns the smith to the anvil.
+            player.swing(InteractionHand.MAIN_HAND, true);
         } else if (since() > IDLE) {
             giveBack(level);
         }

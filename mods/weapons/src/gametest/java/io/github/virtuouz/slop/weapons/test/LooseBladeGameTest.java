@@ -5,12 +5,14 @@ import com.google.gson.JsonParser;
 import com.mojang.serialization.JsonOps;
 import io.github.virtuouz.slop.core.api.gear.bench.BenchOffer;
 import io.github.virtuouz.slop.core.api.gear.bench.BenchView;
+import io.github.virtuouz.slop.core.impl.gear.BenchTabs;
 import io.github.virtuouz.slop.weapons.impl.LooseBlade;
 import io.github.virtuouz.slop.weapons.impl.Rework;
 import io.github.virtuouz.slop.weapons.impl.WeaponComponent;
 import io.github.virtuouz.slop.weapons.impl.WeaponData;
 import io.github.virtuouz.slop.weapons.impl.WeaponItem;
 import io.github.virtuouz.slop.weapons.impl.Weapons;
+import io.github.virtuouz.slop.weapons.impl.Workbench;
 import io.github.virtuouz.slop.weapons.impl.data.Base;
 import java.io.IOException;
 import java.io.InputStreamReader;
@@ -204,7 +206,8 @@ public final class LooseBladeGameTest implements FabricGameTest {
                         payment,
                         ItemStack.EMPTY,
                         false);
-        BenchOffer offer = Rework.offer(view, handle.toString());
+        // Through the bench, which refuses what a tab may not change.
+        BenchOffer offer = BenchTabs.all().get(Workbench.HANDLE_TAB).offer(view, handle.toString());
         helper.assertTrue(offer instanceof BenchOffer.Change, item + ", " + handle + ": " + offer);
         return (BenchOffer.Change) offer;
     }
