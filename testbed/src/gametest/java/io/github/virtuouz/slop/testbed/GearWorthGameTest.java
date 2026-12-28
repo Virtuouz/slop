@@ -58,7 +58,7 @@ public final class GearWorthGameTest implements FabricGameTest {
         helper.succeed();
     }
 
-    private static List<ItemStack> set(
+    public static List<ItemStack> set(
             GameTestHelper helper, String material, RandomSource random, Item... armor) {
         RegistryAccess registries = helper.getLevel().registryAccess();
         List<ItemStack> set = new ArrayList<>();

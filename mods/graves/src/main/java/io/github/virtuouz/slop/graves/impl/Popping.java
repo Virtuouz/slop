@@ -49,25 +49,57 @@ final class Popping {
 
     static void register() {}
 
-    /** Its time is up. Another mod may save it, else it pops once somebody is near. */
+    /**
+     * Its time is up, whether its area is loaded or not. It is saved if what is in it now is worth
+     * enough, or another mod says so, else it pops once somebody is near.
+     */
     static void timeUp(GraveStore store, GraveRecord grave) {
         Grave view = store.view(grave);
-        boolean save = false;
+        double worth =
+                Judges.worth(
+                        grave.kept().stream().filter(Kept::known).map(Kept::stack).toList(),
+                        store.server().registryAccess());
+        boolean save = worth >= SlopGraves.CONFIG.get().saveMark();
         try {
-            save = GraveEvents.TIME_UP.invoker().save(store.server(), view);
+            save = save || GraveEvents.TIME_UP.invoker().save(store.server(), view);
         } catch (RuntimeException e) {
             SlopGraves.LOGGER.error("A mod failed to decide about the grave {}", grave.id(), e);
         }
-        if (!store.put(grave.with(save ? State.SAVED : State.DUE)) || !save) {
+        if (!store.put(save ? grave.saved(worth) : grave.with(State.DUE)) || !save) {
             return;
         }
+        Step.SAVE_WRITTEN.reached();
         ServerLevel level = store.server().getLevel(grave.level());
         if (level != null) {
             Messages.ended(level, grave, grave.pos(), true);
         }
         store.bodies().remove(grave.id());
+        ServerPlayer owner = store.server().getPlayerList().getPlayer(grave.owner());
+        if (owner != null) {
+            tellSaved(store, owner);
+        }
         Words.guarded(() ->
                 GraveEvents.ENDED.invoker().ended(store.server(), view, GraveEvents.Ending.SAVED));
+    }
+
+    /** Tells a player of the graves that were saved and they haven't heard of. */
+    static void tellSaved(GraveStore store, ServerPlayer owner) {
+        for (GraveRecord grave : store.all()) {
+            if (grave.untold() && grave.owner().equals(owner.getUUID())) {
+                owner.sendSystemMessage(
+                        Words.text(
+                                        "message.slop_graves.saved",
+                                        "Your grave in %s at %s %s %s has been saved. What it holds"
+                                                + " is kept until you buy it back.",
+                                        CompassItem.dimension(grave.level()),
+                                        (int) Math.floor(grave.pos().x),
+                                        (int) Math.floor(grave.pos().y),
+                                        (int) Math.floor(grave.pos().z))
+                                .withStyle(ChatFormatting.GOLD));
+                // Told twice rather than not at all, if a crash comes in between.
+                store.put(grave.told());
+            }
+        }
     }
 
     /** Looks once a second at a grave whose time is up. */

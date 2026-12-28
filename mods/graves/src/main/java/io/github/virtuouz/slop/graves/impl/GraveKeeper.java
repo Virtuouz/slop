@@ -30,8 +30,11 @@ public final class GraveKeeper {
         Popping.register();
         ServerLifecycleEvents.SERVER_STARTED.register(GraveStore::of);
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> GraveStore.forget());
-        ServerPlayConnectionEvents.JOIN.register(
-                (handler, sender, server) -> GraveStore.of(server).joined(handler.player));
+        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
+            GraveStore store = GraveStore.of(server);
+            store.joined(handler.player);
+            Popping.tellSaved(store, handler.player);
+        });
         ServerLifecycleEvents.AFTER_SAVE.register((server, flush, force) -> saved(server));
         EntityTrackingEvents.START_TRACKING.register(Sorrow::startTracking);
         CommandRegistrationCallback.EVENT.register(
