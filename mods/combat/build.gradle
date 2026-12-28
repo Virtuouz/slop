@@ -8,6 +8,9 @@ dependencies {
     clientCompileOnly titles.sourceSets.client.output
 }
 
+// The metals of the plan, as files that the core's own tests read too.
+sourceSets.gametest.resources.srcDir rootProject.file('core/src/gametest/traits')
+
 // Some tests also check the kind of weapon that the game tests' pack adds.
 tasks.named('test') { inputs.dir('src/gametest/resources') }
 

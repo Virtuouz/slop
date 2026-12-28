@@ -1,4 +1,5 @@
 {
+  "tooltip.slop_core.trait.part": "%s (%s%% of it)",
   "commands.slop_core.reload": "Reloaded %s Slop configs",
   "commands.slop_core.reload.failed": "Could not read: %s. See the server log.",
   "commands.slop_core.score": "%s has a score of %s",

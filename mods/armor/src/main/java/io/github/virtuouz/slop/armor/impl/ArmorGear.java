@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.armor.impl;
 
 import io.github.virtuouz.slop.armor.impl.gem.GemItem;
+import io.github.virtuouz.slop.armor.impl.shell.Shells;
 import io.github.virtuouz.slop.armor.impl.trim.WornTrims;
 import io.github.virtuouz.slop.core.api.gear.EffectData;
 import io.github.virtuouz.slop.core.api.gear.GearDraw;
@@ -15,6 +16,7 @@ import io.github.virtuouz.slop.core.api.gear.Loaded;
 import io.github.virtuouz.slop.core.api.gear.Rarity;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalDouble;
 import net.minecraft.core.HolderLookup;
@@ -76,6 +78,11 @@ public final class ArmorGear implements GearMod {
     @Override
     public OptionalDouble score(ItemStack stack, HolderLookup.Provider registries) {
         return Armor.score(stack);
+    }
+
+    @Override
+    public Map<ResourceLocation, Double> metals(ItemStack stack, HolderLookup.Provider registries) {
+        return Shells.trait(registries, stack).map(trait -> Map.of(trait, 1.0)).orElse(Map.of());
     }
 
     @Override

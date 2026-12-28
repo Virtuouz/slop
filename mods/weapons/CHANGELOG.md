@@ -1,5 +1,7 @@
 # Unreleased
 
+- A material file can name a `trait` that changes how one plays. None does yet. Needs Slop Core 0.66.0.
+
 - You can make weapons of ours: shape a Straight Blade, Shiv Blade, Maul Head or Coulter of copper, iron, diamond or
   netherite at an anvil of Slop Metals (without it at the crafting table), and join it with a handle at the weapon
   workbench. The handle is free if it is of the same metal.

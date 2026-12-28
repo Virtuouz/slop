@@ -12,11 +12,16 @@ import io.github.virtuouz.slop.core.api.gear.GemData;
 import io.github.virtuouz.slop.core.api.gear.Loaded;
 import io.github.virtuouz.slop.core.api.gear.Rarity;
 import io.github.virtuouz.slop.weapons.impl.data.Base;
+import io.github.virtuouz.slop.weapons.impl.data.Material;
+import io.github.virtuouz.slop.weapons.impl.data.Part;
+import io.github.virtuouz.slop.weapons.impl.data.Trade;
 import io.github.virtuouz.slop.weapons.impl.data.WeaponRegistries;
 import io.github.virtuouz.slop.weapons.impl.gem.GemItem;
 import io.github.virtuouz.slop.weapons.impl.gem.Gems;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalDouble;
 import java.util.OptionalInt;
@@ -92,6 +97,22 @@ public final class WeaponGear implements GearMod {
     @Override
     public boolean hasRoll(ItemStack stack) {
         return stack.getItem() instanceof WeaponItem || Weapons.isRolled(stack);
+    }
+
+    @Override
+    public Map<ResourceLocation, Double> metals(ItemStack stack, HolderLookup.Provider registries) {
+        if (!(stack.getItem() instanceof WeaponItem) || Weapons.isBroken(stack)) {
+            return Map.of();
+        }
+        Map<ResourceLocation, Double> metals = new HashMap<>();
+        for (Part.Slot slot : Part.Slot.values()) {
+            // The same shares as for everything else that a material does.
+            double share = slot == Part.Slot.BLADE ? Trade.mix(1, 0) : Trade.mix(0, 1);
+            Weapons.material(registries, stack, slot)
+                    .flatMap(Material::trait)
+                    .ifPresent(trait -> metals.merge(trait, share, Double::sum));
+        }
+        return metals;
     }
 
     @Override

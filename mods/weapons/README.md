@@ -632,7 +632,8 @@ It takes no code. A glaive with a head of its own on our long handles:
   `slop_core:bone` and `slop_core:arcane` mean the same on armor; a pack may name its own. `level` is the damage of a plain
   sword of it (default 6, as iron). `swap_cost` is
   what a part takes at the workbench, and with weight 0 the material is never found. `light`
-  (`"#40D080"`) is the color of the magic in an arcane weapon, purple without it.
+  (`"#40D080"`) is the color of the magic in an arcane weapon, purple without it. `trait` names a trait of
+  [how the metal plays](../../docs/metals.md#traits-a-metal-that-changes-how-one-plays).
 - **What finds roll** is `found_base/<source>.json`, such as `{ "damage": [0.95, 1.15],
   "speed": [0.98, 1.03], "reach": [0.98, 1.03], "durability": [0.95, 1.15], "block": [0.95, 1.15] }`.
   What is left out is always 1.

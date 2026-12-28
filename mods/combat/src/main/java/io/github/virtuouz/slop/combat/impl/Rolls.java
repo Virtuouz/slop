@@ -8,6 +8,7 @@ import io.github.virtuouz.slop.combat.impl.net.RollSettingsMessage;
 import io.github.virtuouz.slop.core.api.combat.ArmorWeight;
 import io.github.virtuouz.slop.core.api.combat.CombatSignals;
 import io.github.virtuouz.slop.core.api.combat.Held;
+import io.github.virtuouz.slop.core.api.combat.RollChange;
 import io.github.virtuouz.slop.core.api.combat.Rolling;
 import java.util.HashMap;
 import java.util.Map;
@@ -54,6 +55,8 @@ public final class Rolls {
         int ticks;
         int protectedTicks;
         int restTicks;
+        // Whether the last roll followed another one at once.
+        boolean second;
         boolean over = true;
         long groundedAt = Long.MIN_VALUE / 2;
         int lastNumber;
@@ -67,6 +70,15 @@ public final class Rolls {
 
         boolean rolls(ServerPlayer now) {
             return player == now && now.serverLevel() == level && now.isAlive();
+        }
+
+        boolean rested(long now) {
+            return player == null || now >= start + ticks + restTicks;
+        }
+
+        /** Whether a roll may follow the last one at once. There is never a third. */
+        boolean allowsSecond(ServerPlayer now) {
+            return !second && elapsed(now) >= ticks && RollChange.of(now).second();
         }
     }
 
@@ -129,7 +141,8 @@ public final class Rolls {
      * protects. Whatever changes a roll for one player belongs here.
      */
     private static RollConfig of(ServerPlayer player) {
-        return CombatConfig.get().roll().costing(ArmorWeight.of(player).rollCost());
+        double cost = ArmorWeight.of(player).rollCost() * RollChange.of(player).cost();
+        return CombatConfig.get().roll().costing(cost);
     }
 
     /**
@@ -155,7 +168,7 @@ public final class Rolls {
                 || direction.lengthSqr() < 1.0E-4
                 || !mayRoll(player)
                 || !grounded(player) && now - state.groundedAt > GROUND_GRACE
-                || state.player != null && now < state.start + state.ticks + state.restTicks
+                || !state.rested(now) && !state.allowsSecond(player)
                 || state.waiting != null
                 || Swings.committed(player)
                 || PlayerMoves.mayRoll(player).isEmpty()) {
@@ -193,6 +206,12 @@ public final class Rolls {
     }
 
     private static boolean begin(ServerPlayer player, State state, int number, Vec3 direction) {
+        boolean second = !state.rested(player.server.getTickCount());
+        if (second && !state.allowsSecond(player)) {
+            // It waited for a blow, and the weapon that allowed it is gone.
+            reply(player, new RollReply(number, false, false));
+            return false;
+        }
         RollConfig config = of(player);
         if (!Staminas.spend(player, config.cost())) {
             // Not counted as odd: the player's bar may have been a moment ahead.
@@ -213,8 +232,10 @@ public final class Rolls {
         state.level = player.serverLevel();
         state.start = player.server.getTickCount();
         state.ticks = config.ticks();
-        state.protectedTicks = config.protectedTicks();
-        state.restTicks = config.restTicks();
+        // Half the protection and the rest of both: whoever rolled too early is still caught.
+        state.protectedTicks = config.protectedTicks() / (second ? 2 : 1);
+        state.restTicks = config.restTicks() * (second ? 2 : 1);
+        state.second = second;
         state.over = false;
         reply(player, new RollReply(number, true, false));
         ActionMessage.showOthers(
@@ -335,7 +356,8 @@ public final class Rolls {
                         (float) config.cost(),
                         config.ticks(),
                         config.restTicks(),
-                        (float) config.distance());
+                        (float) config.distance(),
+                        RollChange.of(player).second());
         if (!now.equals(SENT.get(player.getUUID()))
                 && ServerPlayNetworking.canSend(player, RollSettingsMessage.TYPE)) {
             ServerPlayNetworking.send(player, now);

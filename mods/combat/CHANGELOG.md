@@ -1,5 +1,9 @@
 # Unreleased
 
+- The engine tells other mods when a light combo ends, and a metal can allow a second roll right after the first.
+  It protects half as long, and the rest after it is that of both. No metal does yet. Server and players need the
+  same version. Needs Slop Core 0.66.0.
+
 - A swinging weapon leaves a trail along its edge, with more strokes the rarer it is. Named weapons
   can have a painted one. Resource packs choose the styles. A weapon without a rarity leaves the
   common trail, a crafted one at most the rare one.

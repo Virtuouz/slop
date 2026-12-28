@@ -26,6 +26,8 @@ import net.minecraft.world.item.ItemStack;
  * @param swapCost how many of them the workbench takes for a part
  * @param weight how often it is rolled; one with 0 only comes from the workbench
  * @param trade what it gains and pays unlike the rest of its family
+ * @param trait how it changes the way one plays: the ID of a file in {@code
+ *     data/<pack>/slop_core/trait}
  */
 public record Material(
         String items,
@@ -36,7 +38,8 @@ public record Material(
         Optional<TextColor> light,
         int swapCost,
         int weight,
-        TradeData trade) {
+        TradeData trade,
+        Optional<ResourceLocation> trait) {
     /** Of a material that doesn't say, and of a weapon without one. */
     public static final double IRON_LEVEL = 6;
 
@@ -90,7 +93,10 @@ public record Material(
                                                     .forGetter(Material::weight),
                                             TradeData.CODEC
                                                     .optionalFieldOf("trade", TradeData.NONE)
-                                                    .forGetter(Material::trade))
+                                                    .forGetter(Material::trade),
+                                            ResourceLocation.CODEC
+                                                    .optionalFieldOf("trait")
+                                                    .forGetter(Material::trait))
                                     .apply(i, Material::new)),
                     "items",
                     "family",
@@ -100,5 +106,6 @@ public record Material(
                     "light",
                     "swap_cost",
                     "weight",
-                    "trade");
+                    "trade",
+                    "trait");
 }

@@ -3,6 +3,7 @@ package io.github.virtuouz.slop.combat;
 import io.github.virtuouz.slop.combat.api.DualWielding;
 import io.github.virtuouz.slop.combat.impl.Blocks;
 import io.github.virtuouz.slop.combat.impl.CombatConfig;
+import io.github.virtuouz.slop.combat.impl.Combos;
 import io.github.virtuouz.slop.combat.impl.JoinCheck;
 import io.github.virtuouz.slop.combat.impl.Rolls;
 import io.github.virtuouz.slop.combat.impl.Shows;
@@ -43,6 +44,7 @@ public final class SlopCombat implements ModInitializer {
         DualWield.provideTwoHanded(Dual::twoHanded);
         JoinCheck.register();
         Messages.register();
+        Combos.register();
         Swings.register();
         Staminas.register();
         Blocks.register();

@@ -178,6 +178,17 @@ public final class Shells {
                 : trade(registries, ShellArmor.fit(stack));
     }
 
+    /** The trait of the metal it is made of. A named set has none, as its bonuses are its own. */
+    public static Optional<ResourceLocation> trait(
+            HolderLookup.Provider registries, ItemStack stack) {
+        return stack.getItem() instanceof ShellArmor
+                ? ShellArmor.fit(stack)
+                        .parts()
+                        .flatMap(parts -> material(registries, parts.material()))
+                        .flatMap(ShellMaterial::trait)
+                : Optional.empty();
+    }
+
     static ShellMaterial.Trade trade(HolderLookup.Provider registries, Fit fit) {
         return fit.parts()
                 .flatMap(parts -> material(registries, parts.material()))

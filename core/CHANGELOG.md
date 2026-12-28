@@ -1,5 +1,11 @@
 # Unreleased
 
+- New in 0.66.0:
+  - Metals can change how one plays: traits are files in `data/<pack>/slop_core/trait`, described in
+    `docs/metals.md`. `GearMod.metals` says which of them an item is made of. No metal has one yet.
+  - `CombatSignals.COMBO` tells of the end of each light combo, full or broken.
+  - `RollChange` (`api.combat`) says how a player's gear changes their rolls.
+
 - New in 0.54.0, `client.look.Facets` draws shaded faces and tapering sections in world or model space.
   Use a solid color or a patch of a pixel texture, including cutouts.
 

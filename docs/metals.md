@@ -204,13 +204,71 @@ filter there was next to none (0.6 a chunk instead of 30.7).
 
 A biome of Slop Biomes gets them if a pack puts it into those tags or into `#minecraft:is_overworld`.
 
+## Traits: a metal that changes how one plays
+
+Slop Core plays them, so weapons, armor and tools of any mod can have one. A metal needs no code: its trait is
+`data/<pack>/slop_core/trait/<metal>.json`, and what is made of it names the trait.
+
+```json
+{
+  "color": "#A3161C",
+  "items": ["#my_pack:bloodiron_tools"],
+  "weapon": {
+    "rule": {
+      "charge": { "most": 8, "seconds": 5, "on": ["hit"], "lost": ["hurt"] },
+      "dealt": { "always": -0.1, "charged": 0.35 }
+    }
+  }
+}
+```
+
+The seven of the plan, as the tests use them, are in `core/src/gametest/traits`.
+
+**Who has it.** The material files of Slop Weapons and Slop Armor take `"trait": "<pack>:<metal>"`. A blade counts two
+thirds, a handle one third, an armor piece a quarter. Tools and other whole items are listed in `items`.
+Other mods answer `GearMod.metals`. A named armor set and a broken weapon have none.
+
+| In `weapon` and `armor` | |
+|---|---|
+| `rule` | What it does with Slop Combat |
+| `alone` | What it does without, where there are no rolls and combos. Left out: the same |
+
+| In a rule | |
+|---|---|
+| `charge` | Builds up by one with each event in `on`, up to `most`, and is forgotten `seconds` after it last grew. `spent` takes one, `lost` all |
+| `dealt`, `taken` | A change of the damage: `always`, `charged` (at a full charge, less below it) and `health_lost` (with no health left) |
+| `healing`, `roll_cost` | A change of all healing, and of a roll's stamina |
+| `more_rolls` | 1 lets a second roll follow at once. Shares add up, and only a whole one counts |
+| `store` | Keeps `part` of each light blow back. The event in `on` returns it times `returns`, those in `lost` take it. It holds at most `most` times the hardest blow |
+| `shadow` | At the event in `on`, a shadow stays and repeats the last blow after `seconds` with `damage` of it. With a `charge` only when that is full |
+
+Events are `roll`, `hit`, `hurt` (by somebody, not by a fall), `full_combo`, `broken_combo` and `rest` (three seconds without
+a hit).
+
+The gain and the price are one line each in the tooltip: `trait.<pack>.<metal>.gain` and `.price` in the language file.
+
+Rules that hold for all of them, in code:
+
+- Changes are added, never multiplied, and all together stay within 0.5 to 1.6 for damage dealt, 0.8 to 1.5 for damage taken,
+  0.25 to 1.25 for healing and 0.5 to 2 for a roll's stamina.
+- One blow through a crowd is one hit, and small blows count by their `HitShare`.
+- Another weapon or other armor loses what was built up. Its gains begin after three seconds, and the price of
+  what was put away lasts as long. So jumping between weapons gains nothing.
+- In a pair each hand strikes with its own metals. Everything else goes by the mean of both.
+- What is released and what a shadow strikes are blows like any other for armor, bosses and other players, but set off
+  no effect and no trait. A shadow only strikes enemies and whom the player fights anyway.
+- Nothing is saved. Death, leaving and lying on the ground end it.
+- Players nearby see the state on the weapon or armor. It is sent only when it changes, at most four times a
+  second for each player.
+
+Arrows and other shots neither get a change nor count as hits yet.
+
 ## What comes next, and where
 
 | Issue | Adds |
 |---|---|
 | #537–#539 | What is of netherite level or above melts by a recipe of the kind `slop_metals:nether_firing`, without one for other furnaces |
 | The artist | The smithing hammer and the sparks at the anvil, still the placeholders of `mods/metals/art/smithy.mjs` |
-| #536 traits | Its own files, by the metal's id. Weapons and armor read them through the core, since they can't depend on this mod |
 | #537–#539 | A `line`, once upgrades read it. New metals: a file, ore features, tags and an `incorrect_for_…` tag for their tools. Their pictures, models and blockstates are there, see [Pictures](../mods/metals/README.md#pictures). For armor of their own look, Slop Armor has to choose a look by the metal, as it now does by its family |
 
 A field is added with the code that reads it, never before.

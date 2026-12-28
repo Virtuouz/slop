@@ -4,6 +4,7 @@ import io.github.virtuouz.slop.core.CoreConfig;
 import io.github.virtuouz.slop.core.SlopCore;
 import io.github.virtuouz.slop.core.api.gear.effect.Effects;
 import io.github.virtuouz.slop.core.api.gear.gem.GemBehaviors;
+import io.github.virtuouz.slop.core.impl.trait.Metals;
 import java.util.List;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.fabricmc.loader.api.FabricLoader;
@@ -40,6 +41,9 @@ public final class GearGameTest implements FabricGameTest {
                 .registryAccess()
                 .registries()
                 .filter(entry -> own.contains(entry.key().location().getNamespace()))
+                // Data of a pack, which a game without the mod skips, and nothing at all is sent
+                // without a trait. Here are some for other tests.
+                .filter(entry -> !entry.key().equals(Metals.TRAITS))
                 .findFirst()
                 .ifPresent(entry -> helper.fail("A registry " + entry.key().location()));
         helper.succeed();

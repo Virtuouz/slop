@@ -5,6 +5,7 @@ import io.github.virtuouz.slop.combat.api.Steering;
 import io.github.virtuouz.slop.combat.impl.AttackKey;
 import io.github.virtuouz.slop.combat.impl.Blocks;
 import io.github.virtuouz.slop.combat.impl.CombatConfig;
+import io.github.virtuouz.slop.combat.impl.Combos;
 import io.github.virtuouz.slop.combat.impl.Rolls;
 import io.github.virtuouz.slop.combat.impl.Staminas;
 import io.github.virtuouz.slop.combat.impl.Swings;
@@ -32,6 +33,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.boss.EnderDragonPart;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.Item;
 import org.jetbrains.annotations.Nullable;
@@ -125,6 +127,9 @@ public final class PlayerMoves {
         }
 
         void forgetLast() {
+            if (ended != null) {
+                Combos.over(ended.player, ended.phrase, false);
+            }
             ended = null;
             last = null;
         }
@@ -275,6 +280,10 @@ public final class PlayerMoves {
         Body ended = state.ended;
         Optional<Run> next =
                 same ? Rules.link(last, wanted.input, wanted.held, now(player)) : Optional.empty();
+        if (next.isPresent()) {
+            // The combo goes on.
+            state.ended = null;
+        }
         state.forgetLast();
         // Right after switching, the attributes are still the old item's.
         ((LivingEntityAccessor) player).slop_combat$updateEquipment();
@@ -425,6 +434,12 @@ public final class PlayerMoves {
             boolean enemy = Targets.sweptUp(player, victim);
             boolean done = PlayerStrikes.strike(player, run, blow, contact, victim);
             hurt |= done && enemy;
+            if (done && enemy && now != null && !now.heavy) {
+                Entity whole = victim instanceof EnderDragonPart part ? part.parentMob : victim;
+                if (whole instanceof LivingEntity living) {
+                    Combos.hits(player, phrase, living);
+                }
+            }
             return done;
         }
 
@@ -443,10 +458,16 @@ public final class PlayerMoves {
             state.action = run.action();
             boolean heavy = why != null && why.input == Graph.Input.HEAVY;
             click++;
-            if (phrase == null) {
+            boolean anew = phrase == null;
+            if (anew) {
                 phrase = new Phrase(run.plan().graph());
             }
-            phrase.begins(run.node());
+            anew |= phrase.begins(run.node());
+            if (heavy) {
+                Combos.breaks(player);
+            } else if (anew) {
+                Combos.begins(player, phrase);
+            }
             hurt = false;
             now =
                     new Doing(
@@ -474,9 +495,12 @@ public final class PlayerMoves {
             boolean full = phrase.over(hurt && !now.heavy);
             now = null;
             if (full && player.isAlive()) {
+                Combos.over(player, phrase, true);
                 weapon.moveset()
                         .fullCombo()
                         .ifPresent(reward -> Swings.earn(player, weapon.id(), reward));
+            } else if (!hurt) {
+                Combos.over(player, phrase, false);
             }
         }
 
@@ -495,6 +519,7 @@ public final class PlayerMoves {
                     go(player, state);
                 }
             } else {
+                Combos.over(player, phrase, false);
                 state.forgetLast();
             }
             if (end == End.STOPPED && !grip.holds(player)) {
