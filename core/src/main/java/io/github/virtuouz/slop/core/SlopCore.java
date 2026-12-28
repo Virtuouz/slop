@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.core;
 
+import io.github.virtuouz.slop.core.api.combat.InCombat;
 import io.github.virtuouz.slop.core.api.config.ConfigFile;
 import io.github.virtuouz.slop.core.api.placed.PlacedBlocks;
 import io.github.virtuouz.slop.core.api.scene.Scenes;
@@ -9,6 +10,7 @@ import io.github.virtuouz.slop.core.impl.GateRules;
 import io.github.virtuouz.slop.core.impl.SlopCommand;
 import io.github.virtuouz.slop.core.impl.combat.JumpUses;
 import io.github.virtuouz.slop.core.impl.combat.RollDashes;
+import io.github.virtuouz.slop.core.impl.combat.VanillaFights;
 import io.github.virtuouz.slop.core.impl.effect.EffectQueue;
 import io.github.virtuouz.slop.core.impl.fortune.SpawnReasons;
 import io.github.virtuouz.slop.core.impl.gear.BenchTabs;
@@ -37,6 +39,8 @@ public final class SlopCore implements ModInitializer {
         Recorder.register();
         EffectQueue.register();
         ServerJobs.register();
+        InCombat.register();
+        VanillaFights.register();
         JumpUses.register();
         RollDashes.register();
         BenchTabs.register();
