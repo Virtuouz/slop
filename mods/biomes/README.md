@@ -230,6 +230,9 @@ A canyon is narrow, with a high `stretch`.
 - It stays dry, also below sea level. Water and lava that would stand in it or right beside it
   become solid ground, and the game puts no springs or lava lakes there. Caves and mineshafts may
   open into it. Pools from your own `things` stay.
+- In five runs on a busy machine, chunks in a basin took 6 % less to 4 % more processor time than the
+  same land without it, and 5 % less to 8 % more time on the clock. Whether it stays under 5 % on a
+  quiet machine isn't measured. Chunks more than 48 blocks away keep the game's own terrain functions.
 - Changing it doesn't move blocks already made. The log warns of a possible seam on restart.
 
 ### `growth`
