@@ -8,7 +8,6 @@ import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.animal.horse.Horse;
 import software.bernie.geckolib.renderer.GeoReplacedEntityRenderer;
 import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
@@ -20,8 +19,6 @@ public final class SorrowRenderer extends GeoReplacedEntityRenderer<Horse, Sorro
     private static final float SHADOW = 0.9F;
     // Its clips take it this far from where it stands, in blocks.
     private static final double AWAY = 5;
-    // From where the game writes a name to over the rod of the lamp.
-    private static final double NAME = 0.8;
 
     private SorrowRenderer(EntityRendererProvider.Context context) {
         super(context, new SorrowModel(), new SorrowAnimatable());
@@ -61,18 +58,9 @@ public final class SorrowRenderer extends GeoReplacedEntityRenderer<Horse, Sorro
         return here ? SHADOW : 0;
     }
 
+    /** It would only be seen from close by, across the ears. */
     @Override
-    protected void renderNameTag(
-            Horse horse,
-            Component name,
-            PoseStack pose,
-            MultiBufferSource buffers,
-            int light,
-            float partialTick) {
-        Shown shown = SeenSorrows.get(horse);
-        pose.pushPose();
-        pose.translate(0, shown != null && shown.clip().kneels() ? 0 : NAME, 0);
-        super.renderNameTag(horse, name, pose, buffers, light, partialTick);
-        pose.popPose();
+    public boolean shouldShowName(Horse horse) {
+        return false;
     }
 }

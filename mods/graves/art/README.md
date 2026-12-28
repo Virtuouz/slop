@@ -43,7 +43,7 @@ The boots in its stirrups are of two different men, and backward, as for a dead 
 | | |
 | --- | --- |
 | Hitbox | 1.4 wide, 2.8 high, eyes at 2.4. It is 3.4 blocks long; the lamp hangs 2 blocks ahead of its middle and isn't part of it |
-| Name plate | 4.1 blocks above the ground, over the rod of the lamp. 3.3 while it kneels |
+| Name plate | None: it would lie across its ears for whoever stands near enough to see it |
 | Culling | The box has to reach 5 blocks to every side: `arrive` and `leave` move it away from where it stands |
 | Walking | `walk` covers 0.559 blocks a second. At another speed play it faster by the same factor, or the hooves slide |
 | Turning its head | Turn the bone `look`; no clip touches it |
