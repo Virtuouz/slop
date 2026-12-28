@@ -1,9 +1,12 @@
 package io.github.virtuouz.slop.combat.client.move;
 
+import io.github.virtuouz.slop.combat.impl.move.MoveData;
 import io.github.virtuouz.slop.combat.impl.move.Run;
 import io.github.virtuouz.slop.combat.impl.move.Seen;
 import io.github.virtuouz.slop.combat.impl.move.Stand;
 import io.github.virtuouz.slop.combat.impl.move.net.ContactMessage;
+import io.github.virtuouz.slop.combat.impl.move.net.RunMessage;
+import io.github.virtuouz.slop.combat.impl.move.travel.Onlooker;
 import io.github.virtuouz.slop.combat.impl.move.travel.Travel;
 import io.github.virtuouz.slop.core.api.combat.MoveView;
 import java.util.ArrayList;
@@ -28,6 +31,8 @@ import org.jetbrains.annotations.Nullable;
 public final class ClientRuns {
     private static final Map<Integer, Seen> RUNS = new HashMap<>();
     private static final List<Consumer<ContactMessage>> LISTENERS = new ArrayList<>();
+    // Of those, the creatures. Their bodies go by the file here too.
+    private static final Map<Integer, Onlooker> WATCHED = new HashMap<>();
     // How far the shown facing of a body still is from the server's.
     private static final Map<Integer, Vec2> FACING = new HashMap<>();
 
@@ -46,12 +51,14 @@ public final class ClientRuns {
                 RUNS.entrySet()
                         .removeIf(entry -> !go(client.level, entry.getKey(), entry.getValue()));
                 FACING.keySet().retainAll(RUNS.keySet());
+                WATCHED.keySet().retainAll(RUNS.keySet());
             }
         });
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) ->
                 client.execute(() -> {
                     RUNS.clear();
                     FACING.clear();
+                    WATCHED.clear();
                     OwnMove.forget();
                 }));
         MoveReceiver.register();
@@ -62,6 +69,14 @@ public final class ClientRuns {
     private static boolean go(@Nullable ClientLevel level, int entity, Seen seen) {
         if (level == null || !(level.getEntity(entity) instanceof LivingEntity body)) {
             return false;
+        }
+        Onlooker watched = WATCHED.get(entity);
+        if (watched != null) {
+            if (ticks > watched.run().end() + FORGOTTEN) {
+                return false;
+            }
+            stand(body, watched);
+            return true;
         }
         Stand last = seen.stand();
         Stand next;
@@ -78,6 +93,38 @@ public final class ClientRuns {
             seen.moved(next, ticks);
         }
         return true;
+    }
+
+    /** Puts a creature where its move has it, instead of where the game would glide it to. */
+    private static void stand(LivingEntity body, Onlooker watched) {
+        Stand stand = watched.tick(ticks, Travel.stand(body));
+        boolean jumped = watched.jumped();
+        if (!body.isPassenger()) {
+            body.setPos(stand.feet());
+        }
+        body.yBodyRot = (float) watched.drawnYaw();
+        if (jumped) {
+            body.setOldPosAndRot();
+            body.yBodyRotO = body.yBodyRot;
+        }
+    }
+
+    /** What the server says of a creature. False if this game doesn't know the move. */
+    static boolean watch(LivingEntity body, RunMessage message) {
+        int entity = body.getId();
+        var registries = body.level().registryAccess();
+        Optional<Onlooker> watched =
+                Onlooker.told(
+                        WATCHED.get(entity),
+                        message,
+                        id -> MoveData.plan(registries, id),
+                        body.position(),
+                        ticks);
+        watched.ifPresent(one -> {
+            WATCHED.put(entity, one);
+            RUNS.put(entity, one.seen());
+        });
+        return watched.isPresent();
     }
 
     /** The look of others comes late, so their facing slips. What the server said last mends it. */
@@ -127,6 +174,7 @@ public final class ClientRuns {
     public static void end(int entity) {
         RUNS.remove(entity);
         FACING.remove(entity);
+        WATCHED.remove(entity);
     }
 
     /** Hears of every contact that the server confirms. */

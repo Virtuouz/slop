@@ -1,0 +1,55 @@
+{
+  "ways": [
+    {
+      "to": "lunge"
+    }
+  ],
+  "edges": {
+    "blade": [
+      [
+        0,
+        0,
+        0.2
+      ],
+      [
+        0,
+        0,
+        1.4
+      ]
+    ]
+  },
+  "nodes": {
+    "lunge": {
+      "ticks": 20.5,
+      "clip": "slop_combat_test:lunge",
+      "tilt": 0,
+      "step": [
+        [
+          7,
+          0,
+          0,
+          0
+        ],
+        [
+          10.5,
+          0,
+          0,
+          3
+        ]
+      ],
+      "blows": [
+        {
+          "id": "lunge",
+          "at": [
+            8.5,
+            12
+          ],
+          "track": "main",
+          "edge": "blade",
+          "radius": 0.05,
+          "damage": 1
+        }
+      ]
+    }
+  }
+}

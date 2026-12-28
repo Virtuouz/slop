@@ -265,6 +265,7 @@ final class EventDirector {
                 if (until != null) return "Player protected for " + (until - clock.now) + "s";
             }
             for (var run : book.running.values()) {
+                if (event.big() && run.event.quiet()) continue;
                 if (run.level == level
                         && center.closerThan(run.origin, event.radius() + run.event.radius()))
                     return "Overlaps " + run.event.id();
@@ -276,18 +277,18 @@ final class EventDirector {
                     .computeIfAbsent(radius, range -> bossNearby(p, range))) return "Boss nearby";
             return null;
         }
+    }
 
-        private boolean bossNearby(ServerPlayer p, int radius) {
-            return !p.serverLevel()
-                    .getEntitiesOfClass(
-                            LivingEntity.class,
-                            p.getBoundingBox().inflate(radius),
-                            mob ->
-                                    mob.isAlive()
-                                            && (Effects.isBoss(mob)
-                                                    || mob.getType() == EntityType.WITHER
-                                                    || mob.getType() == EntityType.ENDER_DRAGON))
-                    .isEmpty();
-        }
+    static boolean bossNearby(ServerPlayer p, int radius) {
+        return !p.serverLevel()
+                .getEntitiesOfClass(
+                        LivingEntity.class,
+                        p.getBoundingBox().inflate(radius),
+                        mob ->
+                                mob.isAlive()
+                                        && (Effects.isBoss(mob)
+                                                || mob.getType() == EntityType.WITHER
+                                                || mob.getType() == EntityType.ENDER_DRAGON))
+                .isEmpty();
     }
 }

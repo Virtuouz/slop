@@ -63,6 +63,15 @@ final class OldSettings {
         return file;
     }
 
+    /** The same for one boss in a test, which knows only these two and does nothing else. */
+    static JsonObject alone(@Nullable DoomSettings doom, @Nullable LightningSettings lightning) {
+        JsonObject file = all(doom, lightning);
+        if (doom != null || lightning != null) {
+            put(file, "attacks." + CelophaneAttacks.FISTS + ".off", true);
+        }
+        return file;
+    }
+
     private static void phase(JsonObject file, int phase, boolean rows, LightningSettings old) {
         put(
                 file,

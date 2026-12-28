@@ -26,7 +26,8 @@ The prototype wand still comes from the creative tab or a command.
 | Attack | Shoots a bolt, 4 damage every 0.6 seconds |
 | Use, held | Traces the sigil of the chosen spell |
 | Attack, with a spell in the hand | Releases it where you look |
-| G ("Next spell") | Chooses the next of the book's spells |
+| G ("Next choice") | Chooses the next of the book's spells. J goes back, and so does Left Alt with the mouse wheel, either way |
+| K ("Arrange choices") | Puts the book's spells in order. Not during a fight |
 
 ## Casting
 

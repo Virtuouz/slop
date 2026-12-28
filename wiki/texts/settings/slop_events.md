@@ -8,6 +8,7 @@ Read at startup and with `/slop reload`.
 - `blood_moon_sky` (surprise): The look of the Blood Moon, `wound` for a torn and bleeding moon or `ring` for a black one in a burning rim.
 - `max_mobs`: Most creatures in one event, including those looking for a place to spawn.
 - `participation_ticks`: Time nearby to count as a participant, added across visits. Players who qualify this way must also attend the finishing phase. Hurting an event creature qualifies by itself.
+- `borrow_player_skins`: Whether an encounter may come wearing a player's skin. Each player can also say no with `/borrowed_face keep`.
 - `director.enabled`: Schedule events that opt in. Switch off to pause future draws. Running events continue.
 - `director.pace.big_seconds`: Mean time between world event draws, in played seconds before pressure.
 - `director.pace.small_seconds`: Mean time between encounter draws, shared by all groups.
