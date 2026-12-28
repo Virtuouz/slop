@@ -2,10 +2,13 @@
 
 - Aveline fights. She has fourteen moves with her scythe, goes from one into the next, and picks them by how her
   foes stand. Best with Slop Combat; without it her hits are
-  plainer. Players and server need the same version (`bosses_21`).
+  plainer. Players and server need the same version (`bosses_22`).
 - In her second stage Aveline fights in another way, with thirteen attacks of her own: the claw has its own
   will and strikes too, hooks people in and tears the floor open. Hit the claw while the scythe is stuck, and her arm
-  obeys her for a while. For now she keeps these moves in her last stage.
+  obeys her for a while.
+- In her last stage Aveline flies and throws her scythe, turns it round herself and calls it back, with twelve attacks of
+  her own. When it is stuck in the floor she is low enough for a sword. Killed in the middle of a move, she passes from it
+  into her death.
 - For makers of data packs: a boss's attack can be moves of the combat engine, one after the other
   without a gap. The file can name sorts of attacks and say how often each comes, what never follows
   what, that nobody is left alone for long, and that a full stagger bar waits for the end of an attack. A blow can haul people along, several blows

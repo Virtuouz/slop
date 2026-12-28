@@ -18,6 +18,7 @@ import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -222,6 +223,46 @@ class AvelineBoxesTest {
             assertTrue(seen[i + 3] < low[i] + size[i] + slack, what);
             assertTrue(size[i] < room[i] + 2 * slack, what);
         }
+    }
+
+    /** While she is stuck a sword has to be enough, however high she flies the rest of the time. */
+    @Test
+    void aSwordReachesHerWhileSheIsStuck() throws IOException {
+        List<String> stuck = new ArrayList<>();
+        try (var in = AvelineBoxes.class.getResourceAsStream(FIGHT)) {
+            JsonObject attacks =
+                    JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8))
+                            .getAsJsonObject()
+                            .getAsJsonObject("attacks");
+            for (JsonElement attack : attacks.asMap().values()) {
+                for (JsonElement each :
+                        attack.getAsJsonObject()
+                                .getAsJsonObject("settings")
+                                .getAsJsonArray("strokes")) {
+                    JsonObject stroke = each.getAsJsonObject();
+                    if (!stroke.has("stuck_from")) {
+                        continue;
+                    }
+                    String move = stroke.get("move").getAsString();
+                    move = move.substring(move.indexOf('/') + 1);
+                    stuck.add(move);
+                    int to = stroke.get("stuck_to").getAsInt();
+                    for (int tick = stroke.get("stuck_from").getAsInt() + 2; tick < to; tick++) {
+                        double far = fromTheFloor(AvelineBoxes.at("fight_" + move, "torso", tick));
+                        assertTrue(far < 3, move + " at " + tick + ": " + far);
+                    }
+                }
+            }
+        }
+        assertTrue(stuck.containsAll(List.of("split", "hang", "plunge")), stuck.toString());
+        // It is worth something only if she is out of reach at other times.
+        assertTrue(fromTheFloor(AvelineBoxes.at("fight_bows", "torso", 24)) > 3);
+    }
+
+    /** From the eyes of a player who stands a block from under her. */
+    private static double fromTheFloor(Box box) {
+        double up = Math.max(0, box.at().y - 1.62);
+        return Math.hypot(Math.max(0, 1 - box.width() / 2), up);
     }
 
     /** Whoever aims at the claw they see has to hit the claw. */
