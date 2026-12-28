@@ -101,7 +101,7 @@
         "arrival_seconds": 2.5,
         "bar_range": 48.0,
         "calm_range": 64.0,
-        "death_seconds": 7.2,
+        "death_seconds": 7.9,
         "health": 600.0,
         "phase_health": [
           0.66,
