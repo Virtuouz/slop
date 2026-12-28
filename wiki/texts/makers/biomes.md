@@ -2,7 +2,7 @@ title: Biomes in a data pack
 state: work
 label: mod:biomes
 
-A biome is a short list of parts: its ground, its growth, its mood, its life, its places and its location. Each part is a file that many biomes can share. The game gets an ordinary biome out of it, so its commands, tags and other mods know it.
+A biome is a short list of parts: its ground, its shape, its growth, its mood, its life, its places and its location. Each part is a file that many biomes can share. The game gets an ordinary biome out of it, so its commands, tags and other mods know it.
 
 ### A biome
 `data/<pack>/slop_biomes/biome/<name>.json` names the parts. Growth has two here, and the second is laid over the first.
@@ -10,7 +10,7 @@ A biome is a short list of parts: its ground, its growth, its mood, its life, it
 {{example mods/biomes/src/main/resources/resourcepacks/example/data/slop_biomes_example/slop_biomes/biome/grey_wood.json}}
 
 ### A part
-`ground/<name>.json` says what the land is made of. The other parts have folders of their own: `growth`, `mood`, `life`, `places` and `location`.
+`ground/<name>.json` says what the land is made of. The other parts have folders of their own: `shape`, `growth`, `mood`, `life`, `places` and `location`.
 
 {{example mods/biomes/src/main/resources/resourcepacks/example/data/slop_biomes_example/slop_biomes/ground/grey.json}}
 
@@ -24,6 +24,11 @@ Leave out what you don't need, and the land keeps what its dimension usually has
 - `above` changes the ground from a height up, such as snow on hilltops.
 
 Sand and gravel never hang over a hole, as the lowest block becomes solid. Ores only grow in stone and its like, so `/slop_biomes check` warns if your rock takes them away.
+
+### Higher or lower land
+The optional `shape` part is a trial in the normal Overworld. Set `raise` between −8 and 8 blocks. Grey Wood asks for higher land and Grey Moor for lower land. Leave the field out or use zero to keep the usual hills.
+
+The change fades away inside the border, near sea level and on high peaks. It leaves rivers and their beds alone. A narrow strip of land may keep its old height throughout. Use a new world to see the whole slope.
 
 ### Sky, fog, light and sound
 The `mood` of Grey Wood gives it grey skies, falling ash and sounds from a soul sand valley. The colors, particles, sounds and music belong to the game's biome, so everyone gets them.
@@ -105,7 +110,7 @@ The README of the mod has every file of this example.
 - `/slop_biomes map` draws where your biomes are, without making any land.
 - `/slop_biomes check` lists every mistake, with the file and the field.
 - `/slop_biomes list` says which biomes the world gets, and why not the others.
-- `/fillbiome` puts a biome over land that is there already. That shows its sky, colors and mobs, but not its ground and growth, as those are made with the land.
-- For all of it, make a world of nothing else: choose the world type "Single Biome", then "Customize".
+- `/fillbiome` puts a biome over land that is there already. That shows its sky, colors and mobs, but not its ground, shape and growth, as those are made with the land.
+- Choose "Single Biome", then "Customize" to see the ground and growth everywhere. To try `raise`, use the normal world type.
 
 Files are read when the world starts. A biome with a mistake is left out, and the log says which field is wrong. Every field is in the README of the mod.

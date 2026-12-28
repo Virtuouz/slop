@@ -662,6 +662,9 @@ final class Tree {
                 }
                 double dome = Math.sqrt(1 - rim * rim);
                 int top = (int) Math.round(high * dome + (wave - 0.5) * 1.2 - 0.6);
+                if (crown.layers().isPresent()) {
+                    top = here + Math.clamp(top + 1, 1, crown.layers().get());
+                }
                 for (int y = here + 1; y <= top; y++) {
                     if (noise.at(x * 0.6, y * 0.8, z * 0.6) + (y < top ? 1 : 0) >= gaps) {
                         cells.add(x, y, z, Role.LEAF, 0);

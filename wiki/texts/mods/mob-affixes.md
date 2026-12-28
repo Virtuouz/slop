@@ -8,6 +8,9 @@ Hostile mobs can come with prefixes and suffixes that change how they fight, in 
 
 Creatures in [events](/mods/events/) keep the powers the event gives them. They skip the usual random roll when they appear or return.
 
+### Farms
+The special drops of ordinary mobs, such as [a weapon from a Diamond mob](/tiers/), are meant for fighting, not for farming. After very many kills at one spot within a few minutes they run dry, until you move on or wait. Bosses, swarms and the mobs of places always give theirs.
+
 ### Spawn eggs
 The creative menu has an egg for each of the mobs with their own bodies, in every tier.
 

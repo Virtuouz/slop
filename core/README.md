@@ -646,6 +646,8 @@ a score with what its source rolls, and the closest if nothing can.
 - Whoever has tiers of mobs asks `Fortune.tiers(level, mob)` as a mob appears and multiplies its chances with the
   answer, by the tier's name. It is empty if nobody knows how the mob came. `Fortune.provideDice` lets commands
   try the dice.
+- `Fortune.spawnReason(mob)` says how a mob that is appearing came. A mod that places mobs without the game's way
+  of saying so calls `Fortune.spawnedBy(mob, reason)` before adding them to the world.
 - `Gear.roll` gives an item its roll for sure, where `Gear.draw` goes by the chances. A `GearDraw` implements `roll`
   for that.
 - `SharedPlace.at(level, pos)` is the place around a spot whose visitors belong together, however large. It is a

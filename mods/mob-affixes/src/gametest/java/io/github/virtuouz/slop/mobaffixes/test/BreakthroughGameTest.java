@@ -278,7 +278,8 @@ public final class BreakthroughGameTest implements FabricGameTest {
                 c.keywords(),
                 sizes,
                 c.giants(),
-                c.bodies());
+                c.bodies(),
+                c.farmLimit());
     }
 
     /** It moves to where it fits, and leaves the walls around it alone. */
