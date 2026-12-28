@@ -98,7 +98,7 @@ function titanPose(r,c){
  const catchArm=dead?ring(t,1.18,.52)+ring(t,2.22,.56):0;
  const sway=sin(a)*fade;
  // Let the chin trail the load. Change sides only after the shoulder passes.
- const drag=(breathe(.72)+sin(.72)*fade)*sin(a/2)**2;
+ const drag=(breathe(.72)+sin(.72)*fade)*c.half**2;
  const roar=name=='enrage'?pulse(t,.76,1.05,1.68):0;
  P.body={p:[.22*turn+(walk?3.6:2.5)*sway,.26*hip-3*sink-3*slump-2.1*echo()+catchArm,.34*hip-3*sink],
   r:[.18*hip,-.21*turn,.24*roll]};
@@ -115,7 +115,7 @@ function titanPose(r,c){
   titanArm(r,c,n,s);
  }
  for(let i=1;i<=4;i++){
-  const b='dead_'+i,lag=i*.1,w=breathe(i*1.3),j=echo(.045*i)+.078*heave(c,lag*.4)*sin(a/2);
+  const b='dead_'+i,lag=i*.1,w=breathe(i*1.3),j=echo(.045*i)+.078*heave(c,lag*.4)*c.half;
   P[b]={r:[-2*j,7*w,5*w+5*j],p:[0,0,i>2?3.6*sin(a-lag)*fade:0]};
   P[b].p[1]=.35-r.bottom(b);
   P[b+'_head']={r:[10*w+11*j-21*slump,16*breathe(i)+9*j,7*w+13*slump]};

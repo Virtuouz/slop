@@ -1,0 +1,9 @@
+{
+  "parent": "slop_metals:block/ore",
+  "textures": {
+    "side": "minecraft:block/netherrack",
+    "end": "minecraft:block/netherrack",
+    "ore": "slop_metals:block/eclipse_ore_0",
+    "particle": "minecraft:block/netherrack"
+  }
+}

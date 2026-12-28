@@ -498,6 +498,12 @@
     "settle_seconds": 0.05,
     "sigil_size": 0.4
   },
+  "slop_metals": {
+    "heat_gates": true,
+    "nether_fuel_seconds": 240,
+    "pickaxe_gates": true,
+    "steel_melting_seconds": 40
+  },
   "slop_mob_affixes": {
     "aggro": {
       "boss_hold_seconds": 6.0,

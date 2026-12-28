@@ -14,6 +14,7 @@ Slop is a set of Fabric mods for Minecraft 1.21.1, kept in one repository: a sha
 - [Slop Graves](mods/graves/README.md): what you lose at death waits for you in a grave
 - [Slop Fortune](mods/fortune/README.md): better gear draws stronger mobs and better finds
 - [Slop Occupations](mods/occupations/README.md): guards and marksmen among illagers and piglins, from files
+- [Slop Metals](mods/metals/README.md): new ores and metals, and a pickaxe for each step on the way to diamond (in preparation)
 - [Slop Packs](mods/packs/README.md): six backpacks, worn beside armor or an elytra
 - [Slop POI](mods/poi/README.md): generated places that make sense (in preparation)
 - [Slop Biomes](mods/biomes/README.md): Rustwood, Sleepers' Heath and the parts to make more lands
@@ -27,6 +28,7 @@ Architecture, decisions and the reasons for them are in [project-setup.md](proje
 agreed design of Slop Combat and Slop Weapons is in [docs/combat-and-weapons.md](docs/combat-and-weapons.md),
 the contract of the rebuilt attacks in [docs/combat-engine.md](docs/combat-engine.md), and how mobs get occupations in
 [docs/occupations.md](docs/occupations.md).
+How metals and the chain of pickaxes are built is in [docs/metals.md](docs/metals.md).
 How bosses and mobs should move, and the tool that films them, is in [docs/animation.md](docs/animation.md).
 
 ## Requirements
