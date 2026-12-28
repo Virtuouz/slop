@@ -39,6 +39,11 @@
         "size": 5,
         "edge": "frayed",
         "on": "cliff"
+      },
+      "minecraft:moss_block": {
+        "share": 0.24,
+        "size": 9,
+        "edge": "frayed"
       }
     },
     "cliff": "minecraft:moss_block"
