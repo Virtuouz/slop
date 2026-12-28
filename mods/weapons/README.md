@@ -166,8 +166,8 @@ config) and what you make at the workbench. On the item, `material` is the head'
 
 ### The Coulter
 
-The workbench recipe is a `great_blade` on a `long` handle. Choose the Coulter on an ordinary
-hammer and pay the blade material's usual swap cost. It also rolls in the same pool as the other
+It is a `great_blade` on a `long` handle. Join a [loose Coulter](#blades) with either handle of a hammer
+at the workbench. It also rolls in the same pool as the other
 three kinds. A new great blade only needs a part of that class, its name and pictures. Give it
 weight 10 for the same chance as the Coulter. Change its `speed_factor`, `share` or `reach` there.
 
@@ -321,7 +321,7 @@ Other Slop mods ask for weapons through the core's `LootRequests`.
 ## Named weapons
 
 A named weapon is a fixed recipe. It can't be re-rolled at the anvil, and the workbench doesn't swap
-its blade or handle. Its gem slots are yours to fill.
+its handle. Its gem slots are yours to fill.
 
 **Gravemaker** is a hammer (Legendary, Grave Slab, Long Handle, bone). Its effect, Shallow
 Grave, goes off on every fifth hit on the same enemy: a mob is pinned where it stands for 2 s; a boss
@@ -354,15 +354,38 @@ nothing. An effect only for named weapons has `"weight": 0`.
 Crafted from two iron ingots, a piece of leather and five planks (two ingots and the leather in the top row, three
 planks under them, two planks as legs). An axe mines it quickest.
 
-Put a weapon in the upper slot and a material in the lower one, choose Blade or Handle, pick a
-part and press Swap. The new part is made of that material and takes 4 of it; the old part breaks. The
-same part of another material is a swap too. Rarity, effects, gems, spell, enchantments, name, wear and what the
+### Blades
+
+The blade or head is what a weapon is made around. You can make four plain ones: the Straight Blade, the Shiv Blade, the
+Maul Head and the Coulter, of copper, iron, diamond or netherite. **All others are found**, as part of a weapon. A blade that is on a weapon
+stays there; no bench gives it another shape or metal.
+
+With [Slop Metals](../metals/README.md#anvils) they are shaped at an anvil:
+
+| | Copper or iron | Diamond | Netherite | Blows |
+|---|---|---|---|---|
+| Shiv Blade | 2 | 1 steel, 1 diamond | 1 steel, 1 ingot | 3 |
+| Straight Blade | 3 | 2 steel, 2 diamonds | 2 steel, 1 ingot | 4 |
+| Maul Head | 5 | 3 steel, 3 diamonds | 3 steel, 2 ingots | 5 |
+| Coulter | 7 | 4 steel, 4 diamonds | 4 steel, 2 ingots | 5 |
+
+Without it the crafting table makes them, with iron in the place of steel. The recipe book shows how.
+
+Put the loose blade into the upper slot, pick a handle and press Join. Of the blade's own metal the handle is free. Put
+another material into the lower slot for a handle of that, which takes 4. The weapon has exactly the numbers of its materials.
+Like all that is crafted it has a chance of 25% to roll a rarity, Rare at most, **once, as you take it from the bench**. How well you
+struck the blade doesn't matter, and another handle never gives a second roll.
+
+### Handles
+
+Put a weapon in the upper slot and a material in the lower one, pick a
+handle and press Swap. The new handle is made of that material and takes 4 of it; the old one breaks. The
+same handle of another material is a swap too. Rarity, effects, gems, spell, enchantments, name, wear and what the
 weapon rolled as its base (or its stored score) stay; damage, speed, reach, durability and the effects' numbers are worked out again.
 
 If blade and handle now belong to another kind, the weapon becomes one; the screen says so before.
 What isn't meant for the new kind stays on it: effects fall asleep and cost no damage until
 another swap wakes them, and enchantments go on working. A pair that makes no kind isn't offered.
-Swap blades to turn a sword into a dagger or a hammer into an ultra greatsword and back.
 
 The line under the slots says why something can't be done, such as a weapon too worn for a weaker
 part. A weapon without a material, such as one
@@ -388,7 +411,7 @@ mace. Pickaxes, shovels and hoes don't roll, and vanilla bows, crossbows and tri
 | Chests, vaults, archaeology | 25% |
 | Fishing | 25% |
 | A trade, as you take it | 25% |
-| Crafting or a crafter, as it is made or taken; Rare at most | 25% |
+| Crafting or a crafter, as it is made or taken; Rare at most. Also our own from the workbench | 25% |
 | A mob that came with it, strong or not | 10% |
 | A boss | 100% |
 
@@ -403,7 +426,7 @@ the price of a re-roll and with every rarity.
   often instead (its `weight` times `effect_power`). The gem works fully.
 - **Kind,** for which effects fit: the item tag `slop_weapons:kind/sword`, `kind/dagger` or
   `kind/hammer`, else how Slop Combat swings it, else its tags, damage and speed.
-- Gems are set at the workbench. Parts can't be swapped.
+- Gems are set at the workbench. They have no handle to swap.
 - Enchanting and repairing work as always. Grid repair and the grindstone refuse combinations that
   would lose a roll.
 - The roll is kept in the item's vanilla custom data, so without this mod the weapon is still there.

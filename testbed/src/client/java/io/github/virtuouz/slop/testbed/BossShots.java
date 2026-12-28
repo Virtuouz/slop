@@ -7,6 +7,7 @@ import io.github.virtuouz.slop.core.api.body.BodyMoves;
 import io.github.virtuouz.slop.core.api.config.ConfigFile;
 import io.github.virtuouz.slop.graves.api.GraveEvents;
 import io.github.virtuouz.slop.magic.impl.cast.Casting;
+import io.github.virtuouz.slop.metals.impl.anvil.Smithing;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.io.File;
 import java.io.IOException;
@@ -100,7 +101,9 @@ import org.slf4j.LoggerFactory;
  * <other movement> <0 to 1>} puts them into body movements, two and two with each other, until
  * {@code body none}. {@code friend <name> <x> <y> <z>} lets a second player join the server, who
  * stands still, and {@code helps <name> <ticks>} has them hold the use key on the player. {@code
- * shoots <name>} has them attack with a wand of Slop Magic. {@code vigil} and {@code friend_vigil
+ * shoots <name>} has them attack with a wand of Slop Magic. {@code smiths <name> <shape>} has them
+ * shape what the player has in the hotbar's first slot on the anvil that the player looks at, with a
+ * setting that strikes for them. {@code vigil} and {@code friend_vigil
  * <name>} begin the steps of {@link Vigils}. {@code save graves} saves every grave
  * from then on instead of letting it pop. {@code walk}, {@code hunt} and {@code halt} are those of
  * {@link Walk}, {@code wears} and {@code stance} those of {@link PackSteps}. {@code choices
@@ -381,6 +384,13 @@ public final class BossShots implements ClientModInitializer {
                 helper = parts[1];
                 helps = Integer.parseInt(parts[2]);
             });
+        } else if (line.startsWith("smiths ")) {
+            String[] parts = line.split(" ");
+            server.execute(() ->
+                    smith(
+                            friends.get(parts[1]),
+                            server.getPlayerList().getPlayers().getFirst(),
+                            ResourceLocation.parse(parts[2])));
         } else if (line.startsWith("shoots ")) {
             server.execute(() -> Casting.attack(friends.get(line.split(" ")[1])));
         } else if (line.startsWith("vigil ")) {
@@ -439,6 +449,22 @@ public final class BossShots implements ClientModInitializer {
             UseEntityCallback.EVENT
                     .invoker()
                     .interact(friend, friend.level(), InteractionHand.MAIN_HAND, player, null);
+        }
+    }
+
+    private static void smith(ServerPlayer friend, ServerPlayer player, ResourceLocation shape) {
+        BlockHitResult hit = (BlockHitResult) player.pick(8, 0, false);
+        friend.lookAt(
+                EntityAnchorArgument.Anchor.EYES, hit.getBlockPos().above().getBottomCenter());
+        friend.setYBodyRot(friend.getYRot());
+        friend.openMenu(
+                player.level()
+                        .getBlockState(hit.getBlockPos())
+                        .getMenuProvider(player.level(), hit.getBlockPos()));
+        friend.containerMenu.getSlot(0).setByPlayer(player.getInventory().removeItemNoUpdate(0));
+        if (!Smithing.choose(
+                friend, new Smithing.Choose(friend.containerMenu.containerId, shape, true))) {
+            LOGGER.warn("error: {} can't shape {}", friend.getScoreboardName(), shape);
         }
     }
 

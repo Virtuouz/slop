@@ -158,6 +158,46 @@ With steel like any other ingot the whole way would be 140 s, most of it for the
 get than iron in a furnace. At 40 s an ingot it is 245 s, and each further ingot costs a coal of fuel and 40 s, so a second
 blast furnace is worth it. It never takes more than waiting, and mining goes on meanwhile. How long a player digs for the 8 iron and 9 coal wasn't measured.
 
+## Anvils
+
+**The level of a metal says which anvil it takes.** So its file has no field for that:
+
+| Anvil | Up to level | Recognized by |
+|---|---|---|
+| The game's | 4 | `minecraft:anvil` |
+| Steel | 6 | `slop_metals:anvils/steel` |
+| Netherite | any | `slop_metals:anvils/netherite` |
+
+**A shape is a recipe** of the type `slop_metals:shaping`, in whichever mod its result belongs to. Slop Weapons has those of its blades, with the
+load condition that this mod is there, and recipes for the crafting table with the opposite one.
+
+**The limbs of bows aren't shaped yet.** A short bow of Slop Weapons is crafted whole at a crafting table, also a metal one, so neither the anvil
+nor its gate has a say in it. How limbs get onto the anvil, and what pays for string and grip at the workbench, is still to be decided.
+
+**The gate is asked when somebody shapes,** not when recipes are read, unlike with [heat](#heat): the screen shows what a better anvil could do.
+The server asks again before it takes anything. Only the game's diamond gear changes with the recipes, by the load condition
+`slop_metals:anvil_gates`. The files of the game's recipes are replaced, and its own versions are there under our names without the gates.
+
+**The menu is the game's own,** so repairing, renaming and what other mods do with anvils stay. A mixin adds one number to it: the anvil's level,
+whether it is cold, and whether somebody works on it. The shapes stand beside the screen as ordinary buttons.
+
+**The hot metal is an entity,** `slop_metals:workpiece`, not a block entity: the game's anvil has none, and it may fall. It holds what was
+paid until the last blow has landed, and from then on the result, so there is always exactly one of the two.
+
+| What happens | Where it goes |
+|---|---|
+| Finished, or a minute without a blow | To its smith; on the anvil if there is no room, for them alone |
+| The smith walks away, dies, changes worlds, or the anvil is gone | The same, on the entity's next tick |
+| The smith leaves the game, or the server stops | Into their inventory before it is saved |
+| The chunk unloads | Nothing at that moment: it is saved with what it holds, and gives it back on its first tick after loading |
+
+**The rhythm** is in `Rhythm`: a beat 12 ticks after the last blow has landed and every 12 from there, 3 ticks to either side count. The player's
+game swings at once on a click, and the server says whether it was a blow or a miss before the hammer lands. A slow connection is taken off. The
+result is the recipe's in every case; nothing about the blows is stored.
+
+**The arms** are body movements of Slop Combat, `hammer_raise`, `hammer_strike` and `hammer_bounce` in `assets/slop_metals/slop_combat/body`. Without that mod
+the game's own swing does it. The hammer in the hand is only drawn; the player still holds what they held.
+
 ## New land
 
 Tin and silver are ordinary ore features in `data/slop_metals/worldgen`, added to the biomes in the tags
@@ -171,8 +211,8 @@ A biome of Slop Biomes gets them if a pack puts it into those tags or into `#min
 
 | Issue | Adds |
 |---|---|
-| #535 anvil | Its blocks take the models `steel_anvil` and `netherite_anvil`, whose face is as high as the block. A field for the anvil, unless `level` turns out to say it already |
-| #535, #537–#539 | What is of netherite level or above melts by a recipe of the kind `slop_metals:nether_firing`, without one for other furnaces |
+| #537–#539 | What is of netherite level or above melts by a recipe of the kind `slop_metals:nether_firing`, without one for other furnaces |
+| The artist | The smithing hammer and the sparks at the anvil, still the placeholders of `mods/metals/art/smithy.mjs` |
 | #536 traits | Its own files, by the metal's id. Weapons and armor read them through the core, since they can't depend on this mod |
 | #537–#539 | A `line`, once upgrades read it. New metals: a file, ore features, tags and an `incorrect_for_…` tag for their tools. Their pictures, models and blockstates are there, see [Pictures](../mods/metals/README.md#pictures). For armor of their own look, Slop Armor has to choose a look by the metal, as it now does by its family |
 

@@ -18,7 +18,7 @@ Slop is a set of mods for Fabric on Minecraft 1.21.1. Each can be used by itself
 New to the fighting? [Combat](/combat/) shows every move. Servers can change nearly everything in the [settings](/settings/).
 
 ### Your first nights
-With Slop Metals, iron ore needs a copper pickaxe and diamond ore one of steel. Steel melts only in a blast furnace.
+With Slop Metals, iron ore needs a copper pickaxe and diamond ore one of steel. Steel melts only in a blast furnace. Blades for weapons are hammered at an anvil.
 
 At first mobs come in Leather, Gold and Iron. The first visit to the Nether brings Diamond mobs and the first bosses, and the death of the Ender Dragon brings the greatest ones. [All tiers](/tiers/)
 

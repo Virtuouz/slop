@@ -19,18 +19,21 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
-/** The blades or the handles of our own weapons, at a bench. */
-record PartTab(Part.Slot slot) implements BenchTab {
+/**
+ * The handles of our own weapons, at a bench: another one for a weapon, or the first one for a
+ * loose blade, which makes it a weapon. The blade itself always stays what it is.
+ */
+record HandleTab() implements BenchTab {
     static final Component GEAR = Rework.line("gear");
 
     @Override
     public int order() {
-        return slot == Part.Slot.BLADE ? 10 : 20;
+        return 20;
     }
 
     @Override
     public Component name() {
-        return Rework.line(slot == Part.Slot.BLADE ? "blade" : "handle");
+        return Rework.line("handle");
     }
 
     @Override
@@ -43,6 +46,7 @@ record PartTab(Part.Slot slot) implements BenchTab {
     public BenchChanges changes() {
         return BenchChanges.components(
                 WeaponComponent.TYPE,
+                Joined.UNDRAWN,
                 DataComponents.ATTRIBUTE_MODIFIERS,
                 DataComponents.MAX_DAMAGE,
                 DataComponents.ITEM_NAME);
@@ -50,7 +54,8 @@ record PartTab(Part.Slot slot) implements BenchTab {
 
     @Override
     public boolean makes(ItemStack item, Item other) {
-        return item.getItem() instanceof MeleeWeapon && other instanceof MeleeWeapon;
+        return other instanceof MeleeWeapon
+                && (item.getItem() instanceof MeleeWeapon || item.getItem() instanceof LooseBlade);
     }
 
     @Override
@@ -68,10 +73,10 @@ record PartTab(Part.Slot slot) implements BenchTab {
 
     @Override
     public List<BenchRow> rows(BenchView view) {
-        Optional<ResourceLocation> fitted = Rework.fitted(view.item(), slot);
+        Optional<ResourceLocation> fitted = Rework.fitted(view.item(), Part.Slot.HANDLE);
         Optional<ResourceLocation> of =
-                Rework.material(view.registries(), view.item(), slot, view.material());
-        return Rework.offered(view.registries(), view.item(), slot).stream()
+                Rework.material(view.registries(), view.item(), view.material());
+        return Rework.offered(view.registries(), view.item()).stream()
                 .map(part -> {
                     Optional<Component> refusal =
                             Rework.partRefusal(
@@ -98,22 +103,22 @@ record PartTab(Part.Slot slot) implements BenchTab {
 
     @Override
     public Component action(BenchView view, Optional<String> row) {
-        return Rework.line("swap");
+        return Rework.line(view.item().getItem() instanceof LooseBlade ? "join" : "swap");
     }
 
     @Override
     public BenchOffer offer(BenchView view, String row) {
-        return Rework.offer(view, slot, row);
+        return Rework.offer(view, row);
     }
 
     private Component about(
             BenchView view, WeaponRegistries.Fitting fitting, Optional<ResourceLocation> of) {
         List<Component> lines = new ArrayList<>();
-        Rework.becomes(view.registries(), view.item(), slot, fitting.id())
+        Rework.becomes(view.registries(), view.item(), fitting.id())
                 .map(Kinds.Kind::item)
                 .filter(item -> !view.item().is(item))
                 .ifPresent(item -> lines.add(Rework.line("becomes", item.getDescription())));
-        lines.addAll(Rework.changes(view, slot, fitting.id(), of));
+        lines.addAll(Rework.changes(view, fitting.id(), of));
         if (lines.isEmpty() && of.isPresent()) {
             lines.add(Rework.line("unchanged"));
         }

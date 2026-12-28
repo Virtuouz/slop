@@ -4,7 +4,10 @@ import io.github.virtuouz.slop.core.api.combat.DrawnBow;
 import io.github.virtuouz.slop.core.api.combat.Stagger;
 import io.github.virtuouz.slop.core.api.gear.RolledEffect;
 import io.github.virtuouz.slop.core.api.gear.Volley;
+import io.github.virtuouz.slop.core.api.gear.bench.BenchOffer;
+import io.github.virtuouz.slop.core.api.gear.bench.BenchView;
 import io.github.virtuouz.slop.core.api.gear.score.GearWorth;
+import io.github.virtuouz.slop.core.impl.gear.BenchTabs;
 import io.github.virtuouz.slop.weapons.impl.BowWeapon;
 import io.github.virtuouz.slop.weapons.impl.Rework;
 import io.github.virtuouz.slop.weapons.impl.WeaponComponent;
@@ -12,6 +15,7 @@ import io.github.virtuouz.slop.weapons.impl.WeaponData;
 import io.github.virtuouz.slop.weapons.impl.WeaponGear;
 import io.github.virtuouz.slop.weapons.impl.WeaponItems;
 import io.github.virtuouz.slop.weapons.impl.Weapons;
+import io.github.virtuouz.slop.weapons.impl.Workbench;
 import io.github.virtuouz.slop.weapons.impl.data.Base;
 import io.github.virtuouz.slop.weapons.impl.data.Part;
 import io.github.virtuouz.slop.weapons.impl.gem.BloodDebt;
@@ -173,6 +177,27 @@ public final class BowGameTest implements FabricGameTest {
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
+    public void theWorkbenchReforgesNoBow(GameTestHelper h) {
+        var tab = BenchTabs.all().get(Workbench.HANDLE_TAB);
+        for (String material : List.of("iron", "diamond", "bone")) {
+            ItemStack bow = bow(material, false);
+            var view =
+                    new BenchView(
+                            h.getLevel().registryAccess(),
+                            bow,
+                            new ItemStack(Items.IRON_INGOT, 8),
+                            ItemStack.EMPTY,
+                            false);
+            h.assertTrue(
+                    !tab.isFor(view)
+                            && tab.offer(view, "slop_weapons:short_grip")
+                                    instanceof BenchOffer.Refused,
+                    "The bench takes apart a " + material + " bow");
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
     public void releasePacketsCannotSetTheClock(GameTestHelper h) {
         var bow = bow("iron", false);
         var player = archer(h, bow);
@@ -217,10 +242,7 @@ public final class BowGameTest implements FabricGameTest {
                 reroll.accepts(player, new ItemStack(WeaponItems.SWORD), payment)
                         && !reroll.accepts(player, bow, payment),
                 "Rerolled limbs");
-        for (var slot : Part.Slot.values())
-            h.assertTrue(
-                    Rework.offered(player.registryAccess(), bow, slot).isEmpty(),
-                    "Swappable " + slot);
+        h.assertTrue(Rework.offered(player.registryAccess(), bow).isEmpty(), "Another grip");
         var registry = player.registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
         for (var key :
                 List.of(

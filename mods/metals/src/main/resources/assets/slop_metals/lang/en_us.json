@@ -36,5 +36,14 @@
   "item.slop_metals.steel_pickaxe": "Steel Pickaxe",
   "item.slop_metals.steel_axe": "Steel Axe",
   "item.slop_metals.steel_shovel": "Steel Shovel",
-  "item.slop_metals.steel_hoe": "Steel Hoe"
+  "item.slop_metals.steel_hoe": "Steel Hoe",
+  "message.slop_metals.needs_anvil": "Needs: %s",
+  "message.slop_metals.cold": "Cold metal doesn't bend. Needs a lit furnace, a campfire, fire or lava near the anvil",
+  "message.slop_metals.busy": "Somebody works metal on this anvil",
+  "container.slop_metals.shapes": "Shape",
+  "tooltip.slop_metals.takes": "Takes %s × %s",
+  "block.slop_metals.steel_anvil": "Steel Anvil",
+  "block.slop_metals.netherite_anvil": "Netherite Anvil",
+  "item.slop_metals.smithing_hammer": "Smith's Hammer",
+  "entity.slop_metals.workpiece": "Hot Metal"
 }

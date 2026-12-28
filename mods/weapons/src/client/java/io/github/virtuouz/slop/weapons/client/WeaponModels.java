@@ -7,10 +7,12 @@ import com.mojang.blaze3d.platform.NativeImage;
 import io.github.virtuouz.slop.core.api.combat.DrawnBow;
 import io.github.virtuouz.slop.core.api.gear.Rarity;
 import io.github.virtuouz.slop.weapons.SlopWeapons;
+import io.github.virtuouz.slop.weapons.impl.LooseBlade;
 import io.github.virtuouz.slop.weapons.impl.Sizes;
 import io.github.virtuouz.slop.weapons.impl.WeaponData;
 import io.github.virtuouz.slop.weapons.impl.WeaponItems;
 import io.github.virtuouz.slop.weapons.impl.Weapons;
+import io.github.virtuouz.slop.weapons.impl.data.Kinds;
 import io.github.virtuouz.slop.weapons.impl.data.Material;
 import io.github.virtuouz.slop.weapons.impl.data.Part;
 import io.github.virtuouz.slop.weapons.impl.data.WeaponRegistries;
@@ -23,6 +25,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalDouble;
+import java.util.stream.Stream;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.ColorProviderRegistry;
 import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
@@ -82,7 +85,9 @@ public final class WeaponModels {
 
     static void register() {
         ColorProviderRegistry.ITEM.register(
-                (stack, color) -> 0xFF000000 | color, WeaponItems.all().toArray(Item[]::new));
+                (stack, color) -> 0xFF000000 | color,
+                Stream.concat(WeaponItems.all().stream(), Stream.of(LooseBlade.ITEM))
+                        .toArray(Item[]::new));
         // Another world may have other materials, other resource packs other pictures.
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> MODELS.clear());
         ResourceManagerHelper.get(PackType.CLIENT_RESOURCES)
@@ -106,15 +111,24 @@ public final class WeaponModels {
     public static BakedModel of(ItemStack stack, BakedModel base, LivingEntity user) {
         ClientLevel level = Minecraft.getInstance().level;
         WeaponData data = Weapons.data(stack);
+        boolean loose = stack.getItem() instanceof LooseBlade;
+        // A blade has the picture that it has on the weapon it makes.
+        Item item =
+                loose && level != null
+                        ? LooseBlade.kind(level.registryAccess(), stack)
+                                .map(Kinds.Kind::item)
+                                .orElse(WeaponItems.SWORD)
+                        : stack.getItem();
         WeaponLook.Request request =
                 new WeaponLook.Request(
-                        BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath(),
+                        BuiltInRegistries.ITEM.getKey(item).getPath(),
                         data.blade(),
                         data.handle(),
                         data.named(),
                         level == null
                                 ? Rarity.PLAINEST
-                                : Weapons.form(stack, level.registryAccess()));
+                                : Weapons.form(stack, level.registryAccess()),
+                        loose);
         // Without a world there are no materials.
         Stuff blade = stuff(level, data.material());
         Stuff handle = stuff(level, data.material(Part.Slot.HANDLE));
