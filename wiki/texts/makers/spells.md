@@ -25,7 +25,7 @@ Use `"texture":"mypack:rust"` to paint the nail with `assets/mypack/textures/spe
 
 ### Actions
 - `slop_magic:bolt`, `slop_magic:bite` and `slop_magic:area` find targets for their actions.
-- An area can warn for `delay` seconds and repeat `every` few seconds. Use `open_sky` to keep it out of buildings.
+- An area can warn for `delay` seconds and repeat `every` few seconds. Use `open_sky` to keep it out of buildings. Such a spell stays in the hand where there is a roof.
 - A killing `hurt` can shorten the rest to `rest_after_kill` seconds.
 - `slop_magic:candle` charges until something strikes it. `slop_magic:beam` follows the caster's aim.
 - `slop_magic:hurt`, `slop_magic:throw` and `slop_magic:hold` need such a target. Damage is given in `blows`.

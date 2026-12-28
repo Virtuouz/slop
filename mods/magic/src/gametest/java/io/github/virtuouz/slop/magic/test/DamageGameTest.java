@@ -5,7 +5,9 @@ import static io.github.virtuouz.slop.magic.test.SpellGameTest.arrow;
 import static io.github.virtuouz.slop.magic.test.SpellGameTest.dummy;
 
 import io.github.virtuouz.slop.core.api.combat.CombatSignals;
+import io.github.virtuouz.slop.magic.SlopMagic;
 import io.github.virtuouz.slop.magic.api.Source;
+import io.github.virtuouz.slop.magic.api.SpellShape;
 import io.github.virtuouz.slop.magic.api.Spells;
 import io.github.virtuouz.slop.magic.impl.MagicItems;
 import io.github.virtuouz.slop.magic.impl.cast.Casting;
@@ -181,6 +183,36 @@ public final class DamageGameTest implements FabricGameTest {
                 });
     }
 
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void aNailBurstsWaxAndDoesNotStick(GameTestHelper h) {
+        floor(h);
+        Listener<SpellShape.View> viewer = new Listener<>(h, START, SpellShape.View.TYPE);
+        ServerPlayer caster = viewer.player;
+        caster.setNoGravity(true);
+        arm(caster);
+        Mob target = dummy(h, SIDE);
+        ground(caster);
+        cast(caster, CANDLE, 1);
+        Wick wax = wick(caster);
+        caster.setXRot(14);
+        cast(caster, "long_nail", 1);
+        h.runAfterDelay(
+                8,
+                () -> {
+                    // It has burned for a tick or two.
+                    float lost = target.getMaxHealth() - target.getHealth();
+                    h.assertTrue(
+                            wax.isRemoved() && lost >= 9 && lost < 10, "Flew through: " + lost);
+                    h.assertTrue(
+                            viewer.told().stream()
+                                    .filter(view -> view.owner() == caster.getId())
+                                    .map(view -> view.shape().painter())
+                                    .noneMatch(SlopMagic.id("embedded")::equals),
+                            "Sticks where the candle was");
+                    end(h, caster);
+                });
+    }
+
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 260)
     public void aCandleGoesOutWithoutABurst(GameTestHelper h) {
         ServerPlayer caster = setup(h);
@@ -231,8 +263,23 @@ public final class DamageGameTest implements FabricGameTest {
         ServerPlayer caster = setup(h);
         ground(caster);
         for (int x = 3; x <= 4; x++) for (int z = 4; z <= 5; z++) h.setBlock(x, 5, z, Blocks.STONE);
-        cast(caster, RAIN, 1);
+        h.assertTrue(
+                !Spells.cast(caster, SlopMagic.id(RAIN), new Source(Source.BOOK, 1, 6, true)),
+                "Lost under a roof");
+        h.assertTrue(Spells.rest(caster, SlopMagic.id(RAIN)) == 0, "Rests for nothing");
         h.assertTrue(Runs.count(caster) == 0, "Rain through a roof");
+        end(h, caster);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, skyAccess = true)
+    public void waterIsNoRoof(GameTestHelper h) {
+        ServerPlayer caster = setup(h);
+        ground(caster);
+        for (int x = 2; x <= 5; x++) for (int z = 3; z <= 6; z++) h.setBlock(x, 2, z, Blocks.WATER);
+        h.assertTrue(
+                Spells.cast(caster, SlopMagic.id(RAIN), new Source(Source.BOOK, 1, 6, true)),
+                "Kept by water");
+        h.assertTrue(Runs.count(caster) == 1, "No rain on water");
         end(h, caster);
     }
 

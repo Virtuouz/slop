@@ -2,6 +2,8 @@
 
 - Find Second Mouth, Corpse Candle, Rain of Teeth and The Long Look in dungeon and stronghold library chests.
   Each has its own sigil. Existing books keep their pages.
+- Rain of Teeth stays in the hand where there is a roof, and its circle turns gray. Mods can do the same with
+  `SpellAction.obstacle`.
 - A friend can burst your candle. Take cover from falling teeth or roll to end a stare.
 - Added `bite`, `candle` and `beam` actions, an open-sky check for areas and four new spell looks.
   A queued spell can no longer come with you to another dimension.

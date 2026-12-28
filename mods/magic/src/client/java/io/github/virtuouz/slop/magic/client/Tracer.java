@@ -1,11 +1,14 @@
 package io.github.virtuouz.slop.magic.client;
 
 import io.github.virtuouz.slop.core.api.combat.Rolling;
+import io.github.virtuouz.slop.magic.api.Grows;
 import io.github.virtuouz.slop.magic.impl.MagicConfig;
 import io.github.virtuouz.slop.magic.impl.MagicItems;
 import io.github.virtuouz.slop.magic.impl.Messages;
 import io.github.virtuouz.slop.magic.impl.cast.Channel;
+import io.github.virtuouz.slop.magic.impl.cast.GroundAim;
 import io.github.virtuouz.slop.magic.impl.data.MagicData;
+import io.github.virtuouz.slop.magic.impl.data.Spell;
 import io.github.virtuouz.slop.magic.impl.trace.Course;
 import io.github.virtuouz.slop.magic.impl.trace.Follower;
 import io.github.virtuouz.slop.magic.impl.trace.Grade;
@@ -26,10 +29,12 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 
@@ -261,9 +266,32 @@ public final class Tracer {
     }
 
     private void release(LocalPlayer player) {
+        Optional<Component> obstacle = obstacle(player, 1);
+        if (obstacle.isPresent()) {
+            player.displayClientMessage(obstacle.get(), true);
+            return;
+        }
         phase = Phase.IDLE;
         boltAt = ticks + config().bolt().ticks();
         attack(player);
+    }
+
+    /** Where the spell in the hand is aimed, if it is one for a place. */
+    Optional<Vec3> place(LocalPlayer player, float part) {
+        Spell spell = sign.spell.spell();
+        return spell.aim()
+                .map(range ->
+                        GroundAim.find(
+                                player,
+                                player.getEyePosition(part),
+                                player.getViewVector(part),
+                                spell.grown(config().strength(sign.grade)).of(Grows.RANGE, range)));
+    }
+
+    Optional<Component> obstacle(LocalPlayer player, float part) {
+        return sign.spell
+                .spell()
+                .obstacle(player.level(), place(player, part).orElse(player.position()));
     }
 
     private static void attack(LocalPlayer player) {

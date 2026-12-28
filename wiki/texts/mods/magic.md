@@ -26,7 +26,7 @@ Their damage counts in blows: one light hit of a sword of the same material.
 | Many Hands | A ring on the ground warns, then hands hold all enemies in it. They can still shoot | Holds longer |
 | Second Mouth | A close bite. Kill with it to bite again sooner | Hurts more |
 | Corpse Candle | Set it in an enemy's path. A blow or shot bursts it, even a friend's. Wait for the blue flame to turn white | Hurts more |
-| Rain of Teeth | Hold enemies inside the marked circle. A roof keeps the teeth out | Each tooth hurts more |
+| Rain of Teeth | Hold enemies inside the marked circle. A roof keeps the teeth out, so in caves and the Nether the circle is gray and the spell stays in your hand | Each tooth hurts more |
 | The Long Look | Keep your aim on one target. Looking away cools the eye. A roll or changing hands ends the spell | Hurts more |
 
 The candle and rain mark their reach before they hurt anyone. More than half the damage of a steady stare comes in the last second and a half. The caster walks slowly while the eye is open.

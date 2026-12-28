@@ -25,6 +25,7 @@ import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
@@ -32,7 +33,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.ClipContext;
-import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
@@ -121,11 +122,18 @@ record Area(
 
     @Override
     public void run(Cast cast) {
-        if (openSky && !exposed(cast, cast.place())) return;
+        if (openSky && !OpenSky.above(cast.level(), cast.place())) return;
         Work work = new Work(cast);
         if (work.tick()) {
             Spells.start(cast, work);
         }
+    }
+
+    @Override
+    public Optional<Component> obstacle(Level level, Vec3 place) {
+        return openSky && !OpenSky.above(level, place)
+                ? Optional.of(Component.translatable("slop_magic.needs_sky"))
+                : Optional.empty();
     }
 
     @Override
@@ -186,20 +194,12 @@ record Area(
         }
         Vec3 ahead = cast.ahead();
         double cone = Math.cos(Math.toRadians(angle / 2));
-        return near.filter(one -> !openSky || exposed(cast, one.position()))
+        return near.filter(one -> !openSky || OpenSky.above(cast.level(), one.position()))
                 .filter(one -> angle >= 360 || inCone(place, ahead, cone, one))
                 .filter(one -> who == Who.FRIENDS || sees(cast, one))
                 .sorted(Comparator.comparingDouble(one -> one.distanceToSqr(place)))
                 .limit(most)
                 .toList();
-    }
-
-    // Sky light alone would let teeth fall through a glass roof.
-    private static boolean exposed(Cast cast, Vec3 at) {
-        BlockPos feet = BlockPos.containing(at.add(0, 0.001, 0));
-        return cast.level().isLoaded(feet)
-                && cast.level().getHeight(Heightmap.Types.MOTION_BLOCKING, feet.getX(), feet.getZ())
-                        <= Math.ceil(at.y);
     }
 
     private static List<ServerPlayer> friends(Cast cast, double radius) {
@@ -258,7 +258,7 @@ record Area(
         @Override
         public boolean tick() {
             if (!cast.level().isLoaded(BlockPos.containing(cast.place()))
-                    || openSky && !exposed(cast, cast.place())) return false;
+                    || openSky && !OpenSky.above(cast.level(), cast.place())) return false;
             int working = age - warning;
             if (age % REDRAW == 0) {
                 draw(warning + lasts - age);

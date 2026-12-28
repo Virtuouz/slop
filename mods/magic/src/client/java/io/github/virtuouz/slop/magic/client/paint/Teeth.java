@@ -5,7 +5,7 @@ import io.github.virtuouz.slop.core.client.look.Facets.Patch;
 import io.github.virtuouz.slop.core.client.look.Facets.Section;
 import io.github.virtuouz.slop.magic.client.SpellPainters.Frame;
 import io.github.virtuouz.slop.magic.impl.cast.GroundAim;
-import net.minecraft.world.level.levelgen.Heightmap;
+import io.github.virtuouz.slop.magic.impl.spell.OpenSky;
 import net.minecraft.world.phys.Vec3;
 
 /** Both rows pivot at the corners of the mouth. The tongue curls back before they meet. */
@@ -143,12 +143,7 @@ public final class Teeth {
             double r = Math.sqrt((i + .5) / count) * f.shape().width();
             Vec3 spoke = new Vec3(Math.cos(angle), 0, Math.sin(angle));
             Vec3 foot = GroundAim.near(f.camera().getEntity(), f.at().add(spoke.scale(r)), 1.8);
-            if (f.world()
-                            .getHeight(
-                                    Heightmap.Types.MOTION_BLOCKING,
-                                    (int) Math.floor(foot.x),
-                                    (int) Math.floor(foot.z))
-                    > Math.ceil(foot.y)) continue;
+            if (!OpenSky.above(f.world(), foot)) continue;
             double fall = 7 * Math.max(0, 1 - age * age / 100);
             if (fall == 0) {
                 Vec3 mark = foot.add(0, .017, 0);

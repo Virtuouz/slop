@@ -2,8 +2,11 @@ package io.github.virtuouz.slop.magic.api;
 
 import io.github.virtuouz.slop.core.api.effect.Shape;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -50,6 +53,14 @@ public interface SpellAction {
     /** Seconds the casting hand stays busy after release, for the balance check. */
     default double channelSeconds(Grown grown) {
         return 0;
+    }
+
+    /**
+     * What keeps it from working at the place the caster aims at, for them to read. If anything
+     * does, the spell stays in the hand. Asked by the server and in the player's game.
+     */
+    default Optional<Component> obstacle(Level level, Vec3 place) {
+        return Optional.empty();
     }
 
     /** What the caster sees of it on the ground while they aim. In the player's game. */

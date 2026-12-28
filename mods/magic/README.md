@@ -73,7 +73,8 @@ and book count as iron (`blow` in the settings). Strength changes one thing for 
 
 Second Mouth has a short sigil, Corpse Candle a middle one, Rain of Teeth and The Long Look long ones.
 A friend can shoot your candle while you keep fighting. The flame burns blue at first, white at full
-strength. Try Many Hands before the rain. A roof shelters those under it, even a glass one.
+strength. Try Many Hands before the rain. A roof shelters those under it, even a glass one. Under a
+roof the circle turns gray and the spell stays in your hand, so the Nether has no place for it.
 Covering the center ends the rain.
 
 The Long Look follows your aim. Switching targets or looking away for even a tick cools the eye.
@@ -263,7 +264,7 @@ grows with.
 | `type` | Fields |
 |---|---|
 | `slop_magic:bolt` | Flies ahead and strikes the first thing in its way: `speed` in blocks a second, `range` *(range)*, `thickness` of what one sees, `actions` |
-| `slop_magic:area` | Everybody in a circle around the place, the nearest first: `radius` *(size)*, `angle` for a cone, `who` (`foes` for hostile mobs, `enemies` to include hostile players or `friends` including the caster), `most` at once (16), `delay` as a warning, `seconds` *(time)* and `every` to go on, `open_sky` to require an uncovered center and targets, `sound`, `actions` |
+| `slop_magic:area` | Everybody in a circle around the place, the nearest first: `radius` *(size)*, `angle` for a cone, `who` (`foes` for hostile mobs, `enemies` to include hostile players or `friends` including the caster), `most` at once (16), `delay` as a warning, `seconds` *(time)* and `every` to go on, `open_sky` to require an uncovered center and targets (it can't be released elsewhere), `sound`, `actions` |
 | `slop_magic:bite` | First target along the line of sight within `reach` *(range)*, `actions` |
 | `slop_magic:candle` | Stands for `seconds` *(time)*. At the first hit, `radius` *(size)*, `initial` and `full` blows *(damage)*, `charge` seconds to full strength |
 | `slop_magic:beam` | Follows the caster for `seconds` *(time)* at a fraction `walk` of walking speed. `range` *(range)*, `blows` *(damage)* in all on one target |
