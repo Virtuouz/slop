@@ -299,6 +299,19 @@ public final class Layer {
         int slot = (x & SQUARES - 1) * SQUARES + (z & SQUARES - 1);
         Square square = known[slot];
         if (square == null || square.x != x || square.z != z) {
+            square = one.shaped() ? searchOnce(rare, x, z, known, slot) : search(rare, x, z);
+            known[slot] = square;
+        }
+        return square;
+    }
+
+    /**
+     * Room for a landform takes a while to find, and a new world asks from many threads at once. So
+     * here the others wait for the first one.
+     */
+    private synchronized Square searchOnce(int rare, int x, int z, Square[] known, int slot) {
+        Square square = known[slot];
+        if (square == null || square.x != x || square.z != z) {
             square = search(rare, x, z);
             known[slot] = square;
         }
