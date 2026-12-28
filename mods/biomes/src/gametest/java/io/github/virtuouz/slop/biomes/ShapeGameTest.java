@@ -283,8 +283,7 @@ public final class ShapeGameTest implements FabricGameTest {
             double rim = site.shape().radius() * site.scale();
             boolean[] ways = waysOut(heights, rim);
             for (int i = 0; i < 8; i++) {
-                helper.assertTrue(
-                        ways[i], "No way out, seed " + seed + ", side " + i);
+                helper.assertTrue(ways[i], "No way out, seed " + seed + ", side " + i);
             }
         }
         helper.succeed();
