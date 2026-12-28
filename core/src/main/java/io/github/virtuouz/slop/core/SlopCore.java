@@ -7,6 +7,7 @@ import io.github.virtuouz.slop.core.impl.DragonMemory;
 import io.github.virtuouz.slop.core.impl.FactRules;
 import io.github.virtuouz.slop.core.impl.GateRules;
 import io.github.virtuouz.slop.core.impl.SlopCommand;
+import io.github.virtuouz.slop.core.impl.choice.ChoiceServer;
 import io.github.virtuouz.slop.core.impl.combat.JumpUses;
 import io.github.virtuouz.slop.core.impl.combat.RollDashes;
 import io.github.virtuouz.slop.core.impl.effect.EffectQueue;
@@ -38,6 +39,7 @@ public final class SlopCore implements ModInitializer {
         Recorder.register();
         EffectQueue.register();
         ServerJobs.register();
+        ChoiceServer.register();
         JumpUses.register();
         RollDashes.register();
         BenchTabs.register();

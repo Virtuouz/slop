@@ -102,9 +102,11 @@ import org.slf4j.LoggerFactory;
  * second player join the server, who stands still, and {@code helps <name> <ticks>} has them hold
  * the use key on the player. {@code shoots <name>} has them attack with a wand of Slop Magic.
  * {@code smiths <name> <shape>} has them shape what the player has in the hotbar's first slot on
- * the anvil that the player looks at, with a setting that strikes for them. {@code save graves}
- * saves every grave from then on instead of letting it pop. {@code walk}, {@code hunt} and {@code
- * halt} are those of {@link Walk}, {@code wears} and {@code stance} those of {@link PackSteps}.
+ * the anvil that the player looks at, with a setting that strikes for them.
+ * {@code save graves} saves every grave from then on instead of letting it pop. {@code walk},
+ * {@code hunt} and {@code halt} are those of {@link Walk}, {@code wears} and {@code stance} those
+ * of {@link PackSteps}. {@code choices <active>} gives the player five trinkets to choose from and
+ * {@code wheel <steps>} scrolls the mouse wheel.
  *
  * <p>{@code daylight <from> <to> <ticks>} moves the Overworld clock between two times of day. Use
  * it in a shots world with the daylight cycle off.
@@ -273,6 +275,15 @@ public final class BossShots implements ClientModInitializer {
         } else if (line.startsWith("menu ")) {
             int items = Integer.parseInt(line.substring(5));
             server.execute(() -> openMenu(server.getPlayerList().getPlayers().getFirst(), items));
+        } else if (line.startsWith("choices ")) {
+            int active = Integer.parseInt(line.substring(8));
+            server.execute(
+                    () -> ChoiceShots.show(server.getPlayerList().getPlayers().getFirst(), active));
+        } else if (line.startsWith("wheel ")) {
+            long window = game.getWindow().getWindow();
+            var scroll = GLFW.glfwSetScrollCallback(window, null);
+            GLFW.glfwSetScrollCallback(window, scroll);
+            scroll.invoke(window, 0, Double.parseDouble(line.substring(6)));
         } else if (line.startsWith("gui ")) {
             String[] parts = line.split(" ");
             game.getWindow().setWindowed(Integer.parseInt(parts[2]), Integer.parseInt(parts[3]));

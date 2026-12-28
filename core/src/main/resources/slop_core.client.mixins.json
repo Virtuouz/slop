@@ -5,6 +5,7 @@
   "client": [
     "BagModelMixin",
     "HeldTraitMixin",
+    "ChoiceScrollMixin",
     "SkyCloudsMixin",
     "SkyCloudColorMixin",
     "SkyLightMixin",

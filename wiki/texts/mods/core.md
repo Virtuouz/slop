@@ -15,6 +15,9 @@ Mods can play [scenes](/makers/scenes/) and add their own steps. The server keep
 ### Gear
 Rarity, effects, gems, rolling and re-rolling are here, so that weapons and armor follow the same rules. A gem can listen to its owner's attacks, to the damage of friends nearby, and to the skill key together with sneaking. The workbenches share one part too, which is why each of them takes the gear of all our mods.
 
+### Choosing during a fight
+When a mod supplies a [row of choices](/makers/choices/), press **G** for the next one or **J** for the previous one. You can also hold **Left Alt** and scroll down or up. Gold marks your choice and blue bars show how long entries still have to rest. Outside a fight, press **K** to move your favorites to the first places. The rest sleep.
+
 ### Loot bags
 Any mod can hand a player a bag of loot that is opened by hand. The core brings it to them, also after a death, a full inventory or a restart. [Bosses](/loot/) use it.
 
