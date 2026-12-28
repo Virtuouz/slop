@@ -69,6 +69,33 @@ if (file('src/gametest/resources/fabric.mod.json').exists()) {
     def testWorld = layout.buildDirectory.dir('run/gameTest/world').get().asFile
     tasks.named('runGameTest') {
         doFirst { testWorld.deleteDir() }
+        // A test server that hangs fails by name and leaves its threads in build/reports, instead
+        // of running until the machine gives up. A slow machine may need wider limits:
+        // -PgameTestStopMinutes for the time from "Stopping server" to the end, and
+        // -PgameTestQuietMinutes for the time without a line in the log.
+        def mark = "-Dslop.gameTest=${project.path}".toString()
+        def minutes = { String name, int usual ->
+            (providers.gradleProperty(name).orNull ?: usual) as long
+        }
+        def stopMinutes = minutes('gameTestStopMinutes', 10)
+        def quietMinutes = minutes('gameTestQuietMinutes', 20)
+        def runFolder = layout.buildDirectory.dir('run/gameTest').get().asFile
+        def hangReport = layout.buildDirectory.file('reports/gameTestHang/threads.txt').get().asFile
+        jvmArgs mark
+        doFirst {
+            hangReport.delete()
+            new io.github.virtuouz.slop.buildlogic.HangWatch(
+                task: path,
+                mark: mark,
+                folder: runFolder,
+                log: new File(runFolder, 'logs/latest.log'),
+                jdk: javaLauncher.get().metadata.installationPath.asFile,
+                report: hangReport,
+                stopMillis: stopMinutes * 60_000,
+                quietMillis: quietMinutes * 60_000,
+                logger: logger,
+            ).start()
+        }
         // Runs again only if something it uses has changed. To run it anyway:
         // ./gradlew :core:runGameTest --rerun
         // Loom counts the folder it runs in as something it uses, so nothing may stay there. That

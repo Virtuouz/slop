@@ -65,6 +65,11 @@ It turns on the pre-push hook, which runs `./gradlew build` before anything is p
 The server commands stop the first time until you accept Minecraft's EULA in the `eula.txt`
 they create.
 
+A test server that hangs is stopped and fails: if it doesn't end within 10 minutes of "Stopping
+server", or writes nothing to its log for 20 minutes. Its threads are then in the build log and in
+`build/reports/gameTestHang/threads.txt`. On a slow machine widen the limits with
+`-PgameTestStopMinutes=30` and `-PgameTestQuietMinutes=60`.
+
 Some parts have not been tried yet, including the settings screen in the game and `prodServer`.
 See [What was tested](project-setup.md#what-was-tested).
 
