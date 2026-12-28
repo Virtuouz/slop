@@ -1,0 +1,42 @@
+{
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:all_mods_loaded",
+      "values": [
+        "slop_weapons"
+      ]
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "group": "slop_weapons:short_bow",
+  "pattern": [
+    " MS",
+    "L S",
+    " MS"
+  ],
+  "key": {
+    "M": {
+      "tag": "c:ingots/cobalt"
+    },
+    "L": {
+      "item": "minecraft:leather"
+    },
+    "S": {
+      "item": "minecraft:string"
+    }
+  },
+  "result": {
+    "id": "slop_weapons:short_bow",
+    "components": {
+      "slop_weapons:weapon": {
+        "base": {
+          "crafted": true
+        },
+        "material": "slop_metals:cobalt",
+        "blade": "slop_weapons:short_limbs",
+        "handle": "slop_weapons:bow_grip"
+      }
+    }
+  }
+}

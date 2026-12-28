@@ -12,6 +12,12 @@
     "slop_metals:steel_block",
     "slop_metals:nether_fired_furnace",
     "slop_metals:steel_anvil",
-    "slop_metals:netherite_anvil"
+    "slop_metals:netherite_anvil",
+    "slop_metals:cobalt_ore",
+    "slop_metals:raw_cobalt_block",
+    "slop_metals:cobalt_block",
+    "slop_metals:deepslate_bloodiron_ore",
+    "slop_metals:raw_bloodiron_block",
+    "slop_metals:bloodiron_block"
   ]
 }

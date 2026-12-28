@@ -1,0 +1,8 @@
+{
+  "repair": {
+    "tag": "c:ingots/bloodiron"
+  },
+  "found": 30,
+  "level": 2,
+  "trait": "slop_metals:bloodiron"
+}
