@@ -42,8 +42,8 @@ also where the game would have let it break for nothing.
 |---|---|---|
 | Copper | The game's | Pickaxe, axe, shovel and hoe |
 | Tin | Ore, everywhere in the Overworld from y 0 to 112, most around 56 | Bronze |
-| Bronze | 3 copper and 1 tin ingot make 4 blends, then a blast furnace | Workshops, with a later update |
-| Silver | Ore, only below cold mountains, and at most a chunk beside them, from y -56 to 40, most around -8 | Magic, with a later update |
+| Bronze | 3 copper and 1 tin ingot make 4 blends, then a blast furnace | Workshops: [in place of iron](#in-old-recipes) |
+| Silver | Ore, only below cold mountains, and at most a chunk beside them, from y -56 to 40, most around -8 | [Clocks and powered rails](#in-old-recipes), magic with a later update |
 | Steel | 1 iron ingot and 2 coal or charcoal make a blend, then a blast furnace | Pickaxe, axe, shovel and hoe |
 
 All of them have ingots, nuggets and blocks, tin and silver also raw metal and its blocks. Cold mountains are groves, snowy slopes, frozen and
@@ -72,6 +72,21 @@ jagged peaks, and the windswept hills, gravelly hills and forests.
 - Hoppers, comparators and the recipe book work as with every furnace.
 - What was smelted before, found or traded stays as it is. Debris that lies in a furnace when the mod is added just waits.
 
+## In old recipes
+
+The game's recipes stay. Next to them:
+
+| Metal | In place of | Makes |
+|---|---|---|
+| Bronze or steel, also mixed | Iron | Buckets, cauldrons, hoppers, pistons, crafters, stonecutters, smithing tables, rails, activator and detector rails, minecarts, iron bars, doors and trapdoors, tripwire hooks, heavy pressure plates, chains, lanterns, shears, compasses, shields, crossbows, the weapon and armor workbenches |
+| Steel | Iron | Flint and steel |
+| Silver | Gold | Clocks, powered rails, light pressure plates |
+
+Bronze and steel cost more, so where a recipe makes several things they make half again as many: 24 rails for 16.
+
+Nothing made this way turns into a metal again. Tools, armor, blocks of iron and gold, anvils, the blast furnace, gold food and netherite
+have no such recipe, and piglins barter for gold alone. [Why](../../docs/metals.md#the-new-metals-in-old-recipes).
+
 ## New land only
 
 Tin and silver appear in land that is made after the mod was added. **An old world has them only where nobody has been yet.** Copper, iron and
@@ -99,6 +114,7 @@ where veins of two chunks meet, one of ours may already be there. A chunk took 6
 | `heat_gates` | `true` | Whether bronze, silver, steel and debris need their furnace. Off, all of it melts in a furnace and a blast furnace as in the game. Needs `/reload` or a restart as well |
 | `steel_melting_seconds` | `40` | How long an ingot of steel melts, from 1 to 1638. 5 is as fast as iron. Needs `/reload` or a restart as well. Without `heat_gates` it doesn't count |
 | `nether_fuel_seconds` | `240` | How long a blaze rod burns in a Nether-fired furnace, from 1 to 1638 |
+| `metal_recipes` | `true` | Whether there are recipes of bronze, steel and silver for the game's things. Needs `/reload` or a restart as well |
 
 ## Data packs
 

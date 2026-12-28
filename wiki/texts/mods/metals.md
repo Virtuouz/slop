@@ -18,6 +18,17 @@ Only the pickaxe counts, and only for mining. What you find, trade for or take f
 
 If your pickaxe is too weak, the ore doesn't break and nothing is lost. Sparks fly, it sounds dull, and a line above the hotbar says which pickaxe you need. Only ores are affected: iron blocks, hoppers and obsidian break as ever.
 
+### What the new metals make
+The game's recipes stay. Bronze or steel also work where these need iron, and silver where they need gold.
+
+| Metal | Makes |
+|---|---|
+| Bronze or steel | Buckets, cauldrons, hoppers, pistons, crafters, stonecutters, smithing tables, rails, minecarts, iron bars, doors and trapdoors, tripwire hooks, heavy pressure plates, chains, lanterns, shears, compasses, shields, crossbows, weapon and armor workbenches |
+| Steel only | Flint and steel |
+| Silver | Clocks, powered rails, light pressure plates |
+
+Bronze and steel cost more work, so where a recipe makes several things you get half again as many: 24 rails for 16. Nothing you make this way can be melted back into metal. Tools, armor, anvils, blast furnaces and golden food still need iron and gold, and piglins only barter for gold.
+
 ### Which furnace melts what
 | Furnace | Melts |
 |---|---|

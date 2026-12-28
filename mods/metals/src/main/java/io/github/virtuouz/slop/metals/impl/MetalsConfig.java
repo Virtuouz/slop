@@ -13,10 +13,16 @@ import io.github.virtuouz.slop.core.api.config.Settings;
  *     the next time those are read
  * @param steelSeconds how long an ingot of steel melts, also from the next time recipes are read
  * @param netherFuelSeconds how long a nether fuel burns in a Nether-fired furnace
+ * @param metalRecipes whether the new metals take the place of iron and gold in recipes, also from
+ *     the next time recipes are read
  */
 public record MetalsConfig(
-        boolean pickaxeGates, boolean heatGates, int steelSeconds, int netherFuelSeconds) {
-    public static final MetalsConfig DEFAULT = new MetalsConfig(true, true, 40, 240);
+        boolean pickaxeGates,
+        boolean heatGates,
+        int steelSeconds,
+        int netherFuelSeconds,
+        boolean metalRecipes) {
+    public static final MetalsConfig DEFAULT = new MetalsConfig(true, true, 40, 240, true);
 
     // Furnaces save their ticks as a short.
     private static final Codec<Integer> FURNACE_SECONDS = Codec.intRange(1, Short.MAX_VALUE / 20);
@@ -40,6 +46,11 @@ public record MetalsConfig(
                                                     "nether_fuel_seconds",
                                                     FURNACE_SECONDS,
                                                     DEFAULT.netherFuelSeconds)
-                                            .forGetter(MetalsConfig::netherFuelSeconds))
+                                            .forGetter(MetalsConfig::netherFuelSeconds),
+                                    Settings.setting(
+                                                    "metal_recipes",
+                                                    Codec.BOOL,
+                                                    DEFAULT.metalRecipes)
+                                            .forGetter(MetalsConfig::metalRecipes))
                             .apply(i, MetalsConfig::new));
 }
