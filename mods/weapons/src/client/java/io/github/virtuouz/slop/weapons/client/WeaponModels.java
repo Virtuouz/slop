@@ -135,7 +135,8 @@ public final class WeaponModels {
             draw =
                     1
                             + Math.round(
-                                    16
+                                    64
+                                            * bow.shape(stack, user.registryAccess()).travel()
                                             * DrawnBow.pull(
                                                     ticks,
                                                     bow.drawTicks(stack, user.registryAccess())));

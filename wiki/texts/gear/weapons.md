@@ -4,7 +4,7 @@ material: bone
 
 Each melee weapon of ours is put together from a blade or head and a handle, each of its own material. The two decide what kind of weapon it is. Its materials set how strong it is, and a found one can be better than anything made of the same. Take the one that fits how you fight.
 
-The [short bow](/gear/weapons/short_bow/) has limbs and a grip. Its limbs keep their shape, material and rolls. You can set gems in it.
+The [short bow](/gear/weapons/short_bow/) and the [longbow](/gear/weapons/long_bow/) have limbs and a grip. The shape of the limbs decides how a bow plays. The plain ones you can make, others such as the Lockjaw you have to find. Limbs keep their shape, material and rolls. You can set gems in a bow.
 
 On melee weapons you can swap the blade and the handle, set gems and see the result first at a [workbench](/mods/weapons/). A dagger's blade on a sword's grip makes it a dagger, and everything else on it stays.
 

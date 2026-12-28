@@ -8,6 +8,7 @@ import net.minecraft.Util;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
+import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
@@ -20,8 +21,9 @@ import org.slf4j.LoggerFactory;
  * <p>{@code view own} looks through the player's eyes and {@code view <x> <y> <z> <x> <y> <z>} from
  * the first place to the second. {@code follow <x> <y> <z> <x> <y> <z>} does so too, but counts
  * from the player's feet and goes along with them, and {@code track} from the feet of the mob that
- * {@link Walk} moves. {@code film <name> <ticks>} films into {@code film/<name>} and leaves a
- * {@link Trace} there.
+ * {@link Walk} moves. {@code aim <speed>} turns the player's look to where an arrow of that speed
+ * meets that mob, until {@code aim off}. {@code film <name> <ticks>} films into {@code film/<name>}
+ * and leaves a {@link Trace} there.
  */
 public final class Film {
     /** Where the camera is and what it looks at. */
@@ -38,6 +40,9 @@ public final class Film {
     private static boolean track;
     // Where the mob was last, for when it is gone.
     private static Vec3 tracked = Vec3.ZERO;
+    // How fast the arrow is that the player aims, or 0.
+    private static double arrow;
+    @Nullable private static Vec3 aimed;
     @Nullable private static String name;
     private static int ticks;
     private static int frame;
@@ -48,6 +53,28 @@ public final class Film {
 
     static void tick() {
         ticks++;
+        aim(Minecraft.getInstance());
+    }
+
+    private static void aim(Minecraft game) {
+        Vec3 at = arrow == 0 ? null : Walk.at(game);
+        if (at == null || game.player == null) {
+            aimed = null;
+            return;
+        }
+        Vec3 way = aimed == null ? Vec3.ZERO : at.subtract(aimed);
+        aimed = at;
+        Vec3 eye = game.player.getEyePosition();
+        double flight = at.distanceTo(eye) / arrow;
+        // It flies on for the ticks that the server knows of the mob before we do.
+        Vec3 to =
+                at.add(way.scale(flight + 2))
+                        .add(0, 1.1 + 0.025 * flight * flight, 0)
+                        .subtract(eye);
+        float yaw = (float) Math.toDegrees(Math.atan2(-to.x, to.z));
+        float pitch = (float) -Math.toDegrees(Math.atan2(to.y, to.horizontalDistance()));
+        game.player.setYRot(Mth.rotLerp(0.5F, game.player.getYRot(), yaw));
+        game.player.setXRot(Mth.lerp(0.5F, game.player.getXRot(), pitch));
     }
 
     /** Whether the step was one of this class's. */
@@ -68,6 +95,8 @@ public final class Film {
             // Any that is not the player's own: this one draws the player too.
             game.options.setCameraType(CameraType.THIRD_PERSON_BACK);
             game.options.fov().set(VIEW_FOV);
+        } else if (line.startsWith("aim ")) {
+            arrow = line.equals("aim off") ? 0 : Double.parseDouble(parts[1]);
         } else if (line.startsWith("film ")) {
             name = parts[1];
             ticks = 0;

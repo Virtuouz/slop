@@ -1,5 +1,8 @@
 # Unreleased
 
+- Draw a longbow with feet wide and the string by the ear, and push the bow away from it. Needs Slop
+  Core 0.65.0.
+
 - Show the short bow at full thickness. Carry it in the opposite hand and
   draw the string with the main hand. Lower a shield or torch to take the grip.
 

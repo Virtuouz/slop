@@ -121,7 +121,7 @@ higher `priority`, then the ID in alphabetical order.
 
 ## Drawing a bow
 
-With Slop Weapons, hold use to draw the short bow. The arms follow the grip and
+With Slop Weapons, hold use to draw a bow. The arms follow the grip and
 string, also for other players. As the bow rises, the arrow lines up with the
 crosshair at 20 blocks. Keep the bow in the main slot. Your main hand draws
 the string to your cheek while your other hand carries the bow. If that
@@ -131,6 +131,10 @@ Arrows still drop in flight. Release at full draw for extra damage and 10 stagge
 on the first hit. Holding past full draw costs one stamina per tick. When you cannot
 pay, the bow lowers without firing. Roll to cancel the draw. Keep holding use to draw
 again as the roll ends. With `drawn_animations` off the game supplies the pose.
+
+A longbow has a stance of its own: feet wide, side on, the string by the ear. The bow goes out from
+there with the weight of the body behind it, and tips forward in the hand once the arrow is gone. Which
+stance a bow has is `DrawnBow.Stance` in the core, which its item tells.
 
 ## Rolling
 

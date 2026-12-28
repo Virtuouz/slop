@@ -3,29 +3,78 @@ package io.github.virtuouz.slop.combat.impl.pose;
 import io.github.virtuouz.slop.combat.impl.body.BodyChannel;
 import io.github.virtuouz.slop.combat.impl.body.Figure;
 import io.github.virtuouz.slop.core.api.combat.DrawnBow;
+import io.github.virtuouz.slop.core.api.combat.DrawnBow.Stance;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
-/** The archer steps into the bow, braces, then opens the chest past the string as it flies. */
-public record BowPose(float lift, float reach, float pull, float kick, float shake, float loose) {
+/**
+ * The archer steps into the bow, braces, then opens the chest past the string as it flies. With a
+ * longbow the string stays by the ear, and the whole weight goes into pushing the bow away from it.
+ */
+public record BowPose(
+        Stance stance, float lift, float reach, float pull, float kick, float shake, float loose) {
+    // Ticks until the bow is in the sights.
+    private static final float RISE = 8;
+    private static final float LONG_RISE = 13;
+
     public static BowPose at(float ticks, int full, int shakeAfter, float since, float last) {
+        return at(Stance.SHORT, ticks, full, shakeAfter, since, last);
+    }
+
+    public static BowPose at(
+            Stance stance, float ticks, int full, int shakeAfter, float since, float last) {
+        boolean big = stance == Stance.LONG;
+        float rise = big ? LONG_RISE : RISE;
         float tail = 1 - ease((since - 2) / 14);
         float gather = ease(ticks / 5);
-        float lift = ease(ticks / 8);
+        float lift = ease(ticks / rise);
         float draw = DrawnBow.pull(ticks, full);
         float old = DrawnBow.pull(last, full);
-        float kick = (float) Math.sin(Math.PI * ease(since / 6)) * old;
+        float kick = (float) Math.sin(Math.PI * ease(since / (big ? 11 : 6))) * old;
         float shake = tremor(ticks, shakeAfter) + (1 - ease(since / 3)) * tremor(last, shakeAfter);
         // A new draw meets the returning hand before it has time to fall.
         return new BowPose(
-                lift + (1 - lift) * tail * ease(last / 8),
+                stance,
+                lift + (1 - lift) * tail * ease(last / rise),
                 gather + (1 - gather) * tail * ease(last / 5),
                 draw + (1 - gather) * old * tail,
                 kick,
                 shake,
                 (1 - gather) * ease(since / 2) * tail);
+    }
+
+    private boolean big() {
+        return stance == Stance.LONG;
+    }
+
+    /** Once the string is empty, a longbow tips over in the hand, its upper end first. */
+    private void tip(Vector3f back, Vector3f up) {
+        if (!big()) return;
+        float angle = .2f * kick;
+        back.mul((float) Math.cos(angle)).fma((float) Math.sin(angle), up).normalize();
+        up.fma(-up.dot(back), back).normalize();
+    }
+
+    /** Low between wide feet, first behind the bow and then with all the weight against it. */
+    private void brace(double[] p, int side, float turn, float level) {
+        p[BodyChannel.HIPS.at() + 1] = -1.9 * lift;
+        p[BodyChannel.HIPS.at() + 2] = (2.6 * pull - 1.6) * lift;
+        p[BodyChannel.FOOT.at() + 2] = 3.7 * lift;
+        p[BodyChannel.OTHER_FOOT.at() + 2] = -3.7 * lift;
+        p[BodyChannel.OTHER_KNEE.at()] = .1 + .5 * lift;
+        // Leaning along the shot, whichever way the chest is turned.
+        float lean = (float) Math.toRadians((13 * pull - 6) * lift * level);
+        int chest = BodyChannel.CHEST.at();
+        Matrix3f turned =
+                new Matrix3f()
+                        .rotationY(turn)
+                        .rotateX(lean)
+                        .rotateY(side * (float) Math.toRadians(p[chest + 1]) - turn);
+        p[chest] = Math.toDegrees(Math.atan2(turned.m12, turned.m22));
+        p[chest + 1] = -side * Math.toDegrees(Math.asin(Math.clamp(turned.m02, -1, 1)));
+        p[chest + 2] = -side * Math.toDegrees(Math.atan2(turned.m01, turned.m00));
     }
 
     private static float tremor(float ticks, int after) {
@@ -61,6 +110,9 @@ public record BowPose(float lift, float reach, float pull, float kick, float sha
 
     public record Archer(Figure figure, Limb bow, Limb string, Hands hands) {}
 
+    // How far before the ear a longbow's string is when the push begins.
+    private static final float EARLY = 2.8f;
+
     /** Both arms share the work. Keep the bow close until the other hand can reach the nock. */
     public Archer outside(int side, boolean slim, float yaw, float pitch, DrawnBow.Shape shape) {
         return outside(side, slim, yaw, pitch, shape, false);
@@ -85,20 +137,24 @@ public record BowPose(float lift, float reach, float pull, float kick, float sha
         float tilt = pitch * lift;
         float level = (float) Math.cos(tilt);
         // Follow the head with the shoulders. Unwind the same turn at the waist.
-        double follow = side * Math.toDegrees(turn) + (1 - level) * (41 + 24 * pull);
-        p[BodyChannel.CHEST.at() + 1] = follow - 12 - 29 * lift - 24 * pull - 4 * kick;
-        p[BodyChannel.WAIST.at() + 1] = follow - 24 * lift;
+        // Behind a longbow the archer stands side on.
+        float sideways = big() ? 46 : 29;
+        double follow = side * Math.toDegrees(turn) + (1 - level) * (12 + sideways + 24 * pull);
+        p[BodyChannel.CHEST.at() + 1] = follow - 12 - sideways * lift - 24 * pull - 4 * kick;
+        p[BodyChannel.WAIST.at() + 1] = follow - (big() ? 48 : 24) * lift;
         p[BodyChannel.HIPS.at() + 1] = -.62 * lift;
         p[BodyChannel.HIPS.at() + 2] = .32 * lift;
         p[BodyChannel.FOOT.at() + 2] = 1.7 * lift;
         p[BodyChannel.OTHER_FOOT.at() + 2] = -1.7 * lift;
+        if (big()) brace(p, side, turn, level);
         Figure figure = Figure.of(p, side, slim, yaw, pitch, null);
         Quaternionf aim = new Quaternionf().rotationYXZ(turn, tilt, 0);
         Vector3f back = aim.transform(new Vector3f(side * .86f * (1 - lift), 0, 1).normalize());
-        Vector3f up = aim.transform(new Vector3f(side * .195f, -1, 0));
+        Vector3f up = aim.transform(new Vector3f(side * (big() ? .1f : .195f), -1, 0));
         up.fma(-up.dot(back), back).normalize();
+        tip(back, up);
         float aside = slim ? .5f : 1;
-        float width = 22.5f;
+        float width = big() ? 29 : 22.5f;
         Vector3f offset =
                 new Vector3f(back)
                         .mul(width * shape.string(pull))
@@ -119,7 +175,28 @@ public record BowPose(float lift, float reach, float pull, float kick, float sha
                         .rotateY(turn);
         float how =
                 Math.min(limit(way, middle, a, 8.45f + .5f * pull), limit(way, middle, b, 8.45f));
-        Vector3f grip = new Vector3f(-side * 5.7f, 8, -5).lerp(middle.fma(how, way), reach);
+        Vector3f aimed = new Vector3f(middle).fma(how, way);
+        if (big()) {
+            // The string runs beside the head. Reach along it as far as the bow arm goes, and see
+            // where that leaves the string. Both hands start before that and part from there, the
+            // bow by far the most.
+            Vector3f line =
+                    aim.transform(new Vector3f(side * (4.8f + tremor), .6f + .5f * kick, 0));
+            line.add(figure.body().at()).fma(-2, back);
+            Vector3f ahead = new Vector3f(back).mul(-20);
+            float far = 20 * limit(ahead, line, a, 8.45f + .5f * pull);
+            float push = width * shape.travel() - EARLY;
+            line.fma((1 - pull) * push - far, back);
+            // On steep shots there is no ear to draw to, only room between the arms.
+            aimed.lerp(line, ease((level - .8f) / .17f));
+            // A fist right at its shoulder would have no place for the elbow.
+            Vector3f away = new Vector3f(aimed).add(offset).sub(shoulder);
+            Vector3f clear = new Vector3f(away).fma(-away.dot(back), back);
+            float room = 4.7f * 4.7f - (float) Math.pow(away.dot(back), 2);
+            if (room > clear.lengthSquared())
+                aimed.fma((float) Math.sqrt(room) / clear.length() - 1, clear);
+        }
+        Vector3f grip = new Vector3f(-side * 5.7f, 8, -5).lerp(aimed, reach);
         // If the support hand was busy, meet in front of the chest before nocking.
         float take = take();
         Vector3f support = new Vector3f(grip);
@@ -151,7 +228,7 @@ public record BowPose(float lift, float reach, float pull, float kick, float sha
                 Skeleton.arm(
                         shoulder,
                         draw,
-                        new Vector3f(side, .95f - .86f * lift, .5f).rotateY(turn),
+                        new Vector3f(side, .95f - (big() ? 1.2f : .86f) * lift, .5f).rotateY(turn),
                         side * aside);
         if (transfer && take < 1)
             grip = Skeleton.fist(drawing, side * aside).fma(gripHeight(true), up);
@@ -164,7 +241,9 @@ public record BowPose(float lift, float reach, float pull, float kick, float sha
         float dot = from.dot(way);
         float length = way.lengthSquared();
         float left = lengthLimit * lengthLimit - from.lengthSquared();
-        return Math.min(1, ((float) Math.sqrt(dot * dot + length * left) - dot) / length);
+        // Where nothing on the way is in reach, stay at the nearest point.
+        float root = (float) Math.sqrt(Math.max(0, dot * dot + length * left));
+        return Math.min(1, (root - dot) / length);
     }
 
     public Hands own(int side, DrawnBow.Shape shape) {
@@ -200,10 +279,13 @@ public record BowPose(float lift, float reach, float pull, float kick, float sha
         float sway = .004f * shake;
         Vector3f nock =
                 new Vector3f(
-                        side * (-.31f + .57f * across + sway) + .012f * step,
+                        side * (-.31f + (big() ? .60f : .57f) * across + sway) + .012f * step,
                         -.95f + .77f * rise + .016f * kick - .013f * shake,
-                        -1.03f + .23f * lift + .355f * pull);
-        float cant = .34f - .075f * lift;
+                        // The longbow's string is near from the start, and the bow goes away.
+                        big()
+                                ? -.95f + .29f * lift + .22f * pull
+                                : -1.03f + .23f * lift + .355f * pull);
+        float cant = big() ? .30f - .16f * lift : .34f - .075f * lift;
         if (transfer) {
             nock.x += side * (.72f * (1 - across));
             nock.y += .55f * (1 - rise);
@@ -215,7 +297,8 @@ public record BowPose(float lift, float reach, float pull, float kick, float sha
         // Sight the nock on a point twenty blocks ahead as the bow rises.
         Vector3f back = new Vector3f(nock).add(side * .32f * (1 - lift), 0, 20).normalize();
         Vector3f up = Weapon.square(new Vector3f(side * cant, 1, 0), back);
-        float width = 1.8f;
+        tip(back, up);
+        float width = big() ? 2.4f : 1.8f;
         Vector3f grip =
                 new Vector3f(nock)
                         .fma(-width * shape.string(pull), back)

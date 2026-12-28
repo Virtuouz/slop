@@ -12,10 +12,12 @@ gems, rolling and re-rolling (`api.gear`).
 
 From 0.57.0, an item that implements `DrawnBow` supplies the full draw in ticks and the grip and
 string positions on its picture. Slop Combat can then animate it and interrupt a draw.
+From 0.65.0 the `Shape` also has a `Stance`: `SHORT` brings the string to the cheek, `LONG` stands wide
+and pushes the bow out from a string held by the ear.
 
 Make one server-side `Volley` per release and attach every arrow before spawning it.
 Report health lost to `Volley.hit`. The first damaging impact raises `CombatSignals.HIT`
-even without Slop Combat. During its callbacks use `Volley.weapon(player)` for the
+even without Slop Combat. `Volley.flown(arrow, target)` is how far it came. During its callbacks use `Volley.weapon(player)` for the
 weapon that fired. The live link ends when the shooter dies or leaves or the arrow
 unloads. Vanilla saves the weapon and damage separately on the arrow.
 

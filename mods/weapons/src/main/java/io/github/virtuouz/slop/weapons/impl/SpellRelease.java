@@ -32,7 +32,8 @@ public record SpellRelease(
     public enum Kind {
         ECHO,
         LIGHT,
-        FIRE
+        FIRE,
+        BITE
     }
 
     public static final Type<SpellRelease> TYPE = new Type<>(SpellActions.id("release"));

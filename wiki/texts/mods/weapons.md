@@ -6,7 +6,7 @@ Weapons with random effects whose whole power is still known to the game. Strong
 
 ### What there is
 - [Weapons of our own](/gear/weapons/) put together from parts that change how they feel.
-- The [short bow](/gear/weapons/short_bow/), with a stronger shot when you time the release.
+- The [short bow](/gear/weapons/short_bow/) and the [longbow](/gear/weapons/long_bow/), with a stronger shot when you time the release.
 - [Lesser spells](/gear/weapons/#spells) on arcane weapons.
 - Effects such as bleeding, cold, more health or a faster step.
 - Hammers and [ultra greatswords](/gear/weapons/ultra_greatsword/) that take both hands.

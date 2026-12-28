@@ -168,7 +168,7 @@ function limb(id, bend, family, side) {
             ...(open ? [
                 oval('flesh', ...eye, 3.7, 3.9, 6), circ('irisEdge', ...eye, 2.8, 7),
                 circ('iris', ...eye, 2.1, 7), oval('hole', ...eye, 1.8, 0.8, 7),
-            ] : [
+            ].map((s) => ({ ...s, eye: true })) : [
                 oval('m', ...eye, 2.8, 3.4, 6), oval('hole', ...eye, 1.2, 1.6, 7),
                 line('m', curve(at(1), at(1, -1, -5), at(1, -4, -6), 2.6, 0.8), 4),
             ]),
@@ -269,11 +269,11 @@ export function bow(id, draw = 0, family = 'metal', mount) {
 
 // Turn the diagonal weapon field upright for bows, flat for stocks.
 // In the slot, open the space inside the bow and use more of the field.
-export function layers({ id, cross, limbs, handle, strings, cover }, icon = false) {
+export function layers({ id, cross, limbs, handle, strings, cover }, icon = false, gripX = 22) {
     const short = staves[id].at(-1)[0] < 26;
     const scale = icon && short && !cross ? 1.22 : 1;
     const wide = icon && !cross ? (id === 'long' ? 2 : 1.5) : 1;
-    const [x, y] = cross ? [32, 14] : [icon ? 24 : 22, 32];
+    const [x, y] = cross ? [32, 14] : [icon ? 24 : gripX, 32];
     const position = {
         turn: cross ? -45 : 45, du: (x + FIELD - y) * Math.SQRT1_2,
         dv: (FIELD - y - x) * Math.SQRT1_2, scale, across: -wide,
@@ -289,26 +289,68 @@ export function layers({ id, cross, limbs, handle, strings, cover }, icon = fals
     return [limbs, handle, cords, cover].map((part) => place(part, position));
 }
 
-// The short bow grows a collar, spurs, a second band and finally bright pins.
-// Keep the spurs on their stations through the bend. Row zero is the unstrung hand.
-export function shortBow(family, form, row, icon = false) {
-    const draw = Math.max(0, row - 1) / 16;
-    const parts = bow('short', draw, family);
-    const { at } = flex(staves.short, draw * 16);
+// The bows in the game. travel is how many pixels the string comes back, one for each picture.
+// The data of the limbs names the same grip, brace and travel.
+export const built = {
+    short: { kind: 'short_bow', limbs: 'short_limbs', travel: 16, x: 22 },
+    jaw: { kind: 'short_bow', limbs: 'jaw_limbs', travel: 11, x: 22 },
+    long: { kind: 'long_bow', limbs: 'long_limbs', travel: 22, x: 24 },
+};
+
+// What each of the five forms adds, on the limb and beside the grip. Everything keeps its station
+// through the bend.
+const trims = {
+    // A collar, spurs, a second band and finally bright pins.
+    short: ({ at, trim, pin, form, bone }) => [
+        ...(form >= 2 ? [line(trim, [at(0, 2, -3), at(1, 0, -2)].map(p => [...p, 1.6]), 4, bright)] : []),
+        ...(form >= 3 ? [poly(trim, [at(2, -3, -1), at(2, 3, -1), at(2, 4, -7)], 4)] : []),
+        ...(form >= 4 ? [line(bone ? 'vein' : 'black', [[...at(1, 1, 0), 2], [...at(2, 1, 0), 3]], 5), pin(2, 0, 1.4)] : []),
+        ...(form === 5 ? [pin(3, -1, 2), line(trim, [[...at(2, 4, -6), 1.5], [...at(3, 1, -5), 1]], 3)] : []),
+    ],
+    // More and longer teeth, then a bound root, and caps on the fangs beside the grip.
+    jaw: ({ at, trim, pin, form, bone }) => {
+        const tooth = (i, u, len, w = 1.6, k = 'm') => poly(k, [at(i, u - w, -2), at(i, u + w, -2), at(i, u + 0.6, -len)], 5, bright);
+        return [
+            ...(form >= 2 ? [tooth(2, 2.4, 9), pin(1, 0, 1.6)] : []),
+            ...(form >= 3 ? [tooth(3, 2, 12), poly(trim, [at(4, -1, 2), at(4, 3, 1), at(4, 7, -5), at(4, 3, -2)], 4, bright)] : []),
+            ...(form >= 4 ? [line(bone ? 'vein' : 'oxblood', [[...at(1, 0, 2), 2], [...at(3, 0, 2), 2], [...at(4, 0, 1), 1.4]], 6), pin(3, 1, 1.4)] : []),
+            ...(form === 5 ? [tooth(1, 0, 16, 2.2), line(trim, [[...at(1, 0, -9), 2.6], [...at(1, 0, -13), 1.8]], 6, bright), pin(4, 0, 2)] : []),
+        ];
+    },
+    // Rings over the leather, horn tips past the string, lacing, and a ring at every joint.
+    long: ({ at, trim, pin, form, bone }) => {
+        const ring = (i, u = 0) => stroke(trim, [[...at(i, u, -2.6), 1.7], [...at(i, u, 2.6), 1.7]], 6, 4);
+        return [
+            ...(form >= 2 ? [ring(1)] : []),
+            ...(form >= 3 ? [line(trim, curve(at(-1), at(-1, 4, -1), at(-1, 3, -6), 2.8, 0.8), 4, bright), ring(2)] : []),
+            ...(form >= 4 ? [0.25, 0.5, 0.75].map((t) => {
+                const [a, b] = [at(1), at(2)], u = a[0] + (b[0] - a[0]) * t, v = a[1] + (b[1] - a[1]) * t;
+                return stroke(bone ? 'vein' : 'black', [[u - 1, v - 2, 1], [u + 1, v + 2, 1]], 6, 3);
+            }) : []),
+            ...(form === 5 ? [ring(3), pin(2, 0, 1.6), poly(trim, [at(2, -2, -2), at(2, 2, -2), at(2, 2, -7)], 4, bright)] : []),
+        ];
+    },
+};
+
+// Row zero is the unstrung hand, every further one a pixel of draw.
+export function gameBow(id, family, form, row, icon = false) {
+    const { travel, x } = built[id], stave = staves[id], brace = stave.at(-1)[1];
+    const full = (stave.at(-1)[0] < 26 ? 26 : 30) - brace, pulled = Math.max(0, row - 1);
+    const parts = bow(id, pulled / full, family);
+    const { at } = flex(stave, pulled);
     const magic = family === 'arcane', bone = family === 'bone';
     const trim = magic ? 'light' : bone ? 'tooth' : form === 5 ? 'gold' : 'm';
     for (const side of [-1, 1]) {
         const pin = (i, v, r) => circ(trim, ...at(i, 0, v), r, 6, bright);
-        const extra = [];
-        if (form >= 2) extra.push(line(trim, [at(0, 2, -3), at(1, 0, -2)].map(p => [...p, 1.6]), 4, bright));
-        if (form >= 3) extra.push(poly(trim, [at(2, -3, -1), at(2, 3, -1), at(2, 4, -7)], 4));
-        if (form >= 4) extra.push(line(bone ? 'vein' : 'black', [[...at(1, 1, 0), 2], [...at(2, 1, 0), 3]], 5), pin(2, 0, 1.4));
-        if (form === 5) extra.push(pin(3, -1, 2), line(trim, [[...at(2, 4, -6), 1.5], [...at(3, 1, -5), 1]], 3));
-        parts.limbs.push(...place(extra, { scale: side, across: 1 }));
+        parts.limbs.push(...place(trims[id]({ at, trim, pin, form, bone }), { scale: side, across: 1 }));
         if (form > 1) parts.handle.push(circ(trim, side * 5, -3, 0.6 + form * 0.32, 6, bright));
     }
+    // Nothing that rarity adds grows over the eye.
+    if (id !== 'short') parts.limbs.sort((a, b) => !!a.eye - !!b.eye);
+    // One grip fits all limbs of a kind. What the shape has of its own there comes with the limbs.
+    if (id === 'jaw') parts.limbs.push(...parts.handle);
     if (row) {
-        const n = 10 + draw * 16, tip = n - 31;
+        const n = brace + pulled, tip = n - 31;
         parts.strings[0][1][0] = 3;
         parts.cover = [
             stroke('wood', [[3, n, 1.4], [3, tip, 1.4]], 2, 4),
@@ -316,6 +358,6 @@ export function shortBow(family, form, row, icon = false) {
             poly('linen', [[3, n], [5, n - 1], [4, n - 6], [3, n - 5]], 2, bright),
         ];
     }
-    const [limbs, handle, strings, arrow] = layers(parts, icon);
+    const [limbs, handle, strings, arrow] = layers(parts, icon, x);
     return [[...strings, ...limbs, ...arrow], handle];
 }
