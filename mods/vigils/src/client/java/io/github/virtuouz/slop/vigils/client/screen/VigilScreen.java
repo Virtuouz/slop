@@ -64,6 +64,7 @@ public final class VigilScreen extends Screen {
     private EditBox name;
     private EditBox search;
     private Button lock;
+    private Button guests;
     private Button travel;
 
     private VigilScreen(Messages.FireList list) {
@@ -125,7 +126,26 @@ public final class VigilScreen extends Screen {
             addRenderableWidget(name);
             addRenderableWidget(lock);
         }
-        search = new EditBox(font, left() + EDGE, top() + 28, 130, 14, line("search"));
+        guests =
+                Button.builder(
+                                Component.empty(),
+                                button ->
+                                        ClientPlayNetworking.send(
+                                                new Messages.SendGuestsAway(list.here().id())))
+                        .bounds(left() + WIDTH - EDGE - 68, top() + 27, 68, 16)
+                        .tooltip(Tooltip.create(line("guests_away")))
+                        .build();
+        if (hasGuests()) {
+            addRenderableWidget(guests);
+        }
+        search =
+                new EditBox(
+                        font,
+                        left() + EDGE,
+                        top() + 28,
+                        hasGuests() ? 104 : 130,
+                        14,
+                        line("search"));
         search.setMaxLength(Fire.LONGEST_NAME);
         search.setHint(line("search").copy().withStyle(ChatFormatting.DARK_GRAY));
         search.setValue(sought);
@@ -149,6 +169,11 @@ public final class VigilScreen extends Screen {
     @Override
     protected void setInitialFocus() {
         // Nothing, so that no letter lands in a name by accident.
+    }
+
+    /** Whether the player has a say in who may use this fire while it is private. */
+    private boolean hasGuests() {
+        return list.guests() != Messages.FireList.NO_GUESTS;
     }
 
     private void show(Messages.FireList fresh) {
@@ -227,6 +252,9 @@ public final class VigilScreen extends Screen {
         lock.setMessage(
                 Component.translatable(list.open() ? "slop_vigils.public" : "slop_vigils.private"));
         lock.setTooltip(Tooltip.create(line(list.open() ? "to_private" : "to_public")));
+        guests.setMessage(line("guests", Math.max(0, list.guests())));
+        // Also without any: embers may be about that nobody has used yet.
+        guests.active = hasGuests() && (list.guests() > 0 || !list.open());
         Entry entry = picked();
         travel.active = entry != null && entry.state() == State.READY && rest <= 0;
         travel.setMessage(rest > 0 ? line("rest", clock(rest)) : line("travel"));
@@ -425,7 +453,8 @@ public final class VigilScreen extends Screen {
             graphics.drawString(font, cut(title(list.here()), LIST_WIDTH), x, y + 12, TEXT);
         }
         Component count = line("count", list.others().size());
-        graphics.drawString(font, count, x + LIST_WIDTH - font.width(count), y + 31, DIM, false);
+        int countX = x + LIST_WIDTH - (hasGuests() ? 74 : 0) - font.width(count);
+        graphics.drawString(font, count, countX, y + 31, DIM, false);
         if (shown.isEmpty()) {
             var words =
                     font.split(line(list.others().isEmpty() ? "none" : "nothing"), LIST_WIDTH - 40);
@@ -465,7 +494,7 @@ public final class VigilScreen extends Screen {
     private Component saysNow() {
         Entry entry = picked();
         return shown.isEmpty()
-                ? Component.empty()
+                ? line("ember")
                 : entry == null ? line("choose") : Component.empty().append(title(entry));
     }
 
