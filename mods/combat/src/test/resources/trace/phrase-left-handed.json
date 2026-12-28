@@ -1,0 +1,16 @@
+{
+  "about": "The usual steps are mirrored, a key is not.",
+  "move": "phrase",
+  "speed": 1.6,
+  "from": ["roll"],
+  "mirrored": true,
+  "press": [[15, "light", [0, 1]]],
+  "stands": true,
+  "expect": {
+    "end": [30, "done"],
+    "nodes": [[0, "low"], [17, "last"]],
+    "contacts": [],
+    "presses": [true],
+    "stands": [0.3, 0.1]
+  }
+}

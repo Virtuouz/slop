@@ -273,7 +273,9 @@ public final class Explain {
                 room.box().height(),
                 room.floor(),
                 !room.outer().isEmpty(),
-                plan.rooms().stream().allMatch(r -> r.box().width() * r.box().length() <= area));
+                plan.rooms().stream().allMatch(r -> r.box().width() * r.box().length() <= area),
+                Writer.top(room, plan.rooms()),
+                Writer.bottom(room, plan.rooms()));
     }
 
     /**

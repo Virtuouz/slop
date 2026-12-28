@@ -1,0 +1,15 @@
+{
+  "about": "A wall ahead: it leaps as far as there is room.",
+  "move": "slam",
+  "speed": 0.8,
+  "from": ["ground"],
+  "stands": true,
+  "walls": [[[-3, 0, 1.6], [3, 4, 2]]],
+  "targets": [{"at": [0, 0, 2.6], "size": [0.6, 1.8]}],
+  "expect": {
+    "end": [45, "done"],
+    "nodes": [[0, "flip"], [15, "slam"]],
+    "contacts": [],
+    "stands": [0, 1.22]
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "about": "The same with the usual step.",
+  "move": "ring",
+  "speed": 1,
+  "targets": [{"at": [0, 0, 3.4], "size": [0.6, 1.8]}],
+  "stands": true,
+  "beats": true,
+  "expect": {
+    "end": [28, "done"],
+    "nodes": [[0, "ring"]],
+    "contacts": [
+      [8, "out", "main", 1, 7.74],
+      [14, "home", "main", 1, 13.72]
+    ],
+    "beats": [[8, "leave ring"], [8, "strike out"], [14, "strike home"], [16, "back ring"]],
+    "stands": [0, 0.6]
+  }
+}

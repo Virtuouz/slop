@@ -16,6 +16,7 @@ import io.github.virtuouz.slop.core.api.config.Settings;
  * @param stunSeconds how long a full bar stops a vanilla boss
  * @param stunDamage the factor on what it takes meanwhile
  * @param fullHoldSeconds how long a full bar waits for its mob's weak state
+ * @param interruptSeconds how long a blow that interrupts keeps an ordinary creature from acting
  */
 public record StaggerSettings(
         double vanillaBar,
@@ -26,9 +27,10 @@ public record StaggerSettings(
         double fallDelaySeconds,
         double stunSeconds,
         double stunDamage,
-        double fullHoldSeconds) {
+        double fullHoldSeconds,
+        double interruptSeconds) {
     public static final StaggerSettings DEFAULT =
-            new StaggerSettings(100, 0.5, 4, 60, 3, 8, 3, 1.25, 60);
+            new StaggerSettings(100, 0.5, 4, 60, 3, 8, 3, 1.25, 60, 0.5);
 
     public static final Codec<StaggerSettings> CODEC =
             RecordCodecBuilder.create(i ->
@@ -54,7 +56,9 @@ public record StaggerSettings(
                                     of("stun_damage", 0, 100, DEFAULT.stunDamage())
                                             .forGetter(StaggerSettings::stunDamage),
                                     of("full_hold_seconds", 1, 3600, DEFAULT.fullHoldSeconds())
-                                            .forGetter(StaggerSettings::fullHoldSeconds))
+                                            .forGetter(StaggerSettings::fullHoldSeconds),
+                                    of("interrupt_seconds", 0, 10, DEFAULT.interruptSeconds())
+                                            .forGetter(StaggerSettings::interruptSeconds))
                             .apply(i, StaggerSettings::new));
 
     /** The size of a bar for so many players, from its size for one. */

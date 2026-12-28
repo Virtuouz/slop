@@ -22,6 +22,7 @@ import java.util.Optional;
  * @param block how the pair blocks; without it, as the main hand's weapon does
  * @param speed a factor on the average of the two attack speeds
  * @param fullCombo what a light combo earns in which every attack hits, if anything
+ * @param moves what the pair does instead of all these swings, if anything
  */
 public record DualStyle(
         List<Strike> light,
@@ -30,7 +31,8 @@ public record DualStyle(
         double speed,
         double moveSpeed,
         double comboReset,
-        Optional<FullCombo> fullCombo) {
+        Optional<FullCombo> fullCombo,
+        Optional<Moves> moves) {
     /** One attack of the combo. */
     public record Strike(Hand hand, Attack attack) {
         public static final Codec<Strike> CODEC =
@@ -79,7 +81,10 @@ public record DualStyle(
                                             .forGetter(DualStyle::comboReset),
                                     named("full_combo", FullCombo.CODEC)
                                             .optionalFieldOf("full_combo")
-                                            .forGetter(DualStyle::fullCombo))
+                                            .forGetter(DualStyle::fullCombo),
+                                    named("moves", Moves.CODEC)
+                                            .optionalFieldOf("moves")
+                                            .forGetter(DualStyle::moves))
                             .apply(i, DualStyle::new));
 
     public static final Codec<DualStyle> CODEC = DataCodecs.strict(FIELDS).codec();
@@ -98,7 +103,21 @@ public record DualStyle(
         this(light, heavy, block, speed, moveSpeed, comboReset, Optional.empty());
     }
 
-    /** Without a file: the two weapons' own attacks, woven together. */
+    public DualStyle(
+            List<Strike> light,
+            Optional<Attack> heavy,
+            Optional<Guard> block,
+            double speed,
+            double moveSpeed,
+            double comboReset,
+            Optional<FullCombo> fullCombo) {
+        this(light, heavy, block, speed, moveSpeed, comboReset, fullCombo, Optional.empty());
+    }
+
+    /**
+     * Without a file: the two weapons' own attacks, woven together. Moves aren't: they are made for
+     * one weapon.
+     */
     public static DualStyle guess(Moveset main, Moveset off) {
         return new DualStyle(
                 List.of(

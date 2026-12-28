@@ -11,6 +11,7 @@ import com.mojang.brigadier.context.CommandContext;
 import io.github.virtuouz.slop.biomes.SlopBiomes;
 import io.github.virtuouz.slop.biomes.assemble.Assembler;
 import io.github.virtuouz.slop.biomes.data.Problem;
+import io.github.virtuouz.slop.biomes.growth.GrowCommand;
 import io.github.virtuouz.slop.biomes.layer.Layer;
 import io.github.virtuouz.slop.biomes.layer.LayerMaker;
 import io.github.virtuouz.slop.biomes.world.OwnBiome;
@@ -70,6 +71,7 @@ public final class BiomeCommands {
                                                         say(c.getSource(), List.of(NO_RELOAD))))
                                 .then(literal("list").executes(c -> list(c.getSource())))
                                 .then(literal("here").executes(c -> here(c.getSource())))
+                                .then(GrowCommand.command())
                                 .then(nearest())
                                 .then(
                                         literal("map")

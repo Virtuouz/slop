@@ -1,8 +1,9 @@
 # Slop Bosses
 
-Six bosses of their own: Aveline, Morwenna, Celophane, Ondine, Frater 474 and Bula. **In preparation:**
-this is what they share. Bula has his fight and comes into the world by himself. Celophane comes after
-the first dragon. Commands and eggs can summon every boss.
+Six bosses with stories of their own: Aveline, Morwenna, Celophane, Ondine, Frater 474 and Bula. **In
+preparation.** Bula comes into the world by himself, Celophane after the first dragon. Morwenna and
+[her last form](#the-eclipses-beast) have separate fights, and only a command brings her last form.
+Commands and eggs can summon every boss.
 
 For Fabric on Minecraft 1.21.1. The server and every player need it, with Fabric API, and every
 player needs [GeckoLib](https://modrinth.com/mod/geckolib) too. The server doesn't. A player
@@ -29,10 +30,15 @@ For operators.
 | `/slop_bosses lives <file>` | Gives the nearest boss the [lives](#lives-and-forms) of a file, from the first on. `slop_bosses:trial` is made for the placeholder |
 | `/slop_bosses move <name>` | Starts one of its moves: `dance`, `teleport` or `revive` for Morwenna |
 
-The boss `placeholder` is a plain figure for trying these out.
+The boss `placeholder` is a plain figure for trying these out. `morwenna_beast` is Morwenna's last form, with
+[a fight of her own](#the-eclipses-beast). Only `/slop_bosses spawn` brings it.
 
 `/slop_bosses scene` plays [scenes](SCENES.md), timelines for entrances and other big moments.
+[Slop Core](../../core/README.md#scenes) runs them. Slop Bosses supplies the command and
+steps such as sky breaks, beams and boss animations. Existing files and saved scenes keep their IDs.
 `/slop_bosses sky` breaks [the sky](SKY.md) like glass.
+Slop Core 0.51.0 shares the cloud fade with scene backgrounds. Cracks and pieces
+draw in front of a background, and each scene can end independently.
 
 `/slop_bosses beam` fires [great beams](BEAMS.md).
 
@@ -196,6 +202,7 @@ caster.
 - At 66% and 33% of its health a new phase starts (Celophane: 66% and 30%). She takes 4.5 seconds for
   it, in which she doesn't attack. If she is in her weak state she stays in her bow.
 - In a weak state it stands still, its bar turns white and it takes half as much damage again.
+- Bosses flash red at about half the usual strength when hit, so their markings stay visible.
 - After a hit there is the game's pause of half a second, but each player has it for themselves, so
   nobody's blow blocks another's. A player's weapons, shots and pets share one.
 - Each further player who has hurt it adds 50% health, up to four.
@@ -216,6 +223,43 @@ While somebody is in the fight, nothing throws them into the air or takes them t
 armor trim of Slop Armor. Rolls, ender pearls and chorus fruit work as always. It ends with the fight, and
 for whoever dies, leaves `calm_range`, the world or the game. In code this is a rule of the core's
 `MayMove`.
+
+## The eclipse's beast
+
+**Morwenna, Eclipsed** (`morwenna_beast`) has a demon's jaw and scythes at the ends of her arms.
+She strides on tiptoe, each knee lifting the torn front of her burning gown. One point drags.
+Watch for a blade rising beside her head. She runs in, stops dead, goes round you and comes again.
+
+Which attack comes when, and every number, is in
+`data/slop_bosses/boss_fight/morwenna_beast.json` ([how](#attacks)). `/slop_bosses move <attack>` starts
+one now. No order is fixed, but none stays away for long.
+
+- `swipes`: one to three in a row, with one scythe or both. She closes in while she raises it. For the
+  last 0.45 seconds she neither moves nor turns, and the edge of what she will reach (4.6 blocks, before
+  her) lies on the ground. The blow leaves a slash in the air there. It hurts only for its first 3 ticks.
+- `pool`: she dives into a pool, two to four times in a row. It hunts one player, slightly faster than a
+  sprint: a burning thread runs to them, and a small eclipse is over their head. Then it lies still for
+  about a second and shows what comes. `uppercut`: a circle fills around it, with fire on all sides.
+  `swipe`: one side of it fills. `dash`: it closes, and a portal opens 7.5 blocks beside them, with the
+  lane she will fly down. Each of the three comes as often as the others.
+- `volley`: she rises at a distance, with a ring of gold around her, and throws orbs all around, and one
+  at each player outside. The answer is to run to her: nobody in the ring is hurt. Outside, every
+  splash is marked, and whatever is solid stops an orb. Then she is weak for 6 seconds.
+- `reach` is a single dive out of its turn, if she has had no way to her prey for 1.5 seconds.
+
+With several players each dive and each attack goes to another one: whoever she has hunted least, and
+nobody who is down while others stand. How she moves between her attacks is under `boss` in that file.
+She comes up only where there is ground under her and room for all of her, never in lava, deep water
+or a wall. A dash ends before a wall or a drop. If the server stops while she is under the ground, she
+rises where she dived.
+
+Her head, body and scythes can each be hit. The server uses `boxes/morwenna_beast.json` for their
+positions, sampled every tick of an attack and averaged over each gait.
+
+From the repository root, `node mods/bosses/art/scripts/morwenna_beast.mjs` checks the steps and the
+veil, then writes the model, textures, clips and Blockbench file. Run `:mods:bosses:test` afterwards.
+If the table changed, `BoxesTest` updates it and fails once. Run it again and include the new table.
+[Film the result](../../testbed/film/README.md#morwenna-eclipsed) from the front and side.
 
 ## Bula
 
@@ -469,8 +513,9 @@ Its commands need permission level 3, which command blocks don't have.
 | `/slop_bosses reset status`, `cancel` | How far it is, or stops it. What is gone stays gone |
 
 - `everything` removes placed blocks and all else that doesn't belong to the area; `recorded` only
-  what a player, or a dispenser, was seen placing. The record starts when the mod is installed. The
-  area's list of entities goes in both.
+  what a player, or a dispenser, was seen placing. Slop Core 0.42.0 keeps the
+  [record](../../core/README.md#blocks-players-placed) even before Slop Bosses is installed.
+  Earlier marks from Slop Bosses still count. The area's list of entities goes in both.
 - Blocks leave nothing. Contents of containers, armor stands and item frames drop, a share in each
   tick; shulker boxes drop with their contents. Items already lying around stay, as do holes.
 - Only chunks that are loaded when it starts are touched, and none is loaded for it. It goes on
@@ -1099,10 +1144,15 @@ turn in it. How our bosses should move, and how to film a move, is in
 
 A hurt animation must not switch lights off and on, as fast weapons would make them flicker. The
 mod keeps the glow from turning red with each hit. Animations blend in over 4 ticks and `hurt`
-at once; `Look.blendTicks` has the value for each. A model with an empty bone `smooth_joins`, as
+at once; `Look.blendTicks` has the value for each. A clip waits while it blends in, so its blow
+lands that much later. A model with an empty bone `smooth_joins`, as
 Celophane's, has each animation bent into the next instead ([how](../../docs/animation.md#how-the-game-joins-clips)),
 and flinches to the end of `hurt`. A bone called `look` or `head_look`
 that no animation moves turns toward the target. Sound keyframes make a footstep.
+
+A box with a negative width is turned inside out. Light is drawn without the backs of faces, so a
+slightly larger box of that kind that glows all over is a burning outline: `outline` in
+`morwenna_beast.mjs`.
 
 `.withEgg(shell, spots)` on its line in `entity/Bosses` puts a spawn egg of those colors in the
 creative tab. It needs no files.
@@ -1179,3 +1229,8 @@ how far they fall behind that, allowing for what walking, sprinting and jumping 
 them there once it is more than 2 blocks. So a game that ignores a field gets no farther than the
 best play without that could.
 
+## Hit reactions
+
+With Slop Combat a hit bends a follower's model. It moves the bones that the core's `MobRecoil`
+knows by name: `head`, `top`, `torso`, `chest`, `abdomen`, `hips` and the arms. A model without
+them stays as it is. Bosses keep their stagger.

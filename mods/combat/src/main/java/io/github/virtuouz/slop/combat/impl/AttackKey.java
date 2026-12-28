@@ -134,6 +134,11 @@ public final class AttackKey {
         openAt = end - Math.min(GRACE, after / 2);
     }
 
+    /** The same for a move, which says itself from when on a press counts. */
+    public void busyUntil(double open) {
+        openAt = open;
+    }
+
     /** The movement was cut short, so that a press counts again. */
     public void open() {
         openAt = -1.0E9;

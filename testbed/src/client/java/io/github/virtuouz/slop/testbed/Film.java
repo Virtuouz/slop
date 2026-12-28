@@ -18,7 +18,10 @@ import org.slf4j.LoggerFactory;
  * of the game. With {@code /tick rate} the game is slowed until the computer can draw that many.
  *
  * <p>{@code view own} looks through the player's eyes and {@code view <x> <y> <z> <x> <y> <z>} from
- * the first place to the second. {@code film <name> <ticks>} films into {@code film/<name>}.
+ * the first place to the second. {@code follow <x> <y> <z> <x> <y> <z>} does so too, but counts
+ * from the player's feet and goes along with them, and {@code track} from the feet of the mob that
+ * {@link Walk} moves. {@code film <name> <ticks>} films into {@code film/<name>} and leaves a
+ * {@link Trace} there.
  */
 public final class Film {
     /** Where the camera is and what it looks at. */
@@ -31,6 +34,10 @@ public final class Film {
     private static final AtomicInteger UNSAVED = new AtomicInteger();
 
     @Nullable private static View view;
+    private static boolean follow;
+    private static boolean track;
+    // Where the mob was last, for when it is gone.
+    private static Vec3 tracked = Vec3.ZERO;
     @Nullable private static String name;
     private static int ticks;
     private static int frame;
@@ -47,10 +54,16 @@ public final class Film {
     static boolean run(Minecraft game, String line) {
         String[] parts = line.split(" ");
         if (line.equals("view own")) {
+            follow = false;
+            track = false;
             view = null;
             game.options.setCameraType(CameraType.FIRST_PERSON);
             game.options.fov().set(OWN_FOV);
-        } else if (line.startsWith("view ")) {
+        } else if (line.startsWith("view ")
+                || line.startsWith("follow ")
+                || line.startsWith("track ")) {
+            follow = line.startsWith("follow ");
+            track = line.startsWith("track ");
             view = new View(point(parts, 1), point(parts, 4));
             // Any that is not the player's own: this one draws the player too.
             game.options.setCameraType(CameraType.THIRD_PERSON_BACK);
@@ -62,6 +75,9 @@ public final class Film {
             late = 0;
             frames = Integer.parseInt(parts[2]) * PER_TICK;
             folder(name).mkdirs();
+            // Such as those about new recipes.
+            game.getToasts().clear();
+            Trace.start(new File(folder(name), "trace.jsonl"));
         } else {
             return false;
         }
@@ -85,6 +101,16 @@ public final class Film {
 
     @Nullable
     public static View view() {
+        Minecraft game = Minecraft.getInstance();
+        if (follow && view != null && game.player != null) {
+            Vec3 at = game.player.getPosition(game.getTimer().getGameTimeDeltaPartialTick(false));
+            return new View(view.eye().add(at), view.at().add(at));
+        }
+        if (track && view != null) {
+            Vec3 at = Walk.at(game);
+            tracked = at == null ? tracked : at;
+            return new View(view.eye().add(tracked), view.at().add(tracked));
+        }
         return view;
     }
 
@@ -95,6 +121,7 @@ public final class Film {
             return;
         }
         double now = ticks + game.getTimer().getGameTimeDeltaPartialTick(false);
+        Trace.frame(game, now);
         // If the last one took too long, this picture stands in for those missed.
         for (int i = 0; frame < frames && now >= frame / (double) PER_TICK; i++) {
             late += i > 0 ? 1 : 0;
@@ -103,6 +130,7 @@ public final class Film {
         if (frame >= frames) {
             LOGGER.info("filmed {}: {} pictures, {} of them doubled", name, frames, late);
             name = null;
+            Trace.stop();
         }
     }
 

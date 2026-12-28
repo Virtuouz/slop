@@ -9,7 +9,8 @@ const{iron,add,strut,path,chain}=Z;
 const rock=F.dim(Z.rock);
 const{WAXY,ASHEN,GREY,DROWNED,EARTHY,TONES,RIBS,RIBS_D,RIBS_E,RIBS_P,head,writing,bone,linen,rags,gown,black,brown,grey,oldrope,sinew,split,sleeper,taper,wrap,strands}=F;
 const sides=[[1,'right'],[-1,'left']];
-const SPAN=17.7,N=11,D=Math.PI/180;
+export const SPAN=17.7;
+const N=11,D=Math.PI/180;
 const vert=bone,rib=bone;
 /** The spine: where each segment's front joint is, and how it is pitched (rx: how steeply it runs down to the rear). */
 const PITCH=[55,60,25,0,3,-2,2,0,3,2,5],YAW=[0,0,0,4,10,12,3,-10,-13,-6,4];

@@ -2,15 +2,15 @@
   "still": "arrow_rain.webp",
   "width": 960,
   "height": 540,
-  "filmed": "2026-12-25",
+  "filmed": "2026-12-27",
   "from": [
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/animations/look/skeleton/skeleton_nether_star.animation.json#animations/arrow_rain",
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/geo/look/skeleton/skeleton_nether_star.geo.json",
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/skeleton/skeleton_nether_star.png",
     "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/BoneSovereignMoves.java#ArrowRain"
   ],
-  "fingerprint": "95fc8f6a5e564745",
+  "fingerprint": "d67a99f94d070c80",
   "video": "arrow_rain.mp4",
-  "asset": "skeleton-nether_star-arrow_rain-e23bdfbe.mp4",
-  "sha256": "e23bdfbeae89edcf2c0688231411d427639b3aba2ebf67d4db31b371ed750e93"
+  "asset": "skeleton-nether_star-arrow_rain-54ecc8c9.mp4",
+  "sha256": "54ecc8c9ecc6770fae0fcb073a3572869bd3aacba0514c1667d6707182c961e6"
 }

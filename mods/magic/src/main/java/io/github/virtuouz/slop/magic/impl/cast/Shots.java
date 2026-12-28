@@ -7,6 +7,7 @@ import io.github.virtuouz.slop.magic.api.Source;
 import io.github.virtuouz.slop.magic.api.SpellStates;
 import io.github.virtuouz.slop.magic.impl.MagicConfig;
 import io.github.virtuouz.slop.magic.impl.spell.BuiltIn;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import net.minecraft.resources.ResourceLocation;
@@ -36,16 +37,29 @@ final class Shots {
                         1.5F);
         Optional<SpellStates.Given> split = SpellStates.get(player, BuiltIn.SPLIT_SHOTS);
         if (split.isEmpty()) {
-            shoot(player, config, 1, 0, COLOR);
+            shoot(player, config, 1, 0, COLOR, Map.of(), Optional.empty());
             return;
         }
         for (int side = -1; side <= 1; side++) {
-            shoot(player, config, split.get().amount(), side * APART, split.get().cast().color());
+            shoot(
+                    player,
+                    config,
+                    split.get().amount(),
+                    side * APART,
+                    split.get().cast().color(),
+                    split.get().cast().painters(),
+                    split.get().cast().texture());
         }
     }
 
     private static void shoot(
-            ServerPlayer player, MagicConfig config, double part, double turned, int color) {
+            ServerPlayer player,
+            MagicConfig config,
+            double part,
+            double turned,
+            int color,
+            Map<String, ResourceLocation> painters,
+            Optional<ResourceLocation> texture) {
         MagicConfig.Bolt bolt = config.bolt();
         Vec3 look = player.getLookAngle().yRot((float) turned);
         Source source = new Source(SHOT, 1, bolt.damage() * part, false);
@@ -60,7 +74,9 @@ final class Shots {
                         player.getEyePosition(),
                         look,
                         player.position(),
-                        Optional.empty());
+                        Optional.empty(),
+                        painters,
+                        texture);
         BuiltIn.shot(bolt.speed(), bolt.range()).run(cast);
     }
 }

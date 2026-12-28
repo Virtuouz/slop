@@ -1,0 +1,14 @@
+{
+  "ways": [{"from": "leap", "to": "hop"}, {"to": "stay"}],
+  "nodes": {
+    "hop": {
+      "ticks": 10,
+      "clip": "slop_combat_test:cross",
+      "turn": [[0, 1, 30]],
+      "step": [[0, 0, 0, 0], [2, 0, 0, 0], [5, 0, 1.2, 1.2], [8, 0, 0, 2.5], [10, 0, -1, 2.5]],
+      "flight": {"launch": 2, "land": [7, 10], "to": "down"}
+    },
+    "down": {"ticks": 5, "clip": "slop_combat_test:cross", "from": 10},
+    "stay": {"ticks": 10, "clip": "slop_combat_test:cross"}
+  }
+}

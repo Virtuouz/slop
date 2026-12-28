@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "id": "slop_events_test",
+  "version": "1.0.0",
+  "name": "Slop Events tests",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["io.github.virtuouz.slop.events.TestEffects"],
+    "fabric-gametest": ["io.github.virtuouz.slop.events.BloodMoonGameTest", "io.github.virtuouz.slop.events.EventsGameTest", "io.github.virtuouz.slop.events.FieldGameTest", "io.github.virtuouz.slop.events.DirectorGameTest", "io.github.virtuouz.slop.events.SwarmGameTest", "io.github.virtuouz.slop.events.SwarmCostGameTest", "io.github.virtuouz.slop.events.SwarmTerrainGameTest"]
+  }
+}

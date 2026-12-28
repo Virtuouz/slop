@@ -4,6 +4,7 @@ import java.util.HashMap;
 import java.util.Map;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
+import software.bernie.geckolib.animation.AnimationController;
 import software.bernie.geckolib.animation.AnimationState;
 import software.bernie.geckolib.constant.DataTickets;
 import software.bernie.geckolib.model.GeoModel;
@@ -57,7 +58,17 @@ final class BossGeoModel extends GeoModel<BossAnimations> {
             BossAnimations boss, long id, AnimationState<BossAnimations> state) {
         Entity entity = state.getData(DataTickets.ENTITY);
         if (entity != null) {
+            boss.jolt(id, getAnimationProcessor());
             posing.apply(getAnimationProcessor()::getBone, entity, state);
+            if (look.speeds().containsKey("unburdened_walk")) {
+                var manager = boss.getAnimatableInstanceCache().getManagerForId(id);
+                for (var controller : manager.getAnimationControllers().values()) {
+                    if (controller.getAnimationState() == AnimationController.State.TRANSITIONING) {
+                        GravelordFeet.settle(getAnimationProcessor().getRegisteredBones());
+                        break;
+                    }
+                }
+            }
         }
     }
 }

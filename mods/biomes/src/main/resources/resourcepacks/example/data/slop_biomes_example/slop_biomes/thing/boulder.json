@@ -1,0 +1,18 @@
+{
+  "base": "slop_biomes:rock/boulder",
+  "rock": {
+    "block": {
+      "minecraft:stone": 3,
+      "minecraft:andesite": 1
+    },
+    "size": {
+      "min": 2,
+      "max": 4
+    }
+  },
+  "cover": {
+    "block": "minecraft:mossy_cobblestone",
+    "share": 0.4,
+    "instead": true
+  }
+}

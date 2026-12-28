@@ -1,0 +1,17 @@
+{
+  "rock": {
+    "shape": "arch",
+    "size": {
+      "min": 6,
+      "max": 10
+    },
+    "height": {
+      "min": 8,
+      "max": 12
+    },
+    "width": {
+      "min": 3,
+      "max": 5
+    }
+  }
+}

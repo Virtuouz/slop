@@ -15,11 +15,11 @@ import io.github.virtuouz.slop.bosses.lives.BetweenLives;
 import io.github.virtuouz.slop.bosses.lives.Life;
 import io.github.virtuouz.slop.bosses.lives.LivesFiles;
 import io.github.virtuouz.slop.bosses.net.ShakeMessage;
-import io.github.virtuouz.slop.bosses.scene.Scenes;
 import io.github.virtuouz.slop.core.api.combat.CombatSignals;
 import io.github.virtuouz.slop.core.api.combat.HitPauses;
 import io.github.virtuouz.slop.core.api.combat.StaggerTarget;
 import io.github.virtuouz.slop.core.api.combat.WeakStates;
+import io.github.virtuouz.slop.core.api.scene.Scenes;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -1692,7 +1692,12 @@ public class Boss extends Monster implements Animated {
         return new BodyRotationControl(this) {
             @Override
             public void clientTick() {
-                if (!kind.rooted()) {
+                if (kind.rooted()) {
+                    return;
+                }
+                if (behavior.facesAhead()) {
+                    yBodyRot = getYRot();
+                } else {
                     super.clientTick();
                 }
             }

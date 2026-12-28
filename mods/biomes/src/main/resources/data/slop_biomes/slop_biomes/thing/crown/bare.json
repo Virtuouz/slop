@@ -1,0 +1,10 @@
+{
+  "crown": {
+    "shape": "bare",
+    "size": {
+      "min": 5,
+      "max": 8
+    },
+    "from": 0.45
+  }
+}

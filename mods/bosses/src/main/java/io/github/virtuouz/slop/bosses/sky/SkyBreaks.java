@@ -1,6 +1,6 @@
 package io.github.virtuouz.slop.bosses.sky;
 
-import io.github.virtuouz.slop.bosses.scene.SceneSteps;
+import io.github.virtuouz.slop.core.api.scene.SceneSteps;
 import java.util.ArrayList;
 import java.util.List;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;

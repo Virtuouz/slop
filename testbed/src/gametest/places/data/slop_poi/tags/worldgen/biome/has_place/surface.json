@@ -1,0 +1,6 @@
+{
+  "values": [
+    { "id": "slop_places_test:rust", "required": false },
+    { "id": "slop_places_test:frost", "required": false }
+  ]
+}

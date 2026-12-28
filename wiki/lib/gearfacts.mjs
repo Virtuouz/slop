@@ -145,6 +145,7 @@ export function readGear(root, problems) {
   const chance = table => readJson(under('data', `loot_table/${plainId(table)}.json`).find(x => x.ns === table.split(':')[0]).at).pools[0].conditions?.find(c => c.condition === 'minecraft:random_chance')?.chance ?? 1;
   return {
     lang, name, tag, types, parts, materials, named, gems,
+    hasSpells: weapons.spells, spells: registry('slop_weapons/spell', 'effect'),
     effects: registry('slop_weapons/effect', 'effect'), armorEffects: registry('slop_armor/effect', 'effect'),
     rarities: rarities('slop_weapons/rarity'), armorRarities: rarities('slop_armor/rarity'),
     trims: registry('slop_armor/trim_pattern'), trimMaterials: registry('slop_armor/trim_material'),

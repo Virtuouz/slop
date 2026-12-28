@@ -4,6 +4,8 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonParser;
 import com.mojang.serialization.Codec;
 import io.github.virtuouz.slop.poi.planner.data.History;
+import io.github.virtuouz.slop.poi.planner.data.Parts;
+import io.github.virtuouz.slop.poi.planner.data.Piece;
 import io.github.virtuouz.slop.poi.planner.data.Poi;
 import io.github.virtuouz.slop.poi.planner.data.Purpose;
 import io.github.virtuouz.slop.poi.planner.data.RoomType;
@@ -78,6 +80,10 @@ public final class PictureTool {
      * site are known.
      */
     static Catalog read(Path pack) {
+        return read(pack, Map.of());
+    }
+
+    static Catalog read(Path pack, Map<String, Piece> pieces) {
         Map<String, Shape> shapes = new TreeMap<>();
         for (String name : List.of("line", "hub", "net")) {
             shapes.put("slop_poi:" + name, Examples.shape(name));
@@ -88,9 +94,18 @@ public final class PictureTool {
         Map<String, RoomType> rooms = folder(pack, Catalog.ROOM, RoomType.CODEC);
         Map<String, Style> styles = folder(pack, Catalog.STYLE, Style.CODEC);
         Map<String, History> histories = folder(pack, Catalog.HISTORY, History.CODEC);
+        Map<String, Parts> parts = folder(pack, Catalog.PARTS, Parts.CODEC);
         return Catalog.of(
                 new Catalog.Files(
-                        pois, purposes, rooms, styles, histories, shapes, tags(pack), Map.of()),
+                        pois,
+                        purposes,
+                        rooms,
+                        styles,
+                        histories,
+                        shapes,
+                        tags(pack),
+                        pieces,
+                        parts),
                 Examples.EVERYTHING);
     }
 

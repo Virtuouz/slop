@@ -1,0 +1,23 @@
+{
+  "about": "Two blows under one click, two hands 3 ticks apart, nodes of 20.5 and 17 ticks, and round to the start.",
+  "move": "phrase",
+  "speed": 1.6,
+  "press": [[18, "light"], [35, "light"], [48, "light"]],
+  "targets": [{"at": [0, 0, 1.9], "size": [0.6, 1.8]}],
+  "stands": true,
+  "expect": {
+    "end": [71, "done"],
+    "nodes": [[0, "first"], [20.5, "second"], [37.5, "last"], [50, "first"]],
+    "contacts": [
+      [6, "a", "main", 1, 5.28],
+      [10, "b", "main", 1, 9.5],
+      [25, "c", "main", 1, 24.85],
+      [28, "d", "off", 1, 27.85],
+      [43, "e", "main", 1, 42.54],
+      [55, "a", "main", 1, 54.75],
+      [60, "b", "main", 1, 59]
+    ],
+    "presses": [true, true, true],
+    "stands": [0, 1.4]
+  }
+}

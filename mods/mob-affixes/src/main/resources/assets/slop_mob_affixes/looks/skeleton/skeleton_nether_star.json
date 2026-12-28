@@ -56,5 +56,15 @@
         "bow"
       ]
     }
+  },
+  "hurt": {
+    "to_end": true,
+    "planted": [
+      "arm_right",
+      "arm_left"
+    ]
+  },
+  "death": {
+    "red_ticks": 10
   }
 }

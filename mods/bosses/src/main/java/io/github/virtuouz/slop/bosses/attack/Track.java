@@ -17,6 +17,16 @@ public final class Track {
 
     /** Only the direction across the land counts. */
     public Track(Level level, Vec3 from, Vec3 direction, double length) {
+        this(level, from, direction, length, Terrain.UP, Terrain.DOWN);
+    }
+
+    /**
+     * For something that stays under a roof and doesn't jump up walls.
+     *
+     * @param up how much higher the land may be from one block to the next
+     * @param down how much lower
+     */
+    public Track(Level level, Vec3 from, Vec3 direction, double length, int up, int down) {
         this.from = from;
         this.length = length;
         Vec3 flat = direction.multiply(1, 0, 1);
@@ -24,7 +34,8 @@ public final class Track {
         heights = new double[Mth.ceil(length) + 1];
         double near = from.y;
         for (int i = 0; i < heights.length; i++) {
-            double here = Terrain.height(level, from.x + way.x * i, from.z + way.z * i, near);
+            double here =
+                    Terrain.height(level, from.x + way.x * i, from.z + way.z * i, near, up, down);
             // Over a gap or the edge of what is loaded it goes straight on.
             near = Double.isNaN(here) ? near : here;
             heights[i] = near;

@@ -4,9 +4,9 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.virtuouz.slop.core.api.combat.Downed;
-import io.github.virtuouz.slop.core.api.effect.Effects;
 import io.github.virtuouz.slop.core.api.effect.Shape;
 import io.github.virtuouz.slop.core.api.gear.DataCodecs;
+import io.github.virtuouz.slop.core.api.gear.effect.Effects;
 import io.github.virtuouz.slop.core.api.gear.effect.Foes;
 import io.github.virtuouz.slop.magic.SlopMagic;
 import io.github.virtuouz.slop.magic.api.Cast;
@@ -15,13 +15,17 @@ import io.github.virtuouz.slop.magic.api.Grows;
 import io.github.virtuouz.slop.magic.api.Running;
 import io.github.virtuouz.slop.magic.api.SpellAction;
 import io.github.virtuouz.slop.magic.api.SpellActions;
+import io.github.virtuouz.slop.magic.api.SpellShape;
 import io.github.virtuouz.slop.magic.api.Spells;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Stream;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
@@ -29,6 +33,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
@@ -50,11 +55,13 @@ record Area(
         double delay,
         double seconds,
         double every,
+        boolean openSky,
         Optional<Holder<SoundEvent>> sound,
         List<SpellAction> inside)
         implements SpellAction {
     enum Who implements StringRepresentable {
         FOES("foes"),
+        ENEMIES("enemies"),
         /** The caster and those who help each other with them. */
         FRIENDS("friends");
 
@@ -96,6 +103,9 @@ record Area(
                                     DataCodecs.number("every", 0.25, 60)
                                             .optionalFieldOf("every", 1.0)
                                             .forGetter(Area::every),
+                                    Codec.BOOL
+                                            .optionalFieldOf("open_sky", false)
+                                            .forGetter(Area::openSky),
                                     BuiltInRegistries.SOUND_EVENT
                                             .holderByNameCodec()
                                             .optionalFieldOf("sound")
@@ -112,10 +122,18 @@ record Area(
 
     @Override
     public void run(Cast cast) {
+        if (openSky && !OpenSky.above(cast.level(), cast.place())) return;
         Work work = new Work(cast);
         if (work.tick()) {
             Spells.start(cast, work);
         }
+    }
+
+    @Override
+    public Optional<Component> obstacle(Level level, Vec3 place) {
+        return openSky && !OpenSky.above(level, place)
+                ? Optional.of(Component.translatable("slop_magic.needs_sky"))
+                : Optional.empty();
     }
 
     @Override
@@ -155,15 +173,28 @@ record Area(
         return new Shape.Arc(place.add(0, 0.1, 0), radius, start, open, points);
     }
 
-    private List<? extends LivingEntity> found(Cast cast, double radius) {
+    List<? extends LivingEntity> found(Cast cast, double radius) {
         Vec3 place = cast.place();
-        List<? extends LivingEntity> near =
-                who == Who.FOES
-                        ? Foes.near(cast.caster(), cast.level(), place, radius, Optional.empty())
-                        : friends(cast, radius);
+        Stream<? extends LivingEntity> near =
+                who == Who.FRIENDS
+                        ? friends(cast, radius).stream()
+                        : Foes.near(cast.caster(), cast.level(), place, radius, Optional.empty())
+                                .stream();
+        if (who == Who.ENEMIES) {
+            near =
+                    Stream.concat(
+                            near,
+                            cast
+                                    .level()
+                                    .getPlayers(player ->
+                                            Sight.opponent(cast, player)
+                                                    && player.getBoundingBox().distanceToSqr(place)
+                                                            <= radius * radius)
+                                    .stream());
+        }
         Vec3 ahead = cast.ahead();
         double cone = Math.cos(Math.toRadians(angle / 2));
-        return near.stream()
+        return near.filter(one -> !openSky || OpenSky.above(cast.level(), one.position()))
                 .filter(one -> angle >= 360 || inCone(place, ahead, cone, one))
                 .filter(one -> who == Who.FRIENDS || sees(cast, one))
                 .sorted(Comparator.comparingDouble(one -> one.distanceToSqr(place)))
@@ -179,8 +210,7 @@ record Area(
                                 && !Downed.is(player)
                                 && player.distanceToSqr(cast.place()) <= radius * radius
                                 && (player == cast.caster()
-                                        || io.github.virtuouz.slop.core.api.gear.effect.Effects
-                                                .areFriends(cast.caster(), player)));
+                                        || Effects.areFriends(cast.caster(), player)));
     }
 
     private static boolean inCone(Vec3 place, Vec3 ahead, double cone, LivingEntity one) {
@@ -213,6 +243,7 @@ record Area(
     private final class Work implements Running {
         final Cast cast;
         final double radius;
+        final int number = SpellShape.next();
         final int warning;
         final int lasts;
         int age;
@@ -226,15 +257,38 @@ record Area(
 
         @Override
         public boolean tick() {
+            if (!cast.level().isLoaded(BlockPos.containing(cast.place()))
+                    || openSky && !OpenSky.above(cast.level(), cast.place())) return false;
             int working = age - warning;
             if (age % REDRAW == 0) {
-                Effects.warn(cast.level(), cast.dust(1), edge(cast.place(), cast.ahead(), radius));
+                draw(warning + lasts - age);
             }
             if (working >= 0 && working % gap() == 0) {
                 act();
             }
             age++;
             return age < warning + lasts;
+        }
+
+        @Override
+        public void end() {
+            if (age < warning + lasts) draw(0);
+        }
+
+        private void draw(int left) {
+            new SpellShape(
+                            number,
+                            cast.painter("warning"),
+                            cast.place(),
+                            cast.ahead(),
+                            0,
+                            (float) radius,
+                            (float) angle,
+                            1,
+                            warning,
+                            age,
+                            left)
+                    .show(cast);
         }
 
         void act() {

@@ -7,6 +7,11 @@ The library that the other mods share. Every mod that needs it contains it, and 
 ### The world remembers
 The core keeps a record of what has happened, such as which boss fell and how often, for the whole world and for each player. Gates open once something has happened. That is how one boss can come after another; see [the order of the bosses](/order/).
 
+The core also remembers which blocks players placed. [Slop Bosses](/mods/bosses/) can use that record when clearing an arena, even for blocks placed before Slop Bosses was installed.
+
+### Scenes
+Mods can play [scenes](/makers/scenes/) and add their own steps. The server keeps everyone on the same clock, even someone who joins halfway through. The core comes with no scenes of its own.
+
 ### Gear
 Rarity, effects, gems, rolling and re-rolling are here, so that weapons and armor follow the same rules. A gem can listen to its owner's attacks, to the damage of friends nearby, and to the skill key together with sneaking. The workbenches share one part too, which is why each of them takes the gear of all our mods.
 

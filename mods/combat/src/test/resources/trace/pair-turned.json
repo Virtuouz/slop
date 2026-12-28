@@ -1,0 +1,14 @@
+{
+  "about": "The same for a body that faces west.",
+  "move": "pair",
+  "yaw": 90,
+  "targets": [{"at": [-1.2, 0, -0.8], "size": [0.2, 1.8]}],
+  "expect": {
+    "end": [20, "done"],
+    "nodes": [[0, "cross"]],
+    "contacts": [
+      [3, "a", "main", 1, 2.31],
+      [10, "b", "off", 1, 9.5]
+    ]
+  }
+}

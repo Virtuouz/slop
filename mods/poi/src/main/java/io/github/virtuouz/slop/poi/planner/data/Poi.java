@@ -3,6 +3,7 @@ package io.github.virtuouz.slop.poi.planner.data;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * A {@code poi} file: what a place is for, how it may look and where it may stand.
@@ -11,6 +12,7 @@ import java.util.List;
  * @param rarity 1 is common; a place with 4 is chosen a quarter as often
  * @param floors how far it goes up and down from the entrance
  * @param maxMobs the most mobs that are placed in it
+ * @param parts the {@code parts} file of a place made of several buildings
  */
 public record Poi(
         String purpose,
@@ -20,7 +22,8 @@ public record Poi(
         Size size,
         int rarity,
         Floors floors,
-        int maxMobs) {
+        int maxMobs,
+        Optional<String> parts) {
     /** The kinds of site the mod has. Other mods can register more. */
     public static final List<String> SITE_KINDS =
             List.of(
@@ -41,6 +44,23 @@ public record Poi(
             int rarity,
             Floors floors) {
         this(purpose, styles, histories, site, size, rarity, floors, USUAL_MOBS);
+    }
+
+    public Poi(
+            String purpose,
+            List<Weighted> styles,
+            List<Weighted> histories,
+            SiteRules site,
+            Size size,
+            int rarity,
+            Floors floors,
+            int maxMobs) {
+        this(purpose, styles, histories, site, size, rarity, floors, maxMobs, Optional.empty());
+    }
+
+    /** The same place with only these styles and histories to choose from. */
+    public Poi choosing(List<Weighted> ofStyle, List<Weighted> ofHistory) {
+        return new Poi(purpose, ofStyle, ofHistory, site, size, rarity, floors, maxMobs, parts);
     }
 
     public static final Codec<Poi> CODEC =
@@ -68,6 +88,9 @@ public record Poi(
                                                             Codec.intRange(0, 200),
                                                             "max_mobs",
                                                             USUAL_MOBS)
-                                                    .forGetter(Poi::maxMobs))
+                                                    .forGetter(Poi::maxMobs),
+                                            Fields.ID
+                                                    .optionalFieldOf("parts")
+                                                    .forGetter(Poi::parts))
                                     .apply(instance, Poi::new)));
 }

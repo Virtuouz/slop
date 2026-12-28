@@ -21,6 +21,7 @@
     "CrafterBlockMixin",
     "GameModeAccessor",
     "GrindstoneMenuMixin",
+    "LootContextAccessor",
     "LootTableMixin",
     "MerchantResultSlotMixin",
     "MissedSwingMixin",

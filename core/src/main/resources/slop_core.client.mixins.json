@@ -5,8 +5,13 @@
   "client": [
     "BagModelMixin",
     "ChoiceScrollMixin",
+    "SkyCloudsMixin",
+    "SkyCloudColorMixin",
+    "SkyLightMixin",
+    "SkyFogMixin",
     "GlowingQuadMixin",
     "GuiNameColorMixin",
+    "OverlayTextureMixin",
     "RenderSystemAccessor"
   ],
   "injectors": {

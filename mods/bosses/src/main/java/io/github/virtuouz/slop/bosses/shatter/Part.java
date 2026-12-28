@@ -2,7 +2,6 @@ package io.github.virtuouz.slop.bosses.shatter;
 
 import io.github.virtuouz.slop.bosses.SlopBosses;
 import io.github.virtuouz.slop.bosses.net.ShakeMessage;
-import io.github.virtuouz.slop.bosses.placed.PlacedBlocks;
 import io.github.virtuouz.slop.bosses.reset.ArenaReset;
 import io.github.virtuouz.slop.bosses.reset.ArenaRules;
 import io.github.virtuouz.slop.bosses.reset.Contents;
@@ -10,6 +9,7 @@ import io.github.virtuouz.slop.bosses.reset.PathNotices;
 import io.github.virtuouz.slop.bosses.shatter.BreakMessages.Piece;
 import io.github.virtuouz.slop.bosses.shatter.Things.Held;
 import io.github.virtuouz.slop.bosses.shatter.Tiles.Tile;
+import io.github.virtuouz.slop.core.api.placed.PlacedBlocks;
 import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 import java.io.IOException;
 import java.io.UncheckedIOException;

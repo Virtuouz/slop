@@ -1,0 +1,13 @@
+{
+  "radius": 32,
+  "phases": [
+    {
+      "name": "Siege",
+      "ticks": 650,
+      "actions": [
+        {"id":"slop_events:swarm", "mob":"minecraft:vindicator", "count":6, "blocks":2, "break_ticks":80}
+      ]
+    }
+  ],
+  "reward": "slop_events:example"
+}

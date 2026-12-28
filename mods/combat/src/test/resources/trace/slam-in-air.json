@@ -1,0 +1,13 @@
+{
+  "about": "Without ground there is no leap either.",
+  "move": "slam",
+  "speed": 0.8,
+  "from": ["air"],
+  "stands": true,
+  "expect": {
+    "end": [45, "done"],
+    "nodes": [[0, "smash"]],
+    "contacts": [],
+    "stands": [0, 0.6]
+  }
+}

@@ -89,7 +89,8 @@ public final class LifeGameTest implements FabricGameTest {
      * Blazes pass the any-light placement rule, but reject sunlight in
      * PathfinderMob.checkSpawnRules.
      */
-    @GameTest(template = EMPTY_STRUCTURE, batch = "biome_life")
+    // Light is worked out beside the ticks, which don't wait for it here.
+    @GameTest(template = EMPTY_STRUCTURE, batch = "biome_life", timeoutTicks = 4000)
     public void countNaturalSpawns(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         ChunkPos chunk = new ChunkPos(helper.absolutePos(BlockPos.ZERO));

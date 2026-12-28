@@ -1,0 +1,180 @@
+{
+  "name": "Hammer (two hands)",
+  "status": "today",
+  "today": "mods/combat/src/main/resources/data/slop_combat/slop_combat/moveset/hammer.json",
+  "two_handed": true,
+  "speed": 0.8,
+  "swings": 2.0,
+  "ticks": 50,
+  "damage": 2.0,
+  "count": "BOOM ....... tok-BOOM",
+  "reach_today": [3.2, 3.2],
+  "phrase": [
+    {
+      "name": "Level sweep",
+      "move": "level_cut",
+      "tap": 1,
+      "hand": "main",
+      "start": 0,
+      "hit": 7,
+      "end": 19,
+      "damage": 0.75,
+      "tip": 2.0,
+      "step": { "distance": 0.7, "foot": "right", "from": 3, "to": 6 },
+      "weight": "passes from the left foot to the right, hips leaning away from the head",
+      "leads": "hips and feet, the arms only hold on",
+      "how": "Right to left at the ribs.",
+      "next": "The head keeps its speed, climbs behind the left shoulder. The front hand slides up the shaft towards it."
+    },
+    {
+      "name": "Butt jab",
+      "move": "butt",
+      "tap": 2,
+      "hand": "main",
+      "start": 19,
+      "hit": 25,
+      "end": 29,
+      "damage": 0.32,
+      "tip": 1.3,
+      "step": { "distance": 0.4, "foot": "left", "from": 21, "to": 24 },
+      "edge": "butt",
+      "weight": "forward on the left foot, shoulders square",
+      "leads": "left hand, belly",
+      "how": "The butt end goes straight at the face while the head is still behind.",
+      "next": "Pushing the butt forward throws the head up and over. The jab is the lift of the last blow."
+    },
+    {
+      "name": "Overhead",
+      "move": "straight_down",
+      "tap": 3,
+      "hand": "main",
+      "start": 29,
+      "hit": 34,
+      "end": 50,
+      "damage": 0.93,
+      "tip": 2.0,
+      "step": { "distance": 0.8, "foot": "right", "from": 30, "to": 33 },
+      "bounce": 8,
+      "weight": "sinks between both feet, seat low",
+      "leads": "knees, belly, hands slide together",
+      "how": "Straight down into the ground.",
+      "next": "It bounces. Stand up under the bounce and let it carry the hammer to the right shoulder."
+    }
+  ],
+  "path": {
+    "main": [
+      [0, 120, 40, 1.35],
+      [3.6, 132, 32, 1.45],
+      [7, 0, -5, 2.0],
+      [9.3, -85, -18, 1.8],
+      [13, -135, 8, 1.5],
+      [19, -168, 38, 1.3],
+      [25, -180, 16, 1.3],
+      [28.5, -180, 48, 1.35],
+      [31.3, -180, 108, 1.55],
+      [34, -180, 186, 2.0],
+      [34.8, -180, 192, 2.0],
+      [38, -181, 170, 1.7],
+      [43.5, -205, 115, 1.3],
+      [50, -240, 40, 1.35]
+    ]
+  },
+  "heavy": {
+    "name": "Long way round, then down",
+    "swings": 1.6,
+    "ticks": 40,
+    "hit": 9,
+    "damage": 1.8,
+    "stagger": 22.5,
+    "tip": 2.1,
+    "step": { "distance": 0.8, "foot": "right", "from": 5, "to": 8 },
+    "how": "Held: head low behind the right leg. Let go: it goes back first, then up behind and over. The long way is the wind-up; nothing stops and starts again.",
+    "path": [
+      [0, 160, -35, 1.4],
+      [3.5, 176, -10, 1.5],
+      [6.4, 180, 75, 1.6],
+      [9, 180, 187, 2.1],
+      [9.8, 180, 193, 2.05],
+      [14, 179, 168, 1.7],
+      [23, 150, 105, 1.3],
+      [40, 120, 40, 1.35]
+    ],
+    "bounce": 10
+  },
+  "ways_in": {
+    "sprint": {
+      "name": "Butt first",
+      "instead_of_tap": 1,
+      "hand": "main",
+      "ticks": 19,
+      "hit": 4,
+      "damage": 0.75,
+      "tip": 1.25,
+      "edge": "butt",
+      "step": { "distance": 1.0, "foot": "left", "from": 0, "to": 3 },
+      "how": "Dig in the heel; the run goes through the shaft into a short jab. The head swings on into the next lift.",
+      "path": [
+        [0, 150, 25, 1.25],
+        [1.6, 156, 25, 1.31],
+        [4, 180, 12, 1.25],
+        [6, 180, 32, 1.25],
+        [19, 192, 38, 1.3]
+      ]
+    },
+    "jump": {
+      "name": "Ground breaker",
+      "instead_of_tap": 3,
+      "hand": "main",
+      "ticks": 21,
+      "hit": 6,
+      "damage": 0.93,
+      "tip": 2.0,
+      "step": { "distance": 0.2, "foot": "both", "from": 2, "to": 5 },
+      "how": "Heels behind, hammer behind the back. The feet land, then the head, late.",
+      "path": [
+        [0, 6, 140, 1.5],
+        [3.5, 6, 140, 1.58],
+        [6, 0, -14, 2.0],
+        [8, -6, -44, 1.7],
+        [21, 120, 40, 1.35]
+      ]
+    },
+    "roll": {
+      "name": "Side blow from the knee",
+      "instead_of_tap": 1,
+      "hand": "main",
+      "ticks": 19,
+      "hit": 7,
+      "damage": 0.75,
+      "tip": 2.0,
+      "step": { "distance": 0.5, "foot": "right", "from": 3, "to": 6 },
+      "how": "Come up off the bent leg, the head swinging out low and rising after the hit.",
+      "path": [
+        [0, 115, -25, 1.3],
+        [4.5, 120, -25, 1.37],
+        [7, 0, -8, 2.0],
+        [9, -75, 15, 1.76],
+        [19, -168, 38, 1.3]
+      ]
+    },
+    "perfect_block": {
+      "name": "The butt answers",
+      "instead_of_tap": 2,
+      "hand": "main",
+      "ticks": 10,
+      "hit": 4,
+      "damage": 0.32,
+      "tip": 1.3,
+      "edge": "butt",
+      "step": { "distance": 0.4, "foot": "left", "from": 0, "to": 3 },
+      "how": "The blow is caught between the hands, the arms give, the butt goes in where it came from. The overhead follows.",
+      "path": [
+        [0, 170, 30, 1.25],
+        [1.6, 177, 30, 1.31],
+        [4, 180, 10, 1.3],
+        [6, 180, 30, 1.3],
+        [10, 180, 59, 1.3857142857142857]
+      ]
+    }
+  }
+}

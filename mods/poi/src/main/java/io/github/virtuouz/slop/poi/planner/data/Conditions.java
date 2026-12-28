@@ -170,6 +170,16 @@ public final class Conditions {
     static {
         space("floor", FLOORS, Check.Looks.AT_THE_FLOOR, range -> room -> in(range, room.floor()));
         space(
+                "top_floor",
+                Codec.BOOL,
+                Check.Looks.AT_THE_FLOOR,
+                wanted -> room -> room.top() == wanted);
+        space(
+                "lowest_floor",
+                Codec.BOOL,
+                Check.Looks.AT_THE_FLOOR,
+                wanted -> room -> room.bottom() == wanted);
+        space(
                 "area",
                 IntRange.open(),
                 Check.Looks.AT_THE_ROOM,

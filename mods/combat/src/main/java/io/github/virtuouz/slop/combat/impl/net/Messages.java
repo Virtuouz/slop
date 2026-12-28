@@ -23,6 +23,7 @@ public final class Messages {
         PayloadTypeRegistry.playS2C().register(HoldMessage.TYPE, HoldMessage.CODEC);
         PayloadTypeRegistry.playS2C().register(GuardMessage.TYPE, GuardMessage.CODEC);
         PayloadTypeRegistry.playS2C().register(SwingReply.TYPE, SwingReply.CODEC);
+        PayloadTypeRegistry.playS2C().register(ImpactMessage.TYPE, ImpactMessage.CODEC);
         PayloadTypeRegistry.playS2C().register(ActionMessage.TYPE, ActionMessage.CODEC);
         PayloadTypeRegistry.playS2C().register(StaminaMessage.TYPE, StaminaMessage.CODEC);
         PayloadTypeRegistry.playS2C().register(StacksMessage.TYPE, StacksMessage.CODEC);
