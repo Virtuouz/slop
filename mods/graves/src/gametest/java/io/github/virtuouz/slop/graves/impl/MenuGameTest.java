@@ -280,16 +280,16 @@ public final class MenuGameTest implements FabricGameTest {
             heard.said.clear();
             run(player.createCommandSourceStack().withSource(heard), "graves");
             String text = heard.text();
+            // One more than two pages would be, so the first page ends at its own size.
+            String last = GravesCommand.PAGE + ". ";
+            String next = GravesCommand.PAGE + 1 + ". ";
             helper.assertTrue(
-                    text.contains("1. ")
-                            && text.contains("8. ")
-                            && !text.contains("9. ")
-                            && text.contains("[Compass]")
-                            && text.contains("[Older graves]"),
+                    text.contains("1. ") && text.contains(last) && !text.contains(next)
+                            && text.contains("[Compass]") && text.contains("[Older graves]"),
                     text);
             heard.said.clear();
             run(player.createCommandSourceStack().withSource(heard), "graves page 2");
-            helper.assertTrue(heard.text().contains("9. "), heard.text());
+            helper.assertTrue(heard.text().contains(next), heard.text());
 
             UUID ninth = Graves.of(party.level.getServer(), player.getUUID()).get(8).id();
             int before = compasses(player, ninth).stream().findFirst().orElse(0);

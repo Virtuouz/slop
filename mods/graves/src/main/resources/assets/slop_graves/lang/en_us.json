@@ -40,6 +40,7 @@
   "screen.slop_graves.place": "In %s at %s %s %s",
   "screen.slop_graves.away": "%s blocks away",
   "screen.slop_graves.left": "%s left",
+  "screen.slop_graves.up": "Time is up.",
   "screen.slop_graves.due": "Time is up. It pops when somebody comes near.",
   "screen.slop_graves.kept": "Kept until you buy it back",
   "screen.slop_graves.compass": "Compass",

@@ -230,6 +230,10 @@ final class DeathsScreen extends Screen {
         return switch (entry.state()) {
             case STANDING -> {
                 int seconds = seconds(entry);
+                // At nothing it waits for a moment until the server has judged it.
+                if (seconds == 0) {
+                    yield Component.translatable("screen.slop_graves.up");
+                }
                 yield Component.translatable(
                         "screen.slop_graves.left",
                         seconds / 60 + (seconds % 60 < 10 ? ":0" : ":") + seconds % 60);

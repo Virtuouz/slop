@@ -33,7 +33,8 @@ import net.minecraft.world.phys.Vec3;
  * <p>A grave is named by its number in the whole list, the newest first, or by its ID.
  */
 public final class GravesCommand {
-    static final int PAGE = 8;
+    // Three lines a grave: the page and its title fit into the open chat.
+    static final int PAGE = 5;
 
     private GravesCommand() {}
 
