@@ -4,6 +4,7 @@ import io.github.virtuouz.slop.bosses.Parts;
 import io.github.virtuouz.slop.bosses.SlopBosses;
 import io.github.virtuouz.slop.bosses.entity.Boss;
 import io.github.virtuouz.slop.bosses.fight.Fight;
+import io.github.virtuouz.slop.core.api.combat.MoveDriver;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -51,6 +52,10 @@ public final class Attacks {
     private boolean ordering;
 
     private final Watch watch = new Watch();
+    private final Threats threats = new Threats();
+
+    /** Whom the next attack is for. */
+    @Nullable private LivingEntity focus;
 
     /** What a landmark began last, and which one it was. */
     @Nullable private Attack<?> called;
@@ -182,6 +187,15 @@ public final class Attacks {
         return running.stream().noneMatch(attack -> attack.entry().kind().isSteadfast());
     }
 
+    /**
+     * Whether a full stagger bar has to wait: its file lets it end its attack first, as long as
+     * that one has hold of it.
+     */
+    public boolean kneelsLater() {
+        FightTable table = table();
+        return table != null && table.kneelsAfterMove() && isBusy();
+    }
+
     private boolean free() {
         return boss.isAlive()
                 && !boss.isArriving()
@@ -238,6 +252,9 @@ public final class Attacks {
         }
         if (table != null && boss.isAlive() && boss.fight().engaged()) {
             memory.reached(table, health());
+            if (boss.tickCount % Threats.EVERY == 0) {
+                threats.look(prey(Fight.Pick.ALL));
+            }
             if (boss.tickCount % Watch.LOOK_TICKS == 0 && table.watches()) {
                 watch.look(
                         boss.fight().picks(boss, boss.settings().calmRange(), Fight.Pick.ALL),
@@ -261,12 +278,7 @@ public final class Attacks {
         if (next != null) {
             second(table);
         }
-        if (!boss.isNoAi() || boss.behavior().attacksWithoutAi()) {
-            awaited = false;
-            if (!landmark(table)) {
-                choose(table);
-            }
-        }
+        goOn(table);
         if (boss.getTarget() != null && next == null && !isBusy()) {
             boss.behavior().waits(boss);
         }
@@ -274,6 +286,35 @@ public final class Attacks {
             // After the choice, so that a rest of so many ticks has as many between.
             memory.tick();
         }
+    }
+
+    private void goOn(FightTable table) {
+        // What brings it down comes before anything new.
+        if (!boss.isBroughtDown() && (!boss.isNoAi() || boss.behavior().attacksWithoutAi())) {
+            awaited = false;
+            if (!landmark(table)) {
+                choose(table);
+            }
+        }
+    }
+
+    /**
+     * It has run its course, maybe between two ticks. If there is no pause after it, the next one
+     * begins right here.
+     */
+    void goOnFrom(Attack<?> attack) {
+        if (attack.isOver()) {
+            return;
+        }
+        end(attack, Ending.WHOLE);
+        FightTable table = table();
+        if (table == null || !free()) {
+            return;
+        }
+        if (next != null) {
+            second(table);
+        }
+        goOn(table);
     }
 
     /** With {@code first_pause_from} ready. */
@@ -405,6 +446,15 @@ public final class Attacks {
                 drawn = null;
             }
             Choice.Decision decision = Choice.decide(table, memory, situation, chance, drawn);
+            if (decision.pick() == null
+                    && decision.awaited() == null
+                    && focus != boss.getTarget()
+                    && !situation.busy()) {
+                // Nothing reaches whoever was left alone, and that is no reason to stand about.
+                situation.refresh();
+                focus = boss.getTarget();
+                decision = Choice.decide(table, memory, situation, chance, drawn);
+            }
             awaited = decision.awaited() != null;
             Choice.Pick pick = decision.pick();
             if (pick == null) {
@@ -553,6 +603,8 @@ public final class Attacks {
             resumed = save().getList("again", Tag.TAG_COMPOUND);
             interrupted = true;
         }
+        // Also a blow of a move that is over but still waits for a player's slow line.
+        MoveDriver.stop(boss);
         for (Attack<?> attack : List.copyOf(running)) {
             boolean survives = attack.entry().kind().survives(ending) && attack.survives(ending);
             if (!attack.isOver() && !survives) {
@@ -569,6 +621,7 @@ public final class Attacks {
         if (ending == Ending.GAVE_UP) {
             memory.clear();
             watch.clear();
+            threats.clear();
             hadTarget = false;
         }
     }
@@ -612,6 +665,28 @@ public final class Attacks {
     }
 
     // Whom it is aimed at
+
+    /** Whom the next attack is for: its target, or a player whom it left alone for too long. */
+    @Nullable
+    LivingEntity focus() {
+        return focus != null && focus.isAlive() && !focus.isRemoved() ? focus : boss.getTarget();
+    }
+
+    private void lookAbout() {
+        focus = boss.getTarget();
+        FightTable table = table();
+        if (focus == null || table == null || table.nobodyAlone() == 0) {
+            return;
+        }
+        LivingEntity alone = threats.longest(prey(Fight.Pick.ALL));
+        if (alone != null && threats.waits(alone) >= table.nobodyAlone()) {
+            focus = alone;
+        }
+    }
+
+    Threats threats() {
+        return threats;
+    }
 
     /**
      * Those its attacks may be aimed at, its target first. If nobody is in the fight, as when an
@@ -835,6 +910,7 @@ public final class Attacks {
         private int players = -1;
 
         void refresh() {
+            lookAbout();
             measured.clear();
             around = null;
             entries.clear();
@@ -869,8 +945,7 @@ public final class Attacks {
 
         @Override
         public double distance() {
-            LivingEntity target = boss.getTarget();
-            return target == null ? Double.NaN : boss.distanceTo(target);
+            return focus == null ? Double.NaN : boss.distanceTo(focus);
         }
 
         @Override
@@ -880,7 +955,12 @@ public final class Attacks {
                     new Measured(what.measure(), what.settings()),
                     any -> {
                         if (around == null) {
-                            around = new Surroundings(boss, watch);
+                            around =
+                                    new Surroundings(
+                                            boss,
+                                            watch,
+                                            focus,
+                                            memory.recent.isEmpty() ? "" : memory.recent.getLast());
                         }
                         return what.measure().of(around, what.settings());
                     });
