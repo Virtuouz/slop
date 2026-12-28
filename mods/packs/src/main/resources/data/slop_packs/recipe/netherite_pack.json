@@ -1,0 +1,24 @@
+{
+  "type": "slop_packs:pack_upgrade",
+  "group": "netherite_pack",
+  "category": "equipment",
+  "pattern": [
+    "LML",
+    "LPL",
+    "LML"
+  ],
+  "key": {
+    "L": {
+      "item": "minecraft:leather"
+    },
+    "M": {
+      "tag": "slop_packs:materials/netherite"
+    },
+    "P": {
+      "item": "slop_packs:diamond_pack"
+    }
+  },
+  "result": {
+    "id": "slop_packs:netherite_pack"
+  }
+}

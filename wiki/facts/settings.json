@@ -498,6 +498,12 @@
     "settle_seconds": 0.05,
     "sigil_size": 0.4
   },
+  "slop_metals": {
+    "heat_gates": true,
+    "nether_fuel_seconds": 240,
+    "pickaxe_gates": true,
+    "steel_melting_seconds": 40
+  },
   "slop_mob_affixes": {
     "aggro": {
       "boss_hold_seconds": 6.0,
@@ -2358,6 +2364,21 @@
     "patrol_percent": 35.0,
     "place_percent": 40.0,
     "raid_percent": 25.0
+  },
+  "slop_packs": {
+    "rows": {
+      "copper": 2,
+      "diamond": 5,
+      "iron": 3,
+      "leather": 1,
+      "netherite": 6,
+      "steel": 4
+    },
+    "small_percent": 55
+  },
+  "slop_packs_client": {
+    "detail_blocks": 24,
+    "look": "full"
   },
   "slop_poi": {
     "distance": 24,

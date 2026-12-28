@@ -1,0 +1,15 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "slop_metals:block/deepslate_bloodiron_ore_0"
+      },
+      {
+        "model": "slop_metals:block/deepslate_bloodiron_ore_1"
+      },
+      {
+        "model": "slop_metals:block/deepslate_bloodiron_ore_2"
+      }
+    ]
+  }
+}
