@@ -1,0 +1,39 @@
+{
+  "type": "minecraft:chest",
+  "pools": [
+    {
+      "rolls": 1,
+      "conditions": [{ "condition": "minecraft:random_chance", "chance": 0.2 }],
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "slop_magic:spell_book",
+          "functions": [
+            { "function": "minecraft:set_components", "components": { "slop_magic:pages": ["slop_magic:second_mouth"] } }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "slop_magic:spell_book",
+          "functions": [
+            { "function": "minecraft:set_components", "components": { "slop_magic:pages": ["slop_magic:corpse_candle"] } }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "slop_magic:spell_book",
+          "functions": [
+            { "function": "minecraft:set_components", "components": { "slop_magic:pages": ["slop_magic:rain_of_teeth"] } }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "slop_magic:spell_book",
+          "functions": [
+            { "function": "minecraft:set_components", "components": { "slop_magic:pages": ["slop_magic:long_look"] } }
+          ]
+        }
+      ]
+    }
+  ]
+}

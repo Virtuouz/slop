@@ -1,0 +1,30 @@
+{
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:tags_populated",
+      "registry": "minecraft:item",
+      "values": [
+        "c:ingots/steel"
+      ]
+    }
+  ],
+  "type": "slop_packs:pack_upgrade",
+  "group": "steel_pack",
+  "category": "equipment",
+  "pattern": [
+    "MMM",
+    "MPM",
+    "MMM"
+  ],
+  "key": {
+    "M": {
+      "tag": "c:ingots/steel"
+    },
+    "P": {
+      "item": "slop_packs:iron_pack"
+    }
+  },
+  "result": {
+    "id": "slop_packs:steel_pack"
+  }
+}

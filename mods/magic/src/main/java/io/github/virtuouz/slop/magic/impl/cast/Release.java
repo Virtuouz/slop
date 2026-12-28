@@ -37,13 +37,16 @@ public final class Release {
             return false;
         }
         Spell spell = known.spell();
+        Cast cast = aimed(caster, known, source);
+        if (spell.obstacle(cast.level(), cast.place()).isPresent()) {
+            return false;
+        }
         if (source.rests()) {
             Cooldowns.start(
                     caster,
                     known.id(),
                     MagicConfig.ticks(spell.cooldown() * MagicConfig.get().cooldownFactor()));
         }
-        Cast cast = aimed(caster, known, source);
         Parts.SPELLS.enter();
         try {
             spell.sound()
@@ -96,6 +99,8 @@ public final class Release {
 
     static boolean mayCast(ServerPlayer player) {
         return player.isAlive()
+                && !player.isRemoved()
+                && !Channel.active(player)
                 && !player.isSpectator()
                 && !player.isSleeping()
                 && !Held.is(player);

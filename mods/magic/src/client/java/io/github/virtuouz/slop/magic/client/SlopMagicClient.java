@@ -5,6 +5,7 @@ import io.github.virtuouz.slop.magic.impl.JoinCheck;
 import io.github.virtuouz.slop.magic.impl.MagicItems;
 import io.github.virtuouz.slop.magic.impl.Messages;
 import io.github.virtuouz.slop.magic.impl.spell.SkinEntity;
+import io.github.virtuouz.slop.magic.impl.spell.Wick;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
 import net.fabricmc.fabric.api.client.networking.v1.ClientConfigurationNetworking;
@@ -26,6 +27,7 @@ public final class SlopMagicClient implements ClientModInitializer {
         MagicHud.register(tracer);
         AimPreview.register(tracer);
         SpellPainters.start();
+        EntityRendererRegistry.register(Wick.TYPE, NoopRenderer::new);
         EntityRendererRegistry.register(SkinEntity.TYPE, NoopRenderer::new);
         ItemTooltipCallback.EVENT.register((stack, context, type, lines) -> {
             if (stack.is(MagicItems.WAND)) {
