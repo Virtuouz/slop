@@ -1,0 +1,12 @@
+{
+  "base": "slop_biomes:crown/round",
+  "crown": {
+    "block": "minecraft:dark_oak_leaves",
+    "size": {
+      "min": 1.7,
+      "max": 3.2
+    },
+    "layers": 1,
+    "full": 0.7
+  }
+}

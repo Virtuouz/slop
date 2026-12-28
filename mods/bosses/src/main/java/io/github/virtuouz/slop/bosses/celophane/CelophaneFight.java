@@ -209,7 +209,7 @@ public final class CelophaneFight extends BossBehavior {
 
     @Override
     public void removed(Boss boss) {
-        lightning.drop();
+        lightning.leave(boss.level().getServer());
     }
 
     @Override
