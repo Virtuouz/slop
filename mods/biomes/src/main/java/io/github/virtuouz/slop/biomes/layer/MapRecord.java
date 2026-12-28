@@ -98,7 +98,8 @@ public final class MapRecord extends SavedData {
         Map<String, String> biomes = new TreeMap<>();
         for (OwnBiome own : SlopBiomes.placeable(server.registryAccess())) {
             if (!own.location().dimensions().isEmpty()) {
-                biomes.put(own.id().toString(), own.location().text());
+                String shape = own.raise() == 0 ? "" : " raise " + own.raise();
+                biomes.put(own.id().toString(), own.location().text() + shape);
             }
         }
         JsonObject settings = SlopBiomes.settings().toJson();

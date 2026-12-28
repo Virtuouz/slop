@@ -422,7 +422,7 @@ public final class GroundGameTest implements FabricGameTest {
         }
     }
 
-    private static ProtoChunk land(
+    static ProtoChunk land(
             NoiseBasedChunkGenerator generator,
             RandomState random,
             StructureManager structures,
@@ -462,8 +462,8 @@ public final class GroundGameTest implements FabricGameTest {
         }
     }
 
-    private static final class NoStructures extends StructureManager {
-        private NoStructures(ServerLevel level) {
+    static final class NoStructures extends StructureManager {
+        NoStructures(ServerLevel level) {
             super(level, new WorldOptions(SEED, false, false), null);
         }
 
