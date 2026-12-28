@@ -83,6 +83,12 @@ public final class BossMovesGameTest implements FabricGameTest {
             return Collections.frequency(hits, player);
         }
 
+        /** Whether whatever stands anywhere on it is part of the world and moves. */
+        boolean isLoaded() {
+            return chunks().stream()
+                    .allMatch(chunk -> level.isPositionEntityTicking(chunk.getWorldPosition()));
+        }
+
         void force(boolean on) {
             chunks().forEach(chunk -> level.setChunkForced(chunk.x, chunk.z, on));
         }

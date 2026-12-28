@@ -489,14 +489,25 @@ public final class AvelineFightGameTest implements FabricGameTest {
             Boss boss = place.boss;
             switch (at[1]) {
                 case 0 -> {
-                    if (!boss.isArriving() && boss.attacks().castOver(moves.get(at[0])) == null) {
+                    // A step into a chunk that is still on its way would take her out of the world.
+                    if (!boss.isArriving()
+                            && place.isLoaded()
+                            && boss.attacks().castOver(moves.get(at[0])) == null) {
                         at[1] = 1;
                         at[2] = (int) helper.getTick() + moments[at[0]];
                     }
                 }
                 case 1 -> {
                     if (helper.getTick() >= at[2]) {
-                        place.check(MoveDriver.busy(boss), "No move " + moves.get(at[0]));
+                        place.check(
+                                MoveDriver.busy(boss),
+                                "No move "
+                                        + moves.get(at[0])
+                                        + ", removed: "
+                                        + boss.getRemovalReason()
+                                        + ", does "
+                                        + boss.attacks().running()
+                                        + boss.attacks().describe());
                         var far = place.spot(0, 5000);
                         player.teleportTo(place.level, far.x, 200, far.z, 0, 0);
                         player.setNoGravity(true);

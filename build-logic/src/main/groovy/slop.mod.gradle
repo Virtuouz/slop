@@ -65,10 +65,46 @@ if (file('src/gametest/resources/fabric.mod.json').exists()) {
     // look for them in the Nether, so this data keeps villages, with their water, out of that world.
     sourceSets.gametest.resources.srcDir rootProject.file('testworld')
 
+    // GitHub runs the in-game tests of the slowest mods in two halves: -PtestHalf=1 or 2. The first
+    // half is the classes that tools/ci/halves.json lists, the second is every other class, so a
+    // new one is never left out. Without the option, as in ./gradlew build, all of them run.
+    def half = providers.gradleProperty('testHalf').orNull
+    if (half != null && !(half in ['1', '2'])) {
+        throw new GradleException("testHalf is 1 or 2, not ${half}")
+    }
+    def halvesFile = rootProject.file('tools/ci/halves.json')
+    def firstHalf = half == null ? null : new groovy.json.JsonSlurper().parse(halvesFile)[project.path]
+    if (firstHalf != null) {
+        tasks.named('processGametestResources') {
+            inputs.property('testHalf', half)
+            inputs.property('firstHalf', firstHalf)
+            doLast {
+                def file = new File(destinationDir, 'fabric.mod.json')
+                def json = new groovy.json.JsonSlurper().parse(file)
+                def all = json.entrypoints['fabric-gametest']
+                def gone = firstHalf - all
+                if (gone) {
+                    throw new GradleException("tools/ci/halves.json names test classes that ${project.path} doesn't have: ${gone}")
+                }
+                json.entrypoints['fabric-gametest'] = all.findAll { (it in firstHalf) == (half == '1') }
+                file.text = groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(json)) + '\n'
+            }
+        }
+    }
+
+    // Which tests ran, and for how long. GitHub compares the list with the tests that exist.
+    def testReport = layout.buildDirectory
+        .file("reports/gametest/tests${firstHalf != null ? '-' + half : ''}.xml").get().asFile
+
     // A run that was killed leaves its world behind, with all its tests had built in it.
     def testWorld = layout.buildDirectory.dir('run/gameTest/world').get().asFile
     tasks.named('runGameTest') {
-        doFirst { testWorld.deleteDir() }
+        systemProperty 'fabric-api.gametest.report-file', testReport.absolutePath
+        doFirst {
+            testWorld.deleteDir()
+            testReport.delete()
+            testReport.parentFile.mkdirs()
+        }
         // Runs again only if something it uses has changed. To run it anyway:
         // ./gradlew :core:runGameTest --rerun
         // Loom counts the folder it runs in as something it uses, so nothing may stay there. That
