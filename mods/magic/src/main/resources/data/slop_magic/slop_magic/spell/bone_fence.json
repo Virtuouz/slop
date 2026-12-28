@@ -1,7 +1,9 @@
 {
   "sigil": "slop_magic:bone_fence",
   "kind": "control",
-  "color": "#E6DFC8",
+  "color": "#B768FF",
+  "texture": "slop_magic:old_bone",
+  "painters": {"ribs": "slop_magic:ribs"},
   "cooldown": 22,
   "charge": 1.5,
   "grows": ["time", "toughness"],
