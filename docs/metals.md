@@ -43,7 +43,7 @@ One number is enough for the rule "each pickaxe opens the next material":
 | 4 | Steel; silver has the same level but no pickaxe | iron |
 | 5 | Diamond, later cobalt and bloodiron | steel |
 | 6 | Netherite, later wraithsteel and wrathsteel | diamond level |
-| 7 | Later enderite, starmetal and eclipse ore | netherite |
+| 7 | Later riftsteel, skyiron and eclipse ore | netherite |
 
 Wood and stone have files too, as the chain begins with them. Bronze has none yet: it has neither ore nor
 pickaxe, so there would be nothing to say. Where a metal melts isn't in here either, see [Heat](#heat). A file with a mistake is left out, and the log names it. Files are
