@@ -31,7 +31,8 @@ def hold(bow, material='iron', rarity='common'):
 
 
 def reset():
-    do('kill @e[type=!player]', 4)
+    do('tp @e[type=husk] 0 -300 0', 4)
+    do('kill @e[type=arrow]')
     do('tp @a 0.5 -60 0.5 0 0')
     do('give @a arrow 16')
 
@@ -56,7 +57,7 @@ CAMERAS = {
 
 
 def walker(z, side=1):
-    do('kill @e[tag=walker]')
+    do('tp @e[tag=walker] 0 -300 0')
     do('summon husk %s -60 %s {Tags:["walker"],PersistenceRequired:1b,Health:300f,attributes:['
        '{id:"minecraft:generic.max_health",base:300},{id:"minecraft:generic.follow_range",base:8}]}'
        % (6.5 * side, z), 2)
@@ -119,7 +120,8 @@ def main():
     global now
     now = 9
     for line in ('gamerule sendCommandFeedback false', 'gamerule doMobSpawning false', 'gamerule doDaylightCycle false',
-                 'gamerule mobGriefing false', 'time set noon', 'difficulty normal', 'gamemode survival @a',
+                 'gamerule mobGriefing false', 'gamerule announceAdvancements false',
+                 'time set noon', 'difficulty normal', 'gamemode survival @a',
                  'tp @a 0.5 -60 0.5 0 0'):
         do(line)
     for i, line in enumerate((

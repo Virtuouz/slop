@@ -110,8 +110,9 @@ public record BowPose(
 
     public record Archer(Figure figure, Limb bow, Limb string, Hands hands) {}
 
-    // How far before the ear a longbow's string is when the push begins.
-    private static final float EARLY = 2.8f;
+    // Where a longbow's string stays behind the front of the face, and how far before that it starts.
+    private static final float ANCHOR = 1.6f;
+    private static final float EARLY = 5;
 
     /** Both arms share the work. Keep the bow close until the other hand can reach the nock. */
     public Archer outside(int side, boolean slim, float yaw, float pitch, DrawnBow.Shape shape) {
@@ -150,7 +151,7 @@ public record BowPose(
         Figure figure = Figure.of(p, side, slim, yaw, pitch, null);
         Quaternionf aim = new Quaternionf().rotationYXZ(turn, tilt, 0);
         Vector3f back = aim.transform(new Vector3f(side * .86f * (1 - lift), 0, 1).normalize());
-        Vector3f up = aim.transform(new Vector3f(side * (big() ? .1f : .195f), -1, 0));
+        Vector3f up = aim.transform(new Vector3f(side * (big() ? -.06f : .195f), -1, 0));
         up.fma(-up.dot(back), back).normalize();
         tip(back, up);
         float aside = slim ? .5f : 1;
@@ -177,16 +178,17 @@ public record BowPose(
                 Math.min(limit(way, middle, a, 8.45f + .5f * pull), limit(way, middle, b, 8.45f));
         Vector3f aimed = new Vector3f(middle).fma(how, way);
         if (big()) {
-            // The string runs beside the head. Reach along it as far as the bow arm goes, and see
-            // where that leaves the string. Both hands start before that and part from there, the
-            // bow by far the most.
+            // The string runs beside the head and goes back to the ear while the bow is pushed
+            // out, at most as far as its arm goes.
             Vector3f line =
                     aim.transform(new Vector3f(side * (4.8f + tremor), .6f + .5f * kick, 0));
             line.add(figure.body().at()).fma(-2, back);
             Vector3f ahead = new Vector3f(back).mul(-20);
             float far = 20 * limit(ahead, line, a, 8.45f + .5f * pull);
-            float push = width * shape.travel() - EARLY;
-            line.fma((1 - pull) * push - far, back);
+            far = Math.min(far, 20 * limit(ahead, line, b, 8.45f));
+            // In front of the legs first, or the lower end would go through a thigh.
+            float early = ANCHOR - EARLY * (1 - pull) - width * shape.string(pull);
+            line.fma(Math.max(-far, early), back);
             // On steep shots there is no ear to draw to, only room between the arms.
             aimed.lerp(line, ease((level - .8f) / .17f));
             // A fist right at its shoulder would have no place for the elbow.

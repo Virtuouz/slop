@@ -153,6 +153,36 @@ class LongbowPoseTest {
     }
 
     @Test
+    void theBowStaysClearOfTheLegs() {
+        for (int side : new int[] {-1, 1})
+            for (float t = 5; t <= 60; t++) {
+                var move = at(t, 100, 0);
+                var archer = move.outside(side, false, 0, 0, LONG);
+                var hands = archer.hands();
+                float pixel = hands.width() / 64;
+                float string = 7.5f + 22 * move.pull();
+                float end = 7.5f + 8 * move.pull();
+                // Down the lower limb and the lower half of the string.
+                for (float down = 0; down <= 1; down += .05f) {
+                    float limb = down * down * end;
+                    float cord = string + (end - string) * down;
+                    for (float along : new float[] {limb, cord}) {
+                        var point =
+                                new Vector3f(hands.grip())
+                                        .fma(-29 * down * pixel, hands.up())
+                                        .fma(along * pixel, hands.back());
+                        for (var leg :
+                                new Limb[] {archer.figure().foot(), archer.figure().otherFoot()})
+                            for (float y = 0; y <= 12; y += .5f)
+                                assertTrue(
+                                        leg.point(new Vector3f(0, y, 0)).distance(point) > 3,
+                                        "Through a leg at " + t);
+                    }
+                }
+            }
+    }
+
+    @Test
     void theLowerEndNeverTouchesTheFloor() {
         for (float t = 0; t <= 80; t += .5f)
             for (int side : new int[] {-1, 1}) {

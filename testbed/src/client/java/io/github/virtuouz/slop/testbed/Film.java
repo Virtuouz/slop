@@ -66,15 +66,15 @@ public final class Film {
         aimed = at;
         Vec3 eye = game.player.getEyePosition();
         double flight = at.distanceTo(eye) / arrow;
-        // It flies on for the ticks that the server knows of the mob before we do.
+        // The server is ahead of what is seen here, and learns of the look and the shot later.
         Vec3 to =
-                at.add(way.scale(flight + 2))
+                at.add(way.scale(flight + 3))
                         .add(0, 1.1 + 0.025 * flight * flight, 0)
                         .subtract(eye);
         float yaw = (float) Math.toDegrees(Math.atan2(-to.x, to.z));
         float pitch = (float) -Math.toDegrees(Math.atan2(to.y, to.horizontalDistance()));
-        game.player.setYRot(Mth.rotLerp(0.5F, game.player.getYRot(), yaw));
-        game.player.setXRot(Mth.lerp(0.5F, game.player.getXRot(), pitch));
+        game.player.setYRot(game.player.getYRot() + Mth.wrapDegrees(yaw - game.player.getYRot()));
+        game.player.setXRot(pitch);
     }
 
     /** Whether the step was one of this class's. */
