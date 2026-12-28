@@ -25,9 +25,7 @@ public final class SeenPacks {
         if (worn.kind().isEmpty() || worn.look() == PackLook.HIDDEN) {
             ALL.remove(worn.player());
         } else {
-            ALL.put(
-                    worn.player(),
-                    new Seen(worn.kind().get(), worn.look() == PackLook.SMALL));
+            ALL.put(worn.player(), new Seen(worn.kind().get(), worn.look() == PackLook.SMALL));
         }
     }
 

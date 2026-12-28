@@ -7,8 +7,8 @@ import net.minecraft.world.item.ItemStack;
 
 /**
  * An open pack, on the server. The items on the pack itself are the truth: every change is written
- * there at once, so there is nothing to save when the window closes. As soon as the pack isn't where
- * it was, this is empty and writes nothing, so nobody can take from a pack that is gone.
+ * there at once, so there is nothing to save when the window closes. As soon as the pack isn't
+ * where it was, this is empty and writes nothing, so nobody can take from a pack that is gone.
  */
 final class PackContainer extends SimpleContainer {
     private final ItemStack pack;

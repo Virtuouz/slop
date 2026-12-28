@@ -25,13 +25,15 @@ public final class PackWorldGameTest implements FabricGameTest {
         DispenserBlockEntity dispenser = helper.getBlockEntity(at);
         dispenser.setItem(0, full(PackKind.IRON));
         helper.setBlock(at.below(), Blocks.REDSTONE_BLOCK);
-        helper.runAfterDelay(10, () -> {
-            try (Party party = new Party(helper)) {
-                helper.assertTrue(dispenser.isEmpty(), "Still in there");
-                party.same(party.count(Items.APPLE), 40, "Apples");
-            }
-            helper.succeed();
-        });
+        helper.runAfterDelay(
+                10,
+                () -> {
+                    try (Party party = new Party(helper)) {
+                        helper.assertTrue(dispenser.isEmpty(), "Still in there");
+                        party.same(party.count(Items.APPLE), 40, "Apples");
+                    }
+                    helper.succeed();
+                });
     }
 
     @GameTest(template = EMPTY_STRUCTURE)

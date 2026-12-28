@@ -63,7 +63,9 @@ public final class PackItems {
         return ITEMS.get(kind);
     }
 
-    /** Whether it may go into a pack. Nothing that holds things itself, as space can't be nested. */
+    /**
+     * Whether it may go into a pack. Nothing that holds things itself, as space can't be nested.
+     */
     static boolean fits(ItemStack stack) {
         return stack.getItem().canFitInsideContainerItems()
                 && !stack.is(NOT_IN_PACKS)

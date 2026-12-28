@@ -130,7 +130,11 @@ final class PackModel {
         float h = n[19];
         float d = n[20];
         float[][] places = {
-            {d, d, w, h}, {0, d, d, h}, {d + w, d, d, h}, {2 * d + w, d, w, h}, {d, 0, w, d},
+            {d, d, w, h},
+            {0, d, d, h},
+            {d + w, d, d, h},
+            {2 * d + w, d, w, h},
+            {d, 0, w, d},
             {d + w, 0, w, d},
         };
         for (int side = 0; side < 6; side++) {
@@ -150,9 +154,8 @@ final class PackModel {
             float y = n[4] * looks[0] + n[5] * looks[1] + n[6] * looks[2];
             float z = n[8] * looks[0] + n[9] * looks[1] + n[10] * looks[2];
             float[] face = {
-                first.x, first.y, first.z, u, v, across.x, across.y, across.z, u2, v,
-                last.x, last.y, last.z, u2, v2, down.x, down.y, down.z, u, v2,
-                -x, -y, z,
+                first.x, first.y, first.z, u, v, across.x, across.y, across.z, u2, v, last.x,
+                last.y, last.z, u2, v2, down.x, down.y, down.z, u, v2, -x, -y, z,
             };
             all.add(face);
             if (n[24] != 0) {

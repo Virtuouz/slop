@@ -22,7 +22,10 @@ public final class PackUpgrade extends ShapedRecipe {
     private final ItemStack made;
 
     PackUpgrade(
-            String group, CraftingBookCategory category, ShapedRecipePattern shape, ItemStack made) {
+            String group,
+            CraftingBookCategory category,
+            ShapedRecipePattern shape,
+            ItemStack made) {
         super(group, category, shape, made);
         this.shape = shape;
         this.made = made;

@@ -29,9 +29,10 @@ and the players need it.
 ## Materials
 
 The recipes ask for item tags, so that all metals of a level work, also those of other mods. Datapacks
-can add more to `slop_packs:materials/copper`, `iron`, `steel`, `diamond` and `netherite`.
+can add more to `slop_packs:materials/copper`, `iron`, `diamond` and `netherite`. Steel is
+`c:ingots/steel`.
 
-Without a mod that has steel (`c:ingots/steel`), the Shrine is made from blocks of iron and coal, which
+Without a mod that has steel, the Shrine is made from blocks of iron and coal, which
 is what steel is made of.
 
 `slop_packs:not_in_packs` is an item tag for more things that must not go into a pack.

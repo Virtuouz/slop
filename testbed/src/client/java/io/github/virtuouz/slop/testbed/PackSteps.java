@@ -17,8 +17,8 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * Packs for {@link BossShots}: {@code wears <me|name|others> <kind> <full|small|hidden>} puts one on
- * the player, a friend, or the players only this game knows. {@code stance <name>
+ * Packs for {@link BossShots}: {@code wears <me|name|others> <kind> <full|small|hidden>} puts one
+ * on the player, a friend, or the players only this game knows. {@code stance <name>
  * <sneak|fly|swim|stand>} is how a friend holds themselves.
  */
 final class PackSteps {

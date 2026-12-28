@@ -99,7 +99,8 @@ public final class WornPacks {
         }
         Inventory inventory = player.getInventory();
         // Not with the game's own way to add items: it destroys what doesn't fit in creative mode.
-        int slot = player.getMainHandItem().isEmpty() ? inventory.selected : inventory.getFreeSlot();
+        int slot =
+                player.getMainHandItem().isEmpty() ? inventory.selected : inventory.getFreeSlot();
         if (slot < 0) {
             PackMenu.say(player, "message.slop_packs.no_room");
             return;

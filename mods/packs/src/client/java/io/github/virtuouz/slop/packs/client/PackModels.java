@@ -44,8 +44,7 @@ final class PackModels implements SimpleSynchronousResourceReloadListener {
         for (PackKind kind : PackKind.ALL) {
             ResourceLocation file = SlopPacks.id("pack_models/" + kind.id() + ".json");
             try (Reader reader = manager.openAsReader(file)) {
-                PackModel model =
-                        new PackModel(JsonParser.parseReader(reader).getAsJsonObject());
+                PackModel model = new PackModel(JsonParser.parseReader(reader).getAsJsonObject());
                 ResourceLocation picture =
                         SlopPacks.id("textures/entity/pack/" + kind.id() + ".png");
                 read.put(kind, new Look(model, RenderType.entityCutoutNoCull(picture)));

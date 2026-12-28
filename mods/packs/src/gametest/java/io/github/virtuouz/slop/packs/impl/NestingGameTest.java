@@ -94,20 +94,25 @@ public final class NestingGameTest implements FabricGameTest {
         BlockPos top = new BlockPos(2, 4, 2);
         BlockPos box = new BlockPos(3, 3, 2);
         helper.setBlock(top, Blocks.HOPPER);
-        helper.setBlock(top.below(), Blocks.HOPPER.defaultBlockState()
-                .setValue(HopperBlock.FACING, net.minecraft.core.Direction.EAST));
+        helper.setBlock(
+                top.below(),
+                Blocks.HOPPER
+                        .defaultBlockState()
+                        .setValue(HopperBlock.FACING, net.minecraft.core.Direction.EAST));
         helper.setBlock(box, Blocks.SHULKER_BOX);
         HopperBlockEntity first = helper.getBlockEntity(top);
         first.setItem(0, Party.pack(PackKind.IRON, new ItemStack(Items.APPLE, 40)));
         HopperBlockEntity second = helper.getBlockEntity(top.below());
         ShulkerBoxBlockEntity shulker = helper.getBlockEntity(box);
-        helper.runAfterDelay(60, () -> {
-            helper.assertTrue(first.isEmpty(), "Stuck in the first hopper");
-            helper.assertTrue(
-                    Party.count(Items.APPLE, second.getItem(0)) == 40, "Not in the second");
-            helper.assertTrue(shulker.isEmpty(), "In the shulker box");
-            helper.succeed();
-        });
+        helper.runAfterDelay(
+                60,
+                () -> {
+                    helper.assertTrue(first.isEmpty(), "Stuck in the first hopper");
+                    helper.assertTrue(
+                            Party.count(Items.APPLE, second.getItem(0)) == 40, "Not in the second");
+                    helper.assertTrue(shulker.isEmpty(), "In the shulker box");
+                    helper.succeed();
+                });
     }
 
     @GameTest(template = EMPTY_STRUCTURE)

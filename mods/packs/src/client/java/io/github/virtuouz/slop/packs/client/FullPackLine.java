@@ -51,8 +51,7 @@ final class FullPackLine {
         }
         List<FormattedCharSequence> lines =
                 game.font.split(
-                        Component.translatable(
-                                "message.slop_packs.not_empty", full.getHoverName()),
+                        Component.translatable("message.slop_packs.not_empty", full.getHoverName()),
                         WIDTH - 8);
         // Above the table, wherever the recipe book has moved it.
         int left = (table.width - WIDTH) / 2;

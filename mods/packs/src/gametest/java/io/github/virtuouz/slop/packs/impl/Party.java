@@ -24,7 +24,9 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
-/** The players of one test, who click as their games would. Closing it takes them off the server. */
+/**
+ * The players of one test, who click as their games would. Closing it takes them off the server.
+ */
 final class Party implements AutoCloseable {
     final GameTestHelper helper;
     private final List<ServerPlayer> all = new ArrayList<>();
@@ -128,7 +130,9 @@ final class Party implements AutoCloseable {
                         item -> true);
     }
 
-    /** How many there are of an item, wherever: with these players, in their packs, on the ground. */
+    /**
+     * How many there are of an item, wherever: with these players, in their packs, on the ground.
+     */
     int count(Item item, ServerPlayer... players) {
         int count = 0;
         for (ItemEntity entity : dropped()) {
@@ -146,7 +150,8 @@ final class Party implements AutoCloseable {
 
     static int count(Item item, ItemStack stack) {
         int inside =
-                PackContents.of(stack).copies()
+                PackContents.of(stack)
+                        .copies()
                         .filter(one -> one.is(item))
                         .mapToInt(ItemStack::getCount)
                         .sum();

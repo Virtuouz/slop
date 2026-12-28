@@ -4,7 +4,7 @@
       "condition": "fabric:tags_populated",
       "registry": "minecraft:item",
       "values": [
-        "slop_packs:materials/steel"
+        "c:ingots/steel"
       ]
     }
   ],
@@ -18,7 +18,7 @@
   ],
   "key": {
     "M": {
-      "tag": "slop_packs:materials/steel"
+      "tag": "c:ingots/steel"
     },
     "P": {
       "item": "slop_packs:iron_pack"

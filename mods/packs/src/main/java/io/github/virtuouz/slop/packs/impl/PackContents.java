@@ -44,7 +44,8 @@ public final class PackContents {
             StreamCodec.composite(
                     ItemStack.OPTIONAL_STREAM_CODEC.apply(ByteBufCodecs.list()),
                     contents -> contents.items,
-                    ByteBufCodecs.map(HashMap::new, ByteBufCodecs.VAR_INT, ByteBufCodecs.COMPOUND_TAG),
+                    ByteBufCodecs.map(
+                            HashMap::new, ByteBufCodecs.VAR_INT, ByteBufCodecs.COMPOUND_TAG),
                     contents -> new HashMap<>(contents.unread),
                     PackContents::new);
 
@@ -60,7 +61,11 @@ public final class PackContents {
         }
         this.items = List.copyOf(items.subList(0, size));
         this.unread = Map.copyOf(unread);
-        this.hash = ItemStack.hashStackList(this.items) * 31 + this.unread.hashCode();
+        int hash = this.unread.hashCode();
+        for (ItemStack item : this.items) {
+            hash = hash * 31 + ItemStack.hashItemAndComponents(item);
+        }
+        this.hash = hash;
     }
 
     /** With copies of these. */
@@ -127,8 +132,20 @@ public final class PackContents {
         return this == other
                 || other instanceof PackContents that
                         && hash == that.hash
-                        && ItemStack.listMatches(items, that.items)
+                        && same(items, that.items)
                         && unread.equals(that.unread);
+    }
+
+    private static boolean same(List<ItemStack> some, List<ItemStack> others) {
+        if (some.size() != others.size()) {
+            return false;
+        }
+        for (int i = 0; i < some.size(); i++) {
+            if (!ItemStack.matches(some.get(i), others.get(i))) {
+                return false;
+            }
+        }
+        return true;
     }
 
     @Override

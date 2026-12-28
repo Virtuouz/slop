@@ -89,7 +89,8 @@ public final class OpenPackGameTest implements FabricGameTest {
         try (Party party = new Party(helper)) {
             ServerPlayer first = holding(party, PackKind.IRON);
             ServerPlayer second = party.join();
-            // Half of the apples hang on the cursor. No honest game drops now, but it could be asked.
+            // Half of the apples hang on the cursor. No honest game drops now, but it could be
+            // asked.
             Party.click(first, 0, 1, ClickType.PICKUP);
             Party.drop(first);
             party.same(party.dropped().size(), 1, "Dropped packs");
@@ -97,7 +98,8 @@ public final class OpenPackGameTest implements FabricGameTest {
             var item = party.dropped().getFirst();
             item.setNoPickUpDelay();
             item.playerTouch(second);
-            item.playerTouch(first);
+            // The game asks this before the first one, who is just as near, touches it as well.
+            helper.assertTrue(item.isRemoved(), "There for two");
             helper.assertTrue(party.dropped().isEmpty(), "Not picked up");
             ItemStack pack = second.getInventory().getItem(0);
             party.same(Party.count(Items.APPLE, pack), 20, "In the pack");
@@ -255,8 +257,10 @@ public final class OpenPackGameTest implements FabricGameTest {
     /** An item of a mod that is missing stays, and so does everything around it. */
     @GameTest(template = EMPTY_STRUCTURE)
     public void unknownItems(GameTestHelper helper) throws Exception {
-        var ops = helper.getLevel().registryAccess().createSerializationContext(
-                net.minecraft.nbt.NbtOps.INSTANCE);
+        var ops =
+                helper.getLevel()
+                        .registryAccess()
+                        .createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE);
         var saved =
                 net.minecraft.nbt.TagParser.parseTag(
                         "{id:\"slop_packs:iron_pack\",count:1,components:{\"slop_packs:contents\":["

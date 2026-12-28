@@ -78,10 +78,7 @@ final class PackLayer extends RenderLayer<AbstractClientPlayer, PlayerModel<Abst
         int detail = ClientSettings.get().detailBlocks();
         boolean near =
                 wearer.distanceToSqr(
-                                Minecraft.getInstance()
-                                        .gameRenderer
-                                        .getMainCamera()
-                                        .getPosition())
+                                Minecraft.getInstance().gameRenderer.getMainCamera().getPosition())
                         < detail * detail;
         // Not in the inventory, and not when a shader looks from the sun: both draw without
         // perspective.
@@ -129,8 +126,7 @@ final class PackLayer extends RenderLayer<AbstractClientPlayer, PlayerModel<Abst
     }
 
     /** A tall pack leans back from a head that looks up, and a long one moves up from a seat. */
-    private void makeRoom(
-            PoseStack pose, PackModel model, Fit fit, AbstractClientPlayer wearer) {
+    private void makeRoom(PoseStack pose, PackModel model, Fit fit, AbstractClientPlayer wearer) {
         float up = getParentModel().body.xRot - getParentModel().head.xRot;
         float lean = 0;
         if (model.near() > 0 && up > 0) {

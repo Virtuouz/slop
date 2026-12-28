@@ -8,6 +8,7 @@ import java.util.EnumMap;
 import java.util.Map;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.network.chat.Component;
@@ -34,7 +35,11 @@ final class PackScreen extends AbstractContainerScreen<PackMenu> {
     private static final int BUTTON = 13;
 
     // A little of the side shows how far a pack stands out.
-    private static final float TURNED = 325;
+    private static final float TURNED = 335;
+
+    private static final float MOST_SIZE = 46;
+    // The pack is on one side of the player then, and both together are in the middle.
+    private static final float ASIDE = 0.1F;
 
     private final Map<PackLook, Button> looks = new EnumMap<>(PackLook.class);
 
@@ -72,6 +77,10 @@ final class PackScreen extends AbstractContainerScreen<PackMenu> {
                                                     "screen.slop_packs."
                                                             + look.getSerializedName()),
                                             button -> choose(look))
+                                    .tooltip(
+                                            Tooltip.create(
+                                                    Component.translatable(
+                                                            "screen.slop_packs.everyone")))
                                     .bounds(
                                             left() + 8,
                                             y - BUTTON * (3 - look.ordinal()),
@@ -113,11 +122,9 @@ final class PackScreen extends AbstractContainerScreen<PackMenu> {
         int rows = menu.opened().rows();
         graphics.blit(PICTURE, leftPos, topPos, 0, 0, WIDTH, TOP);
         for (int row = 0; row < rows; row++) {
-            graphics.blit(
-                    PICTURE, leftPos, topPos + TOP + row * PackMenu.SLOT, 0, TOP, WIDTH, 18);
+            graphics.blit(PICTURE, leftPos, topPos + TOP + row * PackMenu.SLOT, 0, TOP, WIDTH, 18);
         }
-        graphics.blit(
-                PICTURE, leftPos, topPos + imageHeight - BOTTOM, 0, TOP + 18, WIDTH, BOTTOM);
+        graphics.blit(PICTURE, leftPos, topPos + imageHeight - BOTTOM, 0, TOP + 18, WIDTH, BOTTOM);
 
         graphics.blit(PICTURE, left(), topPos, WIDTH, 0, PANEL, EDGE);
         int down = topPos + EDGE;
@@ -161,7 +168,7 @@ final class PackScreen extends AbstractContainerScreen<PackMenu> {
         player.setXRot(0);
         player.yHeadRot = TURNED;
         player.yHeadRotO = TURNED;
-        float size = Math.min(56, (bottom - top) / 2.3F);
+        float size = Math.min(MOST_SIZE, (bottom - top) / 2.4F);
         try {
             SeenPacks.preview(
                     menu.opened().kind(),
@@ -169,7 +176,7 @@ final class PackScreen extends AbstractContainerScreen<PackMenu> {
                     () ->
                             InventoryScreen.renderEntityInInventory(
                                     graphics,
-                                    left() + PANEL / 2F,
+                                    left() + PANEL / 2F - ASIDE * size,
                                     (top + bottom) / 2F,
                                     size / player.getScale(),
                                     new Vector3f(0, player.getBbHeight() / 2 + 0.05F, 0),
@@ -206,8 +213,7 @@ final class PackScreen extends AbstractContainerScreen<PackMenu> {
     /** The key that opens it also closes it. */
     @Override
     public boolean keyPressed(int key, int scan, int modifiers) {
-        if (SlopPacksClient.OPEN.matches(key, scan)
-                && InputConstants.UNKNOWN.getValue() != key) {
+        if (SlopPacksClient.OPEN.matches(key, scan) && InputConstants.UNKNOWN.getValue() != key) {
             onClose();
             return true;
         }
@@ -216,8 +222,7 @@ final class PackScreen extends AbstractContainerScreen<PackMenu> {
 
     /** A click on the panel doesn't throw what is on the cursor. */
     @Override
-    protected boolean hasClickedOutside(
-            double x, double y, int left, int top, int button) {
+    protected boolean hasClickedOutside(double x, double y, int left, int top, int button) {
         return super.hasClickedOutside(x, y, left, top, button)
                 && (x < left() || x >= left || y < top || y >= top + imageHeight);
     }

@@ -146,7 +146,8 @@ public final class PackMenu extends AbstractContainerMenu {
         open(player, stack, slot, () -> inventory.getItem(slot) == stack);
     }
 
-    private static void open(ServerPlayer player, ItemStack stack, int slot, BooleanSupplier there) {
+    private static void open(
+            ServerPlayer player, ItemStack stack, int slot, BooleanSupplier there) {
         if (!mayUse(player)
                 || !(stack.getItem() instanceof PackItem item)
                 || stack.getCount() != 1) {

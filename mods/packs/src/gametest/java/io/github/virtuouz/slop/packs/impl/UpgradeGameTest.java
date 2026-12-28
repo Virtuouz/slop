@@ -39,8 +39,7 @@ public final class UpgradeGameTest implements FabricGameTest {
             before.set(DataComponents.CUSTOM_NAME, Component.literal("Mule"));
             for (var holder : recipes.getAllRecipesFor(RecipeType.CRAFTING)) {
                 if (!(holder.value() instanceof PackUpgrade recipe)
-                        || !recipe.getResultItem(level.registryAccess())
-                                .is(PackItems.item(kind))) {
+                        || !recipe.getResultItem(level.registryAccess()).is(PackItems.item(kind))) {
                     continue;
                 }
                 found++;
@@ -54,8 +53,7 @@ public final class UpgradeGameTest implements FabricGameTest {
                 ItemStack full = before.copy();
                 full.set(
                         PackItems.CONTENTS,
-                        PackContents.of(
-                                List.of(new ItemStack(Items.APPLE)), java.util.Map.of()));
+                        PackContents.of(List.of(new ItemStack(Items.APPLE)), java.util.Map.of()));
                 CraftingInput refused = grid(recipe, full);
                 helper.assertTrue(
                         recipes.getRecipeFor(RecipeType.CRAFTING, refused, level).isEmpty(),

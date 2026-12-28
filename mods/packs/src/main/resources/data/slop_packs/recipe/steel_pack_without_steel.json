@@ -6,7 +6,7 @@
         "condition": "fabric:tags_populated",
         "registry": "minecraft:item",
         "values": [
-          "slop_packs:materials/steel"
+          "c:ingots/steel"
         ]
       }
     }

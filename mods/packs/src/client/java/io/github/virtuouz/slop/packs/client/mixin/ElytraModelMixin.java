@@ -25,18 +25,13 @@ abstract class ElytraModelMixin<T extends LivingEntity> {
     @Shadow @Final private ModelPart rightWing;
     @Shadow @Final private ModelPart leftWing;
 
-    @Inject(
-            method = "setupAnim(Lnet/minecraft/world/entity/LivingEntity;FFFFF)V",
-            at = @At("TAIL"))
+    @Inject(method = "setupAnim(Lnet/minecraft/world/entity/LivingEntity;FFFFF)V", at = @At("TAIL"))
     private void slopPacks$part(
             T wearer, float a, float b, float c, float d, float e, CallbackInfo info) {
         // One model draws the wings of all.
         float aside = 0;
         if (SeenPacks.on(wearer) != null) {
-            aside =
-                    1
-                            - Mth.clamp(
-                                    (Math.abs(leftWing.zRot) - FOLDED) / (SPREAD - FOLDED), 0, 1);
+            aside = 1 - Mth.clamp((Math.abs(leftWing.zRot) - FOLDED) / (SPREAD - FOLDED), 0, 1);
             leftWing.xRot *= 1 - 0.6F * aside;
             rightWing.xRot = leftWing.xRot;
         }
