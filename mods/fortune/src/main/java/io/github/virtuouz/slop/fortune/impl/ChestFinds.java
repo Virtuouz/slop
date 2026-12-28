@@ -7,6 +7,7 @@ import io.github.virtuouz.slop.core.api.gear.score.GearScore;
 import io.github.virtuouz.slop.core.api.gear.score.ScoreRange;
 import java.util.List;
 import java.util.Optional;
+import java.util.OptionalDouble;
 import java.util.Set;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponentType;
@@ -134,6 +135,11 @@ record ChestFinds(double score, FortuneFiles.Loaded files, HolderLookup.Provider
             other.remove(DataComponents.DYED_COLOR);
         }
         return other;
+    }
+
+    @Override
+    public OptionalDouble around() {
+        return OptionalDouble.of(score);
     }
 
     @Override

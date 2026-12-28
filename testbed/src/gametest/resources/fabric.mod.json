@@ -44,6 +44,7 @@
       "io.github.virtuouz.slop.testbed.SavedGearGameTest",
       "io.github.virtuouz.slop.testbed.OccupationsTogetherGameTest",
       "io.github.virtuouz.slop.testbed.GearWorthGameTest",
-      "io.github.virtuouz.slop.fortune.impl.FortuneTogetherGameTest"]
+      "io.github.virtuouz.slop.fortune.impl.FortuneTogetherGameTest",
+      "io.github.virtuouz.slop.occupations.impl.GearTogetherGameTest"]
   }
 }

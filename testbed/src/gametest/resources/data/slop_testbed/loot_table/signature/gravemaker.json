@@ -6,8 +6,8 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "minecraft:crossbow",
-          "weight": 1
+          "name": "slop_weapons:hammer",
+          "functions": [{ "function": "slop_weapons:weapon", "named": "slop_weapons:gravemaker" }]
         }
       ]
     }

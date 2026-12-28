@@ -2364,6 +2364,28 @@
   "slop_occupations": {
     "alone_percent": 2.0,
     "enabled": true,
+    "gear": {
+      "bare_percent": 35.0,
+      "best_score": 150.0,
+      "drop_percent": 5.0,
+      "usual_odds": [
+        {
+          "from": 60.0,
+          "to": 90.0,
+          "chance": 45.0
+        },
+        {
+          "from": 90.0,
+          "to": 108.0,
+          "chance": 45.0
+        },
+        {
+          "from": 108.0,
+          "to": 120.0,
+          "chance": 10.0
+        }
+      ]
+    },
     "patrol_percent": 35.0,
     "place_percent": 40.0,
     "raid_percent": 25.0,

@@ -1,5 +1,8 @@
 # Unreleased
 
+- What only bosses give is marked as special in the tags `slop_core:special`, so no other mob carries it by chance.
+- A `force_field` or `possession` file with a mistake is left out whole and named in the log. Before, the part that
+  could be read counted, with the usual numbers for the rest.
 - Aveline fights. She has fourteen moves with her scythe, goes from one into the next, and picks them by how her
   foes stand. Best with Slop Combat; without it her hits are
   plainer. Players and server need the same version (`bosses_21`).
