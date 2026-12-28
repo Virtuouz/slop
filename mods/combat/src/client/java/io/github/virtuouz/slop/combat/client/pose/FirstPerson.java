@@ -61,7 +61,10 @@ public final class FirstPerson {
             int light,
             Arm bareArm,
             Runnable vanilla) {
-        if (BowMotion.own(player, hand, partialTick, poseStack, buffers, light, vanilla)) return;
+        if (BowMotion.own(
+                player, hand, stack, lowered, partialTick, poseStack, buffers, light, vanilla)) {
+            return;
+        }
         float sunk = OwnBody.sunk(player, partialTick);
         if (sunk < 1) {
             poseStack.pushPose();

@@ -4,6 +4,7 @@ import io.github.virtuouz.slop.core.api.combat.DrawnBow;
 import io.github.virtuouz.slop.core.api.combat.Stagger;
 import io.github.virtuouz.slop.core.api.gear.RolledEffect;
 import io.github.virtuouz.slop.core.api.gear.Volley;
+import io.github.virtuouz.slop.core.api.gear.score.GearWorth;
 import io.github.virtuouz.slop.weapons.impl.Rework;
 import io.github.virtuouz.slop.weapons.impl.WeaponComponent;
 import io.github.virtuouz.slop.weapons.impl.WeaponData;
@@ -361,6 +362,63 @@ public final class BowGameTest implements FabricGameTest {
                 "Physical damage only");
         second.discard();
         remove(player);
+        h.succeed();
+    }
+
+    /** Straight at the crosshair, below it only by what the arrow falls on its way. */
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void theArrowFliesWhereTheArcherLooks(GameTestHelper h) {
+        for (float yaw : new float[] {0, 137}) {
+            for (float pitch : new float[] {-40, 0, 25}) {
+                var player = archer(h, bow("iron", false));
+                player.setYRot(yaw);
+                player.setXRot(pitch);
+                Vec3 eye = player.getEyePosition();
+                Vec3 look = player.getLookAngle();
+                Vec3 aside = Vec3.directionFromRotation(0, yaw + 90);
+                AbstractArrow arrow = fire(player, 16).getFirst();
+                Vec3 before = arrow.position();
+                for (int range : new int[] {5, 10, 20}) {
+                    while (arrow.position().subtract(eye).dot(look) < range) {
+                        before = arrow.position();
+                        arrow.tick();
+                    }
+                    double from = before.subtract(eye).dot(look);
+                    double to = arrow.position().subtract(eye).dot(look);
+                    Vec3 at = before.lerp(arrow.position(), (range - from) / (to - from));
+                    Vec3 off = at.subtract(eye.add(look.scale(range)));
+                    double fall = -off.y;
+                    LoggerFactory.getLogger("short_bow")
+                            .info(
+                                    "Pitch {} at {} blocks: {} aside, {} below the sight",
+                                    pitch,
+                                    range,
+                                    off.dot(aside),
+                                    fall);
+                    h.assertTrue(
+                            Math.abs(off.dot(aside)) < .15
+                                    && fall > 0
+                                    && fall < (range == 5 ? .25 : range == 10 ? .5 : 1.6),
+                            "Pitch " + pitch + " at " + range + " blocks: " + off);
+                }
+                arrow.discard();
+                remove(player);
+            }
+        }
+        h.succeed();
+    }
+
+    /** Loot and mobs follow the gear, so a better bow has to count for more. */
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void aBetterBowIsWorthMore(GameTestHelper h) {
+        var access = h.getLevel().registryAccess();
+        double before = 0;
+        for (String material : List.of("copper", "iron", "diamond", "netherite")) {
+            double worth = GearWorth.of(bow(material, false), access).orElseThrow();
+            LoggerFactory.getLogger("short_bow").info("A {} bow is worth {}", material, worth);
+            h.assertTrue(worth > before, material + " is worth " + worth + " after " + before);
+            before = worth;
+        }
         h.succeed();
     }
 

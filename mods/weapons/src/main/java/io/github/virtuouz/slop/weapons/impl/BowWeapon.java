@@ -22,6 +22,7 @@ import net.minecraft.stats.Stats;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.AbstractArrow;
@@ -32,6 +33,7 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
 
 /** Vanilla owns the ammunition, flight, pickup and projectile enchantments. */
 public final class BowWeapon extends BowItem implements WeaponItem, DrawnBow {
@@ -143,8 +145,11 @@ public final class BowWeapon extends BowItem implements WeaponItem, DrawnBow {
             world.addFreshEntity(arrow);
         }
         if (perfect) {
-            var at = player.getEyePosition().add(player.getLookAngle().scale(1.1));
-            world.sendParticles(ParticleTypes.CRIT, at.x, at.y - .1, at.z, 6, .1, .1, .1, .12);
+            // At the string, beside the sight. In front of the eyes they hide the target.
+            int side = player.getMainArm() == HumanoidArm.RIGHT ? 1 : -1;
+            var beside = Vec3.directionFromRotation(0, player.getYRot() + 90 * side).scale(.55);
+            var at = player.getEyePosition().add(player.getLookAngle().scale(1.1)).add(beside);
+            world.sendParticles(ParticleTypes.CRIT, at.x, at.y - .35, at.z, 5, .06, .06, .06, .05);
         }
         stack.hurtAndBreak(1, player, LivingEntity.getSlotForHand(player.getUsedItemHand()));
         world.playSound(

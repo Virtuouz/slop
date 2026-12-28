@@ -27,6 +27,7 @@ import org.joml.Vector3f;
 /** Vanilla synchronizes use to observers. Keep the last draw through the follow-through. */
 public final class BowMotion {
     private static final Map<Player, BowMotion> PLAYERS = new WeakHashMap<>();
+    private int seen;
     private int release = -100;
     private int last;
     private int using;
@@ -54,6 +55,13 @@ public final class BowMotion {
             return;
         }
         BowMotion state = PLAYERS.computeIfAbsent(player, p -> new BowMotion());
+        if (state.seen > player.tickCount) {
+            // Back after a death or from out of sight, with the same number and a new age.
+            PLAYERS.remove(player);
+            state = new BowMotion();
+            PLAYERS.put(player, state);
+        }
+        state.seen = player.tickCount;
         if (player.getUseItem().getItem() instanceof DrawnBow) {
             state.hand = player.getUsedItemHand();
             state.using = player.getTicksUsingItem();
@@ -90,6 +98,8 @@ public final class BowMotion {
     static boolean own(
             AbstractClientPlayer player,
             InteractionHand hand,
+            ItemStack shownStack,
+            float lowered,
             float partial,
             PoseStack pose,
             MultiBufferSource buffers,
@@ -109,6 +119,8 @@ public final class BowMotion {
             }
             return true;
         }
+        // The last weapon goes down first.
+        if (!(shownStack.getItem() instanceof DrawnBow)) return false;
         HumanoidArm arm = player.getMainArm();
         int side = arm == HumanoidArm.RIGHT ? 1 : -1;
         var stack = player.getItemInHand(hand);
@@ -125,6 +137,10 @@ public final class BowMotion {
         // Keep the inverse camera transform, but no trailing turn or view bob on the shaft.
         pose.setIdentity();
         pose.mulPose(Minecraft.getInstance().gameRenderer.getMainCamera().rotation());
+        // It comes up when taken out. The wear of a shot also makes the game lower the item.
+        if (player.tickCount - state.release > 20) {
+            pose.translate(0, -.7f * lowered * (1 - move.lift()), 0);
+        }
         var shown = PlayerPoses.of(player, partial);
         if (shown != null && shown.roll() >= 0)
             pose.translate(0, -.85 * RollPose.duck(shown.roll()), 0);
