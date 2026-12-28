@@ -91,11 +91,13 @@ public final class LateGameTest implements FabricGameTest {
         }
         Chopper chopper = new Chopper(helper);
         lines.forEach(line -> line.watched = chopper.mob.getId());
-        helper.runAfterDelay(2, () -> {
-            helper.assertTrue(
-                    MoveDriver.start(chopper.mob, CHOP, 1, chopper), "It doesn't begin");
-            begun.accept(chopper, helper.getLevel().getServer().getTickCount());
-        });
+        helper.runAfterDelay(
+                2,
+                () -> {
+                    helper.assertTrue(
+                            MoveDriver.start(chopper.mob, CHOP, 1, chopper), "It doesn't begin");
+                    begun.accept(chopper, helper.getLevel().getServer().getTickCount());
+                });
     }
 
     /**
@@ -114,29 +116,48 @@ public final class LateGameTest implements FabricGameTest {
             cases.add(new Case(STANDS, player(helper, delay, STANDS)));
         }
         List<Line> lines = cases.stream().map(Case::line).toList();
-        chop(helper, lines, (chopper, start) -> helper.runAfterDelay(25, () -> {
-            Map<Integer, List<Object>> seen = new TreeMap<>();
-            for (Case one : cases) {
-                int delay = one.line.player.connection.latency() / 50;
-                List<Integer> hits =
-                        chopper.hits.getOrDefault(one.line.player.getId(), List.of()).stream()
-                                .map(tick -> tick - start - delay)
-                                .toList();
-                seen.computeIfAbsent(one.acts, acts -> new ArrayList<>()).add(hits);
-            }
-            lines.forEach(Line::close);
-            chopper.mob.discard();
-            seen.forEach((acts, hits) ->
-                    helper.assertTrue(
-                            hits.stream().distinct().count() == 1,
-                            "Who acts after " + acts + " ticks is hit at " + hits));
-            helper.assertTrue(seen.get(5).getFirst().equals(List.of()), "Nobody gets away: " + seen);
-            helper.assertTrue(
-                    seen.get(STANDS).getFirst() instanceof List<?> hits && hits.size() == 1,
-                    "Who stands still is hit once: " + seen);
-            helper.assertTrue(!seen.get(14).getFirst().equals(List.of()), "Too late: " + seen);
-            helper.succeed();
-        }));
+        chop(
+                helper,
+                lines,
+                (chopper, start) ->
+                        helper.runAfterDelay(
+                                25,
+                                () -> {
+                                    Map<Integer, List<Object>> seen = new TreeMap<>();
+                                    for (Case one : cases) {
+                                        int delay = one.line.player.connection.latency() / 50;
+                                        List<Integer> hits =
+                                                chopper
+                                                        .hits
+                                                        .getOrDefault(
+                                                                one.line.player.getId(), List.of())
+                                                        .stream()
+                                                        .map(tick -> tick - start - delay)
+                                                        .toList();
+                                        seen.computeIfAbsent(one.acts, acts -> new ArrayList<>())
+                                                .add(hits);
+                                    }
+                                    lines.forEach(Line::close);
+                                    chopper.mob.discard();
+                                    seen.forEach((acts, hits) ->
+                                            helper.assertTrue(
+                                                    hits.stream().distinct().count() == 1,
+                                                    "Who acts after "
+                                                            + acts
+                                                            + " ticks is hit at "
+                                                            + hits));
+                                    helper.assertTrue(
+                                            seen.get(5).getFirst().equals(List.of()),
+                                            "Nobody gets away: " + seen);
+                                    helper.assertTrue(
+                                            seen.get(STANDS).getFirst() instanceof List<?> hits
+                                                    && hits.size() == 1,
+                                            "Who stands still is hit once: " + seen);
+                                    helper.assertTrue(
+                                            !seen.get(14).getFirst().equals(List.of()),
+                                            "Too late: " + seen);
+                                    helper.succeed();
+                                }));
     }
 
     /** With a line of a whole second it still comes after 4 ticks. */
@@ -146,16 +167,24 @@ public final class LateGameTest implements FabricGameTest {
         Line quick = player(helper, 0, STANDS);
         Line slow = player(helper, 4, STANDS);
         Line.latency(slow.player, 1000);
-        chop(helper, List.of(quick, slow), (chopper, start) -> helper.runAfterDelay(25, () -> {
-            List<Integer> first = chopper.hits.get(quick.player.getId());
-            List<Integer> last = chopper.hits.get(slow.player.getId());
-            quick.close();
-            slow.close();
-            helper.assertTrue(
-                    first != null && last != null && last.getFirst() - first.getFirst() == 4,
-                    "Hit at " + first + " and " + last);
-            helper.succeed();
-        }));
+        chop(
+                helper,
+                List.of(quick, slow),
+                (chopper, start) ->
+                        helper.runAfterDelay(
+                                25,
+                                () -> {
+                                    List<Integer> first = chopper.hits.get(quick.player.getId());
+                                    List<Integer> last = chopper.hits.get(slow.player.getId());
+                                    quick.close();
+                                    slow.close();
+                                    helper.assertTrue(
+                                            first != null
+                                                    && last != null
+                                                    && last.getFirst() - first.getFirst() == 4,
+                                            "Hit at " + first + " and " + last);
+                                    helper.succeed();
+                                }));
     }
 
     private interface Event {
@@ -166,17 +195,27 @@ public final class LateGameTest implements FabricGameTest {
     private static void dropped(GameTestHelper helper, Event event) {
         floor(helper);
         Line line = player(helper, 4, STANDS);
-        chop(helper, List.of(line), (chopper, start) -> {
-            helper.runAfterDelay(15, () -> {
-                helper.assertTrue(chopper.over && chopper.hits.isEmpty(), "It counted at once");
-                event.happens(chopper, line);
-            });
-            helper.runAfterDelay(25, () -> {
-                line.close();
-                helper.assertTrue(chopper.hits.isEmpty(), "Still hit at " + chopper.hits);
-                helper.succeed();
-            });
-        });
+        chop(
+                helper,
+                List.of(line),
+                (chopper, start) -> {
+                    helper.runAfterDelay(
+                            15,
+                            () -> {
+                                helper.assertTrue(
+                                        chopper.over && chopper.hits.isEmpty(),
+                                        "It counted at once");
+                                event.happens(chopper, line);
+                            });
+                    helper.runAfterDelay(
+                            25,
+                            () -> {
+                                line.close();
+                                helper.assertTrue(
+                                        chopper.hits.isEmpty(), "Still hit at " + chopper.hits);
+                                helper.succeed();
+                            });
+                });
     }
 
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 600)
@@ -208,10 +247,12 @@ public final class LateGameTest implements FabricGameTest {
 
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 600)
     public void notInAnotherDimension(GameTestHelper helper) {
-        dropped(helper, (chopper, line) -> {
-            Vec3 at = line.player.position();
-            var nether = line.player.server.getLevel(Level.NETHER);
-            line.player.teleportTo(nether, at.x, 100, at.z, 0, 0);
-        });
+        dropped(
+                helper,
+                (chopper, line) -> {
+                    Vec3 at = line.player.position();
+                    var nether = line.player.server.getLevel(Level.NETHER);
+                    line.player.teleportTo(nether, at.x, 100, at.z, 0, 0);
+                });
     }
 }

@@ -104,8 +104,8 @@ public final class Past {
     }
 
     /**
-     * How old the picture is that this player acts on, in ticks. The server measures that itself and
-     * smooths it, a quarter of the new time with each answer.
+     * How old the picture is that this player acts on, in ticks. The server measures that itself
+     * and smooths it, a quarter of the new time with each answer.
      */
     public static int delay(ServerPlayer player) {
         return player.connection == null

@@ -73,8 +73,7 @@ public final class Late {
         if (players.isEmpty()) {
             return;
         }
-        Pending pending =
-                PENDING.computeIfAbsent(body.getUUID(), id -> new Pending(body, level));
+        Pending pending = PENDING.computeIfAbsent(body.getUUID(), id -> new Pending(body, level));
         for (Swept way : ways) {
             pending.blows.add(new Waiting(fighter, way, met, new ArrayList<>(players)));
         }
@@ -102,11 +101,8 @@ public final class Late {
         List<Hit> hits = new ArrayList<>();
         for (Waiting waiting : pending.blows) {
             // Whoever left, died or went to another dimension. A new life is another body.
-            waiting.players.removeIf(
-                    player ->
-                            !player.isAlive()
-                                    || player.isRemoved()
-                                    || player.level() != pending.level);
+            waiting.players.removeIf(player ->
+                    !player.isAlive() || player.isRemoved() || player.level() != pending.level);
             long age = now - waiting.swept.footing().tick();
             List<ServerPlayer> due =
                     waiting.players.stream().filter(player -> Past.delay(player) <= age).toList();
