@@ -49,6 +49,8 @@
             "leap",
             "long_leap"
           ],
+          "from": 0,
+          "to": 1,
           "weight": [
             0.34,
             1
@@ -115,6 +117,8 @@
             "moon",
             "measure"
           ],
+          "from": 0,
+          "to": 1,
           "weight": [
             0.34,
             1
@@ -185,6 +189,8 @@
             "leap",
             "long_leap"
           ],
+          "from": 0,
+          "to": 1,
           "weight": [
             0.34,
             1
@@ -251,6 +257,8 @@
             "waltz",
             "turns_high"
           ],
+          "from": 0,
+          "to": 1,
           "weight": [
             0.34,
             1
@@ -318,6 +326,8 @@
             "waltz",
             "turns_high"
           ],
+          "from": 0,
+          "to": 1,
           "weight": [
             0.34,
             1
@@ -366,7 +376,7 @@
       "weight": 10,
       "range": [
         0,
-        7.8
+        10.5
       ],
       "sorts": [
         "wide"
@@ -382,6 +392,8 @@
             "leap",
             "long_leap"
           ],
+          "from": 0,
+          "to": 1,
           "weight": [
             0.34,
             1
@@ -389,11 +401,11 @@
         },
         "far": {
           "measure": "distance",
-          "from": 6.8,
-          "to": 8.3,
+          "from": 8.0,
+          "to": 10.5,
           "weight": [
             1,
-            0.13
+            0.3
           ]
         },
         "close": {
@@ -453,6 +465,8 @@
             "moon",
             "measure"
           ],
+          "from": 0,
+          "to": 1,
           "weight": [
             0.34,
             1
@@ -519,7 +533,7 @@
       "weight": 10,
       "range": [
         0,
-        7.5
+        13.5
       ],
       "sorts": [
         "wide"
@@ -532,6 +546,8 @@
             "waltz",
             "turns_high"
           ],
+          "from": 0,
+          "to": 1,
           "weight": [
             0.34,
             1
@@ -539,11 +555,11 @@
         },
         "far": {
           "measure": "distance",
-          "from": 6.5,
-          "to": 8.0,
+          "from": 11.0,
+          "to": 13.5,
           "weight": [
             1,
-            0.13
+            0.3
           ]
         },
         "close": {
@@ -610,6 +626,8 @@
             "waltz",
             "turns_high"
           ],
+          "from": 0,
+          "to": 1,
           "weight": [
             0.34,
             1
@@ -684,6 +702,8 @@
             "leap",
             "long_leap"
           ],
+          "from": 0,
+          "to": 1,
           "weight": [
             0.34,
             1
@@ -801,6 +821,8 @@
             "waltz",
             "turns_high"
           ],
+          "from": 0,
+          "to": 1,
           "weight": [
             0.34,
             1
@@ -919,6 +941,8 @@
             "leap",
             "long_leap"
           ],
+          "from": 0,
+          "to": 1,
           "weight": [
             0.34,
             1
@@ -997,6 +1021,8 @@
             "verdict",
             "long_leap"
           ],
+          "from": 0,
+          "to": 1,
           "weight": [
             0.34,
             1
@@ -1073,6 +1099,8 @@
             "verdict",
             "leap"
           ],
+          "from": 0,
+          "to": 1,
           "weight": [
             0.34,
             1

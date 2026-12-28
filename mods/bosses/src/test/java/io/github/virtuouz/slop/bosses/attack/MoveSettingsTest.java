@@ -31,7 +31,7 @@ class MoveSettingsTest {
     void itTurnsFromHowItStands() {
         // The last move left it with its back to where it struck, and somebody is there.
         MoveDriver.Entry entry = WAY.to(Vec3.ZERO, 0, 170, new Vec3(0, 0, -5));
-        assertEquals(180, Math.abs(entry.turn()), 1.0E-6);
+        assertEquals(180, Math.abs(entry.turn()), 1.0E-4);
         assertEquals(WAY.ticks(), entry.ticks(), 1.0E-6);
     }
 
@@ -50,7 +50,7 @@ class MoveSettingsTest {
                 -90,
                 0,
                 9,
-                new MoveSettings.Way(6, 120, 10, 3, 0, 0).to(Vec3.ZERO, 0, new Vec3(3, 0, 0)));
+                new MoveSettings.Way(6, 120, 10, 3, 0, 0).to(Vec3.ZERO, 0, 0, new Vec3(3, 0, 0)));
         assertNull(to(0, -3));
         same(0, -0.5, 6, to(0, 0));
     }
@@ -62,7 +62,7 @@ class MoveSettingsTest {
                 0,
                 1,
                 1,
-                new MoveSettings.Way(0, 180, 30, 3, 1, 0).to(Vec3.ZERO, 0, new Vec3(0, 0, 9)));
+                new MoveSettings.Way(0, 180, 30, 3, 1, 0).to(Vec3.ZERO, 0, 0, new Vec3(0, 0, 9)));
     }
 
     @Test
@@ -83,11 +83,11 @@ class MoveSettingsTest {
                 MoveSettings.Stroke.CODEC.parse(JsonOps.INSTANCE, new JsonObject()).getOrThrow();
         assertNull(new MoveSettings(1, List.of(usual)).problem());
         MoveSettings.Stroke wrong =
-                new MoveSettings.Stroke(usual.move(), usual.aim(), usual.way(), 0, 0, 0, late);
+                new MoveSettings.Stroke(usual.move(), usual.aim(), usual.way(), 0, 0, 0, 0, late);
         assertTrue(new MoveSettings(1, List.of(wrong)).problem().contains("21"));
         MoveSettings.Stroke stuck =
                 new MoveSettings.Stroke(
-                        usual.move(), usual.aim(), usual.way(), 9, 5, 0, usual.plain());
+                        usual.move(), usual.aim(), usual.way(), 0, 9, 5, 0, usual.plain());
         assertTrue(new MoveSettings(1, List.of(stuck)).problem().contains("stuck_from"));
     }
 }

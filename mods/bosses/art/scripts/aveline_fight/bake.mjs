@@ -63,7 +63,8 @@ const FADES=8;
 export function baked(m,name,{move,begins,out,edge={},damage,sounds=[]}){
  const act=actor(m,move.tell,move.ticks,{fit}),scythe=m.bones.find(b=>b.name==='scythe');
  const point=(M,p)=>[0,1,2].map(i=>dot(M.slice(i*4,i*4+3),p)+M[i*4+3]);
- const start=move.tell(begins).root,n=Math.ceil((Math.min(move.ticks,out+FADES)-begins)*4),keys={},path=[],step=[],stand=[],grips=[];
+ // Her hips as they are drawn, which her legs may hold back from where they were meant to be.
+ const start=[...act(begins).root.p],n=Math.ceil((Math.min(move.ticks,out+FADES)-begins)*4),keys={},path=[],step=[],stand=[],grips=[];
  const last={},corners=m.quads().filter(q=>q.b.includes('scythe')).flatMap(q=>q.p).map(p=>sub(p,add(scythe.pivot,HUB)));
  const rate=t=>[t,t/20];
  let turned;
