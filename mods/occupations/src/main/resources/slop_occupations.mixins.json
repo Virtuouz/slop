@@ -1,0 +1,14 @@
+{
+  "required": true,
+  "package": "io.github.virtuouz.slop.occupations.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "BehaviorUtilsMixin",
+    "MobAccessor",
+    "PersistentEntitySectionManagerMixin",
+    "PiglinMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

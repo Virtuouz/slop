@@ -63,15 +63,16 @@ public final class Flinches {
         return held.stream().anyMatch(one -> one.victim == victim);
     }
 
-    /** Shows what is due. */
-    public void show(double now) {
+    /** Shows what is due. False if nothing was. */
+    public boolean show(double now) {
         if (held.isEmpty()) {
-            return;
+            return false;
         }
         List<Held> due = held.stream().filter(one -> one.due(now)).toList();
         // First, because showing it may ask whether it still waits.
         held.removeAll(due);
         due.forEach(one -> one.shows.forEach(Runnable::run));
+        return !due.isEmpty();
     }
 
     public void clear() {

@@ -70,7 +70,7 @@ public final class ClientImpacts {
         ClientTickEvents.END_CLIENT_TICK.register(game -> {
             if (game.level == null || game.isPaused()) return;
             ticks++;
-            Pain.show(ticks);
+            arrive(ticks);
             MOVES.unanswered(ticks).forEach(blow -> plain(game, blow));
             HURT.values()
                     .removeIf(hits -> {
@@ -81,8 +81,15 @@ public final class ClientImpacts {
             while (!SPARKS.isEmpty() && ticks - SPARKS.getFirst().start > 6) SPARKS.removeFirst();
         });
         WorldRenderEvents.START.register(context ->
-                Pain.show(ticks + context.tickCounter().getGameTimeDeltaPartialTick(false)));
+                arrive(ticks + context.tickCounter().getGameTimeDeltaPartialTick(false)));
         WorldRenderEvents.AFTER_ENTITIES.register(ClientImpacts::sparks);
+    }
+
+    /** Whoever turns red now also has their legs flung apart by the game. */
+    private static void arrive(double time) {
+        if (Pain.show(time)) {
+            HURT.forEach((mob, hits) -> steady(mob, hits.getLast()));
+        }
     }
 
     /** Exactly when and where a move's blow met somebody. How hard comes right after it. */
