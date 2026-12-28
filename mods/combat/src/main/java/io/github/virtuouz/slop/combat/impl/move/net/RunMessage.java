@@ -102,7 +102,16 @@ public record RunMessage(
      * @param now that game's own time
      */
     public Optional<Run> run(Function<ResourceLocation, Optional<Plan>> plans, double now) {
-        Ask ask = new Ask(move, speed, mainLength, offLength, mirrored, Set.of(), Steering.NONE, entry);
+        Ask ask =
+                new Ask(
+                        move,
+                        speed,
+                        mainLength,
+                        offLength,
+                        mirrored,
+                        Set.of(),
+                        Steering.NONE,
+                        entry);
         return plans.apply(move)
                 .filter(plan -> plan.node(node) != null && way < plan.graph().ways().size())
                 .filter(plan ->
@@ -176,8 +185,27 @@ public record RunMessage(
                         ? entry(from.readFloat(), from.readFloat(), from.readFloat())
                         : Entry.NONE;
         return new RunMessage(
-                entity, answered, action, move, node, way, steered, age, before, behind, speed,
-                mainLength, offLength, mirrored, locked, held, far, at, feet, entry, joined);
+                entity,
+                answered,
+                action,
+                move,
+                node,
+                way,
+                steered,
+                age,
+                before,
+                behind,
+                speed,
+                mainLength,
+                offLength,
+                mirrored,
+                locked,
+                held,
+                far,
+                at,
+                feet,
+                entry,
+                joined);
     }
 
     /** Numbers that make no sense are no reason to lose the connection. */

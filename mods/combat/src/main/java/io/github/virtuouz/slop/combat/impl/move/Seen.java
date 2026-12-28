@@ -57,8 +57,8 @@ public final class Seen implements MoveView.Shown {
     }
 
     /**
-     * A creature's new move goes another way than its last one, from one moment to the next. A trail
-     * must not swing round with it: what was before stays where it was.
+     * A creature's new move goes another way than its last one, from one moment to the next. A
+     * trail must not swing round with it: what was before stays where it was.
      */
     public void faces(double time, Stand next) {
         cut = new Cut(time, next.yaw(), next.pitch());

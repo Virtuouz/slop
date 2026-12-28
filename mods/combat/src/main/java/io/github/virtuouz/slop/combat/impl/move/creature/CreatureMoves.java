@@ -28,7 +28,12 @@ public final class CreatureMoves implements MoveDriver.Engine {
     }
 
     @Override
-    public boolean start(Mob mob, ResourceLocation move, double speed, MoveDriver.Entry entry, MoveDriver.Doer doer) {
+    public boolean start(
+            Mob mob,
+            ResourceLocation move,
+            double speed,
+            MoveDriver.Entry entry,
+            MoveDriver.Doer doer) {
         EnumSet<Graph.From> from = EnumSet.of(mob.onGround() ? Graph.From.GROUND : Graph.From.AIR);
         Ask ask = new Ask(move, speed, 1, 1, mob.isLeftHanded(), from, Steering.NONE, entry);
         float faced = mob.getYRot();

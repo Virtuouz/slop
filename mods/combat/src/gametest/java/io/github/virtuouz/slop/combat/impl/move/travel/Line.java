@@ -414,6 +414,9 @@ final class Line {
     private void take(Object message) {
         if (message instanceof BundlePacket<?> bundle) {
             bundle.subPackets().forEach(this::take);
+        } else if (message instanceof ClientboundChunkBatchFinishedPacket) {
+            // Without an answer no more chunks come, and nobody in them is shown.
+            player.connection.handleChunkBatchReceived(new ServerboundChunkBatchReceivedPacket(64));
         } else if (message instanceof ClientboundPlayerPositionPacket) {
             teleports++;
             down.add(new Sent(server() + delay / 2, message));

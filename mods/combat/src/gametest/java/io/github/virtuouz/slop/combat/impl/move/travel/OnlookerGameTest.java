@@ -240,8 +240,7 @@ public final class OnlookerGameTest implements FabricGameTest {
                             }
                         });
         viewer[0] = new Viewer(husk, line, delay, uneven);
-        helper.runAfterDelay(
-                BEGINS, () -> helper.assertTrue(dancer.begin(), "It doesn't begin"));
+        helper.runAfterDelay(BEGINS, () -> helper.assertTrue(dancer.begin(), "It doesn't begin"));
         helper.runAfterDelay(BEGINS + 6, meanwhile);
         helper.runAfterDelay(
                 BEGINS + 26 + 19 * turns,
@@ -253,17 +252,25 @@ public final class OnlookerGameTest implements FabricGameTest {
     }
 
     private static void sees(GameTestHelper helper, int delay, boolean uneven) {
-        watch(helper, delay, uneven, 3, () -> {}, (dancer, viewer) -> {
-            helper.assertTrue(viewer.compared > 60, "Only " + viewer.compared + " moments seen");
-            helper.assertTrue(
-                    viewer.worst < HAND, "The blade is drawn " + viewer.worst + " beside the hit");
-            // One word for each move, as nothing held it.
-            helper.assertTrue(viewer.heard == 4, "Told " + viewer.heard + " times");
-            double apart = viewer.shown.distanceTo(viewer.mob.position());
-            helper.assertTrue(apart < 0.01, "It ends " + apart + " apart");
-            helper.assertTrue(
-                    viewer.quickestTurn < 45, "It snaps round by " + viewer.quickestTurn);
-        });
+        watch(
+                helper,
+                delay,
+                uneven,
+                3,
+                () -> {},
+                (dancer, viewer) -> {
+                    helper.assertTrue(
+                            viewer.compared > 60, "Only " + viewer.compared + " moments seen");
+                    helper.assertTrue(
+                            viewer.worst < HAND,
+                            "The blade is drawn " + viewer.worst + " beside the hit");
+                    // One word for each move, as nothing held it.
+                    helper.assertTrue(viewer.heard == 4, "Told " + viewer.heard + " times");
+                    double apart = viewer.shown.distanceTo(viewer.mob.position());
+                    helper.assertTrue(apart < 0.01, "It ends " + apart + " apart");
+                    helper.assertTrue(
+                            viewer.quickestTurn < 45, "It snaps round by " + viewer.quickestTurn);
+                });
     }
 
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200)
@@ -288,23 +295,30 @@ public final class OnlookerGameTest implements FabricGameTest {
 
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200)
     public void theNextMoveBeginsWhereTheLastOneEnded(GameTestHelper helper) {
-        watch(helper, 0, false, 2, () -> {}, (dancer, viewer) -> {
-            double first = dancer.starts.getFirst();
-            helper.assertTrue(
-                    dancer.starts.equals(List.of(first, first + 20.5, first + 38.75)),
-                    "Began at " + dancer.starts);
-            helper.assertTrue(
-                    dancer.ends.equals(List.of(true, true, true)), "Ends: " + dancer.ends);
-            // Every step is whole, in the way the move faced.
-            Vec3 went = new Vec3(0, 0, 3);
-            for (int i = 1; i <= 2; i++) {
-                went = went.add(Travel.level(new Vec3(0.3, 0, 1.6 + 0.6), -172.0 * i));
-            }
-            Vec3 is = dancer.mob.position().subtract(helper.absoluteVec(START));
-            helper.assertTrue(is.distanceTo(went) < 1.0E-3, "It went " + is + ", not " + went);
-            float off = Mth.wrapDegrees(dancer.mob.getYRot() - -344);
-            helper.assertTrue(Math.abs(off) < 0.01, "It faces " + dancer.mob.getYRot());
-        });
+        watch(
+                helper,
+                0,
+                false,
+                2,
+                () -> {},
+                (dancer, viewer) -> {
+                    double first = dancer.starts.getFirst();
+                    helper.assertTrue(
+                            dancer.starts.equals(List.of(first, first + 20.5, first + 38.75)),
+                            "Began at " + dancer.starts);
+                    helper.assertTrue(
+                            dancer.ends.equals(List.of(true, true, true)), "Ends: " + dancer.ends);
+                    // Every step is whole, in the way the move faced.
+                    Vec3 went = new Vec3(0, 0, 3);
+                    for (int i = 1; i <= 2; i++) {
+                        went = went.add(Travel.level(new Vec3(0.3, 0, 1.6 + 0.6), -172.0 * i));
+                    }
+                    Vec3 is = dancer.mob.position().subtract(helper.absoluteVec(START));
+                    helper.assertTrue(
+                            is.distanceTo(went) < 1.0E-3, "It went " + is + ", not " + went);
+                    float off = Mth.wrapDegrees(dancer.mob.getYRot() - -344);
+                    helper.assertTrue(Math.abs(off) < 0.01, "It faces " + dancer.mob.getYRot());
+                });
     }
 
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200)
@@ -314,12 +328,19 @@ public final class OnlookerGameTest implements FabricGameTest {
                 helper.setBlock(new BlockPos(x, y, 3), Blocks.STONE);
             }
         }
-        watch(helper, 2, false, 0, () -> {}, (dancer, viewer) -> {
-            double apart = viewer.shown.distanceTo(dancer.mob.position());
-            helper.assertTrue(
-                    dancer.mob.getZ() < helper.absoluteVec(new Vec3(0, 0, 3)).z, "No wall there");
-            helper.assertTrue(apart < HAND, "It stands " + apart + " beside itself");
-        });
+        watch(
+                helper,
+                2,
+                false,
+                0,
+                () -> {},
+                (dancer, viewer) -> {
+                    double apart = viewer.shown.distanceTo(dancer.mob.position());
+                    helper.assertTrue(
+                            dancer.mob.getZ() < helper.absoluteVec(new Vec3(0, 0, 3)).z,
+                            "No wall there");
+                    helper.assertTrue(apart < HAND, "It stands " + apart + " beside itself");
+                });
     }
 
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200)
@@ -334,11 +355,17 @@ public final class OnlookerGameTest implements FabricGameTest {
                                             .orElseThrow();
                     husk[0].setPos(husk[0].position().add(0.6, 0, 0));
                 };
-        watch(helper, 2, false, 1, push, (dancer, viewer) -> {
-            double apart = viewer.shown.distanceTo(dancer.mob.position());
-            helper.assertTrue(apart < 0.02, "It ends " + apart + " apart");
-            helper.assertTrue(viewer.heard <= 4, "Told " + viewer.heard + " times");
-        });
+        watch(
+                helper,
+                2,
+                false,
+                1,
+                push,
+                (dancer, viewer) -> {
+                    double apart = viewer.shown.distanceTo(dancer.mob.position());
+                    helper.assertTrue(apart < 0.02, "It ends " + apart + " apart");
+                    helper.assertTrue(viewer.heard <= 4, "Told " + viewer.heard + " times");
+                });
     }
 
     /** Nobody may be hurt by a blow that comes while the body still turns to them. */
