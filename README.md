@@ -14,7 +14,7 @@ Slop is a set of Fabric mods for Minecraft 1.21.1, kept in one repository: a sha
 - [Slop Fortune](mods/fortune/README.md): better gear draws stronger mobs and better finds
 - [Slop Vigils](mods/vigils/README.md): campfires to rest at, and to travel between as ash
 - [Slop POI](mods/poi/README.md): generated places that make sense (in preparation)
-- [Slop Biomes](mods/biomes/README.md): biomes put together from files, and where they are (in preparation)
+- [Slop Biomes](mods/biomes/README.md): Rustwood, Sleepers' Heath and the parts to make more lands
 - [Slop Events](mods/events/README.md) runs world events and encounters from data packs
 - [Slop Bosses](mods/bosses/README.md): standalone bosses (in preparation)
 
