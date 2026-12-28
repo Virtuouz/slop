@@ -2,6 +2,7 @@
 
 - Trims of cobalt help after a roll, those of bloodiron at half health or less, with Slop Metals. Data packs have the
   conditions `rolled` and `half_health` for it.
+- A material file can name a `color` that tints the picture of the cut, for a material without a look of its own.
 - A material with a level of its own is only found where the piece is at that level.
 - A material file can name a `trait` that changes how one plays, as cobalt and bloodiron of Slop Metals do. Needs Slop Core 0.66.0.
 

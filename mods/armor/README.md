@@ -546,7 +546,8 @@ and arcane do. Refitting keeps the found percentage in either case.
 
 `looks` is for single materials, all others get `look`. `materials`, which linings have too, says how often
 loot makes it of which; one that isn't named has 1. A material can also have `armor` (-2 to 0), `durability`,
-`spell_chance`, and `only_with_spells`: then it is like metal and isn't found until armor has spells. `trait` names
+`spell_chance`, and `only_with_spells`: then it is like metal and isn't found until armor has spells. `color` tints
+the picture of the cut, for a material without a look of its own. `trait` names
 [how the metal plays](../../docs/metals.md#traits-a-metal-that-changes-how-one-plays), a quarter of it for each piece. All numbers
 are for one piece. Names are the texts `cut.<pack>.<name>` and `armor_material.<pack>.<name>`. Metal, bone and
 arcane are `slop_core:metal`, `slop_core:bone` and `slop_core:arcane`, as on weapons.

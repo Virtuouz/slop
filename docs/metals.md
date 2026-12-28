@@ -351,7 +351,7 @@ rings (#212) as their setting. Each does that in its own mod's data, by the comm
 |---|---|
 | #538, #539 | What is of netherite level or above melts by a recipe of the kind `slop_metals:nether_firing`, without one for other furnaces |
 | The artist | The smithing hammer and the sparks at the anvil, still the placeholders of `mods/metals/art/smithy.mjs` |
-| #591 | The looks of cobalt and bloodiron armor. Until then both look as metal does. The materials are `slop_metals:cobalt` and `slop_metals:bloodiron`, in `data/slop_metals/slop_armor/material_family`, and each file gets a line `"look": "slop_armor:cobalt"` |
+| #591 | Looks of their own for cobalt and bloodiron armor, put off for now. Until then both have the plain metal look, tinted by the `color` in their files in `data/slop_metals/slop_armor/material_family`, which goes when a look comes |
 | #538, #539 | A `line`, once upgrades read it. New metals: a file, ore features, tags and an `incorrect_for_…` tag for their tools. Their pictures, models and blockstates are there, see [Pictures](../mods/metals/README.md#pictures). For armor of their own look, Slop Armor has to choose a look by the metal, as it now does by its family |
 
 A field is added with the code that reads it, never before.
