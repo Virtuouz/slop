@@ -68,7 +68,7 @@ public final class SightGameTest implements FabricGameTest {
             party.is(standing(party, watcher, "Half a minute later").left(), 8400, "Ticks left");
 
             Party.with(
-                    new GravesConfig(true, 30, true),
+                    new GravesConfig(true, 30, true, 1),
                     () -> {
                         GraveKeeper.look(party.store(), party.level, grave.id());
                         helper.assertTrue(

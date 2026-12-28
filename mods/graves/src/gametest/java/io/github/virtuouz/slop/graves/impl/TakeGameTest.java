@@ -125,7 +125,7 @@ public final class TakeGameTest implements FabricGameTest {
             party.use(other, grave);
             party.is(Party.on(other, Items.DIAMOND), 0, "Diamonds of a stranger");
             Party.with(
-                    new GravesConfig(true, 30, true),
+                    new GravesConfig(true, 30, true, 1),
                     () -> {
                         // Both in one tick.
                         party.use(other, grave);

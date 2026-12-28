@@ -23,6 +23,11 @@ A grave stands for {slop_graves.minutes} minutes of the time you play. While you
 
 After that it waits until somebody comes near, and pops. Then your things lie on the ground, and anybody can take them.
 
+### Good gear is saved
+A grave whose things are good enough doesn't pop. When its time is up it leaves the world, and everything in it is kept, exactly as it was, until you buy it back. You are told, on your next visit if you are away. The merchant who sells graves back is not there yet.
+
+Good enough means a set of weapon and four pieces of armor as good as crafted diamond. The best ones in the grave make the set, also out of a shulker box or a backpack. Enchantments don't count, and neither do ores or other materials.
+
 ### What to know
 - Where the game keeps your inventory at death, there is no grave. There is none either if you had nothing with you.
 - An item with the Curse of Vanishing is still gone.

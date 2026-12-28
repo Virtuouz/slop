@@ -133,7 +133,10 @@ public final class TimeGameTest implements FabricGameTest {
                             grave.state(),
                             grave.kept(),
                             grave.xp(),
-                            grave.handovers());
+                            grave.handovers(),
+                            0,
+                            false,
+                            false);
             party.store().put(far);
             party.store().clocks().set(grave.id(), 5);
             ticks(party, grave, 60);
