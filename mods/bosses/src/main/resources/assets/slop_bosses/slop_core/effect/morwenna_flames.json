@@ -1,0 +1,269 @@
+{
+  "life": {
+    "start": 40,
+    "hold": -1,
+    "end": 40
+  },
+  "range": 96,
+  "detail": [
+    40,
+    72
+  ],
+  "values": {
+    "open": {
+      "from": 0,
+      "rise": 3,
+      "fall": 26
+    }
+  },
+  "layers": [
+    {
+      "kind": "slop_core:flame_sheet",
+      "until": 2,
+      "shape": "plumes",
+      "plumes": 7,
+      "broad": 1.8,
+      "at": {
+        "bone": "flame_left",
+        "late": 9,
+        "else": {
+          "bone": "chest",
+          "offset": [
+            0.2,
+            0.52,
+            0.0
+          ],
+          "late": 9
+        }
+      },
+      "from": 18,
+      "to": 124,
+      "inner": 0.15,
+      "outer": {
+        "by": "start",
+        "points": [
+          [
+            0,
+            0.6
+          ],
+          [
+            1,
+            5.3
+          ]
+        ],
+        "ease": "smooth",
+        "times": {
+          "by": "open",
+          "points": [
+            [
+              0,
+              1
+            ],
+            [
+              1,
+              1.12
+            ]
+          ]
+        }
+      },
+      "pixels": [
+        24,
+        64
+      ],
+      "grain": [
+        1,
+        1.5
+      ],
+      "speed": {
+        "by": "open",
+        "points": [
+          [
+            0,
+            0.02
+          ],
+          [
+            1,
+            0.045
+          ]
+        ]
+      },
+      "churn": 0.02,
+      "ragged": {
+        "by": "open",
+        "points": [
+          [
+            0,
+            0.45
+          ],
+          [
+            1,
+            0.8
+          ]
+        ]
+      },
+      "tongues": 0.42,
+      "curl": -1.0,
+      "inside": "#060203",
+      "inside_tip": "#150405",
+      "inside_alpha": 0.96,
+      "edge": "#e8431a",
+      "edge_hot": "#ffa23a",
+      "glow": {
+        "by": "day",
+        "points": [
+          [
+            0,
+            0.75
+          ],
+          [
+            1,
+            0.12
+          ]
+        ],
+        "times": {
+          "by": "open",
+          "points": [
+            [
+              0,
+              1
+            ],
+            [
+              1,
+              1.5
+            ]
+          ]
+        }
+      },
+      "apart": 0.25,
+      "lag": 8,
+      "rise": 0.4,
+      "sweep": 0.9,
+      "fold": true,
+      "face": 0.15
+    },
+    {
+      "kind": "slop_core:flame_sheet",
+      "until": 2,
+      "shape": "plumes",
+      "plumes": 7,
+      "broad": 1.8,
+      "at": {
+        "bone": "flame_right",
+        "late": 9,
+        "else": {
+          "bone": "chest",
+          "offset": [
+            -0.2,
+            0.52,
+            0.0
+          ],
+          "late": 9
+        }
+      },
+      "from": -18,
+      "to": -124,
+      "inner": 0.15,
+      "outer": {
+        "by": "start",
+        "points": [
+          [
+            0,
+            0.6
+          ],
+          [
+            1,
+            5.3
+          ]
+        ],
+        "ease": "smooth",
+        "times": {
+          "by": "open",
+          "points": [
+            [
+              0,
+              1
+            ],
+            [
+              1,
+              1.12
+            ]
+          ]
+        }
+      },
+      "pixels": [
+        24,
+        64
+      ],
+      "grain": [
+        1,
+        1.5
+      ],
+      "speed": {
+        "by": "open",
+        "points": [
+          [
+            0,
+            0.02
+          ],
+          [
+            1,
+            0.045
+          ]
+        ]
+      },
+      "churn": 0.02,
+      "ragged": {
+        "by": "open",
+        "points": [
+          [
+            0,
+            0.45
+          ],
+          [
+            1,
+            0.8
+          ]
+        ]
+      },
+      "tongues": 0.42,
+      "curl": 1.0,
+      "inside": "#060203",
+      "inside_tip": "#150405",
+      "inside_alpha": 0.96,
+      "edge": "#e8431a",
+      "edge_hot": "#ffa23a",
+      "glow": {
+        "by": "day",
+        "points": [
+          [
+            0,
+            0.75
+          ],
+          [
+            1,
+            0.12
+          ]
+        ],
+        "times": {
+          "by": "open",
+          "points": [
+            [
+              0,
+              1
+            ],
+            [
+              1,
+              1.5
+            ]
+          ]
+        }
+      },
+      "apart": 0.25,
+      "lag": 8,
+      "rise": 0.4,
+      "sweep": 0.9,
+      "fold": true,
+      "face": 0.15
+    }
+  ]
+}
