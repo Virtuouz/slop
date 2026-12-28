@@ -52,7 +52,8 @@ class CutTest {
                         List.of(),
                         Optional.empty(),
                         Optional.empty(),
-                        List.of(blow));
+                        List.of(blow),
+                        Optional.empty());
         Graph graph =
                 new Graph(
                         Optional.empty(),

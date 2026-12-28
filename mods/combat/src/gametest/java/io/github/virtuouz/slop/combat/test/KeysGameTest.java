@@ -29,6 +29,8 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.network.protocol.game.ClientboundPlayerPositionPacket;
+import net.minecraft.network.protocol.game.ServerboundAcceptTeleportationPacket;
 import net.minecraft.network.protocol.game.ServerboundInteractPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -93,11 +95,12 @@ public final class KeysGameTest implements FabricGameTest {
                             cookie.gameProfile(),
                             cookie.clientInformation());
             connection = new Connection(PacketFlow.SERVERBOUND);
-            new EmbeddedChannel(connection);
+            EmbeddedChannel channel = new EmbeddedChannel(connection);
             level.getServer().getPlayerList().placeNewPlayer(connection, player, cookie);
             player.setGameMode(GameType.SURVIVAL);
             Vec3 spot = helper.absoluteVec(PLAYER);
             player.teleportTo(level, spot.x, spot.y, spot.z, 0, 0);
+            answerTeleports(channel);
             player.setYHeadRot(0);
             player.setOnGround(true);
             player.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(item));
@@ -106,6 +109,17 @@ public final class KeysGameTest implements FabricGameTest {
             husk.setNoAi(true);
             caught = Caught.of(player);
             begun = now();
+        }
+
+        /** As their game does. Until then no step moves them. */
+        private void answerTeleports(EmbeddedChannel channel) {
+            channel.runPendingTasks();
+            for (Object message : channel.outboundMessages()) {
+                if (message instanceof ClientboundPlayerPositionPacket packet) {
+                    player.connection.handleAcceptTeleportPacket(
+                            new ServerboundAcceptTeleportationPacket(packet.getId()));
+                }
+            }
         }
 
         long now() {
@@ -348,6 +362,42 @@ public final class KeysGameTest implements FabricGameTest {
                 });
     }
 
+    /** A click counts from 4 ticks before a roll's end, and 3 more are kept for a late line. */
+    private static void beforeARollEnds(GameTestHelper helper, int ticks, boolean counts) {
+        Fight fight = fight(helper);
+        helper.assertTrue(Rolls.roll(fight.player, 1, 0, 2), "Roll refused");
+        double end = Rolls.endsAt(fight.player);
+        int over = (int) Math.ceil(end - fight.now());
+        fight.after(
+                over - ticks,
+                () ->
+                        helper.assertTrue(
+                                fight.tap() == counts,
+                                ticks + " ticks before, it counts: " + !counts));
+        fight.after(over - 1, () -> fight.expectNode("none"));
+        fight.after(
+                over + 1,
+                () -> {
+                    fight.expectNode(counts ? "rise" : "none");
+                    if (counts) {
+                        double start = fight.run().start();
+                        helper.assertTrue(
+                                start >= end && start < end + 1, "At " + start + ", not " + end);
+                    }
+                    fight.end();
+                });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void aClickSevenTicksBeforeARollEndsWaitsForThat(GameTestHelper helper) {
+        beforeARollEnds(helper, 7, true);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void aClickEightTicksBeforeARollEndsIsRefused(GameTestHelper helper) {
+        beforeARollEnds(helper, 8, false);
+    }
+
     @GameTest(template = EMPTY_STRUCTURE)
     public void outOfAPerfectBlock(GameTestHelper helper) {
         Fight fight = fight(helper);
@@ -356,6 +406,41 @@ public final class KeysGameTest implements FabricGameTest {
                 .onBlock(fight.player, fight.player.damageSources().mobAttack(fight.husk), 4);
         wayIn(fight, "answer");
         fight.end();
+    }
+
+    /** A press counts from 16 on, and the next node begins at 20, however early the press came. */
+    private static void early(GameTestHelper helper, int ticks, boolean counts) {
+        Fight fight = fight(helper);
+        fight.watch();
+        fight.tap();
+        fight.after(
+                16 - ticks,
+                () ->
+                        helper.assertTrue(
+                                fight.tap() == counts,
+                                ticks + " ticks early, it counts: " + !counts));
+        fight.after(
+                23,
+                () -> {
+                    List<String> nodes = counts ? List.of("one 0", "two 20") : List.of("one 0");
+                    helper.assertTrue(fight.nodes.equals(nodes), "Nodes: " + fight.nodes);
+                    fight.end();
+                });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void aClickTwoTicksEarlyIsKept(GameTestHelper helper) {
+        early(helper, 2, true);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void aClickThreeTicksEarlyIsKept(GameTestHelper helper) {
+        early(helper, 3, true);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void aClickFourTicksEarlyIsRefused(GameTestHelper helper) {
+        early(helper, 4, false);
     }
 
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200)

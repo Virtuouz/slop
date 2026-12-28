@@ -78,6 +78,24 @@ class PartsTest {
         assertTrue(mistake("{base: {}}").startsWith("base"));
     }
 
+    @Test
+    void onlyAnExplicitRaiseMovesLand() {
+        Parts shapes = new Parts(Map.of(PartKind.SHAPE, Map.of("a:high", json("{raise: 8}"))));
+        assertEquals(0.0, PartKind.SHAPE.read(json("{}").getAsJsonObject()).raise());
+        assertEquals(
+                -3.5,
+                PartKind.SHAPE
+                        .read(
+                                shapes.resolve(
+                                        PartKind.SHAPE,
+                                        json("{base: 'a:high', raise: -3.5}"),
+                                        hints))
+                        .raise());
+        for (String bad : List.of("{raise: -9}", "{raise: 8.1}", "{raise: true}", "{hill: 1}")) {
+            assertThrows(Mistake.class, () -> PartKind.SHAPE.read(json(bad).getAsJsonObject()));
+        }
+    }
+
     private String mistake(String part) {
         return assertThrows(Mistake.class, () -> parts.resolve(PartKind.LIFE, json(part), hints))
                 .getMessage();

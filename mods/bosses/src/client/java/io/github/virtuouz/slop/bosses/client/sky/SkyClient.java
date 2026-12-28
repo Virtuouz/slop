@@ -1,31 +1,26 @@
 package io.github.virtuouz.slop.bosses.client.sky;
 
-import io.github.virtuouz.slop.bosses.SlopBosses;
 import io.github.virtuouz.slop.bosses.sky.SkyMessage;
 import io.github.virtuouz.slop.bosses.sky.SkyStep;
 import io.github.virtuouz.slop.bosses.sky.SkyTimes;
 import io.github.virtuouz.slop.core.client.scene.ClientScene;
 import io.github.virtuouz.slop.core.client.scene.ClientScenes;
 import io.github.virtuouz.slop.core.client.scene.StepPresenter;
-import java.lang.reflect.Method;
+import io.github.virtuouz.slop.core.client.sky.SceneSkies;
+import io.github.virtuouz.slop.core.client.sky.SkyClouds;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.function.BooleanSupplier;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
-import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.util.Mth;
-import net.minecraft.world.effect.MobEffects;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.level.material.FogType;
 
 /**
  * The breaks this player sees. Those of the sky are drawn right after the game's sky, so that the
@@ -64,14 +59,14 @@ public final class SkyClient {
                 SkyMessage.TYPE, (message, context) -> receive(message));
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> clear());
         ClientTickEvents.END_CLIENT_TICK.register(SkyClient::tick);
-        EarlyClouds.register();
+
         WorldRenderEvents.AFTER_SETUP.register(context -> {
-            if (!shaderPack()) {
+            if (!SceneSkies.shaderPack()) {
                 render(context, true, true, false);
             }
         });
         WorldRenderEvents.AFTER_TRANSLUCENT.register(context -> {
-            boolean pack = shaderPack();
+            boolean pack = SceneSkies.shaderPack();
             if (pack) {
                 render(context, true, false, true);
             }
@@ -191,7 +186,7 @@ public final class SkyClient {
             return;
         }
         Camera camera = context.camera();
-        if (inSky && hidden(camera)) {
+        if (inSky && SceneSkies.hidden(camera)) {
             return;
         }
         float partialTick = context.tickCounter().getGameTimeDeltaPartialTick(false);
@@ -227,44 +222,6 @@ public final class SkyClient {
                             behindWorld,
                             plain)
                     .draw(fade);
-        }
-    }
-
-    /** As the game leaves out its own sky. */
-    private static boolean hidden(Camera camera) {
-        FogType fluid = camera.getFluidInCamera();
-        return fluid != FogType.NONE
-                || camera.getEntity() instanceof LivingEntity living
-                        && (living.hasEffect(MobEffects.BLINDNESS)
-                                || living.hasEffect(MobEffects.DARKNESS));
-    }
-
-    // Asked without depending on Iris; null without it.
-    private static final BooleanSupplier SHADER_PACK = iris();
-
-    static boolean shaderPack() {
-        return SHADER_PACK != null && SHADER_PACK.getAsBoolean();
-    }
-
-    private static BooleanSupplier iris() {
-        if (!FabricLoader.getInstance().isModLoaded("iris")) {
-            return null;
-        }
-        try {
-            Class<?> api = Class.forName("net.irisshaders.iris.api.v0.IrisApi");
-            Object iris = api.getMethod("getInstance").invoke(null);
-            Method inUse = api.getMethod("isShaderPackInUse");
-            return () -> {
-                try {
-                    return (boolean) inUse.invoke(iris);
-                } catch (ReflectiveOperationException e) {
-                    return true;
-                }
-            };
-        } catch (ReflectiveOperationException e) {
-            SlopBosses.LOGGER.warn("Can't ask Iris for its shader pack", e);
-            // The plain way is drawn with a pack or without.
-            return () -> true;
         }
     }
 }

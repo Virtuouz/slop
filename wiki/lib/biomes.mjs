@@ -5,7 +5,7 @@ import path from 'node:path';
 import { words } from './facts.mjs';
 import { readJson } from './models.mjs';
 
-const PARTS = ['biome', 'ground', 'growth', 'mood', 'life', 'places'];
+const PARTS = ['biome', 'ground', 'shape', 'growth', 'mood', 'life', 'places'];
 
 /** Every file of a kind in the data of all mods, by `namespace:path`. */
 function files(root, kind) {
@@ -137,6 +137,10 @@ export function biomeFacts(b) {
     const from = spot.from_middle?.min ? `, at least ${spot.from_middle.min} blocks from the middle of the world` : '';
     const but = names(false);
     out.push([DIMENSIONS[dimension] || words(dimension), [`${amount}${from}`, `In place of ${names(true).join(', ')}${but.length ? `, but not ${but.join(', ')}` : ''}`]]);
+  }
+  const raise = b.shape?.raise;
+  if (raise && b.location['minecraft:overworld']) {
+    out.push(['Height in the normal Overworld', [`About ${Math.abs(raise)} ${Math.abs(raise) === 1 ? 'block' : 'blocks'} ${raise > 0 ? 'higher' : 'lower'} inland`]]);
   }
   const g = b.ground || {};
   const ground = [['top', 'On top'], ['below', 'Below'], ['cliff', 'On cliffs'], ['under_water', 'Under water']]

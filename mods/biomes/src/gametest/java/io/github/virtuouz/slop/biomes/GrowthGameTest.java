@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.biomes;
 
 import io.github.virtuouz.slop.biomes.assemble.Assembler;
+import io.github.virtuouz.slop.biomes.data.Thing.TrunkShape;
 import io.github.virtuouz.slop.biomes.growth.BareLand;
 import io.github.virtuouz.slop.biomes.growth.Budget;
 import io.github.virtuouz.slop.biomes.growth.Grower;
@@ -63,6 +64,56 @@ public final class GrowthGameTest implements FabricGameTest {
                 .registryOrThrow(Registries.BIOME)
                 .getHolder(ResourceLocation.parse(TEST + id))
                 .orElseThrow();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 2000)
+    public void oaksAndTreelessHeath(GameTestHelper helper) {
+        for (String id : List.of("slop_biomes:rustwood", "slop_biomes:sleepers_heath")) {
+            Holder<Biome> biome =
+                    helper.getLevel()
+                            .registryAccess()
+                            .registryOrThrow(Registries.BIOME)
+                            .getHolder(ResourceLocation.parse(id))
+                            .orElseThrow();
+            var things = OwnBiome.of(biome.value()).orElseThrow().things();
+            Budget budget = Budget.estimate(things);
+            helper.assertTrue(budget.blocks() <= Budget.MOST, id + " too dense " + budget);
+            GrownLand land = new GrownLand(GrownLand.Plan.of(helper.getLevel(), biome, biome));
+            var blocks = grow(land, around(land), -1).values();
+            boolean heath = id.equals("slop_biomes:sleepers_heath");
+            var required =
+                    heath
+                            ? List.of(
+                                    Blocks.ANDESITE,
+                                    Blocks.ANDESITE_SLAB,
+                                    Blocks.MOSS_CARPET,
+                                    Blocks.MOSSY_COBBLESTONE,
+                                    Blocks.DARK_OAK_LEAVES,
+                                    Blocks.ALLIUM)
+                            : List.of(Blocks.OAK_LOG, Blocks.OAK_LEAVES, Blocks.FERN);
+            for (var block : required) {
+                helper.assertTrue(
+                        blocks.stream().anyMatch(state -> state.is(block)), "Missing " + block);
+            }
+            if (heath) {
+                helper.assertTrue(
+                        blocks.stream().noneMatch(state -> state.is(BlockTags.LOGS)),
+                        "Trees on the Heath");
+            } else {
+                helper.assertTrue(
+                        things.stream()
+                                .flatMap(kind -> kind.thing().trunk().stream())
+                                .anyMatch(trunk -> trunk.shape() == TrunkShape.FALLEN),
+                        "No fallen oaks");
+                helper.assertTrue(
+                        blocks.stream()
+                                .anyMatch(state ->
+                                        state.is(Blocks.BROWN_MUSHROOM)
+                                                || state.is(Blocks.RED_MUSHROOM)),
+                        "Missing mushrooms");
+            }
+        }
+        helper.succeed();
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
