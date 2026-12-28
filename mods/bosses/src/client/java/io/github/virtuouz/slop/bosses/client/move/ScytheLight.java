@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.bosses.client.move;
 
+import com.google.gson.annotations.SerializedName;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import io.github.virtuouz.slop.bosses.SlopBosses;
 import java.util.function.IntFunction;
@@ -8,6 +9,7 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
+import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
@@ -38,6 +40,36 @@ final class ScytheLight {
     private static final int STRANDS = 46;
     private static final float[][] BUTT = {{-32, 9}, {-36.5F, 9}};
 
+    /** What else than the weapon leaves light: a thinner one, upwards from its point. */
+    enum Edge {
+        /** The point of a leg. */
+        @SerializedName("foot")
+        FOOT(24, 0, 3, 8, 15),
+        @SerializedName("talon")
+        TALON(11, 0, 1.5F, 3.5F, 6);
+
+        private final int strands;
+        private final float[][] line;
+
+        Edge(int strands, float... up) {
+            this.strands = strands;
+            line = new float[up.length][];
+            for (int i = 0; i < up.length; i++) {
+                line[i] = new float[] {up[i], 0};
+            }
+        }
+
+        /** Its light between two shares of its length. */
+        private float[][] part(float from, float to) {
+            float[][] cut = new float[4][];
+            for (int i = 0; i < 4; i++) {
+                Vector3f p = along(line, from + (to - from) * i / 3);
+                cut[i] = new float[] {p.y, p.z};
+            }
+            return cut;
+        }
+    }
+
     /** Everything about one moment of the weapon. */
     record Moment(Matrix4f pose, float turned, float time) {}
 
@@ -60,9 +92,13 @@ final class ScytheLight {
     private final float day;
     private final float life;
     private final float split;
+    // Null for the weapon.
+    @Nullable private final Edge edge;
 
     /**
      * @param past from this moment backwards, close enough together to look round
+     * @param split how much of the light has run into where the blade struck, from 0 to 1
+     * @param edge what it comes from, or null for the weapon
      * @param day 0 in the dark, 1 in full light, where added light soon goes white
      */
     ScytheLight(
@@ -73,7 +109,8 @@ final class ScytheLight {
             float effects,
             float day,
             float since,
-            float split) {
+            float split,
+            @Nullable Edge edge) {
         this.buffers = buffers;
         this.past = past;
         this.tail = tail;
@@ -81,6 +118,7 @@ final class ScytheLight {
         this.effects = effects;
         this.day = day;
         this.split = split;
+        this.edge = edge;
         life = since > 0 ? Math.min(since, LIFE) : LIFE;
     }
 
@@ -233,7 +271,7 @@ final class ScytheLight {
         VertexConsumer out = s.light ? light(STREAKS) : solid();
         int tint = s.row == 0 || s.light ? 0xffffff : blend(0xf4fffc, 0xdcfaf4, day);
         boolean blade = s.row == 0;
-        int strands = blade ? STRANDS : s.lanes;
+        int strands = !blade ? s.lanes : edge == null ? STRANDS : edge.strands;
         for (int j = 0; j < strands; j++) {
             float id = j + s.row * 3.1F;
             // Close together at the point, far apart at the heel.
@@ -241,7 +279,10 @@ final class ScytheLight {
             if (blade) v = (float) Math.pow(v, 1.35F);
             float fat = hash(id + 402);
             // Most are hairs, a few are broad.
-            float wide = (.0025F + .06F * fat * fat * fat) * (blade ? 1.15F - .6F * v : 1.6F);
+            float wide =
+                    (.0025F + .06F * fat * fat * fat)
+                            * (blade ? 1.15F - .6F * v : 1.6F)
+                            * (edge == null ? 1 : 1.7F);
             float reach =
                     Math.min(tail * length.of(v) * (.18F + 1.15F * hash(id + 403)), WHOLE)
                             * (blade ? 1.1F - .45F * v : 1);
@@ -344,6 +385,10 @@ final class ScytheLight {
 
     void draw() {
         if (heat < .01F || past.length < 2) return;
+        if (edge != null) {
+            limb(edge);
+            return;
+        }
         // As wide as the blade is long. The outside lasts longest and leaves the middle open.
         sweep(new Stroke(BLADE, 32, -1.2F, 0, .95F, false), v -> .5F + .75F * v);
         sweep(new Stroke(BUTT, 11, 0, 32, .5F, false), v -> .22F);
@@ -353,8 +398,8 @@ final class ScytheLight {
         if (effects <= 0) return;
         sweep(new Stroke(HORN, 16, 1.6F, 32, .24F - .14F * day, true), v -> .4F * tip.of(v));
         sweep(new Stroke(BLADE, 32, -1.2F, 0, .8F, true), v -> .2F + .4F * v);
-        gleam(3.4F, TEAL, .4F);
-        gleam(.5F, 0xe8fff6, .9F);
+        gleam(BLADE, 3.4F, TEAL, .4F);
+        gleam(BLADE, .5F, 0xe8fff6, .9F);
         edge(1);
         edge(-1);
         rim(HORN[2], .7F, 0xe8fff6, 1);
@@ -363,6 +408,26 @@ final class ScytheLight {
         rim(BLADE[BLADE.length - 1], .35F, TEAL, .7F);
         bloom(28, -12, 11, TEAL, .28F - .12F * day, .8F);
         bloom(17, -12, 13, TEAL, .3F, .16F);
+    }
+
+    private void limb(Edge of) {
+        // In the sun thin strands drown, so there the upper part gets a bright bed. The two share the
+        // width: one on top of the other, they would flicker through each other.
+        float part = day > 0 ? .45F : 1;
+        sweep(new Stroke(of.part(0, part), 0, 0, 0, .95F, false), v -> 1);
+        if (part < 1) {
+            Shape bed = v -> .9F - .45F * v;
+            sweep(new Stroke(of.part(part, 1), 9, 0, 32, .72F * day, false), bed);
+        }
+        if (effects <= 0) return;
+        float sun = 1 + .8F * day;
+        sweep(new Stroke(of.line, 0, 0, 0, .7F * sun, true), v -> .5F);
+        if (of == Edge.TALON) {
+            gleam(of.line, 1.7F, EMBER, .55F * sun);
+            gleam(of.line, .4F, 0xfff0dc, .8F);
+        }
+        rim(of.line[0], .55F * sun, 0xe8fff6, 1);
+        rim(of.line[0], 3.2F, TEAL, .32F * sun);
     }
 
     /** A thread that always faces the eye: seen edge on, the ribbons have no width. */
@@ -393,13 +458,13 @@ final class ScytheLight {
     }
 
     /** A shine along the blade, also while it is held still: the sign before the throw. */
-    private void gleam(float wide, int color, float strength) {
+    private void gleam(float[][] line, float wide, int color, float strength) {
         VertexConsumer out = light(GLOW);
         Vector3f spot = null, a = null, b = null;
         float before = 0;
         for (int i = 0; i <= 20; i++) {
             float v = i / 20F;
-            Vector3f p = past[0].pose.transformPosition(along(BLADE, v).mul(.92F));
+            Vector3f p = past[0].pose.transformPosition(along(line, v).mul(.92F));
             // In front of the blade, whichever side one sees.
             p.sub(new Vector3f(p).normalize().mul(.14F));
             if (spot != null) {

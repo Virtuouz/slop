@@ -3,8 +3,8 @@
 //
 // The blows are paths of hips, spine, hands, scythe and feet, and know no costume. A model with the
 // same main joints can wear them: see `measures`. Angles and times stay.
-import {pose,hang,between,ease} from '../aveline_anims.mjs';
-import {add,mul,dot,unit,cross,rad} from './math.mjs';
+import {pose,hang,between,ease,fingers} from '../aveline_anims.mjs';
+import {add,mul,dot,unit,cross,ramp,rad} from './math.mjs';
 
 /**
  * The body the paths were written for, in model units. For another model change these, scale the
@@ -16,6 +16,13 @@ export const measures={
  arm:13.5,claws:13.5,leg:24,
  // How far the claw closes beyond its wrist, and the talons reach beyond it.
  fist:7.1,talons:16};
+
+/** Where the points of her claw are, in the model at rest: by bone, the thumb last. */
+export function points(m){
+ const tips={};
+ for(const {p,b} of m.quads())if(/^s23_claw_.b$/.test(b))for(const q of p)if(!tips[b]||q[1]<tips[b][0][1]-.01)tips[b]=[q];else if(q[1]<tips[b][0][1]+.01)tips[b].push(q);
+ for(const b in tips)tips[b]=mul(tips[b].reduce(add),1/tips[b].length);
+ return tips}
 
 export const sub=(a,b)=>a.map((x,i)=>x-b[i]);
 /** From her own directions into the room, for a turn to the left in degrees. */
@@ -47,25 +54,27 @@ export function steps(rows){
 /**
  * tell(t): root [x, up, z, turn], hipsR, waist, chest, head, feet.right and .left as places in the
  * room or `own` ones that go with her, scythe {at, up, blade} in the room, hands. Her body moves
- * until her right hand is on the shaft. In her first look both hands are hers, and `fit` (first_body.mjs)
- * holds the scythe where both reach it. `leash` says how far a claw in the floor pulls her along. Both tails and the cloth hang by their weight and lag.
+ * until her right hand is on the shaft. In her first look both hands are hers, and `fit` (fencer.mjs)
+ * holds the scythe where both reach it. `claw` is whether her left one is the big one. `leash` says how far a claw in the floor pulls her along. Both tails and the cloth hang by their weight and lag.
  */
-export function actor(m,tell,ticks,{fit}={}){
+export function actor(m,tell,ticks,{fit,claw=!fit}={}){
  const bone=n=>m.bones.find(b=>b.name===n);
  const spot=(n,p=bone(n).pivot)=>{const M=m.matrix(bone(n));return [0,1,2].map(i=>dot(M.slice(i*4,i*4+3),p)+M[i*4+3])};
  const long=(a,b)=>Math.hypot(...sub(bone(a).pivot,bone(b).pivot));
  // As far as her claw gets from its shoulder; the fist closes a little beyond the wrist.
- const reach=long('arm_left','forearm_left')+long('forearm_left','hand_left')+(fit?2.2:measures.fist);
+ const reach=long('arm_left','forearm_left')+long('forearm_left','hand_left')+(claw?measures.fist:2.2);
  const is={hips:bone('leg_right').pivot[1],shoulders:bone('arm_right').pivot[1],apart:Math.abs(bone('arm_right').pivot[0]-bone('arm_left').pivot[0]),
-  arm:long('arm_right','forearm_right')+long('forearm_right','hand_right'),claws:reach-(fit?2.2:measures.fist)};
+  arm:long('arm_right','forearm_right')+long('forearm_right','hand_right'),claws:reach-(claw?measures.fist:2.2)};
  for(const k in is)if(Math.abs(is[k]-measures[k])>.3)console.warn(`measures.${k} is ${measures[k]}, the model has ${is[k].toFixed(2)}`);
- const still=hang(()=>0),frozen=new Map();
+ const still=hang(()=>0),tips=points(m),DEEP=1.1,frozen=new Map();
  const local=(T,root,hair)=>{
   const [x,y,z,yaw]=root,home=p=>turn(sub(p,[x,y,z]),-yaw);
   const feet=Object.fromEntries(['right','left'].map(s=>{
    const f=T.feet[s],k=f.free??0,stands=f.at?home(f.at):null;
    return [s,{at:k===0?stands:k===1||!stands?f.own:between(stands,f.own,k),pole:f.pole}]}));
-  const hands={right:{pole:[1,-.2,.5],...T.hands.right},left:{...T.hands.left}};
+  const hands={right:{pole:[1,-.2,.5],...T.hands.right},left:{...claw&&{palm:1,sinks:true},...T.hands.left}},shut=T.hands.left.hold??0;
+  // The fingers spread first and close late, once the shaft is in the palm.
+  if(claw)hands.left.claw=fingers(Math.min(1,(T.hands.left.open??.3)*1.1+.7*Math.sin(Math.PI*shut)*(shut<.98)),ramp(shut,.55,1));
   if(hands.left.room){hands.left.at=between(hands.left.at,home(hands.left.room),hands.left.there??1)}
   return {hips:[0,0,0],hipsR:T.hipsR,waist:T.waist,chest:T.chest,head:T.head,wing:[0,0,0],feet,hands,
    scythe:{at:home(T.scythe.at),up:turn(T.scythe.up,-yaw),blade:turn(T.scythe.blade,-yaw)},
@@ -100,6 +109,16 @@ export function actor(m,tell,ticks,{fit}={}){
    const near=Math.max(foot-span,Math.min(foot+span,want));
    if(Math.abs(near-want)>.01)return solve(t,hair,near)}
   P.root={r:[0,root[3],0],p:root.slice(0,3)};
+  // Points that meet the floor bend forwards on it, one by one.
+  if(claw&&(T.hands.left.hold??0)<.5){
+   m.pose=P;
+   for(const [b,tip] of Object.entries(tips)){
+    const base=b.slice(0,-1)+'a',r=[...P[base].r],low=turnBy=>{P[base].r=[r[0]+turnBy,r[1],r[2]];return spot(b,tip)[1]+DEEP};
+    if(low(0)>=0)continue;
+    let a=0,c=70;if(low(c)<0)continue;
+    for(let i=0;i<9;i++){const h=(a+c)/2;if(low(h)<0)a=h;else c=h}
+    low(c)}
+   m.pose=null}
   return {P,root,T}}
  // First without hair, to know how her head and hips go. Then every link of a tail follows its
  // own spring: it hangs, is left behind by the way it goes, and swings on past.

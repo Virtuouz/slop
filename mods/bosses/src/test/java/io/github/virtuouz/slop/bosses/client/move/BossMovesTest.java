@@ -47,7 +47,21 @@ class BossMovesTest {
                     "parting",
                     "fullmoon",
                     "leap",
-                    "long_leap");
+                    "long_leap",
+                    "leash",
+                    "split",
+                    "anchor",
+                    "phrase",
+                    "wrong",
+                    "dragged",
+                    "quarrel",
+                    "raked",
+                    "minds_cut",
+                    "minds_claw",
+                    "harvest",
+                    "own_first",
+                    "own_answer",
+                    "own_measure");
 
     private static final double BLOCKS = 0.06;
 
@@ -165,6 +179,29 @@ class BossMovesTest {
                             BLOCKS,
                             move + " at " + tick + ": drawn at " + drawn + ", hurts at " + hurts);
                 }
+            }
+        }
+    }
+
+    /** The floor opens at the front of what hurts there. */
+    @Test
+    void theFurrowsHurtWhereTheyBreakOpen() {
+        MoveScene scene = MoveScene.read(open("/assets/slop_bosses/move/aveline/raked.json"));
+        JsonObject tracks =
+                json("/data/slop_bosses/slop_combat/path/aveline/raked.json")
+                        .getAsJsonObject("tracks");
+        float units = BossMoves.SHAPES.get("aveline").units();
+        for (int i = 0; i < 5; i++) {
+            JsonArray keys = tracks.getAsJsonArray("furrow_" + (i + 1));
+            for (float[] row : scene.furrows()[i]) {
+                double tick = Math.round(row[2] * 4) / 4.0;
+                float[] front = path(keys, tick);
+                double x = -front[1] - MoveScene.at(scene.step(), 1, tick) / units;
+                double z = -front[3] - MoveScene.at(scene.step(), 2, tick) / units;
+                double off = Math.hypot(row[0] / units - x, row[1] / units - z);
+                // The front starts a little way out, where all of what hurts is already open.
+                boolean starts = row == scene.furrows()[i][0] || row == scene.furrows()[i][1];
+                assertTrue(off < (starts ? 1.6 : 0.4), "furrow " + i + " at " + tick + ": " + off);
             }
         }
     }

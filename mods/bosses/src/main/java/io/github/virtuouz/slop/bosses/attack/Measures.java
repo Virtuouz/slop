@@ -73,6 +73,11 @@ public final class Measures {
                         Settings.setting("attacks", Codec.STRING.listOf(), List.<String>of())
                                 .codec(),
                         (around, attacks) -> attacks.contains(around.last()) ? 1 : 0));
+        register(
+                new Measure<>(
+                        SlopBosses.id("held_back"),
+                        Settings.setting("sort", Codec.STRING, "").codec(),
+                        (around, sort) -> around.heldBack(sort) ? 1 : 0));
         with("space", "reach", 1, MOST_REACH, 12, Surroundings::space);
     }
 

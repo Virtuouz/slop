@@ -40,6 +40,9 @@ public final class BossMoves {
     static final double LEFT = 160;
 
     private static final float STEP = 3;
+
+    // A hand on the shaft is no farther from it than this, in the model's units. A claw is large.
+    private static final float HOLDS = 8;
     private static final Map<Boss, BossMoves> ALL = new WeakHashMap<>();
 
     private final Shape shape;
@@ -176,12 +179,20 @@ public final class BossMoves {
     }
 
     static Held held(Shape shape, List<GeoBone> carriers, Played one, double clock) {
+        return held(shape, carriers, middle(shape, carriers.getLast()), one, clock);
+    }
+
+    /**
+     * @param spot what of the last bone, in the model's pixels
+     */
+    private static Held held(
+            Shape shape, List<GeoBone> carriers, Vector3f spot, Played one, double clock) {
         double tick = clock - one.start;
         Matrix4f pose = new Matrix4f();
         for (GeoBone bone : carriers) {
             pose = one.clip.at(bone.getName(), tick).under(pose, bone);
         }
-        Vector3f middle = middle(shape, carriers.getLast());
+        Vector3f middle = new Vector3f(spot);
         pose.transformPosition(middle).div(shape.pixels).add(one.stepped(tick));
         Matrix4f world = one.stand.from(one.stand.at(), shape.units);
         Vector3f at = world.transformPosition(middle);
@@ -205,6 +216,16 @@ public final class BossMoves {
                     : held(before, clock).toward(held(one, clock), late(one, clock));
         }
         return null;
+    }
+
+    /** The same for what else of the body leaves light in a move, by that move alone. */
+    Held limb(Played one, MoveScene.Limb limb, double clock) {
+        List<GeoBone> chain = carriers(model, limb.bone());
+        Vector3f spot =
+                limb.point() == null
+                        ? Limbs.pivot(chain.getLast())
+                        : new Vector3f(limb.point()).mul(shape.pixels);
+        return held(shape, chain, spot, one, clock);
     }
 
     /** How many turns the blade has made up to a moment. */
@@ -262,12 +283,7 @@ public final class BossMoves {
     private void pose(Boss boss, Model from, List<GeoBone> bones, float partialTick) {
         if (model == null || model.bone.apply(shape.weapon) != weaponBone()) {
             model = from;
-            carriers = new ArrayList<>();
-            for (GeoBone bone = from.bone.apply(shape.weapon);
-                    bone != null;
-                    bone = bone.getParent()) {
-                carriers.addFirst(bone);
-            }
+            carriers = carriers(from, shape.weapon);
         }
         look(boss, partialTick);
         if (played.isEmpty() || carriers.isEmpty() || boss.isDeadOrDying()) {
@@ -319,6 +335,14 @@ public final class BossMoves {
         }
         // Or GeckoLib would take what is set here for part of the next frame's animation.
         bones.forEach(GeoBone::resetStateChanges);
+    }
+
+    private static List<GeoBone> carriers(Model from, String name) {
+        List<GeoBone> chain = new ArrayList<>();
+        for (GeoBone bone = from.bone.apply(name); bone != null; bone = bone.getParent()) {
+            chain.addFirst(bone);
+        }
+        return chain;
     }
 
     private Vec3[] feet(Frame frame, Body body) {
@@ -486,6 +510,12 @@ public final class BossMoves {
         for (int i = 0; i < 2; i++) {
             // The hands slide along it, from where the one move has them to where the other does.
             Stiff hand = old[i].toward(next[i], part).on(weapon);
+            float held = Math.min(holding(old[i]), holding(next[i]));
+            if (held < 1) {
+                // A hand that has let go swings with her arm and not with the weapon.
+                GeoBone free = bone("hand_" + SIDES[i]);
+                hand = new Stiff(Limbs.spot(free), Limbs.facing(free)).toward(hand, held);
+            }
             Vector3f missing =
                     Limbs.reach(
                             bone("arm_" + SIDES[i]),
@@ -499,6 +529,13 @@ public final class BossMoves {
             }
         }
         putWeapon(weapon);
+    }
+
+    /** From 0 for a hand that is away from the weapon's shaft to 1 for one that holds it. */
+    private float holding(Stiff hand) {
+        float x = hand.at.x + shape.middle.x * shape.pixels;
+        float z = hand.at.z + shape.middle.z * shape.pixels;
+        return 1 - smooth((Math.hypot(x, z) / shape.pixels - HOLDS) / 3);
     }
 
     /** Both hands as seen from the weapon, and the weapon. */

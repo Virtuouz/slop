@@ -46,6 +46,52 @@ public final class MoveLight {
             floor(boss, moves, one, pose, buffers, origin, clock);
         }
         blade(boss, moves, pose, buffers, origin, clock);
+        for (Played one : moves.played()) {
+            limbs(boss, moves, one, pose, buffers, origin, clock);
+        }
+    }
+
+    // The claw and the like
+
+    private static void limbs(
+            Boss boss,
+            BossMoves moves,
+            Played one,
+            PoseStack pose,
+            MultiBufferSource buffers,
+            Vec3 origin,
+            double clock) {
+        double tick = clock - one.start;
+        float fading = fading(one, clock);
+        for (MoveScene.Limb limb : one.scene.limbs()) {
+            float tail = MoveScene.at(limb.rows(), 1, tick);
+            float heat = MoveScene.at(limb.rows(), 2, tick) * fading;
+            if (tick <= 0 || tail < 0.001F || heat < 0.01F) {
+                continue;
+            }
+            List<ScytheLight.Moment> past = new ArrayList<>();
+            float turned = MoveScene.at(limb.rows(), 3, tick);
+            for (int i = 0; i <= OLD * FINE && tick - i / (double) FINE > 0; i++) {
+                double then = clock - i / (double) FINE;
+                float gone = MoveScene.at(limb.rows(), 3, then - one.start);
+                past.add(
+                        moment(moves, pose, origin, moves.limb(one, limb, then), gone, then));
+                if (turned - gone > 1.2F * tail) {
+                    break;
+                }
+            }
+            new ScytheLight(
+                            buffers,
+                            past.toArray(ScytheLight.Moment[]::new),
+                            tail,
+                            heat,
+                            1,
+                            day(boss),
+                            limb.since(tick),
+                            0.02F,
+                            limb.edge())
+                    .draw();
+        }
     }
 
     private static Matrix4f stage(
@@ -170,7 +216,8 @@ public final class MoveLight {
                         1,
                         day(boss),
                         since,
-                        0.02F);
+                        one.scene.gathered(tick),
+                        null);
         ScytheLight.Bite now = bite(moves, one, tick);
         float low = Mth.clamp(1.5F - height(moves, one, clock) / 64, 0, 1);
         light.floor(
