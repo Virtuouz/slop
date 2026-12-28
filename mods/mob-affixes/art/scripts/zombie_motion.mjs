@@ -10,21 +10,26 @@ export const ring=(t,at,duration)=>{
  const x=clamp((t-at)/duration);
  return sin(tau*x)*(1-x)**2*2;
 };
-export const speeds={titan:1.25,grave:1.3};
+export const speeds={titan:1.9,grave:1.3};
 export const strikes={cleave:1.1,raise_dead:2,chain_drag:1.5,grasping_dead:1.5,enrage:1,
  stone_falls:1.25,stone_lift:1.5,unburdened_cleave:1.1};
 const lengths={idle:6,walk:2,hurt:1.2,cleave:2.2,raise_dead:2.75,grasping_dead:2.3,
  chain_drag:2.4,enrage:1.8,stone_falls:1.9,unburdened:2.4,unburdened_walk:1.6,
  unburdened_cleave:2.2,stone_lift:1.5,death:3.4};
 
+// The Titan's walk starts with one hand under its shoulder and the other passing it, so that
+// his long stride can begin and end without a hand cutting through the ground.
+export const entry=.3;
+
 export function clock(name,t,L,grave){
- const u=t/L,a=u*tau,walk=name.endsWith('walk'),fall=name=='stone_falls',lift=name=='stone_lift';
+ const walk=name.endsWith('walk'),u=t/L+(walk&&!grave?entry:0),a=u*tau,fall=name=='stone_falls',lift=name=='stone_lift';
+ // half is nothing at both ends of a loop, wherever in the stride it starts
  const free=fall?rise(t,1,1.45):lift?1-rise(t,.34,1.42):+name.startsWith('unburdened');
  const dead=name=='death',born=name=='spawn',hit=strikes[name];
  const fade=dead?1-rise(t,2.5,L):born?rise(t,0,1):1;
  const echo=(late=0)=>hit&&L-hit-late>.1?ring(t,hit+late,Math.min(.66,L-hit-late))||0:0;
  const breathe=(lag=0)=>sin(a*(name=='idle'?2:1)-lag)*fade;
- return {name,t,L,u,a,walk,fall,lift,free,dead,born,hit,fade,echo,breathe,grave};
+ return {name,t,L,u,a,half:sin(t/L*tau/2),walk,fall,lift,free,dead,born,hit,fade,echo,breathe,grave};
 }
 
 // Hands and feet travel back at constant ground speed. Match velocity
@@ -114,7 +119,7 @@ export function clips(m,grave,pose){
  for(const [name,L] of Object.entries(times))m.anims[name]=bake(name,L,grave,pose);
  for(const walk of ['walk','unburdened_walk']){
   const a=m.anims[walk];
-  a.steps=[.025,a.length/2+.025];
+  a.steps=(grave?[0,.5]:[.5-entry,1-entry]).map(u=>+(u*a.length+.025).toFixed(4));
  }
  return m;
 }

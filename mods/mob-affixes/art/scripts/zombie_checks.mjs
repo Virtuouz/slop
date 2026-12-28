@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import {SPAN} from './zombie_centipede.mjs';
 import {add,sub,point,rig,sides,straight,supports} from './zombie_rig.mjs';
-import {speeds,stance,footPhase,strikes} from './zombie_motion.mjs';
+import {speeds,stance,footPhase,strikes,entry} from './zombie_motion.mjs';
 
 // A stop can be requested on either foot. Exercise the two blend ticks from
 // 20 places in each loop. Mirror GravelordFeet in the straight model frame.
@@ -146,7 +146,7 @@ export function checkMovement(m,grave) {
    if(!clip.endsWith('walk'))continue;
    const speed=(grave?speeds.grave:speeds.titan)*(clip=='walk'?1:1.25);
    for(const {name,tip,s,i,up} of feet){
-    const start=(2-footPhase(i,s,up))*L;
+    const start=(2-footPhase(i,s,up)-(grave?0:entry))*L;
     let landing;
     for(let j=0;j<=Math.floor(L*stance*120);j++){
      const dt=j/120;
