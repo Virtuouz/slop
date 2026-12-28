@@ -200,7 +200,7 @@ public class Boss extends Monster implements Animated {
             new StaggerTarget() {
                 @Override
                 public double capacity(Mob mob) {
-                    return isAlive() && !isArriving() && !isGone() && !isWeak()
+                    return isAlive() && !isArriving() && !isGone() && !isWeak() && !isChanging()
                             ? settings().staggerBar()
                             : 0;
                 }
@@ -815,6 +815,11 @@ public class Boss extends Monster implements Animated {
         return entityData.get(GONE);
     }
 
+    /** Between two stages: it can't be hurt and does nothing else. Known to the server only. */
+    public boolean isChanging() {
+        return behavior.changing(this);
+    }
+
     /** Which phase it is in, from 0. */
     public int phase() {
         return phase;
@@ -839,6 +844,7 @@ public class Boss extends Monster implements Animated {
                 || isArriving()
                 || isGone()
                 || isWeak()
+                || isChanging()
                 || ticks <= 0) {
             return false;
         }
@@ -993,7 +999,7 @@ public class Boss extends Monster implements Animated {
             if (weakLeft > 0 && --weakLeft == 0) {
                 endWeak();
             }
-            if (staggered && !isWeak() && level().getGameTime() >= noWeakBefore) {
+            if (staggered && !isWeak() && !isChanging() && level().getGameTime() >= noWeakBefore) {
                 staggered = false;
                 if (attacks == null || attacks.staggers()) {
                     behavior.staggered(this);
@@ -1146,7 +1152,7 @@ public class Boss extends Monster implements Animated {
     }
 
     private void move() {
-        if (isNoAi() || isWeak() || behavior.hovers()) {
+        if (isNoAi() || isWeak() || isChanging() || behavior.hovers()) {
             return;
         }
         if (fight.engaged()) {
@@ -1194,7 +1200,7 @@ public class Boss extends Monster implements Animated {
     }
 
     private void turn() {
-        if (isArriving() || isWeak()) {
+        if (isArriving() || isWeak() || isChanging()) {
             return;
         }
         float goal = getYRot();
@@ -1380,7 +1386,8 @@ public class Boss extends Monster implements Animated {
     @Override
     public boolean isInvulnerableTo(DamageSource source) {
         return super.isInvulnerableTo(source)
-                || (isArriving() || isGone()) && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)
+                || (isArriving() || isGone() || isChanging())
+                        && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)
                 || Followers.sameSide(this, source.getEntity())
                         && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)
                 || source.is(DamageTypes.IN_WALL)
@@ -1544,6 +1551,9 @@ public class Boss extends Monster implements Animated {
         if (!level().isClientSide() && deathTime >= kind.farewellTicks()) {
             entityData.set(FAREWELL, false);
         }
+        if (!level().isClientSide()) {
+            behavior.dying(this, deathTime);
+        }
         if (deathTime >= dyingTicks() && !level().isClientSide() && !isRemoved()) {
             if (!kind().ownDeath()) {
                 level().broadcastEntityEvent(this, EntityEvent.POOF);
@@ -1601,7 +1611,7 @@ public class Boss extends Monster implements Animated {
 
     @Override
     protected boolean isImmobile() {
-        return super.isImmobile() || isArriving() || isGone() || isWeak();
+        return super.isImmobile() || isArriving() || isGone() || isWeak() || isChanging();
     }
 
     @Override

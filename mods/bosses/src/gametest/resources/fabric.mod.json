@@ -20,6 +20,7 @@
       "io.github.virtuouz.slop.bosses.test.UnloadGameTest",
       "io.github.virtuouz.slop.bosses.test.SetupGameTest",
       "io.github.virtuouz.slop.bosses.test.AttackGameTest",
+      "io.github.virtuouz.slop.bosses.test.AvelineGameTest",
       "io.github.virtuouz.slop.bosses.test.BeastGameTest",
       "io.github.virtuouz.slop.bosses.test.SituationGameTest",
       "io.github.virtuouz.slop.bosses.test.BulaFightGameTest",
@@ -51,6 +52,7 @@
       "io.github.virtuouz.slop.bosses.test.SkyShardGameTest",
       "io.github.virtuouz.slop.bosses.test.PossessionGameTest",
       "io.github.virtuouz.slop.bosses.test.SpawnEggGameTest",
+      "io.github.virtuouz.slop.bosses.test.WoundGameTest",
       "io.github.virtuouz.slop.bosses.test.BossTrimGameTest"
     ]
   }

@@ -18,10 +18,10 @@ import net.minecraft.world.phys.Vec3;
 
 /** What the attack engine makes of Celophane's fight, beyond how she plays. In ticks. */
 public class CelophaneAttackGameTest implements FabricGameTest {
-    /** Half a second of warning and no lightning, with room for more. */
+    /** Half a second of warning and nothing else, with room for more. */
     private static final String QUICK =
             """
-            {"attacks": {"lightning": {"off": true}, "face_beam": {"off": true},
+            {"attacks": {"lightning": {"off": true}, "face_beam": {"off": true}, "fists": {"off": true},
               "doom": {"settings": {"warning_seconds": 0.5%s}}}}
             """;
 
