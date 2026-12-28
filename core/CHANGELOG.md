@@ -1,8 +1,14 @@
 # Unreleased
 
-- New in 0.51.0, `client.look.Facets` draws shaded faces and tapering sections in world or model space.
+- New in 0.52.0, `client.look.Facets` draws shaded faces and tapering sections in world or model space.
   Use a solid color or a patch of a pixel texture, including cutouts.
 
+- New in 0.51.0:
+  - Scenes can show a temporary sky by ID, with fog and outdoor light. It fades in and out within
+    four seconds when a scene starts or stops, and a skipped phase doesn't make it jump.
+  - Mods can offer swarm leaders through `EventActions`.
+  - `WorldEvents` (`api.event`) says whether a world event such as the Blood Moon runs in a
+    dimension or at a place, and tells when one starts and ends.
 - New in 0.50.0:
   - Effects go by `HitShare`: small blows set off together what one whole swing does. An action of another mod
     multiplies what adds up by the new `EffectContext.share()`. For whole swings nothing changes.
