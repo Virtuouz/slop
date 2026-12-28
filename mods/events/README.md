@@ -1,7 +1,7 @@
 # Slop Events
 
 World events and small encounters for Minecraft 1.21.1 with Fabric API. The server needs
-Slop Events, which includes Slop Core 0.55.0. Players with the core see scene titles and hear
+Slop Events, which includes Slop Core 0.61.0. Players with the core see scene titles and hear
 scene sounds. Everyone nearby gets the event name, phase and time remaining in chat.
 
 The spider wave, siege and Blood Moon are **disabled**. Automatic starts are off too.

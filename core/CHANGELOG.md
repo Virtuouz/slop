@@ -1,6 +1,6 @@
 # Unreleased
 
-- New in 0.55.0:
+- New in 0.61.0:
   - `Scenes.presentEverywhere` shows a sky, title or sound to everybody in a dimension.
   - `WorldEvents.runningAt` answers for the whole Overworld during a Blood Moon.
 
