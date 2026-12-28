@@ -70,6 +70,19 @@ public final class Taking {
     }
 
     public static Given give(ServerPlayer player, UUID id) {
+        return give(player, id, null);
+    }
+
+    public static Given redeem(ServerPlayer player, UUID id, Runnable pay) {
+        GraveRecord grave = GraveStore.of(player.server).find(id);
+        return grave == null
+                        || grave.state() != State.SAVED
+                        || !grave.owner().equals(player.getUUID())
+                ? Given.NOT_POSSIBLE
+                : give(player, id, grave.paid() ? null : pay);
+    }
+
+    private static Given give(ServerPlayer player, UUID id, @Nullable Runnable pay) {
         GraveStore store = GraveStore.of(player.server);
         GraveRecord grave = store.find(id);
         if (grave == null
@@ -79,18 +92,30 @@ public final class Taking {
                 || player.isSpectator()) {
             return Given.NOT_POSSIBLE;
         }
+        // The payment first, as it may make room, and what is given must not fill its slots back.
+        List<ItemStack> unpaid = pay == null ? null : pay(player, pay);
+        if (pay != null && unpaid == null) {
+            return Given.NOT_POSSIBLE;
+        }
         Packing packed = Packing.into(player, grave.kept());
         if (packed.given().isEmpty() && grave.xp() == 0) {
+            refund(player, unpaid);
             return Given.NOTHING;
         }
         long move = Moves.next(player);
         List<Handover> handovers = new ArrayList<>(grave.handovers());
-        handovers.add(new Handover(player.getUUID(), move, packed.given(), grave.xp()));
+        handovers.add(
+                new Handover(player.getUUID(), move, packed.given(), grave.xp(), pay != null));
         Grave before = store.view(grave);
-        if (!store.put(grave.with(grave.state(), packed.left(), 0, handovers))) {
+        GraveRecord now =
+                grave.with(grave.state(), packed.left(), 0, handovers)
+                        .paid(grave.paid() || pay != null);
+        if (!store.put(now)) {
+            refund(player, unpaid);
             return Given.NOT_POSSIBLE;
         }
         Step.TAKE_WRITTEN.reached();
+        Compasses.makeWay(player, packed.slots());
         packed.apply(player);
         player.giveExperiencePoints(grave.xp());
         Moves.set(player, move);
@@ -120,6 +145,32 @@ public final class Taking {
         return Given.ALL;
     }
 
+    /** Takes the price. The inventory as it was before, or null if that failed. */
+    @Nullable
+    private static List<ItemStack> pay(ServerPlayer player, Runnable pay) {
+        Inventory inventory = player.getInventory();
+        List<ItemStack> before = new ArrayList<>();
+        for (int i = 0; i < inventory.getContainerSize(); i++) {
+            before.add(inventory.getItem(i).copy());
+        }
+        try {
+            pay.run();
+        } catch (RuntimeException e) {
+            SlopGraves.LOGGER.error("Another mod failed to take a payment", e);
+            refund(player, before);
+            return null;
+        }
+        return before;
+    }
+
+    private static void refund(ServerPlayer player, @Nullable List<ItemStack> before) {
+        if (before != null) {
+            for (int i = 0; i < before.size(); i++) {
+                player.getInventory().setItem(i, before.get(i));
+            }
+        }
+    }
+
     /**
      * What fits where, worked out before anything moves.
      *
@@ -141,7 +192,9 @@ public final class Taking {
             Inventory inventory = player.getInventory();
             ItemStack[] now = new ItemStack[inventory.getContainerSize()];
             for (int i = 0; i < now.length; i++) {
-                now[i] = inventory.getItem(i);
+                // A compass to a grave gives its place back to what was there.
+                ItemStack there = inventory.getItem(i);
+                now[i] = CompassItem.is(there) ? ItemStack.EMPTY : there;
             }
             Packing rest = into(now, inventory.items.size(), others);
             List<Kept> given = new ArrayList<>(worn);
