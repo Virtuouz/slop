@@ -110,7 +110,8 @@ public record BowPose(
 
     public record Archer(Figure figure, Limb bow, Limb string, Hands hands) {}
 
-    // Where a longbow's string stays behind the front of the face, and how far before that it starts.
+    // Where a longbow's string stays behind the front of the face, and how far before that it
+    // starts.
     private static final float ANCHOR = 1.6f;
     private static final float EARLY = 5;
 
