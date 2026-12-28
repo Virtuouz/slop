@@ -100,7 +100,7 @@ To react to an event, use `WorldEvents` (0.51.0). Without an engine nothing ever
 
 ```java
 if (WorldEvents.running(level, WorldEvents.BLOOD_MOON)) { ... } // anywhere in this dimension
-if (WorldEvents.runningAt(level, WorldEvents.BLOOD_MOON, pos)) { ... } // within its radius
+if (WorldEvents.runningAt(level, WorldEvents.BLOOD_MOON, pos)) { ... } // where its sky shows
 WorldEvents.STARTED.register((level, event, center, radius) -> { ... });
 WorldEvents.ENDED.register((level, event, center, radius) -> { ... });
 ```
@@ -124,6 +124,8 @@ server thread. The core ships no scenes or scene command. See the
   The core eases opacity and stage, so a sky never jumps, and keeps its fog out of caves.
   The lowest run UUID wins a tie. Sky breaks draw over the background. On stop
   or departure the remaining scenes take over. No sky is saved separately.
+- From 0.61.0 `Scenes.presentEverywhere` shows presentation steps to everybody in the
+  dimension, however far away, also to those who join or come back later.
 - `client.scene.ClientScenes.present` registers what a player sees or hears. The server
   sends the scene and its clock to clients that can receive them.
 - The core reads `slop_bosses:place_entity`, `sound`, `title`, `wait`, `player_near`,

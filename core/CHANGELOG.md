@@ -1,5 +1,8 @@
 # Unreleased
 
+- New in 0.61.0:
+  - `Scenes.presentEverywhere` shows a sky, title or sound to everybody in a dimension.
+  - `WorldEvents.runningAt` answers for the whole Overworld during a Blood Moon.
 - New in 0.59.0: with `MoveDriver.Entry` a creature turns and steps out of one move into the next, and a move
   that is started in `Doer.over` begins without a gap. `MoveView.Shown.passage` tells its picture how far it got.
 - New in 0.56.0, `api.choice` lets mods share a row of choices, controls and an order screen.
