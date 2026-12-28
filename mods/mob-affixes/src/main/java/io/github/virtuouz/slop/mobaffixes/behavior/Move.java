@@ -61,6 +61,10 @@ abstract class Move {
         return tick < attack.windUp;
     }
 
-    /** It is over, or was cut short by death. Undo anything it changed on the mob. */
+    /**
+     * It is over, or was cut short by death. Undo anything it changed on the mob, and only that: an
+     * ability also ends here when its chunk unloads, where nothing in the world may be read or
+     * moved.
+     */
     void end(Attack attack) {}
 }

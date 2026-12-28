@@ -1,5 +1,27 @@
 # Unreleased
 
+- The book uses the choices of Slop Core 0.56.0. G still goes to the next spell. New: J goes back, Left Alt with
+  the mouse wheel goes both ways, and K puts the pages in order outside of fights. The chosen spell is
+  remembered when you leave or die. If you had changed the key for the next spell, set it again
+  under Slop Choices.
+
+- Find Second Mouth, Corpse Candle, Rain of Teeth and The Long Look in dungeon and stronghold library chests.
+  Each has its own sigil. Existing books keep their pages.
+- Rain of Teeth stays in the hand where there is a roof, and its circle turns gray. Mods can do the same with
+  `SpellAction.obstacle`.
+- A friend can burst your candle. Take cover from falling teeth or roll to end a stare.
+- Added `bite`, `candle` and `beam` actions, an open-sky check for areas and four new spell looks.
+  A queued spell can no longer come with you to another dimension.
+
+- Long Nail flies and sticks, Shed Skin folds up, Forked Tongue lashes from the wand, Bone Fence cracks
+  with each blow and Many Hands reaches up to grip feet. Colors show the kind of spell and the bindings
+  show whose it is. Fewer particles and Hide Lightning Flashes simplify the shapes.
+- Each spell can choose a pixel texture. The split hide has holes you can see through, the tongue
+  ripples out of a gold ring, and stained bone, knuckles and iron show wear.
+- Data packs can choose painters and mods can register new ones. Update server and clients together
+  for the new spell messages. Existing spell files, books and settings still work.
+- Long Nail sticks for a moment in bosses and others it can't throw, and in whoever it kills.
+
 - Spells are data files made of actions that can be combined, for books, staffs and commands alike. Other mods can
   add actions. See the README.
 - Five spells: Long Nail, Shed Skin, Forked Tongue, Bone Fence and Many Hands. Gust, Ember Lance and Ward are gone.

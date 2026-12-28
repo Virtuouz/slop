@@ -86,7 +86,7 @@ record ChestFinds(double score, FortuneFiles.Loaded files, HolderLookup.Provider
 
     /** The enchantments' part of it isn't what the limit of chests is about. */
     private double bare(ItemStack stack) {
-        return Worth.of(stack, registries).orElse(0) - Worth.enchantments(stack);
+        return Worth.bare(stack, registries).orElse(0);
     }
 
     /**

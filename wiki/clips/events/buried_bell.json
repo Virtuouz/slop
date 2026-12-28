@@ -1,0 +1,14 @@
+{
+  "still": "buried_bell.webp",
+  "width": 960,
+  "height": 540,
+  "filmed": "2026-12-28",
+  "from": [
+    "mods/events/src/main/java/io/github/virtuouz/slop/events/BuriedBell.java",
+    "mods/events/src/main/resources/assets/slop_events/figure/buried_bell.json"
+  ],
+  "fingerprint": "9524aa418766ede2",
+  "video": "buried_bell.mp4",
+  "asset": "events-buried_bell-90b967e3.mp4",
+  "sha256": "90b967e3e9dc09e1676859b7680953633f44706b95219f20045555113417880b"
+}

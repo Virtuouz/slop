@@ -27,6 +27,59 @@
     } },
     { "wiki": "celophane", "lead": 0, "arena": "beyond", "spawn": "slop_bosses spawn celophane ~ ~ ~", "yaw": 180, "height": 40, "away": 52, "settle": 110, "player": "creative", "entries": {
       "doom": {"start": {"4": ["slop_bosses doom start"]}, "ticks": 220, "camera": {"turn": 48, "lift": 4, "far": 72, "at": [0, 20, 12]}, "from": ["mods/bosses/src/main/resources/assets/slop_bosses/animations/entity/celophane.animation.json#animations/doom_start", "mods/bosses/src/main/resources/assets/slop_bosses/geo/entity/celophane.geo.json", "mods/bosses/src/main/resources/assets/slop_bosses/textures/entity/celophane.png", "mods/bosses/src/main/java/io/github/virtuouz/slop/bosses/celophane/DoomAttack.java", "mods/bosses/src/main/java/io/github/virtuouz/slop/bosses/hole/HoleLook.java"], "still": 6.5, "clip": [0.6, 8.4]},
+      "fists": {
+        "awake": 190,
+        "early": {
+          "-185": [
+            "data merge entity @e[type=slop_bosses:celophane,limit=1] {Health:640f}"
+          ],
+          "-184": [
+            "damage @e[type=slop_bosses:celophane,limit=1] 5 minecraft:player_attack by @p"
+          ]
+        },
+        "start": {
+          "4": [
+            "slop_bosses move stop"
+          ],
+          "5": [
+            "slop_bosses move fists"
+          ]
+        },
+        "ticks": 310,
+        "away": 31,
+        "camera": {
+          "turn": 28,
+          "lift": 5,
+          "far": 52,
+          "at": [
+            0,
+            10,
+            12
+          ]
+        },
+        "from": [
+          "mods/bosses/src/main/resources/assets/slop_bosses/animations/entity/celophane.animation.json#animations/arm_in_left",
+          "mods/bosses/src/main/resources/assets/slop_bosses/animations/entity/celophane.animation.json#animations/arm_held_left",
+          "mods/bosses/src/main/resources/assets/slop_bosses/animations/entity/celophane.animation.json#animations/arm_out_left",
+          "mods/bosses/src/main/resources/assets/slop_bosses/animations/entity/celophane.animation.json#animations/arm_in_right",
+          "mods/bosses/src/main/resources/assets/slop_bosses/animations/entity/celophane.animation.json#animations/arm_held_right",
+          "mods/bosses/src/main/resources/assets/slop_bosses/animations/entity/celophane.animation.json#animations/arm_out_right",
+          "mods/bosses/src/main/resources/assets/slop_bosses/animations/entity/celophane.animation.json#animations/arms_join_left",
+          "mods/bosses/src/main/resources/assets/slop_bosses/animations/entity/celophane.animation.json#animations/arms_join_right",
+          "mods/bosses/src/main/resources/assets/slop_bosses/animations/entity/celophane.animation.json#animations/arms_held",
+          "mods/bosses/src/main/resources/assets/slop_bosses/animations/entity/celophane.animation.json#animations/arms_out",
+          "mods/bosses/src/main/resources/assets/slop_bosses/geo/entity/celophane.geo.json",
+          "mods/bosses/src/main/resources/assets/slop_bosses/textures/entity/celophane.png",
+          "mods/bosses/src/main/resources/assets/slop_bosses/mesh/celophane_fist.json",
+          "mods/bosses/src/main/resources/assets/slop_bosses/textures/effect/celophane_fist_porcelain.png",
+          "mods/bosses/src/main/resources/data/slop_bosses/slop_wound/fist.json",
+          "mods/bosses/src/main/resources/data/slop_bosses/slop_wound/uppercut.json",
+          "mods/bosses/src/main/java/io/github/virtuouz/slop/bosses/celophane/FistsAttack.java",
+          "mods/bosses/src/main/java/io/github/virtuouz/slop/bosses/celophane/VolleyAttack.java"
+        ],
+        "still": 6.0,
+        "clip": [[1.1, 7.9], [12.4, 14.8]]
+      },
       "lightning": {"start": {"10": ["slop_bosses lightning {at 6 0 24}"], "120": ["slop_bosses lightning {at -7 0 25}", "slop_bosses lightning {at 8 0 25}", "slop_bosses lightning {at 0 0 20}"]}, "ticks": 300, "away": 31, "camera": {"turn": 20, "lift": -9, "far": 38, "at": [0, 10.5, 10]}, "from": ["mods/bosses/src/main/resources/assets/slop_bosses/animations/entity/celophane.animation.json#animations/lightning_wave_right", "mods/bosses/src/main/resources/assets/slop_bosses/animations/entity/celophane.animation.json#animations/lightning_reach_right", "mods/bosses/src/main/resources/assets/slop_bosses/animations/entity/celophane.animation.json#animations/lightning_lift_right", "mods/bosses/src/main/resources/assets/slop_bosses/animations/entity/celophane.animation.json#animations/lightning_down_right", "mods/bosses/src/main/resources/assets/slop_bosses/animations/entity/celophane.animation.json#animations/lightning_lift_left", "mods/bosses/src/main/resources/assets/slop_bosses/animations/entity/celophane.animation.json#animations/lightning_last_left_out", "mods/bosses/src/main/resources/assets/slop_bosses/animations/entity/celophane.animation.json#animations/lightning_last_right_out", "mods/bosses/src/main/resources/assets/slop_bosses/geo/entity/celophane.geo.json", "mods/bosses/src/main/resources/assets/slop_bosses/textures/entity/celophane.png", "mods/bosses/src/main/java/io/github/virtuouz/slop/bosses/celophane/LightningAttack.java", "mods/bosses/src/main/java/io/github/virtuouz/slop/bosses/bolt/BoltSpec.java"], "still": 11.6, "clip": [[1.5, 4.4], [7.6, 12.2]]}
     } },
     { "wiki": "bula", "secret": true, "arena": "meadow", "spawn": "slop_bosses spawn bula ~ ~6 ~", "height": 26, "settle": 120, "entries": {
@@ -100,25 +153,25 @@
       "nether_star/weak": {"move": "vulnerable", "class": "BurntOut", "animation": "burnout", "from": ["mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/animations/look/creeper/creeper_nether_star.animation.json#animations/crawl"], "ticks": 160, "away": 5.5, "camera": {"turn": 48, "lift": 13, "far": 7.8, "at": [0, 1.9, 2.2]}, "still": 3.0, "clip": [-0.4, 6.1]}
     } },
     { "wiki": "spider", "arena": "den", "spawn": "affix spawn spider netherite silk_tyrant", "type": "spider", "height": 3.5, "settle": 110, "model": "spider/spider_netherite", "code": "SilkTyrantMoves", "entries": {
-      "netherite/slash": {"ticks": 60, "away": 4.5, "before": ["kill @e[type=skeleton]"], "still": 0.8, "clip": [-0.8, 2.4]},
-      "netherite/web_pounce": {"ticks": 110, "away": 7.0, "camera": {"turn": 60, "lift": 9, "far": 6.9, "at": [0, 1.2, 4.2]}, "before": ["kill @e[type=skeleton]"], "still": 1.95, "clip": [-0.3, 3.4]},
-      "netherite/silk_spit": {"ticks": 70, "away": 7.0, "before": ["kill @e[type=skeleton]"], "still": 1.65, "clip": [-0.6, 2.6]},
-      "netherite/silk_lash": {"ticks": 100, "away": 6.5, "before": ["kill @e[type=skeleton]"], "still": 2.45, "clip": [-0.4, 4.2]},
-      "netherite/ambush": {"ticks": 140, "away": 6.5, "camera": {"turn": 60, "lift": 9, "far": 6.9, "at": [0, 1.2, 3.9]}, "before": ["kill @e[type=skeleton]"], "still": 4.6, "clip": [-0.1, 5.2]},
-      "netherite/enrage": {"class": "Shriek", "ticks": 70, "away": 9, "camera": {"turn": 28, "lift": 4, "far": 6.0, "at": [0, 1.7, 0]}, "before": ["kill @e[type=skeleton]"], "still": 1.6, "clip": [-0.5, 2.9]},
-      "netherite/weak": {"move": "vulnerable", "class": "Cocoon", "animation": "cocoon", "ticks": 160, "away": 4.5, "camera": {"turn": 56, "lift": 10, "far": 6.4, "at": [0, 1.2, -2.6]}, "before": ["kill @e[type=skeleton]"], "still": 3.6, "clip": [0.4, 6.0]}
+      "netherite/slash": {"ticks": 80, "away": 4.5, "before": ["kill @e[type=skeleton]"], "still": 1.15, "clip": [-0.8, 3.0]},
+      "netherite/web_pounce": {"ticks": 115, "away": 7.0, "camera": {"turn": 60, "lift": 9, "far": 6.9, "at": [0, 1.2, 4.2]}, "before": ["kill @e[type=skeleton]"], "still": 1.95, "clip": [-0.3, 3.9]},
+      "netherite/silk_spit": {"ticks": 80, "away": 7.0, "before": ["kill @e[type=skeleton]"], "still": 1.65, "clip": [-0.6, 3.2]},
+      "netherite/silk_lash": {"ticks": 110, "away": 6.5, "before": ["kill @e[type=skeleton]"], "still": 2.45, "clip": [-0.4, 4.8]},
+      "netherite/ambush": {"ticks": 165, "away": 6.5, "camera": {"turn": 60, "lift": 9, "far": 6.9, "at": [0, 1.2, 3.9]}, "before": ["kill @e[type=skeleton]"], "still": 5.0, "clip": [-0.1, 6.2]},
+      "netherite/enrage": {"class": "Shriek", "ticks": 80, "away": 9, "camera": {"turn": 28, "lift": 4, "far": 6.0, "at": [0, 1.7, 0]}, "before": ["kill @e[type=skeleton]"], "still": 1.5, "clip": [-0.5, 3.4]},
+      "netherite/weak": {"move": "vulnerable", "class": "Cocoon", "animation": "cocoon", "ticks": 215, "away": 4.5, "camera": {"turn": 56, "lift": 10, "far": 6.4, "at": [0, 1.2, -2.6]}, "before": ["kill @e[type=skeleton]"], "still": 8.2, "clip": [[0.4, 2.6], [6.4, 9.6]]}
     } },
     { "wiki": "spider", "arena": "den", "spawn": "affix spawn spider nether_star silk_tyrant", "type": "spider", "height": 6, "settle": 110, "model": "spider/spider_nether_star", "code": "SilkTyrantMoves", "entries": {
-      "nether_star/slash": {"ticks": 60, "away": 7.0, "before": ["kill @e[type=skeleton]"], "camera": {"turn": 62, "lift": 6, "far": 10.0, "at": [0, 2.9, 2]}, "still": 0.9, "clip": [-0.8, 2.3]},
-      "nether_star/web_pounce": {"ticks": 110, "away": 9.5, "camera": {"turn": 60, "lift": 9, "far": 10.0, "at": [0, 2.1, 5.7]}, "before": ["kill @e[type=skeleton]"], "still": 3.1, "clip": [-0.2, 4.2]},
-      "nether_star/silk_spit": {"ticks": 70, "away": 9.5, "before": ["kill @e[type=skeleton]"], "still": 1.7, "clip": [-0.5, 2.9]},
-      "nether_star/silk_lash": {"ticks": 100, "away": 9.0, "before": ["kill @e[type=skeleton]"], "still": 2.45, "clip": [-0.4, 4.6]},
-      "nether_star/ambush": {"ticks": 140, "away": 9.0, "camera": {"turn": 60, "lift": 9, "far": 10.0, "at": [0, 2.1, 5.4]}, "before": ["kill @e[type=skeleton]"], "still": 5.5, "clip": [-0.1, 6.5]},
-      "nether_star/enrage": {"class": "Shriek", "ticks": 70, "away": 12, "camera": {"turn": 28, "lift": 4, "far": 9.3, "at": [0, 2.9, 0]}, "before": ["kill @e[type=skeleton]"], "still": 1.6, "clip": [-0.5, 2.9]},
-      "nether_star/weak": {"move": "vulnerable", "class": "Cocoon", "animation": "cocoon", "ticks": 160, "away": 5.5, "camera": {"turn": 56, "lift": 10, "far": 8.2, "at": [0, 2.1, -3.9]}, "before": ["kill @e[type=skeleton]"], "still": 3.6, "clip": [0.4, 6.0]}
+      "nether_star/slash": {"ticks": 80, "away": 7.0, "before": ["kill @e[type=skeleton]"], "camera": {"turn": 62, "lift": 6, "far": 10.0, "at": [0, 2.9, 2]}, "still": 1.3, "clip": [-0.8, 3.4]},
+      "nether_star/web_pounce": {"ticks": 115, "away": 9.5, "camera": {"turn": 60, "lift": 9, "far": 10.0, "at": [0, 2.1, 5.7]}, "before": ["kill @e[type=skeleton]"], "still": 3.1, "clip": [-0.3, 3.9]},
+      "nether_star/silk_spit": {"ticks": 80, "away": 9.5, "before": ["kill @e[type=skeleton]"], "still": 1.7, "clip": [-0.6, 3.2]},
+      "nether_star/silk_lash": {"ticks": 110, "away": 9.0, "before": ["kill @e[type=skeleton]"], "still": 2.45, "clip": [-0.4, 4.8]},
+      "nether_star/ambush": {"ticks": 165, "away": 9.0, "camera": {"turn": 60, "lift": 9, "far": 10.0, "at": [0, 2.1, 5.4]}, "before": ["kill @e[type=skeleton]"], "still": 5.9, "clip": [-0.1, 7.0]},
+      "nether_star/enrage": {"class": "Shriek", "ticks": 80, "away": 12, "camera": {"turn": 28, "lift": 4, "far": 9.3, "at": [0, 2.9, 0]}, "before": ["kill @e[type=skeleton]"], "still": 1.5, "clip": [-0.5, 3.4]},
+      "nether_star/weak": {"move": "vulnerable", "class": "Cocoon", "animation": "cocoon", "ticks": 215, "away": 5.5, "camera": {"turn": 56, "lift": 10, "far": 8.2, "at": [0, 2.1, -3.9]}, "before": ["kill @e[type=skeleton]"], "still": 8.2, "clip": [[0.4, 2.6], [6.4, 9.6]]}
     } },
     { "wiki": "enderman", "arena": "rift", "spawn": "affix spawn enderman netherite void_herald", "type": "enderman", "height": 5.2, "settle": 110, "model": "enderman/enderman_netherite", "code": "VoidHeraldMoves", "entries": {
-      "netherite/swipe": {"ticks": 60, "away": 4.5, "still": 0.95, "clip": [-0.8, 2.2]},
+      "netherite/swipe": {"ticks": 60, "away": 4.5, "still": 0.75, "clip": [-0.6, 2.4]},
       "netherite/veil": {"ticks": 100, "away": 6.5, "camera": {"turn": 72, "lift": 9, "far": 8.1, "at": [0, 2.0, 5.2]}, "still": 2.12, "clip": [-0.5, 3.4]},
       "netherite/void_pull": {"ticks": 140, "away": 7.0, "camera": {"turn": 10, "lift": 21, "far": 12.5, "at": [0, 1.6, 4.2]}, "still": 4.6, "clip": [0.0, 6.4]},
       "netherite/void_gaze": {"ticks": 110, "away": 6.5, "still": 2.75, "clip": [-0.4, 4.8]},
@@ -127,12 +180,12 @@
       "netherite/weak": {"move": "vulnerable", "class": "Sightless", "animation": "sightless", "ticks": 140, "away": 4.5, "camera": {"turn": 48, "lift": 13, "far": 6.5, "at": [0, 1.4, 1.5]}, "still": 2.6, "clip": [-0.5, 4.2]}
     } },
     { "wiki": "enderman", "arena": "rift", "spawn": "affix spawn enderman nether_star void_herald", "type": "enderman", "height": 9.1, "settle": 110, "model": "enderman/enderman_nether_star", "code": "VoidHeraldMoves", "entries": {
-      "nether_star/swipe": {"ticks": 60, "away": 7.0, "still": 1.1, "clip": [-0.8, 2.3]},
+      "nether_star/swipe": {"ticks": 70, "away": 7.0, "still": 1.05, "clip": [-0.6, 3.0]},
       "nether_star/veil": {"ticks": 100, "away": 9.0, "camera": {"turn": 72, "lift": 9, "far": 12.2, "at": [0, 3.5, 7.2]}, "still": 2.2, "clip": [-0.5, 3.6]},
       "nether_star/void_pull": {"ticks": 140, "away": 9.5, "camera": {"turn": 10, "lift": 21, "far": 15.4, "at": [0, 2.7, 5.7]}, "still": 4.6, "clip": [0.0, 6.4]},
       "nether_star/void_gaze": {"ticks": 110, "away": 9.0, "still": 2.75, "clip": [-0.4, 5.0]},
       "nether_star/rift_orbs": {"ticks": 130, "away": 10.0, "still": 4.2, "clip": [-0.4, 4.95]},
-      "nether_star/enrage": {"class": "Scream", "ticks": 70, "away": 16, "camera": {"turn": 28, "lift": 4, "far": 13.3, "at": [0, 4.4, 0]}, "still": 1.7, "clip": [-0.5, 2.9]},
+      "nether_star/enrage": {"class": "Scream", "ticks": 80, "away": 16, "camera": {"turn": 28, "lift": 4, "far": 13.3, "at": [0, 4.4, 0]}, "still": 1.7, "clip": [-0.5, 3.4]},
       "nether_star/weak": {"move": "vulnerable", "class": "Sightless", "animation": "sightless", "ticks": 140, "away": 5.5, "camera": {"turn": 48, "lift": 13, "far": 11.6, "at": [0, 4.5, 1.5]}, "still": 3.1, "clip": [0.2, 5.4]}
     } },
     { "wiki": "witch", "arena": "bog", "spawn": "affix spawn witch netherite hexmother", "type": "witch", "height": 5.2, "settle": 110, "model": "witch/witch_netherite", "code": "HexmotherMoves", "entries": {
@@ -360,7 +413,7 @@
       "snout": {"trim": "[trim={pattern:\"minecraft:snout\",material:\"minecraft:netherite\"}]", "from": ["mods/armor/src/main/resources/data/slop_armor/slop_armor/trim_pattern/snout.json", "mods/armor/src/main/java/io/github/virtuouz/slop/armor/impl/trim/PiglinFriend.java"], "away": 2.4, "before": ["summon piglin {at -1.6 0 0} {IsImmuneToZombification:1b,PersistenceRequired:1b,HandItems:[{id:\"minecraft:golden_sword\",count:1},{}]}", "summon piglin {at 0.4 0 -0.6} {IsImmuneToZombification:1b,PersistenceRequired:1b,HandItems:[{id:\"minecraft:golden_sword\",count:1},{}]}", "summon piglin {at 1.8 0 0.8} {IsImmuneToZombification:1b,PersistenceRequired:1b,HandItems:[{id:\"minecraft:golden_sword\",count:1},{}]}"], "ticks": 80, "camera": {"turn": 78, "lift": 8, "far": 3.9, "at": [0, 1.1, 1.2]}, "still": -0.4, "clip": [-0.6, 3.8]},
       "morwenna": {"trim": "[trim={pattern:\"slop_bosses:morwenna\",material:\"minecraft:quartz\"}]", "from": ["mods/armor/src/main/resources/data/slop_armor/slop_armor/trim_pattern/morwenna.json", "mods/armor/src/main/java/io/github/virtuouz/slop/armor/impl/trim/BlackFire.java"], "away": 6, "start": {"2": ["summon husk {at -3.5 0 1} {Silent:1b,PersistenceRequired:1b,Tags:[\"crowd\"]}", "summon husk {at -1 0 0} {Silent:1b,PersistenceRequired:1b,Tags:[\"crowd\"]}", "summon husk {at 1.5 0 0.5} {Silent:1b,PersistenceRequired:1b,Tags:[\"crowd\"]}", "summon husk {at 4 0 2} {Silent:1b,PersistenceRequired:1b,Tags:[\"crowd\"]}"], "20": ["press key.left 6"], "22": ["press key.slop_combat.roll 1"]}, "after": {"0": ["kill @e[tag=crowd]"]}, "ticks": 150, "camera": {"turn": 35, "lift": 32, "far": 9, "at": [-1.5, 0.6, 4.5]}, "still": 3.4, "clip": [0.5, 5.6]},
       "celophane": {"trim": "[trim={pattern:\"slop_bosses:celophane\",material:\"minecraft:gold\"}]", "from": ["mods/armor/src/main/resources/data/slop_armor/slop_armor/trim_pattern/celophane.json", "mods/armor/src/main/java/io/github/virtuouz/slop/armor/impl/trim/LittleDoom.java"], "away": 9, "hand": "ender_pearl 4", "facing": "facing 0.5 -60 1.5", "start": {"2": ["summon husk {at -5 0 0} {Silent:1b,PersistenceRequired:1b,Tags:[\"crowd\"],NoAI:0b}", "summon husk {at 5 0 -1} {Silent:1b,PersistenceRequired:1b,Tags:[\"crowd\"]}", "summon husk {at -3 0 -5} {Silent:1b,PersistenceRequired:1b,Tags:[\"crowd\"]}", "summon husk {at 3 0 -5} {Silent:1b,PersistenceRequired:1b,Tags:[\"crowd\"]}", "summon husk {at -2 0 3.5} {Silent:1b,PersistenceRequired:1b,Tags:[\"crowd\"]}"], "10": ["press key.use 1"]}, "after": {"0": ["kill @e[tag=crowd]"]}, "ticks": 90, "camera": {"turn": 65, "lift": 30, "far": 9, "at": [0, 0.6, -1.5]}, "still": 2.5, "clip": [0.3, 4.4]},
-      "aveline": {"trim": "[trim={pattern:\"slop_bosses:aveline\",material:\"minecraft:iron\"}]", "from": ["mods/armor/src/main/resources/data/slop_armor/slop_armor/trim_pattern/aveline.json", "mods/armor/src/main/java/io/github/virtuouz/slop/armor/impl/trim/StepIn.java", "core/src/main/java/io/github/virtuouz/slop/core/impl/combat/RollDashes.java"], "away": 2.6, "before": ["summon husk {at 0 0 0} {NoAI:1b,Silent:1b,Tags:[\"crowd\"],attributes:[{id:\"minecraft:generic.max_health\",base:1000}],Health:1000f}"], "start": {"8": ["press key.back 4", "press key.slop_combat.roll 1"], "24": ["press key.attack 1"]}, "after": {"0": ["kill @e[tag=crowd]"]}, "ticks": 70, "camera": {"turn": 88, "lift": 8, "far": 5.4, "at": [0, 1.1, 3]}, "facing": "facing 0.5 -60.1 0.5", "still": 1.65, "clip": [0.1, 3.4]},
+      "aveline": {"trim": "[trim={pattern:\"slop_bosses:aveline\",material:\"minecraft:iron\"}]", "from": ["mods/armor/src/main/resources/data/slop_armor/slop_armor/trim_pattern/aveline.json", "mods/armor/src/main/java/io/github/virtuouz/slop/armor/impl/trim/StepIn.java", "mods/bosses/src/main/resources/assets/slop_bosses/textures/trims/models/armor/aveline.png", "core/src/main/java/io/github/virtuouz/slop/core/impl/combat/RollDashes.java"], "away": 2.6, "before": ["summon husk {at 0 0 0} {NoAI:1b,Silent:1b,Tags:[\"crowd\"],attributes:[{id:\"minecraft:generic.max_health\",base:1000}],Health:1000f}"], "start": {"8": ["press key.back 4", "press key.slop_combat.roll 1"], "24": ["press key.attack 1"]}, "after": {"0": ["kill @e[tag=crowd]"]}, "ticks": 70, "camera": {"turn": 88, "lift": 8, "far": 5.4, "at": [0, 1.1, 3]}, "facing": "facing 0.5 -60.1 0.5", "still": 1.65, "clip": [0.1, 3.4]},
       "ondine": {"trim": "[trim={pattern:\"slop_bosses:ondine\",material:\"minecraft:amethyst\"}]", "from": ["mods/armor/src/main/resources/data/slop_armor/slop_armor/trim_pattern/ondine.json", "mods/armor/src/main/java/io/github/virtuouz/slop/armor/impl/trim/LeftCloud.java"], "away": 7, "hand": "splash_potion[potion_contents={potion:\"minecraft:slowness\"}]", "facing": "facing 0.5 -59 0.5", "start": {"8": ["press key.use 1"], "2": ["summon husk {at -3 0 -5} {Silent:1b,PersistenceRequired:1b,Tags:[\"crowd\"]}", "summon husk {at 0 0 -6} {Silent:1b,PersistenceRequired:1b,Tags:[\"crowd\"]}", "summon husk {at 3 0 -5} {Silent:1b,PersistenceRequired:1b,Tags:[\"crowd\"]}"]}, "after": {"0": ["kill @e[tag=crowd]"]}, "ticks": 130, "camera": {"turn": 60, "lift": 20, "far": 8, "at": [0, 0.9, 3]}, "still": 3.0, "clip": [0.2, 6.4]},
       "frater": {"trim": "[trim={pattern:\"slop_bosses:frater\",material:\"minecraft:netherite\"}]", "from": ["mods/armor/src/main/resources/data/slop_armor/slop_armor/trim_pattern/frater.json", "mods/armor/src/main/java/io/github/virtuouz/slop/armor/impl/trim/ThirdHand.java"], "away": 6, "hand": "oak_planks 1", "facing": "facing 0.5 -60.2 3.5", "before": ["item replace entity @a container.9 with oak_planks 16", "fill -1 -60 2 1 -58 2 deepslate_bricks"], "after": {"0": ["fill -1 -60 2 1 -58 6 air", "clear @a oak_planks"]}, "start": {"10": ["press key.use 1"], "34": ["press key.use 1"]}, "ticks": 70, "camera": {"turn": 80, "lift": 10, "far": 3.6, "at": [0, 1.1, 4.6]}, "still": 2.1, "clip": [0.2, 3.4]},
       "bula": {"trim": "[trim={pattern:\"slop_bosses:bula\",material:\"minecraft:gold\"}]", "from": ["mods/armor/src/main/resources/data/slop_armor/slop_armor/trim_pattern/bula.json", "mods/armor/src/main/java/io/github/virtuouz/slop/armor/impl/trim/CallHorse.java", "mods/armor/src/main/java/io/github/virtuouz/slop/armor/impl/trim/PaleHorse.java", "mods/armor/src/main/resources/assets/slop_armor/textures/entity/pale_horse.png"], "secret": true, "away": 12, "hand": "air", "before": ["fill -4 -61 -9 4 -61 6 water"], "after": {"0": ["fill -4 -61 -9 4 -61 6 stone_bricks"]}, "start": {"6": ["press key.sneak 18", "press key.use 14"], "44": ["press key.use 1"], "58": ["press key.forward 40"]}, "ticks": 120, "camera": {"turn": 75, "lift": 12, "far": 9.5, "at": [0, 1.3, 5]}, "facing": "facing 0.5 -63 0.5", "still": 3.8, "clip": [0.2, 4.4]},
@@ -377,7 +430,7 @@
     {"wiki": "titles", "lead": 0, "player": "creative", "hand": "air", "height": 2, "yaw": 0, "wait": 320, "early": {"-319": ["gamerule announceAdvancements false"], "-15": ["hud on", "gui 2 960 540", "view own"]}, "after": {"0": ["hud off", "gui 1 960 540"]}, "entries": {
       "biome": {"arena": "grove", "spawn": "gamerule doMobSpawning false", "away": 31, "facing": "facing 0.5 -57 -40", "before": ["place feature minecraft:cherry 6 -60 26", "place feature minecraft:cherry -9 -60 24", "place feature minecraft:cherry 9 -60 22", "place feature minecraft:cherry -6 -60 20", "place feature minecraft:cherry 7 -60 18", "place feature minecraft:cherry -9 -60 16", "place feature minecraft:cherry 8 -60 14", "place feature minecraft:cherry -10 -60 12", "place feature minecraft:cherry 9 -60 10", "place feature minecraft:cherry -5 -60 8", "place feature minecraft:cherry 9 -60 6", "place feature minecraft:cherry -5 -60 4", "place feature minecraft:cherry 11 -60 2", "place feature minecraft:cherry -8 -60 0", "place feature minecraft:cherry 7 -60 -2", "place feature minecraft:cherry -9 -60 -4", "place feature minecraft:spruce 7 -60 -8", "place feature minecraft:spruce -7 -60 -10", "place feature minecraft:spruce 11 -60 -12", "place feature minecraft:spruce -11 -60 -14", "place feature minecraft:spruce 10 -60 -16", "place feature minecraft:spruce -6 -60 -18", "place feature minecraft:spruce 7 -60 -20", "place feature minecraft:spruce -6 -60 -22", "place feature minecraft:spruce 10 -60 -24", "place feature minecraft:spruce -4 -60 -26", "place feature minecraft:spruce 5 -60 -28", "place feature minecraft:spruce -6 -60 -30", "place feature minecraft:spruce 4 -60 -32", "place feature minecraft:spruce -8 -60 -34", "place feature minecraft:spruce 4 -60 -36", "place feature minecraft:spruce -8 -60 -38", "place feature minecraft:spruce 11 -60 -40", "place feature minecraft:spruce -10 -60 -42", "place feature minecraft:spruce 10 -60 -44", "place feature minecraft:spruce -10 -60 -46", "place feature minecraft:spruce 11 -60 -48", "place feature minecraft:spruce -6 -60 -50", "place feature minecraft:spruce 9 -60 -52", "place feature minecraft:spruce -5 -60 -54", "place feature minecraft:spruce 4 -60 -56", "place feature minecraft:spruce -6 -60 -58", "fillbiome -48 -64 -3 48 -30 27 minecraft:cherry_grove", "fillbiome -48 -64 -64 48 -30 -4 minecraft:taiga"], "wait": 6500, "early": {"-6500": ["tp @a 0.5 -60 -30 180 0"], "-6380": ["tp @a 0.5 -60 36 180 0", "tick rate 200"], "-150": ["tick rate 40"], "-15": ["hud on", "gui 2 960 540", "view own"]}, "start": {"0": ["hold forward 1"]}, "after": {"0": ["hold forward 0", "hud off", "gui 1 960 540"]}, "ticks": 300, "still": 6.6, "clip": [[3.0, 8.6], [10.2, 13.2]], "from": ["mods/titles/src/main/resources/assets/slop_titles/titles/trigger/biome/plain.json", "mods/titles/src/main/resources/assets/slop_titles/titles/trigger/biome/forest.json", "mods/titles/src/main/resources/assets/slop_titles/titles/style/iron/card.json", "mods/titles/src/main/resources/assets/slop_titles/titles/style/iron/plate.json", "mods/titles/src/client/java/io/github/virtuouz/slop/titles/client/draw/CardPainter.java"]},
       "boss": {"arena": "nether", "spawn": "gamerule doMobSpawning false", "away": 15, "facing": "facing 0.5 -56 0.5", "start": {"4": ["execute positioned 0.5 -60 0.5 rotated 0 0 run slop_bosses spawn morwenna ~ ~ ~"]}, "ticks": 190, "still": 4.2, "clip": [0.1, 8.6], "from": ["mods/bosses/src/main/resources/assets/slop_bosses/titles/style/morwenna.json", "mods/bosses/src/main/resources/assets/slop_bosses/titles/bar/morwenna.json", "mods/bosses/src/main/resources/assets/slop_bosses/titles/trigger/morwenna.json", "mods/titles/src/client/java/io/github/virtuouz/slop/titles/client/draw/CardPainter.java", "mods/titles/src/client/java/io/github/virtuouz/slop/titles/client/draw/Bars.java"]},
-      "bar": {"arena": "crypt", "spawn": "slop_bosses spawn aveline ~ ~ ~", "type": "slop_bosses:aveline", "away": 7, "time": 13000, "facing": "facing 0.5 -57.3 0.5", "settle": 20, "start": {"10": ["damage {actor} 90 minecraft:player_attack by @p"], "34": ["damage {actor} 90 minecraft:player_attack by @p"], "56": ["damage {actor} 140 minecraft:player_attack by @p"], "105": ["execute as {actor} at @s run slop_bosses weak"]}, "ticks": 190, "still": 3.7, "clip": [0.1, 8.2], "from": ["mods/bosses/src/main/resources/assets/slop_bosses/titles/style/aveline.json", "mods/bosses/src/main/resources/assets/slop_bosses/titles/bar/aveline.json", "mods/titles/src/client/java/io/github/virtuouz/slop/titles/client/draw/Bars.java"]}
+      "bar": {"arena": "crypt", "spawn": "slop_bosses spawn aveline ~ ~ ~", "yaw": 180, "type": "slop_bosses:aveline", "away": 7, "time": 13000, "facing": "facing 0.5 -57.3 0.5", "settle": 20, "start": {"10": ["damage {actor} 90 minecraft:player_attack by @p"], "34": ["damage {actor} 90 minecraft:player_attack by @p"], "56": ["damage {actor} 140 minecraft:player_attack by @p"], "138": ["execute as {actor} at @s run slop_bosses weak"]}, "ticks": 190, "still": 3.7, "clip": [0.1, 8.2], "from": ["mods/bosses/src/main/resources/assets/slop_bosses/textures/entity/aveline.png", "mods/bosses/src/main/resources/assets/slop_bosses/titles/style/aveline.json", "mods/bosses/src/main/resources/assets/slop_bosses/titles/bar/aveline.json", "mods/titles/src/client/java/io/github/virtuouz/slop/titles/client/draw/Bars.java"]}
     } }
   ]
 }

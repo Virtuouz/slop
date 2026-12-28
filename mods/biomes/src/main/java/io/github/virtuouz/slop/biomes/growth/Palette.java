@@ -80,6 +80,13 @@ final class Palette {
         thing.rock()
                 .ifPresent(rock -> {
                     put(missing, Role.ROCK, "rock", rock.block());
+                    rock.slab()
+                            .ifPresent(slab -> {
+                                put(missing, Role.SLAB, "rock.slab", slab);
+                                if (blocks.get(Role.SLAB).states.isEmpty()) {
+                                    blocks.put(Role.SLAB, blocks.get(Role.ROCK));
+                                }
+                            });
                     boolean hangs =
                             rock.shape() == Thing.RockShape.ARCH
                                     || rock.shape() == Thing.RockShape.FAN;
@@ -108,7 +115,7 @@ final class Palette {
 
     /** What stands: trunks, rocks and pieces. */
     Set<Block> bodies() {
-        Set<Block> all = of(Role.WOOD, Role.ROOT, Role.ROCK, Role.TOP);
+        Set<Block> all = of(Role.WOOD, Role.ROOT, Role.ROCK, Role.SLAB, Role.TOP);
         piece.forEach(some -> some.states.forEach(state -> all.add(state.getBlock())));
         return all;
     }

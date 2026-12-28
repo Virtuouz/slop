@@ -4,6 +4,7 @@ import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 import com.google.gson.stream.JsonReader;
 import com.google.gson.stream.JsonToken;
+import io.github.virtuouz.slop.core.api.event.WorldEvents;
 import io.github.virtuouz.slop.core.api.loot.LootBags;
 import io.github.virtuouz.slop.core.api.memory.Signal;
 import io.github.virtuouz.slop.core.api.memory.Signals;
@@ -16,6 +17,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.UUID;
+import net.fabricmc.fabric.api.event.Event;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
@@ -26,6 +29,7 @@ import net.minecraft.resources.FileToIdConverter;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.saveddata.SavedData;
 import org.jetbrains.annotations.Nullable;
@@ -120,6 +124,7 @@ final class EventBook extends SavedData {
                 });
         for (var run : List.copyOf(running.values())) {
             if (!matches(definitions.get(run.event.id()), run.event.source())) stop(run, false);
+            else run.refreshSky();
         }
     }
 
@@ -146,12 +151,36 @@ final class EventBook extends SavedData {
         if (SlopEvents.CONFIG.get().disabled().contains(id)) return "Disabled in slop_events.json";
         if (running.containsKey(id)) return "Already running";
         if (anchor == null) return "Needs an online player";
+        if (event.unfit(anchor.serverLevel())) return "Peaceful difficulty";
+        if (event.quiet())
+            for (var run : running.values())
+                if (run.level == anchor.serverLevel()
+                        && crowds(run.event, run.origin, event, anchor.blockPosition()))
+                    return "During " + run.event.name();
         return event.conditions().reason(anchor, event.radius());
+    }
+
+    /**
+     * Whether a big event leaves no room for an encounter. One that changes the sky leaves none
+     * anywhere in its dimension.
+     */
+    private static boolean crowds(
+            EventDefinition big, BlockPos center, EventDefinition small, BlockPos pos) {
+        return !big.quiet()
+                && (big.sky() != null
+                        || big.big() && center.closerThan(pos, big.radius() + small.radius()));
     }
 
     boolean start(ResourceLocation id, ServerPlayer anchor) {
         if (blocked(id, anchor) != null) return false;
         lastFailures.remove(id);
+        // A big event sweeps encounters aside instead of waiting for them.
+        var event = definitions.get(id);
+        for (var run : List.copyOf(running.values()))
+            if (run.event.quiet()
+                    && run.level == anchor.serverLevel()
+                    && crowds(event, anchor.blockPosition(), run.event, run.origin))
+                stop(run, false);
         running.put(
                 id,
                 new EventRun(
@@ -162,7 +191,20 @@ final class EventBook extends SavedData {
                         anchor.blockPosition(),
                         anchor.getUUID()));
         setDirty();
+        tell(WorldEvents.STARTED, running.get(id));
         return true;
+    }
+
+    private static void tell(Event<WorldEvents.Change> change, EventRun run) {
+        change.invoker().changed(run.level, run.event.id(), run.origin, run.event.reach());
+    }
+
+    boolean running(ServerLevel level, ResourceLocation id, @Nullable BlockPos pos) {
+        var run = running.get(id);
+        return run != null
+                && run.level == level
+                && (pos == null
+                        || run.origin.closerToCenterThan(pos.getCenter(), run.event.reach()));
     }
 
     void signal(Signal signal) {
@@ -186,8 +228,22 @@ final class EventBook extends SavedData {
             }
     }
 
+    void wakeSleepers() {
+        for (var run : running.values()) {
+            if (!run.event.preventSleep()) continue;
+            for (var player : run.level.players()) {
+                if (!player.isSleeping()) continue;
+                player.stopSleepInBed(true, true);
+                player.displayClientMessage(
+                        Component.literal("Nobody can sleep now: " + run.event.name()), true);
+            }
+        }
+    }
+
     void tick() {
-        if (stopping || !server.tickRateManager().runsNormally()) return;
+        // The host's disconnect can halt the integrated server during its last tick.
+        // Keep the run for the shutdown save instead of cancelling on an empty player list.
+        if (stopping || !server.isRunning() || !server.tickRateManager().runsNormally()) return;
         director.tick();
         if (running.isEmpty()) return;
         COST.enter();
@@ -219,6 +275,20 @@ final class EventBook extends SavedData {
     }
 
     private void finish(EventRun run, EventRun.Result result) {
+        if (result == EventRun.Result.SUNRISE) {
+            for (var player : run.watching)
+                player.sendSystemMessage(
+                        Component.literal("The sun rises. The attackers withdraw."));
+            stop(run, false);
+            return;
+        }
+        if (result == EventRun.Result.PEACE) {
+            for (var player : run.watching)
+                player.sendSystemMessage(
+                        Component.literal(run.event.name() + " ends on peaceful difficulty."));
+            stop(run, false);
+            return;
+        }
         var failure = run.waves.failure();
         if (result != EventRun.Result.EMPTY && failure != null) {
             var id = run.event.id();
@@ -228,7 +298,10 @@ final class EventBook extends SavedData {
                 player.sendSystemMessage(Component.literal(reason + " No reward."));
             SlopEvents.LOG.warn("Event {} at {}: {}", id, run.origin, reason);
         }
-        boolean success = result == EventRun.Result.COMPLETE && failure == null;
+        boolean success =
+                (result == EventRun.Result.COMPLETE || result == EventRun.Result.TOLD)
+                        && failure == null
+                        && !run.unearned();
         if (success && run.event.requireClear() && !run.waves.clear()) {
             success = false;
             for (var player : run.watching)
@@ -240,7 +313,11 @@ final class EventBook extends SavedData {
     void stop(EventRun run, boolean success) {
         if (!running.remove(run.event.id(), run)) return;
         setDirty();
+        if (success && !run.event.quiet())
+            for (var player : run.watching)
+                player.sendSystemMessage(Component.literal(run.event.name() + " survived."));
         run.release();
+        tell(WorldEvents.ENDED, run);
         if (success) {
             var participants = run.participants();
             if (run.event.reward() != null)

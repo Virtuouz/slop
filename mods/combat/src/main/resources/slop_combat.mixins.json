@@ -13,6 +13,8 @@
     "HandSwapServerEntityMixin",
     "HandSwapServerPlayerMixin",
     "LivingEntityAccessor",
+    "MovePacketAccessor",
+    "MovePacketMixin",
     "RollEntityMixin",
     "RollLivingEntityMixin",
     "RollPlayerMixin",

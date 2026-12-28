@@ -1,0 +1,12 @@
+{
+  "required": true,
+  "package": "io.github.virtuouz.slop.packs.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "PlayerMixin",
+    "ShulkerBoxBlockEntityMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

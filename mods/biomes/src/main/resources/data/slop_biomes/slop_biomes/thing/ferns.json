@@ -1,0 +1,10 @@
+{
+  "patch": {
+    "block": "minecraft:fern",
+    "size": {
+      "min": 2,
+      "max": 5
+    },
+    "share": 0.48
+  }
+}

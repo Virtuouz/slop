@@ -2,8 +2,8 @@
   "size": 2.2,
   "shadow": 2,
   "speeds": {
-    "walk": 1.25,
-    "unburdened_walk": 1.5625
+    "walk": 1.9,
+    "unburdened_walk": 2.375
   },
   "tracking": {
     "yaw": 90
@@ -48,7 +48,17 @@
   "hurt": {
     "to_end": true,
     "loops": [
-      "unburdened"
+      "unburdened",
+      "unburdened_walk"
+    ],
+    "steady": [],
+    "planted": [
+      "arm_right",
+      "arm_left",
+      "leg_right",
+      "leg_left",
+      "dead_3",
+      "dead_4"
     ]
   },
   "death": {

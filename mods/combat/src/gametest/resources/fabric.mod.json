@@ -7,6 +7,11 @@
   "mixins": ["slop_combat_test.mixins.json"],
   "entrypoints": {
     "fabric-gametest": [
+      "io.github.virtuouz.slop.combat.impl.move.travel.MoveNetGameTest",
+      "io.github.virtuouz.slop.combat.impl.move.travel.LateGameTest",
+      "io.github.virtuouz.slop.combat.impl.move.travel.OnlookerGameTest",
+      "io.github.virtuouz.slop.combat.impl.move.travel.PastGameTest",
+      "io.github.virtuouz.slop.combat.impl.move.travel.PredictionGameTest",
       "io.github.virtuouz.slop.combat.test.BlockGameTest",
       "io.github.virtuouz.slop.combat.test.DualWieldGameTest",
       "io.github.virtuouz.slop.combat.test.FightTimes",

@@ -34,6 +34,14 @@ class LookTest {
         assertTrue(staged.hides("growth_2_arm", staged.shownStages(1, "dash", false)));
     }
 
+    /** Or the arm it is about to grow is there for a moment, before it grows. */
+    @Test
+    void showsOnlyTheOldStageUntilTheChangeBegins() {
+        assertTrue(staged.hides("growth_2_arm", staged.stagesBefore(2, "change_1_2")));
+        assertFalse(staged.hides("clean_hair_3", staged.stagesBefore(2, "change_1_2")));
+        assertFalse(staged.hides("growth_2_arm", staged.stagesBefore(2, "dash")));
+    }
+
     @Test
     void showsTheStagesGivenForItsDeath() {
         Look dying = staged.dying(2, 0);

@@ -48,6 +48,7 @@ A way in that stands for the second click is a node of its own whose link leads 
 | `tilt` | How far blades follow the look up and down, 45 degrees if left out |
 | `roll_until` | Until when a roll may call it off. Left out: always. 0: never |
 | `step` | `[tick, x, y, z]`, how far from the start. Several stages and steps back are fine |
+| `distance` | How near a player's step comes to whoever stands ahead, 0 to 8 blocks from the middle of the body to their edge. Left out: 0.7 of how far ahead the blade reaches in the node's blows, the shortest of them. See below |
 | `steer` | Other steps for `forward`, `back`, `left`, `right`, by the key held at the press. No key, or one that isn't there: `step` |
 | `links` | `on` (`light`, `heavy`), `if` (`hurt`: this action hurt somebody), `to` |
 | `flight` | `launch`, `land` (first and last tick), `to`: the node that a landing leads into. See below |
@@ -62,6 +63,19 @@ A way in that stands for the second click is a node of its own whose link leads 
 - **Without `lock`** it only turns loose near the hands and goes with the body and its step. No weapon's phrase does that; it is there for later abilities. As it leaves, the engine looks once whether a block is in its way. If so, it stays in the hand (`Run.held`): the blows then follow the hand's own path, `main` or `off`, so that path must have the same turns in it. A wall between the eyes and a victim protects as with any blow.
 
 `Run.track` picks the right path, so sweep, picture and trail agree. As soon as the run ends, by a roll, a guard or a hit, the weapon is in the hand again.
+
+**Distance.** A step that ends in the enemy's face leaves the blade no room, and in first person they hide it. So a player's step ends at `distance` from the first one it would run into, big or small, friends too, but not one's own pets.
+
+- If they are nearer already, it doesn't go forward, and it never pushes back. Steps past somebody, back or aside are free.
+- The default grows with the weapon's length. A thrown weapon doesn't count for it. Without a blow, and in a leap, the step stops only right before them.
+- `0` does the same, for a dash. A step still doesn't go through anybody.
+- Nothing is sent for it: both games reckon it from the move and the bodies around. Theirs shows an enemy who comes a little later, so there it may end a little nearer, and that counts.
+
+**From move to move.** A creature begins its next move in `Doer.over`. After a move that ran its course the new one begins at that very moment, also in the middle of a tick, and players hear of both as one. `MoveDriver.Entry` says how it gets there: by how many degrees it turns, how far it steps the new way (`approach`), and how long that takes.
+
+- **Blows go the new way from the start**, only the drawn body still turns. So no blow, throw or leap may come before that time is over, or the move doesn't begin.
+- `MoveView.Shown.passage` says how far the body has got. Until it is 1, whoever draws it blends the last move's end into the new one. `at` always gives the running move's own path.
+- After its move a creature faces the way its blows went.
 
 **Leaps.** A node with a `flight` moves by its `step`, also up and down. The engine finds out by itself what no file has to say:
 
@@ -84,7 +98,10 @@ Graphs and paths are read as the world starts and sent to players. A wrong file 
 7. **Effects count by share.** What a hit sets off counts by `Blow.share()`, where a whole swing is 1. Otherwise a kind with more, smaller blows would be stronger. The engine says it with the core's `HitShare.during`, effects read `HitShare.of(attacker)`.
 8. **Balance.** With `clock.swing`, the damage of a whole phrase is worth its time within 2 %, and that of each node within a quarter. The log says so if not. A pair's bonus isn't in the file.
 9. **Order in a tick:** may it go on, movement, hits by time and then by entity number, what comes next.
-10. **Delay.** The server looks back up to 4 ticks, only for creatures. Never for players or bosses.
+10. **Delay.** All of it goes by the line as the server measures and smooths it, never by what a player's game says, and by 4 ticks at most.
+    - **A player strikes a creature:** the server looks back to where it was. Never for players or bosses.
+    - **A creature strikes a player** (`Late`): the server waits that long and then looks whether the blade of back then meets the player where they are now. So a dodge that is in time on their screen counts. Nothing they did meanwhile is taken back, and red flash, throw and sound come with the damage. The blow is dropped if the creature dies, unloads or is stopped, or if the player leaves, dies or changes dimension.
+    - **Between players** nothing of this applies.
 11. **Steps are whole.** The next node begins in the middle of a tick. That tick still moves by the old one, and the next tick makes up for it (`Travel.wanted`). So a phrase goes exactly as far as its steps say. A player's game must count the same way. A node takes longer than a tick.
 12. **Put elsewhere.** If a body got more than 2 blocks further in a tick than its speed explains, the tick begins at the new place: nobody in between is struck, and the move goes on. In another dimension, or after death, the move ends (`STOPPED`).
 13. **The ended move.** A link still counts `keep` ticks after the end, but the engine forgets a run that is over. **Area 1 remembers it**, in `PlayerMoves`: the last run and its end, as `Fighter.over` gives them. After `DONE` a press goes through `Rules.link` and then `Engine.start(fighter, run)`, and otherwise begins anew with `Ask`. Either way the run faces where the body looks at that moment, because it was free in between. A link that was pressed in time keeps the facing of the running move. The action number goes on either way. Anything but `DONE`, another weapon or a roll forgets it. Area 3 remembers nothing: it sends what `Sync` is told.
@@ -135,7 +152,19 @@ Everybody may **call** the types above and what the table names. A file belongs 
 
 Shared by all: `SlopCombat`, `SlopCombatClient`, the mixin lists, `ClientSettings`, `CHANGELOG.md`. Add lines for your area, change nobody else's.
 
-**What is a stub now:** `PlayerMoves.input` (1) refuses everything. `Past.target` (3) looks at now. `Sync` (3) sends nothing, and nothing calls `ClientRuns.set` and `end` (3), so `MoveView` is empty until then. `Travel` (3) moves creatures only, without stopping at ledges and crowds. `WorldRoom` (3) looks at blocks and fluids before a leap, but not at who stands there: a leap must never land in somebody.
+**What is a stub now:** Areas 1, 2 and 3 have none left. For 3, see below.
+
+## A step over a slow line
+
+- **Both sides reckon alike.** `Stride` moves a player for one tick, on the server and in their own game: through blocks as in walking, and it stops at ledges and before others. While a step lasts, the keys add nothing. Water, lava and whatever slows the player shorten it, but not a leap. A creature's step is only its file's: it isn't stopped by anybody.
+- **On the server** `Walk` moves the body and only notes what the player's game says of its place. After the step their word counts again. Where something held the step up here and not there, they are told, with the same `RunMessage` once more.
+- **In their own game** `Prediction` runs the move at once. It compares the server's word with where the body was at the same tick of the move, and walks a difference off, at most 0.15 blocks in a tick. Nobody is teleported.
+- **A creature's picture** goes by its file as well, in `Onlooker`. The game's own picture of a body comes a few ticks late, and in a leap the blade would be drawn blocks beside the hit. The server only tells of a creature again when it is 0.05 blocks from where the file has it, because of a wall, a fall or a push, and every second tick while it turns after somebody in a step.
+- **In a move and right after it** the server doesn't follow a place in the middle of somebody, as their game shows others a little late. Whoever walks on is right again with the next word. Who stands still is told where the body is, until both agree.
+- **After a hitch in the line** a press comes late, and all that follows comes too early for it. As long as that move lasts, the server lets those words wait for as many ticks, 6 at most.
+- **Keys** go from `MoveKeys` to `OwnMove.send`, which numbers, predicts and sends them. `Wish` makes the same `Ask` there as on the server. A roll ends the move in their own game at once; if the server lets it wait for a blow, its answer only comes later, and if it refuses the roll, the move goes on.
+- **Others** see a run on their own clock. `RunClock` keeps nodes joined although messages come unevenly.
+- A knockback or a teleport ends the step of that node, on both sides. The move goes on.
 
 ## Done when
 

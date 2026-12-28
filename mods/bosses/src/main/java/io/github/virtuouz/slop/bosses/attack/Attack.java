@@ -194,6 +194,16 @@ public abstract class Attack<S> {
         openedAt = tick;
     }
 
+    /** From now on none can come during this one. */
+    protected final void close() {
+        openedAt = -1;
+    }
+
+    /** The same as {@link #finishNow}, and the next one begins at once if there is no pause. */
+    protected final void goOn() {
+        attacks.goOnFrom(this);
+    }
+
     /** It is over here and now, having run its course. */
     protected final void finishNow() {
         attacks.finishNow(this);

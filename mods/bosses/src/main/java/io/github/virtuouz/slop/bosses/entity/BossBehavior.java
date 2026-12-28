@@ -95,6 +95,22 @@ public class BossBehavior {
         return 0;
     }
 
+    /**
+     * It is becoming its next stage: as while it arrives nothing hurts it, and it stays where it is
+     * and starts nothing.
+     */
+    public boolean changing(Boss boss) {
+        return false;
+    }
+
+    /**
+     * Every tick from when it is defeated until its body is gone, for what is seen and heard around
+     * it. It must not show whether another life follows.
+     *
+     * @param tick from 1
+     */
+    public void dying(Boss boss, int tick) {}
+
     /** Whether its parts are where its weak state has them, for an attack in which it kneels. */
     public boolean bows(Boss boss) {
         return boss.isWeak();
@@ -188,7 +204,11 @@ public class BossBehavior {
      */
     public void projectileHit(Boss boss, String part, Projectile projectile) {}
 
-    /** It leaves the world without dying, such as when its chunk unloads. */
+    /**
+     * It leaves the world without dying, such as when its chunk unloads. The game is going through
+     * the chunk's entities then: reading a block or taking an entity away now stops the server, so
+     * that has to wait for a later task of the server.
+     */
     public void removed(Boss boss) {}
 
     /** For what has to survive a restart. */

@@ -1,5 +1,27 @@
 # Unreleased
 
+- New in 0.61.0:
+  - `Scenes.presentEverywhere` shows a sky, title or sound to everybody in a dimension.
+  - `WorldEvents.runningAt` answers for the whole Overworld during a Blood Moon.
+- New in 0.59.0: with `MoveDriver.Entry` a creature turns and steps out of one move into the next, and a move
+  that is started in `Doer.over` begins without a gap. `MoveView.Shown.passage` tells its picture how far it got.
+- New in 0.56.0, `api.choice` lets mods share a row of choices, controls and an order screen.
+  Players can switch during a fight. The spell book of Slop Magic is the first. Only outside fights can they change which entries are awake.
+
+- New in 0.54.0, `client.look.Facets` draws shaded faces and tapering sections in world or model space.
+  Use a solid color or a patch of a pixel texture, including cutouts.
+
+- New in 0.53.0: `GearWorth` (`api.gear.score`) says what a weapon, a piece of armor or a whole set is worth,
+  ours, vanilla's and other mods', with or without enchantments. It was Slop Fortune's.
+- New in 0.52.0:
+  - `Fortune.spawnReason` says how a mob that is appearing came, and `Fortune.spawnedBy` lets a mod say it for
+    mobs it places itself.
+- New in 0.51.0:
+  - Scenes can show a temporary sky by ID, with fog and outdoor light. It fades in and out within
+    four seconds when a scene starts or stops, and a skipped phase doesn't make it jump.
+  - Mods can offer swarm leaders through `EventActions`.
+  - `WorldEvents` (`api.event`) says whether a world event such as the Blood Moon runs in a
+    dimension or at a place, and tells when one starts and ends.
 - New in 0.50.0:
   - Effects go by `HitShare`: small blows set off together what one whole swing does. An action of another mod
     multiplies what adds up by the new `EffectContext.share()`. For whole swings nothing changes.

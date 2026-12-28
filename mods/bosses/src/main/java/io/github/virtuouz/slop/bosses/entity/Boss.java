@@ -17,6 +17,7 @@ import io.github.virtuouz.slop.bosses.lives.LivesFiles;
 import io.github.virtuouz.slop.bosses.net.ShakeMessage;
 import io.github.virtuouz.slop.core.api.combat.CombatSignals;
 import io.github.virtuouz.slop.core.api.combat.HitPauses;
+import io.github.virtuouz.slop.core.api.combat.MoveDriver;
 import io.github.virtuouz.slop.core.api.combat.StaggerTarget;
 import io.github.virtuouz.slop.core.api.combat.WeakStates;
 import io.github.virtuouz.slop.core.api.scene.Scenes;
@@ -200,7 +201,7 @@ public class Boss extends Monster implements Animated {
             new StaggerTarget() {
                 @Override
                 public double capacity(Mob mob) {
-                    return isAlive() && !isArriving() && !isGone() && !isWeak()
+                    return isAlive() && !isArriving() && !isGone() && !isWeak() && !isChanging()
                             ? settings().staggerBar()
                             : 0;
                 }
@@ -350,6 +351,15 @@ public class Boss extends Monster implements Animated {
         SpawnGroupData result = super.finalizeSpawn(level, difficulty, reason, data);
         prepare();
         return result;
+    }
+
+    /**
+     * The game makes one mob in twenty left-handed. A boss's model and clips are made for the right
+     * hand, and its moves would be mirrored without them. Also for one that was saved as such.
+     */
+    @Override
+    public boolean isLeftHanded() {
+        return false;
     }
 
     private static int ticks(double seconds) {
@@ -815,6 +825,11 @@ public class Boss extends Monster implements Animated {
         return entityData.get(GONE);
     }
 
+    /** Between two stages: it can't be hurt and does nothing else. Known to the server only. */
+    public boolean isChanging() {
+        return behavior.changing(this);
+    }
+
     /** Which phase it is in, from 0. */
     public int phase() {
         return phase;
@@ -839,6 +854,7 @@ public class Boss extends Monster implements Animated {
                 || isArriving()
                 || isGone()
                 || isWeak()
+                || isChanging()
                 || ticks <= 0) {
             return false;
         }
@@ -939,6 +955,11 @@ public class Boss extends Monster implements Animated {
                 .orElse(0);
     }
 
+    /** Its stagger bar is full, and it is about to fall into its weak state. */
+    public boolean isBroughtDown() {
+        return staggered && !isWeak() && !isChanging() && level().getGameTime() >= noWeakBefore;
+    }
+
     /** What the combat engine asks of its stagger bar, or null if it has none. */
     @Nullable
     public StaggerTarget staggerTarget() {
@@ -993,7 +1014,7 @@ public class Boss extends Monster implements Animated {
             if (weakLeft > 0 && --weakLeft == 0) {
                 endWeak();
             }
-            if (staggered && !isWeak() && level().getGameTime() >= noWeakBefore) {
+            if (isBroughtDown() && (attacks == null || !attacks.kneelsLater())) {
                 staggered = false;
                 if (attacks == null || attacks.staggers()) {
                     behavior.staggered(this);
@@ -1146,7 +1167,8 @@ public class Boss extends Monster implements Animated {
     }
 
     private void move() {
-        if (isNoAi() || isWeak() || behavior.hovers()) {
+        // A move of the combat engine takes its own steps.
+        if (isNoAi() || isWeak() || isChanging() || behavior.hovers() || MoveDriver.busy(this)) {
             return;
         }
         if (fight.engaged()) {
@@ -1194,7 +1216,7 @@ public class Boss extends Monster implements Animated {
     }
 
     private void turn() {
-        if (isArriving() || isWeak()) {
+        if (isArriving() || isWeak() || isChanging()) {
             return;
         }
         float goal = getYRot();
@@ -1380,7 +1402,8 @@ public class Boss extends Monster implements Animated {
     @Override
     public boolean isInvulnerableTo(DamageSource source) {
         return super.isInvulnerableTo(source)
-                || (isArriving() || isGone()) && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)
+                || (isArriving() || isGone() || isChanging())
+                        && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)
                 || Followers.sameSide(this, source.getEntity())
                         && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)
                 || source.is(DamageTypes.IN_WALL)
@@ -1544,6 +1567,9 @@ public class Boss extends Monster implements Animated {
         if (!level().isClientSide() && deathTime >= kind.farewellTicks()) {
             entityData.set(FAREWELL, false);
         }
+        if (!level().isClientSide()) {
+            behavior.dying(this, deathTime);
+        }
         if (deathTime >= dyingTicks() && !level().isClientSide() && !isRemoved()) {
             if (!kind().ownDeath()) {
                 level().broadcastEntityEvent(this, EntityEvent.POOF);
@@ -1601,7 +1627,7 @@ public class Boss extends Monster implements Animated {
 
     @Override
     protected boolean isImmobile() {
-        return super.isImmobile() || isArriving() || isGone() || isWeak();
+        return super.isImmobile() || isArriving() || isGone() || isWeak() || isChanging();
     }
 
     @Override

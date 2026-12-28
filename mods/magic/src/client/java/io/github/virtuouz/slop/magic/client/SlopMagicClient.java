@@ -1,10 +1,12 @@
 package io.github.virtuouz.slop.magic.client;
 
 import io.github.virtuouz.slop.core.client.SettingsReceiver;
+import io.github.virtuouz.slop.core.client.choice.ChoiceControls;
 import io.github.virtuouz.slop.magic.impl.JoinCheck;
 import io.github.virtuouz.slop.magic.impl.MagicItems;
 import io.github.virtuouz.slop.magic.impl.Messages;
 import io.github.virtuouz.slop.magic.impl.spell.SkinEntity;
+import io.github.virtuouz.slop.magic.impl.spell.Wick;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
 import net.fabricmc.fabric.api.client.networking.v1.ClientConfigurationNetworking;
@@ -25,7 +27,8 @@ public final class SlopMagicClient implements ClientModInitializer {
         Tracer tracer = Tracer.register();
         MagicHud.register(tracer);
         AimPreview.register(tracer);
-        // The server draws what one sees of it.
+        SpellPainters.start();
+        EntityRendererRegistry.register(Wick.TYPE, NoopRenderer::new);
         EntityRendererRegistry.register(SkinEntity.TYPE, NoopRenderer::new);
         ItemTooltipCallback.EVENT.register((stack, context, type, lines) -> {
             if (stack.is(MagicItems.WAND)) {
@@ -33,7 +36,7 @@ public final class SlopMagicClient implements ClientModInitializer {
                 lines.add(line("shoot", options.keyAttack.getTranslatedKeyMessage()));
                 lines.add(line("cast", options.keyUse.getTranslatedKeyMessage()));
                 lines.add(line("release", options.keyAttack.getTranslatedKeyMessage()));
-                lines.add(line("cycle", tracer.nextKey().getTranslatedKeyMessage()));
+                lines.add(line("cycle", ChoiceControls.nextKey()));
             }
         });
     }

@@ -1,7 +1,6 @@
 // Run with `node --test wiki/test/*.test.mjs`. Builds the real site into a folder of its own, with small changes.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import { after, before, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -16,11 +15,12 @@ import { readPng, writePng } from '../lib/png.mjs';
 import { buildSite } from '../lib/site.mjs';
 import { leaks, readSpoilers } from '../lib/spoilers.mjs';
 import { Creature } from '../site/model.js';
+import { copyProject, folder, written } from './temp.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const { issues } = readSample(path.join(root, 'wiki/sample/issues.json'));
-const place = fs.mkdtempSync(path.join(os.tmpdir(), 'wiki-test-'));
-after(() => fs.rmSync(place, { recursive: true, force: true }));
+const place = folder('test');
+after(() => assert.deepEqual(written(), []));
 
 let count = 0;
 /** @param change gets a copy of the texts to change */
@@ -61,10 +61,7 @@ test('a mob without a text fails the build and says what to do', () => {
 test('a new mob fails the build until it has its texts', () => {
   const copy = path.join(place, 'project');
   // What the wiki reads, with a cow that looks like a zombie.
-  for (const mod of ['core', 'testbed', ...fs.readdirSync(path.join(root, 'mods')).map(m => `mods/${m}`)]) {
-    for (const part of ['src', 'sample-config.json', 'build.gradle', 'gradle.properties']) if (fs.existsSync(path.join(root, mod, part))) fs.cpSync(path.join(root, mod, part), path.join(copy, mod, part), { recursive: true });
-  }
-  for (const part of ['facts', 'site', 'spoilers.json']) fs.cpSync(path.join(root, 'wiki', part), path.join(copy, 'wiki', part), { recursive: true });
+  copyProject(root, copy);
   const assets = path.join(copy, 'mods/mob-affixes/src/main/resources/assets/slop_mob_affixes');
   const lang = path.join(assets, 'lang/en_us.json'), names = readJson(lang);
   for (const dir of ['looks', 'geo/look', 'animations/look', 'textures/entity/look']) {
@@ -80,13 +77,15 @@ test('a new mob fails the build until it has its texts', () => {
   assert.match(s.read('mobs/cow/gold/index.html'), /<h1>Cow of gold<\/h1>/);
 });
 
+function biomeProject(at) {
+  const copy = path.join(place, at);
+  copyProject(root, copy);
+  return copy;
+}
+
 /** The project with the example biomes and a test biome as if the mod had them as its own. */
 function withBiomes(at, boss) {
-  const copy = path.join(place, at);
-  for (const mod of ['core', 'testbed', ...fs.readdirSync(path.join(root, 'mods')).map(m => `mods/${m}`)]) {
-    for (const part of ['src', 'sample-config.json', 'build.gradle', 'gradle.properties']) if (fs.existsSync(path.join(root, mod, part))) fs.cpSync(path.join(root, mod, part), path.join(copy, mod, part), { recursive: true });
-  }
-  for (const part of ['facts', 'site', 'spoilers.json']) fs.cpSync(path.join(root, 'wiki', part), path.join(copy, 'wiki', part), { recursive: true });
+  const copy = biomeProject(at);
   const biomes = path.join(copy, 'mods/biomes/src/main'), tests = path.join(root, 'mods/biomes/src/gametest/resources/data/slop_biomes_test');
   fs.cpSync(path.join(biomes, 'resources/resourcepacks/example/data/slop_biomes_example'), path.join(biomes, 'resources/data/slop_biomes_example'), { recursive: true });
   // Blocks with their thickness, one of them twice.
@@ -106,6 +105,15 @@ const biomeTexts = t => {
   fs.mkdirSync(path.join(t, 'biomes'), { recursive: true });
   for (const [id, text] of [['grey_wood', 'Old trees under a grey sky.'], ['grey_moor', 'Bare and wet.'], ['ash', 'Nothing grows.']]) fs.writeFileSync(path.join(t, `biomes/${id}.md`), `${text}\n`);
 };
+
+test('only an Overworld height request adds a line about shape', () => {
+  const height = (raise, dimension = 'minecraft:overworld') =>
+    Object.fromEntries(biomeFacts({ location: { [dimension]: { share: 1 } }, shape: { raise } }))['Height in the normal Overworld'];
+  assert.deepEqual(height(8), ['About 8 blocks higher inland']);
+  assert.deepEqual(height(-1), ['About 1 block lower inland']);
+  assert.equal(height(0), undefined);
+  assert.equal(height(8, 'minecraft:the_nether'), undefined);
+});
 
 test('a missing mob list has the life of its dimension and an empty one stays empty', () => {
   const facts = life => Object.fromEntries(biomeFacts({ location: {}, life }));
@@ -127,8 +135,20 @@ test('places show the chance, allowed kinds and style factors from the pack', ()
 });
 
 test('there is no page about biomes while the mods have none', () => {
-  assert.ok(!fs.existsSync(path.join(site.out, 'biomes')));
-  assert.doesNotMatch(site.read('mods/biomes/index.html'), /href="\/slop\/biomes\/"/);
+  const copy = biomeProject('no-biomes');
+  fs.rmSync(path.join(copy, 'mods/biomes/src/main/resources/data/slop_biomes/slop_biomes/biome'), { recursive: true });
+  const empty = build({ root: copy, change: t => fs.rmSync(path.join(t, 'biomes'), { recursive: true }) });
+  assert.ok(!fs.existsSync(path.join(empty.out, 'biomes')));
+  assert.doesNotMatch(empty.read('mods/biomes/index.html'), /href="\/slop\/biomes\/"/);
+});
+
+test('the everyday lands have pages and pictures', () => {
+  for (const id of ['rustwood', 'sleepers_heath']) {
+    assert.ok(site.read('biomes/index.html').includes(`/biomes/${id}/`));
+    const page = site.read(`biomes/${id}/index.html`);
+    assert.match(page, /<h2>Pictures<\/h2>/);
+    assert.match(page, id === 'rustwood' ? /In place of Forest, Taiga/ : /In place of Plains, Windswept Hills/);
+  }
 });
 
 test('a biome gets a page from its files, and a rare one only after a click', () => {
@@ -216,9 +236,9 @@ test('Bula and his fight are in the open, with only his worn model', () => {
 
 test('nothing gives a surprise away', () => {
   const spoilers = readSpoilers(path.join(root, 'wiki/spoilers.json'));
-  for (const word of ['celophane_veil', 'celophane_cosmos', 'arm_veil', 'arm_cosmos']) assert.ok(spoilers.words.includes(word), word);
+  for (const word of ['celophane_veil', 'celophane_cosmos', 'arm_veil', 'arm_cosmos', 'Blood Moon', 'blood_moon']) assert.ok(spoilers.words.includes(word), word);
   // The saved sample predates the issues for her later forms.
-  for (const number of [390, 391, 392, 395, 402, 403, 404]) assert.ok(spoilers.hides({ number, title: 'Another form' }), number);
+  for (const number of [225, 390, 391, 392, 395, 402, 403, 404]) assert.ok(spoilers.hides({ number, title: 'Another form' }), number);
   for (const f of pagesOf(site.out)) {
     assert.deepEqual(leaks(site.read(f), spoilers.words), [], f);
     assert.deepEqual(leaks(f, spoilers.words), []);
@@ -233,7 +253,10 @@ test('nothing gives a surprise away', () => {
   const veils = behindVeils(site.read('surprises/index.html'));
   assert.match(veils, /The sky of the End breaks/);
   assert.match(veils, /Calling Celophane back/);
-  checkHiddenPages(site, 4);
+  assert.match(veils, /Blood Moon/);
+  assert.match(veils, /Strangers on the Road/);
+  assert.match(behindVeils(site.read('settings/events/index.html')), /slop_events:blood_moon/);
+  checkHiddenPages(site, 6);
 });
 
 function checkHiddenPages(s, count) {
@@ -267,7 +290,7 @@ test('a boss, an ability and an item can be a surprise', () => {
   assert.doesNotMatch(wood, /Ondine/);
   assert.match(behindVeils(wood), /Ondine/);
   assert.match(behindVeils(s.read('surprises/index.html')), /Ondine/);
-  checkHiddenPages(s, 7); // Two stories, two rare biomes and Ondine.
+  checkHiddenPages(s, 9); // Six hidden pages, two rare biomes and Ondine.
   for (const f of pagesOf(s.out)) assert.deepEqual(leaks(s.read(f), ['Ondine', 'Gravemaker']), [], f);
   assert.ok(!fs.readdirSync(path.join(s.out, 'models')).some(f => f.includes('ondine')));
   assert.ok(!fs.readdirSync(path.join(s.out, 'pictures')).some(f => f.includes('ondine')));

@@ -168,6 +168,7 @@ public final class FindsGameTest implements FabricGameTest {
             FortuneConfig d = FortuneConfig.DEFAULT;
             SlopFortune.CONFIG.save(
                     new FortuneConfig(
+                            d.version(),
                             false,
                             false,
                             d.weaponPercent(),

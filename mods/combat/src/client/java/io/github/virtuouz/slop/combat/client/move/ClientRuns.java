@@ -1,9 +1,12 @@
 package io.github.virtuouz.slop.combat.client.move;
 
+import io.github.virtuouz.slop.combat.impl.move.MoveData;
 import io.github.virtuouz.slop.combat.impl.move.Run;
 import io.github.virtuouz.slop.combat.impl.move.Seen;
 import io.github.virtuouz.slop.combat.impl.move.Stand;
 import io.github.virtuouz.slop.combat.impl.move.net.ContactMessage;
+import io.github.virtuouz.slop.combat.impl.move.net.RunMessage;
+import io.github.virtuouz.slop.combat.impl.move.travel.Onlooker;
 import io.github.virtuouz.slop.combat.impl.move.travel.Travel;
 import io.github.virtuouz.slop.core.api.combat.MoveView;
 import java.util.ArrayList;
@@ -15,16 +18,27 @@ import java.util.function.Consumer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.Vec2;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * What everybody nearby does, as this player's game knows it. The network part fills it; poses,
- * trails and the camera only read. Nothing fills it yet. Only on the game's main thread.
+ * What everybody nearby does, as this player's game knows it. {@link MoveReceiver} fills it with
+ * the others' moves and {@link OwnMove} with the player's own; poses, trails and the camera only
+ * read. Only on the game's main thread.
  */
 public final class ClientRuns {
     private static final Map<Integer, Seen> RUNS = new HashMap<>();
     private static final List<Consumer<ContactMessage>> LISTENERS = new ArrayList<>();
+    // Of those, the creatures. Their bodies go by the file here too.
+    private static final Map<Integer, Onlooker> WATCHED = new HashMap<>();
+    // How far the shown facing of a body still is from the server's.
+    private static final Map<Integer, Vec2> FACING = new HashMap<>();
+
+    /** So long after its end a run is dropped if no word of that ever comes. */
+    private static final int FORGOTTEN = 60;
+
     private static long ticks;
 
     private ClientRuns() {}
@@ -33,12 +47,21 @@ public final class ClientRuns {
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             if (!client.isPaused()) {
                 ticks++;
+                OwnMove.tick(client.player, ticks);
                 RUNS.entrySet()
                         .removeIf(entry -> !go(client.level, entry.getKey(), entry.getValue()));
+                FACING.keySet().retainAll(RUNS.keySet());
+                WATCHED.keySet().retainAll(RUNS.keySet());
             }
         });
-        ClientPlayConnectionEvents.DISCONNECT.register(
-                (handler, client) -> client.execute(RUNS::clear));
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) ->
+                client.execute(() -> {
+                    RUNS.clear();
+                    FACING.clear();
+                    WATCHED.clear();
+                    OwnMove.forget();
+                }));
+        MoveReceiver.register();
         MoveView.provide(entity -> Optional.ofNullable(RUNS.get(entity.getId())));
     }
 
@@ -47,14 +70,71 @@ public final class ClientRuns {
         if (level == null || !(level.getEntity(entity) instanceof LivingEntity body)) {
             return false;
         }
+        Onlooker watched = WATCHED.get(entity);
+        if (watched != null) {
+            if (ticks > watched.run().end() + FORGOTTEN) {
+                return false;
+            }
+            stand(body, watched);
+            return true;
+        }
         Stand last = seen.stand();
-        Stand next = Travel.turned(seen.run(), last, Travel.stand(body), ticks);
+        Stand next;
+        if (OwnMove.is(entity)) {
+            next = OwnMove.prediction().stand();
+        } else if (ticks > seen.run().end() + FORGOTTEN) {
+            return false;
+        } else {
+            next = faced(entity, Travel.turned(seen.run(), last, Travel.stand(body), ticks));
+        }
         if (Travel.leapt(body, last)) {
             seen.leapt(next, ticks);
         } else {
             seen.moved(next, ticks);
         }
         return true;
+    }
+
+    /** Puts a creature where its move has it, instead of where the game would glide it to. */
+    private static void stand(LivingEntity body, Onlooker watched) {
+        Stand stand = watched.tick(ticks, Travel.stand(body));
+        boolean jumped = watched.jumped();
+        if (!body.isPassenger()) {
+            body.setPos(stand.feet());
+        }
+        body.yBodyRot = (float) watched.drawnYaw();
+        if (jumped) {
+            body.setOldPosAndRot();
+            body.yBodyRotO = body.yBodyRot;
+        }
+    }
+
+    /** What the server says of a creature. False if this game doesn't know the move. */
+    static boolean watch(LivingEntity body, RunMessage message) {
+        int entity = body.getId();
+        var registries = body.level().registryAccess();
+        Optional<Onlooker> watched =
+                Onlooker.told(
+                        WATCHED.get(entity),
+                        message,
+                        id -> MoveData.plan(registries, id),
+                        body.position(),
+                        ticks);
+        watched.ifPresent(one -> {
+            WATCHED.put(entity, one);
+            RUNS.put(entity, one.seen());
+        });
+        return watched.isPresent();
+    }
+
+    /** The look of others comes late, so their facing slips. What the server said last mends it. */
+    private static Stand faced(int entity, Stand stand) {
+        Vec2 off = FACING.get(entity);
+        if (off == null) {
+            return stand;
+        }
+        FACING.put(entity, off.scale(0.75F));
+        return new Stand(stand.feet(), stand.yaw() + off.x * 0.25, stand.pitch() + off.y * 0.25);
     }
 
     /** The clock that the runs here count by: the tick that ended last. */
@@ -79,12 +159,22 @@ public final class ClientRuns {
             RUNS.put(entity, new Seen(run, stand, ticks));
         } else {
             seen.follow(run);
+            if (run.lock() == null && !OwnMove.is(entity)) {
+                Stand here = seen.stand();
+                FACING.put(
+                        entity,
+                        new Vec2(
+                                (float) Mth.wrapDegrees(stand.yaw() - here.yaw()),
+                                (float) (stand.pitch() - here.pitch())));
+            }
         }
     }
 
     /** It does nothing any more. */
     public static void end(int entity) {
         RUNS.remove(entity);
+        FACING.remove(entity);
+        WATCHED.remove(entity);
     }
 
     /** Hears of every contact that the server confirms. */

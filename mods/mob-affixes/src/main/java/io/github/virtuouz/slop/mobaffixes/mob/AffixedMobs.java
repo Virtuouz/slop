@@ -1,7 +1,9 @@
 package io.github.virtuouz.slop.mobaffixes.mob;
 
+import com.mojang.serialization.Codec;
 import io.github.virtuouz.slop.core.api.biome.BiomeLife;
 import io.github.virtuouz.slop.core.api.combat.Called;
+import io.github.virtuouz.slop.core.api.event.EventActions;
 import io.github.virtuouz.slop.core.api.fortune.Fortune;
 import io.github.virtuouz.slop.mobaffixes.Parts;
 import io.github.virtuouz.slop.mobaffixes.SlopMobAffixes;
@@ -44,6 +46,10 @@ public final class AffixedMobs {
     /** The tier a miniboss rolled, until it has appeared. */
     private static final AttachmentType<Tier> PENDING =
             AttachmentRegistry.createPersistent(SlopMobAffixes.id("pending_tier"), Tier.CODEC);
+
+    /** Kept with the mob, as it may be saved before anybody kills it. */
+    private static final AttachmentType<Boolean> EARNS =
+            AttachmentRegistry.createPersistent(SlopMobAffixes.id("always_earns"), Codec.BOOL);
 
     private static final Set<Mob> WAITING = new LinkedHashSet<>();
 
@@ -89,8 +95,17 @@ public final class AffixedMobs {
                 && !SlopMobAffixes.CONFIG.get().excludes(typeOf(mob));
     }
 
+    /** Whether it came in a way that the farm limit leaves alone, such as with a place. */
+    public static boolean alwaysEarns(Mob mob) {
+        return mob.hasAttached(EARNS);
+    }
+
     /** Called for every mob the first time it enters the world, but not when it is loaded. */
     public static void onFirstSpawn(Mob mob) {
+        // Now, as how it came is forgotten once it is there.
+        Fortune.spawnReason(mob)
+                .filter(SlopMobAffixes.CONFIG.get().farmLimit().exemptSpawns()::contains)
+                .ifPresent(reason -> mob.setAttached(EARNS, true));
         Parts.APPEARING.enter();
         try {
             onFirstSpawnUnmeasured(mob);
@@ -100,6 +115,8 @@ public final class AffixedMobs {
     }
 
     private static void onFirstSpawnUnmeasured(Mob mob) {
+        // Rebuilding an event roster must not roll new powers or a second miniboss.
+        if (EventActions.owned(mob)) return;
         AffixConfig config = SlopMobAffixes.CONFIG.get();
         if (mob.hasAttached(AFFIXES) || mob.hasAttached(PENDING) || !isEligible(mob)) {
             return;
@@ -229,6 +246,7 @@ public final class AffixedMobs {
 
     /** Puts a mob from {@link #give} into the world. */
     public static void release(ServerLevel level, Mob mob) {
+        rightHanded(mob, get(mob).tier());
         Behaviors.arrive(mob);
         level.addFreshEntityWithPassengers(mob);
         breakOut(level, mob);
@@ -238,11 +256,22 @@ public final class AffixedMobs {
     public static void assign(Mob mob, Tier tier, List<Keyword> keywords, boolean summoned) {
         Optional<Component> givenName = Optional.ofNullable(mob.getCustomName());
         set(mob, new MobAffixes(tier, keywords, givenName, summoned));
+        rightHanded(mob, tier);
         TierStats.apply(mob, tier);
         Sizes.apply(mob, tier);
         Behaviors.forEach(mob, (behavior, values) -> behavior.onAssign(mob, values));
         if (tier != Tier.NONE) {
             mob.setHealth(mob.getMaxHealth());
+        }
+    }
+
+    /**
+     * The game makes one mob in twenty left-handed. A miniboss's clips strike with the right hand,
+     * and the weapon would hang in the other one.
+     */
+    private static void rightHanded(Mob mob, Tier tier) {
+        if (tier.isMiniboss()) {
+            mob.setLeftHanded(false);
         }
     }
 

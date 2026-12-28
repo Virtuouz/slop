@@ -2,7 +2,7 @@ title: Slop Events
 state: done
 label: mod:events
 
-A warning, creatures in the dark and a reward for everyone who stayed to help. What happens and where depends on the server's data packs. The spider wave and siege examples start switched off.
+A warning, creatures in the dark and sometimes a reward for everyone who stayed to help. What happens and where depends on the server's data packs. All bundled events start switched off.
 
 ### When events come
 With the director switched on, the whole world shares a schedule. Small encounters come more often, with one chance per group of nearby players. Sleeping counts only the time you spend in bed. Time with nobody online adds nothing. A blocked event can wait a little for a chance to start. Only one of each kind can wait. A small encounter keeps the same group through the wait.
@@ -25,8 +25,13 @@ Watch the other sides of the house. After a minute out of reach a stranded attac
 
 To earn the siege reward, defeat every attacker before time runs out. Otherwise they draw off without a reward or penalty. Packs can choose to reward holding out instead.
 
+### Small encounters
+Out in the wild, things can cross your way that chat says nothing about. You see or hear them first, and you can leave each of them alone. They only come by themselves if the server has switched the director on.
+
+If you don't want any of them to wear your skin, use `/borrowed_face keep`. `/borrowed_face lend` allows it again.
+
 ### Leaving
-Walk away or change dimension and the effects fade. When the last living player steps away or dies, the clock pauses. A warning tells you how long you have to get back. Creatures stay. If time runs out or everyone logs out, the event ends without rewards. After a server restart, it waits for someone to return before continuing.
+Walk away or change dimension and the effects fade. When the last living player steps away or dies, the clock pauses. A warning tells you how long you have to get back. Creatures stay. If time runs out or everyone logs out while the server stays up, the event ends without rewards. After a server restart, it waits for someone to return before continuing.
 
 ### Trying it
-Only the server needs Slop Events. Players with Slop Core can also see scene titles and hear scene sounds. See [Events in a data pack](/makers/events/) to try either example or make one yourself.
+Only the server needs Slop Events. Players with Slop Core can also see scene titles and hear scene sounds. Install Slop Events on your client to see its skies. Hide Lightning Flashes steadies the light. Chat still warns you with a shader pack on. See [Events in a data pack](/makers/events/) to try either example or make one yourself.

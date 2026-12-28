@@ -53,6 +53,10 @@ public final class SceneRun {
     private boolean awaited;
     private boolean over;
     boolean transientScene;
+
+    /** For everybody in the dimension, whatever the radius says. */
+    boolean everywhere;
+
     private int sinceSync;
     private long told = -1;
     private ServerLevel level;
@@ -222,17 +226,20 @@ public final class SceneRun {
     }
 
     private boolean counts(ServerPlayer player) {
-        return player.isAlive()
-                && !player.isSpectator()
-                && player.position().distanceTo(origin) <= scene.radius();
+        return player.isAlive() && !player.isSpectator() && within(player, 0);
     }
 
-    private void tellWatchers() {
+    private boolean within(ServerPlayer player, double margin) {
+        return everywhere || player.position().distanceTo(origin) <= scene.radius() + margin;
+    }
+
+    void tellWatchers() {
         List<ServerPlayer> present = level.players();
         watchers.removeIf(player -> {
             boolean left =
                     !present.contains(player)
-                            || player.position().distanceTo(origin) > scene.radius() + LEAVE_MARGIN;
+                            || transientScene && (!player.isAlive() || player.isSpectator())
+                            || !within(player, LEAVE_MARGIN);
             if (left) {
                 SceneMessages.send(player, new SceneStopMessage(uuid, false));
             }
@@ -247,7 +254,7 @@ public final class SceneRun {
             watchers.forEach(player -> SceneMessages.send(player, message));
         }
         for (ServerPlayer player : present) {
-            if (player.position().distanceTo(origin) <= scene.radius() && watchers.add(player)) {
+            if ((transientScene ? counts(player) : within(player, 0)) && watchers.add(player)) {
                 SceneMessages.send(player, start());
             }
         }
