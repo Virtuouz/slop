@@ -116,8 +116,7 @@ public final class LooseLimbsGameTest implements FabricGameTest {
         var level = helper.getLevel();
         var registries = level.registryAccess();
         ItemStack limbs = craft(helper, "iron");
-        ItemStack bow =
-                ((BenchOffer.Change) string(helper, limbs, string(3), leather(1))).result();
+        ItemStack bow = ((BenchOffer.Change) string(helper, limbs, string(3), leather(1))).result();
         var payment = new ItemStack(Items.DIAMOND, 64);
         for (ItemStack stack : List.of(limbs, bow)) {
             var view = new BenchView(registries, stack, payment, ItemStack.EMPTY, false);
@@ -177,8 +176,7 @@ public final class LooseLimbsGameTest implements FabricGameTest {
     private static BenchOffer string(
             GameTestHelper helper, ItemStack limbs, ItemStack cord, ItemStack wrap) {
         BenchView view =
-                new BenchView(
-                        helper.getLevel().registryAccess(), limbs.copy(), cord, wrap, false);
+                new BenchView(helper.getLevel().registryAccess(), limbs.copy(), cord, wrap, false);
         // Through the bench, which refuses what a tab may not change.
         return BenchTabs.all().get(Workbench.STRING_TAB).offer(view, "slop_weapons:bow_grip");
     }

@@ -55,13 +55,7 @@ public final class BowGameTest implements FabricGameTest {
                     "A " + material + " bow is still crafted whole");
         }
         for (String material :
-                List.of(
-                        "bone",
-                        "wither_bone",
-                        "boss_bone",
-                        "lapis",
-                        "amethyst",
-                        "echo")) {
+                List.of("bone", "wither_bone", "boss_bone", "lapis", "amethyst", "echo")) {
             var result =
                     h.getLevel()
                             .getRecipeManager()

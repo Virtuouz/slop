@@ -13,15 +13,14 @@ import java.util.List;
 import java.util.Optional;
 import java.util.function.Function;
 import net.minecraft.core.HolderLookup;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * Loose limbs at a bench: a grip, a string and what wraps the grip make them a bow. What the two cost
- * is said by the kind of bow. A strung bow keeps its limbs, and no tab offers it others.
+ * Loose limbs at a bench: a grip, a string and what wraps the grip make them a bow. What the two
+ * cost is said by the kind of bow. A strung bow keeps its limbs, and no tab offers it others.
  */
 record StringTab() implements BenchTab {
     @Override

@@ -1,26 +1,21 @@
 package io.github.virtuouz.slop.testbed;
 
-import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.Block;
-import net.minecraft.world.item.crafting.SingleRecipeInput;
-import net.minecraft.world.item.crafting.RecipeType;
-import net.minecraft.world.item.crafting.Recipe;
-import java.util.stream.Stream;
-import io.github.virtuouz.slop.weapons.impl.Workbench;
-import io.github.virtuouz.slop.weapons.impl.WeaponItems;
-import io.github.virtuouz.slop.core.impl.gear.BenchTabs;
-import io.github.virtuouz.slop.core.api.gear.bench.BenchView;
-import io.github.virtuouz.slop.core.api.gear.bench.BenchOffer;
 import io.github.virtuouz.slop.core.api.gear.Loaded;
+import io.github.virtuouz.slop.core.api.gear.bench.BenchOffer;
+import io.github.virtuouz.slop.core.api.gear.bench.BenchView;
+import io.github.virtuouz.slop.core.impl.gear.BenchTabs;
 import io.github.virtuouz.slop.metals.impl.Metal;
 import io.github.virtuouz.slop.metals.impl.anvil.Shaping;
 import io.github.virtuouz.slop.weapons.impl.LooseBlade;
 import io.github.virtuouz.slop.weapons.impl.WeaponData;
+import io.github.virtuouz.slop.weapons.impl.WeaponItems;
 import io.github.virtuouz.slop.weapons.impl.Weapons;
+import io.github.virtuouz.slop.weapons.impl.Workbench;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.stream.Stream;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
@@ -38,7 +33,12 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.armortrim.ArmorTrim;
 import net.minecraft.world.item.armortrim.TrimMaterials;
 import net.minecraft.world.item.crafting.CraftingRecipe;
+import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.item.crafting.SingleRecipeInput;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 
 /** Slop Metals with the mods whose things its gates are about. */
@@ -151,15 +151,13 @@ public final class MetalsTogetherGameTest implements FabricGameTest {
 
     private static ItemStack shaped(
             GameTestHelper helper, String metal, ItemStack first, ItemStack second) {
-        var recipe =
-                (Shaping) recipe(helper, "slop_weapons:shaping/" + metal + "_short_limbs");
+        var recipe = (Shaping) recipe(helper, "slop_weapons:shaping/" + metal + "_short_limbs");
         for (Shaping.Part part : recipe.ingredients()) {
             helper.assertTrue(
                     Stream.of(first, second)
-                            .anyMatch(
-                                    stack ->
-                                            part.ingredient().test(stack)
-                                                    && stack.getCount() == part.count()),
+                            .anyMatch(stack ->
+                                    part.ingredient().test(stack)
+                                            && stack.getCount() == part.count()),
                     metal + " limbs don't take " + first + " and " + second);
         }
         return recipe.getResultItem(helper.getLevel().registryAccess()).copy();
@@ -181,11 +179,7 @@ public final class MetalsTogetherGameTest implements FabricGameTest {
         ItemStack bow = ((BenchOffer.Change) offer).result();
         helper.assertTrue(
                 bow.is(WeaponItems.SHORT_BOW)
-                        && Weapons.data(bow)
-                                .material()
-                                .orElseThrow()
-                                .getPath()
-                                .equals(metal),
+                        && Weapons.data(bow).material().orElseThrow().getPath().equals(metal),
                 "Strung " + bow);
     }
 
