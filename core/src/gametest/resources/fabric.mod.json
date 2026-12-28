@@ -36,6 +36,7 @@
       "io.github.virtuouz.slop.core.test.RollStrikesGameTest",
       "io.github.virtuouz.slop.core.test.HitPausesGameTest",
       "io.github.virtuouz.slop.core.test.TestWorldGameTest",
+      "io.github.virtuouz.slop.core.test.ChunkUnloadGameTest",
       "io.github.virtuouz.slop.core.test.GearWorthGameTest"
     ]
   },
