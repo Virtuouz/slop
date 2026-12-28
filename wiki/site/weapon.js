@@ -59,13 +59,15 @@ export function compose(kit, { blade, handle, material, handleMaterial, form, na
  * The model of a picture: every pixel a box as thick as its layer says, joined where neighbors are
  * equally thick.
  * @param upright stands on its grip instead of lying across, as items are drawn
+ * @param ranged bow pictures already stand upright
  */
-export function model({ size, colors, depths }, upright) {
+export function model({ size, colors, depths }, upright, ranged = false) {
   const depth = (x, y) => (x < 0 || y < 0 || x >= size || y >= size ? 0 : depths[y * size + x]);
   const done = new Uint8Array(size * size), boxes = [], unit = 16 / size;
   let low = Infinity;
-  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) if (depth(x, y)) low = Math.min(low, x + size - 1 - y);
-  const shift = upright ? low / 2 : size / 2;
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) if (depth(x, y)) low = Math.min(low, (ranged ? 0 : x) + size - 1 - y);
+  const shift = upright && !ranged ? low / 2 : size / 2;
+  const bottom = upright && ranged ? low : shift;
   const free = (x, y, d) => depth(x, y) === d && !done[y * size + x];
   for (let y = 0; y < size; y++) {
     for (let x = 0; x < size; x++) {
@@ -81,7 +83,7 @@ export function model({ size, colors, depths }, upright) {
       const e = 0.02, side = (u, v, across, down) => [u + e, v + e, across - 2 * e, down - 2 * e];
       const front = side(x, y, w, h);
       boxes.push([
-        (x - shift) * unit, (size - y - h - shift) * unit, (-d * unit) / 4, w * unit, h * unit, (d * unit) / 2, 0, 0, 0, 0, 0, 0, 0,
+        (x - shift) * unit, (size - y - h - bottom) * unit, (-d * unit) / 4, w * unit, h * unit, (d * unit) / 2, 0, 0, 0, 0, 0, 0, 0,
         [
           front,
           open(h, i => [x - 1, y + i]) ? side(x, y, 1, h) : 0,
@@ -93,11 +95,11 @@ export function model({ size, colors, depths }, upright) {
       ]);
     }
   }
-  return { t: [size, size], b: [{ p: -1, o: [0, 0, 0], ...(upright ? { r: [0, 0, -45] } : {}), c: boxes }], a: {} };
+  return { t: [size, size], b: [{ p: -1, o: [0, 0, 0], ...(upright && !ranged ? { r: [0, 0, -45] } : {}), c: boxes }], a: {} };
 }
 
 /** Everything the 3D view and the small pictures need for one choice. */
 export function forge(kit, choice, upright = true) {
   const picture = compose(kit, choice);
-  return { model: model(picture, upright), look: { scale: kit.named[choice.named]?.held ?? kit.held }, picture };
+  return { model: model(picture, upright, kit.ranged), look: { scale: kit.named[choice.named]?.held ?? kit.held }, picture };
 }

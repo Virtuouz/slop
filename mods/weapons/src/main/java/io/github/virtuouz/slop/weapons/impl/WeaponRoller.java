@@ -155,10 +155,9 @@ public final class WeaponRoller {
         }
 
         double maxShare = WeaponConfig.file().get().maxShare();
-        Optional<Entry<Part>> blade =
-                part(registries, type.get(), Part.Slot.BLADE, maxShare, random);
+        Optional<Entry<Part>> blade = part(registries, type.get(), weapon.core(), maxShare, random);
         Optional<Entry<Part>> handle =
-                part(registries, type.get(), Part.Slot.HANDLE, maxShare - share(blade), random);
+                part(registries, type.get(), weapon.mount(), maxShare - share(blade), random);
         double room = maxShare - share(blade) - share(handle);
 
         WeaponData bare =
@@ -178,7 +177,7 @@ public final class WeaponRoller {
                         List.of(),
                         Optional.empty(),
                         WeaponData.VERSION);
-        WeaponData data = made(bare, materials, request, registries, random);
+        WeaponData data = made(bare, materials, request, registries, random, !weapon.ranged());
         ItemStack stack = new ItemStack(BuiltInRegistries.ITEM.get(weapon.item()));
         if (request.source().orElse(GearSource.CHEST) != GearSource.CRAFTED) {
             data = LesserSpells.roll(registries, data, stack.getItem(), random);
@@ -199,7 +198,8 @@ public final class WeaponRoller {
             List<Entry<Material>> materials,
             LootRequest request,
             HolderLookup.Provider registries,
-            RandomSource random) {
+            RandomSource random,
+            boolean mix) {
         List<WeaponData> pure =
                 materials.stream().map(material -> of(bare, material.id(), material.id())).toList();
         GearSource source =
@@ -218,7 +218,8 @@ public final class WeaponRoller {
                 fitting(registries, with(pure, rest), weights, score, found, random)
                         .orElseGet(() -> closest(registries, with(pure, rest), score, found));
         // Now and then the handle is of another material than the blade.
-        if (made.handle().isPresent()
+        if (mix
+                && made.handle().isPresent()
                 && random.nextDouble() < WeaponConfig.file().get().mixedMaterials()) {
             ResourceLocation blade = made.material().orElseThrow();
             List<Entry<Material>> others =

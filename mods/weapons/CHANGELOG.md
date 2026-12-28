@@ -8,6 +8,13 @@
 - **Gone:** the weapon workbench no longer swaps the blade or head of a weapon, only its handle. The blade is what a weapon
   is made around, and all but the four plain ones are found. Weapons you have stay as they are, also those whose blade
   was swapped before.
+- With Slop Combat, draw the string with the main hand and brace the bow
+  with the other hand. The bow stays in its slot.
+
+- Give the nocked arrow a thicker point so it shows past the grip.
+- Craft a short bow in any weapon material. Found ones can have effects, gems and
+  lesser spells. Time the release for extra damage. Keeping the string drawn too
+  long spoils your aim. The limbs keep their shape, material and rolls.
 
 - Arcane weapons can turn up in loot with Echo, Gathering Light or Late Fire. Late Fire needs
   Slop Combat. The weapon workbench keeps the spell, and losing the last arcane part puts it to

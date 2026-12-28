@@ -2,13 +2,15 @@ title: Weapons
 state: work
 material: bone
 
-Every weapon of ours is put together from a blade or head and a handle, each of its own material. The two decide what kind of weapon it is. Its materials set how strong it is, and a found one can be better than anything made of the same. Take the one that fits how you fight.
+Each melee weapon of ours is put together from a blade or head and a handle, each of its own material. The two decide what kind of weapon it is. Its materials set how strong it is, and a found one can be better than anything made of the same. Take the one that fits how you fight.
 
-The blade or head is the heart of a weapon and stays on it. You can swap the handle, set gems and see the result first at a [workbench](/mods/weapons/).
+The blade or head is the heart of a weapon and stays on it. On melee weapons you can swap the handle, set gems and see the result first at a [workbench](/mods/weapons/).
 
-You can make four plain ones yourself, of copper, iron, diamond or netherite: a straight blade, a shiv blade for daggers, a maul head and the great blade called Coulter. Hammer them at an anvil of [Slop Metals](/mods/metals/), or without that mod craft them at a table. Then join the blade with a handle at the workbench. A handle of the same metal costs nothing more.
+You can make four plain blades and heads yourself, of copper, iron, diamond or netherite: a straight blade, a shiv blade for daggers, a maul head and the great blade called Coulter. Hammer them at an anvil of [Slop Metals](/mods/metals/), or without that mod craft them at a table. Then join the blade with a handle at the workbench. A handle of the same metal costs nothing more.
 
 What you make is exactly as good as its metal. {weapons.other_weapons.crafted_chance%} of them also turn out with a rarity, Rare at best, when you first take them from the bench. Hammering well or badly doesn't change that, and neither does another handle later. Every other blade and head has to be found.
+
+The [short bow](/gear/weapons/short_bow/) has limbs and a grip. It is put together whole at a crafting table, and nothing of it is hammered or joined at a bench. Its limbs keep their shape, material and rolls. You can set gems in it.
 
 ## strength
 Nothing on a weapon says how good it is as a whole. The tooltip has the bare numbers, and what a good one looks like you learn by finding many. The table is for weapons made by hand. The best found ones do up to half as much damage again.
@@ -18,10 +20,10 @@ Hammers and ultra greatswords look larger in the hand. Put a loose Coulter on a 
 ## rarity
 Rarity is not strength. It says how many effects a weapon has and how many gems it can hold.
 
-It also decides how a weapon looks. A common one is plain, and with each rarity head and handle become grander, up to a legendary one that nobody mistakes. That is only for the eye. A new roll at the anvil can make it grander or plainer, and you don't see which before you take it. Named weapons have a look of their own, and the game's own weapons and those of other mods always keep theirs. The page of each kind shows all of them.
+It also decides how a weapon looks. A common one is plain, and with each rarity head and handle become grander, up to a legendary one that nobody mistakes. That is only for the eye. For melee weapons, a new roll at the anvil can make it grander or plainer, and you don't see which before you take it. Named weapons have a look of their own, and the game's own weapons and those of other mods always keep theirs. The page of each kind shows all of them.
 
 ## effects
-Effects are paid for with damage, at most {weapons.max_share%} of the weapon's power. A weapon with three effects hits less hard than a plain one that is as good. They work while the weapon is in your main hand.
+Effects are paid for with damage, at most {weapons.max_share%} of the weapon's power. A weapon with three effects hits less hard than a plain one that is as good. Melee effects work in the main hand. A shot uses the bow you fired it from. Only the first damaging hit can trigger its effects and gems, even if several arrows hit or one arrow pierces several enemies. After death, logout or reloading the arrow, it still does damage and keeps its enchantments, but the gear effects stop.
 
 ## spells
 Look for purple light between the pieces of a blade or handle. **Arcane** parts come in lapis lazuli, amethyst and echo shard. A fully arcane weapon has a {lapis.spell_chance%} chance of a lesser spell when found or rolled again at an [anvil](/gear/finding/#anvil). It does {lapis.damage_loss%} less damage and has {lapis.durability%} of the usual durability even with an empty slot. With only one arcane part, the head contributes two thirds of the chance and the cost, the handle one third.

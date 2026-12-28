@@ -22,10 +22,11 @@ import net.minecraft.world.item.Item;
 public final class WeaponItems {
     private static final List<Item> ALL = new CopyOnWriteArrayList<>();
 
-    public static final Item SWORD = new WeaponItem();
-    public static final Item DAGGER = new WeaponItem();
-    public static final Item HAMMER = new WeaponItem();
-    public static final Item ULTRA_GREATSWORD = new WeaponItem();
+    public static final Item SHORT_BOW = new BowWeapon();
+    public static final Item SWORD = new MeleeWeapon();
+    public static final Item DAGGER = new MeleeWeapon();
+    public static final Item HAMMER = new MeleeWeapon();
+    public static final Item ULTRA_GREATSWORD = new MeleeWeapon();
 
     private WeaponItems() {}
 
@@ -37,6 +38,7 @@ public final class WeaponItems {
         register(id("dagger"), DAGGER);
         register(id("hammer"), HAMMER);
         register(id("ultra_greatsword"), ULTRA_GREATSWORD);
+        register(id("short_bow"), SHORT_BOW);
         Registry.register(BuiltInRegistries.ITEM, LooseBlade.id(), LooseBlade.ITEM);
         Bones.register();
         PackItems.register();
@@ -86,7 +88,7 @@ public final class WeaponItems {
 
     /** A new item for a kind of weapon. */
     public static Item register(ResourceLocation id) {
-        return register(id, new WeaponItem());
+        return register(id, new MeleeWeapon());
     }
 
     private static Item register(ResourceLocation id, Item item) {
@@ -94,7 +96,7 @@ public final class WeaponItems {
         return item;
     }
 
-    private static ResourceLocation id(String name) {
+    static ResourceLocation id(String name) {
         return ResourceLocation.fromNamespaceAndPath(SlopWeapons.MOD_ID, name);
     }
 }

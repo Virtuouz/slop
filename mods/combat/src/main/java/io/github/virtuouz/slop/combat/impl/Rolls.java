@@ -7,6 +7,7 @@ import io.github.virtuouz.slop.combat.impl.net.RollReply;
 import io.github.virtuouz.slop.combat.impl.net.RollSettingsMessage;
 import io.github.virtuouz.slop.core.api.combat.ArmorWeight;
 import io.github.virtuouz.slop.core.api.combat.CombatSignals;
+import io.github.virtuouz.slop.core.api.combat.DrawnBow;
 import io.github.virtuouz.slop.core.api.combat.Held;
 import io.github.virtuouz.slop.core.api.combat.Rolling;
 import java.util.HashMap;
@@ -201,6 +202,9 @@ public final class Rolls {
         }
         player.resetLastActionTime();
         Swings.cancelForRoll(player);
+        if (player.getUseItem().getItem() instanceof DrawnBow) {
+            player.stopUsingItem();
+        }
         PlayerMoves.roll(player);
         // A roll ends a block, a weapon's or a shield's.
         Blocks.lower(player);
@@ -255,6 +259,7 @@ public final class Rolls {
                 && !player.getAbilities().flying
                 && player.containerMenu == player.inventoryMenu
                 && (!player.isUsingItem()
+                        || player.getUseItem().getItem() instanceof DrawnBow
                         || player.getUseItem().getUseAnimation() == UseAnim.BLOCK);
     }
 
