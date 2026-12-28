@@ -23,6 +23,7 @@ public final class SlopGravesClient implements ClientModInitializer {
                 Messages.Ended.TYPE, (message, context) -> SeenGraves.ended(message));
         ClientPlayNetworking.registerGlobalReceiver(
                 Messages.Merchant.TYPE, (message, context) -> SeenSorrows.told(message));
+        DealScreen.register();
         ClientTickEvents.END_CLIENT_TICK.register(SeenGraves::tick);
         ClientTickEvents.END_CLIENT_TICK.register(Opening::tick);
         WorldRenderEvents.AFTER_ENTITIES.register(FlameRenderer::draw);
