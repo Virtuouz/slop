@@ -39,14 +39,17 @@ public final class FarmLimitGameTest implements FabricGameTest {
         return count;
     }
 
-    /** Kills Iron husks at the same spot, and counts the ingots. */
+    /**
+     * Kills Iron skeletons at one spot and counts the ingots. A skeleton drops none of its own, so
+     * every ingot is a reward.
+     */
     private static int ingots(GameTestHelper helper, Player player, int kills) {
         int ingots = 0;
         for (int i = 0; i < kills; i++) {
-            Mob husk = spawn(helper, EntityType.HUSK, Tier.IRON);
-            hit(helper, player, husk);
-            ingots += drops(helper, husk, Items.IRON_INGOT);
-            husk.discard();
+            Mob skeleton = spawn(helper, EntityType.SKELETON, Tier.IRON);
+            hit(helper, player, skeleton);
+            ingots += drops(helper, skeleton, Items.IRON_INGOT);
+            skeleton.discard();
         }
         return ingots;
     }
@@ -62,7 +65,7 @@ public final class FarmLimitGameTest implements FabricGameTest {
         helper.assertTrue(dry == 0, "After eighty: " + dry);
 
         // Elsewhere it starts anew.
-        Mob away = spawn(helper, EntityType.HUSK, Tier.IRON);
+        Mob away = spawn(helper, EntityType.SKELETON, Tier.IRON);
         Vec3 far = away.position().add(0, 100, 0);
         away.moveTo(far.x, far.y, far.z);
         hit(helper, player, away);
@@ -86,16 +89,16 @@ public final class FarmLimitGameTest implements FabricGameTest {
         ingots(helper, player, 90);
         for (MobSpawnType reason : List.of(MobSpawnType.STRUCTURE, MobSpawnType.TRIGGERED)) {
             TestMobs.loadAround(helper);
-            Mob husk = EntityType.HUSK.create(helper.getLevel());
+            Mob skeleton = EntityType.SKELETON.create(helper.getLevel());
             Vec3 pos = Vec3.atBottomCenterOf(helper.absolutePos(TestMobs.POS));
-            husk.moveTo(pos.x, pos.y, pos.z, 0, 0);
-            husk.setNoAi(true);
-            Fortune.spawnedBy(husk, reason);
-            helper.getLevel().addFreshEntity(husk);
-            AffixedMobs.assign(husk, Tier.IRON, List.of(), false);
-            hit(helper, player, husk);
-            helper.assertTrue(drops(helper, husk, Items.IRON_INGOT) == 1, "Came by " + reason);
-            husk.discard();
+            skeleton.moveTo(pos.x, pos.y, pos.z, 0, 0);
+            skeleton.setNoAi(true);
+            Fortune.spawnedBy(skeleton, reason);
+            helper.getLevel().addFreshEntity(skeleton);
+            AffixedMobs.assign(skeleton, Tier.IRON, List.of(), false);
+            hit(helper, player, skeleton);
+            helper.assertTrue(drops(helper, skeleton, Items.IRON_INGOT) == 1, "Came by " + reason);
+            skeleton.discard();
         }
         helper.assertTrue(ingots(helper, player, 1) == 0, "An ordinary mob still earns nothing");
         helper.succeed();
