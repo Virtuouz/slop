@@ -1,0 +1,16 @@
+{
+  "required": true,
+  "package": "io.github.virtuouz.slop.vigils.client.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "AbstractClientPlayerMixin",
+    "EntityRenderDispatcherMixin",
+    "GuiMixin",
+    "ItemInHandLayerMixin",
+    "ItemInHandRendererMixin",
+    "PlayerModelMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

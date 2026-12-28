@@ -1,5 +1,6 @@
 # Unreleased
 
+- Other mods can ask whether somebody is in the fight of a boss, also between two of its lives. Needs Slop Core 0.60.0.
 - What only bosses give is marked as special in the tags `slop_core:special`, so no other mob carries it by chance.
 - A `force_field` or `possession` file with a mistake is left out whole and named in the log. Before, the part that
   could be read counted, with the usual numbers for the rest.
