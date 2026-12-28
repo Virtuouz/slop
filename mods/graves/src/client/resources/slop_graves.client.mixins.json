@@ -1,0 +1,9 @@
+{
+  "required": true,
+  "package": "io.github.virtuouz.slop.graves.client.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": ["InteractionMixin", "MinecraftMixin"],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
