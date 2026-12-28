@@ -274,7 +274,7 @@ public final class MenuGameTest implements FabricGameTest {
             helper.assertTrue(
                     run(player.createCommandSourceStack().withSource(heard), "graves"), "/graves");
             helper.assertTrue(heard.text().contains("no graves"), heard.text());
-            for (int i = 0; i <= GravesCommand.PAGE; i++) {
+            for (int i = 0; i < 2 * GravesCommand.PAGE; i++) {
                 player = die(party, player);
             }
             heard.said.clear();
@@ -284,8 +284,11 @@ public final class MenuGameTest implements FabricGameTest {
             String last = GravesCommand.PAGE + ". ";
             String next = GravesCommand.PAGE + 1 + ". ";
             helper.assertTrue(
-                    text.contains("1. ") && text.contains(last) && !text.contains(next)
-                            && text.contains("[Compass]") && text.contains("[Older graves]"),
+                    text.contains("1. ")
+                            && text.contains(last)
+                            && !text.contains(next)
+                            && text.contains("[Compass]")
+                            && text.contains("[Older graves]"),
                     text);
             heard.said.clear();
             run(player.createCommandSourceStack().withSource(heard), "graves page 2");
