@@ -1616,6 +1616,16 @@ public class Boss extends Monster implements Animated {
     }
 
     @Override
+    protected void dropExperience(@Nullable Entity killer) {
+        // The game lets it fall where the boss is, so it is there for as long as that takes.
+        Vec3 at = position();
+        Vec3 drops = behavior.dropsAt(this);
+        setPosRaw(drops.x, drops.y, drops.z);
+        super.dropExperience(killer);
+        setPosRaw(at.x, at.y, at.z);
+    }
+
+    @Override
     protected int getBaseExperienceReward() {
         return life().xp().orElse(settings().xp());
     }

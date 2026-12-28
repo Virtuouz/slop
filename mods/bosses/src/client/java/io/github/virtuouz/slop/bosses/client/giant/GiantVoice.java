@@ -33,8 +33,10 @@ final class GiantVoice {
             return;
         }
         Vec3 face = giant.middle.add(0, 70, 120);
-        Vec3 side =
-                giant.middle.add(now.side() == 0 ? GiantMoves.STRIP : -GiantMoves.STRIP, 30, 10);
+        // From where the arm is. With both it comes from before her, or from each fist.
+        float to = now.side() == 0 ? GiantMoves.STRIP : -GiantMoves.STRIP;
+        boolean both = now.move() == GiantMove.SHATTER;
+        Vec3 side = giant.middle.add(both ? 0 : to, 30, 10);
         switch (now.move()) {
             case RISE -> {
                 if (passes(before, now, 1)) {
@@ -48,23 +50,26 @@ final class GiantVoice {
                     play(game, SoundEvents.END_PORTAL_SPAWN, face, 0.6F);
                 }
             }
-            case RAISE, SLAM -> {
+            case RAISE, SLAM, SHATTER -> {
                 if (passes(before, now, 1)) {
                     play(game, SoundEvents.BEACON_ACTIVATE, side, 0.6F);
                 }
                 if (passes(before, now, now.begins(1) * 0.55F)) {
                     play(game, SoundEvents.RESPAWN_ANCHOR_CHARGE, side, 0.5F);
                 }
-                if (now.move() == GiantMove.SLAM) {
+                if (now.move().slams()) {
+                    if (both) {
+                        charge(game, giant, before, now);
+                    }
                     if (passes(before, now, now.begins(2))) {
                         play(game, SoundEvents.TRIDENT_RIPTIDE_3.value(), side, 0.5F);
                     }
                     if (passes(before, now, now.begins(3))) {
-                        play(game, SoundEvents.GENERIC_EXPLODE.value(), side, 0.5F);
-                        play(game, SoundEvents.LIGHTNING_BOLT_IMPACT, side, 0.5F);
-                        play(game, SoundEvents.AMETHYST_BLOCK_BREAK, side, 0.5F);
-                        burst(giant, now);
-                        shake(game, giant, now);
+                        for (int arm = 0; arm < 2; arm++) {
+                            if (now.strikes(arm)) {
+                                lands(game, giant, now, arm);
+                            }
+                        }
                     }
                 }
             }
@@ -104,6 +109,34 @@ final class GiantVoice {
         }
     }
 
+    private static void lands(Minecraft game, ClientGiant giant, GiantMotion now, int arm) {
+        Vec3 at =
+                giant.middle.add(
+                        arm == 0 ? GiantMoves.FIST_MIDDLE_X : -GiantMoves.FIST_MIDDLE_X,
+                        now.floors()[arm],
+                        GiantMoves.FIST_MIDDLE_Z);
+        play(game, SoundEvents.GENERIC_EXPLODE.value(), at, 0.5F);
+        play(game, SoundEvents.LIGHTNING_BOLT_IMPACT, at, 0.5F);
+        play(game, SoundEvents.AMETHYST_BLOCK_BREAK, at, 0.5F);
+        burst(giant, arm);
+        shake(game, at);
+    }
+
+    /** While both fists hang, her heart is heard, ever faster, until they fall. */
+    private static void charge(
+            Minecraft game, ClientGiant giant, GiantMotion before, GiantMotion now) {
+        float left = now.begins(2) - now.age();
+        if (now.part() != 1) {
+            return;
+        }
+        int every = left > 100 ? 40 : left > 40 ? 20 : 10;
+        if (Math.ceil(left / every) < Math.ceil((now.begins(2) - before.age()) / every)) {
+            float near = 1 - left / Math.max(1, now.begins(2) - now.begins(1));
+            Vec3 heart = giant.middle.add(0, 60, 120);
+            play(game, SoundEvents.WARDEN_HEARTBEAT, heart, 0.5F + 0.3F * near);
+        }
+    }
+
     private static boolean passes(GiantMotion before, GiantMotion now, float age) {
         return before.age() < age && now.age() >= age;
     }
@@ -127,12 +160,10 @@ final class GiantVoice {
      * By the same clock as all that is seen and heard. Told by the server, it would come later than
      * the blow by all of the player's delay.
      */
-    private static void shake(Minecraft game, ClientGiant giant, GiantMotion now) {
+    private static void shake(Minecraft game, Vec3 at) {
         if (game.player == null) {
             return;
         }
-        double x = now.side() == 0 ? GiantMoves.FIST_MIDDLE_X : -GiantMoves.FIST_MIDDLE_X;
-        Vec3 at = giant.middle.add(x, now.floor(), GiantMoves.FIST_MIDDLE_Z);
         double near = 1 - game.player.position().distanceTo(at) / SHAKES;
         if (near > 0) {
             Shake.start((float) near, 34);
@@ -140,10 +171,10 @@ final class GiantVoice {
     }
 
     /** Dust and pieces of ground fly up along her fist and her arm. */
-    private static void burst(ClientGiant giant, GiantMotion motion) {
+    private static void burst(ClientGiant giant, int arm) {
         ClientLevel level = giant.level;
         RandomSource random = level.getRandom();
-        double x = motion.side() == 0 ? GiantMoves.STRIP : -GiantMoves.STRIP;
+        double x = arm == 0 ? GiantMoves.STRIP : -GiantMoves.STRIP;
         for (int i = 0; i < 420; i++) {
             double dx = (random.nextDouble() - 0.5) * 30;
             double z = GiantMark.FIST_FROM + random.nextDouble() * 64;

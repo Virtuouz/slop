@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.bosses.shatter;
 
+import io.github.virtuouz.slop.bosses.ExitPortal;
 import io.github.virtuouz.slop.bosses.SlopBosses;
 import io.github.virtuouz.slop.bosses.net.ShakeMessage;
 import io.github.virtuouz.slop.bosses.reset.ArenaReset;
@@ -88,6 +89,8 @@ final class Part {
 
     // How far around one spot those are spread who are brought there.
     private static final int SPREAD = 4;
+    // At so many places round the middle ground is looked for.
+    private static final int TURNS = 8;
 
     private static final BlockState AIR = Blocks.AIR.defaultBlockState();
 
@@ -142,6 +145,9 @@ final class Part {
     @Nullable private CompletableFuture<Void> writing;
     // It had only just grown back when it was to break again, and the disk may not know that yet.
     private boolean again;
+    // With whom it goes, if not alone, and whether it could now.
+    @Nullable private JointBreak joint;
+    private boolean ready;
     // That earlier time, as long as the files are still its own.
     @Nullable private Part earlier;
 
@@ -265,6 +271,21 @@ final class Part {
         return dry;
     }
 
+    /** Doesn't break by itself any more, but with others. */
+    void join(JointBreak with) {
+        joint = with;
+    }
+
+    /** Whether it is written down and only waits for the blow, or has fallen already. */
+    boolean isReady() {
+        return stage == Stage.WARNING ? ready : isOpen();
+    }
+
+    /** Whether ground of it is missing, from the blow until it has grown back. */
+    boolean isMissing() {
+        return isOpen() && stage != Stage.WARNING;
+    }
+
     /** Whether some of it is missing, or will be. */
     boolean isOpen() {
         return !dry && stage != Stage.SAVING && stage != Stage.GONE;
@@ -365,8 +386,13 @@ final class Part {
      */
     private Vec3 safe(Vec3 was, int number) {
         Vec3 at = shape.safe(was);
-        // Or in the very middle, if somebody has dug all of that away.
-        return ground(at, number).or(() -> ground(shape.center(), number)).orElse(at.add(0, 64, 0));
+        Optional<Vec3> found = ground(at, number);
+        // Elsewhere round the middle, if somebody has dug all of that away.
+        for (int turned = 1; turned < TURNS && found.isEmpty(); turned++) {
+            Vec3 way = at.subtract(shape.center()).yRot((float) (2 * Math.PI * turned / TURNS));
+            found = ground(shape.center().add(way), number);
+        }
+        return found.or(() -> ground(shape.center(), number)).orElse(at.add(0, 64, 0));
     }
 
     private Optional<Vec3> ground(Vec3 at, int number) {
@@ -382,7 +408,9 @@ final class Part {
                     // For a chunk that isn't loaded the height would be that of the void.
                     level.getChunk(x >> 4, z >> 4);
                     int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
-                    if (y > level.getMinBuildHeight() && !mine(x, y - 1, z)) {
+                    if (y > level.getMinBuildHeight()
+                            && !mine(x, y - 1, z)
+                            && !ExitPortal.isNear(level, x + 0.5, z + 0.5)) {
                         found.add(new Vec3(x + 0.5, y + 0.1, z + 0.5));
                         if (found.size() > number) {
                             return Optional.of(found.getLast());
@@ -478,14 +506,17 @@ final class Part {
             ShakeMessage.send(level, blow, 160, (float) (0.05 + 0.3 * share), 24);
         }
         age++;
-        if (age < shape.warningTicks()) {
+        ready = loaded && writing != null && writing.isDone();
+        if (joint != null
+                ? ready && !joint.hasStruck() && !writing.isCompletedExceptionally()
+                : age < shape.warningTicks()) {
             return;
         }
         if (dry) {
             if (counted()) {
                 callOff();
             }
-        } else if (loaded && writing != null && writing.isDone()) {
+        } else if (ready) {
             // However long the disk takes, nothing breaks before it is written.
             if (writing.isCompletedExceptionally()) {
                 SlopBosses.LOGGER.error(
@@ -1956,6 +1987,13 @@ final class Part {
 
     /** The warning was for nothing: it stays as it is. */
     private void callOff() {
+        if (joint != null) {
+            joint.callOff();
+        }
+        if (stage != Stage.WARNING) {
+            // The others have taken it along.
+            return;
+        }
         if (again && !dry) {
             if (earlier != null) {
                 earlier.noted();

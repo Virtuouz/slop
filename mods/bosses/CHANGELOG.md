@@ -52,6 +52,10 @@ Frater 474 and Bula have their models.
   before she lifts a hand, balancing with the other. Her fist hangs high before it falls, her fingers
   rake the ground and a hit makes her recoil. When weak she rests on a forearm. At death she opens
   both arms and sinks away. Both blows keep their marks and their 6.3 seconds of warning.
+- The giant can break the End's island: the ground warns for 18 seconds, then both fists fall in the east and in the
+  west at the same moment, and both sides go down together. Only the middle is left to fight on, about 46 blocks wide,
+  with her hands on its edges. `/slop_bosses giant shatter` shows it. What she drops lies beside the exit portal
+  and not in it.
 - Morwenna, Eclipsed has her own fight. She strides on tiptoe in a torn, burning gown, lashes out
   with one scythe or both, hunts from a pool and throws a volley of orbs. Her blows are marked on
   the ground. Only `/slop_bosses spawn morwenna_beast` brings her.

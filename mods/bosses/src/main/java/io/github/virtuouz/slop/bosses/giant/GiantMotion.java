@@ -9,9 +9,11 @@ package io.github.virtuouz.slop.bosses.giant;
  * @param hurtAge since she was last hit, or -1
  * @param from the stance in which the move began, and how it changed then in a tick
  * @param ends when each part of the move is over, counted from its beginning
- * @param floor how much higher the ground lies where her hand comes down than in the middle
+ * @param floors how much higher the ground lies where her right and her left hand come down than in
+ *     the middle
  * @param yaw where she will look at rest, relative to the chest, in degrees
  * @param pitch how far she will bow her head at rest
+ * @param narrow whether only the middle of the island is left, so that she rests her hands there
  */
 public record GiantMotion(
         GiantMove move,
@@ -22,11 +24,13 @@ public record GiantMotion(
         float[] from,
         float[] speed,
         float[] ends,
-        float floor,
+        float[] floors,
         float yaw,
-        float pitch) {
+        float pitch,
+        boolean narrow) {
     // A game that is out of step goes this much slower or faster until it is right.
     private static final float MOST = 0.5F;
+    private static final float[] EVEN = {0, 0};
 
     /**
      * How many ticks of hers go by in the next one of a player's game, which is this many behind
@@ -40,18 +44,45 @@ public record GiantMotion(
     public static GiantMotion below() {
         float[] none = new float[GiantStance.SIZE];
         return new GiantMotion(
-                GiantMove.IDLE, 0, 0, 0, -1, GiantMoves.below().v, none, new float[0], 0, 0, 22);
+                GiantMove.IDLE,
+                0,
+                0,
+                0,
+                -1,
+                GiantMoves.below().v,
+                none,
+                new float[0],
+                EVEN,
+                0,
+                22,
+                false);
     }
 
     /** At rest beside the island. */
     public static GiantMotion resting() {
         float[] none = new float[GiantStance.SIZE];
         return new GiantMotion(
-                GiantMove.IDLE, 0, 0, 0, -1, GiantStance.idle().v, none, new float[0], 0, 0, 22);
+                GiantMove.IDLE,
+                0,
+                0,
+                0,
+                -1,
+                GiantStance.idle().v,
+                none,
+                new float[0],
+                EVEN,
+                0,
+                22,
+                false);
     }
 
     /** What follows it when another move begins now, without a jerk. */
     public GiantMotion then(GiantMove next, int arm, int[] lengths, float ground) {
+        return then(next, arm, lengths, new float[] {ground, ground}, narrow);
+    }
+
+    /** The same with the ground of either side, and what is left of the island afterwards. */
+    public GiantMotion then(GiantMove next, int arm, int[] lengths, float[] ground, boolean less) {
         // Her breath is added to both, so it has no part in what she sets out from.
         float[] now = GiantMoves.bare(this, 0).v;
         float[] before = GiantMoves.bare(this, -1).v;
@@ -65,7 +96,8 @@ public record GiantMotion(
             sum += Math.max(1, lengths[i]);
             times[i] = sum;
         }
-        return new GiantMotion(next, arm, 0, clock, hurtAge, now, change, times, ground, 0, 22);
+        return new GiantMotion(
+                next, arm, 0, clock, hurtAge, now, change, times, ground, 0, 22, less);
     }
 
     /** Turn toward a player while at rest. */
@@ -80,20 +112,44 @@ public record GiantMotion(
                 idle.from,
                 idle.speed,
                 idle.ends,
-                0,
+                EVEN,
                 turn,
-                look);
+                look,
+                narrow);
     }
 
     /** The same, this many ticks later. */
     public GiantMotion later(float ticks) {
         float hurt = hurtAge < 0 ? -1 : hurtAge + ticks;
-        return new GiantMotion(
-                move, side, age + ticks, clock + ticks, hurt, from, speed, ends, floor, yaw, pitch);
+        return with(age + ticks, clock + ticks, hurt, ends);
     }
 
     public GiantMotion hit() {
-        return new GiantMotion(move, side, age, clock, 0, from, speed, ends, floor, yaw, pitch);
+        return with(age, clock, 0, ends);
+    }
+
+    /** With a part that lasts this much longer, and all after it later. */
+    GiantMotion longer(int part, float ticks) {
+        float[] times = ends.clone();
+        for (int i = part; i < times.length; i++) {
+            times[i] += ticks;
+        }
+        return with(age, clock, hurtAge, times);
+    }
+
+    /** The same move at another moment of it, or of her breath. */
+    public GiantMotion with(float newAge, float newClock, float hurt, float[] times) {
+        return new GiantMotion(
+                move, side, newAge, newClock, hurt, from, speed, times, floors, yaw, pitch, narrow);
+    }
+
+    /** Whether this arm strikes in the move. */
+    public boolean strikes(int arm) {
+        return switch (move) {
+            case SHATTER -> true;
+            case SLAM, SWEEP -> arm == side;
+            default -> false;
+        };
     }
 
     /** Whether the move is over. Idling never is. */
@@ -112,7 +168,7 @@ public record GiantMotion(
      */
     public float warnsUntil() {
         return switch (move) {
-            case SLAM -> begins(GiantMove.SLAM.part("lie"));
+            case SLAM, SHATTER -> begins(move.part("lie"));
             case SWEEP -> begins(GiantMove.SWEEP.part("back"));
             default -> 0;
         };

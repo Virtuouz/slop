@@ -171,20 +171,17 @@ public final class GiantMoves {
 
         // Toward the side of the arm that moves, for what turns to the east or the west.
         float way = s == 0 ? 1 : -1;
-        float floor = motion.floor();
+        float floor = motion.floors()[s];
+        GiantStance rest = motion.narrow() ? GiantStance.narrow() : GiantStance.idle();
         float[] end = motion.ends();
         switch (motion.move()) {
             case IDLE ->
-                    pass(
-                            keys,
-                            SETTLE,
-                            GiantStance.idle().head(motion.pitch(), motion.yaw(), 0),
-                            true);
+                    pass(keys, SETTLE, rest.copy().head(motion.pitch(), motion.yaw(), 0), true);
             case RISE -> rise(keys, end);
             case RAISE, SLAM -> {
                 gather(keys, end, s, way);
                 if (motion.move() == GiantMove.SLAM) {
-                    slam(keys, end, s, way, floor);
+                    slam(keys, end, s, way, floor, rest);
                 } else {
                     pass(
                             keys,
@@ -196,11 +193,12 @@ public final class GiantMoves {
                                     .points(s, -0.22F, 0.08F, -1, -0.7F, -0.7F, 0)
                                     .hand(1 - s, 87, 24, 62, 0.67F),
                             false);
-                    pass(keys, end[2], GiantStance.idle(), true);
+                    pass(keys, end[2], rest, true);
                 }
             }
-            case SWEEP -> sweep(keys, end, s, way, floor);
-            case WEAK -> weak(keys, end, s, way, floor);
+            case SHATTER -> shatter(keys, end, motion.floors(), rest);
+            case SWEEP -> sweep(keys, end, s, way, floor, rest);
+            case WEAK -> weak(keys, end, s, way, floor, rest);
             case DEATH -> death(keys, end, s, way);
         }
         for (int i = 1; i < keys.size(); i++) {
@@ -298,7 +296,8 @@ public final class GiantMoves {
                 true);
     }
 
-    private static void slam(List<Key> keys, float[] end, int s, float way, float floor) {
+    private static void slam(
+            List<Key> keys, float[] end, int s, float way, float floor, GiantStance rest) {
         // The pose that casts the mark. The fist and forearm both count.
         GiantStance down =
                 GiantStance.idle()
@@ -350,10 +349,88 @@ public final class GiantMoves {
                         .hand(s, 104, 59, 7, 1.4F)
                         .points(s, -0.22F, -0.24F, -1, -0.8F, -0.6F, 0.2F),
                 false);
-        pass(keys, end[4], GiantStance.idle(), true);
+        pass(keys, end[4], rest, true);
     }
 
-    private static void sweep(List<Key> keys, float[] end, int s, float way, float floor) {
+    /** Both arms rise like wings and hang there, then fall as one. */
+    private static void shatter(List<Key> keys, float[] end, float[] floors, GiantStance rest) {
+        // She bows over the island and presses down on the rim before she lets go of it.
+        GiantStance press =
+                GiantStance.idle()
+                        .set(LIFE, 0.4F)
+                        .set(RISE, -4)
+                        .set(RAYS, 0.86F)
+                        .body(13, -2, -1)
+                        .head(27, 4, 2)
+                        .hand(0, 88, 20, 64, 0.86F)
+                        .hand(1, 92, 21, 56, 0.8F);
+        pass(keys, end[0] * 0.2F, press, false);
+        GiantStance part = press.copy().set(LIFE, 0).set(RISE, 5).set(RAYS, 1.02F);
+        part.body(3, 2, 1).head(17, -3, -1);
+        GiantStance up = press.copy().set(LIFE, 0).set(RISE, 15).set(RAYS, 1.22F);
+        up.set(LIGHT, 1.08F).body(-7, 0, 0).head(19, 0, 0);
+        GiantStance hang = up.copy().set(RISE, 19).set(RAYS, 1.4F).set(LIGHT, 1.16F);
+        hang.body(-9, -2, -1).head(24, 3, 2);
+        GiantStance drawn = hang.copy().set(RISE, 17).set(RAYS, 1.34F).set(LIGHT, 1.22F);
+        drawn.body(-5, 2, 1).head(27, -3, -1);
+        GiantStance cocked = drawn.copy().set(RISE, 14).body(9, 0, 0).head(13, 0, 0);
+        GiantStance down =
+                GiantStance.idle().set(LIFE, 0).set(RAYS, 1.16F).body(33, 0, 0).head(-4, 0, 0);
+        GiantStance via = down.copy().set(RISE, 4).body(27, 0, 0).head(0, 0, 0);
+        GiantStance sunk = down.copy().set(RISE, -4).body(35, 0, 0).head(4, 0, 0);
+        GiantStance through = down.copy().set(RISE, -8).body(33, 0, 0).head(12, 0, 0);
+        GiantStance back = rest.copy().set(RISE, 4).body(12, 1, 1).head(20, -2, -1);
+        for (int arm = 0; arm < 2; arm++) {
+            // The right one leads on the way up. They come down together.
+            float late = arm == 0 ? 0 : 1;
+            part.hand(arm, 122, 76 - 9 * late, 80, 1.1F)
+                    .points(arm, 0.12F, -0.1F, -1, -0.6F, -0.8F, 0)
+                    .elbow(arm, 1, -0.1F, 0.25F);
+            up.hand(arm, 112, 128 - 5 * late, 60, 1.8F)
+                    .points(arm, -0.12F, 0.7F, -1, -1, -0.15F, 0)
+                    .elbow(arm, 1, -0.1F, 0.25F);
+            hang.hand(arm, 104, 139 - 2 * late, 48, 2)
+                    .points(arm, -0.2F, 0.78F, -1, -1, -0.15F, 0)
+                    .elbow(arm, 1, -0.14F, 0.25F);
+            drawn.hand(arm, 108, 136 + 2 * late, 54, 2)
+                    .points(arm, -0.2F, 0.8F, -1, -1, -0.15F, 0)
+                    .elbow(arm, 1, -0.16F, 0.25F);
+            cocked.hand(arm, 88, 119, 21, 2)
+                    .points(arm, -0.25F, 0.55F, -1, -1, -0.1F, 0)
+                    .elbow(arm, 1, 0.08F, 0.1F);
+            down.hand(arm, STRIP, FIST_UP + floors[arm], FIST_Z, 2)
+                    .points(arm, -0.02F, -0.03F, -1, -1, 0, 0)
+                    .elbow(arm, 0.8F, 0.7F, 0);
+            via.hand(arm, 74, 92, -30, 2)
+                    .points(arm, -0.13F, 0.37F, -1, -1, 0, 0)
+                    .elbow(arm, 1, 0.35F, 0);
+            sunk.hand(arm, STRIP, FIST_UP - 3 + floors[arm], FIST_Z, 2)
+                    .points(arm, -0.02F, -0.03F, -1, -1, 0, 0)
+                    .elbow(arm, 0.8F, 0.7F, 0);
+            // The ground gives way under them.
+            through.hand(arm, STRIP + 2, FIST_UP - 17 + floors[arm], FIST_Z + 5, 1.9F)
+                    .points(arm, -0.02F, -0.16F, -1, -1, 0, 0)
+                    .elbow(arm, 0.85F, 0.6F, 0);
+            back.hand(arm, 94, 42 - 5 * late, 34, 1.1F)
+                    .points(arm, -0.16F, -0.16F, -1, -0.6F, -0.8F, 0.1F)
+                    .elbow(arm, 1, 0.1F, 0);
+        }
+        pass(keys, end[0] * 0.58F, part, false);
+        pass(keys, end[0], up, false);
+        float hold = end[1] - end[0];
+        pass(keys, end[0] + hold * 0.34F, hang, false);
+        pass(keys, end[0] + hold * 0.7F, drawn, false);
+        pass(keys, end[1], cocked, true);
+        keys.add(new Key(end[2], down, true, via));
+        float lie = end[3] - end[2];
+        pass(keys, end[2] + lie * 0.12F, sunk, false);
+        pass(keys, end[3], through, false);
+        pass(keys, end[3] + (end[4] - end[3]) * 0.5F, back, false);
+        pass(keys, end[4], rest, true);
+    }
+
+    private static void sweep(
+            List<Key> keys, float[] end, int s, float way, float floor, GiantStance rest) {
         GiantStance brace = lead(keys, end[0], s, way);
         pass(
                 keys,
@@ -419,7 +496,7 @@ public final class GiantMoves {
                         .hand(s, 96, 66, 88, 1)
                         .points(s, -0.12F, -0.12F, -1, -0.1F, -1, 0.1F),
                 false);
-        pass(keys, end[3], GiantStance.idle(), true);
+        pass(keys, end[3], rest, true);
     }
 
     static GiantStance below() {
@@ -489,7 +566,8 @@ public final class GiantMoves {
         pass(keys, end[2], GiantStance.idle(), true);
     }
 
-    private static void weak(List<Key> keys, float[] end, int s, float way, float floor) {
+    private static void weak(
+            List<Key> keys, float[] end, int s, float way, float floor, GiantStance rest) {
         pass(
                 keys,
                 end[0] * 0.31F,
@@ -556,7 +634,7 @@ public final class GiantMoves {
                         .head(21, -8 * way, 2 * way)
                         .hand(s, 82, 22, 24, 0.42F),
                 false);
-        pass(keys, end[2], GiantStance.idle(), true);
+        pass(keys, end[2], rest, true);
     }
 
     private static void death(List<Key> keys, float[] end, int s, float way) {

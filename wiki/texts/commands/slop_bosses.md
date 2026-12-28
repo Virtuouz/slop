@@ -30,6 +30,7 @@ Most of these are for trying things out. They mean the boss nearest to you.
 - `slop_bosses giant raise west` (surprise): She turns and raises her fist over the western side without striking.
 - `slop_bosses giant slam east` (surprise): Her fist hangs high and falls on the mark on the eastern side.
 - `slop_bosses giant slam west` (surprise): Her fist hangs high and falls on the mark on the western side.
+- `slop_bosses giant shatter` (surprise): Both fists fall at once, and the east and the west of the End's island break away under them. Only the middle is left until it grows back.
 - `slop_bosses giant sweep east` (surprise): She rakes the eastern side from the far rim toward her.
 - `slop_bosses giant sweep west` (surprise): She rakes the western side from the far rim toward her.
 - `slop_bosses giant hurt` (surprise): She recoils without interrupting a blow.

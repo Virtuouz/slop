@@ -36,19 +36,7 @@ final class ClientGiant {
         // Her breath goes on as it was seen, or she would twitch by what the message was late.
         float clock =
                 Math.abs(next.clock() - motion.clock()) > LOST ? next.clock() : motion.clock();
-        motion =
-                new GiantMotion(
-                        next.move(),
-                        next.side(),
-                        next.age(),
-                        clock,
-                        motion.hurtAge(),
-                        next.from(),
-                        next.speed(),
-                        next.ends(),
-                        next.floor(),
-                        next.yaw(),
-                        next.pitch());
+        motion = next.with(next.age(), clock, motion.hurtAge(), next.ends());
         behind = 0;
         dropMark();
     }

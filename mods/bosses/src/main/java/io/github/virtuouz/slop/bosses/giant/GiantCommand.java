@@ -4,6 +4,7 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import io.github.virtuouz.slop.bosses.entity.Boss;
 import io.github.virtuouz.slop.bosses.entity.Bosses;
+import java.util.Optional;
 import java.util.function.BiPredicate;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.minecraft.commands.CommandSourceStack;
@@ -14,6 +15,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.level.entity.EntityTypeTest;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 
 /** {@code /slop_bosses giant}, for operators: each of her moves by itself. */
 final class GiantCommand {
@@ -58,6 +60,7 @@ final class GiantCommand {
                                                 "west",
                                                 (boss, giants) -> giants.perform(boss, move, 1))));
             }
+            giant.then(Commands.literal(GiantMove.SHATTER.id()).executes(GiantCommand::shatter));
             dispatcher.register(
                     Commands.literal("slop_bosses")
                             .requires(source -> source.hasPermission(Commands.LEVEL_GAMEMASTERS))
@@ -87,9 +90,29 @@ final class GiantCommand {
         return done(source);
     }
 
-    private static int run(
-            CommandContext<CommandSourceStack> context, BiPredicate<Boss, GiantBehavior> what) {
+    /** Unlike her other moves it says what is in its way. */
+    private static int shatter(CommandContext<CommandSourceStack> context) {
         CommandSourceStack source = context.getSource();
+        Boss boss = nearest(source);
+        if (boss == null) {
+            return none(source);
+        }
+        Optional<String> refused = ((GiantBehavior) boss.behavior()).shatter(boss);
+        if (refused.isPresent()) {
+            source.sendFailure(
+                    Component.translatable("commands.slop_bosses.island.refused", refused.get()));
+            return 0;
+        }
+        return done(source);
+    }
+
+    private static int none(CommandSourceStack source) {
+        source.sendFailure(Component.translatable("commands.slop_bosses.giant.none"));
+        return 0;
+    }
+
+    @Nullable
+    private static Boss nearest(CommandSourceStack source) {
         Boss nearest = null;
         for (Boss boss :
                 source.getLevel()
@@ -102,9 +125,15 @@ final class GiantCommand {
                 nearest = boss;
             }
         }
+        return nearest;
+    }
+
+    private static int run(
+            CommandContext<CommandSourceStack> context, BiPredicate<Boss, GiantBehavior> what) {
+        CommandSourceStack source = context.getSource();
+        Boss nearest = nearest(source);
         if (nearest == null) {
-            source.sendFailure(Component.translatable("commands.slop_bosses.giant.none"));
-            return 0;
+            return none(source);
         }
         if (!what.test(nearest, (GiantBehavior) nearest.behavior())) {
             source.sendFailure(Component.translatable("commands.slop_bosses.giant.busy"));

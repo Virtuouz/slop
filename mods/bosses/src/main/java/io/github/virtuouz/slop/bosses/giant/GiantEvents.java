@@ -7,8 +7,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Her fist, for what has to happen with it: the side of the island that breaks off under it hangs
- * in here, without either having to know the other.
+ * Her fists, for whatever a fight wants to happen with them. When both come down at once, each is
+ * told of by itself.
  */
 public final class GiantEvents {
     /** She has begun to raise her arm. */

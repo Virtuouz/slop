@@ -631,7 +631,8 @@ commands mean the nearest one:
 | `rise` | Her head appears first. She grips the rim and pulls herself up. **Call it at the middle of the island** with `execute in minecraft:the_end positioned 0 64 0 run …` |
 | `rest` | At rest at once. Her chest rises and falls, her fingers stir on the rim and her gaze follows a player |
 | `raise east`, `raise west` | She turns to that side, lifts a fist, holds it high and lets it down without striking |
-| `slam east`, `slam west` | After the same lift her fist falls on that side. Her shoulders and head recoil |
+| `slam east`, `slam west` | After the same lift her fist falls on that side. Her shoulders and head recoil. It breaks nothing |
+| `shatter` | Both arms rise and hang over the island. Then both fists fall at once, in the east and in the west, and **both sides break away under them**. Only [the middle](#the-island-that-breaks) is left |
 | `sweep east`, `sweep west` | She reaches across that side and drags her fingers from the far rim toward her |
 | `hurt` | She draws back a shoulder and winces. A blow in progress still lands on its mark |
 | `weak` | She catches herself on one forearm and bows her head, breathing hard |
@@ -640,7 +641,12 @@ commands mean the nearest one:
 
 - **Everyone in the End sees her**, whatever their view distance, behind towers and ground as she should be,
   and without fog.
-- **With the default timings you have 6.3 seconds (126 ticks)** from the mark appearing until the fist
+- **Before `shatter` you have 18 seconds.** The marks of both fists and of both sides that will go are on the
+  ground all that time. From the farthest rim one gets to the middle if one runs. The blow and its shock don't reach the
+  middle. If she dies, is removed or does something else before the fists land, nothing breaks.
+- **Once the sides are gone** she lays her fingers on both edges of the middle, where swords reach them. `slam`
+  and `sweep` don't work until the island is whole, as they would only strike the void.
+- **With the default timings of the other blows you have 6.3 seconds (126 ticks)** from the mark appearing until the fist
   lands or the sweep begins. The mark stays through the 44 ticks of the sweep.
   Night sky with a golden border kills or hurts badly. Jump to avoid the violet shock around the fist.
   It reaches only those on the ground. Even
@@ -648,7 +654,9 @@ commands mean the nearest one:
   island is in the way.
 - Her hands, wrists and forearms can be hit, and all count as her. Nobody can stand in them or is carried off:
   they push aside, toward the middle of the island, and leave alone who has no room there.
-- She doesn't break blocks. Her arms pass beside or above the towers.
+- Only `shatter` breaks blocks. Her arms pass beside or above the towers.
+- What she drops lies on the ground of the middle, about 14 blocks from the exit portal, though her health hangs
+  over it.
 
 Her numbers are in [`celophane.json`](src/main/resources/data/slop_bosses/giant/celophane.json), which a data pack
 can replace: under `moves` how many ticks each part of a move takes, then the `damage` of `fist`, `shock` and
@@ -659,7 +667,10 @@ time to walk out.
 plain way. The game switches to it by itself if hers fails.
 
 For developers: `GiantEvents.RAISED` tells when a fist goes up, on which side, where its middle will land and in
-how many ticks, and `GiantEvents.STRUCK` when it has landed. `GiantBehavior.start(boss, move, side)` starts a move.
+how many ticks, and `GiantEvents.STRUCK` when it has landed, for `shatter` once for each side.
+`GiantBehavior.start(boss, move, side)` starts a move, and `GiantBehavior.shatter(boss)` the one that breaks the
+island. Its fists wait in the air if the disk needs longer than the warning, so they and the ground always go in
+the same tick.
 Server and game work out the same body from the same few numbers (`GiantMoves`), so hitboxes are where she is seen.
 At rest the server picks the living player nearest the middle within 224 blocks, skipping spectators.
 Everyone sees her turn toward that player over 50 ticks. Her rings and hair drift behind her turns.
@@ -678,7 +689,7 @@ with the default timings.
 ./gradlew :testbed:runBossShots -Pshots="@$PWD/mods/bosses/art/giant.shots"
 ```
 
-The 22 clips are PNG sequences under `testbed/run/shots/film/`, with names ending in `_outside`
+The 24 clips are PNG sequences under `testbed/run/shots/film/`, with names ending in `_outside`
 and `_eyes`. Play them at 60 frames per second. The script slows the game to five ticks a second
 for capture. Each tick gives three frames.
 
@@ -729,8 +740,9 @@ whether a player placed a block.
 
 ## The island that breaks
 
-For Celophane's last phase: a side of the End's main island breaks away, then the other, and all of it
-grows back after the fight. **Her fight doesn't use it yet**, only this command does. It needs
+For Celophane's last phase: the eastern and the western side of the End's main island break away at the same moment, under
+[both fists of the giant](#the-giant-beside-the-island), and all of it grows back after the fight. **Her fight doesn't
+lead there yet**, only `/slop_bosses giant shatter` does. These commands break one side by itself. They need
 permission level 3.
 
 | Command | What it does |
@@ -744,7 +756,7 @@ permission level 3.
 The parts are `slop_bosses:end_west` and `slop_bosses:end_east`. What stays is a strip from north to
 south, about 46 blocks wide, with the exit portal in its middle.
 
-- **The warning** is on the ground for 15 seconds: hatched where it will go, a border of light where the
+- **The warning** is on the ground for 18 seconds: hatched where it will go, a border of light where the
   safe ground begins, and cracks that run out from where the blow will fall. From the farthest rim there
   is time to run. Whoever stays falls into the void, and so do items on the ground and wild creatures.
   Tamed animals, villagers and whatever has a name tag are moved to the ground that stays.
@@ -799,7 +811,8 @@ A part is `data/<namespace>/arena_break/<name>.json`. All of its settings are ne
 | `break_blocks_per_second`, `restore_blocks_per_second` | How fast the waves run |
 | `spares` | Boxes `from`, `to` that stay, such as the platform on which players arrive |
 
-From code: `IslandBreaks.breakOff(level, part, blow, true)` warns and breaks; `true` lets what players
+From code: `IslandBreaks.breakOff(level, blows, false)` warns of several parts that go in the same tick or not at
+all, when `JointBreak.strike()` says so. `IslandBreaks.breakOff(level, part, blow, true)` warns and breaks one by itself; `true` lets what players
 built on it during the fight go for good. It stays broken while a fight given to `IslandBreaks.keptBy`
 goes on, and for Celophane that is `CelophaneBattle.goesOn`, also between two of her lives.
 

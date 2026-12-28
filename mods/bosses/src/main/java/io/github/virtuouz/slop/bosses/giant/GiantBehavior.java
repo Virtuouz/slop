@@ -1,10 +1,13 @@
 package io.github.virtuouz.slop.bosses.giant;
 
+import com.google.gson.JsonParseException;
+import io.github.virtuouz.slop.bosses.ExitPortal;
 import io.github.virtuouz.slop.bosses.Parts;
 import io.github.virtuouz.slop.bosses.SlopBosses;
 import io.github.virtuouz.slop.bosses.entity.Boss;
 import io.github.virtuouz.slop.bosses.entity.BossBehavior;
 import io.github.virtuouz.slop.bosses.entity.BossPart;
+import io.github.virtuouz.slop.bosses.shatter.JointBreak;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -12,6 +15,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.WeakHashMap;
@@ -67,6 +71,9 @@ public final class GiantBehavior extends BossBehavior {
     // The island's surface differs by less than this.
     private static final int GROUND = 14;
     private static final int HELD_TICKS = 60;
+    // Her fists hang this much longer each time the disk isn't done, and not for ever.
+    private static final int WAITS = 10;
+    private static final int MOST_WAIT = 20 * 30;
     private static final double NEAR = 512;
     // Runs out by itself, so that nothing has to let go of it.
     private static final TicketType<ChunkPos> HELD =
@@ -81,6 +88,9 @@ public final class GiantBehavior extends BossBehavior {
     private final Set<UUID> struck = new HashSet<>();
     private final Map<String, Vec3> boxAt = new HashMap<>();
     private boolean loaded;
+    // The sides of the island that go with the blow of both fists, until it has fallen.
+    @Nullable private JointBreak breaks;
+    private int waited;
 
     /** Everything of hers that has to be known before a world starts. */
     public static void registerAll() {
@@ -149,22 +159,89 @@ public final class GiantBehavior extends BossBehavior {
                 || !(boss.level() instanceof ServerLevel level)) {
             return false;
         }
-        boolean lands = move == GiantMove.SLAM || move == GiantMove.SWEEP || move == GiantMove.WEAK;
-        float floor = lands ? floor(level, middle, side) : 0;
-        motion = motion.then(move, side, lengths, floor);
+        boolean strikes = move == GiantMove.SLAM || move == GiantMove.SWEEP;
+        if (strikes && IslandBlow.isGone(level, side)) {
+            // There is nobody left to strike.
+            return false;
+        }
+        callOff();
+        float[] floors = new float[2];
+        if (strikes || move == GiantMove.SHATTER || move == GiantMove.WEAK) {
+            for (int arm = 0; arm < 2; arm++) {
+                floors[arm] = floor(level, middle, arm);
+            }
+        }
+        boolean narrow = move == GiantMove.SHATTER || IslandBlow.isNarrow(level);
+        motion = motion.then(move, side, lengths, floors, narrow);
         struck.clear();
         told.clear();
-        if (move == GiantMove.SLAM) {
-            int until = (int) motion.begins(GiantMove.SLAM.part("lie"));
-            GiantEvents.RAISED.invoker().on(level, blow(boss, side, until));
+        if (move.slams()) {
+            for (int arm = 0; arm < 2; arm++) {
+                if (motion.strikes(arm)) {
+                    int until = (int) motion.warnsUntil();
+                    GiantEvents.RAISED.invoker().on(level, blow(boss, arm, until));
+                }
+            }
         }
         return true;
     }
 
-    private GiantEvents.Blow blow(Boss boss, int side, int ticks) {
+    /**
+     * Both fists come down at once and both sides of the End's island break away under them, so
+     * that only its middle is left. Nothing breaks if she is stopped before the blow.
+     *
+     * @return why she can't do it now, or empty if she does
+     */
+    public Optional<String> shatter(Boss boss) {
+        if (!(boss.level() instanceof ServerLevel level) || !start(boss, GiantMove.SHATTER, 0)) {
+            return Optional.of("she can't strike now");
+        }
+        try {
+            breaks = IslandBlow.begin(level, fist(0), fist(1));
+            waited = 0;
+            return Optional.empty();
+        } catch (JsonParseException e) {
+            start(boss, GiantMove.IDLE, 0, new int[0]);
+            return Optional.of(e.getMessage());
+        }
+    }
+
+    /** The island stays as it is, if her fists haven't come down on it yet. */
+    private void callOff() {
+        if (breaks != null) {
+            breaks.callOff();
+            breaks = null;
+        }
+    }
+
+    /**
+     * The fists wait for the disk, so that the ground breaks in the very tick in which they land.
+     */
+    private void holdBack(Boss boss, ServerLevel level) {
+        if (breaks == null) {
+            return;
+        }
+        int hold = GiantMove.SHATTER.part("hold");
+        if (breaks.isOff() || waited >= MOST_WAIT) {
+            start(boss, GiantMove.IDLE, 0, new int[0]);
+        } else if (motion.part() == hold
+                && motion.age() + 2 >= motion.begins(hold + 1)
+                && !breaks.isReady()) {
+            motion = motion.longer(hold, WAITS);
+            waited += WAITS;
+            told.clear();
+            IslandBlow.hold(level);
+        }
+    }
+
+    /** The middle of a fist where it comes down, at the ground. */
+    private Vec3 fist(int side) {
         double x = side == 0 ? GiantMoves.FIST_MIDDLE_X : -GiantMoves.FIST_MIDDLE_X;
-        Vec3 at = middle.add(x, motion.floor(), GiantMoves.FIST_MIDDLE_Z);
-        return new GiantEvents.Blow(boss, side == 0, at, ticks);
+        return middle.add(x, motion.floors()[side], GiantMoves.FIST_MIDDLE_Z);
+    }
+
+    private GiantEvents.Blow blow(Boss boss, int side, int ticks) {
+        return new GiantEvents.Blow(boss, side == 0, fist(side), ticks);
     }
 
     /** {@code slam_east}, {@code sweep_west} and the like. */
@@ -184,6 +261,12 @@ public final class GiantBehavior extends BossBehavior {
     public boolean perform(Boss boss, GiantMove move, int side) {
         return switch (move) {
             case WEAK -> boss.expose();
+            case SHATTER -> {
+                Optional<String> refused = shatter(boss);
+                refused.ifPresent(
+                        why -> SlopBosses.LOGGER.info("She doesn't break the island: {}", why));
+                yield refused.isEmpty();
+            }
             case DEATH -> {
                 boss.kill();
                 yield boss.isDeadOrDying();
@@ -240,12 +323,17 @@ public final class GiantBehavior extends BossBehavior {
     private void step(Boss boss, ServerLevel level) {
         hold(boss, level);
         motion = motion.later(1);
+        holdBack(boss, level);
         if (motion.over() && motion.move() != GiantMove.DEATH) {
             if (motion.move() == GiantMove.RISE) {
                 boss.finishArrival();
             }
             motion = motion.then(GiantMove.IDLE, motion.side(), new int[0], 0);
             told.clear();
+        }
+        if (motion.move() == GiantMove.IDLE && motion.narrow() != IslandBlow.isNarrow(level)) {
+            // Once the island is whole again she takes her hands off its middle.
+            start(boss, GiantMove.IDLE, motion.side(), new int[0]);
         }
         if (motion.move() == GiantMove.IDLE
                 && motion.age() >= GiantMoves.SETTLE
@@ -389,17 +477,23 @@ public final class GiantBehavior extends BossBehavior {
         if (numbers == null || boss.isDeadOrDying()) {
             return;
         }
-        if (motion.move() == GiantMove.SLAM
-                && motion.age() == motion.begins(GiantMove.SLAM.part("lie"))) {
-            strike(boss, level, numbers);
+        if (motion.move().slams() && motion.age() == motion.warnsUntil()) {
+            if (breaks != null) {
+                breaks.strike();
+                breaks = null;
+            }
+            for (int side = 0; side < 2; side++) {
+                if (motion.strikes(side)) {
+                    strike(boss, level, numbers, side);
+                }
+            }
         } else if (motion.move() == GiantMove.SWEEP
                 && motion.part() == GiantMove.SWEEP.part("sweep")) {
             sweep(boss, level, numbers);
         }
     }
 
-    private void strike(Boss boss, ServerLevel level, GiantNumbers numbers) {
-        int side = motion.side();
+    private void strike(Boss boss, ServerLevel level, GiantNumbers numbers, int side) {
         List<GiantReach.Length> arm = GiantReach.arm(body, side);
         double near = numbers.shock().reach();
         for (LivingEntity one : around(boss, level, arm, near)) {
@@ -599,6 +693,31 @@ public final class GiantBehavior extends BossBehavior {
         return sum + 10;
     }
 
+    /** Her entity hangs over the exit portal, into which all she leaves would fall. */
+    @Override
+    public Vec3 dropsAt(Boss boss) {
+        if (middle != null && boss.level() instanceof ServerLevel level) {
+            for (int z : new int[] {14, -14, 18, -18, 10, -10}) {
+                double ground = ground(level, middle.x, middle.z + z);
+                if (!Double.isNaN(ground)) {
+                    return new Vec3(middle.x, ground, middle.z + z);
+                }
+            }
+        }
+        return super.dropsAt(boss);
+    }
+
+    /** The height to lie at there, or NaN where it would fall or nobody would find it. */
+    private double ground(ServerLevel level, double x, double z) {
+        List<Integer> heights = new ArrayList<>();
+        height(level, Mth.floor(x), Mth.floor(z), heights);
+        return heights.isEmpty()
+                        || Math.abs(heights.getFirst() - middle.y) > GROUND
+                        || ExitPortal.isNear(level, x, z)
+                ? Double.NaN
+                : heights.getFirst() + 0.5;
+    }
+
     @Override
     public void dying(Boss boss) {
         ServerLevel level = (ServerLevel) boss.level();
@@ -614,6 +733,7 @@ public final class GiantBehavior extends BossBehavior {
 
     @Override
     public void removed(Boss boss) {
+        callOff();
         if (motion != null) {
             send(boss, new GiantMessages.Gone(boss.getUUID()));
             told.clear();

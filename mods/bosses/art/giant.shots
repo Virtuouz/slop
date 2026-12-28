@@ -1,3 +1,4 @@
+3 config slop_bosses_arrival {"celophane_after_first_dragon":false};
 4 gamerule sendCommandFeedback false;
 5 hud off;
 6 gui 1 960 540;
@@ -76,7 +77,20 @@
 5470 execute in minecraft:the_end positioned 0.5 0 8.5 positioned over motion_blocking run tp @a ~ ~ ~ facing 0 115 166;
 5486 film weak_eyes 246;
 5500 execute in minecraft:the_end positioned 0 64 0 run slop_bosses giant weak;
-5740 execute in minecraft:the_end positioned 0.5 0 8.5 positioned over motion_blocking run tp @a ~ ~ ~ facing 0 115 166;
-5756 film death_eyes 316;
-5770 execute in minecraft:the_end positioned 0 64 0 run slop_bosses giant death;
-6080 tick rate 20
+5740 execute in minecraft:the_end positioned 0.5 0 -20.5 positioned over motion_blocking run tp @a ~ ~ ~ facing 0 92 110;
+5756 film shatter_eyes 540;
+5770 execute in minecraft:the_end positioned 0 64 0 run slop_bosses giant shatter;
+6300 tick rate 20;
+6302 slop_bosses island restore;
+6750 view 0 205 -262 0 62 48;
+6760 tick rate 5;
+6776 film shatter_outside 540;
+6790 execute in minecraft:the_end positioned 0 64 0 run slop_bosses giant shatter;
+7320 tick rate 20;
+7322 slop_bosses island restore;
+7770 view own;
+7775 tick rate 5;
+7780 execute in minecraft:the_end positioned 0.5 0 8.5 positioned over motion_blocking run tp @a ~ ~ ~ facing 0 115 166;
+7796 film death_eyes 316;
+7810 execute in minecraft:the_end positioned 0 64 0 run slop_bosses giant death;
+8120 tick rate 20

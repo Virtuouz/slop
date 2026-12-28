@@ -59,6 +59,19 @@ public final class GiantStance {
         return s.body(4, 0, 0).head(22, 0, 0).idleArm(0).idleArm(1);
     }
 
+    /**
+     * At rest once the sides are gone: her fingers lie on what is left, within everybody's reach.
+     */
+    static GiantStance narrow() {
+        GiantStance s = idle();
+        for (int arm = 0; arm < 2; arm++) {
+            s.hand(arm, arm == 0 ? 66 : 68, 19, arm == 0 ? 82 : 87, 0.42F)
+                    .points(arm, -0.9F, -0.17F, -0.5F, -0.1F, -1, 0.1F)
+                    .elbow(arm, 1, -0.2F, 0);
+        }
+        return s.body(9, 0, 0).head(25, 0, 0);
+    }
+
     GiantStance idleArm(int arm) {
         return hand(arm, arm == 0 ? 86 : 92, 22, arm == 0 ? 64 : 53, 0.52F)
                 .points(arm, -0.25F, -0.08F, -1, -0.1F, -1, 0.15F)

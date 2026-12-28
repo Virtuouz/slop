@@ -16,6 +16,8 @@ public enum GiantMove {
     RAISE(List.of("raise", "hold", "back")),
     /** Her fist comes down across one side. */
     SLAM(List.of("raise", "hold", "fall", "lie", "lift")),
+    /** Both fists come down at once, and both sides of the island break away under them. */
+    SHATTER(List.of("raise", "hold", "fall", "lie", "lift")),
     /** Her fingers rake over the rim of one side. */
     SWEEP(List.of("reach", "hold", "sweep", "back")),
     /** She sinks down on the rim. */
@@ -41,5 +43,10 @@ public enum GiantMove {
 
     public int part(String name) {
         return parts.indexOf(name);
+    }
+
+    /** Whether a fist or two come down in it. */
+    public boolean slams() {
+        return this == SLAM || this == SHATTER;
     }
 }

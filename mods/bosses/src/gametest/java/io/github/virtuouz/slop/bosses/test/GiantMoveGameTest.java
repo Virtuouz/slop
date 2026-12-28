@@ -65,10 +65,20 @@ public final class GiantMoveGameTest implements FabricGameTest {
     }
 
     private static boolean missesTowers(GiantReach.Length length) {
+        return missesTowers(length, RING);
+    }
+
+    /**
+     * @param stand only the towers this near to the middle, from east to west, still stand
+     */
+    private static boolean missesTowers(GiantReach.Length length, double stand) {
         for (int i = 0; i <= 32; i++) {
             Vector3f at = length.from().lerp(length.to(), i / 32F, new Vector3f());
             for (int tower = 0; tower < 10; tower++) {
                 double turn = Math.PI * tower / 5;
+                if (Math.abs(RING * Math.cos(turn)) > stand) {
+                    continue;
+                }
                 double x = at.x - RING * Math.cos(turn);
                 double z = at.z - RING * Math.sin(turn);
                 double across = Math.max(0, Math.hypot(x, z) - TOWER);
@@ -110,12 +120,66 @@ public final class GiantMoveGameTest implements FabricGameTest {
     /** The same for her fist and the whole length of her arm. */
     @GameTest(template = EMPTY_STRUCTURE, batch = "bosses")
     public void theFistCanBeWalkedAwayFrom(GameTestHelper helper) {
-        for (int side = 0; side < 2; side++) {
-            GiantMotion motion = begin(GiantMove.SLAM, side);
-            int blow = (int) motion.begins(GiantMove.SLAM.part("lie"));
-            helper.assertTrue(blow >= 60, "Announced for only " + blow + " ticks");
-            List<GiantReach.Length> arm = GiantReach.arm(body(motion, blow), side);
-            allCanWalkAway(helper, side, one -> GiantReach.crushes(arm, one) ? blow : NEVER);
+        for (GiantMove move : List.of(GiantMove.SLAM, GiantMove.SHATTER)) {
+            for (int side = 0; side < 2; side++) {
+                GiantMotion motion = begin(move, side);
+                int blow = (int) motion.begins(move.part("lie"));
+                helper.assertTrue(blow >= 60, "Announced for only " + blow + " ticks");
+                List<GiantReach.Length> arm = GiantReach.arm(body(motion, blow), side);
+                allCanWalkAway(helper, side, one -> GiantReach.crushes(arm, one) ? blow : NEVER);
+            }
+        }
+        helper.succeed();
+    }
+
+    /** They fall as one, and nothing of the blow reaches what is left of the island. */
+    @GameTest(template = EMPTY_STRUCTURE, batch = "bosses")
+    public void bothFistsLandAtOnce(GameTestHelper helper) {
+        GiantMotion motion = begin(GiantMove.SHATTER, 0);
+        int fall = (int) motion.begins(GiantMove.SHATTER.part("fall"));
+        int blow = (int) motion.warnsUntil();
+        for (int age = fall; age <= blow; age++) {
+            GiantBody body = body(motion, age);
+            Vector3f right = body.wrist[0];
+            Vector3f left = body.wrist[1];
+            helper.assertTrue(
+                    Math.abs(right.x + left.x) < 1.5
+                            && Math.abs(right.y - left.y) < 1.5
+                            && Math.abs(right.z - left.z) < 1.5,
+                    "Apart at " + age + ": " + right + " and " + left);
+            helper.assertTrue(body.fist(0) > 0.99F && body.fist(1) > 0.99F, "Open at " + age);
+        }
+        GiantBody down = body(motion, blow);
+        double shock = GiantNumbers.get().shock().reach();
+        for (int x = -26; x <= 26; x++) {
+            for (int z = -90; z <= 90; z++) {
+                for (int arm = 0; arm < 2; arm++) {
+                    helper.assertTrue(
+                            !GiantReach.shakes(GiantReach.arm(down, arm), standing(x, z), shock),
+                            "The middle isn't safe at " + x + ", " + z);
+                }
+            }
+        }
+        helper.succeed();
+    }
+
+    /** Once the sides are gone, her fingers lie on what is left, clear of the towers there. */
+    @GameTest(template = EMPTY_STRUCTURE, batch = "bosses")
+    public void herHandsRestWithinReach(GameTestHelper helper) {
+        GiantMotion motion =
+                GiantMotion.resting().then(GiantMove.IDLE, 0, new int[0], new float[2], true);
+        for (int age = 60; age < 1200; age++) {
+            GiantBody body = body(motion, age);
+            for (int arm = 0; arm < 2; arm++) {
+                GiantReach.Length fingers = GiantReach.arm(body, arm).getLast();
+                float out = Math.abs(fingers.to().x);
+                helper.assertTrue(
+                        out > 10 && out < 28 && Math.abs(fingers.to().y) < 8,
+                        "Her fingers end at " + fingers.to());
+                for (GiantReach.Length length : GiantReach.arm(body, arm)) {
+                    helper.assertTrue(missesTowers(length, 20), length.name() + " is in a tower");
+                }
+            }
         }
         helper.succeed();
     }
@@ -189,7 +253,7 @@ public final class GiantMoveGameTest implements FabricGameTest {
     @GameTest(template = EMPTY_STRUCTURE, batch = "bosses")
     public void onlyBlowsAreMarked(GameTestHelper helper) {
         for (GiantMove move : GiantMove.values()) {
-            boolean strikes = move == GiantMove.SLAM || move == GiantMove.SWEEP;
+            boolean strikes = move.slams() || move == GiantMove.SWEEP;
             for (int age = -2; age <= 400; age++) {
                 GiantMotion motion = begin(move, 0).later(age);
                 helper.assertTrue(motion.warnsUntil() > 0 == strikes, move + " at " + age);
@@ -278,7 +342,7 @@ public final class GiantMoveGameTest implements FabricGameTest {
                 if (move == GiantMove.IDLE) {
                     checkSpeed(helper, begin(move, side).hit());
                 }
-                if (move == GiantMove.SLAM || move == GiantMove.SWEEP) {
+                if (move.slams() || move == GiantMove.SWEEP) {
                     for (int floor : new int[] {-14, 14}) {
                         checkSpeed(
                                 helper,
@@ -297,13 +361,13 @@ public final class GiantMoveGameTest implements FabricGameTest {
         for (int age = 1; age < length(motion); age++) {
             GiantBody next = body(motion, age + 1);
             boolean falling =
-                    motion.move() == GiantMove.SLAM
-                            && age >= motion.begins(GiantMove.SLAM.part("fall"))
+                    motion.move().slams()
+                            && age >= motion.begins(motion.move().part("fall"))
                             && age <= motion.warnsUntil();
             String what = motion.move() + " " + motion.side() + " at " + age;
             checkChange(helper, what + " head", head(before), head(now), head(next), 3.5F);
             for (int arm = 0; arm < 2; arm++) {
-                float limit = falling && arm == motion.side() ? 10 : 2.5F;
+                float limit = falling && motion.strikes(arm) ? 10 : 2.5F;
                 checkChange(
                         helper,
                         what + " shoulder",

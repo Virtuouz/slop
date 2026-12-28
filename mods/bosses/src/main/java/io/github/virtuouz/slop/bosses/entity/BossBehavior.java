@@ -121,6 +121,11 @@ public class BossBehavior {
      */
     public void dying(Boss boss, int tick) {}
 
+    /** Where its drops and its experience fall. */
+    public Vec3 dropsAt(Boss boss) {
+        return boss.position();
+    }
+
     /** Whether its parts are where its weak state has them, for an attack in which it kneels. */
     public boolean bows(Boss boss) {
         return boss.isWeak();

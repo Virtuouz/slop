@@ -23,8 +23,8 @@ import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 
 /**
- * Where her hand will come down, on the ground: her shadow with a golden border. It isn't drawn by
- * hand but asked of the same rule that hits, so that it never lies.
+ * Where her hand, or both, will come down, on the ground: her shadow with a golden border. It isn't
+ * drawn by hand but asked of the same rule that hits, so that it never lies.
  */
 final class GiantMark implements AutoCloseable {
     /** Ground farther above or below the island's middle than this isn't marked. */
@@ -114,9 +114,9 @@ final class GiantMark implements AutoCloseable {
         byte[] kind = new byte[SIZE * SIZE];
         float[] height = new float[SIZE * SIZE];
         List<GiantBody> bodies = new ArrayList<>();
-        boolean slam = motion.move() == GiantMove.SLAM;
+        boolean slam = motion.move().slams();
         if (slam) {
-            bodies.add(at(motion.begins(GiantMove.SLAM.part("lie"))));
+            bodies.add(at(motion.warnsUntil()));
         } else {
             for (float t = motion.begins(GiantMove.SWEEP.part("sweep"));
                     t < motion.warnsUntil();
@@ -124,9 +124,13 @@ final class GiantMark implements AutoCloseable {
                 bodies.add(at(t));
             }
         }
-        List<GiantReach.Length> arm = GiantReach.arm(bodies.getFirst(), motion.side());
-        int from = motion.side() == 0 ? SIZE / 2 : 0;
-        for (int i = from; i < from + SIZE / 2; i++) {
+        List<List<GiantReach.Length>> arms =
+                List.of(GiantReach.arm(bodies.getFirst(), 0), GiantReach.arm(bodies.getFirst(), 1));
+        for (int i = 0; i < SIZE; i++) {
+            int side = i >= SIZE / 2 ? 0 : 1;
+            if (!motion.strikes(side)) {
+                continue;
+            }
             for (int k = 0; k < SIZE; k++) {
                 double x = WEST + i + 0.5;
                 double z = NORTH + k + 0.5;
@@ -138,7 +142,9 @@ final class GiantMark implements AutoCloseable {
                 height[k * SIZE + i] = (float) y;
                 AABB one = new AABB(x - 0.3, y, z - 0.3, x + 0.3, y + 1.8, z + 0.3);
                 kind[k * SIZE + i] =
-                        slam ? slam(arm, one, giant.shock) : rakes(bodies, one) ? (byte) UNDER : 0;
+                        slam
+                                ? slam(arms.get(side), one, giant.shock)
+                                : rakes(bodies, one) ? (byte) UNDER : 0;
             }
         }
         shadow = mesh(kind, height, false);
