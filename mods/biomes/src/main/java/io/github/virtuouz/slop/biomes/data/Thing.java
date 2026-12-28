@@ -1,9 +1,11 @@
 package io.github.virtuouz.slop.biomes.data;
 
+import com.google.gson.JsonObject;
 import com.mojang.datafixers.util.Pair;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.DynamicOps;
+import com.mojang.serialization.JsonOps;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.List;
@@ -19,6 +21,7 @@ import java.util.stream.Stream;
  * @param crown leaves and branches. Without a trunk it is a cushion on the ground.
  * @param hanging what hangs down from it
  * @param cover what lies on it
+ * @param ring the ground around it
  */
 public record Thing(
         Optional<Trunk> trunk,
@@ -26,6 +29,7 @@ public record Thing(
         Optional<Roots> roots,
         Optional<Hanging> hanging,
         Optional<Cover> cover,
+        Optional<Ring> ring,
         Optional<Rock> rock,
         Optional<Pool> pool,
         Optional<Patch> patch,
@@ -47,12 +51,16 @@ public record Thing(
         ROUND,
         FLAT,
         RAGGED,
-        BARE
+        BARE,
+        /** Four wings like a butterfly's, each with an eye. */
+        WINGS
     }
 
     public enum RootShape {
         FLARE,
-        STILTS
+        STILTS,
+        /** Up to a knee and down again, like the legs of an insect. */
+        LEGS
     }
 
     public enum RockShape {
@@ -65,6 +73,7 @@ public record Thing(
 
     /** Where something hangs. */
     public enum From {
+        /** Also under wings. */
         CROWN,
         WOOD,
         ROCK
@@ -158,10 +167,55 @@ public record Thing(
     }
 
     /**
+     * @param rim outside of the border
+     * @param pupil the rings around and in an eye
+     * @param band across the body, which is of the trunk's block
+     * @param tip of the feelers
+     * @param lift how steeply they rise: blocks up for each block out
+     */
+    public record Wings(
+            Mix vein,
+            Mix border,
+            Mix rim,
+            Mix pupil,
+            Mix iris,
+            Mix glow,
+            Mix band,
+            Mix tip,
+            Span lift) {
+        private static final MapCodec<Wings> FIELDS =
+                RecordCodecBuilder.mapCodec(instance ->
+                        instance.group(
+                                        mix("vein", "minecraft:purple_terracotta")
+                                                .forGetter(Wings::vein),
+                                        mix("border", "minecraft:magenta_concrete")
+                                                .forGetter(Wings::border),
+                                        mix("rim", "minecraft:purple_concrete")
+                                                .forGetter(Wings::rim),
+                                        mix("pupil", "minecraft:black_concrete")
+                                                .forGetter(Wings::pupil),
+                                        mix("iris", "minecraft:lime_concrete")
+                                                .forGetter(Wings::iris),
+                                        mix("glow", "minecraft:verdant_froglight")
+                                                .forGetter(Wings::glow),
+                                        mix("band", "minecraft:purple_terracotta")
+                                                .forGetter(Wings::band),
+                                        mix("tip", "minecraft:magenta_concrete")
+                                                .forGetter(Wings::tip),
+                                        span("lift", 0, 1.5, 0.3, 1.3).forGetter(Wings::lift))
+                                .apply(instance, Wings::new));
+        static final Codec<Wings> CODEC = Fields.strict(FIELDS);
+        static final Wings USUAL =
+                CODEC.parse(JsonOps.INSTANCE, new JsonObject()).getOrThrow();
+    }
+
+    /**
      * @param size from its middle to its edge
      * @param full how closed it is. The rest are gaps.
      * @param from how far up the trunk it begins
      * @param layers limit on the thickness of a cushion that follows the slope
+     * @param wings only for that shape. Then {@code block} is the skin of the wings and {@code
+     *     size} the length of the longer ones. Without a trunk one of them lies on the ground.
      */
     public record Crown(
             CrownShape shape,
@@ -169,7 +223,8 @@ public record Thing(
             Span size,
             double full,
             double from,
-            Optional<Integer> layers) {
+            Optional<Integer> layers,
+            Wings wings) {
         static final Codec<Crown> CODEC =
                 Fields.strict(
                         RecordCodecBuilder.mapCodec(instance ->
@@ -182,8 +237,16 @@ public record Thing(
                                                 part("full", 0.8).forGetter(Crown::full),
                                                 part("from", 0.5).forGetter(Crown::from),
                                                 Fields.optional(Codec.intRange(1, 16), "layers")
-                                                        .forGetter(Crown::layers))
+                                                        .forGetter(Crown::layers),
+                                                Fields.optional(Wings.CODEC, "wings", Wings.USUAL)
+                                                        .forGetter(Crown::wings))
                                         .apply(instance, Crown::new)));
+
+        /** How far it goes from the trunk's top, at most. */
+        double reach() {
+            // The rear wings are shorter, so only the bent rim comes on top.
+            return shape == CrownShape.WINGS ? size.max * 1.08 + 2 : size.max * 1.15 + 1;
+        }
     }
 
     /**
@@ -198,17 +261,70 @@ public record Thing(
                                                         .forGetter(Roots::shape),
                                                 Fields.optional(Mix.CODEC, "block")
                                                         .forGetter(Roots::block),
-                                                span("length", 1, 10, 2, 4)
+                                                span("length", 1, 14, 2, 4)
                                                         .forGetter(Roots::length),
                                                 span("count", 1, 10, 3, 5).forGetter(Roots::count))
                                         .apply(instance, Roots::new)));
     }
 
     /**
+     * @param band every third layer of its silk
+     * @param inside of one that something has left
+     * @param open how many of them are
+     */
+    public record Cocoon(Mix block, Mix band, Mix inside, Span length, double open) {
+        static final Codec<Cocoon> CODEC =
+                Fields.strict(
+                        RecordCodecBuilder.mapCodec(instance ->
+                                instance.group(
+                                                mix("block", "minecraft:bone_block")
+                                                        .forGetter(Cocoon::block),
+                                                mix("band", "minecraft:white_terracotta")
+                                                        .forGetter(Cocoon::band),
+                                                mix("inside", "minecraft:black_concrete")
+                                                        .forGetter(Cocoon::inside),
+                                                span("length", 2, 8, 3, 5)
+                                                        .forGetter(Cocoon::length),
+                                                part("open", 0.35).forGetter(Cocoon::open))
+                                        .apply(instance, Cocoon::new)));
+    }
+
+    /**
+     * Other ground around a thing.
+     *
+     * @param size from its middle to its edge
+     * @param edge the outermost two blocks, thinned out
+     * @param plant what grows on it
+     * @param share how much of it has a plant
+     */
+    public record Ring(Mix block, Optional<Mix> edge, Span size, Optional<Mix> plant, double share) {
+        static final Codec<Ring> CODEC =
+                Fields.strict(
+                        RecordCodecBuilder.mapCodec(instance ->
+                                instance.group(
+                                                mix("block", "minecraft:podzol")
+                                                        .forGetter(Ring::block),
+                                                Fields.optional(Mix.CODEC, "edge")
+                                                        .forGetter(Ring::edge),
+                                                span("size", 1, 16, 3, 5).forGetter(Ring::size),
+                                                Fields.optional(Mix.CODEC, "plant")
+                                                        .forGetter(Ring::plant),
+                                                part("share", 0.1).forGetter(Ring::share))
+                                        .apply(instance, Ring::new)));
+    }
+
+    /**
      * @param tip the lowest block, if it is another one, such as a lantern
      * @param share of the places where something could hang
+     * @param cocoon at its end
      */
-    public record Hanging(Mix block, Optional<Mix> tip, Span length, double share, From from) {
+    public record Hanging(
+            Mix block,
+            Optional<Mix> tip,
+            Span length,
+            double share,
+            From from,
+            Optional<Cocoon> cocoon) {
         static final Codec<Hanging> CODEC =
                 Fields.strict(
                         RecordCodecBuilder.mapCodec(instance ->
@@ -224,7 +340,9 @@ public record Thing(
                                                                 Fields.oneOf(From.values()),
                                                                 "from",
                                                                 From.CROWN)
-                                                        .forGetter(Hanging::from))
+                                                        .forGetter(Hanging::from),
+                                                Fields.optional(Cocoon.CODEC, "cocoon")
+                                                        .forGetter(Hanging::cocoon))
                                         .apply(instance, Hanging::new)));
     }
 
@@ -466,6 +584,8 @@ public record Thing(
                                                             .forGetter(Thing::hanging),
                                                     Fields.optional(Cover.CODEC, "cover")
                                                             .forGetter(Thing::cover),
+                                                    Fields.optional(Ring.CODEC, "ring")
+                                                            .forGetter(Thing::ring),
                                                     Fields.optional(Rock.CODEC, "rock")
                                                             .forGetter(Thing::rock),
                                                     Fields.optional(Pool.CODEC, "pool")
@@ -524,12 +644,12 @@ public record Thing(
                                         foot,
                                         t.height.max * t.sideways()
                                                 + half
-                                                + crown.map(c -> c.size.max * 1.15 + 1)
-                                                        .orElse(1.0));
+                                                + crown.map(Crown::reach).orElse(1.0));
                     };
         } else if (crown.isPresent()) {
             far = crown.get().size.max * 1.3 + 1;
         }
+        far = Math.max(far, ring.map(r -> r.size.max + 3).orElse(0.0));
         if (rock.isPresent()) {
             Rock r = rock.get();
             far =

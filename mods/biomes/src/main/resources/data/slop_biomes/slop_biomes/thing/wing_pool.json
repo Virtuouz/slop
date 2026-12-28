@@ -1,0 +1,11 @@
+{
+  "pool": {
+    "size": {
+      "min": 3,
+      "max": 5
+    },
+    "depth": 1,
+    "bed": "minecraft:lime_terracotta",
+    "bank": "minecraft:calcite"
+  }
+}

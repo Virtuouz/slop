@@ -1,0 +1,11 @@
+{
+  "patch": {
+    "block": "minecraft:pink_petals",
+    "size": {
+      "min": 5,
+      "max": 11
+    },
+    "share": 0.7,
+    "breadth": 0.6
+  }
+}

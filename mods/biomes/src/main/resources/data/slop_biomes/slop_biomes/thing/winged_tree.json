@@ -1,0 +1,79 @@
+{
+  "trunk": {
+    "block": {
+      "minecraft:cherry_log": 5,
+      "minecraft:stripped_cherry_log": 1
+    },
+    "height": {
+      "min": 13,
+      "max": 25
+    },
+    "width": {
+      "min": 3.5,
+      "max": 6
+    },
+    "lean": 0.12,
+    "taper": 0.5
+  },
+  "crown": {
+    "shape": "wings",
+    "block": "minecraft:cherry_leaves",
+    "size": {
+      "min": 12,
+      "max": 23.2
+    },
+    "wings": {
+      "rim": {
+        "minecraft:purple_concrete": 7,
+        "minecraft:white_concrete": 1
+      },
+      "lift": {
+        "min": 0.45,
+        "max": 1.3
+      }
+    }
+  },
+  "roots": {
+    "shape": "legs",
+    "length": {
+      "min": 4,
+      "max": 11
+    },
+    "count": 6
+  },
+  "hanging": {
+    "block": "minecraft:chain",
+    "length": {
+      "min": 1,
+      "max": 4
+    },
+    "share": 0.006,
+    "cocoon": {
+      "block": {
+        "minecraft:bone_block": 1,
+        "minecraft:white_concrete": 1
+      },
+      "band": "minecraft:white_terracotta"
+    }
+  },
+  "ring": {
+    "block": {
+      "minecraft:mycelium": 3,
+      "minecraft:podzol": 2,
+      "minecraft:rooted_dirt": 1
+    },
+    "edge": {
+      "minecraft:calcite": 2,
+      "minecraft:mycelium": 1
+    },
+    "size": {
+      "min": 4,
+      "max": 8.5
+    },
+    "plant": {
+      "minecraft:brown_mushroom": 7,
+      "minecraft:red_mushroom": 3
+    },
+    "share": 0.1
+  }
+}

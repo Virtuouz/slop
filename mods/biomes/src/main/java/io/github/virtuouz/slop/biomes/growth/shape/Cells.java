@@ -28,10 +28,10 @@ public final class Cells {
     private static final int WIDEST = 63;
     private static final int NONE = -1;
 
-    // Role, then four bits for the direction, one for a foot and the rest for a number.
-    private static final int EXTRA = 4;
-    private static final int FOOT = 1 << 8;
-    private static final int NUMBER = 9;
+    // Five bits for the role, four for the direction, one for a foot and the rest for a number.
+    private static final int EXTRA = 5;
+    private static final int FOOT = 1 << 9;
+    private static final int NUMBER = 10;
 
     private final Int2IntOpenHashMap blocks = new Int2IntOpenHashMap();
     private final int reach;
@@ -87,6 +87,13 @@ public final class Cells {
         }
     }
 
+    void paint(int x, int y, int z, Paint paint) {
+        if (role(x, y, z) == null) {
+            put(x, y, z, Role.PAINT, 0);
+            number(x, y, z, paint.ordinal());
+        }
+    }
+
     void number(int x, int y, int z, int number) {
         int at = at(x, y, z);
         int cell = blocks.get(at);
@@ -135,7 +142,7 @@ public final class Cells {
     }
 
     public static Role role(int cell) {
-        return Role.of(cell & 15);
+        return Role.of(cell & 31);
     }
 
     /** The direction of a log, or for a strand the side it holds on to. */
@@ -156,7 +163,7 @@ public final class Cells {
         return (cell & FOOT) != 0;
     }
 
-    /** How far leaves are from wood, or which sign of a piece it is. */
+    /** How far leaves are from wood, or which sign of a piece or {@link Paint} it is. */
     public static int number(int cell) {
         return cell >> NUMBER;
     }

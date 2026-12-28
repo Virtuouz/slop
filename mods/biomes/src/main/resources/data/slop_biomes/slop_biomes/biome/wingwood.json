@@ -1,0 +1,135 @@
+{
+  "shape": {
+    "profile": [
+      {
+        "at": 0,
+        "height": -28
+      },
+      {
+        "at": 55,
+        "height": -28
+      },
+      {
+        "at": 127,
+        "height": 0
+      }
+    ],
+    "terraces": 7
+  },
+  "ground": {
+    "top": "minecraft:grass_block",
+    "patches": {
+      "minecraft:calcite": {
+        "share": 0.03,
+        "size": 12
+      },
+      "minecraft:white_concrete_powder": {
+        "share": 0.05,
+        "size": 16,
+        "edge": "frayed"
+      }
+    }
+  },
+  "growth": {
+    "base": "slop_biomes:overworld",
+    "things": {
+      "slop_biomes:winged_tree": {
+        "apart": 28,
+        "slope": {
+          "min": 0,
+          "max": 6
+        },
+        "room": 9,
+        "groves": {
+          "share": 0.75,
+          "size": 40
+        }
+      },
+      "slop_biomes:faded_winged_tree": {
+        "apart": 54,
+        "slope": {
+          "min": 0,
+          "max": 6
+        },
+        "room": 12
+      },
+      "slop_biomes:fallen_wing": {
+        "apart": 24,
+        "share": 0.8,
+        "slope": {
+          "min": 2,
+          "max": 9
+        },
+        "room": 3
+      },
+      "slop_biomes:wing_pool": {
+        "apart": 44,
+        "share": 0.7,
+        "slope": {
+          "min": 0,
+          "max": 1
+        }
+      },
+      "slop_biomes:lilacs": {
+        "apart": 17,
+        "share": 0.5,
+        "slope": {
+          "min": 0,
+          "max": 8
+        }
+      },
+      "slop_biomes:petals": {
+        "apart": 15,
+        "share": 0.6,
+        "slope": {
+          "min": 0,
+          "max": 8
+        }
+      },
+      "slop_biomes:wing_meadow": {
+        "apart": 9,
+        "slope": {
+          "min": 0,
+          "max": 8
+        }
+      }
+    }
+  },
+  "mood": {
+    "temperature": 0.7,
+    "downfall": 0.6,
+    "sky": "#c9a4e8",
+    "fog": "#e9cfea",
+    "water": "#a8c83c",
+    "water_fog": "#5d7a22",
+    "grass": "#8fc79a",
+    "leaves": "#e3a4c8",
+    "particles": {
+      "type": "minecraft:dust",
+      "color": [
+        0.93,
+        0.86,
+        0.95
+      ],
+      "scale": 1.0,
+      "chance": 0.012
+    }
+  },
+  "life": {
+    "base": "slop_biomes:overworld_night"
+  },
+  "location": {
+    "minecraft:overworld": {
+      "instead_of": {
+        "#minecraft:is_forest": true,
+        "minecraft:plains": true,
+        "#minecraft:is_taiga": true
+      },
+      "size": "large",
+      "every": 5000,
+      "from_middle": {
+        "min": 1500
+      }
+    }
+  }
+}

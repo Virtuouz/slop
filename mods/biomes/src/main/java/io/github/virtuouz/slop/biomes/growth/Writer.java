@@ -36,12 +36,14 @@ final class Writer {
         private final Set<Block> patches = new HashSet<>();
         private final Set<Block> bodies = new HashSet<>();
         private final Set<Block> beds = new HashSet<>();
+        private final Set<Block> rings = new HashSet<>();
 
         void add(Palette palette) {
             plants.addAll(palette.plants());
             patches.addAll(palette.patches());
             bodies.addAll(palette.bodies());
             beds.addAll(palette.beds());
+            rings.addAll(palette.rings());
         }
     }
 
@@ -133,7 +135,8 @@ final class Writer {
             case TURF -> {
                 // Lies there already.
             }
-            case LEAF, STRAND, TIP -> soft(x, y, z, state);
+            case SOIL -> soil(x, y, z, state);
+            case LEAF, STRAND, TIP, PAINT -> soft(x, y, z, state);
             case COVER -> plant(x, y, z, state);
             case PLANT -> {
                 if (!region.touched(x, y, z)) {
@@ -175,6 +178,20 @@ final class Writer {
         halve(x, y, z, there);
         set(x, y, z, soaked(state, x, y, z));
         unroot(x, y + 1, z);
+    }
+
+    /** Only on top of the land, and not where something of ours lies in it. */
+    private void soil(int x, int y, int z, BlockState state) {
+        BlockState there = level.getBlockState(pos.set(x, y, z));
+        if (region.open(x, y, z)
+                || !region.open(x, y + 1, z)
+                || !holds(x, y, z)
+                || laid(there)
+                || there.is(BlockTags.FEATURES_CANNOT_REPLACE)
+                || known.rings.contains(there.getBlock()) && order(there) >= order(state)) {
+            return;
+        }
+        set(x, y, z, state);
     }
 
     /** Whether it can be from one of our things, and not only from the land. */
