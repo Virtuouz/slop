@@ -165,7 +165,7 @@ public final class TakeGameTest implements FabricGameTest {
             ServerPlayer player = dead(party);
             GraveRecord grave = party.grave(player);
             GraveKeeper.look(party.store(), party.level, grave.id());
-            AABB around = AABB.ofSize(grave.pos(), 3, 4, 3);
+            AABB around = AABB.ofSize(grave.pos(), 3, 6, 3);
             List<Entity> shown =
                     party.level.getEntities(
                             (Entity) null, around, one -> !(one instanceof ServerPlayer));
