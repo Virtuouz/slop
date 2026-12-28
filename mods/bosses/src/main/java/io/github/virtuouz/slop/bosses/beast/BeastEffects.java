@@ -17,9 +17,10 @@ final class BeastEffects {
     @Nullable private Fx.Handle flames;
     private int serial = -1;
     private int open;
+    private boolean gone;
 
     void tick(Boss boss) {
-        if (boss.isGone() || boss.isDying()) {
+        if (boss.isDying()) {
             return;
         }
         // Effects are not saved, and end when she unloads: they are hung on again.
@@ -28,6 +29,12 @@ final class BeastEffects {
         }
         if (flames == null || !flames.live()) {
             flames = Fx.attach(boss, SlopBosses.id("morwenna_flames"));
+        }
+        // Sunk away she takes her fire with her; it grows again as she rises.
+        if (gone != boss.isGone()) {
+            gone = boss.isGone();
+            halo.strength(gone ? 0 : 1);
+            flames.strength(gone ? 0 : 1);
         }
         if (serial != boss.animationSerial()) {
             serial = boss.animationSerial();
