@@ -122,7 +122,7 @@ public final class MetalsTogetherGameTest implements FabricGameTest {
             }
         }
         Set<String> expected = new TreeSet<>();
-        for (String metal : 
+        for (String metal :
                 List.of("copper", "iron", "diamond", "netherite", "cobalt", "bloodiron")) {
             for (String shape : List.of("straight_blade", "shiv_blade", "maul_head", "coulter")) {
                 expected.add(metal + " " + shape);
