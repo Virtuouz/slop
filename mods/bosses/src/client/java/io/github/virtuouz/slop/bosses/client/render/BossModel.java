@@ -31,12 +31,17 @@ final class BossModel extends GeoModel<BossAnimatable> {
     private static final List<String> HEAD_BONES = List.of("look", "head_look");
 
     private final BossFiles files;
+    @Nullable private final Trails trails;
     // A missing animation is searched for every time, and several are asked for every frame.
     private final Map<String, Boolean> animations = new HashMap<>();
     private final Map<String, Map<String, BoneAnimation>> moved = new HashMap<>();
 
-    BossModel(BossFiles files) {
+    /**
+     * @param trails what comes after its animations, or null if nothing does
+     */
+    BossModel(BossFiles files, @Nullable Trails trails) {
         this.files = files;
+        this.trails = trails;
     }
 
     @Override
@@ -126,13 +131,22 @@ final class BossModel extends GeoModel<BossAnimatable> {
             animatable.smooth(
                     id, getAnimationProcessor().getRegisteredBones(), state.getAnimationTick());
         }
-        // Last, as it reckons from the pose. Even a dying one's hands have to let go of what they
+        // Aiming reckons from the pose. Even a dying one's hands have to let go of what they
         // pointed at.
         if (state.getData(DataTickets.ENTITY) instanceof Boss boss) {
             if (boss.kind().name().equals("aveline") && animatable.blending(id)) {
                 supportPoints();
             }
             Aim.apply(this, boss, files.drawScale(), state.getPartialTick());
+        }
+        // What hangs on the body comes after all that moves it.
+        if (trails != null) {
+            animatable.trail(
+                    id,
+                    trails,
+                    state.getData(DataTickets.ENTITY),
+                    files.drawScale(),
+                    state.getPartialTick());
         }
     }
 
