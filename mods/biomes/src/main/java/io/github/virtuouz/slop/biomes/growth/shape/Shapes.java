@@ -47,7 +47,10 @@ public final class Shapes {
         if (!fits) {
             return null;
         }
-        cells.settle(land);
+        // Patches have only plants placed directly on the ground.
+        if (thing.patch().isEmpty()) {
+            cells.settle(land);
+        }
         thing.hanging().ifPresent(hanging -> hang(cells, hanging, dice, land));
         thing.cover().ifPresent(cover -> cover(cells, cover, dice, land));
         return cells.size() == 0 ? null : cells;
@@ -138,16 +141,30 @@ public final class Shapes {
 
     private static void patch(Cells cells, Patch patch, Dice dice, Land land) {
         double size = dice.in(patch.size());
+        double turn = patch.breadth() == 1 ? 0 : Math.toRadians(dice.in(patch.angle()));
+        double cos = Math.cos(turn);
+        double sin = Math.sin(turn);
         Noise noise = new Noise(dice.seed());
         int far = (int) Math.ceil(size);
         for (int x = -far; x <= far; x++) {
             for (int z = -far; z <= far; z++) {
-                double rim = Math.hypot(x, z) / (size * (0.75 + 0.25 * noise.at(x * 0.3, z * 0.3)));
-                int here = land.at(x, z);
+                double along = x * cos + z * sin;
+                double across = (z * cos - x * sin) / patch.breadth();
+                // One roll per column keeps the seed stable even outside a narrow strip.
+                double roll = dice.next();
+                if (Math.abs(across) > size || Math.abs(along) > size) {
+                    continue;
+                }
+                double rim =
+                        Math.hypot(along, across)
+                                / (size * (0.75 + 0.25 * noise.at(x * 0.3, z * 0.3)));
                 // Thinner toward the edge.
                 double share = patch.share() * (1.25 - 0.75 * rim);
-                boolean grows = dice.chance(share);
-                if (rim <= 1 && grows && Math.abs(here + 1) <= size / 2 + 2) {
+                if (rim > 1 || roll >= share) {
+                    continue;
+                }
+                int here = land.at(x, z);
+                if (Math.abs(here + 1) <= size / 2 + 2) {
                     cells.put(x, here + 1, z, Role.PLANT, 0);
                 }
             }

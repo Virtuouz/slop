@@ -1,0 +1,10 @@
+{
+  "base": "slop_biomes:trunk/fallen",
+  "trunk": {
+    "height": {
+      "min": 6,
+      "max": 11
+    },
+    "width": 1
+  }
+}

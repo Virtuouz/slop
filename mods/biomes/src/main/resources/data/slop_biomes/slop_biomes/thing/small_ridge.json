@@ -1,0 +1,17 @@
+{
+  "base": "slop_biomes:turf_boulder",
+  "rock": {
+    "size": {
+      "min": 4.6,
+      "max": 5.5
+    },
+    "height": {
+      "min": 3.5,
+      "max": 4.2
+    },
+    "width": {
+      "min": 3.5,
+      "max": 4.6
+    }
+  }
+}
