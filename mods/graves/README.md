@@ -11,6 +11,10 @@ which its jar brings along, and none of the other Slop mods.
 - **Only you** can open it. A setting lets everybody.
 - **Never in the way.** Blows, arrows and blocks go through it, as if it weren't there. Only your use button
   opens it, unless a mob or something to use comes first. Sneak to use what is behind it.
+- **The compass.** You respawn holding a compass that points to the grave. Its name and tooltip say the
+  dimension, the place and what killed you; in another dimension it says where to go instead. There is one
+  for each grave. It can't be dropped, goes into no grave and no recipe, and vanishes when the grave is emptied,
+  pops or is saved, wherever it lies. With a full inventory it waits for room.
 - **Experience** that would have dropped is in it too.
 - **Time.** It stands for 30 minutes of your played time. While you are offline the clock stands still.
   Then it pops as soon as somebody is near, and the items lie there for anybody, as after an ordinary death.
