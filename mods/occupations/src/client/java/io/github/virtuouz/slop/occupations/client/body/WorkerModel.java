@@ -39,12 +39,23 @@ final class WorkerModel extends HumanoidModel<Mob> {
     /** What is loose swings this far while standing, and with the steps. */
     private static final float SWAY = 0.03F;
 
+    // The back of a head with a helmet, and how far behind the neck a load on a bare back begins.
+    private static final float NAPE = 5.2F;
+    private static final float CROWN = 9;
+    private static final float LOAD = 6.6F;
+    // A load stands on its lower end, and leans back by itself this much a pixel.
+    private static final float FOOT = 11;
+    private static final float SLOPE = 0.15F;
+
+    private static final float MOST_TILT = 0.7F;
+
     // Of the mob that is drawn now.
     private Fit fit = Fit.BARE;
     @Nullable private BoxModel shape;
     @Nullable private BoxModel load;
     private float sway;
     private float ears;
+    private float tilt;
 
     WorkerModel() {
         super(bones());
@@ -132,6 +143,24 @@ final class WorkerModel extends HumanoidModel<Mob> {
                             stance.leg(isLeft, 2)));
         }
         hat.copyFrom(head);
+        tilt = tilt();
+    }
+
+    /** Who leans or looks up would put the head through a load that doesn't give way. */
+    private float tilt() {
+        Quaternionf turn = rotation(body).conjugate().mul(rotation(head));
+        float most = 0;
+        for (int corner = 0; corner < 4; corner++) {
+            float x = corner % 2 == 0 ? NAPE : -NAPE;
+            Vector3f at = new Vector3f(x, corner < 2 ? -CROWN : 0, NAPE).rotate(turn);
+            float room = LOAD + fit.back() - Fit.SKIN - SLOPE * at.y;
+            most = Math.max(most, (float) Math.atan2(at.z - room, FOOT - at.y));
+        }
+        return Math.min(most, MOST_TILT);
+    }
+
+    private static Quaternionf rotation(ModelPart part) {
+        return new Quaternionf().rotationZYX(part.zRot, part.yRot, part.xRot);
     }
 
     private boolean bend(Stance stance) {
@@ -203,7 +232,7 @@ final class WorkerModel extends HumanoidModel<Mob> {
         model.draw(fit, hidden, limb -> place(limb, pose), out, light, overlay, color);
     }
 
-    private PoseStack.Pose[] place(Limb limb, PoseStack pose) {
+    PoseStack.Pose[] place(Limb limb, PoseStack pose) {
         pose.pushPose();
         ModelPart part =
                 switch (limb) {
@@ -243,7 +272,9 @@ final class WorkerModel extends HumanoidModel<Mob> {
             case FRONT -> hang(pose, 0, 11, -2, Math.min(0, Math.min(right, left)) - 0.035F);
             case BACK -> hang(pose, 0, 11, 2, Math.max(0.05F, Math.max(right, left)));
             case APRON -> hang(pose, 0, 11, -3, Math.min(0, Math.min(right, left)) * 0.9F);
+            case GEAR -> giveWay(pose);
             case LOOSE -> {
+                giveWay(pose);
                 pose.translate(0, 0, 3 / 16F);
                 pose.mulPose(Axis.ZP.rotation(sway));
             }
@@ -257,6 +288,13 @@ final class WorkerModel extends HumanoidModel<Mob> {
             }
             default -> {}
         }
+    }
+
+    private void giveWay(PoseStack pose) {
+        float z = (LOAD + fit.back() - Fit.SKIN) / 16;
+        pose.translate(0, FOOT / 16, z);
+        pose.mulPose(Axis.XP.rotation(-tilt));
+        pose.translate(0, -FOOT / 16, -z);
     }
 
     private static void hang(PoseStack pose, float x, float y, float z, float angle) {

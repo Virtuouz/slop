@@ -8,9 +8,14 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.virtuouz.slop.core.client.Limbs;
 import io.github.virtuouz.slop.occupations.client.clip.Clip;
 import io.github.virtuouz.slop.occupations.client.clip.Stance;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
 import java.util.IdentityHashMap;
 import java.util.Map;
 import net.minecraft.client.model.geom.ModelPart;
+import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -86,5 +91,52 @@ class WorkerModelTest {
                 pose.last().pose().transformPosition(new Vector3f(-5 / 16F, 2 / 16F, 0));
         Vector3f arm = new Vector3f(model.rightArm.x, model.rightArm.y, model.rightArm.z).div(16);
         assertEquals(0, shoulder.distance(arm), 1e-5);
+    }
+
+    /** A head goes through a door on the back if the door doesn't give way. */
+    @Test
+    void noHeadGoesThroughTheLoad() {
+        for (String blow : new String[] {"guard_strike_down", "guard_strike_across"}) {
+            for (int time = 0; time <= 12; time++) {
+                Stance stance = new Stance();
+                clip(blow).onto(stance, time, 1);
+                WorkerModel model = new WorkerModel();
+                for (float yaw = -40; yaw <= 40; yaw += 20) {
+                    model.pose(stance, yaw, 0);
+                    Matrix4f toLoad = at(model, Limb.GEAR).invert().mul(at(model, Limb.HEAD));
+                    for (int corner = 0; corner < 4; corner++) {
+                        Vector3f nape =
+                                new Vector3f(corner % 2 == 0 ? 5 : -5, corner < 2 ? -8.5F : 0, 5)
+                                        .div(16);
+                        float z = toLoad.transformPosition(nape).z * 16;
+                        // Where the boards of a guard's door begin, which lean back.
+                        float boards = 6.6F - 0.15F * nape.y * 16;
+                        assertTrue(z < boards + 0.1F, blow + " " + time + ": " + z);
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    void aLoadOnAStraightBackHangsStraight() {
+        WorkerModel model = new WorkerModel();
+        model.pose(new Stance(), 0, 0);
+        assertTrue(at(model, Limb.BODY).equals(at(model, Limb.GEAR), 1e-6F));
+    }
+
+    private static Matrix4f at(WorkerModel model, Limb limb) {
+        return new Matrix4f(model.place(limb, new PoseStack())[0].pose());
+    }
+
+    private static Clip clip(String name) {
+        String path = "/assets/slop_occupations/occupied/clip/" + name + ".json";
+        try (InputStream in = WorkerModelTest.class.getResourceAsStream(path)) {
+            return Clip.read(
+                    JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8))
+                            .getAsJsonObject());
+        } catch (IOException e) {
+            throw new AssertionError(path, e);
+        }
     }
 }
