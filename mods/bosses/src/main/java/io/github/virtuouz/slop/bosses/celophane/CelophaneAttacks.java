@@ -6,6 +6,7 @@ import io.github.virtuouz.slop.bosses.attack.AttackKinds;
 import io.github.virtuouz.slop.bosses.attack.Ending;
 import io.github.virtuouz.slop.bosses.attack.FightFiles;
 import io.github.virtuouz.slop.bosses.config.BossConfig;
+import io.github.virtuouz.slop.bosses.wound.WoundAttack;
 import net.minecraft.resources.ResourceLocation;
 
 /**
@@ -14,7 +15,9 @@ import net.minecraft.resources.ResourceLocation;
  * down, and the settings can make the others as long as they like.
  */
 public final class CelophaneAttacks {
+    static final String BARRAGE = "barrage";
     static final String DOOM = "doom";
+    static final String FISTS = "fists";
     static final String FACE_BEAM = "face_beam";
     static final String LIGHTNING = "lightning";
 
@@ -44,6 +47,29 @@ public final class CelophaneAttacks {
                         .survives(Ending.WEAK, Ending.PHASE, Ending.VANISHED)
                         .withoutTarget()
                         .limit(0));
+        AttackKinds.register(
+                new AttackKind<>(
+                                fight.withSuffix("/" + FISTS),
+                                FistsAttack.Numbers.CODEC,
+                                FistsAttack::new)
+                        .reserves(AttackKind.BODY, LightningAttack.HANDS)
+                        .survives(Ending.PHASE)
+                        .leadsIn(FistsAttack.REACH)
+                        .withoutTarget()
+                        .limit(0)
+                        .when((boss, numbers) -> !CelophaneFight.fighters(boss).isEmpty())
+                        .hurtsWith(WoundAttack.DAMAGE, WoundAttack.UPPERCUT));
+        AttackKinds.register(
+                new AttackKind<>(
+                                fight.withSuffix("/" + BARRAGE),
+                                BarrageAttack.Numbers.CODEC,
+                                BarrageAttack::new)
+                        .reserves(AttackKind.BODY, LightningAttack.HANDS)
+                        .survives(Ending.WEAK, Ending.PHASE, Ending.VANISHED)
+                        .steadfast()
+                        .withoutTarget()
+                        .limit(0)
+                        .hurtsWith(WoundAttack.DAMAGE, WoundAttack.UPPERCUT));
         AttackKinds.register(
                 new AttackKind<>(
                                 fight.withSuffix("/" + LIGHTNING),
