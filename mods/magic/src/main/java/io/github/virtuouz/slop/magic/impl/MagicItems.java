@@ -94,6 +94,7 @@ public final class MagicItems {
         List<ResourceLocation> pages = player.getOffhandItem().getOrDefault(PAGES, List.of());
         return pages.stream()
                 .filter(spell -> MagicData.spell(player.registryAccess(), spell).isPresent())
+                .distinct()
                 .toList();
     }
 }

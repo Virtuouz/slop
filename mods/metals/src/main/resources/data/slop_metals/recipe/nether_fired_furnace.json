@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "S": {
+      "tag": "c:ingots/steel"
+    },
+    "F": {
+      "item": "minecraft:blast_furnace"
+    },
+    "N": {
+      "item": "minecraft:nether_bricks"
+    }
+  },
+  "pattern": [
+    "SSS",
+    "SFS",
+    "NNN"
+  ],
+  "result": {
+    "id": "slop_metals:nether_fired_furnace"
+  }
+}

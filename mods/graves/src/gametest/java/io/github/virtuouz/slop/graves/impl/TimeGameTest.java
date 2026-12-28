@@ -100,6 +100,15 @@ public final class TimeGameTest implements FabricGameTest {
             party.level.noSave = before;
             party.is(Party.in(party.grave(player), Items.DIAMOND), 40, "Diamonds after save-off");
             GraveKeeper.look(party.store(), party.level, grave.id());
+            helper.assertFalse(party.store().bodies().isShown(grave.id()), "It can still be used");
+            int now = party.level.getServer().getTickCount();
+            GraveRecord due = party.grave(player);
+            Popping.falls(party.store(), party.level, due, now + Popping.FALLS - 1);
+            // The look that comes once a second may fall into this time.
+            GraveKeeper.look(party.store(), party.level, grave.id());
+            party.is(party.lying(Items.DIAMOND), 0, "Diamonds before the flame has fallen");
+            party.is(Party.in(party.grave(player), Items.DIAMOND), 40, "Diamonds still in it");
+            Popping.falls(party.store(), party.level, due, now + Popping.FALLS);
             party.is(party.lying(Items.DIAMOND), 40, "Diamonds on the ground");
             party.is(party.lying(Items.EMERALD), 10, "Emeralds on the ground");
             party.is(party.graves(player).size(), 0, "Graves");
@@ -133,7 +142,10 @@ public final class TimeGameTest implements FabricGameTest {
                             grave.state(),
                             grave.kept(),
                             grave.xp(),
-                            grave.handovers());
+                            grave.handovers(),
+                            0,
+                            false,
+                            false);
             party.store().put(far);
             party.store().clocks().set(grave.id(), 5);
             ticks(party, grave, 60);

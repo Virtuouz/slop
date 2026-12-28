@@ -173,31 +173,39 @@ function barOf(name, { edge: [light, dark], ground, head, crack, fill, notch, in
 const thick = (l, x0, y0, x1, y1, w0, w1, c) => { const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1) * 2; for (let i = 0; i <= n; i++) { const k = i / n, w = w0 + (w1 - w0) * k; l.disc(x0 + (x1 - x0) * k, y0 + (y1 - y0) * k, w, c); } };
 const noise = (x, y, n) => ((x * 37 + y * 91 + (x * y) % 13) % n + n) % n;
 
-// Aveline: her scythe over ashes that still glow. Its shaft is her bar.
+// Aveline: her scythe, dark steel with bone along its back and a cold light in its edge, over a torn red banner. Its shaft
+// is her bar, and her health the cloth wound around it.
 {
-  const A = { k: '#0c090d', d: '#2a222c', m: '#544a56', l: '#8e8690', h: '#d8d0d2', o: '#f08428', y: '#ffd890', r: '#9c3814' }, rim = '#070508';
-  /** The blade, a crescent that ends in a point. */
-  const blade = (l, cx, cy, r, from, to, wide) => { for (let q = from; q <= to; q += .4 / r) { const k = (q - from) / (to - from), w = wide * Math.sin(Math.PI * Math.min(1, k * .5 + .5)) + .4; for (let e = 0; e <= w; e += .5) l.set(cx + Math.cos(q) * (r - e), cy + Math.sin(q) * (r - e), e < 1 ? A.h : e < w * .45 ? A.l : e < w * .8 ? A.m : A.d); } };
+  const A = { k: '#0c090d', d: '#221e30', m: '#3e3a52', l: '#625e78', h: '#e0d2ba', b: '#94846c', o: '#5ce6d0', y: '#e4fffa', r: '#2c968e', c: '#c02c3a', w: '#7c1a2a', v: '#48101c' }, rim = '#070508';
+  /** The blade, a crescent that ends in a point: bone teeth on its back, light where it cuts. */
+  const blade = (l, cx, cy, r, from, to, wide) => { for (let q = from; q <= to; q += .4 / r) { const k = (q - from) / (to - from), w = wide * Math.sin(Math.PI * Math.min(1, k * .5 + .5)) + .4; for (let e = 0; e <= w; e += .5) l.set(cx + Math.cos(q) * (r - e), cy + Math.sin(q) * (r - e), e < 1 ? A.l : w > 3 && e > w - r / 45 - .6 ? (Math.sin(q * r * .5) > -.75 ? (k > .2 && Math.sin(q * r * .21) > .2 ? A.y : A.o) : A.r) : e < w * .5 ? A.m : A.d); }
+    const teeth = r > 50 ? 6 : 4; for (let i = 0; i < teeth; i++) { const q = from + (to - from) * (.1 + .62 * i / teeth), long = r * .085 * (1 - i / teeth / 2) + 1; for (let e = -1; e < long; e += .5) for (let s = -(1 - e / long) * long * .42; s <= (1 - e / long) * long * .42; s += .5) l.set(cx + Math.cos(q - s / r - e / r * .5) * (r + e), cy + Math.sin(q - s / r - e / r * .5) * (r + e), s > 0 ? A.b : A.h); } };
   const embers = (g, cx, cy, w, h, t, n) => { const R = rnd(17); for (let i = 0; i < n; i++) { const x = cx + (R() - .5) * w, p = (t + R()) % 1, y = cy - p * h + Math.sin((p + R()) * TAU); if (p < .85) g.set(x + Math.sin(p * 5 + i) * 2, y, p < .3 ? A.y : p < .6 ? A.o : A.r); } };
   const card = cardOf('aveline', {
-    ink: ['#ffffff', '#f0e4dc', '#c4b0a8', '#7c625c'], cold: [A.y, A.o, A.r, '#4c1c10'], line: '#f4d8b8', rim, top: 52,
+    ink: ['#ffffff', '#f0e4dc', '#c4b0a8', '#7c625c'], cold: [A.y, A.o, A.r, '#12403e'], line: '#d4f4ec', rim, top: 52,
     ornament(g, t, open) {
       // Leaning over the name from the left, its blade across the top.
-      g.group((l) => { thick(l, 320 - 120, NAME + 46, 320 - 120 + 74 * open, NAME + 46 - 92 * open, 2, 1.6, '#3c2c28'); if (open > .5) blade(l, 320 + 8, NAME + 48, 96, -2.28, -2.28 + 1.75 * (open - .5) * 2, 15); if (open > .5) l.disc(320 - 47, NAME - 45, 4, A.m); }, rim);
+      g.group((l) => { thick(l, 320 - 120, NAME + 46, 320 - 120 + 74 * open, NAME + 46 - 92 * open, 2, 1.6, '#3c2c28'); for (const k of [.3, .62, .86]) if (k < open) for (let i = 0; i < 9; i += 1) { const u = k + i / 118, x = 200 + 74 * u, y = NAME + 46 - 92 * u; l.disc(x, y, 2.4, i % 3 === 2 ? A.w : A.c); } if (open > .5) blade(l, 320 + 8, NAME + 48, 96, -2.28, -2.28 + 1.75 * (open - .5) * 2, 15); if (open > .5) l.disc(320 - 47, NAME - 45, 4, A.m); }, rim);
       if (open > .5) g.disc(320 - 47, NAME - 45, 2, A.o);
       if (open >= 1) embers(g, 320, NAME, 250, 50, t, 26);
     },
     band(g, k) {
       const hw = Math.round(182 * k);
-      g.group((l) => { for (let x = -hw; x <= hw; x++) { const e = Math.abs(x) / hw, up = Math.round((18 - noise(x, 1, 7) * .5) * Math.pow(1 - e, .3)), down = Math.round((27 + noise(x, 5, 9) * .7) * Math.pow(1 - e, .5)); for (let y = -up; y <= down; y++) l.set(320 + x, NAME + 14 + y, y === -up ? A.l : y === -up + 1 ? A.m : noise(x, y, 97) < 2 ? A.d : A.k); } }, rim);
-      for (let x = -hw + 8; x < hw - 8; x++) if (noise(x, 5, 9) > 5 && Math.abs(x) % 3) { const e = Math.abs(x) / hw, y = NAME + 13 + Math.round((27 + noise(x, 5, 9) * .7) * Math.pow(1 - e, .5)); g.set(320 + x, y, A.o); g.set(320 + x, y - 1, A.r); }
+      g.group((l) => { for (let x = -hw; x <= hw; x++) { const e = Math.abs(x) / hw, up = Math.round((18 - noise(x, 1, 7) * .5) * Math.pow(1 - e, .3)), down = Math.round((27 + noise(x, 5, 9) * .7) * Math.pow(1 - e, .5)); for (let y = -up; y <= down; y++) l.set(320 + x, NAME + 14 + y, y === -up ? A.c : y === -up + 1 ? A.w : y === -up + 3 ? '#8c7c66' : y > down - 3 ? A.v : noise(x, y, 97) < 2 ? '#241018' : A.k); } }, rim);
+      for (let x = -hw + 8; x < hw - 8; x++) if (noise(x, 5, 9) > 5 && Math.abs(x) % 3) { const e = Math.abs(x) / hw, y = NAME + 13 + Math.round((27 + noise(x, 5, 9) * .7) * Math.pow(1 - e, .5)); g.set(320 + x, y, noise(x, 2, 5) ? A.w : A.c); }
     },
   });
   const bar = barOf('aveline', {
     edge: ['#7c6058', '#3c2c28'], ground: A.k, rim, ink: ['#ffffff', '#f0e4dc', '#c4b0a8', '#7c625c'], second: ['#f0e4dc', '#b09890'],
-    fill: (i, j, r) => r === 0 ? (noise(i, j, 29) < 2 ? A.y : [A.y, '#ffb050', A.o, A.o, '#d86420', '#b84a18', A.r, '#6c2410'][j]) : r === 1 ? (noise(i, j, 7) < 2 ? '#b0a4a0' : '#786c6a') : r === 2 ? (noise(i, j, 41) < 1 ? '#5c2412' : noise(i, j, 11) < 1 ? A.d : '#120d12') : (noise(i, j, 9) < 2 ? A.o : j < 2 ? '#ffffff' : j < 6 ? '#d8ccc4' : '#948480'),
-    head(g, cx, cy, t, weak) { g.group((l) => { blade(l, cx + 14, cy + 9, 25, -3.35, -1.15, 8); thick(l, cx - 9, cy, cx + 5, cy, 3, 3, '#4c3832'); l.disc(cx - 4, cy, 4, A.m); }, rim); g.disc(cx - 4, cy, 2, weak ? A.r : t < .5 ? A.o : A.y); },
-    crack: (l, x, y, W) => { for (const i of [58, 121, 190, 233]) { l.line(x + i, y - 2, x + i + 3, y + 3, A.h); l.line(x + i + 3, y + 3, x + i, y + 10, A.h); } },
+    fill(i, j, r) {
+      const weave = noise(i, j, 13) < 2, fold = (i + j * 2) % 23 < 3;
+      if (r === 0) return j === 1 || j === 6 ? (weave ? '#c4ac84' : '#ecdcb8') : fold ? '#8c1c2c' : ['#e05058', '', '#d03844', '#c02c3a', '#ac2434', '#981e2e', '', '#741624'][j];
+      if (r === 1) return noise(i, j, 7) < 2 ? '#b0a4a0' : '#786c6a';
+      if (r === 2) return noise(i, j, 41) < 1 ? '#1c5c58' : noise(i, j, 11) < 1 ? A.d : '#120d12';
+      return noise(i, j, 9) < 2 ? A.o : j < 2 ? '#ffffff' : j < 6 ? '#e0dccc' : '#a09c98';
+    },
+    head(g, cx, cy, t, weak) { g.group((l) => { blade(l, cx + 14, cy + 9, 25, -3.35, -1.15, 8); thick(l, cx - 9, cy, cx + 5, cy, 3, 3, '#4c3832'); l.rect(cx + 1, cy - 3, 2, 7, A.c); l.rect(cx + 4, cy - 3, 2, 7, A.w); l.disc(cx - 4, cy, 4, A.m); }, rim); g.disc(cx - 4, cy, 2, weak ? A.r : t < .5 ? A.o : A.y); },
+    crack: (l, x, y, W) => { for (const i of [58, 121, 190, 233]) { l.line(x + i, y - 2, x + i + 3, y + 3, A.o); l.line(x + i + 3, y + 3, x + i, y + 10, A.o); } },
     notch: (l, x, y, live) => { l.rect(x - 2, y - 7, 4, 14, live ? A.l : A.m); l.rect(x - 1, y - 2, 2, 4, live ? A.o : A.d); l.line(x - 2, y - 7, x + 1, y - 7, live ? A.h : A.l); },
     glow: (l, x, mid, W, t) => { const R = rnd(5); for (let i = 0; i < 40; i++) { const X = x + 10 + R() * (W - 14), p = (t + R()) % 1; if (p < .8) l.set(X, mid - 7 - p * 6, p < .3 ? A.y : A.o); } },
   });

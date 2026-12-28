@@ -125,7 +125,7 @@ public final class TakeGameTest implements FabricGameTest {
             party.use(other, grave);
             party.is(Party.on(other, Items.DIAMOND), 0, "Diamonds of a stranger");
             Party.with(
-                    new GravesConfig(true, 30, true),
+                    new GravesConfig(true, 30, true, 1),
                     () -> {
                         // Both in one tick.
                         party.use(other, grave);
@@ -165,7 +165,7 @@ public final class TakeGameTest implements FabricGameTest {
             ServerPlayer player = dead(party);
             GraveRecord grave = party.grave(player);
             GraveKeeper.look(party.store(), party.level, grave.id());
-            AABB around = AABB.ofSize(grave.pos(), 3, 4, 3);
+            AABB around = AABB.ofSize(grave.pos(), 3, 6, 3);
             List<Entity> shown =
                     party.level.getEntities(
                             (Entity) null, around, one -> !(one instanceof ServerPlayer));
