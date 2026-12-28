@@ -161,7 +161,7 @@ public final class DeathGameTest implements FabricGameTest {
         try (Party party = new Party(helper)) {
             ServerPlayer player = party.join(4, 4);
             player.getInventory().setItem(3, new ItemStack(Items.DIAMOND, 40));
-            Party.with(new GravesConfig(false, 30, false), () -> Party.die(player));
+            Party.with(new GravesConfig(false, 30, false, 1), () -> Party.die(player));
             party.is(party.graves(player).size(), 0, "Graves");
             party.is(party.lying(Items.DIAMOND), 40, "Diamonds on the ground");
         }

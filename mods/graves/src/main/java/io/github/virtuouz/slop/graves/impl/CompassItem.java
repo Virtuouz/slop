@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Consumer;
 import java.util.function.Predicate;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -122,6 +123,34 @@ public final class CompassItem {
                                 : level == Level.END ? "the End" : path.replace('_', ' ');
         return Words.text(
                 "dimension." + SlopGraves.MOD_ID + "." + level.location().toLanguageKey(), english);
+    }
+
+    /** Shows the stack and all that is inside it, however deep, to {@code each}. */
+    static void everything(ItemStack stack, Consumer<ItemStack> each) {
+        if (stack.isEmpty()) {
+            return;
+        }
+        each.accept(stack);
+        ItemContainerContents box = stack.get(DataComponents.CONTAINER);
+        if (box != null) {
+            box.nonEmptyItems().forEach(one -> everything(one, each));
+        }
+        BundleContents bundle = stack.get(DataComponents.BUNDLE_CONTENTS);
+        if (bundle != null) {
+            bundle.items().forEach(one -> everything(one, each));
+        }
+        for (ItemsInside container : MODDED) {
+            try {
+                container.remove(
+                        stack.copy(),
+                        one -> {
+                            everything(one, each);
+                            return false;
+                        });
+            } catch (RuntimeException e) {
+                SlopGraves.LOGGER.error("Can't look into {}", stack, e);
+            }
+        }
     }
 
     /**
