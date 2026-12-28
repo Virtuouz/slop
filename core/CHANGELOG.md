@@ -10,6 +10,10 @@
   - `WorldEvents.runningAt` answers for the whole Overworld during a Blood Moon.
 - New in 0.59.0: with `MoveDriver.Entry` a creature turns and steps out of one move into the next, and a move
   that is started in `Doer.over` begins without a gap. `MoveView.Shown.passage` tells its picture how far it got.
+- New in 0.60.0, for whatever may not help a player out of a fight:
+  - `BossFights` (`api.combat`) says who is in a boss's fight and whether one goes on around a place. The core tells
+    of the dragon and the wither, and mods tell of their own bosses.
+  - `InCombat` (`api.combat`) says how long ago a player exchanged a blow.
 - New in 0.56.0, `api.choice` lets mods share a row of choices, controls and an order screen.
   Players can switch during a fight. The spell book of Slop Magic is the first. Only outside fights can they change which entries are awake.
 

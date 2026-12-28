@@ -1,5 +1,6 @@
 # Unreleased
 
+- Other mods can ask whether somebody is in the fight of a miniboss. Needs Slop Core 0.60.0.
 - World-Ender and the Bloodfire Behemoth no longer walk with their hind feet in the ground, and a planted
   hand stays where it is. This also goes for their Fissure, their lunge and their arrival. The Charnel Titan
   takes longer, heavier steps at the same speed. Iron skeletons swing their dead leg round instead of
