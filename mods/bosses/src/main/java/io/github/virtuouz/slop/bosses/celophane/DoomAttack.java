@@ -469,7 +469,7 @@ final class DoomAttack extends Attack<DoomAttack.Numbers> {
         }
         if (hole != null) {
             if (ending == Ending.UNLOADED) {
-                hole.discard();
+                takeAway(ending, hole::discard);
             } else {
                 hole.collapse();
             }
