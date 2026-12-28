@@ -163,12 +163,16 @@ public final class BossMovesGameTest implements FabricGameTest {
         }
 
         void end() {
+            leave();
+            helper.succeed();
+        }
+
+        void leave() {
             players.forEach(player -> level.getServer().getPlayerList().remove(player));
             if (boss != null) {
                 boss.discard();
             }
             force(false);
-            helper.succeed();
         }
     }
 

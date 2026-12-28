@@ -5,6 +5,7 @@ import io.github.virtuouz.slop.core.api.combat.MoveDriver;
 import io.github.virtuouz.slop.testbed.BossMovesGameTest.Place;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Random;
 import java.util.Set;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.gametest.framework.GameTest;
@@ -14,6 +15,8 @@ import net.minecraft.server.level.ServerPlayer;
 /** The first stage of Aveline's fight, with the combat engine. */
 public final class AvelineFightGameTest implements FabricGameTest {
     private static final Set<String> WIDE = Set.of("measure", "waltz", "parting", "fullmoon");
+
+    private static final int FIGHTS = 6;
 
     /** A move, how far away its blade is meant to meet somebody, and how often. */
     private record Aimed(String move, double blocks, int hits) {}
@@ -91,16 +94,28 @@ public final class AvelineFightGameTest implements FabricGameTest {
     /** One player, who stands still. */
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 2000)
     public void sheNeverIdlesAlone(GameTestHelper helper) {
-        fight(helper, 11, 1);
+        fights(helper, 20, 1);
     }
 
     /** Four, on all sides of her. */
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 2000)
     public void sheNeverIdlesAgainstFour(GameTestHelper helper) {
-        fight(helper, 12, 4);
+        fights(helper, 30, 4);
     }
 
-    private static void fight(GameTestHelper helper, int number, int count) {
+    /** Several at once, each with a luck of its own that is the same in every run. */
+    private static void fights(GameTestHelper helper, int number, int count) {
+        int[] left = {FIGHTS};
+        for (int i = 0; i < FIGHTS; i++) {
+            fight(helper, number + i, count, () -> {
+                if (--left[0] == 0) {
+                    helper.succeed();
+                }
+            });
+        }
+    }
+
+    private static void fight(GameTestHelper helper, int number, int count, Runnable over) {
         Place place = new Place(helper, number);
         List<ServerPlayer> players = new ArrayList<>();
         for (int i = 0; i < count; i++) {
@@ -108,14 +123,16 @@ public final class AvelineFightGameTest implements FabricGameTest {
             players.add(place.player(4.5 * Math.sin(angle), 4.5 * Math.cos(angle)));
         }
         place.spawn("aveline");
+        place.boss.attacks().setChance(new Random(number)::nextInt);
         List<String> moves = new ArrayList<>();
         // Since when she has done nothing, the longest she did, and when she began to fight.
         int[] idle = new int[3];
         Object[] last = new Object[1];
         List<String> why = new ArrayList<>();
+        boolean[] done = new boolean[1];
         helper.onEachTick(() -> {
             Boss boss = place.boss;
-            if (boss.isRemoved() || boss.isArriving()) {
+            if (done[0] || boss.isRemoved() || boss.isArriving()) {
                 return;
             }
             players.forEach(player -> player.setHealth(player.getMaxHealth()));
@@ -146,7 +163,9 @@ public final class AvelineFightGameTest implements FabricGameTest {
             for (ServerPlayer player : players) {
                 place.check(place.hits(player) > 0, "Somebody was left alone in " + moves);
             }
-            place.end();
+            done[0] = true;
+            place.leave();
+            over.run();
         });
     }
 

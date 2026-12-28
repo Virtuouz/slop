@@ -233,44 +233,57 @@ public final class MoveLight {
     private static List<ScytheLight.Moment> past(
             BossMoves moves, PoseStack pose, Vec3 origin, double clock) {
         List<ScytheLight.Moment> past = new ArrayList<>();
-        float last = 0;
+        BossMoves.Held last = moves.weapon(clock);
+        if (last == null) {
+            return past;
+        }
+        float turned = moves.turned(clock);
+        past.add(moment(moves, pose, origin, last, turned, clock));
+        float gone = 0;
         double from = clock;
-        for (double time = clock; time > clock - OLD - 1; ) {
+        while (from > clock - OLD - 1 && gone <= 1.2F) {
+            double time = (Math.ceil(from * FINE) - 1) / FINE;
             BossMoves.Held held = moves.weapon(time);
             if (held == null) {
                 break;
             }
-            float turned = moves.turned(time);
-            if (!past.isEmpty()) {
-                // The faster it turns, the more places between two moments, so that it stays round.
-                int parts = 1 + (int) ((last - turned) * 110);
-                for (int k = 1; k < parts; k++) {
-                    double between = from + (time - from) * k / parts;
-                    BossMoves.Held there = moves.weapon(between);
-                    if (there != null) {
-                        past.add(moment(moves, pose, origin, there, between));
-                    }
+            float step = Math.max(0, moves.turned(from) - moves.turned(time));
+            if (moves.passes(time)) {
+                // The way into a move is in no file, and the light would stay on it as a sheet.
+                step = Math.max(step, turn(last, held));
+            }
+            // The faster it turns, the more places between two moments, so that it stays round.
+            int parts = 1 + (int) (step * 110);
+            for (int k = 1; k < parts; k++) {
+                double between = from + (time - from) * k / parts;
+                BossMoves.Held there = moves.weapon(between);
+                if (there != null) {
+                    float then = turned - gone - step * k / parts;
+                    past.add(moment(moves, pose, origin, there, then, between));
                 }
             }
-            past.add(moment(moves, pose, origin, held, time));
-            if (past.getFirst().turned() - turned > 1.2F) {
-                break;
-            }
-            last = turned;
+            gone += step;
+            past.add(moment(moves, pose, origin, held, turned - gone, time));
+            last = held;
             from = time;
-            time = (Math.ceil(time * FINE) - 1) / FINE;
         }
         return past;
     }
 
+    /** From one place to the other, as a share of a whole turn. */
+    private static float turn(BossMoves.Held from, BossMoves.Held to) {
+        float same = Math.min(1, Math.abs(from.turn().dot(to.turn())));
+        return (float) (Math.acos(same) / Math.PI);
+    }
+
     private static ScytheLight.Moment moment(
-            BossMoves moves, PoseStack pose, Vec3 origin, BossMoves.Held held, double time) {
+            BossMoves moves, PoseStack pose, Vec3 origin, BossMoves.Held held, float turned, double time) {
         Vec3 far = held.at().subtract(origin);
         Matrix4f place =
                 new Matrix4f(pose.last().pose())
                         .translate((float) far.x, (float) far.y, (float) far.z)
                         .rotate(new Quaternionf(held.turn()))
                         .scale(1 / moves.shape().units());
-        return new ScytheLight.Moment(place, moves.turned(time), (float) time);
+        return new ScytheLight.Moment(place, turned, (float) time);
     }
 }

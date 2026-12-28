@@ -195,6 +195,16 @@ public final class BossMoves {
         return null;
     }
 
+    /** Whether the weapon was on its way from one move into the next. */
+    boolean passes(double clock) {
+        for (Played one : played.reversed()) {
+            if (one.start <= clock) {
+                return clock - one.start < one.takes;
+            }
+        }
+        return false;
+    }
+
     /** How many turns the blade has made up to a moment. */
     float turned(double clock) {
         for (Played one : played.reversed()) {
