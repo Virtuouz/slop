@@ -247,7 +247,11 @@ final class LightningAttack extends Attack<LightningAttack.Numbers> {
     protected void ended(Ending ending) {
         // Without a cue it has never begun.
         if (ending != Ending.WHOLE && cue > 0) {
-            hers.drop();
+            if (ending == Ending.UNLOADED) {
+                hers.leave(level.getServer());
+            } else {
+                hers.drop();
+            }
             if (boss.animation().startsWith(CLIPS)) {
                 boss.stopAnimation();
             }

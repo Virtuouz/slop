@@ -9,3 +9,4 @@
   over 0.
 - Changing clothes gains nothing: what counts rises at once and falls over a day of played time.
 - All odds are data files. Operators can look at them with `/slopfortune`.
+- Needs Slop Core 0.53.0, which now judges gear. Nothing about the numbers changes.

@@ -33,7 +33,8 @@
       "io.github.virtuouz.slop.core.test.LootBagGameTest",
       "io.github.virtuouz.slop.core.test.RollStrikesGameTest",
       "io.github.virtuouz.slop.core.test.HitPausesGameTest",
-      "io.github.virtuouz.slop.core.test.TestWorldGameTest"
+      "io.github.virtuouz.slop.core.test.TestWorldGameTest",
+      "io.github.virtuouz.slop.core.test.GearWorthGameTest"
     ]
   },
   "mixins": ["slop_core_test.mixins.json"]

@@ -1,0 +1,16 @@
+{
+  "required": true,
+  "package": "io.github.virtuouz.slop.graves.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "EntityManagerAccessor",
+    "LivingEntityMixin",
+    "PlayerListInvoker",
+    "ServerLevelAccessor",
+    "ServerLevelMixin",
+    "ServerPlayerMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

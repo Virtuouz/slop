@@ -25,7 +25,7 @@ public final class SlopMagicClient implements ClientModInitializer {
         Tracer tracer = Tracer.register();
         MagicHud.register(tracer);
         AimPreview.register(tracer);
-        // The server draws what one sees of it.
+        SpellPainters.start();
         EntityRendererRegistry.register(SkinEntity.TYPE, NoopRenderer::new);
         ItemTooltipCallback.EVENT.register((stack, context, type, lines) -> {
             if (stack.is(MagicItems.WAND)) {
