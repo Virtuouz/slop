@@ -207,6 +207,8 @@ final class EventRun {
     Result tick() {
         if (sunrise()) return Result.SUNRISE;
         if (event.unfit(level)) return Result.PEACE;
+        // Everybody sees it, also while nobody is at the home, as after a restart.
+        if (event.skyEverywhere() && sky == null) showSky();
         var players = level.players();
         var online = level.getServer().getPlayerList();
         watching.removeIf(player -> {
@@ -317,15 +319,15 @@ final class EventRun {
     private void showSky() {
         if (event.sky() == null) return;
         if (sky != null && !sky.isOver()) Scenes.stop(level, sky);
-        var step = new SkyStep(look(), phase, event.phases().get(phase).ticks(), event.sunrise());
+        // Far away it goes on while the fight waits, so there it can't end with the phase's ticks.
+        int lasts = event.skyEverywhere() ? 10_000_000 : event.phases().get(phase).ticks();
+        var step = new SkyStep(look(), phase, lasts, event.sunrise());
+        var steps = List.of(new SceneDefinition.Timed(0, false, step));
+        var center = origin.getCenter();
         sky =
-                Scenes.present(
-                        level,
-                        event.id(),
-                        List.of(new SceneDefinition.Timed(0, false, step)),
-                        origin.getCenter(),
-                        event.radius(),
-                        ticks);
+                event.skyEverywhere()
+                        ? Scenes.presentEverywhere(level, event.id(), steps, center, ticks)
+                        : Scenes.present(level, event.id(), steps, center, event.radius(), ticks);
     }
 
     void fought(UUID player) {

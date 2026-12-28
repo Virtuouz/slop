@@ -750,6 +750,7 @@ public final class AvelineFightGameTest implements FabricGameTest {
                         var middle = place.spot(0, 0);
                         again.moveTo(middle.x, middle.y, middle.z, 0, 0);
                         player.setHealth(player.getMaxHealth());
+                        // With nobody near she would give up the fight, and the next move with it.
                         var near = place.spot(0, 5);
                         player.setNoGravity(false);
                         player.teleportTo(place.level, near.x, near.y, near.z, 0, 0);

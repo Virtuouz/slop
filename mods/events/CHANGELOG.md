@@ -1,5 +1,8 @@
 # Unreleased
 
+- Show the Blood Moon's sky to everyone in the Overworld, not only within 48 blocks of the
+  attacked home. The attack itself stays there. Event files can do the same with
+  `sky_everywhere`, and `WorldEvents.runningAt` then answers for the whole dimension.
 - Add three small encounters: the Lantern Line, the Bell Under the Ground and the
   Borrowed Face. Players with the mod see figures of their own, others see husks in disguise.
 - Add `quiet` for events without chat lines, and the condition `home_blocks`. A big event

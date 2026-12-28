@@ -3,6 +3,7 @@ package io.github.virtuouz.slop.fortune.impl;
 import com.google.gson.Gson;
 import com.google.gson.JsonElement;
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.DataResult;
 import com.mojang.serialization.JsonOps;
 import io.github.virtuouz.slop.fortune.SlopFortune;
 import java.util.HashMap;
@@ -60,6 +61,10 @@ public final class FortuneFiles extends SimpleJsonResourceReloadListener
             Map<ResourceLocation, JsonElement> files,
             ResourceManager manager,
             ProfilerFiller profiler) {
+        loaded = read(files);
+    }
+
+    static Loaded read(Map<ResourceLocation, JsonElement> files) {
         Map<ResourceLocation, Double> rooms = new HashMap<>();
         Map<Item, List<Item>> ladders = new HashMap<>();
         // In a fixed order, so that two files about the same thing always end the same way.
@@ -84,12 +89,11 @@ public final class FortuneFiles extends SimpleJsonResourceReloadListener
                                 });
                     }
                 });
-        loaded =
-                new Loaded(
-                        one(FindOdds.CODEC, files, "finds").orElse(FindOdds.NONE),
-                        one(MobOdds.CODEC, files, "mobs").orElse(MobOdds.NONE),
-                        Map.copyOf(rooms),
-                        Map.copyOf(ladders));
+        return new Loaded(
+                one(FindOdds.CODEC, files, "finds").orElse(FindOdds.NONE),
+                one(MobOdds.CODEC, files, "mobs").orElse(MobOdds.NONE),
+                Map.copyOf(rooms),
+                Map.copyOf(ladders));
     }
 
     private static <T> Optional<T> one(
@@ -99,9 +103,12 @@ public final class FortuneFiles extends SimpleJsonResourceReloadListener
     }
 
     private static <T> Optional<T> read(Codec<T> codec, ResourceLocation id, JsonElement json) {
-        return codec.parse(JsonOps.INSTANCE, json)
-                .resultOrPartial(error ->
+        DataResult<T> read = codec.parse(JsonOps.INSTANCE, json);
+        read.error()
+                .ifPresent(error ->
                         SlopFortune.LOGGER.error(
-                                "{} can't be loaded and is left out: {}", id, error));
+                                "{} can't be loaded and is left out: {}", id, error.message()));
+        // Not the part that could be read: odds with one step missing are other odds.
+        return read.result();
     }
 }

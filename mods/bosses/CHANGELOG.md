@@ -1,5 +1,8 @@
 # Unreleased
 
+- What only bosses give is marked as special in the tags `slop_core:special`, so no other mob carries it by chance.
+- A `force_field` or `possession` file with a mistake is left out whole and named in the log. Before, the part that
+  could be read counted, with the usual numbers for the rest.
 - Aveline fights. She has fourteen moves with her scythe, goes from one into the next, and picks them by how her
   foes stand. Best with Slop Combat; without it her hits are
   plainer. Players and server need the same version (`bosses_22`).
@@ -9,6 +12,7 @@
 - In her last stage Aveline flies and throws her scythe, turns it round herself and calls it back, with twelve attacks of
   her own. When it is stuck in the floor she is low enough for a sword. Killed in the middle of a move, she passes from it
   into her death.
+  obeys her for a while. For now she keeps these moves in her last stage.
 - A hit from somebody else no longer shields a player from a boss's weapon for half a second.
 - For makers of data packs: a boss's attack can be moves of the combat engine, one after the other
   without a gap. The file can name sorts of attacks and say how often each comes, what never follows
@@ -31,6 +35,9 @@
   `death_seconds` still at its old default becomes 7.9.
 - Aveline has sparks and ash of her own, and her armor trim glints turquoise and red instead of
   orange. Players need this version to join.
+- In her last stage, Aveline's sail, hair and floating armor now trail behind her: they lag, swing
+  past and settle with each blow, turn and stop. Only the picture changes, no hit. `trailing` in
+  `config/slop_bosses_client.json` switches it off.
 - Aveline's title card, boss bar and loot bag show her scythe and her red banner.
 - Draw sky breaks over scene backgrounds and share cloud fading with Slop Core 0.51.0.
 

@@ -97,10 +97,12 @@ public record SceneDefinition(
         }
     }
 
+    static final double MAX_RADIUS = 1024;
+
     public static final Codec<SceneDefinition> CODEC =
             RecordCodecBuilder.<SceneDefinition>create(i ->
                             i.group(
-                                            Codec.doubleRange(1, 1024)
+                                            Codec.doubleRange(1, MAX_RADIUS)
                                                     .optionalFieldOf("radius", 128.0)
                                                     .forGetter(SceneDefinition::radius),
                                             Codec.doubleRange(0, 1024)

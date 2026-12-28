@@ -20,11 +20,13 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.locks.LockSupport;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -32,6 +34,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.Items;
@@ -129,7 +132,9 @@ public final class BloodMoonGameTest implements FabricGameTest {
             h.assertTrue(
                     WorldEvents.running(level, WorldEvents.BLOOD_MOON)
                             && WorldEvents.runningAt(level, MOON, pos)
-                            && !WorldEvents.runningAt(level, MOON, pos.east(60))
+                            && WorldEvents.runningAt(level, MOON, pos.east(20000))
+                            && !WorldEvents.runningAt(
+                                    level.getServer().getLevel(Level.NETHER), MOON, pos)
                             && !WorldEvents.running(level.getServer().getLevel(Level.NETHER), MOON),
                     "Wrong place");
             h.assertTrue(skies(level).equals(List.of(SlopEvents.id("wound"))), "Not the default");
@@ -381,5 +386,90 @@ public final class BloodMoonGameTest implements FabricGameTest {
                     leave(other);
                     h.succeed();
                 });
+    }
+
+    /** Far from the attacked home, in another dimension, back again, and joining late. */
+    @GameTest(template = EMPTY_STRUCTURE, batch = "sky_everywhere", timeoutTicks = 20000)
+    public void everybodyInTheOverworldSeesIt(GameTestHelper h) throws IOException {
+        var level = h.getLevel();
+        var nether = level.getServer().getLevel(Level.NETHER);
+        var settings = SlopEvents.CONFIG;
+        var day = level.getDayTime();
+        var pos = h.absolutePos(new BlockPos(2, 2, 2));
+        var home = join(h, pos);
+        var far = join(h, pos.east(900));
+        List<ServerPlayer> late = new ArrayList<>();
+        Map<UUID, Set<UUID>> seen = new HashMap<>();
+        SceneMessages.listen((player, message) -> {
+            var skies = seen.computeIfAbsent(player.getUUID(), id -> new HashSet<>());
+            if (message instanceof SceneStartMessage start && start.scene().equals(MOON))
+                skies.add(start.run());
+            if (message instanceof SceneStopMessage stop) skies.remove(stop.run());
+        });
+        Runnable end =
+                () -> {
+                    SceneMessages.listen(null);
+                    SlopEvents.CONFIG = settings;
+                    level.setDayTime(day);
+                    reset(level);
+                    late.forEach(EventsGameTest::leave);
+                    leave(far);
+                    leave(home);
+                };
+        try {
+            SlopEvents.CONFIG = settings(EventSettings.MoonLook.WOUND);
+            var book = reset(level);
+            level.setDayTime(11000);
+            h.assertTrue(book.start(MOON, home), "" + book.blocked(MOON, home));
+            book.tick();
+            sees(h, seen, home, 1, "at home");
+            sees(h, seen, far, 1, "far away");
+            book.skip(book.running.get(MOON));
+            sees(h, seen, far, 1, "in the next phase");
+            var run = book.running.get(MOON);
+            h.assertTrue(
+                    !run.watching.contains(far) && !run.participation.containsKey(far.getUUID()),
+                    "The attack reaches far away");
+
+            // Nobody at the home after a restart: the fight waits, the sky doesn't.
+            home.teleportTo(nether, 0, 100, 0, 0, 0);
+            book = restart(h, book, false);
+            book.tick();
+            sees(h, seen, far, 1, "after a restart");
+            sees(h, seen, home, 0, "in the Nether");
+            home.teleportTo(level, pos.getX(), pos.getY(), pos.getZ(), 0, 0);
+            late.add(join(h, pos.west(500)));
+            var last = book;
+            h.runAfterDelay(
+                    3,
+                    () -> {
+                        try {
+                            sees(h, seen, home, 1, "back from the Nether");
+                            sees(h, seen, late.getFirst(), 1, "for who joins late");
+                            last.stop(last.running.get(MOON), false);
+                            for (var player : List.of(home, far, late.getFirst()))
+                                sees(h, seen, player, 0, "after its end");
+                        } finally {
+                            end.run();
+                        }
+                        // The game never stops while a chunk is half made, and this may be the
+                        // last test.
+                        h.succeedWhen(() -> {
+                            LockSupport.parkNanos(5_000_000);
+                            h.assertTrue(
+                                    !nether.getChunkSource().chunkMap.hasWork(),
+                                    "The Nether is still being made");
+                        });
+                    });
+        } catch (RuntimeException | IOException error) {
+            end.run();
+            throw error;
+        }
+    }
+
+    private static void sees(
+            GameTestHelper h, Map<UUID, Set<UUID>> seen, ServerPlayer who, int count, String when) {
+        int skies = seen.getOrDefault(who.getUUID(), Set.of()).size();
+        h.assertTrue(skies == count, skies + " skies " + when);
     }
 }

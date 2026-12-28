@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.bosses.possession;
 
 import com.google.gson.Gson;
 import com.google.gson.JsonElement;
+import com.mojang.serialization.DataResult;
 import com.mojang.serialization.JsonOps;
 import io.github.virtuouz.slop.bosses.SlopBosses;
 import java.util.HashMap;
@@ -46,12 +47,17 @@ public final class PossessionTypes extends SimpleJsonResourceReloadListener
             ResourceManager resources,
             ProfilerFiller profiler) {
         Map<ResourceLocation, PossessionType> read = new HashMap<>();
-        files.forEach((id, json) ->
-                PossessionType.CODEC
-                        .parse(JsonOps.INSTANCE, json)
-                        .resultOrPartial(
-                                error -> SlopBosses.LOGGER.error("Possession {}: {}", id, error))
-                        .ifPresent(type -> read.put(id, type)));
+        files.forEach((id, json) -> {
+            DataResult<PossessionType> type = PossessionType.CODEC.parse(JsonOps.INSTANCE, json);
+            // Not what could be read of it: the rest would be the usual numbers, not the file's.
+            type.result().ifPresent(whole -> read.put(id, whole));
+            type.error()
+                    .ifPresent(error ->
+                            SlopBosses.LOGGER.error(
+                                    "Possession {} can't be loaded and is left out: {}",
+                                    id,
+                                    error.message()));
+        });
         types = Map.copyOf(read);
     }
 }
