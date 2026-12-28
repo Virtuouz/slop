@@ -3,6 +3,7 @@ package io.github.virtuouz.slop.combat.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import io.github.virtuouz.slop.combat.client.effect.MoveTrails;
+import io.github.virtuouz.slop.combat.client.effect.Pain;
 import io.github.virtuouz.slop.combat.client.move.ClientRuns;
 import io.github.virtuouz.slop.combat.client.pose.PlayerPoses;
 import io.github.virtuouz.slop.combat.impl.effect.Meetings;
@@ -62,12 +63,14 @@ public final class ClientImpacts {
             HURT.clear();
             SPARKS.clear();
             MOVES.clear();
+            Pain.clear();
             shook = -100;
         });
         ClientRuns.onContact(ClientImpacts::met);
         ClientTickEvents.END_CLIENT_TICK.register(game -> {
             if (game.level == null || game.isPaused()) return;
             ticks++;
+            Pain.show(ticks);
             MOVES.unanswered(ticks).forEach(blow -> plain(game, blow));
             HURT.values()
                     .removeIf(hits -> {
@@ -77,6 +80,8 @@ public final class ClientImpacts {
             HURT.forEach((mob, hits) -> steady(mob, hits.getLast()));
             while (!SPARKS.isEmpty() && ticks - SPARKS.getFirst().start > 6) SPARKS.removeFirst();
         });
+        WorldRenderEvents.START.register(context ->
+                Pain.show(ticks + context.tickCounter().getGameTimeDeltaPartialTick(false)));
         WorldRenderEvents.AFTER_ENTITIES.register(ClientImpacts::sparks);
     }
 
@@ -91,6 +96,7 @@ public final class ClientImpacts {
         double wait = Meetings.wait(contact, run, ClientRuns.now() - 1 + part);
         double at = ticks + part + wait;
         MOVES.hurt(contact, Meetings.place(run, contact.blow()), ticks, at);
+        Pain.met(contact.attacker(), contact.victim(), at);
         if (contact.attacker() == game.player.getId() && MOVES.holds(contact, run)) {
             MoveTrails.hold(game.player, contact.time(), ClientSettings.get().stop());
             shook = at;
