@@ -124,17 +124,16 @@ public final class Sync {
         TOLD.put(body.getUUID(), told);
     }
 
-    public static void met(Fighter fighter, Contact contact, boolean hurt) {
+    public static void met(Fighter fighter, Run run, Contact contact, boolean hurt) {
         LivingEntity body = fighter.body();
         // On the wire the time counts from the start of the node.
-        double start = Engine.of(body).map(Run::start).orElse(contact.time());
         Contact told =
                 new Contact(
                         contact.attacker(),
                         contact.action(),
                         contact.blow(),
                         contact.side(),
-                        contact.time() - start,
+                        contact.time() - run.start(),
                         contact.victim(),
                         contact.place());
         tell(body, new ContactMessage(told, hurt));

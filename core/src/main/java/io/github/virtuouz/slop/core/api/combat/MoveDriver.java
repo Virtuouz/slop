@@ -61,10 +61,14 @@ public final class MoveDriver {
     public interface Doer {
         boolean mayHit(Entity target);
 
-        /** Does the damage. Returns whether it hurt. Comes once for each blow and victim. */
+        /**
+         * Does the damage. Returns whether it hurt. Comes once for each blow and victim. For a
+         * player with a slow line it comes up to 4 ticks after the blow, then maybe also after
+         * {@link #over} if the move finished.
+         */
         boolean strike(Strike strike);
 
-        /** Whether the move goes on. Asked every tick. */
+        /** Whether the move goes on. Asked every tick, and before each blow that comes late. */
         default boolean goesOn() {
             return true;
         }
@@ -128,7 +132,10 @@ public final class MoveDriver {
         return asked != null && asked.busy(mob);
     }
 
-    /** Stops it at once. Nothing is struck any more. */
+    /**
+     * Stops it at once. Nothing is struck any more, not even by a blow of a finished move that
+     * still waits for a player's slow line.
+     */
     public static void stop(Mob mob) {
         Engine asked = engine;
         if (asked != null) {

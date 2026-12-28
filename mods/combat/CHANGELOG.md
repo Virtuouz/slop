@@ -24,6 +24,8 @@
   how far.
 - Creatures can go from one of these moves into the next without a gap, and players see their body where the server
   has it, also in a leap. Needs Slop Core 0.51.0.
+- A creature's blow with these moves is judged for each player by their own line, up to 200 ms: who got out of the way
+  in time on their screen isn't hit any more.
 - Movesets and pairs can name such moves for a tap and for holding, with the new optional field `moves`.
   Files without it work as before.
 

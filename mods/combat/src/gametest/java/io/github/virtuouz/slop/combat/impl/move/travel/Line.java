@@ -166,6 +166,11 @@ final class Line {
     final List<End> ends = new ArrayList<>();
     final List<RunMessage> runs = new ArrayList<>();
 
+    /** Somebody else, and when the player's game first showed a move of theirs. */
+    int watched = -1;
+
+    long heard = -1;
+
     /** What they heard of the moves of others. */
     final List<RunMessage> around = new ArrayList<>();
 
@@ -475,6 +480,7 @@ final class Line {
                 own.pushed();
                 send(new ServerboundAcceptTeleportationPacket(packet.getId()));
             }
+            case RunMessage run when run.entity() == watched && heard < 0 -> heard = clock;
             default -> {}
         }
         double now = own.difference().length();

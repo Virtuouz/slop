@@ -11,6 +11,8 @@ import io.github.virtuouz.slop.combat.impl.move.Graph;
 import io.github.virtuouz.slop.combat.impl.move.MoveData;
 import io.github.virtuouz.slop.combat.impl.move.Run;
 import io.github.virtuouz.slop.combat.impl.move.Stand;
+import io.github.virtuouz.slop.combat.impl.move.Swept;
+import io.github.virtuouz.slop.combat.impl.move.hit.Late;
 import io.github.virtuouz.slop.combat.impl.move.hit.WorldField;
 import io.github.virtuouz.slop.combat.impl.move.travel.Leap;
 import io.github.virtuouz.slop.combat.impl.move.travel.Sync;
@@ -44,14 +46,18 @@ public final class Engine {
     private Engine() {}
 
     public static void register() {
-        ServerTickEvents.END_SERVER_TICK.register(server -> tick());
-        ServerLifecycleEvents.SERVER_STOPPED.register(server -> ACTIVE.clear());
+        ServerTickEvents.END_SERVER_TICK.register(server -> tick(server.getTickCount()));
+        ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
+            ACTIVE.clear();
+            Late.clear();
+        });
     }
 
     private static final class Active implements Course.Striker {
         final Fighter fighter;
         final Course course;
         final Level level;
+        final Late.Met players = new Late.Met();
         Stand stand;
 
         Active(Fighter fighter, Run run) {
@@ -76,8 +82,15 @@ public final class Engine {
         public boolean strike(Run run, Graph.Blow blow, Contact contact) {
             Entity victim = victim(contact.victim());
             boolean hurt = victim != null && fighter.strike(run, blow, contact, victim);
-            Sync.met(fighter, contact, hurt);
+            Sync.met(fighter, run, contact, hurt);
             return hurt;
+        }
+
+        @Override
+        public void swept(List<Swept> ways) {
+            if (!(fighter.body() instanceof Player)) {
+                Late.swept(fighter, ways, players, now(fighter.body()));
+            }
         }
 
         // Also finds the parts of a dragon, as vanilla's own attacks do.
@@ -173,6 +186,7 @@ public final class Engine {
     }
 
     public static void stop(LivingEntity body) {
+        Late.drop(body);
         Active active = ACTIVE.get(body.getUUID());
         if (active != null) {
             active.course.stop(End.STOPPED);
@@ -184,7 +198,8 @@ public final class Engine {
         return body.level().getServer().getTickCount();
     }
 
-    private static void tick() {
+    private static void tick(long now) {
+        Late.tick(now);
         // A hit may start or stop another's move.
         for (Active active : List.copyOf(ACTIVE.values())) {
             LivingEntity body = active.fighter.body();
@@ -227,6 +242,9 @@ public final class Engine {
         }
         Run run = active.course.run();
         End end = active.course.end();
+        if (end != End.DONE) {
+            Late.drop(body);
+        }
         if (body instanceof Player) {
             Sync.over(active.fighter, run, end);
             active.fighter.over(run, end);

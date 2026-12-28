@@ -1,0 +1,41 @@
+{
+  "ways": [
+    {
+      "to": "chop"
+    }
+  ],
+  "edges": {
+    "blade": [
+      [
+        0,
+        0,
+        0.2
+      ],
+      [
+        0,
+        0,
+        1.4
+      ]
+    ]
+  },
+  "nodes": {
+    "chop": {
+      "ticks": 14.5,
+      "clip": "slop_combat_test:chop",
+      "tilt": 0,
+      "blows": [
+        {
+          "id": "chop",
+          "at": [
+            12,
+            14
+          ],
+          "track": "main",
+          "edge": "blade",
+          "radius": 0.05,
+          "damage": 1
+        }
+      ]
+    }
+  }
+}
