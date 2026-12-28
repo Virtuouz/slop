@@ -13,6 +13,11 @@ A grave is never in your way. Blows, arrows and blocks go through it. Sneak to u
 
 Die again on the way and you have a second grave. The first one keeps standing.
 
+### The compass back
+When you come back to life you hold a compass that points to your grave. Its name and the lines below it say which grave it is: where it is and what killed you. From another dimension the needle only spins, and the game tells you where to go instead.
+
+Each grave has one compass, and it vanishes when you empty the grave or the grave pops, even out of a chest. It can't be dropped or buried, and it makes way for the things you take back. If your hands are full it waits until there is room. You can put it in a chest.
+
 ### Its time
 A grave stands for {slop_graves.minutes} minutes of the time you play. While you are away from the game the clock stands still.
 
