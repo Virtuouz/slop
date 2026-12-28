@@ -112,6 +112,14 @@ public final class UnloadGameTest implements FabricGameTest {
             }
         }
 
+        /** Far away, as after a death or a portal. */
+        private void sendAway() {
+            move(5000);
+            // A real player's game answers a teleport, and only then do the chunks around them
+            // change. Possession tells the server where they are too.
+            players.forEach(scene.level.getChunkSource()::move);
+        }
+
         private void following() {
             all(Entity.class).stream()
                     .filter(entity -> !(entity instanceof Player))
@@ -134,11 +142,7 @@ public final class UnloadGameTest implements FabricGameTest {
                 }
                 case ATTACKS -> {
                     if (ticks == round.moment) {
-                        // Far away, as after a death or a portal.
-                        move(5000);
-                        // A real player's game answers a teleport, and only then do the chunks
-                        // around them change. Possession tells the server where they are too.
-                        players.forEach(scene.level.getChunkSource()::move);
+                        sendAway();
                         scene.release();
                         next(Step.LEAVES);
                     }
@@ -147,6 +151,9 @@ public final class UnloadGameTest implements FabricGameTest {
                     if (boss.isRemoved() && scene.isGone()) {
                         scene.load();
                         next(Step.RETURNS);
+                    } else if (ticks % 20 == 0) {
+                        // Whoever is freed from possession comes back to where they last stood.
+                        sendAway();
                     }
                 }
                 case RETURNS -> {
