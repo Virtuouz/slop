@@ -759,6 +759,10 @@ goes on, and for Celophane that is `CelophaneBattle.goesOn`, also between two of
 | `weapon_score` | How good the weapon from Slop Weapons is that it may drop, if installed, as a [gear score](../../core/README.md#the-gear-score) from the least to the most; `[0, 0]` for none |
 | `bar_range`, `aggro_range`, `calm_range` | How near to see its bar, to be noticed, and to stay in the fight |
 
+While a player is in a boss's fight, they can switch between the active entries of a
+[choice row](../../core/README.md#choosing-during-a-fight), but cannot change their order.
+This uses the same check as the one that stops leaps out of the fight.
+
 Changes to health, armor and scale apply to bosses summoned afterwards. The drops are the loot
 tables `slop_bosses:entities/<boss>`, and what the bags hold is in `slop_bosses:bags/<boss>`. A data
 pack can replace both. The bag's name and color are in `data/slop_bosses/slop_loot_bag/<boss>.json`.

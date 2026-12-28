@@ -518,6 +518,11 @@ public final class AvelineFightGameTest implements FabricGameTest {
                             && again != boss) {
                         place.check(!MoveDriver.busy(again), "She came back in a move");
                         place.boss = again;
+                        // With nobody near she would give up the fight, and the next move with it.
+                        var near = place.spot(0, 5);
+                        player.setNoGravity(false);
+                        player.teleportTo(place.level, near.x, near.y, near.z, 0, 0);
+                        place.level.getChunkSource().move(player);
                         at[1] = 0;
                         if (++at[0] == moves.size()) {
                             place.end();

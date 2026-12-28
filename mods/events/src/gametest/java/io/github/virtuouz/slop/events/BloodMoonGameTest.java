@@ -78,7 +78,7 @@ public final class BloodMoonGameTest implements FabricGameTest {
                 "test",
                 Path.of("unused"),
                 EventSettings.CODEC,
-                new EventSettings(1, List.of(), 16, 100, look, DirectorSettings.DEFAULTS));
+                new EventSettings(1, List.of(), 16, 100, look, DirectorSettings.DEFAULTS, true));
     }
 
     // Listeners can't be taken back, so they are only registered once.
