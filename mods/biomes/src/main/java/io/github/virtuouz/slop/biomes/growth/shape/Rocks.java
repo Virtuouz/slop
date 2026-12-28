@@ -1,9 +1,10 @@
 package io.github.virtuouz.slop.biomes.growth.shape;
 
+import io.github.virtuouz.slop.biomes.data.Thing.Lobe;
 import io.github.virtuouz.slop.biomes.data.Thing.Rock;
 import io.github.virtuouz.slop.biomes.growth.shape.Limbs.Point;
 
-/** Boulders, spikes, arches and fans, of whatever block. */
+/** Boulders, ridges, spikes, arches and fans, of whatever block. */
 final class Rocks {
     private static final int FACETS = 9;
 
@@ -24,6 +25,7 @@ final class Rocks {
     static boolean raise(Cells cells, Rock rock, Dice dice, Land land) {
         Rocks rocks = new Rocks(cells, rock, dice, land);
         return switch (rock.shape()) {
+            case RIDGE -> rocks.ridge();
             case BOULDER -> rocks.boulders();
             case SPIKE -> rocks.spikes();
             case ARCH -> rocks.arches();
@@ -35,6 +37,65 @@ final class Rocks {
         if (y < land.above()) {
             cells.add(x, y, z, Role.ROCK, axis);
         }
+    }
+
+    /** The upper envelope of overlapping domes. Fill to the local floor on either flank. */
+    private boolean ridge() {
+        double length = dice.in(rock.size());
+        double width = dice.in(rock.width()) / 2;
+        double height = dice.in(rock.height());
+        if (height > land.above()) {
+            return false;
+        }
+        double angle = Math.toRadians(dice.in(rock.angle()));
+        double cos = Math.cos(angle);
+        double sin = Math.sin(angle);
+        // Bend all offsets together, sometimes leaving the line almost straight.
+        double bend = dice.between(-1, 1);
+        int far = rock.radius();
+        for (int x = -far; x <= far; x++) {
+            for (int z = -far; z <= far; z++) {
+                double along = (x * cos + z * sin) / length;
+                if (Math.abs(along) > 1) {
+                    continue;
+                }
+                double side = (z * cos - x * sin) / width;
+                double high = 0;
+                for (Lobe lobe : rock.lobes()) {
+                    double u = (along - lobe.along()) / lobe.radius();
+                    double v = (side - bend * lobe.side()) / lobe.width();
+                    double square = 1 - u * u - v * v;
+                    if (square > 0) {
+                        double dome = Math.sqrt(square) * lobe.height();
+                        // Soften the crease where two domes meet.
+                        double overlap = high == 0 ? 0 : Math.max(0, 0.25 - Math.abs(dome - high));
+                        high = Math.min(1, Math.max(high, dome) + overlap * overlap);
+                    }
+                }
+                if (high == 0) {
+                    continue;
+                }
+                int floor = land.at(x, z);
+                // Refuse a cliff rather than putting a narrow pillar under the far end.
+                if (Math.abs(floor + 1) > height) {
+                    return false;
+                }
+                double rise = height * high;
+                int top = (int) Math.round(rise);
+                // Keep a solid crest for turf. Round the exposed flanks to half blocks.
+                if (rock.slab().isPresent()
+                        && rise < height * 0.95
+                        && Math.abs(rise - top) > 0.25
+                        && rise >= floor + 1) {
+                    top = (int) Math.floor(rise);
+                    cells.put(x, top, z, Role.SLAB, Cells.Y);
+                }
+                for (int y = floor + 1; y < top; y++) {
+                    put(x, y, z, Cells.Y);
+                }
+            }
+        }
+        return true;
     }
 
     private boolean boulders() {

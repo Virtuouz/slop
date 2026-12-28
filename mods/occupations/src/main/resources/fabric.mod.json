@@ -16,7 +16,7 @@
     "minecraft": "~${minecraft}",
     "java": ">=${java}",
     "fabric-api": "*",
-    "slop_core": ">=0.51.0"
+    "slop_core": ">=0.52.0"
   },
   "custom": {
     "slop:side": "server"

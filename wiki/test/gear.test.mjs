@@ -206,6 +206,14 @@ test('a material says what it gives and takes, and arcane only once there are sp
   // The damage of a plain sword: 6 for bone's level, of which its family leaves 83%.
   assert.match(row(now, 'Bone'), /<td>4\.98<\/td>[\s\S]*\+3/);
   assert.match(now.read('gear/weapons/index.html'), /does 17% less damage/);
-  assert.doesNotMatch(row(now, 'Lapis Lazuli'), /<td>5\.28<\/td>/);
-  assert.match(row(build({ data: at => change(at, 'wiki/facts/weapons.json', f => { f.spells = true; }) }), 'Lapis Lazuli'), /<td>5\.28<\/td>/);
+  assert.match(row(now, 'Lapis Lazuli'), /<td>5\.28<\/td>/);
+  assert.doesNotMatch(row(build({ data: at => change(at, 'wiki/facts/weapons.json', f => { f.spells = false; }) }), 'Lapis Lazuli'), /<td>5\.28<\/td>/);
+});
+
+test('lesser spells take their numbers from the spell files', () => {
+  const site = build({ data: at => change(at, `${DATA}/slop_weapons/spell/late_fire.json`, f => { f.actions[0].radius = 3.5; }) });
+  const page = site.read('gear/weapons/index.html');
+  assert.match(page, /id="spell-echo"/);
+  assert.match(page, /id="spell-gathering_light"/);
+  assert.match(page, /id="spell-late_fire"[\s\S]*within 3\.5 blocks/);
 });

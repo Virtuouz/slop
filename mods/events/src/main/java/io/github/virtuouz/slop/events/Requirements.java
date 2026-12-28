@@ -11,6 +11,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.levelgen.Heightmap;
 import org.jetbrains.annotations.Nullable;
 
 record Requirements(
@@ -19,6 +20,7 @@ record Requirements(
         int minY,
         int maxY,
         String floor,
+        boolean surface,
         int players,
         int from,
         int to,
@@ -35,6 +37,7 @@ record Requirements(
                         "min_y",
                         "max_y",
                         "floor",
+                        "surface",
                         "players",
                         "from",
                         "to",
@@ -65,6 +68,7 @@ record Requirements(
                 min,
                 f.number("max_y", min, 2048, 2048),
                 floor,
+                f.flag("surface"),
                 f.number("players", 1, 1000, 1),
                 f.number("from", 0, 23999, 0),
                 f.number("to", 0, 23999, 23999),
@@ -93,6 +97,14 @@ record Requirements(
         if (!floor.equals("any")
                 && PlacedBlocks.isPlaced(level, pos.below()) != floor.equals("placed"))
             return "Needs " + floor + " ground";
+        if (surface
+                && Math.abs(
+                                level.getHeight(
+                                                Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                                                pos.getX(),
+                                                pos.getZ())
+                                        - pos.getY())
+                        > Swarm.CLIMB) return "Needs the surface";
         int time = Math.floorMod(level.getDayTime(), 24000);
         if (from <= to ? time < from || time > to : time < from && time > to)
             return "Needs time " + from + ".." + to;

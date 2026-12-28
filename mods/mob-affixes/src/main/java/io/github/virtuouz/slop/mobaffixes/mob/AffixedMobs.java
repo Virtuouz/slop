@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.mobaffixes.mob;
 
 import io.github.virtuouz.slop.core.api.biome.BiomeLife;
 import io.github.virtuouz.slop.core.api.combat.Called;
+import io.github.virtuouz.slop.core.api.event.EventActions;
 import io.github.virtuouz.slop.core.api.fortune.Fortune;
 import io.github.virtuouz.slop.core.api.mob.Mobs;
 import io.github.virtuouz.slop.core.api.mob.Occupations;
@@ -103,6 +104,8 @@ public final class AffixedMobs {
     }
 
     private static void onFirstSpawnUnmeasured(Mob mob) {
+        // Rebuilding an event roster must not roll new powers or a second miniboss.
+        if (EventActions.owned(mob)) return;
         AffixConfig config = SlopMobAffixes.CONFIG.get();
         if (mob.hasAttached(AFFIXES) || mob.hasAttached(PENDING) || !isEligible(mob)) {
             return;

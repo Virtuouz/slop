@@ -1,0 +1,50 @@
+{
+  "name": "Blood Moon",
+  "director": { "kind": "big", "pause_seconds": 1200, "wait_seconds": 10800 },
+  "conditions": {
+    "dimension": "minecraft:overworld",
+    "surface": true,
+    "moon": 0,
+    "from": 10500,
+    "to": 11999,
+    "gate": "slop_events:blood_moon"
+  },
+  "sky": "slop_events:blood_moon",
+  "prevent_sleep": true,
+  "radius": 48,
+  "grace_seconds": 30,
+  "phases": [
+    {
+      "name": "Dusk",
+      "title": "Blood Moon",
+      "ticks": 2500,
+      "until_time": 13000
+    },
+    {
+      "name": "Moonrise",
+      "ticks": 3400,
+      "until": "clear",
+      "actions": [
+        { "id": "slop_events:swarm", "mob": "minecraft:endermite", "count": 3, "per_player": 1, "blocks": 0 }
+      ]
+    },
+    {
+      "name": "At the door",
+      "ticks": 3600,
+      "until": "clear",
+      "actions": [
+        { "id": "slop_events:swarm", "mob": "minecraft:vindicator", "count": 4, "per_player": 1, "blocks": 1 }
+      ]
+    },
+    {
+      "name": "The last wave",
+      "ticks": 12000,
+      "until": "clear",
+      "actions": [
+        { "id": "slop_events:swarm", "mob": "minecraft:vindicator", "count": 5, "per_player": 1, "blocks": 2, "leader": "slop_mob_affixes:netherite" }
+      ]
+    }
+  ],
+  "end": { "sunrise": true, "success": "clear" },
+  "reward": "slop_events:blood_moon"
+}

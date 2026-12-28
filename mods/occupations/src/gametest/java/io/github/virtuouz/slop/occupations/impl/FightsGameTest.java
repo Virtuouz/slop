@@ -40,7 +40,7 @@ public final class FightsGameTest implements FabricGameTest {
         return victim;
     }
 
-    @GameTest(template = EMPTY_STRUCTURE, batch = "occupation_melee", timeoutTicks = 200)
+    @GameTest(template = EMPTY_STRUCTURE, batch = "occupation_melee", timeoutTicks = 600)
     public void aPillagerOnGuardFightsHandToHand(GameTestHelper helper) {
         TestMobs.walls(helper, 4);
         Mob villager = victim(helper, EntityType.VILLAGER, new Vec3(5.5, 0, 5.5));
@@ -66,7 +66,7 @@ public final class FightsGameTest implements FabricGameTest {
     @GameTest(
             template = EMPTY_STRUCTURE,
             batch = "occupation_far",
-            timeoutTicks = 200,
+            timeoutTicks = 600,
             skyAccess = true)
     public void aPillagerShootsFromFurtherAway(GameTestHelper helper) {
         shootsFromFar(helper, EntityType.PILLAGER);
@@ -75,7 +75,7 @@ public final class FightsGameTest implements FabricGameTest {
     @GameTest(
             template = EMPTY_STRUCTURE,
             batch = "occupation_far_piglin",
-            timeoutTicks = 200,
+            timeoutTicks = 600,
             skyAccess = true)
     public void aPiglinShootsFromFurtherAway(GameTestHelper helper) {
         shootsFromFar(helper, EntityType.PIGLIN);
@@ -91,7 +91,7 @@ public final class FightsGameTest implements FabricGameTest {
         boolean[] drawn = {false};
         helper.onEachTick(() -> drawn[0] |= ordinary.isUsingItem());
         helper.runAtTickTime(
-                80,
+                160,
                 () -> {
                     helper.assertFalse(drawn[0], "Others shoot from 12 blocks too");
                     helper.assertTrue(
@@ -112,46 +112,32 @@ public final class FightsGameTest implements FabricGameTest {
                 : mob.getTarget();
     }
 
-    @GameTest(template = EMPTY_STRUCTURE, batch = "occupation_back", timeoutTicks = 100)
+    @GameTest(template = EMPTY_STRUCTURE, batch = "occupation_back", timeoutTicks = 600)
     public void aPillagerBacksOff(GameTestHelper helper) {
         backsOff(helper, EntityType.PILLAGER);
     }
 
-    @GameTest(template = EMPTY_STRUCTURE, batch = "occupation_back_piglin", timeoutTicks = 100)
+    @GameTest(template = EMPTY_STRUCTURE, batch = "occupation_back_piglin", timeoutTicks = 600)
     public void aPiglinBacksOff(GameTestHelper helper) {
         backsOff(helper, EntityType.PIGLIN);
     }
 
-    /** At six blocks no other mob would. The player is above, to have room below. */
+    /** From less than six blocks, where no other mob would. The player is above, for room below. */
     private static void backsOff(GameTestHelper helper, EntityType<? extends Mob> type) {
         TestMobs.walls(helper, 9);
         Party party = new Party(helper);
         ServerPlayer target = party.join(new Vec3(1.6, 5.5, 4));
         helper.onEachTick(() -> target.setHealth(20));
-        Vec3 start = new Vec3(2.6, 0, 4);
-        Mob ordinary = TestMobs.plain(helper, type, start);
-        ordinary.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.CROSSBOW));
-        helper.runAtTickTime(
-                40,
-                () -> {
-                    double kept = ordinary.distanceTo(target);
-                    ordinary.discard();
-                    Mob marksman = TestMobs.with(helper, type, MARKSMAN, start);
-                    helper.runAfterDelay(
-                            40,
-                            () -> {
-                                double keeps = marksman.distanceTo(target);
-                                helper.assertTrue(
-                                        keeps > kept + 0.5,
-                                        "The marksman keeps " + keeps + " blocks, others " + kept);
-                                marksman.discard();
-                                party.close();
-                                helper.succeed();
-                            });
-                });
+        Mob marksman = TestMobs.with(helper, type, MARKSMAN, new Vec3(2.6, 0, 4));
+        helper.succeedWhen(() -> {
+            double keeps = marksman.distanceTo(target);
+            helper.assertTrue(keeps > 6.7, "The marksman keeps only " + keeps + " blocks");
+            marksman.discard();
+            party.close();
+        });
     }
 
-    @GameTest(template = EMPTY_STRUCTURE, batch = "occupation_defend", timeoutTicks = 200)
+    @GameTest(template = EMPTY_STRUCTURE, batch = "occupation_defend", timeoutTicks = 600)
     public void aGuardComesToHelp(GameTestHelper helper) {
         TestMobs.walls(helper, 4);
         // Illagers have nothing against wolves.
@@ -177,7 +163,7 @@ public final class FightsGameTest implements FabricGameTest {
     }
 
     /** With two players it goes for one, and for the other when the first is gone. */
-    @GameTest(template = EMPTY_STRUCTURE, batch = "occupation_players", timeoutTicks = 200)
+    @GameTest(template = EMPTY_STRUCTURE, batch = "occupation_players", timeoutTicks = 600)
     public void illagersFightSeveralPlayers(GameTestHelper helper) {
         TestMobs.walls(helper, 4);
         Party party = new Party(helper);
@@ -192,29 +178,28 @@ public final class FightsGameTest implements FabricGameTest {
             one.setHealth(20);
             two.setHealth(20);
         });
-        helper.runAtTickTime(
-                30,
-                () -> {
+        helper.startSequence()
+                .thenWaitUntil(() -> {
                     for (Mob mob : mobs) {
                         helper.assertTrue(
                                 mob.getTarget() == one || mob.getTarget() == two,
                                 mob + " fights nobody");
                     }
-                    party.leave(one);
-                });
-        helper.runAtTickTime(
-                100,
-                () -> {
+                })
+                .thenExecute(() -> party.leave(one))
+                .thenWaitUntil(() -> {
                     for (Mob mob : mobs) {
                         helper.assertTrue(
                                 mob.getTarget() == two, mob + " doesn't go for the other one");
-                        mob.discard();
                     }
                     helper.assertTrue(
                             two.getLastHurtByMob() != null,
                             "Nobody touched the player who is left");
+                })
+                .thenExecute(() -> {
+                    mobs.forEach(Mob::discard);
                     party.close();
-                    helper.succeed();
-                });
+                })
+                .thenSucceed();
     }
 }

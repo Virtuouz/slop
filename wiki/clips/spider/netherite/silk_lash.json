@@ -2,15 +2,15 @@
   "still": "silk_lash.webp",
   "width": 960,
   "height": 540,
-  "filmed": "2026-12-26",
+  "filmed": "2026-12-27",
   "from": [
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/animations/look/spider/spider_netherite.animation.json#animations/silk_lash",
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/geo/look/spider/spider_netherite.geo.json",
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/spider/spider_netherite.png",
     "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/SilkTyrantMoves.java#SilkLash"
   ],
-  "fingerprint": "a86e654725bbf8c5",
+  "fingerprint": "4bf12271d120bc23",
   "video": "silk_lash.mp4",
-  "asset": "spider-netherite-silk_lash-6aeda7d0.mp4",
-  "sha256": "6aeda7d0e0c36726db035424f803dbccf679b26d8c8e7f9e0b0301bc99e269a2"
+  "asset": "spider-netherite-silk_lash-cdcd31be.mp4",
+  "sha256": "cdcd31be5860463ae40dfd4eecd1f47c994357bfd11a6b3fc8b7551bac30304c"
 }

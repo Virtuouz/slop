@@ -6,8 +6,27 @@ and nothing else, no Slop core and none of the other Slop mods.
 
 It turns the files of data packs into biomes of the game, which commands, tags and other mods know
 like any other, and gives them a part of the land in the Overworld, the Nether, the End and other
-dimensions. **It has no biomes of its own yet**, only two examples, which are switched off.
-[Trying it out](#trying-it-out) says how to see them.
+dimensions. Two ordinary lands appear in new Overworld terrain by default. The two
+[examples](#trying-it-out) still need their data pack switched on.
+
+## In the Overworld
+
+- [Rustwood](src/main/resources/data/slop_biomes/slop_biomes/biome/rustwood.json) takes 16% of
+  forest and taiga. Tall oaks stay rust red. Look for mushrooms under the ferns, fallen logs,
+  foxes and wolves. The clearings leave room for a house.
+- [Sleepers' Heath](src/main/resources/data/slop_biomes/slop_biomes/biome/sleepers_heath.json)
+  takes 24% of plains and windswept hills. From a hill, look across the dull violet grass
+  and drifts of alliums and white flowers. Patches of moss follow the long backs of stone.
+  Sheep, horses and plains villages share the open ground. Bring wood. The low leaf cushions
+  have no trunks, though a village can bring its own trees.
+
+Each share aims at about 4% of **land**, excluding oceans and rivers. A small map can differ
+quite a bit. These are the game's blocks and biome colors. You can see them without a client mod.
+Leaves carried home take the color of their new biome.
+
+With commands enabled, use `/slop_biomes nearest slop_biomes:rustwood` or
+`/slop_biomes nearest slop_biomes:sleepers_heath` and click the teleport link.
+Existing chunks keep their biomes.
 
 ## Settings
 
@@ -272,6 +291,7 @@ pool takes a single id.
 | | `size` | 3 to 4 | From its middle to its edge |
 | | `full` | `0.8` | How closed it is. The rest are gaps |
 | | `from` | `0.5` | How far up the trunk it begins |
+| | `layers` | off | Without a trunk, follow the ground with at most this many layers of leaves, 1 to 16 |
 | `roots` | `shape` | `flare` | `flare` into the ground, or `stilts` that carry the trunk |
 | | `block` | the trunk's | |
 | | `length`, `count` | 2 to 4, 3 to 5 | |
@@ -281,19 +301,39 @@ pool takes a single id.
 | | `from` | `crown` | `crown`, `wood` or `rock` |
 | `cover` | `block`, `share` | moss carpet, `0.4` | What lies on it, in patches |
 | | `instead` | `false` | It takes the place of the top blocks and doesn't lie on them |
-| `rock` | `shape` | `boulder` | `boulder`, `spike`, `arch` or `fan` like a coral |
+| `rock` | `shape` | `boulder` | `boulder`, `ridge`, `spike`, `arch` or `fan` like a coral |
 | | `block`, `size` | stone, 2 to 4 | From the middle to the side |
-| | `height`, `width` | 8 to 14, 2 to 3 | Not of a boulder. `width` is how thick an arch or a fan is |
+| | `height`, `width` | 8 to 14, 2 to 3 | Not of a boulder. `width` is how thick an arch, fan or ridge is |
 | | `sunk` | `0.3` | How much of a boulder is in the ground |
 | | `gap` | `0` | How much of an arch is missing at the top. With `count` these are ribs |
 | | `count`, `apart` | `1`, 4 to 5 | Spikes in a group, or arches behind each other |
+| | `lobes` | one dome | The rounded parts of a ridge, described below |
+| | `angle` | 0 to 360 | Direction of a ridge in degrees, east at 0, south at 90 |
+| | `slab` | off | Slab block or mix for rounding the flanks of a ridge. The cover skips half steps |
 | `pool` | `block` | water | What is in it |
 | | `size`, `depth` | 3 to 6, 1 to 2 | |
 | | `bed`, `bank` | clay, the land | Its floor and its edge |
 | `patch` | `block`, `size`, `share` | short grass, 2 to 5, `0.5` | Plants, or anything flat |
+| | `breadth` | 1 | Width as a fraction of the length, 0.05 to 1 |
+| | `angle` | 0 to 360 | Direction of a narrow patch, as for a ridge |
 | `piece` | `key`, `layers` | | What each sign stands for, and the layers from the lowest up, each a list of rows. A blank changes nothing |
 | | `worn` | `0` | How far it has crumbled, from the top down. Its foot is always left |
 | | `follow` | `false` | Each column stands on its own ground, as an old wall does |
+
+For a **ridge**, `size` is half the length. Picture a line from −1 to 1 with the foot at 0.
+Arrange up to twelve overlapping domes along it. Each needs an `along` position and a `radius`
+along the line. Both ends of the dome must fall within the line. Each dome can also have a
+`width` and a `height`, fractions of the whole ridge's width and height. These three sizes
+range from 0.05 to 1. The latter two default to 1. The highest dome at each point gives the
+surface. The rock fills down to the local ground.
+
+To curve the ridge, give a dome a sideways offset, `side`, from −2 to 2 in half widths.
+It defaults to 0. Each ridge gets one random factor between −1 and 1 for all its offsets,
+so some ridges lie almost straight and some bend either way. See the
+[Heath's ridges](src/main/resources/data/slop_biomes/slop_biomes/thing/turf_boulder.json).
+Both ridges and narrow patches take an `angle` or range between −360 and 360.
+A patch with `"size": 10, "breadth": 0.2, "angle": 0` runs roughly twenty blocks east to west
+and four across.
 
 The mod turns logs and waterlogs blocks where possible. For leaves that decay after felling,
 use logs for both the trunk and roots. Bushes and trees with other trunk materials keep their leaves.
