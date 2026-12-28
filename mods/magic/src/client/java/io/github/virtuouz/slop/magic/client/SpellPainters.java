@@ -5,8 +5,11 @@ import static io.github.virtuouz.slop.magic.SlopMagic.id;
 import io.github.virtuouz.slop.core.client.look.Facets;
 import io.github.virtuouz.slop.magic.api.SpellShape;
 import io.github.virtuouz.slop.magic.client.paint.BoneFence;
+import io.github.virtuouz.slop.magic.client.paint.CorpseCandle;
+import io.github.virtuouz.slop.magic.client.paint.LongLook;
 import io.github.virtuouz.slop.magic.client.paint.ManyHands;
 import io.github.virtuouz.slop.magic.client.paint.ShedSkin;
+import io.github.virtuouz.slop.magic.client.paint.Teeth;
 import io.github.virtuouz.slop.magic.client.paint.Wand;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -127,6 +130,11 @@ public final class SpellPainters {
     }
 
     static void start() {
+        register(id("bite"), Teeth::bite);
+        register(id("rain"), Teeth::rain);
+        register(id("candle"), CorpseCandle::draw);
+        register(id("burst"), CorpseCandle::burst);
+        register(id("beam"), LongLook::draw);
         register(id("ribs"), BoneFence::draw);
         register(id("hide"), ShedSkin::draw);
         register(id("hands"), ManyHands::grip);

@@ -5,7 +5,6 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import io.github.virtuouz.slop.core.api.effect.Shape;
 import io.github.virtuouz.slop.magic.api.Cast;
 import io.github.virtuouz.slop.magic.api.Grown;
-import io.github.virtuouz.slop.magic.api.Grows;
 import io.github.virtuouz.slop.magic.api.SpellAction;
 import io.github.virtuouz.slop.magic.impl.cast.GroundAim;
 import io.github.virtuouz.slop.magic.impl.data.Spell;
@@ -31,6 +30,8 @@ final class AimPreview {
 
     private static final double UNEVEN = 1.5;
 
+    private static final int NOT_HERE = 0x777777;
+
     private final Tracer tracer;
 
     private AimPreview(Tracer tracer) {
@@ -55,17 +56,13 @@ final class AimPreview {
         float part = context.tickCounter().getGameTimeDeltaPartialTick(true);
         Grown grown = spell.grown(Tracer.config().strength(sign.grade));
         Vec3 look = player.getViewVector(part);
-        Vec3 place =
-                GroundAim.find(
-                        player,
-                        player.getEyePosition(part),
-                        look,
-                        grown.of(Grows.RANGE, spell.aim().get()));
+        Vec3 place = tracer.place(player, part).orElseThrow();
+        int color = tracer.obstacle(player, part).isPresent() ? NOT_HERE : spell.color();
         Vec3 ahead = Cast.ahead(look, player.getViewYRot(part));
         VertexConsumer buffer = context.consumers().getBuffer(RenderType.debugQuads());
         for (SpellAction action : spell.actions()) {
             for (Shape shape : action.outline(place, ahead, grown)) {
-                line(context, buffer, player, shape, 0xD0000000 | spell.color());
+                line(context, buffer, player, shape, 0xD0000000 | color);
             }
         }
     }

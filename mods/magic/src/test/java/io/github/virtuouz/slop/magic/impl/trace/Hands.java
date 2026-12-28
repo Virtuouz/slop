@@ -25,7 +25,11 @@ final class Hands {
                     "shed_skin",
                     "forked_tongue",
                     "bone_fence",
-                    "many_hands");
+                    "many_hands",
+                    "second_mouth",
+                    "corpse_candle",
+                    "rain_of_teeth",
+                    "long_look");
 
     private Hands() {}
 

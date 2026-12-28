@@ -1,0 +1,24 @@
+{
+  "type": "slop_packs:pack_upgrade",
+  "group": "copper_pack",
+  "category": "equipment",
+  "pattern": [
+    "WWW",
+    "MPM",
+    "MMM"
+  ],
+  "key": {
+    "W": {
+      "tag": "minecraft:wool"
+    },
+    "M": {
+      "tag": "slop_packs:materials/copper"
+    },
+    "P": {
+      "item": "slop_packs:leather_pack"
+    }
+  },
+  "result": {
+    "id": "slop_packs:copper_pack"
+  }
+}
