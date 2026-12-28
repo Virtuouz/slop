@@ -38,7 +38,6 @@ public final class OnlookerGameTest implements FabricGameTest {
     private static final Vec3 START = new Vec3(3.5, 2, 1);
     private static final Vec3 TIP = new Vec3(0, 0, 1.4);
     private static final Entry ROUND = new Entry(-172, 0.625, 7);
-    private static final int BEGINS = 15;
 
     /** The width of a hand, in blocks. */
     private static final double HAND = 0.1;
@@ -122,12 +121,13 @@ public final class OnlookerGameTest implements FabricGameTest {
         void tick() {
             long now = line.server();
             remember(now);
-            for (; read < line.runs.size(); read++) {
-                RunMessage message = line.runs.get(read);
+            for (; read < line.around.size(); read++) {
+                RunMessage message = line.around.get(read);
                 if (message.entity() == mob.getId()) {
                     heard++;
                     long late = uneven == null ? 0 : uneven.nextInt(3);
-                    arrived = Math.max(arrived, now + delay + late);
+                    // At once means in the next tick of their game.
+                    arrived = Math.max(arrived, now + 1 + delay + late);
                     wire.add(new Sent(arrived, copy(message)));
                 }
             }
@@ -241,28 +241,40 @@ public final class OnlookerGameTest implements FabricGameTest {
             int turns,
             Runnable meanwhile,
             Check check) {
-        Mob husk = husk(helper, START);
-        Dancer dancer = new Dancer(husk, turns);
         Viewer[] viewer = new Viewer[1];
-        Line line =
-                new Line(
-                        helper,
-                        new Vec3(6.5, 2, 6.5),
-                        0,
-                        false,
-                        (l, tick) -> {
-                            if (viewer[0] != null) {
-                                viewer[0].tick();
-                            }
-                        });
-        viewer[0] = new Viewer(husk, line, delay, uneven);
-        helper.runAfterDelay(BEGINS, () -> helper.assertTrue(dancer.begin(), "It doesn't begin"));
-        helper.runAfterDelay(BEGINS + 6, meanwhile);
+        new Line(
+                helper,
+                new Vec3(6.5, 2, 6.5),
+                0,
+                false,
+                (line, tick) -> {
+                    if (viewer[0] != null) {
+                        viewer[0].tick();
+                    } else if (line.sees(helper.absoluteVec(START))) {
+                        Mob husk = husk(helper, START);
+                        Dancer dancer = new Dancer(husk, turns);
+                        viewer[0] = new Viewer(husk, line, delay, uneven);
+                        play(helper, line, dancer, viewer[0], turns, meanwhile, check);
+                    }
+                });
+    }
+
+    private static void play(
+            GameTestHelper helper,
+            Line line,
+            Dancer dancer,
+            Viewer viewer,
+            int turns,
+            Runnable meanwhile,
+            Check check) {
+        helper.runAfterDelay(1, () -> helper.assertTrue(dancer.begin(), "It doesn't begin"));
+        helper.runAfterDelay(7, meanwhile);
         helper.runAfterDelay(
-                BEGINS + 26 + 19 * turns,
+                28 + 19 * turns,
                 () -> {
                     line.close();
-                    check.look(dancer, viewer[0]);
+                    helper.assertTrue(line.shown.contains(dancer.mob.getId()), "Never shown");
+                    check.look(dancer, viewer);
                     helper.succeed();
                 });
     }
@@ -294,27 +306,27 @@ public final class OnlookerGameTest implements FabricGameTest {
                 });
     }
 
-    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200)
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 600)
     public void pictureAndHitAgreeAtOnce(GameTestHelper helper) {
         sees(helper, 0, false);
     }
 
-    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200)
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 600)
     public void pictureAndHitAgreeAt100Milliseconds(GameTestHelper helper) {
         sees(helper, 1, false);
     }
 
-    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200)
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 600)
     public void pictureAndHitAgreeAt200Milliseconds(GameTestHelper helper) {
         sees(helper, 2, false);
     }
 
-    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200)
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 600)
     public void pictureAndHitAgreeOverAnUnevenLine(GameTestHelper helper) {
         sees(helper, 2, true);
     }
 
-    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200)
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 600)
     public void theNextMoveBeginsWhereTheLastOneEnded(GameTestHelper helper) {
         watch(
                 helper,
@@ -329,6 +341,12 @@ public final class OnlookerGameTest implements FabricGameTest {
                             "Began at " + dancer.starts);
                     helper.assertTrue(
                             dancer.ends.equals(List.of(true, true, true)), "Ends: " + dancer.ends);
+                    // A word of an end in between would take the trail away.
+                    long over =
+                            viewer.line.over.stream()
+                                    .filter(end -> end.entity() == dancer.mob.getId())
+                                    .count();
+                    helper.assertTrue(over == 1, "Told " + over + " times that it is over");
                     // Every step is whole, in the way the move faced.
                     Vec3 went = new Vec3(0, 0, 3);
                     for (int i = 1; i <= 2; i++) {
@@ -342,7 +360,7 @@ public final class OnlookerGameTest implements FabricGameTest {
                 });
     }
 
-    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200)
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 600)
     public void aWallHoldsThePictureToo(GameTestHelper helper) {
         for (int x = 0; x < 8; x++) {
             for (int y = 2; y < 5; y++) {
@@ -364,7 +382,7 @@ public final class OnlookerGameTest implements FabricGameTest {
                 });
     }
 
-    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200)
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 600)
     public void aPushIsSeenToo(GameTestHelper helper) {
         Mob[] husk = new Mob[1];
         Runnable push =
