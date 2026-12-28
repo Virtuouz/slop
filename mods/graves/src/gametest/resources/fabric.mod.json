@@ -12,6 +12,7 @@
       "io.github.virtuouz.slop.graves.impl.PlaceGameTest",
       "io.github.virtuouz.slop.graves.impl.SightGameTest",
       "io.github.virtuouz.slop.graves.impl.TakeGameTest",
+      "io.github.virtuouz.slop.graves.impl.ThroughGameTest",
       "io.github.virtuouz.slop.graves.impl.TimeGameTest"
     ]
   }

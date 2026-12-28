@@ -108,6 +108,16 @@ message, and particles. So players without the mod see and use a grave as everyb
 come to them in English. Neither entity has physics, is saved or can be moved by pistons, water or
 explosions.
 
+**It never catches a blow, an arrow or a block.** For the server and for games with the mod, the
+`interaction` is nothing that can be aimed at, so the crosshair, projectiles and Slop Combat's swings go
+through it. The use button asks `Aim` first: is the player aiming at a grave they can open, and is no
+creature and no block before it or in it? Then the game sends the same click as always. Sneaking skips that, as with a
+chest, and each press opens only once, so that holding the button still raises a shield if the grave stays.
+A game without the mod knows only the box of the `interaction`. It is half a block wide and 0.6 high: a blow at
+the middle of a mob goes over it, but one aimed right at it hits nothing.
+
+In deep water a grave stands on the bottom.
+
 The flame is a stand-in, in `Look` alone. #510 draws the real one in the games of players who have the
 mod. For that they are told (`Messages`), and `SeenGraves` keeps it:
 

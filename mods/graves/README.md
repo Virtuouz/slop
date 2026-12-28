@@ -8,6 +8,8 @@ which its jar brings along, and none of the other Slop mods.
   push or cover it. For now a pale flame marks it; its real look is still to come.
 - **Taking.** Use it, and everything goes back where it was. What doesn't fit stays inside.
 - **Only you** can open it. A setting lets everybody.
+- **Never in the way.** Blows, arrows and blocks go through it, as if it weren't there. Only your use button
+  opens it, unless a mob or something to use comes first. Sneak to use what is behind it.
 - **Experience** that would have dropped is in it too.
 - **Time.** It stands for 30 minutes of your played time. While you are offline the clock stands still.
   Then it pops as soon as somebody is near, and the items lie there for anybody, as after an ordinary death.
@@ -17,7 +19,8 @@ which its jar brings along, and none of the other Slop mods.
 ## Who needs it
 
 The server. Players without the mod can join, and see and use graves as everybody does: a flame, the
-death message above it, and messages in English.
+death message above it, and messages in English. In their games it has a small box at the ground, half a
+block wide, which still catches a blow aimed right at it.
 
 ## Settings
 

@@ -11,7 +11,10 @@
     "main": ["io.github.virtuouz.slop.graves.SlopGraves"],
     "client": ["io.github.virtuouz.slop.graves.client.SlopGravesClient"]
   },
-  "mixins": ["slop_graves.mixins.json"],
+  "mixins": [
+    "slop_graves.mixins.json",
+    { "config": "slop_graves.client.mixins.json", "environment": "client" }
+  ],
   "depends": {
     "fabricloader": ">=${loader}",
     "minecraft": "~${minecraft}",

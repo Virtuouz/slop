@@ -22,6 +22,10 @@ import org.jetbrains.annotations.Nullable;
 public final class Taking {
     private Taking() {}
 
+    static boolean mayOpen(UUID player, UUID owner) {
+        return player.equals(owner) || SlopGraves.CONFIG.get().openToAll();
+    }
+
     /** A player used the grave in the world. */
     static void use(ServerPlayer player, UUID id) {
         GraveStore store = GraveStore.of(player.server);
@@ -29,7 +33,7 @@ public final class Taking {
         if (grave == null || !grave.inWorld() || !player.isAlive() || Held.is(player)) {
             return;
         }
-        if (!grave.owner().equals(player.getUUID()) && !SlopGraves.CONFIG.get().openToAll()) {
+        if (!mayOpen(player.getUUID(), grave.owner())) {
             Words.bar(
                     player,
                     Words.text(

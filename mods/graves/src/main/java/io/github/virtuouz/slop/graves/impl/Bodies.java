@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.graves.impl;
 
+import io.github.virtuouz.slop.graves.SlopGraves;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
@@ -27,13 +28,15 @@ import net.minecraft.world.phys.Vec3;
  * Whatever removes them, they are back within a second.
  */
 final class Bodies {
-    // A little wider than a block, so that grass or a cobweb around it doesn't catch the click.
-    private static final float WIDTH = 1.1F;
-    private static final float HEIGHT = 1.6F;
+    // Only for players without the mod, whose crosshair it catches: low, so that a blow at somebody
+    // behind it goes over it. For the others see Aim.
+    private static final float WIDTH = 0.5F;
+    private static final float HEIGHT = 0.6F;
+    private static final double TEXT = 1.6;
 
     private record Body(Entity place, Entity text) {
         boolean stands(ServerLevel level, Vec3 pos) {
-            return isAt(place, level, pos) && isAt(text, level, pos.add(0, HEIGHT, 0));
+            return isAt(place, level, pos) && isAt(text, level, pos.add(0, TEXT, 0));
         }
 
         private static boolean isAt(Entity entity, ServerLevel level, Vec3 pos) {
@@ -61,9 +64,9 @@ final class Bodies {
         if (!Places.isLoaded(level, at) || !level.areEntitiesLoaded(ChunkPos.asLong(at))) {
             return false;
         }
-        body = new Body(new Place(level, grave.id()), new Text(level, grave.cause()));
+        body = new Body(new Place(level, grave), new Text(level, grave.cause()));
         body.place.setPos(pos);
-        body.text.setPos(pos.add(0, HEIGHT, 0));
+        body.text.setPos(pos.add(0, TEXT, 0));
         all.put(grave.id(), body);
         tell(grave, left, running);
         level.addFreshEntity(body.place);
@@ -102,15 +105,18 @@ final class Bodies {
         private static final int AGAIN = 600;
 
         private final UUID grave;
+        private final UUID owner;
         private final Set<ServerPlayer> watching = new HashSet<>();
         private int left;
         private int whole;
         private boolean running;
+        private boolean open;
         private int told;
 
-        Place(Level level, UUID grave) {
+        Place(Level level, GraveRecord grave) {
             super(EntityType.INTERACTION, level);
-            this.grave = grave;
+            this.grave = grave.id();
+            owner = grave.owner();
             CompoundTag tag = new CompoundTag();
             tag.putFloat("width", WIDTH);
             tag.putFloat("height", HEIGHT);
@@ -124,7 +130,9 @@ final class Bodies {
 
         void time(int left, int whole, boolean running) {
             boolean tell = running != this.running || whole != this.whole;
-            tell |= told - left >= AGAIN;
+            boolean open = SlopGraves.CONFIG.get().openToAll();
+            tell |= told - left >= AGAIN || open != this.open;
+            this.open = open;
             this.left = left;
             this.whole = whole;
             this.running = running;
@@ -135,7 +143,10 @@ final class Bodies {
         }
 
         private void tell(ServerPlayer player) {
-            Messages.send(player, new Messages.Standing(getId(), grave, left, whole, running));
+            boolean opens = Taking.mayOpen(player.getUUID(), owner);
+            Messages.send(
+                    player,
+                    new Messages.Standing(getId(), grave, left, whole, running, opens));
         }
 
         @Override
@@ -149,6 +160,12 @@ final class Bodies {
         public void stopSeenByPlayer(ServerPlayer player) {
             super.stopSeenByPlayer(player);
             watching.remove(player);
+        }
+
+        /** Slop Combat's swings and whatever else looks for a target don't find it. */
+        @Override
+        public boolean isPickable() {
+            return false;
         }
 
         @Override

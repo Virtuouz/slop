@@ -57,7 +57,7 @@ public final class SightGameTest implements FabricGameTest {
             helper.assertTrue(
                     told.equals(
                             new Messages.Standing(
-                                    place.getId(), grave.id(), 9000, grave.whole(), true)),
+                                    place.getId(), grave.id(), 9000, grave.whole(), true, false)),
                     "Told " + told);
 
             clocks.set(grave.id(), 8980);
@@ -66,6 +66,16 @@ public final class SightGameTest implements FabricGameTest {
             clocks.set(grave.id(), 8400);
             GraveKeeper.look(party.store(), party.level, grave.id());
             party.is(standing(party, watcher, "Half a minute later").left(), 8400, "Ticks left");
+
+            Party.with(
+                    new GravesConfig(true, 30, true),
+                    () -> {
+                        GraveKeeper.look(party.store(), party.level, grave.id());
+                        helper.assertTrue(
+                                standing(party, watcher, "Open to all").opens(), "It stays shut");
+                    });
+            GraveKeeper.look(party.store(), party.level, grave.id());
+            helper.assertFalse(standing(party, watcher, "Closed").opens(), "It stays open");
 
             party.leave(player);
             GraveKeeper.look(party.store(), party.level, grave.id());

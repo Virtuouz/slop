@@ -9,6 +9,8 @@ It stands where you died, on the first ground below. If you died in lava it is a
 
 Use it, and everything goes back to where you carried it, with the experience you dropped. If your hands are full, the rest stays inside, and you can come back for it. Nobody else can open it.
 
+A grave is never in your way. Blows, arrows and blocks go through it. Sneak to use something that is behind it.
+
 Die again on the way and you have a second grave. The first one keeps standing.
 
 ### Its time
@@ -23,6 +25,6 @@ After that it waits until somebody comes near, and pops. Then your things lie on
 - If the ground below a grave breaks away, the grave moves to firm ground nearby.
 
 ### What you need
-Only the server needs the mod. Without it you see and use graves like everybody else.
+Only the server needs the mod. Without it you see and use graves like everybody else. You have to aim at the foot of the flame, and a blow aimed right there hits nothing.
 
 Servers can change the time, let everybody open every grave, or switch graves off in the [settings](/settings/graves/).

@@ -33,6 +33,10 @@ public final class SeenGraves {
 
     private SeenGraves() {}
 
+    public static boolean is(int entity) {
+        return STANDING.containsKey(entity);
+    }
+
     static void standing(Messages.Standing told, long now) {
         STANDING.put(told.entity(), new Seen(told, now));
     }

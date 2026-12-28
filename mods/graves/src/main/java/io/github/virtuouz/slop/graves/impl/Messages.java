@@ -26,8 +26,9 @@ public final class Messages {
      * @param left ticks
      * @param whole ticks it had at first
      * @param running whether its time runs just now
+     * @param opens whether this player can open it
      */
-    public record Standing(int entity, UUID grave, int left, int whole, boolean running)
+    public record Standing(int entity, UUID grave, int left, int whole, boolean running, boolean opens)
             implements CustomPacketPayload {
         public static final Type<Standing> TYPE = new Type<>(SlopGraves.id("standing"));
         static final StreamCodec<ByteBuf, Standing> CODEC =
@@ -42,6 +43,8 @@ public final class Messages {
                         Standing::whole,
                         ByteBufCodecs.BOOL,
                         Standing::running,
+                        ByteBufCodecs.BOOL,
+                        Standing::opens,
                         Standing::new);
 
         @Override
