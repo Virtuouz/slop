@@ -37,7 +37,7 @@ import net.minecraft.world.phys.Vec3;
 public final class OnlookerGameTest implements FabricGameTest {
     private static final Vec3 START = new Vec3(3.5, 2, 1);
     private static final Vec3 TIP = new Vec3(0, 0, 1.4);
-    private static final Entry ROUND = new Entry(-172, 0.6, 7);
+    private static final Entry ROUND = new Entry(-172, 0.625, 7);
     private static final int BEGINS = 15;
 
     /** The width of a hand, in blocks. */
@@ -104,6 +104,9 @@ public final class OnlookerGameTest implements FabricGameTest {
         int heard;
         double worst;
         int compared;
+        double worstPast;
+        int past;
+        private Run last;
         private long arrived;
         private float drawn = Float.NaN;
         double quickestTurn;
@@ -181,6 +184,19 @@ public final class OnlookerGameTest implements FabricGameTest {
         private void compare(long clock) {
             Run run = seen.run();
             Seen there = server.get(run.action());
+            if (last != null && last.action() < run.action() && clock >= run.start()) {
+                // A trail looks back over the moment in which it began to face elsewhere.
+                Seen before = server.get(last.action());
+                for (double back = 0.05; back < 2; back += 0.15) {
+                    double tick = last.tick(run.start() - back);
+                    Vec3 here = seen.seen().at("main", TIP, run.start() - back);
+                    Vec3 real = before.at("main", TIP, before.run().time(tick));
+                    past++;
+                    worstPast = Math.max(worstPast, here.distanceTo(real));
+                }
+                last = run;
+            }
+            last = last == null ? run : last;
             for (double part = 0; part < 1; part += 0.125) {
                 double time = clock - 1 + part;
                 double tick = run.tick(time);
@@ -264,6 +280,11 @@ public final class OnlookerGameTest implements FabricGameTest {
                     helper.assertTrue(
                             viewer.worst < HAND,
                             "The blade is drawn " + viewer.worst + " beside the hit");
+                    helper.assertTrue(
+                            viewer.past > 30, "Only " + viewer.past + " moments of the past");
+                    helper.assertTrue(
+                            viewer.worstPast < HAND,
+                            "A trail goes " + viewer.worstPast + " astray");
                     // One word for each move, as nothing held it.
                     helper.assertTrue(viewer.heard == 4, "Told " + viewer.heard + " times");
                     double apart = viewer.shown.distanceTo(viewer.mob.position());
@@ -311,7 +332,7 @@ public final class OnlookerGameTest implements FabricGameTest {
                     // Every step is whole, in the way the move faced.
                     Vec3 went = new Vec3(0, 0, 3);
                     for (int i = 1; i <= 2; i++) {
-                        went = went.add(Travel.level(new Vec3(0.3, 0, 1.6 + 0.6), -172.0 * i));
+                        went = went.add(Travel.level(new Vec3(0.3, 0, 1.6 + 0.625), -172.0 * i));
                     }
                     Vec3 is = dancer.mob.position().subtract(helper.absoluteVec(START));
                     helper.assertTrue(
