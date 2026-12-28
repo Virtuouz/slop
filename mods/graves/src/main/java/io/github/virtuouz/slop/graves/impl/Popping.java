@@ -28,6 +28,9 @@ final class Popping {
     /** Somebody this close is near, in blocks. */
     static final double NEAR = 48;
 
+    /** When the picture of the falling flame lets go of the items, in ticks. */
+    static final int FALLS = 8;
+
     /** On each item that came out of a grave. */
     private record Mark(UUID grave, UUID owner) {
         static final Codec<Mark> CODEC =
@@ -88,8 +91,36 @@ final class Popping {
                                         && player.position().closerThan(grave.pos(), NEAR));
         // With saving switched off, the items could not be saved with the world.
         if (near && !level.noSave) {
-            pop(store, level, grave);
+            begin(store, level, grave);
         }
+    }
+
+    /** The flame goes gray. The grave still has everything, but can't be used any more. */
+    private static void begin(GraveStore store, ServerLevel level, GraveRecord grave) {
+        store.falling().put(grave.id(), level.getServer().getTickCount() + FALLS);
+        // Before its entity goes, so that a player's game can go over from one to the other.
+        Messages.ended(level, grave, grave.pos(), false);
+        store.bodies().remove(grave.id());
+        Look.pop(level, grave.pos());
+    }
+
+    /** Whether its flame falls. Its items follow when it is time. */
+    static boolean falls(GraveStore store, ServerLevel level, GraveRecord grave, int tick) {
+        Integer at = store.falling().get(grave.id());
+        if (at == null) {
+            return false;
+        }
+        if (tick >= at) {
+            store.falling().remove(grave.id());
+            BlockPos pos = BlockPos.containing(grave.pos());
+            // Else it stands there again as soon as somebody comes back.
+            if (level.isPositionEntityTicking(pos)
+                    && level.areEntitiesLoaded(ChunkPos.asLong(pos))
+                    && !level.noSave) {
+                pop(store, level, grave);
+            }
+        }
+        return true;
     }
 
     /**
@@ -126,10 +157,7 @@ final class Popping {
         entities.slopGraves$store(ChunkPos.asLong(BlockPos.containing(pos)), entity -> {});
         entities.slopGraves$storage().flush(false);
         Step.POP_WORLD_SAVED.reached();
-        // Before its entity goes, so that a player's game can go over from one to the other.
-        Messages.ended(level, grave, grave.pos(), false);
         popped(store, grave, view);
-        Look.pop(level, pos);
     }
 
     private static void popped(GraveStore store, GraveRecord grave, Grave view) {

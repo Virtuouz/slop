@@ -7,6 +7,7 @@ import io.github.virtuouz.slop.graves.impl.GraveRecord.Handover;
 import io.github.virtuouz.slop.graves.impl.GraveRecord.State;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -30,6 +31,8 @@ public final class GraveStore {
     private final Set<UUID> confirmed = new HashSet<>();
     // A crash came while these popped. Whether their items reached the world shows once it loads.
     private final Set<UUID> doubtful = new HashSet<>();
+    // Their flames fall already, and at this tick their items do. A crash before it changes nothing.
+    private final Map<UUID, Integer> falling = new HashMap<>();
     private final Bodies bodies = new Bodies();
 
     private GraveStore(MinecraftServer server) {
@@ -61,6 +64,10 @@ public final class GraveStore {
 
     MinecraftServer server() {
         return server;
+    }
+
+    Map<UUID, Integer> falling() {
+        return falling;
     }
 
     Bodies bodies() {

@@ -88,6 +88,11 @@ public final class Messages {
         PayloadTypeRegistry.playS2C().register(Ended.TYPE, Ended.CODEC);
     }
 
+    /** Whether their game draws graves itself. */
+    static boolean draws(ServerPlayer player) {
+        return ServerPlayNetworking.canSend(player, Standing.TYPE);
+    }
+
     static void send(ServerPlayer to, CustomPacketPayload message) {
         if (ServerPlayNetworking.canSend(to, message.type())) {
             ServerPlayNetworking.send(to, message);

@@ -52,6 +52,7 @@ public final class GraveKeeper {
             server.getPlayerList().getPlayers().forEach(Ground::look);
         }
         GraveStore store = GraveStore.of(server);
+        store.falling().keySet().removeIf(id -> store.find(id) == null);
         for (GraveRecord grave : store.all()) {
             if (!grave.inWorld()) {
                 continue;
@@ -61,6 +62,9 @@ public final class GraveKeeper {
             }
             ServerLevel level = server.getLevel(grave.level());
             if (level == null) {
+                continue;
+            }
+            if (Popping.falls(store, level, grave, tick)) {
                 continue;
             }
             if (Math.floorMod(tick + grave.id().hashCode(), SECOND) == 0) {
@@ -93,13 +97,13 @@ public final class GraveKeeper {
     /** Once a second. */
     static void look(GraveStore store, ServerLevel level, UUID id) {
         GraveRecord grave = store.find(id);
-        if (grave == null || !grave.inWorld()) {
+        if (grave == null || !grave.inWorld() || store.falling().containsKey(id)) {
             return;
         }
         if (grave.state() != State.STANDING) {
             Popping.look(store, level, grave);
             grave = store.find(id);
-            if (grave == null || !grave.inWorld() || grave.state() == State.POPPING) {
+            if (store.falling().containsKey(id) || grave == null || !grave.inWorld() || grave.state() == State.POPPING) {
                 return;
             }
         }

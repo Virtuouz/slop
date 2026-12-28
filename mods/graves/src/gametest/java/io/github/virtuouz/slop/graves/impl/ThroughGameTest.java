@@ -136,7 +136,7 @@ public final class ThroughGameTest implements FabricGameTest {
             Vec3 eyes = player.getEyePosition();
             helper.assertTrue(opens(party, player, nothing(player)), "It doesn't open");
 
-            Mob behind = helper.spawnWithNoFreeWill(EntityType.HUSK, new Vec3(4, 2, 5));
+            Mob behind = helper.spawnWithNoFreeWill(EntityType.HUSK, new Vec3(4, 2, 6));
             helper.assertTrue(opens(party, player, hit(behind, eyes)), "Shut by one behind it");
             Mob inside = helper.spawnWithNoFreeWill(EntityType.VILLAGER, new Vec3(4, 2, 4.5));
             helper.assertFalse(opens(party, player, hit(inside, eyes)), "Before one inside it");

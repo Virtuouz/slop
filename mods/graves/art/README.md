@@ -1,6 +1,7 @@
 # Art of Slop Graves
 
 `game/` holds what the game loads: copy it into `assets/slop_graves/` (`grave/` belongs into `textures/`, as it lies here).
+The flame and its soot are in; a test compares them and `grave.json` with what the mod uses. Sorrow comes with #514.
 All of it is written by the scripts, never by hand. Chosen: **the Flame** marks a grave, **Sorrow** is the merchant.
 
 | To write | Run in `scripts/` |
