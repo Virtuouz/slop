@@ -41,6 +41,9 @@ public final class BossMoves {
 
     private static final float STEP = 3;
 
+    // With both feet so many blocks over the floor it takes no steps.
+    private static final double ALOFT = 0.5;
+
     // A hand on the shaft is no farther from it than this, in the model's units. A claw is large.
     private static final float HOLDS = 8;
     private static final Map<Boss, BossMoves> ALL = new WeakHashMap<>();
@@ -226,6 +229,12 @@ public final class BossMoves {
                         ? Limbs.pivot(chain.getLast())
                         : new Vector3f(limb.point()).mul(shape.pixels);
         return held(shape, chain, spot, one, clock);
+    }
+
+    /** Where a joint of the body is in a move. */
+    Held joint(Played one, String bone, double clock) {
+        List<GeoBone> chain = carriers(model, bone);
+        return held(shape, chain, Limbs.pivot(chain.getLast()), one, clock);
     }
 
     /** How many turns the blade has made up to a moment. */
@@ -505,7 +514,9 @@ public final class BossMoves {
         put(frame, to, to, 1);
         Stiff[] next = holds();
         put(frame, from, to, part);
-        step(frame, stood, ready, share, Mth.wrapDegrees(to.yaw - from.yaw));
+        if (!isAloft(frame, stood) || !isAloft(frame, ready)) {
+            step(frame, stood, ready, share, Mth.wrapDegrees(to.yaw - from.yaw));
+        }
         Stiff weapon = old[2].toward(next[2], late);
         for (int i = 0; i < 2; i++) {
             // The hands slide along it, from where the one move has them to where the other does.
@@ -548,6 +559,10 @@ public final class BossMoves {
         }
         holds[2] = weapon;
         return holds;
+    }
+
+    private static boolean isAloft(Frame frame, Vec3[] feet) {
+        return Math.min(feet[0].y, feet[1].y) > frame.at.y + ALOFT;
     }
 
     /** One foot after the other, in twice as many steps if she turns far. */

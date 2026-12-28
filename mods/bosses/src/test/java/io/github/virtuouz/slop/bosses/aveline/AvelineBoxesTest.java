@@ -18,10 +18,10 @@ import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.HashSet;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
-import java.util.Set;
+import java.util.Map;
 import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.Test;
 
@@ -38,7 +38,7 @@ class AvelineBoxesTest {
     private static final double SLACK_BETWEEN = 0.3;
 
     private static final String FIGHT = "/data/slop_bosses/boss_fight/aveline.json";
-    private static final Set<String> LATER = later();
+    private static final Map<String, Integer> LATER = later();
 
     private final Drawn drawn = new Drawn("aveline");
     private final BossKind kind =
@@ -105,14 +105,14 @@ class AvelineBoxesTest {
     /** Her moves are named after what they are. Her fight says in which stage they begin. */
     private int stage(String clip) {
         if (clip.startsWith("fight_")) {
-            return LATER.contains(clip.substring("fight_".length())) ? 2 : 0;
+            return LATER.getOrDefault(clip.substring("fight_".length()), 0);
         }
         return Math.max(Character.digit(clip.charAt(clip.length() - 1), 10), 0);
     }
 
-    /** The moves that come only once the ash has taken her arm. */
-    private static Set<String> later() {
-        Set<String> moves = new HashSet<>();
+    /** The moves that come only once the ash has taken her arm, and in which stage they begin. */
+    private static Map<String, Integer> later() {
+        Map<String, Integer> moves = new HashMap<>();
         try (var in = AvelineBoxes.class.getResourceAsStream(FIGHT)) {
             JsonObject attacks =
                     JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8))
@@ -120,11 +120,12 @@ class AvelineBoxesTest {
                             .getAsJsonObject("attacks");
             for (JsonElement each : attacks.asMap().values()) {
                 JsonObject attack = each.getAsJsonObject();
-                if (attack.has("from_phase") && attack.get("from_phase").getAsInt() > 1) {
+                int from = attack.has("from_phase") ? attack.get("from_phase").getAsInt() : 1;
+                if (from > 1) {
                     for (JsonElement stroke :
                             attack.getAsJsonObject("settings").getAsJsonArray("strokes")) {
                         String move = stroke.getAsJsonObject().get("move").getAsString();
-                        moves.add(move.substring(move.indexOf('/') + 1));
+                        moves.put(move.substring(move.indexOf('/') + 1), from);
                     }
                 }
             }
@@ -193,7 +194,7 @@ class AvelineBoxesTest {
             boolean swings = clip.equals("walk_2") || clip.equals("run_2");
             // Her claw is too fast for places between two ticks. Nothing asks for them in a fight:
             // her moves go at their own pace, a whole tick at a time.
-            boolean whole = stage(clip) == 2 && clip.startsWith("fight_");
+            boolean whole = stage(clip) >= 2 && clip.startsWith("fight_");
             double step = whole || clip.startsWith("change") || clip.equals("death") ? 1 : 0.5;
             for (PartSpec part : kind.parts()) {
                 if (swings && !part.name().equals("head")) {
@@ -226,8 +227,9 @@ class AvelineBoxesTest {
     /** Whoever aims at the claw they see has to hit the claw. */
     @Test
     void theClawHasABoxOfItsOwn() {
-        assertTrue(LATER.contains("split"), LATER.toString());
-        for (String move : LATER) {
+        assertEquals(2, LATER.get("split"));
+        assertEquals(3, LATER.get("hang"));
+        for (String move : LATER.keySet()) {
             String clip = "fight_" + move;
             double off = 0;
             for (int tick = 0; tick <= last(clip); tick++) {

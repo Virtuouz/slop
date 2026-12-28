@@ -26,6 +26,8 @@ import org.jetbrains.annotations.Nullable;
  * @param furrows where it tears open: lines of x, z, when, half the width
  * @param stones what flies off it: x, z, when, speed right, up and back, size
  * @param sounds what is heard when
+ * @param loose what there is to see of a weapon that no hand is on, or null: when, and then the
+ *     columns that {@link Loose} names
  */
 public record MoveScene(
         float[][] rows,
@@ -35,7 +37,27 @@ public record MoveScene(
         float[][][] furrows,
         float[][] stones,
         Sound[] sounds,
-        Limb[] limbs) {
+        Limb[] limbs,
+        float @Nullable [][] loose) {
+    /** Of {@link #loose}, in the order of its columns. */
+    enum Loose {
+        /** How hard the claw pulls at the strands between it and the weapon, from 0 to 1. */
+        PULL,
+        /** How far the circle of light has come apart, from 0 to 1. */
+        UNWINDS,
+        /** No strand of light is longer than this, in turns, or 0 for less than one circle. */
+        OPEN,
+        /** How far the light flies apart, from 0 to 1. */
+        FRAYS,
+        /** How clearly the floor shows where it will come down, from 0 to 1. */
+        MARK,
+        /** Which way it is dragged over the floor, if it is: x, z. */
+        WAY_X,
+        WAY_Z,
+        /** Light is gone after so many ticks, or 0 for the usual time. */
+        LIFE
+    }
+
     /**
      * @param until when the last sparks fly from it
      * @param force 1 for the longest cracks
@@ -74,7 +96,8 @@ public record MoveScene(
                     new float[0][][],
                     new float[0][],
                     new Sound[0],
-                    new Limb[0]);
+                    new Limb[0],
+                    null);
 
     /** After a reload of the resources they are read anew. */
     static void forget() {
@@ -111,7 +134,8 @@ public record MoveScene(
                         or(scene.furrows, NONE.furrows),
                         or(scene.stones, NONE.stones),
                         or(scene.sounds, NONE.sounds),
-                        or(scene.limbs, NONE.limbs));
+                        or(scene.limbs, NONE.limbs),
+                        scene.loose);
     }
 
     private static <T> T or(@Nullable T given, T none) {
@@ -138,6 +162,10 @@ public record MoveScene(
         }
         double part = (tick - rows[low][0]) / (rows[high][0] - rows[low][0]);
         return (float) (rows[low][i] + (rows[high][i] - rows[low][i]) * part);
+    }
+
+    float loose(Loose what, double tick) {
+        return loose == null ? 0 : at(loose, what.ordinal() + 1, tick);
     }
 
     float tail(double tick) {

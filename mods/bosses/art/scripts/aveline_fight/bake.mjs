@@ -12,6 +12,8 @@ import {placed,ploughed,sprayed,groove,scratched} from './floor.mjs';
 import {add,dot,mix,mul,man,quaternion,slerp} from './math.mjs';
 import {first} from './first_plan.mjs';
 import {second} from './second_plan.mjs';
+import {third} from './third_plan.mjs';
+import {flier} from './third_flight.mjs';
 
 const U=man.block,FINE=12;
 const sub=(a,b)=>a.map((x,i)=>x-b[i]),round=(v,n)=>+v.toFixed(n)+0;
@@ -75,7 +77,7 @@ export function thinned(keys,off){
 const FADES=8;
 /** One move, from its `begins` to where nothing of it is seen any more. */
 export function baked(m,name,{move,begins,out,edge={},damage,sounds=[],own}){
- const act=actor(m,move.tell,move.ticks,m.stage===1?{fit}:own?{fit,claw:true}:{}),bone=n=>m.bones.find(b=>b.name===n),tips=points(m),scythe=m.bones.find(b=>b.name==='scythe');
+ const act=move.scene?flier(m,move):actor(m,move.tell,move.ticks,m.stage===1?{fit}:own?{fit,claw:true}:{}),bone=n=>m.bones.find(b=>b.name===n),tips=points(m),scythe=m.bones.find(b=>b.name==='scythe');
  const point=(M,p)=>[0,1,2].map(i=>dot(M.slice(i*4,i*4+3),p)+M[i*4+3]);
  // Her hips as they are drawn, which her legs may hold back from where they were meant to be.
  const start=[...act(begins).root.p],n=Math.ceil((Math.min(move.ticks,out+FADES)-begins)*4),keys={},path=[],step=[],stand=[],grips=[];
@@ -144,14 +146,18 @@ function scene({move,begins,start,path,corners,sounds,steps,limbs,tips}){
  // Before it begins nothing breaks, so there the blade may wait where it is.
  const seen=t=>{const u=Math.max(0,Math.min(path.length-1,(t-begins)*4)),i=Math.min(path.length-2,Math.floor(u)),a=path[i],b=path[i+1],k=u-i;
   return [...mix(a.hub,b.hub,k),...slerp(a.q,b.q,k)]};
- const take={blade:[]},rows=[];let gone=0,last;
+ const take={blade:[]},rows=[],loose=[];let gone=0,last;
  for(let i=0;i<=move.ticks*FINE;i++){
   const t=i/FINE,pose=seen(t);
   take.blade.push({pose});
   const spot=placed(pose,horn);if(last)gone+=Math.hypot(...sub(spot,last))/(2*Math.PI*move.girth);last=spot;
   if(i%3||t<begins)continue;
-  const {tail,heat,bite,split=.02}=move.light(t),low=corners.map(p=>placed(pose,p)).reduce((a,q)=>q[1]<a[1]?q:a),foot=move.foot(t)??[low[0],low[2]];
-  rows.push([later(t),round(tail,3),round(heat,3),round(bite,3),round(gone,4),...here(foot),...split>.03?[round(split,3)]:[]])}
+  const {tail,heat,bite=0,split=.02,pull=0,unwind=0,open=0,fray=0}=move.light(t),low=corners.map(p=>placed(pose,p)).reduce((a,q)=>q[1]<a[1]?q:a),foot=move.foot(t)??[low[0],low[2]];
+  rows.push([later(t),round(tail,3),round(heat,3),round(bite,3),round(gone,4),...here(foot),...split>.03?[round(split,3)]:[]]);
+  const [dx,dz]=move.drag?.(t)??[0,0];
+  loose.push([later(t),[pull,unwind,open,fray,move.mark?.(t)??0,dx,dz,move.life?.(t)??0]])}
+ // What only a scythe without a hand on it needs: see MoveScene.
+ const freely=loose.some(([,v])=>v.some(x=>Math.abs(x)>.001));
  // The points of her claw or legs, and how far each has gone.
  const seenLimb=(all,t)=>{const u=Math.max(0,Math.min(all.length-1,(t-begins)*4)),i=Math.min(all.length-2,Math.floor(u));return mix(all[i],all[i+1],u-i)};
  take.talons=limbs.filter((_,k)=>move.limbs[k].edge==='talon').map(all=>take.blade.map((_,i)=>({pose:seenLimb(all,i/FINE)})));
@@ -163,6 +169,7 @@ function scene({move,begins,start,path,corners,sounds,steps,limbs,tips}){
  const blows=move.hits.map(h=>later(h.blow[0]));
  return {rows,step:thinned(path.map(({t},i)=>[t,steps[i]]),.03).map(([t,v])=>[t,...v.map(x=>round(x,2))]),starts:move.starts.map(later),
   ...strands.length&&{limbs:strands},
+  ...freely&&{loose:thinned(loose,.01).map(([t,v])=>[t,...v.map(x=>round(x,3))])},
   ...move.breaks&&{breaks:[move.breaks].flat().map(b=>({at:later(b.at),until:later(b.until),force:b.force,foot:here(b.foot)}))},
   furrows:furrows.map(f=>f.map(([x,z,when,wide])=>[...here([x,z]),later(when),round(wide,2)])),
   stones:stones.map(([x,z,when,...rest])=>[...here([x,z]),later(when),...rest.map(v=>round(v,2))]),
@@ -175,4 +182,5 @@ export function fight(m){
  m.stage=2;making(2);
  for(const [name,told] of Object.entries(second))all[name]=baked(m,name,told);
  m.stage=3;making(3);
+ for(const [name,told] of Object.entries(third))all[name]=baked(m,name,told);
  return all}
