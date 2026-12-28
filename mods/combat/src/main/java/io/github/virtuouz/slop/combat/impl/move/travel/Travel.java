@@ -57,7 +57,7 @@ public final class Travel {
                         new Stand(body.position(), body.getYRot(), body.getXRot()),
                         tick);
         Footing footing = new Footing(tick, before, look, body.onGround());
-        Sync.stood(body, footing);
+        Sync.stood(body, run, footing);
         return footing;
     }
 

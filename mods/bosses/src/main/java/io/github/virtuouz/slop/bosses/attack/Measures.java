@@ -4,6 +4,8 @@ import com.mojang.serialization.Codec;
 import io.github.virtuouz.slop.bosses.SlopBosses;
 import io.github.virtuouz.slop.bosses.entity.Boss;
 import io.github.virtuouz.slop.core.api.config.Settings;
+import java.util.Arrays;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Predicate;
@@ -56,6 +58,8 @@ public final class Measures {
                         USUAL_SECONDS,
                         (around, seconds) -> count(around, one -> around.shot(one, seconds)))
                 .watches();
+        with("crowded", "radius", 0.5, 128, 3, Measures::crowded);
+        with("spread", "radius", 0.5, 128, 9, Measures::spread);
         // And those who don't
         simple("down", around -> around.down().size());
         // The boss itself
@@ -63,6 +67,17 @@ public final class Measures {
         simple(
                 "followers_lost",
                 around -> around.boss().followers().count() - around.boss().followers().up());
+        register(
+                new Measure<>(
+                        SlopBosses.id("after"),
+                        Settings.setting("attacks", Codec.STRING.listOf(), List.<String>of())
+                                .codec(),
+                        (around, attacks) -> attacks.contains(around.last()) ? 1 : 0));
+        register(
+                new Measure<>(
+                        SlopBosses.id("held_back"),
+                        Settings.setting("sort", Codec.STRING, "").codec(),
+                        (around, sort) -> around.heldBack(sort) ? 1 : 0));
         with("space", "reach", 1, MOST_REACH, 12, Surroundings::space);
     }
 
@@ -126,6 +141,38 @@ public final class Measures {
 
     private static double near(Surroundings around, double radius) {
         return count(around, one -> around.boss().distanceToSqr(one) <= radius * radius);
+    }
+
+    /** The share of those who stand that is so near. */
+    private static double crowded(Surroundings around, double radius) {
+        int all = around.standing().size();
+        return all == 0 ? Double.NaN : near(around, radius) / all;
+    }
+
+    /** How many degrees round the boss those within the radius take up: 0 for one alone. */
+    private static double spread(Surroundings around, double radius) {
+        Boss boss = around.boss();
+        return spread(
+                around.standing().stream()
+                        .filter(one -> boss.distanceToSqr(one) <= radius * radius)
+                        .mapToDouble(one ->
+                                Mth.atan2(one.getZ() - boss.getZ(), one.getX() - boss.getX())
+                                        * Mth.RAD_TO_DEG)
+                        .toArray());
+    }
+
+    /** The whole circle without its widest gap, or NaN without any. */
+    static double spread(double[] degrees) {
+        if (degrees.length == 0) {
+            return Double.NaN;
+        }
+        double[] sorted = degrees.clone();
+        Arrays.sort(sorted);
+        double gap = sorted[0] + 360 - sorted[sorted.length - 1];
+        for (int i = 1; i < sorted.length; i++) {
+            gap = Math.max(gap, sorted[i] - sorted[i - 1]);
+        }
+        return 360 - gap;
     }
 
     /** How many the largest group has: of all players, the one with the most others about them. */

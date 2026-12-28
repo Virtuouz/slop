@@ -13,6 +13,10 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.locks.LockSupport;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -31,6 +35,7 @@ import net.minecraft.world.entity.decoration.ItemFrame;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -58,7 +63,7 @@ public final class SwarmGameTest implements FabricGameTest {
         GLASS
     }
 
-    private static final class House implements AutoCloseable {
+    static final class House implements AutoCloseable {
         final ServerLevel level;
         final GameTestHelper h;
         final BlockPos pos;
@@ -69,9 +74,17 @@ public final class SwarmGameTest implements FabricGameTest {
         final List<ItemFrame> frames = new ArrayList<>();
         final List<BlockPos> built = new ArrayList<>();
         final boolean grief;
+        final Set<ChunkPos> held = new HashSet<>();
         EventBook book;
 
         House(GameTestHelper h, Kind kind) {
+            this(h, kind, 0);
+        }
+
+        /**
+         * @param away blocks to the east, for chunks that no other test holds
+         */
+        House(GameTestHelper h, Kind kind, int away) {
             this.h = h;
             this.kind = kind;
             level = h.getLevel();
@@ -79,7 +92,7 @@ public final class SwarmGameTest implements FabricGameTest {
             level.getGameRules()
                     .getRule(GameRules.RULE_MOBGRIEFING)
                     .set(kind != Kind.GRIEF_OFF, null);
-            var center = h.absolutePos(new BlockPos(2, 38, 2));
+            var center = h.absolutePos(new BlockPos(2 + away, 38, 2));
             int x = center.getX() >> 4;
             int z = center.getZ() >> 4;
             if (kind == Kind.EDGE) {
@@ -87,6 +100,7 @@ public final class SwarmGameTest implements FabricGameTest {
             }
             pos = new BlockPos(x * 16 + (kind == Kind.EDGE ? 14 : 8), center.getY(), z * 16 + 8);
             door = pos.south(4);
+            if (kind != Kind.EDGE) hold(true);
             var timber =
                     switch (kind) {
                         case WOOD, OPEN, GRIEF_OFF -> true;
@@ -150,6 +164,35 @@ public final class SwarmGameTest implements FabricGameTest {
             level.random.setSeed(224L);
         }
 
+        /**
+         * Attackers only appear where entities tick. The game holds just the chunks under the
+         * tests, so without this it depends on the neighbors and on the computer whether any can.
+         */
+        void hold(boolean on) {
+            var around =
+                    ChunkPos.rangeClosed(
+                                    new ChunkPos(pos.offset(-24, 0, -24)),
+                                    new ChunkPos(pos.offset(24, 0, 24)))
+                            .toList();
+            for (var chunk : around) {
+                if (on && level.setChunkForced(chunk.x, chunk.z, true)) held.add(chunk);
+                if (!on && held.remove(chunk)) level.setChunkForced(chunk.x, chunk.z, false);
+            }
+            if (!on) {
+                while (level.getChunkSource().pollTask()) {}
+                return;
+            }
+            long giveUp = System.nanoTime() + TimeUnit.SECONDS.toNanos(45);
+            while (!around.stream().allMatch(this::ticks)) {
+                h.assertTrue(System.nanoTime() < giveUp, "The chunks around the house don't tick");
+                if (!level.getChunkSource().pollTask()) LockSupport.parkNanos(100_000);
+            }
+        }
+
+        private boolean ticks(ChunkPos chunk) {
+            return level.isPositionEntityTicking(chunk.getWorldPosition());
+        }
+
         void put(BlockPos p, Block block) {
             level.setBlock(p, block.defaultBlockState(), 18);
             built.add(p.immutable());
@@ -184,6 +227,7 @@ public final class SwarmGameTest implements FabricGameTest {
             }
             for (var drop : level.getEntitiesOfClass(ItemEntity.class, new AABB(pos).inflate(8)))
                 drop.discard();
+            hold(false);
         }
     }
 
@@ -389,6 +433,29 @@ public final class SwarmGameTest implements FabricGameTest {
         h.succeed();
     }
 
+    // The home is surveyed anew, then each of the 12 may try 64 places, 4 in a tick. One at a time.
+    private static final int RETURN = 25 + 12 * 16;
+
+    /** One tick later: how many attackers are there. Nobody is lost on the way. */
+    private static int next(GameTestHelper h, EventBook book, House f, String after) {
+        book.tick();
+        var run = book.running.get(ID);
+        h.assertTrue(run != null, "The siege ended" + after);
+        int saved = run.waves.save().size();
+        h.assertTrue(saved == 12, "Saved " + saved + " attackers instead of 12" + after);
+        return mobs(f.level, run.run).size();
+    }
+
+    /**
+     * What the saved attackers say the wave may still break. They share it, so it is one number.
+     */
+    private static Set<Integer> budgets(EventRun run) {
+        var saved = run.waves.save();
+        var all = new TreeSet<Integer>();
+        for (int i = 0; i < saved.size(); i++) all.add(saved.getCompound(i).getInt("blocks"));
+        return all;
+    }
+
     @GameTest(template = EMPTY_STRUCTURE)
     public void restartWithSwarm(GameTestHelper h) throws IOException {
         try (var f = new House(h, Kind.WOOD)) {
@@ -404,21 +471,32 @@ public final class SwarmGameTest implements FabricGameTest {
                 run.pressure = 50;
                 book.tick();
                 h.assertTrue(run.waves.save().size() == 12, "Player or pressure scaling");
+                var full = budgets(run);
                 for (int i = 0; i < 500 && !f.level.getBlockState(f.door).isAir(); i++) {
                     book.tick();
                     mobs(f.level, run.run).forEach(f.level::tickNonPassenger);
                 }
                 h.assertTrue(f.level.getBlockState(f.door).isAir(), "No breach before crash");
+                var spent = budgets(run);
+                h.assertTrue(
+                        full.equals(Set.of(2)) && spent.equals(Set.of(1)),
+                        "The door took the wave's blocks from " + full + " to " + spent);
                 for (boolean crash : List.of(true, false)) {
+                    String after = crash ? " after the crash" : " after the restart";
                     book = restart(h, book, crash);
-                    h.assertTrue(mobs(f.level, run.run).isEmpty(), "Stray attacker");
-                    for (int i = 0; i < 50; i++) book.tick();
-                    var saved = book.running.get(ID).waves.save();
+                    h.assertTrue(mobs(f.level, run.run).isEmpty(), "Stray attacker" + after);
+                    int back = 0;
+                    int ticks = 0;
+                    for (; ticks < RETURN && back < 12; ticks++) back = next(h, book, f, after);
                     h.assertTrue(
-                            saved.size() == 12
-                                    && saved.getCompound(0).getInt("blocks") == 1
-                                    && mobs(f.level, run.run).size() == 12,
-                            "Restored spent block or repeated wave");
+                            back == 12, back + " of 12 back" + after + " in " + ticks + " ticks");
+                    // A wave that came twice would go on arriving.
+                    for (int i = 0; i < 20; i++) {
+                        back = next(h, book, f, after);
+                        h.assertTrue(back == 12, back + " attackers instead of 12" + after);
+                    }
+                    var now = budgets(book.running.get(ID));
+                    h.assertTrue(now.equals(spent), "Blocks " + now + " not " + spent + after);
                 }
                 book.stop(book.running.get(ID), false);
                 h.assertTrue(
@@ -427,6 +505,30 @@ public final class SwarmGameTest implements FabricGameTest {
             } finally {
                 leave(other);
             }
+        }
+        h.succeed();
+    }
+
+    /** A server that has just started may take seconds for the chunks around its first player. */
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void restartBeforeTheChunksAreThere(GameTestHelper h) throws IOException {
+        try (var f = new House(h, Kind.WOOD, 512)) {
+            var book = f.book;
+            h.assertTrue(book.start(ID, f.player), "Start");
+            var id = book.running.get(ID).run;
+            for (int i = 0; i < RETURN && mobs(f.level, id).size() < 6; i++) book.tick();
+            h.assertTrue(mobs(f.level, id).size() == 6, "Not all there before the restart");
+            book = restart(h, book, true);
+            f.hold(false);
+            h.assertTrue(!f.ticks(new ChunkPos(f.pos)), "Still ticks");
+            for (int i = 0; i < 100; i++) {
+                book.tick();
+                h.assertTrue(book.running.containsKey(ID), "Given up after " + i + " ticks");
+            }
+            f.hold(true);
+            for (int i = 0; i < RETURN && mobs(f.level, id).size() < 6; i++) book.tick();
+            int back = mobs(f.level, id).size();
+            h.assertTrue(back == 6, back + " of 6 back once the chunks were there");
         }
         h.succeed();
     }

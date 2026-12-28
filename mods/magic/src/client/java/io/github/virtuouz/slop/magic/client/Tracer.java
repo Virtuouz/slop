@@ -1,10 +1,18 @@
 package io.github.virtuouz.slop.magic.client;
 
+import io.github.virtuouz.slop.core.api.choice.ChoiceEntry;
+import io.github.virtuouz.slop.core.api.choice.ChoiceRow;
 import io.github.virtuouz.slop.core.api.combat.Rolling;
+import io.github.virtuouz.slop.core.client.choice.ChoiceLooks;
+import io.github.virtuouz.slop.magic.api.Grows;
+import io.github.virtuouz.slop.magic.impl.BookPages;
 import io.github.virtuouz.slop.magic.impl.MagicConfig;
 import io.github.virtuouz.slop.magic.impl.MagicItems;
 import io.github.virtuouz.slop.magic.impl.Messages;
+import io.github.virtuouz.slop.magic.impl.cast.Channel;
+import io.github.virtuouz.slop.magic.impl.cast.GroundAim;
 import io.github.virtuouz.slop.magic.impl.data.MagicData;
+import io.github.virtuouz.slop.magic.impl.data.Spell;
 import io.github.virtuouz.slop.magic.impl.trace.Course;
 import io.github.virtuouz.slop.magic.impl.trace.Follower;
 import io.github.virtuouz.slop.magic.impl.trace.Grade;
@@ -17,20 +25,20 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.event.client.player.ClientPreAttackCallback;
-import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
-import org.lwjgl.glfw.GLFW;
 
 /**
  * Casting in the player's own game. The mouse moves the pen as its movements come in, and nothing
@@ -91,16 +99,14 @@ public final class Tracer {
 
     private record Cooldown(double until, int ticks) {}
 
-    private final KeyMapping next =
-            new KeyMapping(
-                    "key.slop_magic.next_spell", GLFW.GLFW_KEY_G, "key.categories.slop_magic");
     private final Map<ResourceLocation, Cooldown> cooldowns = new HashMap<>();
     @Nullable private LocalPlayer player;
     private long ticks;
     private Phase phase = Phase.IDLE;
     @Nullable private Sign sign;
     private int number;
-    private int page;
+    // Stays while the row is gone for a moment, such as in a boss's grip.
+    @Nullable private ResourceLocation chosen;
     // The use key was let go since the last sigil.
     private boolean fresh = true;
     private double waitsUntil;
@@ -114,7 +120,6 @@ public final class Tracer {
     static Tracer register() {
         Tracer tracer = new Tracer();
         instance = tracer;
-        KeyBindingHelper.registerKeyBinding(tracer.next);
         ClientPreAttackCallback.EVENT.register(tracer::attackKey);
         ClientTickEvents.END_CLIENT_TICK.register(tracer::tick);
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
@@ -200,10 +205,6 @@ public final class Tracer {
         return sign;
     }
 
-    KeyMapping nextKey() {
-        return next;
-    }
-
     /** What is left of the waiting time, from 1 to 0. */
     double waitLeft() {
         return Math.clamp((waitsUntil - now()) / (config().waitSeconds() * 20), 0, 1);
@@ -223,7 +224,33 @@ public final class Tracer {
     }
 
     int page(List<ResourceLocation> pages) {
-        return pages.isEmpty() ? 0 : Math.floorMod(page, pages.size());
+        ChoiceLooks.row(BookPages.ID).flatMap(ChoiceRow::selected).ifPresent(id -> chosen = id);
+        return Math.max(0, pages.indexOf(chosen));
+    }
+
+    /** The core's keys go from page to page, and the HUD here shows them as ever. */
+    ChoiceLooks.Look look(MagicHud hud) {
+        return new ChoiceLooks.Look() {
+            @Override
+            public void icon(GuiGraphics graphics, ChoiceEntry entry, int x, int y) {
+                hud.icon(graphics, entry.id(), x + 8, y + 8);
+            }
+
+            @Override
+            public boolean ownHud() {
+                return true;
+            }
+
+            @Override
+            public boolean free() {
+                return phase == Phase.IDLE;
+            }
+
+            @Override
+            public void stepped() {
+                sound(SoundEvents.BOOK_PAGE_TURN, 0.7F, 1.2F);
+            }
+        };
     }
 
     // The keys
@@ -235,7 +262,10 @@ public final class Tracer {
             return false;
         }
         // A click while tracing, in a roll or long before the next bolt does nothing.
-        if (clicks > 0 && phase != Phase.TRACING && !Rolling.is(player)) {
+        if (clicks > 0
+                && !Channel.active(player)
+                && phase != Phase.TRACING
+                && !Rolling.is(player)) {
             if (phase == Phase.WAITING) {
                 release(player);
             } else {
@@ -257,9 +287,32 @@ public final class Tracer {
     }
 
     private void release(LocalPlayer player) {
+        Optional<Component> obstacle = obstacle(player, 1);
+        if (obstacle.isPresent()) {
+            player.displayClientMessage(obstacle.get(), true);
+            return;
+        }
         phase = Phase.IDLE;
         boltAt = ticks + config().bolt().ticks();
         attack(player);
+    }
+
+    /** Where the spell in the hand is aimed, if it is one for a place. */
+    Optional<Vec3> place(LocalPlayer player, float part) {
+        Spell spell = sign.spell.spell();
+        return spell.aim()
+                .map(range ->
+                        GroundAim.find(
+                                player,
+                                player.getEyePosition(part),
+                                player.getViewVector(part),
+                                spell.grown(config().strength(sign.grade)).of(Grows.RANGE, range)));
+    }
+
+    Optional<Component> obstacle(LocalPlayer player, float part) {
+        return sign.spell
+                .spell()
+                .obstacle(player.level(), place(player, part).orElse(player.position()));
     }
 
     private static void attack(LocalPlayer player) {
@@ -282,12 +335,6 @@ public final class Tracer {
             fresh = true;
         }
         List<ResourceLocation> pages = MagicItems.pages(player);
-        while (next.consumeClick()) {
-            if (phase == Phase.IDLE && !pages.isEmpty()) {
-                page = page(pages) + 1;
-                sound(SoundEvents.BOOK_PAGE_TURN, 0.7F, 1.2F);
-            }
-        }
         if (phase == Phase.TRACING) {
             player.setSprinting(false);
             if (fresh
@@ -319,14 +366,15 @@ public final class Tracer {
                 || !client.options.keyUse.isDown()
                 || player.isSpectator()
                 || player.isUsingItem()
+                || Channel.active(player)
                 || Rolling.is(player)
                 || !ClientPlayNetworking.canSend(Messages.Begin.TYPE)) {
             return;
         }
-        int page = page(pages);
-        Optional<MagicData.Known> spell = MagicData.spell(player.registryAccess(), pages.get(page));
+        ResourceLocation page = pages.get(page(pages));
+        Optional<MagicData.Known> spell = MagicData.spell(player.registryAccess(), page);
         fresh = false;
-        if (spell.isEmpty() || recharged(pages.get(page)) < 1) {
+        if (spell.isEmpty() || recharged(page) < 1) {
             refusedAt = ticks;
             sound(SoundEvents.NOTE_BLOCK_BASS.value(), 0.6F, 0.6F);
             return;

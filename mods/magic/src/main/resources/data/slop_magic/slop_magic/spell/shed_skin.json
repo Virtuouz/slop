@@ -1,7 +1,9 @@
 {
   "sigil": "slop_magic:shed_skin",
   "kind": "utility",
-  "color": "#D9B08C",
+  "color": "#36E49A",
+  "texture": "slop_magic:hide",
+  "painters": {"hide": "slop_magic:hide"},
   "cooldown": 14,
   "charge": 1,
   "grows": ["time"],

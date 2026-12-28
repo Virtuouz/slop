@@ -56,21 +56,22 @@ export const TRIMS = {
         leg_in: 'nnnn nPnn .n.n n... ..P.', leg_back: 'nPnn nnnP WnPn n.nn .P.. n..W .n.. ...n .W..',
         belt_front: '111WW111 1n1LL1n1 nPn11nPn PnnnnnnP', belt_back: '11111111 nn1nn1nn PnnWnnPn nnPnnnnP', belt_right: '1111 n1nn nnPn PnnW', belt_left: '1111 nn1n nPnn WnnP',
     },
-    // The growth creeps from her left shoulder over half of her, with embers in it; the other half is still a knight's.
+    // The growth creeps from her left shoulder over half of her, with her cold light and
+    // the red of her banner in it; the other half is still a knight's.
     // The scythe lies across the back.
     aveline: {
-        colors: { B: [42, 27, 33], b: [82, 52, 52], E: [255, 134, 30], T: [120, 226, 216], w: [128, 92, 58] },
-        top: '....1BBB ....1BEB .....1BB ....1BBB ....1EBB .....1BB ....1BEB 1....1BB',
-        head_front: '1....1BB 1...1BEB 1....1BB 1......1', head_left: 'BBBBB1.. BEBB1... BBE1.... 1B1.....', head_right: 'T......1 .T...... .TT..... ...T....',
+        colors: { B: [42, 27, 33], b: [82, 52, 52], E: [58, 190, 184], R: [188, 34, 42], T: [120, 226, 216], w: [128, 92, 58] },
+        top: '....1BBB ....1BEB .....1BB ....1BBB ....1RBB .....1BB ....1BEB 1....1BB',
+        head_front: '1....1BB 1...1BRB 1....1BB 1......1', head_left: 'BBBBB1.. BEBB1... BBR1.... 1B1.....', head_right: 'T......1 .T...... .TT..... ...T....',
         head_back: 'BB1..... EB1..T.. B1...T.. 1....T.. ....T... ....T...',
-        front: '......BB 1.....EB 1....1BB 1...1BEB 1..1BBB1 1..1EB1. 1.1BB1.. 1.1E1... 11.1.... .1......',
-        left: 'BB1. BEB1 BB1. EB1. B1.. 1... .... ....', right: '.... .... .... .... .... .... .... 1111',
-        back: '........ .1111... 1TTTT11. T....1w. .....w1B ....w.BB ...w.BEB ..w.BBB. .w.1BEB. .w..1...',
-        shoulder: 'BBBB BEBB BBEB 1BB1',
-        arm_out: 'BBBB BEBB 1BB1 .1E1 ..1.', arm_front: '1BBB .1EB ..1B ...1 ....', arm_in: '', arm_back: 'BBB1 BE1. B1.. 1... ....',
-        boot_out: '.... 1..1 B1.B BB1B BEBB', boot_front: '.... 1..1 B.1B BB1B BEBB', boot_in: '.... .... 1..1 B11B BBBB', boot_back: '.... 1..1 B1.B B1BB BBEB',
+        front: '......BB 1.....RB 1....1BB 1...1BEB 1..1BBB1 1..1RB1. 1.1BB1.. 1.1E1... 11.1.... .1......',
+        left: 'BB1. BRB1 BB1. EB1. B1.. 1... .... ....', right: '.... .... .... .... .... .... .... 1111',
+        back: '........ .1111... 1TTTT11. T....1w. .....w1B ....w.BB ...w.BRB ..w.BBB. .w.1BEB. .w..1...',
+        shoulder: 'BBBB BRBB BBEB 1BB1',
+        arm_out: 'BBBB BRBB 1BB1 .1E1 ..1.', arm_front: '1BBB .1RB ..1B ...1 ....', arm_in: '', arm_back: 'BBB1 BE1. B1.. 1... ....',
+        boot_out: '.... 1..1 B1.B BB1B BRBB', boot_front: '.... 1..1 B.1B BB1B BEBB', boot_in: '.... .... 1..1 B11B BBBB', boot_back: '.... 1..1 B1.B B1BB BBRB',
         leg_out: '1BB1 .BE. .BB. .1B. ..1. .... .... .... ....', leg_front: '11.. 1... .... .... .... 1..1 1111 .11. ....', leg_in: '', leg_back: '..11 ...1 .... .... .... .11. .... .... ....',
-        belt_front: '11111BBB 1...1BEB .....1B1 ......1.', belt_left: 'BBB1 BEB. 1B1. .1..', belt_right: '1111 ...1 .... ....', belt_back: 'BB111111 EBB....1 1B1..... .1......',
+        belt_front: '11111BBB 1...1BRB .....1B1 ......1.', belt_left: 'BBB1 BEB. 1B1. .1..', belt_right: '1111 ...1 .... ....', belt_back: 'BB111111 RBB....1 1B1..... .1......',
     },
     // The eyes of her wings look out of chest, back and shoulders. On the crown of the head the second mouth is open.
     ondine: {

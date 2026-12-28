@@ -179,9 +179,10 @@ public final class Stride {
 
     /** How far the body gets toward a place under the rules of a step, blocks aside. */
     Vec3 toward(Vec3 place) {
+        // Neither of the two changes how far up or down it goes. The move isn't used again after
+        // them: Java 25.0.5 lost it there under load, as if it were null.
         Vec3 move = place.subtract(body.position());
-        Vec3 allowed = stop(Steps.stayUp(body, move, lowest()));
-        return body.position().add(allowed.x, move.y, allowed.z);
+        return body.position().add(stop(Steps.stayUp(body, move, lowest())));
     }
 
     /**

@@ -9,6 +9,7 @@ import io.github.virtuouz.slop.combat.impl.move.net.InputMessage;
 import io.github.virtuouz.slop.combat.impl.net.ActionMessage;
 import io.github.virtuouz.slop.core.api.body.BodyMoves;
 import io.github.virtuouz.slop.core.api.config.ConfigFile;
+import io.github.virtuouz.slop.graves.api.GraveEvents;
 import io.github.virtuouz.slop.magic.impl.cast.Casting;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.io.File;
@@ -77,7 +78,8 @@ import org.slf4j.LoggerFactory;
 /**
  * Opens a new flat world, spawns a miniboss, runs commands and takes pictures, then quits. Does
  * nothing unless started with {@code :testbed:runBossShots}. {@code -Pworld=<name>} opens that
- * folder of {@code run/shots/saves} instead, to see land that a server has made.
+ * folder of {@code run/shots/saves} instead (or use {@code reopen shots-<number>} in a script), to
+ * see land that a server has made.
  *
  * <p>{@code slop.shots} is a list of steps separated by semicolons, or {@code @} and the path of a
  * file with one, as a long list doesn't fit on a command line. Each is a tick and then a command or
@@ -89,10 +91,10 @@ import org.slf4j.LoggerFactory;
  * and {@code click <x> <y>} do that in the open screen, counted from its middle. {@code hud off}
  * hides the hud and the hand, {@code boxes on} shows the boxes in which creatures are hit, {@code
  * flashes off} turns off the game's flashes, {@code steady} keeps the camera still when the player
- * is hurt or slowed, and shows the dark brightly. {@code view} and {@code film} are those of {@link
- * Film}, {@code press} that of {@link Keys}, {@code trial} that of {@link Trial} and {@code trace}
- * that of {@link Hand}. {@code players <n>} shows that many other players in rows of five around 0,
- * 0, who wear what the player wears, every other one with slim arms; {@code inventory} opens the
+ * is hurt or slowed, and shows the dark brightly. {@code view}, {@code beside}, {@code watch} and
+ * {@code film} are those of {@link Film}, {@code press} that of {@link Keys}, {@code trial}
+ * that of {@link Trial} and {@code trace} that of {@link Hand}. {@code players <n>} shows that many other players in rows of five around 0, 0,
+ * who wear what the player wears, every other one with slim arms; {@code inventory} opens the
  * player's inventory, {@code pause} pauses the game and {@code close} closes any screen. {@code
  * pack <name> <on|off>} adds or removes a resource pack. {@code hold <forward|sneak|jump> <0|1>}
  * presses or lets go of a key. {@code other <x> <z> <yaw> <wide|slim> [cape] [left]} adds one more
@@ -102,7 +104,17 @@ import org.slf4j.LoggerFactory;
  * <other movement> <0 to 1>} puts them into body movements, two and two with each other, until
  * {@code body none}. {@code friend <name> <x> <y> <z>} lets a second player join the server, who
  * stands still, and {@code helps <name> <ticks>} has them hold the use key on the player. {@code
- * shoots <name>} has them attack with a wand of Slop Magic.
+ * shoots <name>} has them attack with a wand of Slop Magic. {@code save graves} saves every grave
+ * from then on instead of letting it pop. {@code walk}, {@code hunt} and {@code halt} are those of
+ * {@link Walk}, {@code wears} and {@code stance} those of {@link PackSteps}. {@code choices
+ * <active>} gives the player five trinkets to choose from and {@code wheel <steps>} scrolls the
+ * mouse wheel.
+ *
+ * <p>{@code daylight <from> <to> <ticks>} moves the Overworld clock between two times of day. Use
+ * it in a shots world with the daylight cycle off.
+ *
+ * <p>{@code land <seed>} opens a new world of the usual kind with structures. {@code go}, {@code
+ * look} and {@code let go} are those of {@link Guide}.
  *
  * <p>{@code biome <id> [name]} takes the pictures of {@link BiomeShots}. Use {@code biome_client
  * off} or {@code biome_client on} before the step to compare the same land. A script with it opens
@@ -125,6 +137,10 @@ public final class BossShots implements ClientModInitializer {
     private String helper = "";
     private int helps;
     private boolean opened;
+    private int dayStart;
+    private int dayEnd;
+    private int daySince;
+    private int dayTicks;
     private String measuring;
     private int measureUntil;
     private long lastFrame;
@@ -158,6 +174,7 @@ public final class BossShots implements ClientModInitializer {
         ClientTickEvents.END_CLIENT_TICK.register(this::tick);
         WorldRenderEvents.END.register(context -> {
             frame();
+            Guide.frame(Minecraft.getInstance());
             Hand.frame(Minecraft.getInstance());
         });
     }
@@ -181,26 +198,38 @@ public final class BossShots implements ClientModInitializer {
         }
         BiomeShots.tick(game, server);
         // The script waits for the pictures of a biome.
-        if (!BiomeShots.busy()) {
+        if (!BiomeShots.busy() && !Guide.busy()) {
             tick++;
         }
         Film.tick();
         Keys.tick();
         Hand.tick();
+        Guide.tick(game);
         for (int id : others) {
             if (game.level.getEntity(id) instanceof RemotePlayer other) {
                 move(other);
             }
         }
         server.execute(this::friends);
-        String step = BiomeShots.busy() ? null : steps.remove(tick);
+        server.execute(() -> Walk.tick(server));
+        String step = BiomeShots.busy() || Guide.busy() ? null : steps.remove(tick);
         if (step != null) {
             step.lines().forEach(line -> run(game, server, line));
+        }
+        // Vanilla sends daylight once a second. Keep a time lapse smooth between those packets.
+        if (dayTicks > 0 && tick - daySince <= dayTicks) {
+            long day = dayStart + (long) (dayEnd - dayStart) * (tick - daySince) / dayTicks;
+            game.level.setDayTime(-day);
+            server.execute(() -> server.overworld().setDayTime(day));
         }
         if (measuring != null && tick >= measureUntil) {
             report();
         }
-        if (steps.isEmpty() && measuring == null && !Film.busy() && !BiomeShots.busy()) {
+        if (steps.isEmpty()
+                && measuring == null
+                && !Film.busy()
+                && !BiomeShots.busy()
+                && !Guide.busy()) {
             game.stop();
         }
     }
@@ -232,17 +261,26 @@ public final class BossShots implements ClientModInitializer {
     }
 
     private void run(Minecraft game, MinecraftServer server, String line) {
-        if (line.startsWith("packs ")) {
+        if (line.startsWith("packs ") || line.startsWith("land ") || line.startsWith("reopen ")) {
             return; // read before the world is made
         }
         if (Film.run(game, line)
                 || Trial.run(game, line)
                 || Keys.run(game, line)
                 || Hand.run(game, line)
+                || Guide.run(line)
+                || Walk.run(server, line)
+                || PackSteps.run(game, server, line, friends::get, others)
                 || BiomeShots.run(game, server, line)) {
             return;
         }
-        if (line.startsWith("measure ")) {
+        if (line.startsWith("daylight ")) {
+            String[] span = line.split(" ");
+            dayStart = Integer.parseInt(span[1]);
+            dayEnd = Integer.parseInt(span[2]);
+            dayTicks = Integer.parseInt(span[3]);
+            daySince = tick;
+        } else if (line.startsWith("measure ")) {
             String[] parts = line.split(" ");
             measuring = parts[1];
             measureUntil = tick + Integer.parseInt(parts[2]);
@@ -255,6 +293,15 @@ public final class BossShots implements ClientModInitializer {
         } else if (line.startsWith("menu ")) {
             int items = Integer.parseInt(line.substring(5));
             server.execute(() -> openMenu(server.getPlayerList().getPlayers().getFirst(), items));
+        } else if (line.startsWith("choices ")) {
+            int active = Integer.parseInt(line.substring(8));
+            server.execute(
+                    () -> ChoiceShots.show(server.getPlayerList().getPlayers().getFirst(), active));
+        } else if (line.startsWith("wheel ")) {
+            long window = game.getWindow().getWindow();
+            var scroll = GLFW.glfwSetScrollCallback(window, null);
+            GLFW.glfwSetScrollCallback(window, scroll);
+            scroll.invoke(window, 0, Double.parseDouble(line.substring(6)));
         } else if (line.startsWith("gui ")) {
             String[] parts = line.split(" ");
             game.getWindow().setWindowed(Integer.parseInt(parts[2]), Integer.parseInt(parts[3]));
@@ -330,6 +377,8 @@ public final class BossShots implements ClientModInitializer {
             game.reloadResourcePacks();
         } else if (line.equals("pause")) {
             game.pauseGame(false);
+        } else if (line.equals("save graves")) {
+            GraveEvents.TIME_UP.register((all, grave) -> true);
         } else if (line.startsWith("duels ")) {
             int count = Integer.parseInt(line.substring(6));
             server.execute(() -> duels(server, count));
@@ -687,6 +736,12 @@ public final class BossShots implements ClientModInitializer {
 
     private void open(Minecraft game) {
         String saved = System.getProperty("slop.shots.world", "");
+        if (saved.isEmpty())
+            saved =
+                    asked("reopen").stream()
+                            .filter(name -> name.matches("shots-[0-9]+"))
+                            .findFirst()
+                            .orElse("");
         if (!saved.isEmpty()) {
             game.createWorldOpenFlows().openWorld(saved, game::stop);
             return;
@@ -694,7 +749,8 @@ public final class BossShots implements ClientModInitializer {
         GameRules rules = new GameRules();
         rules.getRule(GameRules.RULE_DOMOBSPAWNING).set(false, null);
         rules.getRule(GameRules.RULE_DAYLIGHT).set(false, null);
-        boolean biomes = !asked("biome").isEmpty();
+        boolean land = !asked("land").isEmpty();
+        boolean biomes = land || !asked("biome").isEmpty();
         if (biomes) {
             rules.getRule(GameRules.RULE_WEATHER_CYCLE).set(false, null);
         }
@@ -712,7 +768,8 @@ public final class BossShots implements ClientModInitializer {
                                 biomes || !asked("packs").isEmpty()
                                         ? packs(game, world)
                                         : WorldDataConfiguration.DEFAULT),
-                        new WorldOptions(1, false, false),
+                        new WorldOptions(
+                                land ? Long.parseLong(asked("land").getFirst()) : 1, land, false),
                         registries ->
                                 registries
                                         .registryOrThrow(Registries.WORLD_PRESET)

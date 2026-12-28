@@ -17,7 +17,7 @@ public final class Stilts extends Body {
     private static final double BODY_SIZE = 2.5;
     private static final double LEG_WIDTH = 1;
     private static final double LEG_HEIGHT = 3.5;
-    // She takes half a second to come down, the shortest of her wind-ups.
+    // She takes half a second to come down, less than any of her wind-ups.
     private static final float STEP = 0.1F;
 
     // 1 standing tall, 0 lowered.

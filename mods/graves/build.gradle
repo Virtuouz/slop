@@ -1,0 +1,7 @@
+plugins { id 'slop.publish' }
+
+// A test compares what the game draws with the art.
+tasks.named('test') {
+    systemProperty 'slop.graves.folder', projectDir.path
+    inputs.dir('art/game')
+}

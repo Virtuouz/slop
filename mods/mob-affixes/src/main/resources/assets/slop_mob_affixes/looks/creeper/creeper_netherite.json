@@ -132,7 +132,14 @@
     }
   },
   "hurt": {
-    "to_end": true
+    "to_end": true,
+    "steady": [],
+    "planted": [
+      "leg_front_left",
+      "leg_front_right",
+      "leg_back_left",
+      "leg_back_right"
+    ]
   },
   "death": {
     "red_ticks": 10

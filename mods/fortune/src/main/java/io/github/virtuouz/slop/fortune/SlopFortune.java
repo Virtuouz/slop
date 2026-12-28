@@ -19,7 +19,8 @@ public final class SlopFortune implements ModInitializer {
     public static final String MOD_ID = "slop_fortune";
     public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
     public static final ConfigFile<FortuneConfig> CONFIG =
-            ConfigFile.register(MOD_ID, FortuneConfig.CODEC, FortuneConfig.DEFAULT);
+            ConfigFile.register(
+                    MOD_ID, FortuneConfig.CODEC, FortuneConfig.DEFAULT, FortuneConfig.UPGRADE);
 
     public static ResourceLocation id(String path) {
         return ResourceLocation.fromNamespaceAndPath(MOD_ID, path);

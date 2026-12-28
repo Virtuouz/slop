@@ -12,12 +12,15 @@ import io.github.virtuouz.slop.bosses.SlopBosses;
 import io.github.virtuouz.slop.bosses.fight.Fight;
 import io.github.virtuouz.slop.bosses.reset.JsonFields;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.EnumMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
+import java.util.stream.Stream;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.Difficulty;
 import org.jetbrains.annotations.Nullable;
@@ -46,7 +49,13 @@ final class FightReader implements FightLayers.Reader {
      *
      * @param mustCome after so many others, or 0
      */
-    private record Choosing(int mustCome, double growsTo, double bestShare) {}
+    private record Choosing(
+            int mustCome,
+            double growsTo,
+            double bestShare,
+            boolean neverTwice,
+            int nobodyAlone,
+            List<SortRule> rules) {}
 
     private static final List<Difficulty> CHANGED = List.of(Difficulty.EASY, Difficulty.HARD);
 
@@ -123,6 +132,7 @@ final class FightReader implements FightLayers.Reader {
                         ? landmarks(object(root.get("landmarks"), "landmarks"))
                         : List.of();
         Choosing choosing = choosing(root);
+        boolean kneelsAfterMove = root.has("kneels") && kneelsAfterMove(root);
         JsonObject phases = object(root.get("phases"), "phases");
         // Without numbers of its own, "boss" is an unknown setting like any other.
         Object boss =
@@ -183,6 +193,9 @@ final class FightReader implements FightLayers.Reader {
                             choosing.bestShare(),
                             landmarks,
                             starts,
+                            choosing.rules(),
+                            choosing.nobodyAlone(),
+                            kneelsAfterMove,
                             boss);
             check(table);
             roomForAll(table, phase, last);
@@ -194,7 +207,7 @@ final class FightReader implements FightLayers.Reader {
 
     private static Choosing choosing(JsonFields root) {
         if (!root.has("choice")) {
-            return new Choosing(0, 1, BEST_SHARE);
+            return new Choosing(0, 1, BEST_SHARE, false, 0, List.of());
         }
         JsonFields fields = new JsonFields(root.get("choice"), "choice");
         int mustCome =
@@ -204,8 +217,46 @@ final class FightReader implements FightLayers.Reader {
             throw new JsonParseException("choice.grows_to needs must_come_after");
         }
         double best = fields.has("best_share") ? fields.number("best_share", 0.3, 1) : BEST_SHARE;
+        boolean neverTwice = fields.has("never_twice") && fields.bool("never_twice");
+        int alone = fields.has("nobody_alone_seconds") ? ticks(fields, "nobody_alone_seconds") : 0;
+        List<SortRule> rules =
+                fields.has("rules")
+                        ? rules(object(fields.get("rules"), "choice.rules"))
+                        : List.of();
         fields.done();
-        return new Choosing(mustCome, growsTo, best);
+        return new Choosing(mustCome, growsTo, best, neverTwice, alone, rules);
+    }
+
+    private static List<SortRule> rules(JsonObject json) {
+        List<SortRule> rules = new ArrayList<>();
+        for (Map.Entry<String, JsonElement> entry : json.entrySet()) {
+            String where = "choice.rules." + entry.getKey();
+            JsonFields fields = new JsonFields(entry.getValue(), where);
+            int of = fields.integer("of", 2, AttackMemory.REMEMBERED);
+            int least = fields.integer("at_least", 1, AttackMemory.REMEMBERED);
+            if (least >= of) {
+                throw new JsonParseException(where + ".at_least must be less than of");
+            }
+            double[] players = span(fields, "players", MOST);
+            rules.add(
+                    new SortRule(
+                            entry.getKey(),
+                            fields.string("sort"),
+                            least,
+                            of,
+                            (int) players[0],
+                            (int) players[1]));
+            fields.done();
+        }
+        return List.copyOf(rules);
+    }
+
+    private static boolean kneelsAfterMove(JsonFields root) {
+        String when = root.string("kneels");
+        if (!when.equals("at_once") && !when.equals("after_attack")) {
+            throw new JsonParseException("kneels must be at_once or after_attack: " + when);
+        }
+        return when.equals("after_attack");
     }
 
     /** The shares of health at which the phases from the second on begin, if the file says so. */
@@ -323,9 +374,22 @@ final class FightReader implements FightLayers.Reader {
                                         where + ".considers")
                                 : List.of(),
                         fields.has("off") && fields.bool("off"),
-                        fields.has("during") ? fields.string("during") : "");
+                        fields.has("during") ? fields.string("during") : "",
+                        fields.has("sorts") ? Set.copyOf(fields.strings("sorts")) : Set.of(),
+                        neverAfter(fields, name, choosing));
         fields.done();
         return entry;
+    }
+
+    private static Set<String> neverAfter(JsonFields fields, String name, Choosing choosing) {
+        Set<String> names = new HashSet<>();
+        if (fields.has("never_after")) {
+            names.addAll(fields.strings("never_after"));
+        }
+        if (choosing.neverTwice()) {
+            names.add(name);
+        }
+        return Set.copyOf(names);
     }
 
     private static List<Consideration> considers(JsonObject json, String within) {
@@ -639,6 +703,20 @@ final class FightReader implements FightLayers.Reader {
                 exists(table, landmark.attack(), "landmarks." + landmark.name() + ".attack");
             }
         }
+        for (AttackEntry attack : table.attacks()) {
+            for (String other : attack.neverAfter()) {
+                exists(table, other, "attacks." + attack.name() + ".never_after");
+            }
+        }
+        for (SortRule rule : table.rules()) {
+            if (table.attacks().stream().noneMatch(one -> one.sorts().contains(rule.sort()))) {
+                throw new JsonParseException(
+                        "choice.rules."
+                                + rule.name()
+                                + ".sort: no attack is of the sort "
+                                + rule.sort());
+            }
+        }
         for (PairEntry pair : table.pairs()) {
             String where = "pairs." + pair.name();
             AttackEntry first = exists(table, pair.first(), where + ".first");
@@ -711,8 +789,70 @@ final class FightReader implements FightLayers.Reader {
                                     + (players == 1 ? " player" : " players")
                                     + " no attack is ever possible");
                 }
+                String after = deadEnd(table, phase, lastPhase, players);
+                if (after != null) {
+                    throw new JsonParseException(
+                            "in phase "
+                                    + phase
+                                    + " with "
+                                    + players
+                                    + (players == 1 ? " player" : " players")
+                                    + " nothing may follow "
+                                    + after);
+                }
             }
         }
+    }
+
+    /**
+     * An attack after which {@code never_after} leaves nothing to draw, though its target stands
+     * where it was, or null if there is none. The boss would stand about.
+     */
+    @Nullable
+    private static String deadEnd(FightTable table, int phase, int lastPhase, int players) {
+        List<AttackEntry> drawn =
+                table.attacks().stream()
+                        .filter(attack ->
+                                attack.weight() > 0
+                                        && !attack.off()
+                                        && attack.inPhase(phase, lastPhase)
+                                        && attack.forPlayers(players))
+                        .toList();
+        for (AttackEntry last : drawn) {
+            if (drawn.stream().noneMatch(next -> next.neverAfter().contains(last.name()))) {
+                continue;
+            }
+            for (double distance : distances(drawn)) {
+                if (reaches(last, distance)
+                        && drawn.stream()
+                                .noneMatch(next ->
+                                        reaches(next, distance)
+                                                && !next.neverAfter().contains(last.name()))) {
+                    return last.name() + " at " + distance + " blocks";
+                }
+            }
+        }
+        return null;
+    }
+
+    /** Where the range of one of them begins or ends, and a place between each two of these. */
+    private static List<Double> distances(List<AttackEntry> attacks) {
+        List<Double> edges =
+                attacks.stream()
+                        .flatMap(one -> Stream.of(one.nearest(), one.farthest()))
+                        .distinct()
+                        .sorted()
+                        .toList();
+        List<Double> all = new ArrayList<>(edges);
+        for (int i = 1; i < edges.size(); i++) {
+            all.add((edges.get(i - 1) + edges.get(i)) / 2);
+        }
+        Collections.sort(all);
+        return all;
+    }
+
+    private static boolean reaches(AttackEntry attack, double distance) {
+        return distance >= attack.nearest() && distance <= attack.farthest();
     }
 
     private static boolean canDraw(FightTable table, int phase, int lastPhase, int players) {

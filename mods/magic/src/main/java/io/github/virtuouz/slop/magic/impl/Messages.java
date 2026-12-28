@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.magic.impl;
 
 import io.github.virtuouz.slop.core.api.config.SyncedSettings;
 import io.github.virtuouz.slop.magic.SlopMagic;
+import io.github.virtuouz.slop.magic.api.SpellShape;
 import io.github.virtuouz.slop.magic.impl.cast.Casting;
 import io.github.virtuouz.slop.magic.impl.trace.Grade;
 import io.github.virtuouz.slop.magic.impl.trace.Judge;
@@ -36,15 +37,15 @@ public final class Messages {
         }
     }
 
-    /** The player begins to trace the spell on a page of the book in their hand. */
-    public record Begin(int number, int page) implements CustomPacketPayload {
+    /** The player begins to trace a spell of the book in their hand. */
+    public record Begin(int number, ResourceLocation spell) implements CustomPacketPayload {
         public static final CustomPacketPayload.Type<Begin> TYPE = payload("begin");
         static final StreamCodec<ByteBuf, Begin> CODEC =
                 StreamCodec.composite(
                         ByteBufCodecs.VAR_INT,
                         Begin::number,
-                        ByteBufCodecs.VAR_INT,
-                        Begin::page,
+                        ResourceLocation.STREAM_CODEC,
+                        Begin::spell,
                         Begin::new);
 
         @Override
@@ -188,6 +189,7 @@ public final class Messages {
     }
 
     public static void register() {
+        PayloadTypeRegistry.playS2C().register(SpellShape.View.TYPE, SpellShape.View.CODEC);
         settings =
                 SyncedSettings.register(
                         Settings.TYPE,
@@ -205,7 +207,7 @@ public final class Messages {
         ServerPlayNetworking.registerGlobalReceiver(
                 Begin.TYPE,
                 (message, context) ->
-                        Casting.begin(context.player(), message.number(), message.page()));
+                        Casting.begin(context.player(), message.number(), message.spell()));
         ServerPlayNetworking.registerGlobalReceiver(
                 Stop.TYPE, (message, context) -> Casting.stop(context.player(), message.number()));
         ServerPlayNetworking.registerGlobalReceiver(

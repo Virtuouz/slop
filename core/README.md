@@ -8,6 +8,55 @@ other (`api.combat`, `api.loot`, `api.poi`), [loot bags](#loot-bags), the world'
 open once it remembers something (`api.gate`). And it has what all gear shares: rarity, effects,
 gems, rolling and re-rolling (`api.gear`).
 
+## Choosing during a fight
+
+Since 0.56.0, mods can share a short row of choices through `api.choice`. Register a
+`Choices.Provider` with `Choices.register(id, provider)` at common startup. Until a mod does,
+there are no keys or display. The first provider in ID order with a nonempty row wins.
+
+- `row(player)` returns an optional `ChoiceRow(entries, active, selected)`. The server asks each
+  tick and again on input. Answer only while the player has the right equipment. Keep this cheap.
+- Give up to 16 entries in the player's order. Each `ChoiceEntry` has a unique, stable ID,
+  a display stack with its name, an amount (-1 hides it), the game tick when its rest ends
+  and the full rest in ticks (both zero for none). The stack is only a picture.
+- The first `active` places are awake. Read `row.selected()` when using the choice. It falls back
+  to the first awake entry if the old one is asleep or gone, and is empty if all sleep.
+  A rest doesn't prevent selection. The provider checks whether the choice can be used.
+- `save(player, row)` gets the new order and selection on the server. Write the IDs back to
+  the item or player. The core saves nothing. [ChoiceShots](../testbed/src/main/java/io/github/virtuouz/slop/testbed/ChoiceShots.java)
+  is a small example that remembers them for the film.
+
+An item isn't the right picture for everything. On the client, `ChoiceLooks.register(id, look)` lets the
+provider's mod draw its own icons, show the row in its own HUD, hold the keys back for a moment and
+play a sound. `ChoiceLooks.row(id)` is the row as the player sees it. The spell book of
+[Slop Magic](../mods/magic/README.md) does all of this.
+
+**G** goes forward, **J** back. Hold **Left Alt** and scroll down or up for the same steps.
+The gold frame moves at once. The server checks the ID against the awake entries and sends
+the result, including corrections. Blue bars shrink as rests run out. **K** opens the order
+screen, where each arrow exchanges two neighbors. All four keys can be changed in Controls.
+
+`Choices.locked(player)` prevents any swap during Minecraft combat, for the same 300 ticks
+after dealing damage to a living target, and while a rule registered with
+`Choices.fightingWhen` holds. Slop Bosses uses the same check as for leaps. If your own
+screen changes the order too, check the lock on the server before writing.
+
+The keys 1, 2 and 3 stay free for the abilities of weapons (#521).
+
+## Shapes in the world
+
+In `WorldRenderEvents.AFTER_ENTITIES`, a `client.look.Facets` takes the render context and draws
+solid RGB faces at world positions. Use `shaft` for a taper or a point, or `join` successive
+rectangular `Section`s to bend a shape and `cap` its ends. It subtracts the camera before rounding
+to floats. Finish the shape before changing buffers. For a held item you can pass your own buffers,
+pose and origin. Available from 0.54.0.
+
+Call `texture(file, width, height)` with a PNG resource and its size in pixels. Give `face`,
+`join` or `shaft` a `Facets.Patch(x, y, width, height)` from that sheet. A block normally takes
+16 pixels. The face shade multiplies the painted color and transparent pixels leave holes.
+Keep the upper left pixel white for solid marks. For a curved strip use `patch.slice(start, end)`
+with the two fractions along its length, so the grain continues from one section to the next.
+
 ## Event actions
 
 From 0.46.0 a mod can offer [Slop Events](../mods/events/README.md) an action through
@@ -38,8 +87,26 @@ and tolerate rebuilding with its remaining health. No block damage, conversions,
 additional spawns or chunk tickets. An action must never break or fill a container.
 
 `Gates.exists(id)` distinguishes a loaded gate from an unknown one. `Scenes.present`
-plays sound and title steps alongside other scenes, without an independent save. The caller
+plays sound, title and sky steps alongside other scenes, without an independent save. The caller
 owns the saved clock and stops the scene on cleanup.
+
+From 0.51.0 `EventActions.offerLeader(id, provider)` lets a mod strengthen an event
+creature. The provider gets the mob before addition to the level. Apply the same
+changes on recall, without spawning anything else or giving another reward.
+Return false to leave the mob untouched for the caller's fallback.
+Use `EventActions.owned(mob)` at spawn to exclude temporary creatures from random rolls.
+
+To react to an event, use `WorldEvents` (0.51.0). Without an engine nothing ever runs:
+
+```java
+if (WorldEvents.running(level, WorldEvents.BLOOD_MOON)) { ... } // anywhere in this dimension
+if (WorldEvents.runningAt(level, WorldEvents.BLOOD_MOON, pos)) { ... } // where its sky shows
+WorldEvents.STARTED.register((level, event, center, radius) -> { ... });
+WorldEvents.ENDED.register((level, event, center, radius) -> { ... });
+```
+
+An event counts from its first phase, the warning included, and while it pauses. `ENDED` comes
+however it ended. A restart in the middle tells neither, so ask `running` when you load.
 
 ## Scenes
 
@@ -50,6 +117,15 @@ server thread. The core ships no scenes or scene command. See the
 
 - `api.scene` has the timeline, `SceneSteps.register`, `SceneConditions.register` and
   `SceneTriggers.register`. Use `SceneTriggers.fire` when a trigger happens.
+- From 0.51.0, a step such as `{"at":0,"type":"slop_core:sky","sky":"watch:storm","stage":0,"ticks":400}`
+  shows a background for up to 400 ticks. The optional `sunrise` flag tells a look
+  to fade at dawn. On the client use `client.sky.SceneSkies.offer(id, look)` to supply
+  drawing, fog, extra daylight and opacity on the scene clock. Missing looks are skipped.
+  The core eases opacity and stage, so a sky never jumps, and keeps its fog out of caves.
+  The lowest run UUID wins a tie. Sky breaks draw over the background. On stop
+  or departure the remaining scenes take over. No sky is saved separately.
+- From 0.61.0 `Scenes.presentEverywhere` shows presentation steps to everybody in the
+  dimension, however far away, also to those who join or come back later.
 - `client.scene.ClientScenes.present` registers what a player sees or hears. The server
   sends the scene and its clock to clients that can receive them.
 - The core reads `slop_bosses:place_entity`, `sound`, `title`, `wait`, `player_near`,
@@ -596,6 +672,19 @@ a score with what its source rolls, and the closest if nothing can.
 - `/slopweapons score` and `/sloparmor score` tell operators the score of the piece in their hand.
 - `"tiers": [4, 5]` in older loot tables and bags is still read, as the scores those steps gave.
 
+### What gear is worth
+
+`GearWorth` (`api.gear.score`) judges any weapon or armor on this scale, also vanilla's and other mods', without
+any mod of ours that has gear: the mod's own answer if `Gear.score` has one, else the item's damage or armor.
+
+- `GearWorth.of(stack, registries)` is one piece without its enchantments. With `GearWorth.Enchantments` as a
+  third value they add the points it names.
+- `GearWorth.set(items, registries)` is the best set that a list of items makes: 40% the best weapon, 60% the best
+  piece for each armor slot. An empty slot counts 40. The longer form takes weapons and armor apart, with `Rules`
+  of your own.
+- `GearWorth.diamondSet(registries)` is vanilla's diamond set by the same rules, the mark for "as good as
+  diamond". It is a little below 117, as a diamond sword is.
+
 ### Finds and mobs that follow the players
 
 `Fortune` (`api.fortune`) lets one mod decide how good finds are and how strong mobs, such as
@@ -607,6 +696,8 @@ a score with what its source rolls, and the closest if nothing can.
 - Whoever has tiers of mobs asks `Fortune.tiers(level, mob)` as a mob appears and multiplies its chances with the
   answer, by the tier's name. It is empty if nobody knows how the mob came. `Fortune.provideDice` lets commands
   try the dice.
+- `Fortune.spawnReason(mob)` says how a mob that is appearing came. A mod that places mobs without the game's way
+  of saying so calls `Fortune.spawnedBy(mob, reason)` before adding them to the world.
 - `Gear.roll` gives an item its roll for sure, where `Gear.draw` goes by the chances. A `GearDraw` implements `roll`
   for that.
 - `SharedPlace.at(level, pos)` is the place around a spot whose visitors belong together, however large. It is a

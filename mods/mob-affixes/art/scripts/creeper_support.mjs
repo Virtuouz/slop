@@ -207,7 +207,7 @@ export function support(m,legs){
    for(const [l,{H}] of Object.entries(legs)){
     outside(l+'_lower',torso);outside(l+'_foot',torso);
     const sole=point(m.matrix(bones[l+'_foot']),legs[l].P);
-    if(speed && i===0 && Math.hypot(sole[0]-legs[l].P[0],sole[2]-legs[l].P[2])>.05)
+    if(name=='crawl' && i===0 && Math.hypot(sole[0]-legs[l].P[0],sole[2]-legs[l].P[2])>.05)
      throw Error(name+' sweeps '+l+' sideways on entry');
     // In world space the sole stays where it landed, even while the hips travel.
     if(sole[1]<=legs[l].P[1]+.025){
