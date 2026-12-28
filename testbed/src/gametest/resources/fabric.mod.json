@@ -16,6 +16,8 @@
       "io.github.virtuouz.slop.testbed.BossTrimRollGameTest",
       "io.github.virtuouz.slop.testbed.BalanceGameTest",
       "io.github.virtuouz.slop.testbed.StaggerBossGameTest",
+      "io.github.virtuouz.slop.testbed.AvelineFightGameTest",
+      "io.github.virtuouz.slop.testbed.BossMovesGameTest",
       "io.github.virtuouz.slop.testbed.DualWieldBothGameTest",
       "io.github.virtuouz.slop.testbed.EnchantedSwingGameTest",
       "io.github.virtuouz.slop.testbed.TwoHandedPairGameTest",
