@@ -1,5 +1,7 @@
 # Unreleased
 
+- New in 0.67.0: recipes of the type `slop_core:material_upgrade` upgrade gear at the smithing table whose material is data.
+  `GearMod.material` and `withMaterial` make the change.
 - New in 0.66.0:
   - Metals can change how one plays: traits are files in `data/<pack>/slop_core/trait`, described in
     `docs/metals.md`. `GearMod.metals` says which of them an item is made of. Shots of a `Volley` follow the same rules as blows, and armor may have

@@ -48,6 +48,8 @@
       "io.github.virtuouz.slop.testbed.SavedGearGameTest",
       "io.github.virtuouz.slop.testbed.GearWorthGameTest",
       "io.github.virtuouz.slop.testbed.NewMetalsGameTest",
+      "io.github.virtuouz.slop.testbed.LineUpgradeGameTest",
+      "io.github.virtuouz.slop.testbed.SecondRollGameTest",
       "io.github.virtuouz.slop.fortune.impl.FortuneTogetherGameTest"]
   }
 }

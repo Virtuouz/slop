@@ -177,6 +177,26 @@ public record WeaponData(
                 version);
     }
 
+    /**
+     * The same weapon with a blade of this material. A handle of the old one's becomes it too, any
+     * other handle stays.
+     */
+    public WeaponData withMaterial(ResourceLocation of) {
+        return new WeaponData(
+                score,
+                base.map(Base::refitted),
+                rarity,
+                Optional.of(of),
+                handleMaterial,
+                blade,
+                handle,
+                effects,
+                gems,
+                spell,
+                named,
+                version);
+    }
+
     /** The same weapon with other gems. */
     public WeaponData withGems(List<ResourceLocation> gems) {
         return rolled(rarity, effects, List.copyOf(gems));

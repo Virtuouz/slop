@@ -47,6 +47,8 @@ also where the game would have let it break for nothing.
 | Steel | 1 iron ingot and 2 coal or charcoal make a blend, then a blast furnace | Pickaxe, axe, shovel and hoe |
 | **Cobalt** | Ore, high in frozen mountains, from y 96 up | As good as diamond, for the [quick](#cobalt-and-bloodiron) |
 | **Bloodiron** | Ore, deep on the shores of lava, around y -56 | As good as diamond, for the [reckless](#cobalt-and-bloodiron) |
+| **Wraithsteel** | 4 netherite scrap, 3 cobalt ingots and a ghast tear make one ingot | [Upgrades](#wraithsteel-and-wrathsteel) of cobalt, as good as netherite |
+| **Wrathsteel** | 4 netherite scrap, 3 bloodiron ingots and a blaze rod make one ingot | [Upgrades](#wraithsteel-and-wrathsteel) of bloodiron, as good as netherite |
 
 All of them have ingots, nuggets and blocks, and those with an ore also raw metal and its blocks. Frozen mountains are groves, snowy slopes, frozen and jagged peaks. Cold mountains are groves, snowy slopes, frozen and
 jagged peaks, and the windswept hills, gravelly hills and forests.
@@ -60,6 +62,9 @@ jagged peaks, and the windswept hills, gravelly hills and forests.
 | Diamond | 1561 | 8 | 10 | |
 | **Cobalt** | 1250 | 9 | 10 | as diamond, with its trait |
 | **Bloodiron** | 1400 | 7.5 | 16 | as diamond, with its trait |
+| Netherite | 2031 | 9 | 15 | |
+| **Wraithsteel** | 1800 | 10 | 11 | as netherite, with its trait |
+| **Wrathsteel** | 2000 | 8.5 | 17 | as netherite, with its trait |
 
 Cobalt digs quicker and wears out sooner, bloodiron digs slower and takes better enchantments. Over its whole life neither digs
 as much as diamond.
@@ -80,6 +85,22 @@ Both stand beside diamond: a steel pickaxe, a blast furnace, a steel anvil for b
 - With [Slop Weapons](../weapons/README.md) there are four blades and a short bow of each, with [Slop Armor](../armor/README.md) plate, mail and
   wrap: mail takes iron chains beside the metal, wrap takes leather.
 - **Trims** of both can be made on any armor. In Slop Armor cobalt helps for 10 seconds after a roll, bloodiron at half health or less.
+
+## Wraithsteel and wrathsteel
+
+Both stand beside netherite. Like netherite gear theirs is never made fresh: a smithing table with the game's **netherite upgrade template** and one ingot turns
+cobalt into wraithsteel, bloodiron into wrathsteel, and diamond into netherite. **No metal changes into another line.**
+
+| | Weapons and tools | Each piece of armor |
+|---|---|---|
+| **Wraithsteel** | A second roll can follow the first at once. All hits deal 8% less damage | All four pieces together give the second roll. You take 2.5% more damage |
+| **Wrathsteel** | The first hit deals 10% less damage, and each in a row more, up to 40% more after 14. You take up to 20% more damage as the row grows. Being hit or 6 seconds without a hit ends it | The same up to 3% more damage, and up to 2% more taken |
+
+- **An upgrade changes nothing but the metal.** The blade, how good the find was, rarity, effects, gems, enchantments, name and wear stay. A handle of the same metal
+  changes with it, any other stays.
+- The second roll costs stamina like the first and protects half as long, and afterwards you can't roll for twice as long. Whoever rolls much too early is still hit.
+- Without Slop Combat a wraithsteel weapon deals 30% more after 3 seconds without a hit and 10% less otherwise, and its armor does nothing special.
+- They don't burn in lava. Trims of them help like those of cobalt and bloodiron.
 - Chests, mobs and bosses give such weapons and armor where they give those of diamond.
 - An ore on a shore may drop into the lava when you mine it. Cover the lava first.
 
@@ -118,7 +139,7 @@ have no such recipe, and piglins barter for gold alone. [Why](../../docs/metals.
 | Anvil | Shapes | Made of |
 |---|---|---|
 | Anvil | Copper, iron, bronze, silver, steel | As in the game |
-| **Steel anvil** | Diamond and netherite as well | An anvil and 6 steel ingots |
+| **Steel anvil** | Diamond, cobalt and bloodiron as well | An anvil and 6 steel ingots |
 | **Netherite anvil** | Every metal | A steel anvil, 3 netherite ingots and 3 steel ingots |
 
 Lay metal in the anvil's slots, in any order. Beside its screen stands what it can become; what this anvil can't shape says which one can.
@@ -136,7 +157,7 @@ Choose a shape, and the hot metal lies on the anvil.
 [Slop Weapons](../weapons/README.md#blades) has the blades and heads to shape. This mod alone has none.
 
 **Diamond gear takes a steel ingot:** the game's diamond sword and tools have one in the place of a stick, and each piece of diamond armor
-one beside its diamonds. Netherite gear is still upgraded at the smithing table, from a diamond piece and an ingot whose debris only
+one beside its diamonds. Netherite gear, [wraithsteel and wrathsteel](#wraithsteel-and-wrathsteel) are upgrades at the smithing table, with ingots whose debris only
 the Nether-fired furnace melts. What you find or trade for skips all of it.
 
 ## New land only
@@ -183,7 +204,7 @@ where veins of two chunks meet, one of ours may already be there. A chunk took 6
 
 `level` is its step, and its ores need a pickaxe of the level below. The others may be left out: `ores` is a block tag, `pickaxe` the one that
 players are told to get, and `tools` the tags that say what its tools can't mine, by which they are recognized. The game's and our metals have the levels wood 0,
-stone 1, copper and tin 2, iron 3, steel and silver 4, diamond, cobalt and bloodiron 5 and netherite 6. A file with a mistake is left out, and the log names it.
+stone 1, copper and tin 2, iron 3, steel and silver 4, diamond, cobalt and bloodiron 5, and netherite, wraithsteel and wrathsteel 6. A file with a mistake is left out, and the log names it.
 
 **Tags** are read again by `/reload`:
 
@@ -245,7 +266,7 @@ All of them are drawn by `node mods/metals/art/draw.mjs`, with `armor` behind it
 **An ore is only what lies in the rock.** The rock below it is the game's own block, or a resource pack's. The model's second cube shows the ore with
 the tint index 1, and the mod lets its half-transparent pixels shine through. Each ore has three variants.
 
-**Not in the game yet, but drawn:** wraithsteel, Skyiron, wrathsteel, eclipse ore and Riftsteel, with ores, items, blocks and tools, the rock
+**Not in the game yet, but drawn:** Skyiron, eclipse ore and Riftsteel, with ores, items, blocks and tools, the rock
 of craters, and armor of these metals. Its shells are Common in all three cuts, and Legendary plate of the last three metals. The
 models wait under the names that the items will have.
 

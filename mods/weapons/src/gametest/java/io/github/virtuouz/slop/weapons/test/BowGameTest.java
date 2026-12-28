@@ -53,7 +53,6 @@ public final class BowGameTest implements FabricGameTest {
                         "iron",
                         "copper",
                         "diamond",
-                        "netherite",
                         "bone",
                         "wither_bone",
                         "boss_bone",

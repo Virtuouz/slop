@@ -123,6 +123,7 @@
   "refit.slop_armor.shell.fixed": "A piece of a named set keeps its shell",
   "refit.slop_armor.shell.same": "It is %1$s %2$s already",
   "refit.slop_armor.shell.wrong_material": "No shell is made of %s",
+  "refit.slop_armor.shell.only_upgraded": "%s needs an upgrade at a smithing table",
   "refit.slop_armor.shell.needs": "Takes %1$s %2$s",
   "refit.slop_armor.shell.too_worn": "Too worn: it wouldn't outlast the new shell. Repair it first",
   "refit.slop_armor.shell.says": "The %5$s %6$s is lost\n%1$s %2$s for %3$s %4$s",

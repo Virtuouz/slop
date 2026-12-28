@@ -1,5 +1,7 @@
 # Unreleased
 
+- **Netherite blades and bows come only from an upgrade** of a diamond one at the smithing table. The blade, base, rarity, effects, gems, enchantments,
+  name and wear stay. The recipes for the anvil and the crafting table are gone. Needs Slop Core 0.67.0.
 - Short bows of a metal with a trait follow it like other weapons.
 - A material file can name a `trait` that changes how one plays, as cobalt and bloodiron of Slop Metals do. Needs Slop Core 0.66.0.
 

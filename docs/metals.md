@@ -42,7 +42,7 @@ One number is enough for the rule "each pickaxe opens the next material":
 | 3 | Iron | copper |
 | 4 | Steel; silver has the same level but no pickaxe | iron |
 | 5 | Diamond, cobalt, bloodiron | steel |
-| 6 | Netherite, later wraithsteel and wrathsteel | diamond level |
+| 6 | Netherite, wraithsteel, wrathsteel | diamond level |
 | 7 | Later riftsteel, skyiron and eclipse ore | netherite |
 
 Wood and stone have files too, as the chain begins with them. Bronze has none yet: it has neither ore nor
@@ -108,7 +108,7 @@ right by themselves, and there is no field in the metal's file that could say so
 |---|---|---|
 | Furnace | `minecraft:smelting` | Copper, tin, iron, gold, and all that isn't metal |
 | Blast furnace | `minecraft:blasting` | Those metals in half the time. **Only here and hotter:** bronze, silver, steel |
-| Nether-fired furnace | `slop_metals:nether_firing` | All a blast furnace does, as fast. **Only here:** ancient debris, later what is of netherite level and above |
+| Nether-fired furnace | `slop_metals:nether_firing` | All a blast furnace does, as fast. **Only here:** ancient debris, which netherite, wraithsteel and wrathsteel are made of |
 
 **The switch** `heat_gates` chooses which recipe files count, by the load condition `slop_metals:heat_gates`:
 
@@ -306,6 +306,59 @@ Good hands are about the first three rows, careless ones the last three. What th
 - Four pieces of cobalt make rolls 20% cheaper for 5% more damage taken. Four of bloodiron add up to 8% damage for 3% more taken.
 - The numbers are the same for a bow, which gets fewer hits into 5 seconds.
 
+### How strong wraithsteel and wrathsteel are
+
+**Computed, not measured,** against a netherite weapon of the same kind, wholly of the metal. Wraithsteel deals 92% whatever happens; what it
+gives for that is the second roll. Wrathsteel, by how long its rows are:
+
+| Hit after every | Mean damage dealt | Mean damage taken |
+|---|---|---|
+| 1 hit | 90% | 100% |
+| 5 hits | 97% | 103% |
+| 8 hits | 103% | 105% |
+| 15 hits | 115% | 110% |
+| 20 hits | 121% | 113% |
+| 30 hits | 128% | 115% |
+
+- A full row takes 14 hits, about 9 seconds with a sword, and any 6 seconds without a hit end it. The hit that ends a row is the one that counts most: 20% more.
+- Four pieces of wrathsteel armor add up to 12% damage and 8% more taken. With the weapon that is 52% over its start and 28% more taken.
+- Four pieces of wraithsteel armor give the second roll to any weapon, for 10% more damage taken.
+
+**The second roll and bosses.** It can only follow the first, never a third. It protects for 3 ticks, not 6, and afterwards the rest is twice as long. Of the 16 ticks
+of both rolls 9 are safe, with a gap in between. `SecondRollGameTest` holds that against every move of Aveline's first two stages: who rolls 5 ticks before the
+blow is safe, who rolls 12, 14 or 16 ticks before it and again at once is hit.
+
+## Upgrades: three lines
+
+| Diamond level | Netherite level | The ingot, beside 4 netherite scrap |
+|---|---|---|
+| Diamond | Netherite | 4 gold ingots, as in the game |
+| Cobalt | Wraithsteel | 3 cobalt ingots, a ghast tear |
+| Bloodiron | Wrathsteel | 3 bloodiron ingots, a blaze rod |
+
+**Everything of netherite level is an upgrade,** at the smithing table with the game's netherite upgrade template and one ingot. No anvil, crafting table or workbench makes such a
+blade, bow or piece of armor. Handles are the exception: the weapon workbench makes them of any metal.
+
+**A line is nothing but its recipes.** Each names the one material it takes, so there is no field for a line in a metal's file, and nothing crosses over as long as no recipe does.
+
+- Tools and swords of the game's kind are items of their own. Their recipes are the game's `minecraft:smithing_transform`.
+- Weapons and shells keep their metal in their data. They have `slop_core:material_upgrade`, which one file does for both:
+
+```json
+{
+  "type": "slop_core:material_upgrade",
+  "template": { "item": "minecraft:netherite_upgrade_smithing_template" },
+  "addition": { "tag": "c:ingots/wraithsteel" },
+  "from": "slop_metals:cobalt",
+  "to": "slop_metals:wraithsteel"
+}
+```
+
+The gear's own mod makes the change (`GearMod.material` and `withMaterial`), so blade, base, rarity, effects, gems, enchantments, name and wear stay. A handle of the
+old metal changes with the blade, another one stays. A named weapon is its recipe and can't be upgraded.
+
+**Armor** of these metals has `"only_upgraded": true` in its material file. Otherwise the armor workbench would make a wraithsteel piece of any iron one.
+
 ## The new metals in old recipes
 
 Extra recipes next to the game's, with the same shape, in `data/slop_metals/recipe` as `<item>_from_workshop_metal` `<item>_from_silver` and `flint_and_steel_from_steel`. The setting `metal_recipes` switches them off, by the load condition `slop_metals:metal_recipes`.
@@ -338,7 +391,7 @@ these give as many as the game's.
 | Piglin bartering | It takes gold ingots, and none is made of silver |
 | Iron pack | The packs have a way of their own along the metals |
 
-**No loops** is held by the testbed's `MetalRecipesGameTest`, which reads every loaded recipe, the anvils' too: nothing made of bronze, steel, silver, cobalt or bloodiron
+**No loops** is held by the testbed's `MetalRecipesGameTest`, which reads every loaded recipe, the anvils' too: nothing made of bronze, steel, silver, cobalt, bloodiron, wraithsteel or wrathsteel
 leads to a metal again, over any number of recipes, and no recipe between metals gives more than went in or turns a metal back into
 one of those it was made of.
 
@@ -349,9 +402,9 @@ rings (#212) as their setting. Each does that in its own mod's data, by the comm
 
 | Issue | Adds |
 |---|---|
-| #538, #539 | What is of netherite level or above melts by a recipe of the kind `slop_metals:nether_firing`, without one for other furnaces |
+| #539 | What is above netherite level melts by a recipe of the kind `slop_metals:nether_firing`, without one for other furnaces |
 | The artist | The smithing hammer and the sparks at the anvil, still the placeholders of `mods/metals/art/smithy.mjs` |
-| #591 | Looks of their own for cobalt and bloodiron armor, put off for now. Until then both have the plain metal look, tinted by the `color` in their files in `data/slop_metals/slop_armor/material_family`, which goes when a look comes |
-| #538, #539 | A `line`, once upgrades read it. New metals: a file, ore features, tags and an `incorrect_for_…` tag for their tools. Their pictures, models and blockstates are there, see [Pictures](../mods/metals/README.md#pictures). For armor of their own look, Slop Armor has to choose a look by the metal, as it now does by its family |
+| #591 | Looks of their own for the armor of the new metals, put off for now. Until then all have the plain metal look, tinted by the `color` in their files in `data/slop_metals/slop_armor/material_family`, which goes when a look comes |
+| #539 | New metals: a file, ore features, tags and an `incorrect_for_…` tag for their tools. Their pictures, models and blockstates are there, see [Pictures](../mods/metals/README.md#pictures). For armor of their own look, Slop Armor has to choose a look by the metal, as it now does by its family |
 
 A field is added with the code that reads it, never before.

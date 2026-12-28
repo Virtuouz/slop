@@ -6,9 +6,11 @@ Each melee weapon of ours is put together from a blade or head and a handle, eac
 
 The blade or head is the heart of a weapon and stays on it. On melee weapons you can swap the handle, set gems and see the result first at a [workbench](/mods/weapons/).
 
-You can make four plain blades and heads yourself, of copper, iron, diamond, cobalt, bloodiron or netherite: a straight blade, a shiv blade for daggers, a maul head and the great blade called Coulter. Hammer them at an anvil of [Slop Metals](/mods/metals/), or without that mod craft them at a table. Then join the blade with a handle at the workbench. A handle of the same metal costs nothing more.
+You can make four plain blades and heads yourself, of copper, iron, diamond, cobalt or bloodiron: a straight blade, a shiv blade for daggers, a maul head and the great blade called Coulter. Hammer them at an anvil of [Slop Metals](/mods/metals/), or without that mod craft them at a table. Then join the blade with a handle at the workbench. A handle of the same metal costs nothing more.
 
 What you make is exactly as good as its metal. {weapons.other_weapons.crafted_chance%} of them also turn out with a rarity, Rare at best, when you first take them from the bench. Hammering well or badly doesn't change that, and neither does another handle later. Every other blade and head has to be found.
+
+Netherite, wraithsteel and wrathsteel come only from an [upgrade](/mods/metals/) at a smithing table: diamond, cobalt or bloodiron with a netherite upgrade template and one ingot. Everything else on the weapon stays.
 
 The [short bow](/gear/weapons/short_bow/) has limbs and a grip. It is put together whole at a crafting table, and nothing of it is hammered or joined at a bench. Its limbs keep their shape, material and rolls. You can set gems in it.
 

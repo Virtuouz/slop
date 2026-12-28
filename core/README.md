@@ -583,6 +583,8 @@ For items that are vanilla's or another mod's, there is more:
   chest, a fishing rod, a trade, a crafting grid or a mob. `GearChances` is a set of settings for it.
 - `StoredRoll` keeps the roll in the item's custom data and `GearMod.hasRoll` protects it: a grid
   repair or the grindstone then refuses to lose it.
+- `GearMod.material` and `withMaterial` let recipes of the type `slop_core:material_upgrade` change the metal of a piece at the
+  smithing table and [nothing else](../docs/metals.md#upgrades-three-lines).
 - `GearMod.score` says how good a piece is, for [loot](#the-gear-score). `GearCommands` has what the
   commands for it share.
 - `LootRequests.addTo` adds items to what other mods ask for, such as a boss's reward.

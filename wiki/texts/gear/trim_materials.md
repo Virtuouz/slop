@@ -35,3 +35,9 @@ For {when.seconds} s after a roll. Rolls come with [Slop Combat](/mods/combat/).
 
 ## bloodiron
 At half health or less.
+
+## wraithsteel
+For {when.seconds} s after a roll. Rolls come with [Slop Combat](/mods/combat/).
+
+## wrathsteel
+At half health or less.

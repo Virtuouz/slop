@@ -1,0 +1,11 @@
+{
+  "type": "slop_core:material_upgrade",
+  "template": {
+    "item": "minecraft:netherite_upgrade_smithing_template"
+  },
+  "addition": {
+    "tag": "c:ingots/wrathsteel"
+  },
+  "from": "slop_metals:bloodiron",
+  "to": "slop_metals:wrathsteel"
+}

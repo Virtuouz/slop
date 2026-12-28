@@ -94,6 +94,25 @@ public interface GearMod {
         return Map.of();
     }
 
+    /**
+     * The material that a recipe of the type {@code slop_core:material_upgrade} goes by, for gear
+     * whose material is data and not an item of its own. Of a weapon that is its blade's.
+     */
+    default Optional<ResourceLocation> material(ItemStack stack) {
+        return Optional.empty();
+    }
+
+    /**
+     * This item made of another material, for an upgrade. Everything else on it stays, also its
+     * damage. Empty if it can't be, as for a named weapon or a material that doesn't exist.
+     *
+     * @param stack a copy that may be changed
+     */
+    default Optional<ItemStack> withMaterial(
+            ItemStack stack, ResourceLocation material, HolderLookup.Provider registries) {
+        return Optional.empty();
+    }
+
     /** The pieces of this kind the player holds or wears, the most important first. */
     List<GearPiece> worn(Player player);
 }

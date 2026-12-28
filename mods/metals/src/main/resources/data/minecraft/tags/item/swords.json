@@ -1,6 +1,8 @@
 {
   "values": [
     "slop_metals:cobalt_sword",
-    "slop_metals:bloodiron_sword"
+    "slop_metals:bloodiron_sword",
+    "slop_metals:wraithsteel_sword",
+    "slop_metals:wrathsteel_sword"
   ]
 }
