@@ -66,7 +66,7 @@ final class DealScreen extends Screen {
     private static final int LINES = 5;
 
     // With less room than this beside it, it lies in the middle, over Sorrow.
-    private static final int ASIDE = 150;
+    private static final int ASIDE = 110;
     private static final int TEXT = 0xE0D8C8;
     private static final int DIM = 0x9C9284;
     private static final int GOLD = 0xD9B45A;
