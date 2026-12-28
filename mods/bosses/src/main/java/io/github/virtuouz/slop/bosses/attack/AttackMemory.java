@@ -1,11 +1,19 @@
 package io.github.virtuouz.slop.bosses.attack;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.StringTag;
+import net.minecraft.nbt.Tag;
 
 /** What one boss has to remember between its attacks. All of it is saved, in ticks. */
 final class AttackMemory {
+    /** No rule looks further back. */
+    static final int REMEMBERED = 10;
+
     /** About one attack. */
     static final class Past {
         /** How many others have begun since it did, or since the fight began. */
@@ -45,6 +53,10 @@ final class AttackMemory {
     int opening;
 
     int phaseTicks;
+
+    /** The last ones, the newest last. Those during another don't count. */
+    final List<String> recent = new ArrayList<>();
+
     private final Map<String, Past> past = new HashMap<>();
     private final Map<String, Mark> marks = new HashMap<>();
 
@@ -75,6 +87,13 @@ final class AttackMemory {
         own.others = 0;
         own.waited = 0;
         own.used = true;
+        AttackEntry begun = table.attack(name);
+        if (begun == null || !begun.isGuest()) {
+            recent.add(name);
+            if (recent.size() > REMEMBERED) {
+                recent.removeFirst();
+            }
+        }
     }
 
     /**
@@ -118,6 +137,7 @@ final class AttackMemory {
         pause = 0;
         opening = 0;
         phaseTicks = 0;
+        recent.clear();
         past.clear();
         marks.clear();
     }
@@ -128,6 +148,9 @@ final class AttackMemory {
         tag.putInt("pause", pause);
         tag.putInt("opening", opening);
         tag.putInt("phase_ticks", phaseTicks);
+        ListTag last = new ListTag();
+        recent.forEach(name -> last.add(StringTag.valueOf(name)));
+        tag.put("recent", last);
         CompoundTag attacks = new CompoundTag();
         past.forEach((name, one) -> {
             CompoundTag own = new CompoundTag();
@@ -157,6 +180,7 @@ final class AttackMemory {
         pause = tag.getInt("pause");
         opening = tag.getInt("opening");
         phaseTicks = tag.getInt("phase_ticks");
+        tag.getList("recent", Tag.TAG_STRING).forEach(name -> recent.add(name.getAsString()));
         CompoundTag attacks = tag.getCompound("attacks");
         for (String name : attacks.getAllKeys()) {
             CompoundTag own = attacks.getCompound(name);

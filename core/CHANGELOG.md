@@ -5,6 +5,14 @@
 - New in 0.55.0, `Occupations` (`api.mob`) gives a mob an occupation such as a guard, asks for it and tells of changes.
   `Mobs` says whether a mob has a tier, and how a new one came into the world. Without a mod that knows occupations or
   tiers nobody has any. `Mobs.spawnedBy` says it for mobs that a mod places itself.
+- New in 0.61.0:
+  - `Scenes.presentEverywhere` shows a sky, title or sound to everybody in a dimension.
+  - `WorldEvents.runningAt` answers for the whole Overworld during a Blood Moon.
+- New in 0.59.0: with `MoveDriver.Entry` a creature turns and steps out of one move into the next, and a move
+  that is started in `Doer.over` begins without a gap. `MoveView.Shown.passage` tells its picture how far it got.
+- New in 0.56.0, `api.choice` lets mods share a row of choices, controls and an order screen.
+  Players can switch during a fight. The spell book of Slop Magic is the first. Only outside fights can they change which entries are awake.
+
 - New in 0.54.0, `client.look.Facets` draws shaded faces and tapering sections in world or model space.
   Use a solid color or a patch of a pixel texture, including cutouts.
 

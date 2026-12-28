@@ -21,6 +21,10 @@ public final class WorldEvents {
         boolean running(ServerLevel level, ResourceLocation event, @Nullable BlockPos pos);
     }
 
+    /**
+     * The radius is the one {@link #runningAt} goes by. For an event over a whole dimension, such
+     * as the blood moon, it is larger than any world.
+     */
     public interface Change {
         void changed(ServerLevel level, ResourceLocation event, BlockPos center, int radius);
     }
@@ -54,7 +58,10 @@ public final class WorldEvents {
         return engine.running(level, event, null);
     }
 
-    /** Only within the event's radius, where its sky shows and its creatures come. */
+    /**
+     * Only where its sky shows. For the blood moon that is the whole Overworld, though its
+     * creatures come to one home only.
+     */
     public static boolean runningAt(ServerLevel level, ResourceLocation event, BlockPos pos) {
         return engine.running(level, event, pos);
     }
