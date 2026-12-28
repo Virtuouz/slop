@@ -21,9 +21,9 @@ import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * An ore lies in the game's own rock, whatever resource pack that comes from. Its picture stains and
- * shades the rock with pixels that let it shine through, while the rock itself stays solid. Which
- * faces are the ore is said by the model: those with {@link #ORE} as their tint index.
+ * An ore lies in the game's own rock, whatever resource pack that comes from. Its picture stains
+ * and shades the rock with pixels that let it shine through, while the rock itself stays solid.
+ * Which faces are the ore is said by the model: those with {@link #ORE} as their tint index.
  */
 final class OreLook extends ForwardingBakedModel {
     private static final int ORE = 1;
@@ -36,30 +36,37 @@ final class OreLook extends ForwardingBakedModel {
     }
 
     static void register() {
-        ModelLoadingPlugin.register(plugin -> plugin.modifyModelAfterBake()
-                .register((model, context) -> {
-                    ResourceLocation id = context.resourceId() != null
-                            ? context.resourceId()
-                            : context.topLevelId().id();
-                    Renderer renderer = RendererAccess.INSTANCE.getRenderer();
-                    if (model == null
-                            || renderer == null
-                            || !id.getNamespace().equals(SlopMetals.MOD_ID)
-                            || !(id.getPath().startsWith("block/") || id.getPath().endsWith("_ore"))
-                            || !hasOre(model)) {
-                        return model;
-                    }
-                    return new OreLook(
-                            model,
-                            renderer.materialFinder().blendMode(BlendMode.TRANSLUCENT).find());
-                }));
+        ModelLoadingPlugin.register(plugin ->
+                plugin.modifyModelAfterBake()
+                        .register((model, context) -> {
+                            ResourceLocation id =
+                                    context.resourceId() != null
+                                            ? context.resourceId()
+                                            : context.topLevelId().id();
+                            Renderer renderer = RendererAccess.INSTANCE.getRenderer();
+                            if (model == null
+                                    || renderer == null
+                                    || !id.getNamespace().equals(SlopMetals.MOD_ID)
+                                    || !(id.getPath().startsWith("block/")
+                                            || id.getPath().endsWith("_ore"))
+                                    || !hasOre(model)) {
+                                return model;
+                            }
+                            return new OreLook(
+                                    model,
+                                    renderer.materialFinder()
+                                            .blendMode(BlendMode.TRANSLUCENT)
+                                            .find());
+                        }));
     }
 
     private static boolean hasOre(BakedModel model) {
-        // The variants of a block are wrapped one by one, so what chooses between them needs nothing.
+        // The variants of a block are wrapped one by one, so what chooses between them needs
+        // nothing.
         return model.isVanillaAdapter()
                 && Stream.concat(Stream.of((Direction) null), Arrays.stream(Direction.values()))
-                        .flatMap(side -> model.getQuads(null, side, RandomSource.create(0)).stream())
+                        .flatMap(
+                                side -> model.getQuads(null, side, RandomSource.create(0)).stream())
                         .anyMatch(quad -> quad.getTintIndex() == ORE);
     }
 
@@ -81,7 +88,8 @@ final class OreLook extends ForwardingBakedModel {
     }
 
     @Override
-    public void emitItemQuads(ItemStack stack, Supplier<RandomSource> random, RenderContext context) {
+    public void emitItemQuads(
+            ItemStack stack, Supplier<RandomSource> random, RenderContext context) {
         letThrough(context);
         super.emitItemQuads(stack, random, context);
         context.popTransform();
