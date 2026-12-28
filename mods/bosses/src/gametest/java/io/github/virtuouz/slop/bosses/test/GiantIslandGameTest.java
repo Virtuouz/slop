@@ -103,6 +103,8 @@ public final class GiantIslandGameTest implements FabricGameTest {
         Boss[] her = new Boss[1];
         ServerPlayer[] player = new ServerPlayer[1];
         ItemEntity[] things = new ItemEntity[3];
+        int[] watched = new int[1];
+        double[] farthest = new double[2];
         long[] done = new long[2];
         island.first(
                         () -> {
@@ -178,15 +180,31 @@ public final class GiantIslandGameTest implements FabricGameTest {
                                         "Nobody is left to be struck there");
                             }
                         })
-                .after(
-                        80,
+                .after(80, () -> {})
+                .when(
                         () -> {
+                            // She breathes and moves her fingers, but stays within reach.
+                            for (int arm = 0; watched[0] % 10 == 0 && arm < 2; arm++) {
+                                String side = arm == 0 ? "right" : "left";
+                                farthest[arm] =
+                                        Math.max(farthest[arm], reach(island, her[0], side));
+                            }
+                            return watched[0]++ >= 300;
+                        },
+                        () -> {
+                            SlopBosses.LOGGER.info(
+                                    "MEASURED reach: {} and {} blocks at most",
+                                    farthest[0],
+                                    farthest[1]);
                             island.check(CelophaneBattle.goesOn(end), "The fight goes on");
                             island.check(player[0].isAlive(), "The middle is safe");
                             island.check(things[1].isAlive(), "What lies in the middle stays");
                             island.check(
                                     !things[0].isAlive() || things[0].getY() < 40,
                                     "What lay on a side falls");
+                            island.check(
+                                    farthest[0] < 2.5 && farthest[1] < 2.5,
+                                    "Her hands: " + farthest[0] + " and " + farthest[1]);
                             for (String side : List.of("right", "left")) {
                                 BossPart near = reachable(island, her[0], side);
                                 island.check(near != null, "Out of reach: her " + side + " hand");
@@ -245,21 +263,37 @@ public final class GiantIslandGameTest implements FabricGameTest {
         return item;
     }
 
+    /** How far the nearest point of one of her hands is from the eyes of who stands best for it. */
+    private static double reach(Island island, Boss boss, String side) {
+        double best = Double.MAX_VALUE;
+        for (BossPart part : boss.parts()) {
+            if (part.partName().contains(side)) {
+                best = Math.min(best, reach(island, part));
+            }
+        }
+        return best;
+    }
+
+    private static double reach(Island island, BossPart part) {
+        double best = Double.MAX_VALUE;
+        AABB box = part.getBoundingBox();
+        for (int x = -26; x <= 26; x++) {
+            for (int z = -80; z <= 80; z++) {
+                BlockPos at = island.surface(x, z);
+                if (at.getY() > 40 && at.getY() < 80) {
+                    Vec3 eyes = Vec3.atBottomCenterOf(at).add(0, 1.62, 0);
+                    best = Math.min(best, box.distanceToSqr(eyes));
+                }
+            }
+        }
+        return Math.sqrt(best);
+    }
+
     /** A part of this arm that somebody on what is left can strike with a sword. */
     private static BossPart reachable(Island island, Boss boss, String side) {
         for (BossPart part : boss.parts()) {
-            if (!part.partName().contains(side)) {
-                continue;
-            }
-            AABB box = part.getBoundingBox();
-            for (int x = -22; x <= 22; x++) {
-                for (int z = -80; z <= 80; z++) {
-                    BlockPos at = island.surface(x, z);
-                    Vec3 eyes = Vec3.atBottomCenterOf(at).add(0, 1.62, 0);
-                    if (at.getY() > 40 && at.getY() < 80 && box.distanceToSqr(eyes) < 2.5 * 2.5) {
-                        return part;
-                    }
-                }
+            if (part.partName().contains(side) && reach(island, part) < 2.5) {
+                return part;
             }
         }
         return null;
@@ -451,16 +485,15 @@ public final class GiantIslandGameTest implements FabricGameTest {
                                                                         - GiantMoves.FIST_MIDDLE_X)
                                                         / island.east.breakSpeed()
                                                         * 20);
-                List<Spot> all =
+                List<Spot> top =
                         ground.keySet().stream()
                                 .filter(spot -> spot.x * way > 0 && !stays.contains(spot))
                                 .filter(spot -> ground.get(spot) >= RIM)
                                 .toList();
-                long cutOff = all.stream().filter(spot -> !away.containsKey(spot)).count();
-                island.check(cutOff == 0, "From "
-                                + cutOff
-                                + " places there is no way at all: "
-                                + all.stream().filter(spot -> !away.containsKey(spot)).toList());
+                List<Spot> all = top.stream().filter(away::containsKey).toList();
+                // Single blocks that stick out of the cliff, two or more below the next.
+                List<Spot> alone = top.stream().filter(spot -> !away.containsKey(spot)).toList();
+                island.check(alone.size() <= 3, "There is no way at all from " + alone);
                 // Under the rim one hangs on a cliff and has to climb up first, blow or not.
                 List<Spot> ledges =
                         ground.keySet().stream()

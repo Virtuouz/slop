@@ -643,7 +643,7 @@ commands mean the nearest one:
   and without fog.
 - **Before `shatter` you have 18 seconds.** The marks of both fists and of both sides that will go are on the
   ground all that time. From the farthest rim one gets to the middle if one runs. Only
-  from the ledges in the cliffs below the eastern rim one has to climb first. The blow and its shock don't reach the
+  from some ledges in the cliffs below the rim one has to climb first. The blow and its shock don't reach the
   middle. If she dies, is removed or does something else before the fists land, nothing breaks.
 - **Once the sides are gone** she lays her fingers on both edges of the middle, where swords reach them. `slam`
   and `sweep` don't work until the island is whole, as they would only strike the void.

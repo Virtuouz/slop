@@ -173,8 +173,10 @@ public final class GiantMoveGameTest implements FabricGameTest {
             for (int arm = 0; arm < 2; arm++) {
                 GiantReach.Length fingers = GiantReach.arm(body, arm).getLast();
                 float out = Math.abs(fingers.to().x);
+                // The island is lower in the west.
+                int ground = arm == 0 ? 0 : -3;
                 helper.assertTrue(
-                        out > 10 && out < 28 && Math.abs(fingers.to().y) < 8,
+                        out > 10 && out < 28 && Math.abs(fingers.to().y - ground) < 8,
                         "Her fingers end at " + fingers.to());
                 for (GiantReach.Length length : GiantReach.arm(body, arm)) {
                     helper.assertTrue(missesTowers(length, 20), length.name() + " is in a tower");
