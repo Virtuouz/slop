@@ -67,6 +67,7 @@ public final class Casting {
         int ready;
         boolean released;
         int boltAt;
+        Channel channel;
 
         State(ServerPlayer player) {
             this.player = player;
@@ -96,6 +97,7 @@ public final class Casting {
         State state = PLAYERS.get(player.getUUID());
         if (state != null && state.player == player) {
             PLAYERS.remove(player.getUUID());
+            if (state.channel != null) state.channel.interrupt();
             // Leaving is no way around the price of a spell that was never released.
             if (state.phase == Phase.WAITING) {
                 fizzle(state);
@@ -112,6 +114,15 @@ public final class Casting {
             PLAYERS.put(player.getUUID(), state);
         }
         return state;
+    }
+
+    static void channel(ServerPlayer player, Channel channel) {
+        state(player).channel = channel;
+    }
+
+    static void finished(ServerPlayer player, Channel channel) {
+        State state = PLAYERS.get(player.getUUID());
+        if (state != null && state.channel == channel) state.channel = null;
     }
 
     public static boolean isTracing(ServerPlayer player) {
@@ -248,6 +259,7 @@ public final class Casting {
     /** A roll calls the sigil off. A spell in the hand stays there. */
     private static void rolled(ServerPlayer player) {
         State state = state(player);
+        if (state.channel != null) state.channel.interrupt();
         if (state.phase == Phase.TRACING) {
             end(state);
         }
@@ -297,7 +309,8 @@ public final class Casting {
     }
 
     private static boolean holds(State state) {
-        return MagicItems.pages(state.player).contains(state.spell.id());
+        return state.player.serverLevel() == state.level
+                && MagicItems.pages(state.player).contains(state.spell.id());
     }
 
     private static boolean free(ServerPlayer player) {

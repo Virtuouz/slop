@@ -6,7 +6,8 @@
     "GuiMixin",
     "KeyboardInputMixin",
     "MinecraftMixin",
-    "MouseHandlerMixin"
+    "MouseHandlerMixin",
+    "WandMixin"
   ],
   "injectors": {
     "defaultRequire": 1

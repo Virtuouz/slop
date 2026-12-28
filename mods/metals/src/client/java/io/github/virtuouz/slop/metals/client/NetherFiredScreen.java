@@ -1,12 +1,12 @@
 package io.github.virtuouz.slop.metals.client;
 
+import io.github.virtuouz.slop.metals.SlopMetals;
 import io.github.virtuouz.slop.metals.impl.NetherFiredMenu;
 import net.minecraft.client.gui.screens.inventory.AbstractFurnaceScreen;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
 
-/** Looks like a blast furnace's until it gets pictures of its own. */
+/** A furnace's screen in the look of the block: dark stone, bronze, and a fire that moves. */
 final class NetherFiredScreen extends AbstractFurnaceScreen<NetherFiredMenu> {
     NetherFiredScreen(NetherFiredMenu menu, Inventory inventory, Component title) {
         super(
@@ -14,8 +14,8 @@ final class NetherFiredScreen extends AbstractFurnaceScreen<NetherFiredMenu> {
                 new NetherFiredRecipeBook(),
                 inventory,
                 title,
-                ResourceLocation.withDefaultNamespace("textures/gui/container/blast_furnace.png"),
-                ResourceLocation.withDefaultNamespace("container/blast_furnace/lit_progress"),
-                ResourceLocation.withDefaultNamespace("container/blast_furnace/burn_progress"));
+                SlopMetals.id("textures/gui/container/nether_fired_furnace.png"),
+                SlopMetals.id("container/nether_fired_furnace/lit_progress"),
+                SlopMetals.id("container/nether_fired_furnace/burn_progress"));
     }
 }

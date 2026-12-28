@@ -4,7 +4,7 @@ Each pickaxe opens the next material, with copper and steel as new steps on the 
 silver, and the alloys bronze and steel.
 
 For Fabric on Minecraft 1.21.1. The server and every player need it, with Fabric API. The Slop core is included. It needs
-none of our other mods. The pictures are placeholders until those of issue #533 are chosen.
+none of our other mods.
 
 How it is built, and what comes next, is in [docs/metals.md](../../docs/metals.md).
 
@@ -183,6 +183,28 @@ condition `slop_metals:anvil_gates` only counts with the setting of that name.
 **Other mods fit in by themselves.** Their pickaxes have the level that the game's tags give them, and one that can do what a diamond pickaxe can counts
 as diamond. Their ores in `c:ores` keep the level of the game's `needs_…_tool` tags and don't break under too weak a tool either. Other tools and
 ores are left alone. Recipes take the common tags, such as `c:ingots/tin`.
+
+## Pictures
+
+All of them are drawn by `node mods/metals/art/draw.mjs`, with `armor` behind it also the armor. Each thing is changed in one place:
+
+| What | Where, in `mods/metals/art` |
+|---|---|
+| The colors of a metal, and which line it belongs to | `metals.mjs` |
+| Blocks, and the metal inside of an ore | `relief.mjs` |
+| Where an ore lies in its rock, and in which rock | `ores.mjs` |
+| Raw metal, ingots, nuggets, blends | `items.mjs` |
+| Tools and swords | `tools.mjs`, `swords.mjs` |
+| Furnace, anvils, the furnace's screen | `workshops.mjs`, `screen.mjs` |
+| Smithing hammer, sparks (placeholders) | `smithy.mjs` |
+| Armor: surfaces, the three cuts, Legendary plate | `matter.mjs`, `cuts.mjs`, `armor.mjs` |
+
+**An ore is only what lies in the rock.** The rock below it is the game's own block, or a resource pack's. The model's second cube shows the ore with
+the tint index 1, and the mod lets its half-transparent pixels shine through. Each ore has three variants.
+
+**Not in the game yet, but drawn:** cobalt, wraithsteel, Skyiron, bloodiron, wrathsteel, eclipse ore and Riftsteel, with ores, items, blocks and tools, the rock
+of craters, and armor of these metals. Its shells are Common in all three cuts, and Legendary plate of the last three metals. The
+models wait under the names that the items will have.
 
 ## Measuring the ores
 

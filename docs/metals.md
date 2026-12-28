@@ -208,10 +208,9 @@ A biome of Slop Biomes gets them if a pack puts it into those tags or into `#min
 
 | Issue | Adds |
 |---|---|
-| #533 | The real pictures, in the place of what `mods/metals/art/draw.mjs` draws, anvils, hammer and sparks too |
 | #537–#539 | What is of netherite level or above melts by a recipe of the kind `slop_metals:nether_firing`, without one for other furnaces |
-| The artist | The Nether-fired furnace: four pictures of the block and a background for its screen, now the blast furnace's |
+| The artist | The smithing hammer and the sparks at the anvil, still the placeholders of `mods/metals/art/smithy.mjs` |
 | #536 traits | Its own files, by the metal's id. Weapons and armor read them through the core, since they can't depend on this mod |
-| #537–#539 | A `line`, once upgrades read it. New metals: a file, ore features, tags and an `incorrect_for_…` tag for their tools |
+| #537–#539 | A `line`, once upgrades read it. New metals: a file, ore features, tags and an `incorrect_for_…` tag for their tools. Their pictures, models and blockstates are there, see [Pictures](../mods/metals/README.md#pictures). For armor of their own look, Slop Armor has to choose a look by the metal, as it now does by its family |
 
 A field is added with the code that reads it, never before.

@@ -15,3 +15,5 @@
 - New blocks: the steel anvil for diamond and netherite, and the netherite anvil for every metal. They never wear.
 - The game's diamond tools, sword and armor take one ingot of steel.
 - `anvil_gates` in the settings lets every anvil shape everything and brings back the game's recipes for diamond gear.
+- Pictures of their own for all ores, metals and tools. Ores lie in the rock of your resource pack, and no two of a vein need look alike.
+- The Nether-fired furnace is a kiln with bars before its fire, and has a screen of its own.

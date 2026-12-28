@@ -15,62 +15,26 @@
       "faces": {
         "down": {
           "texture": "#end",
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
           "cullface": "down"
         },
         "up": {
           "texture": "#end",
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
           "cullface": "up"
         },
         "north": {
           "texture": "#side",
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
           "cullface": "north"
         },
         "south": {
           "texture": "#side",
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
           "cullface": "south"
         },
         "west": {
           "texture": "#side",
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
           "cullface": "west"
         },
         "east": {
           "texture": "#side",
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
           "cullface": "east"
         }
       }
@@ -89,63 +53,33 @@
       "faces": {
         "down": {
           "texture": "#ore",
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "cullface": "down"
+          "cullface": "down",
+          "tintindex": 1
         },
         "up": {
           "texture": "#ore",
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "cullface": "up"
+          "cullface": "up",
+          "tintindex": 1
         },
         "north": {
           "texture": "#ore",
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "cullface": "north"
+          "cullface": "north",
+          "tintindex": 1
         },
         "south": {
           "texture": "#ore",
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "cullface": "south"
+          "cullface": "south",
+          "tintindex": 1
         },
         "west": {
           "texture": "#ore",
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "cullface": "west"
+          "cullface": "west",
+          "tintindex": 1
         },
         "east": {
           "texture": "#ore",
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "cullface": "east"
+          "cullface": "east",
+          "tintindex": 1
         }
       }
     }

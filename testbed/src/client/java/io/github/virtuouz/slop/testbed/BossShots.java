@@ -102,7 +102,8 @@ import org.slf4j.LoggerFactory;
  * the use key on the player. {@code shoots <name>} has them attack with a wand of Slop Magic.
  * {@code smiths <name> <shape>} has them shape what the player has in the hotbar's first slot on
  * the anvil that the player looks at, with a setting that strikes for them. {@code walk}, {@code
- * hunt} and {@code halt} are those of {@link Walk}.
+ * hunt} and {@code halt} are those of {@link Walk}, {@code wears} and {@code stance} those of
+ * {@link PackSteps}.
  *
  * <p>{@code daylight <from> <to> <ticks>} moves the Overworld clock between two times of day. Use
  * it in a shots world with the daylight cycle off.
@@ -248,6 +249,7 @@ public final class BossShots implements ClientModInitializer {
                 || Keys.run(game, line)
                 || Hand.run(game, line)
                 || Walk.run(server, line)
+                || PackSteps.run(game, server, line, friends::get, others)
                 || BiomeShots.run(game, server, line)) {
             return;
         }
