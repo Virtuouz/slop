@@ -4,7 +4,6 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.virtuouz.slop.core.api.combat.Downed;
-import io.github.virtuouz.slop.core.api.effect.Effects;
 import io.github.virtuouz.slop.core.api.effect.Shape;
 import io.github.virtuouz.slop.core.api.gear.DataCodecs;
 import io.github.virtuouz.slop.core.api.gear.effect.Foes;
@@ -15,6 +14,7 @@ import io.github.virtuouz.slop.magic.api.Grows;
 import io.github.virtuouz.slop.magic.api.Running;
 import io.github.virtuouz.slop.magic.api.SpellAction;
 import io.github.virtuouz.slop.magic.api.SpellActions;
+import io.github.virtuouz.slop.magic.api.SpellShape;
 import io.github.virtuouz.slop.magic.api.Spells;
 import java.util.Comparator;
 import java.util.List;
@@ -213,6 +213,7 @@ record Area(
     private final class Work implements Running {
         final Cast cast;
         final double radius;
+        final int number = SpellShape.next();
         final int warning;
         final int lasts;
         int age;
@@ -228,13 +229,34 @@ record Area(
         public boolean tick() {
             int working = age - warning;
             if (age % REDRAW == 0) {
-                Effects.warn(cast.level(), cast.dust(1), edge(cast.place(), cast.ahead(), radius));
+                draw(warning + lasts - age);
             }
             if (working >= 0 && working % gap() == 0) {
                 act();
             }
             age++;
             return age < warning + lasts;
+        }
+
+        @Override
+        public void end() {
+            if (age < warning + lasts) draw(0);
+        }
+
+        private void draw(int left) {
+            new SpellShape(
+                            number,
+                            cast.painter("warning"),
+                            cast.place(),
+                            cast.ahead(),
+                            0,
+                            (float) radius,
+                            (float) angle,
+                            1,
+                            0,
+                            age,
+                            left)
+                    .show(cast);
         }
 
         void act() {

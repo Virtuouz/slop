@@ -1,5 +1,10 @@
 # Unreleased
 
+- New in 0.54.0, `client.look.Facets` draws shaded faces and tapering sections in world or model space.
+  Use a solid color or a patch of a pixel texture, including cutouts.
+
+- New in 0.53.0: `GearWorth` (`api.gear.score`) says what a weapon, a piece of armor or a whole set is worth,
+  ours, vanilla's and other mods', with or without enchantments. It was Slop Fortune's.
 - New in 0.52.0:
   - `Fortune.spawnReason` says how a mob that is appearing came, and `Fortune.spawnedBy` lets a mod say it for
     mobs it places itself.

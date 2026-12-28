@@ -9,6 +9,7 @@ Slop is a set of mods for Fabric on Minecraft 1.21.1. Each can be used by itself
 - [Slop Weapons](/mods/weapons/) and [Slop Armor](/mods/armor/) change what you find.
 - [Slop Bosses](/mods/bosses/) brings bosses with their own stories.
 - [Slop Downed](/mods/downed/) lets you fall and bleed out instead of dying at once.
+- [Slop Graves](/mods/graves/) keeps what you lose at death in a grave until you come back for it.
 - [Slop Fortune](/mods/fortune/) lets better gear draw stronger mobs and better finds.
 - [Slop Metals](/mods/metals/) makes the way to diamond longer, with copper and steel pickaxes.
 - [Slop POI](/mods/poi/) builds places, [Slop Biomes](/mods/biomes/) adds Rustwood and Sleepers' Heath, and [Slop Tooltips](/mods/tooltips/) makes tooltips readable. [Slop Titles](/mods/titles/) announces places and bosses and gives them bars of their own.

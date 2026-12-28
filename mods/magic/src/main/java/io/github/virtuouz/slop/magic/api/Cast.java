@@ -1,5 +1,7 @@
 package io.github.virtuouz.slop.magic.api;
 
+import io.github.virtuouz.slop.magic.SlopMagic;
+import java.util.Map;
 import java.util.Optional;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.resources.ResourceLocation;
@@ -29,22 +31,79 @@ public record Cast(
         Vec3 from,
         Vec3 look,
         Vec3 place,
-        Optional<LivingEntity> target) {
+        Optional<LivingEntity> target,
+        Map<String, ResourceLocation> painters,
+        Optional<ResourceLocation> texture) {
+    public Cast(
+            ServerPlayer caster,
+            ServerLevel level,
+            ResourceLocation spell,
+            int color,
+            Source source,
+            Grown grown,
+            Vec3 from,
+            Vec3 look,
+            Vec3 place,
+            Optional<LivingEntity> target) {
+        this(
+                caster,
+                level,
+                spell,
+                color,
+                source,
+                grown,
+                from,
+                look,
+                place,
+                target,
+                Map.of(),
+                Optional.empty());
+    }
+
+    /** The painter a pack chose for this part, or the built-in one. */
+    public ResourceLocation painter(String part) {
+        return painters.getOrDefault(part, SlopMagic.id(part));
+    }
+
     /** The same against somebody. */
     public Cast on(LivingEntity other) {
         return new Cast(
-                caster, level, spell, color, source, grown, from, look, place, Optional.of(other));
+                caster,
+                level,
+                spell,
+                color,
+                source,
+                grown,
+                from,
+                look,
+                place,
+                Optional.of(other),
+                painters,
+                texture);
     }
 
     /** The same from a place on, without a target. */
     public Cast at(Vec3 there) {
         return new Cast(
-                caster, level, spell, color, source, grown, there, look, there, Optional.empty());
+                caster,
+                level,
+                spell,
+                color,
+                source,
+                grown,
+                there,
+                look,
+                there,
+                Optional.empty(),
+                painters,
+                texture);
     }
 
     /** The same, but going another way. */
     public Cast towards(Vec3 way) {
-        return new Cast(caster, level, spell, color, source, grown, from, way, place, target);
+        return new Cast(
+                caster, level, spell, color, source, grown, from, way, place, target, painters,
+                texture);
     }
 
     /** The way it looks over the ground, one block long. */
