@@ -1,4 +1,5 @@
 {
+  "entity.slop_graves.sorrow": "Sorrow",
   "message.slop_graves.not_yours": "This grave belongs to %s.",
   "message.slop_graves.full": "Your inventory is full. The rest stays in the grave.",
   "message.slop_graves.unknown": "Something in this grave can't be read. It stays there.",
