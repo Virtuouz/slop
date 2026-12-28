@@ -1,8 +1,8 @@
 package io.github.virtuouz.slop.downed.impl;
 
 import io.github.virtuouz.slop.core.api.body.BodyMoves;
-import io.github.virtuouz.slop.core.api.combat.MoveView;
 import io.github.virtuouz.slop.core.api.body.BodyMoves.Move;
+import io.github.virtuouz.slop.core.api.combat.MoveView;
 import io.github.virtuouz.slop.downed.SlopDowned;
 import java.util.HashMap;
 import java.util.HashSet;
