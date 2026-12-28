@@ -9,7 +9,7 @@ import net.minecraft.resources.ResourceLocation;
 /** What one player can choose from. The first active places count, even while resting. */
 public record ChoiceRow(
         List<ChoiceEntry> entries, int active, Optional<ResourceLocation> selected) {
-    public static final int MAX_ENTRIES = 9;
+    public static final int MAX_ENTRIES = 16;
 
     /** If the old choice is gone or asleep, use the first active entry. */
     public ChoiceRow {

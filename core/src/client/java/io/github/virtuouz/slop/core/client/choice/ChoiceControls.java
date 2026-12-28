@@ -12,12 +12,13 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
 import org.lwjgl.glfw.GLFW;
 
 /** Only loaded when a mod brings choices. */
 public final class ChoiceControls {
     private static final ChoicePrediction DISPLAY = new ChoicePrediction();
-    private static final KeyMapping NEXT = key("next", GLFW.GLFW_KEY_Z);
+    private static final KeyMapping NEXT = key("next", GLFW.GLFW_KEY_G);
     private static final KeyMapping BACK = key("previous", GLFW.GLFW_KEY_J);
     private static final KeyMapping WHEEL = key("wheel", GLFW.GLFW_KEY_LEFT_ALT);
     private static final KeyMapping ORDER = key("order", GLFW.GLFW_KEY_K);
@@ -36,7 +37,9 @@ public final class ChoiceControls {
                 (handler, client) -> DISPLAY.receive(new ChoiceUpdate(0, Optional.empty())));
         ClientTickEvents.START_CLIENT_TICK.register(ChoiceControls::tick);
         HudRenderCallback.EVENT.register((graphics, delta) ->
-                DISPLAY.view().ifPresent(view -> ChoiceHud.draw(graphics, view.row())));
+                DISPLAY.view()
+                        .filter(view -> !ChoiceLooks.of(view.provider()).ownHud())
+                        .ifPresent(view -> ChoiceHud.draw(graphics, view)));
     }
 
     private static boolean playing(Minecraft client) {
@@ -62,7 +65,9 @@ public final class ChoiceControls {
         }
         while (ORDER.consumeClick()) {
             if (playing(client)) {
-                DISPLAY.view().ifPresent(view -> client.setScreen(new OrderScreen(view)));
+                DISPLAY.view()
+                        .filter(view -> ChoiceLooks.of(view.provider()).free())
+                        .ifPresent(view -> client.setScreen(new OrderScreen(view)));
             }
         }
         while (WHEEL.consumeClick()) {
@@ -71,7 +76,15 @@ public final class ChoiceControls {
     }
 
     private static void step(int direction) {
-        DISPLAY.step(direction).ifPresent(ClientPlayNetworking::send);
+        ChoiceLooks.Look look = ChoiceLooks.of(DISPLAY.view().orElseThrow().provider());
+        if (!look.free()) {
+            return;
+        }
+        DISPLAY.step(direction)
+                .ifPresent(request -> {
+                    ClientPlayNetworking.send(request);
+                    look.stepped();
+                });
     }
 
     public static boolean scroll(double amount) {
@@ -86,6 +99,11 @@ public final class ChoiceControls {
 
     static void swap(View shown, int left) {
         ClientPlayNetworking.send(DISPLAY.swap(shown, left));
+    }
+
+    /** The key that goes on, for a tooltip. */
+    public static Component nextKey() {
+        return NEXT.getTranslatedKeyMessage();
     }
 
     static Optional<View> view() {

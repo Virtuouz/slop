@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.core.client.choice;
 
 import io.github.virtuouz.slop.core.api.choice.ChoiceEntry;
 import io.github.virtuouz.slop.core.api.choice.ChoiceRow;
+import io.github.virtuouz.slop.core.impl.choice.ChoiceUpdate.View;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 
@@ -12,7 +13,8 @@ final class ChoiceHud {
 
     private ChoiceHud() {}
 
-    static void draw(GuiGraphics graphics, ChoiceRow row) {
+    static void draw(GuiGraphics graphics, View view) {
+        ChoiceRow row = view.row();
         Minecraft game = Minecraft.getInstance();
         if (game.options.hideGui
                 || game.screen != null
@@ -41,13 +43,26 @@ final class ChoiceHud {
             if (selected && !vertical) {
                 y -= 3;
             }
-            slot(graphics, x, y, row.entries().get(index), selected, game.level.getGameTime());
+            slot(
+                    graphics,
+                    x,
+                    y,
+                    ChoiceLooks.of(view.provider()),
+                    row.entries().get(index),
+                    selected,
+                    game.level.getGameTime());
         }
         graphics.pose().popPose();
     }
 
     private static void slot(
-            GuiGraphics graphics, int x, int y, ChoiceEntry entry, boolean selected, long now) {
+            GuiGraphics graphics,
+            int x,
+            int y,
+            ChoiceLooks.Look look,
+            ChoiceEntry entry,
+            boolean selected,
+            long now) {
         graphics.fill(x, y, x + 21, y + 21, selected ? 0xF4432D1B : INK);
         graphics.renderOutline(x, y, 21, 21, selected ? GOLD : 0xFF847363);
         if (selected) {
@@ -57,7 +72,7 @@ final class ChoiceHud {
                 graphics.fill(x + dx, y + 20, x + dx + 4, y + 22, GOLD);
             }
         }
-        graphics.renderItem(entry.icon(), x + 2, y + 2);
+        look.icon(graphics, entry, x + 2, y + 2);
         graphics.pose().pushPose();
         graphics.pose().translate(0, 0, 200);
         if (entry.readyAt() > now) {

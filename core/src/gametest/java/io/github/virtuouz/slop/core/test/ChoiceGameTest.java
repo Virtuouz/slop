@@ -20,6 +20,7 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.CombatTracker;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -130,6 +131,25 @@ public final class ChoiceGameTest implements FabricGameTest, ModInitializer, Cho
             helper.assertTrue(ROWS.get(player).awake(C.id()), "Still locked after combat");
         } finally {
             helper.getLevel().getServer().getPlayerList().remove(player);
+        }
+        helper.succeed();
+    }
+
+    @SuppressWarnings("removal")
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void deathEndsTheFight(GameTestHelper helper) {
+        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        player.setGameMode(GameType.SURVIVAL);
+        player.tickCount = 5000;
+        var mob = helper.spawn(EntityType.ZOMBIE, 1, 1, 1);
+        mob.hurt(player.damageSources().playerAttack(player), 1);
+        helper.assertTrue(Choices.locked(player), "No fight");
+        var players = helper.getLevel().getServer().getPlayerList();
+        ServerPlayer again = players.respawn(player, false, Entity.RemovalReason.KILLED);
+        try {
+            helper.assertFalse(Choices.locked(again), "Still in the fight of the last life");
+        } finally {
+            players.remove(again);
         }
         helper.succeed();
     }

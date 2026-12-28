@@ -14,8 +14,10 @@ import java.util.TreeMap;
 import java.util.WeakHashMap;
 import java.util.function.Predicate;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
+import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -66,6 +68,10 @@ public final class ChoiceServer {
             }
         });
         ServerLivingEntityEvents.AFTER_DEATH.register((target, source) -> struck(source));
+        // Who comes back has the same number and so counts as the same key, but a new age.
+        ServerPlayerEvents.AFTER_RESPAWN.register((old, player, alive) -> STRUCK.remove(player));
+        ServerPlayConnectionEvents.DISCONNECT.register(
+                (connection, server) -> STRUCK.remove(connection.player));
         PayloadTypeRegistry.playC2S().register(ChoiceRequest.TYPE, ChoiceRequest.CODEC);
         PayloadTypeRegistry.playS2C().register(ChoiceUpdate.TYPE, ChoiceUpdate.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(
