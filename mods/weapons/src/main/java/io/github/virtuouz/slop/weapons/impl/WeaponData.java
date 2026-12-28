@@ -160,18 +160,16 @@ public record WeaponData(
         return slot == Part.Slot.HANDLE && handleMaterial.isPresent() ? handleMaterial : material;
     }
 
-    /** The same weapon with another blade or handle of this material; everything else stays. */
-    public WeaponData withPart(
-            Part.Slot slot, ResourceLocation part, Optional<ResourceLocation> of) {
-        boolean head = slot == Part.Slot.BLADE;
+    /** The same weapon with another handle of this material; everything else stays. */
+    public WeaponData withHandle(ResourceLocation part, Optional<ResourceLocation> of) {
         return new WeaponData(
                 score,
                 base.map(Base::refitted),
                 rarity,
-                head ? of : material,
-                head ? material(Part.Slot.HANDLE) : of,
-                head ? Optional.of(part) : blade,
-                head ? handle : Optional.of(part),
+                material,
+                of,
+                blade,
+                Optional.of(part),
                 effects,
                 gems,
                 spell,

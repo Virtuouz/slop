@@ -37,6 +37,7 @@ public final class WeaponItems {
         register(id("dagger"), DAGGER);
         register(id("hammer"), HAMMER);
         register(id("ultra_greatsword"), ULTRA_GREATSWORD);
+        Registry.register(BuiltInRegistries.ITEM, LooseBlade.id(), LooseBlade.ITEM);
         Bones.register();
         PackItems.register();
         Workbench.register();

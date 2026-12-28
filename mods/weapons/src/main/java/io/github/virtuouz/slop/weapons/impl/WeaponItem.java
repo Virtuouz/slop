@@ -53,6 +53,7 @@ public final class WeaponItem extends Item {
         }
         Parts.NUMBERS.enter();
         try {
+            Joined.draw(stack, entity, level);
             Weapons.refresh(stack, level.registryAccess());
         } finally {
             Parts.NUMBERS.exit();

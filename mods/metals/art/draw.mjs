@@ -166,3 +166,39 @@ for (let f = 0; f < FRAMES; f++) {
 }
 lit.save('block/nether_fired_furnace_front_on');
 writeFileSync(OUT + 'block/nether_fired_furnace_front_on.png.mcmeta', JSON.stringify({ animation: { frametime: 3, interpolate: true } }) + '\n');
+
+// Anvils. The netherite one is nearly black, with a rim of bronze.
+COLORS.netherite = ['#0d0a0c', '#231d22', '#352d33', '#4b4148', '#6d6068'];
+for (const [metal, rim] of [['steel', 'steel'], ['netherite', 'bronze']]) {
+    const body = new Picture(), top = new Picture();
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+        const grain = (x * 5 + y * 11 + ((x * y) % 3)) % 7 === 0 ? 1 : 0;
+        body.set(x, y, metal, y === 0 || y === 12 ? 4 : y === 5 || y === 15 ? 1 : 3 - grain - (y > 5 && y < 11 ? 1 : 0));
+        if (y === 13 && x % 4 === 1) body.set(x, y, rim, 4);
+        const edge = Math.min(x - 3, 12 - x, y, 15 - y);
+        top.set(x, y, edge === 0 ? rim : metal, edge === 0 ? (rim === metal ? 4 : 2) : 3 - grain);
+    }
+    // Marks of the hammer.
+    for (const [x, y] of [[6, 5], [9, 7], [7, 9], [8, 11]]) {
+        top.set(x, y, metal, 1);
+        top.set(x + 1, y, metal, 4);
+    }
+    // The hole that a smith's tools stand in.
+    top.set(10, 13, 'coal', 0);
+    body.save(`block/${metal}_anvil`);
+    top.save(`block/${metal}_anvil_top`);
+}
+const hammer = new Picture();
+for (let i = 0; i < 11; i++) {
+    hammer.set(2 + i, 13 - i, 'wood', 3);
+    hammer.set(3 + i, 13 - i, 'wood', 1);
+}
+// Its head lies across the end of the handle.
+for (let along = -3; along <= 3; along++) for (let deep = 0; deep < 4; deep++) {
+    const x = 11 + along + (deep >> 1), y = 3 + along - ((deep + 1) >> 1);
+    hammer.set(x, y, 'steel', Math.abs(along) === 3 ? 4 : 3 - (deep >> 1));
+}
+hammer.outline('coal').save('item/smithing_hammer');
+const spark = new Picture();
+for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (Math.hypot(x - 7.5, y - 7.5) < 6) spark.set(x, y, 'silver', 4);
+spark.save('particle/spark');

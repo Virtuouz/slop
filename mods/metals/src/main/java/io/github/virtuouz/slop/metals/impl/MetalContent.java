@@ -1,10 +1,13 @@
 package io.github.virtuouz.slop.metals.impl;
 
 import io.github.virtuouz.slop.metals.SlopMetals;
+import io.github.virtuouz.slop.metals.impl.anvil.MetalAnvil;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup;
 import net.minecraft.core.Registry;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
@@ -18,6 +21,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.PickaxeItem;
 import net.minecraft.world.item.ShovelItem;
 import net.minecraft.world.item.Tier;
+import net.minecraft.world.item.component.Tool;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
@@ -84,6 +88,13 @@ public final class MetalContent {
         }
     }
 
+    public static final Item SMITHING_HAMMER =
+            new Item(
+                    new Item.Properties()
+                            .stacksTo(1)
+                            .component(
+                                    DataComponents.TOOL, new Tool(List.of(), 1, 0)));
+
     private static final Map<String, Item> ITEMS = new LinkedHashMap<>();
 
     private MetalContent() {}
@@ -101,6 +112,15 @@ public final class MetalContent {
         tools("copper", MetalTier.COPPER, 7, -3.2F, -1, -2);
         tools("steel", MetalTier.STEEL, 6, -3.1F, -2, -1);
         block("nether_fired_furnace", NetherFiredFurnace.BLOCK);
+        block("steel_anvil", MetalAnvil.STEEL);
+        Registry.register(
+                BuiltInRegistries.BLOCK, SlopMetals.id("netherite_anvil"), MetalAnvil.NETHERITE);
+        item(
+                "netherite_anvil",
+                new BlockItem(MetalAnvil.NETHERITE, new Item.Properties().fireResistant()));
+        // Only ever seen, in the hand of whoever works at an anvil. Nobody can have one.
+        Registry.register(
+                BuiltInRegistries.ITEM, SlopMetals.id("smithing_hammer"), SMITHING_HAMMER);
         Registry.register(
                 BuiltInRegistries.CREATIVE_MODE_TAB,
                 SlopMetals.id("metals"),

@@ -1,5 +1,7 @@
 package io.github.virtuouz.slop.metals.impl;
 
+import io.github.virtuouz.slop.metals.impl.anvil.AnvilGameTest;
+import io.github.virtuouz.slop.metals.impl.anvil.Shaping;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -84,8 +86,15 @@ public final class WayGameTest implements FabricGameTest {
             for (RecipeHolder<?> recipe : level.getRecipeManager().getRecipes()) {
                 Item place = places.get(recipe.value().getType());
                 boolean byHand = recipe.value().canCraftInDimensions(2, 2);
-                if (place == null
-                        || !have.contains(place) && !(place == Items.CRAFTING_TABLE && byHand)) {
+                boolean possible =
+                        recipe.value() instanceof Shaping shaping
+                                ? have.stream()
+                                        .anyMatch(item ->
+                                                AnvilGameTest.shapes(helper, item, shaping))
+                                : place != null
+                                        && (have.contains(place)
+                                                || place == Items.CRAFTING_TABLE && byHand);
+                if (!possible) {
                     continue;
                 }
                 List<Ingredient> needed =
@@ -119,7 +128,10 @@ public final class WayGameTest implements FabricGameTest {
                         "slop_metals:steel_block",
                         "minecraft:diamond_pickaxe",
                         "minecraft:emerald",
-                        "minecraft:netherite_ingot")) {
+                        "minecraft:netherite_ingot",
+                        "slop_metals:netherite_anvil",
+                        "minecraft:diamond_chestplate",
+                        "minecraft:mace")) {
             helper.assertTrue(all.contains(item), "No way to " + item);
         }
         // Without any coal, charcoal does it.
@@ -148,6 +160,20 @@ public final class WayGameTest implements FabricGameTest {
         skips(helper, "minecraft:blast_furnace", "slop_metals:steel_ingot");
         skips(helper, "slop_metals:steel_ingot", "slop_metals:nether_fired_furnace");
         skips(helper, "slop_metals:nether_fired_furnace", "minecraft:netherite_ingot");
+        helper.succeed();
+    }
+
+    /** The test shapes make a trident of steel, elytra of diamond and a mace of the hardest. */
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void noAnvilCanBeSkipped(GameTestHelper helper) {
+        skips(helper, "minecraft:anvil", "minecraft:trident");
+        skips(helper, "minecraft:anvil", "slop_metals:steel_anvil");
+        skips(helper, "slop_metals:steel_anvil", "minecraft:elytra");
+        skips(helper, "slop_metals:steel_anvil", "slop_metals:netherite_anvil");
+        skips(helper, "slop_metals:netherite_anvil", "minecraft:mace");
+        for (String piece : List.of("sword", "pickaxe", "chestplate")) {
+            skips(helper, "slop_metals:steel_ingot", "minecraft:diamond_" + piece);
+        }
         helper.succeed();
     }
 

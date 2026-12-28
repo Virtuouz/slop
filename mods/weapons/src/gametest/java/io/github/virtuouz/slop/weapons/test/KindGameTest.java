@@ -97,7 +97,7 @@ public final class KindGameTest implements FabricGameTest {
                     helper.assertTrue(
                             data.equals(
                                     Weapons.data(before)
-                                            .withPart(Part.Slot.HANDLE, POLE, Optional.of(COPPER))),
+                                            .withHandle(POLE, Optional.of(COPPER))),
                             "More than the handle: " + data);
                     helper.assertTrue(
                             data.material().equals(Optional.of(BONE))
@@ -147,7 +147,6 @@ public final class KindGameTest implements FabricGameTest {
                                 new ItemStack(Items.BONE, 4),
                                 ItemStack.EMPTY,
                                 false),
-                        Part.Slot.HANDLE,
                         SHORT_GRIP.toString());
         if (!(offer instanceof BenchOffer.Change change)) {
             helper.fail("Refused: " + offer);
@@ -227,7 +226,7 @@ public final class KindGameTest implements FabricGameTest {
         ItemStack hammer = weapon(WeaponItems.HAMMER, id("maul_head"), id("short_haft"), BONE);
         var refusal =
                 BenchPresses.swap(
-                        registries, hammer, new ItemStack(Items.BONE, 4), id("grave_slab"));
+                        registries, hammer, new ItemStack(Items.BONE, 4), id("long_handle"));
         helper.assertTrue(refusal.isEmpty(), "No hammer any more: " + refusal);
         helper.succeed();
     }
