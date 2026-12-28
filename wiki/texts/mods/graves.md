@@ -18,6 +18,13 @@ When you come back to life you hold a compass that points to your grave. Its nam
 
 Each grave has one compass, and it vanishes when you empty the grave or the grave pops, even out of a chest. It can't be dropped or buried, and it makes way for the things you take back. If your hands are full it waits until there is room. You can put it in a chest.
 
+### The menu of deaths
+Press N, or the small flame button in your inventory, to see every grave you still have, the newest first: what killed you, where it is, how far away if you are in the same dimension, and the time it has left. Each has a button that gives you its compass again, if you lost it; the old one stops working. Saved graves are listed apart.
+
+Without the mod, type `/graves` for the same list in the chat.
+
+Operators can look at a player's graves with `/graves list` and give one back with `/graves give`.
+
 ### Its time
 A grave stands for {slop_graves.minutes} minutes of the time you play. While you are away from the game the clock stands still.
 

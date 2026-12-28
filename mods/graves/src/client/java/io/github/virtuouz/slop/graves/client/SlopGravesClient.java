@@ -19,6 +19,7 @@ public final class SlopGravesClient implements ClientModInitializer {
                 (message, context) ->
                         SeenGraves.ended(message, context.player().level().getGameTime()));
         ClientTickEvents.END_CLIENT_TICK.register(Opening::tick);
+        DeathsMenu.register();
         ClientEntityEvents.ENTITY_UNLOAD.register(
                 (entity, level) -> SeenGraves.gone(entity.getId()));
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> SeenGraves.clear());

@@ -14,6 +14,9 @@ which its jar brings along, and none of the other Slop mods.
   dimension, the place and what killed you; in another dimension it says where to go instead. There is one
   for each grave. It can't be dropped, goes into no grave and no recipe, and vanishes when the grave is emptied,
   pops or is saved, wherever it lies. With a full inventory it waits for room.
+- **The menu of deaths.** Press N, or the small flame button in the inventory: every grave of yours, the newest
+  first, with what killed you, where it is, how far and how long it has left, and a button that gives its
+  compass again. Saved graves are listed apart. `/graves` shows the same in the chat.
 - **Experience** that would have dropped is in it too.
 - **Time.** It stands for 30 minutes of your played time. While you are offline the clock stands still.
   Then it pops as soon as somebody is near, and the items lie there for anybody, as after an ordinary death.
@@ -25,6 +28,15 @@ which its jar brings along, and none of the other Slop mods.
 The server. Players without the mod can join, and see and use graves as everybody does: a flame, the
 death message above it, and messages in English. In their games it has a small box at the ground, half a
 block wide, which still catches a blow aimed right at it.
+
+## Commands
+
+| Command | Who | What it does |
+|---|---|---|
+| `/graves`, `/graves page <n>` | Everybody | Lists your graves |
+| `/graves compass <grave>` | Everybody | A new compass, by the number in the list |
+| `/graves list <player>` | Operators | Lists a player's graves, also while they are away |
+| `/graves give <player> <grave>` | Operators | Hands a player what is in a grave of theirs, saved ones too |
 
 ## Settings
 

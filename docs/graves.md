@@ -121,7 +121,7 @@ dropping it, a broken chest or frame, another player dying with it and leaving w
 compass with the same serial, as after a crash or from creative mode, goes while the owner has one on them.
 
 A compass counts as handed out wherever its owner puts it. If it is lost in a way the server doesn't see,
-such as `/clear` or the creative inventory's bin, `Graves.compass` gives a new one (the menu of #512).
+such as `/clear` or the creative inventory's bin, `Graves.compass` gives a new one (the menu of deaths).
 
 No recipe and no villager takes it, and a lodestone doesn't change it.
 
@@ -170,15 +170,31 @@ mod. For that they are told (`Messages`), and `SeenGraves` keeps it:
 
 As soon as #510 draws them, `Look` has to leave out those players, or they see both flames.
 
+## The menu of deaths
+
+A screen for players with the mod (`DeathsScreen`), and `/graves` for everybody (`GravesCommand`). Both only
+ask; the server (`Menu`) answers from `Graves.of` with the asker's own graves and nothing of their worth.
+
+| Message | What it says |
+|---|---|
+| `menu_ask`, to the server | Send me my graves |
+| `menu_compass`, to the server | The compass of this grave again: `Graves.compass` |
+| `menu_list`, to the player | Up to 100 graves, the newest first, and what became of the last wish |
+
+A foreign, unknown, emptied or saved grave is refused with the same answer, so that nothing is learned from
+it. Each kind of wish is heard once in ten ticks; what comes sooner is dropped before anything is looked up.
+The command's compass counts with the menu's. Operators have `/graves list <player>` and
+`/graves give <player> <grave>`, which hands over a saved grave without a payment.
+
 ## For other mods
 
 In `io.github.virtuouz.slop.graves.api`, on the server's thread:
 
 | | For |
 |---|---|
-| `Graves.of(server, owner)`, `Graves.get(server, id)` | The menu (#512) and the compass (#511). A `Grave` is a copy of how it is now |
-| `Graves.compass(player, id)` | A new compass for a grave, in place of the old one: the menu (#512) |
-| `Graves.give(player, id)` | Handing over a grave from anywhere, such as by operators (#512). It doesn't ask whose it is |
+| `Graves.of(server, owner)`, `Graves.get(server, id)` | The menu and the compass. A `Grave` is a copy of how it is now |
+| `Graves.compass(player, id)` | A new compass for a grave, in place of the old one: the menu |
+| `Graves.give(player, id)` | Handing over a grave from anywhere, such as by operators. It doesn't ask whose it is |
 | `Graves.addPlace(id, place)` | A place of the mod's own that players wear one item in, such as the back (Slop Packs) or a ring (#212) |
 | `GraveEvents.BEGUN`, `GraveEvents.ENDED` | A grave stands. It was emptied, has popped or is saved |
 | `GraveEvents.TIME_UP` | Saving a grave that wasn't worth enough |

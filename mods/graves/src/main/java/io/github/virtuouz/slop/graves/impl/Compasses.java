@@ -216,6 +216,12 @@ public final class Compasses {
         return true;
     }
 
+    /** Whether the owner holds the newest compass of this grave, as far as anybody saw. */
+    static boolean has(ServerPlayer player, UUID grave) {
+        Own own = own(player).get(grave);
+        return own != null && own.has;
+    }
+
     /** Marks as missing those that were kept from the ground or a grave. */
     private static void taken(GraveStore store) {
         for (UUID id : store.clocks().takenCompasses()) {

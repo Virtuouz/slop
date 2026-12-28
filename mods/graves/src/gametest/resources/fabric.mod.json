@@ -11,6 +11,7 @@
       "io.github.virtuouz.slop.graves.impl.SaveGameTest",
       "io.github.virtuouz.slop.graves.impl.CrashGameTest",
       "io.github.virtuouz.slop.graves.impl.DeathGameTest",
+      "io.github.virtuouz.slop.graves.impl.MenuGameTest",
       "io.github.virtuouz.slop.graves.impl.PlaceGameTest",
       "io.github.virtuouz.slop.graves.impl.SightGameTest",
       "io.github.virtuouz.slop.graves.impl.TakeGameTest",

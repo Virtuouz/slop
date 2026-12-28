@@ -342,6 +342,14 @@ public final class BossShots implements ClientModInitializer {
             }
             game.getResourcePackRepository().setSelected(packs);
             game.reloadResourcePacks();
+        } else if (line.startsWith("screenkey ")) {
+            // A key for the open screen, by GLFW's number.
+            if (game.screen != null) {
+                game.screen.keyPressed(Integer.parseInt(line.substring(10)), 0, 0);
+            }
+        } else if (line.startsWith("chat ")) {
+            // A command as the player types it, so that the answer shows in their chat.
+            game.player.connection.sendCommand(line.substring(5));
         } else if (line.equals("pause")) {
             game.pauseGame(false);
         } else if (line.startsWith("duels ")) {
