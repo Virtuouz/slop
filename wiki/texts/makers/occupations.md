@@ -13,12 +13,20 @@ With [Slop Occupations](/mods/occupations/) one file gives mobs a trade, with ge
 The files are in `data/<namespace>/slop_occupation/`.
 
 ### Kinds of gear
-A kind has two files of the same name. The item tag `kind/<name>` says what belongs to it, so that a mob keeps what fits. The loot table `kind/<name>` says what a mob draws:
+A kind is an item tag `kind/<name>`. Whatever is in it can be drawn, as good as loot is there, and a mob keeps what is in it:
 
-{{example mods/occupations/src/main/resources/data/slop_occupations/loot_table/kind/sword.json}}
+{{example mods/occupations/src/main/resources/data/slop_occupations/tags/item/kind/sword.json}}
+
+### An item of its own
+With `signature` some of them carry one item that nobody gets by chance:
+
+`"signature": { "slot": "mainhand", "loot": "my_pack:cleaver", "carry_percent": 5, "drop_percent": 20 }`
+
+`loot` is a loot table of the type `minecraft:equipment` that makes the item.
 
 ### Tags
 - Structures in `slop_occupations:manned` are places where many mobs have an occupation.
+- Items and trim patterns in `slop_core:special` are never drawn.
 - Only mobs in `slop_occupations:shows_armor` get armor.
 
 ### Mods

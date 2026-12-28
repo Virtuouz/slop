@@ -15,6 +15,7 @@ import io.github.virtuouz.slop.core.api.config.Settings;
  * @param patrolPercent the same in a patrol
  * @param raidPercent the same in a raid
  * @param sewnFacePercent how many illagers with an occupation have the rare body
+ * @param gear what they carry
  */
 public record OccupationConfig(
         boolean enabled,
@@ -22,8 +23,10 @@ public record OccupationConfig(
         double placePercent,
         double patrolPercent,
         double raidPercent,
-        double sewnFacePercent) {
-    public static final OccupationConfig DEFAULT = new OccupationConfig(true, 2, 40, 35, 25, 4);
+        double sewnFacePercent,
+        GearRules gear) {
+    public static final OccupationConfig DEFAULT =
+            new OccupationConfig(true, 2, 40, 35, 25, 4, GearRules.DEFAULT);
 
     public static final Codec<OccupationConfig> CODEC =
             RecordCodecBuilder.create(i ->
@@ -39,7 +42,9 @@ public record OccupationConfig(
                                     percent("raid_percent", DEFAULT.raidPercent)
                                             .forGetter(OccupationConfig::raidPercent),
                                     percent("sewn_face_percent", DEFAULT.sewnFacePercent)
-                                            .forGetter(OccupationConfig::sewnFacePercent))
+                                            .forGetter(OccupationConfig::sewnFacePercent),
+                                    Settings.setting("gear", GearRules.CODEC, DEFAULT.gear)
+                                            .forGetter(OccupationConfig::gear))
                             .apply(i, OccupationConfig::new));
 
     private static MapCodec<Double> percent(String name, double usual) {

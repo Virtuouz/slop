@@ -1,5 +1,8 @@
 # Unreleased
 
+- New in 0.67.0: `Gear.isSpecial` says whether an item is one of a kind, by its name or the item and trim tags
+  `slop_core:special`. `Mobs.earnsLoot` asks the mod that limits farms, and `Fortune.Finds.around` says what score finds are
+  around. What a mob with an occupation carries has its roll from the start and isn't drawn as it falls.
 - New in 0.58.0, `Limbs` on the client bends elbows and knees of models shaped like a player, with the armor on them, if a
   mod can do it. Slop Combat can. Without one limbs stay straight.
 - New in 0.55.0, `Occupations` (`api.mob`) gives a mob an occupation such as a guard, asks for it and tells of changes.

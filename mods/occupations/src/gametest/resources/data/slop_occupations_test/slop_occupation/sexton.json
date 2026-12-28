@@ -1,0 +1,8 @@
+{
+  "mobs": ["minecraft:zombie", "minecraft:piglin"],
+  "weight": 0,
+  "kit": {
+    "mainhand": ["slop_occupations_test:shovel"]
+  },
+  "signature": { "loot": "slop_occupations_test:signature/lantern", "carry_percent": 100, "drop_percent": 100 }
+}

@@ -103,4 +103,18 @@ public final class FarmLimitGameTest implements FabricGameTest {
         helper.assertTrue(ingots(helper, player, 1) == 0, "An ordinary mob still earns nothing");
         helper.succeed();
     }
+
+    /** Slop Occupations asks about the gear of a mob, and we about its rewards. */
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void askingTwiceCountsAKillOnce(GameTestHelper helper) {
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        for (int i = 0; i < 40; i++) {
+            Mob skeleton = spawn(helper, EntityType.SKELETON, Tier.IRON);
+            hit(helper, player, skeleton);
+            helper.assertTrue(drops(helper, skeleton, Items.IRON_INGOT) == 1, "Kill " + i);
+            helper.assertTrue(Mobs.earnsLoot(player, skeleton), "Another answer at kill " + i);
+            skeleton.discard();
+        }
+        helper.succeed();
+    }
 }
