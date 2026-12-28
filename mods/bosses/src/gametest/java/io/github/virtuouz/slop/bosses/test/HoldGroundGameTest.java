@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.bosses.test;
 
 import io.github.virtuouz.slop.bosses.entity.Boss;
+import io.github.virtuouz.slop.core.api.choice.Choices;
 import io.github.virtuouz.slop.core.api.combat.BossFights;
 import io.github.virtuouz.slop.core.api.combat.MayMove;
 import java.util.Optional;
@@ -44,6 +45,8 @@ public final class HoldGroundGameTest implements FabricGameTest {
                     scene.check(mayLeap(onlooker), "Who isn't in the fight is held");
                     scene.hit(boss, fighter, 20);
                     scene.check(!mayLeap(fighter), "Who fights leaps away");
+                    scene.check(Choices.locked(fighter), "Free to reorder during a boss fight");
+                    scene.check(!Choices.locked(onlooker), "Onlooker caught in the fight");
                     // Both walk on together, far from where it began.
                     boss.setPos(boss.position().add(20, 0, 20));
                     scene.move(fighter, boss.position().add(3, 0, 0));
