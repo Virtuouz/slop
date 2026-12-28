@@ -17,6 +17,9 @@ chance.
 
 More players are no way out: then most of her strokes are wide ones, and she turns from one of you to the next.
 
+For now she fights with these moves in all three stages. Moves of their own for the second and third
+stage are still to come.
+
 ## first: First Cut
 animation: fight_first
 A level cut at chest height. Roll through it as the blade comes, or stay beyond its reach.
