@@ -74,8 +74,7 @@ public final class MoveLight {
             for (int i = 0; i <= OLD * FINE && tick - i / (double) FINE > 0; i++) {
                 double then = clock - i / (double) FINE;
                 float gone = MoveScene.at(limb.rows(), 3, then - one.start);
-                past.add(
-                        moment(moves, pose, origin, moves.limb(one, limb, then), gone, then));
+                past.add(moment(moves, pose, origin, moves.limb(one, limb, then), gone, then));
                 if (turned - gone > 1.2F * tail) {
                     break;
                 }

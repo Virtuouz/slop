@@ -9,9 +9,9 @@ import java.util.List;
 import java.util.Random;
 import java.util.Set;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
+import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
@@ -190,8 +190,7 @@ public final class AvelineFightGameTest implements FabricGameTest {
     }
 
     /** Several at once, each with a luck of its own that is the same in every run. */
-    private static void fights(
-            GameTestHelper helper, int number, int count, boolean second) {
+    private static void fights(GameTestHelper helper, int number, int count, boolean second) {
         int[] left = {FIGHTS};
         for (int i = 0; i < FIGHTS; i++) {
             fight(

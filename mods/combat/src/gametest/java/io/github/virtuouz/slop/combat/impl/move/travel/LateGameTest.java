@@ -191,7 +191,8 @@ public final class LateGameTest implements FabricGameTest {
             }
         }
         List<Line> lines = cases.stream().map(Case::line).toList();
-        // So many in one place would shove each other away before a late blow. They all have one name, so these
+        // So many in one place would shove each other away before a late blow. They all have one
+        // name, so these
         // tests run one after the other.
         Scoreboard board = helper.getLevel().getScoreboard();
         PlayerTeam team = board.addPlayerTeam("late_" + name);

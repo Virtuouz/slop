@@ -3,6 +3,9 @@ package io.github.virtuouz.slop.bosses.aveline;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import io.github.virtuouz.slop.bosses.aveline.AvelineBoxes.Box;
 import io.github.virtuouz.slop.bosses.beast.Drawn;
 import io.github.virtuouz.slop.bosses.entity.BossKind;
@@ -10,10 +13,15 @@ import io.github.virtuouz.slop.bosses.entity.Bosses;
 import io.github.virtuouz.slop.bosses.entity.Look;
 import io.github.virtuouz.slop.bosses.entity.PartSpec;
 import java.io.IOException;
+import java.io.InputStreamReader;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.Test;
 
@@ -28,6 +36,9 @@ class AvelineBoxesTest {
 
     /** The same half way between two ticks, where only a clip at another pace can be. */
     private static final double SLACK_BETWEEN = 0.3;
+
+    private static final String FIGHT = "/data/slop_bosses/boss_fight/aveline.json";
+    private static final Set<String> LATER = later();
 
     private final Drawn drawn = new Drawn("aveline");
     private final BossKind kind =
@@ -82,14 +93,45 @@ class AvelineBoxesTest {
 
     /** From the least to the most right, up and ahead of what is drawn of a part. */
     private double[] seen(String part, String clip, double tick) {
-        int stage = Character.digit(clip.charAt(clip.length() - 1), 10);
-        int[] stages = look.shownStages(Math.max(stage, 0), clip, clip.equals("death"));
+        int[] stages = look.shownStages(stage(clip), clip, clip.equals("death"));
         boolean claws = drawnClaw(clip, stages);
         return drawn.bounds(
                 bone -> !look.hides(bone, stages) && belongs(part, bone, claws),
                 clip,
                 Math.min(drawn.seconds(clip), tick / 20),
                 look.drawScale());
+    }
+
+    /** Her moves are named after what they are. Her fight says in which stage they begin. */
+    private int stage(String clip) {
+        if (clip.startsWith("fight_")) {
+            return LATER.contains(clip.substring("fight_".length())) ? 2 : 0;
+        }
+        return Math.max(Character.digit(clip.charAt(clip.length() - 1), 10), 0);
+    }
+
+    /** The moves that come only once the ash has taken her arm. */
+    private static Set<String> later() {
+        Set<String> moves = new HashSet<>();
+        try (var in = AvelineBoxes.class.getResourceAsStream(FIGHT)) {
+            JsonObject attacks =
+                    JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8))
+                            .getAsJsonObject()
+                            .getAsJsonObject("attacks");
+            for (JsonElement each : attacks.asMap().values()) {
+                JsonObject attack = each.getAsJsonObject();
+                if (attack.has("from_phase") && attack.get("from_phase").getAsInt() > 1) {
+                    for (JsonElement stroke :
+                            attack.getAsJsonObject("settings").getAsJsonArray("strokes")) {
+                        String move = stroke.getAsJsonObject().get("move").getAsString();
+                        moves.add(move.substring(move.indexOf('/') + 1));
+                    }
+                }
+            }
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        return moves;
     }
 
     /** Before the ash has taken her arm the box of the claw is no more than that of her body. */
@@ -149,7 +191,10 @@ class AvelineBoxesTest {
             // In her second stage the claw swings far as she walks and runs, and no server knows
             // which foot is in front. Its box is where the claw is on average.
             boolean swings = clip.equals("walk_2") || clip.equals("run_2");
-            double step = clip.startsWith("change") || clip.equals("death") ? 1 : 0.5;
+            // Her claw is too fast for places between two ticks. Nothing asks for them in a fight:
+            // her moves go at their own pace, a whole tick at a time.
+            boolean whole = stage(clip) == 2 && clip.startsWith("fight_");
+            double step = whole || clip.startsWith("change") || clip.equals("death") ? 1 : 0.5;
             for (PartSpec part : kind.parts()) {
                 if (swings && !part.name().equals("head")) {
                     continue;
@@ -175,6 +220,21 @@ class AvelineBoxesTest {
             assertTrue(seen[i] > low[i] - slack, what);
             assertTrue(seen[i + 3] < low[i] + size[i] + slack, what);
             assertTrue(size[i] < room[i] + 2 * slack, what);
+        }
+    }
+
+    /** Whoever aims at the claw they see has to hit the claw. */
+    @Test
+    void theClawHasABoxOfItsOwn() {
+        assertTrue(LATER.contains("split"), LATER.toString());
+        for (String move : LATER) {
+            String clip = "fight_" + move;
+            double off = 0;
+            for (int tick = 0; tick <= last(clip); tick++) {
+                Vec3 claw = AvelineBoxes.at(clip, "claw", tick).at();
+                off = Math.max(off, claw.distanceTo(AvelineBoxes.at(clip, "torso", tick).at()));
+            }
+            assertTrue(off > 0.5, clip + ": " + off);
         }
     }
 

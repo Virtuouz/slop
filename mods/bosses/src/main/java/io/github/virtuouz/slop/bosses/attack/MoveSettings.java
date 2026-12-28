@@ -65,8 +65,8 @@ public record MoveSettings(double damage, List<Stroke> strokes) {
      * @param stuckFrom from which of its ticks on the weapon is stuck, and {@code stuckTo} until
      *     when, or both 0. Attacks {@code during} this one can come then
      * @param threatens whoever is so near when a blow falls doesn't count as left alone
-     * @param once groups of blows that count as one: whoever is met by one of them is safe from
-     *     the others
+     * @param once groups of blows that count as one: whoever is met by one of them is safe from the
+     *     others
      * @param pulls blows that take whom they meet along
      * @param frees what a hit does while the weapon is stuck, or empty
      * @param plain what it does without Slop Combat

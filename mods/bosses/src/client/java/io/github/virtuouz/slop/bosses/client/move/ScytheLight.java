@@ -411,7 +411,8 @@ final class ScytheLight {
     }
 
     private void limb(Edge of) {
-        // In the sun thin strands drown, so there the upper part gets a bright bed. The two share the
+        // In the sun thin strands drown, so there the upper part gets a bright bed. The two share
+        // the
         // width: one on top of the other, they would flicker through each other.
         float part = day > 0 ? .45F : 1;
         sweep(new Stroke(of.part(0, part), 0, 0, 0, .95F, false), v -> 1);

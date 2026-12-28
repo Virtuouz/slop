@@ -139,14 +139,16 @@ public final class MoveAttack extends Attack<MoveSettings> {
                 List<LivingEntity> others = there.stream().filter(one -> one != aimed).toList();
                 List<LivingEntity> near =
                         others.stream().filter(one -> boss.distanceTo(one) <= reach).toList();
-                yield (near.isEmpty() ? others : near).stream()
-                        .max(Comparator.comparingDouble(one ->
-                                aimed == null
-                                        ? 0
-                                        : between(
-                                                aimed.position().subtract(from),
-                                                one.position().subtract(from))))
-                        .orElse(first);
+                yield (near.isEmpty() ? others : near)
+                        .stream()
+                                .max(
+                                        Comparator.comparingDouble(one ->
+                                                aimed == null
+                                                        ? 0
+                                                        : between(
+                                                                aimed.position().subtract(from),
+                                                                one.position().subtract(from))))
+                                .orElse(first);
             }
             case NEGLECTED -> {
                 List<LivingEntity> others = there.stream().filter(one -> one != aimed).toList();
@@ -194,8 +196,9 @@ public final class MoveAttack extends Attack<MoveSettings> {
         for (Hooked one : List.copyOf(hooked)) {
             Vec3 place =
                     boss.position()
-                            .add(new Vec3(one.by.aside(), 0, one.by.ahead())
-                                    .yRot(-boss.getYRot() * Mth.DEG_TO_RAD));
+                            .add(
+                                    new Vec3(one.by.aside(), 0, one.by.ahead())
+                                            .yRot(-boss.getYRot() * Mth.DEG_TO_RAD));
             Vec3 way = place.subtract(one.victim.position()).multiply(1, 0, 1);
             double step = Math.min(one.by.speed(), way.length() / (one.until - tick));
             Vec3 now = way.normalize().scale(step);
