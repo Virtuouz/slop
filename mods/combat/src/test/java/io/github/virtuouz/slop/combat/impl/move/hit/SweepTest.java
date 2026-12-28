@@ -87,7 +87,8 @@ class SweepTest {
                         List.of(),
                         Optional.empty(),
                         Optional.empty(),
-                        List.of(blow));
+                        List.of(blow),
+                        Optional.empty());
         // A player's shoulders, those of a giant, and those of something that crawls.
         List<Graph> graphs = new ArrayList<>();
         for (double shoulders : new double[] {Graph.SHOULDERS, 3, 0}) {

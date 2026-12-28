@@ -1,0 +1,572 @@
+package io.github.virtuouz.slop.combat.impl.move.travel;
+
+import io.github.virtuouz.slop.combat.api.Steering;
+import io.github.virtuouz.slop.combat.impl.Steps;
+import io.github.virtuouz.slop.combat.impl.move.Ask;
+import io.github.virtuouz.slop.combat.impl.move.Contact;
+import io.github.virtuouz.slop.combat.impl.move.End;
+import io.github.virtuouz.slop.combat.impl.move.Footing;
+import io.github.virtuouz.slop.combat.impl.move.Graph;
+import io.github.virtuouz.slop.combat.impl.move.Plan;
+import io.github.virtuouz.slop.combat.impl.move.Run;
+import io.github.virtuouz.slop.combat.impl.move.Stand;
+import io.github.virtuouz.slop.combat.impl.move.engine.Rules;
+import io.github.virtuouz.slop.combat.impl.move.net.EndMessage;
+import io.github.virtuouz.slop.combat.impl.move.net.RunMessage;
+import java.util.ArrayDeque;
+import java.util.Deque;
+import java.util.Optional;
+import java.util.OptionalDouble;
+import java.util.function.Function;
+import java.util.function.Supplier;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
+
+/**
+ * A player's own moves in their own game, ahead of the server's word by as long as that takes. It
+ * goes by the same rules. What the server says is compared with what was here at the same tick of
+ * the move, not with now, and a difference is walked off within a few ticks instead of jumping.
+ *
+ * <p>Times are this game's ticks. Each one is: {@link #travel} in the middle of the body's own
+ * tick, and {@link #tick} at its end.
+ */
+public final class Prediction {
+    /** Walked off of a difference in a tick: this part, but never more than so many blocks. */
+    private static final double PART = 0.3;
+
+    private static final double LEAST = 0.04;
+    static final double MOST = 0.15;
+
+    /** A difference further than this is no slip but a jump, and the game itself deals with it. */
+    private static final double ASTRAY = 4;
+
+    /** So long the server may take to answer. Then a move that began here never did there. */
+    private static final int UNANSWERED = 40;
+
+    private static final int KEPT = 60;
+
+    /** A node that ran here. */
+    private static final class Known {
+        int action;
+        final String node;
+        double start;
+        // The number of the message that led to it.
+        final int input;
+        boolean confirmed;
+        double far;
+
+        Known(Run run, int input) {
+            action = run.action();
+            node = run.node();
+            start = run.start();
+            far = run.far();
+            this.input = input;
+        }
+    }
+
+    /**
+     * The end of a tick.
+     *
+     * @param walked how far the player's own feet have taken them in all, without steps
+     * @param mended how much of all differences was walked off in all
+     */
+    private record Was(long tick, Vec3 feet, Vec3 walked, Vec3 mended) {}
+
+    private final Player body;
+    private final Crowd crowd;
+    private final Function<ResourceLocation, Optional<Plan>> plans;
+
+    private long now;
+    @Nullable private Run run;
+    @Nullable private Known current;
+    private Stand stand;
+    // The last run, as long as a link may still go on from it.
+    @Nullable private Run over;
+    private int action;
+    private final Deque<Known> known = new ArrayDeque<>();
+    private final Deque<Was> past = new ArrayDeque<>();
+
+    // A press that counted and waits for the node's end.
+    @Nullable private Graph.Input pressed;
+    private int pressedInput;
+    private double pressedAt;
+    private double freeAt;
+    private Steering held = Steering.NONE;
+    private Supplier<Optional<Ask>> anew = Optional::empty;
+    private double rollAt = Double.POSITIVE_INFINITY;
+    // What a roll called off, until the server has answered.
+    @Nullable private Run called;
+    @Nullable private Known calledAs;
+
+    @Nullable private Stride stride;
+    private long carriedAt = Long.MIN_VALUE / 2;
+    private boolean looked;
+    private double pushed = Double.NaN;
+    // How far this tick's step went, which isn't the player's own walking.
+    private Vec3 stepped = Vec3.ZERO;
+    private Vec3 walked = Vec3.ZERO;
+    private Vec3 mended = Vec3.ZERO;
+    private Vec3 fix = Vec3.ZERO;
+    // How many ticks a message takes to the server and the answer back.
+    private double delay;
+
+    public Prediction(
+            Player body, Crowd crowd, Function<ResourceLocation, Optional<Plan>> plans, long now) {
+        this.body = body;
+        this.crowd = crowd;
+        this.plans = plans;
+        this.now = now;
+        stand = Travel.stand(body);
+        past.add(new Was(now, body.position(), walked, mended));
+    }
+
+    /** What runs, or null. */
+    @Nullable
+    public Run run() {
+        return run;
+    }
+
+    public Stand stand() {
+        return stand;
+    }
+
+    /** How far the body still is from where the server has it. */
+    public Vec3 difference() {
+        return fix;
+    }
+
+    /**
+     * The player pressed something that the server was asked for just now.
+     *
+     * @param input the message's number
+     * @param free from when on a move may begin, such as after a roll
+     * @param ask what a move that begins anew would be. Only asked if one does
+     */
+    public void press(
+            Graph.Input kind, Steering keys, int input, double free, Supplier<Optional<Ask>> ask) {
+        called = null;
+        boolean waits = run == null && now < free - 1.0E-6;
+        if (run != null || waits) {
+            if (pressed == null && (waits || now >= Rules.open(run) - 1.0E-6)) {
+                pressed = kind;
+                pressedInput = input;
+                pressedAt = now;
+                held = keys;
+                anew = ask;
+                freeAt = free;
+            }
+            return;
+        }
+        Run next = over == null ? null : Rules.link(over, kind, keys, now).orElse(null);
+        if (next != null) {
+            begin(next, input);
+        } else {
+            anew(ask, input);
+        }
+    }
+
+    private void anew(Supplier<Optional<Ask>> ask, int input) {
+        // Not where the mouse has turned since the last tick: the server doesn't know that yet.
+        Stand here = stand;
+        ask.get()
+                .flatMap(wish ->
+                        plans.apply(wish.move())
+                                .flatMap(plan ->
+                                        Run.begin(
+                                                action + 1,
+                                                plan,
+                                                wish,
+                                                now,
+                                                start ->
+                                                        Leap.room(
+                                                                start,
+                                                                here,
+                                                                new WorldRoom(body, crowd)))))
+                .ifPresent(next -> begin(next, input));
+    }
+
+    private void begin(Run next, int input) {
+        called = null;
+        run = next;
+        over = null;
+        action = next.action();
+        looked = false;
+        pressed = null;
+        rollAt = Double.POSITIVE_INFINITY;
+        current = new Known(next, input);
+        known.add(current);
+        if (known.size() > 16) {
+            known.removeFirst();
+        }
+    }
+
+    /** A roll begins, or will as soon as the move lets it. Returns when, or empty if it can't. */
+    public OptionalDouble roll() {
+        if (run == null) {
+            over = null;
+            return OptionalDouble.of(now);
+        }
+        OptionalDouble at = Rules.roll(run, now);
+        at.ifPresent(time -> rollAt = Math.min(rollAt, time));
+        if (rollAt <= now) {
+            Run off = run;
+            Known as = current;
+            end(End.ROLLED);
+            called = off;
+            calledAs = as;
+        }
+        return at;
+    }
+
+    /** The server refused the roll, so there the move still runs. */
+    public void rollRefused() {
+        if (run == null && called != null && now < called.end()) {
+            run = called;
+            current = calledAs;
+        }
+        called = null;
+    }
+
+    /** Another weapon, death and the like: nothing goes on, and nothing links to it. */
+    public void stop() {
+        end(End.STOPPED);
+    }
+
+    private void end(End why) {
+        over = why == End.DONE ? run : null;
+        run = null;
+        current = null;
+        pressed = null;
+        rollAt = Double.POSITIVE_INFINITY;
+    }
+
+    /** The server moved the body some other way, such as by a knockback: that counts. */
+    public void pushed() {
+        if (run != null) {
+            pushed = run.start();
+        }
+        fix = Vec3.ZERO;
+    }
+
+    /** Whether the step has the body in the tick to come, and not the keys. */
+    public boolean carries() {
+        return run != null
+                && run.start() != pushed
+                && Steps.may(body)
+                && Stride.carries(run, now + 1);
+    }
+
+    /**
+     * Instead of the body's own movement in a tick.
+     *
+     * @return false if the step doesn't have it now, and it moves as always
+     */
+    public boolean travel() {
+        stepped = Vec3.ZERO;
+        mend();
+        if (run == null) {
+            return false;
+        }
+        long tick = now + 1;
+        look(tick);
+        if (!carries()) {
+            return false;
+        }
+        if (stride == null || carriedAt != tick - 1) {
+            stride = new Stride(body, crowd, body.getDeltaMovement().y);
+        }
+        Vec3 from = body.position();
+        stride.go(run, new Stand(from, stand.yaw(), stand.pitch()), tick);
+        carriedAt = tick;
+        stepped = body.position().subtract(from);
+        // It ends without sliding on. The keys take over from a stand.
+        body.setDeltaMovement(0, stride.fall(), 0);
+        return true;
+    }
+
+    private void look(long tick) {
+        Graph.Flight flight = run.part().flight().orElse(null);
+        if (!looked && flight != null && run.time(flight.launch()) < tick) {
+            looked = true;
+            Stand from = new Stand(body.position(), stand.yaw(), stand.pitch());
+            double at = Math.max(tick - 1, run.start());
+            run = run.reaching(Leap.reach(run, from, new WorldRoom(body, crowd), at));
+        }
+    }
+
+    private void mend() {
+        double length = fix.length();
+        if (length < 1.0E-3) {
+            fix = Vec3.ZERO;
+            return;
+        }
+        double part = Math.min(length, Math.clamp(length * PART, LEAST, MOST));
+        Vec3 wanted = fix.scale(part / length);
+        Vec3 allowed =
+                Entity.collideBoundingBox(
+                        body,
+                        wanted,
+                        body.getBoundingBox().deflate(1.0E-5),
+                        body.level(),
+                        java.util.List.of());
+        body.setPos(body.position().add(allowed));
+        mended = mended.add(allowed);
+        // What a wall keeps from it is given up.
+        fix = fix.subtract(wanted);
+    }
+
+    /** A tick is over. */
+    public void tick(long tick) {
+        Was before = past.getLast();
+        boolean had = run != null;
+        now = tick;
+        Vec3 feet = body.position();
+        Vec3 fixed = mended.subtract(before.mended);
+        walked = walked.add(feet.subtract(before.feet).subtract(fixed).subtract(stepped));
+        stepped = Vec3.ZERO;
+        past.add(new Was(now, feet, walked, mended));
+        if (past.size() > KEPT) {
+            past.removeFirst();
+        }
+        if (had) {
+            Footing footing = new Footing(tick, stand, turned(tick), body.onGround());
+            stand = footing.to();
+            goOn(footing);
+        } else {
+            stand = Travel.stand(body);
+            if (pressed != null && now >= freeAt - 1.0E-6) {
+                Graph.Input kind = pressed;
+                pressed = null;
+                press(kind, held, pressedInput, freeAt, anew);
+            }
+        }
+        if (over != null && now > over.end() + over.plan().graph().keep()) {
+            over = null;
+        }
+        if (current != null && !current.confirmed && now - current.start > UNANSWERED) {
+            end(End.REFUSED);
+        }
+    }
+
+    private Stand turned(long tick) {
+        return Travel.turned(run, stand, Travel.stand(body), tick);
+    }
+
+    private void goOn(Footing footing) {
+        while (run != null) {
+            if (rollAt <= now) {
+                end(End.ROLLED);
+            } else if (run.part().flight().isPresent()) {
+                switch (Rules.landing(run, footing)) {
+                    case LANDED -> {
+                        String to = run.part().flight().get().to();
+                        int input = current.input;
+                        begin(run.landed(to, now), input);
+                    }
+                    case MISSED -> end(End.FELL);
+                    case FLYING -> {}
+                }
+                return;
+            } else if (run.end() <= now) {
+                follow();
+            } else {
+                return;
+            }
+        }
+    }
+
+    private void follow() {
+        Graph.Input kind = pressed;
+        Run next = kind == null ? null : Rules.link(run, kind, held, pressedAt).orElse(null);
+        int input = pressedInput;
+        if (next != null) {
+            begin(next, input);
+            return;
+        }
+        Supplier<Optional<Ask>> ask = anew;
+        end(End.DONE);
+        // Free again, it faces where the body looks.
+        stand = Travel.stand(body);
+        if (kind != null) {
+            anew(ask, input);
+        }
+    }
+
+    /** The server says what this player does. */
+    public void told(RunMessage message) {
+        if (!sane(message)) {
+            return;
+        }
+        boolean answers =
+                current != null && !current.confirmed && message.answered() >= current.input;
+        Known same = null;
+        for (Known one : known) {
+            if (one.action == message.action() && one.node.equals(message.node())) {
+                same = one;
+            }
+        }
+        if (same == null && answers && current.node.equals(message.node())) {
+            // Both began the same thing, only the count is the server's.
+            current.action = message.action();
+            action = message.action();
+            run =
+                    new Run(
+                            message.action(),
+                            run.plan(),
+                            run.ask(),
+                            run.node(),
+                            run.way(),
+                            run.steered(),
+                            run.start(),
+                            run.before(),
+                            run.behind(),
+                            run.timing(),
+                            run.lock(),
+                            run.held(),
+                            run.far(),
+                            run.hurt());
+            same = current;
+        }
+        if (same != null) {
+            agree(message, same);
+        } else if (answers || message.action() >= action && !landsLater(message)) {
+            adopt(message);
+        }
+    }
+
+    /** The server has landed already, and this body, a little behind in its fall, still will. */
+    private boolean landsLater(RunMessage message) {
+        return run != null
+                && message.action() == run.action()
+                && run.part().flight().filter(f -> f.to().equals(message.node())).isPresent();
+    }
+
+    private void agree(RunMessage message, Known same) {
+        boolean first = !same.confirmed;
+        same.confirmed = true;
+        if (first && message.age() <= 1) {
+            double sample = Math.max(0, now - same.start - message.age());
+            delay = delay == 0 ? sample : delay + (sample - delay) * 0.5;
+        }
+        boolean shows = same == current;
+        if (shows && message.locked() && run.lock() == null) {
+            run = run.locked(message.at());
+            return;
+        }
+        if (shows && message.held() && !run.held()) {
+            run = run.kept();
+            return;
+        }
+        if (message.locked()) {
+            // Its place is that of the lock.
+            return;
+        }
+        if (message.far() != same.far) {
+            same.far = message.far();
+            if (shows && run.far() != message.far()) {
+                looked = true;
+                run = run.reaching(message.far());
+                place(message, same.start + message.age(), true);
+            }
+            return;
+        }
+        if (!first) {
+            place(message, same.start + message.age(), false);
+        }
+    }
+
+    /** The server does something else than this game thought. */
+    private void adopt(RunMessage message) {
+        double then = now - Math.round(delay);
+        Run told = message.run(plans, then).orElse(null);
+        if (told == null) {
+            end(End.STOPPED);
+            return;
+        }
+        begin(told, message.answered());
+        current.confirmed = true;
+        looked = message.age() > 0 && told.part().flight().isPresent();
+        stand = new Stand(body.position(), message.at().yaw(), message.at().pitch());
+        if (!message.locked()) {
+            place(message, then, true);
+        }
+    }
+
+    /**
+     * Finds how far the body is from where it should be.
+     *
+     * @param then when, on this game's clock, the body was where the message says
+     * @param anew whether the step since then went wrong, and not only where it began
+     */
+    private void place(RunMessage message, double then, boolean anew) {
+        Was was = null;
+        for (Was one : past) {
+            if (one.tick <= then + 1.0E-6) {
+                was = one;
+            }
+        }
+        if (was == null) {
+            return;
+        }
+        Vec3 off = message.at().feet().subtract(was.feet).subtract(mended.subtract(was.mended));
+        if (anew) {
+            Vec3 way = run.stepped(now).subtract(run.stepped(Math.max(then, run.start())));
+            Vec3 should =
+                    message.at()
+                            .feet()
+                            .add(Travel.level(way, message.at().yaw()))
+                            .add(walked.subtract(was.walked));
+            off = should.subtract(body.position());
+        }
+        // Up and down is for the ground and for gravity.
+        off = off.multiply(1, 0, 1);
+        fix = off.length() > ASTRAY ? Vec3.ZERO : off;
+    }
+
+    /** The server says that a move is over, or never began. */
+    public void told(EndMessage message) {
+        if (message.end() == End.REFUSED) {
+            if (pressed != null && message.answered() == pressedInput) {
+                pressed = null;
+            }
+            if (current != null && !current.confirmed && message.answered() == current.input) {
+                // The count goes on from the last one there was.
+                action = current.action - 1;
+                known.remove(current);
+                end(End.REFUSED);
+            }
+            return;
+        }
+        // Its end of its own accord comes here too, at its time.
+        if (run != null && message.action() == run.action() && message.end() != End.DONE) {
+            end(message.end());
+        }
+    }
+
+    /** The server confirms a hit. Some links ask for one. */
+    public void met(Contact contact, boolean hurt) {
+        if (hurt && run != null && contact.action() == run.action()) {
+            run = run.struck();
+        }
+    }
+
+    /** Numbers that would put the body nowhere never get further than here. */
+    public static boolean sane(RunMessage message) {
+        Stand at = message.at();
+        return Float.isFinite(message.age())
+                && message.age() >= 0
+                && Float.isFinite(message.before())
+                && Double.isFinite(message.behind())
+                && Double.isFinite(message.speed())
+                && Float.isFinite(message.mainLength())
+                && Float.isFinite(message.offLength())
+                && message.far() >= 0
+                && message.far() <= 1
+                && Double.isFinite(at.feet().lengthSqr())
+                && Double.isFinite(at.yaw())
+                && Double.isFinite(at.pitch());
+    }
+}

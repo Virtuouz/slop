@@ -1,0 +1,250 @@
+package io.github.virtuouz.slop.combat.client.move;
+
+import io.github.virtuouz.slop.combat.api.Steering;
+import io.github.virtuouz.slop.combat.client.mixin.MultiPlayerGameModeAccessor;
+import io.github.virtuouz.slop.combat.impl.move.Ask;
+import io.github.virtuouz.slop.combat.impl.move.Graph;
+import io.github.virtuouz.slop.combat.impl.move.MoveData;
+import io.github.virtuouz.slop.combat.impl.move.Run;
+import io.github.virtuouz.slop.combat.impl.move.engine.PlayerMoves;
+import io.github.virtuouz.slop.combat.impl.move.engine.Weapon;
+import io.github.virtuouz.slop.combat.impl.move.engine.Wish;
+import io.github.virtuouz.slop.combat.impl.move.net.ContactMessage;
+import io.github.virtuouz.slop.combat.impl.move.net.EndMessage;
+import io.github.virtuouz.slop.combat.impl.move.net.InputMessage;
+import io.github.virtuouz.slop.combat.impl.move.net.RunMessage;
+import io.github.virtuouz.slop.combat.impl.move.travel.Crowd;
+import io.github.virtuouz.slop.combat.impl.move.travel.Prediction;
+import java.util.Optional;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
+import org.jetbrains.annotations.Nullable;
+
+/**
+ * This player's own moves: tells the server what is pressed, and shows at once what will come of
+ * it. {@link Prediction} does the reckoning. Only on the game's main thread.
+ */
+public final class OwnMove {
+    private static final double NEVER = -1.0E9;
+
+    @Nullable private static LocalPlayer player;
+    @Nullable private static Prediction own;
+    private static int number;
+    // What is shown of it.
+    @Nullable private static Run shown;
+
+    // From when on the hands are free, after a roll or for another weapon.
+    private static double rolled = NEVER;
+    private static double rollUsed = NEVER;
+    private static double blocked = NEVER;
+    private static double locked = NEVER;
+
+    private OwnMove() {}
+
+    /**
+     * The player pressed, held or let go of the attack key, see {@code MoveKeys}.
+     *
+     * @return false if the server doesn't know such messages
+     */
+    public static boolean send(InputMessage.Kind kind, Steering held) {
+        LocalPlayer now = Minecraft.getInstance().player;
+        if (now == null || !ClientPlayNetworking.canSend(InputMessage.TYPE)) {
+            return false;
+        }
+        Prediction prediction = of(now);
+        int sent = ++number;
+        // The server has to know which item is held before it hears of the press.
+        ((MultiPlayerGameModeAccessor) Minecraft.getInstance().gameMode)
+                .slop_combat$sendCarriedItem();
+        ClientPlayNetworking.send(new InputMessage(sent, kind, held.code()));
+        double free = Math.max(rolled, locked);
+        reads(now, kind)
+                .ifPresent(input ->
+                        prediction.press(input, held, sent, free, () -> ask(now, input, held)));
+        show();
+        return true;
+    }
+
+    /** The attack that the server makes of this, or empty if none is settled by it. */
+    private static Optional<Graph.Input> reads(LocalPlayer player, InputMessage.Kind kind) {
+        return Weapon.of(player)
+                .flatMap(weapon ->
+                        switch (kind) {
+                            case PRESS ->
+                                    weapon.moves().heavy().isPresent()
+                                            ? Optional.empty()
+                                            : Optional.of(Graph.Input.LIGHT);
+                            case RELEASE -> Optional.of(Graph.Input.LIGHT);
+                            case HOLD -> Optional.of(Graph.Input.HEAVY);
+                        });
+    }
+
+    private static Optional<Ask> ask(LocalPlayer player, Graph.Input input, Steering held) {
+        double now = ClientRuns.now();
+        return Wish.of(
+                player,
+                input,
+                held,
+                rolled > rollUsed && now - rolled <= PlayerMoves.AFTER_ROLL,
+                now - blocked <= PlayerMoves.AFTER_BLOCK);
+    }
+
+    /**
+     * A roll begins, and calls off the move. The server is asked with the roll itself, and may let
+     * it wait for a blow, though this game no longer does.
+     *
+     * @param ticks how long it takes
+     */
+    public static void roll(int ticks) {
+        rolled = ClientRuns.now() + ticks;
+        if (own != null) {
+            own.roll();
+            show();
+        }
+    }
+
+    /** The server didn't let the player roll: the move goes on. */
+    public static void rollRefused() {
+        rolled = NEVER;
+        if (own != null) {
+            own.rollRefused();
+            show();
+        }
+    }
+
+    /** Somebody's block stopped a hit perfectly. The next move may come out of that. */
+    public static void perfectBlock(Object by) {
+        if (by == Minecraft.getInstance().player) {
+            blocked = ClientRuns.now();
+        }
+    }
+
+    /**
+     * Another weapon in the hand. It can't strike sooner than the last one could have.
+     *
+     * @param busy how many ticks that still takes
+     */
+    public static void changed(double busy) {
+        locked = Math.max(locked, ClientRuns.now() + busy);
+        if (own != null) {
+            own.stop();
+            show();
+        }
+    }
+
+    /** The server moved the player some other way. */
+    public static void pushed() {
+        if (own != null) {
+            own.pushed();
+        }
+    }
+
+    /** Whether a step carries this player in the tick to come, and not the keys. */
+    public static boolean carries(@Nullable Object entity) {
+        return own != null && entity == player && own.carries();
+    }
+
+    /**
+     * Before the player's movement in each tick.
+     *
+     * @return whether a step moved them instead
+     */
+    public static boolean travel(Object entity) {
+        if (own == null || entity != player) {
+            return false;
+        }
+        boolean carried = own.travel();
+        if (carried) {
+            player.calculateEntityAnimation(false);
+        }
+        show();
+        return carried;
+    }
+
+    /** At the end of a tick. */
+    static void tick(@Nullable LocalPlayer now, long tick) {
+        if (now == null) {
+            player = null;
+            own = null;
+            return;
+        }
+        Prediction prediction = of(now);
+        prediction.tick(tick);
+        if (!now.isAlive()) {
+            prediction.stop();
+        }
+        show();
+    }
+
+    /** Off the server, which forgets the numbers too. */
+    static void forget() {
+        player = null;
+        own = null;
+        shown = null;
+        number = 0;
+        rolled = rollUsed = blocked = locked = NEVER;
+    }
+
+    /** Whether this is the player whose moves are reckoned here. */
+    static boolean is(int entity) {
+        return player != null && player.getId() == entity;
+    }
+
+    static void told(RunMessage message) {
+        if (own != null) {
+            own.told(message);
+            show();
+        }
+    }
+
+    static void told(EndMessage message) {
+        if (own != null) {
+            own.told(message);
+            show();
+        }
+    }
+
+    static void met(ContactMessage message) {
+        if (own != null) {
+            own.met(message.contact(), message.hurt());
+            show();
+        }
+    }
+
+    /** After death and in another dimension the game has a new body. */
+    private static Prediction of(LocalPlayer now) {
+        if (own == null || player != now) {
+            player = now;
+            shown = null;
+            own =
+                    new Prediction(
+                            now,
+                            Crowd.of(now),
+                            id -> MoveData.plan(now.registryAccess(), id),
+                            ClientRuns.now());
+        }
+        return own;
+    }
+
+    private static void show() {
+        if (own == null || own.run() == shown) {
+            return;
+        }
+        shown = own.run();
+        if (shown == null) {
+            ClientRuns.end(player.getId());
+        } else {
+            if (shown.start() >= rolled) {
+                rollUsed = rolled;
+                blocked = NEVER;
+            }
+            ClientRuns.set(player.getId(), shown, own.stand());
+        }
+    }
+
+    @Nullable
+    static Prediction prediction() {
+        return own;
+    }
+}
