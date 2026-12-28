@@ -1,7 +1,7 @@
 # Slop Magic
 
-Spells from a book, cast by tracing their sigils with the mouse in the middle of a fight. So far there is one
-wand and one book with five spells, in plain looks. Staffs, wands and books from parts come next. New spells are
+Spells from a book, cast by tracing their sigils with the mouse in the middle of a fight. There are nine
+spells. The default book still has its original five. Staffs, wands and books from parts come next. New spells are
 [data files](#a-spell-of-your-own).
 
 For Fabric on Minecraft 1.21.1. The server and every player need it, with Slop Weapons and Fabric API. A
@@ -13,9 +13,13 @@ Combat; with it, rolls call a sigil off.
 ```
 /give @s slop_magic:wand
 /give @s slop_magic:spell_book
+/give @s slop_magic:spell_book[slop_magic:pages=["slop_magic:second_mouth","slop_magic:corpse_candle","slop_magic:rain_of_teeth","slop_magic:long_look"]]
 ```
 
-Take the wand in the main hand and the book in the other (F).
+Take the wand in the main hand and a book in the other (F). The last command gives a practice book
+with all four found spells. In the world, dungeon and stronghold library chests each have a 20% chance
+of a book with one of the four, equally likely. The loot table is `slop_magic:found`. None has a recipe.
+The prototype wand still comes from the creative tab or a command.
 
 | Key | What it does |
 |---|---|
@@ -62,17 +66,43 @@ and book count as iron (`blow` in the settings). Strength changes one thing for 
 | Forked Tongue | For 8 s your basic shots split in three, each half as strong | How long | 20 s |
 | Bone Fence | A row of ribs, 5 wide and 3 high, for 6 s or 8 blows. Enemies and their shots stop there, you and your friends don't | How long, and what it takes | 22 s |
 | Many Hands | After 0.6 s hands hold all enemies within 3 blocks of a place up to 16 away, for 2.5 s. They can still shoot | How long | 20 s |
+| Second Mouth | Bite one target up to 3.5 blocks away for 3.5 blows. Finish a wounded foe to bite again sooner | Damage | 14 s, 3 s on a kill |
+| Corpse Candle | Aim up to 10 blocks away. A blow or shot from anyone bursts it within 3 blocks for 1.5 blows, rising to 5.5 after 6 s. It goes out after 12 s | Burst damage | 18 s |
+| Rain of Teeth | Aim up to 16 blocks away under open sky. After half a second of warning, teeth fall within 4 blocks for 6 s. All twelve hits add up to 7 blows | Each hit | 28 s |
+| The Long Look | Aim at one enemy within 20 blocks for 4 s to burn it for 11 blows. Over half comes in the last 1.5 s | Damage | 30 s |
+
+Second Mouth has a short sigil, Corpse Candle a middle one, Rain of Teeth and The Long Look long ones.
+A friend can shoot your candle while you keep fighting. The flame burns blue at first, white at full
+strength. Try Many Hands before the rain. A roof shelters those under it, even a glass one. Under a
+roof the circle turns gray and the spell stays in your hand, so the Nether has no place for it.
+Covering the center ends the rain.
+
+The Long Look follows your aim. Switching targets or looking away for even a tick cools the eye.
+You walk at 40% speed and can't fire the wand or trace another spell until the eye closes. Rolling,
+changing either item or going down closes it early. The cooldown starts on release.
+
+### Reading a fight
+
+Damage is red, utility green, buffs gold and control violet. Look for the binding on a wrist or
+rib, the stitches in a hide, the center of a nail head or the root of a tongue. Ivory is yours,
+turquoise a friend's and scarlet an enemy's. The ring of rising hands warns before the grip closes.
+Each blow opens or widens cracks in the fence. The jaws, wax and eye have bindings too.
+A ring marks the candle's reach as soon as you set it down and shows where the teeth will fall.
+
+Turning down particles removes fine details and some of the hands. **Hide Lightning Flashes** also
+steadies the hands and hide, slows the tongue and candle flame, reduces flying teeth and removes the glints in the nail's cuts. Close ribs
+and hides give way to the camera. Sounds are the game's.
 
 **In groups and against bosses:**
-- Spells never harm villagers, your own pets, or players where PvP is off. Friends are those that gems count as
-  friends.
+- Spells never harm villagers, your own pets, or players where PvP is off. The four found damage spells also spare
+  friends by the same rule as gems. Placed spells keep working if you put the wand away.
 - Bosses, and whatever belongs to a boss's fight, take the damage. They are never thrown, held, stopped or fooled;
   what would hold them slows them for half as long.
 - Damage is the caster's, and armor counts. It is no hit with a weapon and sets off nothing that waits for one, but
   a kill is a kill, also for armor. It leaves the short protection after a hit alone, so nobody's spell gets in the
   way of another's blow.
 - Whatever a spell leaves in the world ends when its caster dies, leaves or changes the dimension, but not while the
-  caster is only down. A player has one fence and one skin at a time. They are no blocks and are never saved.
+  caster is only down. A player has one fence, one skin and one candle at a time. They are no blocks and are never saved.
 
 ## How a trace is judged
 
@@ -108,7 +138,7 @@ cooldown or puts a spell into the hand.
 | `judging.tolerance` | **The one to try first.** Multiplies all distances: 2 forgives twice as much (0.1 to 5) | `1` |
 | `judging.rough_distance`, `clean_distance`, `flawless_distance` | How far off a trace may be on average for each result, where 1 is half the sigil's width | `0.16`, `0.07`, `0.032` |
 | `judging.worst_factor` | How many times as far it may be off where it fits worst | `1.8` |
-| `judging.flawless_seconds_per_length` | The most time a flawless trace takes. The sigils are 3.3 to 6.4 long | `0.7` |
+| `judging.flawless_seconds_per_length` | The most time a flawless trace takes. The sigils are 3.3 to 7.8 long | `0.7` |
 | `trace_seconds` | How long a sigil may take before it is judged as it is | `8` |
 | `wait_seconds` | How long the spell waits in the hand | `4` |
 | `fizzle_seconds` | The cooldown of a failed or lost spell | `1.5` |
@@ -182,13 +212,49 @@ spells ready.
 |---|---|---|
 | `sigil` | Which one is traced | |
 | `kind` | `damage`, `control`, `utility` or `buff` | |
-| `color` | Of all one sees of it | |
+| `color` | The sigil and accents on the spell | |
+| `painters` | Which shapes show it, by part of the spell | Built-in shapes |
+| `texture` | Pixel sheet for the spell's painters | Each painter's own |
 | `cooldown` | In seconds | |
 | `charge` | Seconds a staff takes to charge it | `1` |
 | `grows` | What a stronger cast has more of: `damage`, `time`, `range`, `size`, `toughness`. All numbers of that sort in the spell are multiplied, the others stay | |
 | `aim` | How far away a place on the ground can be aimed at. Without it the spell acts where the caster stands | |
 | `sound` | When it is released | |
 | `actions` | What it does, one after the other | |
+
+### Choosing shapes
+
+For a bolt that looks like a nail even on a bare wall, put this beside `color` in a spell file.
+
+```json
+"painters": { "bolt": "slop_magic:spike", "wall": "slop_magic:embedded" }
+```
+
+Each key applies to the whole spell, including actions inside others. The value is a client
+painter ID. Use the matching kind of painter so it receives the dimensions it expects.
+
+| Key | When it draws | Built-in painters in `slop_magic` |
+|---|---|---|
+| `bolt` | Each step of a flight, also shots under a split buff | `bolt` (default), `spike`, `fang` |
+| `wall` | A bolt hits a block | `embedded`, only if chosen |
+| `thrown` | A target is being thrown. If it can't be, `wall` is drawn in it for a moment | `nail`, only if chosen |
+| `nail`, `hands` | A hold with that `by` | `nail` or `hands`, matching the key by default |
+| `warning` | An area warns and acts | `warning` (default), `summon` for a ring of hands, `rain` for falling teeth |
+| `hide`, `ribs` | A skin or fence stands | `hide` or `ribs`, matching the key by default |
+| `tongue` | Split shots are active | `tongue` on the wand |
+| `bite` | A single close strike | `bite` |
+| `candle`, `burst` | Burning and breaking | `candle`, `burst` |
+| `beam` | While aiming | `beam` |
+
+A missing painter on the client leaves that drawing out. It never changes who gets hit.
+
+Set `"texture": "mypack:rust"` beside `painters` to use
+`assets/mypack/textures/spell/rust.png` from the player's resource pack. Use the layout of the
+matching sheet in `slop_magic`. The nail uses `iron`, the ribs `old_bone`, the hands `hands`, the
+hide `hide` and the tongue `tongue`. The bite and rain share `maw`, the candle takes `wax` and the beam `eye`.
+These sheets are 32 by 64 pixels, painted at 16 pixels per
+block at rest. Transparent pixels are holes. Keep the top left pixel white for solid marks.
+Run `node mods/magic/art/spells.mjs` from the repository root to draw them again.
 
 ### Actions
 
@@ -198,7 +264,10 @@ grows with.
 | `type` | Fields |
 |---|---|
 | `slop_magic:bolt` | Flies ahead and strikes the first thing in its way: `speed` in blocks a second, `range` *(range)*, `thickness` of what one sees, `actions` |
-| `slop_magic:area` | Everybody in a circle around the place, the nearest first: `radius` *(size)*, `angle` for a cone, `who` (`foes` or `friends`, the caster among them), `most` at once (16), `delay` as a warning, `seconds` *(time)* and `every` to go on, `sound`, `actions` |
+| `slop_magic:area` | Everybody in a circle around the place, the nearest first: `radius` *(size)*, `angle` for a cone, `who` (`foes` for hostile mobs, `enemies` to include hostile players or `friends` including the caster), `most` at once (16), `delay` as a warning, `seconds` *(time)* and `every` to go on, `open_sky` to require an uncovered center and targets (it can't be released elsewhere), `sound`, `actions` |
+| `slop_magic:bite` | First target along the line of sight within `reach` *(range)*, `actions` |
+| `slop_magic:candle` | Stands for `seconds` *(time)*. At the first hit, `radius` *(size)*, `initial` and `full` blows *(damage)*, `charge` seconds to full strength |
+| `slop_magic:beam` | Follows the caster for `seconds` *(time)* at a fraction `walk` of walking speed. `range` *(range)*, `blows` *(damage)* in all on one target |
 | `slop_magic:hurt` | `blows` *(damage)*, `rest_after_kill`: seconds the spell rests if this kills |
 | `slop_magic:throw` | `blocks` *(range)*, `at_wall`: actions if a wall stops it |
 | `slop_magic:hold` | `seconds` *(time)*, `by`: `hands` or `nail`, only for looks |
@@ -208,7 +277,7 @@ grows with.
 | `slop_magic:fence` | `width` *(size)*, `height`, `seconds` *(time)*, `toughness` in blows *(toughness)* |
 | `slop_magic:skin` | `seconds` *(time)*, `radius` in which enemies are fooled (16) *(size)* |
 
-`hurt`, `throw` and `hold` need somebody to act on, so they go into a `bolt` or an `area`. Actions may be inside each
+`hurt`, `throw` and `hold` need somebody to act on, so they go into a `bolt`, `bite` or `area`. Actions may be inside each
 other four deep, a spell may have 24 of them, and one may reach at most 64 creatures at once. If a file goes beyond
 that, the log says so.
 
@@ -250,7 +319,53 @@ SpellActions.register(Lift.TYPE,
   damage rides on a swing.
 - Say in `blows` what an action does to one enemy at best. The balance test adds it up.
 
+### Drawing a spell
+
+On the server, take a number with `SpellShape.next()` for each drawing. Send a `SpellShape` with
+`show(cast)` on changes and every ten ticks for newcomers. Use the same number with zero ticks
+left to end it early. Positions are in blocks, times in ticks, health a fraction. Set the target
+to an entity ID to follow it, or zero for a place. The server sends to viewers within 64 blocks.
+
+During client startup register the ID with `client.SpellPainters.register`. For example, a bolt
+gets the beginning of this tick's flight as its place and the step to the end as its way.
+
+```java
+SpellPainters.register(ResourceLocation.parse("mypack:thorn"), (brush, frame) -> {
+    Vec3 tip = frame.at().add(frame.shape().way().scale(frame.age()));
+    brush.shaft(frame.at(), tip, 0.06, 0, frame.color());
+});
+```
+
+The brush is the core's `Facets`. Use `frame.binding()` for the owner's mark, `simple()` for less
+detail and `quiet()` for reduced motion. `registerWand` gives a painter the moving wand tip and
+whether it is in first person. Use `frame.paint(brush, "iron")` to select a spell's sheet with
+`slop_magic:iron` as the fallback. Pass a `Facets.Patch` to the brush in pixel coordinates. Put
+client code in the client entrypoint only.
+
 ## What it costs
+
+With twenty scripted casters in view, the testbed client measured whole frames at 960 × 540 on a
+shared machine. No screenshots were taken during these samples. Times are in milliseconds per
+frame. The last column is CPU time on the render thread alone.
+
+| Scene | Frames | Median | Mean | Render thread |
+|---|---:|---:|---:|---:|
+| Idle | 182 | 22.06 | 23.15 | 9.57 |
+| Bone Fence | 224 | 18.87 | 20.05 | 11.34 |
+| Shed Skin | 127 | 14.43 | 17.53 | 9.90 |
+| Forked Tongue, held | 381 | 13.26 | 14.37 | 9.08 |
+| Idle with twenty husks | 303 | 12.33 | 13.94 | 8.24 |
+| Many Hands with twenty husks | 139 | 13.72 | 14.88 | 10.29 |
+| Idle, single row | 403 | 9.74 | 10.51 | 6.84 |
+| Long Nail, single row | 342 | 11.14 | 12.41 | 7.53 |
+| Forked Tongue, firing in a single row | 295 | 12.87 | 14.37 | 9.32 |
+
+The first six scenes used four rows of five players. The husks stayed in place for the idle
+sample and the cast of Many Hands. For the last three scenes, all twenty players stood side by
+side so they could fire unobstructed. Each shooting sample covered four volleys in 85 ticks.
+Compare each scene with its own idle sample. Load on the machine varied between runs.
+
+These server and traffic measurements predate the shaped spells and describe the earlier particle version.
 
 Twenty players side by side, all casting the same spell at the same moment and again as soon as it was over, next to
 40 husks, in a game test on a busy computer. Averages over 20 seconds of the game; a tick may take 50 ms. The

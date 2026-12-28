@@ -13,6 +13,7 @@ import io.github.virtuouz.slop.magic.api.Grows;
 import io.github.virtuouz.slop.magic.api.Running;
 import io.github.virtuouz.slop.magic.api.SpellAction;
 import io.github.virtuouz.slop.magic.api.SpellActions;
+import io.github.virtuouz.slop.magic.api.SpellShape;
 import io.github.virtuouz.slop.magic.api.Spells;
 import java.util.List;
 import java.util.Optional;
@@ -61,6 +62,20 @@ record Throw(double blocks, List<SpellAction> inside) implements SpellAction {
 
     @Override
     public void run(Cast cast) {
+        double far = far(cast);
+        if (far > 0.1) {
+            Flung flung = new Flung(cast, cast.target().orElseThrow(), far);
+            flung.push(LIFT);
+            Spells.start(cast, flung);
+        }
+    }
+
+    /** Whether it would throw the target. */
+    boolean moves(Cast cast) {
+        return far(cast) > 0.1;
+    }
+
+    private double far(Cast cast) {
         LivingEntity target = cast.target().orElse(null);
         if (target == null
                 || !target.isAlive()
@@ -68,16 +83,11 @@ record Throw(double blocks, List<SpellAction> inside) implements SpellAction {
                 || Immovable.is(target)
                 || !Effects.mayHarm(cast.caster(), target)
                 || target instanceof ServerPlayer player && !mayMove(cast, player)) {
-            return;
+            return 0;
         }
         double resists =
                 Math.clamp(target.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE), 0, 1);
-        double far = cast.grown().of(Grows.RANGE, blocks) * (1 - resists);
-        if (far > 0.1) {
-            Flung flung = new Flung(cast, target, far);
-            flung.push(LIFT);
-            Spells.start(cast, flung);
-        }
+        return cast.grown().of(Grows.RANGE, blocks) * (1 - resists);
     }
 
     private static boolean mayMove(Cast cast, ServerPlayer player) {
@@ -106,6 +116,7 @@ record Throw(double blocks, List<SpellAction> inside) implements SpellAction {
         final Vec3 way;
         final double far;
         final Vec3 from;
+        final int number = SpellShape.next();
         double gone;
         int left;
 
@@ -120,6 +131,21 @@ record Throw(double blocks, List<SpellAction> inside) implements SpellAction {
         }
 
         void push(double lift) {
+            if (cast.painters().containsKey("thrown")) {
+                new SpellShape(
+                                number,
+                                cast.painter("thrown"),
+                                target.position(),
+                                way,
+                                target.getId(),
+                                target.getBbWidth(),
+                                target.getBbHeight(),
+                                1,
+                                0,
+                                0,
+                                2)
+                        .show(cast);
+            }
             double step = Math.min(SPEED, far - gone);
             double up = lift > 0 ? lift : target.getDeltaMovement().y;
             target.setDeltaMovement(way.x * step, up, way.z * step);
