@@ -28,4 +28,12 @@ public final class Mobs {
     public static Optional<MobSpawnType> spawnReason(Mob mob) {
         return Optional.ofNullable(SpawnReasons.of(mob));
     }
+
+    /**
+     * For a mod that places mobs without the game's way of saying how, before it adds them to the
+     * world.
+     */
+    public static void spawnedBy(Mob mob, MobSpawnType reason) {
+        SpawnReasons.set(mob, reason);
+    }
 }

@@ -9,4 +9,5 @@
   quiver of long arrows for marksmen. Players need the mod to see it. Guards among illagers now wear armor too.
 - Resource packs can change bodies, items and movements.
 - New setting `sewn_face_percent` (4): how many illagers have the rarer body.
+- Places and squads of other mods can give a mob an occupation through Slop Core 0.55.0.
 - `/slop_occupation` gives one to a mob, for testing.

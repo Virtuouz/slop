@@ -11,7 +11,6 @@ import io.github.virtuouz.slop.downed.api.Way;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Optional;
 import net.fabricmc.fabric.api.resource.IdentifiableResourceReloadListener;
 import net.minecraft.advancements.critereon.ItemPredicate;
 import net.minecraft.core.HolderLookup;
@@ -117,13 +116,13 @@ public final class WayFiles extends SimpleJsonResourceReloadListener
         Map<ResourceLocation, Entry> read = new HashMap<>();
         RegistryOps<JsonElement> ops = registries.createSerializationContext(JsonOps.INSTANCE);
         files.forEach((id, json) -> {
-            Optional<Entry> entry =
-                    Entry.CODEC
-                            .parse(ops, json)
-                            .resultOrPartial(error ->
-                                    SlopDowned.LOGGER.error(
-                                            "The way up {} can't be loaded: {}", id, error));
-            entry.ifPresent(way -> read.put(id, way));
+            DataResult<Entry> entry = Entry.CODEC.parse(ops, json);
+            // Not what could be read of one with a mistake: it might heal at once.
+            entry.result().ifPresent(way -> read.put(id, way));
+            entry.error()
+                    .ifPresent(error ->
+                            SlopDowned.LOGGER.error(
+                                    "The way up {} can't be loaded: {}", id, error.message()));
         });
         Ways.load(read);
     }

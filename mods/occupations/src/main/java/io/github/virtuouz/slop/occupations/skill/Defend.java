@@ -89,6 +89,12 @@ public record Defend(int radius) implements Skill {
                     && canAttack(by, ANYWHERE);
         }
 
+        /** A vindicator by itself forgets whoever is 12 blocks away, which is less than a bow's. */
+        @Override
+        protected double getFollowDistance() {
+            return Math.max(super.getFollowDistance(), 2.0 * radius);
+        }
+
         @Override
         public void start() {
             mob.setTarget(culprit);

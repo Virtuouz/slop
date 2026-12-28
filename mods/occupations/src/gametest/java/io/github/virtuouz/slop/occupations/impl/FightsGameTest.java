@@ -146,6 +146,11 @@ public final class FightsGameTest implements FabricGameTest {
         friend.setNoAi(true);
         Vindicator ordinary = TestMobs.plain(helper, EntityType.VINDICATOR, new Vec3(2, 0, 2));
         Vindicator guard = TestMobs.with(helper, EntityType.VINDICATOR, GUARD, new Vec3(2, 0, 5));
+        // The one who did it is further away than the guard sees by itself.
+        guard.getAttribute(Attributes.FOLLOW_RANGE).setBaseValue(2);
+        helper.onEachTick(() -> helper.assertTrue(
+                helper.getTick() < 60 || helper.getTick() > 80 || guard.getTarget() == wolf,
+                "The guard forgets them again"));
         helper.runAtTickTime(
                 40,
                 () -> {
