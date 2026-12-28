@@ -422,6 +422,7 @@
   },
   "slop_events": {
     "blood_moon_sky": "wound",
+    "borrow_player_skins": true,
     "config_version": 1,
     "director": {
       "boss_radius": 128,

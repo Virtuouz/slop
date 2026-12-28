@@ -352,7 +352,8 @@ public final class DamageGameTest implements FabricGameTest {
         h.assertTrue(
                 caster.getAttributeValue(Attributes.MOVEMENT_SPEED) < speed * .41, "No slow walk");
         h.assertTrue(
-                !Casting.attack(caster) && !Casting.begin(caster, 7, 0), "Cast over the channel");
+                !Casting.attack(caster) && !Casting.begin(caster, 7, spell("long_nail")),
+                "Cast over the channel");
         h.runAfterDelay(51, () -> damage(h, boss, 66 * 55.0 / 136));
         h.runAfterDelay(
                 83,
@@ -575,7 +576,10 @@ public final class DamageGameTest implements FabricGameTest {
         Casting.trace(owner, 1, trace);
         h.assertTrue(Casting.waiting(owner).isEmpty(), "Unrequested spell");
         owner.getOffhandItem().set(MagicItems.PAGES, List.of(spell(LOOK)));
-        h.assertTrue(!Casting.begin(owner, 1, 1) && Casting.begin(owner, 1, 0), "Wrong page");
+        h.assertTrue(
+                !Casting.begin(owner, 1, spell("long_nail"))
+                        && Casting.begin(owner, 1, spell(LOOK)),
+                "Wrong page");
         Casting.trace(owner, 2, trace);
         h.assertTrue(!Casting.attack(owner), "Wrong trace number");
         Casting.trace(owner, 1, trace);

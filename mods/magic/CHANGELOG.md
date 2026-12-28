@@ -1,5 +1,10 @@
 # Unreleased
 
+- The book uses the choices of Slop Core 0.56.0. G still goes to the next spell. New: J goes back, Left Alt with
+  the mouse wheel goes both ways, and K puts the pages in order outside of fights. The chosen spell is
+  remembered when you leave or die. If you had changed the key for the next spell, set it again
+  under Slop Choices.
+
 - Find Second Mouth, Corpse Candle, Rain of Teeth and The Long Look in dungeon and stronghold library chests.
   Each has its own sigil. Existing books keep their pages.
 - Rain of Teeth stays in the hand where there is a roof, and its circle turns gray. Mods can do the same with

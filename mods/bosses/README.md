@@ -66,7 +66,25 @@ Her hitboxes for head, body and claw go along with what she does, tick by tick. 
 high that her own box ends below her face. Their places are in `assets/slop_bosses/boxes/aveline.json`,
 which `AvelineBoxesTest` makes from the model: after a change of a clip, run it twice and commit the file.
 In stage 2 the claw swings far while she walks. Its box is then where the claw is on average.
-Her dash and turning cut are animation studies. She has no attacks in her fight yet.
+
+**Her fight.** Moves of the combat engine, in `data/slop_bosses/boss_fight/aveline.json`: twelve in her first
+stage, fourteen in her second. Her last stage gets its own; until then it has those of the second.
+- Every blow is the scythe where it really is. Its path, her body and the light come from one source,
+  `art/scripts/aveline_fight`. `node mods/bosses/art/scripts/aveline.mjs` bakes them, and
+  `aveline_fight/check.mjs` measures picture against path.
+- One move runs into the next without a gap. Only after `verdict`, `leap` and `long_leap` the blade is stuck in the
+  ground for a second: that is the time to hit her.
+- One of three moves in a row is a wide one, two of three against three or more players: `measure`, `waltz`, `parting`
+  and `fullmoon`. `turns_high` and `turns_low` go to a different player with each stroke.
+- In her second stage the claw hits too, along a path of its own, and so do the furrows of `raked`. The hook in
+  `phrase` and `harvest` hauls people in: over the floor, not through walls or over edges, and never who is down.
+- Whoever hits the claw while the scythe is stuck in `split`, `anchor` or `harvest` keeps every attack of the sort `claw`
+  away for seven seconds. `own_first`, `own_answer` and `own_measure` only come then.
+- Without Slop Combat the same file gives her plain hits.
+
+To see one: `/slop_bosses spawn aveline`, then `/slop_bosses move waltz`. For the second stage, `/slop_bosses stage 2` comes first.
+
+Her dash and turning cut are animation studies.
 
 From the repository root, `node mods/bosses/art/scripts/aveline_check.mjs` checks foot plants,
 both grips on the charge, ground clearance and joins. `ONLY=idle,walk` checks these kinds alone. It starts each change of gait at
@@ -741,6 +759,10 @@ goes on, and for Celophane that is `CelophaneBattle.goesOn`, also between two of
 | `weapon_score` | How good the weapon from Slop Weapons is that it may drop, if installed, as a [gear score](../../core/README.md#the-gear-score) from the least to the most; `[0, 0]` for none |
 | `bar_range`, `aggro_range`, `calm_range` | How near to see its bar, to be noticed, and to stay in the fight |
 
+While a player is in a boss's fight, they can switch between the active entries of a
+[choice row](../../core/README.md#choosing-during-a-fight), but cannot change their order.
+This uses the same check as the one that stops leaps out of the fight.
+
 Changes to health, armor and scale apply to bosses summoned afterwards. The drops are the loot
 tables `slop_bosses:entities/<boss>`, and what the bags hold is in `slop_bosses:bags/<boss>`. A data
 pack can replace both. The bag's name and color are in `data/slop_bosses/slop_loot_bag/<boss>.json`.
@@ -912,6 +934,8 @@ hold back attacks with `first` either; cooldowns still only run while it fights.
 | `retry_seconds` | When it is asked again after it found no way to begin, 5 if left out. 0 is the next tick |
 | `first` | Goes before all others and doesn't wait for the pause, as soon as its code wants to |
 | `alone`, `never_with` | What it isn't used beside |
+| `never_after` | What it never follows directly, whatever else is left |
+| `sorts` | What it is, such as `["wide"]`, for the `rules` of the choice |
 | `pause_seconds` | The pause after it, instead of the phase's |
 | `during` | An attack that this one belongs to: it comes only while that one is open for it, and ends with it. Needs `first`, and an `at_once` of 2 or more. `first_after_seconds` counts from the opening |
 | `off` | `true`: never by itself, only by command |
@@ -947,6 +971,9 @@ and the square root of that).
 | `down` | How many lie on the ground, with Slop Downed. They count in none of the others but `distance`, `angle` and `health`, if the boss has nobody else to turn to |
 | `own_health` | The boss's, from 0 to 1 |
 | `followers_lost` | How many of its followers are dead or away |
+| `crowded` | The share of those who stand that is within `radius` (3) of the boss |
+| `spread` | How many degrees round the boss those within `radius` (9) take up, 0 for one alone |
+| `after` | 1 if the last attack was one of `attacks`, else 0 |
 | `space` | How open it is within `reach` (12, at most 32) blocks: 1 without a wall, 0 walled in |
 
 `choice` holds for the whole file:
@@ -956,9 +983,31 @@ and the square root of that).
 | `must_come_after` | As `at_latest_after`, for every attack with a weight that doesn't have its own (0 there: never). Only others that came while its phase and the number of players allowed it count. It has to be more than the number of attacks in a phase, and twice as many is good: when several are due they come in a fixed order, the longest wait first |
 | `grows_to` | The same for all of these |
 | `best_share` | How likely the best attack is at most where the situation has a say, 0.75 if left out. One that is likelier by its weight alone stays so |
+| `never_twice` | `true`: every attack is in its own `never_after` |
+| `rules` | How often attacks of a `sort` come: `{"wide": {"sort": "wide", "at_least": 1, "of": 3, "players": [1, 2]}}`. Passed over while none of the sort is possible. If two rules press at once and can't both be met, the first in the file counts |
+| `nobody_alone_seconds` | The next attack is for whoever no attack was meant for in so long, if one can reach them. If none reaches the boss's target either, it is for the nearest one that it can reach |
+
+`"kneels": "after_attack"` beside `choice` lets the boss end its attack before a full stagger bar brings it
+down. Nothing new begins then.
 
 So the best attack is likely and never certain, each comes in time, and the same one never twice in a row
 unless nothing else is left. A weight of 0 at one end rules it out there, until it is due.
+
+**Moves of the combat engine.** `slop_bosses:move` runs one or more moves from `slop_combat/graph`, its
+`strokes`, each from the moment at which the last one ends. The next attack does the same if there is no
+pause. Per stroke:
+
+| Setting | |
+|---|---|
+| `move` | The move's file |
+| `aim` | `target`, `farthest`, or `neglected`: whoever was left alone longest, but not the one of the stroke before. Settled as the stroke begins |
+| `way` | How it gets into the stroke: `ticks` at least, `turn_most` and `turn_speed` in degrees, and up to `forward` or `back` blocks to stand at `distance`. It doesn't begin if they stand further round, or if a blow would come before it is there |
+| `stands` | How many degrees it stands turned at the end against the way its blows went, clockwise from above |
+| `stuck_from`, `stuck_to` | While its weapon is stuck, in ticks of the stroke, attacks `during` this one can come |
+| `threatens` | Whoever is within so many blocks at a blow doesn't count as left alone |
+| `plain` | Without Slop Combat: `clip`, `ticks`, the ticks of its `hits`, `reach` and `degrees` |
+
+`damage` is that of a blow with the factor 1 in the move's file.
 
 **Moments of the fight.** `landmarks` begin something at a share of the boss's health:
 

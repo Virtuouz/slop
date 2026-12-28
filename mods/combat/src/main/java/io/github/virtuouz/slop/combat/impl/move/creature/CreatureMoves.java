@@ -12,6 +12,7 @@ import io.github.virtuouz.slop.combat.impl.move.engine.Engine;
 import io.github.virtuouz.slop.core.api.combat.MoveDriver;
 import java.util.EnumSet;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -27,10 +28,21 @@ public final class CreatureMoves implements MoveDriver.Engine {
     }
 
     @Override
-    public boolean start(Mob mob, ResourceLocation move, double speed, MoveDriver.Doer doer) {
+    public boolean start(
+            Mob mob,
+            ResourceLocation move,
+            double speed,
+            MoveDriver.Entry entry,
+            MoveDriver.Doer doer) {
         EnumSet<Graph.From> from = EnumSet.of(mob.onGround() ? Graph.From.GROUND : Graph.From.AIR);
-        Ask ask = new Ask(move, speed, 1, 1, mob.isLeftHanded(), from, Steering.NONE);
-        return Engine.start(new Creature(mob, doer), ++actions, ask).isPresent();
+        Ask ask = new Ask(move, speed, 1, 1, mob.isLeftHanded(), from, Steering.NONE, entry);
+        float faced = mob.getYRot();
+        mob.setYRot(Mth.wrapDegrees(faced + (float) entry.turn()));
+        boolean started = Engine.start(new Creature(mob, doer), ++actions, ask).isPresent();
+        if (!started) {
+            mob.setYRot(faced);
+        }
+        return started;
     }
 
     @Override
