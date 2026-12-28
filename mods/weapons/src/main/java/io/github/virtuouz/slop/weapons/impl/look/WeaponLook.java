@@ -76,6 +76,12 @@ public final class WeaponLook {
      * @param gripY the same from the top
      */
     public record Result(Picture picture, Picture icon, double gripX, double gripY) {
+        /** Sample the leading corners of the finished pixels, after growth and recoloring. */
+        public Optional<BladeModel.Edge> edge(String family, int form) {
+            return BladeModel.Edge.of(
+                    picture.size(), gripX, gripY, family, form, i -> picture.colors()[i] != 0);
+        }
+
         /** The back of a large blade, including the corners of its pixels. */
         public Optional<BladeModel.Outline> outline() {
             int n = picture.size();

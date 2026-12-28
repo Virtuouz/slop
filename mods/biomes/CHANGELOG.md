@@ -1,5 +1,16 @@
 # Unreleased
 
+- Optional `shape.raise` in the normal Overworld. The example pack tries higher ground in Grey
+  Wood and lower ground in Grey Moor, fading back inside their borders. Use
+  `runBiomeTimes -PshapeTimes` to compare the same lands with and without the change.
+- New Overworld land can have Rustwood, an open autumn oak wood with fallen trunks, foxes
+  and wolves, or Sleepers' Heath, a treeless heath with dull violet grass, mossy boulders,
+  sheep, horses and plains villages. Both use the game's blocks and colors.
+- Pack makers can join rounded rock shapes into a ridge, round the edges with slabs, grow
+  long narrow patches of plants in a chosen direction and limit the depth of leaf cushions.
+
+- The optional `places` part sets the chance, kinds and preferred styles of generated places.
+  Slop POI can use the biome's ground at their edges through Slop Core 0.43.0 or newer.
 - Players can install the mod for thicker or low fog, a darker sky and a slow pulse of daylight
   in biomes with `mood.client`. The effects fade across borders and stop with an active Iris shader
   pack or when disabled in `slop_biomes_client.json`. "Hide Lightning Flashes" stops the pulse.
@@ -17,6 +28,10 @@
 - What grows is put into one order for all biomes, so the game never stops with "Feature order cycle
   found" because of them.
 - A file with a mistake is left out and named in the log. `/slop_biomes check` lists the same.
+- Data packs can build trees, plants, rocks, pools and small pieces from shared parts.
+  `growth.things` controls spacing, groves, rows and the ground each needs.
+- `/slop_biomes grow <thing> [seed]` tries one in the world after `/reload`.
+  `/slop_biomes check` reports missing parts and warns about dense growth.
 - An example pack with two biomes and a world type for each, switched off.
 - The ground of a biome: top, layers below, rock, cliffs, shores, the bottom of lakes, the Nether's
   ceiling and the underside of the End's islands, each with depths or bands, and other ground from a

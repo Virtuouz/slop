@@ -1,8 +1,10 @@
 package io.github.virtuouz.slop.biomes.world;
 
-import com.google.gson.JsonObject;
 import io.github.virtuouz.slop.biomes.data.Atmosphere;
 import io.github.virtuouz.slop.biomes.data.Location;
+import io.github.virtuouz.slop.biomes.data.Places;
+import io.github.virtuouz.slop.biomes.growth.Kind;
+import java.util.List;
 import java.util.Optional;
 import java.util.function.Function;
 import net.minecraft.core.BlockPos;
@@ -20,24 +22,28 @@ import org.jetbrains.annotations.Nullable;
  * @param whole false for a stand-in: the file has a mistake, and the biome is only there so that
  *     land and files that name it don't break. New land never gets it.
  * @param ground null if it has the dimension's own
- * @param places its part {@code places} as written, for #385. Empty if there is none.
+ * @param raise signed height offset in blocks, zero without a shape
+ * @param places preferences for generating places
  * @param location where new land gets it
  * @param atmosphere extra effects for players with the mod
+ * @param things trees, rocks and more from parts that stand there
  */
 public record OwnBiome(
         ResourceLocation id,
         boolean whole,
         @Nullable GroundBlocks ground,
-        JsonObject places,
+        double raise,
+        Places places,
         Location location,
-        Atmosphere atmosphere) {
+        Atmosphere atmosphere,
+        List<Kind> things) {
     public OwnBiome(
             ResourceLocation id,
             boolean whole,
             @Nullable GroundBlocks ground,
-            JsonObject places,
+            Places places,
             Location location) {
-        this(id, whole, ground, places, location, Atmosphere.NONE);
+        this(id, whole, ground, 0, places, location, Atmosphere.NONE, List.of());
     }
 
     /** Implemented by every {@link Biome}, through a mixin. */

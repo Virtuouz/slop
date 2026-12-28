@@ -27,6 +27,11 @@ public final class Gates {
 
     private Gates() {}
 
+    /** Whether a data pack supplied a readable gate of this name. */
+    public static boolean exists(ResourceLocation id) {
+        return GateRules.loaded().contains(id);
+    }
+
     /** Is this open in this world? On the server thread; cheap enough for every spawn attempt. */
     public static Answer check(MinecraftServer server, ResourceLocation gate) {
         return check(server, gate, null);

@@ -1,0 +1,18 @@
+{
+ "category": "passage",
+ "size": {
+  "width": {
+   "min": 3,
+   "max": 200
+  },
+  "length": {
+   "min": 3,
+   "max": 200
+  },
+  "height": {
+   "min": 5,
+   "max": 5
+  }
+ },
+ "max_doors": 16
+}

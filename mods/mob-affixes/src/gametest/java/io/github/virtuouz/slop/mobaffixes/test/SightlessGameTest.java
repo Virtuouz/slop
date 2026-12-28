@@ -431,7 +431,7 @@ public final class SightlessGameTest implements FabricGameTest {
                                 "exposed"));
         helper.runAtTickTime(65, () -> room.hurtBy(player, 4));
         helper.runAtTickTime(
-                110,
+                125,
                 () -> {
                     same(helper, true, swept[0], "swept at them");
                     same(
@@ -440,7 +440,7 @@ public final class SightlessGameTest implements FabricGameTest {
                             player.body.getHealth() == player.body.getMaxHealth(),
                             "unhurt");
                 });
-        room.done(111);
+        room.done(126);
     }
 
     @GameTest(template = EMPTY_STRUCTURE, batch = "sightless_own", timeoutTicks = 300)

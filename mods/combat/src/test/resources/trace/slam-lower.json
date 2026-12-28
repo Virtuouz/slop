@@ -1,0 +1,17 @@
+{
+  "about": "Half a block lower it lands later.",
+  "move": "slam",
+  "speed": 0.8,
+  "from": ["ground"],
+  "stands": true,
+  "drop": -0.5,
+  "targets": [{"at": [0, -0.5, 4.9], "size": [0.6, 1.8]}],
+  "expect": {
+    "end": [46, "done"],
+    "nodes": [[0, "flip"], [16, "slam"]],
+    "contacts": [
+      [17, "slam", "main", 1, 16.67]
+    ],
+    "stands": [0, 2.7]
+  }
+}

@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.poi.planner;
 
+import io.github.virtuouz.slop.poi.planner.data.Floors;
 import io.github.virtuouz.slop.poi.planner.data.IntRange;
 import io.github.virtuouz.slop.poi.planner.data.Place;
 import io.github.virtuouz.slop.poi.planner.data.Size;
@@ -51,11 +52,35 @@ public final class LayoutStep implements Step {
     /** The share of a storey that rooms can be expected to fill. */
     private static final double FILL = 0.55;
 
+    /** The same for a part of a large place, whose rooms are given sizes that fill it. */
+    private static final double FILL_PART = 0.95;
+
     /** A lower floor with this many modules more than those above gets a side building. */
     private static final int SIDE_BUILDING = 8;
 
     /** Ground floors of more modules than this may get side buildings. */
     private static final int LARGE = 45;
+
+    /** The most a building of a place of parts is wide and long. */
+    static final int MOST_WIDE_PART = 127;
+
+    /** How often the storeys of a building with tall rooms are drawn, as fewer of them will do. */
+    private static final int TALL_DRAWS = 60;
+
+    /** Blocks from floor to floor for a building that fills its ground plan, or 0. */
+    private final int storey;
+
+    public LayoutStep() {
+        this(0);
+    }
+
+    /**
+     * @param storey blocks from every floor to the next. The rooms then fill the whole site, and
+     *     one whose least height is more than a storey takes as many as it needs
+     */
+    LayoutStep(int storey) {
+        this.storey = storey;
+    }
 
     @Override
     public String name() {
@@ -78,14 +103,15 @@ public final class LayoutStep implements Step {
         Recipe recipe = context.recipe();
         Site site = context.site();
         Size allowed = recipe.poi().size();
-        int width = (Math.min(MOST_WIDE, Math.min(site.width(), allowed.width().max())) - 1) / 2;
-        int length = (Math.min(MOST_WIDE, Math.min(site.length(), allowed.length().max())) - 1) / 2;
+        int most = storey > 0 ? MOST_WIDE_PART : MOST_WIDE;
+        int width = (Math.min(most, Math.min(site.width(), allowed.width().max())) - 1) / 2;
+        int length = (Math.min(most, Math.min(site.length(), allowed.length().max())) - 1) / 2;
         int height = Math.min(site.height(), allowed.height().max());
         if (width < 2 || length < 2 || height < LOWEST_ROOM + 2) {
             return Optional.of("there is no space for a single room");
         }
         LayoutRules rules = new LayoutRules(recipe, map, context.get(Key.SPOT_FACTS));
-        Layout layout = new Layout(context, map, rules, width, length, height);
+        Layout layout = new Layout(context, map, rules, width, length, height, storey);
         String failure = layout.measure();
         if (failure == null) {
             failure = layout.storeys();
@@ -120,6 +146,10 @@ public final class LayoutStep implements Step {
         private final boolean underground;
         private final Facing front;
         private final int spots;
+        private final int storey;
+
+        /** How many storeys each room is high. */
+        private final int[] span;
 
         private final LayoutRules rules;
         private final Size[] size;
@@ -151,8 +181,10 @@ public final class LayoutStep implements Step {
                 LayoutRules rules,
                 int width,
                 int length,
-                int height) {
+                int height,
+                int storey) {
             this.rules = rules;
+            this.storey = storey;
             this.context = context;
             this.map = map;
             this.random = context.random();
@@ -164,6 +196,8 @@ public final class LayoutStep implements Step {
             spots = map.spots().size();
             size = new Size[spots];
             lowest = new int[spots];
+            span = new int[spots];
+            Arrays.fill(span, 1);
         }
 
         private String name(int spot) {
@@ -181,6 +215,10 @@ public final class LayoutStep implements Step {
                 IntRange high = size[spot].height();
                 if (sidesX.get(spot).isEmpty() || sidesZ.get(spot).isEmpty()) {
                     return "the room of " + name(spot) + " is too small or too large for the site";
+                }
+                if (storey > 0) {
+                    span[spot] = Math.max(1, (high.min() + storey) / storey);
+                    continue;
                 }
                 if (high.max() < LOWEST_ROOM || high.min() > HIGHEST_ROOM) {
                     return "the room of "
@@ -258,27 +296,43 @@ public final class LayoutStep implements Step {
                 area[spot] = sidesX.get(spot).get(0).modules() * sidesZ.get(spot).get(0).modules();
                 largest = Math.max(largest, area[spot]);
             }
-            int capacity = Math.max(largest, (int) (width * length * FILL));
+            int capacity =
+                    Math.max(largest, (int) (width * length * (storey > 0 ? FILL_PART : FILL)));
             int most = (height - 1) / (LOWEST_ROOM + 1);
+            Floors allowed = context.recipe().poi().floors();
+            int draws = DRAWS;
+            if (storey > 0) {
+                most = (height - 1) / storey;
+                allowed = belowTheGoal(allowed);
+                draws = Arrays.stream(span).max().orElse(1) > 1 ? TALL_DRAWS : DRAWS;
+            }
             // Drawn again until every room is on a floor it may be on.
             String failure = "";
             double best = -1;
-            for (int i = 0; i < DRAWS && (levels == null || best >= 0 && i < 4); i++) {
-                Levels.Result result =
-                        Levels.of(
-                                map, context.recipe().poi().floors(), area, capacity, most, random);
+            for (int i = 0; i < draws && (levels == null || best >= 0 && i < 4); i++) {
+                Levels.Result result = Levels.of(map, allowed, area, capacity, most, random);
                 if (result.levels() == null) {
                     failure = result.failure();
+                    continue;
+                }
+                String tall = tall(result.levels());
+                if (tall != null) {
+                    failure = tall;
                     continue;
                 }
                 double liked = 0;
                 int wrong = -1;
                 for (int spot = 0; spot < spots; spot++) {
                     int level = result.levels().of()[spot];
-                    if (!rules.onFloor(spot, level)) {
+                    boolean top = top(result.levels().of(), spot);
+                    boolean bottom = level == result.levels().lowest();
+                    if (!rules.onFloor(spot, level, top, bottom)) {
                         wrong = spot;
                     }
-                    liked += rules.liked(spot, new Place.Space(0, 0, 0, level, false, false));
+                    liked +=
+                            rules.liked(
+                                    spot,
+                                    new Place.Space(0, 0, 0, level, false, false, top, bottom));
                 }
                 if (wrong >= 0) {
                     failure = name(wrong) + " may not be on the floor the map puts it on";
@@ -291,6 +345,22 @@ public final class LayoutStep implements Step {
                 return failure;
             }
             floors = levels.highest() - levels.lowest() + 1;
+            if (storey > 0) {
+                int highest = levels.highest();
+                for (int spot = 0; spot < spots; spot++) {
+                    highest = Math.max(highest, levels.of()[spot] + span[spot] - 1);
+                }
+                // The storeys that only a tall room reaches into are storeys too.
+                levels = new Levels(levels.of(), levels.lowest(), highest);
+                floors = levels.highest() - levels.lowest() + 1;
+                headroom = new int[floors];
+                Arrays.fill(headroom, storey - 1);
+                base = new int[floors];
+                for (int floor = 0; floor < floors; floor++) {
+                    base[floor] = (floor + levels.lowest()) * storey;
+                }
+                return null;
+            }
             int[] needs = new int[floors];
             Arrays.fill(needs, LOWEST_ROOM);
             for (int spot = 0; spot < spots; spot++) {
@@ -328,6 +398,46 @@ public final class LayoutStep implements Step {
             return null;
         }
 
+        /** The main route climbs to the floor of the goal, which may be high itself. */
+        private Floors belowTheGoal(Floors floors) {
+            int more = span[map.goal()] - 1;
+            return new Floors(
+                    new IntRange(
+                            Math.max(0, floors.up().min() - more),
+                            Math.max(0, floors.up().max() - more)),
+                    floors.down());
+        }
+
+        private boolean top(int[] level, int spot) {
+            for (int other : level) {
+                if (other >= level[spot] + span[spot]) {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        /**
+         * Why the tall rooms don't fit with these storeys, or null. Stairs would have to come up
+         * inside of a tall room, so none lead up from one.
+         */
+        private String tall(Levels levels) {
+            int up = context.recipe().poi().floors().up().max();
+            for (int spot = 0; spot < spots; spot++) {
+                if (span[spot] > 1 && levels.of()[spot] + span[spot] - 1 > up) {
+                    return name(spot) + " is higher than the storeys above its floor";
+                }
+            }
+            for (RoomMap.Connection way : map.connections()) {
+                int from = levels.of()[way.from()];
+                int to = levels.of()[way.to()];
+                if (from != to && span[from < to ? way.from() : way.to()] > 1) {
+                    return "stairs would lead up from " + name(from < to ? way.from() : way.to());
+                }
+            }
+            return null;
+        }
+
         private int floor(int spot) {
             return levels.of()[spot] - levels.lowest();
         }
@@ -356,7 +466,10 @@ public final class LayoutStep implements Step {
             }
             int[] high = new int[spots];
             for (int spot = 0; spot < spots; spot++) {
-                high[spot] = Math.min(headroom[floor(spot)], size[spot].height().max());
+                high[spot] =
+                        Math.min(
+                                headroom[floor(spot)] + (span[spot] - 1) * storey,
+                                size[spot].height().max());
             }
             return new Draft(
                     map,
@@ -364,6 +477,7 @@ public final class LayoutStep implements Step {
                     rules,
                     high,
                     levels.of(),
+                    span,
                     width,
                     length,
                     floors,
@@ -454,6 +568,11 @@ public final class LayoutStep implements Step {
         private List<Draft.Frame>[] frames(double slack) {
             List<Draft.Frame>[] ground = new List[floors];
             int level0 = -levels.lowest();
+            if (storey > 0) {
+                var all = new Draft.Frame(new Draft.Rect(0, 0, width, length), levels.highest());
+                Arrays.fill(ground, level0, floors, List.of(all));
+                return ground;
+            }
             int top = underground ? 0 : levels.highest();
             int[] demand = new int[floors];
             int narrow = 2;
@@ -877,7 +996,17 @@ public final class LayoutStep implements Step {
                 mostZ[spot] = sidesZ.get(spot).get(sidesZ.get(spot).size() - 1);
             }
             draft.grow(mostX, mostZ);
-            return new Writer(context, map, draft, rules, levels, headroom, base, size, height)
+            return new Writer(
+                            context,
+                            map,
+                            draft,
+                            rules,
+                            levels,
+                            headroom,
+                            base,
+                            size,
+                            height,
+                            storey > 0)
                     .write();
         }
     }

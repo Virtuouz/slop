@@ -1,0 +1,6 @@
+{
+  "signal": "slop_core:boss_died",
+  "where": { "source": "slop_mob_affixes", "rank": "netherite" },
+  "to": "world",
+  "facts": ["slop_events:netherite_defeated"]
+}

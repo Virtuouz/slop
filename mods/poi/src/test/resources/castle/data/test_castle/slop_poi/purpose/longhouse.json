@@ -1,0 +1,44 @@
+{
+ "rooms": {
+  "required": [
+   {
+    "id": "test_castle:porch",
+    "count": 1
+   },
+   {
+    "id": "test_castle:hall",
+    "count": 1
+   }
+  ],
+  "optional": []
+ },
+ "shape": "slop_poi:line",
+ "room_count": {
+  "min": 2,
+  "max": 2
+ },
+ "route_length": {
+  "min": 2,
+  "max": 2
+ },
+ "branches": {
+  "min": 0,
+  "max": 0
+ },
+ "loops": {
+  "min": 0,
+  "max": 0
+ },
+ "rules": [
+  {
+   "rooms": [
+    "test_castle:hall"
+   ],
+   "requires": [
+    {
+     "end_of_main_route": true
+    }
+   ]
+  }
+ ]
+}

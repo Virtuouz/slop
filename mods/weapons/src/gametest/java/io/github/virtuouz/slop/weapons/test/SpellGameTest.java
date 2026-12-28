@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.weapons.test;
 
 import io.github.virtuouz.slop.core.api.combat.CombatSignals;
+import io.github.virtuouz.slop.core.api.combat.HitShare;
 import io.github.virtuouz.slop.core.api.combat.Stagger;
 import io.github.virtuouz.slop.core.api.gear.EffectData;
 import io.github.virtuouz.slop.core.api.gear.Gear;
@@ -38,6 +39,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.Vec3;
 
 public final class SpellGameTest implements FabricGameTest, ModInitializer, GearMod {
@@ -292,6 +294,54 @@ public final class SpellGameTest implements FabricGameTest, ModInitializer, Gear
                     player.setItemInHand(InteractionHand.MAIN_HAND, weapon("gathering_light"));
                     hit(player, mob, 5, false);
                     near(helper, 0, mob.getDeltaMovement().length(), "Swap reset the pause");
+                    done(helper, player);
+                });
+    }
+
+    /** Only the first of a swing's blows comes after a pause, so it acts for all of them. */
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void lightIsWholeOnTheFirstOfSmallBlows(GameTestHelper helper) {
+        ServerPlayer player = join(helper);
+        player.setItemInHand(InteractionHand.MAIN_HAND, weapon("gathering_light"));
+        Mob boss = mob(helper, 1);
+        boss.addTag("boss");
+        boss.addTag("spell_test");
+        HitShare.during(player, 0.25, () -> hit(player, boss, 2, false));
+        helper.assertTrue(boss.getTags().contains("stagger_15.0"), "Stagger " + boss.getTags());
+        done(helper, player);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void echoIsHalfASwingWithSmallBlows(GameTestHelper helper) {
+        ServerPlayer player = join(helper);
+        player.setItemInHand(InteractionHand.MAIN_HAND, weapon("echo"));
+        Mob target = mob(helper, 1);
+        for (int tick = 1; tick <= 8; tick++) {
+            helper.runAfterDelay(
+                    tick, () -> HitShare.during(player, 0.5, () -> hit(player, target, 4, false)));
+        }
+        helper.runAfterDelay(17, () -> near(helper, 20, target.getHealth(), "Too soon"));
+        helper.runAfterDelay(
+                19,
+                () -> {
+                    near(helper, 16, target.getHealth(), "Half of a swing of 8");
+                    done(helper, player);
+                });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void aSpectatorsEchoIsOver(GameTestHelper helper) {
+        ServerPlayer player = join(helper);
+        player.setItemInHand(InteractionHand.MAIN_HAND, weapon("echo"));
+        Mob target = mob(helper, 1);
+        for (int tick = 1; tick <= 4; tick++) {
+            helper.runAfterDelay(tick, () -> hit(player, target, 8, false));
+        }
+        helper.runAfterDelay(5, () -> player.setGameMode(GameType.SPECTATOR));
+        helper.runAfterDelay(
+                16,
+                () -> {
+                    near(helper, 20, target.getHealth(), "Struck by a spectator");
                     done(helper, player);
                 });
     }

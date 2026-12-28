@@ -4,6 +4,8 @@
   "compatibilityLevel": "JAVA_21",
   "client": [
     "ArrowRendererMixin",
+    "QuadrupedParts",
+    "RecoilMixin",
     "CapeLayerMixin",
     "CubeAccessor",
     "DashFacingMixin",

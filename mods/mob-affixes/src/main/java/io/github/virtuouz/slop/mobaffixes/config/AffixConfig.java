@@ -3,6 +3,7 @@ package io.github.virtuouz.slop.mobaffixes.config;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonPrimitive;
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.virtuouz.slop.core.api.config.ConfigFile;
 import io.github.virtuouz.slop.core.api.config.Settings;
@@ -19,6 +20,7 @@ import net.minecraft.resources.ResourceLocation;
  * @param specificKeywordChance how often a slot uses the mob's own list, from 0 to 1
  * @param maxBlastDamage the most a tier's blast may do before armor. It keeps a point-blank creeper
  *     from killing a player in full Protection IV netherite outright.
+ * @param farmLimit what stops mob farms from earning the rewards of ordinary mobs
  */
 public record AffixConfig(
         int version,
@@ -36,7 +38,8 @@ public record AffixConfig(
         Map<String, KeywordSettings> keywords,
         SizeRules sizes,
         GiantRules giants,
-        BodyRules bodies) {
+        BodyRules bodies,
+        FarmRules farmLimit) {
 
     /**
      * Raise the number when an older file has something to take over. Files from before version 2
@@ -44,10 +47,12 @@ public record AffixConfig(
      * that version 3 added. Every older file gets the new sizes of bosses, and since version 10 the
      * new values that make them tougher, where it still has the old ones. Since version 13 bosses
      * drop one set, and everyone in the fight gets a bag. Since version 14 their health grows with
-     * the group. Since version 15 a weapon is asked for by its score.
+     * the group. Since version 15 a weapon is asked for by its score. Since version 16 the
+     * Gravelord warns for longer. Since version 17 the spider bosses move more slowly and hit
+     * harder.
      */
     public static final ConfigFile.Upgrade UPGRADE =
-            new ConfigFile.Upgrade(15, Set.of("tiers", "rewards"), 2, AffixConfig::change);
+            new ConfigFile.Upgrade(17, Set.of("tiers", "rewards"), 2, AffixConfig::change);
 
     private static void change(JsonObject file) {
         if (!(file.get("config_version") instanceof JsonPrimitive version
@@ -81,7 +86,8 @@ public record AffixConfig(
                     KeywordSettings.DEFAULTS,
                     SizeRules.DEFAULT,
                     GiantRules.DEFAULT,
-                    BodyRules.DEFAULT);
+                    BodyRules.DEFAULT,
+                    FarmRules.DEFAULT);
 
     public static final Codec<AffixConfig> CODEC =
             RecordCodecBuilder.create(i ->
@@ -133,13 +139,63 @@ public record AffixConfig(
                                                     KeywordSettings.ALL,
                                                     DEFAULT.keywords)
                                             .forGetter(AffixConfig::keywords),
-                                    Settings.setting("sizes", SizeRules.CODEC, DEFAULT.sizes)
-                                            .forGetter(AffixConfig::sizes),
-                                    Settings.setting("giants", GiantRules.CODEC, DEFAULT.giants)
-                                            .forGetter(AffixConfig::giants),
-                                    Settings.setting("bodies", BodyRules.CODEC, DEFAULT.bodies)
-                                            .forGetter(AffixConfig::bodies))
-                            .apply(i, AffixConfig::new));
+                                    Last.CODEC.forGetter(c ->
+                                            new Last(c.sizes, c.giants, c.bodies, c.farmLimit)))
+                            .apply(i, AffixConfig::of));
+
+    /** The settings at the end of the file, as a codec takes no more than 16 at once. */
+    private record Last(SizeRules sizes, GiantRules giants, BodyRules bodies, FarmRules farm) {
+        static final MapCodec<Last> CODEC =
+                RecordCodecBuilder.mapCodec(i ->
+                        i.group(
+                                        Settings.setting("sizes", SizeRules.CODEC, DEFAULT.sizes)
+                                                .forGetter(Last::sizes),
+                                        Settings.setting("giants", GiantRules.CODEC, DEFAULT.giants)
+                                                .forGetter(Last::giants),
+                                        Settings.setting("bodies", BodyRules.CODEC, DEFAULT.bodies)
+                                                .forGetter(Last::bodies),
+                                        Settings.setting(
+                                                        "farm_limit",
+                                                        FarmRules.CODEC,
+                                                        DEFAULT.farmLimit)
+                                                .forGetter(Last::farm))
+                                .apply(i, Last::new));
+    }
+
+    private static AffixConfig of(
+            int version,
+            boolean enabled,
+            double specificKeywordChance,
+            List<ResourceLocation> excludedEntities,
+            List<String> excludedMods,
+            double maxBlastDamage,
+            UnlockRules unlocks,
+            MinibossRules minibosses,
+            CosmeticSettings cosmetics,
+            AggroSettings aggro,
+            Tiers tiers,
+            Map<Tier, List<Reward>> rewards,
+            Map<String, KeywordSettings> keywords,
+            Last last) {
+        return new AffixConfig(
+                version,
+                enabled,
+                specificKeywordChance,
+                excludedEntities,
+                excludedMods,
+                maxBlastDamage,
+                unlocks,
+                minibosses,
+                cosmetics,
+                aggro,
+                tiers,
+                rewards,
+                keywords,
+                last.sizes,
+                last.giants,
+                last.bodies,
+                last.farm);
+    }
 
     public boolean excludes(ResourceLocation entity) {
         return excludedEntities.contains(entity) || excludedMods.contains(entity.getNamespace());

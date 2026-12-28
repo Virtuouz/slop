@@ -169,6 +169,8 @@ public final class WeaponModels {
                         key.draw());
         return WeaponModel.of(
                 look,
+                key.blade().family(),
+                key.request().form(),
                 key.size(),
                 key.first(),
                 base,

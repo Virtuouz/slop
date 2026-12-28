@@ -1,0 +1,13 @@
+{
+  "about": "A whole block lower the attack is lost.",
+  "move": "leap",
+  "speed": 0.8,
+  "drop": -1,
+  "targets": [{"at": [0, -1, 3.65], "size": [0.6, 1.8]}],
+  "from": ["ground"],
+  "expect": {
+    "end": [17, "fell"],
+    "nodes": [[0, "vault"]],
+    "contacts": []
+  }
+}

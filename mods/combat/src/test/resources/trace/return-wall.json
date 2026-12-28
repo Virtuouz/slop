@@ -1,0 +1,17 @@
+{
+  "about": "A wall in the lane: nobody behind it, and nothing on the way back.",
+  "move": "return",
+  "speed": 1,
+  "targets": [
+    {"at": [-0.45, 0, 2.6], "size": [0.6, 1.8]},
+    {"at": [-1, 0, 5], "size": [0.6, 1.8]}
+  ],
+  "walls": [[[-3, 0, 3.6], [3, 3, 3.8]]],
+  "expect": {
+    "end": [76, "done"],
+    "nodes": [[0, "cast"]],
+    "contacts": [
+      [24, "out", "main", 1, 23]
+    ]
+  }
+}

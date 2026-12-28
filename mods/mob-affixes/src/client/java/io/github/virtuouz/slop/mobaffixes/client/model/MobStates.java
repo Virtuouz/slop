@@ -210,7 +210,14 @@ final class MobStates {
             BossGeoModel model) {
         Entity entity = state.getData(DataTickets.ENTITY);
         // The death animation moves the same bones.
-        if (entity != null && !dying(entity)) {
+        // An enderman boss moves the same bones in its moves, and hides its face while sightless.
+        BossPoses.Pose pose = entity == null ? null : VisibleBosses.pose(entity);
+        boolean busy =
+                entity instanceof EnderMan
+                        && pose != null
+                        && !pose.title().isEmpty()
+                        && (moving(entity) || playing(entity, "sightless"));
+        if (entity != null && !dying(entity) && !busy) {
             String angry = is(entity, "angry") ? pick(boss, look, model, "angry") : null;
             if (angry != null) {
                 return state.setAndContinue(RawAnimation.begin().thenLoop(angry));

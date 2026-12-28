@@ -915,7 +915,11 @@ final class BoneSovereignMoves extends MoveSet {
             shrunk = false;
             mob.getAttribute(Attributes.SCALE).removeModifier(Behaviors.UNSTRUNG_SIZE);
             mob.getAttribute(Attributes.KNOCKBACK_RESISTANCE).removeModifier(NO_SHOVE);
+            // The game would push him aside to make room, and nothing may move him as he leaves.
+            boolean free = mob.noPhysics;
+            mob.noPhysics |= isLeaving();
             mob.refreshDimensions();
+            mob.noPhysics = free;
         }
 
         @Override
@@ -923,8 +927,9 @@ final class BoneSovereignMoves extends MoveSet {
             if (shrunk) {
                 grow();
             }
-            // One who is being unloaded is put right when he is back: see recover.
-            if (mob.isRemoved()) {
+            // He is put right when he is back: see recover. In an unloading chunk he isn't removed
+            // yet, so that alone doesn't tell.
+            if (isLeaving() || mob.isRemoved()) {
                 return;
             }
             // He dies where the skull was, and drops his loot there.

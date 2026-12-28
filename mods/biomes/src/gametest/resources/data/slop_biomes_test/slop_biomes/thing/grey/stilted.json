@@ -1,0 +1,30 @@
+{
+  "base": [
+    "slop_biomes:trunk/crooked",
+    "slop_biomes:crown/round",
+    "slop_biomes:roots/stilts",
+    "slop_biomes:strands"
+  ],
+  "trunk": {
+    "block": "minecraft:dark_oak_log",
+    "height": {
+      "min": 8,
+      "max": 12
+    },
+    "width": 1
+  },
+  "crown": {
+    "block": "minecraft:dark_oak_leaves",
+    "size": {
+      "min": 3,
+      "max": 5
+    }
+  },
+  "hanging": {
+    "block": "minecraft:dark_oak_leaves",
+    "length": {
+      "min": 1,
+      "max": 5
+    }
+  }
+}

@@ -445,7 +445,10 @@ public final class WeaponRoller {
                         rarity.get().value().effects(),
                         WeaponConfig.file().get().maxShare(),
                         random);
-        Base base = WeaponRegistries.found(registries, source).roll(random);
+        Base base =
+                source == GearSource.CRAFTED
+                        ? Base.CRAFTED
+                        : WeaponRegistries.found(registries, source).roll(random);
         new OtherRoll(rarity.map(Entry::id), effects, List.of(), Optional.of(base)).write(stack);
         // A worn one from a chest mustn't be used up by lasting less.
         if (stack.isDamaged()) {

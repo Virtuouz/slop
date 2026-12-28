@@ -427,6 +427,18 @@ them. A weapon wears the first of these that exists:
 
 `node mods/weapons/art/tooltips.mjs` draws them.
 
+## Trails with Slop Combat
+
+The finished weapon gives the edge and the material gives the color and grain. Rarity sets the
+width, light and duration through [trail styles](../combat/README.md#trails-and-hits). This works
+on other rolled weapons too. No rarity gives Common. The trail of a crafted weapon reaches at most
+Rare, even after an anvil roll: `crafted` in its stored `base` says that it is one. Weapons crafted
+before that was stored count as found.
+
+In `assets/slop_weapons/slop_combat/trail`, `rarity/rare.json` chooses `slop_combat:rare`.
+The override in `named/gravemaker.json` chooses `slop_weapons:shallow_grave`. Its picture,
+`assets/slop_weapons/textures/trail/gravemaker.png`, leaves pale grave markers in turned earth.
+
 ## Effects
 
 A rolled weapon gets as many effects as its rarity says. Their cost comes out of its damage, so
@@ -520,7 +532,8 @@ on the weapon. For example, give yourself Echo with
 Pack files in `data/<pack>/slop_weapons/spell/<name>.json` use the [effect](#own-effects) format
 with a trigger and actions. Leave out price and share. Use a distinct ID from other effects and
 name it with `effect.<pack>.<name>`. See the [three files](src/main/resources/data/slop_weapons/slop_weapons/spell)
-for the `after_pause` condition and the `echo`, `flash`, `throw` and `late_fire` actions.
+for the `after_pause` condition and the `echo`, `flash`, `throw`, `in_full` and `late_fire` actions.
+`in_full` holds another `action` and counts even a small blow as a whole swing.
 Times, including `cooldown`, are in seconds. For Late Fire, `cap` counts heavy blows and
 `splash` is the fraction of the burst that nearby enemies take.
 

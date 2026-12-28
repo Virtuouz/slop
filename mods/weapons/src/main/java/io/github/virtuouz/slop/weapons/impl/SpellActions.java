@@ -26,6 +26,7 @@ final class SpellActions {
         Actions.register(id("echo"), Echo.CODEC);
         Actions.register(id("flash"), MapCodec.unit(new Flash()));
         Actions.register(id("throw"), Throw.CODEC);
+        Actions.register(id("in_full"), InFull.CODEC);
         Actions.register(id("late_fire"), LateFire.CODEC);
         SpellShapes.register();
         SpellTicks.register();
@@ -124,6 +125,37 @@ final class SpellActions {
                                     0,
                                     0,
                                     List.of()));
+        }
+    }
+
+    /**
+     * Another action, counted as a whole swing's however small the blow was. For what only the
+     * first of several blows can set off, such as after a pause.
+     */
+    record InFull(Action action) implements Action {
+        static final MapCodec<InFull> CODEC =
+                Actions.codec().fieldOf("action").xmap(InFull::new, InFull::action);
+
+        @Override
+        public ResourceLocation type() {
+            return id("in_full");
+        }
+
+        @Override
+        public void run(EffectContext context) {
+            action.run(
+                    new EffectContext(
+                            context.owner(),
+                            context.target(),
+                            context.effect(),
+                            context.event(),
+                            context.strength(),
+                            (float) (context.damage() / context.share())));
+        }
+
+        @Override
+        public Component describe(double strength) {
+            return action.describe(strength);
         }
     }
 

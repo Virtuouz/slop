@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.biomes;
 
 import io.github.virtuouz.slop.biomes.data.Location;
+import io.github.virtuouz.slop.biomes.data.Places;
 import io.github.virtuouz.slop.biomes.review.BiomeCommands;
 import io.github.virtuouz.slop.biomes.world.OwnBiome;
 import java.util.HashMap;
@@ -28,6 +29,7 @@ import net.minecraft.server.packs.repository.KnownPack;
 import net.minecraft.server.packs.resources.ResourceProvider;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.BiomeTags;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.level.biome.Biome;
@@ -39,6 +41,32 @@ public final class FilesGameTest implements FabricGameTest {
     private static final String WOOD = "slop_biomes_example:grey_wood";
     private static final String MOOR = "slop_biomes_example:grey_moor";
     private static final String TEST = "slop_biomes_test:";
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void everydayOverworldBiomes(GameTestHelper helper) {
+        Registry<Biome> registry =
+                helper.getLevel().registryAccess().registryOrThrow(Registries.BIOME);
+        TagKey<Biome> villages =
+                TagKey.create(Registries.BIOME, ResourceLocation.parse(TEST + "village_plains"));
+        for (String id : List.of("slop_biomes:rustwood", "slop_biomes:sleepers_heath")) {
+            Holder<Biome> land = registry.getHolder(ResourceLocation.parse(id)).orElseThrow();
+            boolean heath = id.equals("slop_biomes:sleepers_heath");
+            helper.assertTrue(land.is(BiomeTags.IS_OVERWORLD), id);
+            equal(helper, "Plains villages in " + id, land.is(villages), heath);
+            Biome biome = land.value();
+            helper.assertTrue(
+                    grows(helper, biome, "minecraft:ore_diamond"), id + " has no diamonds");
+            helper.assertTrue(mobs(biome, MobCategory.MONSTER).containsKey(EntityType.ZOMBIE), id);
+            var animals = mobs(biome, MobCategory.CREATURE).keySet();
+            helper.assertTrue(
+                    animals.containsAll(
+                            heath
+                                    ? List.of(EntityType.SHEEP, EntityType.HORSE)
+                                    : List.of(EntityType.WOLF, EntityType.FOX)),
+                    id + " animals " + animals);
+        }
+        helper.succeed();
+    }
 
     @GameTest(template = EMPTY_STRUCTURE)
     public void filesBecomeBiomes(GameTestHelper helper) {
@@ -105,6 +133,12 @@ public final class FilesGameTest implements FabricGameTest {
                 "biome/missing_things.json: life.mobs: minecraft:armor_stand never appears by"
                         + " itself");
         expected.add("biome/missing_things.json: life: null takes nothing out");
+        String things = "biome/missing_things.json: growth.things: ";
+        expected.add("thing/broken_shape.json is left out: trunk: shape: not one of straight,");
+        expected.add(things + "there is no usable thing file slop_biomes_test:no_such_thing");
+        expected.add(things + "slop_biomes:roots/flare: it is only a part");
+        expected.add(things + "slop_biomes_test:missing_block: crown: ");
+        expected.add(things + "slop_biomes_test:fern never appears, as the biome doesn't have");
         for (String line :
                 List.of(
                         "ground/broken_shares.json is left out: patches: the shares on top add up to"
@@ -156,11 +190,16 @@ public final class FilesGameTest implements FabricGameTest {
                 Set.of(
                         WOOD,
                         MOOR,
+                        "slop_biomes:rustwood",
+                        "slop_biomes:sleepers_heath",
                         TEST + "ash",
+                        TEST + "giants",
+                        TEST + "grey_wood",
                         TEST + "isles",
                         TEST + "mire",
                         TEST + "missing_things",
-                        TEST + "odd_ground"));
+                        TEST + "odd_ground",
+                        TEST + "rust_wood"));
         helper.assertTrue(
                 OwnBiome.of(biome(helper, TEST + "ordinary")).isEmpty(),
                 "The ordinary biome was replaced");
@@ -168,9 +207,10 @@ public final class FilesGameTest implements FabricGameTest {
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
-    public void whatNobodyReadsYetIsKept(GameTestHelper helper) {
+    public void oldPlaceListsDoNotChangeGeneration(GameTestHelper helper) {
         OwnBiome ash = OwnBiome.of(biome(helper, TEST + "ash")).orElseThrow();
-        equal(helper, "places", ash.places().toString(), "{\"slop_poi:crypt\":true}");
+        helper.assertTrue(ash.whole(), "The old list broke the biome");
+        equal(helper, "places", ash.places(), Places.NONE);
         helper.succeed();
     }
 

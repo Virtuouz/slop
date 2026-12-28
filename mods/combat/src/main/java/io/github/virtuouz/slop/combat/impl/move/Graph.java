@@ -1,0 +1,609 @@
+package io.github.virtuouz.slop.combat.impl.move;
+
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.MapCodec;
+import io.github.virtuouz.slop.combat.api.StepWay;
+import io.github.virtuouz.slop.combat.impl.data.DataCodecs;
+import java.util.ArrayDeque;
+import java.util.Collection;
+import java.util.Deque;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * A move as its file says it: {@code data/<pack>/slop_combat/graph/<id>.json}. It names no weapon
+ * and no creature; whoever wants it asks by ID. All ticks inside a node are on the node's own clock
+ * and count from its start. docs/combat-engine.md describes every field.
+ *
+ * @param clock how the file's ticks become the game's. Without it they are the game's
+ * @param ways where the move begins: the first whose condition holds
+ * @param edges what cuts, as points from the grip with z along the blade
+ * @param shoulders how high above the feet blades turn to follow the look up and down
+ * @param keep how many of the game's ticks after a node's end its links still count
+ */
+public record Graph(
+        Optional<Clock> clock,
+        List<WayIn> ways,
+        Map<String, List<Vec3>> edges,
+        Map<String, Node> nodes,
+        double shoulders,
+        int keep) {
+    public static final int KEEP = 10;
+
+    /** Those of a player. */
+    public static final double SHOULDERS = 1.23;
+
+    static final int LONGEST = 400;
+    private static final double FARTHEST = 32;
+
+    /** What somebody wants while a move runs or before it. */
+    public enum Input {
+        LIGHT,
+        HEAVY;
+
+        static final Codec<Input> CODEC = Codecs.named(values());
+    }
+
+    /** What is true of the body as a move begins. Several may be. */
+    public enum From {
+        /** Feet on the ground, sprinting or not. */
+        GROUND,
+        SPRINT,
+        AIR,
+        /** A roll ended a moment ago and nothing used it yet. */
+        ROLL,
+        /** The same for a perfect block. */
+        PERFECT_BLOCK,
+        /**
+         * On firm ground, with air above all the way of the leap that this way leads to. The engine
+         * finds that out itself.
+         */
+        LEAP;
+
+        static final Codec<From> CODEC = Codecs.named(values());
+    }
+
+    /** What must have happened for a link to count. */
+    public enum If {
+        HURT;
+
+        static final Codec<If> CODEC = Codecs.named(values());
+    }
+
+    /**
+     * Exactly one of the two.
+     *
+     * @param swing so many of the file's ticks are one swing at the weapon's attack speed
+     * @param least the file's ticks are the game's, but the whole move takes at least so many
+     *     swings
+     */
+    public record Clock(Optional<Double> swing, Optional<Double> least) {
+        static final Codec<Clock> CODEC =
+                Codecs.record(
+                        clock ->
+                                clock.group(
+                                                Codecs.field("swing", 1, 100)
+                                                        .optionalFieldOf("swing")
+                                                        .forGetter(Clock::swing),
+                                                Codecs.field("least", 0.1, 10)
+                                                        .optionalFieldOf("least")
+                                                        .forGetter(Clock::least))
+                                        .apply(clock, Clock::new),
+                        clock ->
+                                clock.swing.isPresent() == clock.least.isPresent()
+                                        ? "needs either swing or least"
+                                        : null);
+    }
+
+    /**
+     * @param from the condition, or empty for always
+     * @param step instead of the first node's own step
+     */
+    public record WayIn(Optional<From> from, String to, List<Place> step) {
+        static final Codec<WayIn> CODEC =
+                Codecs.record(
+                        way ->
+                                way.group(
+                                                DataCodecs.named("from", From.CODEC)
+                                                        .optionalFieldOf("from")
+                                                        .forGetter(WayIn::from),
+                                                Codecs.NAME.fieldOf("to").forGetter(WayIn::to),
+                                                Place.STEP.forGetter(WayIn::step))
+                                        .apply(way, WayIn::new),
+                        way -> null);
+    }
+
+    /** Where a step has taken the body by a tick, from where it began: x left, y up, z forward. */
+    public record Place(double tick, Vec3 at) {
+        private static final Codec<Place> CODEC =
+                Codecs.numbers("[tick, x, y, z]", 4)
+                        .xmap(
+                                row ->
+                                        new Place(
+                                                row.get(0),
+                                                new Vec3(row.get(1), row.get(2), row.get(3))),
+                                place -> List.of(place.tick, place.at.x, place.at.y, place.at.z));
+        static final Codec<List<Place>> KEYS = CODEC.listOf();
+        static final MapCodec<List<Place>> STEP =
+                DataCodecs.named("step", KEYS).optionalFieldOf("step", List.of());
+    }
+
+    /** From a tick on, until just before another. */
+    public record Span(double first, double end) {
+        static final Codec<Span> CODEC =
+                Codecs.numbers("[first, end]", 2)
+                        .xmap(
+                                row -> new Span(row.get(0), row.get(1)),
+                                s -> List.of(s.first, s.end));
+
+        boolean fits(double ticks) {
+            return first >= 0 && first < end && end <= ticks;
+        }
+    }
+
+    /**
+     * While this lasts, the body may turn toward the look by so many degrees each of the game's
+     * ticks.
+     */
+    public record Turn(double first, double end, double degrees) {
+        static final Codec<Turn> CODEC =
+                Codecs.numbers("[first, end, degrees]", 3)
+                        .xmap(
+                                row -> new Turn(row.get(0), row.get(1), row.get(2)),
+                                turn -> List.of(turn.first, turn.end, turn.degrees));
+    }
+
+    /** What the next press leads to. The first that fits counts. */
+    public record Link(Input on, Optional<If> when, String to) {
+        static final Codec<Link> CODEC =
+                Codecs.record(
+                        link ->
+                                link.group(
+                                                DataCodecs.named("on", Input.CODEC)
+                                                        .fieldOf("on")
+                                                        .forGetter(Link::on),
+                                                DataCodecs.named("if", If.CODEC)
+                                                        .optionalFieldOf("if")
+                                                        .forGetter(Link::when),
+                                                Codecs.NAME.fieldOf("to").forGetter(Link::to))
+                                        .apply(link, Link::new),
+                        link -> null);
+    }
+
+    /**
+     * The body leaves the ground. If it comes down in time, the same action goes on in another
+     * node, at once. If not, the move is over.
+     *
+     * @param land the first and the last tick at which it may come down
+     */
+    public record Flight(double launch, Span land, String to) {
+        static final Codec<Flight> CODEC =
+                Codecs.record(
+                        flight ->
+                                flight.group(
+                                                Codecs.tick("launch").forGetter(Flight::launch),
+                                                DataCodecs.named("land", Span.CODEC)
+                                                        .fieldOf("land")
+                                                        .forGetter(Flight::land),
+                                                Codecs.NAME.fieldOf("to").forGetter(Flight::to))
+                                        .apply(flight, Flight::new),
+                        flight -> null);
+    }
+
+    /**
+     * A weapon leaves the hand and comes back.
+     *
+     * @param lock from when on its track no longer follows the body but stays where the body stood
+     *     then, with the whole way shown as a warning. It stops at the first block. Without this it
+     *     goes with the body, and if a wall is in its way as it leaves, it stays in the hand and
+     *     follows the hand's track
+     * @param hand whose weapon it is
+     */
+    public record Throw(String track, Side hand, Optional<Double> lock, double leave, double back) {
+        static final Codec<Throw> CODEC =
+                Codecs.record(
+                        thrown ->
+                                thrown.group(
+                                                Codecs.NAME
+                                                        .fieldOf("track")
+                                                        .forGetter(Throw::track),
+                                                DataCodecs.named("hand", Side.CODEC)
+                                                        .fieldOf("hand")
+                                                        .forGetter(Throw::hand),
+                                                Codecs.field("lock", 0, LONGEST)
+                                                        .optionalFieldOf("lock")
+                                                        .forGetter(Throw::lock),
+                                                Codecs.tick("leave").forGetter(Throw::leave),
+                                                Codecs.tick("back").forGetter(Throw::back))
+                                        .apply(thrown, Throw::new),
+                        thrown ->
+                                thrown.lock.orElse(0.0) <= thrown.leave
+                                                && thrown.leave < thrown.back
+                                        ? null
+                                        : "must lock, leave and come back in this order");
+    }
+
+    /** One of the two hands. */
+    public enum Side {
+        MAIN,
+        OFF;
+
+        /** Its name in blade paths. */
+        public String track() {
+            return this == MAIN ? "main" : "off";
+        }
+
+        static final Codec<Side> CODEC = Codecs.named(values());
+    }
+
+    /**
+     * One pass of one edge. It strikes a victim once at most.
+     *
+     * @param id its name, once in the whole file
+     * @param track what carries the edge: {@code main} and {@code off} are the hands
+     * @param radius how thick the edge is, in blocks
+     * @param damage a factor on the damage of whoever asked for the move
+     * @param stagger points for the stagger bar
+     * @param interrupts whether it breaks off what an ordinary creature does. Never a boss
+     * @param cue which sound and sparks, if not the usual ones
+     */
+    public record Blow(
+            String id,
+            Span at,
+            String track,
+            String edge,
+            double radius,
+            double damage,
+            double stagger,
+            boolean interrupts,
+            Optional<ResourceLocation> cue) {
+        /**
+         * What the blow counts for whatever a hit sets off: a whole swing is 1. A weapon with many
+         * small blows must not set off more in the same time than one with few large ones.
+         */
+        public double share() {
+            return damage;
+        }
+
+        static final Codec<Blow> CODEC =
+                Codecs.record(
+                        blow ->
+                                blow.group(
+                                                Codecs.NAME.fieldOf("id").forGetter(Blow::id),
+                                                DataCodecs.named("at", Span.CODEC)
+                                                        .fieldOf("at")
+                                                        .forGetter(Blow::at),
+                                                Codecs.NAME.fieldOf("track").forGetter(Blow::track),
+                                                Codecs.NAME.fieldOf("edge").forGetter(Blow::edge),
+                                                Codecs.field("radius", 0.01, 0.5)
+                                                        .fieldOf("radius")
+                                                        .forGetter(Blow::radius),
+                                                Codecs.field("damage", 0, 10)
+                                                        .fieldOf("damage")
+                                                        .forGetter(Blow::damage),
+                                                Codecs.field("stagger", 0, 1000)
+                                                        .optionalFieldOf("stagger", 0.0)
+                                                        .forGetter(Blow::stagger),
+                                                Codec.BOOL
+                                                        .optionalFieldOf("interrupts", false)
+                                                        .forGetter(Blow::interrupts),
+                                                ResourceLocation.CODEC
+                                                        .optionalFieldOf("cue")
+                                                        .forGetter(Blow::cue))
+                                        .apply(blow, Blow::new),
+                        blow -> null);
+    }
+
+    /**
+     * One part of a move.
+     *
+     * @param clip the drawn clip and the blade path, which share an ID
+     * @param from the clip's tick at which this node begins, so that one clip can hold a whole
+     *     combo
+     * @param rest the part of the clip that is drawn afterwards if nothing follows. Only a picture:
+     *     the player is free by then
+     * @param tilt how many degrees the blade's path follows the look up and down at most
+     * @param steer steps to choose from with the movement keys held at the press. Without a key, or
+     *     with one that isn't in here, it is the usual step
+     * @param rollUntil until when a roll may call it off. Without it, all the time
+     * @param distance how near a player's step comes to the edge of whoever stands ahead, in blocks
+     *     from the middle of the body. 0: right before them. Without it, by the blade's reach
+     */
+    public record Node(
+            double ticks,
+            ResourceLocation clip,
+            double from,
+            Optional<Span> rest,
+            List<Turn> turn,
+            double tilt,
+            Optional<Double> rollUntil,
+            List<Place> step,
+            Map<StepWay, List<Place>> steer,
+            List<Link> links,
+            Optional<Flight> flight,
+            Optional<Throw> thrown,
+            List<Blow> blows,
+            Optional<Double> distance) {
+        static final Codec<Node> CODEC =
+                Codecs.record(
+                        node ->
+                                node.group(
+                                                Codecs.field("ticks", 1, LONGEST)
+                                                        .fieldOf("ticks")
+                                                        .forGetter(Node::ticks),
+                                                DataCodecs.named("clip", ResourceLocation.CODEC)
+                                                        .fieldOf("clip")
+                                                        .forGetter(Node::clip),
+                                                Codecs.field("from", 0, Track.LONGEST)
+                                                        .optionalFieldOf("from", 0.0)
+                                                        .forGetter(Node::from),
+                                                DataCodecs.named("rest", Span.CODEC)
+                                                        .optionalFieldOf("rest")
+                                                        .forGetter(Node::rest),
+                                                DataCodecs.named("turn", Turn.CODEC.listOf())
+                                                        .optionalFieldOf("turn", List.of())
+                                                        .forGetter(Node::turn),
+                                                Codecs.field("tilt", 0, 60)
+                                                        .optionalFieldOf("tilt", 45.0)
+                                                        .forGetter(Node::tilt),
+                                                Codecs.field("roll_until", 0, LONGEST)
+                                                        .optionalFieldOf("roll_until")
+                                                        .forGetter(Node::rollUntil),
+                                                Place.STEP.forGetter(Node::step),
+                                                DataCodecs.named(
+                                                                "steer",
+                                                                Codec.unboundedMap(
+                                                                        StepWay.CODEC, Place.KEYS))
+                                                        .optionalFieldOf("steer", Map.of())
+                                                        .forGetter(Node::steer),
+                                                DataCodecs.named("links", Link.CODEC.listOf())
+                                                        .optionalFieldOf("links", List.of())
+                                                        .forGetter(Node::links),
+                                                DataCodecs.named("flight", Flight.CODEC)
+                                                        .optionalFieldOf("flight")
+                                                        .forGetter(Node::flight),
+                                                DataCodecs.named("throw", Throw.CODEC)
+                                                        .optionalFieldOf("throw")
+                                                        .forGetter(Node::thrown),
+                                                DataCodecs.named("blows", Blow.CODEC.listOf())
+                                                        .optionalFieldOf("blows", List.of())
+                                                        .forGetter(Node::blows),
+                                                Codecs.field("distance", 0, 8)
+                                                        .optionalFieldOf("distance")
+                                                        .forGetter(Node::distance))
+                                        .apply(node, Node::new),
+                        Node::problem);
+
+        private String problem() {
+            if (blows.size() > 16) {
+                return "blows: more than 16";
+            }
+            for (Blow blow : blows) {
+                if (!blow.at.fits(ticks)) {
+                    return "blows: " + blow.id + " must lie within the node's " + ticks + " ticks";
+                }
+                if (thrown.isPresent()
+                        && blow.track.equals(thrown.get().track)
+                        && (blow.at.first < thrown.get().leave
+                                || blow.at.end > thrown.get().back)) {
+                    return "blows: " + blow.id + " must lie between leave and back";
+                }
+            }
+            for (Turn part : turn) {
+                if (!new Span(part.first, part.end).fits(ticks)
+                        || part.degrees < 0
+                        || part.degrees > 90) {
+                    return "turn: [first, end, degrees] must lie within the node, with 0 to 90"
+                            + " degrees";
+                }
+            }
+            if (thrown.isPresent() && thrown.get().back > ticks) {
+                return "throw: comes back after the node's end";
+            }
+            if (flight.isPresent()
+                    && (!flight.get().land.fits(ticks)
+                            || flight.get().launch >= flight.get().land.first)) {
+                return "flight: must launch before it lands, and both within the node";
+            }
+            if (flight.isPresent()
+                    && turn.stream().anyMatch(part -> part.end > flight.get().launch)) {
+                return "turn: must end before the launch, the way is looked at then";
+            }
+            if (rollUntil.isPresent() && rollUntil.get() > ticks) {
+                return "roll_until: is after the node's end";
+            }
+            for (List<Place> way : steer.values()) {
+                String problem = way.isEmpty() ? "step: is empty" : stepProblem(way, ticks);
+                if (problem != null) {
+                    return "steer: " + problem;
+                }
+            }
+            return stepProblem(step, ticks);
+        }
+    }
+
+    public static final Codec<Graph> CODEC =
+            Codecs.record(
+                    graph ->
+                            graph.group(
+                                            DataCodecs.named("clock", Clock.CODEC)
+                                                    .optionalFieldOf("clock")
+                                                    .forGetter(Graph::clock),
+                                            DataCodecs.named("ways", WayIn.CODEC.listOf())
+                                                    .fieldOf("ways")
+                                                    .forGetter(Graph::ways),
+                                            DataCodecs.named(
+                                                            "edges",
+                                                            Codec.unboundedMap(
+                                                                    Codecs.NAME,
+                                                                    Vec3.CODEC.listOf()))
+                                                    .optionalFieldOf("edges", Map.of())
+                                                    .forGetter(Graph::edges),
+                                            DataCodecs.named(
+                                                            "nodes",
+                                                            Codec.unboundedMap(
+                                                                    Codecs.NAME, Node.CODEC))
+                                                    .fieldOf("nodes")
+                                                    .forGetter(Graph::nodes),
+                                            Codecs.field("shoulders", 0, FARTHEST)
+                                                    .optionalFieldOf("shoulders", SHOULDERS)
+                                                    .forGetter(Graph::shoulders),
+                                            Codec.intRange(0, 40)
+                                                    .optionalFieldOf("keep", KEEP)
+                                                    .forGetter(Graph::keep))
+                                    .apply(graph, Graph::new),
+                    Graph::problem);
+
+    /** What is wrong between the parts, or null. */
+    private String problem() {
+        if (ways.isEmpty() || ways.size() > 16) {
+            return "ways: must be 1 to 16";
+        }
+        if (nodes.isEmpty() || nodes.size() > 64) {
+            return "nodes: must be 1 to 64";
+        }
+        for (var edge : edges.entrySet()) {
+            List<Vec3> points = edge.getValue();
+            if (points.size() < 2 || points.size() > 9) {
+                return "edges: " + edge.getKey() + " must have 2 to 9 points";
+            }
+            if (points.stream().anyMatch(p -> !(p.length() <= FARTHEST))) {
+                return "edges: " + edge.getKey() + " is longer than " + FARTHEST + " blocks";
+            }
+        }
+        for (WayIn way : ways) {
+            Node to = nodes.get(way.to);
+            if (to == null) {
+                return "ways: there is no node " + way.to;
+            }
+            if (way.from.equals(Optional.of(From.LEAP)) && to.flight.isEmpty()) {
+                return "ways: leap leads to " + way.to + ", which has no flight";
+            }
+            String problem = stepProblem(way.step, to.ticks);
+            if (problem != null) {
+                return "ways: " + problem;
+            }
+        }
+        Set<String> blows = new HashSet<>();
+        for (var entry : nodes.entrySet()) {
+            Node node = entry.getValue();
+            String where = "nodes: " + entry.getKey() + ": ";
+            for (String to : next(node)) {
+                if (!nodes.containsKey(to)) {
+                    return where + "there is no node " + to;
+                }
+            }
+            if (node.flight.isPresent() && clock.flatMap(Clock::swing).isPresent()) {
+                // A fall takes as long as it takes, whatever the weapon.
+                return where + "flight: can't follow a weapon's speed, use least";
+            }
+            for (Blow blow : node.blows) {
+                if (!blows.add(blow.id)) {
+                    return where + "blows: there are two called " + blow.id;
+                }
+                if (!edges.containsKey(blow.edge)) {
+                    return where + "blows: " + blow.id + ": there is no edge " + blow.edge;
+                }
+            }
+        }
+        Set<String> reached = new HashSet<>();
+        Deque<String> open = new ArrayDeque<>(ways.stream().map(WayIn::to).toList());
+        while (!open.isEmpty()) {
+            String name = open.pop();
+            if (reached.add(name)) {
+                open.addAll(next(nodes.get(name)));
+            }
+        }
+        for (String name : nodes.keySet()) {
+            if (!reached.contains(name)) {
+                return "nodes: nothing leads to " + name;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * What a pack's author should hear about: a move that does more, or less, than its time pays.
+     */
+    public Optional<String> unbalanced() {
+        double swing = clock.flatMap(Clock::swing).orElse(0.0);
+        if (swing == 0) {
+            return Optional.empty();
+        }
+        for (var entry : nodes.entrySet()) {
+            // A quarter, so that a phrase may have weak and strong parts.
+            double pays = damage(entry.getValue()) * swing / entry.getValue().ticks;
+            if (pays < 0.74 || pays > 1.26) {
+                return Optional.of(
+                        "nodes: "
+                                + entry.getKey()
+                                + " isn't balanced: its blows do "
+                                + Math.round(pays * 100)
+                                + " % of what its time is worth, not 75 to 125");
+            }
+        }
+        List<Node> phrase = phrase();
+        double damage = phrase.stream().mapToDouble(Graph::damage).sum();
+        double ticks = phrase.stream().mapToDouble(Node::ticks).sum();
+        double pays = damage * swing / ticks;
+        return phrase.size() < 2 || Math.abs(pays - 1) <= 0.02
+                ? Optional.empty()
+                : Optional.of(
+                        "the whole phrase isn't balanced: it does "
+                                + Math.round(pays * 100)
+                                + " % of what its time is worth, not 98 to 102");
+    }
+
+    private static double damage(Node node) {
+        return node.blows.stream().mapToDouble(Blow::damage).sum();
+    }
+
+    /** What light presses lead through from the usual way in, each node once. */
+    private List<Node> phrase() {
+        Set<String> names = new LinkedHashSet<>();
+        String name =
+                ways.stream()
+                        .filter(way -> way.from.isEmpty())
+                        .findFirst()
+                        .orElse(ways.getLast())
+                        .to;
+        while (name != null && names.add(name)) {
+            name =
+                    nodes.get(name).links.stream()
+                            .filter(link -> link.on == Input.LIGHT)
+                            .findFirst()
+                            .map(Link::to)
+                            .orElse(null);
+        }
+        return names.stream().map(nodes::get).toList();
+    }
+
+    private static Collection<String> next(Node node) {
+        Set<String> next = new HashSet<>();
+        node.links.forEach(link -> next.add(link.to));
+        node.flight.ifPresent(flight -> next.add(flight.to));
+        return next;
+    }
+
+    private static String stepProblem(List<Place> step, double ticks) {
+        double last = -1;
+        for (Place place : step) {
+            if (place.tick < 0 || place.tick <= last || place.tick > ticks) {
+                return "step: ticks must rise from 0 to " + ticks;
+            }
+            if (!(place.at.length() <= FARTHEST)) {
+                return "step: goes further than " + FARTHEST + " blocks";
+            }
+            last = place.tick;
+        }
+        return step.isEmpty() || (step.size() > 1 && step.getFirst().at.equals(Vec3.ZERO))
+                ? null
+                : "step: must begin at 0, 0, 0 and go somewhere";
+    }
+}

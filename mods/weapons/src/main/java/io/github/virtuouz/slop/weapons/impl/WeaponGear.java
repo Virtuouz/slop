@@ -12,6 +12,7 @@ import io.github.virtuouz.slop.core.api.gear.GemData;
 import io.github.virtuouz.slop.core.api.gear.Loaded;
 import io.github.virtuouz.slop.core.api.gear.Rarity;
 import io.github.virtuouz.slop.core.api.gear.Volley;
+import io.github.virtuouz.slop.weapons.impl.data.Base;
 import io.github.virtuouz.slop.weapons.impl.data.WeaponRegistries;
 import io.github.virtuouz.slop.weapons.impl.gem.GemItem;
 import io.github.virtuouz.slop.weapons.impl.gem.Gems;
@@ -50,6 +51,17 @@ public final class WeaponGear implements GearMod {
         return stack.is(GemItem.ITEM)
                 ? Optional.ofNullable(stack.get(GemItem.GEM))
                 : Optional.empty();
+    }
+
+    @Override
+    public Optional<Identity> identity(ItemStack stack) {
+        if (!hasRoll(stack)) return Optional.empty();
+        WeaponData data = Weapons.data(stack);
+        return Optional.of(
+                new Identity(
+                        data.rarity(),
+                        data.named(),
+                        data.base().filter(Base::crafted).isPresent()));
     }
 
     @Override

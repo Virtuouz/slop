@@ -34,7 +34,11 @@ The boss `placeholder` is a plain figure for trying these out. `morwenna_beast` 
 [a fight of her own](#the-eclipses-beast). Only `/slop_bosses spawn` brings it.
 
 `/slop_bosses scene` plays [scenes](SCENES.md), timelines for entrances and other big moments.
+[Slop Core](../../core/README.md#scenes) runs them. Slop Bosses supplies the command and
+steps such as sky breaks, beams and boss animations. Existing files and saved scenes keep their IDs.
 `/slop_bosses sky` breaks [the sky](SKY.md) like glass.
+Slop Core 0.51.0 shares the cloud fade with scene backgrounds. Cracks and pieces
+draw in front of a background, and each scene can end independently.
 
 `/slop_bosses beam` fires [great beams](BEAMS.md).
 
@@ -509,8 +513,9 @@ Its commands need permission level 3, which command blocks don't have.
 | `/slop_bosses reset status`, `cancel` | How far it is, or stops it. What is gone stays gone |
 
 - `everything` removes placed blocks and all else that doesn't belong to the area; `recorded` only
-  what a player, or a dispenser, was seen placing. The record starts when the mod is installed. The
-  area's list of entities goes in both.
+  what a player, or a dispenser, was seen placing. Slop Core 0.42.0 keeps the
+  [record](../../core/README.md#blocks-players-placed) even before Slop Bosses is installed.
+  Earlier marks from Slop Bosses still count. The area's list of entities goes in both.
 - Blocks leave nothing. Contents of containers, armor stands and item frames drop, a share in each
   tick; shulker boxes drop with their contents. Items already lying around stay, as do holes.
 - Only chunks that are loaded when it starts are touched, and none is loaded for it. It goes on
@@ -1220,3 +1225,8 @@ how far they fall behind that, allowing for what walking, sprinting and jumping 
 them there once it is more than 2 blocks. So a game that ignores a field gets no farther than the
 best play without that could.
 
+## Hit reactions
+
+With Slop Combat a hit bends a follower's model. It moves the bones that the core's `MobRecoil`
+knows by name: `head`, `top`, `torso`, `chest`, `abdomen`, `hips` and the arms. A model without
+them stays as it is. Bosses keep their stagger.

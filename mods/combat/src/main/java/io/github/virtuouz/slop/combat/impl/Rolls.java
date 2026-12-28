@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.combat.impl;
 
 import io.github.virtuouz.slop.combat.SlopCombat;
+import io.github.virtuouz.slop.combat.impl.move.engine.PlayerMoves;
 import io.github.virtuouz.slop.combat.impl.net.ActionMessage;
 import io.github.virtuouz.slop.combat.impl.net.RollReply;
 import io.github.virtuouz.slop.combat.impl.net.RollSettingsMessage;
@@ -57,6 +58,8 @@ public final class Rolls {
         boolean over = true;
         long groundedAt = Long.MIN_VALUE / 2;
         int lastNumber;
+        // A roll that waits until a blow has landed.
+        @Nullable Waiting waiting;
         int refused;
 
         long elapsed(ServerPlayer now) {
@@ -67,6 +70,8 @@ public final class Rolls {
             return player == now && now.serverLevel() == level && now.isAlive();
         }
     }
+
+    private record Waiting(int number, Vec3 direction) {}
 
     public static void register() {
         Rolling.provide(player -> player instanceof ServerPlayer server && busy(server));
@@ -98,6 +103,15 @@ public final class Rolls {
     static boolean busy(ServerPlayer player) {
         State state = PLAYERS.get(player.getUUID());
         return state != null && state.rolls(player) && state.elapsed(player) < state.ticks - 1;
+    }
+
+    /**
+     * When the last roll is over, also one that still runs, or long ago. One that ended with a
+     * death or in another world doesn't count.
+     */
+    public static double endsAt(ServerPlayer player) {
+        State state = PLAYERS.get(player.getUUID());
+        return state != null && state.rolls(player) ? state.start + state.ticks : -1.0E9;
     }
 
     /** Whether a roll keeps damage and everything that comes with a hit off this entity now. */
@@ -143,11 +157,43 @@ public final class Rolls {
                 || !mayRoll(player)
                 || !grounded(player) && now - state.groundedAt > GROUND_GRACE
                 || state.player != null && now < state.start + state.ticks + state.restTicks
-                || Swings.committed(player)) {
+                || state.waiting != null
+                || Swings.committed(player)
+                || PlayerMoves.mayRoll(player).isEmpty()) {
             refused(player, state);
             reply(player, new RollReply(number, false, false));
             return false;
         }
+        if (PlayerMoves.mayRoll(player).getAsDouble() > now) {
+            // The move must not end for a roll that can't be paid.
+            if (Staminas.get(player) < of(player).cost()) {
+                reply(player, new RollReply(number, false, true));
+                return false;
+            }
+            state.lastNumber = number;
+            state.waiting = new Waiting(number, direction);
+            PlayerMoves.roll(player);
+            return true;
+        }
+        return begin(player, state, number, direction);
+    }
+
+    /** A move is over, and a roll may have waited for that. */
+    public static void moveOver(ServerPlayer player, boolean rolled) {
+        State state = PLAYERS.get(player.getUUID());
+        if (state == null || state.waiting == null) {
+            return;
+        }
+        Waiting waiting = state.waiting;
+        state.waiting = null;
+        if (rolled && mayRoll(player)) {
+            begin(player, state, waiting.number, waiting.direction);
+        } else {
+            reply(player, new RollReply(waiting.number, false, false));
+        }
+    }
+
+    private static boolean begin(ServerPlayer player, State state, int number, Vec3 direction) {
         RollConfig config = of(player);
         if (!Staminas.spend(player, config.cost())) {
             // Not counted as odd: the player's bar may have been a moment ahead.
@@ -156,7 +202,10 @@ public final class Rolls {
         }
         player.resetLastActionTime();
         Swings.cancelForRoll(player);
-        if (player.getUseItem().getItem() instanceof DrawnBow) player.stopUsingItem();
+        if (player.getUseItem().getItem() instanceof DrawnBow) {
+            player.stopUsingItem();
+        }
+        PlayerMoves.roll(player);
         // A roll ends a block, a weapon's or a shield's.
         Blocks.lower(player);
         Blocks.rolled(player, config.ticks());
@@ -166,7 +215,7 @@ public final class Rolls {
         state.refused = 0;
         state.player = player;
         state.level = player.serverLevel();
-        state.start = now;
+        state.start = player.server.getTickCount();
         state.ticks = config.ticks();
         state.protectedTicks = config.protectedTicks();
         state.restTicks = config.restTicks();

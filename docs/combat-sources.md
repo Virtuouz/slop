@@ -2,6 +2,7 @@
 
 Notes for drawing how weapons move, see [Slop Combat](../mods/combat/README.md#drawn-animations). In
 our own words, with links to the sources. What is planned here isn't all built.
+What became of it for each kind of weapon is in [combat-moves.md](combat-moves.md).
 
 **Marks.** [S] = in the source linked. [P] = physics or measured data. [M] = my own derivation or modern practice, not proven by a source.
 **Numbers in poses** are the engine's: `blade [side, up]` in degrees seen from the player, + is the weapon's side; key times `at` -1 pressed, 0 wound up, 1 hit, 2 end. All poses, ticks and percentages are [M] unless marked: no old book gives a time or an angle. They are starting values for the eye to judge.

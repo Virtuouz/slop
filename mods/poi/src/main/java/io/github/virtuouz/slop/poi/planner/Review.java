@@ -14,7 +14,7 @@ import java.util.Random;
  * again.
  */
 public final class Review {
-    /** As much as a {@code poi} file can use. */
+    /** As much as a {@code poi} file of one building can use. */
     private static final int WIDEST = 48;
 
     private Review() {}
@@ -33,6 +33,11 @@ public final class Review {
         return seed;
     }
 
+    /** The most blocks of either side that a place of this recipe can use. */
+    public static int widest(Recipe recipe) {
+        return recipe.assembly().isPresent() ? ComposeStep.MOST_WIDE : WIDEST;
+    }
+
     /**
      * @param mostHeight the free height there is, which may be less than the place wants
      */
@@ -40,18 +45,25 @@ public final class Review {
         Size size = recipe.poi().size();
         // Scrambled, because the first numbers of seeds next to each other are much alike.
         Random random = new Random(seed * 0x9E3779B97F4A7C15L ^ 0x5851F42D4C957F2DL);
+        boolean parts = recipe.assembly().isPresent();
+        int widest = widest(recipe);
+        int width = between(random, size.width(), widest);
+        int length = between(random, size.length(), widest);
+        Facing front = facing(seed);
+        // A place of parts is turned to its front as a whole.
+        boolean turned = parts && (front == Facing.EAST || front == Facing.WEST);
         return new Site(
                 recipe.poi().site().kind(),
-                between(random, size.width()),
-                between(random, size.length()),
+                turned ? length : width,
+                turned ? width : length,
                 Math.min(size.height().max(), mostHeight),
-                facing(seed),
+                front,
                 List.of());
     }
 
-    private static int between(Random random, IntRange range) {
-        int min = Math.min(range.min(), WIDEST);
-        int max = Math.min(range.max(), WIDEST);
+    private static int between(Random random, IntRange range, int widest) {
+        int min = Math.min(range.min(), widest);
+        int max = Math.min(range.max(), widest);
         return min + random.nextInt(max - min + 1);
     }
 
@@ -61,16 +73,7 @@ public final class Review {
      */
     public static Recipe only(Recipe recipe, String style, String history) {
         Poi poi = recipe.poi();
-        Poi changed =
-                new Poi(
-                        poi.purpose(),
-                        only(poi.styles(), style),
-                        only(poi.histories(), history),
-                        poi.site(),
-                        poi.size(),
-                        poi.rarity(),
-                        poi.floors(),
-                        poi.maxMobs());
+        Poi changed = poi.choosing(only(poi.styles(), style), only(poi.histories(), history));
         return new Recipe(
                 recipe.id(),
                 changed,
@@ -80,7 +83,8 @@ public final class Review {
                 recipe.roomTags(),
                 recipe.styles(),
                 recipe.histories(),
-                recipe.pieces());
+                recipe.pieces(),
+                recipe.assembly());
     }
 
     private static List<Weighted> only(List<Weighted> choices, String id) {

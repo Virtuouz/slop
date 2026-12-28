@@ -15,6 +15,12 @@
   the blow. Late Fire splits its rune into shards that show the reach of the burst.
 - Arcane parts now cost 12% damage and 33% durability. This includes existing weapons, which
   start with an empty spell slot. Packs can add lesser spells in `slop_weapons/spell`.
+- With Slop Fortune, weapons in chests follow how well the players nearby are equipped. Needs Slop Core 0.49.0.
+- The held model gives Slop Combat the edge of the finished weapon and its material family.
+  The roll supplies the rarity for trails, even on other weapons. Gravemaker has its own
+  painted sweep. Needs Slop Core 0.48.0.
+- A crafted weapon's roll says that it was crafted (`crafted` in its `base`), so a found one with the
+  same numbers isn't taken for one. Weapons crafted before this count as found.
 
 - The ultra greatsword and its first blade, the Coulter. Find one as loot or put the blade on a
   hammer's handle at the workbench. It drags behind you. With Slop Combat it can block, sweep,

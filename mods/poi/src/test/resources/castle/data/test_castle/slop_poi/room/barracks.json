@@ -1,0 +1,41 @@
+{
+ "category": "living",
+ "size": {
+  "width": {
+   "min": 9,
+   "max": 23
+  },
+  "length": {
+   "min": 9,
+   "max": 23
+  },
+  "height": {
+   "min": 5,
+   "max": 5
+  }
+ },
+ "pieces": {
+  "slop_poi:any": [
+   "slop_poi:standard",
+   "slop_poi:bunk_row",
+   "slop_poi:blood_trail",
+   "slop_poi:fallen_chair",
+   "slop_poi:footlocker",
+   "slop_poi:candle_stand"
+  ]
+ },
+ "inside": {
+  "loot": [
+   {
+    "id": "slop_poi:chests/barracks"
+   }
+  ],
+  "guards": {
+   "min": 1,
+   "max": 3
+  }
+ },
+ "count": {
+  "max": 3
+ }
+}

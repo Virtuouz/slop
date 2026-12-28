@@ -1,0 +1,14 @@
+{
+ "placement": {
+  "type": "minecraft:random_spread",
+  "spacing": 4096,
+  "separation": 4000,
+  "salt": 486002
+ },
+ "structures": [
+  {
+   "structure": "test_castle:castle_in_the_void",
+   "weight": 1
+  }
+ ]
+}
