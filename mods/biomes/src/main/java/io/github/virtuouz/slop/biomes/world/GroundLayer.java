@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.biomes.world;
 
 import io.github.virtuouz.slop.biomes.data.Ground.Face;
 import io.github.virtuouz.slop.biomes.layer.LayerMaker;
+import io.github.virtuouz.slop.biomes.layer.Terrain;
 import java.util.Arrays;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
@@ -38,6 +39,7 @@ final class GroundLayer implements SurfaceRules.SurfaceRule {
     private final SurfaceRules.Context context;
     private final ChunkAccess chunk;
     private final GroundNoise noise;
+    private final @Nullable Terrain terrain;
     private final BlockState stone;
     private final Block fluid;
     private final int sea;
@@ -87,6 +89,7 @@ final class GroundLayer implements SurfaceRules.SurfaceRule {
         this.carving = carving;
         chunk = context.chunk;
         noise = GroundNoise.of(context.randomState);
+        terrain = Terrain.of(context.randomState);
         stone = settings.defaultBlock();
         fluid = settings.defaultFluid().getBlock();
         sea = settings.seaLevel();
@@ -107,7 +110,10 @@ final class GroundLayer implements SurfaceRules.SurfaceRule {
         int top = y + context.stoneDepthAbove - 1;
         if (top != floor) {
             floor = top;
-            cave = cavesApart && top < context.getMinSurfaceLevel();
+            if (cavesApart) {
+                int surface = context.getMinSurfaceLevel();
+                cave = top < (terrain == null ? surface : terrain.surface(x, surface, z));
+            }
             // What is below the sea in caves is never ours, so nobody has to ask for its biome.
             own = cave && top < sea ? null : OwnBiome.groundOf(context.biome.get().value());
             ground = null;
