@@ -29,6 +29,7 @@
       "io.github.virtuouz.slop.graves.impl.PackInGraveGameTest",
       "io.github.virtuouz.slop.graves.impl.PackCompassGameTest",
       "io.github.virtuouz.slop.graves.impl.SavedGraveGameTest",
+      "io.github.virtuouz.slop.testbed.VigilsTogetherGameTest",
       "io.github.virtuouz.slop.testbed.ArmorWeightGameTest",
       "io.github.virtuouz.slop.testbed.MaterialBlockGameTest",
       "io.github.virtuouz.slop.testbed.MovingLooksGameTest",
