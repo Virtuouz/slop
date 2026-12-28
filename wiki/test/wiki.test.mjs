@@ -80,13 +80,18 @@ test('a new mob fails the build until it has its texts', () => {
   assert.match(s.read('mobs/cow/gold/index.html'), /<h1>Cow of gold<\/h1>/);
 });
 
-/** The project with the example biomes and a test biome as if the mod had them as its own. */
-function withBiomes(at, boss) {
+function biomeProject(at) {
   const copy = path.join(place, at);
   for (const mod of ['core', 'testbed', ...fs.readdirSync(path.join(root, 'mods')).map(m => `mods/${m}`)]) {
     for (const part of ['src', 'sample-config.json', 'build.gradle', 'gradle.properties']) if (fs.existsSync(path.join(root, mod, part))) fs.cpSync(path.join(root, mod, part), path.join(copy, mod, part), { recursive: true });
   }
   for (const part of ['facts', 'site', 'spoilers.json']) fs.cpSync(path.join(root, 'wiki', part), path.join(copy, 'wiki', part), { recursive: true });
+  return copy;
+}
+
+/** The project with the example biomes and a test biome as if the mod had them as its own. */
+function withBiomes(at, boss) {
+  const copy = biomeProject(at);
   const biomes = path.join(copy, 'mods/biomes/src/main'), tests = path.join(root, 'mods/biomes/src/gametest/resources/data/slop_biomes_test');
   fs.cpSync(path.join(biomes, 'resources/resourcepacks/example/data/slop_biomes_example'), path.join(biomes, 'resources/data/slop_biomes_example'), { recursive: true });
   // Blocks with their thickness, one of them twice.
@@ -106,6 +111,15 @@ const biomeTexts = t => {
   fs.mkdirSync(path.join(t, 'biomes'), { recursive: true });
   for (const [id, text] of [['grey_wood', 'Old trees under a grey sky.'], ['grey_moor', 'Bare and wet.'], ['ash', 'Nothing grows.']]) fs.writeFileSync(path.join(t, `biomes/${id}.md`), `${text}\n`);
 };
+
+test('only an Overworld height request adds a line about shape', () => {
+  const height = (raise, dimension = 'minecraft:overworld') =>
+    Object.fromEntries(biomeFacts({ location: { [dimension]: { share: 1 } }, shape: { raise } }))['Height in the normal Overworld'];
+  assert.deepEqual(height(8), ['About 8 blocks higher inland']);
+  assert.deepEqual(height(-1), ['About 1 block lower inland']);
+  assert.equal(height(0), undefined);
+  assert.equal(height(8, 'minecraft:the_nether'), undefined);
+});
 
 test('a missing mob list has the life of its dimension and an empty one stays empty', () => {
   const facts = life => Object.fromEntries(biomeFacts({ location: {}, life }));
@@ -127,8 +141,20 @@ test('places show the chance, allowed kinds and style factors from the pack', ()
 });
 
 test('there is no page about biomes while the mods have none', () => {
-  assert.ok(!fs.existsSync(path.join(site.out, 'biomes')));
-  assert.doesNotMatch(site.read('mods/biomes/index.html'), /href="\/slop\/biomes\/"/);
+  const copy = biomeProject('no-biomes');
+  fs.rmSync(path.join(copy, 'mods/biomes/src/main/resources/data/slop_biomes/slop_biomes/biome'), { recursive: true });
+  const empty = build({ root: copy, change: t => fs.rmSync(path.join(t, 'biomes'), { recursive: true }) });
+  assert.ok(!fs.existsSync(path.join(empty.out, 'biomes')));
+  assert.doesNotMatch(empty.read('mods/biomes/index.html'), /href="\/slop\/biomes\/"/);
+});
+
+test('the everyday lands have pages and pictures', () => {
+  for (const id of ['rustwood', 'sleepers_heath']) {
+    assert.ok(site.read('biomes/index.html').includes(`/biomes/${id}/`));
+    const page = site.read(`biomes/${id}/index.html`);
+    assert.match(page, /<h2>Pictures<\/h2>/);
+    assert.match(page, id === 'rustwood' ? /In place of Forest, Taiga/ : /In place of Plains, Windswept Hills/);
+  }
 });
 
 test('a biome gets a page from its files, and a rare one only after a click', () => {
