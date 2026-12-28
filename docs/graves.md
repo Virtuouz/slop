@@ -86,6 +86,33 @@ are in the world and the grave goes. Not found, they never were, and it pops aga
 | Death while leaving the game | The player is saved once more, without the items |
 | Second death at the same spot | The graves stand a block apart, each with its death message above it |
 
+## The compass
+
+The game's own compass with a `lodestone_tracker` that isn't tracked, so it points at any place and glints,
+also for players without the mod. Custom data names the grave, its owner and a serial.
+
+**One for each grave.** The owner's player file holds, for each grave, the serial of the newest compass and
+whether they were handed it. It is saved together with their inventory, so a crash can't leave one without
+the other. A compass stays while its grave stands in the world and, if its owner is online, its serial is the
+newest. Any other goes where somebody comes upon it:
+
+| Where | When it is looked at |
+|---|---|
+| Inventory and cursor | Twice a second |
+| Chests, shulker boxes, other containers, also inside shulker boxes and bundles | As they are opened, and while open |
+| Item frames, armor stands, mobs | When a player begins to see them, and when a grave ends |
+
+**It never lies on the ground and never goes into a grave.** An item about to appear in the world that is a
+compass, or holds one, loses it, and a death takes it out before anything drops. The grave's id then waits in
+`data/slop_graves.dat` until its owner is online, and they get a new compass with the next serial. That covers
+dropping it, a broken chest or frame, another player dying with it and leaving with it on the cursor. A second
+compass with the same serial, as after a crash or from creative mode, goes while the owner has one on them.
+
+A compass counts as handed out wherever its owner puts it. If it is lost in a way the server doesn't see,
+such as `/clear` or the creative inventory's bin, `Graves.compass` gives a new one (the menu of #512).
+
+No recipe and no villager takes it, and a lodestone doesn't change it.
+
 ## Other mods at a death
 
 The game and all other mods drop as they always do, but what they drop is caught on its way into the
@@ -144,6 +171,7 @@ In `io.github.virtuouz.slop.graves.api`, on the server's thread:
 | | For |
 |---|---|
 | `Graves.of(server, owner)`, `Graves.get(server, id)` | The menu (#512) and the compass (#511). A `Grave` is a copy of how it is now |
+| `Graves.compass(player, id)` | A new compass for a grave, in place of the old one: the menu (#512) |
 | `Graves.give(player, id)` | Handing over a grave from anywhere: operators (#512), the merchant (#515). It doesn't ask whose it is |
 | `Graves.addPlace(id, place)` | A place of the mod's own that players wear one item in, such as the back (Slop Packs) or a ring (#212) |
 | `GraveEvents.BEGUN`, `GraveEvents.ENDED` | A grave stands. It was emptied, has popped or is saved |
