@@ -10,3 +10,5 @@
 - New block: the Nether-fired furnace. Only it melts ancient debris, and a blaze rod burns four minutes in it.
 - A furnace that isn't hot enough says so in its screen, and which one it takes.
 - `heat_gates` in the settings lets everything melt as in the game.
+- Pictures of their own for all ores, metals and tools. Ores lie in the rock of your resource pack, and no two of a vein need look alike.
+- The Nether-fired furnace is a kiln with bars before its fire, and has a screen of its own.
