@@ -18,6 +18,11 @@ The files are in `data/<namespace>/slop_magic/spell/` and `data/<namespace>/slop
 - `grows`: What a stronger cast has more of: `damage`, `time`, `range`, `size` or `toughness`.
 - `aim`: How far away a place on the ground can be aimed at. Without it the spell acts where the caster stands.
 
+### Shapes
+A spell can set `painters` beside `color`. For example, `"painters": {"bolt":"slop_magic:spike","wall":"slop_magic:embedded"}` makes a bolt look like a nail that sticks into a wall. An action still works if its painter is missing. The [list of painters](https://github.com/Virtuouz/slop/tree/main/mods/magic#choosing-shapes) gives the keys and defaults.
+
+Use `"texture":"mypack:rust"` to paint the nail with `assets/mypack/textures/spell/rust.png` in the player's resource pack. Follow the layout of `slop_magic:iron`, 32 by 64 pixels, with a white pixel at the top left. Omitting `texture` keeps each painter's usual sheet.
+
 ### Actions
 - `slop_magic:bolt` and `slop_magic:area` find whom the actions inside them act on.
 - `slop_magic:hurt`, `slop_magic:throw` and `slop_magic:hold` need such a target. Damage is given in `blows`.
@@ -27,4 +32,4 @@ The files are in `data/<namespace>/slop_magic/spell/` and `data/<namespace>/slop
 A file with a mistake is left out, and the server's log says what is wrong. Actions can be four deep, a spell can have 24, and one can reach 64 creatures at once.
 
 ### Mods
-Mods in Java can add actions with `SpellActions.register` and cast any spell with `Spells.cast`. The [README](https://github.com/Virtuouz/slop/tree/main/mods/magic#for-mods) has an example.
+Mods can add client painters with `SpellPainters.register` and `SpellPainters.registerWand`. Mods in Java can add actions with `SpellActions.register` and cast any spell with `Spells.cast`. The [README](https://github.com/Virtuouz/slop/tree/main/mods/magic#for-mods) has an example.

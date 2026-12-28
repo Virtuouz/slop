@@ -20,9 +20,8 @@ crafted netherite 133. **Players never see it.** Operators have [commands](#comm
 
 - 40% is the best weapon in the hotbar or the off hand, 60% the four pieces of armor. A slot without gear
   counts 40.
-- Enchantments add up to 30 to a piece: 20 for one of the tag `slop_fortune:strong` (Sharpness, Protection,
-  Power and their like) and 2.5 for any other, each at its highest level and less below. A fully enchanted
-  netherite set is worth about 160.
+- **Enchantments don't count.** Enchanting makes you stronger, it doesn't change what the world gives you. A
+  server can still give them [points](#settings).
 - Vanilla's and other mods' gear counts by its damage and armor. A bow or crossbow counts as iron. Tools don't
   count, axes do.
 - The score **rises at once and falls slowly**. After 20 minutes of played time, one day in the world, a
@@ -84,7 +83,8 @@ Out of 100 mobs that spawn naturally, with Mob Affixes' own settings and everyth
 
 ## Settings
 
-`config/slop_fortune.json`, read again by `/slop reload`.
+`config/slop_fortune.json`, read again by `/slop reload`. A file from before enchantments stopped counting is copied to
+`slop_fortune.json.old`, and points that were never changed go to 0.
 
 | Setting | Default | What it does |
 |---|---|---|
@@ -92,8 +92,8 @@ Out of 100 mobs that spawn naturally, with Mob Affixes' own settings and everyth
 | `mobs` | `true` | Whether mobs do |
 | `weapon_percent` | `40` | How much of the score the weapon is. The rest is armor |
 | `empty_slot` | `40` | What a slot without gear counts, and the least any piece does |
-| `strong_enchantment` | `20` | Points for a strong enchantment at its highest level |
-| `other_enchantment` | `2.5` | The same for any other. Curses count nothing |
+| `strong_enchantment` | `0` | Points for an enchantment of the tag `slop_fortune:strong` (Sharpness, Protection, Power and their like) at its highest level, less below |
+| `other_enchantment` | `0` | The same for any other. Curses count nothing |
 | `most_enchantment` | `30` | The most points of enchantments on one piece |
 | `fall_minutes` | `20` | Played time until a score has all but fallen to what the player wears |
 | `nearby_blocks` | `64` | How close players are together outside of large places |
