@@ -1,0 +1,7 @@
+{
+  "level": 4,
+  "pickaxe": "slop_metals:steel_pickaxe",
+  "tools": [
+    "#slop_metals:incorrect_for_steel_tool"
+  ]
+}

@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.minecraft.resources.ResourceLocation;
@@ -23,7 +24,7 @@ public final class Cooldowns {
      * @param until the world's age at which the spell is ready
      * @param ticks how long that takes in all
      */
-    record Cooldown(long until, int ticks) {
+    public record Cooldown(long until, int ticks) {
         static final Codec<Cooldown> CODEC =
                 RecordCodecBuilder.create(i ->
                         i.group(
@@ -65,6 +66,11 @@ public final class Cooldowns {
     public static int left(ServerPlayer player, ResourceLocation spell) {
         Cooldown cooldown = all(player).get(spell);
         return cooldown == null ? 0 : cooldown.left(now(player));
+    }
+
+    /** The one that runs, if any. */
+    public static Optional<Cooldown> running(ServerPlayer player, ResourceLocation spell) {
+        return left(player, spell) > 0 ? Optional.of(all(player).get(spell)) : Optional.empty();
     }
 
     /** Starts one. A longer one that still runs stays. */

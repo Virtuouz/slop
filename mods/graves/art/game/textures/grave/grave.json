@@ -1,0 +1,90 @@
+{
+  "pixels_per_block": 16,
+  "flame": {
+    "file": "flame.png",
+    "width": 32,
+    "height": 64,
+    "columns": 16,
+    "rows": 8,
+    "states": {
+      "calm": {
+        "frames": 16,
+        "fps": 8,
+        "loop": true,
+        "row": 0
+      },
+      "uneasy": {
+        "frames": 16,
+        "fps": 10,
+        "loop": true,
+        "row": 1
+      },
+      "restless": {
+        "frames": 16,
+        "fps": 12,
+        "loop": true,
+        "row": 2
+      },
+      "ending": {
+        "frames": 16,
+        "fps": 15,
+        "loop": true,
+        "row": 3
+      },
+      "pop": {
+        "frames": 16,
+        "fps": 12,
+        "row": 4
+      },
+      "saved": {
+        "frames": 44,
+        "fps": 12,
+        "row": 5
+      }
+    }
+  },
+  "soot": {
+    "file": "soot.png",
+    "width": 36,
+    "height": 36,
+    "columns": 16,
+    "rows": 3,
+    "states": {
+      "calm": {
+        "row": 0,
+        "frames": 16,
+        "fps": 8,
+        "loop": true
+      },
+      "ending": {
+        "row": 1,
+        "frames": 16,
+        "fps": 12,
+        "loop": true
+      },
+      "saved": {
+        "row": 2,
+        "frames": 16,
+        "fps": 12
+      }
+    }
+  },
+  "halo": {
+    "file": "halo.png",
+    "width": 32,
+    "height": 32,
+    "middle": 22,
+    "size": 44,
+    "alpha": 0.3,
+    "color": [
+      196,
+      218,
+      192
+    ],
+    "saved_color": [
+      255,
+      214,
+      120
+    ]
+  }
+}
