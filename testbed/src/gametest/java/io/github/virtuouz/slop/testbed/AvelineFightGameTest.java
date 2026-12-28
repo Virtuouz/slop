@@ -38,8 +38,8 @@ public final class AvelineFightGameTest implements FabricGameTest {
                     new Aimed("long_leap", 11, 1));
 
     /**
-     * Whoever stands still where a move is meant to go is hit by it. Only once by those with several
-     * blows: she strides past him, or the next circle is wider.
+     * Whoever stands still where a move is meant to go is hit by it. Only once by those with
+     * several blows: she strides past him, or the next circle is wider.
      */
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 2000)
     public void eachMoveMeetsItsTarget(GameTestHelper helper) {
@@ -108,11 +108,15 @@ public final class AvelineFightGameTest implements FabricGameTest {
     private static void fights(GameTestHelper helper, int number, int count) {
         int[] left = {FIGHTS};
         for (int i = 0; i < FIGHTS; i++) {
-            fight(helper, number + i, count, () -> {
-                if (--left[0] == 0) {
-                    helper.succeed();
-                }
-            });
+            fight(
+                    helper,
+                    number + i,
+                    count,
+                    () -> {
+                        if (--left[0] == 0) {
+                            helper.succeed();
+                        }
+                    });
         }
     }
 
@@ -146,8 +150,7 @@ public final class AvelineFightGameTest implements FabricGameTest {
                 return;
             }
             // Beyond her longest move she runs to them, which is no standing about.
-            boolean far =
-                    boss.getTarget() != null && boss.distanceTo(boss.getTarget()) > LONGEST;
+            boolean far = boss.getTarget() != null && boss.distanceTo(boss.getTarget()) > LONGEST;
             idle[0] = MoveDriver.busy(boss) || far ? 0 : idle[0] + 1;
             idle[1] = Math.max(idle[1], idle[0]);
             if (idle[0] == 5) {

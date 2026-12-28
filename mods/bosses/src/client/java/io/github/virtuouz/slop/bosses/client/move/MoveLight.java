@@ -249,8 +249,7 @@ public final class MoveLight {
             }
             // Drawn back or on the way into a move it turns too, which no file counts. Without that
             // the light would stay on its way as a sheet.
-            float step =
-                    Math.max(moves.turned(from) - moves.turned(time), turn(last, held));
+            float step = Math.max(moves.turned(from) - moves.turned(time), turn(last, held));
             // The faster it turns, the more places between two moments, so that it stays round.
             int parts = 1 + (int) (step * 110);
             for (int k = 1; k < parts; k++) {
@@ -276,7 +275,12 @@ public final class MoveLight {
     }
 
     private static ScytheLight.Moment moment(
-            BossMoves moves, PoseStack pose, Vec3 origin, BossMoves.Held held, float turned, double time) {
+            BossMoves moves,
+            PoseStack pose,
+            Vec3 origin,
+            BossMoves.Held held,
+            float turned,
+            double time) {
         Vec3 far = held.at().subtract(origin);
         Matrix4f place =
                 new Matrix4f(pose.last().pose())

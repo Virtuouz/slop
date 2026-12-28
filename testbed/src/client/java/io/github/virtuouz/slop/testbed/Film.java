@@ -67,14 +67,14 @@ public final class Film {
         }
         // Not quite as far as it moves, as a hand that follows would.
         Vec3 way = game.player.position().subtract(boss.position());
-        Vec3 now = boss.position().add(way.scale(Math.min(0.5, NEAR / Math.max(NEAR, way.length()))));
+        Vec3 now =
+                boss.position().add(way.scale(Math.min(0.5, NEAR / Math.max(NEAR, way.length()))));
         middleBefore = middle;
         middle = middle.distanceTo(now) > 20 ? now : middle.lerp(now, 0.15);
         if (watch) {
             Vec3 look = boss.position().add(0, 2.2, 0).subtract(game.player.getEyePosition());
             float yaw = (float) Math.toDegrees(Math.atan2(look.z, look.x)) - 90;
-            float pitch =
-                    (float) -Math.toDegrees(Math.atan2(look.y, look.horizontalDistance()));
+            float pitch = (float) -Math.toDegrees(Math.atan2(look.y, look.horizontalDistance()));
             float turn = Mth.wrapDegrees(yaw - game.player.getYRot());
             game.player.setYRot(game.player.getYRot() + turn * 0.4F);
             game.player.setXRot(Mth.lerp(0.4F, game.player.getXRot(), Mth.clamp(pitch, -40, 40)));
