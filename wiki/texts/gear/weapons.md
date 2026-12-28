@@ -6,7 +6,6 @@ Every weapon of ours is put together from a blade or head and a handle, each of 
 
 The blade or head is the heart of a weapon and stays on it. You can swap the handle, set gems and see the result first at a [workbench](/mods/weapons/).
 
-## make
 You can make four plain ones yourself, of copper, iron, diamond or netherite: a straight blade, a shiv blade for daggers, a maul head and the great blade called Coulter. Hammer them at an anvil of [Slop Metals](/mods/metals/), or without that mod craft them at a table. Then join the blade with a handle at the workbench. A handle of the same metal costs nothing more.
 
 What you make is exactly as good as its metal. {slop_weapons.other_weapons.crafted_chance%} of them also turn out with a rarity, Rare at best, when you first take them from the bench. Hammering well or badly doesn't change that, and neither does another handle later. Every other blade and head has to be found.
