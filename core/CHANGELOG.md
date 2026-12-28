@@ -3,6 +3,9 @@
 - New in 0.52.0, `Occupations` (`api.mob`) gives a mob an occupation such as a guard, asks for it and tells of changes.
   `Mobs` says whether a mob has a tier, and how a new one came into the world. Without a mod that knows occupations or
   tiers nobody has any.
+- New in 0.52.0:
+  - `Fortune.spawnReason` says how a mob that is appearing came, and `Fortune.spawnedBy` lets a mod say it for
+    mobs it places itself.
 - New in 0.51.0:
   - Scenes can show a temporary sky by ID, with fog and outdoor light. It fades in and out within
     four seconds when a scene starts or stops, and a skipped phase doesn't make it jump.
