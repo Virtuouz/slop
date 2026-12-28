@@ -1,8 +1,8 @@
 package io.github.virtuouz.slop.core.test;
 
-import io.github.virtuouz.slop.core.api.gear.Gear;
 import io.github.virtuouz.slop.core.CoreConfig;
 import io.github.virtuouz.slop.core.SlopCore;
+import io.github.virtuouz.slop.core.api.gear.Gear;
 import io.github.virtuouz.slop.core.api.gear.effect.Effects;
 import io.github.virtuouz.slop.core.api.gear.gem.GemBehaviors;
 import java.util.List;
