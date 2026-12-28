@@ -24,6 +24,7 @@
   "effect.slop_weapons.sickle": "Reaping Wound",
   "effect.slop_weapons.gallows": "Long Drop",
   "condition.slop_weapons.full_draw": "at full draw",
+  "condition.slop_weapons.perfect_release": "on a perfect release",
   "tooltip.slop_weapons.base.after_roll": "The first draw after a roll takes %s%% less time",
   "tooltip.slop_weapons.base.fan": "Looses %s arrows at once",
   "tooltip.slop_weapons.base.in_turn": "Looses %s arrows, one after another",

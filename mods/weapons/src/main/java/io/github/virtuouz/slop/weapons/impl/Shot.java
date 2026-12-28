@@ -28,11 +28,13 @@ public final class Shot {
 
     private final Volley volley;
     private final boolean full;
+    private final boolean perfect;
     private final IntSet struck = new IntOpenHashSet();
 
-    Shot(Volley volley, boolean full) {
+    Shot(Volley volley, boolean full, boolean perfect) {
         this.volley = volley;
         this.full = full;
+        this.perfect = perfect;
     }
 
     void attach(AbstractArrow arrow) {
@@ -43,6 +45,11 @@ public final class Shot {
     /** During the effects of a hit: whether the bow was fully drawn. */
     static boolean isFull() {
         return hitting != null && hitting.full;
+    }
+
+    /** During the effects of a hit: whether the bow was let go at the right moment. */
+    static boolean isPerfect() {
+        return hitting != null && hitting.perfect;
     }
 
     /**

@@ -180,7 +180,7 @@ public final class BowWeapon extends BowItem implements WeaponItem, DrawnBow {
         // Vanilla multiplies by impact speed. A weak shot loses both speed and force.
         double strength = damage / 2 / limbs.arrowSpeed() * power * (perfect ? 1 + BONUS : 1);
         boolean whole = ticks >= full - MARGIN;
-        var shot = new Shot(new Volley(player, stack, perfect), whole);
+        var shot = new Shot(new Volley(player, stack, perfect), whole, perfect);
         var release =
                 new Release(
                         shot,

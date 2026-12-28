@@ -77,7 +77,8 @@ def walker(z, side=1):
 # What each of the found shapes is for: who stands where, and when the string is held for how long.
 SHOW = 180
 ROOTED = ('PersistenceRequired:1b,Health:300f,attributes:[{id:"minecraft:generic.max_health",base:300},'
-          '{id:"minecraft:generic.movement_speed",base:0},{id:"minecraft:generic.follow_range",base:1}]')
+          '{id:"minecraft:generic.movement_speed",base:0},'
+          '{id:"minecraft:generic.knockback_resistance",base:1},{id:"minecraft:generic.follow_range",base:1}]')
 STAGE = {
     'horn': [('husk', 0.5, 9.5)],
     'sickle': [('husk', 0.5, 8.5)],
@@ -96,16 +97,20 @@ def show(bow):
             continue
         reset()
         do('tp @e[type=iron_golem] 0 -300 0')
+        do('tag @e[tag=walker] remove walker')
         do('hud on' if name == 'own' else 'hud off')
         do(view)
         if bow == 'harp':
             walker(10.5)
             do(f'aim {speed}', 2)
-            do('walk -7 -60 10.5 0.7', 2)
+            do('walk -7 -60 10.5 0.4', 2)
         for who, x, z in STAGE.get(bow, []):
-            do('summon %s %s -60 %s {Rotation:[180f,0f],%s}' % (who, x, z, ROOTED), 1)
+            tags = 'Tags:["walker"],' if bow == 'horn' else ''
+            do('summon %s %s -60 %s {Rotation:[180f,0f],%s%s}' % (who, x, z, tags, ROOTED), 1)
         do('tp @a 0.5 -60 0.5 0 1.5', 2)
         if bow == 'horn':
+            # From wherever the roll ends.
+            do(f'aim {speed}')
             do(f'film {bow}_show_{name} {SHOW}', 10)
             start = now
             # First without a roll, then out of one to each side.
@@ -121,7 +126,8 @@ def show(bow):
             now = start + SHOW + 8
         else:
             again = full + 18
-            take(f'{bow}_show_{name}', SHOW, [(8 + i * again, full + 1) for i in range((SHOW - 20) // again)])
+            # While it films, the server counts a little fewer ticks of the draw.
+            take(f'{bow}_show_{name}', SHOW, [(8 + i * again, full + 2) for i in range((SHOW - 20) // again)])
         do('aim off')
 
 

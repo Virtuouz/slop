@@ -598,11 +598,15 @@ public final class BowGameTest implements FabricGameTest {
                                 held,
                                 perfect,
                                 sword);
+                // Arrows have lost speed after 20 blocks.
                 // From afar only the middle arrow of a fan is left.
                 boolean fan = limbs.equals("ribcage_limbs") && range > 2;
                 if (!(fan
                         ? held > 0 && held < 30 && perfect < 40
-                        : held >= 54 && held <= 70 && perfect > held && perfect <= sword))
+                        : held >= (range > 20 ? 45 : 54)
+                                && held <= 70
+                                && perfect > held
+                                && perfect <= sword))
                     wrong.add(limbs + " at " + range + ": " + held + " and " + perfect);
             }
         }

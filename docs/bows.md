@@ -15,7 +15,7 @@ Measured in iron over ten seconds on one target, from a ready bow, as `BowGameTe
 | Bow, held four ticks past full draw every time | 54 to 70 |
 | Bow, every release perfect | at most 96 |
 
-A shape may move damage around inside the budget, to one distance, one kind of target or one moment.
+Beyond 20 blocks an arrow has lost speed, and held shots of the slower shapes fall to 45. A shape may move damage around inside the budget, to one distance, one kind of target or one moment.
 What it gives besides, such as a slow, it pays for with damage. Other materials scale all of this alike.
 
 ## The shapes
@@ -28,13 +28,13 @@ up. The last two columns are ten seconds in iron, held and perfect.
 | **Short Bow** (crafted) | Quick, plain shots | Ready first, weak shots still count | Drops early, nothing special | 16 | 6.5 | 63 | 88 |
 | **Longbow** (crafted) | Hits harder the further it flies: from 10 blocks on, up to 20 % at 30 | Flat, fast arrow, the hardest plain hit | Let go early it is worth nothing. Slow when something stands before you | 25 | 9 to 10.8 | 54 near, 64 at 28 | 77 near, 91 at 28 |
 | **Lockjaw** | Every second hit on the same enemy closes a jaw on it: 60 % slower for 2 s, half as long on bosses | Holds one enemy at a distance | 12 % less damage, and another target starts the count again | 16 | 5.7 | 54 | 77 |
-| Black Horn | The first draw after a roll takes 12 ticks | Shoot out of every dodge | Slower than the short bow without a roll. Needs Slop Combat | 18 | 6.6 | 63 | 80 |
+| Black Horn | The first draw after a roll takes 12 ticks | Shoot out of every dodge | Slower than the short bow without a roll. Needs Slop Combat | 18 | 6.6 | 56 | 80 |
 | Sickle | A perfect release cuts a wound: 2 damage over 3 s, one at a time | Pays for good timing | Weak without it. Does little to what has no blood | 16 | 5.3 | 54 | about 83 |
 | Wishbone | The arrow splits in two just before it arrives | Hits what steps aside, or two that stand together | A slim target takes only one half | 16 | 2 × 3 | 54, one half 27 | 88, one half 44 |
 | Ribcage | Three arrows in a fan, from one arrow | Close and wide, all three hit | Only one hits from about 8 blocks on | 26 | 3 × 3 | 54, one arrow 18 | 84, one arrow 28 |
-| Harp | Four strings, four arrows one after another, three ticks apart | Follow the target and lay them all on it | Weak each, and you have to keep aiming | 30 | 4 × 2.9 | 60 | 96 |
+| Harp | Four strings, four arrows one after another, three ticks apart | Follow the target and lay them all on it | Weak each, and you have to keep aiming | 32 | 4 × 2.9 | 60 | 88 |
 | Spine | A full draw goes through three enemies in a line | Best against a crowd in a corridor | Weak against one | 28 | 8.6 | 54 each | 66 each |
-| Gallows | The heaviest draw. A full one throws even large foes back | One shot decides | Slowest, and it says so to everybody | 38 | 14.5 | 60 | 90 |
+| Gallows | The heaviest draw. A full one throws even large foes back | One shot decides | Slowest, and it says so to everybody | 38 | 14.5 | 56 | 80 to 85 |
 
 All ten are in the game and their numbers are measured. Effects, gems, Punch and the bonus of Power
 count once per release however many arrows it has. Several arrows of one release each do their damage to
@@ -56,7 +56,7 @@ Limbs are a file in `data/<pack>/slop_weapons/part/`, with these fields besides 
 | `class` | `slop_weapons:short_bow` or `slop_weapons:long_bow` | |
 | `share` | The part of the damage that it pays for what it gives | 0 |
 | `speed_factor` | How fast it draws, at the same damage over time | 1 |
-| `effect` | A free effect that every bow with these limbs has, such as `slop_weapons:lockjaw` | none |
+| `effect` | A free effect that every bow with these limbs has, such as `slop_weapons:lockjaw`. Its conditions can be `slop_weapons:full_draw` and `slop_weapons:perfect_release` | none |
 | `bow.arrow_speed` | Of a full draw, in blocks a tick, up to 3.9 | 3 |
 | `bow.snap` | How little an early release is worth. The drawn part to this power is the shot's strength and speed | 1 |
 | `bow.far` | `from` and `to` in blocks and the `bonus` that is reached there | none |

@@ -27,7 +27,14 @@ class WeaponLookTest {
     void limbsStayOnTheirGripAndEveryFormDraws() {
         everyForm("short_bow", "short_limbs", 22, 10, 16);
         everyForm("short_bow", "jaw_limbs", 22, 15, 11);
+        everyForm("short_bow", "horn_limbs", 22, 11, 15);
+        everyForm("short_bow", "sickle_limbs", 22, 13, 13);
+        everyForm("short_bow", "wishbone_limbs", 22, 12, 14);
         everyForm("long_bow", "long_limbs", 24, 7, 22);
+        everyForm("long_bow", "ribcage_limbs", 24, 14, 16);
+        everyForm("long_bow", "harp_limbs", 24, 17, 13);
+        everyForm("long_bow", "spine_limbs", 24, 10, 20);
+        everyForm("long_bow", "gallows_limbs", 24, 15, 15);
     }
 
     // The numbers are those in the files of the limbs.
