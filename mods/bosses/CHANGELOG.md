@@ -12,7 +12,6 @@
 - In her last stage Aveline flies and throws her scythe, turns it round herself and calls it back, with twelve attacks of
   her own. When it is stuck in the floor she is low enough for a sword. Killed in the middle of a move, she passes from it
   into her death.
-  obeys her for a while. For now she keeps these moves in her last stage.
 - A hit from somebody else no longer shields a player from a boss's weapon for half a second.
 - For makers of data packs: a boss's attack can be moves of the combat engine, one after the other
   without a gap. The file can name sorts of attacks and say how often each comes, what never follows
