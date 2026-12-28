@@ -18,6 +18,9 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.scores.PlayerTeam;
+import net.minecraft.world.scores.Scoreboard;
+import net.minecraft.world.scores.Team;
 
 /** A creature's blow counts for each player as they saw it, however slow their line. */
 public final class LateGameTest implements FabricGameTest {
@@ -63,9 +66,13 @@ public final class LateGameTest implements FabricGameTest {
 
     /** Steps aside so many ticks after the chop begins on their own screen. */
     private static Line player(GameTestHelper helper, int delay, int acts) {
+        return player(helper, BEFORE_IT, delay, acts);
+    }
+
+    private static Line player(GameTestHelper helper, Vec3 at, int delay, int acts) {
         return new Line(
                 helper,
-                BEFORE_IT,
+                at,
                 delay,
                 false,
                 (line, tick) -> {
@@ -85,8 +92,16 @@ public final class LateGameTest implements FabricGameTest {
     /** Chops as soon as all of them can see it. */
     private static void chop(
             GameTestHelper helper, List<Line> lines, BiConsumer<Chopper, Integer> begun) {
+        begin(helper, CHOP, lines, begun);
+    }
+
+    private static void begin(
+            GameTestHelper helper,
+            ResourceLocation move,
+            List<Line> lines,
+            BiConsumer<Chopper, Integer> begun) {
         if (!lines.stream().allMatch(line -> line.sees(helper.absoluteVec(HUSK)))) {
-            helper.runAfterDelay(1, () -> chop(helper, lines, begun));
+            helper.runAfterDelay(1, () -> begin(helper, move, lines, begun));
             return;
         }
         Chopper chopper = new Chopper(helper);
@@ -95,7 +110,7 @@ public final class LateGameTest implements FabricGameTest {
                 2,
                 () -> {
                     helper.assertTrue(
-                            MoveDriver.start(chopper.mob, CHOP, 1, chopper), "It doesn't begin");
+                            MoveDriver.start(chopper.mob, move, 1, chopper), "It doesn't begin");
                     begun.accept(chopper, helper.getLevel().getServer().getTickCount());
                 });
     }
@@ -158,6 +173,84 @@ public final class LateGameTest implements FabricGameTest {
                                             "Too late: " + seen);
                                     helper.succeed();
                                 }));
+    }
+
+    /**
+     * The same with a move of Aveline's, for one of its blows. Everybody stands in the same place
+     * so far before her, and walks off sideways, from well before the blow until it is over.
+     */
+    private static void sameLuck(
+            GameTestHelper helper, String name, double blocks, int first, int last, int over) {
+        floor(helper);
+        record Case(int acts, int delay, Line line) {}
+        List<Case> cases = new ArrayList<>();
+        for (int delay : new int[] {0, 2, 4}) {
+            for (int acts = first; acts <= last; acts += 2) {
+                Line line = player(helper, HUSK.add(0, 0, blocks), delay, acts);
+                cases.add(new Case(acts, delay, line));
+            }
+        }
+        List<Line> lines = cases.stream().map(Case::line).toList();
+        // So many in one place would shove each other away before a late blow. They all have one name, so these
+        // tests run one after the other.
+        Scoreboard board = helper.getLevel().getScoreboard();
+        PlayerTeam team = board.addPlayerTeam("late_" + name);
+        team.setCollisionRule(Team.CollisionRule.NEVER);
+        lines.forEach(line -> board.addPlayerToTeam(line.player.getScoreboardName(), team));
+        begin(
+                helper,
+                ResourceLocation.fromNamespaceAndPath("slop_bosses", "aveline/" + name),
+                lines,
+                (chopper, start) ->
+                        helper.runAfterDelay(
+                                over + 8,
+                                () -> {
+                                    Map<Integer, List<List<Integer>>> seen = new TreeMap<>();
+                                    for (Case one : cases) {
+                                        List<Integer> hits =
+                                                chopper
+                                                        .hits
+                                                        .getOrDefault(
+                                                                one.line.player.getId(), List.of())
+                                                        .stream()
+                                                        .map(tick -> tick - start - one.delay)
+                                                        .toList();
+                                        seen.computeIfAbsent(one.acts, acts -> new ArrayList<>())
+                                                .add(hits);
+                                    }
+                                    lines.forEach(Line::close);
+                                    board.removePlayerTeam(team);
+                                    chopper.mob.discard();
+                                    helper.assertTrue(
+                                            seen.values().stream()
+                                                    .allMatch(hits ->
+                                                            hits.stream().distinct().count() == 1),
+                                            name + " treats slow lines otherwise: " + seen);
+                                    helper.assertTrue(
+                                            seen.values().stream().distinct().count() > 1,
+                                            name + " leaves no choice: " + seen);
+                                    helper.succeed();
+                                }));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 600, batch = "late_first")
+    public void herFirstCut(GameTestHelper helper) {
+        sameLuck(helper, "first", 4.5, 2, 16, 19);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 600, batch = "late_split")
+    public void herScytheTornFree(GameTestHelper helper) {
+        sameLuck(helper, "split", 4.8, 50, 72, 75);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 600, batch = "late_phrase")
+    public void theCutInHerPhrase(GameTestHelper helper) {
+        sameLuck(helper, "phrase", 4, 34, 52, 76);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 600, batch = "late_raked")
+    public void herRakeAndItsFurrows(GameTestHelper helper) {
+        sameLuck(helper, "raked", 4.9, 4, 28, 40);
     }
 
     /** With a line of a whole second it still comes after 4 ticks. */
