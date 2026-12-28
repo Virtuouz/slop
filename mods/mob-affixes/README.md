@@ -241,6 +241,7 @@ afterwards.
   [group fights](#fighting-a-boss-together): `health_percent_per_extra_player`,
   `combat_health_percent_per_extra_player`, `max_extra_players`, `threshold_percent_per_extra_player`,
   `calm_seconds` (0 never calms), `calm_range` and `calm_heal_percent_per_second`.
+- `farm_limit`: [what stops farms](#farms).
 - `tiers`, `rewards`, `keywords`: all balance numbers. A reward's `chance` from 0 to 1 says how often
   it drops. Each keyword can be turned off or made rarer
   with `weight`. Effect levels are as shown in the game, so 1 is level I. A reward is an item, or a
@@ -258,6 +259,25 @@ entries added to them. A tier with an empty or missing reward list stays without
 In a file from before version 13, boss rewards that were never changed move to the smaller ones that go
 with the bags, and `reward_min_damage_percent` goes. In one from before version 14, the health for further
 players gets the new number if it was still off, and the damage for weak states if it was still 60.
+
+## Farms
+
+The rewards of ordinary mobs run dry at a mob farm. What counts is how many hostile mobs one player has killed
+lately at one spot, with or without a tier:
+
+- Within 32 blocks and 10 minutes, the first 40 kills earn a tier's rewards as usual.
+- Over the next 40 the chance falls a little with each kill, and from the 81st on there is nothing.
+- It comes back by itself: as kills get older than 10 minutes, or 32 blocks further on. Nothing is saved, so a
+  restart forgets it too. Nobody is told.
+
+Only the rewards in the table below and `rewards` in the config are limited: items, books and weapons of Leather to
+Diamond. Experience, what the game itself drops and weapons carried by the mob stay. Bosses always drop theirs,
+and so do mobs of [Slop Events](../events/README.md) swarms and those that came with a structure, such as the
+inhabitants of a [Slop POI](../poi/README.md) place. Mobs from spawners, raids and the dark are all limited.
+
+`farm_limit` in the config changes it: `enabled`, `radius`, `minutes`, `free_kills`, `fading_kills`, and
+`exempt_spawns`, the ways of spawning that are never limited, by the game's names (`triggered` is how swarms
+count).
 
 ## Weapon rewards
 

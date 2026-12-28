@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.fortune.impl;
 
 import com.mojang.authlib.GameProfile;
 import io.github.virtuouz.slop.core.api.fortune.SharedPlace;
+import io.github.virtuouz.slop.fortune.SlopFortune;
 import java.util.List;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.core.BlockPos;
@@ -48,10 +49,35 @@ public final class PlayersGameTest implements FabricGameTest {
             for (EquipmentSlot slot : EquipmentSlot.values()) {
                 enchantFully(helper, player.getItemBySlot(slot));
             }
-            double full = Players.worn(player) - 133;
-            helper.assertTrue(full > 25 && full <= 30.5, "Enchantments add " + full);
+            // Enchanting makes a player stronger, not the mobs or the finds.
+            Party.near(helper, "Enchanted", Players.worn(player), 133, 0.5);
+            // A server may still have them count.
+            FortuneConfig before = SlopFortune.CONFIG.get();
+            try {
+                SlopFortune.CONFIG.save(counting(20, 2.5));
+                double full = Players.worn(player) - 133;
+                helper.assertTrue(full > 25 && full <= 30.5, "Enchantments add " + full);
+            } finally {
+                SlopFortune.CONFIG.save(before);
+            }
         }
         helper.succeed();
+    }
+
+    private static FortuneConfig counting(double strong, double other) {
+        FortuneConfig d = FortuneConfig.DEFAULT;
+        return new FortuneConfig(
+                d.version(),
+                d.loot(),
+                d.mobs(),
+                d.weaponPercent(),
+                d.emptySlot(),
+                strong,
+                other,
+                d.mostEnchantment(),
+                d.fallMinutes(),
+                d.nearbyBlocks(),
+                d.farBlocks());
     }
 
     /** Everything that fits and goes together, at its highest level. */

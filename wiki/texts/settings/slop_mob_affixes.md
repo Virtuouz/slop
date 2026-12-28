@@ -27,6 +27,12 @@ for: server
 - `tiers.*.combat_health_percent`: How much more each point of health is worth against swings with Slop Combat, in percent. Arrows and other projectiles do their full damage.
 - `tiers.*.normal_keyword_count_weights`: How often a boss gets 0, 1, 2 and so on of the normal keywords.
 - `tiers.bone_shard.**`: The shard of bone that some skeletons throw when you stay out of reach.
+- `farm_limit.enabled`: Whether the rewards of ordinary mobs run dry at a farm.
+- `farm_limit.radius`: How near kills are to count as at the same spot, in blocks.
+- `farm_limit.minutes`: How long a kill counts.
+- `farm_limit.free_kills`: How many kills at one spot earn rewards as usual.
+- `farm_limit.fading_kills`: Over how many more kills the chance falls to nothing.
+- `farm_limit.exempt_spawns`: Mobs that came this way are never limited: with a structure, or in an event's swarm.
 - `rewards.*`: What a tier drops besides the usual: items, enchanted books and weapons, each with its chance. A weapon's `score` says how good it is, from the least to the most: 100 is crafted iron and 133 crafted netherite.
 - `keywords.*.enabled`: Whether this keyword comes up at all.
 - `keywords.*.weight`: How often it is picked, compared with the others in its list.

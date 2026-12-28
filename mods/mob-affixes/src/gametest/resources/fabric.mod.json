@@ -56,7 +56,8 @@
       "io.github.virtuouz.slop.mobaffixes.test.BreakthroughGameTest",
       "io.github.virtuouz.slop.mobaffixes.test.AvoidanceGameTest",
       "io.github.virtuouz.slop.mobaffixes.test.SpawnEggGameTest",
-      "io.github.virtuouz.slop.mobaffixes.test.DeathTicksGameTest"
+      "io.github.virtuouz.slop.mobaffixes.test.DeathTicksGameTest",
+      "io.github.virtuouz.slop.mobaffixes.test.FarmLimitGameTest"
     ]
   }
 }

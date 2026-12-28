@@ -1,5 +1,8 @@
 # Unreleased
 
+- Optional `shape.raise` in the normal Overworld. The example pack tries higher ground in Grey
+  Wood and lower ground in Grey Moor, fading back inside their borders. Use
+  `runBiomeTimes -PshapeTimes` to compare the same lands with and without the change.
 - New Overworld land can have Rustwood, an open autumn oak wood with fallen trunks, foxes
   and wolves, or Sleepers' Heath, a treeless heath with dull violet grass, mossy boulders,
   sheep, horses and plains villages. Both use the game's blocks and colors.
