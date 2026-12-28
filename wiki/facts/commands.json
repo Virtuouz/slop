@@ -872,6 +872,13 @@
             "then": []
           },
           {
+            "name": "shatter",
+            "argument": false,
+            "level": 2,
+            "runs": true,
+            "then": []
+          },
+          {
             "name": "slam",
             "argument": false,
             "level": 2,
