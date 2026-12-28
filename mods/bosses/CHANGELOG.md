@@ -4,6 +4,8 @@
   without a gap. The file can name sorts of attacks and say how often each comes, what never follows
   what, that nobody is left alone for long, and that a full stagger bar waits for the end of an attack.
 - No boss is left-handed any more. The game drew that for one in twenty.
+- A boss's fight locks the order of choices supplied by other mods until the player is out of
+  the fight. Needs Slop Core 0.56.0.
 - Aveline has a new body: pale ceremonial armor that burns away, a banner for a cape, a broken
   circlet and a new face. She stands about a quarter taller, and her hitboxes with her. In her last
   stage she floats, her empty armor around her. A dull glow wanders through the burned edge of her

@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.magic;
 
+import io.github.virtuouz.slop.magic.impl.BookPages;
 import io.github.virtuouz.slop.magic.impl.JoinCheck;
 import io.github.virtuouz.slop.magic.impl.MagicCommand;
 import io.github.virtuouz.slop.magic.impl.MagicConfig;
@@ -29,6 +30,7 @@ public final class SlopMagic implements ModInitializer {
         BuiltIn.register();
         MagicData.register();
         MagicItems.register();
+        BookPages.register();
         JoinCheck.register();
         Messages.register();
         Casting.register();
