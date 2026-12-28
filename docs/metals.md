@@ -1,0 +1,181 @@
+# Slop Metals: the base
+
+The plan is in issue #531. This says how the mod is built, so that the next steps know where they belong.
+What it does for players is in [its README](../mods/metals/README.md).
+
+## Three things, kept apart
+
+| | Where | Changed by |
+|---|---|---|
+| Items and blocks | Code, as the game needs them before it reads any data | A mod |
+| What a metal is, and the chain | `data/<pack>/slop_metals/metal/<name>.json` | A data pack |
+| Which blocks and tools belong to it | Tags | A data pack |
+
+Nothing outside of this mod needs its classes. Other mods meet it through data and the common tags
+(`c:ores/tin`, `c:ingots/steel` and so on). It needs no change to the core.
+
+## A metal
+
+```json
+{
+  "level": 3,
+  "ores": "#slop_metals:ores/iron",
+  "pickaxe": "minecraft:iron_pickaxe",
+  "tools": ["#minecraft:incorrect_for_iron_tool"]
+}
+```
+
+| Field | Needed | Meaning |
+|---|---|---|
+| `level` | yes | Its step in the chain. Its tools have this level, and its ores need a pickaxe of the level **below** |
+| `ores` | no | A block tag: what it is mined from. An alloy has none |
+| `pickaxe` | no | The pickaxe the message names if this level is needed. If several metals share a level, one of them has it |
+| `tools` | no | How its tools are recognized: the block tags that say what they can't mine |
+
+One number is enough for the rule "each pickaxe opens the next material":
+
+| Level | Pickaxe | Its ores need |
+|---|---|---|
+| 0 | Wood, gold | |
+| 1 | Stone | wood |
+| 2 | Copper; tin has the same level but no pickaxe | stone |
+| 3 | Iron | copper |
+| 4 | Steel; silver has the same level but no pickaxe | iron |
+| 5 | Diamond, later cobalt and bloodiron | steel |
+| 6 | Netherite, later wraithsteel and wrathsteel | diamond level |
+| 7 | Later enderite, starmetal and eclipse ore | netherite |
+
+Wood and stone have files too, as the chain begins with them. Bronze has none yet: it has neither ore nor
+pickaxe, so there would be nothing to say. Where a metal melts isn't in here either, see [Heat](#heat). A file with a mistake is left out, and the log names it. Files are
+read when the world starts, tags also by `/reload`.
+
+## How the chain meets the game's rules
+
+**The game's tags stay as they are.** Moving iron ore into another `needs_…_tool`, or adding to
+`incorrect_for_…_tool`, would be the obvious way, but
+
+- it couldn't be switched off in a running world,
+- iron blocks, hoppers and obsidian share those tags,
+- a mod that brings its own `incorrect_for_…` tag would go around it.
+
+So the chain is a second question after the game's own. A tool is right for a block if the game says so **and** its
+level is high enough. It is asked in `ItemStack.isCorrectToolForDrops`, so machines and displays of other mods get the
+same answer.
+
+**What a block needs,** the first that applies:
+
+1. The tag `<pack>:needs/<metal>`, for example `slop_metals:needs/copper`: a pickaxe of that metal is enough, and needed. It is
+   empty and there for packs that move single blocks, up or down. In several, the lowest counts.
+2. It is in the `ores` of a metal: the level below.
+3. It is in `c:ores`, and the game says `needs_stone_tool` (1), `needs_iron_tool` (3) or `needs_diamond_tool` (5).
+4. Otherwise the chain has nothing to do with it.
+
+**What level a tool has,** the first that applies:
+
+1. The item tag `<pack>:pickaxes/<metal>`, for tools of other mods that the game's tags can't tell apart.
+2. The tag in its `tool` component that says what it can't mine, if a metal lists it under `tools`.
+3. What it could mine in the plain game: obsidian is level 5, a gold block 3, a lapis block 1, else 0.
+
+So a foreign tool gets the level the game gives it. A foreign "steel" on the game's iron level counts as iron until a
+pack puts it into `pickaxes/steel`.
+
+**A tool that is too weak** gets no progress on the block (`BlockState.getDestroyProgress` is 0) as long as the block is one of
+those above. It is the same on both sides, as metals, tags and the setting are sent to the player's game, so no cracks appear.
+The server alone decides whether a block breaks.
+
+## The other pickaxe steps
+
+| Ore | Needs | Why |
+|---|---|---|
+| Gold, redstone, emerald | iron, as before | None of them lets a player skip a step |
+| Lapis | stone, as before | The same. Enchanting waits for diamonds anyway |
+| Coal, quartz, Nether gold | any, as before | Coal is needed for steel, so it may never be gated |
+
+**One pickaxe can be left out.** Steel has no ore, so whoever has iron ingots can make its pickaxe without one of iron. That follows from the plan,
+as an alloy has nothing to mine.
+
+**Nobody can get stuck.** Each pickaxe of the chain is made from what the ones before it mine, and a test walks that way with the
+real recipes. In a world without ores the chain has nothing to say, as only mining is gated: iron comes from golems there, copper from
+drowned, coal as charcoal, and steel from both.
+
+## Heat
+
+**The furnace a metal needs is the kind of recipe it has,** and nothing else. A recipe for the blast furnace alone means that
+an ordinary one isn't hot enough. No rule asks at run time, so hoppers, recipe books, recipe displays and automation are
+right by themselves, and there is no field in the metal's file that could say something else.
+
+| Furnace | Kind of recipe | Melts |
+|---|---|---|
+| Furnace | `minecraft:smelting` | Copper, tin, iron, gold, and all that isn't metal |
+| Blast furnace | `minecraft:blasting` | Those metals in half the time. **Only here and hotter:** bronze, silver, steel |
+| Nether-fired furnace | `slop_metals:nether_firing` | All a blast furnace does, as fast. **Only here:** ancient debris, later what is of netherite level and above |
+
+**The switch** `heat_gates` chooses which recipe files count, by the load condition `slop_metals:heat_gates`:
+
+- The `smelting` recipes of silver and the two blends are only there without the gates.
+- The game's two recipes for ancient debris are written anew under their own names, and only there without the gates. A pack
+  can't switch off a file of the game in any other way.
+- So it takes effect when recipes are read: at the start and by `/reload`, not by `/slop reload` alone.
+
+**Steel takes its time.** Its recipe is a `slop_metals:steel_blasting`, an ordinary one for blast furnaces whose time comes from the
+setting `steel_melting_seconds`. Without the gates the time in its file counts. A longer melt also takes more
+fuel, so one number is the whole price. See [the measured way to steel](#from-iron-to-steel).
+
+**The screen says it.** If what lies in a furnace has no recipe there but one for a hotter furnace, the screen names that. The player's
+game finds it out from the recipes that the server sent, so nothing is sent for it. A smoker counts as as hot as a furnace. The text is
+drawn by the game's `AbstractFurnaceScreen`.
+
+**The Nether-fired furnace** is the game's own furnace with another block, so saving, hoppers, comparators and experience are the game's
+code. It only asks for two kinds of recipes instead of one, its own first. Fuel burns as long as in a blast furnace, and what is in
+`slop_metals:nether_fuels` for `nether_fuel_seconds`, even if it burns nowhere else. The game knows a fixed number of recipe book kinds, so
+the book shares its open and filter buttons with the blast furnace's. Its own recipes show only in it.
+
+### Furnaces of other mods
+
+| Such a furnace | What happens |
+|---|---|
+| Uses `smelting` or `blasting` | It obeys the gates, as the recipes aren't there. Its screen says what is missing if it is built on the game's `AbstractFurnaceScreen` and its menu on `AbstractFurnaceMenu`, else it just does nothing |
+| Uses `blasting`, but is meant to be hotter | It doesn't melt debris, until a pack gives it a recipe |
+| Has a kind of recipe of its own | It melts what its own recipes say, debris too if they do. Nothing of ours touches it, and its screen says nothing |
+| Its mod or a pack has another recipe for debris in the game's furnaces | That counts, and is a way around the gate. A pack can take the recipe away |
+
+Whatever smelts by the game's recipes without a furnace, such as the armor trim that smelts what is mined, obeys them as well: it leaves
+silver and debris raw.
+
+### From iron to steel
+
+The owner's wish: whoever skips the iron pickaxe may do so, but the furnace should slow them down. Measured by the test `steelTakesItsTime`, which
+lets real furnaces work, one at a time:
+
+| Step | Material | In the furnace |
+|---|---|---|
+| Iron pickaxe, to compare | 3 iron | 30 s |
+| Blast furnace | 5 iron, a furnace, 3 smooth stone | 50 s for the iron, 60 s for the stone |
+| Steel pickaxe, ingots | 3 iron | 15 s |
+| Steel pickaxe, blends | 6 coal for the blends, 3 as fuel | 120 s, **15 s if steel melted like iron** |
+
+With steel like any other ingot the whole way would be 140 s, most of it for the blast furnace, and after that steel would be faster to
+get than iron in a furnace. At 40 s an ingot it is 245 s, and each further ingot costs a coal of fuel and 40 s, so a second
+blast furnace is worth it. It never takes more than waiting, and mining goes on meanwhile. How long a player digs for the 8 iron and 9 coal wasn't measured.
+
+## New land
+
+Tin and silver are ordinary ore features in `data/slop_metals/worldgen`, added to the biomes in the tags
+`slop_metals:has_ore/tin` and `has_ore/silver`. They only replace plain stone and deepslate, after
+the chunk's own ores are placed. Silver has no `biome` filter: under high mountains lies the deep dark, a biome of its own, and with the
+filter there was next to none (0.6 a chunk instead of 30.7).
+
+A biome of Slop Biomes gets them if a pack puts it into those tags or into `#minecraft:is_overworld`.
+
+## What comes next, and where
+
+| Issue | Adds |
+|---|---|
+| #533 | The real pictures, in the place of what `mods/metals/art/draw.mjs` draws |
+| #535 anvil | A field for the anvil, unless `level` turns out to say it already |
+| #535, #537–#539 | What is of netherite level or above melts by a recipe of the kind `slop_metals:nether_firing`, without one for other furnaces |
+| The artist | The Nether-fired furnace: four pictures of the block and a background for its screen, now the blast furnace's |
+| #536 traits | Its own files, by the metal's id. Weapons and armor read them through the core, since they can't depend on this mod |
+| #537–#539 | A `line`, once upgrades read it. New metals: a file, ore features, tags and an `incorrect_for_…` tag for their tools |
+
+A field is added with the code that reads it, never before.

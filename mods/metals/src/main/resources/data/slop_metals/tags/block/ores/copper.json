@@ -1,0 +1,9 @@
+{
+  "values": [
+    {
+      "id": "#c:ores/copper",
+      "required": false
+    },
+    "minecraft:raw_copper_block"
+  ]
+}

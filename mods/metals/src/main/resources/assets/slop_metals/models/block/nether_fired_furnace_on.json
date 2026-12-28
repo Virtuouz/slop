@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/orientable",
+  "textures": {
+    "front": "slop_metals:block/nether_fired_furnace_front_on",
+    "side": "slop_metals:block/nether_fired_furnace_side",
+    "top": "slop_metals:block/nether_fired_furnace_top"
+  }
+}

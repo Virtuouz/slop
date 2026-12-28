@@ -24,6 +24,7 @@ public final class SlopWeaponsClient implements ClientModInitializer {
                 ResourceLocation.fromNamespaceAndPath(
                         SlopWeapons.MOD_ID, "textures/gui/weapon_workbench.png"));
         GemVisuals.register();
+        SpellLight.register();
         OtherTooltips.register();
         WeaponModels.register();
         Network.viewer(() -> Minecraft.getInstance().player);
