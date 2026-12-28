@@ -27,10 +27,17 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 
 final class Swarm {
     interface Context extends EventActions.Context {
-        void swarm(EntityType<? extends Mob> type, int count, int extra, int blocks, int duration);
+        void swarm(
+                EntityType<? extends Mob> type,
+                int count,
+                int extra,
+                int blocks,
+                int duration,
+                @Nullable ResourceLocation leader);
     }
 
     static EntityType<? extends Mob> type(ResourceLocation id) {
@@ -40,17 +47,23 @@ final class Swarm {
     }
 
     static Supplier<EventActions.Action> read(JsonObject json) {
-        var fields = new Fields(json, "mob", "count", "per_player", "blocks", "break_ticks");
+        var fields =
+                new Fields(json, "mob", "count", "per_player", "blocks", "break_ticks", "leader");
         var type = type(fields.id("mob"));
+        var leader = fields.optional("leader");
         int count = fields.number("count", 1, 128, 6);
         int extra = fields.number("per_player", 0, 128, 2);
         int blocks = fields.number("blocks", 0, 8, 2);
         int duration = fields.number("break_ticks", 60, 1200, 160);
         return () ->
                 (context, resumed) -> {
-                    if (!resumed) ((Context) context).swarm(type, count, extra, blocks, duration);
+                    if (!resumed)
+                        ((Context) context).swarm(type, count, extra, blocks, duration, leader);
                 };
     }
+
+    /** How far above or below a home its attackers may appear. */
+    static final int CLIMB = 12;
 
     static void prepare(Mob mob) {
         mob.removeAllGoals(goal -> true);
@@ -161,7 +174,7 @@ final class Swarm {
         int y = chunk.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, p.getX(), p.getZ()) + 1;
         int dy = Math.abs(y - p.getY());
         p = p.atY(y);
-        if (dy > 12
+        if (dy > CLIMB
                 || approach.next(p) == null
                         && (dy > 3 || attempt < 40 && approach.preferConnected())) return null;
         var feet = Vec3.atBottomCenterOf(p);

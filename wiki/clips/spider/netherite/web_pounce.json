@@ -2,15 +2,15 @@
   "still": "web_pounce.webp",
   "width": 960,
   "height": 540,
-  "filmed": "2026-12-26",
+  "filmed": "2026-12-27",
   "from": [
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/animations/look/spider/spider_netherite.animation.json#animations/web_pounce",
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/geo/look/spider/spider_netherite.geo.json",
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/spider/spider_netherite.png",
     "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/SilkTyrantMoves.java#WebPounce"
   ],
-  "fingerprint": "4919a92dfc08698e",
+  "fingerprint": "25f9ae20273f388d",
   "video": "web_pounce.mp4",
-  "asset": "spider-netherite-web_pounce-b4bc05d7.mp4",
-  "sha256": "b4bc05d77d593a1acefba9ab3b1be6ec20c2dee36a5c10bb3b73e7648ca44df4"
+  "asset": "spider-netherite-web_pounce-b13af465.mp4",
+  "sha256": "b13af46512c481f085fc58356a77975445c0daa4f8d18682ca5c5c10695b1264"
 }

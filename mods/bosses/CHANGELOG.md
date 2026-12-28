@@ -1,6 +1,8 @@
 # Unreleased
 
 - Other mods can ask whether somebody is in the fight of a boss, also between two of its lives. Needs Slop Core 0.54.0.
+- Draw sky breaks over scene backgrounds and share cloud fading with Slop Core 0.51.0.
+
 - With Slop Combat, a hit bends the head, chest and arms of the bosses' followers. Bosses keep
   their stagger. Needs Slop Core 0.48.0.
 - Scenes and the record of blocks players placed now use Slop Core 0.42.0. Commands, packs and

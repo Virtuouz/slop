@@ -4,6 +4,7 @@ import io.github.virtuouz.slop.combat.impl.move.Footing;
 import io.github.virtuouz.slop.combat.impl.move.Graph;
 import io.github.virtuouz.slop.combat.impl.move.Run;
 import io.github.virtuouz.slop.combat.impl.move.Stand;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MoverType;
@@ -11,8 +12,9 @@ import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3d;
 
 /**
- * Carries a body along its step and turns its blows toward its look. Enough for a creature on the
- * server; players, their prediction and what holds a step up are still to come here.
+ * Carries a body along its step and turns its blows toward its look. A creature goes as its step
+ * says, through whoever stands there. A player's step also stops at ledges and before others, see
+ * {@link Stride} and {@link Walk}.
  */
 public final class Travel {
     /** So many blocks further in a tick than its speed explains, and a body was put there. */
@@ -40,9 +42,13 @@ public final class Travel {
      */
     public static Footing move(LivingEntity body, Run run, Stand last, long tick) {
         Stand before = leapt(body, last) ? standing(body, last) : last;
-        Vec3 wanted = wanted(run, before, tick);
-        if (wanted.lengthSqr() > 0) {
-            body.move(MoverType.SELF, wanted);
+        if (body instanceof ServerPlayer player) {
+            Walk.of(player).go(run, before, tick);
+        } else {
+            Vec3 wanted = wanted(run, before, tick);
+            if (wanted.lengthSqr() > 0) {
+                body.move(MoverType.SELF, wanted);
+            }
         }
         Stand look =
                 turned(
@@ -50,7 +56,9 @@ public final class Travel {
                         before,
                         new Stand(body.position(), body.getYRot(), body.getXRot()),
                         tick);
-        return new Footing(tick, before, look, body.onGround());
+        Footing footing = new Footing(tick, before, look, body.onGround());
+        Sync.stood(body, footing);
+        return footing;
     }
 
     /** Whether a body got further since the last tick than it can have moved. */
@@ -61,11 +69,17 @@ public final class Travel {
 
     /** Which way the step goes in this tick, in the world and before anything stops it. */
     public static Vec3 wanted(Run run, Stand before, long tick) {
-        // A node that began in the middle of the last tick has moved nothing yet: that tick went by
-        // the node before. This one makes up for it, or a phrase would lose a bit of each step.
-        double from = run.start() > tick - 2 ? run.start() : tick - 1;
-        Vec3 part = run.stepped(tick).subtract(run.stepped(from));
+        Vec3 part = run.stepped(tick).subtract(run.stepped(since(run, tick)));
         return level(part, before.yaw());
+    }
+
+    /**
+     * From when on a tick moves the body. A node that began in the middle of the last tick has
+     * moved nothing yet: that tick went by the node before. This one makes up for it, or a phrase
+     * would lose a bit of each step.
+     */
+    static double since(Run run, long tick) {
+        return run.start() > tick - 2 ? run.start() : tick - 1;
     }
 
     /** A step in the world. It doesn't follow the look up and down. */
@@ -77,8 +91,7 @@ public final class Travel {
     public static Stand turned(Run run, Stand before, Stand wanted, long tick) {
         double at = run.tick(tick - 1);
         // The tick of a take-off still begins before it, but the way was looked at already.
-        boolean leaps =
-                run.part().flight().filter(flight -> run.time(flight.launch()) < tick).isPresent();
+        boolean leaps = Stride.leaps(run, tick);
         double most =
                 run.part().turn().stream()
                         .filter(turn -> !leaps && at >= turn.first() && at < turn.end())

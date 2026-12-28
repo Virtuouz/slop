@@ -1,9 +1,15 @@
 # Unreleased
 
-- New in 0.52.0, for whatever may not help a player out of a fight:
+- New in 0.54.0, for whatever may not help a player out of a fight:
   - `BossFights` (`api.combat`) says who is in a boss's fight and whether one goes on around a place. The core tells
     of the dragon and the wither, and mods tell of their own bosses.
   - `InCombat` (`api.combat`) says how long ago a player exchanged a blow.
+- New in 0.51.0:
+  - Scenes can show a temporary sky by ID, with fog and outdoor light. It fades in and out within
+    four seconds when a scene starts or stops, and a skipped phase doesn't make it jump.
+  - Mods can offer swarm leaders through `EventActions`.
+  - `WorldEvents` (`api.event`) says whether a world event such as the Blood Moon runs in a
+    dimension or at a place, and tells when one starts and ends.
 - New in 0.50.0:
   - Effects go by `HitShare`: small blows set off together what one whole swing does. An action of another mod
     multiplies what adds up by the new `EffectContext.share()`. For whole swings nothing changes.
