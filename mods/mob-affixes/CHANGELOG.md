@@ -1,5 +1,8 @@
 # Unreleased
 
+- Offer a summoned Netherite leader to events through Slop Core 0.51.0.
+  Skip random rolls on event creatures so recalls cannot change their powers.
+
 - New movements for the Crimson Matriarch and the Thousandfold Maw, for everything they do. No warning
   got shorter. Their slash is slower (0.9 s to the blow, the Maw 1.1 s, before 0.5 s) and as much harder,
   so that they do as much damage over time as before. After their other attacks they rest longer, too.

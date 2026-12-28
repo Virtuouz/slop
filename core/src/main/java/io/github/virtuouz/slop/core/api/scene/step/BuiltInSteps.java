@@ -8,6 +8,7 @@ public final class BuiltInSteps {
 
     public static void register() {
         SceneSteps.register(PlaceEntityStep.TYPE, PlaceEntityStep.CODEC);
+        SceneSteps.register(SkyStep.TYPE, SkyStep.CODEC);
         SceneSteps.register(TitleStep.TYPE, TitleStep.CODEC);
         SceneSteps.register(SoundStep.TYPE, SoundStep.CODEC);
         SceneSteps.register(WaitStep.TYPE, WaitStep.CODEC);
