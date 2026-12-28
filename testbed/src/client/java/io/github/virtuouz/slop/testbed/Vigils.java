@@ -33,9 +33,9 @@ import org.slf4j.LoggerFactory;
  * asks <name>} only asks, {@code vigil companions <name>} makes both companions. {@code vigil use}
  * and the place uses it, {@code vigil know} teaches the player every fire, {@code vigil go} and the
  * places of two fires sets out from one to the other. {@code vigil moon <on|off>} says whether a
- * blood moon is over the player. {@code vigil coin} logs the coins of the player.
- * {@code vigil ember <x> <y> <z>} holds what is in the player's hand to a fire, {@code vigil
- * breathe} uses it, and {@code vigil hand <name>} throws it to another player.
+ * blood moon is over the player. {@code vigil coin} logs the coins of the player. {@code vigil
+ * ember <x> <y> <z>} holds what is in the player's hand to a fire, {@code vigil breathe} uses it,
+ * and {@code vigil hand <name>} throws it to another player.
  */
 final class Vigils {
     private static final Logger LOGGER = LoggerFactory.getLogger("vigil-shots");
