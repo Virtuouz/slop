@@ -1,0 +1,90 @@
+package io.github.virtuouz.slop.combat.impl.move;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import io.github.virtuouz.slop.combat.api.Steering;
+import io.github.virtuouz.slop.combat.impl.move.net.RunMessage;
+import io.github.virtuouz.slop.combat.impl.move.travel.RunClock;
+import java.util.Optional;
+import java.util.Random;
+import java.util.Set;
+import net.minecraft.world.phys.Vec3;
+import org.junit.jupiter.api.Test;
+
+class RunClockTest {
+    private static final Stand STAND = new Stand(Vec3.ZERO, 0, 0);
+    private final Plan plan = Trace.plan("steps");
+
+    private Run first() {
+        Ask ask = new Ask(plan.id(), 1.6, 1, 1, false, Set.of(), Steering.NONE);
+        return Run.begin(1, plan, ask, 0, run -> true).orElseThrow();
+    }
+
+    private static Run next(Run run) {
+        return run.linked(
+                switch (run.node()) {
+                    case "one" -> "two";
+                    case "two" -> "three";
+                    default -> "one";
+                },
+                Steering.NONE,
+                run.end());
+    }
+
+    /**
+     * A hundred nodes over a line that is late by up to {@code uneven} ticks, on a clock that began
+     * at 700. Returns how far the last ones are off from an even line.
+     */
+    private double off(int delay, int uneven, long seed) {
+        Random random = new Random(seed);
+        Run server = first();
+        Run shown = null;
+        double worst = 0;
+        for (int i = 0; i < 100; i++) {
+            // Told at the end of the tick in which it began.
+            double told = Math.floor(server.start()) + 1;
+            RunMessage message = RunMessage.of(5, 0, server, STAND, told);
+            double now = 700 + told + delay + random.nextInt(uneven + 1);
+            double start = RunClock.start(shown, message, now);
+            if (shown != null) {
+                assertTrue(
+                        Math.abs(start - shown.end()) <= 0.5 + 1.0E-3,
+                        "Node " + i + " jumps by " + (start - shown.end()));
+            }
+            shown = message.run(id -> Optional.of(plan), start + message.age()).orElseThrow();
+            if (i > 20) {
+                worst = Math.max(worst, Math.abs(start - (700 + server.start() + delay)));
+            }
+            server = next(server);
+        }
+        return worst;
+    }
+
+    @Test
+    void anEvenLineIsFollowedExactly() {
+        assertEquals(0, off(2, 0, 1), 1.0E-3);
+    }
+
+    @Test
+    void anUnevenLineNeitherDriftsNorJumps() {
+        for (long seed = 1; seed < 20; seed++) {
+            assertTrue(off(2, 2, seed) <= 2, "It drifts");
+        }
+    }
+
+    @Test
+    void theSameNodeToldAgainStaysWhereItIs() {
+        Run run = first();
+        RunMessage again = RunMessage.of(5, 0, run, STAND, 6);
+        assertEquals(run.start(), RunClock.start(run, again, 8), 1.0E-6);
+    }
+
+    @Test
+    void afterALongPauseTheServerIsBelieved() {
+        Run run = first();
+        RunMessage much = RunMessage.of(5, 0, run, STAND, 6);
+        assertEquals(94, RunClock.start(run, much, 100), 1.0E-3);
+        assertEquals(94, RunClock.start(null, much, 100), 1.0E-3);
+    }
+}

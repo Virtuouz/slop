@@ -246,7 +246,8 @@ public final class StrikeGameTest implements FabricGameTest {
                         List.of(),
                         Optional.empty(),
                         Optional.empty(),
-                        List.of(blows));
+                        List.of(blows),
+                        Optional.empty());
         Graph graph =
                 new Graph(
                         Optional.empty(),

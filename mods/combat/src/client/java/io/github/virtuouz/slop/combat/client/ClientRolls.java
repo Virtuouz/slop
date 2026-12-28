@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.combat.client;
 
+import io.github.virtuouz.slop.combat.client.move.OwnMove;
 import io.github.virtuouz.slop.combat.client.pose.PlayerPoses;
 import io.github.virtuouz.slop.combat.impl.RollCurve;
 import io.github.virtuouz.slop.combat.impl.Swings;
@@ -195,6 +196,7 @@ public final class ClientRolls {
                         .normalize();
         factor = slowness(player);
         swings.roll(settings.ticks());
+        OwnMove.roll(settings.ticks());
         ClientBlocks.lower();
         if (player.isUsingItem()) {
             client.gameMode.releaseUsingItem(player);
@@ -257,6 +259,7 @@ public final class ClientRolls {
         }
         moving = false;
         start = -1000;
+        OwnMove.rollRefused();
         PlayerPoses.stopRoll(player);
     }
 }
