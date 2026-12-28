@@ -91,6 +91,7 @@ public final class Taking {
             return Given.NOT_POSSIBLE;
         }
         Step.TAKE_WRITTEN.reached();
+        Compasses.makeWay(player, packed.slots());
         packed.apply(player);
         player.giveExperiencePoints(grave.xp());
         Moves.set(player, move);
@@ -141,7 +142,9 @@ public final class Taking {
             Inventory inventory = player.getInventory();
             ItemStack[] now = new ItemStack[inventory.getContainerSize()];
             for (int i = 0; i < now.length; i++) {
-                now[i] = inventory.getItem(i);
+                // A compass to a grave gives its place back to what was there.
+                ItemStack there = inventory.getItem(i);
+                now[i] = CompassItem.is(there) ? ItemStack.EMPTY : there;
             }
             Packing rest = into(now, inventory.items.size(), others);
             List<Kept> given = new ArrayList<>(worn);

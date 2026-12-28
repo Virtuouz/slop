@@ -1,5 +1,7 @@
 package io.github.virtuouz.slop.graves.api;
 
+import io.github.virtuouz.slop.graves.impl.CompassItem;
+import io.github.virtuouz.slop.graves.impl.Compasses;
 import io.github.virtuouz.slop.graves.impl.GraveStore;
 import io.github.virtuouz.slop.graves.impl.Taking;
 import io.github.virtuouz.slop.graves.impl.WornPlaces;
@@ -41,6 +43,24 @@ public final class Graves {
      */
     public static Given give(ServerPlayer player, UUID grave) {
         return Taking.give(player, grave);
+    }
+
+    /**
+     * Gives the owner of a grave a new compass for it, or has it wait for room. The one they had
+     * stops working, so there is never more than one for a grave.
+     *
+     * @return false if the grave isn't theirs or no longer stands in the world
+     */
+    public static boolean compass(ServerPlayer player, UUID grave) {
+        return Compasses.again(player, grave);
+    }
+
+    /**
+     * Names an item of a mod that keeps others inside, so that no grave compass stays in it where
+     * none may be. For when the game starts.
+     */
+    public static void addContainer(ItemsInside container) {
+        CompassItem.add(container);
     }
 
     /**
