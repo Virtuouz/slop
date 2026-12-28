@@ -1,0 +1,8 @@
+{
+  "level": 2,
+  "ores": "#slop_metals:ores/copper",
+  "pickaxe": "slop_metals:copper_pickaxe",
+  "tools": [
+    "#slop_metals:incorrect_for_copper_tool"
+  ]
+}
