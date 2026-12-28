@@ -3,25 +3,33 @@ package io.github.virtuouz.slop.testbed;
 import com.mojang.authlib.GameProfile;
 import io.github.virtuouz.slop.bosses.SlopBosses;
 import io.github.virtuouz.slop.bosses.attack.FightFiles;
+import io.github.virtuouz.slop.bosses.attack.MoveAttack;
 import io.github.virtuouz.slop.bosses.entity.Boss;
 import io.github.virtuouz.slop.bosses.entity.Bosses;
 import io.github.virtuouz.slop.core.api.combat.MoveDriver;
 import io.github.virtuouz.slop.core.api.combat.Stagger;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
+import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
+import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -33,6 +41,10 @@ import net.minecraft.world.phys.Vec3;
 /** Bosses whose attacks are moves of the combat engine, with that engine. */
 public final class BossMovesGameTest implements FabricGameTest {
     private static final ResourceLocation FIGHT = SlopBosses.id("trial_moves");
+    private static final ResourceKey<DamageType> WEAPON =
+            ResourceKey.create(Registries.DAMAGE_TYPE, MoveAttack.DAMAGE);
+
+    private static final Map<UUID, Place> PLACES = new HashMap<>();
     private static final int ARRIVED = 60;
     private static final int HALF = 16;
     private static final float HEALTH = 1000;
@@ -53,6 +65,9 @@ public final class BossMovesGameTest implements FabricGameTest {
         final List<ServerPlayer> players = new ArrayList<>();
         Boss boss;
 
+        /** Who was hit by the boss's moves, once for each time. Its followers strike too. */
+        final List<ServerPlayer> hits = new ArrayList<>();
+
         Place(GameTestHelper helper, int number) {
             this.helper = helper;
             level = helper.getLevel();
@@ -60,6 +75,10 @@ public final class BossMovesGameTest implements FabricGameTest {
             force(true);
             BlockPos.betweenClosed(floor.offset(-HALF, 0, -HALF), floor.offset(HALF, 0, HALF))
                     .forEach(pos -> level.setBlockAndUpdate(pos, Blocks.BEDROCK.defaultBlockState()));
+        }
+
+        int hits(ServerPlayer player) {
+            return Collections.frequency(hits, player);
         }
 
         void force(boolean on) {
@@ -111,6 +130,7 @@ public final class BossMovesGameTest implements FabricGameTest {
                     level.getCurrentDifficultyAt(boss.blockPosition()),
                     MobSpawnType.COMMAND,
                     null);
+            PLACES.put(boss.getUUID(), this);
             level.addFreshEntity(boss);
             boss.setOnGround(true);
             boss.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
@@ -153,8 +173,15 @@ public final class BossMovesGameTest implements FabricGameTest {
                 + "]}}";
     }
 
-    private static float lost(ServerPlayer player) {
-        return HEALTH - player.getHealth();
+    static {
+        ServerLivingEntityEvents.AFTER_DAMAGE.register((hurt, source, before, taken, blocked) -> {
+            if (source.getDirectEntity() instanceof Boss boss && source.is(WEAPON)) {
+                Place place = PLACES.get(boss.getUUID());
+                if (place != null && hurt instanceof ServerPlayer player) {
+                    place.hits.add(player);
+                }
+            }
+        });
     }
 
     /**
@@ -170,23 +197,19 @@ public final class BossMovesGameTest implements FabricGameTest {
                 "'choice': {'never_twice': true}, ",
                 "'a': " + move(stroke) + ", 'b': " + move(stroke));
         int[] seen = new int[3];
-        float[] last = {HEALTH};
         helper.onEachTick(() -> {
             if (place.boss.isRemoved() || place.boss.isArriving()) {
                 return;
             }
-            boolean hit = player.getHealth() < last[0];
-            last[0] = player.getHealth();
-            if (hit) {
-                seen[0]++;
-                if (seen[0] == 1) {
-                    seen[1] = (int) helper.getTick();
-                }
+            boolean hit = place.hits(player) > seen[0];
+            seen[0] = place.hits(player);
+            if (hit && seen[0] == 1) {
+                seen[1] = (int) helper.getTick();
             }
             if (seen[0] > 0 && !MoveDriver.busy(place.boss)) {
                 seen[2]++;
             }
-            if (seen[0] == 21) {
+            if (hit && seen[0] == 21) {
                 double each = (helper.getTick() - seen[1]) / 20.0;
                 place.check(Math.abs(each - CHOP) <= 0.051, "One takes " + each + " ticks");
                 place.check(seen[2] == 0, "Idle for " + seen[2] + " ticks");
@@ -213,8 +236,8 @@ public final class BossMovesGameTest implements FabricGameTest {
         helper.runAfterDelay(
                 ARRIVED + 60,
                 () -> {
-                    place.check(lost(front) > 0, "The first one isn't hit");
-                    place.check(lost(behind) > 0, "The second one isn't hit");
+                    place.check(place.hits(front) > 0, "The first one isn't hit");
+                    place.check(place.hits(behind) > 0, "The second one isn't hit");
                     place.end();
                 });
     }
@@ -238,7 +261,7 @@ public final class BossMovesGameTest implements FabricGameTest {
                 Stagger.target(boss).orElseThrow().onFull(boss);
             } else if (filled[0] && boss.isWeak()) {
                 long took = helper.getTick() - at[0];
-                place.check(lost(player) > 0, "Its blow was lost");
+                place.check(place.hits(player) > 0, "Its blow was lost");
                 place.check(took >= 13 && took <= 17, "It fell after " + took + " ticks");
                 place.check(!MoveDriver.busy(boss), "It goes on in its weak state");
                 place.end();
@@ -263,7 +286,7 @@ public final class BossMovesGameTest implements FabricGameTest {
                 helper.runAfterDelay(
                         30,
                         () -> {
-                            place.check(lost(player) == 0, "It strikes in its weak state");
+                            place.check(place.hits(player) == 0, "It strikes in its weak state");
                             place.end();
                         });
             }

@@ -226,7 +226,7 @@ public final class MoveAttack extends Attack<MoveSettings> {
                 strike(victim, 1);
             }
         }
-        threaten(plain.reach());
+        threaten(settings.strokes().get(stroke).threatens());
     }
 
     @Override

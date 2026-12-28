@@ -3,12 +3,19 @@ package io.github.virtuouz.slop.bosses.test;
 import static io.github.virtuouz.slop.bosses.test.TrialAttacks.log;
 
 import io.github.virtuouz.slop.bosses.attack.Attacks;
+import io.github.virtuouz.slop.bosses.attack.MoveAttack;
 import io.github.virtuouz.slop.bosses.entity.Boss;
 import io.github.virtuouz.slop.core.api.combat.Stagger;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 
@@ -27,8 +34,19 @@ public final class MoveAttackGameTest implements FabricGameTest {
         return player;
     }
 
-    private static float lost(ServerPlayer player) {
-        return HEALTH - player.getHealth();
+    /** How often a boss's weapon hit each player. The followers of the placeholder strike too. */
+    private static final Map<UUID, Integer> HITS = new HashMap<>();
+
+    static {
+        ServerLivingEntityEvents.AFTER_DAMAGE.register((hurt, source, before, taken, blocked) -> {
+            if (source.is(ResourceKey.create(Registries.DAMAGE_TYPE, MoveAttack.DAMAGE))) {
+                HITS.merge(hurt.getUUID(), 1, Integer::sum);
+            }
+        });
+    }
+
+    private static int hits(ServerPlayer player) {
+        return HITS.getOrDefault(player.getUUID(), 0);
     }
 
     @GameTest(template = EMPTY_STRUCTURE, batch = "bosses", timeoutTicks = 400)
@@ -53,19 +71,16 @@ public final class MoveAttackGameTest implements FabricGameTest {
                 });
         scene.after(
                 READY + 20,
-                () -> scene.check(lost(front) == 0, "It strikes too early: " + lost(front)));
+                () -> scene.check(hits(front) == 0, "It strikes too early: " + hits(front)));
         scene.after(
                 READY + 30,
-                () -> {
-                    scene.check(lost(front) > 0, "It doesn't strike");
-                    front.setHealth(HEALTH);
-                });
+                () -> scene.check(hits(front) == 1, "It strikes " + hits(front) + " times"));
         scene.after(
-                READY + 45,
+                READY + 55,
                 () -> {
-                    scene.check(lost(front) > 0, "Its second stroke doesn't strike");
-                    scene.check(lost(behind) == 0, "It strikes behind itself");
-                    scene.check(lost(far) == 0, "It strikes too far");
+                    scene.check(hits(front) == 2, "Its second stroke doesn't strike");
+                    scene.check(hits(behind) == 0, "It strikes behind itself");
+                    scene.check(hits(far) == 0, "It strikes too far");
                 });
         scene.after(
                 READY + 62,
@@ -140,7 +155,7 @@ public final class MoveAttackGameTest implements FabricGameTest {
         scene.after(
                 READY + 261,
                 () -> {
-                    scene.check(lost(near) > 0, "It never strikes");
+                    scene.check(hits(near) > 0, "It never strikes");
                     scene.check(idle[0] <= 5, "It stood about for " + idle[0] + " ticks");
                     scene.end();
                 });
@@ -185,10 +200,10 @@ public final class MoveAttackGameTest implements FabricGameTest {
         scene.after(
                 READY + 201,
                 () -> {
-                    scene.check(lost(near) > 0 && lost(nearHere) > 0, "The target isn't hit");
-                    scene.check(lost(other) > 0, "The other one is left alone");
-                    scene.check(lost(other) < lost(near), "The other one is the target now");
-                    scene.check(lost(otherHere) == 0, "Without the rule they are hit too");
+                    scene.check(hits(near) > 0 && hits(nearHere) > 0, "The target isn't hit");
+                    scene.check(hits(other) > 0, "The other one is left alone");
+                    scene.check(hits(other) < hits(near), "The other one is the target now");
+                    scene.check(hits(otherHere) == 0, "Without the rule they are hit too");
                     without.close();
                     scene.end();
                 });
