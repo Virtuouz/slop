@@ -16,6 +16,7 @@ import java.util.WeakHashMap;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
@@ -56,6 +57,23 @@ public final class Visits {
             Journeys.start(player, new RestTrip(player.server, fire))
                     .ifPresent(why -> tell(player, why));
         }
+    }
+
+    /**
+     * They held something to the block that carries an ember.
+     *
+     * @return false if they have to rest here first, or may not
+     */
+    static boolean takeEmber(ServerPlayer player, InteractionHand hand, VigilEntity vigil) {
+        if (Held.is(player) || player.isSpectator() || Journeys.isOn(player)) {
+            return true;
+        }
+        Fire fire = vigil.fire(player.serverLevel());
+        if (!fire.letsIn(player) || !knows(player, fire)) {
+            return false;
+        }
+        EmberItem.take(player, hand, fire);
+        return true;
     }
 
     static Component owner(Fire fire) {
@@ -139,6 +157,21 @@ public final class Visits {
         Messages.send(player, list(player, vigil.fire(player.serverLevel()), false));
     }
 
+    /** The owner takes back every invitation. */
+    public static void sendGuestsAway(ServerPlayer player, UUID id) {
+        if (tooFast(player)) {
+            return;
+        }
+        Fire fire = at(player, id);
+        if (fire == null || !fire.belongsTo(player)) {
+            tell(player, Component.translatable("slop_vigils.not_yours"));
+            return;
+        }
+        Fires fires = Fires.of(player.server);
+        fires.sendGuestsAway(id);
+        Messages.send(player, list(player, fires.get(id), false));
+    }
+
     public static void forget(ServerPlayer player, UUID at, UUID id) {
         if (tooFast(player)) {
             return;
@@ -184,7 +217,14 @@ public final class Visits {
             }
         }
         return new Messages.FireList(
-                opens, entry(player, here), here.open(), (int) Journeys.rest(player), others);
+                opens,
+                entry(player, here),
+                here.open(),
+                here.belongsTo(player) && Guests.invited()
+                        ? here.guests().all().size()
+                        : Messages.FireList.NO_GUESTS,
+                (int) Journeys.rest(player),
+                others);
     }
 
     private static Messages.Entry entry(ServerPlayer player, Fire fire) {

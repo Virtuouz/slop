@@ -19,3 +19,6 @@ for: server
 - `coin.ask_seconds`: How long somebody has to answer.
 - `coin.ask_again_seconds`: How long you can't ask the same player again without a yes.
 - `out_during` (surprise): The events during which the fires of their dimension are out.
+- `embers.minutes`: How long an ember glows, while the server runs. 0 for ever.
+- `embers.invite`: Whether an ember from its owner lets a friend use a private fire. Off, a private fire is for its owner alone, and the ember only shows where it is.
+- `embers.chests`: The loot tables that may hold an ember of a distant fire. None is found until a place of the world has a fire.

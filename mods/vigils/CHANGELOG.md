@@ -10,3 +10,7 @@
 - The Ferryman's Obol, a coin that leads to any other player who lets you in. The first is free at your first rest.
   Black water opens below you, and somebody waits in it. Two who press their coins together need not ask again.
 - During a blood moon of Slop Events the fires of that dimension are out.
+- Embers: hold a coal to a fire you know, and give the ember to a friend. Breathing on it teaches them the
+  place. It fades and goes cold after an hour.
+- An ember from the owner of a private fire makes whoever uses it a guest, until the owner sends all guests away.
+- Embers of distant fires in chests, once places of the world hold fires.

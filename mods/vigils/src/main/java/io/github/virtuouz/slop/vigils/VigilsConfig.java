@@ -6,6 +6,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.virtuouz.slop.core.api.config.Settings;
 import io.github.virtuouz.slop.core.api.event.WorldEvents;
 import java.util.List;
+import java.util.stream.Stream;
 import net.minecraft.resources.ResourceLocation;
 
 /**
@@ -24,6 +25,7 @@ import net.minecraft.resources.ResourceLocation;
  * @param onlyOwnerBreaks whether a fire can only be taken by whoever placed it
  * @param coin what is about the Ferryman's Obol
  * @param outDuring the events of Slop Events that put out the fires of their dimension
+ * @param embers what is about embers
  */
 public record VigilsConfig(
         double travelSeconds,
@@ -38,7 +40,8 @@ public record VigilsConfig(
         double landSeconds,
         boolean onlyOwnerBreaks,
         Coin coin,
-        List<ResourceLocation> outDuring) {
+        List<ResourceLocation> outDuring,
+        Embers embers) {
     /**
      * @param free whether everybody gets one at their first rest
      * @param ingots how much silver one costs at an anvil, next to an ender pearl; 0 for no recipe
@@ -78,7 +81,8 @@ public record VigilsConfig(
                     20,
                     true,
                     Coin.DEFAULT,
-                    List.of(WorldEvents.BLOOD_MOON));
+                    List.of(WorldEvents.BLOOD_MOON),
+                    Embers.DEFAULT);
 
     public static final Codec<VigilsConfig> CODEC =
             RecordCodecBuilder.create(i ->
@@ -129,11 +133,73 @@ public record VigilsConfig(
                                                     "out_during",
                                                     ResourceLocation.CODEC.listOf(),
                                                     DEFAULT.outDuring)
-                                            .forGetter(VigilsConfig::outDuring))
+                                            .forGetter(VigilsConfig::outDuring),
+                                    Settings.setting("embers", Embers.CODEC, DEFAULT.embers)
+                                            .forGetter(VigilsConfig::embers))
                             .apply(i, VigilsConfig::new));
+
+    /**
+     * @param minutes until an ember goes out, while the server runs. 0 for never
+     * @param invite whether an ember of the owner lets its user into a private fire
+     * @param chests loot tables that may hold an ember of a distant fire
+     */
+    public record Embers(double minutes, boolean invite, List<ResourceLocation> chests) {
+        static final Embers DEFAULT =
+                new Embers(
+                        60,
+                        true,
+                        Stream.of(
+                                        "minecraft:chests/simple_dungeon",
+                                        "minecraft:chests/abandoned_mineshaft",
+                                        "minecraft:chests/stronghold_corridor",
+                                        "minecraft:chests/pillager_outpost",
+                                        "minecraft:chests/nether_bridge",
+                                        "minecraft:chests/end_city_treasure",
+                                        "slop_poi:chests/chapel",
+                                        "slop_poi:chests/study",
+                                        "slop_poi:chests/valuables")
+                                .map(ResourceLocation::parse)
+                                .toList());
+
+        static final Codec<Embers> CODEC =
+                RecordCodecBuilder.create(i ->
+                        i.group(
+                                        Settings.setting(
+                                                        "minutes",
+                                                        Codec.doubleRange(0, 100_000),
+                                                        DEFAULT.minutes)
+                                                .forGetter(Embers::minutes),
+                                        Settings.setting("invite", Codec.BOOL, DEFAULT.invite)
+                                                .forGetter(Embers::invite),
+                                        Settings.setting(
+                                                        "chests",
+                                                        ResourceLocation.CODEC.listOf(),
+                                                        DEFAULT.chests)
+                                                .forGetter(Embers::chests))
+                                .apply(i, Embers::new));
+    }
 
     private static MapCodec<Double> seconds(String name, double least, double usual) {
         return Settings.setting(name, Codec.doubleRange(least, 600), usual);
+    }
+
+    /** The same with other rules for embers. */
+    public VigilsConfig with(Embers others) {
+        return new VigilsConfig(
+                travelSeconds,
+                combatTravelSeconds,
+                combatSeconds,
+                hitSetbackSeconds,
+                restMinutes,
+                restingSeconds,
+                needsResting,
+                stayWithin,
+                arriveWithin,
+                landSeconds,
+                onlyOwnerBreaks,
+                coin,
+                outDuring,
+                others);
     }
 
     /** How long leaving takes now. */

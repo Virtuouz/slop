@@ -2,6 +2,8 @@ package io.github.virtuouz.slop.vigils;
 
 import io.github.virtuouz.slop.core.api.config.ConfigFile;
 import io.github.virtuouz.slop.vigils.fire.BloodMoon;
+import io.github.virtuouz.slop.vigils.fire.EmberItem;
+import io.github.virtuouz.slop.vigils.fire.EmberLoot;
 import io.github.virtuouz.slop.vigils.fire.Fires;
 import io.github.virtuouz.slop.vigils.fire.Known;
 import io.github.virtuouz.slop.vigils.fire.Vigil;
@@ -27,6 +29,8 @@ public final class SlopVigils implements ModInitializer {
     @Override
     public void onInitialize() {
         Vigil.register();
+        EmberItem.register();
+        EmberLoot.register();
         Known.register();
         Fires.register();
         BloodMoon.register();
