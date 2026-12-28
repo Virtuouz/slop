@@ -26,8 +26,7 @@ import org.slf4j.LoggerFactory;
  * <facing> <open|closed> <name>} puts one there that belongs to the player, with _ for spaces.
  * {@code vigil use} and the place uses it, {@code vigil know} teaches the player every fire, {@code
  * vigil go} and the places of two fires sets out from one to the other. {@code vigil moon <on|off>}
- * says whether a blood moon is over
- * the player.
+ * says whether a blood moon is over the player.
  */
 final class Vigils {
     private static final Logger LOGGER = LoggerFactory.getLogger("vigil-shots");

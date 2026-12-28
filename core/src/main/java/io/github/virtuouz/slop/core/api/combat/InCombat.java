@@ -3,6 +3,7 @@ package io.github.virtuouz.slop.core.api.combat;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
+import net.fabricmc.fabric.api.event.Event;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
@@ -17,6 +18,8 @@ import net.minecraft.world.entity.monster.Enemy;
  * hunting are no fight. Death and leaving the game end it. On the server.
  */
 public final class InCombat {
+    private static final ResourceLocation FIRST =
+            ResourceLocation.fromNamespaceAndPath("slop_core", "in_combat");
     private static final AttachmentType<Integer> LAST =
             AttachmentRegistry.create(
                     ResourceLocation.fromNamespaceAndPath("slop_core", "last_blow"));
@@ -31,10 +34,13 @@ public final class InCombat {
 
     /** For the core only. */
     public static void register() {
+        // Before everybody else who hears of the blow and may ask here.
+        ServerLivingEntityEvents.AFTER_DAMAGE.addPhaseOrdering(FIRST, Event.DEFAULT_PHASE);
+        ServerLivingEntityEvents.AFTER_DEATH.addPhaseOrdering(FIRST, Event.DEFAULT_PHASE);
         ServerLivingEntityEvents.AFTER_DAMAGE.register(
-                (victim, source, base, taken, blocked) -> blow(victim, source));
+                FIRST, (victim, source, base, taken, blocked) -> blow(victim, source));
         // The event above leaves out the blow that kills.
-        ServerLivingEntityEvents.AFTER_DEATH.register(InCombat::blow);
+        ServerLivingEntityEvents.AFTER_DEATH.register(FIRST, InCombat::blow);
     }
 
     private static void blow(LivingEntity victim, DamageSource source) {

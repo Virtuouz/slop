@@ -17,6 +17,8 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.Connection;
+import net.minecraft.network.DisconnectionDetails;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.network.protocol.game.ClientboundSystemChatPacket;
@@ -79,14 +81,18 @@ final class Stage implements AutoCloseable {
         return player;
     }
 
+    /** As when their game closes. */
     void leave(ServerPlayer player) {
-        helper.getLevel().getServer().getPlayerList().remove(player);
+        player.connection.onDisconnect(new DisconnectionDetails(Component.literal("gone")));
         players.remove(player);
     }
 
     /** Whether the player was told this at some time. */
     boolean wasTold(ServerPlayer player, String key) {
-        return lines.get(player).outboundMessages().stream()
+        EmbeddedChannel line = lines.get(player);
+        line.flush();
+        line.runPendingTasks();
+        return line.outboundMessages().stream()
                 .anyMatch(packet ->
                         packet instanceof ClientboundSystemChatPacket said
                                 && said.content().getContents()

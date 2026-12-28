@@ -154,8 +154,8 @@ public final class JourneyGameTest implements FabricGameTest {
                 });
     }
 
-    /** Far into land that nobody has loaded, in another dimension. */
-    @GameTest(template = Stage.EMPTY, timeoutTicks = 1200)
+    /** Far into land that nobody has loaded, in another dimension. Alone, to see what it costs. */
+    @GameTest(template = Stage.EMPTY, timeoutTicks = 1200, batch = "slop_vigils_asleep")
     public void travelsIntoAnotherDimensionThatIsAsleep(GameTestHelper helper) {
         Stage stage = new Stage(helper);
         ServerPlayer alice = stage.join(1.5, 1.5);
@@ -172,27 +172,32 @@ public final class JourneyGameTest implements FabricGameTest {
         nether.setBlockAndUpdate(pos, state);
         Vigil.BLOCK.setPlacedBy(nether, pos, state, alice, new ItemStack(Vigil.ITEM));
         Fire there = stage.at(nether, pos);
-        long[] longest = {0, 0};
         ServerPlayer[] bob = {null};
+        // The longest time of the server for one tick on the way, in nanoseconds.
+        long[] longest = {0};
         helper.onEachTick(() -> {
-            long now = System.nanoTime();
             if (bob[0] == null) {
                 if (nether.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4) == null) {
                     bob[0] = stage.traveler(here, there);
                     helper.assertTrue(Journeys.isOn(bob[0]), "Doesn't travel");
                 }
-            } else if (longest[1] != 0) {
-                longest[0] = Math.max(longest[0], now - longest[1]);
+                return;
             }
-            longest[1] = bob[0] == null ? 0 : now;
-            if (bob[0] != null && bob[0].level() == nether) {
-                SlopVigils.LOGGER.info(
-                        "Longest time between two ticks on the way: {} ms", longest[0] / 1_000_000);
-                double off = bob[0].position().distanceTo(Vec3.atBottomCenterOf(pos));
-                helper.assertTrue(off < 4, "Came out " + off + " blocks away");
-                stage.close();
-                helper.succeed();
+            var server = nether.getServer();
+            long last = server.getTickTimesNanos()[(server.getTickCount() + 99) % 100];
+            if (bob[0].level() != nether) {
+                if (Journeys.done(bob[0]) > 0.05) {
+                    longest[0] = Math.max(longest[0], last);
+                }
+                return;
             }
+            SlopVigils.LOGGER.info(
+                    "Into land that sleeps: the longest tick on the way took {} ms",
+                    longest[0] / 1e6);
+            double off = bob[0].position().distanceTo(Vec3.atBottomCenterOf(pos));
+            helper.assertTrue(off < 4, "Came out " + off + " blocks away");
+            stage.close();
+            helper.succeed();
         });
     }
 }
