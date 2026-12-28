@@ -30,7 +30,7 @@ public final class BossMoves {
     public record Shape(float units, float pixels, String weapon, Vector3f middle) {}
 
     // Units to a block, her model's pixels to a unit, and the middle of her scythe's turning.
-    private static final Map<String, Shape> SHAPES =
+    static final Map<String, Shape> SHAPES =
             Map.of("aveline", new Shape(16 / 1.27F, 4, "scythe", new Vector3f(0, 11, -9)));
 
     /** So long a move goes on under what comes after it, in ticks. */
@@ -160,19 +160,23 @@ public final class BossMoves {
 
     /** Where a move has the weapon at a moment, by the middle of its turning. */
     private Held held(Played one, double clock) {
+        return held(shape, carriers, one, clock);
+    }
+
+    static Held held(Shape shape, List<GeoBone> carriers, Played one, double clock) {
         double tick = clock - one.start;
         Matrix4f pose = new Matrix4f();
         for (GeoBone bone : carriers) {
             pose = one.clip.at(bone.getName(), tick).under(pose, bone);
         }
-        Vector3f middle = middle(carriers.getLast());
+        Vector3f middle = middle(shape, carriers.getLast());
         pose.transformPosition(middle).div(shape.pixels).add(one.stepped(tick));
         Matrix4f world = one.stand.from(one.stand.at(), shape.units);
         Vector3f at = world.transformPosition(middle);
         return new Held(
                 one.stand.at().add(at.x, at.y, at.z),
-                world.getNormalizedRotation(new Quaternionf())
-                        .mul(pose.getNormalizedRotation(new Quaternionf())));
+                world.getUnnormalizedRotation(new Quaternionf())
+                        .mul(pose.getUnnormalizedRotation(new Quaternionf())));
     }
 
     /** The weapon as it is drawn at a moment, also between two moves, or null if in no move. */
@@ -409,14 +413,14 @@ public final class BossMoves {
         }
     }
 
-    private Vector3f middle(GeoBone weapon) {
+    private static Vector3f middle(Shape shape, GeoBone weapon) {
         return new Vector3f(shape.middle).mul(shape.pixels).add(Limbs.pivot(weapon));
     }
 
     private Stiff weaponNow() {
         GeoBone weapon = carriers.getLast();
         return new Stiff(
-                Limbs.carried(weapon).transformPosition(middle(weapon)), Limbs.facing(weapon));
+                Limbs.carried(weapon).transformPosition(middle(shape, weapon)), Limbs.facing(weapon));
     }
 
     private void putWeapon(Stiff to) {

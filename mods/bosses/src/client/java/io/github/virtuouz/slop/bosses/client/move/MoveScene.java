@@ -4,6 +4,7 @@ import com.google.gson.Gson;
 import com.google.gson.JsonParseException;
 import io.github.virtuouz.slop.bosses.SlopBosses;
 import java.io.IOException;
+import java.io.Reader;
 import java.util.HashMap;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
@@ -70,7 +71,15 @@ public record MoveScene(
                         .getResourceManager()
                         .getResourceOrThrow(file)
                         .openAsReader()) {
-            MoveScene scene = new Gson().fromJson(in, MoveScene.class);
+            return read(in);
+        } catch (IOException | JsonParseException e) {
+            SlopBosses.LOGGER.warn("{} can't be read: {}", file, e.getMessage());
+            return NONE;
+        }
+    }
+
+    static MoveScene read(Reader in) {
+        MoveScene scene = new Gson().fromJson(in, MoveScene.class);
             return scene == null || scene.rows == null || scene.step == null
                     ? NONE
                     : new MoveScene(
@@ -81,10 +90,6 @@ public record MoveScene(
                             or(scene.furrows, NONE.furrows),
                             or(scene.stones, NONE.stones),
                             or(scene.sounds, NONE.sounds));
-        } catch (IOException | JsonParseException e) {
-            SlopBosses.LOGGER.warn("{} can't be read: {}", file, e.getMessage());
-            return NONE;
-        }
     }
 
     private static <T> T or(@Nullable T given, T none) {

@@ -15,7 +15,7 @@ import net.minecraft.server.level.ServerPlayer;
 public final class AvelineFightGameTest implements FabricGameTest {
     private static final Set<String> WIDE = Set.of("measure", "waltz", "parting", "fullmoon");
 
-    /** A move, how far away its blade is meant to meet somebody, and how often at least. */
+    /** A move, how far away its blade is meant to meet somebody, and how often. */
     private record Aimed(String move, double blocks, int hits) {}
 
     private static final List<Aimed> MOVES =
@@ -26,14 +26,17 @@ public final class AvelineFightGameTest implements FabricGameTest {
                     new Aimed("reap", 3.8, 1),
                     new Aimed("moon", 2.9, 1),
                     new Aimed("verdict", 5.7, 1),
-                    new Aimed("measure", 5.2, 2),
-                    new Aimed("waltz", 4, 2),
+                    new Aimed("measure", 5.2, 1),
+                    new Aimed("waltz", 4, 1),
                     new Aimed("parting", 4.9, 1),
                     new Aimed("fullmoon", 3.2, 1),
                     new Aimed("leap", 8.2, 1),
                     new Aimed("long_leap", 11, 1));
 
-    /** Whoever stands still where a move is meant to go is hit by it. */
+    /**
+     * Whoever stands still where a move is meant to go is hit by it. Only once by those with several
+     * blows: she strides past him, or the next circle is wider.
+     */
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 2000)
     public void eachMoveMeetsItsTarget(GameTestHelper helper) {
         Place place = new Place(helper, 10);
@@ -59,12 +62,12 @@ public final class AvelineFightGameTest implements FabricGameTest {
                 place.check(refused == null, now.move + ": " + refused);
                 at[1] = (int) helper.getTick();
             } else if (!running(boss).equals(now.move)) {
-                if (place.hits(player) < now.hits) {
+                if (place.hits(player) != now.hits) {
                     missed.add(now.move + " " + place.hits(player));
                 }
                 at[1] = -1;
                 if (++at[0] == MOVES.size()) {
-                    place.check(missed.isEmpty(), "Too few hits: " + missed);
+                    place.check(missed.isEmpty(), "Other hits: " + missed);
                     place.end();
                 }
             }

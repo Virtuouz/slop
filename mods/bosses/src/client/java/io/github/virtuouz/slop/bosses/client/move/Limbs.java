@@ -25,7 +25,7 @@ final class Limbs {
     }
 
     static Quaternionf facing(GeoBone bone) {
-        return carried(bone).getNormalizedRotation(new Quaternionf());
+        return carried(bone).getUnnormalizedRotation(new Quaternionf());
     }
 
     /** Turns a bone so that it faces this way in the model, whatever carries it. */
