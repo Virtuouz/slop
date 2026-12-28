@@ -8,10 +8,13 @@ import io.github.virtuouz.slop.biomes.layer.LayerMaker;
 import io.github.virtuouz.slop.biomes.layer.Layers;
 import io.github.virtuouz.slop.biomes.layer.Site;
 import io.github.virtuouz.slop.biomes.layer.Terrain;
+import io.github.virtuouz.slop.biomes.review.Search;
 import io.github.virtuouz.slop.biomes.world.OwnBiome;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
+import java.util.Deque;
 import java.util.List;
 import java.util.zip.CRC32;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
@@ -252,25 +255,70 @@ public final class ShapeGameTest implements FabricGameTest {
     }
 
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 4000)
-    public void staysDry(GameTestHelper helper) {
+    public void dryAndWalkable(GameTestHelper helper) {
         for (long seed = 1; seed <= 6; seed++) {
             World world = world(helper, moor(helper), seed);
             Site site = world.nearest();
             SlopBiomes.LOGGER.info(
                     "Basins of seed {}: {}", seed, world.landforms().near(0, 0, 8000));
-            int reach = (int) site.reach() + 16 >> 4;
-            for (int i = -reach; i <= reach; i++) {
-                for (int j = -reach; j <= reach; j++) {
-                    if ((i + j & 3) != 0) {
-                        continue;
-                    }
+            int reach = ((int) site.reach() >> 4) + 2;
+            int[][] heights = new int[(2 * reach + 1) * 16][(2 * reach + 1) * 16];
+            for (int i = 0; i <= 2 * reach; i++) {
+                for (int j = 0; j <= 2 * reach; j++) {
                     ChunkPos pos =
-                            new ChunkPos(((int) site.x() >> 4) + i, ((int) site.z() >> 4) + j);
-                    assertDry(helper, world.landforms(), world.fill(pos, world.shaped), seed);
+                            new ChunkPos(
+                                    ((int) site.x() >> 4) + i - reach,
+                                    ((int) site.z() >> 4) + j - reach);
+                    ProtoChunk chunk = world.fill(pos, world.shaped);
+                    if ((i + j & 3) == 0) {
+                        assertDry(helper, world.landforms(), chunk, seed);
+                    }
+                    for (int x = 0; x < 16; x++) {
+                        for (int z = 0; z < 16; z++) {
+                            heights[i * 16 + x][j * 16 + z] = chunk.getHeight(SURFACE, x, z);
+                        }
+                    }
                 }
+            }
+            double rim = site.shape().radius() * site.scale();
+            boolean[] ways = waysOut(heights, rim);
+            for (int i = 0; i < 8; i++) {
+                helper.assertTrue(
+                        ways[i], "No way out, seed " + seed + ", side " + i);
             }
         }
         helper.succeed();
+    }
+
+    /** To which of eight sides one can walk from the middle to the rim, never up two blocks. */
+    private static boolean[] waysOut(int[][] heights, double rim) {
+        int middle = heights.length / 2;
+        boolean[][] seen = new boolean[heights.length][heights.length];
+        Deque<Search.Point> open = new ArrayDeque<>();
+        // Not only from one block, as there may be a hole.
+        for (int x = middle - 12; x <= middle + 12; x += 4) {
+            for (int z = middle - 12; z <= middle + 12; z += 4) {
+                open.add(new Search.Point(x, z));
+            }
+        }
+        boolean[] ways = new boolean[8];
+        while (!open.isEmpty()) {
+            Search.Point at = open.poll();
+            if (Math.hypot(at.x() - middle, at.z() - middle) > rim) {
+                double turn = Math.atan2(at.z() - middle, at.x() - middle) / Math.PI + 1;
+                ways[(int) (turn * 4) & 7] = true;
+                continue;
+            }
+            for (Direction side : Direction.Plane.HORIZONTAL) {
+                int x = at.x() + side.getStepX();
+                int z = at.z() + side.getStepZ();
+                if (!seen[x][z] && heights[x][z] - heights[at.x()][at.z()] <= 1) {
+                    seen[x][z] = true;
+                    open.add(new Search.Point(x, z));
+                }
+            }
+        }
+        return ways;
     }
 
     private static void assertDry(

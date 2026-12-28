@@ -29,6 +29,8 @@ public final class Landforms implements DensityFunction.SimpleFunction {
     /** Up to how far from the surface. */
     private static final int BUMPS = 24;
 
+    private static final double STEEPER = 1.5;
+
     /** Water flows this far on level ground, and a lake is as large. */
     private static final int SPRING_REACH = 16;
 
@@ -234,7 +236,7 @@ public final class Landforms implements DensityFunction.SimpleFunction {
         double fade = Math.max(FADE, 1.5 * column.shift);
         // Steeper around the surface, so the noise that the game adds moves it less.
         double steeper =
-                2 * column.firm * Mth.clamp(column.target - context.blockY(), -BUMPS, BUMPS);
+                STEEPER * column.firm * Mth.clamp(column.target - context.blockY(), -BUMPS, BUMPS);
         return (column.shift + steeper)
                 * Mth.clamp((context.blockY() - bottom(column) + fade) / fade, 0, 1)
                 / 128;
