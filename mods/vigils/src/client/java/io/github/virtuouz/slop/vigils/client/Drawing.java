@@ -28,7 +28,7 @@ public final class Drawing {
                 .setUv(u, v)
                 .setOverlay(OverlayTexture.NO_OVERLAY)
                 .setLight(light)
-                .setNormal(0, 1, 0);
+                .setNormal(pose, 0, 1, 0);
     }
 
     /**
