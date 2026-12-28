@@ -20,6 +20,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import org.junit.jupiter.api.Test;
@@ -147,10 +148,13 @@ class BossMovesTest {
                 Vector3f step = one.stepped(tick).div(shape.units());
                 BossMoves.Held held = BossMoves.held(shape, carriers, one, tick);
                 for (Vector3f point : List.of(new Vector3f(), new Vector3f(0, 24, -5))) {
+                    // As the light does it: a turn that isn't of length 1 would shrink it.
                     Vector3f drawn =
-                            held.turn()
-                                    .transform(new Vector3f(point).div(shape.units()))
-                                    .add(held.at().toVector3f());
+                            new Matrix4f()
+                                    .translate(held.at().toVector3f())
+                                    .rotate(held.turn())
+                                    .scale(1 / shape.units())
+                                    .transformPosition(new Vector3f(point));
                     Vector3f from = new Vector3f(point).add(middle).div(shape.units());
                     Vector3f hurts =
                             turn.transform(new Vector3f(-from.x, from.y, -from.z))
