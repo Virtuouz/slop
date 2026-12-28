@@ -61,6 +61,28 @@ class OnlookerTest {
         assertEquals(0, seen.tick(105, LOOK).feet().distanceTo(run.stepped(5)), 1.0E-6);
     }
 
+    /** The server is ahead by a bit: here the last move first goes the rest of its way. */
+    @Test
+    void anEarlyWordOfTheNextMoveCutsNoStepShort() {
+        Plan plan = Trace.plan("steps");
+        Ask ask = new Ask(plan.id(), 1.6, 1, 1, false, Set.of(), Steering.NONE);
+        Run last = Run.begin(3, plan, ask, 0, leap -> true).orElseThrow();
+        assertEquals(12.5, last.end(), 1.0E-9);
+        Onlooker seen = told(null, last, RunMessage.of(9, 0, last, LOOK, 0), Vec3.ZERO, 100);
+        Stand stand = LOOK;
+        for (long tick = 101; tick <= 111; tick++) {
+            stand = seen.tick(tick, LOOK);
+        }
+        Run next = Run.begin(4, plan, ask, last.end(), leap -> true).orElseThrow();
+        Stand there = new Stand(last.stepped(last.end()), 0, 0);
+        // It ends at 112.5 here, and this comes two ticks before its time.
+        RunMessage message = RunMessage.of(9, 0, next, there, 13, true);
+        seen = told(seen, next, message, stand.feet(), 111);
+        assertEquals(0, seen.tick(112, LOOK).feet().distanceTo(last.stepped(12)), 1.0E-4);
+        Vec3 on = there.feet().add(next.stepped(next.start() + 113 - seen.run().start()));
+        assertEquals(0, seen.tick(113, LOOK).feet().distanceTo(on), 1.0E-4);
+    }
+
     @Test
     void anotherPlaceIsNoWay() {
         Run run = run("steps", Entry.NONE);
