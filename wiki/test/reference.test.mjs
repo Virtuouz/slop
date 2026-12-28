@@ -1,19 +1,18 @@
 // The pages about settings, commands, examples and places. See wiki.test.mjs for the others.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
-import { after, before, test } from 'node:test';
+import { before, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { readSample } from '../lib/issues.mjs';
 import { readJson } from '../lib/models.mjs';
 import { readSettings } from '../lib/reference.mjs';
 import { buildSite } from '../lib/site.mjs';
+import { folder } from './temp.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const { issues } = readSample(path.join(root, 'wiki/sample/issues.json'));
-const place = fs.mkdtempSync(path.join(os.tmpdir(), 'wiki-reference-'));
-after(() => fs.rmSync(place, { recursive: true, force: true }));
+const place = folder('reference');
 
 let count = 0;
 function build(change, shown = issues) {

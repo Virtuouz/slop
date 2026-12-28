@@ -1,7 +1,6 @@
 // Bloodfire banks the grate on one fist and lashes out low. World-Ender folds along the spine,
 // lifts the split back in a great arch and takes the weight of the jaw last.
 import {ease,track} from './boss_kit.mjs';
-import {support} from './creeper_support.mjs';
 
 const ramp=(t,a,b)=>ease(Math.max(0,Math.min(1,(t-a)/(b-a))));
 const arc=(t,a,b,c)=>ramp(t,a,b)-ramp(t,b,c);
@@ -289,8 +288,7 @@ function death(t,s){
 }
 
 export const strikes=star=>({headbutt:star?1.1:.9,pulse:star?1.7:1.65});
-export function pressure(m,legs,s){
- const {clip,check,join}=support(m,legs);
+export function pressure(m,{clip,check,join},s){
  const cycle=s?3.2:2.4;
  const moves={cataclysm:[3,blast],burnout:[cycle,t=>cold(t,s,cycle,false)],crawl:[cycle,t=>cold(t,s,cycle,true)],
   headbutt:[s?2.3:1.9,butt],pulse:[strikes(s).pulse+.3,pulse],
