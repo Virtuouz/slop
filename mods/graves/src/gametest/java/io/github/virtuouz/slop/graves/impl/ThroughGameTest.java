@@ -102,8 +102,7 @@ public final class ThroughGameTest implements FabricGameTest {
             player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.STONE));
             BlockPos in = BlockPos.containing(party.grave(player).pos());
             BlockHitResult ground =
-                    new BlockHitResult(
-                            Vec3.atBottomCenterOf(in), Direction.UP, in.below(), false);
+                    new BlockHitResult(Vec3.atBottomCenterOf(in), Direction.UP, in.below(), false);
             player.getMainHandItem()
                     .useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, ground));
             helper.assertTrue(party.level.getBlockState(in).is(Blocks.STONE), "Not placed");
@@ -144,7 +143,8 @@ public final class ThroughGameTest implements FabricGameTest {
             helper.assertFalse(opens(party, player, hit(before, eyes)), "Before one in front");
 
             BlockPos front = BlockPos.containing(party.at(4, 2, 2.9));
-            for (var one : new net.minecraft.world.level.block.Block[] {Blocks.CHEST, Blocks.LEVER}) {
+            for (var one :
+                    new net.minecraft.world.level.block.Block[] {Blocks.CHEST, Blocks.LEVER}) {
                 helper.assertFalse(
                         opens(party, player, block(party, front, one)), "Through a " + one);
             }

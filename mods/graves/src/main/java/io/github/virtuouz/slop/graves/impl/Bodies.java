@@ -146,8 +146,7 @@ final class Bodies {
         private void tell(ServerPlayer player) {
             boolean opens = Taking.mayOpen(player.getUUID(), owner);
             Messages.send(
-                    player,
-                    new Messages.Standing(getId(), grave, left, whole, running, opens));
+                    player, new Messages.Standing(getId(), grave, left, whole, running, opens));
         }
 
         @Override

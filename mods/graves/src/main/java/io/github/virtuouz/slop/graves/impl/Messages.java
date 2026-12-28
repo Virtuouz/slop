@@ -28,7 +28,8 @@ public final class Messages {
      * @param running whether its time runs just now
      * @param opens whether this player can open it
      */
-    public record Standing(int entity, UUID grave, int left, int whole, boolean running, boolean opens)
+    public record Standing(
+            int entity, UUID grave, int left, int whole, boolean running, boolean opens)
             implements CustomPacketPayload {
         public static final Type<Standing> TYPE = new Type<>(SlopGraves.id("standing"));
         static final StreamCodec<ByteBuf, Standing> CODEC =
