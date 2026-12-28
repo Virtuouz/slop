@@ -48,7 +48,9 @@ public final class Aim {
             Entity entity = one.getEntity();
             return nearer || entity.getBoundingBox().intersects(box);
         }
-        if (!nearer || !(hit instanceof BlockHitResult block) || hit.getType() == HitResult.Type.MISS) {
+        if (!nearer
+                || !(hit instanceof BlockHitResult block)
+                || hit.getType() == HitResult.Type.MISS) {
             return false;
         }
         // Grass in front of it is nothing anybody would use.

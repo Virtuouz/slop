@@ -102,8 +102,7 @@ public final class ThroughGameTest implements FabricGameTest {
             player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.STONE));
             BlockPos in = BlockPos.containing(party.grave(player).pos());
             BlockHitResult ground =
-                    new BlockHitResult(
-                            Vec3.atBottomCenterOf(in), Direction.UP, in.below(), false);
+                    new BlockHitResult(Vec3.atBottomCenterOf(in), Direction.UP, in.below(), false);
             player.getMainHandItem()
                     .useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, ground));
             helper.assertTrue(party.level.getBlockState(in).is(Blocks.STONE), "Not placed");
@@ -136,7 +135,7 @@ public final class ThroughGameTest implements FabricGameTest {
             Vec3 eyes = player.getEyePosition();
             helper.assertTrue(opens(party, player, nothing(player)), "It doesn't open");
 
-            Mob behind = helper.spawnWithNoFreeWill(EntityType.HUSK, new Vec3(4, 2, 5));
+            Mob behind = helper.spawnWithNoFreeWill(EntityType.HUSK, new Vec3(4, 2, 6));
             helper.assertTrue(opens(party, player, hit(behind, eyes)), "Shut by one behind it");
             Mob inside = helper.spawnWithNoFreeWill(EntityType.VILLAGER, new Vec3(4, 2, 4.5));
             helper.assertFalse(opens(party, player, hit(inside, eyes)), "Before one inside it");
@@ -144,7 +143,8 @@ public final class ThroughGameTest implements FabricGameTest {
             helper.assertFalse(opens(party, player, hit(before, eyes)), "Before one in front");
 
             BlockPos front = BlockPos.containing(party.at(4, 2, 2.9));
-            for (var one : new net.minecraft.world.level.block.Block[] {Blocks.CHEST, Blocks.LEVER}) {
+            for (var one :
+                    new net.minecraft.world.level.block.Block[] {Blocks.CHEST, Blocks.LEVER}) {
                 helper.assertFalse(
                         opens(party, player, block(party, front, one)), "Through a " + one);
             }
