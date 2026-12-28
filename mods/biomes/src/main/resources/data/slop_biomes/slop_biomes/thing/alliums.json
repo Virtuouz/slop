@@ -1,0 +1,15 @@
+{
+  "patch": {
+    "block": "minecraft:allium",
+    "size": {
+      "min": 4,
+      "max": 7
+    },
+    "share": 0.64,
+    "breadth": 0.4,
+    "angle": {
+      "min": -12,
+      "max": 12
+    }
+  }
+}

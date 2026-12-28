@@ -15,6 +15,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
+import java.util.function.IntPredicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.QuartPos;
@@ -342,17 +343,29 @@ public final class Grower {
 
     /** At the edge of a land fewer and fewer stand, so that it doesn't end like a wall. */
     private boolean stays(Spot spot, Holder<Biome> biome) {
-        if (!surface(spot.x(), spot.z(), top()).equals(biome)) {
-            // Only up to some height, so the map can't be asked from above.
-            return true;
-        }
-        int same = 0;
+        // Only check for a height limit at the center if the sides would rule it out.
+        return enoughSides(
+                        spot.chance(),
+                        side -> {
+                            int x = spot.x() + (side == 0 ? EDGE : side == 1 ? -EDGE : 0);
+                            int z = spot.z() + (side == 2 ? EDGE : side == 3 ? -EDGE : 0);
+                            return surface(x, z, top()).equals(biome);
+                        })
+                || !surface(spot.x(), spot.z(), top()).equals(biome);
+    }
+
+    /** Stop sampling the map as soon as the remaining sides can't change the result. */
+    static boolean enoughSides(double chance, IntPredicate same) {
+        int matches = 0;
         for (int side = 0; side < 4; side++) {
-            int x = spot.x() + (side == 0 ? EDGE : side == 1 ? -EDGE : 0);
-            int z = spot.z() + (side == 2 ? EDGE : side == 3 ? -EDGE : 0);
-            same += surface(x, z, top()).equals(biome) ? 1 : 0;
+            if (chance < (1 + matches) / 5.0) {
+                return true;
+            }
+            if (same.test(side)) {
+                matches++;
+            }
         }
-        return spot.chance() < (1 + same) / 5.0;
+        return chance < (1 + matches) / 5.0;
     }
 
     /**

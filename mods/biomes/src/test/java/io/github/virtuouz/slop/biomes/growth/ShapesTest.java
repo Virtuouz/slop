@@ -2,9 +2,11 @@ package io.github.virtuouz.slop.biomes.growth;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.gson.JsonParser;
+import io.github.virtuouz.slop.biomes.data.Mistake;
 import io.github.virtuouz.slop.biomes.data.PartKind;
 import io.github.virtuouz.slop.biomes.data.Thing;
 import io.github.virtuouz.slop.biomes.growth.shape.Cells;
@@ -69,6 +71,7 @@ class ShapesTest {
                     "{'trunk': {'shape': 'fallen', 'height': 24, 'width': 6, 'hollow': true}}",
                     "{'trunk': {'shape': 'stump', 'height': 7, 'width': 11, 'hollow': true}, 'roots': {}}",
                     "{'rock': {'size': 6}}",
+                    "{'rock': {'shape':'ridge','size':8,'width':6,'height':5,'lobes':[{'along':-0.4,'radius':0.6},{'along':0.4,'radius':0.6,'side':1}]}}",
                     "{'rock': {'shape': 'spike', 'count': 5, 'height': 20}}",
                     "{'rock': {'shape': 'arch', 'size': 12, 'height': 14, 'width': 5}}",
                     "{'rock': {'shape': 'arch', 'size': 8, 'gap': 0.25, 'count': 5}}",
@@ -86,6 +89,46 @@ class ShapesTest {
             cells.each((x, y, z, cell) -> blocks.put(new Pos(x, y, z), cell));
         }
         return blocks;
+    }
+
+    @Test
+    void aRidgeHasTwoHighPointsAndACoverAboveTheStone() {
+        Thing ridge =
+                thing(
+                        """
+                        {"rock":{"shape":"ridge","size":8,"angle":0,"width":6,"height":6,"slab":"minecraft:andesite_slab",
+                          "lobes":[{"along":-0.375,"radius":0.625},{"along":0.375,"radius":0.625}]},
+                         "cover":{"share":1}}
+                        """);
+        var raised = blocks(ridge, 416, HILLS);
+        assertTrue(raised.values().stream().anyMatch(cell -> Cells.role(cell) == Role.SLAB));
+        raised.forEach((p, cell) -> {
+            if (Cells.role(cell) == Role.COVER) {
+                assertEquals(Role.ROCK, Cells.role(raised.get(new Pos(p.x, p.y - 1, p.z))));
+            }
+        });
+        assertEquals(raised, blocks(ridge, 416, HILLS));
+        for (int x : List.of(-3, 3)) {
+            assertEquals(Role.COVER, Cells.role(raised.get(new Pos(x, 6, 0))));
+            assertEquals(Role.ROCK, Cells.role(raised.get(new Pos(x, 5, 0))));
+        }
+        assertEquals(Role.COVER, Cells.role(raised.get(new Pos(0, 5, 0))));
+        assertTrue(raised.keySet().stream().allMatch(p -> Math.abs(p.z) < 3));
+        assertThrows(
+                Mistake.class,
+                () -> thing("{'rock':{'shape':'ridge','lobes':[{'along':0.7,'radius':0.4}]}}"));
+    }
+
+    @Test
+    void aNarrowPatchFollowsItsBearingAndACushionFollowsTheGround() {
+        Thing strip = thing("{'patch':{'size':10,'share':1,'breadth':0.15,'angle':90}}");
+        var grass = blocks(strip, 382, HILLS);
+        assertTrue(grass.keySet().stream().anyMatch(p -> Math.abs(p.z) > 4));
+        assertTrue(grass.keySet().stream().allMatch(p -> Math.abs(p.x) <= 1));
+        Thing cushion = thing("{'crown':{'size':5,'layers':1}}");
+        var leaves = blocks(cushion, 382, HILLS);
+        assertTrue(leaves.size() > 20);
+        leaves.keySet().forEach(p -> assertEquals(HILLS.at(p.x, p.z) + 1, p.y));
     }
 
     @Test
