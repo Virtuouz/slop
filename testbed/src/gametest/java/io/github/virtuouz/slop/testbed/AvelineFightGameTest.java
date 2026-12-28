@@ -76,6 +76,8 @@ public final class AvelineFightGameTest implements FabricGameTest {
                     // The claw only gets those near her.
                     new Aimed("quarrel", 4.4, 1),
                     new Aimed("raked", 4.9, 1),
+                    // So close that claw and furrow both meet them.
+                    new Aimed("raked", 1.8, 1),
                     // Both blows are for the only one there.
                     new Aimed("minds", 4.9, 2),
                     new Aimed("harvest", 4.8, 2),
