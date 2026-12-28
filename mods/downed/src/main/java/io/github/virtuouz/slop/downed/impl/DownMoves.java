@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.downed.impl;
 
 import io.github.virtuouz.slop.core.api.body.BodyMoves;
+import io.github.virtuouz.slop.core.api.combat.MoveView;
 import io.github.virtuouz.slop.core.api.body.BodyMoves.Move;
 import io.github.virtuouz.slop.downed.SlopDowned;
 import java.util.HashMap;
@@ -210,7 +211,10 @@ public final class DownMoves {
         }
         double x = player.getX() - player.xo;
         double z = player.getZ() - player.zo;
-        if (player.swinging || player.isUsingItem() || x * x + z * z > WALKS * WALKS) {
+        if (player.swinging
+                || player.isUsingItem()
+                || MoveView.of(player).isPresent()
+                || x * x + z * z > WALKS * WALKS) {
             story.busy.add(player.getUUID());
         }
         return story.busy.contains(player.getUUID());
