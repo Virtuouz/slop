@@ -101,9 +101,9 @@ final class AshPicture implements JourneyPicture {
         return Noise.step(0, 0.81, done);
     }
 
-    /** In a fight the traveler's own arms stay low, as they would hide the enemy. */
+    /** The traveler's own arms stay low, as they would hide what is before them. */
     private static float ownBow(Showing now) {
-        return bows(now) * (1 - 0.9F * now.fight());
+        return bows(now) * 0.1F;
     }
 
     @Override
