@@ -14,6 +14,8 @@
   - Mods can offer swarm leaders through `EventActions`.
   - `WorldEvents` (`api.event`) says whether a world event such as the Blood Moon runs in a
     dimension or at a place, and tells when one starts and ends.
+- New in 0.51.0: with `MoveDriver.Entry` a creature turns and steps out of one move into the next, and a move
+  that is started in `Doer.over` begins without a gap. `MoveView.Shown.passage` tells its picture how far it got.
 - New in 0.50.0:
   - Effects go by `HitShare`: small blows set off together what one whole swing does. An action of another mod
     multiplies what adds up by the new `EffectContext.share()`. For whole swings nothing changes.

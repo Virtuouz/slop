@@ -28,11 +28,19 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
 
 /** Tells players' games what the engine decided. Only on the server's thread. */
 public final class Sync {
     /** Where everybody in a move stood last, and which way their blows go. */
     private static final Map<UUID, Footing> STOOD = new HashMap<>();
+
+    /** A creature may be this far from where its file alone takes it before players hear of it. */
+    private static final double ASTRAY = 0.05;
+
+    /** Where players' games think that each creature in a move is, if their line were quick. */
+    private static final Map<UUID, Vec3> TOLD = new HashMap<>();
 
     private record Newcomer(ServerPlayer viewer, Entity seen) {}
 
@@ -64,6 +72,7 @@ public final class Sync {
         });
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
             STOOD.clear();
+            TOLD.clear();
             NEWCOMERS.clear();
             Inbox.clear();
             Walk.clear();
@@ -71,21 +80,48 @@ public final class Sync {
         });
     }
 
-    /** A move began, went on in another node or locked a thrown weapon. */
-    public static void changed(Fighter fighter, Run run, Footing footing) {
+    /**
+     * A move began, went on in another node or locked a thrown weapon.
+     *
+     * @param joined it began in the moment in which the last one ended
+     */
+    public static void changed(Fighter fighter, Run run, Footing footing, boolean joined) {
         LivingEntity body = fighter.body();
         STOOD.put(body.getUUID(), footing);
+        if (!(body instanceof Player)) {
+            TOLD.put(body.getUUID(), footing.to().feet());
+        }
         if (body instanceof ServerPlayer player) {
             Walk.of(player).runs(run);
             Inbox.acted(player, run.action());
         }
-        RunMessage message = about(body, run, footing);
-        tell(body, message);
+        tell(body, about(body, run, footing, joined));
     }
 
-    /** The engine moved a body in a move for a tick. */
-    static void stood(LivingEntity body, Footing footing) {
-        STOOD.replace(body.getUUID(), footing);
+    /**
+     * The engine moved a body in a move for a tick. Players' games move a creature by its file, so
+     * they only hear of what the file doesn't say: a wall, a fall or a push, and while it turns
+     * after somebody, whom they see a little late.
+     */
+    static void stood(LivingEntity body, Run run, Footing footing) {
+        if (STOOD.replace(body.getUUID(), footing) == null || body instanceof Player) {
+            return;
+        }
+        Vec3 is = footing.to().feet();
+        Vec3 told =
+                TOLD.getOrDefault(body.getUUID(), footing.from().feet())
+                        .add(Travel.wanted(run, footing.from(), footing.tick()));
+        double at = run.tick(footing.tick());
+        boolean turns =
+                footing.tick() % 2 == 0
+                        && !run.step().isEmpty()
+                        && run.part().turn().stream()
+                                .anyMatch(turn -> at >= turn.first() && at <= turn.end() + 2);
+        if (turns || told.distanceTo(is) > ASTRAY) {
+            told = is;
+            tell(body, about(body, run, footing, false));
+        }
+        TOLD.put(body.getUUID(), told);
     }
 
     public static void met(Fighter fighter, Contact contact, boolean hurt) {
@@ -107,6 +143,7 @@ public final class Sync {
     public static void over(Fighter fighter, Run run, End end) {
         LivingEntity body = fighter.body();
         STOOD.remove(body.getUUID());
+        TOLD.remove(body.getUUID());
         int answered = 0;
         if (body instanceof ServerPlayer player) {
             Walk.of(player).rests();
@@ -116,9 +153,9 @@ public final class Sync {
     }
 
     /** What a body does now, for its own game too if it is a player's. */
-    static RunMessage about(LivingEntity body, Run run, Footing footing) {
+    static RunMessage about(LivingEntity body, Run run, Footing footing, boolean joined) {
         int answered = body instanceof ServerPlayer player ? Inbox.answered(player) : 0;
-        return RunMessage.of(body.getId(), answered, run, footing.to(), footing.tick());
+        return RunMessage.of(body.getId(), answered, run, footing.to(), footing.tick(), joined);
     }
 
     private static void tell(LivingEntity body, CustomPacketPayload message) {
@@ -153,7 +190,7 @@ public final class Sync {
                 Footing footing = STOOD.get(body.getUUID());
                 Engine.of(body)
                         .filter(run -> footing != null)
-                        .ifPresent(run -> send(newcomer.viewer, about(body, run, footing)));
+                        .ifPresent(run -> send(newcomer.viewer, about(body, run, footing, false)));
             }
         }
         NEWCOMERS.clear();

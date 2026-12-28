@@ -1,0 +1,55 @@
+{
+  "ways": [
+    {
+      "to": "turn"
+    }
+  ],
+  "edges": {
+    "blade": [
+      [
+        0,
+        0,
+        0.2
+      ],
+      [
+        0,
+        0,
+        1.4
+      ]
+    ]
+  },
+  "nodes": {
+    "turn": {
+      "ticks": 18.25,
+      "clip": "slop_combat_test:turn",
+      "tilt": 0,
+      "step": [
+        [
+          8,
+          0,
+          0,
+          0
+        ],
+        [
+          12,
+          0.3,
+          0,
+          1.6
+        ]
+      ],
+      "blows": [
+        {
+          "id": "turn",
+          "at": [
+            9,
+            12.5
+          ],
+          "track": "main",
+          "edge": "blade",
+          "radius": 0.05,
+          "damage": 1
+        }
+      ]
+    }
+  }
+}

@@ -435,8 +435,8 @@ final class Line {
     private void hears(Object message) {
         Vec3 before = own.difference();
         switch (message) {
-            case RunMessage run -> own.told(run);
-            case EndMessage end -> own.told(end);
+            case RunMessage run when run.entity() == player.getId() -> own.told(run);
+            case EndMessage end when end.entity() == player.getId() -> own.told(end);
             case ContactMessage met -> own.met(met.contact(), met.hurt());
             case ClientboundSetEntityMotionPacket motion -> {
                 twin.lerpMotion(motion.getXa(), motion.getYa(), motion.getZa());

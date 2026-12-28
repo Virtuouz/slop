@@ -24,9 +24,12 @@ import java.util.OptionalDouble;
 import java.util.UUID;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * All moves that run on the server. Each tick, in this order: whether it goes on, the movement,
@@ -34,6 +37,9 @@ import net.minecraft.world.level.Level;
  */
 public final class Engine {
     private static final Map<UUID, Active> ACTIVE = new LinkedHashMap<>();
+
+    /** A creature's move that just ran its course, while its own mod hears of that. */
+    @Nullable private static Active ending;
 
     private Engine() {}
 
@@ -87,8 +93,15 @@ public final class Engine {
         return body.isAlive() && !body.isRemoved() && fighter.able(run);
     }
 
+    /** Where this body's last move ended just now, or null. */
+    @Nullable
+    private static Active before(LivingEntity body) {
+        return ending != null && ending.fighter.body() == body ? ending : null;
+    }
+
     /**
-     * Begins a move from its first node.
+     * Begins a move from its first node. A creature that does so as its last one ends goes on
+     * exactly there, in the middle of the tick.
      *
      * @param action higher than the fighter's last one
      * @return what runs now, or empty if there is no such move, no way into it, or one runs already
@@ -98,14 +111,17 @@ public final class Engine {
         if (body.level().isClientSide() || ACTIVE.containsKey(body.getUUID())) {
             return Optional.empty();
         }
+        Active last = before(body);
+        double begins = last == null ? now(body) : last.course.run().end();
         return MoveData.plan(body.level().registryAccess(), ask.move())
                 .flatMap(plan ->
                         Run.begin(
                                 action,
                                 plan,
                                 ask,
-                                now(body),
+                                begins,
                                 run -> Leap.room(run, Travel.stand(body), new WorldRoom(body))))
+                .filter(Run::entersInTime)
                 .filter(begun -> start(fighter, begun));
     }
 
@@ -124,9 +140,13 @@ public final class Engine {
         }
         Active active = new Active(fighter, run);
         ACTIVE.put(body.getUUID(), active);
-        Sync.changed(
-                fighter, run, new Footing(now(body), active.stand, active.stand, body.onGround()));
+        Footing footing = new Footing(now(body), active.stand, active.stand, body.onGround());
+        Sync.changed(fighter, run, footing, before(body) != null);
         fighter.beat(run, Beat.NODE, run.node());
+        if (run.start() < now(body) && ACTIVE.get(body.getUUID()) == active) {
+            // What is left of the tick in which the last move ended.
+            after(active, run, footing);
+        }
         return true;
     }
 
@@ -180,25 +200,50 @@ public final class Engine {
             active.course.look(Travel.standing(body, active.stand), new WorldRoom(body), now(body));
             Footing footing = Travel.move(body, active.course.run(), active.stand, now(body));
             active.stand = footing.to();
-            active.course.tick(footing, new WorldField(active.fighter), active);
-            Run after = active.course.run();
-            if (active.course.end() != null) {
-                finish(active);
-            } else if (after.start() != before.start()
-                    || after.lock() != before.lock()
-                    || after.far() != before.far()
-                    || after.held() != before.held()) {
-                Sync.changed(active.fighter, after, footing);
-            }
+            after(active, before, footing);
+        }
+    }
+
+    /** A tick of a body that has moved: whom the blades met, and what comes next. */
+    private static void after(Active active, Run before, Footing footing) {
+        active.course.tick(footing, new WorldField(active.fighter), active);
+        Run after = active.course.run();
+        if (active.course.end() != null) {
+            finish(active);
+        } else if (after.start() != before.start()
+                || after.lock() != before.lock()
+                || after.far() != before.far()
+                || after.held() != before.held()) {
+            Sync.changed(active.fighter, after, footing, false);
         }
     }
 
     private static void finish(Active active) {
         // Whoever is told may start the next move at once. A stop in the middle of a hit gets here
         // twice.
-        if (ACTIVE.remove(active.fighter.body().getUUID(), active)) {
-            Sync.over(active.fighter, active.course.run(), active.course.end());
-            active.fighter.over(active.course.run(), active.course.end());
+        LivingEntity body = active.fighter.body();
+        if (!ACTIVE.remove(body.getUUID(), active)) {
+            return;
+        }
+        Run run = active.course.run();
+        End end = active.course.end();
+        if (body instanceof Player) {
+            Sync.over(active.fighter, run, end);
+            active.fighter.over(run, end);
+            return;
+        }
+        // The next move turns on from where this one's blows went.
+        body.setYRot((float) Mth.wrapDegrees(active.stand.yaw()));
+        body.setYBodyRot(body.getYRot());
+        Active outer = ending;
+        ending = end == End.DONE ? active : null;
+        try {
+            active.fighter.over(run, end);
+        } finally {
+            ending = outer;
+        }
+        if (!ACTIVE.containsKey(body.getUUID())) {
+            Sync.over(active.fighter, run, end);
         }
     }
 }

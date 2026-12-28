@@ -2,6 +2,18 @@
 
 - Draw sky breaks over scene backgrounds and share cloud fading with Slop Core 0.51.0.
 
+- No boss is left-handed any more. The game drew that for one in twenty.
+- Aveline has a new body: pale ceremonial armor that burns away, a banner for a cape, a broken
+  circlet and a new face. She stands about a quarter taller, and her hitboxes with her. In her last
+  stage she floats, her empty armor around her. A dull glow wanders through the burned edge of her
+  banner.
+- Aveline's arrival, moves, changes of stage and death are made for that body: her white armor breaks
+  off and falls, and her cape rises as a sail. Her hitboxes for head, body and claw follow every move,
+  also in the air.
+- Aveline changes to her next stage at 66% and 33% of her health, which only a command did before. It
+  takes 3.5 and 4.5 seconds, in which nothing hurts her. Her death takes 7 seconds instead of 3: a
+  `death_seconds` still at its old default becomes 7.2.
+- Aveline's title card, boss bar and loot bag show her scythe and her red banner.
 - With Slop Combat, a hit bends the head, chest and arms of the bosses' followers. Bosses keep
   their stagger. Needs Slop Core 0.48.0.
 - Scenes and the record of blocks players placed now use Slop Core 0.42.0. Commands, packs and

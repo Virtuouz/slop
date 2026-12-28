@@ -19,11 +19,15 @@ public final class Seen implements MoveView.Shown {
     /** So many ticks of the past are kept. */
     static final int KEPT = 10;
 
-    private record Stood(long tick, Stand stand) {}
+    private record Stood(double tick, Stand stand) {}
+
+    /** From this moment on the body faces elsewhere. */
+    private record Cut(double time, double yaw, double pitch) {}
 
     // The newest is last in both.
     private final Deque<Run> runs = new ArrayDeque<>();
     private final Deque<Stood> stood = new ArrayDeque<>();
+    @Nullable private Cut cut;
 
     /**
      * @param stand where the body stands and which way its blows go at the end of the tick
@@ -52,9 +56,43 @@ public final class Seen implements MoveView.Shown {
         return a.action() == b.action() && a.node().equals(b.node());
     }
 
+    /**
+     * A creature's new move goes another way than its last one, from one moment to the next. A trail
+     * must not swing round with it: what was before stays where it was.
+     */
+    public void faces(double time, Stand next) {
+        cut = new Cut(time, next.yaw(), next.pitch());
+        turnAt();
+    }
+
+    private void turnAt() {
+        if (cut == null || cut.time > stood.getLast().tick) {
+            return;
+        }
+        List<Stood> old = List.copyOf(stood);
+        stood.clear();
+        for (int i = 0; i < old.size(); i++) {
+            Stood one = old.get(i);
+            Stood last = i == 0 ? null : old.get(i - 1);
+            if (one.tick >= cut.time) {
+                if (last != null && last.tick < cut.time) {
+                    double part = (cut.time - last.tick) / (one.tick - last.tick);
+                    Vec3 feet = last.stand.feet().lerp(one.stand.feet(), part);
+                    stood.add(new Stood(cut.time, last.stand.at(feet)));
+                    stood.add(new Stood(cut.time, new Stand(feet, cut.yaw, cut.pitch)));
+                }
+                stood.add(new Stood(one.tick, new Stand(one.stand.feet(), cut.yaw, cut.pitch)));
+            } else {
+                stood.add(one);
+            }
+        }
+        cut = null;
+    }
+
     /** A tick is over. */
     public void moved(Stand stand, long tick) {
         stood.add(new Stood(tick, stand));
+        turnAt();
         while (stood.getFirst().tick < tick - KEPT) {
             stood.removeFirst();
         }
@@ -72,6 +110,7 @@ public final class Seen implements MoveView.Shown {
     /** The body was put somewhere else. No trail leads there. */
     public void leapt(Stand stand, long tick) {
         stood.clear();
+        cut = null;
         stood.add(new Stood(tick, stand));
     }
 
@@ -91,9 +130,9 @@ public final class Seen implements MoveView.Shown {
     private Stand stand(double time) {
         Stood before = null;
         for (Stood next : stood) {
-            if (next.tick >= time) {
+            if (next.tick > time) {
                 if (before == null) {
-                    return next.tick == time ? next.stand : null;
+                    return null;
                 }
                 double part = (time - before.tick) / (next.tick - before.tick);
                 return before.stand.toward(next.stand, part);
@@ -127,6 +166,12 @@ public final class Seen implements MoveView.Shown {
     @Override
     public double tick(double time) {
         return run().tick(time);
+    }
+
+    @Override
+    public double passage(double time) {
+        Run run = run(time);
+        return run == null ? 1 : run.entry().share(time - run.start());
     }
 
     @Override

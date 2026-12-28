@@ -71,6 +71,12 @@ A way in that stands for the second click is a node of its own whose link leads 
 - `0` does the same, for a dash. A step still doesn't go through anybody.
 - Nothing is sent for it: both games reckon it from the move and the bodies around. Theirs shows an enemy who comes a little later, so there it may end a little nearer, and that counts.
 
+**From move to move.** A creature begins its next move in `Doer.over`. After a move that ran its course the new one begins at that very moment, also in the middle of a tick, and players hear of both as one. `MoveDriver.Entry` says how it gets there: by how many degrees it turns, how far it steps the new way (`approach`), and how long that takes.
+
+- **Blows go the new way from the start**, only the drawn body still turns. So no blow, throw or leap may come before that time is over, or the move doesn't begin.
+- `MoveView.Shown.passage` says how far the body has got. Until it is 1, whoever draws it blends the last move's end into the new one. `at` always gives the running move's own path.
+- After its move a creature faces the way its blows went.
+
 **Leaps.** A node with a `flight` moves by its `step`, also up and down. The engine finds out by itself what no file has to say:
 
 - **May it begin?** A way in with `"from": "leap"` needs firm ground, no water or lava, and air above the leap's own path for the whole body. Put a move on the ground after it as the next way, or nothing begins. A wall or a drop ahead is no reason against a leap.
@@ -150,6 +156,7 @@ Shared by all: `SlopCombat`, `SlopCombatClient`, the mixin lists, `ClientSetting
 - **Both sides reckon alike.** `Stride` moves a player for one tick, on the server and in their own game: through blocks as in walking, and it stops at ledges and before others. While a step lasts, the keys add nothing. Water, lava and whatever slows the player shorten it, but not a leap. A creature's step is only its file's: it isn't stopped by anybody.
 - **On the server** `Walk` moves the body and only notes what the player's game says of its place. After the step their word counts again. Where something held the step up here and not there, they are told, with the same `RunMessage` once more.
 - **In their own game** `Prediction` runs the move at once. It compares the server's word with where the body was at the same tick of the move, and walks a difference off, at most 0.15 blocks in a tick. Nobody is teleported.
+- **A creature's picture** goes by its file as well, in `Onlooker`. The game's own picture of a body comes a few ticks late, and in a leap the blade would be drawn blocks beside the hit. The server only tells of a creature again when it is 0.05 blocks from where the file has it, because of a wall, a fall or a push, and every second tick while it turns after somebody in a step.
 - **In a move and right after it** the server doesn't follow a place in the middle of somebody, as their game shows others a little late. Whoever walks on is right again with the next word. Who stands still is told where the body is, until both agree.
 - **After a hitch in the line** a press comes late, and all that follows comes too early for it. As long as that move lasts, the server lets those words wait for as many ticks, 6 at most.
 - **Keys** go from `MoveKeys` to `OwnMove.send`, which numbers, predicts and sends them. `Wish` makes the same `Ask` there as on the server. A roll ends the move in their own game at once; if the server lets it wait for a blow, its answer only comes later, and if it refuses the roll, the move goes on.
