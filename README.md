@@ -11,15 +11,18 @@ Slop is a set of Fabric mods for Minecraft 1.21.1, kept in one repository: a sha
 - [Slop Tooltips](mods/tooltips/README.md): tooltips that wrap, scroll and show details on Shift
 - [Slop Titles](mods/titles/README.md): title cards for biomes, places and bosses, and boss bars in the same style
 - [Slop Downed](mods/downed/README.md): fall and bleed out instead of dying at once, until a friend helps you up
+- [Slop Fortune](mods/fortune/README.md): better gear draws stronger mobs and better finds
 - [Slop POI](mods/poi/README.md): generated places that make sense (in preparation)
 - [Slop Biomes](mods/biomes/README.md): biomes put together from files, and where they are (in preparation)
+- [Slop Events](mods/events/README.md) runs world events and encounters from data packs
 - [Slop Bosses](mods/bosses/README.md): standalone bosses (in preparation)
 
 What all of it does, for players, is in the [wiki](https://virtuouz.github.io/slop/), which is built
 from this repository.
 
 Architecture, decisions and the reasons for them are in [project-setup.md](project-setup.md). The
-agreed design of Slop Combat and Slop Weapons is in [docs/combat-and-weapons.md](docs/combat-and-weapons.md).
+agreed design of Slop Combat and Slop Weapons is in [docs/combat-and-weapons.md](docs/combat-and-weapons.md),
+the contract of the rebuilt attacks in [docs/combat-engine.md](docs/combat-engine.md).
 How bosses and mobs should move, and the tool that films them, is in [docs/animation.md](docs/animation.md).
 
 ## Requirements

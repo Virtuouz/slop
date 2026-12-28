@@ -4,8 +4,8 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.virtuouz.slop.bosses.SlopBosses;
-import io.github.virtuouz.slop.bosses.scene.SceneDefinition;
-import io.github.virtuouz.slop.bosses.scene.SceneStep;
+import io.github.virtuouz.slop.core.api.scene.SceneDefinition;
+import io.github.virtuouz.slop.core.api.scene.SceneStep;
 import net.minecraft.resources.ResourceLocation;
 
 /** Shakes the view, most at the origin and not at all at the scene's radius. */

@@ -1,5 +1,7 @@
 package io.github.virtuouz.slop.combat.client;
 
+import io.github.virtuouz.slop.combat.client.move.ClientRuns;
+import io.github.virtuouz.slop.combat.client.move.OwnMove;
 import io.github.virtuouz.slop.combat.client.pose.Animations;
 import io.github.virtuouz.slop.combat.client.pose.BodyFiles;
 import io.github.virtuouz.slop.combat.client.pose.PlayerPoses;
@@ -24,7 +26,9 @@ public final class SlopCombatClient implements ClientModInitializer {
         ClientPlayNetworking.registerGlobalReceiver(
                 DualSettingsMessage.TYPE, (message, context) -> Overrides.synced(message.json()));
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> Overrides.forget());
-        // First, so that its clock has moved on when a swing or roll starts in the same tick.
+        // First, so that their clocks have moved on when a swing or roll starts in the same tick.
+        ClientRuns.register();
+        MoveKeys.provide(OwnMove::send);
         PlayerPoses.register();
         StaminaBar bar = StaminaBar.register();
         // First, so that its hold on the attack key comes before the swings'.

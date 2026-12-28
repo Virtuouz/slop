@@ -1,0 +1,13 @@
+{
+  "about": "A roll two ticks before the second cut calls it off.",
+  "move": "pair",
+  "roll": 6,
+  "targets": [{"at": [-0.8, 0, 1.2], "size": [0.2, 1.8]}],
+  "expect": {
+    "end": [6, "rolled"],
+    "nodes": [[0, "cross"]],
+    "contacts": [
+      [3, "a", "main", 1, 2.31]
+    ]
+  }
+}

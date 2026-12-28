@@ -2,12 +2,12 @@ package io.github.virtuouz.slop.biomes.review;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import com.google.gson.JsonObject;
 import io.github.virtuouz.slop.biomes.Settings;
 import io.github.virtuouz.slop.biomes.data.Location;
 import io.github.virtuouz.slop.biomes.data.Location.Range;
 import io.github.virtuouz.slop.biomes.data.Location.Size;
 import io.github.virtuouz.slop.biomes.data.Location.Spot;
+import io.github.virtuouz.slop.biomes.data.Places;
 import io.github.virtuouz.slop.biomes.world.OwnBiome;
 import java.util.List;
 import java.util.Map;
@@ -60,7 +60,7 @@ class BiomeListTest {
                 ResourceLocation.fromNamespaceAndPath("t", name),
                 whole,
                 null,
-                new JsonObject(),
+                Places.NONE,
                 new Location(spots));
     }
 }

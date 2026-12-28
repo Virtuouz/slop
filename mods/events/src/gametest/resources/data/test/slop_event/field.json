@@ -1,0 +1,11 @@
+{
+  "radius": 8,
+  "phases": [
+    { "name": "Gather", "ticks": 100 },
+    {
+      "name": "Fight", "ticks": 600, "until": "clear",
+      "actions": [{ "id": "slop_events:wave", "mob": "minecraft:spider", "count": 2 }]
+    }
+  ],
+  "reward": "slop_events:example"
+}

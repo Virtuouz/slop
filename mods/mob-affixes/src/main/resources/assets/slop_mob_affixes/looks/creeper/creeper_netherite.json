@@ -2,16 +2,17 @@
   "size": 2.2,
   "shadow": 2,
   "speeds": {
-    "walk": 1.8
+    "walk": 1.8,
+    "crawl": 0.8
   },
   "strikes": {
     "cataclysm": 2,
-    "pulse": 1.5,
     "magma_breath": 1.5,
     "fissure": 1.5,
     "lunge": 1.5,
     "ember_spit": 1,
-    "headbutt": 0.5,
+    "headbutt": 0.9,
+    "pulse": 1.65,
     "enrage": 1,
     "relight": 1.25,
     "spawn": 2.5
@@ -129,5 +130,25 @@
         "fire_rest_3"
       ]
     }
-  }
+  },
+  "hurt": {
+    "to_end": true,
+    "steady": [],
+    "planted": [
+      "leg_front_left",
+      "leg_front_right",
+      "leg_back_left",
+      "leg_back_right"
+    ]
+  },
+  "death": {
+    "red_ticks": 10
+  },
+  "own_recovery": [
+    "headbutt",
+    "ember_spit",
+    "enrage",
+    "relight",
+    "pulse"
+  ]
 }

@@ -1,0 +1,17 @@
+{
+  "rock": {
+    "shape": "spike",
+    "size": {
+      "min": 2,
+      "max": 3
+    },
+    "height": {
+      "min": 9,
+      "max": 16
+    },
+    "count": {
+      "min": 2,
+      "max": 5
+    }
+  }
+}

@@ -21,6 +21,8 @@ Towers, crypts and halls that are different every time and still make sense: the
 ### Where they stand
 On flat ground, deep in the rock, on the floor of the Nether or on an island of the End. Each kind of place says what land it needs, and none is built where it doesn't fit.
 
+With [Slop Biomes](/mods/biomes/) and Slop Core, one land can have many keeps and another just a few. The same keep can have different walls, roofs and ground at its edges.
+
 ### What is inside
 The mod has 20 types of rooms with furniture, from a throne room to an ossuary. Deeper rooms can have better chests. The entrance has no mobs, and the last room can keep a place free for a boss.
 

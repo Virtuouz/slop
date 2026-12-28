@@ -1,0 +1,20 @@
+1 packs slop_testbed:places;
+2 hud off;
+3 gamemode spectator @a;
+4 time set 1000;
+5 weather clear;
+6 execute in slop_places_test:rust run tp @a 33 73 -6 facing 10 71 6;
+100 execute in slop_places_test:rust run place structure slop_poi:surface 8 64 7;
+180 shot places_rust;
+185 execute in slop_places_test:rust run tp @a 23 68 2 facing 16 64 5;
+225 shot places_rust_edge;
+230 execute in slop_places_test:rust run tp @a 31 65 14 facing 12 72 7;
+270 shot places_rust_path;
+275 execute in slop_places_test:frost run tp @a 33 73 -6 facing 10 71 6;
+375 execute in slop_places_test:frost run place structure slop_poi:surface 8 64 7;
+455 shot places_frost;
+460 execute in slop_places_test:frost run tp @a 23 68 2 facing 16 64 5;
+500 shot places_frost_edge;
+505 execute in slop_places_test:frost run tp @a 31 65 14 facing 12 72 7;
+545 shot places_frost_path;
+565 hud on

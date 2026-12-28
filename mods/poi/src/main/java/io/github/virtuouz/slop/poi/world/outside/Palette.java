@@ -37,6 +37,9 @@ record Palette(Prepared place) {
     static final Role ACCENT = Role.of(Blocks.CHISELED_STONE_BRICKS, "accent", "trim");
     static final Role FOUNDATION = Role.of(Blocks.COBBLESTONE, "foundation", "base");
     static final Role PATH = Role.of(Blocks.COBBLESTONE, "path", "base");
+    static final Role RAMPART = Role.of(Blocks.STONE_BRICKS, "rampart", "wall");
+    static final Role BATTLEMENT = Role.of(Blocks.STONE_BRICKS, "battlement", "rampart", "wall");
+    static final Role YARD = Role.of(Blocks.COBBLESTONE, "yard", "path", "base");
     static final Role STAIR = Role.of(Blocks.STONE_BRICK_STAIRS, "wall_stair");
     static final Role PATH_STAIR = Role.of(Blocks.COBBLESTONE_STAIRS, "path_stair", "wall_stair");
     static final Role RAIL = Role.of(Blocks.COBBLESTONE_WALL, "rail");
@@ -49,6 +52,11 @@ record Palette(Prepared place) {
 
     /** A block that shines behind the bars of turrets, only where the style names one. */
     static final Role GLOW = Role.of(Blocks.AIR, "glow");
+
+    /** Whether the style names a block for just this, rather than one that stands in for it. */
+    boolean has(Role role) {
+        return place.blocks().containsKey(role.names().get(0));
+    }
 
     BlockState state(int x, int y, int z, Role role) {
         for (String name : role.names()) {

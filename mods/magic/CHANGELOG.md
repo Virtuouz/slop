@@ -13,6 +13,7 @@
   ripples out of a gold ring, and stained bone, knuckles and iron show wear.
 - Data packs can choose painters and mods can register new ones. Update server and clients together
   for the new spell messages. Existing spell files, books and settings still work.
+- Long Nail sticks for a moment in bosses and others it can't throw, and in whoever it kills.
 
 - Spells are data files made of actions that can be combined, for books, staffs and commands alike. Other mods can
   add actions. See the README.

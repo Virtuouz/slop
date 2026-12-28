@@ -17,6 +17,7 @@ import java.util.List;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
@@ -56,6 +57,11 @@ public record Bolt(double speed, double range, double thickness, List<SpellActio
 
     /** After so many blocks the streak, which starts at the wand, is where the bolt flies. */
     private static final double JOINS = 5;
+
+    /** How long it is seen in a wall, and in somebody whom it can't throw, in ticks. */
+    private static final int IN_WALL = 20;
+
+    private static final int STUCK = 5;
 
     @Override
     public ResourceLocation type() {
@@ -142,6 +148,16 @@ public record Bolt(double speed, double range, double thickness, List<SpellActio
                                     WIDTH));
         }
 
+        /** Where it goes in. The game's own hit only knows the feet. */
+        private Vec3 entry(Entity struck, Vec3 from, double step) {
+            AABB box = struck.getBoundingBox();
+            Vec3 to = from.add(cast.look().scale(step));
+            double beside = Math.clamp(box.getCenter().subtract(from).dot(cast.look()), 0, step);
+            return box.contains(from)
+                    ? from
+                    : box.clip(from, to).orElseGet(() -> from.add(cast.look().scale(beside)));
+        }
+
         Vec3 seen(Vec3 place, double after) {
             return place.add(wand.scale(Math.max(0, 1 - after / JOINS)));
         }
@@ -175,9 +191,23 @@ public record Bolt(double speed, double range, double thickness, List<SpellActio
             flown += from.distanceTo(to);
             at = to;
             Vec3 start = seen(from, before);
-            // The throw draws the spike in the same tick. A last segment would point
-            // a second spike at the target's feet.
-            boolean carried = struck != null && cast.painters().containsKey("thrown");
+            if (struck != null && struck.getEntity() instanceof Wick wick) {
+                wick.hit();
+            } else if (struck != null) {
+                Cast hit = cast.at(at).on(Sight.body(struck.getEntity()));
+                SpellAction.runAll(inside, hit);
+                if (cast.painters().containsKey("thrown")) {
+                    // The throw draws the spike in the same tick. A last segment would point
+                    // a second spike at the target's feet.
+                    boolean carried =
+                            inside.stream()
+                                    .anyMatch(a -> a instanceof Throw toss && toss.moves(hit));
+                    // Bosses and the dead aren't thrown, so there it sticks for a moment.
+                    Vec3 entry = entry(struck.getEntity(), from, step);
+                    stick(seen(entry, before + from.distanceTo(entry)), carried ? 0 : STUCK);
+                    return false;
+                }
+            }
             new SpellShape(
                             number,
                             cast.painter("bolt"),
@@ -189,34 +219,35 @@ public record Bolt(double speed, double range, double thickness, List<SpellActio
                             1,
                             0,
                             0,
-                            carried ? 0 : 1)
+                            1)
                     .show(cast);
-            if (struck == null && !blocked) {
-                return flown < range - 1.0E-6;
-            }
-            if (struck == null && cast.painters().containsKey("wall")) {
-                new SpellShape(
-                                number,
-                                cast.painter("wall"),
-                                at,
-                                cast.look(),
-                                0,
-                                (float) thickness,
-                                0,
-                                1,
-                                0,
-                                0,
-                                20)
-                        .show(cast);
-            }
-            if (struck != null && struck.getEntity() instanceof Wick wick) {
-                wick.hit();
+            if (struck != null) {
                 return false;
             }
-            Cast there = cast.at(at);
-            SpellAction.runAll(
-                    inside, struck == null ? there : there.on(Sight.body(struck.getEntity())));
+            if (!blocked) {
+                return flown < range - 1.0E-6;
+            }
+            if (cast.painters().containsKey("wall")) {
+                stick(at, IN_WALL);
+            }
+            SpellAction.runAll(inside, cast.at(at));
             return false;
+        }
+
+        private void stick(Vec3 place, int ticks) {
+            new SpellShape(
+                            number,
+                            cast.painter(cast.painters().containsKey("wall") ? "wall" : "bolt"),
+                            place,
+                            cast.look(),
+                            0,
+                            (float) thickness,
+                            0,
+                            1,
+                            0,
+                            0,
+                            ticks)
+                    .show(cast);
         }
     }
 }

@@ -1,0 +1,14 @@
+{
+  "patch": {
+    "block": {
+      "minecraft:fern": 3,
+      "minecraft:large_fern": 2,
+      "minecraft:brown_mushroom": 0.3
+    },
+    "size": {
+      "min": 3,
+      "max": 6
+    },
+    "share": 0.45
+  }
+}

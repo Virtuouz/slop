@@ -17,6 +17,7 @@ import io.github.virtuouz.slop.poi.planner.plan.Theme;
 import io.github.virtuouz.slop.poi.planner.plan.Volume;
 import io.github.virtuouz.slop.poi.world.outside.Decay;
 import io.github.virtuouz.slop.poi.world.outside.OutsideBuilder;
+import io.github.virtuouz.slop.poi.world.outside.Setting;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -90,6 +91,71 @@ class WeatheringTest {
         assertTrue(burned.values().stream().anyMatch(s -> s.is(Blocks.BLACKSTONE)));
         assertTrue(occupied.values().stream().anyMatch(s -> s.is(Blocks.LANTERN)));
         assertTrue(whole.keySet().stream().anyMatch(p -> p.getY() > 5 && !burned.containsKey(p)));
+    }
+
+    @Test
+    void clearedGroundIsSavedAndBuiltInEitherOrder() {
+        Recipe recipe = HistoryTest.house("review:whole");
+        Plan plan = HistoryTest.plan(recipe, 16, Damage.Climate.MILD);
+        BlockState top = Blocks.COARSE_DIRT.defaultBlockState();
+        Setting setting =
+                new Setting(
+                        recipe.poi().purpose(),
+                        List.of(),
+                        21,
+                        21,
+                        List.of(),
+                        List.of(),
+                        List.of(),
+                        Optional.empty(),
+                        Optional.of(top));
+        SavedPlace place =
+                new SavedPlace(
+                        BlockPos.ZERO,
+                        plan,
+                        recipe.styles().get(plan.theme().style()),
+                        recipe.histories().get(plan.theme().history()),
+                        Optional.of(setting));
+        var tag = SavedPlace.CODEC.encodeStart(NbtOps.INSTANCE, place).getOrThrow();
+        SavedPlace loaded = SavedPlace.CODEC.parse(NbtOps.INSTANCE, tag).getOrThrow();
+        assertEquals(place.setting(), loaded.setting());
+        Map<BlockPos, BlockState> whole = new HashMap<>();
+        PoiWorld.BUILDER.build(Prepared.of(place), new Drawing(-64, 63, whole));
+        Map<BlockPos, BlockState> parts = new HashMap<>();
+        PoiWorld.BUILDER.build(Prepared.of(place), new Drawing(10, 63, parts));
+        PoiWorld.BUILDER.build(Prepared.of(loaded), new Drawing(-64, 9, parts));
+        assertEquals(whole, parts);
+        assertTrue(whole.containsValue(top));
+        SavedPlace old =
+                new SavedPlace(
+                        place.origin(),
+                        plan,
+                        place.style(),
+                        place.history(),
+                        Optional.of(setting.withEdge(Optional.empty())));
+        var oldTag = SavedPlace.CODEC.encodeStart(NbtOps.INSTANCE, old).getOrThrow();
+        var oldPlace = SavedPlace.CODEC.parse(NbtOps.INSTANCE, oldTag).getOrThrow();
+        Map<BlockPos, BlockState> before = new HashMap<>();
+        PoiWorld.BUILDER.build(Prepared.of(oldPlace), new Drawing(-64, 63, before));
+        assertFalse(before.containsValue(top));
+        whole.forEach((pos, state) -> {
+            if (state == top) {
+                assertEquals(0, pos.getY());
+                assertTrue(plan.volumes().stream().noneMatch(v -> inside(v.box(), pos)));
+                assertFalse(before.containsKey(pos));
+            }
+        });
+        whole.values().removeIf(state -> state == top);
+        assertEquals(before, whole);
+    }
+
+    private static boolean inside(Box box, BlockPos pos) {
+        Pos from = box.from();
+        return from.y() == 0
+                && pos.getX() >= from.x()
+                && pos.getX() < from.x() + box.width()
+                && pos.getZ() >= from.z()
+                && pos.getZ() < from.z() + box.length();
     }
 
     @Test

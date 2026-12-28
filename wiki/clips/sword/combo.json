@@ -2,10 +2,13 @@
   "still": "combo.webp",
   "width": 960,
   "height": 540,
-  "filmed": "2026-12-26",
+  "filmed": "2026-12-27",
   "from": [
     "mods/combat/src/main/resources/data/slop_combat/slop_combat/moveset/sword.json",
     "mods/combat/src/client/java/io/github/virtuouz/slop/combat/client/pose/ThirdPerson.java"
   ],
-  "fingerprint": "279abe4ea3510c8e"
+  "fingerprint": "e91c5b26fe2a2edf",
+  "video": "combo.mp4",
+  "asset": "sword-combo-875b377e.mp4",
+  "sha256": "875b377ec81cbbf1b3ad7e64db826e59faad1b4f605f12686c6647d8f0c06d93"
 }

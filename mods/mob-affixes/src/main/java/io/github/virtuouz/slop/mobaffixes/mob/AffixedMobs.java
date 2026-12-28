@@ -2,6 +2,8 @@ package io.github.virtuouz.slop.mobaffixes.mob;
 
 import io.github.virtuouz.slop.core.api.biome.BiomeLife;
 import io.github.virtuouz.slop.core.api.combat.Called;
+import io.github.virtuouz.slop.core.api.event.EventActions;
+import io.github.virtuouz.slop.core.api.fortune.Fortune;
 import io.github.virtuouz.slop.mobaffixes.Parts;
 import io.github.virtuouz.slop.mobaffixes.SlopMobAffixes;
 import io.github.virtuouz.slop.mobaffixes.behavior.Behaviors;
@@ -17,6 +19,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.ToDoubleFunction;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
@@ -48,6 +51,13 @@ public final class AffixedMobs {
     private AffixedMobs() {}
 
     public static void register() {
+        Fortune.provideDice((factors, random) ->
+                new AffixRoller(SlopMobAffixes.CONFIG.get(), random)
+                        .rollTier(
+                                Tier.NETHER_STAR,
+                                1,
+                                tier -> factors.applyAsDouble(tier.getSerializedName()))
+                        .getSerializedName());
         ServerLivingEntityEvents.MOB_CONVERSION.register(
                 (previous, converted, keepEquipment) -> convert(previous, converted));
         ServerEntityEvents.ENTITY_LOAD.register((entity, level) -> {
@@ -91,6 +101,8 @@ public final class AffixedMobs {
     }
 
     private static void onFirstSpawnUnmeasured(Mob mob) {
+        // Rebuilding an event roster must not roll new powers or a second miniboss.
+        if (EventActions.owned(mob)) return;
         AffixConfig config = SlopMobAffixes.CONFIG.get();
         if (mob.hasAttached(AFFIXES) || mob.hasAttached(PENDING) || !isEligible(mob)) {
             return;
@@ -117,17 +129,22 @@ public final class AffixedMobs {
         AffixRoller roller = new AffixRoller(SlopMobAffixes.CONFIG.get(), mob.getRandom());
         Tier highest = Tier.NETHER_STAR;
         double factor = 1;
+        ToDoubleFunction<Tier> each = tier -> 1;
         if (mob.level() instanceof ServerLevel level) {
             highest = Progress.highestTier(level.getServer());
             if (!summoned) {
                 factor = BiomeLife.eliteFactor(level, mob.blockPosition(), typeOf(mob));
+                Optional<ToDoubleFunction<String>> fortune = Fortune.tiers(level, mob);
+                if (fortune.isPresent()) {
+                    each = tier -> fortune.get().applyAsDouble(tier.getSerializedName());
+                }
             }
             if (highest.isMiniboss()
                     && (summoned || !Minibosses.canSpawn(level, mob.blockPosition()))) {
                 highest = Tier.DIAMOND;
             }
         }
-        Tier tier = roller.rollTier(highest, factor);
+        Tier tier = roller.rollTier(highest, factor, each);
         if (mob.level() instanceof ServerLevel && tier.isMiniboss()) {
             pend(mob, tier);
             return;

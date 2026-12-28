@@ -5,7 +5,7 @@ import path from 'node:path';
 import { words } from './facts.mjs';
 import { readJson } from './models.mjs';
 
-const PARTS = ['biome', 'ground', 'growth', 'mood', 'life'];
+const PARTS = ['biome', 'ground', 'growth', 'mood', 'life', 'places'];
 
 /** Every file of a kind in the data of all mods, by `namespace:path`. */
 function files(root, kind) {
@@ -76,7 +76,7 @@ export function readBiomes(root, problems) {
       biome.name = words(id);
     }
     try {
-      for (const kind of ['ground', 'growth', 'mood', 'life']) biome[kind] = json[kind] === undefined ? {} : resolve(parts[kind], json[kind], {}, used);
+      for (const kind of PARTS.slice(1)) biome[kind] = json[kind] === undefined ? {} : resolve(parts[kind], json[kind], {}, used);
       // Where it is, is never shared with other biomes.
       biome.location = json.location || {};
     } catch (e) {
@@ -145,6 +145,15 @@ export function biomeFacts(b) {
   if (patches.length) ground.push(`Patches: ${patches.map(block).join(', ')}`);
   if (ground.length) out.push(['Ground', ground]);
   out.push(...lifeFacts(b.life || {}, Object.keys(b.location)));
+  const places = b.places || {};
+  if (places.chance != null) out.push(['Place chance', [`${+(places.chance * 100).toFixed(2)}% of suitable starts`]]);
+  const kinds = Object.entries(places.kinds || {});
+  if (kinds.length) {
+    const eligible = kinds.filter(([, weight]) => weight > 0).map(([id, weight]) => `${words(id)} (weight ${weight})`);
+    out.push(['Allowed places', eligible.length ? eligible : ['None']]);
+  }
+  const styles = Object.entries(places.styles || {});
+  if (styles.length) out.push(['Style weights', styles.map(([id, factor]) => `${words(id)} ×${factor}`)]);
   const mood = b.mood || {};
   if (mood.precipitation === false) out.push(['Weather', ['No rain or snow']]);
   else if (mood.temperature < 0.15) out.push(['Weather', ['It snows']]);

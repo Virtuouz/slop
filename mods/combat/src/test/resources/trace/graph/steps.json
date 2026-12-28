@@ -1,0 +1,55 @@
+{
+  "clock": {"swing": 12.5},
+  "ways": [{"to": "one"}],
+  "edges": {"blade": [[0, 0, 0.1], [0, 0, 1]]},
+  "nodes": {
+    "one": {
+      "ticks": 12.5,
+      "clip": "trace:phrase",
+      "step": [[0, 0, 0, 0], [12.5, 0, 0, 0.5]],
+      "links": [{"on": "light", "to": "two"}],
+      "blows": [
+        {
+          "id": "one",
+          "at": [4, 6],
+          "track": "main",
+          "edge": "blade",
+          "radius": 0.05,
+          "damage": 1
+        }
+      ]
+    },
+    "two": {
+      "ticks": 12.5,
+      "clip": "trace:phrase",
+      "step": [[0, 0, 0, 0], [12.5, 0.25, 0, 0.4]],
+      "links": [{"on": "light", "to": "three"}],
+      "blows": [
+        {
+          "id": "two",
+          "at": [4, 6],
+          "track": "main",
+          "edge": "blade",
+          "radius": 0.05,
+          "damage": 1
+        }
+      ]
+    },
+    "three": {
+      "ticks": 12.5,
+      "clip": "trace:phrase",
+      "step": [[0, 0, 0, 0], [12.5, 0, 0, 0.3]],
+      "links": [{"on": "light", "to": "one"}],
+      "blows": [
+        {
+          "id": "three",
+          "at": [4, 6],
+          "track": "main",
+          "edge": "blade",
+          "radius": 0.05,
+          "damage": 1
+        }
+      ]
+    }
+  }
+}

@@ -14,7 +14,9 @@ import io.github.virtuouz.slop.biomes.data.Mistake;
 import io.github.virtuouz.slop.biomes.data.Mood;
 import io.github.virtuouz.slop.biomes.data.PartKind;
 import io.github.virtuouz.slop.biomes.data.Parts;
+import io.github.virtuouz.slop.biomes.data.Places;
 import io.github.virtuouz.slop.biomes.data.Problem;
+import io.github.virtuouz.slop.biomes.growth.Kind;
 import io.github.virtuouz.slop.biomes.world.OwnBiome;
 import java.io.IOException;
 import java.io.Reader;
@@ -86,12 +88,29 @@ public final class Assembler {
         return new Assembler(resources, game).assemble();
     }
 
+    /**
+     * One thing as its files are now.
+     *
+     * @throws Mistake if it can't be used
+     */
+    public static Kind thing(ResourceManager resources, String id) {
+        List<Problem> problems = new ArrayList<>();
+        Parts parts = parts(resources, List.of(PartKind.THING), problems);
+        String file = path(PartKind.THING.folder(), ResourceLocation.parse(id));
+        for (Problem problem : problems) {
+            if (problem.file().equals(file)) {
+                throw new Mistake(problem.what());
+            }
+        }
+        return ThingMaker.one(parts, id);
+    }
+
     private Result assemble() {
-        Parts parts = new Parts(parts());
+        Parts parts = parts(resources, PartKind.FILES, problems);
         Map<ResourceLocation, Made> made = new LinkedHashMap<>();
         MappedRegistry<Biome> registry = game.registry(Registries.BIOME);
         Map<String, Biome> known = byId(registry);
-        read(BIOME)
+        read(resources, BIOME, problems)
                 .forEach((id, json) -> {
                     Biome other = known.get(id.toString());
                     if (other != null && OwnBiome.of(other).isEmpty()) {
@@ -111,11 +130,12 @@ public final class Assembler {
     }
 
     /** Every part file that is fine by itself. */
-    private Map<PartKind<?>, Map<String, JsonElement>> parts() {
+    private static Parts parts(
+            ResourceManager resources, List<PartKind<?>> kinds, List<Problem> problems) {
         Map<PartKind<?>, Map<String, JsonElement>> all = new LinkedHashMap<>();
-        for (PartKind<?> kind : PartKind.ALL) {
+        for (PartKind<?> kind : kinds) {
             Map<String, JsonElement> files = new HashMap<>();
-            read(kind.folder())
+            read(resources, kind.folder(), problems)
                     .forEach((id, json) -> json.ifPresent(file -> files.put(id.toString(), file)));
             all.put(kind, files);
         }
@@ -131,9 +151,7 @@ public final class Assembler {
                             // By way of its id, to notice a file that is built on itself.
                             JsonObject whole =
                                     parts.resolve(kind, new JsonPrimitive(id), new ArrayList<>());
-                            if (kind.used()) {
-                                kind.read(whole);
-                            }
+                            kind.read(whole);
                         } catch (Mistake e) {
                             good.remove(id);
                             problems.add(
@@ -145,7 +163,7 @@ public final class Assembler {
                     });
             fine.put(kind, good);
         });
-        return fine;
+        return new Parts(fine);
     }
 
     private Optional<Made> make(
@@ -170,6 +188,7 @@ public final class Assembler {
         Optional<Growth> growth = read(PartKind.GROWTH, resolved, mistakes);
         Optional<Mood> mood = read(PartKind.MOOD, resolved, mistakes);
         Optional<Life> life = read(PartKind.LIFE, resolved, mistakes);
+        Optional<Places> places = read(PartKind.PLACES, resolved, mistakes);
         Optional<Location> location = read(PartKind.LOCATION, resolved, mistakes);
         if (!mistakes.isEmpty()) {
             problems.add(new Problem(path, String.join("; ", mistakes), true));
@@ -186,9 +205,10 @@ public final class Assembler {
                         json.has(PartKind.GROUND.folder())
                                 ? maker.ground(ground.orElseThrow(), biome)
                                 : null,
-                        resolved.get(PartKind.PLACES),
+                        places.orElseThrow(),
                         location.orElseThrow(),
-                        mood.orElseThrow().client());
+                        mood.orElseThrow().client(),
+                        ThingMaker.things(parts, growth.orElseThrow(), hints::add));
         disagreements(biome).forEach(hints::add);
         hints.forEach(hint -> problems.add(new Problem(path, hint, false)));
         own.attach(biome);
@@ -235,7 +255,7 @@ public final class Assembler {
                         PartKind.GROWTH.read(nothing),
                         PartKind.MOOD.read(nothing),
                         new MobSpawnSettings.Builder().build());
-        OwnBiome own = new OwnBiome(id, false, null, nothing, Location.NOWHERE);
+        OwnBiome own = new OwnBiome(id, false, null, Places.NONE, Location.NOWHERE);
         own.attach(biome);
         return new Made(biome, own);
     }
@@ -289,7 +309,8 @@ public final class Assembler {
     }
 
     /** The files of one folder. Empty for one that isn't JSON. */
-    private Map<ResourceLocation, Optional<JsonElement>> read(String folder) {
+    private static Map<ResourceLocation, Optional<JsonElement>> read(
+            ResourceManager resources, String folder, List<Problem> problems) {
         Map<ResourceLocation, Optional<JsonElement>> files = new TreeMap<>();
         FileToIdConverter names = FileToIdConverter.json(FOLDER + folder);
         for (Map.Entry<ResourceLocation, Resource> entry :

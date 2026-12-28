@@ -1,5 +1,63 @@
 # Unreleased
 
+- Offer a summoned Netherite leader to events through Slop Core 0.51.0.
+  Skip random rolls on event creatures so recalls cannot change their powers.
+
+- New movements for the Crimson Matriarch and the Thousandfold Maw, for everything they do. No warning
+  got shorter. Their slash is slower (0.9 s to the blow, the Maw 1.1 s, before 0.5 s) and as much harder,
+  so that they do as much damage over time as before. After their other attacks they rest longer, too.
+  Before the ambush they wait 0.4 s longer. The cocoon shows for 1.2 s that it is about to burst, and
+  whoever tore it open sees them get up more slowly. In slash and pounce the two front claws swing in a
+  wide arc, strike the ground at the blow and rake on through it. New settings for the Maw's slash:
+  `slash_maw_windup_seconds`, `slash_maw_damage` and `slash_maw_prey_damage_multiplier`. Config version
+  17: values you never changed move to the new ones, your own stay. They die for 4.5 and 4.9 s instead of
+  1 s, and a hit makes them stagger to the end. What they leave still falls with the killing blow.
+  Their walks fit the speed at which they hunt, so planted feet stay where they are.
+- For makers of packs: `data/<namespace>/slop_death_ticks/<mob>.json` sets how long a dead mob of each
+  tier stays, and three new fields of a look's settings file change its reaction to a hit, how long a
+  dying body is red and the speed after a strike. See [art/TIERS.md](art/TIERS.md). The spider bosses use them.
+- With Slop Fortune, the chances of tiers follow how well the players nearby are equipped. Without it they stay as
+  before. Needs Slop Core 0.49.0.
+- The Rift Colossus and the Star-Eater move anew from head to foot. The Colossus takes hold of the air and
+  tears it with its back and hips, the Star-Eater moves in long, slow curves. Their claws are announced for
+  longer, 0.85 s and 1.15 s instead of 0.5 s, and hit harder for it: through Protection IV on Netherite they
+  take as much each second as before. The Star-Eater gives longer warnings for its other attacks too.
+  Both take their time to die: 3.8 s and 4.7 s instead of 1 s.
+  New settings: `swipe_netherite_multiplier` and `swipe_nether_star_multiplier`.
+- For makers of packs: `data/<namespace>/slop_death_ticks/<mob>.json` sets how long a dead mob of each
+  tier stays, and three new fields of a look's settings file change its reaction to a hit, how long a
+  dying body is red and the speed after a strike. See [art/TIERS.md](art/TIERS.md). The two enderman
+  bosses use them.
+- With Slop Fortune, the chances of tiers follow how well the players nearby are equipped. Without it they stay as
+  before. Needs Slop Core 0.49.0.
+- With Slop Combat, a hit bends the head, chest and arms of mobs with a model of their own.
+  Minibosses keep their stagger. Needs Slop Core 0.48.0.
+- The Marrow King gives his orders with a sweep of the arm. A wave runs down the Ossuary
+  Leviathan before it strikes. Both stagger under a blow, fall apart bone by bone and take
+  longer to die. Attack timings and damage stay the same.
+
+- The Charnel Titan hauls itself into each blow. The Grave of Nations strikes in a wave from
+  tail to hands and draws its whole length in to cast the chain. Both stagger when hit and
+  take 3.4 s to collapse. Loot still drops at once.
+- By default their cleave lands after 1.1 s (was 0.6 s), or 0.8 s when enraged (was 0.4 s).
+  The stone falls after 1.25 s (was 1 s). Each cleave hits harder to keep up the same damage
+  per second through Protection IV Netherite. Against plain iron it is a little less than before.
+  A config file from an earlier version now takes over the new times, unless you had changed them.
+  Other moves and existing settings keep their damage.
+- The Bloodfire Behemoth crouches and lunges. World-Ender rears up and slams both
+  fists down. Step aside during the warning, now at least 0.9 and 1.1 seconds
+  respectively, up from half a second. Both headbutts hit harder to keep the same
+  damage per second against full Protection IV netherite. Their reach is unchanged.
+- Ember Spit, the roar and rekindling leave longer openings. Both creeper bosses
+  draw fire up from the chest, spring into the great blast and spread their arms
+  with each pulse. Hits make them stagger. The Behemoth falls on its side and
+  World-Ender lands on its jaw. Their deaths last 3.4 and 4 seconds.
+- For makers of packs: `data/<namespace>/slop_death_ticks/<mob>.json` sets how long a dead mob of each
+  tier stays, and three new fields of a look's settings file change its reaction to a hit, how long a
+  dying body is red and the speed after a strike. See [art/TIERS.md](art/TIERS.md).
+- The Netherite and Nether Star creepers, zombies and skeletons also show their reaction to a hit
+  while they walk. Their legs go on walking. For makers of packs: every look with `hurt.to_end` does so, and
+  `hurt.steady` and `hurt.planted` name the bones that stay with the walk.
 - The custom models of Netherite and Nether Star bosses flash red about half as strongly on a hit.
 - Slop Biomes can raise or lower the share of elites at a spawn site, also for individual
   families. Without it the chances stay as before. Needs Slop Core 0.37.0.

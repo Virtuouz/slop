@@ -61,7 +61,7 @@ test('a mob without a text fails the build and says what to do', () => {
 test('a new mob fails the build until it has its texts', () => {
   const copy = path.join(place, 'project');
   // What the wiki reads, with a cow that looks like a zombie.
-  for (const mod of ['core', ...fs.readdirSync(path.join(root, 'mods')).map(m => `mods/${m}`)]) {
+  for (const mod of ['core', 'testbed', ...fs.readdirSync(path.join(root, 'mods')).map(m => `mods/${m}`)]) {
     for (const part of ['src', 'sample-config.json', 'build.gradle', 'gradle.properties']) if (fs.existsSync(path.join(root, mod, part))) fs.cpSync(path.join(root, mod, part), path.join(copy, mod, part), { recursive: true });
   }
   for (const part of ['facts', 'site', 'spoilers.json']) fs.cpSync(path.join(root, 'wiki', part), path.join(copy, 'wiki', part), { recursive: true });
@@ -83,7 +83,7 @@ test('a new mob fails the build until it has its texts', () => {
 /** The project with the example biomes and a test biome as if the mod had them as its own. */
 function withBiomes(at, boss) {
   const copy = path.join(place, at);
-  for (const mod of ['core', ...fs.readdirSync(path.join(root, 'mods')).map(m => `mods/${m}`)]) {
+  for (const mod of ['core', 'testbed', ...fs.readdirSync(path.join(root, 'mods')).map(m => `mods/${m}`)]) {
     for (const part of ['src', 'sample-config.json', 'build.gradle', 'gradle.properties']) if (fs.existsSync(path.join(root, mod, part))) fs.cpSync(path.join(root, mod, part), path.join(copy, mod, part), { recursive: true });
   }
   for (const part of ['facts', 'site', 'spoilers.json']) fs.cpSync(path.join(root, 'wiki', part), path.join(copy, 'wiki', part), { recursive: true });
@@ -116,6 +116,14 @@ test('a missing mob list has the life of its dimension and an empty one stays em
   assert.deepEqual(rows['By day'], ['None']);
   assert.match(rows['At night'][0], /Cow .*limit 2 per chunk/);
   assert.deepEqual(rows['In the End'], ['None']);
+});
+
+test('places show the chance, allowed kinds and style factors from the pack', () => {
+  const { places } = readJson(path.join(root, 'testbed/src/gametest/places/data/slop_places_test/slop_biomes/biome/frost.json'));
+  const rows = Object.fromEntries(biomeFacts({ location: {}, places }));
+  assert.deepEqual(rows['Place chance'], ['80% of suitable starts']);
+  assert.deepEqual(rows['Allowed places'], ['House (weight 1)']);
+  assert.deepEqual(rows['Style weights'], ['Timber ×0']);
 });
 
 test('there is no page about biomes while the mods have none', () => {
@@ -208,9 +216,9 @@ test('Bula and his fight are in the open, with only his worn model', () => {
 
 test('nothing gives a surprise away', () => {
   const spoilers = readSpoilers(path.join(root, 'wiki/spoilers.json'));
-  for (const word of ['celophane_veil', 'celophane_cosmos', 'arm_veil', 'arm_cosmos']) assert.ok(spoilers.words.includes(word), word);
+  for (const word of ['celophane_veil', 'celophane_cosmos', 'arm_veil', 'arm_cosmos', 'Blood Moon', 'blood_moon']) assert.ok(spoilers.words.includes(word), word);
   // The saved sample predates the issues for her later forms.
-  for (const number of [390, 391, 392, 395, 402, 403, 404]) assert.ok(spoilers.hides({ number, title: 'Another form' }), number);
+  for (const number of [225, 390, 391, 392, 395, 402, 403, 404]) assert.ok(spoilers.hides({ number, title: 'Another form' }), number);
   for (const f of pagesOf(site.out)) {
     assert.deepEqual(leaks(site.read(f), spoilers.words), [], f);
     assert.deepEqual(leaks(f, spoilers.words), []);
@@ -225,7 +233,9 @@ test('nothing gives a surprise away', () => {
   const veils = behindVeils(site.read('surprises/index.html'));
   assert.match(veils, /The sky of the End breaks/);
   assert.match(veils, /Calling Celophane back/);
-  checkHiddenPages(site, 4);
+  assert.match(veils, /Blood Moon/);
+  assert.match(behindVeils(site.read('settings/events/index.html')), /slop_events:blood_moon/);
+  checkHiddenPages(site, 5);
 });
 
 function checkHiddenPages(s, count) {
@@ -259,7 +269,7 @@ test('a boss, an ability and an item can be a surprise', () => {
   assert.doesNotMatch(wood, /Ondine/);
   assert.match(behindVeils(wood), /Ondine/);
   assert.match(behindVeils(s.read('surprises/index.html')), /Ondine/);
-  checkHiddenPages(s, 7); // Two stories, two rare biomes and Ondine.
+  checkHiddenPages(s, 8); // Five hidden pages, two rare biomes and Ondine.
   for (const f of pagesOf(s.out)) assert.deepEqual(leaks(s.read(f), ['Ondine', 'Gravemaker']), [], f);
   assert.ok(!fs.readdirSync(path.join(s.out, 'models')).some(f => f.includes('ondine')));
   assert.ok(!fs.readdirSync(path.join(s.out, 'pictures')).some(f => f.includes('ondine')));

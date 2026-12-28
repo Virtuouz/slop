@@ -1,0 +1,12 @@
+{
+  "about": "The look is far to the side: the body turns only while and as far as it may.",
+  "move": "pair",
+  "facing": 0,
+  "yaw": 170,
+  "expect": {
+    "end": [20, "done"],
+    "nodes": [[0, "cross"]],
+    "contacts": [],
+    "facing": 96
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "crown": {
+    "shape": "flat",
+    "size": {
+      "min": 5,
+      "max": 8
+    },
+    "full": 0.85,
+    "from": 0.6
+  }
+}

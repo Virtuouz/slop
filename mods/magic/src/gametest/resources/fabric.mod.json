@@ -10,6 +10,7 @@
       "io.github.virtuouz.slop.magic.test.DamageGameTest",
       "io.github.virtuouz.slop.magic.test.MinuteGameTest",
       "io.github.virtuouz.slop.magic.test.SpellGameTest",
+      "io.github.virtuouz.slop.magic.test.SpellShapeGameTest",
       "io.github.virtuouz.slop.magic.test.MagicMessageGameTest",
       "io.github.virtuouz.slop.magic.test.JoinCheckGameTest"
     ]

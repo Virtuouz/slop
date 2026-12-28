@@ -323,8 +323,13 @@ public final class PoiCommands {
         Direction ahead = ahead(source);
         boolean alongX = ahead.getAxis() == Direction.Axis.X;
         // Room for the widest and longest the place can be, so that none touch.
-        int width = Math.min(recipe.poi().size().width().max(), 48);
-        int length = Math.min(recipe.poi().size().length().max(), 48);
+        int width = Math.min(recipe.poi().size().width().max(), Review.widest(recipe));
+        int length = Math.min(recipe.poi().size().length().max(), Review.widest(recipe));
+        if (recipe.assembly().isPresent()) {
+            // Whole places of parts are turned to their front.
+            width = Math.max(width, length);
+            length = width;
+        }
         int deep = (alongX ? width : length) + GAP;
         int across = (alongX ? length : width) + GAP;
         long first = randomSeed(source);

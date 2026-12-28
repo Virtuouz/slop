@@ -1,0 +1,10 @@
+{
+  "rock": {
+    "shape": "boulder",
+    "size": {
+      "min": 2,
+      "max": 5
+    },
+    "sunk": 0.35
+  }
+}
