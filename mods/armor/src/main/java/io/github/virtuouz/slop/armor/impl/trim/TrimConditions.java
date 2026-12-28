@@ -3,6 +3,7 @@ package io.github.virtuouz.slop.armor.impl.trim;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import io.github.virtuouz.slop.armor.SlopArmor;
+import io.github.virtuouz.slop.core.api.combat.CombatSignals;
 import io.github.virtuouz.slop.core.api.gear.DataCodecs;
 import io.github.virtuouz.slop.core.api.gear.effect.Condition;
 import io.github.virtuouz.slop.core.api.gear.effect.Conditions;
@@ -32,18 +33,22 @@ public final class TrimConditions {
             TagKey.create(Registries.ITEM, SlopArmor.id("golden_food"));
     private static final ResourceLocation ATE = SlopArmor.id("ate_golden");
     private static final ResourceLocation STRUCK = SlopArmor.id("struck");
+    private static final ResourceLocation ROLLED = SlopArmor.id("rolled");
 
     private TrimConditions() {}
 
     static void register() {
         simple("open_sky", TrimConditions::underOpenSky);
         simple("full_health", player -> player.getHealth() >= player.getMaxHealth());
+        simple("half_health", player -> player.getHealth() <= player.getMaxHealth() / 2);
         Conditions.register(PiecesAlike.ID, PiecesAlike.CODEC);
         Conditions.register(Below.ID, Below.CODEC);
         Conditions.register(InDimension.ID, InDimension.CODEC);
         Conditions.register(Levels.ID, Levels.CODEC);
         Conditions.register(Lately.EATEN, Lately.codec(Lately.EATEN, ATE));
         Conditions.register(Lately.HIT, Lately.codec(Lately.HIT, STRUCK));
+        Conditions.register(ROLLED, Lately.codec(ROLLED, ROLLED));
+        CombatSignals.ROLL.register((player, start, direction) -> Marks.set(player, ROLLED));
         Conditions.register(Companion.ID, Companion.CODEC);
         ServerLivingEntityEvents.AFTER_DAMAGE.register(
                 (entity, source, base, taken, blocked) -> struck(entity, source));
