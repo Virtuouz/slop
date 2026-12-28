@@ -2,7 +2,7 @@
   "required": true,
   "package": "io.github.virtuouz.slop.core.test.mixin",
   "compatibilityLevel": "JAVA_21",
-  "mixins": ["WorldOptionsMixin"],
+  "mixins": ["ChunkMapAccessor", "WorldOptionsMixin"],
   "injectors": {
     "defaultRequire": 1
   }
