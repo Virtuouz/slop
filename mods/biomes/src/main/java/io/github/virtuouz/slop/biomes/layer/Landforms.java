@@ -25,6 +25,13 @@ public final class Landforms implements DensityFunction.SimpleFunction {
     private static final int SOLID = 8;
 
     private static final int FADE = 20;
+
+    /** Up to how far from the surface. */
+    private static final int BUMPS = 24;
+
+    /** Water flows this far on level ground, and a lake is as large. */
+    private static final int SPRING_REACH = 16;
+
     private static final int COLUMNS = 256;
     private static final int CELLS = 64;
     private static final int CELL_BITS = 5;
@@ -36,9 +43,15 @@ public final class Landforms implements DensityFunction.SimpleFunction {
     /**
      * @param shift blocks up or down
      * @param target about where the surface ends up
+     * @param firm how much of the game's bumps goes, from 0 to 1
      */
     private record Column(
-            int x, int z, double shift, double target, @Nullable Holder<Biome> biome) {}
+            int x,
+            int z,
+            double shift,
+            double target,
+            double firm,
+            @Nullable Holder<Biome> biome) {}
 
     private final Layer layer;
     private final ImprovedNoise noise;
@@ -146,9 +159,9 @@ public final class Landforms implements DensityFunction.SimpleFunction {
             double target =
                     Mth.lerp(flat, ground, site.level() + 2 * noise.noise(x / 30.0, 20.5, z / 30.0))
                             + site.shape().height(at);
-            return new Column(quartX, quartZ, target - ground, target, one.biome);
+            return new Column(quartX, quartZ, target - ground, target, flat, one.biome);
         }
-        return new Column(quartX, quartZ, 0, 0, null);
+        return new Column(quartX, quartZ, 0, 0, 0, null);
     }
 
     /** How far the land there is moved, between the columns that the game works out. */
@@ -172,6 +185,21 @@ public final class Landforms implements DensityFunction.SimpleFunction {
     public boolean dry(int blockX, int blockY, int blockZ) {
         Column column = column(QuartPos.fromBlock(blockX), QuartPos.fromBlock(blockZ));
         return column.biome != null && blockY >= bottom(column);
+    }
+
+    /** Whether a spring there would run into a landform or already be in it. */
+    public boolean runsInto(int blockX, int blockY, int blockZ) {
+        if (!isNear(blockX, blockZ, SPRING_REACH)) {
+            return false;
+        }
+        for (int i = -1; i <= 1; i++) {
+            for (int j = -1; j <= 1; j++) {
+                if (dry(blockX + i * SPRING_REACH, blockY, blockZ + j * SPRING_REACH)) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     /** Whether water there would be in the ground and not above it. */
@@ -199,12 +227,15 @@ public final class Landforms implements DensityFunction.SimpleFunction {
     public double compute(FunctionContext context) {
         Column column =
                 column(QuartPos.fromBlock(context.blockX()), QuartPos.fromBlock(context.blockZ()));
-        if (column.shift == 0) {
+        if (column.biome == null) {
             return 0;
         }
         // Raised land has to get firmer all the way down, so its shift ends more slowly.
         double fade = Math.max(FADE, 1.5 * column.shift);
-        return column.shift
+        // Steeper around the surface, so the noise that the game adds moves it less.
+        double steeper =
+                2 * column.firm * Mth.clamp(column.target - context.blockY(), -BUMPS, BUMPS);
+        return (column.shift + steeper)
                 * Mth.clamp((context.blockY() - bottom(column) + fade) / fade, 0, 1)
                 / 128;
     }

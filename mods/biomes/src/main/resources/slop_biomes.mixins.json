@@ -3,6 +3,7 @@
   "package": "io.github.virtuouz.slop.biomes.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
+    "AquiferMixin",
     "AskingBiomeSourceMixin",
     "BiomeMixin",
     "BiomeSourceMixin",
@@ -19,13 +20,13 @@
     "NetherWorldCarverMixin",
     "NoiseBasedChunkGeneratorMixin",
     "NoiseChunkMixin",
-    "AquiferMixin",
     "ProtoChunkMixin",
     "RandomStateMixin",
     "RegistryDataLoaderMixin",
     "ServerLevelMixin",
     "SpawnListMixin",
     "SpawnStateMixin",
+    "SpringMixin",
     "WorldCarverMixin"
   ],
   "injectors": {

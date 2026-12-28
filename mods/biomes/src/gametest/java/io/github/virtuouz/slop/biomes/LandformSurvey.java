@@ -25,14 +25,19 @@ import net.minecraft.world.level.material.FluidState;
 final class LandformSurvey {
     private static final int SEEDS = 50;
     private static final int[] WITHIN = {3000, 6000, 12_000};
-    private static final int WET = 6;
+    private static final int WET = 5;
 
     static void add(MinecraftServer server, List<String> table) {
         ServerLevel level = server.overworld();
         distances(server, level, table);
         List<Site> sites =
                 Terrain.of(level.getChunkSource().randomState()).landforms().near(0, 0, 12_000);
-        sites.stream().limit(WET).forEach(site -> table.add(water(level, site)));
+        sites.stream()
+                .limit(WET)
+                .forEach(site -> {
+                    BiomeTimes.forget(level);
+                    table.add(water(level, site));
+                });
     }
 
     private static void distances(MinecraftServer server, ServerLevel level, List<String> table) {

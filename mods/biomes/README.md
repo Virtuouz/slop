@@ -228,7 +228,8 @@ A canyon is narrow, with a high `stretch`.
   less room it gets narrower, down to three quarters. Where that doesn't fit either, the place stays
   the game's. So give it a large `size` and much land in `instead_of`.
 - It stays dry, also below sea level. Water and lava that would stand in it or right beside it
-  become solid ground. Caves and mineshafts may open into it. Springs and pools that grow there stay.
+  become solid ground, and the game puts no springs or lava lakes there. Caves and mineshafts may
+  open into it. Pools from your own `things` stay.
 - Changing it doesn't move blocks already made. The log warns of a possible seam on restart.
 
 ### `growth`

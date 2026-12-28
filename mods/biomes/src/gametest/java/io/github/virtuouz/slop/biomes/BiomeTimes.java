@@ -327,7 +327,7 @@ public final class BiomeTimes implements ModInitializer {
     }
 
     /** The game saves and unloads what nobody needs, which it only does between ticks. */
-    private static void forget(ServerLevel level) {
+    static void forget(ServerLevel level) {
         level.getChunkSource().tick(() -> true, false);
     }
 
