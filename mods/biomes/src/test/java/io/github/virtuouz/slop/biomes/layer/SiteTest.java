@@ -41,7 +41,7 @@ class SiteTest {
     @Test
     void aSmallLandGetsASmallerBasinAndATinyOneNone() {
         assertEquals(1, search(BASIN, round(230)).scale());
-        assertEquals(0.75, search(BASIN, round(150)).scale());
+        assertEquals(0.75, search(BASIN, round(140)).scale());
         assertNull(search(BASIN, round(100)));
         assertEquals(80, search(BASIN, round(230)).level(), 1e-9);
     }

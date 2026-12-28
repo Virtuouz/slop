@@ -745,7 +745,8 @@ and `plain_middle.png` with `extra_middle.png` in `testbed/run/shots/screenshots
 
 The second one times the same land with and without its landform, and counts over many seeds how far
 the nearest one is and whether water runs in. It writes `mods/biomes/build/run/times/shape_times.txt`.
-Times differ a lot on a busy machine, so run it several times.
+Times differ a lot on a busy machine, so run it several times. With `-Pbiome=<id>` it only takes the
+time.
 
 **Time for a whole biome.** How long a chunk takes with and without each biome, for all of them or for one:
 

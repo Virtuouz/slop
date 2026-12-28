@@ -84,7 +84,7 @@ public final class BiomeTimes implements ModInitializer {
                 asked.equals("slop_biomes_test:giants")
                         ? giants(level(server, "slop_biomes_time", "giants"))
                         : compare(server, asked);
-        if (SHAPE) {
+        if (SHAPE && asked.equals("all")) {
             table = new ArrayList<>(table);
             LandformSurvey.add(server, table);
         }

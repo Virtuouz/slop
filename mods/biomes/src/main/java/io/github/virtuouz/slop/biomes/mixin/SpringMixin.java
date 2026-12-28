@@ -17,11 +17,9 @@ abstract class SpringMixin {
     @Inject(method = "place", at = @At("HEAD"), cancellable = true)
     private void slopBiomes$notHere(
             FeaturePlaceContext<?> context, CallbackInfoReturnable<Boolean> placed) {
-        Terrain terrain =
-                Terrain.of(context.level().getLevel().getChunkSource().randomState());
+        Terrain terrain = Terrain.of(context.level().getLevel().getChunkSource().randomState());
         BlockPos pos = context.origin();
-        if (terrain != null
-                && terrain.landforms().runsInto(pos.getX(), pos.getY(), pos.getZ())) {
+        if (terrain != null && terrain.landforms().runsInto(pos.getX(), pos.getY(), pos.getZ())) {
             placed.setReturnValue(false);
         }
     }

@@ -256,7 +256,8 @@ public final class ShapeGameTest implements FabricGameTest {
         for (long seed = 1; seed <= 6; seed++) {
             World world = world(helper, moor(helper), seed);
             Site site = world.nearest();
-            SlopBiomes.LOGGER.info("Basin of seed {}: {}", seed, site);
+            SlopBiomes.LOGGER.info(
+                    "Basins of seed {}: {}", seed, world.landforms().near(0, 0, 8000));
             int reach = (int) site.reach() + 16 >> 4;
             for (int i = -reach; i <= reach; i++) {
                 for (int j = -reach; j <= reach; j++) {
