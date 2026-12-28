@@ -4,5 +4,7 @@
   they have, some about as good and a few clearly better.
 - With Mob Affixes, natural mobs do too: with better gear, ordinary ones get rarer and Iron ones common.
 - Groups count by their average. In a place of Slop POI everybody inside counts together.
+- Enchantments don't count for what the world gives you. A settings file that never changed their points takes
+  over 0.
 - Changing clothes gains nothing: what counts rises at once and falls over a day of played time.
 - All odds are data files. Operators can look at them with `/slopfortune`.
