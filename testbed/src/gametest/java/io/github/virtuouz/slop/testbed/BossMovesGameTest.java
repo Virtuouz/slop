@@ -263,10 +263,17 @@ public final class BossMovesGameTest implements FabricGameTest {
                                         player.hurt(
                                                 place.level.damageSources().mobAttack(place.boss),
                                                 3));
-        player.hurt(place.level.damageSources().cactus(), 5);
-        place.check(blow.getAsBoolean(), "The first blow is lost to a cactus");
-        place.check(!blow.getAsBoolean(), "The second one hurts at once");
-        place.end();
+        // Nothing hurts a player who has just come, for three seconds.
+        helper.runAfterDelay(
+                70,
+                () -> {
+                    player.invulnerableTime = 0;
+                    boolean pricked = player.hurt(place.level.damageSources().cactus(), 5);
+                    place.check(pricked, "The cactus doesn't hurt");
+                    place.check(blow.getAsBoolean(), "The first blow is lost to a cactus");
+                    place.check(!blow.getAsBoolean(), "The second one hurts at once");
+                    place.end();
+                });
     }
 
     /** One stroke for each, though they stand on opposite sides. */
