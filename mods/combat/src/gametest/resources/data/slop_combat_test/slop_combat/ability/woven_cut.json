@@ -1,0 +1,19 @@
+{
+  "sort": "woven",
+  "cooldown": 4,
+  "move": "slop_combat_test:ability_cut",
+  "does": [
+    {
+      "when": "hit",
+      "state": "slop_combat_test:marked"
+    },
+    {
+      "when": "begin",
+      "state": "slop_combat_test:covered"
+    },
+    {
+      "when": "end",
+      "state": "slop_combat_test:finished"
+    }
+  ]
+}
