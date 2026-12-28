@@ -21,6 +21,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /** The end of a grave's time. */
@@ -139,11 +140,14 @@ final class Popping {
             return;
         }
         Step.POP_WRITTEN.reached();
+        // Out of the middle of the flame, if there is room.
+        Vec3 high = pos.add(0, 1.2, 0);
+        Vec3 from = level.noCollision(AABB.ofSize(high, 0.5, 0.5, 0.5)) ? high : pos.add(0, 0.3, 0);
         for (Kept one : grave.kept()) {
             if (!one.known()) {
                 continue;
             }
-            ItemEntity item = new ItemEntity(level, pos.x, pos.y + 0.3, pos.z, one.stack().copy());
+            ItemEntity item = new ItemEntity(level, from.x, from.y, from.z, one.stack().copy());
             item.setDefaultPickUpDelay();
             item.setAttached(MARK, new Mark(grave.id(), grave.owner()));
             level.addFreshEntity(item);

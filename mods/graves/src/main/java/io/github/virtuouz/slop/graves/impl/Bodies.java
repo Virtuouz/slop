@@ -196,6 +196,11 @@ final class Bodies {
             tag.putString("billboard", "center");
             // The game logs an error without it.
             tag.putString("alignment", "center");
+            // Readable at night too.
+            CompoundTag bright = new CompoundTag();
+            bright.putInt("sky", 15);
+            bright.putInt("block", 15);
+            tag.put("brightness", bright);
             tag.putFloat("view_range", 0.25F);
             tag.putInt("background", 0);
             readAdditionalSaveData(tag);
