@@ -19,13 +19,21 @@ dimensions. Two ordinary lands appear in new Overworld terrain by default. The t
   and drifts of alliums and white flowers. Patches of moss follow the long backs of stone.
   Sheep, horses and plains villages share the open ground. Bring wood. The low leaf cushions
   have no trunks, though a village can bring its own trees.
+- [The Wingwood](src/main/resources/data/slop_biomes/slop_biomes/biome/wingwood.json) is rare: one
+  place in each 5,200 blocks at most, instead of plains, forests and taiga. Its trees are up to 46
+  blocks high and carry the wings of a butterfly, with eyes that glow at night. They stand in a dry
+  bowl 28 blocks deep. Over 50 seeds the nearest one was within 2,660 blocks of the middle in half
+  of the worlds and within 4,370 in all. In six finished ones of one world we could walk from the
+  floor to the rim on all eight sides. A trunk can burn, but the wings don't, so fire has no way
+  from tree to tree but the grass.
 
-Each share aims at about 4% of **land**, excluding oceans and rivers. A small map can differ
-quite a bit. These are the game's blocks and biome colors. You can see them without a client mod.
+Each share of the first two aims at about 4% of **land**, excluding oceans and rivers. A small
+map can differ quite a bit. These are the game's blocks and biome colors. You can see them without a client mod.
 Leaves carried home take the color of their new biome.
 
 With commands enabled, use `/slop_biomes nearest slop_biomes:rustwood` or
-`/slop_biomes nearest slop_biomes:sleepers_heath` and click the teleport link.
+`/slop_biomes nearest slop_biomes:sleepers_heath` or
+`/slop_biomes nearest slop_biomes:wingwood` and click the teleport link.
 Existing chunks keep their biomes.
 
 ## Settings
