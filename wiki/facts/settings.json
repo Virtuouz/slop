@@ -462,6 +462,11 @@
     "strong_enchantment": 0.0,
     "weapon_percent": 40.0
   },
+  "slop_graves": {
+    "enabled": true,
+    "minutes": 30.0,
+    "open_to_all": false
+  },
   "slop_magic": {
     "blow": 6.0,
     "bolt": {
@@ -2347,6 +2352,21 @@
     "glow_distance": 32,
     "look_distance": 48,
     "tier_looks": true
+  },
+  "slop_packs": {
+    "rows": {
+      "copper": 2,
+      "diamond": 5,
+      "iron": 3,
+      "leather": 1,
+      "netherite": 6,
+      "steel": 4
+    },
+    "small_percent": 55
+  },
+  "slop_packs_client": {
+    "detail_blocks": 24,
+    "look": "full"
   },
   "slop_poi": {
     "distance": 24,

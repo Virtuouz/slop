@@ -5,14 +5,21 @@ import io.github.virtuouz.slop.magic.api.Source;
 import io.github.virtuouz.slop.magic.impl.data.MagicData;
 import java.util.List;
 import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
+import net.fabricmc.fabric.api.loot.v3.LootTableEvents;
 import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.level.storage.loot.BuiltInLootTables;
+import net.minecraft.world.level.storage.loot.LootPool;
+import net.minecraft.world.level.storage.loot.LootTable;
+import net.minecraft.world.level.storage.loot.entries.NestedLootTable;
 
 /** One wand and one book. Their parts come later (issues #366 and #367). */
 public final class MagicItems {
@@ -46,6 +53,15 @@ public final class MagicItems {
         Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE, SlopMagic.id("pages"), PAGES);
         Registry.register(BuiltInRegistries.ITEM, SlopMagic.id("wand"), WAND);
         Registry.register(BuiltInRegistries.ITEM, SlopMagic.id("spell_book"), SPELL_BOOK);
+        ResourceKey<LootTable> found =
+                ResourceKey.create(Registries.LOOT_TABLE, SlopMagic.id("found"));
+        LootTableEvents.MODIFY.register((key, table, source, registries) -> {
+            if (source.isBuiltin()
+                    && (key.equals(BuiltInLootTables.SIMPLE_DUNGEON)
+                            || key.equals(BuiltInLootTables.STRONGHOLD_LIBRARY))) {
+                table.withPool(LootPool.lootPool().add(NestedLootTable.lootTableReference(found)));
+            }
+        });
         ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.COMBAT)
                 .register(entries -> {
                     entries.accept(WAND);

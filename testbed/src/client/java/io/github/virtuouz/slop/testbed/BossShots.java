@@ -99,7 +99,8 @@ import org.slf4j.LoggerFactory;
  * two and two with each other, until {@code body none}. {@code friend <name> <x> <y> <z>} lets a
  * second player join the server, who stands still, and {@code helps <name> <ticks>} has them hold
  * the use key on the player. {@code shoots <name>} has them attack with a wand of Slop Magic.
- * {@code walk}, {@code hunt} and {@code halt} are those of {@link Walk}.
+ * {@code walk}, {@code hunt} and {@code halt} are those of {@link Walk}, {@code wears} and {@code
+ * stance} those of {@link PackSteps}.
  *
  * <p>{@code daylight <from> <to> <ticks>} moves the Overworld clock between two times of day. Use
  * it in a shots world with the daylight cycle off.
@@ -255,6 +256,7 @@ public final class BossShots implements ClientModInitializer {
                 || Hand.run(game, line)
                 || Guide.run(line)
                 || Walk.run(server, line)
+                || PackSteps.run(game, server, line, friends::get, others)
                 || BiomeShots.run(game, server, line)) {
             return;
         }

@@ -1,7 +1,6 @@
 // Run with `node --test wiki/test/*.test.mjs`. Builds the real site into a folder of its own, with small changes.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import { after, before, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -16,11 +15,12 @@ import { readPng, writePng } from '../lib/png.mjs';
 import { buildSite } from '../lib/site.mjs';
 import { leaks, readSpoilers } from '../lib/spoilers.mjs';
 import { Creature } from '../site/model.js';
+import { copyProject, folder, written } from './temp.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const { issues } = readSample(path.join(root, 'wiki/sample/issues.json'));
-const place = fs.mkdtempSync(path.join(os.tmpdir(), 'wiki-test-'));
-after(() => fs.rmSync(place, { recursive: true, force: true }));
+const place = folder('test');
+after(() => assert.deepEqual(written(), []));
 
 let count = 0;
 /** @param change gets a copy of the texts to change */
@@ -61,10 +61,7 @@ test('a mob without a text fails the build and says what to do', () => {
 test('a new mob fails the build until it has its texts', () => {
   const copy = path.join(place, 'project');
   // What the wiki reads, with a cow that looks like a zombie.
-  for (const mod of ['core', 'testbed', ...fs.readdirSync(path.join(root, 'mods')).map(m => `mods/${m}`)]) {
-    for (const part of ['src', 'sample-config.json', 'build.gradle', 'gradle.properties']) if (fs.existsSync(path.join(root, mod, part))) fs.cpSync(path.join(root, mod, part), path.join(copy, mod, part), { recursive: true });
-  }
-  for (const part of ['facts', 'site', 'spoilers.json']) fs.cpSync(path.join(root, 'wiki', part), path.join(copy, 'wiki', part), { recursive: true });
+  copyProject(root, copy);
   const assets = path.join(copy, 'mods/mob-affixes/src/main/resources/assets/slop_mob_affixes');
   const lang = path.join(assets, 'lang/en_us.json'), names = readJson(lang);
   for (const dir of ['looks', 'geo/look', 'animations/look', 'textures/entity/look']) {
@@ -82,10 +79,7 @@ test('a new mob fails the build until it has its texts', () => {
 
 function biomeProject(at) {
   const copy = path.join(place, at);
-  for (const mod of ['core', 'testbed', ...fs.readdirSync(path.join(root, 'mods')).map(m => `mods/${m}`)]) {
-    for (const part of ['src', 'sample-config.json', 'build.gradle', 'gradle.properties']) if (fs.existsSync(path.join(root, mod, part))) fs.cpSync(path.join(root, mod, part), path.join(copy, mod, part), { recursive: true });
-  }
-  for (const part of ['facts', 'site', 'spoilers.json']) fs.cpSync(path.join(root, 'wiki', part), path.join(copy, 'wiki', part), { recursive: true });
+  copyProject(root, copy);
   return copy;
 }
 
