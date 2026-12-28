@@ -16,7 +16,7 @@ Stores and barracks tend to hold less, treasuries and hidden hoards more. The ve
 What counts is the average of everybody near. In one of the large [places](/mods/poi/) that is everyone inside, wherever they are. A friend with little gear makes the mobs weaker and the finds poorer for all of you.
 
 ### What to know
-- Your weapon counts most, then each piece of armor, and enchantments too.
+- Your weapon counts most, then each piece of armor. Enchantments don't count: enchanting your gear makes you stronger without changing what you meet or find.
 - Better gear counts at once. Taking it off counts only little by little, over about {slop_fortune.fall_minutes} minutes, so it is no use before a chest or a fight.
 - If you die and lose everything, the mobs go easier on you until you have your gear back.
 - A chest is drawn once. Coming back later with better gear changes nothing about it.

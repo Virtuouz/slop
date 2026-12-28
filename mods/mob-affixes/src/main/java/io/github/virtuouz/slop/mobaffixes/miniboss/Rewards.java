@@ -36,6 +36,7 @@ final class Rewards {
     private Rewards() {}
 
     static void register() {
+        FarmLimit.register();
         ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
             if (!(entity instanceof Mob mob)
                     || !(mob.level() instanceof ServerLevel level)
@@ -47,8 +48,10 @@ final class Rewards {
             if (boss && killer != null) {
                 KillLog.add(level.getServer(), killer.getScoreboardName(), mob);
             }
+            // Bosses keep their rewards however often they are fought.
+            boolean earns = killer != null && (boss || FarmLimit.earns(killer, mob));
             if (level.getGameRules().getBoolean(GameRules.RULE_DOMOBLOOT)) {
-                if (killer != null) {
+                if (earns) {
                     drop(level, mob, killer);
                 }
                 if (boss) {
