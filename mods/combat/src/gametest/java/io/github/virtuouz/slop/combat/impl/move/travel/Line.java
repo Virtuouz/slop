@@ -35,7 +35,9 @@ import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.BundlePacket;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket;
+import net.minecraft.network.protocol.common.ClientboundKeepAlivePacket;
 import net.minecraft.network.protocol.common.ServerboundCustomPayloadPacket;
+import net.minecraft.network.protocol.common.ServerboundKeepAlivePacket;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
 import net.minecraft.network.protocol.game.ClientboundChunkBatchFinishedPacket;
@@ -338,6 +340,7 @@ final class Line {
     }
 
     private void tick() {
+        alive();
         if (paused) {
             return;
         }
@@ -358,6 +361,26 @@ final class Line {
         real.add(player.position());
     }
 
+    /**
+     * Answers when the server asks whether they are still there, as their game does. The server
+     * counts real seconds for that, not ticks: without an answer it puts a player out after half a
+     * minute, which a test can take on a busy computer.
+     */
+    private void alive() {
+        channel.runPendingTasks();
+        channel.outboundMessages().removeIf(this::alive);
+    }
+
+    private boolean alive(Object message) {
+        if (!(message instanceof ClientboundKeepAlivePacket asked)) {
+            return false;
+        }
+        player.connection.handleKeepAlive(new ServerboundKeepAlivePacket(asked.getId()));
+        // The answer is also how the server measures the line, in real time.
+        latency(player, delay * 50);
+        return true;
+    }
+
     /** From now on nobody plays at the other end, and only {@link #drain} listens. */
     void pause() {
         paused = true;
@@ -376,6 +399,9 @@ final class Line {
     }
 
     private void order(Object message, List<String> order) {
+        if (alive(message)) {
+            return;
+        }
         if (message instanceof BundlePacket<?> bundle) {
             bundle.subPackets().forEach(part -> order(part, order));
         } else if (message instanceof ClientboundAddEntityPacket body) {
@@ -440,6 +466,9 @@ final class Line {
     }
 
     private void take(Object message) {
+        if (alive(message)) {
+            return;
+        }
         if (message instanceof BundlePacket<?> bundle) {
             bundle.subPackets().forEach(this::take);
         } else if (message instanceof ClientboundChunkBatchFinishedPacket) {
