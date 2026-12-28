@@ -33,7 +33,7 @@ After that it waits until somebody comes near, and pops. Then your things lie on
 You can see it on the flame. It pours down calmly at first. Below half of the time parts of it tear off, in the last quarter it is short and quick, and near the end it is thrown about. When the grave pops, the flame goes gray and falls as ash.
 
 ### Good gear is saved
-A grave whose things are good enough doesn't pop. When its time is up it leaves the world, and everything in it is kept, exactly as it was, until you buy it back. You are told, on your next visit if you are away. The merchant who sells graves back is not there yet.
+A grave whose things are good enough doesn't pop. When its time is up it leaves the world, and everything in it is kept, exactly as it was, until you buy it back. You are told, on your next visit if you are away. Somebody has them, and comes to where you wake. Have emeralds with you.
 
 Good enough means a set of weapon and four pieces of armor as good as crafted diamond. The best ones in the grave make the set, also out of a shulker box or a backpack. Enchantments don't count, and neither do ores or other materials.
 

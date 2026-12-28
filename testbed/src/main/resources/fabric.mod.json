@@ -5,11 +5,11 @@
   "name": "Slop Testbed",
   "environment": "*",
   "entrypoints": {
-    "main": ["io.github.virtuouz.slop.testbed.stress.Stress"],
+    "main": ["io.github.virtuouz.slop.testbed.stress.Stress", "io.github.virtuouz.slop.testbed.ChoiceShots"],
     "client": ["io.github.virtuouz.slop.testbed.BossShots"]
   },
   "mixins": [{ "config": "slop_testbed.film.mixins.json", "environment": "client" }],
   "depends": {
-    "slop_core": "*"
+    "slop_core": ">=0.56.0"
   }
 }

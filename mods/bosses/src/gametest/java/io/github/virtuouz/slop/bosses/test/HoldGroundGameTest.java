@@ -1,10 +1,13 @@
 package io.github.virtuouz.slop.bosses.test;
 
 import io.github.virtuouz.slop.bosses.entity.Boss;
+import io.github.virtuouz.slop.core.api.choice.Choices;
+import io.github.virtuouz.slop.core.api.combat.BossFights;
 import io.github.virtuouz.slop.core.api.combat.MayMove;
 import java.util.Optional;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -13,12 +16,18 @@ import net.minecraft.world.entity.Entity;
 /** Nothing leaps out of a fight, and nobody stays held after it. */
 public final class HoldGroundGameTest implements FabricGameTest {
     private static boolean mayLeap(ServerPlayer player) {
-        return MayMove.refusal(
-                        new MayMove.Request(
-                                player,
-                                ResourceLocation.parse("slop_armor:flow"),
-                                Optional.empty()))
-                .isEmpty();
+        boolean may =
+                MayMove.refusal(
+                                new MayMove.Request(
+                                        player,
+                                        ResourceLocation.parse("slop_armor:flow"),
+                                        Optional.empty()))
+                        .isEmpty();
+        // Whoever is held is in the fight, for every mod that asks, and nobody else is.
+        if (may == BossFights.includes(player)) {
+            throw new GameTestAssertException("In the fight or not: the answers differ");
+        }
+        return may;
     }
 
     /** The placeholder has no arena, so all that counts is where it is just now. */
@@ -36,6 +45,8 @@ public final class HoldGroundGameTest implements FabricGameTest {
                     scene.check(mayLeap(onlooker), "Who isn't in the fight is held");
                     scene.hit(boss, fighter, 20);
                     scene.check(!mayLeap(fighter), "Who fights leaps away");
+                    scene.check(Choices.locked(fighter), "Free to reorder during a boss fight");
+                    scene.check(!Choices.locked(onlooker), "Onlooker caught in the fight");
                     // Both walk on together, far from where it began.
                     boss.setPos(boss.position().add(20, 0, 20));
                     scene.move(fighter, boss.position().add(3, 0, 0));
