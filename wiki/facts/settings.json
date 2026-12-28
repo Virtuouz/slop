@@ -2429,6 +2429,7 @@
       "invite": true,
       "minutes": 60.0
     },
+    "from_bosses": 1,
     "hit_setback_seconds": 2.0,
     "land_seconds": 20.0,
     "needs_resting": true,

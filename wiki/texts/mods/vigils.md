@@ -9,6 +9,8 @@ Its keeper's hands say who may use it. Open beside the flame, it is there for ev
 
 You make one from a campfire, five stones and two silver ingots. If none of your mods has silver, gold will do. Place as many as you like, in any dimension. The fire is yours: give it a name, open or close it, take it down and put it somewhere else. Nobody else can take it, and explosions don't harm it.
 
+Each [boss with its own story](/bosses/) surely leaves one too: it lies in the [bag](/loot/) of everybody who took part.
+
 ### Resting
 Use a fire and you sit down. After {slop_vigils.resting_seconds} seconds it knows you, and you see every other fire that does.
 
