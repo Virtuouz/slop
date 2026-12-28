@@ -14,7 +14,8 @@
       "io.github.virtuouz.slop.metals.impl.HeatGameTest",
       "io.github.virtuouz.slop.metals.impl.MiningGameTest",
       "io.github.virtuouz.slop.metals.impl.OldRecipesGameTest",
-      "io.github.virtuouz.slop.metals.impl.WayGameTest"
+      "io.github.virtuouz.slop.metals.impl.WayGameTest",
+      "io.github.virtuouz.slop.metals.impl.anvil.AnvilGameTest"
     ]
   }
 }

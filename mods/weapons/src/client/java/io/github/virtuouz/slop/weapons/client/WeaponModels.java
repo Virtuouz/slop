@@ -4,12 +4,15 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import com.google.gson.JsonParser;
 import com.mojang.blaze3d.platform.NativeImage;
+import io.github.virtuouz.slop.core.api.combat.DrawnBow;
 import io.github.virtuouz.slop.core.api.gear.Rarity;
 import io.github.virtuouz.slop.weapons.SlopWeapons;
+import io.github.virtuouz.slop.weapons.impl.LooseBlade;
 import io.github.virtuouz.slop.weapons.impl.Sizes;
 import io.github.virtuouz.slop.weapons.impl.WeaponData;
 import io.github.virtuouz.slop.weapons.impl.WeaponItems;
 import io.github.virtuouz.slop.weapons.impl.Weapons;
+import io.github.virtuouz.slop.weapons.impl.data.Kinds;
 import io.github.virtuouz.slop.weapons.impl.data.Material;
 import io.github.virtuouz.slop.weapons.impl.data.Part;
 import io.github.virtuouz.slop.weapons.impl.data.WeaponRegistries;
@@ -22,6 +25,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalDouble;
+import java.util.stream.Stream;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.ColorProviderRegistry;
 import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
@@ -34,6 +38,7 @@ import net.minecraft.network.chat.TextColor;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.resources.ResourceManager;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -73,13 +78,16 @@ public final class WeaponModels {
             Stuff blade,
             Stuff handle,
             OptionalDouble size,
-            float first) {}
+            float first,
+            int draw) {}
 
     private WeaponModels() {}
 
     static void register() {
         ColorProviderRegistry.ITEM.register(
-                (stack, color) -> 0xFF000000 | color, WeaponItems.all().toArray(Item[]::new));
+                (stack, color) -> 0xFF000000 | color,
+                Stream.concat(WeaponItems.all().stream(), Stream.of(LooseBlade.ITEM))
+                        .toArray(Item[]::new));
         // Another world may have other materials, other resource packs other pictures.
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> MODELS.clear());
         ResourceManagerHelper.get(PackType.CLIENT_RESOURCES)
@@ -94,23 +102,33 @@ public final class WeaponModels {
                             @Override
                             public void onResourceManagerReload(ResourceManager manager) {
                                 MODELS.clear();
+                                ResourceFiles.STRIPS.clear();
                             }
                         });
     }
 
     /** {@code base} is the item's model file. */
-    public static BakedModel of(ItemStack stack, BakedModel base) {
+    public static BakedModel of(ItemStack stack, BakedModel base, LivingEntity user) {
         ClientLevel level = Minecraft.getInstance().level;
         WeaponData data = Weapons.data(stack);
+        boolean loose = stack.getItem() instanceof LooseBlade;
+        // A blade has the picture that it has on the weapon it makes.
+        Item item =
+                loose && level != null
+                        ? LooseBlade.kind(level.registryAccess(), stack)
+                                .map(Kinds.Kind::item)
+                                .orElse(WeaponItems.SWORD)
+                        : stack.getItem();
         WeaponLook.Request request =
                 new WeaponLook.Request(
-                        BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath(),
+                        BuiltInRegistries.ITEM.getKey(item).getPath(),
                         data.blade(),
                         data.handle(),
                         data.named(),
                         level == null
                                 ? Rarity.PLAINEST
-                                : Weapons.form(stack, level.registryAccess()));
+                                : Weapons.form(stack, level.registryAccess()),
+                        loose);
         // Without a world there are no materials.
         Stuff blade = stuff(level, data.material());
         Stuff handle = stuff(level, data.material(Part.Slot.HANDLE));
@@ -119,8 +137,25 @@ public final class WeaponModels {
                         ? OptionalDouble.empty()
                         : Sizes.factor(stack, level.registryAccess());
         float first = level == null ? 1 : Sizes.firstPerson(stack, level.registryAccess());
+        int draw = 0;
+        if (user != null
+                && user.isUsingItem()
+                && user.getTicksUsingItem() >= 4
+                && user.getUseItem().getItem() == stack.getItem()
+                && stack.getItem() instanceof DrawnBow bow) {
+            float ticks =
+                    user.getTicksUsingItem()
+                            + Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
+            draw =
+                    1
+                            + Math.round(
+                                    16
+                                            * DrawnBow.pull(
+                                                    ticks,
+                                                    bow.drawTicks(stack, user.registryAccess())));
+        }
         return MODELS.computeIfAbsent(
-                new Key(request, blade, handle, size, first), key -> build(key, base));
+                new Key(request, blade, handle, size, first, draw), key -> build(key, base));
     }
 
     private static Stuff stuff(ClientLevel level, Optional<ResourceLocation> material) {
@@ -141,7 +176,11 @@ public final class WeaponModels {
         WeaponLook.Files files = new ResourceFiles(resources);
         WeaponLook.Result look =
                 WeaponLook.compose(
-                        files, key.request(), made(files, key.blade()), made(files, key.handle()));
+                        files,
+                        key.request(),
+                        made(files, key.blade()),
+                        made(files, key.handle()),
+                        key.draw());
         return WeaponModel.of(
                 look,
                 key.blade().family(),
@@ -198,8 +237,14 @@ public final class WeaponModels {
     }
 
     private record ResourceFiles(ResourceManager resources) implements WeaponLook.Files {
+        // Don't unpack the entire strip again on each frame of a draw.
+        private static final Map<ResourceLocation, WeaponLook.Image> STRIPS =
+                new java.util.HashMap<>();
+
         @Override
         public Optional<WeaponLook.Image> image(ResourceLocation file) {
+            var strip = STRIPS.get(file);
+            if (strip != null) return Optional.of(strip);
             return resources
                     .getResource(file)
                     .flatMap(resource -> {
@@ -214,7 +259,9 @@ public final class WeaponModels {
                                 pixels[i] =
                                         abgr & 0xFF00FF00 | (abgr & 255) << 16 | abgr >> 16 & 255;
                             }
-                            return Optional.of(new WeaponLook.Image(image.getWidth(), pixels));
+                            var result = new WeaponLook.Image(image.getWidth(), pixels);
+                            if (image.getHeight() > 128) STRIPS.put(file, result);
+                            return Optional.of(result);
                         } catch (IOException e) {
                             SlopWeapons.LOGGER.warn("Can't read {}: {}", file, e.getMessage());
                             return Optional.empty();

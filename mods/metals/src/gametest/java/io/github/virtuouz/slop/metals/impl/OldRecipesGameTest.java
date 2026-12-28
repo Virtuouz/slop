@@ -17,7 +17,9 @@ public final class OldRecipesGameTest implements FabricGameTest {
         long with = count(HeatGameTest.recipes(helper, MetalsConfig.DEFAULT));
         helper.assertTrue(with == 27, "New recipes with the setting on: " + with);
         long without =
-                count(HeatGameTest.recipes(helper, new MetalsConfig(true, true, 40, 240, false)));
+                count(
+                        HeatGameTest.recipes(
+                                helper, new MetalsConfig(true, true, 40, 240, true, true, false)));
         helper.assertTrue(without == 0, "New recipes with the setting off: " + without);
         helper.succeed();
     }

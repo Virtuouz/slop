@@ -1,8 +1,11 @@
 package io.github.virtuouz.slop.testbed;
 
+import io.github.virtuouz.slop.metals.impl.anvil.Shaping;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -114,6 +117,9 @@ public final class MetalRecipesGameTest implements FabricGameTest {
             }
         }
         helper.assertTrue(ways.containsKey(Items.RAIL), "The test didn't see the new recipes");
+        // Diamond blades are hammered with steel.
+        helper.assertTrue(
+                ways.containsKey(item("slop_weapons:blade")), "The test didn't see the anvil");
         while (!open.isEmpty()) {
             Item from = open.remove();
             for (Step step : uses.getOrDefault(from, List.of())) {
@@ -292,13 +298,16 @@ public final class MetalRecipesGameTest implements FabricGameTest {
                         all.stream()
                                 .filter(i -> smithing.isAdditionIngredient(new ItemStack(i)))
                                 .toList());
+            } else if (recipe instanceof Shaping shaping) {
+                // The anvil takes several of a thing from one slot.
+                for (Shaping.Part part : shaping.ingredients()) {
+                    List<Item> items = items(part.ingredient());
+                    slots.addAll(Collections.nCopies(part.count(), items));
+                }
             } else {
                 for (Ingredient ingredient : recipe.getIngredients()) {
                     if (!ingredient.isEmpty()) {
-                        slots.add(
-                                java.util.Arrays.stream(ingredient.getItems())
-                                        .map(ItemStack::getItem)
-                                        .toList());
+                        slots.add(items(ingredient));
                     }
                 }
             }
@@ -310,6 +319,10 @@ public final class MetalRecipesGameTest implements FabricGameTest {
             steps.add(new Step(holder.id(), slots, result));
         }
         return steps;
+    }
+
+    private static List<Item> items(Ingredient ingredient) {
+        return Arrays.stream(ingredient.getItems()).map(ItemStack::getItem).toList();
     }
 
     private static boolean isNew(Item item) {

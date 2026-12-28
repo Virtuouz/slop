@@ -10,6 +10,8 @@
     "slop_metals:silver_block",
     "slop_metals:bronze_block",
     "slop_metals:steel_block",
-    "slop_metals:nether_fired_furnace"
+    "slop_metals:nether_fired_furnace",
+    "slop_metals:steel_anvil",
+    "slop_metals:netherite_anvil"
   ]
 }

@@ -23,6 +23,11 @@ public record MetalsSettings(MetalsConfig config) implements CustomPacketPayload
         return synced.shown().config.pickaxeGates();
     }
 
+    /** What this server goes by. */
+    public static MetalsConfig server() {
+        return SlopMetals.CONFIG.get();
+    }
+
     public static void register() {
         synced =
                 SyncedSettings.register(

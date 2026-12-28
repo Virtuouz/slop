@@ -1,6 +1,6 @@
 // Models from boxes, paint, a pixel font and the pipe to trace.cpp. Shared by the packs and the vigils.
 import fs from'node:fs';import zlib from'node:zlib';import crypto from'node:crypto';import{spawn}from'node:child_process';
-export const OUT=process.env.OUT||'/home/dev/slop-work/scratch/a555';
+export const OUT=process.env.OUT||'out';
 export const rng=s=>()=>{s=s+0x6d2b79f5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 const h1=(a,b,c)=>{let n=Math.imul(a|0,374761393)+Math.imul(b|0,668265263)+Math.imul(c|0,1274126177)|0;n=Math.imul(n^n>>>13,1274126177);return((n^n>>>16)>>>0)/4294967296};
 /** Smooth noise 0..1. */
@@ -89,7 +89,7 @@ export class Tracer{constructor(th=process.env.THREADS||8){this.p=spawn(OUT+'/wo
  end(){this.p.stdin.end()}}
 export const envMix=(a,b,t)=>{const o={};for(const k in{...a,...b}){const x=a[k]??DAY[k],y=b[k]??DAY[k];o[k]=Array.isArray(x)?mix(x,y,t):typeof x=='number'?lerp(x,y,t):x}o.ao=10;o.flat=0;return o};
 /** Film file from canvases, nothing kept on the disk in between. */
-export class Film{constructor(file,w,h,fps=24,crf=17){this.file=file;this.p=spawn('/home/dev/slop-work/scratch/film/ffmpeg',['-y','-loglevel','error','-f','rawvideo','-pix_fmt','rgb24','-s',`${w}x${h}`,'-r',String(fps),'-i','-','-c:v','libx264','-preset','medium','-crf',String(crf),'-pix_fmt','yuv420p','-movflags','+faststart',file],{stdio:['pipe','inherit','inherit']})}
+export class Film{constructor(file,w,h,fps=24,crf=17){this.file=file;this.p=spawn(process.env.FFMPEG||'ffmpeg',['-y','-loglevel','error','-f','rawvideo','-pix_fmt','rgb24','-s',`${w}x${h}`,'-r',String(fps),'-i','-','-c:v','libx264','-preset','medium','-crf',String(crf),'-pix_fmt','yuv420p','-movflags','+faststart',file],{stdio:['pipe','inherit','inherit']})}
  async add(d){if(!this.p.stdin.write(Buffer.from(d.buffer,d.byteOffset,d.length)))await new Promise(r=>this.p.stdin.once('drain',r))}
  end(){return new Promise(r=>{this.p.on('exit',c=>{console.log(this.file,c,(fs.statSync(this.file).size/1e6).toFixed(1)+' MB');r()});this.p.stdin.end()})}}
 /** Flat free picture for fire, smoke, water: fn(x,y)=>[r,g,b,glow,alpha] or nothing. */

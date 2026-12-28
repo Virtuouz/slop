@@ -1,4 +1,4 @@
-The blades, heads and handles of our weapons: what each is good for. The pictures show how they look.
+The limbs, grips, blades, heads and handles of our weapons: what each is good for. The pictures show how they look.
 
 ## straight_blade
 The usual blade, without a weak side.
@@ -32,3 +32,9 @@ You reach much farther and pay for it with some damage. That often decides wheth
 
 ## short_haft
 Costs nothing, so each blow is harder. You have to stand closer.
+
+## short_limbs
+These hold the bow's material, strength and rolls. Bone draws faster and hits less hard.
+
+## bow_grip
+A leather grip finishes the bow. It adds no second material to its strength.

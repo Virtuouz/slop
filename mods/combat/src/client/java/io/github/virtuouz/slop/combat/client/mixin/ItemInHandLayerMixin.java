@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.combat.client.mixin;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import io.github.virtuouz.slop.combat.client.pose.BowMotion;
 import io.github.virtuouz.slop.combat.client.pose.ThirdPerson;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.PlayerModel;
@@ -18,6 +19,19 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(ItemInHandLayer.class)
 abstract class ItemInHandLayerMixin {
+    @Inject(method = "renderArmWithItem", at = @At("HEAD"), cancellable = true)
+    private void slop_combat$bow(
+            LivingEntity entity,
+            ItemStack stack,
+            ItemDisplayContext context,
+            HumanoidArm arm,
+            PoseStack poseStack,
+            MultiBufferSource buffers,
+            int light,
+            CallbackInfo info) {
+        if (BowMotion.held(entity, stack, arm, poseStack, buffers, light)) info.cancel();
+    }
+
     @Inject(
             method = "renderArmWithItem",
             at =
