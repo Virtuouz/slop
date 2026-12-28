@@ -295,7 +295,7 @@ public final class BossMoves {
             carriers = carriers(from, shape.weapon);
         }
         look(boss, partialTick);
-        if (played.isEmpty() || carriers.isEmpty() || boss.isDeadOrDying()) {
+        if (played.isEmpty() || carriers.isEmpty()) {
             return;
         }
         double clock = clock(boss, partialTick);

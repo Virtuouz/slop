@@ -193,7 +193,7 @@ final class FightReader implements FightLayers.Reader {
                             choosing.bestShare(),
                             landmarks,
                             starts,
-                            rulesIn(choosing.rules(), phase, last),
+                            choosing.rules(),
                             choosing.nobodyAlone(),
                             kneelsAfterMove,
                             boss);
@@ -238,11 +238,6 @@ final class FightReader implements FightLayers.Reader {
                 throw new JsonParseException(where + ".at_least must be less than of");
             }
             double[] players = span(fields, "players", MOST);
-            int from = fields.has("from_phase") ? phase(fields, "from_phase") : 1;
-            int to = fields.has("to_phase") ? phase(fields, "to_phase") : AttackEntry.LAST;
-            if (from > to) {
-                throw new JsonParseException(where + ": from_phase is after to_phase");
-            }
             rules.add(
                     new SortRule(
                             entry.getKey(),
@@ -250,16 +245,10 @@ final class FightReader implements FightLayers.Reader {
                             least,
                             of,
                             (int) players[0],
-                            (int) players[1],
-                            from,
-                            to));
+                            (int) players[1]));
             fields.done();
         }
         return List.copyOf(rules);
-    }
-
-    private static List<SortRule> rulesIn(List<SortRule> rules, int phase, int last) {
-        return rules.stream().filter(rule -> rule.inPhase(phase, last)).toList();
     }
 
     private static boolean kneelsAfterMove(JsonFields root) {

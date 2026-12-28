@@ -26,28 +26,7 @@
       "opening": {
         "sort": "opening",
         "at_least": 1,
-        "of": 4,
-        "to_phase": 2
-      },
-      "opening_in_the_air": {
-        "sort": "opening",
-        "at_least": 1,
-        "of": 4,
-        "players": [
-          1,
-          2
-        ],
-        "from_phase": 3
-      },
-      "opening_in_groups": {
-        "sort": "opening",
-        "at_least": 1,
-        "of": 6,
-        "players": [
-          3,
-          100
-        ],
-        "from_phase": 3
+        "of": 4
       }
     }
   },
