@@ -1,7 +1,7 @@
 # Slop Magic
 
 Spells from a book, cast by tracing their sigils with the mouse in the middle of a fight. So far there is one
-wand and one book with five spells, in plain looks. Staffs, wands and books from parts come next. New spells are
+wand and one book with five spells. Staffs, wands and books from parts come next. New spells are
 [data files](#a-spell-of-your-own).
 
 For Fabric on Minecraft 1.21.1. The server and every player need it, with Slop Weapons and Fabric API. A
@@ -62,6 +62,17 @@ and book count as iron (`blow` in the settings). Strength changes one thing for 
 | Forked Tongue | For 8 s your basic shots split in three, each half as strong | How long | 20 s |
 | Bone Fence | A row of ribs, 5 wide and 3 high, for 6 s or 8 blows. Enemies and their shots stop there, you and your friends don't | How long, and what it takes | 22 s |
 | Many Hands | After 0.6 s hands hold all enemies within 3 blocks of a place up to 16 away, for 2.5 s. They can still shoot | How long | 20 s |
+
+### Reading a fight
+
+Damage is red, utility green, buffs gold and control violet. Look for the binding on a wrist or
+rib, the stitches in a hide, the center of a nail head or the root of a tongue. Ivory is yours,
+turquoise a friend's and scarlet an enemy's. The ring of rising hands warns before the grip closes.
+Each blow opens or widens cracks in the fence.
+
+Turning down particles removes fine details and some of the hands. **Hide Lightning Flashes** also
+steadies the hands and hide, slows the tongue and removes the glints in the nail's cuts. Close ribs
+and hides give way to the camera. Sounds are the game's.
 
 **In groups and against bosses:**
 - Spells never harm villagers, your own pets, or players where PvP is off. Friends are those that gems count as
@@ -182,13 +193,45 @@ spells ready.
 |---|---|---|
 | `sigil` | Which one is traced | |
 | `kind` | `damage`, `control`, `utility` or `buff` | |
-| `color` | Of all one sees of it | |
+| `color` | The sigil and accents on the spell | |
+| `painters` | Which shapes show it, by part of the spell | Built-in shapes |
+| `texture` | Pixel sheet for the spell's painters | Each painter's own |
 | `cooldown` | In seconds | |
 | `charge` | Seconds a staff takes to charge it | `1` |
 | `grows` | What a stronger cast has more of: `damage`, `time`, `range`, `size`, `toughness`. All numbers of that sort in the spell are multiplied, the others stay | |
 | `aim` | How far away a place on the ground can be aimed at. Without it the spell acts where the caster stands | |
 | `sound` | When it is released | |
 | `actions` | What it does, one after the other | |
+
+### Choosing shapes
+
+For a bolt that looks like a nail even on a bare wall, put this beside `color` in a spell file.
+
+```json
+"painters": { "bolt": "slop_magic:spike", "wall": "slop_magic:embedded" }
+```
+
+Each key applies to the whole spell, including actions inside others. The value is a client
+painter ID. Use the matching kind of painter so it receives the dimensions it expects.
+
+| Key | When it draws | Built-in painters in `slop_magic` |
+|---|---|---|
+| `bolt` | Each step of a flight, also shots under a split buff | `bolt` (default), `spike`, `fang` |
+| `wall` | A bolt hits a block | `embedded`, only if chosen |
+| `thrown` | A target is being thrown. If it can't be, `wall` is drawn in it for a moment | `nail`, only if chosen |
+| `nail`, `hands` | A hold with that `by` | `nail` or `hands`, matching the key by default |
+| `warning` | An area warns and acts | `warning` (default), `summon` for a ring of hands |
+| `hide`, `ribs` | A skin or fence stands | `hide` or `ribs`, matching the key by default |
+| `tongue` | Split shots are active | `tongue` on the wand |
+
+A missing painter on the client leaves that drawing out. It never changes who gets hit.
+
+Set `"texture": "mypack:rust"` beside `painters` to use
+`assets/mypack/textures/spell/rust.png` from the player's resource pack. Use the layout of the
+matching sheet in `slop_magic`. The nail uses `iron`, the ribs `old_bone`, the hands `hands`, the
+hide `hide` and the tongue `tongue`. These sheets are 32 by 64 pixels, painted at 16 pixels per
+block at rest. Transparent pixels are holes. Keep the top left pixel white for solid marks.
+Run `node mods/magic/art/spells.mjs` from the repository root to draw them again.
 
 ### Actions
 
@@ -250,7 +293,53 @@ SpellActions.register(Lift.TYPE,
   damage rides on a swing.
 - Say in `blows` what an action does to one enemy at best. The balance test adds it up.
 
+### Drawing a spell
+
+On the server, take a number with `SpellShape.next()` for each drawing. Send a `SpellShape` with
+`show(cast)` on changes and every ten ticks for newcomers. Use the same number with zero ticks
+left to end it early. Positions are in blocks, times in ticks, health a fraction. Set the target
+to an entity ID to follow it, or zero for a place. The server sends to viewers within 64 blocks.
+
+During client startup register the ID with `client.SpellPainters.register`. For example, a bolt
+gets the beginning of this tick's flight as its place and the step to the end as its way.
+
+```java
+SpellPainters.register(ResourceLocation.parse("mypack:thorn"), (brush, frame) -> {
+    Vec3 tip = frame.at().add(frame.shape().way().scale(frame.age()));
+    brush.shaft(frame.at(), tip, 0.06, 0, frame.color());
+});
+```
+
+The brush is the core's `Facets`. Use `frame.binding()` for the owner's mark, `simple()` for less
+detail and `quiet()` for reduced motion. `registerWand` gives a painter the moving wand tip and
+whether it is in first person. Use `frame.paint(brush, "iron")` to select a spell's sheet with
+`slop_magic:iron` as the fallback. Pass a `Facets.Patch` to the brush in pixel coordinates. Put
+client code in the client entrypoint only.
+
 ## What it costs
+
+With twenty scripted casters in view, the testbed client measured whole frames at 960 × 540 on a
+shared machine. No screenshots were taken during these samples. Times are in milliseconds per
+frame. The last column is CPU time on the render thread alone.
+
+| Scene | Frames | Median | Mean | Render thread |
+|---|---:|---:|---:|---:|
+| Idle | 182 | 22.06 | 23.15 | 9.57 |
+| Bone Fence | 224 | 18.87 | 20.05 | 11.34 |
+| Shed Skin | 127 | 14.43 | 17.53 | 9.90 |
+| Forked Tongue, held | 381 | 13.26 | 14.37 | 9.08 |
+| Idle with twenty husks | 303 | 12.33 | 13.94 | 8.24 |
+| Many Hands with twenty husks | 139 | 13.72 | 14.88 | 10.29 |
+| Idle, single row | 403 | 9.74 | 10.51 | 6.84 |
+| Long Nail, single row | 342 | 11.14 | 12.41 | 7.53 |
+| Forked Tongue, firing in a single row | 295 | 12.87 | 14.37 | 9.32 |
+
+The first six scenes used four rows of five players. The husks stayed in place for the idle
+sample and the cast of Many Hands. For the last three scenes, all twenty players stood side by
+side so they could fire unobstructed. Each shooting sample covered four volleys in 85 ticks.
+Compare each scene with its own idle sample. Load on the machine varied between runs.
+
+These server and traffic measurements predate the shaped spells and describe the earlier particle version.
 
 Twenty players side by side, all casting the same spell at the same moment and again as soon as it was over, next to
 40 husks, in a game test on a busy computer. Averages over 20 seconds of the game; a tick may take 50 ms. The

@@ -57,6 +57,7 @@ public record Thing(
 
     public enum RockShape {
         BOULDER,
+        RIDGE,
         SPIKE,
         ARCH,
         FAN
@@ -160,8 +161,15 @@ public record Thing(
      * @param size from its middle to its edge
      * @param full how closed it is. The rest are gaps.
      * @param from how far up the trunk it begins
+     * @param layers limit on the thickness of a cushion that follows the slope
      */
-    public record Crown(CrownShape shape, Mix block, Span size, double full, double from) {
+    public record Crown(
+            CrownShape shape,
+            Mix block,
+            Span size,
+            double full,
+            double from,
+            Optional<Integer> layers) {
         static final Codec<Crown> CODEC =
                 Fields.strict(
                         RecordCodecBuilder.mapCodec(instance ->
@@ -172,7 +180,9 @@ public record Thing(
                                                         .forGetter(Crown::block),
                                                 span("size", 1, 24, 3, 4).forGetter(Crown::size),
                                                 part("full", 0.8).forGetter(Crown::full),
-                                                part("from", 0.5).forGetter(Crown::from))
+                                                part("from", 0.5).forGetter(Crown::from),
+                                                Fields.optional(Codec.intRange(1, 16), "layers")
+                                                        .forGetter(Crown::layers))
                                         .apply(instance, Crown::new)));
     }
 
@@ -235,6 +245,40 @@ public record Thing(
     }
 
     /**
+     * One ellipsoid of a ridge. Distances are fractions of its half length, half width and height.
+     */
+    public record Lobe(double along, double side, double radius, double width, double height) {
+        static final Codec<Lobe> CODEC =
+                Fields.strict(
+                                RecordCodecBuilder.<Lobe>mapCodec(instance ->
+                                        instance.group(
+                                                        number(-1, 1)
+                                                                .fieldOf("along")
+                                                                .forGetter(Lobe::along),
+                                                        Fields.optional(number(-2, 2), "side", 0.0)
+                                                                .forGetter(Lobe::side),
+                                                        number(0.05, 1)
+                                                                .fieldOf("radius")
+                                                                .forGetter(Lobe::radius),
+                                                        Fields.optional(
+                                                                        number(0.05, 1),
+                                                                        "width",
+                                                                        1.0)
+                                                                .forGetter(Lobe::width),
+                                                        Fields.optional(
+                                                                        number(0.05, 1),
+                                                                        "height",
+                                                                        1.0)
+                                                                .forGetter(Lobe::height))
+                                                .apply(instance, Lobe::new)))
+                        .validate(lobe ->
+                                Math.abs(lobe.along) + lobe.radius <= 1
+                                        ? DataResult.success(lobe)
+                                        : DataResult.error(
+                                                () -> "lobe reaches beyond the ends of the ridge"));
+    }
+
+    /**
      * @param size of a boulder and a spike: from the middle to the side. Of an arch and a fan: half
      *     of how wide it is.
      * @param height of all but a boulder
@@ -243,6 +287,9 @@ public record Thing(
      * @param gap how much of an arch is missing at the top, so that two ribs are left
      * @param count how many stand together: spikes in a group, arches behind each other
      * @param apart how far apart arches are
+     * @param angle direction of a ridge, in degrees from east towards south
+     * @param lobes the rounded parts of a ridge
+     * @param slab half steps around the rim of a ridge
      */
     public record Rock(
             RockShape shape,
@@ -253,7 +300,20 @@ public record Thing(
             double sunk,
             double gap,
             Span count,
-            Span apart) {
+            Span apart,
+            Span angle,
+            List<Lobe> lobes,
+            Optional<Mix> slab) {
+        /** Radius of a circle around the whole ridge, including offset lobes. */
+        public int radius() {
+            double side =
+                    lobes.stream()
+                            .mapToDouble(lobe -> Math.abs(lobe.side) + lobe.width)
+                            .max()
+                            .orElseThrow();
+            return (int) Math.ceil(Math.hypot(size.max, width.max * side / 2));
+        }
+
         static final Codec<Rock> CODEC =
                 Fields.strict(
                         RecordCodecBuilder.mapCodec(instance ->
@@ -269,7 +329,16 @@ public record Thing(
                                                 part("sunk", 0.3).forGetter(Rock::sunk),
                                                 part("gap", 0).forGetter(Rock::gap),
                                                 span("count", 1, 9, 1, 1).forGetter(Rock::count),
-                                                span("apart", 2, 12, 4, 5).forGetter(Rock::apart))
+                                                span("apart", 2, 12, 4, 5).forGetter(Rock::apart),
+                                                span("angle", -360, 360, 0, 360)
+                                                        .forGetter(Rock::angle),
+                                                Fields.optional(
+                                                                Lobe.CODEC.listOf(1, 12),
+                                                                "lobes",
+                                                                List.of(new Lobe(0, 0, 1, 1, 1)))
+                                                        .forGetter(Rock::lobes),
+                                                Fields.optional(Mix.CODEC, "slab")
+                                                        .forGetter(Rock::slab))
                                         .apply(instance, Rock::new)));
     }
 
@@ -298,8 +367,10 @@ public record Thing(
 
     /**
      * @param share how much of it has a plant
+     * @param breadth width as a fraction of length
+     * @param angle direction of the long axis, in degrees from east towards south
      */
-    public record Patch(Mix block, Span size, double share) {
+    public record Patch(Mix block, Span size, double share, double breadth, Span angle) {
         static final Codec<Patch> CODEC =
                 Fields.strict(
                         RecordCodecBuilder.mapCodec(instance ->
@@ -307,7 +378,11 @@ public record Thing(
                                                 mix("block", "minecraft:short_grass")
                                                         .forGetter(Patch::block),
                                                 span("size", 1, 14, 2, 5).forGetter(Patch::size),
-                                                part("share", 0.5).forGetter(Patch::share))
+                                                part("share", 0.5).forGetter(Patch::share),
+                                                Fields.optional(number(0.05, 1), "breadth", 1.0)
+                                                        .forGetter(Patch::breadth),
+                                                span("angle", -360, 360, 0, 360)
+                                                        .forGetter(Patch::angle))
                                         .apply(instance, Patch::new)));
     }
 
@@ -459,6 +534,7 @@ public record Thing(
             Rock r = rock.get();
             far =
                     switch (r.shape) {
+                        case RIDGE -> r.radius();
                         case BOULDER -> r.size.max * 1.75 + 1;
                         case SPIKE ->
                                 r.size.max * (r.count.max > 1 ? 3 : 1.3) + r.height.max * 0.2 + 1;

@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.events;
 
 import com.google.gson.JsonObject;
 import io.github.virtuouz.slop.core.api.event.EventActions;
+import io.github.virtuouz.slop.core.api.fortune.Fortune;
 import io.github.virtuouz.slop.core.api.gate.Gates;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -15,7 +16,12 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
@@ -38,6 +44,7 @@ final class Waves {
         final EntityType<? extends Mob> type;
         final int wave;
         Swarm swarm;
+        @Nullable ResourceLocation leader;
         Swarm.Progress progress;
         boolean placed;
         int tries;
@@ -92,7 +99,11 @@ final class Waves {
                 };
     }
 
-    void request(EntityType<? extends Mob> type, int count, @Nullable Swarm swarm) {
+    void request(
+            EntityType<? extends Mob> type,
+            int count,
+            @Nullable Swarm swarm,
+            @Nullable ResourceLocation leader) {
         if (swarm == null && EventActions.mob(EntityType.getKey(type)) != type)
             throw new IllegalArgumentException("Unsafe mob " + EntityType.getKey(type));
         int wave = ++sequence;
@@ -101,6 +112,7 @@ final class Waves {
         for (int i = 0; i < count && roster.size() < SlopEvents.CONFIG.get().maxMobs(); i++) {
             var entry = new Entry(type, wave);
             entry.swarm = swarm;
+            if (i == 0) entry.leader = leader;
             roster.add(entry);
         }
         if (swarm != null) swarms.put(wave, swarm);
@@ -170,7 +182,8 @@ final class Waves {
             if (entry.mob == null && entry.tries >= LIMIT) {
                 // Never silently count an absent survivor or a whole missing wave as beaten.
                 iterator.remove();
-                if (entry.health > 0
+                if (entry.leader != null
+                        || entry.health > 0
                         || !entry.placed
                                 && (entry.swarm != null
                                         || roster.stream().noneMatch(e -> e.wave == entry.wave))) {
@@ -240,10 +253,21 @@ final class Waves {
             entry.progress = new Swarm.Progress();
             Swarm.prepare(mob);
         }
+        if (entry.leader != null) {
+            if (!EventActions.promote(entry.leader, mob)) {
+                mob.getAttribute(Attributes.MAX_HEALTH).setBaseValue(mob.getMaxHealth() * 2);
+                mob.setHealth(mob.getMaxHealth());
+                mob.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.DIAMOND_HELMET));
+                mob.setDropChance(EquipmentSlot.HEAD, 0);
+            }
+            if (!SpawnSites.clear(level, pos, mob.getBoundingBox(), entry.type, true)) return false;
+        }
         mob.setPersistenceRequired();
         mob.setCanPickUpLoot(false);
         if (entry.health > 0) mob.setHealth(entry.health);
         ((EventMob) mob).slopEvents$own(owner);
+        // Otherwise nobody can tell it was no mob of a farm. Fortune's odds leave it as before.
+        Fortune.spawnedBy(mob, MobSpawnType.TRIGGERED);
         if (!level.addFreshEntity(mob)) return false;
         entry.mob = mob;
         return true;
@@ -276,6 +300,7 @@ final class Waves {
             tag.putInt("tries", entry.mob == null ? Math.min(EDGE, entry.tries) : 0);
             tag.putInt("wave", entry.wave);
             tag.putBoolean("placed", entry.placed);
+            if (entry.leader != null) tag.putString("leader", entry.leader.toString());
             if (entry.swarm != null) entry.swarm.save(tag);
             list.add(tag);
         }
@@ -290,6 +315,8 @@ final class Waves {
             var entry =
                     new Entry(siege ? Swarm.type(id) : EventActions.mob(id), tag.getInt("wave"));
             if (siege) {
+                if (tag.contains("leader"))
+                    entry.leader = ResourceLocation.parse(tag.getString("leader"));
                 entry.swarm =
                         swarms.computeIfAbsent(
                                 entry.wave,

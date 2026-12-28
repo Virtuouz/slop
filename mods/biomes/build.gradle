@@ -13,6 +13,10 @@ loom {
 
 // The tests load the example pack too, which players have to switch on.
 tasks.named('processGametestResources') {
+    // testworld empties the village tag. Check our entries under a name it leaves alone.
+    from('src/main/resources/data/minecraft/tags/worldgen/biome/has_structure/village_plains.json') {
+        into 'data/slop_biomes_test/tags/worldgen/biome'
+    }
     from('src/main/resources/resourcepacks/example/data') {
         into 'data'
     }
@@ -30,6 +34,7 @@ loom.runs {
         source sourceSets.gametest
         runDir = 'build/run/times'
         property 'slop.biomes.times', giants ? 'slop_biomes_test:giants' : timedBiome
+        property 'slop.biomes.shapeTimes', project.hasProperty('shapeTimes').toString()
         // One thread for the chunks, which makes the clock steadier.
         property 'max.bg.threads', '1'
         vmArg '-Xmx2g'
