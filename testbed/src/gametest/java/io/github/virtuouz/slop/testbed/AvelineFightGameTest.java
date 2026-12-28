@@ -116,6 +116,10 @@ public final class AvelineFightGameTest implements FabricGameTest {
             if (boss.isArriving() || boss.isChanging() || second && boss.stage() < 2) {
                 return;
             }
+            if (second) {
+                // Blows that count as one do so by themselves, not because a hit protects a while.
+                player.invulnerableTime = 0;
+            }
             high[0] = Math.max(high[0], boss.part("head").getY() - boss.getY());
             Aimed now = moves.get(at[0]);
             if (at[1] < 0) {
@@ -267,6 +271,44 @@ public final class AvelineFightGameTest implements FabricGameTest {
             done[0] = true;
             place.leave();
             over.run();
+        });
+    }
+
+    /** In Two Minds she cuts at one, and the claw goes for the one behind her, not the nearest. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 800)
+    public void theClawTurnsOnTheOneBehindHer(GameTestHelper helper) {
+        Place place = new Place(helper, 18);
+        ServerPlayer before = place.player(0, 4.9);
+        ServerPlayer beside = place.player(3.3, 1);
+        ServerPlayer behind = place.player(0, -4.1);
+        place.spawn("aveline");
+        place.boss.attacks().setChance(most -> 0);
+        int[] at = {-1, 0, 0};
+        helper.onEachTick(() -> {
+            Boss boss = place.boss;
+            inHerSecond(boss);
+            place.players.forEach(player -> player.setHealth(player.getMaxHealth()));
+            if (boss.isArriving() || boss.isChanging() || boss.stage() < 2) {
+                return;
+            }
+            if (at[0] < 0) {
+                MoveDriver.stop(boss);
+                boss.setTarget(before);
+                boss.moveTo(place.spot(0, 0).x, place.spot(0, 0).y, place.spot(0, 0).z, 0, 0);
+                place.hits.clear();
+                String refused = boss.attacks().castOver("minds");
+                place.check(refused == null, "minds: " + refused);
+                at[0] = (int) helper.getTick();
+            } else if (helper.getTick() == at[0] + 18) {
+                at[1] = place.hits(before);
+                at[2] = place.hits(beside);
+                place.check(place.hits(behind) == 0, "Her cut gets the one behind her");
+            } else if (helper.getTick() == at[0] + 40) {
+                place.check(at[1] == 1 && place.hits(before) == 1, "Before: " + at[1]);
+                place.check(place.hits(behind) == 1, "Behind: " + place.hits(behind));
+                place.check(place.hits(beside) == at[2], "The claw goes for the one beside her");
+                place.end();
+            }
         });
     }
 
