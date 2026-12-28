@@ -40,6 +40,8 @@ public final class WeaponLook {
 
     private static final String GROWTH = "growth/";
     private static final String NAMED = "named/";
+    // A core that has no mount yet may look unlike itself on the weapon, as unstrung limbs do.
+    private static final String LOOSE = "loose/";
 
     // What a weapon without parts shows, such as one from a plain /give.
     private static final Map<String, String[]> PLAIN =
@@ -197,7 +199,20 @@ public final class WeaponLook {
                         : blank(files, item, "missing_blade");
         Optional<Drawing> named = request.named().flatMap(id -> find(files, item, "", id, NAMED));
 
-        JsonObject at = json(files, handle.file("", ".json"));
+        Optional<Drawing> loose =
+                request.loose()
+                        ? find(
+                                files,
+                                item,
+                                madeBlade.family(),
+                                request.blade().orElse(own(plain[0])),
+                                LOOSE)
+                        : Optional.empty();
+        JsonObject at =
+                json(
+                        files,
+                        loose.map(own -> own.file(LOOSE, ".json"))
+                                .orElseGet(() -> handle.file("", ".json")));
         double[] grip = pair(at, "grip", 7, field - 7);
         double[] offset = pair(at, "blade_offset", 0, 0);
 
@@ -216,10 +231,15 @@ public final class WeaponLook {
                 canvas.draw(handle, "", ofHandle, form, 0, 0, 0);
                 canvas.draw(handle, GROWTH, ofHandle, form, 1, 0, 0);
             }
-            canvas.draw(blade, "", ofBlade, form, i == 0 ? draw : 0, dx, dy);
+            if (loose.isPresent()) {
+                canvas.draw(loose.get(), LOOSE, ofBlade, form, 0, dx, dy);
+            } else {
+                canvas.draw(blade, "", ofBlade, form, i == 0 ? draw : 0, dx, dy);
+            }
             canvas.draw(growth, GROWTH, ofBlade, form, 1, dx, dy);
             named.ifPresent(found -> canvas.draw(found, NAMED, ofBlade, 1, 0, dx, dy));
-            if (request.loose()) {
+            // A drawing of the loose core lies where it should and names its own grip.
+            if (request.loose() && loose.isEmpty()) {
                 canvas.moveEnd(grip[0] * size / field, grip[1] * size / field);
             }
             pictures[i] = new Picture(size, canvas.colors, canvas.depths, canvas.glow);

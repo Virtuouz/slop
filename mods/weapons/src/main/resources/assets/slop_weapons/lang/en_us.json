@@ -144,6 +144,7 @@
   "item.slop_weapons.blade": "Loose Blade",
   "item.slop_weapons.blade.of": "%s %s",
   "item.slop_weapons.blade.hint": "Needs a handle from a weapon workbench",
+  "item.slop_weapons.blade.hint.limbs": "Needs stringing at a workbench",
   "item.slop_weapons.blade.unknown": "Nobody knows what it was made for",
   "workbench.slop_weapons.join": "Join",
   "workbench.slop_weapons.may_roll": "May turn out better."

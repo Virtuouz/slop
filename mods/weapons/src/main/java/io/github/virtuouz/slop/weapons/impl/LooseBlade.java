@@ -39,7 +39,8 @@ public final class LooseBlade extends Item {
                         .flatMap(blade ->
                                 Kinds.of(registries).all().stream()
                                         .filter(kind ->
-                                                kind.ours() && kind.takes(Part.Slot.BLADE, blade))
+                                                kind.ours()
+                                                        && kind.takes(kind.type().core(), blade))
                                         .findFirst())
                 : Optional.empty();
     }
@@ -74,8 +75,11 @@ public final class LooseBlade extends Item {
                                 WeaponRegistries.get(registries, WeaponRegistries.PARTS, id)
                                         .isPresent())
                         .isPresent();
+        boolean limbs = kind(registries, stack).map(of -> of.type().ranged()).orElse(false);
         lines.add(
-                Component.translatable(getDescriptionId() + (known ? ".hint" : ".unknown"))
+                Component.translatable(
+                                getDescriptionId()
+                                        + (!known ? ".unknown" : limbs ? ".hint.limbs" : ".hint"))
                         .withStyle(ChatFormatting.GRAY));
     }
 }
