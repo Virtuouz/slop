@@ -126,7 +126,7 @@
       "weak_start_*": ["fine", "film", "steps down from the guard into the first pose of the loop"],
       "weak_end_*": ["fine", "film", "stands back up in the time left after the blend"],
       "weak_*": ["fine", "film", "two unequal breaths, hands braced differently in each stage"],
-      "death": ["fine", "film", "on her knees she clings to the scythe, slides down it, tips over with it and lies still"]
+      "death": ["fine", "film", "her armor falls first and lies still, on her knees she clings to the scythe, then tips over with it"]
     },
     "ondine": {
       "spawn": ["fine", "film", "the cocoon with the two eyes opens into her; the best arrival of all"],

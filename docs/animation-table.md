@@ -47,7 +47,7 @@ The Bloodfire Behemoth, the Charnel Titan, the Rift Colossus and the Marrow King
 | `dash_3` | 1.4 s | 0.85, 0.45 | 98 of 274 | 7.28 | 0.55 s |  | Fine | film | the tails warn before launch at 0.55 s and the catch leads back to guard |
 | `turn_3` | 1.2 s | 0.6, 0.5 | 72 of 274 | 10.04 | 0.55 s |  | Fine | film | the left point plants on the axis and the chest unwinds into the cut |
 | `arrival` | 2.5 s | 0.55, 1.3 | 65 of 274 | 1.65 | 0.57 s |  | Fine | film | rises behind the shaft, one point at a time |
-| `death` | 7.7 s | 2.3, 3.9 | 224 of 274 | 3.08 | 2.57 s |  | Fine | film | on her knees she clings to the scythe, slides down it, tips over with it and lies still |
+| `death` | 7.7 s | 0.75, 5.45 | 224 of 274 | 3.06 | 1.75 s |  | Fine | film | her armor falls first and lies still, on her knees she clings to the scythe, then tips over with it |
 | `change_0_1` | 2.5 s | 1.55, 0.85 | 55 of 274 | 5.63 | 0.43 s |  | Fine | film | the hand follows the burning eye before she recovers the blade |
 | `change_1_2` | 3.5 s | 1.8, 1.5 | 141 of 274 | 4.78 | 1.65 s |  | Fine | film | the ash climbs fingers, elbow and shoulder before the arm drags her down |
 | `change_2_3` | 4.5 s | 1.65, 2.7 | 206 of 274 | 3.37 | 3.07 s |  | Fine | film | she holds her heart in before it lifts her, and the glove closes last |

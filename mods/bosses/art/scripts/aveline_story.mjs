@@ -53,8 +53,8 @@ function release(m,a,b,cape){const heart=[0,32.8,-2.8],growth=only(m,3,0),hersel
  for(const n of growth){const f=n.match(/claw_(\d)([ab])/);if(f)gone[n]=CLAW.tips+.1*(+f[1]%5)+(f[2]=='a'?.4:0);else if(ARM[bare(n)])gone[n]=ARM[bare(n)]}
  for(const n of herself)back[n]=/_(f1|f2|thumb)_left$/.test(n)?ARM.hand_left:growth.some(g=>bare(g)==bare(n))?gone[growth.find(g=>bare(g)==bare(n))]:back[n];
  const cloth=n=>/sail|shred|banner/.test(n);
- return t=>{const o={};for(const n of growth){const w=cloth(n)?cape:gone[n],swap=herself.some(q=>bare(q)==bare(n)),lands=DROPS[n.replace('s3_ash_','')];
-   o[n]=n=='s3_glove'?(t<TAKES?WORN:0):/ash/.test(n)?+(WORN-WORN*ease(lands?share(t,lands+1.1,lands+1.6):share(t,.5+.3*n.at(-1),1.1+.3*n.at(-1)))).toFixed(3):swap||cloth(n)?(t<w?1:0):+(1-ease(share(t,w-.3,w))).toFixed(3)}
+ return t=>{const o={};for(const n of growth){const w=cloth(n)?cape:gone[n],swap=herself.some(q=>bare(q)==bare(n)),armor=DROPS[n.replace('s3_ash_','')];
+   o[n]=n=='s3_glove'?(t<TAKES?WORN:0):armor?WORN:/ash/.test(n)?+(WORN-WORN*ease(share(t,.5+.3*n.at(-1),1.1+.3*n.at(-1)))).toFixed(3):swap||cloth(n)?(t<w?1:0):+(1-ease(share(t,w-.3,w))).toFixed(3)}
   for(const n of herself)o[n]=/_plate$/.test(n)?0:t<(cloth(n)?cape:back[n])?0:1;
   return o}}
 
@@ -220,8 +220,11 @@ function third(m){const a=IDLE[2](0),b=IDLE[3](0),toes=(x,y,z,k=1)=>({at:[x,y,z]
   coat:[[0,a.cloth],[1.65,a.cloth],[2.4,stream(0,0,.6).cloth],[4.5,b.cloth]]})}
 
 // ---------------------------------------------------------------- death
-/** When each piece of her armor strikes the ground, in seconds. AvelineScenes has the sounds to it. */
-export const DROPS={shoulder_right:1.85,forearm_left:2.2,shoulder_left:2.5,hip_front_l:2.75,hip_side_l:3.05,hip_side_r:3.4,shin_left:3.7,hip_front_r:3.95,shin_right:4.15};
+/** Death: when each piece of her armor lets go, in seconds, and where and how it lies in the end: clear of where she and
+ * the scythe come down. AvelineMoments has when it strikes the ground. */
+export const DROPS={shoulder_right:{t:.95,at:[24,-4],turn:[-40,-15,70]},forearm_left:{t:1.1,at:[-28,-25],turn:[30,0,90]},hip_side_r:{t:1.26,at:[19,-14],turn:[20,0,-100]},
+ shoulder_left:{t:1.4,at:[-39,4],turn:[20,0,-90]},hip_front_l:{t:1.6,at:[-2,-17],turn:[70,0,-20]},shin_left:{t:1.9,at:[-10,-26],turn:[90,30,0]},hip_side_l:{t:1.86,at:[-19,-17],turn:[-30,15,100]},
+ hip_front_r:{t:2.02,at:[8,-25],turn:[70,-45,10]},shin_right:{t:2.3,at:[23,12],turn:[90,-60,0]}};
 /** The claw crumbles from its tips, and then her arm comes back out of the ash. */
 const CLAW={tips:2.7},ARM={hand_left:3.35,forearm_left:3.55,arm_left:3.75};
 /** Her hand takes the shaft again from the empty glove, and the sail has come down and is a banner. */
@@ -232,9 +235,9 @@ export const FALLS=4.78,LIES=6.25;
 const BUTT=[9,.05,-9.5];
 /** The scythe leaning on its butt, its head this many degrees over to her left. */
 const planted=(lean,twist=.3)=>{const a=lean*Math.PI/180,u=[-S(a),Math.cos(a),0];return{at:add(BUTT,[25.4*u[0],25.4*u[1]+1.03*S(a),0]),up:u,blade:[twist*Math.cos(a),twist*S(a)*(1-S(a)),-.95]}};
-/** 7.7 s. The heat goes out from under her and she falls to her knees, onto the scythe. She holds herself up by it. The
- * claw no longer does what she wants and falls to ash, her armor drops around her, and her grip slides down the shaft bit by
- * bit. One last try, now with both her own hands, fails. She tips over slowly, the shaft goes down with her, and she
+/** 7.7 s. The heat goes out from under her and she falls to her knees, onto the scythe. She holds herself up by it while
+ * nothing holds her armor any more: piece by piece it falls, tips over and lies still. Only then does the claw, which no
+ * longer does what she wants, fall to ash, and her grip slides down the shaft bit by bit. One last try, now with both her own hands, fails. She tips over slowly, the shaft goes down with her, and she
  * lies still. She never gets up from her knees. */
 function death(m){const a=IDLE[3](0),knight=IDLE[0](0),claw=(x,y,z,o={})=>({...free(x,y,z,.2,[-1,-.2,.5]),...o});
  const limp=REST_CLAW.map(([u,v],i)=>[[-4-2*i,0,u[2]*.7],[-14,0,v[2]*.5]]),jerks=REST_CLAW.map(([u,v],i)=>[[u[0]-16,0,u[2]*1.2],[v[0]+(i%2?26:4),0,v[2]]]);
@@ -271,7 +274,7 @@ function death(m){const a=IDLE[3](0),knight=IDLE[0](0),claw=(x,y,z,o={})=>({...f
   breathe:(d,t)=>{
    // what carried her gutters, catches once more while she holds herself up, and goes out
    d.sail=Math.max(0,1-.36*ease(share(t,.08,.85))+.12*ease(share(t,1,1.4))-.76*ease(share(t,1.8,CAPE)));
-   d.shell=a.shell;d.dropping=true;d.worn=Object.fromEntries(Object.entries(DROPS).map(([n,w])=>[n,share(t,w-.42,w)**2]));
+   d.shell=a.shell;d.falls=Object.fromEntries(Object.entries(DROPS).map(([n,o])=>{const u=Math.min(t,o.t);return[n,{...o,t:t-o.t,sunk:.2*ease(share(u,.2,.95))+.012*S(u*40+o.at[0])*share(u,.3,.5)}]}));
    d.hands.right.hold=ease(share(t,TAKES-.3,TAKES));
    if(t>=.88&&t<FALLS)d.scythe=between(planted(-3),planted(2),ease(share(t,4.34,FALLS)));
    // the arms that hold her shake, the last time most

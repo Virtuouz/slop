@@ -95,11 +95,21 @@ function pose(m,d){const R=poser(m),{set,reach,drape,at,bone,aim,orient,place,ro
   for(const[k,[n,l]]of Object.entries(SAIL))drape(seq(n,l),up==1?c[k]:c[k].map((v,i)=>add(between(lie(k)[Math.min(i,3)],unit(v),up),[0,0,.55*S(Math.PI*up)])),up==1?c.sailBack:between(c.back,c.sailBack,up),1.5);
   // whatever is loose lies on the ground, not in it
   const lift=b=>{const deep=.1-lowestOf(m,RegExp(`^${b}$`));if(deep>0)set(b,'p',add(R.P[b].p,[0,deep,0]))};
+  // d.falls: a piece lets go, strikes the ground on its edge, tips over, slides a little and lies still
+  const fall=(b,o,{t,sunk,at:[x,z],turn})=>{const own=bone(b).pivot,air=add(own,o.p),from=[air[0],air[1]*(1-sunk),air[2]],A=mat(o.r),flat=mat(turn);
+   const put=(way,k,y,low)=>{const to=[from[0]+(x-from[0])*way,y,from[2]+(z-from[2])*way];set(b,'r',euler(between_turns(A,flat,k)));set(b,'p',sub(to,own));
+    const deep=lowestOf(m,RegExp(`^${b}$`));if(low!=null)set(b,'p',add(sub(to,own),[0,low-deep,0]));return deep};
+   if(t<=0){put(0,0,from[1]);return}
+   const g=300,lands=Math.sqrt(2*(put(0,TIPS,from[1])-.1)/g);
+   if(t<lands){put(.85*t/lands,TIPS*t/lands,from[1]-g/2*t*t);return}
+   const u=t-lands,tip=Math.min(1,u/.3),rocks=u>.3&&u<.52?.05*S(Math.PI*(u-.3)/.22):0,hop=u<.16?1.6*4*(u/.16)*(1-u/.16):0;
+   put(.85+.15*(1-(1-tip)**2),TIPS+(1-TIPS)*tip**2-rocks,0,.1+hop)};
   // d.worn says how far each piece still is where it was before it took to the air: on her limb, or on the ground
   for(const[n,o]of Object.entries(d.shell??shell(0))){const b='s3_ash_'+n,k=d.worn?.[n]??0,limb=LIMB[n];set(b,'s',WORN);
+   if(d.falls?.[n]){fall(b,o,d.falls[n]);continue}
    if(!k||!limb){set(b,'p',o.p);set(b,'r',o.r);lift(b);continue}
-   const own=bone(b).pivot,lies=FALLEN[n]&&!d.dropping,from=d.dropping?[own[0]*2.3,1.2,own[2]*2+(own[0]>0?-3:2)]:lies?FALLEN[n]:at(limb,own);
-   const A=d.dropping||lies?mat([84,own[0]*14,10]):flip(rotOf(limb));
+   const own=bone(b).pivot,lies=FALLEN[n],from=lies?FALLEN[n]:at(limb,own);
+   const A=lies?mat([84,own[0]*14,10]):flip(rotOf(limb));
    set(b,'p',sub(between(add(own,o.p),from,k),own));set(b,'r',euler(between_turns(mat(o.r),A,k)));lift(b)}
   // the empty glove goes on holding the shaft
   const G=add(g,mul(u,d.glove??7)),Y=perp([.9,.35,.3],u);set('s3_glove','p',G);orient('s3_glove',[cross(Y,u),Y,u]);set('s3_glove','s',WORN)}
@@ -116,6 +126,8 @@ function pose(m,d){const R=poser(m),{set,reach,drape,at,bone,aim,orient,place,ro
 const free_=(h,fore,pole)=>{const k=h.aimed??1;return[h.dir?unit(between(fore,unit(h.dir),k)):fore,h.back?unit(between(unit(pole),unit(h.back),k)):pole]};
 /** The five fingers of the claw at rest: each one's turn at its root and at its joint. */
 export const REST_CLAW=[[[24,0,14],[-34,0,-6]],[[12,0,3],[-26,0,0]],[[18,0,-7],[-34,0,4]],[[8,0,-18],[-26,0,10]],[[20,0,20],[-20,0,-20]]];
+/** How far over a falling piece of armor is when it strikes the ground. */
+const TIPS=.22;
 /** Her armor hangs around her a little larger than she wore it. */
 export const WORN=1.15;
 /** The limb each piece of her floating armor was worn on, and where those lie that broke off as her arm grew. */

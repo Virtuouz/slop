@@ -211,6 +211,10 @@ final class AvelineScenes {
         }
         particles(boss, AvelineParticles.ASH, place(boss, scythe), 6, 0.2, 0.02);
         if (tick % 4 == 0) {
+            for (AvelineMoments.Drop drop : AvelineMoments.DROPS) {
+                Vec3 at = place(boss, drop.right(), 0.15, drop.ahead());
+                particles(boss, AvelineParticles.ASH, at, 3, 0.15, 0.02);
+            }
             sound(boss, SoundEvents.SUSPICIOUS_SAND_BREAK, 1, 0.5F);
         }
     }

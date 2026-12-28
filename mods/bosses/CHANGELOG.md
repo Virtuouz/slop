@@ -9,7 +9,8 @@
   also in the air.
 - Aveline changes to her next stage at 66% and 33% of her health, which only a command did before. It
   takes 3.5 and 4.5 seconds, in which nothing hurts her. Her death takes 7.7 seconds instead of 3:
-  she falls to her knees, holds on to her scythe as long as she can and tips over with it. A
+  she falls to her knees, her armor drops to the ground piece by piece, and only then she loses
+  her hold on the scythe and tips over with it. A
   `death_seconds` still at its old default becomes 7.9.
 - Aveline has sparks and ash of her own, and her armor trim glints turquoise and red instead of
   orange. Players need this version to join.

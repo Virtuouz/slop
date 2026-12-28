@@ -55,8 +55,9 @@ With her second and third phase she changes to the next stage, for 3.5 and 4.5 s
 nothing hurts her and she does nothing else; dust, wind and light reach the players around her, without
 harm. If she kneels at that moment she stands up first. A blow that skips a stage shows both changes, one
 after the other. After a restart in the middle of a change she is in the new stage.
-Her death takes 7.7 seconds. She falls to her knees, holds herself up by the planted scythe while the claw
-falls to ash and her grip slides down the shaft, tips over with it and lies still. `Crumble` then takes
+Her death takes 7.7 seconds. She falls to her knees and holds herself up by the planted scythe. Her armor
+falls first, piece by piece, and lies still; then the claw falls to ash, her grip slides down the shaft,
+and she tips over with it. `Crumble` then takes
 the drawn faces away from her feet to her head, and her own ash rises there.
 `AvelineScenes` has the sounds, the dust, the sparks and the ash to her clips, and `AvelineMoments` the
 moments and places. `art/scripts/aveline_particles.mjs` draws the sparks and the ash.

@@ -1,6 +1,8 @@
 package io.github.virtuouz.slop.bosses.aveline;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.virtuouz.slop.bosses.beast.Drawn;
@@ -32,6 +34,48 @@ class AvelineScenesTest {
             assertEquals(drop.right(), (lands[0] + lands[3]) / 2, 0.4, drop.piece() + " right");
             assertEquals(drop.ahead(), (lands[2] + lands[5]) / 2, 0.4, drop.piece() + " ahead");
         }
+    }
+
+    @Test
+    void herArmorLiesStillBeforeSheFalls() {
+        for (AvelineMoments.Drop drop : AvelineMoments.DROPS) {
+            double[] lies = piece(drop.piece(), drop.tick() + 12);
+            assertTrue(drop.tick() + 12 < AvelineMoments.FALLS - 20, drop.piece());
+            for (int tick : List.of(AvelineMoments.FALLS, AvelineMoments.CRUMBLES)) {
+                assertArrayEquals(lies, piece(drop.piece(), tick), 0.02, drop.piece());
+            }
+        }
+        double upright = drawn("s012_chest", 60)[4];
+        assertEquals(upright, drawn("s012_chest", AvelineMoments.FALLS)[4], 0.5);
+    }
+
+    /** Nothing falls onto a piece or through it: their boxes stay apart. */
+    @Test
+    void sheAndTheScytheComeDownBesideHerArmor() {
+        double[] shaft = drawn("scythe", AvelineMoments.CRUMBLES);
+        for (AvelineMoments.Drop drop : AvelineMoments.DROPS) {
+            double[] piece = piece(drop.piece(), AvelineMoments.CRUMBLES);
+            for (String limb :
+                    List.of(
+                            "head",
+                            "chest",
+                            "hips",
+                            "arm_left",
+                            "arm_right",
+                            "forearm_left",
+                            "forearm_right",
+                            "hand_left",
+                            "hand_right")) {
+                String part = "(s01\\d?_)?" + limb;
+                AABB body = box(drawn(part, AvelineMoments.CRUMBLES));
+                assertFalse(body.intersects(box(piece)), drop.piece() + " under " + part);
+            }
+            assertTrue(piece[2] > 0.85 || piece[5] < 0.6 || piece[0] > shaft[3], drop.piece());
+        }
+    }
+
+    private static AABB box(double[] b) {
+        return new AABB(b[0], b[1], b[2], b[3], b[4], b[5]);
     }
 
     @Test
@@ -79,6 +123,6 @@ class AvelineScenesTest {
     }
 
     private static boolean isAt(Vec3 spot, double[] box) {
-        return new AABB(box[0], box[1], box[2], box[3], box[4], box[5]).inflate(0.2).contains(spot);
+        return box(box).inflate(0.2).contains(spot);
     }
 }
