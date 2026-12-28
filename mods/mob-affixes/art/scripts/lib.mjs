@@ -47,7 +47,7 @@ export class Model{
   const R=mul(rot([pitch,0,0]),rot([0,yaw,0]));const pr=p=>{const v=app(R,[p[0],p[1]-cy,p[2]]);const k=1/(1-v[2]/130);return[w/2+v[0]*scale*q*k,h/2-v[1]*scale*q*k,v[2],k]};
   const L=[.35,.8,.5],ln=Math.hypot(...L);
   for(const{p,n,uv}of this.quads()){const s=p.map(pr),nv=app(R,n);const li=(.5+.5*Math.max(0,(nv[0]*L[0]+nv[1]*L[1]+nv[2]*L[2])/ln))*(dark?.22:1.15);
-   for(const t of[[0,1,2],[0,2,3]]){const[a,b,c]=t.map(i=>s[i]),U=[[0,0],[1,0],[1,1],[0,1]],[ua,ub,uc]=t.map(i=>U[i]);const D=(b[0]-a[0])*(c[1]-a[1])-(c[0]-a[0])*(b[1]-a[1]);if(D<=1e-6)continue;
+   for(const t of[[0,1,2],[0,2,3]]){const[a,b,c]=t.map(i=>s[i]),U=[[0,0],[1,0],[1,1],[0,1]],[ua,ub,uc]=t.map(i=>U[i]);const D=(b[0]-a[0])*(c[1]-a[1])-(c[0]-a[0])*(b[1]-a[1]);if(Math.abs(D)<1e-6||nv[2]<=0)continue;
     for(let y=Math.max(0,Math.floor(Math.min(a[1],b[1],c[1])));y<=Math.min(h-1,Math.max(a[1],b[1],c[1]));y++)for(let x=Math.max(0,Math.floor(Math.min(a[0],b[0],c[0])));x<=Math.min(w-1,Math.max(a[0],b[0],c[0]));x++){
      const X=x+.5,Y=y+.5,e1=((X-a[0])*(c[1]-a[1])-(c[0]-a[0])*(Y-a[1]))/D,e2=((b[0]-a[0])*(Y-a[1])-(X-a[0])*(b[1]-a[1]))/D,e0=1-e1-e2;if(e0<0||e1<0||e2<0)continue;
      const d=e0*a[2]+e1*b[2]+e2*c[2],k=y*w+x;if(d<=z[k])continue;const g=(i)=>e0*ua[i]+e1*ub[i]+e2*uc[i];
