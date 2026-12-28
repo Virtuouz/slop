@@ -50,8 +50,8 @@ public final class TraitGameTest implements FabricGameTest {
     private static final Map<LivingEntity, Integer> HITS = new HashMap<>();
 
     static {
-        CombatSignals.HIT.register((attacker, target, damage, heavy, swing) ->
-                HITS.merge(target, 1, Integer::sum));
+        CombatSignals.HIT.register(
+                (attacker, target, damage, heavy, swing) -> HITS.merge(target, 1, Integer::sum));
         CombatSignals.COMBO.register((player, last, full) ->
                 COMBOS.computeIfAbsent(player.getUUID(), id -> new ArrayList<>()).add(full));
         ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) -> {
@@ -524,7 +524,8 @@ public final class TraitGameTest implements FabricGameTest {
                     Lane back =
                             new Lane(
                                     helper, 5.5, sword("bloodiron"), other.player.getGameProfile());
-                    // Without a real connection nobody tells the engine that they left, so it goes on
+                    // Without a real connection nobody tells the engine that they left, so it goes
+                    // on
                     // counting.
                     back.number = other.number;
                     helper.runAfterDelay(

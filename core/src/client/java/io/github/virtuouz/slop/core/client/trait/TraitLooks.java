@@ -37,7 +37,8 @@ import org.joml.Vector3f;
  */
 public final class TraitLooks {
     private static final int CELLS = 24;
-    // The edge is known from halfway up the blade. It goes on toward the grip, by this part of that.
+    // The edge is known from halfway up the blade. It goes on toward the grip, by this part of
+    // that.
     private static final float DOWN = 0.7F;
     // How far in from the edge the light lies, so that it is on the blade.
     private static final float IN = 0.04F;
