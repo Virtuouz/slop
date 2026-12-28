@@ -5,6 +5,7 @@ import io.github.virtuouz.slop.combat.impl.Swings;
 import io.github.virtuouz.slop.combat.impl.net.ActionMessage;
 import io.github.virtuouz.slop.core.api.body.BodyMoves;
 import io.github.virtuouz.slop.core.api.config.ConfigFile;
+import io.github.virtuouz.slop.graves.api.GraveEvents;
 import io.github.virtuouz.slop.magic.impl.cast.Casting;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.io.File;
@@ -99,7 +100,8 @@ import org.slf4j.LoggerFactory;
  * two and two with each other, until {@code body none}. {@code friend <name> <x> <y> <z>} lets a
  * second player join the server, who stands still, and {@code helps <name> <ticks>} has them hold
  * the use key on the player. {@code shoots <name>} has them attack with a wand of Slop Magic.
- * {@code vigil} and {@code friend_vigil <name>} begin the steps of {@link Vigils}. {@code walk},
+ * {@code vigil} and {@code friend_vigil <name>} begin the steps of {@link Vigils}.
+ * {@code save graves} saves every grave from then on instead of letting it pop. {@code walk},
  * {@code hunt} and {@code halt} are those of {@link Walk}, {@code wears} and {@code stance} those
  * of {@link PackSteps}.
  *
@@ -345,6 +347,8 @@ public final class BossShots implements ClientModInitializer {
             game.reloadResourcePacks();
         } else if (line.equals("pause")) {
             game.pauseGame(false);
+        } else if (line.equals("save graves")) {
+            GraveEvents.TIME_UP.register((all, grave) -> true);
         } else if (line.startsWith("duels ")) {
             int count = Integer.parseInt(line.substring(6));
             server.execute(() -> duels(server, count));
