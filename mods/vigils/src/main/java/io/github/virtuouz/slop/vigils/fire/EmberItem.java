@@ -130,9 +130,7 @@ public final class EmberItem extends Item {
         }
         Fire fire = Fires.of(reader.server).get(ember.fire());
         ChunkPos chunk = new ChunkPos(fire.at().pos());
-        Fires.level(reader.server, fire)
-                .getChunkSource()
-                .addRegionTicket(TICKET, chunk, 0, chunk);
+        Fires.level(reader.server, fire).getChunkSource().addRegionTicket(TICKET, chunk, 0, chunk);
         player.startUsingItem(hand);
         return InteractionResultHolder.consume(stack);
     }
