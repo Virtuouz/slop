@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.graves.impl;
 
+import com.mojang.authlib.GameProfile;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import io.github.virtuouz.slop.graves.api.Grave;
 import io.github.virtuouz.slop.graves.api.Graves;
@@ -19,18 +20,20 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
 
 /** The menu of deaths and {@code /graves}: what is listed, and what is refused. */
 public final class MenuGameTest implements FabricGameTest {
     /** Back at once, with one more grave that holds a diamond. */
     private static ServerPlayer die(Party party, ServerPlayer player) {
-        player.getInventory().setItem(0, new ItemStack(Items.DIAMOND));
+        // The last slot, so that it takes the place of no compass.
+        player.getInventory().setItem(35, new ItemStack(Items.DIAMOND));
         player.setPos(party.at(4, 2, 4));
         Party.die(player);
         ServerPlayer fresh = party.respawn(player);
         // As the game does when the player asks to respawn; the party doesn't.
         fresh.connection.player = fresh;
-        fresh.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        fresh.setGameMode(GameType.SURVIVAL);
         fresh.setPos(party.at(4, 2, 4));
         return fresh;
     }
@@ -117,6 +120,20 @@ public final class MenuGameTest implements FabricGameTest {
                             && entry.seconds() > 0
                             && player.getUUID().equals(id),
                     "Wrong entry: " + entry);
+        }
+        helper.succeed();
+    }
+
+    /** Each respawn hands out a newer one, and the player keeps knowing which counts. */
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void theCountOfCompassesOutlivesDeath(GameTestHelper helper) {
+        try (Party party = new Party(helper)) {
+            ServerPlayer player = die(party, party.join(4, 4));
+            UUID first = newest(party, player).id();
+            player = die(party, die(party, player));
+            List<Integer> serials = compasses(player, first);
+            helper.assertTrue(
+                    serials.equals(List.of(3)), "After three deaths, the first: " + serials);
         }
         helper.succeed();
     }
@@ -298,7 +315,14 @@ public final class MenuGameTest implements FabricGameTest {
             int before = compasses(player, ninth).stream().findFirst().orElse(0);
             run(player.createCommandSourceStack().withSource(heard), "graves compass 9");
             party.is(compasses(player, ninth).size(), 1, "Compasses by number");
-            helper.assertTrue(compasses(player, ninth).getFirst() > before, "Not a new one");
+            helper.assertTrue(
+                    compasses(player, ninth).getFirst() > before,
+                    "Not a new one: "
+                            + before
+                            + " "
+                            + compasses(player, ninth)
+                            + " "
+                            + heard.text());
 
             ServerPlayer other = party.join(6, 6);
             heard.said.clear();
@@ -313,8 +337,11 @@ public final class MenuGameTest implements FabricGameTest {
     @GameTest(template = EMPTY_STRUCTURE)
     public void onlyOperatorsSeeAndGiveTheGravesOfOthers(GameTestHelper helper) {
         try (Party party = new Party(helper)) {
-            ServerPlayer player = die(party, party.join(4, 4));
-            ServerPlayer other = party.join(6, 6);
+            // A name of its own: the tests beside this one have their g0 and g1 too.
+            ServerPlayer named = party.join(new GameProfile(UUID.randomUUID(), "menu_owner"));
+            named.setGameMode(GameType.SURVIVAL);
+            ServerPlayer player = die(party, named);
+            ServerPlayer other = party.join(new GameProfile(UUID.randomUUID(), "menu_other"));
             UUID grave = party.grave(player).id();
             String name = player.getScoreboardName();
             Heard heard = new Heard();
