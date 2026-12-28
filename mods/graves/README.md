@@ -24,6 +24,12 @@ The server. Players who have it too see the real flame. Without it they can join
 death message above it, and messages in English. In their games it has a small box at the ground, half a
 block wide, which still catches a blow aimed right at it.
 
+## The merchant
+
+Sorrow, a war horse that wears its dead rider's mask, will sell saved graves back. It doesn't come by itself yet.
+Operators can look at it with `/slop_graves sorrow come`. To see it as it is, your game needs the mod and GeckoLib.
+Without them it is a black horse.
+
 ## Settings
 
 `config/slop_graves.json`, read again by `/slop reload`.
