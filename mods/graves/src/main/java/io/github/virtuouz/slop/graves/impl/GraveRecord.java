@@ -26,6 +26,9 @@ import net.minecraft.world.phys.Vec3;
  * @param born the number of this death among the moves of its owner, see {@link Moves}
  * @param whole how many ticks it stands
  * @param handovers what was given to players whose own file may not know of it yet
+ * @param worth what the judges said when it was saved, 0 before, see {@link Judges}
+ * @param paid whether its owner has paid to have it back
+ * @param untold whether its owner has yet to hear that it was saved
  */
 record GraveRecord(
         UUID id,
@@ -40,7 +43,10 @@ record GraveRecord(
         State state,
         List<Kept> kept,
         int xp,
-        List<Handover> handovers) {
+        List<Handover> handovers,
+        double worth,
+        boolean paid,
+        boolean untold) {
     enum State {
         STANDING,
         DUE,
@@ -49,8 +55,12 @@ record GraveRecord(
         SAVED
     }
 
-    /** What a player got with one of their moves. */
-    record Handover(UUID to, long move, List<Kept> kept, int xp) {}
+    /**
+     * What a player got with one of their moves.
+     *
+     * @param payment whether they paid for the grave with that move
+     */
+    record Handover(UUID to, long move, List<Kept> kept, int xp, boolean payment) {}
 
     GraveRecord with(State state) {
         return with(state, kept, xp, handovers);
@@ -59,13 +69,46 @@ record GraveRecord(
     GraveRecord with(State state, List<Kept> kept, int xp, List<Handover> handovers) {
         return new GraveRecord(
                 id, owner, ownerName, born, level, pos, cause, diedAt, whole, state, kept, xp,
-                handovers);
+                handovers, worth, paid, untold);
     }
 
     GraveRecord at(Vec3 pos) {
         return new GraveRecord(
                 id, owner, ownerName, born, level, pos, cause, diedAt, whole, state, kept, xp,
-                handovers);
+                handovers, worth, paid, untold);
+    }
+
+    /** Saved instead of popping, and the owner doesn't know yet. */
+    GraveRecord saved(double worth) {
+        return new GraveRecord(
+                id,
+                owner,
+                ownerName,
+                born,
+                level,
+                pos,
+                cause,
+                diedAt,
+                whole,
+                State.SAVED,
+                kept,
+                xp,
+                handovers,
+                worth,
+                false,
+                true);
+    }
+
+    GraveRecord paid(boolean paid) {
+        return new GraveRecord(
+                id, owner, ownerName, born, level, pos, cause, diedAt, whole, state, kept, xp,
+                handovers, worth, paid, untold);
+    }
+
+    GraveRecord told() {
+        return new GraveRecord(
+                id, owner, ownerName, born, level, pos, cause, diedAt, whole, state, kept, xp,
+                handovers, worth, paid, false);
     }
 
     /** Whether there is anything to get out of it. Without, nobody sees or hears of it. */
@@ -97,7 +140,9 @@ record GraveRecord(
                     case SAVED -> Grave.State.SAVED;
                 },
                 kept.stream().filter(Kept::known).map(one -> one.stack().copy()).toList(),
-                xp);
+                xp,
+                worth,
+                paid);
     }
 
     CompoundTag save(DynamicOps<Tag> ops) {
@@ -126,9 +171,13 @@ record GraveRecord(
             part.putLong("move", one.move);
             part.put("items", Kept.save(one.kept, ops));
             part.putInt("xp", one.xp);
+            part.putBoolean("payment", one.payment);
             given.add(part);
         }
         tag.put("handovers", given);
+        tag.putDouble("worth", worth);
+        tag.putBoolean("paid", paid);
+        tag.putBoolean("untold", untold);
         return tag;
     }
 
@@ -142,7 +191,8 @@ record GraveRecord(
                             part.getUUID("to"),
                             part.getLong("move"),
                             Kept.load(part.getList("items", Tag.TAG_COMPOUND), ops),
-                            part.getInt("xp")));
+                            part.getInt("xp"),
+                            part.getBoolean("payment")));
         }
         return new GraveRecord(
                 tag.getUUID("id"),
@@ -163,6 +213,9 @@ record GraveRecord(
                 State.valueOf(tag.getString("state").toUpperCase(Locale.ROOT)),
                 Kept.load(tag.getList("items", Tag.TAG_COMPOUND), ops),
                 tag.getInt("xp"),
-                List.copyOf(handovers));
+                List.copyOf(handovers),
+                tag.getDouble("worth"),
+                tag.getBoolean("paid"),
+                tag.getBoolean("untold"));
     }
 }
