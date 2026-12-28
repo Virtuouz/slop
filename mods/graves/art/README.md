@@ -7,6 +7,7 @@ All of it is written by the scripts, never by hand. Chosen: **the Flame** marks 
 | To write | Run in `scripts/` |
 | --- | --- |
 | Sorrow: model, clips, textures, `sorrow.bbmodel` | `node sorrow_anims.mjs` |
+| The cloth of the trading screen, `game/textures/gui/sorrow.png` | `node stall.mjs` |
 | The Flame's pictures | `node flame_sheet.mjs` |
 | The sheet of Sorrow, a film of its clips | `node sorrow_sheet.mjs`, `node sorrow_film.mjs <folder>` |
 | A film of both in the real game, before there is code | `node game_film.mjs <run/shots> <steps file>`, then `:testbed:runBossShots -Pshots=@<steps file>` |

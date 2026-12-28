@@ -156,7 +156,7 @@ final class Deals {
         if (plan.slots() == null) {
             return plan.poor()
                     ? words("poor", "You don't have enough emeralds with you.")
-                    : words("no_change", "Your hands are full. There is no room for the change.");
+                    : words("no_change", "No room for the change.");
         }
         return switch (Graves.redeem(player, id, () -> plan.apply(inventory))) {
             case ALL -> {
@@ -167,14 +167,14 @@ final class Deals {
                 traded(sorrow);
                 yield words(
                         "part",
-                        "Your hands are full. The rest is paid for, and waits for you here.");
+                        "No room for all. The rest is paid for.");
             }
             case NOTHING ->
                     grave.paid()
                             ? words("full", "Your hands are full.")
-                            : words("full_unpaid", "Your hands are full. You have paid nothing.");
+                            : words("full_unpaid", "No room. You have paid nothing.");
             case NOT_POSSIBLE ->
-                    words("not_possible", "That can't be done now. You have paid nothing.");
+                    words("not_possible", "Not now. You have paid nothing.");
         };
     }
 
