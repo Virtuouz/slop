@@ -57,8 +57,8 @@ in place, including the dash. `rise` also serves as her arrival. `weak` includes
 
 ## Bows
 
-`python3 testbed/film/bows.py > testbed/build/film/bows.shots` writes the takes of every bow, or of the
-ones named. Give the file to BossShots with its absolute path. Each bow stands and draws from the side,
+`python3 testbed/film/bows.py > testbed/build/film/bows.shots` writes the takes of every bow, or only those
+whose names begin as given. Give the file to BossShots with its absolute path. Each bow stands and draws from the side,
 the front, behind and in the own view, then shoots at a husk that walks. `aim <arrow speed>` in a script
 turns the player's look to where an arrow meets the mob that `walk` moves.
 

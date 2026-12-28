@@ -43,6 +43,7 @@ public final class Film {
     // How fast the arrow is that the player aims, or 0.
     private static double arrow;
     @Nullable private static Vec3 aimed;
+    private static Vec3 way = Vec3.ZERO;
     @Nullable private static String name;
     private static int ticks;
     private static int frame;
@@ -62,13 +63,14 @@ public final class Film {
             aimed = null;
             return;
         }
-        Vec3 way = aimed == null ? Vec3.ZERO : at.subtract(aimed);
+        // A steady hand: single steps are uneven.
+        way = aimed == null ? Vec3.ZERO : way.lerp(at.subtract(aimed), 0.25);
         aimed = at;
         Vec3 eye = game.player.getEyePosition();
         double flight = at.distanceTo(eye) / arrow;
         // The server is ahead of what is seen here, and learns of the look and the shot later.
         Vec3 to =
-                at.add(way.scale(flight + 3))
+                at.add(way.scale(flight + 2))
                         .add(0, 1.1 + 0.025 * flight * flight, 0)
                         .subtract(eye);
         float yaw = (float) Math.toDegrees(Math.atan2(-to.x, to.z));

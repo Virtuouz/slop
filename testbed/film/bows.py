@@ -2,7 +2,7 @@
 """Writes the BossShots steps that film each bow: standing, drawing, and on a target that walks.
 
     python3 testbed/film/bows.py > testbed/build/film/bows.shots
-    python3 testbed/film/bows.py long > testbed/build/film/bows.shots    only that one
+    python3 testbed/film/bows.py long jaw_bite > testbed/build/film/bows.shots    only takes that begin so
 """
 import sys
 
@@ -15,6 +15,10 @@ FOUND = [('bone', 'rare'), ('amethyst', 'epic')]
 
 steps = []
 now = 0
+
+
+def wanted(name):
+    return len(sys.argv) < 2 or any(name.startswith(a) for a in sys.argv[1:])
 
 
 def do(line, wait=0):
@@ -57,7 +61,7 @@ CAMERAS = {
 
 
 def walker(z, side=1):
-    do('tp @e[tag=walker] 0 -300 0')
+    do('tag @e[tag=walker] remove walker')
     do('summon husk %s -60 %s {Tags:["walker"],PersistenceRequired:1b,Health:300f,attributes:['
        '{id:"minecraft:generic.max_health",base:300},{id:"minecraft:generic.follow_range",base:8}]}'
        % (6.5 * side, z), 2)
@@ -67,6 +71,8 @@ def film(bow):
     full, speed, far = BOWS[bow][2:]
     hold(bow)
     for name, (view, hud) in CAMERAS.items():
+        if not wanted(f'{bow}_{name}'):
+            continue
         reset()
         do(hud)
         do(view)
@@ -75,6 +81,8 @@ def film(bow):
         take(f'{bow}_{name}', third + full + 24,
              [(first, full + 1), (second, full + 16), (third, full + 1)])
     for name in ('own', 'shoulder'):
+        if not wanted(f'{bow}_moving_{name}'):
+            continue
         reset()
         do('hud on' if name == 'own' else 'hud off')
         do('view own' if name == 'own' else 'view -1.3 -57.6 -3.2 0.2 -59 9')
@@ -84,7 +92,7 @@ def film(bow):
         again = full + 9
         take(f'{bow}_moving_{name}', 3 * again + 34, [(8 + i * again, full + 1) for i in range(3)], 6)
         do('aim off')
-    if bow == 'jaw':
+    if bow == 'jaw' and wanted('jaw_bite'):
         reset()
         do('hud off')
         walker(far)
@@ -95,6 +103,8 @@ def film(bow):
         do('aim off')
     # The found ones, and hands that were busy.
     for material, rarity in FOUND:
+        if not wanted(f'{bow}_{material}'):
+            continue
         reset()
         hold(bow, material, rarity)
         do('hud off')
@@ -102,6 +112,8 @@ def film(bow):
         take(f'{bow}_{material}', full + 40, [(14, full + 6)])
     hold(bow)
     for name in ('own', 'front'):
+        if not wanted(f'{bow}_torch_{name}'):
+            continue
         reset()
         do('item replace entity @a weapon.offhand with torch')
         do('hud on' if name == 'own' else 'hud off')
@@ -109,6 +121,8 @@ def film(bow):
         take(f'{bow}_torch_{name}', full + 40, [(12, full + 4)], 14)
     do('item replace entity @a weapon.offhand with air')
     for name, pitch in (('up', -50), ('down', 45)):
+        if not wanted(f'{bow}_{name}'):
+            continue
         reset()
         do(f'tp @a 0.5 -60 0.5 0 {pitch}')
         do('hud off')
@@ -132,7 +146,7 @@ def main():
             *(f'fill -10 -61 {z} 10 -61 {z} polished_deepslate' for z in range(5, 36, 5)))):
         do(line, 1 if i % 3 == 0 else 0)
     do('tick rate 4', 120)
-    for bow in sys.argv[1:] or BOWS:
+    for bow in BOWS:
         film(bow)
     do('tick rate 20')
     print(';\n'.join(steps))
