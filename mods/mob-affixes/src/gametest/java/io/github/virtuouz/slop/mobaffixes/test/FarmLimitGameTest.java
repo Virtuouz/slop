@@ -2,7 +2,7 @@ package io.github.virtuouz.slop.mobaffixes.test;
 
 import static io.github.virtuouz.slop.mobaffixes.test.TestMobs.spawn;
 
-import io.github.virtuouz.slop.core.api.fortune.Fortune;
+import io.github.virtuouz.slop.core.api.mob.Mobs;
 import io.github.virtuouz.slop.mobaffixes.mob.AffixedMobs;
 import io.github.virtuouz.slop.mobaffixes.mob.Tier;
 import java.util.List;
@@ -93,7 +93,7 @@ public final class FarmLimitGameTest implements FabricGameTest {
             Vec3 pos = Vec3.atBottomCenterOf(helper.absolutePos(TestMobs.POS));
             skeleton.moveTo(pos.x, pos.y, pos.z, 0, 0);
             skeleton.setNoAi(true);
-            Fortune.spawnedBy(skeleton, reason);
+            Mobs.spawnedBy(skeleton, reason);
             helper.getLevel().addFreshEntity(skeleton);
             AffixedMobs.assign(skeleton, Tier.IRON, List.of(), false);
             hit(helper, player, skeleton);
