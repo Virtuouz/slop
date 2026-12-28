@@ -125,7 +125,8 @@ function mail(id, slim) {
 /** Common plate: the big plates and nothing on them that isn't needed. Three Legendary ones are in armor.mjs. */
 function plate(id, slim) {
     const f = begin(`${id}_plate`, slim, 1), line = metals[id].line, steady = line === 'steady', quick = line === 'quick', j = steady || quick ? 0 : 0.28;
-    const P = (o = {}) => skin(id, { base: 3.4, ...o }), S = P(), J = P({ jag: j }), L = P({ base: 4.2, plain: true }), D = P({ base: 2.3 });
+    // Bloodiron's plates are dark, so that the vessels on them can be told without color.
+    const P = (o = {}) => skin(id, { base: id === 'bloodiron' ? 2.3 : 3.4, ...o }), S = P(), J = P({ jag: j }), L = P({ base: 4.2, plain: true }), D = P({ base: 2.3 });
     f.piece('helmet');
     f.box('head', [0, 28.4, 4.6], [9.6, 8.8, 1.2], S).box('head', [0, 32.9, 0], [9.8, 1.6, 10], S).box('head', [0, 34, 0.2], [7.4, 0.9, 7.6], L).box('head', [0, 31.5, -4.9], [9.6, 1.8, 1.1], S);
     for (const s of [1, -1]) f.box('head', [4.6 * s, 28.4, 0], [1.1, 8.8, 9.4], S).box('head', [3.3 * s, 26, -4.8], [2.8, 4.2, 1], line === 'reckless' && s > 0 ? P({ jag: 0.6 }) : S);
@@ -158,7 +159,7 @@ function plate(id, slim) {
     }
     if (id === 'bloodiron') {
         // Vessels thick as fingers run over it, up from the belt and over the left shoulder, and end where they were cut.
-        const vein = (b, pts, n = 8) => f.curve(b, pts, () => P({ base: 4, plain: true, rim: 0, fall: 0.8 }), n);
+        const vein = (b, pts, n = 8) => f.curve(b, pts, () => P({ base: 4.6, plain: true, rim: 0, fall: 0.8 }), n);
         f.piece('chestplate');
         vein('body', [[3.2, 13.6, -3.8, 1.4], [1.4, 16.6, -4.5, 1.6], [-0.6, 19, -4.6, 1.8], [-2.4, 21.6, -4.6, 1.7], [-3.6, 24.6, -4, 1.5]], 10); vein('body', [[-0.6, 19, -4.6, 1.4], [1.8, 20.6, -4.6, 1.3], [3.6, 23.4, -4.3, 1]]); vein('body', [[1.4, 16.6, -4.5, 1.1], [-1.4, 15.4, -4.2, 1], [-3.8, 16.2, -3.8, 0.8]], 5);
         vein('body', [[0.8, 13.6, 4, 1.4], [-0.6, 17, 4.7, 1.7], [0.6, 20.4, 4.8, 1.7], [-1.4, 24.4, 4.4, 1.4]], 10); vein('body', [[0.6, 20.4, 4.8, 1.2], [3, 21.4, 4.7, 1.1], [4.2, 23.6, 4.4, 0.8]], 5); vein('body', [[-0.6, 17, 4.7, 1.2], [-3, 18, 4.6, 1], [-4.2, 16.4, 4.2, 0.8]], 5);
