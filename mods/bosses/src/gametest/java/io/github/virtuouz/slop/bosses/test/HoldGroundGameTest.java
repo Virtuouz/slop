@@ -2,10 +2,12 @@ package io.github.virtuouz.slop.bosses.test;
 
 import io.github.virtuouz.slop.bosses.entity.Boss;
 import io.github.virtuouz.slop.core.api.choice.Choices;
+import io.github.virtuouz.slop.core.api.combat.BossFights;
 import io.github.virtuouz.slop.core.api.combat.MayMove;
 import java.util.Optional;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -14,12 +16,18 @@ import net.minecraft.world.entity.Entity;
 /** Nothing leaps out of a fight, and nobody stays held after it. */
 public final class HoldGroundGameTest implements FabricGameTest {
     private static boolean mayLeap(ServerPlayer player) {
-        return MayMove.refusal(
-                        new MayMove.Request(
-                                player,
-                                ResourceLocation.parse("slop_armor:flow"),
-                                Optional.empty()))
-                .isEmpty();
+        boolean may =
+                MayMove.refusal(
+                                new MayMove.Request(
+                                        player,
+                                        ResourceLocation.parse("slop_armor:flow"),
+                                        Optional.empty()))
+                        .isEmpty();
+        // Whoever is held is in the fight, for every mod that asks, and nobody else is.
+        if (may == BossFights.includes(player)) {
+            throw new GameTestAssertException("In the fight or not: the answers differ");
+        }
+        return may;
     }
 
     /** The placeholder has no arena, so all that counts is where it is just now. */
