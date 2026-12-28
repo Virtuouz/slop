@@ -4,6 +4,7 @@ import io.github.virtuouz.slop.core.api.combat.Held;
 import io.github.virtuouz.slop.vigils.SlopVigils;
 import io.github.virtuouz.slop.vigils.journey.Journeys;
 import io.github.virtuouz.slop.vigils.net.Messages;
+import io.github.virtuouz.slop.vigils.obol.Obol;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -71,6 +72,7 @@ public final class Visits {
     /** Opens the window at this fire. */
     static void show(ServerPlayer player, Fire here) {
         Messages.send(player, list(player, here, true));
+        Obol.giveFirst(player);
     }
 
     /** The fire they stand at, if it is there and they may use it. */
@@ -89,7 +91,8 @@ public final class Visits {
 
     // What their games ask for
 
-    private static boolean tooFast(ServerPlayer player) {
+    /** Whether this wish is one too many within a second. */
+    public static boolean tooFast(ServerPlayer player) {
         int now = player.server.getTickCount();
         Wishes last = WISHED.get(player);
         if (last == null || now - last.since >= WISHES_WITHIN) {

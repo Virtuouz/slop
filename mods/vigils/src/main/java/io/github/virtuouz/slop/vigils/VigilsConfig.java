@@ -22,6 +22,7 @@ import net.minecraft.resources.ResourceLocation;
  * @param arriveWithin how far from the fire safe ground is looked for, in blocks
  * @param landSeconds how long a traveler waits for land that isn't loaded
  * @param onlyOwnerBreaks whether a fire can only be taken by whoever placed it
+ * @param coin what is about the Ferryman's Obol
  * @param outDuring the events of Slop Events that put out the fires of their dimension
  */
 public record VigilsConfig(
@@ -36,10 +37,48 @@ public record VigilsConfig(
         int arriveWithin,
         double landSeconds,
         boolean onlyOwnerBreaks,
+        Coin coin,
         List<ResourceLocation> outDuring) {
+    /**
+     * @param free whether everybody gets one at their first rest
+     * @param ingots how much silver one costs at an anvil, next to an ender pearl; 0 for no recipe
+     * @param askSeconds how long somebody has to answer
+     * @param askAgainSeconds how long the same player can't be asked again without a yes
+     */
+    public record Coin(boolean free, int ingots, double askSeconds, double askAgainSeconds) {
+        static final Coin DEFAULT = new Coin(true, 4, 30, 120);
+        static final Codec<Coin> CODEC =
+                RecordCodecBuilder.create(i ->
+                        i.group(
+                                        Settings.setting("free", Codec.BOOL, DEFAULT.free)
+                                                .forGetter(Coin::free),
+                                        Settings.setting(
+                                                        "ingots",
+                                                        Codec.intRange(0, 64),
+                                                        DEFAULT.ingots)
+                                                .forGetter(Coin::ingots),
+                                        seconds("ask_seconds", 5, DEFAULT.askSeconds)
+                                                .forGetter(Coin::askSeconds),
+                                        seconds("ask_again_seconds", 0, DEFAULT.askAgainSeconds)
+                                                .forGetter(Coin::askAgainSeconds))
+                                .apply(i, Coin::new));
+    }
+
     public static final VigilsConfig DEFAULT =
             new VigilsConfig(
-                    8, 16, 10, 2, 5, 3, true, 3, 3, 20, true, List.of(WorldEvents.BLOOD_MOON));
+                    8,
+                    16,
+                    10,
+                    2,
+                    5,
+                    3,
+                    true,
+                    3,
+                    3,
+                    20,
+                    true,
+                    Coin.DEFAULT,
+                    List.of(WorldEvents.BLOOD_MOON));
 
     public static final Codec<VigilsConfig> CODEC =
             RecordCodecBuilder.create(i ->
@@ -84,6 +123,8 @@ public record VigilsConfig(
                                                     Codec.BOOL,
                                                     DEFAULT.onlyOwnerBreaks)
                                             .forGetter(VigilsConfig::onlyOwnerBreaks),
+                                    Settings.setting("coin", Coin.CODEC, DEFAULT.coin)
+                                            .forGetter(VigilsConfig::coin),
                                     Settings.setting(
                                                     "out_during",
                                                     ResourceLocation.CODEC.listOf(),
