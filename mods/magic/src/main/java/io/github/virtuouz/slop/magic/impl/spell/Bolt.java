@@ -216,9 +216,7 @@ public record Bolt(double speed, double range, double thickness, List<SpellActio
                                     .anyMatch(a -> a instanceof Throw toss && toss.moves(hit));
                     // Bosses and the dead aren't thrown, so there it sticks for a moment.
                     Vec3 entry = entry(struck.getEntity(), from, step);
-                    stick(
-                            seen(entry, before + from.distanceTo(entry)),
-                            carried ? 0 : STUCK);
+                    stick(seen(entry, before + from.distanceTo(entry)), carried ? 0 : STUCK);
                     return false;
                 }
             }
