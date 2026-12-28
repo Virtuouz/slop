@@ -10,6 +10,7 @@ import io.github.virtuouz.slop.magic.api.SpellAction;
 import io.github.virtuouz.slop.magic.api.SpellActions;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import net.minecraft.core.Holder;
@@ -19,6 +20,8 @@ import net.minecraft.network.chat.TextColor;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.util.StringRepresentable;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * A spell, from {@code data/<namespace>/slop_magic/spell}.
@@ -40,6 +43,8 @@ public record Spell(
         List<Grows> grows,
         Optional<Double> aim,
         Optional<Holder<SoundEvent>> sound,
+        Map<String, ResourceLocation> painters,
+        Optional<ResourceLocation> texture,
         List<SpellAction> actions) {
     /** So many actions may be inside each other. */
     static final int MOST_DEEP = 4;
@@ -68,6 +73,11 @@ public record Spell(
             return name;
         }
     }
+
+    private static final Codec<ResourceLocation> PAINTER =
+            Codec.STRING.comapFlatMap(
+                    name -> ResourceLocation.read(name).mapError(error -> "painters: " + error),
+                    ResourceLocation::toString);
 
     public static final Codec<Spell> CODEC =
             DataCodecs.strict(
@@ -102,6 +112,12 @@ public record Spell(
                                                             .holderByNameCodec()
                                                             .optionalFieldOf("sound")
                                                             .forGetter(Spell::sound),
+                                                    Codec.unboundedMap(Codec.STRING, PAINTER)
+                                                            .optionalFieldOf("painters", Map.of())
+                                                            .forGetter(Spell::painters),
+                                                    ResourceLocation.CODEC
+                                                            .optionalFieldOf("texture")
+                                                            .forGetter(Spell::texture),
                                                     SpellActions.list()
                                                             .fieldOf("actions")
                                                             .forGetter(Spell::actions))
@@ -115,10 +131,19 @@ public record Spell(
                     "grows",
                     "aim",
                     "sound",
+                    "painters",
+                    "texture",
                     "actions");
 
     public Grown grown(double strength) {
         return new Grown(Set.copyOf(grows), strength);
+    }
+
+    /** What keeps it from working at a place, or empty if it can be released there. */
+    public Optional<Component> obstacle(Level level, Vec3 place) {
+        return actions.stream()
+                .flatMap(action -> action.obstacle(level, place).stream())
+                .findFirst();
     }
 
     private static DataResult<Spell> check(Spell spell) {

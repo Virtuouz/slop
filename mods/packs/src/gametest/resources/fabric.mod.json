@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "slop_packs_test",
+  "version": "1.0.0",
+  "name": "Slop Packs tests",
+  "environment": "*",
+  "entrypoints": {
+    "fabric-gametest": [
+      "io.github.virtuouz.slop.packs.impl.OpenPackGameTest",
+      "io.github.virtuouz.slop.packs.impl.WornPackGameTest",
+      "io.github.virtuouz.slop.packs.impl.NestingGameTest",
+      "io.github.virtuouz.slop.packs.impl.UpgradeGameTest",
+      "io.github.virtuouz.slop.packs.impl.PackWorldGameTest"
+    ]
+  }
+}

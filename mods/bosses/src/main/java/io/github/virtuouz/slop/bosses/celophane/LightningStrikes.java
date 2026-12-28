@@ -10,6 +10,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.TickTask;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
@@ -104,6 +106,26 @@ public final class LightningStrikes {
         asked.clear();
         last.clear();
         heading.clear();
+    }
+
+    /**
+     * The same as she leaves the world. While a chunk is unloaded nothing may be taken out of it,
+     * so the bolts go a moment later.
+     */
+    void leave(MinecraftServer server) {
+        List<Bolt> bolts = List.copyOf(pending.values());
+        pending.clear();
+        drop();
+        if (bolts.isEmpty()) {
+            return;
+        }
+        server.tell(
+                new TickTask(
+                        server.getTickCount(),
+                        () ->
+                                bolts.stream()
+                                        .filter(bolt -> !bolt.struck())
+                                        .forEach(Bolt::discard)));
     }
 
     // Where they are running

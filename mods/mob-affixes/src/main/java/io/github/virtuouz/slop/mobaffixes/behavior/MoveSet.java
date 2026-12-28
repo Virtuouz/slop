@@ -232,7 +232,16 @@ class MoveSet implements Behavior {
         mob.removeAttached(ROAR_DUE);
     }
 
-    /** Ends the weak state of a mob that died or is being unloaded. */
+    /** Ends the weak state of a mob that is leaving the world: see {@link Exposure#isLeaving}. */
+    static void unload(Mob mob) {
+        Exposure exposure = mob.getAttached(EXPOSED);
+        if (exposure != null) {
+            exposure.leave();
+            unexpose(mob, exposure, Exposure.Ending.CUT_SHORT);
+        }
+    }
+
+    /** Ends the weak state of a mob that died. */
     static void release(Mob mob) {
         Exposure exposure = mob.getAttached(EXPOSED);
         if (exposure != null) {
