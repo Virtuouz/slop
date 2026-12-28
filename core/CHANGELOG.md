@@ -2,6 +2,9 @@
 
 - New in 0.57.0: `DrawnBow` gives the combat engine the draw time and string position.
   `Volley` shares one hit and one weapon copy across all arrows from a release.
+- New in 0.56.0, `api.choice` lets mods share a row of choices, controls and an order screen.
+  Players can switch during a fight. The spell book of Slop Magic is the first. Only outside fights can they change which entries are awake.
+
 - New in 0.54.0, `client.look.Facets` draws shaded faces and tapering sections in world or model space.
   Use a solid color or a patch of a pixel texture, including cutouts.
 

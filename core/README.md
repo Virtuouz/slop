@@ -19,6 +19,41 @@ even without Slop Combat. During its callbacks use `Volley.weapon(player)` for t
 weapon that fired. The live link ends when the shooter dies or leaves or the arrow
 unloads. Vanilla saves the weapon and damage separately on the arrow.
 
+## Choosing during a fight
+
+Since 0.56.0, mods can share a short row of choices through `api.choice`. Register a
+`Choices.Provider` with `Choices.register(id, provider)` at common startup. Until a mod does,
+there are no keys or display. The first provider in ID order with a nonempty row wins.
+
+- `row(player)` returns an optional `ChoiceRow(entries, active, selected)`. The server asks each
+  tick and again on input. Answer only while the player has the right equipment. Keep this cheap.
+- Give up to 16 entries in the player's order. Each `ChoiceEntry` has a unique, stable ID,
+  a display stack with its name, an amount (-1 hides it), the game tick when its rest ends
+  and the full rest in ticks (both zero for none). The stack is only a picture.
+- The first `active` places are awake. Read `row.selected()` when using the choice. It falls back
+  to the first awake entry if the old one is asleep or gone, and is empty if all sleep.
+  A rest doesn't prevent selection. The provider checks whether the choice can be used.
+- `save(player, row)` gets the new order and selection on the server. Write the IDs back to
+  the item or player. The core saves nothing. [ChoiceShots](../testbed/src/main/java/io/github/virtuouz/slop/testbed/ChoiceShots.java)
+  is a small example that remembers them for the film.
+
+An item isn't the right picture for everything. On the client, `ChoiceLooks.register(id, look)` lets the
+provider's mod draw its own icons, show the row in its own HUD, hold the keys back for a moment and
+play a sound. `ChoiceLooks.row(id)` is the row as the player sees it. The spell book of
+[Slop Magic](../mods/magic/README.md) does all of this.
+
+**G** goes forward, **J** back. Hold **Left Alt** and scroll down or up for the same steps.
+The gold frame moves at once. The server checks the ID against the awake entries and sends
+the result, including corrections. Blue bars shrink as rests run out. **K** opens the order
+screen, where each arrow exchanges two neighbors. All four keys can be changed in Controls.
+
+`Choices.locked(player)` prevents any swap during Minecraft combat, for the same 300 ticks
+after dealing damage to a living target, and while a rule registered with
+`Choices.fightingWhen` holds. Slop Bosses uses the same check as for leaps. If your own
+screen changes the order too, check the lock on the server before writing.
+
+The keys 1, 2 and 3 stay free for the abilities of weapons (#521).
+
 ## Shapes in the world
 
 In `WorldRenderEvents.AFTER_ENTITIES`, a `client.look.Facets` takes the render context and draws
