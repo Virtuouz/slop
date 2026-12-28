@@ -1,0 +1,13 @@
+{
+  "required": true,
+  "package": "io.github.virtuouz.slop.metals.client.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "AbstractFurnaceScreenMixin",
+    "ClientRecipeBookMixin",
+    "RecipeBookComponentMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

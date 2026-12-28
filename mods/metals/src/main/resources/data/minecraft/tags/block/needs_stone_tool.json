@@ -1,0 +1,9 @@
+{
+  "values": [
+    "slop_metals:tin_ore",
+    "slop_metals:deepslate_tin_ore",
+    "slop_metals:raw_tin_block",
+    "slop_metals:tin_block",
+    "slop_metals:bronze_block"
+  ]
+}

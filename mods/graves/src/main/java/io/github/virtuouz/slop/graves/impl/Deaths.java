@@ -4,9 +4,7 @@ import io.github.virtuouz.slop.graves.SlopGraves;
 import io.github.virtuouz.slop.graves.api.GraveEvents;
 import io.github.virtuouz.slop.graves.impl.GraveRecord.State;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 import net.fabricmc.fabric.api.entity.FakePlayer;
 import net.minecraft.server.level.ServerLevel;
@@ -48,18 +46,20 @@ public final class Deaths {
         }
         Catch outer = now;
         Catch own = new Catch(player);
-        Map<Integer, ItemStack> before = new HashMap<>();
+        List<Kept> before = new ArrayList<>();
         now = own;
         try {
             // The game drops what is on the cursor and in the crafting grid only once the screen
             // closes, which would be too late.
             player.closeContainer();
+            Compasses.keepOut(player);
             for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
                 ItemStack stack = player.getInventory().getItem(i);
                 if (!stack.isEmpty()) {
-                    before.put(i, stack);
+                    before.add(new Kept(i, stack));
                 }
             }
+            before.addAll(WornPlaces.of(player));
             drops.run();
         } finally {
             now = outer;
@@ -88,7 +88,7 @@ public final class Deaths {
     }
 
     private static void bury(
-            ServerPlayer player, ServerLevel level, Catch caught, Map<Integer, ItemStack> before) {
+            ServerPlayer player, ServerLevel level, Catch caught, List<Kept> before) {
         GraveStore store = GraveStore.of(level.getServer());
         List<Kept> kept = new ArrayList<>();
         List<ItemEntity> buried = new ArrayList<>();
@@ -99,7 +99,7 @@ public final class Deaths {
                 continue;
             }
             if (Kept.canBeSaved(stack, store.ops())) {
-                kept.add(new Kept(slotOf(stack, before), stack.copy()));
+                kept.add(origin(stack, before).with(stack.copy()));
                 buried.add(item);
             } else {
                 SlopGraves.LOGGER.warn("{} can't be saved and drops as usual", stack);
@@ -115,23 +115,23 @@ public final class Deaths {
         }
     }
 
-    private static int slotOf(ItemStack stack, Map<Integer, ItemStack> before) {
-        for (var entry : before.entrySet()) {
-            if (entry.getValue() == stack) {
-                return taken(before, entry.getKey());
+    /** Where a stack was before, each place only once. */
+    private static Kept origin(ItemStack stack, List<Kept> before) {
+        Kept found = null;
+        for (Kept one : before) {
+            if (one.stack() == stack) {
+                found = one;
+                break;
+            }
+            if (found == null && ItemStack.matches(one.stack(), stack)) {
+                found = one;
             }
         }
-        for (var entry : before.entrySet()) {
-            if (ItemStack.matches(entry.getValue(), stack)) {
-                return taken(before, entry.getKey());
-            }
+        if (found == null) {
+            return new Kept(Kept.NO_SLOT, stack);
         }
-        return Kept.NO_SLOT;
-    }
-
-    private static int taken(Map<Integer, ItemStack> before, int slot) {
-        before.remove(slot);
-        return slot;
+        before.remove(found);
+        return found;
     }
 
     private static boolean begin(
@@ -187,6 +187,9 @@ public final class Deaths {
                 State.STANDING,
                 List.copyOf(kept),
                 Math.max(0, xp),
-                List.of());
+                List.of(),
+                0,
+                false,
+                false);
     }
 }
