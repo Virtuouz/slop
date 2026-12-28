@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.magic.test;
 
 import io.github.virtuouz.slop.core.api.combat.CombatSignals;
 import io.github.virtuouz.slop.core.api.combat.Held;
+import io.github.virtuouz.slop.magic.SlopMagic;
 import io.github.virtuouz.slop.magic.api.Source;
 import io.github.virtuouz.slop.magic.api.Spells;
 import io.github.virtuouz.slop.magic.impl.MagicConfig;
@@ -76,7 +77,7 @@ public final class CastingGameTest implements FabricGameTest {
 
     /** Traces a page's sigil without a mistake. */
     private static void prepare(GameTestHelper helper, ServerPlayer player, int number, int page) {
-        helper.assertTrue(Casting.begin(player, number, page), "Refused to begin");
+        helper.assertTrue(Casting.begin(player, number, id(page)), "Refused to begin");
         Casting.trace(player, number, perfect(player, page));
         helper.assertTrue(
                 Casting.waiting(player).equals(java.util.Optional.of(Grade.FLAWLESS)),
@@ -139,10 +140,10 @@ public final class CastingGameTest implements FabricGameTest {
     public void aTraceTakesAsLongAsItSays(GameTestHelper helper) {
         ServerPlayer player = player(helper);
         ServerPlayer hasty = player(helper);
-        Casting.begin(player, 1, NAIL);
+        Casting.begin(player, 1, id(NAIL));
         Casting.trace(player, 1, perfect(player, NAIL, 1000));
         // Faster than any hand, though the judge lets it pass.
-        Casting.begin(hasty, 1, NAIL);
+        Casting.begin(hasty, 1, id(NAIL));
         Casting.trace(hasty, 1, perfect(hasty, NAIL, 110));
         helper.assertTrue(Casting.attack(player), "The click is lost");
         helper.assertTrue(Casting.attack(hasty), "The hasty one's click is lost");
@@ -174,7 +175,7 @@ public final class CastingGameTest implements FabricGameTest {
         ServerPlayer player = player(helper);
         player.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
         Mob mob = target(helper);
-        helper.assertTrue(!Casting.begin(player, 1, NAIL), "Cast without a book");
+        helper.assertTrue(!Casting.begin(player, 1, id(NAIL)), "Cast without a book");
         helper.assertTrue(Casting.attack(player), "No bolt");
         helper.assertTrue(!Casting.attack(player), "Two bolts at once");
         helper.runAfterDelay(
@@ -220,18 +221,18 @@ public final class CastingGameTest implements FabricGameTest {
         helper.assertTrue(Spells.cast(player, id(NAIL), Source.staff(1, Casters.BLOW)), "Not cast");
         // Another wand and another book.
         arm(player);
-        helper.assertTrue(!Casting.begin(player, 2, NAIL), "New items end the cooldown");
+        helper.assertTrue(!Casting.begin(player, 2, id(NAIL)), "New items end the cooldown");
         helper.assertTrue(
                 !Spells.cast(player, id(NAIL), Source.staff(1, Casters.BLOW)),
                 "A staff casts what rests in the book");
         ItemStack other = new ItemStack(MagicItems.SPELL_BOOK);
         other.set(MagicItems.PAGES, List.of(id(NAIL)));
         player.setItemInHand(InteractionHand.OFF_HAND, other);
-        helper.assertTrue(!Casting.begin(player, 3, 0), "On another page it is ready");
+        helper.assertTrue(!Casting.begin(player, 3, id(0)), "On another page it is ready");
         arm(player);
-        helper.assertTrue(Casting.begin(player, 4, TONGUE), "The other spells wait too");
+        helper.assertTrue(Casting.begin(player, 4, id(TONGUE)), "The other spells wait too");
         ServerPlayer friend = player(helper);
-        helper.assertTrue(Casting.begin(friend, 1, NAIL), "Another player waits too");
+        helper.assertTrue(Casting.begin(friend, 1, id(NAIL)), "Another player waits too");
         Casters.end(helper, friend, player);
     }
 
@@ -282,8 +283,8 @@ public final class CastingGameTest implements FabricGameTest {
                 MagicItems.pages(player).equals(List.of(id(NAIL))),
                 "Pages " + MagicItems.pages(player));
         helper.assertTrue(book.get(MagicItems.PAGES).size() == 2, "The page is gone from the book");
-        helper.assertTrue(!Casting.begin(player, 1, 1), "Began a spell that isn't there");
-        helper.assertTrue(Casting.begin(player, 2, 0), "The other one is lost too");
+        helper.assertTrue(!Casting.begin(player, 1, gone), "Began a spell that isn't there");
+        helper.assertTrue(Casting.begin(player, 2, id(0)), "The other one is lost too");
         helper.assertTrue(
                 !Spells.cast(player, gone, Source.staff(1, Casters.BLOW)), "Cast what is gone");
         end(helper, player);
@@ -294,7 +295,7 @@ public final class CastingGameTest implements FabricGameTest {
     public void whoeverIsHeldCastsNothing(GameTestHelper helper) {
         ServerPlayer tracing = player(helper);
         ServerPlayer waiting = player(helper);
-        Casting.begin(tracing, 1, NAIL);
+        Casting.begin(tracing, 1, id(NAIL));
         prepare(helper, waiting, 1, NAIL);
         HELD.add(tracing.getUUID());
         HELD.add(waiting.getUUID());
@@ -333,11 +334,11 @@ public final class CastingGameTest implements FabricGameTest {
     @GameTest(template = EMPTY_STRUCTURE)
     public void aBadTraceFizzles(GameTestHelper helper) {
         ServerPlayer player = player(helper);
-        Casting.begin(player, 1, NAIL);
+        Casting.begin(player, 1, id(NAIL));
         Casting.trace(player, 1, perfect(player, TONGUE));
         helper.assertTrue(Casting.waiting(player).isEmpty(), "Another sigil casts it");
         helper.assertTrue(Cooldowns.left(player, id(NAIL)) == fizzled(), "No short cooldown");
-        helper.assertTrue(!Casting.begin(player, 2, NAIL), "It can be tried again at once");
+        helper.assertTrue(!Casting.begin(player, 2, id(NAIL)), "It can be tried again at once");
         end(helper, player);
     }
 
@@ -378,7 +379,7 @@ public final class CastingGameTest implements FabricGameTest {
     @GameTest(template = EMPTY_STRUCTURE)
     public void aRollStopsTheTracingOnly(GameTestHelper helper) {
         ServerPlayer player = player(helper);
-        Casting.begin(player, 1, NAIL);
+        Casting.begin(player, 1, id(NAIL));
         CombatSignals.ROLL.invoker().onRoll(player, player.position(), new Vec3(0, 0, 1));
         helper.assertTrue(!Casting.isTracing(player), "Tracing on in a roll");
         Casting.trace(player, 1, perfect(player, NAIL));
@@ -393,7 +394,7 @@ public final class CastingGameTest implements FabricGameTest {
     @GameTest(template = EMPTY_STRUCTURE)
     public void damageDoesNotStopTheTracing(GameTestHelper helper) {
         ServerPlayer player = player(helper);
-        Casting.begin(player, 1, NAIL);
+        Casting.begin(player, 1, id(NAIL));
         player.setHealth(10);
         player.hurt(player.damageSources().fellOutOfWorld(), 3);
         helper.runAfterDelay(
@@ -409,7 +410,7 @@ public final class CastingGameTest implements FabricGameTest {
     public void deathEndsIt(GameTestHelper helper) {
         ServerPlayer tracing = player(helper);
         ServerPlayer waiting = player(helper);
-        Casting.begin(tracing, 1, NAIL);
+        Casting.begin(tracing, 1, id(NAIL));
         prepare(helper, waiting, 1, NAIL);
         tracing.kill();
         waiting.kill();
@@ -437,18 +438,18 @@ public final class CastingGameTest implements FabricGameTest {
         // A trace that nobody began, and pages that aren't there.
         Casting.trace(player, 1, perfect(player, NAIL));
         helper.assertTrue(Casting.waiting(player).isEmpty(), "A trace out of nowhere");
-        for (int page : new int[] {-1, 5, Integer.MAX_VALUE, Integer.MIN_VALUE}) {
-            helper.assertTrue(!Casting.begin(player, 2, page), "Page " + page);
+        for (String page : List.of("long_look", "nothing")) {
+            helper.assertTrue(!Casting.begin(player, 2, SlopMagic.id(page)), "Page " + page);
         }
         // Another sigil's number.
-        Casting.begin(player, 3, NAIL);
+        Casting.begin(player, 3, id(NAIL));
         Casting.trace(player, 2, perfect(player, NAIL));
         helper.assertTrue(Casting.isTracing(player), "An old trace counts");
         Casting.trace(player, 3, List.of());
         helper.assertTrue(Casting.waiting(player).isEmpty(), "An empty trace casts");
         helper.assertTrue(!Casting.isTracing(player), "It may be sent again and again");
         // Longer than allowed.
-        Casting.begin(player, 4, TONGUE);
+        Casting.begin(player, 4, id(TONGUE));
         List<TracePoint> slow =
                 MagicData.spell(player.registryAccess(), id(TONGUE))
                         .orElseThrow()
@@ -463,10 +464,10 @@ public final class CastingGameTest implements FabricGameTest {
     @GameTest(template = EMPTY_STRUCTURE)
     public void lettingGoCostsNothing(GameTestHelper helper) {
         ServerPlayer player = player(helper);
-        Casting.begin(player, 1, NAIL);
+        Casting.begin(player, 1, id(NAIL));
         Casting.stop(player, 1);
         helper.assertTrue(!Casting.isTracing(player), "Tracing on");
-        helper.assertTrue(Casting.begin(player, 2, NAIL), "It can't be begun again");
+        helper.assertTrue(Casting.begin(player, 2, id(NAIL)), "It can't be begun again");
         end(helper, player);
     }
 }
