@@ -4,16 +4,12 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import io.github.virtuouz.slop.occupations.SlopOccupations;
 import io.github.virtuouz.slop.occupations.client.mixin.ArmorLayerAccess;
-import java.util.HashMap;
-import java.util.Map;
-import java.util.WeakHashMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.HumanoidArmorLayer;
 import net.minecraft.client.resources.model.ModelManager;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
@@ -50,34 +46,10 @@ final class Depths {
     /** Far enough away that only the near side is drawn, by whoever leaves out the other. */
     private static final float AWAY = 32;
 
-    private static final int KEEP = 512;
-
-    /** A stack as a key: wear changes nothing about its shape. */
-    private record Kind(ItemStack stack) {
-        static Kind of(ItemStack stack) {
-            ItemStack plain = stack.copyWithCount(1);
-            plain.remove(DataComponents.DAMAGE);
-            return new Kind(plain);
-        }
-
-        @Override
-        public boolean equals(Object other) {
-            return other instanceof Kind kind
-                    && ItemStack.isSameItemSameComponents(stack, kind.stack);
-        }
-
-        @Override
-        public int hashCode() {
-            return ItemStack.hashItemAndComponents(stack);
-        }
-    }
-
-    private final Map<ItemStack, Fit> byStack = new WeakHashMap<>();
-    private final Map<Kind, Fit> byKind = new HashMap<>();
+    private final Measured measured = new Measured();
     private final Figure figure = new Figure();
     private final ArmorLayerAccess layer;
     private final Plain plain = new Plain();
-    private int measured;
 
     Depths(ModelManager models) {
         layer = (ArmorLayerAccess) new HumanoidArmorLayer<>(figure, plain, plain, models);
@@ -90,37 +62,21 @@ final class Depths {
             ItemStack stack = wearer.getItemBySlot(SLOTS[i]);
             if (stack.getItem() instanceof ArmorItem armor
                     && armor.getEquipmentSlot() == SLOTS[i]) {
-                Fit piece = byStack.get(stack);
-                if (piece == null) {
-                    if (byKind.size() >= KEEP) {
-                        byKind.clear();
-                    }
-                    int slot = i;
-                    piece =
-                            byKind.computeIfAbsent(
-                                    Kind.of(stack), kind -> measure(wearer.level(), kind, slot));
-                    byStack.put(stack, piece);
-                }
-                fit = fit.with(piece);
+                int slot = i;
+                fit = fit.with(measured.of(stack, kind -> measure(wearer.level(), kind, slot)));
             }
         }
         return fit;
     }
 
-    /** How many pieces were measured so far. */
-    int measured() {
-        return measured;
-    }
-
-    private Fit measure(Level level, Kind kind, int slot) {
-        measured++;
+    private Fit measure(Level level, ItemStack stack, int slot) {
         Fit nothing = new Fit(BITS[slot], 0, Fit.SKIN, -Fit.SKIN);
         try {
             // Only this figure is asked, never the mob: it stands before the camera, so everybody
             // draws the piece in full.
             ArmorStand stand = new ArmorStand(level, 0, 0, 0);
             stand.setPos(Minecraft.getInstance().gameRenderer.getMainCamera().getPosition());
-            stand.setItemSlot(SLOTS[slot], kind.stack());
+            stand.setItemSlot(SLOTS[slot], stack);
             plain.drawn = false;
             Rays front = draw(stand, SLOTS[slot], AWAY);
             if (plain.drawn || front.isEmpty()) {
@@ -130,7 +86,7 @@ final class Depths {
             }
             return measure(slot, front, draw(stand, SLOTS[slot], -AWAY)).rounded();
         } catch (RuntimeException e) {
-            SlopOccupations.LOGGER.error("Can't tell how deep {} is", kind.stack(), e);
+            SlopOccupations.LOGGER.error("Can't tell how deep {} is", stack, e);
             return nothing;
         }
     }
