@@ -5,7 +5,7 @@ label: mod:weapons
 Weapons with random effects whose whole power is still known to the game. Strong effects are paid for with damage, so no roll is simply the best.
 
 ### What there is
-- [Weapons of our own](/gear/weapons/) put together from parts that change how they feel. Find them, or [make](/gear/weapons/#make) a plain one.
+- [Weapons of our own](/gear/weapons/) put together from parts that change how they feel. Find them, or [make](/gear/weapons/) a plain one.
 - [Lesser spells](/gear/weapons/#spells) on arcane weapons.
 - Effects such as bleeding, cold, more health or a faster step.
 - Hammers and [ultra greatswords](/gear/weapons/ultra_greatsword/) that take both hands.

@@ -36,7 +36,7 @@ The **Nether-fired furnace** is made of a blast furnace, five steel ingots aroun
 | Steel anvil | Diamond and netherite too |
 | Netherite anvil | Every metal |
 
-At an anvil you hammer blades and heads for [weapons](/gear/weapons/#make). Lay the metal in its slots and choose a shape beside the screen. Then strike, with attack or use, each time the glow has run to the middle of the metal. Three to five blows and it is done. If you miss, it only takes longer: you lose no metal, and the piece is just as good. If you don't like it, switch on `hammer_by_itself` in [your settings](/settings/metals_client/).
+At an anvil you hammer blades and heads for [weapons](/gear/weapons/). Lay the metal in its slots and choose a shape beside the screen. Then strike, with attack or use, each time the glow has run to the middle of the metal. Three to five blows and it is done. If you miss, it only takes longer: you lose no metal, and the piece is just as good. If you don't like it, switch on `hammer_by_itself` in [your settings](/settings/metals-client/).
 
 There must be a fire within three blocks: a lit furnace, a campfire or lava. If you leave before it is finished, you get your metal back.
 
