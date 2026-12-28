@@ -169,7 +169,7 @@ Shared by all: `SlopCombat`, `SlopCombatClient`, the mixin lists, `ClientSetting
 
 ## Abilities
 
-An addition for #522, on which #523 to #528 build. **Proposed, not built yet.** Rules 1 to 14 stay as they are; where an ability differs, it says so here.
+An addition for #522, on which #523 to #528 build. Rules 1 to 14 stay as they are; where an ability differs, it says so here.
 
 - An **ability** is a file, named by a kind of weapon or by an item, and set off by a key with a number.
 - It may have a **move**, which is an ordinary graph, and it may **do** things: give a state, run an action, play an effect. Either part can be left out.
@@ -229,11 +229,14 @@ An entry has exactly one of `state`, `action` and `effect`. Without a move only 
 | `hurt` | Another state, given to the holder each time it is hurt |
 | `boss` | On a boss, `deals` and `takes` are only this share as far from 1. 0.5 if left out |
 | `effect` | An effect on the holder for as long as it lasts. It is told `count` and `left` |
+| `stays` | `true`: it stays when its weapon leaves the hand, see below. `false` if left out |
+| `per_giver` | `true`: each giver has a count and a time of their own on the body. `false` if left out |
 
-- A body has a state once. Four players who give the same one renew it; they don't add up.
+- A body has a state once, whoever gave it. Four players who give the same one renew it; they don't add up. Only with `per_giver` each of them has their own, and `deals` and `takes` go by the highest count among them.
+- **A state doesn't change weapons.** One that an ability gave its own player ends as soon as that kind of weapon isn't in the main hand any more, unless it `stays`. A second weapon of the same kind keeps it. States on enemies aren't touched by what the giver holds.
 - **States don't multiply.** Of all states on a body, only the `takes` furthest above 1 and the one furthest below 1 count, and so for `deals`.
 - A state on an enemy is given only if the player may hurt it. It ends with its time, its blows, death, or when the body unloads or leaves. States aren't saved.
-- Mods reach them through the core: `CombatStates.give(body, state, by)`, `count(body, state)` and `take(body, state)`, which ends it and says how high it counted. That is how a dagger uses up what it planted.
+- Mods reach them through the core: `CombatStates.give(body, state, by)`, `count(body, state, by)` and `take(body, state, by)`, which ends it and says how high it counted. What a dagger plants on an enemy for each player is a state with `per_giver`, and its ability uses it up with `take`; only a count whose parts each run out by themselves would have to be the item's own data.
 
 **The building blocks.** States: the fields above, nothing else. Actions: all that the core has (`shove`, `stagger`, `slow`, `pin`, `around`, `heal`, `bonus_damage`, `damage_over_time`, `if_boss`) and any that a mod adds with `Actions.register`; this is where an item of its own brings its own. New with the abilities that need them: `slop_combat:pull` for Reap (#525) and `slop_combat:cover` as a field of a state for Planted Blade (#526).
 
@@ -294,7 +297,7 @@ An entry has exactly one of `state`, `action` and `effect`. Without a move only 
 ### Cooldowns and the lock
 
 - A cooldown begins as the ability begins, not at the press. If it can't begin (no way in, no room for a leap), nothing is spent.
-- It belongs to the **ability's ID**, so to the kind of weapon: a second sword isn't a second Passing Cut. It is kept on the player as the world's time at which it is over, through swapping, leaving, dying and a restart. It runs on while they are away.
+- It belongs to the **ability's ID**, so to the kind of weapon: a second sword isn't a second Passing Cut. It is kept on the player as the game time (`getGameTime` of the overworld) at which it is over, through swapping, leaving, dying and a restart. `/time set` and sleeping don't change that time. It runs on while they are away, as long as the world runs. A stored time further ahead than the ability's own cooldown, as after a world was restored, counts as that cooldown from now.
 - **The lock.** When an ability ends (at its press, without a move), abilities of every other kind of weapon are shut for `ability_swap_lock` seconds, 3 in the settings, 0 for never. Those of the same kind aren't, so abilities of one weapon chain freely. A press during the lock does nothing and isn't kept.
 - Swapping in the middle of an ability's move stops it as any move, and the next weapon waits out its time as ever. A thrown weapon is home at once.
 - Death stops the move and ends states. Cooldowns and the lock go on.
@@ -307,6 +310,8 @@ An entry has exactly one of `state`, `action` and `effect`. Without a move only 
 | `AbilityMessage` | To the player alone | For each cooldown that runs: the ability, ticks left, ticks in all. The ticks the lock still lasts and the kind it spares. Sent on joining, after death, and when an ability begins |
 
 The press shares the numbers of the other presses, so it keeps its place among them over a slow line, waits with them after a hitch, and falls under the same limit of 40 a second.
+
+The message changed, so the join check asks for `engine_14`.
 
 **The server checks**, in this order, and believes nothing else: the number; that the player may act; that the slot has an ability for what is in the main hand **now**, and still the same item when it begins; the cooldown; the lock; the sort against what runs; the move's ways in. A press that fails is answered as any refused press, with `EndMessage` `REFUSED`.
 
@@ -341,4 +346,4 @@ Until #527, V and `GemBehavior.skill` work as today, beside all this: no number,
 5. **Effects and reactions.** Trails follow `Seen.at` between frames. Sparks and the short hold come only from a `ContactMessage` that hurt. All of it has settings. Under 1 ms a frame with 30 fighters, measured.
 6. **Camera and lock.** Optional, first person stays complete. The lock picks, keeps and lets go of an enemy, never works through walls, and turns a blow no further than `turn` allows.
 7. **Bosses and creatures.** Aveline's flight runs as a move, hurts out and back at most once each, shows its way in time and cleans up after death, a restart and a player leaving. Without Slop Combat she does her own attack.
-8. **Abilities.** Game tests cover each sort out of every blow of a combo with the full combo still earned, early and late presses, an ability without a move in the middle of a node, two weapons of different kinds and two of the same, death and rejoining with a running cooldown, 200 ms of delay, and forged, repeated and flooding messages. A state changes damage dealt and taken, doesn't multiply, and is weaker on a boss. A weapon without an ability behaves to the bit as before: every existing trace and test passes unchanged.
+8. **Abilities.** Game tests cover each sort out of every blow of a combo with the full combo still earned, early and late presses, an ability without a move in the middle of a node, two weapons of different kinds and two of the same, death and rejoining with a running cooldown, 200 ms of delay, and forged, repeated and flooding messages. A state changes damage dealt and taken, doesn't multiply, is weaker on a boss, and ends on its own player when another kind of weapon is taken, but not with a second one of the same kind. A weapon without an ability behaves to the bit as before: every existing trace and test passes unchanged.
