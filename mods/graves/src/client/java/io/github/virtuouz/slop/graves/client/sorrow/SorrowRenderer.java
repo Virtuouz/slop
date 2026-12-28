@@ -41,7 +41,9 @@ public final class SorrowRenderer extends GeoReplacedEntityRenderer<Horse, Sorro
             PoseStack pose,
             MultiBufferSource buffers,
             int light) {
-        int lit = LightTexture.pack(Math.max(LAMP, LightTexture.block(light)), LightTexture.sky(light));
+        int lit =
+                LightTexture.pack(
+                        Math.max(LAMP, LightTexture.block(light)), LightTexture.sky(light));
         super.render(horse, yaw, partialTick, pose, buffers, lit);
     }
 

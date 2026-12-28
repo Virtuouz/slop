@@ -26,23 +26,20 @@ public final class SlopGravesClient implements ClientModInitializer {
         ClientTickEvents.END_CLIENT_TICK.register(SeenGraves::tick);
         ClientTickEvents.END_CLIENT_TICK.register(Opening::tick);
         WorldRenderEvents.AFTER_ENTITIES.register(FlameRenderer::draw);
-        ClientEntityEvents.ENTITY_UNLOAD.register(
-                (entity, level) -> {
-                    SeenGraves.gone(entity.getId());
-                    SeenSorrows.gone(entity.getId());
-                });
+        ClientEntityEvents.ENTITY_UNLOAD.register((entity, level) -> {
+            SeenGraves.gone(entity.getId());
+            SeenSorrows.gone(entity.getId());
+        });
         ClientEntityEvents.ENTITY_LOAD.register((entity, level) -> SeenSorrows.loaded(entity));
-        ClientPlayConnectionEvents.DISCONNECT.register(
-                (handler, client) -> {
-                    SeenGraves.clear();
-                    SeenSorrows.clear();
-                });
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
+            SeenGraves.clear();
+            SeenSorrows.clear();
+        });
         // Else this game would believe that it feeds or mounts a horse. The server is still told.
-        UseEntityCallback.EVENT.register(
-                (player, level, hand, entity, hit) ->
-                        level.isClientSide && !player.isSpectator() && SeenSorrows.is(entity)
-                                ? InteractionResult.SUCCESS
-                                : InteractionResult.PASS);
+        UseEntityCallback.EVENT.register((player, level, hand, entity, hit) ->
+                level.isClientSide && !player.isSpectator() && SeenSorrows.is(entity)
+                        ? InteractionResult.SUCCESS
+                        : InteractionResult.PASS);
         // Nothing outside its package may mention GeckoLib's classes.
         if (FabricLoader.getInstance().isModLoaded("geckolib")) {
             SorrowRenderer.register();

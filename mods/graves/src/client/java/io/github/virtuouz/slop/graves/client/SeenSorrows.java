@@ -17,6 +17,7 @@ public final class SeenSorrows {
         private Clip clip;
         private int since;
         private int serial;
+
         /** Where its head is turned, in degrees, and when that was last worked out. */
         public float yaw, pitch;
 
@@ -64,7 +65,8 @@ public final class SeenSorrows {
         renderer = factory.apply(context);
     }
 
-    @Nullable public static Shown get(Entity entity) {
+    @Nullable
+    public static Shown get(Entity entity) {
         return ALL.get(entity.getId());
     }
 
@@ -73,7 +75,8 @@ public final class SeenSorrows {
     }
 
     /** Null for whatever isn't Sorrow, and without GeckoLib. */
-    @Nullable public static EntityRenderer<?> renderer(Entity entity) {
+    @Nullable
+    public static EntityRenderer<?> renderer(Entity entity) {
         return renderer != null && is(entity) ? renderer : null;
     }
 

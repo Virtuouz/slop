@@ -13,6 +13,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LightningBolt;
+import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.animal.horse.Horse;
 import net.minecraft.world.entity.animal.horse.Variant;
@@ -29,7 +30,8 @@ import org.jetbrains.annotations.Nullable;
  */
 public final class Sorrow extends Horse {
     /** Its body without the head and the lamp. */
-    public static final EntityDimensions SIZE = EntityDimensions.fixed(1.4F, 2.8F).withEyeHeight(2.4F);
+    public static final EntityDimensions SIZE =
+            EntityDimensions.fixed(1.4F, 2.8F).withEyeHeight(2.4F);
 
     /** Ticks from its first moment until it can be dealt with. The rest of it still arrives. */
     static final int OPENS = 80;
@@ -73,7 +75,8 @@ public final class Sorrow extends Horse {
      * @param yaw where it looks
      * @return it, or null if it couldn't be put there, such as into an area that isn't loaded
      */
-    @Nullable public static Sorrow come(ServerLevel level, Vec3 pos, float yaw, Dealing dealing) {
+    @Nullable
+    public static Sorrow come(ServerLevel level, Vec3 pos, float yaw, Dealing dealing) {
         Sorrow sorrow = new Sorrow(level, dealing);
         sorrow.moveTo(pos.x, pos.y, pos.z, yaw, 0);
         sorrow.setYBodyRot(yaw);
@@ -258,11 +261,18 @@ public final class Sorrow extends Horse {
     @Override
     protected void doPush(Entity entity) {}
 
+    /** Whatever pushes it, such as an explosion: it only falls. */
     @Override
-    public void push(double x, double y, double z) {}
+    public void setDeltaMovement(Vec3 movement) {
+        super.setDeltaMovement(new Vec3(0, Math.min(0, movement.y), 0));
+    }
 
     @Override
-    public void knockback(double strength, double x, double z) {}
+    public void move(MoverType type, Vec3 movement) {
+        if (type == MoverType.SELF) {
+            super.move(type, movement);
+        }
+    }
 
     @Override
     public boolean isPushedByFluid() {

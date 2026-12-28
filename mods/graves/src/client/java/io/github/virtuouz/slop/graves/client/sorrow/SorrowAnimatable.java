@@ -27,7 +27,8 @@ final class SorrowAnimatable implements GeoReplacedEntity {
     SorrowAnimatable() {
         for (Clip clip : Clip.values()) {
             RawAnimation one = RawAnimation.begin();
-            clips.put(clip, clip.loops() ? one.thenLoop(clip.id()) : one.thenPlayAndHold(clip.id()));
+            clips.put(
+                    clip, clip.loops() ? one.thenLoop(clip.id()) : one.thenPlayAndHold(clip.id()));
         }
     }
 

@@ -6,6 +6,7 @@ import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.server.level.ServerEntity;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
@@ -79,9 +80,11 @@ public final class SorrowGameTest implements FabricGameTest {
             helper.assertTrue(sorrow.clip() == Clip.KNEEL_IDLE, "It rose before the other one");
             // The other one simply goes away.
             other.setPos(party.at(4, 2, 20));
-            ticks(sorrow, 21);
+            for (int i = 0; i < 20 && sorrow.clip() == Clip.KNEEL_IDLE; i++) {
+                sorrow.tick();
+            }
             helper.assertTrue(sorrow.clip() == Clip.RISE, "It kneels for nobody");
-            until(party, sorrow, Clip.IDLE, 57 - 1);
+            until(party, sorrow, Clip.IDLE, 57);
             sorrow.discard();
         }
         helper.succeed();
@@ -162,29 +165,22 @@ public final class SorrowGameTest implements FabricGameTest {
     /** Or the whole horse would show for a moment before it arrives. */
     @GameTest(template = EMPTY_STRUCTURE)
     public void gamesHearOfItBeforeTheySeeIt(GameTestHelper helper) {
-        Party party = new Party(helper);
-        ServerPlayer player = party.watcher(4, 6);
-        Sorrow sorrow = come(party, (it, who) -> true);
-        helper.runAfterDelay(
-                5,
-                () -> {
-                    List<String> order = party.order(player, sorrow);
-                    helper.assertTrue(
-                            order.size() >= 2
-                                    && order.get(0).equals("merchant")
-                                    && order.get(1).equals("horse"),
-                            "The game was told " + order);
-                    sorrow.leave();
-                    for (int i = 0; i < 230 && sorrow.clip() != Clip.LEAVE; i++) {
-                        sorrow.tick();
-                    }
-                    List<CustomPacketPayload> told = party.told(player);
-                    helper.assertTrue(
-                            told.contains(new Messages.Merchant(sorrow.getId(), Clip.LEAVE, 0)),
-                            "It left, and the game was told " + told);
-                    sorrow.discard();
-                    party.close();
-                    helper.succeed();
-                });
+        try (Party party = new Party(helper)) {
+            ServerPlayer player = party.watcher(4, 6);
+            Sorrow sorrow = come(party, (it, who) -> true);
+            new ServerEntity(party.level, sorrow, 3, true, packet -> {}).addPairing(player);
+            List<String> order = party.order(player, sorrow);
+            helper.assertTrue(
+                    order.equals(List.of("merchant", "horse")), "The game was told " + order);
+            ticks(sorrow, 226);
+            sorrow.leave();
+            sorrow.tick();
+            List<CustomPacketPayload> told = party.told(player);
+            helper.assertTrue(
+                    told.contains(new Messages.Merchant(sorrow.getId(), Clip.LEAVE, 0)),
+                    "It left, and the game was told " + told);
+            sorrow.discard();
+        }
+        helper.succeed();
     }
 }

@@ -31,32 +31,26 @@ final class SorrowCommand {
                                         .then(literal("come").executes(at -> come(at.getSource())))
                                         .then(
                                                 literal("deal")
-                                                        .executes(
-                                                                at ->
-                                                                        with(
-                                                                                at.getSource(),
-                                                                                Sorrow::begin)))
+                                                        .executes(at ->
+                                                                with(
+                                                                        at.getSource(),
+                                                                        Sorrow::begin)))
                                         .then(
                                                 literal("done")
-                                                        .executes(
-                                                                at ->
-                                                                        with(
-                                                                                at.getSource(),
-                                                                                Sorrow::end)))
+                                                        .executes(at ->
+                                                                with(at.getSource(), Sorrow::end)))
                                         .then(
                                                 literal("trade")
-                                                        .executes(
-                                                                at -> {
-                                                                    near(at.getSource()).traded();
-                                                                    return 1;
-                                                                }))
+                                                        .executes(at -> {
+                                                            near(at.getSource()).traded();
+                                                            return 1;
+                                                        }))
                                         .then(
                                                 literal("leave")
-                                                        .executes(
-                                                                at -> {
-                                                                    near(at.getSource()).leave();
-                                                                    return 1;
-                                                                }))));
+                                                        .executes(at -> {
+                                                            near(at.getSource()).leave();
+                                                            return 1;
+                                                        }))));
     }
 
     private static int come(CommandSourceStack source) throws CommandSyntaxException {
