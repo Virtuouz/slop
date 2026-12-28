@@ -460,6 +460,11 @@
     "strong_enchantment": 20.0,
     "weapon_percent": 40.0
   },
+  "slop_graves": {
+    "enabled": true,
+    "minutes": 30.0,
+    "open_to_all": false
+  },
   "slop_magic": {
     "blow": 6.0,
     "bolt": {
