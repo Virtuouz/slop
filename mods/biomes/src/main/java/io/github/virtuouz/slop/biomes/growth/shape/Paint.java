@@ -12,6 +12,8 @@ public enum Paint {
     PUPIL,
     IRIS,
     GLOW,
+    /** Of an eye that sees nothing, instead of iris and glow. */
+    BLIND,
     /** Of the body between the wings. */
     BAND,
     /** The ends of its feelers. */

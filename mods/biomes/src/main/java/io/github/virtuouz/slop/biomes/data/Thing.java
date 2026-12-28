@@ -171,7 +171,10 @@ public record Thing(
      * @param pupil the rings around and in an eye
      * @param band across the body, which is of the trunk's block
      * @param tip of the feelers
+     * @param dull in blind eyes, instead of iris and glow
      * @param lift how steeply they rise: blocks up for each block out
+     * @param shut how many of the eyes are half shut
+     * @param blind how many of them are
      */
     public record Wings(
             Mix vein,
@@ -182,7 +185,10 @@ public record Thing(
             Mix glow,
             Mix band,
             Mix tip,
-            Span lift) {
+            Mix dull,
+            Span lift,
+            double shut,
+            double blind) {
         private static final MapCodec<Wings> FIELDS =
                 RecordCodecBuilder.mapCodec(instance ->
                         instance.group(
@@ -202,7 +208,11 @@ public record Thing(
                                                 .forGetter(Wings::band),
                                         mix("tip", "minecraft:magenta_concrete")
                                                 .forGetter(Wings::tip),
-                                        span("lift", 0, 1.5, 0.3, 1.3).forGetter(Wings::lift))
+                                        mix("dull", "minecraft:white_terracotta")
+                                                .forGetter(Wings::dull),
+                                        span("lift", 0, 1.5, 0.3, 1.3).forGetter(Wings::lift),
+                                        part("shut", 0).forGetter(Wings::shut),
+                                        part("blind", 0).forGetter(Wings::blind))
                                 .apply(instance, Wings::new));
         static final Codec<Wings> CODEC = Fields.strict(FIELDS);
         static final Wings USUAL =

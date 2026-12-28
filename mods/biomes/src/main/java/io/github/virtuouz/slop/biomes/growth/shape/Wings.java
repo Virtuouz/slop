@@ -17,6 +17,9 @@ final class Wings {
     /** Points on a wing for each block. More than one, so that it has no holes. */
     private static final double DENSE = 2.4;
 
+    /** How much narrower an eye is that is half shut. */
+    private static final double LID = 2.2;
+
     /** Wings of a few seasons ago lie no higher above the ground than this. */
     private static final int HOLLOW = 5;
 
@@ -27,13 +30,28 @@ final class Wings {
      * @param round how large that is
      */
     private record Wing(
-            double length, double axis, double width, double eye, double round, double scallop) {
-        static Wing fore(double size) {
-            return new Wing(size, 0.5, 0.62, 0.64, size * 2.9 / USUAL, 0.05);
+            double length,
+            double axis,
+            double width,
+            double eye,
+            double round,
+            double scallop,
+            Gaze gaze) {
+        static Wing fore(double size, Gaze gaze) {
+            return new Wing(size, 0.5, 0.62, 0.64, size * 2.9 / USUAL, 0.05, gaze);
         }
 
-        static Wing hind(double size) {
-            return new Wing(size * HIND, -0.72, 0.72, 0.62, size * 2.2 / USUAL, 0.09);
+        static Wing hind(double size, Gaze gaze) {
+            return new Wing(size * HIND, -0.72, 0.72, 0.62, size * 2.2 / USUAL, 0.09, gaze);
+        }
+    }
+
+    private record Gaze(boolean shut, boolean blind) {
+        static Gaze of(Crown crown, Dice dice) {
+            double shut = crown.wings().shut();
+            double blind = crown.wings().blind();
+            return new Gaze(
+                    shut > 0 && dice.chance(shut), blind > 0 && dice.chance(blind));
         }
     }
 
@@ -56,8 +74,8 @@ final class Wings {
         double sag = lift * dice.between(0.25, 0.75);
         for (int side = -1; side <= 1; side += 2) {
             feeler(cells, head, outX * side, outZ * side, alongX, alongZ, s);
-            Wing hind = Wing.hind(size);
-            Wing fore = Wing.fore(size);
+            Wing hind = Wing.hind(size, Gaze.of(crown, dice));
+            Wing fore = Wing.fore(size, Gaze.of(crown, dice));
             Point root = top.plus(0, 1.4, 0);
             wing(
                     cells,
@@ -179,7 +197,9 @@ final class Wings {
     /** One that fell long ago. It bridges what is steep, so that one can walk over it. */
     static void lie(Cells cells, Crown crown, Dice dice, Land land, Noise noise) {
         double size = dice.in(crown.size());
-        Wing wing = dice.chance(0.5) ? Wing.fore(size) : Wing.hind(size / HIND);
+        boolean front = dice.chance(0.5);
+        Gaze gaze = Gaze.of(crown, dice);
+        Wing wing = front ? Wing.fore(size, gaze) : Wing.hind(size / HIND, gaze);
         double turn = dice.turn();
         double cos = Math.cos(turn);
         double sin = Math.sin(turn);
@@ -251,7 +271,14 @@ final class Wings {
         double ey = turn * wing.length * wing.eye * 0.62;
         double eye = Math.hypot(ex, ey) / wing.round;
         if (eye < 1) {
-            return eye < 0.34 || eye >= 0.78 ? Paint.PUPIL : eye < 0.62 ? Paint.GLOW : Paint.IRIS;
+            double open = wing.gaze.shut ? Math.hypot(ex, ey * LID) / wing.round : eye;
+            if (open >= 1) {
+                return Paint.VEIN;
+            }
+            if (open < 0.34 || open >= 0.78) {
+                return Paint.PUPIL;
+            }
+            return wing.gaze.blind ? Paint.BLIND : open < 0.62 ? Paint.GLOW : Paint.IRIS;
         }
         if (out > 0.91) {
             return Paint.RIM;

@@ -293,7 +293,7 @@ The foot decides which biome a tree belongs to. Branches can reach into the next
 
 A file under `data/<namespace>/slop_biomes/thing/<name>.json` can define a part or a whole thing.
 To stand on its own it needs one body. Choose a tree (`trunk`, `crown` or both), a `rock`, a `pool`,
-a `patch` of plants or a hand-built `piece`. Add `roots`, `hanging` or `cover` where they fit.
+a `patch` of plants or a hand-built `piece`. Add `roots`, `hanging`, `cover` or a `ring` where they fit.
 
 This oak uses three of the [built-in parts](src/main/resources/data/slop_biomes/slop_biomes/thing).
 
@@ -320,19 +320,23 @@ pool takes a single id.
 | | `lean` | `0.3` | How crooked it is, or how far it leans |
 | | `taper` | `0.35` | How much thinner it is at the top |
 | | `hollow` | `false` | From a width of 5 one can go in |
-| `crown` | `shape` | `round` | `round`, `flat`, `ragged` like a spruce, or `bare`. Without a trunk it is a bush or a cushion on the ground |
+| `crown` | `shape` | `round` | `round`, `flat`, `ragged` like a spruce, `bare` or `wings` (below). Without a trunk it is a bush or a cushion on the ground |
 | | `block` | oak leaves | Any block. Wool and moss work too |
 | | `size` | 3 to 4 | From its middle to its edge |
 | | `full` | `0.8` | How closed it is. The rest are gaps |
 | | `from` | `0.5` | How far up the trunk it begins |
 | | `layers` | off | Without a trunk, follow the ground with at most this many layers of leaves, 1 to 16 |
-| `roots` | `shape` | `flare` | `flare` into the ground, or `stilts` that carry the trunk |
+| `roots` | `shape` | `flare` | `flare` into the ground, `stilts` that carry the trunk, or `legs` that rise to a knee like an insect's |
 | | `block` | the trunk's | |
 | | `length`, `count` | 2 to 4, 3 to 5 | |
 | `hanging` | `block` | vine | What hangs down |
 | | `tip` | the same | Its lowest block, such as a lantern |
 | | `length`, `share` | 2 to 6, `0.15` | How long, and at how many of the places that it could hang from. It stops three blocks above the ground |
 | | `from` | `crown` | `crown`, `wood` or `rock` |
+| | `cocoon` | off | A cocoon at the end, with `block`, `band`, `length` (3 to 5), `open` (`0.35`), how many have a slit, and `inside`, what shows in it |
+| `ring` | `block`, `edge` | podzol, the same | Other ground around a thing. The edge is two blocks wide and thinned out |
+| | `size` | 3 to 5 | From the middle to the edge |
+| | `plant`, `share` | none, `0.1` | What grows on it, and on how much of it |
 | `cover` | `block`, `share` | moss carpet, `0.4` | What lies on it, in patches |
 | | `instead` | `false` | It takes the place of the top blocks and doesn't lie on them |
 | `rock` | `shape` | `boulder` | `boulder`, `ridge`, `spike`, `arch` or `fan` like a coral |
@@ -368,6 +372,23 @@ so some ridges lie almost straight and some bend either way. See the
 Both ridges and narrow patches take an `angle` or range between −360 and 360.
 A patch with `"size": 10, "breadth": 0.2, "angle": 0` runs roughly twenty blocks east to west
 and four across.
+
+**Wings** are a crown like a butterfly: a body along the top of the trunk, two feelers and four wings
+with an eye on each. `size` is the length of the longer pair and `block` the skin of all four. The
+rest is in `wings`:
+
+| Field | Default | What it means |
+|---|---|---|
+| `lift` | 0.3 to 1.3 | How many blocks they rise for each block outward |
+| `vein`, `border`, `rim` | purple terracotta, magenta and purple concrete | Lines from the root, and the two outer bands |
+| `pupil`, `iris`, `glow` | black and lime concrete, verdant froglight | The eye |
+| `shut`, `blind` | `0`, `0` | How many of the eyes are half shut, and how many are blind |
+| `dull` | white terracotta | In a blind eye instead of `iris` and `glow` |
+| `band`, `tip` | purple terracotta, magenta concrete | Bands across the body, and the ends of the feelers |
+
+All parts of a winged tree are large or small together. Without a trunk one wing lies on the ground.
+It bridges steps of up to five blocks, so one can walk up over it. None of these default blocks burn,
+but leaves and wool as the skin do.
 
 The mod turns logs and waterlogs blocks where possible. For leaves that decay after felling,
 use logs for both the trunk and roots. Bushes and trees with other trunk materials keep their leaves.

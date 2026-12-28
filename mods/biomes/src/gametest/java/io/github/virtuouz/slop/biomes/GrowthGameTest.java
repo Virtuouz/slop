@@ -22,6 +22,7 @@ import java.util.TreeMap;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Predicate;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
+import net.fabricmc.fabric.api.registry.FlammableBlockRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
@@ -38,6 +39,7 @@ import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.BushBlock;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkGenerator;
@@ -112,6 +114,42 @@ public final class GrowthGameTest implements FabricGameTest {
                                                 || state.is(Blocks.RED_MUSHROOM)),
                         "Missing mushrooms");
             }
+        }
+        helper.succeed();
+    }
+
+    /** A trunk may burn, but nothing carries the fire on to the next tree. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 2000)
+    public void wingsDoNotBurn(GameTestHelper helper) {
+        Holder<Biome> biome =
+                helper.getLevel()
+                        .registryAccess()
+                        .registryOrThrow(Registries.BIOME)
+                        .getHolder(ResourceLocation.parse("slop_biomes:wingwood"))
+                        .orElseThrow();
+        Budget budget = Budget.estimate(OwnBiome.of(biome.value()).orElseThrow().things());
+        helper.assertTrue(budget.blocks() <= Budget.MOST, "Too dense " + budget);
+        GrownLand land = new GrownLand(GrownLand.Plan.of(helper.getLevel(), biome, biome));
+        var blocks = grow(land, around(land), -1).values();
+        for (var block :
+                List.of(
+                        Blocks.PURPLE_CONCRETE,
+                        Blocks.PINK_GLAZED_TERRACOTTA,
+                        Blocks.VERDANT_FROGLIGHT,
+                        Blocks.CHAIN,
+                        Blocks.MYCELIUM)) {
+            helper.assertTrue(
+                    blocks.stream().anyMatch(state -> state.is(block)), "Missing " + block);
+        }
+        for (var state : blocks) {
+            boolean other = state.is(BlockTags.LOGS) || state.getBlock() instanceof BushBlock;
+            helper.assertTrue(
+                    other
+                            || FlammableBlockRegistry.getDefaultInstance()
+                                            .get(state.getBlock())
+                                            .getBurnChance()
+                                    == 0,
+                    "Burns: " + state);
         }
         helper.succeed();
     }

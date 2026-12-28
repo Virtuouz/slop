@@ -48,7 +48,10 @@ public final class FilesGameTest implements FabricGameTest {
                 helper.getLevel().registryAccess().registryOrThrow(Registries.BIOME);
         TagKey<Biome> villages =
                 TagKey.create(Registries.BIOME, ResourceLocation.parse(TEST + "village_plains"));
-        for (String id : List.of("slop_biomes:rustwood", "slop_biomes:sleepers_heath")) {
+        for (String id : List.of(
+                        "slop_biomes:rustwood",
+                        "slop_biomes:sleepers_heath",
+                        "slop_biomes:wingwood")) {
             Holder<Biome> land = registry.getHolder(ResourceLocation.parse(id)).orElseThrow();
             boolean heath = id.equals("slop_biomes:sleepers_heath");
             helper.assertTrue(land.is(BiomeTags.IS_OVERWORLD), id);
@@ -192,6 +195,7 @@ public final class FilesGameTest implements FabricGameTest {
                         MOOR,
                         "slop_biomes:rustwood",
                         "slop_biomes:sleepers_heath",
+                        "slop_biomes:wingwood",
                         TEST + "ash",
                         TEST + "giants",
                         TEST + "grey_wood",

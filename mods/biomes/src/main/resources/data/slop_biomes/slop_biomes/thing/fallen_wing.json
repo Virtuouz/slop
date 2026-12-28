@@ -1,7 +1,7 @@
 {
   "crown": {
     "shape": "wings",
-    "block": "minecraft:cherry_leaves",
+    "block": "minecraft:pink_glazed_terracotta",
     "size": {
       "min": 13,
       "max": 22

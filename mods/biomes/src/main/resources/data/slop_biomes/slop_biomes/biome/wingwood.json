@@ -27,8 +27,21 @@
         "share": 0.05,
         "size": 16,
         "edge": "frayed"
+      },
+      "minecraft:rooted_dirt": {
+        "share": 0.25,
+        "size": 4,
+        "edge": "frayed",
+        "on": "cliff"
+      },
+      "minecraft:podzol": {
+        "share": 0.12,
+        "size": 5,
+        "edge": "frayed",
+        "on": "cliff"
       }
-    }
+    },
+    "cliff": "minecraft:moss_block"
   },
   "growth": {
     "base": "slop_biomes:overworld",
@@ -54,8 +67,8 @@
         "room": 12
       },
       "slop_biomes:fallen_wing": {
-        "apart": 24,
-        "share": 0.8,
+        "apart": 17,
+        "share": 0.95,
         "slope": {
           "min": 2,
           "max": 9
@@ -116,7 +129,30 @@
     }
   },
   "life": {
-    "base": "slop_biomes:overworld_night"
+    "base": "slop_biomes:overworld_night",
+    "mobs": {
+      "minecraft:fox": {
+        "weight": 6,
+        "group": {
+          "min": 2,
+          "max": 3
+        }
+      },
+      "minecraft:rabbit": {
+        "weight": 6,
+        "group": {
+          "min": 2,
+          "max": 3
+        }
+      },
+      "minecraft:wolf": {
+        "weight": 3,
+        "group": {
+          "min": 2,
+          "max": 4
+        }
+      }
+    }
   },
   "location": {
     "minecraft:overworld": {
@@ -126,7 +162,7 @@
         "#minecraft:is_taiga": true
       },
       "size": "large",
-      "every": 5000,
+      "every": 5200,
       "from_middle": {
         "min": 1500
       }

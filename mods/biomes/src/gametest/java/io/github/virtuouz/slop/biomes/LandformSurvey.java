@@ -5,50 +5,154 @@ import io.github.virtuouz.slop.biomes.layer.Layer;
 import io.github.virtuouz.slop.biomes.layer.LayerMaker;
 import io.github.virtuouz.slop.biomes.layer.Site;
 import io.github.virtuouz.slop.biomes.layer.Terrain;
+import io.github.virtuouz.slop.biomes.world.OwnBiome;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Holder;
+import net.minecraft.core.QuartPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
 import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.material.FluidState;
 
-/** How far the nearest landform is in many worlds, and whether water runs into some of them. */
+/** How far landforms are in many worlds, and whether some of them are dry and have ways out. */
 final class LandformSurvey {
     private static final int SEEDS = 50;
     private static final int[] WITHIN = {3000, 6000, 12_000};
-    private static final int WET = 5;
+    private static final int FINISHED = 6;
 
-    static void add(MinecraftServer server, List<String> table) {
+    static void add(MinecraftServer server, String asked, List<String> table) {
         ServerLevel level = server.overworld();
-        distances(server, level, table);
+        Layer live = Layer.of(level.getChunkSource().randomState().sampler());
         List<Site> sites =
                 Terrain.of(level.getChunkSource().randomState()).landforms().near(0, 0, 12_000);
-        sites.stream()
-                .limit(WET)
-                .forEach(site -> {
-                    BiomeTimes.forget(level);
-                    table.add(water(level, site));
-                });
+        for (Holder<Biome> biome : live.biomes()) {
+            OwnBiome own = OwnBiome.of(biome.value()).orElseThrow();
+            if (own.shape().isNone()
+                    || !asked.equals("all") && !asked.equals(own.id().toString())) {
+                continue;
+            }
+            table.add(own.id().toString());
+            distances(server, level, only(live, biome), table);
+            sites.stream()
+                    .filter(site -> biome.equals(at(level, site)))
+                    .limit(FINISHED)
+                    .forEach(site -> {
+                        for (int i = 0; i < 5; i++) {
+                            BiomeTimes.forget(level);
+                        }
+                        // Before the water runs, which changes the land.
+                        String ways = ways(level, site);
+                        String line = water(level, site) + ", ways out: " + ways;
+                        // Here too, in case a later one runs out of memory.
+                        SlopBiomes.LOGGER.info("{}", line);
+                        table.add(line);
+                    });
+        }
     }
 
-    private static void distances(MinecraftServer server, ServerLevel level, List<String> table) {
+    private static Holder<Biome> at(ServerLevel level, Site site) {
+        return level.getUncachedNoiseBiome(
+                QuartPos.fromBlock((int) site.x()),
+                QuartPos.fromBlock(level.getMaxBuildHeight() - 1),
+                QuartPos.fromBlock((int) site.z()));
+    }
+
+    /** Without those of the test packs, which would take places. */
+    private static List<Holder<Biome>> only(Layer live, Holder<Biome> biome) {
+        return live.biomes().stream()
+                .filter(other -> other.equals(biome) || shipped(OwnBiome.of(other.value())))
+                .toList();
+    }
+
+    private static boolean shipped(Optional<OwnBiome> biome) {
+        return biome.orElseThrow().id().getNamespace().equals(SlopBiomes.MOD_ID);
+    }
+
+    /**
+     * To how many of eight sides one can walk from the middle to the rim, with all that stands
+     * there: two blocks of room, up one block at a time and down no more than three.
+     */
+    private static String ways(ServerLevel level, Site site) {
+        double rim = site.shape().radius() * site.scale();
+        double floor = site.level() + site.shape().profile().getFirst().height();
+        Deque<BlockPos> open = new ArrayDeque<>();
+        LongOpenHashSet seen = new LongOpenHashSet();
+        BlockPos middle = BlockPos.containing(site.x(), floor, site.z());
+        for (BlockPos pos :
+                BlockPos.betweenClosed(middle.offset(-12, -4, -12), middle.offset(12, 6, 12))) {
+            if (stands(level, pos) && seen.add(pos.asLong())) {
+                open.add(pos.immutable());
+            }
+        }
+        int starts = open.size();
+        boolean[] ways = new boolean[8];
+        while (!open.isEmpty()) {
+            BlockPos pos = open.poll();
+            double x = pos.getX() - site.x();
+            double z = pos.getZ() - site.z();
+            if (Math.hypot(x, z) > rim) {
+                // Caves lead out too, but not to the rim.
+                if (level.canSeeSky(pos) || pos.getY() > site.level() - 10) {
+                    ways[(int) ((Math.atan2(z, x) / Math.PI + 1) * 4) & 7] = true;
+                }
+                continue;
+            }
+            for (Direction side : Direction.Plane.HORIZONTAL) {
+                for (int up = 1; up >= -3; up--) {
+                    BlockPos next = pos.relative(side).above(up);
+                    boolean room =
+                            up > 0
+                                    ? free(level, pos.above(2))
+                                    : up == 0 || free(level, pos.relative(side).above());
+                    if (room && stands(level, next)) {
+                        if (next.getY() > floor - 8 && seen.add(next.asLong())) {
+                            open.add(next);
+                        }
+                        break;
+                    }
+                }
+            }
+        }
+        int count = 0;
+        for (boolean way : ways) {
+            count += way ? 1 : 0;
+        }
+        return count + " of 8 from " + starts + " places in the middle";
+    }
+
+    private static boolean stands(ServerLevel level, BlockPos pos) {
+        return free(level, pos) && free(level, pos.above()) && !free(level, pos.below());
+    }
+
+    private static boolean free(ServerLevel level, BlockPos pos) {
+        return level.getBlockState(pos).getCollisionShape(level, pos).isEmpty();
+    }
+
+    private static void distances(
+            MinecraftServer server,
+            ServerLevel level,
+            List<Holder<Biome>> biomes,
+            List<String> table) {
         NoiseBasedChunkGenerator generator =
                 (NoiseBasedChunkGenerator) level.getChunkSource().getGenerator();
-        Layer live = Layer.of(level.getChunkSource().randomState().sampler());
         List<Double> distances = new ArrayList<>();
         int[] scales = new int[3];
         long start = System.nanoTime();
         for (long seed = 1; seed <= SEEDS; seed++) {
-            Landforms landforms = landforms(server, generator, live, seed);
+            Landforms landforms = landforms(server, generator, biomes, seed);
             double nearest = Double.POSITIVE_INFINITY;
             for (int within : WITHIN) {
                 List<Site> sites = landforms.near(0, 0, within);
@@ -86,7 +190,7 @@ final class LandformSurvey {
     }
 
     private static Landforms landforms(
-            MinecraftServer server, NoiseBasedChunkGenerator generator, Layer live, long seed) {
+            MinecraftServer server, NoiseBasedChunkGenerator generator, List<Holder<Biome>> biomes, long seed) {
         RandomState[] states = new RandomState[2];
         for (int i = 0; i < 2; i++) {
             states[i] =
@@ -98,7 +202,7 @@ final class LandformSurvey {
         Layer layer =
                 LayerMaker.make(
                         server.registryAccess().registryOrThrow(Registries.BIOME),
-                        live.biomes(),
+                        biomes,
                         new LayerMaker.Dimension(
                                 Level.OVERWORLD,
                                 generator.getBiomeSource(),

@@ -140,6 +140,7 @@ final class Palette {
         paint(missing, Paint.PUPIL, where, wings.pupil());
         paint(missing, Paint.IRIS, where, wings.iris());
         paint(missing, Paint.GLOW, where, wings.glow());
+        paint(missing, Paint.BLIND, where, wings.dull());
         paint(missing, Paint.BAND, where, wings.band());
         paint(missing, Paint.TIP, where, wings.tip());
     }
