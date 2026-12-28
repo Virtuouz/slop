@@ -234,11 +234,10 @@ public final class LocateGameTest implements FabricGameTest {
                 (String answer) -> got.add(answer),
                 () -> got.add("failed"));
         // Test ticks race ahead of a busy computer's other threads. Which is seen first can differ.
-        helper.succeedWhen(
-                () ->
-                        helper.assertTrue(
-                                got.size() == 2 && got.contains("new") && got.contains("failed"),
-                                "Got " + got));
+        helper.succeedWhen(() ->
+                helper.assertTrue(
+                        got.size() == 2 && got.contains("new") && got.contains("failed"),
+                        "Got " + got));
     }
 
     private static CommandSource listener(List<Component> said) {
