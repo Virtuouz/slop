@@ -43,9 +43,12 @@ export function ore(id, variant) {
                 if (c) put(x, y, c[0], c[1]);
                 else if (cracks.has(i)) put(x, y, tone(m, 0), 0.45 + 0.35 * cracks.get(i));
                 else if (cracks.has(i - N) || cracks.has(i - 1)) put(x, y, [255, 250, 235], 0.16);
+                // Vessels are as light as deepslate: only the dark round them shows them to somebody who can't tell red from gray.
+                else if (id === 'bloodiron' && d < 1.2) put(x, y, tone(m, 0), 0.72);
                 else if (from && d < 1.3) put(x, y, [255, 250, 235], 0.3);
                 else if (to && d < 1.3) put(x, y, [0, 0, 0], 0.22);
-                else if (d < 3.4 && stain(x, y) + rough(x, y) * 0.5 > 0.45 + d * 0.13) put(x, y, tone(m, 1.6, id === 'skyiron'), 0.42 - d * 0.07);
+                // Not up to the edge of the block, or one would see where it ends.
+                else if (d < 3.4 && Math.min(x, y, 15 - x, 15 - y) > 1 && stain(x, y) + rough(x, y) * 0.5 > 0.45 + d * 0.13) put(x, y, tone(m, 1.6, id === 'skyiron'), 0.42 - d * 0.07);
                 continue;
             }
             // The upper left wall of the hole throws its shadow on the metal.
@@ -62,17 +65,17 @@ function metal(id, f, x, y, d, bias, list, t) {
     if (id === 'tin') {
         // A tooth in each hole, blunt, with a hollow in its crown.
         const [u, v] = list.map(ball).reduce((p, q) => (Math.hypot(...p) < Math.hypot(...q) ? p : q)), l = -(u * 0.6 + v * 0.8);
-        return d > -0.55 ? tone(m, 1 + l) : tone(m, 4.4 + l * 1.9 - (Math.hypot(u, v + 0.1) < 0.28 ? 1.5 : 0));
+        return d > -0.55 ? tone(m, 1 + l) : tone(m, 4.8 + l * 1.9 - (Math.hypot(u, v + 0.1) < 0.28 ? 1.5 : 0));
     }
     // It fills its hole, so nothing throws a shadow on it.
-    if (id === 'bloodiron') return shade(id, f, x, y, t, 0.3);
+    if (id === 'bloodiron') return shade(id, f, x, y, t, 0.7);
     if (id === 'eclipse') {
         const [u, v] = ball(list[0]), l = -(u * 0.7 + v * 0.8);
         // A black ball. What lies behind it reaches round its edge, brightest at a place that wanders.
         if (d > -0.95) return tone(m, 0.6 + 2.4 * (0.5 + 0.5 * Math.cos(Math.atan2(v, u) - t * 6.283)) ** 1.6, true);
         return tone(m, 0.9 + l * 1.5 + (Math.hypot(u + 0.35, v + 0.4) < 0.24 ? 2.4 : 0));
     }
-    return shade(id, f, x, y, t, bias + (id === 'silver' ? 0.8 : 0));
+    return shade(id, f, x, y, t, bias + (id === 'silver' ? 0.8 : id === 'cobalt' ? 1.3 : 0));
 }
 /** A thread of the corona over the rock: they stand at uneven distances, and grow and shrink out of step. */
 function streamer(x, y, [a, b, w, h], t, variant) {
