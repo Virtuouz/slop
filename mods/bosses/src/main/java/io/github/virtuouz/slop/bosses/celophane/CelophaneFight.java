@@ -16,6 +16,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.LivingEntity;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -58,6 +59,12 @@ public final class CelophaneFight extends BossBehavior {
         return boss.fight().picks(boss, boss.settings().calmRange(), Fight.Pick.ALL);
     }
 
+    /** Those in the fight, or these if there is nobody: for an operator who only looks at it. */
+    static List<? extends LivingEntity> targets(Boss boss, List<? extends LivingEntity> others) {
+        List<ServerPlayer> fighters = fighters(boss);
+        return fighters.isEmpty() ? others : fighters;
+    }
+
     /** She cries out, or gets up from her bow. */
     @Override
     public boolean isOccupied(Boss boss) {
@@ -72,7 +79,7 @@ public final class CelophaneFight extends BossBehavior {
         }
         // Both are asked, so that neither change is left for later.
         if (doom.takeChange() | lightning.takeChange()) {
-            JsonObject numbers = OldSettings.all(doom.testSettings(), lightning.testSettings());
+            JsonObject numbers = OldSettings.alone(doom.testSettings(), lightning.testSettings());
             boss.attacks()
                     .setRules(
                             FightFiles.with(SlopBosses.id(boss.kind().name()), numbers.toString()));

@@ -103,12 +103,17 @@ class CelophaneClipsTest {
             compare(clips, name, false, "idle", jumps);
         }
         compare(clips, "doom_start", false, "idle", jumps);
-        for (String name : List.of("phase", "beam_end", "arm_out_left", "arm_out_right")) {
+        for (String name :
+                List.of("phase", "beam_end", "arm_out_left", "arm_out_right", "arms_out")) {
             compare(clips, name, true, "idle", jumps);
         }
+        compare(clips, "arms_held", true, "arms_held", jumps);
+        compare(clips, "arms_held", true, "arms_out", jumps);
         for (String hand : List.of("left", "right")) {
             compare(clips, "arm_in_" + hand, true, "arm_held_" + hand, jumps);
             compare(clips, "arm_held_" + hand, true, "arm_out_" + hand, jumps);
+            compare(clips, "arm_held_" + hand, true, "arms_join_" + hand, jumps);
+            compare(clips, "arms_join_" + hand, true, "arms_held", jumps);
             compare(clips, "doom_down_" + hand, false, "doom", jumps);
             compare(clips, "doom_down_" + hand, true, "doom_limp_" + hand, jumps);
             String wait = "doom_limp_" + hand + "_beam_wait";
