@@ -24,10 +24,14 @@ public final class Pain {
 
     private Pain() {}
 
-    /** How far this game's picture is, before anything of it is drawn. */
-    public static void show(double time) {
+    /**
+     * How far this game's picture is, before anything of it is drawn.
+     *
+     * @return whether somebody just turned red
+     */
+    public static boolean show(double time) {
         now = time;
-        FLINCHES.show(time);
+        return FLINCHES.show(time);
     }
 
     /** A blow of a move met somebody, and is seen to arrive then. */

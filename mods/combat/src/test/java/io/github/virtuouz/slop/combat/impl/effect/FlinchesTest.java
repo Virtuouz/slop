@@ -25,10 +25,10 @@ class FlinchesTest {
         hurt(ZOMBIE, 10, "flash");
         assertTrue(flinches.with(ZOMBIE, () -> shown.add("cry")));
         flinches.met(PLAYER, ZOMBIE, 12.3);
-        flinches.show(12.2);
+        assertFalse(flinches.show(12.2));
         assertEquals(List.of(), shown);
         assertTrue(flinches.waits(ZOMBIE));
-        flinches.show(12.3);
+        assertTrue(flinches.show(12.3));
         assertEquals(List.of("flash", "cry"), shown);
         flinches.show(13);
         assertEquals(2, shown.size(), "only once");
