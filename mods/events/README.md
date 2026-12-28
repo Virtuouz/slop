@@ -1,10 +1,12 @@
 # Slop Events
 
 World events and small encounters for Minecraft 1.21.1 with Fabric API. The server needs
-Slop Events, which includes Slop Core 0.51.0. Players with the core see scene titles and hear
+Slop Events, which includes Slop Core 0.61.0. Players with the core see scene titles and hear
 scene sounds. Everyone nearby gets the event name, phase and time remaining in chat.
 
 The spider wave, siege and Blood Moon are **disabled**. Automatic starts are off too.
+Three [small encounters](../../docs/encounters.md) are in the draw as soon as the director is on.
+Players who install Slop Events themselves see their figures; others see husks in disguise.
 An operator or a signal can start an event around a living player. Different events can run
 at once. Each ID runs once at a time across the world.
 
@@ -45,8 +47,8 @@ list once. Leave `config_version` at 1. Breaches can change blocks.
    director can draw it as a big event between ticks 10500 and 11999 on a full moon.
    That hour is short, so a due date waits up to 10,800 played seconds for it. Its anchor
    must stand within 12 blocks of the surface, and peaceful difficulty rules it out.
-   Look east as the warning arrives. The sky is local to the house. Beds across the
-   Overworld can set spawn but won't skip the night.
+   Look east as the warning arrives. Everyone in the Overworld sees the sky,
+   however far from the house. Beds there can set spawn but won't skip the night.
 3. At 13000 the first swarm comes. Small creatures, then two waves of axe wielders.
    A leader heads the last. Clear the last attacker before sunrise to record a win.
    Otherwise the survivors withdraw at dawn. A win gives everyone who took part
@@ -214,11 +216,14 @@ its [gate](src/main/resources/data/slop_events/slop_gate/example.json),
 | `min_y`, `max_y` | Inclusive height limits |
 | `floor` | `placed`, `natural` (no core placement mark below the player), or `any` |
 | `players` | Minimum living players in range, excluding spectators, default 1 |
+| `home_blocks` | 0 to 64, default 0. Refuses within so many blocks of an online player's respawn point, a village or a place players built |
 | `from`, `to` | Inclusive time of day in ticks, 0 to 23999. A later start wraps past dawn |
 | `moon` | 0 for full through 7 for waxing gibbous |
 | `weather` | `clear`, `rain`, `thunder` or `any` |
 | `facts` | A [core condition](../../core/README.md#the-worlds-memory), e.g. `{"fact":"watch:ready"}`. Player facts refer to the starting player |
 | `gate` | ID of a loaded core gate that must be open |
+
+- `quiet` (default false) keeps the event out of chat. A big event that starts nearby ends quiet ones.
 
 ### Phases and end
 
@@ -228,7 +233,10 @@ Give each phase a `name` and a positive `ticks` duration. Twenty ticks make a se
 normal speed. Everything else is optional.
 
 - At the top level, `sky` names a look registered with the core. It follows the
-  phase number, starting at zero. Only living non-spectators in range see it.
+  phase number, starting at zero. Only living non-spectators in range see it. With
+  `sky_everywhere` (default false) everyone in the dimension does, and other mods are told
+  that the event runs there at any place. Creatures, chat and rewards stay in range.
+  The look then lasts until the phase ends, and its step names no useful length.
   A client missing the look keeps its usual sky.
 - Top-level `prevent_sleep` (default false) wakes sleepers throughout that dimension
   before the bed check, including during the grace period. Respawn points stay.
@@ -259,6 +267,24 @@ normal speed. Everything else is optional.
   `outcome` (`survived`) and everyone who took part. A core fact file decides what to remember.
 - `reward` names a [core loot bag](../../core/README.md#loot-bags). Each participant gets one,
   including those who died or logged out, on their return. No event edits a chest.
+
+### Encounters for pack makers
+
+`slop_events:lantern_line`, `slop_events:buried_bell` and `slop_events:borrowed_face` are actions
+that each tell a whole encounter. They end the event themselves, name who gets the `reward`, and
+are over after a restart. Use one alone in a `quiet` event with a single long phase. To change one,
+copy its [file](src/main/resources/data/slop_events/slop_event/lantern_line.json).
+
+| Action | Options and defaults |
+|---|---|
+| `lantern_line` | `look` `lantern_bearer`, `bearers` 7 (3–15), `gap` 4 (how many walk before it), `distance` 600 (100–2000, how far away the hidden place may be) |
+| `buried_bell` | `look` `buried_bell`, `health` 60, `damage` 9, `stroke_ticks` 90 (30–400), `steps` 4 (1–12, loud strokes until it comes up) |
+| `borrowed_face` | `look` `borrowed_face`, `health` 45, `damage` 8, `delay_ticks` 16 (1–100, how late it copies), `patience_ticks` 3600 |
+
+The Lantern Line leads to structures of `slop_poi`, or else to those in the tag
+`slop_events:lantern_line_leads_to`. `borrow_player_skins` in the settings and `/borrowed_face keep`
+for each player keep skins out of the Borrowed Face. Its figures carry the command tags
+`slop_events.` and their look.
 
 ### Swarms for pack makers
 

@@ -57,6 +57,16 @@ public final class Attacks {
     /** Whom the next attack is for. */
     @Nullable private LivingEntity focus;
 
+    /** How much further round the body stands than it faces, by the last move it did. */
+    double stands;
+
+    // Until when attacks of a sort are held back.
+    private final Map<String, Long> heldBack = new HashMap<>();
+
+    // The last move of the combat engine that it began, and when.
+    @Nullable private ResourceLocation move;
+    private long moveBegan;
+
     /** What a landmark began last, and which one it was. */
     @Nullable private Attack<?> called;
 
@@ -152,6 +162,31 @@ public final class Attacks {
     /** The names of those that go on, also those of which only something is left. */
     public List<String> running() {
         return running.stream().map(attack -> attack.entry().name()).toList();
+    }
+
+    void beginsMove(ResourceLocation began) {
+        move = began;
+        moveBegan = boss.level().getGameTime();
+    }
+
+    /** For so many ticks attacks of this sort are held back, for {@code held_back} to measure. */
+    void holdBack(String sort, int ticks) {
+        heldBack.put(sort, boss.level().getGameTime() + ticks);
+    }
+
+    boolean isHeldBack(String sort) {
+        return heldBack.getOrDefault(sort, 0L) > boss.level().getGameTime();
+    }
+
+    /** The move of the combat engine that it does right now, or null. */
+    @Nullable
+    public ResourceLocation move() {
+        return move != null && MoveDriver.busy(boss) ? move : null;
+    }
+
+    /** How many ticks ago that began. */
+    public int moveAge() {
+        return (int) (boss.level().getGameTime() - moveBegan);
     }
 
     /** One of them hasn't let go of the boss. */
@@ -446,14 +481,17 @@ public final class Attacks {
                 drawn = null;
             }
             Choice.Decision decision = Choice.decide(table, memory, situation, chance, drawn);
-            if (decision.pick() == null
-                    && decision.awaited() == null
-                    && focus != boss.getTarget()
-                    && !situation.busy()) {
-                // Nothing reaches whoever was left alone, and that is no reason to stand about.
+            for (LivingEntity other : others(table)) {
+                if (decision.pick() != null || decision.awaited() != null || situation.busy()) {
+                    break;
+                }
+                // Nothing reaches the one it wants, and that is no reason to stand about.
                 situation.refresh();
-                focus = boss.getTarget();
+                focus = other;
                 decision = Choice.decide(table, memory, situation, chance, drawn);
+            }
+            if (decision.pick() == null) {
+                focus = boss.getTarget();
             }
             awaited = decision.awaited() != null;
             Choice.Pick pick = decision.pick();
@@ -670,6 +708,20 @@ public final class Attacks {
     @Nullable
     LivingEntity focus() {
         return focus != null && focus.isAlive() && !focus.isRemoved() ? focus : boss.getTarget();
+    }
+
+    /** Whom an attack can be for instead: its target, then whoever is nearest. */
+    private List<LivingEntity> others(FightTable table) {
+        LivingEntity target = boss.getTarget();
+        if (target == null || table.nobodyAlone() == 0) {
+            return List.of();
+        }
+        List<LivingEntity> others = new ArrayList<>(prey(Fight.Pick.ALL));
+        others.sort(Comparator.comparingDouble(boss::distanceToSqr));
+        others.remove(target);
+        others.addFirst(target);
+        others.remove(focus);
+        return others;
     }
 
     private void lookAbout() {

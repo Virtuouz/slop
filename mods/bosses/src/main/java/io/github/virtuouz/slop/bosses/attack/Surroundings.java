@@ -57,6 +57,11 @@ public final class Surroundings {
         return last;
     }
 
+    /** Whether attacks of this sort are held back at the moment. */
+    public boolean heldBack(String sort) {
+        return boss.attacks() != null && boss.attacks().isHeldBack(sort);
+    }
+
     /** Those in the fight and within its range who aren't down. */
     public List<ServerPlayer> standing() {
         if (standing == null) {

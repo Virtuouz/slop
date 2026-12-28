@@ -30,7 +30,7 @@ import org.junit.jupiter.api.Test;
 /** The files for bosses that come with the mod, and the kinds they are made of. */
 class ShippedFightsTest {
     private static final List<String> FIGHTS =
-            List.of("bula", "celophane", "morwenna", "morwenna_beast", "placeholder");
+            List.of("aveline", "bula", "celophane", "morwenna", "morwenna_beast", "placeholder");
 
     /** Those whose attacks take their clips from a file. */
     private static final List<String> CLIPS = List.of("bula");
@@ -39,6 +39,7 @@ class ShippedFightsTest {
 
     @BeforeAll
     static void register() {
+        MoveAttack.register();
         BulaAttacks.register();
         CelophaneAttacks.register();
         MorwennaAttacks.register();

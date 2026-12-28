@@ -160,6 +160,30 @@ public final class Scenes {
             Vec3 origin,
             double radius,
             int clock) {
+        return present(level, id, steps, origin, radius, clock, false);
+    }
+
+    /**
+     * As {@link #present}, for everybody alive in this level, however far away. Whoever joins or
+     * comes back later sees it too.
+     */
+    public static SceneRun presentEverywhere(
+            ServerLevel level,
+            ResourceLocation id,
+            List<SceneDefinition.Timed> steps,
+            Vec3 origin,
+            int clock) {
+        return present(level, id, steps, origin, SceneDefinition.MAX_RADIUS, clock, true);
+    }
+
+    private static SceneRun present(
+            ServerLevel level,
+            ResourceLocation id,
+            List<SceneDefinition.Timed> steps,
+            Vec3 origin,
+            double radius,
+            int clock,
+            boolean everywhere) {
         checkPresentation(steps);
         var scene =
                 new SceneDefinition(
@@ -174,6 +198,7 @@ public final class Scenes {
                         steps);
         SceneRun run = new SceneRun(UUID.randomUUID(), id, scene, origin);
         run.transientScene = true;
+        run.everywhere = everywhere;
         SceneStorage.of(level).add(run);
         // After a jump, the next world tick advances before showing the scene.
         if (clock > 0) run.jump(clock - 1);

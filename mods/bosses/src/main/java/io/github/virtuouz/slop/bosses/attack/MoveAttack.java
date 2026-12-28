@@ -4,13 +4,25 @@ import io.github.virtuouz.slop.bosses.SlopBosses;
 import io.github.virtuouz.slop.bosses.entity.Boss;
 import io.github.virtuouz.slop.bosses.fight.Fight;
 import io.github.virtuouz.slop.bosses.follower.Followers;
+import io.github.virtuouz.slop.core.api.combat.Downed;
 import io.github.virtuouz.slop.core.api.combat.MoveDriver;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.Mth;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -26,9 +38,17 @@ public final class MoveAttack extends Attack<MoveSettings> {
 
     private static final boolean ENGINE = FabricLoader.getInstance().isModLoaded("slop_combat");
 
+    /** Whoever hangs in a hook isn't dragged where it goes down so many blocks. */
+    private static final double FALLS = 2;
+
+    /** How much farther than a stroke would like somebody may stand to be the one behind. */
+    private static final double SPARE = 1.5;
+
+    private final List<Hooked> hooked = new ArrayList<>();
     private int stroke = -1;
     @Nullable private LivingEntity aimed;
     @Nullable private Doer doer;
+    private int strokeFrom;
     private int plainFrom;
 
     private MoveAttack(Start<MoveSettings> start) {
@@ -55,11 +75,16 @@ public final class MoveAttack extends Attack<MoveSettings> {
 
     private boolean next() {
         MoveSettings.Stroke now = settings.strokes().get(stroke + 1);
-        LivingEntity them = aim(now.aim());
+        LivingEntity them = aim(now);
         MoveDriver.Entry way =
                 them == null
                         ? MoveDriver.Entry.NONE
-                        : now.way().to(boss.position(), boss.getYRot(), them.position());
+                        : now.way()
+                                .to(
+                                        boss.position(),
+                                        boss.getYRot(),
+                                        attacks.stands,
+                                        them.position());
         if (way == null) {
             return false;
         }
@@ -70,8 +95,11 @@ public final class MoveAttack extends Attack<MoveSettings> {
                 doer = last;
                 return false;
             }
+            attacks.beginsMove(now.move());
         }
         stroke++;
+        strokeFrom = tick;
+        attacks.stands = ENGINE ? now.stands() : 0;
         aimed = them;
         if (them != null) {
             attacks.threats().meant(them);
@@ -96,14 +124,31 @@ public final class MoveAttack extends Attack<MoveSettings> {
     }
 
     @Nullable
-    private LivingEntity aim(MoveSettings.Aim aim) {
+    private LivingEntity aim(MoveSettings.Stroke of) {
         List<LivingEntity> there = attacks.prey(Fight.Pick.ALL);
         LivingEntity first = there.isEmpty() ? null : there.getFirst();
-        return switch (aim) {
+        return switch (of.aim()) {
             case TARGET -> attacks.focus() == null ? first : attacks.focus();
             case FARTHEST -> {
                 List<LivingEntity> farthest = attacks.prey(Fight.Pick.FARTHEST);
                 yield farthest.isEmpty() ? first : farthest.getFirst();
+            }
+            case OPPOSITE -> {
+                Vec3 from = boss.position();
+                double reach = of.way().distance() + of.way().forward() + SPARE;
+                List<LivingEntity> others = there.stream().filter(one -> one != aimed).toList();
+                List<LivingEntity> near =
+                        others.stream().filter(one -> boss.distanceTo(one) <= reach).toList();
+                yield (near.isEmpty() ? others : near)
+                        .stream()
+                                .max(
+                                        Comparator.comparingDouble(one ->
+                                                aimed == null
+                                                        ? 0
+                                                        : between(
+                                                                aimed.position().subtract(from),
+                                                                one.position().subtract(from))))
+                                .orElse(first);
             }
             case NEGLECTED -> {
                 List<LivingEntity> others = there.stream().filter(one -> one != aimed).toList();
@@ -112,11 +157,84 @@ public final class MoveAttack extends Attack<MoveSettings> {
         };
     }
 
+    /** How many degrees there are between two ways over the floor. */
+    static double between(Vec3 one, Vec3 other) {
+        double way = Mth.atan2(one.z, one.x) - Mth.atan2(other.z, other.x);
+        return Math.abs(Mth.wrapDegrees(way * Mth.RAD_TO_DEG));
+    }
+
+    @Override
+    protected void bossHurt(@Nullable String part, DamageSource source, float lost) {
+        MoveSettings.Stroke now = stroke < 0 ? null : settings.strokes().get(stroke);
+        if (part == null || now == null || openFor() < 0 || now.frees().isEmpty()) {
+            return;
+        }
+        MoveSettings.Frees frees = now.frees().get();
+        if (frees.part().equals(part) && !attacks.isHeldBack(frees.sort())) {
+            // It counts from when the weapon is free.
+            int stuck = Math.max(0, strokeFrom + now.stuckTo() - tick);
+            attacks.holdBack(frees.sort(), stuck + ticks(frees.seconds()));
+            sound(part(part), SoundEvents.CHAIN_BREAK, 2, 0.6F);
+        }
+    }
+
+    /** Whoever hangs in it, and until when. */
+    private record Hooked(LivingEntity victim, MoveSettings.Pull by, int until) {}
+
+    private void hook(LivingEntity victim, MoveSettings.Pull by, int began) {
+        hooked.removeIf(one -> one.victim == victim);
+        hooked.add(new Hooked(victim, by, began + by.until()));
+    }
+
+    private void pull() {
+        hooked.removeIf(one ->
+                tick >= one.until
+                        || !one.victim.isAlive()
+                        || one.victim.level() != level
+                        || one.victim.isPassenger()
+                        || Downed.is(one.victim));
+        for (Hooked one : List.copyOf(hooked)) {
+            Vec3 place =
+                    boss.position()
+                            .add(
+                                    new Vec3(one.by.aside(), 0, one.by.ahead())
+                                            .yRot(-boss.getYRot() * Mth.DEG_TO_RAD));
+            Vec3 way = place.subtract(one.victim.position()).multiply(1, 0, 1);
+            double step = Math.min(one.by.speed(), way.length() / (one.until - tick));
+            Vec3 now = way.normalize().scale(step);
+            if (!hasFloor(one.victim, now)) {
+                hooked.remove(one);
+                now = Vec3.ZERO;
+            }
+            double fall = Math.min(0, one.victim.getDeltaMovement().y);
+            // Its own steps keep it out of walls.
+            one.victim.setDeltaMovement(now.x, fall, now.z);
+            one.victim.hurtMarked = true;
+        }
+    }
+
+    /** Nobody is dragged over an edge. */
+    private boolean hasFloor(LivingEntity victim, Vec3 by) {
+        AABB under = victim.getBoundingBox().move(by).expandTowards(0, -FALLS, 0);
+        return !level.noCollision(victim, under);
+    }
+
     /** A stroke is over: on to the next, or to the next attack. */
     private void strokeOver() {
         close();
         if (stroke + 1 >= settings.strokes().size() || boss.isBroughtDown() || !next()) {
             goOn();
+            turnRound();
+        }
+    }
+
+    /** If no other move goes on from how it stands now, it faces that way from here on. */
+    private void turnRound() {
+        if (attacks.stands != 0 && !MoveDriver.busy(boss)) {
+            boss.setYRot(Mth.wrapDegrees(boss.getYRot() + (float) attacks.stands));
+            boss.setYBodyRot(boss.getYRot());
+            boss.setYHeadRot(boss.getYRot());
+            attacks.stands = 0;
         }
     }
 
@@ -138,12 +256,15 @@ public final class MoveAttack extends Attack<MoveSettings> {
         if (doer != null && ending != Ending.WHOLE) {
             doer.stopped = true;
             MoveDriver.stop(boss);
+            attacks.stands = 0;
         }
     }
 
     /** One stroke, as the combat engine tells of it. Its last blows may come after the attack. */
     private final class Doer implements MoveDriver.Doer {
         private final MoveSettings.Stroke of;
+        private final int began = tick;
+        private final Map<UUID, Set<String>> struck = new HashMap<>();
         private boolean stopped;
 
         Doer(MoveSettings.Stroke of) {
@@ -159,8 +280,29 @@ public final class MoveAttack extends Attack<MoveSettings> {
 
         @Override
         public boolean strike(MoveDriver.Strike strike) {
-            return strike.victim() instanceof LivingEntity victim
-                    && MoveAttack.this.strike(victim, strike.damage());
+            if (!(strike.victim() instanceof LivingEntity victim)
+                    || isSafe(victim, strike.blow())
+                    || !MoveAttack.this.strike(victim, strike.damage())) {
+                return false;
+            }
+            struck.computeIfAbsent(victim.getUUID(), any -> new HashSet<>()).add(strike.blow());
+            for (MoveSettings.Pull pull : of.pulls()) {
+                if (pull.blow().equals(strike.blow()) && !stopped && doer == this) {
+                    hook(victim, pull, began);
+                }
+            }
+            return true;
+        }
+
+        /** Another blow that counts as the same one has met them already. */
+        private boolean isSafe(LivingEntity victim, String blow) {
+            Set<String> before = struck.getOrDefault(victim.getUUID(), Set.of());
+            return of.once().stream()
+                    .anyMatch(group ->
+                            group.contains(blow)
+                                    && before.stream()
+                                            .anyMatch(other ->
+                                                    !other.equals(blow) && group.contains(other)));
         }
 
         @Override
@@ -202,6 +344,7 @@ public final class MoveAttack extends Attack<MoveSettings> {
 
     @Override
     protected void act() {
+        pull();
         if (!ENGINE) {
             List<Integer> hits = settings.strokes().get(stroke).plain().hits();
             if (!hits.isEmpty() && tick - plainFrom < hits.getFirst() - SETTLED) {

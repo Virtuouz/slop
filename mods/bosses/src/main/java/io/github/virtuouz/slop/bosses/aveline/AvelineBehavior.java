@@ -5,8 +5,8 @@ import io.github.virtuouz.slop.bosses.entity.BossBehavior;
 import io.github.virtuouz.slop.bosses.entity.Look;
 
 /**
- * Aveline has no attacks yet. Her hitboxes already follow what she does, and with each new phase of
- * her fight she changes to her next stage.
+ * Aveline's attacks are moves of the combat engine and come from her file. Her hitboxes follow what
+ * she does, and with each new phase of her fight she changes to her next stage.
  */
 public class AvelineBehavior extends BossBehavior {
     /** Looks 0 and 1 are both her first stage, 2 the second and 3 the last. */
@@ -17,6 +17,16 @@ public class AvelineBehavior extends BossBehavior {
     // The change she is in, or empty, and how many ticks it has gone on for.
     private String change = "";
     private int age;
+
+    @Override
+    public boolean hasFightFile() {
+        return true;
+    }
+
+    @Override
+    public boolean perform(Boss boss, String move) {
+        return boss.attacks().castOver(move) == null;
+    }
 
     @Override
     public void tick(Boss boss) {
