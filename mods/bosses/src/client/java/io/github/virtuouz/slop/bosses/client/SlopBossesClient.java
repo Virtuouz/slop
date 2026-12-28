@@ -6,6 +6,7 @@ import io.github.virtuouz.slop.bosses.attack.AttackEffects;
 import io.github.virtuouz.slop.bosses.bolt.Bolts;
 import io.github.virtuouz.slop.bosses.called.CalledMobs;
 import io.github.virtuouz.slop.bosses.client.attack.AttackEffectRenderer;
+import io.github.virtuouz.slop.bosses.client.aveline.AvelineMotes;
 import io.github.virtuouz.slop.bosses.client.beam.ClientBeams;
 import io.github.virtuouz.slop.bosses.client.beast.BeastPainters;
 import io.github.virtuouz.slop.bosses.client.bula.BulaPainters;
@@ -57,6 +58,7 @@ public final class SlopBossesClient implements ClientModInitializer {
         EntityRendererRegistry.register(AttackEffects.type(), AttackEffectRenderer::new);
         EntityRendererRegistry.register(CalledMobs.creature(), CreatureRenderer::new);
         EntityRendererRegistry.register(CalledMobs.portal(), PortalRenderer::new);
+        AvelineMotes.register();
         BulaPainters.register();
         BeastPainters.register();
         RingsPainter.register();

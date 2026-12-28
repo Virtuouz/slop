@@ -78,7 +78,7 @@ public record BossConfig(
 
         static final Numbers DEFAULT =
                 new Numbers(
-                        big(600, 8, TWO_PHASES, 48, 32, 64, 7.2),
+                        big(600, 8, TWO_PHASES, 48, 32, 64, 7.9),
                         big(800, 8, TWO_PHASES, 48, 32, 64, 3.4),
                         // Her last phase, and with it Doom, starts at 30 %.
                         big(1500, 10, List.of(0.66, 0.3), 128, 64, 128, 1),

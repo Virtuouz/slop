@@ -188,16 +188,16 @@ public class AvelineGameTest implements FabricGameTest {
                 });
     }
 
-    /** Her bow is seen to its end. What she leaves is there from the start, as for every boss. */
+    /** Her death is seen to its end. What she leaves is there from the start, as for every boss. */
     @GameTest(template = EMPTY_STRUCTURE, batch = "bosses", timeoutTicks = 300)
-    public void herBodyStaysForHerLastBow(GameTestHelper helper) {
+    public void herBodyStaysUntilItIsAsh(GameTestHelper helper) {
         Scene scene = new Scene(helper, 1505);
         Boss boss = scene.still("aveline", 0, 0);
         scene.after(Scene.ARRIVED, boss::kill);
         int stays = length("death");
         scene.after(
                 Scene.ARRIVED + stays - 2,
-                () -> scene.check(!boss.isRemoved(), "She still kneels"));
+                () -> scene.check(!boss.isRemoved(), "She still lies there"));
         scene.after(
                 Scene.ARRIVED + stays + 2,
                 () -> {

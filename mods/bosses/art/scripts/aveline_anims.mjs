@@ -53,7 +53,9 @@ function pose(m,d){const R=poser(m),{set,reach,drape,at,bone,aim,orient,place,ro
   const [x,y,z]=sub(start,end),span=len(sub(leg.pivot,bone('tip_'+side).pivot))-.07;
   const drop=y-Math.sqrt(Math.max(0,span*span-x*x-z*z));
   if(drop>0)set('hips','p',add(m.pose.hips.p,[0,-drop,0]))}
- for(const s of['right','left']){const f=d.feet[s];reach('leg_'+s,'shin_'+s,'tip_'+s,add(f.at,[0,.5,0]),f.pole,-1)}
+ const legs=up=>{for(const s of['right','left']){const f=d.feet[s];reach('leg_'+s,'shin_'+s,'tip_'+s,add(f.at,[0,.5+up,0]),f.pole,-1)}};legs(0);
+ // on her knees all of the shin lies on the ground, and none of it in it
+ if(d.kneels)for(let i=0,up=0;i<4;i++){const deep=.06-lowestOf(m,/^(s\d+_)?(leg|shin)_(right|left)$/);if(deep<=0)break;up+=deep;set('hips','p',add(m.pose.hips.p,[0,deep,0]));legs(up)}
  const u=unit(d.scythe.up),Z=mul(perp(d.scythe.blade,u),-1);
  let g=d.scythe.at;
  orient('scythe',[cross(u,Z),u,Z]);
@@ -71,7 +73,7 @@ function pose(m,d){const R=poser(m),{set,reach,drape,at,bone,aim,orient,place,ro
    wrist=hold===1?joint:between(h.at,joint,hold)}
   let fore=reach(arm,forearm,hand,wrist,pole,1);
   // the claw is long: her wrist gives way before its tips go into the ground
-  if(s=='left'&&made.some(x=>x>1)){(h.claw??REST_CLAW).forEach(([a,b],i)=>{set(`s23_claw_${i+1}a`,'r',a);set(`s23_claw_${i+1}b`,'r',b)});
+  if(s=='left'&&!d.bare&&made.some(x=>x>1)){(h.claw??REST_CLAW).forEach(([a,b],i)=>{set(`s23_claw_${i+1}a`,'r',a);set(`s23_claw_${i+1}b`,'r',b)});
    for(let i=0;i<4;i++){if(!hold)aim(hand,...free_(h,fore,pole));const deep=.6-lowestOf(m,/^s23_(claw_|hand_left)/);if(deep<=0)break;wrist=add(wrist,[0,deep,0]);fore=reach(arm,forearm,hand,wrist,pole,1)}}
   if(h.eye){
    const fingers=unit(sub(at('head',[-1.1,43.7,-4.6]),wrist));
@@ -85,7 +87,7 @@ function pose(m,d){const R=poser(m),{set,reach,drape,at,bone,aim,orient,place,ro
   const k=(h.open??.8)*(1-hold);
   set('f1_'+s,'r',[0,0,sx*72*k]);set('f2_'+s,'r',[0,0,sx*52*k]);set('thumb_'+s,'r',[0,0,sx*55*k])}
  set('scythe','p',sub(g,bone('scythe').pivot));
- for(const s of['right','left'])drape(tail(s),d.tails[s],d.tails.face,7.5);
+ for(const s of['right','left'])drape(tail(s),d.tails[s],d.tails.face,7.5-6.3*(d.low??0));
  const c={...hang(STILL).cloth,...d.cloth};for(const[k,[n,l]]of Object.entries(CHAINS))drape(seq(n,l),c[k]);
  if(made.some(s=>s<3))for(const[k,[n,l]]of Object.entries(CAPE))drape(seq(n,l),c[k],c.back,k=='b'?1:1.6);
  // between lying and standing it swings out behind her: straight through her middle it would flip over

@@ -38,6 +38,7 @@ final class LookRenderer<E extends Entity & Animated>
     private boolean overlayPass;
     // For a model with worn parts, which draws its boxes by itself; or null.
     @Nullable private final WornRenderer worn;
+    private final boolean crumbles;
     // Whether what is drawn now flies about her and must not cross the view close to the eye.
     private boolean orbits;
     // Whether what is drawn now is light that no side of the world dims.
@@ -90,6 +91,7 @@ final class LookRenderer<E extends Entity & Animated>
         if (worn != null) {
             addRenderLayer(new WornLight(this, worn, files.texture()));
         }
+        crumbles = look.model().equals("aveline");
         withScale(files.drawScale());
         shadowRadius = width * 0.6F;
     }
@@ -246,6 +248,24 @@ final class LookRenderer<E extends Entity & Animated>
             int light,
             int overlay,
             int color) {
+        if (crumbles && getCurrentEntity() instanceof LivingEntity boss && boss.deathTime > 0) {
+            Vector3f middle = Crumble.middle(quad);
+            float gone =
+                    Crumble.gone(
+                            Crumble.share(
+                                    boss,
+                                    Minecraft.getInstance()
+                                            .getTimer()
+                                            .getGameTimeDeltaPartialTick(true)),
+                            middle);
+            if (gone >= 1) {
+                return;
+            }
+            if (gone > 0) {
+                quad = Crumble.shrunk(quad, middle, gone);
+                color = Crumble.darker(color, gone);
+            }
+        }
         if (embersPass) {
             Embers.draw(quad, pose, buffer, embersTime);
             return;

@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.bosses.aveline;
 
 import io.github.virtuouz.slop.bosses.aveline.AvelineBoxes.Box;
 import io.github.virtuouz.slop.bosses.entity.Boss;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleOptions;
@@ -22,10 +23,6 @@ import net.minecraft.world.phys.Vec3;
  * her clips in aveline_story.mjs; AvelineScenesTest holds the two together.
  */
 final class AvelineScenes {
-    private static final ParticleOptions PALE_ASH =
-            new BlockParticleOption(
-                    ParticleTypes.FALLING_DUST,
-                    Blocks.LIGHT_GRAY_CONCRETE_POWDER.defaultBlockState());
     private static final ParticleOptions BLACK_ASH =
             new BlockParticleOption(
                     ParticleTypes.FALLING_DUST, Blocks.BLACK_CONCRETE_POWDER.defaultBlockState());
@@ -94,7 +91,7 @@ final class AvelineScenes {
                 sound(boss, SoundEvents.WIND_CHARGE_BURST.value(), 4, 0.5F);
                 gust(boss, 0.45, 40);
                 light(boss, 40, 0.45);
-                particles(boss, ParticleTypes.GLOW, heart(boss, clip, tick), 30, 0.3, 0.4);
+                particles(boss, AvelineParticles.SPARK, heart(boss, clip, tick), 30, 0.3, 0.4);
                 boss.shake(1.2F, 16);
             }
             case 42 -> sound(boss, SoundEvents.ENDER_DRAGON_FLAP, 2.5F, 0.6F);
@@ -127,29 +124,53 @@ final class AvelineScenes {
         switch (tick) {
             // The heat goes out from under her.
             case 4, 9 -> sound(boss, SoundEvents.FIRE_EXTINGUISH, 1.2F, 0.5F);
+            // Both knees, and the butt of the scythe.
             case 18 -> {
                 sound(boss, SoundEvents.MACE_SMASH_GROUND, 1.5F, 0.6F);
+                sound(boss, SoundEvents.CHAIN_STEP, 1.5F, 0.5F);
                 dust(boss, boss.position(), 20, 0.15);
                 boss.shake(0.5F, 8);
             }
-            case 26 -> sound(boss, SoundEvents.CHAIN_STEP, 1.5F, 0.5F);
-            case 46 -> {
+            // The claw comes up to the shaft and doesn't close.
+            case 36, 39, 42 -> sound(boss, SoundEvents.BONE_BLOCK_STEP, 1.2F, 0.6F);
+            case 48 -> {
                 sound(boss, SoundEvents.BASALT_FALL, 2, 0.5F);
-                dust(boss, boss.position(), 16, 0.12);
-                boss.shake(0.4F, 6);
+                slips(boss, 0.7F);
             }
-            case 69 -> sound(boss, SoundEvents.SAND_BREAK, 1.5F, 0.5F);
-            case 82 -> sound(boss, SoundEvents.WOOL_FALL, 2, 0.5F);
-            case 85, 90 -> sound(boss, SoundEvents.BASALT_STEP, 0.8F, 1.2F);
-            case 125 -> sound(boss, SoundEvents.ARMOR_EQUIP_LEATHER.value(), 1.5F, 0.6F);
-            case 139 -> fade(boss);
+            case 69 -> slips(boss, 0.6F);
+            case 78 -> sound(boss, SoundEvents.ARMOR_EQUIP_LEATHER.value(), 1.5F, 0.7F);
+            // Up once more; the shaft takes all of her weight.
+            case 82 -> sound(boss, SoundEvents.LADDER_STEP, 1.5F, 0.5F);
+            case 91 -> {
+                slips(boss, 0.5F);
+                sound(boss, SoundEvents.WOOL_FALL, 2, 0.5F);
+            }
+            case 104 -> sound(boss, SoundEvents.LADDER_STEP, 1.2F, 0.4F);
+            case AvelineMoments.LIES -> {
+                sound(boss, SoundEvents.WOOL_FALL, 3, 0.4F);
+                sound(boss, SoundEvents.ANVIL_LAND, 0.8F, 0.6F);
+                sound(boss, SoundEvents.ARMOR_EQUIP_NETHERITE.value(), 2, 0.5F);
+                dust(boss, place(boss, AvelineMoments.BODY.get(3)), 16, 0.12);
+                dust(boss, place(boss, AvelineMoments.SCYTHE.get(2)), 12, 0.12);
+                boss.shake(0.4F, 8);
+            }
+            case AvelineMoments.CRUMBLES -> {
+                sound(boss, SoundEvents.SOUL_ESCAPE.value(), 2, 0.6F);
+                sound(boss, SoundEvents.SAND_FALL, 1.5F, 0.5F);
+            }
             default -> {}
         }
-        if (tick >= 55 && tick <= 78) {
-            at(boss, "death", tick, BLACK_ASH, 2);
+        if (tick >= 54 && tick <= 75) {
+            at(boss, "death", tick, AvelineParticles.ASH, 4);
+            if (tick % 3 == 0) {
+                at(boss, "death", tick, AvelineParticles.SPARK, 1);
+            }
             if (tick % 6 == 0) {
                 sound(boss, SoundEvents.SUSPICIOUS_SAND_BREAK, 1, 0.6F);
             }
+        }
+        if (tick >= AvelineMoments.CRUMBLES && tick <= AvelineMoments.CRUMBLED) {
+            crumble(boss, tick);
         }
         for (AvelineMoments.Drop drop : AvelineMoments.DROPS) {
             if (drop.tick() == tick) {
@@ -170,14 +191,39 @@ final class AvelineScenes {
         }
     }
 
-    /** Where she kneels only ash is left. */
-    private static void fade(Boss boss) {
-        sound(boss, SoundEvents.SOUL_ESCAPE.value(), 2, 0.6F);
-        sound(boss, SoundEvents.SAND_FALL, 1.5F, 0.5F);
-        Vec3 at = boss.position().add(0, 1.3 * boss.getScale(), 0);
-        particles(boss, PALE_ASH, at, 60, 0.45, 0);
-        particles(boss, ParticleTypes.WHITE_ASH, at, 40, 0.6, 0);
-        particles(boss, ParticleTypes.WHITE_SMOKE, at, 14, 0.35, 0.01);
+    /** Her hands lose some of the shaft. */
+    private static void slips(Boss boss, float pitch) {
+        sound(boss, SoundEvents.ARMOR_EQUIP_LEATHER.value(), 1.5F, pitch);
+        sound(boss, SoundEvents.GRINDSTONE_USE, 0.25F, pitch);
+    }
+
+    /** Ash rises where her body goes, from her feet to her head and along the scythe. */
+    private static void crumble(Boss boss, int tick) {
+        double share =
+                (tick - AvelineMoments.CRUMBLES)
+                        / (double) (AvelineMoments.CRUMBLED - AvelineMoments.CRUMBLES);
+        // The model's head is lower than the blade, so it is gone sooner.
+        Vec3 body = along(AvelineMoments.BODY, share / 0.75);
+        Vec3 scythe = along(AvelineMoments.SCYTHE, share);
+        if (share <= 0.85) {
+            particles(boss, AvelineParticles.ASH, place(boss, body), 12, 0.24, 0.025);
+            particles(boss, AvelineParticles.SPARK, place(boss, body), 2, 0.2, 0.03);
+        }
+        particles(boss, AvelineParticles.ASH, place(boss, scythe), 6, 0.2, 0.02);
+        if (tick % 4 == 0) {
+            sound(boss, SoundEvents.SUSPICIOUS_SAND_BREAK, 1, 0.5F);
+        }
+    }
+
+    /** The place this share of the way along some places. */
+    private static Vec3 along(List<Vec3> places, double share) {
+        double at = Math.clamp(share, 0, 1) * (places.size() - 1);
+        int from = Math.min((int) at, places.size() - 2);
+        return places.get(from).lerp(places.get(from + 1), at - from);
+    }
+
+    private static Vec3 place(Boss boss, Vec3 spot) {
+        return place(boss, spot.x, spot.y, spot.z);
     }
 
     private static Vec3 place(Boss boss, double right, double up, double ahead) {
@@ -251,7 +297,7 @@ final class AvelineScenes {
 
     /** Her own cold light, running out over the ground. */
     private static void light(Boss boss, int count, double speed) {
-        ring(boss, ParticleTypes.GLOW, boss.position().add(0, 0.2, 0), 0.9, count, speed, 0.03);
+        ring(boss, AvelineParticles.SPARK, boss.position().add(0, 0.2, 0), 0.9, count, speed, 0.03);
     }
 
     /** Dust and light drawn up around her in a slow turn. */
@@ -267,7 +313,7 @@ final class AvelineScenes {
                 ParticleOptions dust = new BlockParticleOption(ParticleTypes.BLOCK, ground);
                 level.sendParticles(dust, spot.x, spot.y, spot.z, 0, 0, 0.35, 0, 1);
             }
-            level.sendParticles(ParticleTypes.GLOW, spot.x, spot.y, spot.z, 0, 0, 0.2, 0, 1);
+            level.sendParticles(AvelineParticles.SPARK, spot.x, spot.y, spot.z, 0, 0, 0.2, 0, 1);
         }
     }
 

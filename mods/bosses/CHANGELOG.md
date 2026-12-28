@@ -8,8 +8,11 @@
   off and falls, and her cape rises as a sail. Her hitboxes for head, body and claw follow every move,
   also in the air.
 - Aveline changes to her next stage at 66% and 33% of her health, which only a command did before. It
-  takes 3.5 and 4.5 seconds, in which nothing hurts her. Her death takes 7 seconds instead of 3: a
-  `death_seconds` still at its old default becomes 7.2.
+  takes 3.5 and 4.5 seconds, in which nothing hurts her. Her death takes 7.7 seconds instead of 3:
+  she falls to her knees, holds on to her scythe as long as she can and tips over with it. A
+  `death_seconds` still at its old default becomes 7.9.
+- Aveline has sparks and ash of her own, and her armor trim glints turquoise and red instead of
+  orange. Players need this version to join.
 - Aveline's title card, boss bar and loot bag show her scythe and her red banner.
 - Draw sky breaks over scene backgrounds and share cloud fading with Slop Core 0.51.0.
 

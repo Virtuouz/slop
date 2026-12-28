@@ -6,6 +6,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import io.github.virtuouz.slop.bosses.beast.Drawn;
 import io.github.virtuouz.slop.bosses.config.BossConfig;
 import io.github.virtuouz.slop.bosses.entity.Look;
+import java.util.List;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.Test;
 
 /** What is heard comes when it is seen. */
@@ -35,5 +38,46 @@ class AvelineScenesTest {
     void herBodyStaysForAllOfHerDeath() {
         double settings = BossConfig.DEFAULT.bosses().aveline().deathSeconds();
         assertEquals(drawn.seconds("death") + Look.blendTicks("death") / 20.0, settings, 0.01);
+    }
+
+    private double[] drawn(String bones, double tick) {
+        return drawn.bounds(bone -> bone.matches(bones), "death", tick / 20, SCALE);
+    }
+
+    /** Once on her knees she only sinks, but for one try that stays on them. */
+    @Test
+    void sheNeverGetsUpFromHerKnees() {
+        double standing = 2;
+        for (int tick = 20; tick <= AvelineMoments.CRUMBLES; tick++) {
+            double[] hips = drawn("hips|s\\d+_hips", tick);
+            assertTrue(hips[4] < standing, "Her hips are at " + hips[4] + " in tick " + tick);
+        }
+    }
+
+    @Test
+    void sheAndTheScytheLieThereWithTheSound() {
+        for (String bones : List.of("scythe", "s012_hips", "s012_chest", "s01_head")) {
+            double[] before = drawn(bones, AvelineMoments.LIES - 6);
+            double[] lies = drawn(bones, AvelineMoments.LIES + 1);
+            double[] later = drawn(bones, AvelineMoments.CRUMBLES);
+            assertTrue(before[4] > lies[4] + 0.2, bones + " still falls");
+            assertTrue(lies[4] < 1.1, bones + " lies at " + lies[4]);
+            assertEquals(lies[4], later[4], 0.1, bones + " lies still");
+        }
+    }
+
+    @Test
+    void theAshRisesWhereSheLies() {
+        double[] scythe = drawn("scythe", AvelineMoments.CRUMBLES);
+        for (Vec3 spot : AvelineMoments.SCYTHE) {
+            assertTrue(isAt(spot, scythe), spot + " is on the scythe");
+        }
+        assertTrue(isAt(AvelineMoments.BODY.getFirst(), drawn("tip_.*|shin_.*|s01.*_shin_.*", 139)));
+        assertTrue(isAt(AvelineMoments.BODY.get(3), drawn("s01.*_chest", 139)));
+        assertTrue(isAt(AvelineMoments.BODY.getLast(), drawn("s01.*_head", 139)));
+    }
+
+    private static boolean isAt(Vec3 spot, double[] box) {
+        return new AABB(box[0], box[1], box[2], box[3], box[4], box[5]).inflate(0.2).contains(spot);
     }
 }

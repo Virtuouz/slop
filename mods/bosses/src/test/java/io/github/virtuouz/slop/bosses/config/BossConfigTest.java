@@ -105,7 +105,7 @@ class BossConfigTest {
                             "test", path, BossConfig.CODEC, BossConfig.DEFAULT, BossConfig.UPGRADE);
             assertTrue(file.load());
             var bosses = file.get().bosses();
-            assertEquals(seconds == 3 ? 7.2 : 5, bosses.aveline().deathSeconds());
+            assertEquals(seconds == 3 ? 7.9 : 5, bosses.aveline().deathSeconds());
             assertEquals(3, bosses.celophane().deathSeconds());
         }
     }
