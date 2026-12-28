@@ -1,0 +1,36 @@
+{
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:not",
+      "value": {
+        "condition": "fabric:tags_populated",
+        "registry": "minecraft:item",
+        "values": [
+          "c:ingots/steel"
+        ]
+      }
+    }
+  ],
+  "type": "slop_packs:pack_upgrade",
+  "group": "steel_pack",
+  "category": "equipment",
+  "pattern": [
+    "ICI",
+    "CPC",
+    "ICI"
+  ],
+  "key": {
+    "I": {
+      "item": "minecraft:iron_block"
+    },
+    "C": {
+      "item": "minecraft:coal_block"
+    },
+    "P": {
+      "item": "slop_packs:iron_pack"
+    }
+  },
+  "result": {
+    "id": "slop_packs:steel_pack"
+  }
+}

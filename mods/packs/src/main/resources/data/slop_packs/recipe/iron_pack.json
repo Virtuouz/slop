@@ -1,0 +1,24 @@
+{
+  "type": "slop_packs:pack_upgrade",
+  "group": "iron_pack",
+  "category": "equipment",
+  "pattern": [
+    "MCM",
+    "MPM",
+    "MCM"
+  ],
+  "key": {
+    "C": {
+      "item": "minecraft:chain"
+    },
+    "M": {
+      "tag": "slop_packs:materials/iron"
+    },
+    "P": {
+      "item": "slop_packs:copper_pack"
+    }
+  },
+  "result": {
+    "id": "slop_packs:iron_pack"
+  }
+}
