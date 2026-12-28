@@ -670,6 +670,19 @@ a score with what its source rolls, and the closest if nothing can.
 - `/slopweapons score` and `/sloparmor score` tell operators the score of the piece in their hand.
 - `"tiers": [4, 5]` in older loot tables and bags is still read, as the scores those steps gave.
 
+### What gear is worth
+
+`GearWorth` (`api.gear.score`) judges any weapon or armor on this scale, also vanilla's and other mods', without
+any mod of ours that has gear: the mod's own answer if `Gear.score` has one, else the item's damage or armor.
+
+- `GearWorth.of(stack, registries)` is one piece without its enchantments. With `GearWorth.Enchantments` as a
+  third value they add the points it names.
+- `GearWorth.set(items, registries)` is the best set that a list of items makes: 40% the best weapon, 60% the best
+  piece for each armor slot. An empty slot counts 40. The longer form takes weapons and armor apart, with `Rules`
+  of your own.
+- `GearWorth.diamondSet(registries)` is vanilla's diamond set by the same rules, the mark for "as good as
+  diamond". It is a little below 117, as a diamond sword is.
+
 ### Finds and mobs that follow the players
 
 `Fortune` (`api.fortune`) lets one mod decide how good finds are and how strong mobs, such as
