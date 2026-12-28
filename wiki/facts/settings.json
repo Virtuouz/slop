@@ -2366,6 +2366,14 @@
     "look_distance": 48,
     "tier_looks": true
   },
+  "slop_occupations": {
+    "alone_percent": 2.0,
+    "enabled": true,
+    "patrol_percent": 35.0,
+    "place_percent": 40.0,
+    "raid_percent": 25.0,
+    "sewn_face_percent": 4.0
+  },
   "slop_packs": {
     "rows": {
       "copper": 2,

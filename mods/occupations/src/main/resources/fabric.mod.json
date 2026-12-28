@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "id": "slop_occupations",
+  "version": "${version}",
+  "name": "Slop Occupations",
+  "description": "Guards and marksmen among illagers and piglins, with gear and skills from files.",
+  "authors": ["Virtuouz"],
+  "license": "All-Rights-Reserved",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["io.github.virtuouz.slop.occupations.SlopOccupations"],
+    "client": ["io.github.virtuouz.slop.occupations.client.SlopOccupationsClient"]
+  },
+  "mixins": [
+    "slop_occupations.mixins.json",
+    { "config": "slop_occupations.client.mixins.json", "environment": "client" }
+  ],
+  "depends": {
+    "fabricloader": ">=${loader}",
+    "minecraft": "~${minecraft}",
+    "java": ">=${java}",
+    "fabric-api": "*",
+    "slop_core": ">=0.58.0"
+  },
+  "custom": {
+    "slop:side": "server"
+  }
+}

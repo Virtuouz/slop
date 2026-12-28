@@ -17,6 +17,11 @@
   - `BossFights` (`api.combat`) says who is in a boss's fight and whether one goes on around a place. The core tells
     of the dragon and the wither, and mods tell of their own bosses.
   - `InCombat` (`api.combat`) says how long ago a player exchanged a blow.
+- New in 0.58.0, `Limbs` on the client bends elbows and knees of models shaped like a player, with the armor on them, if a
+  mod can do it. Slop Combat can. Without one limbs stay straight.
+- New in 0.55.0, `Occupations` (`api.mob`) gives a mob an occupation such as a guard, asks for it and tells of changes.
+  `Mobs` says whether a mob has a tier, and how a new one came into the world. Without a mod that knows occupations or
+  tiers nobody has any. `Mobs.spawnedBy` says it for mobs that a mod places itself.
 - New in 0.61.0:
   - `Scenes.presentEverywhere` shows a sky, title or sound to everybody in a dimension.
   - `WorldEvents.runningAt` answers for the whole Overworld during a Blood Moon.
@@ -30,9 +35,6 @@
 
 - New in 0.53.0: `GearWorth` (`api.gear.score`) says what a weapon, a piece of armor or a whole set is worth,
   ours, vanilla's and other mods', with or without enchantments. It was Slop Fortune's.
-- New in 0.52.0:
-  - `Fortune.spawnReason` says how a mob that is appearing came, and `Fortune.spawnedBy` lets a mod say it for
-    mobs it places itself.
 - New in 0.51.0:
   - Scenes can show a temporary sky by ID, with fog and outdoor light. It fades in and out within
     four seconds when a scene starts or stops, and a skipped phase doesn't make it jump.

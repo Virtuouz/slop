@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "slop_occupations_test",
+  "version": "1.0.0",
+  "name": "Slop Occupations tests",
+  "environment": "*",
+  "entrypoints": {
+    "fabric-gametest": [
+      "io.github.virtuouz.slop.occupations.impl.OccupationsGameTest",
+      "io.github.virtuouz.slop.occupations.impl.VanillaLifeGameTest",
+      "io.github.virtuouz.slop.occupations.impl.FightsGameTest"
+    ]
+  }
+}

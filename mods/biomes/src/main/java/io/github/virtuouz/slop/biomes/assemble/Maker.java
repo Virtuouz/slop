@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.biomes.assemble;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.mojang.serialization.DataResult;
 import com.mojang.serialization.JsonOps;
 import io.github.virtuouz.slop.biomes.data.Ground;
 import io.github.virtuouz.slop.biomes.data.Growth;
@@ -15,6 +16,7 @@ import java.util.TreeMap;
 import java.util.function.Consumer;
 import net.minecraft.core.Holder;
 import net.minecraft.core.MappedRegistry;
+import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -155,9 +157,9 @@ final class Maker {
             missing.accept("mood.particles: needs a type and a chance, such as 0.01");
             return Optional.empty();
         }
-        return ParticleTypes.CODEC
-                .parse(JsonOps.INSTANCE, options)
-                .resultOrPartial(error -> missing.accept("mood.particles: " + error))
+        DataResult<ParticleOptions> read = ParticleTypes.CODEC.parse(JsonOps.INSTANCE, options);
+        read.error().ifPresent(error -> missing.accept("mood.particles: " + error.message()));
+        return read.result()
                 .map(particle -> new AmbientParticleSettings(particle, chance.getAsFloat()));
     }
 
