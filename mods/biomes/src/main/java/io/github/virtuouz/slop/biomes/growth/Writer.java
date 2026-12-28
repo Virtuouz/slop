@@ -105,7 +105,7 @@ final class Writer {
             return;
         }
         switch (Cells.role(cell)) {
-            case WOOD, ROOT, ROCK, TOP, PIECE, BANK -> solid(x, y, z, state);
+            case WOOD, ROOT, ROCK, SLAB, TOP, PIECE, BANK -> solid(x, y, z, state);
             case BED -> {
                 // Beside the water only where there is nothing else to hold it.
                 if (Cells.extra(cell) == 0) {
