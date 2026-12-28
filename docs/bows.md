@@ -36,8 +36,13 @@ up. The last two columns are ten seconds in iron, held and perfect.
 | Spine | A full draw goes through three enemies in a line | Best against a crowd in a corridor | Weak against one | 28 | 8.6 | 54 each | 66 each |
 | Gallows | The heaviest draw. A full one throws even large foes back | One shot decides | Slowest, and it says so to everybody | 38 | 14.5 | 60 | 90 |
 
-The first three are in the game. Their numbers are measured. The rest are planned and
-theirs are worked out. Effects and gems count once per release however many arrows it has.
+All ten are in the game and their numbers are measured. Effects, gems, Punch and the bonus of Power
+count once per release however many arrows it has. Several arrows of one release each do their damage to
+the same target, which the game's protection after a hit would otherwise swallow.
+
+The limbs of a shape are named `<shape>_limbs`: `short`, `jaw`, `horn`, `sickle` and `wishbone` of the
+class `slop_weapons:short_bow`, `long`, `ribcage`, `harp`, `spine` and `gallows` of the class
+`slop_weapons:long_bow`. Only `short_limbs` and `long_limbs` are ever crafted.
 
 The Longbow stands and draws differently from the short bows: feet wide, the string by the ear, and
 the bow pushed out. The other longbows (Ribcage, Harp, Spine, Gallows) share that stance.
@@ -55,6 +60,11 @@ Limbs are a file in `data/<pack>/slop_weapons/part/`, with these fields besides 
 | `bow.arrow_speed` | Of a full draw, in blocks a tick, up to 3.9 | 3 |
 | `bow.snap` | How little an early release is worth. The drawn part to this power is the shot's strength and speed | 1 |
 | `bow.far` | `from` and `to` in blocks and the `bonus` that is reached there | none |
+| `bow.after_roll` | How much of the usual draw the first one after a roll takes. Rolls need Slop Combat | 1 |
+| `bow.arrows` | `count` arrows from one, which share its damage. `spread` is degrees between two of them, `apart` the ticks from one to the next, and `note` a sound that rises with each | one |
+| `bow.split` | The arrow becomes two halves `before` blocks from whoever is ahead, `width` blocks apart where they stand | never |
+| `bow.pierces` | How many a full draw goes through before the last one it hits | 0 |
+| `bow.creak` | A sound that everybody near hears twice during a draw | none |
 | `bow.stance` | `short` or `long` | `short` |
 | `bow.grip_x`, `bow.brace`, `bow.travel` | Where the picture has the grip, the string at rest and how many pixels it comes back | 22, 10, 16 |
 

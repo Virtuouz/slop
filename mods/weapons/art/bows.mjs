@@ -294,7 +294,14 @@ export function layers({ id, cross, limbs, handle, strings, cover }, icon = fals
 export const built = {
     short: { kind: 'short_bow', limbs: 'short_limbs', travel: 16, x: 22 },
     jaw: { kind: 'short_bow', limbs: 'jaw_limbs', travel: 11, x: 22 },
+    horn: { kind: 'short_bow', limbs: 'horn_limbs', travel: 15, x: 22 },
+    sickle: { kind: 'short_bow', limbs: 'sickle_limbs', travel: 13, x: 22 },
+    wish: { kind: 'short_bow', limbs: 'wishbone_limbs', travel: 14, x: 22 },
     long: { kind: 'long_bow', limbs: 'long_limbs', travel: 22, x: 24 },
+    ribs: { kind: 'long_bow', limbs: 'ribcage_limbs', travel: 16, x: 24 },
+    harp: { kind: 'long_bow', limbs: 'harp_limbs', travel: 13, x: 24 },
+    spine: { kind: 'long_bow', limbs: 'spine_limbs', travel: 20, x: 24 },
+    gallows: { kind: 'long_bow', limbs: 'gallows_limbs', travel: 15, x: 24 },
 };
 
 // What each of the five forms adds, on the limb and beside the grip. Everything keeps its station
@@ -315,6 +322,74 @@ const trims = {
             ...(form >= 3 ? [tooth(3, 2, 12), poly(trim, [at(4, -1, 2), at(4, 3, 1), at(4, 7, -5), at(4, 3, -2)], 4, bright)] : []),
             ...(form >= 4 ? [line(bone ? 'vein' : 'oxblood', [[...at(1, 0, 2), 2], [...at(3, 0, 2), 2], [...at(4, 0, 1), 1.4]], 6), pin(3, 1, 1.4)] : []),
             ...(form === 5 ? [tooth(1, 0, 16, 2.2), line(trim, [[...at(1, 0, -9), 2.6], [...at(1, 0, -13), 1.8]], 6, bright), pin(4, 0, 2)] : []),
+        ];
+    },
+    // Rings around the horn, a second pair of points, and capped tips.
+    horn: ({ at, trim, pin, form, bone }) => {
+        const ring = (i, u, w = 3) => stroke(trim, [[...at(i, u, -w), 1.5], [...at(i, u, w), 1.5]], 6, 4);
+        return [
+            ...(form >= 2 ? [ring(1, 1.5)] : []),
+            ...(form >= 3 ? [line('m', curve(at(2), at(2, 5, -4), at(2, 3, -13), 3, 0.5), 3, bright), ring(3, 0, 2.6)] : []),
+            ...(form >= 4 ? [line(bone ? 'vein' : 'oxblood', [[...at(1, 0, 1), 1.6], [...at(2, 0, 1), 2], [...at(3, 0, 1), 1.4]], 6), ring(2, 1.5)] : []),
+            ...(form === 5 ? [line(trim, curve(at(-1, 5.4, -5), at(-1, 5.6, -9), at(-1, 3, -14), 2.6, 0.6), 5, bright), pin(2, 0, 2)] : []),
+        ];
+    },
+    // Notches in the back of the blade, a fuller, and a second small sickle.
+    sickle: ({ at, trim, pin, form, bone }) => [
+        ...(form >= 2 ? [poly('m', [at(2, 3, -3), at(3, -1, -4), at(2, 5, -11)], 4, bright), pin(2, 0, 1.4)] : []),
+        ...(form >= 3 ? [line('m', curve(at(1, -1, -1), at(1, -2, -8), at(1, 3, -13), 3, 0.5), 3, bright)] : []),
+        ...(form >= 4 ? [line(bone ? 'vein' : 'oxblood', curve(at(2, 0, 0), at(2, 3, -9), at(1, 0, -12), 1.7, 0.6), 6)] : []),
+        ...(form === 5 ? [line(trim, curve(at(2, 2, -1), at(2, 5, -16), at(1, -5, -16), 1.5, 0.6), 7, bright), pin(1, 0, 2.1)] : []),
+    ],
+    // Knots where the bone forks, a spur on each side of the fork, and a bound middle.
+    wish: ({ at, trim, pin, form, bone }) => [
+        ...(form >= 2 ? [pin(1, 0, 1.7), pin(3, 0, 1.4)] : []),
+        ...(form >= 3 ? [line('m', curve(at(3, 0, -1), at(3, 4, -5), at(3, 1, -11), 2.8, 0.6), 4, bright)] : []),
+        ...(form >= 4 ? [0, 0.4, 0.8].map((t) => {
+            const [a, b] = [at(1), at(2)], u = a[0] + (b[0] - a[0]) * t, v = a[1] + (b[1] - a[1]) * t;
+            return stroke(bone ? 'vein' : 'oxblood', [[u, v - 2.4, 1.2], [u + 1, v + 2.4, 1.2]], 6, 3);
+        }) : []),
+        ...(form === 5 ? [line('m', curve(at(2, 0, -1), at(2, 1, -6), at(2, -4, -10), 2.6, 0.6), 4, bright),
+            line(trim, [[...at(-1, 0, -6), 1.6], [...at(-1, 0, 1), 2.2]], 6, bright)] : []),
+    ],
+    // More ribs between the ribs, and a spine that shows along the back.
+    ribs: ({ at, trim, pin, form, bone }) => {
+        const rib = (i, u, len) => line('m', curve(at(i, u), at(i, u + 3.4, -len * 0.8), at(i, u - 2.6, -len), 2.4, 0.6), 3, bright);
+        return [
+            ...(form >= 2 ? [rib(1, 3, 8)] : []),
+            ...(form >= 3 ? [rib(2, 3, 11), pin(1, 0, 1.8)] : []),
+            ...(form >= 4 ? [line(bone ? 'vein' : 'oxblood', [[...at(1, 0, 1), 1.8], [...at(2, 0, 1), 2], [...at(3, 0, 1), 1.6]], 6), rib(3, 2.6, 9)] : []),
+            ...(form === 5 ? [1, 2, 3].map((i) => line(trim, curve(at(i, 2.4, -8), at(i, 1.4, -12), at(i, -3.6, i === 2 ? -13 : -10), 1.8, 0.6), 5, bright)) : []),
+        ];
+    },
+    // Tuning pins, scrollwork, and a crowned pillar.
+    harp: ({ at, trim, pin, form, bone }) => [
+        ...(form >= 2 ? [-2, -6, -10].map((v) => circ(trim, ...at(-1, 2.6, v), 1, 6, bright)) : []),
+        ...(form >= 3 ? [line('m', curve(at(1), at(2, -2, 8), at(3, -1, 3), 2.2, 1), 4, bright)] : []),
+        ...(form >= 4 ? [line(bone ? 'vein' : 'oxblood', [[...at(1, 0, 0), 1.6], [...at(2, 0, 0), 1.8], [...at(3, 0, 0), 1.8]], 6), pin(3, 0, 1.6)] : []),
+        ...(form === 5 ? [line(trim, curve(at(4, 0, -2), at(4, 5, -4), at(4, 3, -10), 2.2, 0.6), 5, bright), pin(2, 0, 2)] : []),
+    ],
+    // Longer thorns, small ones between them, and a cord down the middle.
+    spine: ({ at, trim, pin, form, bone }) => {
+        const thorn = (i, u, len, k = 'm') => poly(k, [at(i, u - 1.6, -1), at(i, u + 1.6, -1), at(i, u + 3.6, -len)], 5, bright);
+        return [
+            ...(form >= 2 ? [thorn(1, 3, 7), thorn(2, 3, 6)] : []),
+            ...(form >= 3 ? [thorn(3, 2.6, 9), pin(2, 0, 1.6)] : []),
+            ...(form >= 4 ? [line(bone ? 'vein' : 'oxblood', [[...at(1, 0, 1), 1.4], [...at(2, 0, 1), 1.6], [...at(3, 0, 1), 1.2]], 6)] : []),
+            ...(form === 5 ? [1, 2, 3].map((i) => poly(trim, [at(i, 1.5, -4), at(i, 3.5, -4.5), at(i, 6, -10 + i)], 6, bright)) : []),
+        ];
+    },
+    // Iron straps over the beams, nails, and a hook at the crosspiece.
+    gallows: ({ at, trim, pin, form, bone }) => {
+        const strap = (i, u) => stroke(trim, [[...at(i, u, -3.6), 1.9], [...at(i, u, 3.6), 1.9]], 6, 4);
+        return [
+            ...(form >= 2 ? [strap(1, 3)] : []),
+            ...(form >= 3 ? [line('m', curve(at(3, 1, -3), at(3, 5, -7), at(3, 1, -11), 3, 0.7), 4, bright), strap(2, -3)] : []),
+            ...(form >= 4 ? [0.3, 0.5, 0.7].map((t) => {
+                const [a, b] = [at(1), at(2)], u = a[0] + (b[0] - a[0]) * t, v = a[1] + (b[1] - a[1]) * t;
+                return stroke(bone ? 'vein' : 'oxblood', [[u - 2, v - 3, 1.3], [u + 2, v + 3, 1.3]], 6, 3);
+            }) : []),
+            ...(form === 5 ? [strap(2, 2), pin(3, 0, 2.4), poly(trim, [at(-1, 3, -8), at(-1, 5, -4), at(-1, 7, -9)], 5, bright)] : []),
         ];
     },
     // Rings over the leather, horn tips past the string, lacing, and a ring at every joint.
@@ -348,15 +423,19 @@ export function gameBow(id, family, form, row, icon = false) {
     // Nothing that rarity adds grows over the eye.
     if (id !== 'short') parts.limbs.sort((a, b) => !!a.eye - !!b.eye);
     // One grip fits all limbs of a kind. What the shape has of its own there comes with the limbs.
-    if (id === 'jaw') parts.limbs.push(...parts.handle);
+    if (id !== 'short' && id !== 'long') parts.limbs.push(...parts.handle);
     if (row) {
         const n = brace + pulled, tip = n - 31;
         parts.strings[0][1][0] = 3;
-        parts.cover = [
+        const shaft = [
             stroke('wood', [[3, n, 1.4], [3, tip, 1.4]], 2, 4),
             poly('old', [[3, tip], [5, tip + 4], [1, tip + 4]], 6, bright),
             poly('linen', [[3, n], [5, n - 1], [4, n - 6], [3, n - 5]], 2, bright),
         ];
+        // The Ribcage has three spread from one nock, the Harp four beside each other.
+        const beside = id === 'ribs' ? [-10, 10, 0].map((turn) => ({ turn, pu: 3, pv: n }))
+            : id === 'harp' ? [6, 3, -3, 0].map((du) => ({ du })) : [{}];
+        parts.cover = beside.flatMap((how) => place(shaft, how));
     }
     const [limbs, handle, strings, arrow] = layers(parts, icon, x);
     return [[...strings, ...limbs, ...arrow], handle];

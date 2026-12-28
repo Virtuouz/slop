@@ -1,0 +1,5 @@
+{
+  "trigger": "slop_weapons:heavy_hit",
+  "conditions": [{ "type": "slop_weapons:target_has_blood" }],
+  "actions": [{ "type": "slop_weapons:damage_over_time", "amount": 2, "seconds": 3 }]
+}

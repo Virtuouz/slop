@@ -7,6 +7,8 @@ import io.github.virtuouz.slop.core.api.combat.DrawnBow;
 import io.github.virtuouz.slop.core.api.gear.DataCodecs;
 import java.util.Locale;
 import java.util.Optional;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.sounds.SoundEvent;
 
 /**
  * How a bow with these limbs shoots, and where its picture has the string: {@code bow} in the file
@@ -17,6 +19,9 @@ import java.util.Optional;
  * @param gripX the middle of the grip from the left
  * @param brace from there to the string at rest
  * @param travel how much further the string comes, which is also how many pictures the draw has
+ * @param afterRoll how much of the usual draw the first one after a roll takes
+ * @param pierces how many enemies a full draw goes through before the last one
+ * @param creak what everybody near hears while it is drawn
  */
 public record Limbs(
         double arrowSpeed,
@@ -25,14 +30,83 @@ public record Limbs(
         double brace,
         int travel,
         DrawnBow.Stance stance,
-        Optional<Far> far) {
+        Optional<Far> far,
+        double afterRoll,
+        Optional<Many> arrows,
+        Optional<Split> split,
+        int pierces,
+        Optional<SoundEvent> creak) {
     private static final float WIDTH = 64;
     // The arrow lies this far over the middle of the grip.
     private static final float NOCK = 3;
+    private static final Codec<SoundEvent> SOUND = BuiltInRegistries.SOUND_EVENT.byNameCodec();
 
     /** Those of a plain short bow, for limbs that say nothing. */
     public static final Limbs PLAIN =
-            new Limbs(3, 1, 22, 10, 16, DrawnBow.Stance.SHORT, Optional.empty());
+            new Limbs(
+                    3,
+                    1,
+                    22,
+                    10,
+                    16,
+                    DrawnBow.Stance.SHORT,
+                    Optional.empty(),
+                    1,
+                    Optional.empty(),
+                    Optional.empty(),
+                    0,
+                    Optional.empty());
+
+    /**
+     * Several arrows from one release and one piece of ammunition. They share its damage.
+     *
+     * @param spread degrees between two neighbors
+     * @param apart ticks from one to the next. Each goes where the archer looks by then
+     * @param note rises with each arrow
+     */
+    public record Many(int count, double spread, int apart, Optional<SoundEvent> note) {
+        static final Codec<Many> CODEC =
+                DataCodecs.strict(
+                        RecordCodecBuilder.<Many>create(i ->
+                                i.group(
+                                                Codec.intRange(2, 8)
+                                                        .fieldOf("count")
+                                                        .forGetter(Many::count),
+                                                DataCodecs.number("spread", 0, 45)
+                                                        .optionalFieldOf("spread", 0.0)
+                                                        .forGetter(Many::spread),
+                                                Codec.intRange(0, 20)
+                                                        .optionalFieldOf("apart", 0)
+                                                        .forGetter(Many::apart),
+                                                SOUND.optionalFieldOf("note").forGetter(Many::note))
+                                        .apply(i, Many::new)),
+                        "count",
+                        "spread",
+                        "apart",
+                        "note");
+    }
+
+    /**
+     * An arrow becomes two shortly before it meets somebody.
+     *
+     * @param before how many blocks
+     * @param width between the two where the enemy is
+     */
+    public record Split(double before, double width) {
+        static final Codec<Split> CODEC =
+                DataCodecs.strict(
+                        RecordCodecBuilder.<Split>create(i ->
+                                i.group(
+                                                DataCodecs.number("before", 0.5, 16)
+                                                        .fieldOf("before")
+                                                        .forGetter(Split::before),
+                                                DataCodecs.number("width", 0.1, 8)
+                                                        .fieldOf("width")
+                                                        .forGetter(Split::width))
+                                        .apply(i, Split::new)),
+                        "before",
+                        "width");
+    }
 
     /**
      * Damage that grows with the distance, from nothing at {@code from} blocks to all at {@code
@@ -101,7 +175,20 @@ public record Limbs(
                                                     .forGetter(Limbs::travel),
                                             STANCE.optionalFieldOf("stance", PLAIN.stance)
                                                     .forGetter(Limbs::stance),
-                                            Far.CODEC.optionalFieldOf("far").forGetter(Limbs::far))
+                                            Far.CODEC.optionalFieldOf("far").forGetter(Limbs::far),
+                                            DataCodecs.number("after_roll", 0.1, 1)
+                                                    .optionalFieldOf("after_roll", 1.0)
+                                                    .forGetter(Limbs::afterRoll),
+                                            Many.CODEC
+                                                    .optionalFieldOf("arrows")
+                                                    .forGetter(Limbs::arrows),
+                                            Split.CODEC
+                                                    .optionalFieldOf("split")
+                                                    .forGetter(Limbs::split),
+                                            Codec.intRange(0, 16)
+                                                    .optionalFieldOf("pierces", 0)
+                                                    .forGetter(Limbs::pierces),
+                                            SOUND.optionalFieldOf("creak").forGetter(Limbs::creak))
                                     .apply(i, Limbs::new)),
                     "arrow_speed",
                     "snap",
@@ -109,7 +196,12 @@ public record Limbs(
                     "brace",
                     "travel",
                     "stance",
-                    "far");
+                    "far",
+                    "after_roll",
+                    "arrows",
+                    "split",
+                    "pierces",
+                    "creak");
 
     public DrawnBow.Shape shape() {
         return new DrawnBow.Shape(

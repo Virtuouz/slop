@@ -3,6 +3,9 @@
 - Craft a longbow in any weapon material. It draws slowly, shoots flat, and its arrows do more damage
   the further they fly. Let go early it is weak.
 - Find the Lockjaw, a short bow whose jaw closes on whatever it hits twice in a row and slows it.
+- Find seven more bows. The Black Horn draws faster after a roll. The Sickle cuts a wound on a perfect
+  release. The Wishbone's arrow splits before it hits. The Ribcage looses three at once and the Harp
+  four after another, the Spine goes through three enemies, and the Gallows throws even large ones back.
 - Packs can add shapes of bows with files alone: `bow` and `effect` in a part. Needs Slop Core 0.65.0.
 
 - You can make weapons of ours: shape a Straight Blade, Shiv Blade, Maul Head or Coulter of copper, iron, diamond or
