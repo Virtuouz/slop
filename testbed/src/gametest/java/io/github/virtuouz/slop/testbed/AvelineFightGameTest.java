@@ -737,7 +737,10 @@ public final class AvelineFightGameTest implements FabricGameTest {
                         place.check(!MoveDriver.busy(again), "She came back in a move");
                         place.boss = again;
                         // She had chased the player off the floor and out of the chunks that are
-                        // held here.
+                        // held here. A step back from their edge would unload her once more.
+                        var middle = place.spot(0, 0);
+                        again.moveTo(middle.x, middle.y, middle.z, 0, 0);
+                        player.setHealth(player.getMaxHealth());
                         var near = place.spot(0, 5);
                         player.setNoGravity(false);
                         player.teleportTo(place.level, near.x, near.y, near.z, 0, 0);
