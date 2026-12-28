@@ -100,9 +100,12 @@ def fights():
     ]
     hurt = "execute as @a run damage @s 3 minecraft:mob_attack by @e[type=husk,limit=1]"
     row = [(i * 13, swing) for i in range(10)] + [(112, hurt)]
-    for where, view in (("out", "-2.6 -58.0 -1.6 0.5 -58.9 1.2"), ("own", "own")):
-        take(f"cobalt_{where}", "slop_metals:cobalt", view, -3, roll, 66)
-        take(f"bloodiron_{where}", "slop_metals:bloodiron", view, 0.5, row, 145)
+    # From outside each has its own place: the roll begins farther back.
+    take("cobalt_out", "slop_metals:cobalt", "-4.6 -57.8 -1.6 0.5 -59.0 0.6", -3, roll, 66)
+    take("cobalt_own", "slop_metals:cobalt", "own", -3, roll, 66)
+    row_view = "-1.9 -58.0 -0.9 0.5 -58.9 1.5"
+    take("bloodiron_out", "slop_metals:bloodiron", row_view, 0.5, row, 145)
+    take("bloodiron_own", "slop_metals:bloodiron", "own", 0.5, row, 145)
 
     now += 5
     items = {

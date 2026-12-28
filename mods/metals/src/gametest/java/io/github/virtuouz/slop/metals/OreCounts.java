@@ -29,6 +29,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
+import net.minecraft.world.level.levelgen.Heightmap;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -163,8 +164,13 @@ public final class OreCounts implements ModInitializer {
                                         y,
                                         chunk.getPos().getBlockZ(i >> 4 & 15));
                         if (near(level, at, 1, BlockState::isAir)) {
-                            open.computeIfAbsent(ore, key -> new ArrayList<>())
-                                    .add(at.toShortString());
+                            List<String> seen = open.computeIfAbsent(ore, key -> new ArrayList<>());
+                            // Those in daylight first, as they are the easiest to look at.
+                            if (daylight(level, at)) {
+                                seen.addFirst(at.toShortString());
+                            } else {
+                                seen.add(at.toShortString());
+                            }
                         }
                         if (near(level, at, 3, LAVA)) {
                             hot.merge(ore, 1, Integer::sum);
@@ -218,6 +224,20 @@ public final class OreCounts implements ModInitializer {
                             seen.stream().limit(12).toList()));
         }
         return lines;
+    }
+
+    private static boolean daylight(ServerLevel level, BlockPos at) {
+        for (Direction side : Direction.Plane.HORIZONTAL) {
+            BlockPos there = at.relative(side);
+            ChunkAccess chunk =
+                    level.getChunk(
+                            there.getX() >> 4, there.getZ() >> 4, ChunkStatus.FEATURES, true);
+            if (chunk.getHeight(Heightmap.Types.WORLD_SURFACE, there.getX(), there.getZ())
+                    < there.getY()) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Along the axes, which is enough to find what one could see. */
