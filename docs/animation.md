@@ -105,7 +105,7 @@ it shares the animation of a lower one:
 
 ```json
 {
-  "hurt": { "to_end": true, "loops": ["unburdened"] },
+  "hurt": { "to_end": true, "loops": ["unburdened"], "steady": ["leg_left", "leg_right"] },
   "death": { "red_ticks": 10 },
   "own_recovery": ["headbutt", "ember_spit"]
 }
@@ -113,12 +113,33 @@ it shares the animation of a lower one:
 
 | Field | What it does |
 | --- | --- |
-| `hurt.to_end` | `hurt` moves the whole body and plays to its end. A move, a walk or a climb takes over at once, and it doesn't come back after that. A new hit doesn't break into it. If the body still flashes from one when it ends, it plays again |
-| `hurt.loops` | It doesn't play during a loop of the server, such as a weak state, unless that is named here. Only for loops in which the body stands as in `idle`, since `hurt` begins and ends there |
+| `hurt.to_end` | `hurt` moves the whole body and plays to its end. While the mob walks, runs or climbs, it is [added to that](#a-hit-on-the-way) instead. A move takes over at once, and it doesn't come back after that. A new hit doesn't break into it. If the body still flashes from one when it ends, it plays again |
+| `hurt.loops` | It doesn't play during a loop of the server, such as a weak state, unless that is named here. Only for loops in which the body stands as in `idle`, since `hurt` begins and ends there. A loop that only plays while it walks may always be named |
+| `hurt.steady` | The bones that a hit on the way leaves to the walk. Left out: every bone with `leg`, `shin` or `foot` in its name |
+| `hurt.planted` | Limbs that keep their place then although the chest that carries them moves, such as arms that the mob walks on |
 | `death.red_ticks` | The body is red for so many ticks after its death |
 | `own_recovery` | The warning still stretches to the server's time, but after the strike the move goes on at the speed it was made for. For moves whose recovery on the server has a fixed length |
 
 A wrong value is named in the game's log and counts as left out. `LookMotionTest` fails on one in our own files.
+
+#### A hit on the way
+
+With `hurt.to_end` a mob that walks shows its `hurt` too, without an animation of its own for it. The game takes how
+far each bone has moved from the first frame of `hurt`, and adds that to the walk. The feet stay with the walk alone:
+
+- The bones of `steady` get nothing, nor do the bones they carry and the bones that carry them. So with a leg on
+  `body`, `body` stays too, and `torso` beside it moves.
+- `body` stays even where the legs hang beside it. Otherwise the hips could come off the legs. If the hips have room
+  for it, `"steady": []` with the legs in `planted` lets the whole body sink between them, as in the Netherite creeper.
+- The limbs of `planted` keep their place as well, but what carries them moves. This is for arms on the ground: the
+  chest rears up between them. The joint opens by as much as the chest moves there, so only name limbs whose upper end
+  reaches far into the body.
+- Every bone that the walk sets on the ground or drags along must be in one of the two. A list in `steady` replaces the
+  names above, so put the legs into it as well. `[]` leaves nothing to the walk, for one that hovers.
+- `hurt` must end in the pose in which it begins. It fades out over its last 2 ticks in any case.
+- A mob that stops or walks off in the middle finishes the same reaction, with its legs already doing the new thing.
+
+`Jolt` in `mods/mob-affixes` has the times and the choice of the bones, `JoltTest` the rules.
 
 ## Players: a fist never opens, an elbow stays home
 
