@@ -31,10 +31,10 @@ import org.jetbrains.annotations.Nullable;
  *       animation with {@link #loop} and show one-off ones with {@link #play}. {@link #extend} and
  *       {@link #setRemaining} change when it ends, and {@link #breakOpen} ends it early.
  *   <li><b>Undoing:</b> {@link #end} is always called, also on death and unloading, so undo there
- *       whatever was changed on the mob. Change attributes only with transient modifiers, which are
- *       gone after a restart anyway. Add entities with {@link #place} and cobwebs with {@link
- *       TemporaryWebs}, which also go away after a crash. {@link Steering} lets go of other mobs by
- *       itself.
+ *       whatever was changed on the mob. Where it does more, ask {@link #isLeaving} first. Change
+ *       attributes only with transient modifiers, which are gone after a restart anyway. Add
+ *       entities with {@link #place} and cobwebs with {@link TemporaryWebs}, which also go away
+ *       after a crash. {@link Steering} lets go of other mobs by itself.
  *   <li><b>Animations:</b> a loop only needs to be in the animation file. A one-off also needs its
  *       strike time in the client's {@code BossModels}, as moves do.
  * </ul>
@@ -79,6 +79,7 @@ abstract class Exposure {
     private int endsAt;
     private boolean warned;
     private boolean broken;
+    private boolean leaving;
     private float health;
     private float taken;
     private int posed;
@@ -137,6 +138,21 @@ abstract class Exposure {
 
     /** It is over. Undo anything it changed. */
     void end(Ending ending) {}
+
+    /**
+     * For {@link #end}: the boss's chunk is being unloaded, or the boss was taken out of the world.
+     * Then {@link #end} may only change the boss itself. It must not read a block, which would load
+     * the chunk again, nor move, add or remove an entity, the boss included: the server stops. What
+     * needs the world has to wait until the boss is back and ticks again.
+     */
+    protected final boolean isLeaving() {
+        return leaving;
+    }
+
+    /** From {@link MoveSet}, just before it ends. */
+    final void leave() {
+        leaving = true;
+    }
 
     protected final ServerLevel level() {
         return (ServerLevel) mob.level();

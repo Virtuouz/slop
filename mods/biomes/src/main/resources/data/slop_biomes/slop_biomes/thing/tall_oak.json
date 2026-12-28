@@ -1,0 +1,21 @@
+{
+  "base": [
+    "slop_biomes:trunk/straight",
+    "slop_biomes:crown/round"
+  ],
+  "trunk": {
+    "height": {
+      "min": 7,
+      "max": 15
+    },
+    "lean": 0.52
+  },
+  "crown": {
+    "size": {
+      "min": 3,
+      "max": 5
+    },
+    "full": 0.77,
+    "from": 0.55
+  }
+}

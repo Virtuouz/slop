@@ -245,7 +245,7 @@ public final class Cells {
 
     private static boolean grown(int cell) {
         Role role = role(cell);
-        return role == Role.WOOD || role == Role.ROOT || role == Role.ROCK;
+        return role == Role.WOOD || role == Role.ROOT || role == Role.ROCK || role == Role.SLAB;
     }
 
     static int beside(int at, int side) {

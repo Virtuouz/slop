@@ -1,0 +1,109 @@
+{
+  "ground": {
+    "top": "minecraft:grass_block",
+    "patches": {
+      "minecraft:podzol": {
+        "share": 0.48,
+        "size": 13,
+        "edge": "frayed"
+      },
+      "minecraft:coarse_dirt": {
+        "share": 0.18,
+        "size": 8,
+        "edge": "frayed"
+      }
+    }
+  },
+  "growth": {
+    "base": "slop_biomes:overworld",
+    "things": {
+      "slop_biomes:old_oak": {
+        "apart": 21,
+        "share": 0.82,
+        "height": {
+          "min": 63,
+          "max": 319
+        }
+      },
+      "slop_biomes:tall_oak": {
+        "apart": 8,
+        "share": 0.85,
+        "slope": {
+          "min": 0,
+          "max": 5
+        },
+        "height": {
+          "min": 63,
+          "max": 319
+        }
+      },
+      "slop_biomes:fallen_oak": {
+        "apart": 24,
+        "share": 0.68,
+        "height": {
+          "min": 63,
+          "max": 319
+        }
+      },
+      "slop_biomes:ferns": {
+        "apart": 5.5,
+        "slope": {
+          "min": 0,
+          "max": 6
+        },
+        "groves": {
+          "share": 0.64,
+          "size": 22
+        }
+      },
+      "slop_biomes:mushrooms": {
+        "apart": 10
+      },
+      "slop_biomes:grass": {
+        "apart": 8,
+        "slope": {
+          "min": 0,
+          "max": 5
+        }
+      }
+    }
+  },
+  "mood": {
+    "grass": "#b09248",
+    "leaves": "#dd5a29",
+    "sky": "#929ec2",
+    "fog": "#d4bda8",
+    "water": "#496573",
+    "water_fog": "#223e46",
+    "temperature": 0.6,
+    "downfall": 0.65
+  },
+  "life": {
+    "base": "slop_biomes:overworld_night",
+    "mobs": {
+      "minecraft:fox": {
+        "weight": 6,
+        "group": {
+          "min": 2,
+          "max": 3
+        }
+      },
+      "minecraft:wolf": {
+        "weight": 4,
+        "group": {
+          "min": 2,
+          "max": 4
+        }
+      }
+    }
+  },
+  "location": {
+    "minecraft:overworld": {
+      "instead_of": {
+        "minecraft:forest": true,
+        "minecraft:taiga": true
+      },
+      "share": 0.16
+    }
+  }
+}

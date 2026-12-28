@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.events;
 
 import com.google.gson.JsonObject;
 import io.github.virtuouz.slop.core.api.event.EventActions;
+import io.github.virtuouz.slop.core.api.fortune.Fortune;
 import io.github.virtuouz.slop.core.api.gate.Gates;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -17,6 +18,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -264,6 +266,8 @@ final class Waves {
         mob.setCanPickUpLoot(false);
         if (entry.health > 0) mob.setHealth(entry.health);
         ((EventMob) mob).slopEvents$own(owner);
+        // Otherwise nobody can tell it was no mob of a farm. Fortune's odds leave it as before.
+        Fortune.spawnedBy(mob, MobSpawnType.TRIGGERED);
         if (!level.addFreshEntity(mob)) return false;
         entry.mob = mob;
         return true;
