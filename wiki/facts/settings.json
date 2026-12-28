@@ -463,6 +463,13 @@
   },
   "slop_graves": {
     "enabled": true,
+    "merchant": {
+      "calm_seconds": 10.0,
+      "highest_price": 192,
+      "minutes": 10.0,
+      "price": 24,
+      "price_growth": 2.0
+    },
     "minutes": 30.0,
     "open_to_all": false,
     "save_mark": 1.0

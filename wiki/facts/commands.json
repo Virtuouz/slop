@@ -1374,6 +1374,29 @@
     "runs": false,
     "then": [
       {
+        "name": "buy",
+        "argument": false,
+        "level": 0,
+        "runs": false,
+        "then": [
+          {
+            "name": "grave",
+            "argument": true,
+            "level": 0,
+            "runs": false,
+            "then": [
+              {
+                "name": "price",
+                "argument": true,
+                "level": 0,
+                "runs": true,
+                "then": []
+              }
+            ]
+          }
+        ]
+      },
+      {
         "name": "sorrow",
         "argument": false,
         "level": 2,

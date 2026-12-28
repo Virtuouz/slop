@@ -165,16 +165,13 @@ final class Deals {
             }
             case PART -> {
                 traded(sorrow);
-                yield words(
-                        "part",
-                        "No room for all. The rest is paid for.");
+                yield words("part", "No room for all. The rest is paid for.");
             }
             case NOTHING ->
                     grave.paid()
                             ? words("full", "Your hands are full.")
                             : words("full_unpaid", "No room. You have paid nothing.");
-            case NOT_POSSIBLE ->
-                    words("not_possible", "Not now. You have paid nothing.");
+            case NOT_POSSIBLE -> words("not_possible", "Not now. You have paid nothing.");
         };
     }
 
