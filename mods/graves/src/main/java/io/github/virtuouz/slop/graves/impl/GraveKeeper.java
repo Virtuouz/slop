@@ -103,7 +103,10 @@ public final class GraveKeeper {
         if (grave.state() != State.STANDING) {
             Popping.look(store, level, grave);
             grave = store.find(id);
-            if (store.falling().containsKey(id) || grave == null || !grave.inWorld() || grave.state() == State.POPPING) {
+            if (store.falling().containsKey(id)
+                    || grave == null
+                    || !grave.inWorld()
+                    || grave.state() == State.POPPING) {
                 return;
             }
         }

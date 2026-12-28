@@ -37,8 +37,7 @@ final class SootGround {
             for (double fromZ = z; fromZ < z + SIZE; fromZ = next(fromZ)) {
                 double wide = Math.min(next(fromX), x + SIZE) - fromX;
                 double deep = Math.min(next(fromZ), z + SIZE) - fromZ;
-                OptionalDouble height =
-                        height(level, fromX + wide / 2, grave.y, fromZ + deep / 2);
+                OptionalDouble height = height(level, fromX + wide / 2, grave.y, fromZ + deep / 2);
                 if (height.isEmpty()) {
                     whole = false;
                     continue;

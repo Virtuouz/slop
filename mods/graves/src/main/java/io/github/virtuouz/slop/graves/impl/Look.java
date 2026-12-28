@@ -27,7 +27,8 @@ final class Look {
         double turn = tick * (0.15 + 0.25 * wild);
         double wide = 0.12 + 0.2 * wild * random.nextDouble();
         // Without a count, the numbers after it are the way it flies.
-        send(level,
+        send(
+                level,
                 ParticleTypes.SOUL_FIRE_FLAME,
                 pos.x + Math.cos(turn) * wide,
                 pos.y + 0.25,
@@ -43,8 +44,17 @@ final class Look {
     }
 
     static void pop(ServerLevel level, Vec3 pos) {
-        send(level,
-                ParticleTypes.SOUL_FIRE_FLAME, pos.x, pos.y + 0.5, pos.z, 40, 0.2, 0.3, 0.2, 0.08);
+        send(
+                level,
+                ParticleTypes.SOUL_FIRE_FLAME,
+                pos.x,
+                pos.y + 0.5,
+                pos.z,
+                40,
+                0.2,
+                0.3,
+                0.2,
+                0.08);
         send(level, ParticleTypes.SOUL, pos.x, pos.y + 0.5, pos.z, 12, 0.3, 0.3, 0.3, 0.04);
         level.playSound(
                 null,

@@ -18,7 +18,8 @@ import net.minecraft.world.phys.Vec3;
 
 /** Draws the flames of graves, each as two flat pictures: the flame and the soot under it. */
 final class FlameRenderer {
-    // The game's own way to draw flat, bright, see-through pictures in the world, in fog and behind walls too. It
+    // The game's own way to draw flat, bright, see-through pictures in the world, in fog and behind
+    // walls too. It
     // covers what is behind it, so that water there isn't drawn over it.
     private static final RenderType FLAME =
             RenderType.text(SlopGraves.id("textures/grave/flame.png"));
@@ -32,6 +33,7 @@ final class FlameRenderer {
     private static final double FAR = 128;
     private static final float WIDTH = 2;
     private static final float HEIGHT = 4;
+
     /** Looks at the ground again after so many ticks. */
     private static final int GROUND_EVERY = 10;
 

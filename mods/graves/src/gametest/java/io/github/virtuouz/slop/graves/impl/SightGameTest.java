@@ -110,6 +110,7 @@ public final class SightGameTest implements FabricGameTest {
     public void aCrashWhileTheFlameFallsLosesNothing(GameTestHelper helper) {
         try (Party party = new Party(helper)) {
             ServerPlayer player = dead(party);
+            player.setPos(party.at(4, 2, 4));
             GraveRecord grave = party.grave(player);
             party.store().put(grave.with(State.DUE));
             GraveKeeper.look(party.store(), party.level, grave.id());

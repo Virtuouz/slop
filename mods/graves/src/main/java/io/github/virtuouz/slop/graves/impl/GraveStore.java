@@ -31,7 +31,8 @@ public final class GraveStore {
     private final Set<UUID> confirmed = new HashSet<>();
     // A crash came while these popped. Whether their items reached the world shows once it loads.
     private final Set<UUID> doubtful = new HashSet<>();
-    // Their flames fall already, and at this tick their items do. A crash before it changes nothing.
+    // Their flames fall already, and at this tick their items do. A crash before it changes
+    // nothing.
     private final Map<UUID, Integer> falling = new HashMap<>();
     private final Bodies bodies = new Bodies();
 

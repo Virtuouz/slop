@@ -14,7 +14,8 @@ import org.junit.jupiter.api.Test;
 
 final class PictureTest {
     private static final Path ART = Path.of("art/game/textures/grave");
-    private static final Path GAME = Path.of("src/main/resources/assets/slop_graves/textures/grave");
+    private static final Path GAME =
+            Path.of("src/main/resources/assets/slop_graves/textures/grave");
 
     @Test
     void theNumbersAreThoseOfTheArt() throws IOException {
@@ -55,7 +56,8 @@ final class PictureTest {
 
     @Test
     void aStandingFlameNeverStandsStill() {
-        for (Picture one : new Picture[] {Picture.CALM, Picture.UNEASY, Picture.RESTLESS, Picture.ENDING}) {
+        for (Picture one :
+                new Picture[] {Picture.CALM, Picture.UNEASY, Picture.RESTLESS, Picture.ENDING}) {
             for (int tick = 0; tick < 200; tick++) {
                 double next = tick + 20.0 / one.fps + 0.001;
                 assertNotEquals(one.frame(tick), one.frame(next), one + " at " + tick);

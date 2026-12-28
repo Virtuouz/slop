@@ -101,19 +101,27 @@ final class Party implements AutoCloseable {
     /** The mod's messages since this was last asked. */
     List<CustomPacketPayload> told(ServerPlayer player) {
         List<CustomPacketPayload> messages = new ArrayList<>();
-        sent(player, packet -> {
-            if (packet instanceof ClientboundCustomPayloadPacket custom
-                    && custom.payload().type().id().getNamespace().equals(SlopGraves.MOD_ID)) {
-                messages.add(custom.payload());
-            }
-        });
+        sent(
+                player,
+                packet -> {
+                    if (packet instanceof ClientboundCustomPayloadPacket custom
+                            && custom.payload()
+                                    .type()
+                                    .id()
+                                    .getNamespace()
+                                    .equals(SlopGraves.MOD_ID)) {
+                        messages.add(custom.payload());
+                    }
+                });
         return messages;
     }
 
     /** How many messages with particles since this or {@link #told} was last asked. */
     int particles(ServerPlayer player) {
         int[] count = {0};
-        sent(player, packet -> count[0] += packet instanceof ClientboundLevelParticlesPacket ? 1 : 0);
+        sent(
+                player,
+                packet -> count[0] += packet instanceof ClientboundLevelParticlesPacket ? 1 : 0);
         return count[0];
     }
 
