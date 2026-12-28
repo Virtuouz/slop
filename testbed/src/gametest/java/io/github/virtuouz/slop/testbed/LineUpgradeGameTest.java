@@ -151,9 +151,10 @@ public final class LineUpgradeGameTest implements FabricGameTest {
                         Map.entry(WeaponItems.SHORT_BOW, "short_limbs"),
                         Map.entry(LooseBlade.ITEM, "coulter"),
                         Map.entry(LooseBlade.ITEM, "short_limbs"));
-        kinds.forEach(kind -> LINES.forEach((from, to) -> {
-Item item = kind.getKey();
-String blade = kind.getValue();
+        kinds.forEach(kind ->
+                LINES.forEach((from, to) -> {
+                    Item item = kind.getKey();
+                    String blade = kind.getValue();
                     // With a handle of the same metal, and with one of another, which stays.
                     for (String handle : List.of(from, "slop_weapons:copper")) {
                         String what = from + " " + blade + " on " + handle;

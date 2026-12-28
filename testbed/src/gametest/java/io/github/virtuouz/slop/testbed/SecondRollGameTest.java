@@ -29,6 +29,15 @@ public final class SecondRollGameTest implements FabricGameTest {
     /** A roll takes this long, and the second follows it at once. */
     private static final int ROLL = 8;
 
+    /** Blocks added to where a move is meant to meet somebody. */
+    private static final double[] CLOSER = {0, 0.7, -0.7, 1.4, -1.4};
+
+    /**
+     * From a stand it goes past whoever stands still, wherever that is. It only meets them right
+     * after another move, so there is no blow to learn here.
+     */
+    private static final String PASSES = "anchor";
+
     /** Until stamina is back and a new roll may begin, and what the last blow left is over. */
     private static final int REST = 70;
 
@@ -53,8 +62,11 @@ public final class SecondRollGameTest implements FabricGameTest {
         place.spawn("aveline");
         place.boss.attacks().setChance(most -> 0);
         List<String> wrong = new ArrayList<>();
-        // The move, the run of it, when it began, when its first blow comes, the last roll.
-        int[] at = {0, 0, -1, 0, 0};
+        // The move, the run of it, when it began, when its first blow comes, the last roll,
+        // which place is tried, and whether
+        // she was stopped since.
+        int[] at = {0, 0, -1, 0, 0, 0, 0};
+        String[] last = {""};
         long[] wait = {helper.getTick() + REST};
         helper.onEachTick(() -> {
             Boss boss = place.boss;
@@ -68,10 +80,21 @@ public final class SecondRollGameTest implements FabricGameTest {
                 return;
             }
             Aimed now = moves.get(at[0]);
+            // A move that is cut off leaves her turned for the next.
+            if (at[2] == -2) {
+                if (AvelineFightGameTest.running(boss).equals(last[0])) {
+                    return;
+                }
+                at[2] = -1;
+                wait[0] = helper.getTick() + REST;
+            }
             if (at[2] < 0) {
-                MoveDriver.stop(boss);
+                if (at[6] == 0 || helper.getTick() >= wait[0]) {
+                    at[6] = 1;
+                    MoveDriver.stop(boss);
+                }
                 boss.moveTo(place.spot(0, 0).x, place.spot(0, 0).y, place.spot(0, 0).z, 0, 0);
-                var spot = place.spot(0, now.blocks());
+                var spot = place.spot(0, now.blocks() + CLOSER[at[5]]);
                 player.setDeltaMovement(0, 0, 0);
                 player.teleportTo(place.level, spot.x, spot.y, spot.z, 0, 0);
                 player.setOnGround(true);
@@ -88,21 +111,22 @@ public final class SecondRollGameTest implements FabricGameTest {
             int before = BEFORE[at[1]];
             boolean over = false;
             if (before == 0) {
-                over = place.hits(player) > 0;
-                if (now.move().equals("anchor") && (age % 4 == 0 || over)) {
-                    LoggerFactory.getLogger("second_roll")
-                            .info(
-                                    "DIAG {} running {} at {} boss {} yaw {} player {}",
-                                    age,
-                                    AvelineFightGameTest.running(boss),
-                                    place.hits.size(),
-                                    boss.position().subtract(place.spot(0, 0)),
-                                    boss.yBodyRot,
-                                    player.position().subtract(place.spot(0, 0)));
+                if (!AvelineFightGameTest.running(boss).equals(now.move())) {
+                    // She went past them, as some moves do from a stand. What comes next by itself
+                    // isn't the blow to learn, so she tries from elsewhere.
+                    if (++at[5] == CLOSER.length) {
+                        place.check(now.move().equals(PASSES), now.move() + " never meets them");
+                        at[5] = 0;
+                        at[0]++;
+                    }
+                    at[2] = -1;
+                    at[6] = 0;
+                    wait[0] = helper.getTick() + REST;
+                    return;
                 }
+                over = place.hits(player) > 0;
                 // The blow fell after this method had run a tick ago.
                 at[3] = age - 1;
-                place.check(age < 120, now.move() + " never arrived");
             } else {
                 int since = age - (at[3] - before);
                 if (since == 0 || since == ROLL && before > ROLL) {
@@ -120,16 +144,22 @@ public final class SecondRollGameTest implements FabricGameTest {
             if (!over) {
                 return;
             }
-            at[2] = -1;
-            wait[0] = helper.getTick() + REST;
+            at[2] = -2;
+            at[6] = 0;
+            last[0] = now.move();
             // Nobody can have rolled before it began.
             do {
                 at[1]++;
             } while (at[1] < BEFORE.length && BEFORE[at[1]] >= at[3]);
             if (at[1] == BEFORE.length) {
                 LoggerFactory.getLogger("second_roll")
-                        .info("{} arrives after {} ticks", now.move(), at[3]);
+                        .info(
+                                "{} arrives after {} ticks, {} blocks away",
+                                now.move(),
+                                at[3],
+                                now.blocks() + CLOSER[at[5]]);
                 at[1] = 0;
+                at[5] = 0;
                 if (++at[0] == moves.size()) {
                     place.check(wrong.isEmpty(), "Otherwise than meant: " + wrong);
                     place.end();

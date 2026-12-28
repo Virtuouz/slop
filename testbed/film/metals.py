@@ -215,6 +215,9 @@ def upgrades(now):
         (now + 2, "hud off"),
         (now + 40, "shot nether_armor"),
         (now + 45, "kill @e[type=armor_stand]"),
+        # The creative inventory opens on blocks.
+        (now + 46, "clear @a"),
+        (now + 46, "gamemode survival @a"),
     ]
     items = {
         "wraithsteel_sword": weapon("slop_metals:wraithsteel"),

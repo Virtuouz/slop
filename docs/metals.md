@@ -325,7 +325,7 @@ gives for that is the second roll. Wrathsteel, by how long its rows are:
 - Four pieces of wraithsteel armor give the second roll to any weapon, for 10% more damage taken.
 
 **The second roll and bosses.** It can only follow the first, never a third. It protects for 3 ticks, not 6, and afterwards the rest is twice as long. Of the 16 ticks
-of both rolls 9 are safe, with a gap in between. `SecondRollGameTest` holds that against every move of Aveline's first two stages: who rolls 5 ticks before the
+of both rolls 9 are safe, with a gap in between. `SecondRollGameTest` holds that against the moves of Aveline's first two stages, all but `anchor`, which goes past somebody who stands still: who rolls 5 ticks before the
 blow is safe, who rolls 12, 14 or 16 ticks before it and again at once is hit.
 
 ## Upgrades: three lines
