@@ -44,8 +44,11 @@ final class PictureTest {
     @Test
     void theLessTimeTheMoreRestless() {
         assertEquals(Picture.CALM, Picture.standing(1));
+        assertEquals(Picture.CALM, Picture.standing(0.51));
         assertEquals(Picture.UNEASY, Picture.standing(0.5));
+        assertEquals(Picture.UNEASY, Picture.standing(0.26));
         assertEquals(Picture.RESTLESS, Picture.standing(0.25));
+        assertEquals(Picture.RESTLESS, Picture.standing(0.084));
         assertEquals(Picture.ENDING, Picture.standing(1 / 12.0));
         assertEquals(Picture.ENDING, Picture.standing(0));
     }
