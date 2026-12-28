@@ -86,7 +86,8 @@ public final class UnloadGameTest implements FabricGameTest {
             LEAVES,
             VICTIM,
             RETURNS,
-            BACK
+            BACK,
+            REST
         }
 
         private final GameTestHelper helper;
@@ -97,6 +98,7 @@ public final class UnloadGameTest implements FabricGameTest {
         private int ticks;
         private Mob mob;
         private Mob victim;
+        private int settled;
         private UUID id;
         private float width;
         private float height;
@@ -158,6 +160,17 @@ public final class UnloadGameTest implements FabricGameTest {
                 case BACK -> {
                     if (ticks == LOOKED_AT) {
                         look(round);
+                        settled = 0;
+                        next(Step.REST);
+                    }
+                }
+                case REST -> {
+                    // What lay in the chunks beside the mob's can come later than the mob. If the
+                    // round ended before that, it would stay in the saved chunks for whoever
+                    // loads them next. The mod removes it at the end of the tick it comes in.
+                    settled = arena.isBack() ? settled + 1 : 0;
+                    if (settled == 2) {
+                        check(all(Display.class).isEmpty(), round, "left displays behind, late");
                         clear();
                         at++;
                         next(Step.START);

@@ -4,7 +4,9 @@ import io.github.virtuouz.slop.mobaffixes.keyword.Keyword;
 import io.github.virtuouz.slop.mobaffixes.keyword.Keywords;
 import io.github.virtuouz.slop.mobaffixes.mob.AffixedMobs;
 import io.github.virtuouz.slop.mobaffixes.mob.Tier;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.ThreadLocalRandom;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -36,8 +38,31 @@ record Arena(ServerLevel level, BlockPos floor, int halfWidth) {
                         new Boss(Keywords.ARCHSUMMONER, EntityType.EVOKER));
     }
 
-    /** A bedrock floor with air above. Each number is a place of its own. */
+    // Which test class has which number. Two classes on one place find what the other left there,
+    // even one after the other: what unloads with a chunk comes back with it.
+    private static final Map<Integer, String> OWNERS = new HashMap<>();
+
+    private static void own(int number) {
+        String asks =
+                StackWalker.getInstance()
+                        .walk(frames ->
+                                frames.map(StackWalker.StackFrame::getClassName)
+                                        .filter(name -> name.endsWith("GameTest"))
+                                        .findFirst()
+                                        .orElse("?"));
+        String has = OWNERS.putIfAbsent(number, asks);
+        if (has != null && !has.equals(asks)) {
+            throw new IllegalStateException(
+                    "Arena " + number + " belongs to " + has + ", and " + asks + " wants it too");
+        }
+    }
+
+    /**
+     * A bedrock floor with air above. Each number is a place of its own, and belongs to one test
+     * class.
+     */
     static Arena at(ServerLevel level, int number, int halfWidth) {
+        own(number);
         BlockPos floor = new BlockPos(200_000 + number * 128, HEIGHT, ROW);
         Arena arena = new Arena(level, floor, halfWidth);
         TestMobs.keepTicking(level, arena.chunks());
@@ -61,6 +86,11 @@ record Arena(ServerLevel level, BlockPos floor, int halfWidth) {
     boolean isGone() {
         return chunks().stream()
                 .allMatch(chunk -> level.getChunkSource().getChunkNow(chunk.x, chunk.z) == null);
+    }
+
+    /** Whether all that was saved in its chunks is in the world again. */
+    boolean isBack() {
+        return chunks().stream().allMatch(chunk -> level.areEntitiesLoaded(chunk.toLong()));
     }
 
     /** Loads its chunks again. What was in them comes a little later. */
