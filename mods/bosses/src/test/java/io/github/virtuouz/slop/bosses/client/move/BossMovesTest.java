@@ -17,7 +17,6 @@ import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.List;
-import java.util.Map;
 import java.util.stream.Collectors;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
@@ -49,8 +48,7 @@ class BossMovesTest {
     private static final double BLOCKS = 0.06;
 
     private static Reader open(String path) {
-        return new InputStreamReader(
-                stream(path), StandardCharsets.UTF_8);
+        return new InputStreamReader(stream(path), StandardCharsets.UTF_8);
     }
 
     private static InputStream stream(String path) {
@@ -124,9 +122,7 @@ class BossMovesTest {
             MoveClip clip =
                     new MoveClip(
                             Arrays.stream(animation.boneAnimations())
-                                    .collect(
-                                            Collectors.toMap(
-                                                    of -> of.boneName(), of -> of)));
+                                    .collect(Collectors.toMap(of -> of.boneName(), of -> of)));
             MoveScene scene =
                     MoveScene.read(open("/assets/slop_bosses/move/aveline/" + move + ".json"));
             JsonObject tracks =

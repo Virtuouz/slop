@@ -420,7 +420,8 @@ public final class BossMoves {
     private Stiff weaponNow() {
         GeoBone weapon = carriers.getLast();
         return new Stiff(
-                Limbs.carried(weapon).transformPosition(middle(shape, weapon)), Limbs.facing(weapon));
+                Limbs.carried(weapon).transformPosition(middle(shape, weapon)),
+                Limbs.facing(weapon));
     }
 
     private void putWeapon(Stiff to) {

@@ -80,16 +80,16 @@ public record MoveScene(
 
     static MoveScene read(Reader in) {
         MoveScene scene = new Gson().fromJson(in, MoveScene.class);
-            return scene == null || scene.rows == null || scene.step == null
-                    ? NONE
-                    : new MoveScene(
-                            scene.rows,
-                            scene.step,
-                            or(scene.starts, NONE.starts),
-                            or(scene.breaks, NONE.breaks),
-                            or(scene.furrows, NONE.furrows),
-                            or(scene.stones, NONE.stones),
-                            or(scene.sounds, NONE.sounds));
+        return scene == null || scene.rows == null || scene.step == null
+                ? NONE
+                : new MoveScene(
+                        scene.rows,
+                        scene.step,
+                        or(scene.starts, NONE.starts),
+                        or(scene.breaks, NONE.breaks),
+                        or(scene.furrows, NONE.furrows),
+                        or(scene.stones, NONE.stones),
+                        or(scene.sounds, NONE.sounds));
     }
 
     private static <T> T or(@Nullable T given, T none) {

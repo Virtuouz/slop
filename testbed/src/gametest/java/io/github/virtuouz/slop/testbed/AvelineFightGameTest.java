@@ -112,6 +112,7 @@ public final class AvelineFightGameTest implements FabricGameTest {
         // Since when she has done nothing, the longest she did, and when she began to fight.
         int[] idle = new int[3];
         Object[] last = new Object[1];
+        List<String> why = new ArrayList<>();
         helper.onEachTick(() -> {
             Boss boss = place.boss;
             if (boss.isRemoved() || boss.isArriving()) {
@@ -128,10 +129,13 @@ public final class AvelineFightGameTest implements FabricGameTest {
             }
             idle[0] = MoveDriver.busy(boss) ? 0 : idle[0] + 1;
             idle[1] = Math.max(idle[1], idle[0]);
+            if (idle[0] == 5) {
+                why.addAll(boss.attacks().describe());
+            }
             if (idle[2]++ < 900) {
                 return;
             }
-            place.check(idle[1] <= 4, "Idle for " + idle[1] + " ticks in " + moves);
+            place.check(idle[1] <= 4, "Idle for " + idle[1] + " ticks in " + moves + why);
             int wide = 0;
             for (int i = 2; i < moves.size(); i++) {
                 long of = moves.subList(i - 2, i + 1).stream().filter(WIDE::contains).count();
