@@ -8,6 +8,20 @@ other (`api.combat`, `api.loot`, `api.poi`), [loot bags](#loot-bags), the world'
 open once it remembers something (`api.gate`). And it has what all gear shares: rarity, effects,
 gems, rolling and re-rolling (`api.gear`).
 
+## Shapes in the world
+
+In `WorldRenderEvents.AFTER_ENTITIES`, a `client.look.Facets` takes the render context and draws
+solid RGB faces at world positions. Use `shaft` for a taper or a point, or `join` successive
+rectangular `Section`s to bend a shape and `cap` its ends. It subtracts the camera before rounding
+to floats. Finish the shape before changing buffers. For a held item you can pass your own buffers,
+pose and origin. Available from 0.54.0.
+
+Call `texture(file, width, height)` with a PNG resource and its size in pixels. Give `face`,
+`join` or `shaft` a `Facets.Patch(x, y, width, height)` from that sheet. A block normally takes
+16 pixels. The face shade multiplies the painted color and transparent pixels leave holes.
+Keep the upper left pixel white for solid marks. For a curved strip use `patch.slice(start, end)`
+with the two fractions along its length, so the grain continues from one section to the next.
+
 ## Event actions
 
 From 0.46.0 a mod can offer [Slop Events](../mods/events/README.md) an action through
@@ -75,7 +89,7 @@ server thread. The core ships no scenes or scene command. See the
   The core eases opacity and stage, so a sky never jumps, and keeps its fog out of caves.
   The lowest run UUID wins a tie. Sky breaks draw over the background. On stop
   or departure the remaining scenes take over. No sky is saved separately.
-- From 0.53.0 `Scenes.presentEverywhere` shows presentation steps to everybody in the
+- From 0.55.0 `Scenes.presentEverywhere` shows presentation steps to everybody in the
   dimension, however far away, also to those who join or come back later.
 - `client.scene.ClientScenes.present` registers what a player sees or hears. The server
   sends the scene and its clock to clients that can receive them.
@@ -622,6 +636,19 @@ a score with what its source rolls, and the closest if nothing can.
   as a bow, counts as iron, as that is about what it does in a second.
 - `/slopweapons score` and `/sloparmor score` tell operators the score of the piece in their hand.
 - `"tiers": [4, 5]` in older loot tables and bags is still read, as the scores those steps gave.
+
+### What gear is worth
+
+`GearWorth` (`api.gear.score`) judges any weapon or armor on this scale, also vanilla's and other mods', without
+any mod of ours that has gear: the mod's own answer if `Gear.score` has one, else the item's damage or armor.
+
+- `GearWorth.of(stack, registries)` is one piece without its enchantments. With `GearWorth.Enchantments` as a
+  third value they add the points it names.
+- `GearWorth.set(items, registries)` is the best set that a list of items makes: 40% the best weapon, 60% the best
+  piece for each armor slot. An empty slot counts 40. The longer form takes weapons and armor apart, with `Rules`
+  of your own.
+- `GearWorth.diamondSet(registries)` is vanilla's diamond set by the same rules, the mark for "as good as
+  diamond". It is a little below 117, as a diamond sword is.
 
 ### Finds and mobs that follow the players
 
