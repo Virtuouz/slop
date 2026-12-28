@@ -27,6 +27,9 @@
   `death_seconds` still at its old default becomes 7.9.
 - Aveline has sparks and ash of her own, and her armor trim glints turquoise and red instead of
   orange. Players need this version to join.
+- In her last stage, Aveline's sail, hair and floating armor now trail behind her: they lag, swing
+  past and settle with each blow, turn and stop. Only the picture changes, no hit. `trailing` in
+  `config/slop_bosses_client.json` switches it off.
 - Aveline's title card, boss bar and loot bag show her scythe and her red banner.
 - Draw sky breaks over scene backgrounds and share cloud fading with Slop Core 0.51.0.
 
