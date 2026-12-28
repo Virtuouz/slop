@@ -1,6 +1,7 @@
 # Unreleased
 
 - A mob that was given an occupation, such as a guard of a place, never rolls a tier. Needs Slop Core 0.55.0.
+- The farm limit also counts for the gear of mobs with an occupation. Needs Slop Core 0.67.0.
 - World-Ender and the Bloodfire Behemoth no longer walk with their hind feet in the ground, and a planted
   hand stays where it is. This also goes for their Fissure, their lunge and their arrival. The Charnel Titan
   takes longer, heavier steps at the same speed. Iron skeletons swing their dead leg round instead of

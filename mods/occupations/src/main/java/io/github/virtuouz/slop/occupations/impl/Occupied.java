@@ -90,7 +90,7 @@ public final class Occupied {
             return false;
         }
         if (!id.equals(mob.getAttached(OCCUPATION))) {
-            Kits.equip(level, mob, occupation.get().kit());
+            Kits.equip(level, mob, occupation.get());
             change(mob, Optional.of(id));
         }
         return true;
@@ -158,9 +158,17 @@ public final class Occupied {
 
     /** Whether a mob would trade the weapon of its occupation for something else. */
     public static boolean wouldGiveUpWeapon(Mob mob, ItemStack found, ItemStack current) {
-        return active(mob)
-                .map(occupation -> occupation.kit().get(EquipmentSlot.MAINHAND))
-                .filter(kinds -> Kits.fits(current, kinds) && !Kits.fits(found, kinds))
-                .isPresent();
+        Optional<Occupation> occupation = active(mob);
+        List<ResourceLocation> kinds =
+                occupation.map(o -> o.kit().get(EquipmentSlot.MAINHAND)).orElse(List.of());
+        if (Kits.fits(current, kinds)) {
+            return !Kits.fits(found, kinds);
+        }
+        // What belongs to no kind is its signature, if it has one there.
+        return !current.isEmpty()
+                && occupation
+                        .flatMap(Occupation::signature)
+                        .filter(own -> own.slot() == EquipmentSlot.MAINHAND)
+                        .isPresent();
     }
 }

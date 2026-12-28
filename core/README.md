@@ -141,6 +141,10 @@ From 0.55.0 a place or a squad can give a mob an occupation, if [Slop Occupation
   `finalizeSpawn` first. It says whether the mob has it now, which is never the case without that mod.
 - `Occupations.of(mob)` asks for it, and `Occupations.CHANGED` tells when a mob got, changed or lost one.
 - `Mobs.hasTier(mob)` says whether a mod gave it a tier, which `Mobs.provideTiers` tells the core. Nobody has both.
+- Whatever hands out gear by chance leaves out what `Gear.isSpecial(stack)` (`api.gear`): named weapons, and what is in the tag
+  `slop_core:special` of items or of trim patterns. Put what only your boss gives there.
+- `Mobs.earnsLoot(killer, mob)` says whether a kill still earns something special, or the player has farmed too many here. Ask as
+  the mob dies.
 - `Mobs.spawnReason(mob)` says how a mob came, until it is in the world. A mod that places mobs without the game's way
   of saying so calls `Mobs.spawnedBy(mob, reason)` before adding them.
 
