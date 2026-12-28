@@ -246,6 +246,7 @@ public final class AffixedMobs {
 
     /** Puts a mob from {@link #give} into the world. */
     public static void release(ServerLevel level, Mob mob) {
+        rightHanded(mob, get(mob).tier());
         Behaviors.arrive(mob);
         level.addFreshEntityWithPassengers(mob);
         breakOut(level, mob);
@@ -255,11 +256,22 @@ public final class AffixedMobs {
     public static void assign(Mob mob, Tier tier, List<Keyword> keywords, boolean summoned) {
         Optional<Component> givenName = Optional.ofNullable(mob.getCustomName());
         set(mob, new MobAffixes(tier, keywords, givenName, summoned));
+        rightHanded(mob, tier);
         TierStats.apply(mob, tier);
         Sizes.apply(mob, tier);
         Behaviors.forEach(mob, (behavior, values) -> behavior.onAssign(mob, values));
         if (tier != Tier.NONE) {
             mob.setHealth(mob.getMaxHealth());
+        }
+    }
+
+    /**
+     * The game makes one mob in twenty left-handed. A miniboss's clips strike with the right hand,
+     * and the weapon would hang in the other one.
+     */
+    private static void rightHanded(Mob mob, Tier tier) {
+        if (tier.isMiniboss()) {
+            mob.setLeftHanded(false);
         }
     }
 

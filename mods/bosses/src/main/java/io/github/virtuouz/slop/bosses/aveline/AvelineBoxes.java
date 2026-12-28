@@ -16,6 +16,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
@@ -29,6 +30,9 @@ public final class AvelineBoxes {
 
     /** On her way back from a clip to how she stands, and from one gait to the next. */
     private static final int BACK = 4;
+
+    /** From one of her moves into the next. */
+    private static final int INTO = 6;
 
     /** At once, as the way there is worked out here. */
     private static final double AT_ONCE = 1000;
@@ -117,6 +121,9 @@ public final class AvelineBoxes {
 
     public void tick(Boss boss) {
         measure(boss);
+        if (fights(boss)) {
+            return;
+        }
         String plays = plays(boss);
         if (once && boss.animationSerial() != serial || !plays.equals(clip)) {
             serial = boss.animationSerial();
@@ -130,6 +137,10 @@ public final class AvelineBoxes {
         int blend = once ? Look.blendTicks(boss.animation()) : BACK;
         double share = blend == 0 ? 1 : Math.min(1, (double) age / blend);
         double ticks = Math.max(0, age - blend) * (once ? (double) boss.animationPace() : 1);
+        move(boss, ticks, share);
+    }
+
+    private void move(Boss boss, double ticks, double share) {
         for (PartSpec spec : boss.kind().parts()) {
             Box to = goes(spec.name(), ticks);
             if (to == null) {
@@ -140,6 +151,26 @@ public final class AvelineBoxes {
             boss.movePart(spec.name(), box.at, AT_ONCE);
             boss.sizePart(spec.name(), (float) box.width, (float) box.height);
         }
+    }
+
+    /** Her moves aren't animations of the boss: the combat engine says which and how far. */
+    private boolean fights(Boss boss) {
+        ResourceLocation move = boss.attacks() == null ? null : boss.attacks().move();
+        if (move == null) {
+            return false;
+        }
+        String path = move.getPath();
+        String plays = "fight_" + path.substring(path.lastIndexOf('/') + 1);
+        int ticks = boss.attacks().moveAge();
+        if (!plays.equals(clip) || ticks < age) {
+            clip = plays;
+            before.clear();
+            before.putAll(now);
+        }
+        age = ticks;
+        once = false;
+        move(boss, ticks, Math.min(1, ticks / (double) INTO));
+        return true;
     }
 
     private void measure(Boss boss) {
@@ -185,6 +216,9 @@ public final class AvelineBoxes {
     @Nullable
     private Box goes(String part, double ticks) {
         if (once) {
+            return at(clip, part, ticks);
+        }
+        if (clip.startsWith("fight_")) {
             return at(clip, part, ticks);
         }
         // She goes down once, and then breathes for as long as it lasts.

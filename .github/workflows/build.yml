@@ -13,9 +13,22 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # The parts run beside each other. Together they do exactly what ./gradlew build does: the last one
+  # takes everything that the others don't, so that a new mod is never forgotten.
   build:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - part: bosses
+            tasks: :mods:bosses:build :mods:poi:build
+          - part: together
+            tasks: :testbed:build :mods:combat:build
+          - part: rest
+            tasks: >-
+              build -x :mods:bosses:check -x :mods:poi:check -x :testbed:check -x :mods:combat:check
     steps:
       - uses: actions/checkout@v7
       - uses: gradle/actions/wrapper-validation@v6
@@ -24,11 +37,11 @@ jobs:
           distribution: temurin
           java-version: 25
           cache: gradle
-      - run: ./gradlew build
+      - run: ./gradlew ${{ matrix.tasks }}
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: jars-and-reports
+          name: jars-and-reports-${{ matrix.part }}
           path: |
             mods/*/build/libs/
             **/build/reports/

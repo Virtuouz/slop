@@ -2,11 +2,10 @@
 // banner on her back, a scythe. One skeleton for all her stages. She faces -Z, +X is her right, 16 units are a block
 // before she is drawn larger (SIZE). A bone named s01_, s012_, s2_, s23_ or s3_ shows in those stages only, every other
 // one always. Run aveline_sheet.mjs.
-import fs from'node:fs';import{png}from'../../../mob-affixes/art/scripts/lib.mjs';import{Fine}from'./aveline_lib.mjs';import{anims}from'./aveline_anims.mjs';import{story}from'./aveline_story.mjs';
-import*as P from'./aveline_paint.mjs';import*as A from'./aveline_head.mjs';
+import fs from'node:fs';import{png}from'../../../mob-affixes/art/scripts/lib.mjs';import{Fine,SIZE}from'./aveline_lib.mjs';import{anims}from'./aveline_anims.mjs';import{story}from'./aveline_story.mjs';
+import{fight}from'./aveline_fight/bake.mjs';import{streaks,glow}from'./aveline_fight/light.mjs';import*as P from'./aveline_paint.mjs';import*as A from'./aveline_head.mjs';
 const{steel,quilt,leather,pale,growth,horn,hollow,cloth,outline,fitted,fingers,cl,mix,sh,wob,TEAL,SOOT}=P;
-/** The game draws her this much larger than she is made. */
-export const SIZE=1.27;
+export{SIZE};
 const HEAD=.82;
 // ---- her outline: [height, half breadth, front, back]
 const TORSO=outline([[21.6,4.2,1.95,2.5],[23.2,4.7,2,3.05],[24.6,4.5,2,2.75],[26,3.75,1.9,2],[27.4,2.95,1.7,1.45],[28.4,2.8,1.65,1.4],[29.6,3,1.85,1.6],[30.8,3.3,2.25,1.9],[31.8,3.5,2.7,2.05],[32.8,3.65,2.85,2.15],[33.8,3.7,2.45,2.15],[34.8,3.6,1.85,2],[35.6,3,1.4,1.75],[36.4,1.9,1.3,1.5],[37,1.3,1.2,1.3]]);
@@ -193,8 +192,13 @@ function scaled(m){const n=v=>+(v*K).toFixed(3),k=v=>v.map(n),g=m.geo(),d=g['min
   c.size.forEach((v,i)=>{if(!v){c.size[i]=THIN;c.origin[i]=+(c.origin[i]-THIN/2).toFixed(3)}});if(c.pivot)c.pivot=k(c.pivot);if(c.inflate)c.inflate=n(c.inflate)}}
  const a=m.gecko();for(const A of Object.values(a.animations))for(const ch of Object.values(A.bones))for(const q of Object.values(ch.position||{}))q.vector=k(q.vector);
  return{g,a}}
-export function write(m){const art=new URL('../',import.meta.url),assets=new URL('../../src/main/resources/assets/slop_bosses/',import.meta.url),{g,a}=scaled(m);
+export function write(m){const art=new URL('../',import.meta.url),assets=new URL('../../src/main/resources/assets/slop_bosses/',import.meta.url),data=new URL('../../src/main/resources/data/slop_bosses/slop_combat/',import.meta.url),drawn=m.bbmodel();
+ // the moves of her fight are paths in scripts, too close together to be worked on by hand
+ const moves=fight(m);for(const[n,x]of Object.entries(moves))m.anims['fight_'+n]=x.clip;
+ const{g,a}=scaled(m);
  const f=(base,n,d)=>{const u=new URL(n,base);fs.mkdirSync(new URL('.',u),{recursive:true});fs.writeFileSync(u,n.endsWith('.json')?String(d).trimEnd()+'\n':d)};
- f(art,'aveline.bbmodel',JSON.stringify(m.bbmodel()));f(assets,'geo/entity/aveline.geo.json',JSON.stringify(g));f(assets,'animations/entity/aveline.animation.json',JSON.stringify(a));
+ f(art,'aveline.bbmodel',JSON.stringify(drawn));f(assets,'geo/entity/aveline.geo.json',JSON.stringify(g));f(assets,'animations/entity/aveline.animation.json',JSON.stringify(a));
  f(assets,'textures/entity/aveline.png',png(m.tw,m.th,m.tex));f(assets,'textures/entity/aveline_glowmask.png',png(m.tw,m.th,m.glow));f(assets,'textures/entity/aveline_embers.png',png(m.tw,m.th,embers(m)));
+ for(const[n,x]of Object.entries(moves)){f(data,`graph/aveline/${n}.json`,JSON.stringify(x.graph,null,1));f(data,`path/aveline/${n}.json`,JSON.stringify(x.path));f(assets,`move/aveline/${n}.json`,JSON.stringify(x.scene))}
+ f(assets,'textures/effect/aveline_streaks.png',png(2048,64,streaks()));f(assets,'textures/effect/aveline_glow.png',png(64,64,glow()));
  console.log('boxes',m.bones.flatMap(b=>b.cubes).length,'bones',m.bones.length,'texture',m.tw+'x'+m.th,'rows used',m.used)}

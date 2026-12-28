@@ -1,5 +1,18 @@
 # Unreleased
 
+- Aveline fights. She has fourteen moves with her scythe, goes from one into the next, and picks them by how her
+  foes stand. Best with Slop Combat; without it her hits are
+  plainer. Players and server need the same version (`bosses_21`).
+- In her second stage Aveline fights in another way, with thirteen attacks of her own: the claw has its own
+  will and strikes too, hooks people in and tears the floor open. Hit the claw while the scythe is stuck, and her arm
+  obeys her for a while. For now she keeps these moves in her last stage.
+- For makers of data packs: a boss's attack can be moves of the combat engine, one after the other
+  without a gap. The file can name sorts of attacks and say how often each comes, what never follows
+  what, that nobody is left alone for long, and that a full stagger bar waits for the end of an attack. A blow can haul people along, several blows
+  can count as one, and a hit on a part of the boss can keep a sort of attacks away for a while.
+- No boss is left-handed any more. The game drew that for one in twenty.
+- A boss's fight locks the order of choices supplied by other mods until the player is out of
+  the fight. Needs Slop Core 0.56.0.
 - Aveline has a new body: pale ceremonial armor that burns away, a banner for a cape, a broken
   circlet and a new face. She stands about a quarter taller, and her hitboxes with her. In her last
   stage she floats, her empty armor around her. A dull glow wanders through the burned edge of her

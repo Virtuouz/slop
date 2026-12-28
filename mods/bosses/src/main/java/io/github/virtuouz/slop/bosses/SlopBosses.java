@@ -3,6 +3,7 @@ package io.github.virtuouz.slop.bosses;
 import io.github.virtuouz.slop.bosses.attack.AttackEffect;
 import io.github.virtuouz.slop.bosses.attack.AttackEffects;
 import io.github.virtuouz.slop.bosses.attack.FightFiles;
+import io.github.virtuouz.slop.bosses.attack.MoveAttack;
 import io.github.virtuouz.slop.bosses.aveline.AvelineParticles;
 import io.github.virtuouz.slop.bosses.beam.GreatBeams;
 import io.github.virtuouz.slop.bosses.beast.BeastAttacks;
@@ -67,6 +68,7 @@ public final class SlopBosses implements ModInitializer {
         BossEggs.register();
         FollowerKinds.register();
         CalledMobs.register();
+        MoveAttack.register();
         Pillars.register();
         Spells.register();
         MorwennaAttacks.register();

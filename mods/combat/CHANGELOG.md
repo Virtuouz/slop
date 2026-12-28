@@ -22,7 +22,7 @@
   before. Strong level and rising hits still lift, and so do Knockback and sprinting. The legs of a
   struck enemy no longer fly apart.
 - The groundwork for new attacks: moves as files, with blade paths that the server follows. No weapon uses
-  them yet, and fights are as before. Server and players need the same version. Needs Slop Core 0.50.0.
+  them yet, and fights are as before. Server and players need the same version.
   - Their blows hurt with the weapon of the hand that strikes. What a whole attack does once, such as pushing,
     wearing the weapon or setting fire, several small blows do once together.
   - A heavy blow can break off what an ordinary creature is doing, never a boss. New setting
@@ -34,6 +34,10 @@
   never bosses or other players.
   A step ends so far from whoever stands ahead that the blade has room, big or small. A move's file can say
   how far.
+- Creatures can go from one of these moves into the next without a gap, and players see their body where the server
+  has it, also in a leap. Needs Slop Core 0.59.0.
+- A creature's blow with these moves is judged for each player by their own line, up to 200 ms: who got out of the way
+  in time on their screen isn't hit any more.
 - Movesets and pairs can name such moves for a tap and for holding, with the new optional field `moves`.
   Files without it work as before.
 

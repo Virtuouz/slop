@@ -54,6 +54,26 @@ public final class MinibossRulesGameTest implements FabricGameTest {
         helper.succeed();
     }
 
+    /** Their clips strike with the right hand, and the weapon has to be there. */
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void minibossesAreRightHanded(GameTestHelper helper) {
+        Mob diamond = EntityType.HUSK.create(helper.getLevel());
+        diamond.setLeftHanded(true);
+        AffixedMobs.give(diamond, Tier.DIAMOND, List.of());
+        helper.assertTrue(diamond.isLeftHanded(), "Other mobs stay as they are");
+        Mob boss = EntityType.HUSK.create(helper.getLevel());
+        boss.moveTo(helper.absolutePos(POS), 0, 0);
+        boss.setLeftHanded(true);
+        AffixedMobs.give(boss, Tier.NETHERITE, List.of(BOSS));
+        helper.assertFalse(boss.isLeftHanded(), "Left-handed as it gets its tier");
+        // As with a spawn egg, where the game draws the hand after that.
+        boss.setLeftHanded(true);
+        AffixedMobs.release(helper.getLevel(), boss);
+        helper.assertFalse(boss.isLeftHanded(), "Left-handed as it enters the world");
+        boss.discard();
+        helper.succeed();
+    }
+
     private static int dropped(GameTestHelper helper, Mob near, Item item) {
         return helper
                 .getLevel()

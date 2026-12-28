@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.combat.impl.move;
 
 import io.github.virtuouz.slop.combat.api.Steering;
+import io.github.virtuouz.slop.core.api.combat.MoveDriver.Entry;
 import java.util.Set;
 import net.minecraft.resources.ResourceLocation;
 
@@ -14,6 +15,7 @@ import net.minecraft.resources.ResourceLocation;
  * @param mirrored whether the main hand is the left one
  * @param from what is true of the body as the move begins, which decides the way in
  * @param held the movement keys then
+ * @param entry how a creature gets into the move out of its last one
  */
 public record Ask(
         ResourceLocation move,
@@ -22,7 +24,19 @@ public record Ask(
         double offLength,
         boolean mirrored,
         Set<Graph.From> from,
-        Steering held) {
+        Steering held,
+        Entry entry) {
+    public Ask(
+            ResourceLocation move,
+            double speed,
+            double mainLength,
+            double offLength,
+            boolean mirrored,
+            Set<Graph.From> from,
+            Steering held) {
+        this(move, speed, mainLength, offLength, mirrored, from, held, Entry.NONE);
+    }
+
     public Ask {
         speed = Math.clamp(speed, 0.05, 20);
         mainLength = Math.clamp(mainLength, 0.1, 4);

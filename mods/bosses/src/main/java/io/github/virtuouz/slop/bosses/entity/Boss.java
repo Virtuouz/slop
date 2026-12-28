@@ -17,6 +17,7 @@ import io.github.virtuouz.slop.bosses.lives.LivesFiles;
 import io.github.virtuouz.slop.bosses.net.ShakeMessage;
 import io.github.virtuouz.slop.core.api.combat.CombatSignals;
 import io.github.virtuouz.slop.core.api.combat.HitPauses;
+import io.github.virtuouz.slop.core.api.combat.MoveDriver;
 import io.github.virtuouz.slop.core.api.combat.StaggerTarget;
 import io.github.virtuouz.slop.core.api.combat.WeakStates;
 import io.github.virtuouz.slop.core.api.scene.Scenes;
@@ -350,6 +351,15 @@ public class Boss extends Monster implements Animated {
         SpawnGroupData result = super.finalizeSpawn(level, difficulty, reason, data);
         prepare();
         return result;
+    }
+
+    /**
+     * The game makes one mob in twenty left-handed. A boss's model and clips are made for the right
+     * hand, and its moves would be mirrored without them. Also for one that was saved as such.
+     */
+    @Override
+    public boolean isLeftHanded() {
+        return false;
     }
 
     private static int ticks(double seconds) {
@@ -945,6 +955,11 @@ public class Boss extends Monster implements Animated {
                 .orElse(0);
     }
 
+    /** Its stagger bar is full, and it is about to fall into its weak state. */
+    public boolean isBroughtDown() {
+        return staggered && !isWeak() && !isChanging() && level().getGameTime() >= noWeakBefore;
+    }
+
     /** What the combat engine asks of its stagger bar, or null if it has none. */
     @Nullable
     public StaggerTarget staggerTarget() {
@@ -999,7 +1014,7 @@ public class Boss extends Monster implements Animated {
             if (weakLeft > 0 && --weakLeft == 0) {
                 endWeak();
             }
-            if (staggered && !isWeak() && !isChanging() && level().getGameTime() >= noWeakBefore) {
+            if (isBroughtDown() && (attacks == null || !attacks.kneelsLater())) {
                 staggered = false;
                 if (attacks == null || attacks.staggers()) {
                     behavior.staggered(this);
@@ -1152,7 +1167,8 @@ public class Boss extends Monster implements Animated {
     }
 
     private void move() {
-        if (isNoAi() || isWeak() || isChanging() || behavior.hovers()) {
+        // A move of the combat engine takes its own steps.
+        if (isNoAi() || isWeak() || isChanging() || behavior.hovers() || MoveDriver.busy(this)) {
             return;
         }
         if (fight.engaged()) {
