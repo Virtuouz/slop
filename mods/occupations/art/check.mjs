@@ -2,7 +2,7 @@
 // the contrast between neighboring pixels is.
 import { dress } from './figure.mjs';
 import { ours, vanilla } from './gear.mjs';
-import { borrowedFace, illagerToday, longCoat, piglin, piglinToday, player } from './people.mjs';
+import { sewnFace, illagerToday, longCoat, piglin, piglinToday, player } from './people.mjs';
 import { pose } from './poses.mjs';
 import { member, NAMES } from './cast.mjs';
 
@@ -37,7 +37,7 @@ function through(m, own) {
 }
 const sets = { ...Object.fromEntries(['leather', 'iron', 'diamond', 'netherite'].map((t) => [t, vanilla(t)])) };
 for (const c of ['wrap', 'mail', 'plate']) for (const k of ['metal', 'bone', 'arcane']) for (const f of [2, 5]) sets[`${c}_${k} ${f}`] = ours(`${c}_${k}`, f);
-const bodies = { player, 'illager today': illagerToday, 'long coat': longCoat, 'borrowed face': borrowedFace, 'piglin today': piglinToday, piglin };
+const bodies = { player, 'illager today': illagerToday, 'long coat': longCoat, 'sewn face': sewnFace, 'piglin today': piglinToday, piglin };
 const table = Object.fromEntries(Object.entries(bodies).map(([name, make]) => [name, Object.entries(sets).map(([k, s]) => [k, through(dress(make, [s, s, s, s]), () => true)])]));
 console.log('share of the armor that something of the body comes through, in percent (what is meant to come through counts too)');
 for (const [name, rows] of Object.entries(table)) {
@@ -60,5 +60,5 @@ function contrast(m) {
     }
     return `${(sum / n).toFixed(1)}  ${m.bones.reduce((s, b) => s + b.cubes.filter((c) => !c.piece).length, 0)} boxes`;
 }
-for (const [name, make] of Object.entries({ 'long coat': longCoat, 'borrowed face': borrowedFace, piglin })) console.log(name.padEnd(16), contrast(dress(make)));
+for (const [name, make] of Object.entries({ 'long coat': longCoat, 'sewn face': sewnFace, piglin })) console.log(name.padEnd(16), contrast(dress(make)));
 for (const n of NAMES) console.log(n.padEnd(16), contrast(member(n, 'poor').m));

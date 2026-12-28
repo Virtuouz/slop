@@ -2,7 +2,7 @@
 import { member, NAMES } from './cast.mjs';
 import { dress } from './figure.mjs';
 import { gear, hold } from './gear.mjs';
-import { borrowedFace, illagerToday, longCoat, piglin, piglinToday, player } from './people.mjs';
+import { sewnFace, illagerToday, longCoat, piglin, piglinToday, player } from './people.mjs';
 import { pose } from './poses.mjs';
 import { close, page, row } from './view.mjs';
 
@@ -18,12 +18,12 @@ const moves = (make) => [row([fig(make, gear(), 'Walking', 'walk', { yaw: 250 })
 if (wanted('1')) page('1-illager-body.png', 'The illager: a body that wears any armor', ['Same height, arms, legs and joints as a player, so every armor fits: vanilla (redrawn here in our own pixels) and ours.'], [
     { head: "Today: the game's own shape in armor", note: ['The robe is deeper than a chestplate and comes through it. The head is too tall for a helmet.'], strips: [line(illagerToday, true, { scale: 7 })] },
     { head: 'A   The Long Coat', note: ['Closest to the illager you know. Wrong about him: he never shuts his eyes, and his hands are a joint too long.'], strips: [line(longCoat, true)] },
-    { head: 'B   The Borrowed Face', note: ['A thin body in a hood. Wrong about him: the face is of tallow and was somebody else\'s. In a closed helmet he laces it on outside.'], strips: [line(borrowedFace, true)] },
-    { head: 'Faces', strips: [face(longCoat, gear(), 'A'), face(longCoat, four('iron'), 'A, iron'), face(longCoat, of(...P5), 'A, closed: a slot for the nose', 212), face(borrowedFace, gear(), 'B'), face(borrowedFace, four('iron'), 'B, iron'), face(borrowedFace, of(...P5), 'B, closed: face outside', 212)] },
+    { head: 'B   The Sewn Face', note: ['A thin body in a hood. Wrong about him: the face is of tallow and was somebody else\'s. In a closed helmet he laces it on outside.'], strips: [line(sewnFace, true)] },
+    { head: 'Faces', strips: [face(longCoat, gear(), 'A'), face(longCoat, four('iron'), 'A, iron'), face(longCoat, of(...P5), 'A, closed: a slot for the nose', 212), face(sewnFace, gear(), 'B'), face(sewnFace, four('iron'), 'B, iron'), face(sewnFace, of(...P5), 'B, closed: face outside', 212)] },
     { head: 'How the robe gets out of the way', note: ['The robe is not one tube any more. Collar and cuffs go under a chestplate, the two front tails under leggings. The back tail stays outside, unless the armor brings a cloth of its own.'], strips: [
         row([fig(longCoat, gear(), 'Whole coat'), fig(longCoat, gear(null, 'iron'), 'Chestplate'), fig(longCoat, gear(null, null, 'iron'), 'Leggings'), fig(longCoat, four('iron'), 'All of it'), fig(longCoat, gear(), 'From behind', 'stand', { yaw: 28 }), fig(longCoat, four('iron'), 'iron', 'stand', { yaw: 28 }), fig(longCoat, of(...P5), 'plate', 'stand', { yaw: 28 }), fig(longCoat, of('mail_metal', 3), 'mail, walking', 'walk', { yaw: 60 })], { scale: 9, gap: 8, yaw: 206 })] },
     { head: 'A in motion: bent elbows and knees', strips: moves(longCoat) },
-    { head: 'B in motion', strips: moves(borrowedFace) },
+    { head: 'B in motion', strips: moves(sewnFace) },
 ]);
 if (wanted('2')) page('2-piglin-body.png', 'The piglin: armor made for somebody else', ['It saws holes for its ears and its snout. So a piglin stays a piglin in every helmet.'], [
     { head: 'Today', note: ['Vanilla armor nearly fits. Ours does not: the head is two pixels too broad, cheeks and ears come through the plates, closed helmets swallow the snout.'], strips: [line(piglinToday, true, { scale: 7 })] },

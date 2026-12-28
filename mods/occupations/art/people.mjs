@@ -65,9 +65,9 @@ function tails(m, { has: [, chest, legs], skirt }, mat) {
     if (!legs) for (const s of [1, -1]) m.box('tail_back', [4.5 * s, 7.2, 1.3], [0.6, 10.8, 2.6], mat);
 }
 
-/** The Borrowed Face: a hooded, narrow body, and a face of tallow that belonged to somebody else, sewn on. */
-export function borrowedFace(fit) {
-    const m = skeleton('illager_borrowed_face'), S = skin([96, 92, 100], { vein: [64, 58, 84] }), R = [84, 64, 62], C = cloth(R, { mend: 0.9 }), [helmet, chest, legs] = fit.has;
+/** The Sewn Face: a hooded, narrow body, and a face of tallow that belonged to somebody else, sewn on. */
+export function sewnFace(fit) {
+    const m = skeleton('illager_sewn_face'), S = skin([96, 92, 100], { vein: [64, 58, 84] }), R = [84, 64, 62], C = cloth(R, { mend: 0.9 }), [helmet, chest, legs] = fit.has;
     frame(m, { thin: 0.5, torso: mark(C, ['', '', '', '', '', '', '', '', '', 'rrrrrrrr', 'rrrrrrrr'], { r: [120, 100, 70] }), upper: C, lower: cloth([92, 84, 78]), hand: S, thigh: cloth([52, 46, 54]), shin: cloth([70, 62, 60]), boot: leather([48, 38, 36], { seam: false }) });
     m.box('head', [0, 28, 0], [8, 8, 8], mark(S, ['', '', 'dddddddd', 'dddddddd'], { d: 0.5 }), { soft: 1 });
     // A closed helmet doesn't hide it: then the face is laced on outside, over the visor.

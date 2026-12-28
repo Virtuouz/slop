@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.occupations;
 
 import io.github.virtuouz.slop.core.api.config.ConfigFile;
+import io.github.virtuouz.slop.occupations.impl.LookSettings;
 import io.github.virtuouz.slop.occupations.impl.OccupationCommand;
 import io.github.virtuouz.slop.occupations.impl.OccupationConfig;
 import io.github.virtuouz.slop.occupations.impl.OccupationFiles;
@@ -28,6 +29,7 @@ public final class SlopOccupations implements ModInitializer {
         ResourceManagerHelper.get(PackType.SERVER_DATA)
                 .registerReloadListener(new OccupationFiles());
         Occupied.register();
+        LookSettings.register();
         CommandRegistrationCallback.EVENT.register((dispatcher, access, environment) ->
                 OccupationCommand.register(dispatcher, access));
     }

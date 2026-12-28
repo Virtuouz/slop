@@ -1,0 +1,10 @@
+{
+  "length": 1,
+  "loop": true,
+  "keys": [
+    {"at": 0, "leg_r": [34, 0, 2], "knee_r": -8, "leg_l": [-26, 0, -2], "knee_l": -20, "arm_r": [-30, 0, 5], "elbow_r": 14, "arm_l": [30, 0, -5], "elbow_l": 36},
+    {"at": 0.25, "leg_r": [4, 0, 2], "knee_r": -6, "leg_l": [16, 0, -2], "knee_l": -58, "arm_r": [0, 0, 5], "elbow_r": 22, "arm_l": [0, 0, -5], "elbow_l": 22},
+    {"at": 0.5, "leg_r": [-26, 0, 2], "knee_r": -20, "leg_l": [34, 0, -2], "knee_l": -8, "arm_r": [30, 0, 5], "elbow_r": 36, "arm_l": [-30, 0, -5], "elbow_l": 14},
+    {"at": 0.75, "leg_r": [16, 0, 2], "knee_r": -58, "leg_l": [4, 0, -2], "knee_l": -6, "arm_r": [0, 0, 5], "elbow_r": 22, "arm_l": [0, 0, -5], "elbow_l": 22}
+  ]
+}

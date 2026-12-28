@@ -51,14 +51,14 @@ export function lamp(m, fit) {
     // A coil of rope below, and short props of timber across.
     m.box('gear', [0, 14.4, z + 0.8], [9.4, 1.8, 1.8], wood([118, 88, 60])).box('gear', [0, 12.7, z + 0.9], [8, 1.6, 1.6], wood([98, 72, 52]));
     for (const s of [1, -1]) m.box('gear', [4.3 * s, 18.6, z + 0.6], [1.6, 4.6, 4], rope());
-    const p = [[-2.6, 20, z + 2.8], [-3.6, 30, z + 3.6], [-5, 38, z + 1.4], [-7.4, 42.6, -1.4], [-9.2, 43.2, -5.6], [-10, 41, -9.4]];
+    const p = [[-2.6, 20, z + 2.8], [-3.6, 30, z + 3.6], [-5, 38, z + 1.4], [-7.4, 42.6, z - 6], [-9.2, 43.2, z - 10.2], [-10, 41, z - 14]];
     m.path('gear', p.map((q, i) => [...q, 1.5 - i * 0.12]), R);
     for (const i of [1, 2, 3]) m.box('gear', p[i], [2, 1.2, 2], rope([110, 92, 70]));
-    m.bar('loose', p[5], [-10, 37.6, -9.8], [0.5, 0.5], chain());
+    m.bar('loose', p[5], [-10, 37.6, z - 14.4], [0.5, 0.5], chain());
     // A jar of something that glows by itself. No flame, so nothing has to flicker.
     const G = paint((P) => { P.fill((x, y) => tone([206, 220, 140], (x + 2 * y) % 5 === 0 ? 0.8 : 1.15 - 0.25 * (y / P.h))); for (let y = 0; y < P.h; y++) for (let x = 0; x < P.w; x++) P.set(x, y, tone([214, 226, 150], (x * 3 + y * 5) % 7 < 2 ? 0.82 : 1.1), 0.95); });
-    m.box('loose', [-10, 37.2, -9.8], [3.6, 0.8, 3.6], R).box('loose', [-10, 34.8, -9.8], [3, 4.4, 3], G).box('loose', [-10, 32.4, -9.8], [3.8, 0.8, 3.8], R);
-    for (const [x, c] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) m.box('loose', [-10 + x * 1.7, 34.8, -9.8 + c * 1.7], [0.5, 4.6, 0.5], R);
+    m.box('loose', [-10, 37.2, z - 14.4], [3.6, 0.8, 3.6], R).box('loose', [-10, 34.8, z - 14.4], [3, 4.4, 3], G).box('loose', [-10, 32.4, z - 14.4], [3.8, 0.8, 3.8], R);
+    for (const [x, c] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) m.box('loose', [-10 + x * 1.7, 34.8, z - 14.4 + c * 1.7], [0.5, 4.6, 0.5], R);
     straps(m, fit);
 }
 
@@ -146,22 +146,22 @@ export function apron(m, fit) {
     m.box('loose', [bx, by + 1, r - 1.4], [2.2, 4.4, 2.4], leather([74, 52, 44])).box('loose', [bx, by - 1.6, r - 2.4], [2.2, 1.6, 4.4], leather([74, 52, 44])).box('loose', [bx, by - 2.6, r - 2.4], [2.4, 0.5, 4.6], leather([44, 34, 34], { seam: false }));
 }
 
-/** The royal guard: the standard of the throne on its back, and no ears, so that it can't tell what is said there. */
+/** The royal guard: the standard of the throne on its back, in all about 2.8 blocks high, and no ears, so that it can't tell what is said there. */
 export function standard(m, fit) {
-    const z = fit.back + 1.6, G = metal(GOLD, { bright: 1.2 }), R = cloth([122, 32, 40], { hem: GOLD, mend: 0, fold: 0.8 });
-    m.bar('gear', [0, 13, z], [0, 44, z + 1.2], [1.4, 1.4], wood([72, 50, 46]));
+    const z = fit.back + 1.6, TOP = 39.7, G = metal(GOLD, { bright: 1.2 }), R = cloth([122, 32, 40], { hem: GOLD, mend: 0, fold: 0.8 });
+    m.bar('gear', [0, 13, z], [0, TOP, z + 1.2], [1.4, 1.4], wood([72, 50, 46]));
     for (const y of [18, 24]) m.box('gear', [0, y, z + (y - 13) * 0.036], [2.2, 1.4, 2.2], G);
     // An empty crown on top, large enough for the head of a king.
-    const c = [0, 44, z + 1.2], R5 = 4.6;
+    const c = [0, TOP, z + 1.2], R5 = 4.6;
     for (const [x, d, w, l] of [[0, -R5, 10.2, 1], [0, R5, 10.2, 1], [R5, 0, 1, 8.2], [-R5, 0, 1, 8.2]]) m.box('gear', [x, c[1], c[2] + d], [w, 2.4, l], G);
     m.box('gear', [0, c[1] - 0.6, c[2]], [8.4, 0.8, 1], G).box('gear', [0, c[1] - 0.6, c[2]], [1, 0.8, 8.4], G);
     // Points that stand apart, the one in front tallest, one at the side broken off.
     for (const [x, d, l] of [[-R5, -R5, 3.4], [R5, -R5, 3.4], [-R5, R5, 3.4], [R5, R5, 3.4], [0, -R5, 5.6], [0, R5, 4.6], [R5, 0, 1]]) m.box('gear', [x, c[1] + 1.9, c[2] + d], [x && d ? 1.8 : x ? 1 : 3, 1.5, x && d ? 1.8 : d ? 1 : 3], G).box('gear', [x, c[1] + 2.4 + l / 2, c[2] + d], [1.1, l, 1.1], G);
-    m.box('gear', [0, 40.4, z + 1.2], [19, 1.4, 1.4], G);
-    for (const s of [1, -1]) m.box('gear', [9.7 * s, 40.4, z + 1.2], [1.5, 2.8, 2.4], G);
+    m.box('gear', [0, TOP - 3.6, z + 1.2], [19, 1.4, 1.4], G);
+    for (const s of [1, -1]) m.box('gear', [9.7 * s, TOP - 3.6, z + 1.2], [1.5, 2.8, 2.4], G);
     // Two narrow cloths hang from the bar past the shoulders to the heels.
     const eye = ['', 'gggg', 'gkkg', 'gkkg', 'gggg'];
-    for (const s of [1, -1]) for (let i = 0; i < 4; i++) m.box('loose', [(6.6 + i * 0.15) * s, 35.6 - i * 8.8, z + 1.5 + [0, 0.6, 0.9, 0.5][i]], [5 - i * 0.2, 9.3, 0.5], i === 3 ? cloth([122, 32, 40], { hem: GOLD, tear: 0.3 }) : i ? cloth([122, 32, 40], { mend: 0, fold: 0.8 }) : mark(mark(R, eye, { g: GOLD, k: [48, 18, 24] }), eye, { g: GOLD, k: [48, 18, 24] }, 'south'), { rot: [[3, 3, 0, -3][i], 0, s * 1] });
+    for (const s of [1, -1]) for (let i = 0; i < 4; i++) m.box('loose', [(6.6 + i * 0.15) * s, TOP - 8.4 - i * 8.7, z + 1.5 + [0, 0.6, 0.9, 0.5][i]], [5 - i * 0.2, 9.3, 0.5], i === 3 ? cloth([122, 32, 40], { hem: GOLD, tear: 0.3 }) : i ? cloth([122, 32, 40], { mend: 0, fold: 0.8 }) : mark(mark(R, eye, { g: GOLD, k: [48, 18, 24] }), eye, { g: GOLD, k: [48, 18, 24] }, 'south'), { rot: [[3, 3, 0, -3][i], 0, s * 1] });
     straps(m, fit, { mat: leather([108, 34, 40], { seam: false }) });
     m.box('body', [0, 19.6, fit.front - 0.8], [3, 3, 0.7], mark(metal(GOLD, { bright: 1.3 }), ['...', '.k.', '...'], { k: [60, 24, 24] }));
     // Where the ears were.

@@ -1,5 +1,7 @@
 # Unreleased
 
+- New in 0.58.0, `Limbs` on the client bends elbows and knees of models shaped like a player, with the armor on them, if a
+  mod can do it. Slop Combat can. Without one limbs stay straight.
 - New in 0.52.0, `Occupations` (`api.mob`) gives a mob an occupation such as a guard, asks for it and tells of changes.
   `Mobs` says whether a mob has a tier, and how a new one came into the world. Without a mod that knows occupations or
   tiers nobody has any.
