@@ -507,9 +507,75 @@ finger opens towards the ring, a bolt strikes there. A few steps are enough to g
 For operators, at the nearest Celophane: `/slop_bosses lightning <position> [strikes]`. Other bosses can
 call the same bolts (package `bolt`).
 
+## Fists out of the Wound
+
+Celophane's fists (#403). She reaches into a Wound beside her, a golden tear into another time, as into a
+sleeve. Over a player another one tears open, and her fist comes down out of it.
+
+- **The ring on the ground is exactly what is struck.** It shows 1.2 seconds before, with the first flash
+  of the Wound, and shuts like a countdown. Walking out at once is enough from anywhere in it; who
+  sprints has 0.3 seconds to notice.
+- Three fists for one player and one more for each further one, 12 at most, 0.7 seconds apart, on each
+  player in turn. They are aimed halfway to where a runner is heading.
+- Rings never touch: at least 1.5 blocks of free ground lie between two. A test works out for many such
+  rows that nobody is ever shut in (`WoundSpotsTest`).
+- 40 damage, less with armor. Shields don't help.
+- Then the fist is stuck in the ground for 2 seconds. What hits it hurts her, and after 4 hits it goes home.
+  As it lets go, the ring's scar burns away: nothing falls there any more.
+- What has begun strikes also through a change of phase. If she dies, fists that have not struck go home.
+
+**Uppercuts.** Below the first mark of her health (66 %) the volley ends with two of them:
+
+- As the last fist strikes, a Wound opens flat in the ground under a player, and 0.7 seconds later the
+  next one, under the same player or another. Each ring shuts in 1.7 seconds. Walking out at once is enough, and who
+  sprints has 0.3 seconds to notice. The tests count the volley before it and that both lie close together.
+- 48 damage, less with armor, and it throws up by about 7 blocks. Shields don't help.
+- Her other arm goes into the ground after the first, and **both are stuck for 7 seconds**: the fists hang limp and
+  open, dark, and dust falls from them. Blades and arrows on them hurt her as on her own hands. They
+  don't go sooner, however often they are hit, but the more they are hit (12 at most) the lower they
+  hang and the faster they are pulled down in the end, up to 2.5 times as fast.
+- 1.3 seconds before they go they wake: the light comes back, the fingers shut and the fist trembles.
+- They don't cast Doom. That is only for the two hands she [raises herself](#doom). At a change of phase
+  she lets go of them and is free; those that are out stay for their time.
+
+`/slop_bosses move fists` starts it, and `/slop_bosses wound <name> [<place> [<yaw> [<skin> [<size>
+[<seconds>]]]]]` only shows a Wound, which hurts nobody.
+
+One more attack is ready but **switched off** (`"off": true`), as it belongs to a part of her fight that
+isn't there yet. Operators can look at it:
+
+| | |
+| --- | --- |
+| `/slop_bosses move barrage` | Fists out of the sky for 17 seconds, to a waltz: on one a large ring on the player, on two and three smaller ones to its left and right. Each ring shows a whole bar before it is struck. Toward her or away from her is always free. It always ends with the uppercuts |
+
+### A Wound for another boss
+
+A Wound is a file in `data/<namespace>/slop_wound/`: [ours](src/main/resources/data/slop_bosses/slop_wound).
+Lengths are in blocks.
+
+| In the file | |
+| --- | --- |
+| `length`, `width`, `lean` | Of the tear, wide open; `lean` in degrees to its side |
+| `flat` | It lies in the ground, and the fist comes up |
+| `height`, `behind` | Where its middle hangs over the struck place and behind it; with `flat`, how high the fist goes |
+| `echoes` | How many broken outlines stand beside it |
+| `times` | `warn_seconds` from the first sign to the blow, `back_seconds` for the fist's way home, `close_seconds` for the tear |
+| `ring` | `radius` is what is struck, 0 for none; `curtain` is the height of the light on it, `light` how far it shines |
+| `fist` | `size` against her own hand, 0 for none; `opens` for one whose strength leaves it once it has struck: it hangs there limp, and wakes before it goes |
+| `colors` | `edge`, `light`, `rim`, `echo`, `cloud`, `deep` |
+
+A `Blow` says how a fist strikes: with `throwsUp` it throws people up, and after `wornAfter` hits it goes home
+`hurries` times as fast. The light of a blow comes from the fist's real way through `BossTrails`, in the style
+`slop_bosses:wound_fist` (`assets/slop_bosses/slop_combat/trail/style`); without Slop Combat there is none.
+
+An attack extends `WoundAttack`, looks for a place with `room`, and calls `strike`. `landed` is called when
+the fist has struck, `hit` when somebody hits it, `wentHome` when it lets go. `Wounds.skinOf` takes the skin that goes with the
+boss's form. The skins of the fist are
+`porcelain`, `night` and `galaxy`; the model and its pictures are made by `art/scripts/celophane_fist.mjs`.
+
 ## Celophane's file
 
-Every number of [Doom](#doom) and her [lightning](#lightning) is in
+Every number of [Doom](#doom), her [lightning](#lightning) and her [fists](#fists-out-of-the-wound) is in
 [`celophane.json`](src/main/resources/data/slop_bosses/boss_fight/celophane.json), for the engine of
 [Attacks](#attacks). A server's owner changes them in `config/slop_bosses/fights/celophane.json`, with only
 what is different, and a data pack in a file of the same name as ours:
@@ -523,6 +589,9 @@ what is different, and a data pack in a file of the same name as ours:
 | `attacks.doom` | `cooldown_seconds` is the time from one Doom to the next. In `settings`: `hits_per_hand`; `hits_from`, `ranged` or `all` for blades too; `one_hand_strength`, what is left of the pull with one hand down; `warning_seconds`; `kills_after_seconds`, how long after the hole opened everyone in the fight dies, 0 for never; `height` of the hole; its `distance` from the island's middle |
 | `attacks.face_beam` | The beam during Doom. `first_after_seconds` counts from the opening of the hole, `cooldown_seconds` from beam to beam. `beam` is a file in `slop_beam`, `spares` how far it stays from someone in the grasp |
 | `attacks.lightning` | `strikes` in a row, `gap_seconds` between them at least, `lead` (1 aims where a runner will be), `warning_seconds`, `width`, `damage` |
+| `attacks.fists` | `fists` for one player, `fists_per_player` more for each further one, `most_fists`; `gap_seconds` from ring to ring; `damage`; `stays_seconds` in the ground; `lets_go_after` hits, 0 for never; `apart`, free ground between two rings; `lead`; `skins` by her form, `usual` for all others; `wound` and `sleeve`, files in `slop_wound`; `uppercuts`, see below. Under `phases` they get two from the second phase on |
+| `uppercuts` in it | `fists`, how many, 0 for none; `damage`; `throws_up`, in blocks; `gap_seconds` from ring to ring; `stays_seconds`; `worn_after` hits and `hurries`, how much faster it goes then; `apart`, `lead` and `wound` as for the fists |
+| `attacks.barrage` | `bars` of three beats, `beat_seconds`; `large` and `small`, the sizes; `players_at_once`; and as for the fists, `uppercuts` too |
 | `phases` | `pause_seconds` from her last strike to the next ring, and from the second phase on three `strikes` |
 | `first_pause_seconds` | The same after her arrival and after each weak state |
 
