@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.bosses.test;
 
+import io.github.virtuouz.slop.bosses.aveline.AvelineBoxes;
 import io.github.virtuouz.slop.bosses.config.GroupRules;
 import io.github.virtuouz.slop.bosses.entity.Boss;
 import io.github.virtuouz.slop.bosses.entity.BossKind;
@@ -388,6 +389,38 @@ public final class SharedGameTest implements FabricGameTest {
                     scene.near(head.getY() - boss.getY(), 31.5, 0.01, "Up again");
                     scene.near(boss.part("torso").getBbHeight(), 6, 0.01, "And as tall");
                     scene.check(boss.animation().isEmpty(), "Done");
+                    scene.end();
+                });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "bosses", timeoutTicks = 200)
+    public void avelineKneelsAndStandsOverASecondEach(GameTestHelper helper) {
+        Scene scene = new Scene(helper, 15);
+        Boss boss = scene.still("aveline", 0, 0);
+        scene.after(Scene.ARRIVED, () -> boss.expose(40));
+        for (int tick : new int[] {10, 50}) {
+            scene.after(
+                    Scene.ARRIVED + tick,
+                    () -> {
+                        double head = boss.part("head").getY() - boss.getY();
+                        // Four ticks to blend, then the clip.
+                        String clip = tick < 40 ? "weak_start_0" : "weak_end_0";
+                        double drawn = AvelineBoxes.at(clip, "head", 6).at().y;
+                        scene.near(head, drawn, 0.15, "Head on its way in " + clip);
+                        scene.near(boss.getBbHeight(), 3.15, 0.1, "Body halfway");
+                    });
+        }
+        scene.after(
+                Scene.ARRIVED + 25,
+                () -> {
+                    scene.check(boss.isWeak(), "Still weak");
+                    scene.near(boss.getBbHeight(), 2.8, 0.01, "Kneeling");
+                });
+        scene.after(
+                Scene.ARRIVED + 65,
+                () -> {
+                    scene.near(boss.getBbHeight(), 3.5, 0.01, "Standing again");
+                    scene.check(boss.animation().isEmpty(), "Done getting up");
                     scene.end();
                 });
     }

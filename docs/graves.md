@@ -22,18 +22,32 @@ missing, stays in the grave's file as it is until the mod is back.
 
 ```
 death ──> STANDING ──time is up──> DUE ──somebody is near──> POPPING ──> gone
-             │                      │
-             │                      └──(a mod saves it)──> SAVED
+             │          │           │
+             │          └──(good enough, or a mod says so)──> SAVED
              └──emptied──> gone     (DUE and SAVED can be emptied too)
 ```
 
 - **STANDING.** Its time runs while the owner is online. Only the owner opens it, unless
   `open_to_all` is on.
-- When the time is up, `TIME_UP` is asked once, wherever the grave is. If a mod wants to save it, it
-  is **SAVED**: out of the world, but kept.
+- When the time is up, the grave is judged once, wherever it is. If it is worth enough, or a
+  `TIME_UP` listener wants to save it, it is **SAVED**: out of the world, but kept. The owner is told
+  then or on joining; the grave remembers until they were.
 - **DUE.** Otherwise it pops once a player who isn't a spectator is within 48 blocks and the area is
   loaded.
 - **POPPING** lasts less than a tick. Only a crash leaves a grave in it.
+
+## What a grave is worth
+
+Judges come from data packs, `data/<namespace>/slop_graves/judge/<name>.json`. Each looks at all
+that is in the grave, also inside containers, bundles and backpacks, and says how far it comes toward
+its own mark. The highest counts, and from `save_mark` (1) on the grave is saved.
+
+- `{"type": "slop_graves:gear"}`, the one that comes with the mod: the best set of weapon and four
+  pieces of armor against a set of crafted diamond, without enchantments (`GearWorth` in the core).
+- `{"type": "slop_graves:items", "mark": 64, "values": {"#c:gems/diamond": 1}}`: adds up the values
+  of items and tags, for ores and materials later. None ships.
+
+The number is kept with a saved grave (`Grave.worth`), for the price.
 
 ## Moves, and a crash between two files
 
@@ -58,7 +72,9 @@ A player's file without a number was saved while the mod was missing. Then its t
 after it are unknown to it. A player without a file has nothing that could be doubled, and keeps
 their graves.
 
-**Popping** goes from a grave into the world, within one tick, so that nobody can pick anything up in
+**Popping** begins with the flame, which goes gray and falls. For these 8 ticks the grave can't be used any more
+but still has everything, and nothing of it is written: after a crash it simply stands there and pops again.
+Then the items go from the grave into the world, within one tick, so that nobody can pick anything up in
 between:
 
 1. The grave's file says POPPING.
@@ -84,6 +100,33 @@ are in the world and the grave goes. Not found, they never were, and it pops aga
 | Death while leaving the game | The player is saved once more, without the items |
 | Second death at the same spot | The graves stand a block apart, each with its death message above it |
 
+## The compass
+
+The game's own compass with a `lodestone_tracker` that isn't tracked, so it points at any place and glints,
+also for players without the mod. Custom data names the grave, its owner and a serial.
+
+**One for each grave.** The owner's player file holds, for each grave, the serial of the newest compass and
+whether they were handed it. It is saved together with their inventory, so a crash can't leave one without
+the other. A compass stays while its grave stands in the world and, if its owner is online, its serial is the
+newest. Any other goes where somebody comes upon it:
+
+| Where | When it is looked at |
+|---|---|
+| Inventory and cursor | Twice a second |
+| Chests, shulker boxes, other containers, also inside shulker boxes and bundles | As they are opened, and while open |
+| Item frames, armor stands, mobs | When a player begins to see them, and when a grave ends |
+
+**It never lies on the ground and never goes into a grave.** An item about to appear in the world that is a
+compass, or holds one, loses it, and a death takes it out before anything drops. The grave's id then waits in
+`data/slop_graves.dat` until its owner is online, and they get a new compass with the next serial. That covers
+dropping it, a broken chest or frame, another player dying with it and leaving with it on the cursor. A second
+compass with the same serial, as after a crash or from creative mode, goes while the owner has one on them.
+
+A compass counts as handed out wherever its owner puts it. If it is lost in a way the server doesn't see,
+such as `/clear` or the creative inventory's bin, `Graves.compass` gives a new one (the menu of #512).
+
+No recipe and no villager takes it, and a lodestone doesn't change it.
+
 ## Other mods at a death
 
 The game and all other mods drop as they always do, but what they drop is caught on its way into the
@@ -105,8 +148,7 @@ death counts. It follows that:
 ## In the world
 
 The game's own kinds of entities, an `interaction` to click and a `text_display` with the death
-message, and particles. So players without the mod see and use a grave as everybody does, and texts
-come to them in English. Neither entity has physics, is saved or can be moved by pistons, water or
+message. So players without the mod can use a grave too, and texts come to them in English. Neither entity has physics, is saved or can be moved by pistons, water or
 explosions.
 
 **It never catches a blow, an arrow or a block.** For the server and for games with the mod, the
@@ -119,15 +161,22 @@ the middle of a mob goes over it, but one aimed right at it hits nothing.
 
 In deep water a grave stands on the bottom.
 
-The flame is a stand-in, in `Look` alone. #510 draws the real one in the games of players who have the
-mod. For that they are told (`Messages`), and `SeenGraves` keeps it:
+## The flame
+
+Games with the mod draw it themselves (`FlameRenderer`), from the pictures of [the art](../mods/graves/art/README.md).
+The server tells them two things (`Messages`), and `SeenGraves` keeps them:
 
 - **How much time is left,** when they begin to see a grave, when its clock stops or runs on, and else
-  every 30 seconds. In between their game counts by itself.
+  every 30 seconds. In between their game counts by itself. `Picture` chooses the row for it.
 - **That it popped or was saved,** with its place, to everybody within 64 blocks. The entity goes at once,
-  so the picture has to be played there without it. For a grave that is emptied nothing is sent.
+  and the picture plays there without it. For a grave that is emptied nothing is sent, and the flame is gone.
 
-As soon as #510 draws them, `Look` has to leave out those players, or they see both flames.
+It is two flat pictures, the flame and the soot, drawn with the game's own render type for text in the
+world: bright, in fog, hidden by walls. The flame is a little darker than its picture, because the films it was
+chosen from showed it so. They had no halo either, so the art's `halo.png` isn't used. The soot lies on
+the ground that is there, in pieces on stairs and slopes.
+
+Players without the mod get particles instead (`Look`), and only they do.
 
 ## For other mods
 
@@ -136,10 +185,13 @@ In `io.github.virtuouz.slop.graves.api`, on the server's thread:
 | | For |
 |---|---|
 | `Graves.of(server, owner)`, `Graves.get(server, id)` | The menu (#512) and the compass (#511). A `Grave` is a copy of how it is now |
-| `Graves.give(player, id)` | Handing over a grave from anywhere: operators (#512), the merchant (#515). It doesn't ask whose it is |
+| `Graves.compass(player, id)` | A new compass for a grave, in place of the old one: the menu (#512) |
+| `Graves.give(player, id)` | Handing over a grave from anywhere, such as by operators (#512). It doesn't ask whose it is |
 | `Graves.addPlace(id, place)` | A place of the mod's own that players wear one item in, such as the back (Slop Packs) or a ring (#212) |
 | `GraveEvents.BEGUN`, `GraveEvents.ENDED` | A grave stands. It was emptied, has popped or is saved |
-| `GraveEvents.TIME_UP` | Saving instead of popping (#513) |
+| `GraveEvents.TIME_UP` | Saving a grave that wasn't worth enough |
+| `Graves.saved(server, owner)` | The saved graves of a player, with `worth` and `paid`: the merchant (#515) |
+| `Graves.redeem(player, id, pay)` | Selling one back to its owner. `pay` takes the price from the inventory, and is saved together with the items. What doesn't fit stays in the grave, paid for |
 | `Graves.lost(server, owner)`, `Graves.takeLost(...)` | What came out of the last grave that popped and was gone before anybody picked it up. An encounter (#226) can give back a part of it without doubling anything |
 
 **A place of its own** (`WornPlace`) says what is in it, whether it accepts a stack, and takes it. The mod still

@@ -79,4 +79,11 @@ record BossFiles(
     static boolean glows(ResourceLocation texture) {
         return exists(texture.withPath(path -> path.replace(".png", "_glowmask.png")));
     }
+
+    /** The texels a slow glow wanders through, see {@link Embers}, or null. */
+    @Nullable
+    static ResourceLocation embers(ResourceLocation texture) {
+        ResourceLocation embers = texture.withPath(path -> path.replace(".png", "_embers.png"));
+        return exists(embers) ? embers : null;
+    }
 }

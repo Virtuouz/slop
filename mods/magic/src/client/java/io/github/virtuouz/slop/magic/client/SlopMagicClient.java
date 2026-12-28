@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.magic.client;
 
 import io.github.virtuouz.slop.core.client.SettingsReceiver;
+import io.github.virtuouz.slop.core.client.choice.ChoiceControls;
 import io.github.virtuouz.slop.magic.impl.JoinCheck;
 import io.github.virtuouz.slop.magic.impl.MagicItems;
 import io.github.virtuouz.slop.magic.impl.Messages;
@@ -35,7 +36,7 @@ public final class SlopMagicClient implements ClientModInitializer {
                 lines.add(line("shoot", options.keyAttack.getTranslatedKeyMessage()));
                 lines.add(line("cast", options.keyUse.getTranslatedKeyMessage()));
                 lines.add(line("release", options.keyAttack.getTranslatedKeyMessage()));
-                lines.add(line("cycle", tracer.nextKey().getTranslatedKeyMessage()));
+                lines.add(line("cycle", ChoiceControls.nextKey()));
             }
         });
     }

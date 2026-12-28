@@ -64,6 +64,17 @@ public final class SetupGameTest implements FabricGameTest {
                 });
     }
 
+    /** The game's own one in twenty would hold and swing everything the wrong way round. */
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void noBossIsLeftHanded(GameTestHelper helper) {
+        for (BossKind kind : Bosses.kinds()) {
+            Boss boss = Bosses.type(kind.name()).create(helper.getLevel());
+            boss.setLeftHanded(true);
+            helper.assertFalse(boss.isLeftHanded(), kind.name() + " is left-handed");
+        }
+        helper.succeed();
+    }
+
     @GameTest(template = EMPTY_STRUCTURE, batch = "bosses")
     public void operatorsCanSummonThem(GameTestHelper helper) {
         Scene scene = new Scene(helper, 81);

@@ -7,6 +7,8 @@
   "mixins": ["slop_graves_test.mixins.json"],
   "entrypoints": {
     "fabric-gametest": [
+      "io.github.virtuouz.slop.graves.impl.CompassGameTest",
+      "io.github.virtuouz.slop.graves.impl.SaveGameTest",
       "io.github.virtuouz.slop.graves.impl.CrashGameTest",
       "io.github.virtuouz.slop.graves.impl.DeathGameTest",
       "io.github.virtuouz.slop.graves.impl.PlaceGameTest",

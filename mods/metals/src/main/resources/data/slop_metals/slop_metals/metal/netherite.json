@@ -1,0 +1,8 @@
+{
+  "level": 6,
+  "ores": "#c:ores/netherite_scrap",
+  "pickaxe": "minecraft:netherite_pickaxe",
+  "tools": [
+    "#minecraft:incorrect_for_netherite_tool"
+  ]
+}

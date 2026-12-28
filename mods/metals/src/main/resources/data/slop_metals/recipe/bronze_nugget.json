@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "slop_metals:bronze_ingot"
+    }
+  ],
+  "result": {
+    "id": "slop_metals:bronze_nugget",
+    "count": 9
+  }
+}

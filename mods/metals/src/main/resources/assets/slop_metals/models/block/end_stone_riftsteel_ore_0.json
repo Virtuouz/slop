@@ -1,0 +1,9 @@
+{
+  "parent": "slop_metals:block/ore",
+  "textures": {
+    "side": "minecraft:block/end_stone",
+    "end": "minecraft:block/end_stone",
+    "ore": "slop_metals:block/riftsteel_ore_0",
+    "particle": "minecraft:block/end_stone"
+  }
+}
