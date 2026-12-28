@@ -1,0 +1,8 @@
+{
+  "level": 5,
+  "ores": "#c:ores/diamond",
+  "pickaxe": "minecraft:diamond_pickaxe",
+  "tools": [
+    "#minecraft:incorrect_for_diamond_tool"
+  ]
+}
