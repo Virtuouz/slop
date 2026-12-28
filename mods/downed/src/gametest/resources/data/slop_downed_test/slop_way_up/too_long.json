@@ -1,0 +1,6 @@
+{
+  "how": "drop",
+  "item": { "items": "minecraft:gravel" },
+  "seconds": 100,
+  "health_percent": 40
+}

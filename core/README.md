@@ -84,13 +84,14 @@ server thread. The core ships no scenes or scene command. See the
 
 ## Occupations of mobs
 
-From 0.52.0 a place or a squad can give a mob an occupation, if [Slop Occupations](../mods/occupations/README.md) is there.
+From 0.55.0 a place or a squad can give a mob an occupation, if [Slop Occupations](../mods/occupations/README.md) is there.
 
 - `Occupations.give(mob, id)` (`api.mob`) gives it with its gear, before or after the mob enters the world. A new mob needs its
   `finalizeSpawn` first. It says whether the mob has it now, which is never the case without that mod.
 - `Occupations.of(mob)` asks for it, and `Occupations.CHANGED` tells when a mob got, changed or lost one.
 - `Mobs.hasTier(mob)` says whether a mod gave it a tier, which `Mobs.provideTiers` tells the core. Nobody has both.
-- `Mobs.spawnReason(mob)` says how a mob came, until it is in the world.
+- `Mobs.spawnReason(mob)` says how a mob came, until it is in the world. A mod that places mobs without the game's way
+  of saying so calls `Mobs.spawnedBy(mob, reason)` before adding them.
 
 ## Blocks players placed
 
@@ -642,8 +643,6 @@ a score with what its source rolls, and the closest if nothing can.
 - Whoever has tiers of mobs asks `Fortune.tiers(level, mob)` as a mob appears and multiplies its chances with the
   answer, by the tier's name. It is empty if nobody knows how the mob came. `Fortune.provideDice` lets commands
   try the dice.
-- `Fortune.spawnReason(mob)` says how a mob that is appearing came. A mod that places mobs without the game's way
-  of saying so calls `Fortune.spawnedBy(mob, reason)` before adding them to the world.
 - `Gear.roll` gives an item its roll for sure, where `Gear.draw` goes by the chances. A `GearDraw` implements `roll`
   for that.
 - `SharedPlace.at(level, pos)` is the place around a spot whose visitors belong together, however large. It is a

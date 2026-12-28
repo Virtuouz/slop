@@ -106,7 +106,7 @@ public final class AffixedMobs {
     /** Called for every mob the first time it enters the world, but not when it is loaded. */
     public static void onFirstSpawn(Mob mob) {
         // Now, as how it came is forgotten once it is there.
-        Fortune.spawnReason(mob)
+        Mobs.spawnReason(mob)
                 .filter(SlopMobAffixes.CONFIG.get().farmLimit().exemptSpawns()::contains)
                 .ifPresent(reason -> mob.setAttached(EARNS, true));
         Parts.APPEARING.enter();
