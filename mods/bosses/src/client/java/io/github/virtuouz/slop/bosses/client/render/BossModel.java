@@ -19,6 +19,7 @@ import org.jetbrains.annotations.Nullable;
 import software.bernie.geckolib.animation.Animation;
 import software.bernie.geckolib.animation.AnimationState;
 import software.bernie.geckolib.animation.keyframe.BoneAnimation;
+import software.bernie.geckolib.cache.object.GeoBone;
 import software.bernie.geckolib.constant.DataTickets;
 import software.bernie.geckolib.model.GeoModel;
 import software.bernie.geckolib.model.data.EntityModelData;
@@ -128,7 +129,31 @@ final class BossModel extends GeoModel<BossAnimatable> {
         // Last, as it reckons from the pose. Even a dying one's hands have to let go of what they
         // pointed at.
         if (state.getData(DataTickets.ENTITY) instanceof Boss boss) {
+            if (boss.kind().name().equals("aveline") && animatable.blending(id)) {
+                supportPoints();
+            }
             Aim.apply(this, boss, files.drawScale(), state.getPartialTick());
+        }
+    }
+
+    // A stride can end anywhere. Blending the angles straightens the knees between
+    // two valid poses. The hips and the separately animated shaft rise together.
+    private void supportPoints() {
+        GeoBone left = getBone("tip_left").orElse(null);
+        GeoBone right = getBone("tip_right").orElse(null);
+        GeoBone hips = getBone("hips").orElse(null);
+        GeoBone shaft = getBone("scythe").orElse(null);
+        if (left != null && right != null && hips != null && shaft != null) {
+            supportPoints(left, right, hips, shaft);
+        }
+    }
+
+    static void supportPoints(GeoBone left, GeoBone right, GeoBone hips, GeoBone shaft) {
+        // The points are two pixels wide in the fourfold model. Allow for their diagonal.
+        float lift = 1.6F - Math.min(Aim.height(left), Aim.height(right));
+        if (lift > 0) {
+            hips.setPosY(hips.getPosY() + lift);
+            shaft.setPosY(shaft.getPosY() + lift);
         }
     }
 

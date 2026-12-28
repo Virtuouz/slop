@@ -1,5 +1,20 @@
 # Unreleased
 
+- Aveline has a new body: pale ceremonial armor that burns away, a banner for a cape, a broken
+  circlet and a new face. She stands about a quarter taller, and her hitboxes with her. In her last
+  stage she floats, her empty armor around her. A dull glow wanders through the burned edge of her
+  banner.
+- Aveline's arrival, moves, changes of stage and death are made for that body: her white armor breaks
+  off and falls, and her cape rises as a sail. Her hitboxes for head, body and claw follow every move,
+  also in the air.
+- Aveline changes to her next stage at 66% and 33% of her health, which only a command did before. It
+  takes 3.5 and 4.5 seconds, in which nothing hurts her. Her death takes 7.7 seconds instead of 3:
+  she falls to her knees, her armor drops to the ground piece by piece, and only then she loses
+  her hold on the scythe and tips over with it. A
+  `death_seconds` still at its old default becomes 7.9.
+- Aveline has sparks and ash of her own, and her armor trim glints turquoise and red instead of
+  orange. Players need this version to join.
+- Aveline's title card, boss bar and loot bag show her scythe and her red banner.
 - Draw sky breaks over scene backgrounds and share cloud fading with Slop Core 0.51.0.
 
 - With Slop Combat, a hit bends the head, chest and arms of the bosses' followers. Bosses keep
@@ -7,6 +22,10 @@
 - Scenes and the record of blocks players placed now use Slop Core 0.42.0. Commands, packs and
   old saves keep working. Arena resets also count placements recorded by the core before
   Slop Bosses was installed.
+- Aveline keeps her footing when struck and braces herself differently at each stage when weak.
+  Her dash and turn return to guard.
+  She can stop mid-stride without sinking through the floor, steps through each change of stage
+  and kneels for her last bow.
 
 - The embers on Aveline's loot bag glow and fade, and the rim of the eclipse burns on Morwenna's. Needs Slop Core 0.35.0.
 The base for six bosses of their own. Morwenna has the first of her fight and Bula has his; the

@@ -3,6 +3,7 @@ package io.github.virtuouz.slop.bosses;
 import io.github.virtuouz.slop.bosses.attack.AttackEffect;
 import io.github.virtuouz.slop.bosses.attack.AttackEffects;
 import io.github.virtuouz.slop.bosses.attack.FightFiles;
+import io.github.virtuouz.slop.bosses.aveline.AvelineParticles;
 import io.github.virtuouz.slop.bosses.beam.GreatBeams;
 import io.github.virtuouz.slop.bosses.beast.BeastAttacks;
 import io.github.virtuouz.slop.bosses.bolt.Bolts;
@@ -61,6 +62,7 @@ public final class SlopBosses implements ModInitializer {
     public void onInitialize() {
         BossConfig.register();
         Bosses.register();
+        AvelineParticles.register();
         BossTrims.register();
         BossEggs.register();
         FollowerKinds.register();
