@@ -187,6 +187,9 @@ public final class Deaths {
                 State.STANDING,
                 List.copyOf(kept),
                 Math.max(0, xp),
-                List.of());
+                List.of(),
+                0,
+                false,
+                false);
     }
 }
