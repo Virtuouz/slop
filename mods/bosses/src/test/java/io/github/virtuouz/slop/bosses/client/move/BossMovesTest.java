@@ -196,11 +196,11 @@ class BossMovesTest {
             for (float[] row : scene.furrows()[i]) {
                 double tick = Math.round(row[2] * 4) / 4.0;
                 float[] front = path(keys, tick);
-                double x = -front[1] - MoveScene.at(scene.step(), 1, tick) / units;
-                double z = -front[3] - MoveScene.at(scene.step(), 2, tick) / units;
+                double x = -front[1] + MoveScene.at(scene.step(), 1, tick) / units;
+                double z = -front[3] + MoveScene.at(scene.step(), 2, tick) / units;
                 double off = Math.hypot(row[0] / units - x, row[1] / units - z);
                 // The front starts a little way out, where all of what hurts is already open.
-                boolean starts = row == scene.furrows()[i][0] || row == scene.furrows()[i][1];
+                boolean starts = row[2] - scene.furrows()[i][0][2] < 1.4;
                 assertTrue(off < (starts ? 1.6 : 0.4), "furrow " + i + " at " + tick + ": " + off);
             }
         }

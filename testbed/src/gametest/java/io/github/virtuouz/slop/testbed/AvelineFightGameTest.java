@@ -68,12 +68,16 @@ public final class AvelineFightGameTest implements FabricGameTest {
                     new Aimed("leash", 7, 1),
                     new Aimed("split", 4.8, 2),
                     new Aimed("anchor", 3.3, 1),
-                    new Aimed("phrase", 4, 4),
-                    new Aimed("wrong", 5.2, 2),
+                    // Her cut goes over those the hook has brought close.
+                    new Aimed("phrase", 4, 3),
+                    // The claw is for those who step in, past the cut.
+                    new Aimed("wrong", 5.2, 1),
                     new Aimed("dragged", 4.6, 2),
-                    new Aimed("quarrel", 4.4, 2),
+                    // The claw only gets those near her.
+                    new Aimed("quarrel", 4.4, 1),
                     new Aimed("raked", 4.9, 1),
-                    new Aimed("minds", 4.9, 1),
+                    // Both blows are for the only one there.
+                    new Aimed("minds", 4.9, 2),
                     new Aimed("harvest", 4.8, 2),
                     new Aimed("own_first", 4.9, 1),
                     new Aimed("own_answer", 4.3, 1),
@@ -325,8 +329,8 @@ public final class AvelineFightGameTest implements FabricGameTest {
     }
 
     private static Mob hooked(Place place) {
-        Mob mob = EntityType.VILLAGER.create(place.level);
-        mob.goalSelector.removeAllGoals(goal -> true);
+        Mob mob = EntityType.HUSK.create(place.level);
+        mob.removeAllGoals(goal -> true);
         mob.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000);
         mob.setHealth(1000);
         var spot = place.spot(0, 4.5);
