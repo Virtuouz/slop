@@ -1,0 +1,26 @@
+{
+  "sigil": "slop_magic:rain_of_teeth",
+  "kind": "damage",
+  "color": "#FF3449",
+  "texture": "slop_magic:maw",
+  "painters": {"warning": "slop_magic:rain"},
+  "cooldown": 28,
+  "charge": 2,
+  "aim": 16,
+  "grows": ["damage"],
+  "sound": "minecraft:entity.skeleton.ambient",
+  "actions": [
+    {
+      "type": "slop_magic:area",
+      "who": "enemies",
+      "radius": 4,
+      "most": 32,
+      "open_sky": true,
+      "delay": 0.5,
+      "seconds": 6,
+      "every": 0.5,
+      "sound": "minecraft:block.bone_block.break",
+      "actions": [{ "type": "slop_magic:hurt", "blows": 0.5833333333333334 }]
+    }
+  ]
+}

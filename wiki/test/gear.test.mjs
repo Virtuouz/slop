@@ -1,7 +1,6 @@
 // The pages about weapons, gems and armor. Builds the real site with small changes, like wiki.test.mjs.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import { after, before, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -11,11 +10,12 @@ import { readJson } from '../lib/models.mjs';
 import { readPng } from '../lib/png.mjs';
 import { buildSite } from '../lib/site.mjs';
 import { compose, forge } from '../site/weapon.js';
+import { copyProject, folder, written } from './temp.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const { issues } = readSample(path.join(root, 'wiki/sample/issues.json'));
-const place = fs.mkdtempSync(path.join(os.tmpdir(), 'wiki-gear-'));
-after(() => fs.rmSync(place, { recursive: true, force: true }));
+const place = folder('gear');
+after(() => assert.deepEqual(written(), []));
 
 let count = 0;
 /** @param data changes a copy of the project's data, `change` one of the texts */
@@ -25,10 +25,7 @@ function build({ data, change, ...options } = {}) {
   fs.cpSync(path.join(root, 'wiki/texts'), texts, { recursive: true });
   if (data) {
     from = path.join(at, 'project');
-    for (const mod of ['core', 'testbed', ...fs.readdirSync(path.join(root, 'mods')).map(m => `mods/${m}`)]) {
-      for (const part of ['src', 'sample-config.json', 'build.gradle', 'gradle.properties']) if (fs.existsSync(path.join(root, mod, part))) fs.cpSync(path.join(root, mod, part), path.join(from, mod, part), { recursive: true });
-    }
-    for (const part of ['facts', 'site', 'spoilers.json']) fs.cpSync(path.join(root, 'wiki', part), path.join(from, 'wiki', part), { recursive: true });
+    copyProject(root, from);
     data(from);
   }
   if (change) change(texts);

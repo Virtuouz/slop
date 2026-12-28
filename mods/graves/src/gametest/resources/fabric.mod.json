@@ -14,7 +14,8 @@
       "io.github.virtuouz.slop.graves.impl.SorrowGameTest",
       "io.github.virtuouz.slop.graves.impl.TakeGameTest",
       "io.github.virtuouz.slop.graves.impl.ThroughGameTest",
-      "io.github.virtuouz.slop.graves.impl.TimeGameTest"
+      "io.github.virtuouz.slop.graves.impl.TimeGameTest",
+      "io.github.virtuouz.slop.graves.impl.WornGameTest"
     ]
   }
 }

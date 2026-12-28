@@ -5,4 +5,5 @@
 - A pale flame that pours downward marks a grave, and grows more restless the less time is left. If the grave pops,
   the flame falls as ash.
 - After that it pops once somebody is near, and the items lie there for anybody.
+- Other mods can name places of their own, so that what was worn there goes back there.
 - Other mods can list graves, hand them over, hear of them and save one instead of letting it pop.
