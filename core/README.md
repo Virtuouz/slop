@@ -89,7 +89,7 @@ server thread. The core ships no scenes or scene command. See the
   The core eases opacity and stage, so a sky never jumps, and keeps its fog out of caves.
   The lowest run UUID wins a tie. Sky breaks draw over the background. On stop
   or departure the remaining scenes take over. No sky is saved separately.
-- From 0.55.0 `Scenes.presentEverywhere` shows presentation steps to everybody in the
+- From 0.61.0 `Scenes.presentEverywhere` shows presentation steps to everybody in the
   dimension, however far away, also to those who join or come back later.
 - `client.scene.ClientScenes.present` registers what a player sees or hears. The server
   sends the scene and its clock to clients that can receive them.
