@@ -22,7 +22,7 @@
     "id": "slop_weapons:short_bow",
     "components": {
       "slop_weapons:weapon": {
-        "base": {},
+        "base": {"crafted": true},
         "material": "slop_weapons:diamond",
         "blade": "slop_weapons:short_limbs",
         "handle": "slop_weapons:bow_grip"
