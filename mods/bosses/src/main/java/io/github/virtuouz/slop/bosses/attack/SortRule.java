@@ -9,8 +9,21 @@ import java.util.List;
  * @param least how many there are at least among so many in a row
  * @param of how many in a row are looked at, with the next one
  * @param fewest how many players there must be, and {@code most} how many there may be
+ * @param fromPhase the phases it holds in, up to {@code toPhase}
  */
-record SortRule(String name, String sort, int least, int of, int fewest, int most) {
+record SortRule(
+        String name,
+        String sort,
+        int least,
+        int of,
+        int fewest,
+        int most,
+        int fromPhase,
+        int toPhase) {
+    boolean inPhase(int phase, int last) {
+        return phase >= Math.min(fromPhase, last) && phase <= toPhase;
+    }
+
     boolean forPlayers(int players) {
         return players >= fewest && players <= most;
     }

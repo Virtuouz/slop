@@ -111,6 +111,18 @@ class SortRuleTest {
         assertEquals("a", next(table, most -> 0));
     }
 
+    /** Each stage of a fight can have its own rhythm. */
+    @Test
+    void aRuleOfOnePhase() {
+        String json = FIGHT.replace("[1, 2]", "[1, 2], \"from_phase\": 2, \"to_phase\": 2");
+        FightRules fight = rules(3, json);
+        assertEquals(0, fewestWide(many(fight.table(Difficulty.NORMAL, 1))));
+        assertEquals(1, fewestWide(many(fight.table(Difficulty.NORMAL, 2))));
+        assertEquals(0, fewestWide(many(fight.table(Difficulty.NORMAL, 3))));
+        String wrong = json.replace("\"to_phase\": 2", "\"to_phase\": 1");
+        assertFalse(read(3, layer("test", wrong)).mistakes().isEmpty());
+    }
+
     /** One that is due waits for the sort whose time it is. */
     @Test
     void whatIsDueKeepsToTheRulesToo() {

@@ -984,7 +984,7 @@ and the square root of that).
 | `grows_to` | The same for all of these |
 | `best_share` | How likely the best attack is at most where the situation has a say, 0.75 if left out. One that is likelier by its weight alone stays so |
 | `never_twice` | `true`: every attack is in its own `never_after` |
-| `rules` | How often attacks of a `sort` come: `{"wide": {"sort": "wide", "at_least": 1, "of": 3, "players": [1, 2]}}`. Passed over while none of the sort is possible. If two rules press at once and can't both be met, the first in the file counts |
+| `rules` | How often attacks of a `sort` come: `{"wide": {"sort": "wide", "at_least": 1, "of": 3, "players": [1, 2]}}`. Passed over while none of the sort is possible. If two rules press at once and can't both be met, the first in the file counts. `from_phase` and `to_phase` say in which phases it holds |
 | `nobody_alone_seconds` | The next attack is for whoever no attack was meant for in so long, if one can reach them. If none reaches the boss's target either, it is for the nearest one that it can reach |
 
 `"kneels": "after_attack"` beside `choice` lets the boss end its attack before a full stagger bar brings it
