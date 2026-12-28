@@ -54,6 +54,12 @@ function windowPicture(){const S=256,px=new Uint8ClampedArray(S*S*4),set=(x,y,c)
  // A nailed board over a slot that takes nothing, and a stitched one with what can't be read.
  const at=(x,y)=>rect(x,y,18,18,(i,j)=>i==0||j==0||i==17||j==17?[14,10,8]:(j%6==5?WOOD[0]:WOOD[1+((i*5+j*3)%7==0?1:0)]));at(0,140);for(const[i,j]of[[2,2],[15,2],[2,15],[15,15]])set(i,140+j,FE[4]);
  slot(18,140);['.###.','#...#','...#.','..#..','.....','..#..'].forEach((l,j)=>[...l].forEach((c,i)=>{if(c=='#')rect(18+4+i*2,140+3+j*2,2,2,THREAD)}));
+ // A button of 64 by 13: a leather tab in an iron rim, brighter under the mouse, and pressed in with brass once chosen.
+ const BRASS=hex('#4a3312 #8a6426 #c9993f #f0cf7e');[[0,FE[2],FE[1],[0,1,2]],[14,FE[4],FE[3],[1,2,3]],[28,BRASS[1],BRASS[2],[-1,0,0]]].forEach(([dy,hi,lo,tone],state)=>{const Y=160+dy;rect(0,Y,64,13,(i,j,X,YY)=>{
+   const corner=(i<2||i>61)&&(j<1||j>11)&&(i==0||i==63);if(corner||i==0||i==63||j==0||j==12)return[9,7,6];if(j==1||i==1)return hi;if(j==11||i==62)return lo;
+   if(state==2&&(j==2||i==2))return[8,6,5];const n=Math.max(0,Math.min(2,Math.floor(noise(X*.5,YY*.5,7)*3.4-.2)));const c=[[20,15,12],WOOD[1],WOOD[2],WOOD[3],[92,66,42]][Math.min(4,tone[n]+1+(j<4&&state<2?1:0))];return c});
+  // Stitches along the ends, or two brass studs beside what is chosen.
+  if(state<2)for(let j=3;j<10;j+=3)for(const X of[4,59])rect(X,Y+j,1,2,state?FE[4]:THREAD);else for(const X of[5,56])rect(X,Y+5,3,3,(i,j)=>i+j==0?BRASS[3]:i+j<3?BRASS[2]:BRASS[1])});
  write('textures/gui/pack.png',png(S,S,px))}
 windowPicture();
 for(const n of ORDER){one(n);await icon(n)}T.end();

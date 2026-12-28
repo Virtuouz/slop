@@ -21,7 +21,9 @@ and the players need it.
 - **Looks.** In the window you choose how your pack looks: full, small or hidden. Everybody sees what
   you chose. The slots stay the same.
 - **Dying** treats it like the rest of your inventory: it drops with all that is in it, and stays on
-  your back with `keepInventory`. With Slop Graves it goes into the grave.
+  your back with `keepInventory`. With Slop Graves it goes into the grave, and
+  from there back onto your back with all that is in it. If you wear another pack by then, it comes
+  into your inventory.
 - **Not in a pack:** other packs and shulker boxes. Packs don't fit into shulker boxes and bundles
   either.
 - A pack that burns or is blown up spills what is in it. The Coffin doesn't burn.

@@ -46,6 +46,11 @@ public final class WornPacks {
         return pack == null ? ItemStack.EMPTY : pack.left().orElse(ItemStack.EMPTY);
     }
 
+    /** Also not if something is there that can't be read. */
+    static boolean isFree(Player player) {
+        return !player.hasAttached(PACK);
+    }
+
     public static PackLook look(Player player) {
         return player.getAttachedOrElse(LOOK, PackLook.FULL);
     }

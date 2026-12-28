@@ -7,7 +7,6 @@ import io.github.virtuouz.slop.packs.impl.PackMenu;
 import java.util.EnumMap;
 import java.util.Map;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
@@ -20,7 +19,7 @@ import org.joml.Vector3f;
 
 /** What is in the pack, and beside it how the pack looks on the player's back. */
 final class PackScreen extends AbstractContainerScreen<PackMenu> {
-    private static final ResourceLocation PICTURE = SlopPacks.id("textures/gui/pack.png");
+    static final ResourceLocation PICTURE = SlopPacks.id("textures/gui/pack.png");
     private static final int TEXT = 0xE0D8C8;
     private static final int QUIET = 0xA59A88;
 
@@ -32,7 +31,6 @@ final class PackScreen extends AbstractContainerScreen<PackMenu> {
     private static final int PANEL = 80;
     private static final int EDGE = 24;
     private static final int MIDDLE = 8;
-    private static final int BUTTON = 13;
 
     // A little of the side shows how far a pack stands out.
     private static final float TURNED = 335;
@@ -41,7 +39,7 @@ final class PackScreen extends AbstractContainerScreen<PackMenu> {
     // The pack is on one side of the player then, and both together are in the middle.
     private static final float ASIDE = 0.1F;
 
-    private final Map<PackLook, Button> looks = new EnumMap<>(PackLook.class);
+    private final Map<PackLook, PackButton> looks = new EnumMap<>(PackLook.class);
 
     PackScreen(PackMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
@@ -55,38 +53,30 @@ final class PackScreen extends AbstractContainerScreen<PackMenu> {
         super.init();
         // The window and the panel together are in the middle.
         leftPos += PANEL / 2;
-        int y = topPos + imageHeight - 8 - BUTTON;
+        int y = topPos + imageHeight - 8 - PackButton.HIGH;
         addRenderableWidget(
-                Button.builder(
-                                Component.translatable(
-                                        menu.opened().worn()
-                                                ? "screen.slop_packs.take_off"
-                                                : "screen.slop_packs.put_on"),
-                                button ->
-                                        minecraft.gameMode.handleInventoryButtonClick(
-                                                menu.containerId, PackMenu.WEAR))
-                        .bounds(left() + 8, y, PANEL - 16, BUTTON)
-                        .build());
+                new PackButton(
+                        left() + 8,
+                        y,
+                        Component.translatable(
+                                menu.opened().worn()
+                                        ? "screen.slop_packs.take_off"
+                                        : "screen.slop_packs.put_on"),
+                        button ->
+                                minecraft.gameMode.handleInventoryButtonClick(
+                                        menu.containerId, PackMenu.WEAR)));
         y -= 4;
         for (PackLook look : PackLook.values()) {
-            looks.put(
-                    look,
-                    addRenderableWidget(
-                            Button.builder(
-                                            Component.translatable(
-                                                    "screen.slop_packs."
-                                                            + look.getSerializedName()),
-                                            button -> choose(look))
-                                    .tooltip(
-                                            Tooltip.create(
-                                                    Component.translatable(
-                                                            "screen.slop_packs.everyone")))
-                                    .bounds(
-                                            left() + 8,
-                                            y - BUTTON * (3 - look.ordinal()),
-                                            PANEL - 16,
-                                            BUTTON)
-                                    .build()));
+            PackButton button =
+                    new PackButton(
+                            left() + 8,
+                            y - PackButton.HIGH * (3 - look.ordinal()),
+                            Component.translatable(
+                                    "screen.slop_packs." + look.getSerializedName()),
+                            pressed -> choose(look));
+            button.setTooltip(
+                    Tooltip.create(Component.translatable("screen.slop_packs.everyone")));
+            looks.put(look, addRenderableWidget(button));
         }
         showChosen();
     }

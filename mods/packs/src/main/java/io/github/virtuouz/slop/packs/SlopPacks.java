@@ -2,10 +2,12 @@ package io.github.virtuouz.slop.packs;
 
 import io.github.virtuouz.slop.core.api.config.ConfigFile;
 import io.github.virtuouz.slop.packs.impl.Messages;
+import io.github.virtuouz.slop.packs.impl.PackInGrave;
 import io.github.virtuouz.slop.packs.impl.PackItems;
 import io.github.virtuouz.slop.packs.impl.PacksConfig;
 import io.github.virtuouz.slop.packs.impl.WornPacks;
 import net.fabricmc.api.ModInitializer;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.resources.ResourceLocation;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -25,5 +27,8 @@ public final class SlopPacks implements ModInitializer {
         PackItems.register();
         WornPacks.register();
         Messages.register();
+        if (FabricLoader.getInstance().isModLoaded("slop_graves")) {
+            PackInGrave.register();
+        }
     }
 }
