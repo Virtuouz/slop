@@ -160,7 +160,8 @@ public final class FilesGameTest implements FabricGameTest {
                         "biome/odd_ground.json: ground.patches: minecraft:lava can only be on top",
                         "biome/odd_ground.json: ground.patches: 20 % of the land hurts",
                         "biome/odd_ground.json: ground.above.90.top: minecraft:oak_slab can't be",
-                        "biome/odd_ground.json: ground.rock: most of it can't hold ores")) {
+                        "biome/odd_ground.json: ground.rock: most of it can't hold ores",
+                        "biome/odd_ground.json: mood.particles: ")) {
             expected.add(line);
         }
         for (String line : expected) {
@@ -170,6 +171,9 @@ public final class FilesGameTest implements FabricGameTest {
                                     l -> l.startsWith("data/slop_biomes_test/slop_biomes/" + line)),
                     "Not reported: " + line + " in " + found);
         }
+        helper.assertTrue(
+                biome(helper, TEST + "odd_ground").getAmbientParticle().isEmpty(),
+                "Particles whose color has four numbers");
         // And two lines at the end about all of them.
         equal(helper, "lines in " + found, found.size(), expected.size() + 2);
         helper.succeed();

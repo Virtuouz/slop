@@ -100,7 +100,7 @@ To react to an event, use `WorldEvents` (0.51.0). Without an engine nothing ever
 
 ```java
 if (WorldEvents.running(level, WorldEvents.BLOOD_MOON)) { ... } // anywhere in this dimension
-if (WorldEvents.runningAt(level, WorldEvents.BLOOD_MOON, pos)) { ... } // within its radius
+if (WorldEvents.runningAt(level, WorldEvents.BLOOD_MOON, pos)) { ... } // where its sky shows
 WorldEvents.STARTED.register((level, event, center, radius) -> { ... });
 WorldEvents.ENDED.register((level, event, center, radius) -> { ... });
 ```
@@ -124,12 +124,25 @@ server thread. The core ships no scenes or scene command. See the
   The core eases opacity and stage, so a sky never jumps, and keeps its fog out of caves.
   The lowest run UUID wins a tie. Sky breaks draw over the background. On stop
   or departure the remaining scenes take over. No sky is saved separately.
+- From 0.61.0 `Scenes.presentEverywhere` shows presentation steps to everybody in the
+  dimension, however far away, also to those who join or come back later.
 - `client.scene.ClientScenes.present` registers what a player sees or hears. The server
   sends the scene and its clock to clients that can receive them.
 - The core reads `slop_bosses:place_entity`, `sound`, `title`, `wait`, `player_near`,
   `entity_gone` and `dragon_fight_ended`, all with the same `slop_bosses:` prefix.
   The IDs and the per-dimension file `slop_bosses_scenes.dat` stay the same for old
   packs and running scenes. Steps supplied by a mod still need that mod.
+
+## Occupations of mobs
+
+From 0.55.0 a place or a squad can give a mob an occupation, if [Slop Occupations](../mods/occupations/README.md) is there.
+
+- `Occupations.give(mob, id)` (`api.mob`) gives it with its gear, before or after the mob enters the world. A new mob needs its
+  `finalizeSpawn` first. It says whether the mob has it now, which is never the case without that mod.
+- `Occupations.of(mob)` asks for it, and `Occupations.CHANGED` tells when a mob got, changed or lost one.
+- `Mobs.hasTier(mob)` says whether a mod gave it a tier, which `Mobs.provideTiers` tells the core. Nobody has both.
+- `Mobs.spawnReason(mob)` says how a mob came, until it is in the world. A mod that places mobs without the game's way
+  of saying so calls `Mobs.spawnedBy(mob, reason)` before adding them.
 
 ## Blocks players placed
 
@@ -694,8 +707,6 @@ any mod of ours that has gear: the mod's own answer if `Gear.score` has one, els
 - Whoever has tiers of mobs asks `Fortune.tiers(level, mob)` as a mob appears and multiplies its chances with the
   answer, by the tier's name. It is empty if nobody knows how the mob came. `Fortune.provideDice` lets commands
   try the dice.
-- `Fortune.spawnReason(mob)` says how a mob that is appearing came. A mod that places mobs without the game's way
-  of saying so calls `Fortune.spawnedBy(mob, reason)` before adding them to the world.
 - `Gear.roll` gives an item its roll for sure, where `Gear.draw` goes by the chances. A `GearDraw` implements `roll`
   for that.
 - `SharedPlace.at(level, pos)` is the place around a spot whose visitors belong together, however large. It is a

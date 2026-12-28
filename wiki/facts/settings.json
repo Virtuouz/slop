@@ -421,6 +421,7 @@
   },
   "slop_events": {
     "blood_moon_sky": "wound",
+    "borrow_player_skins": true,
     "config_version": 1,
     "director": {
       "boss_radius": 128,
@@ -2358,6 +2359,13 @@
     "glow_distance": 32,
     "look_distance": 48,
     "tier_looks": true
+  },
+  "slop_occupations": {
+    "alone_percent": 2.0,
+    "enabled": true,
+    "patrol_percent": 35.0,
+    "place_percent": 40.0,
+    "raid_percent": 25.0
   },
   "slop_packs": {
     "rows": {

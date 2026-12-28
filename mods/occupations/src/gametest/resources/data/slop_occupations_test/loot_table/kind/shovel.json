@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:equipment",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [{ "type": "minecraft:item", "name": "minecraft:iron_shovel" }]
+    }
+  ]
+}

@@ -256,6 +256,7 @@ test('nothing gives a surprise away', () => {
   assert.match(veils, /The sky of the End breaks/);
   assert.match(veils, /Calling Celophane back/);
   assert.match(veils, /Blood Moon/);
+  assert.match(veils, /Strangers on the Road/);
   assert.match(behindVeils(site.read('settings/events/index.html')), /slop_events:blood_moon/);
   checkHiddenPages(site, 6);
 });

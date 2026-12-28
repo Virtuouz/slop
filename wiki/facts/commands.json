@@ -84,6 +84,29 @@
     "mod": "mob-affixes"
   },
   {
+    "name": "borrowed_face",
+    "argument": false,
+    "level": 0,
+    "runs": false,
+    "then": [
+      {
+        "name": "keep",
+        "argument": false,
+        "level": 0,
+        "runs": true,
+        "then": []
+      },
+      {
+        "name": "lend",
+        "argument": false,
+        "level": 0,
+        "runs": true,
+        "then": []
+      }
+    ],
+    "mod": "events"
+  },
+  {
     "name": "downed",
     "argument": false,
     "level": 0,
@@ -1421,6 +1444,91 @@
       }
     ],
     "mod": "events"
+  },
+  {
+    "name": "slop_occupation",
+    "argument": false,
+    "level": 2,
+    "runs": false,
+    "then": [
+      {
+        "name": "give",
+        "argument": false,
+        "level": 2,
+        "runs": false,
+        "then": [
+          {
+            "name": "mobs",
+            "argument": true,
+            "level": 2,
+            "runs": false,
+            "then": [
+              {
+                "name": "occupation",
+                "argument": true,
+                "level": 2,
+                "runs": true,
+                "then": []
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "show",
+        "argument": false,
+        "level": 2,
+        "runs": false,
+        "then": [
+          {
+            "name": "mobs",
+            "argument": true,
+            "level": 2,
+            "runs": true,
+            "then": []
+          }
+        ]
+      },
+      {
+        "name": "spawn",
+        "argument": false,
+        "level": 2,
+        "runs": false,
+        "then": [
+          {
+            "name": "mob",
+            "argument": true,
+            "level": 2,
+            "runs": false,
+            "then": [
+              {
+                "name": "occupation",
+                "argument": true,
+                "level": 2,
+                "runs": true,
+                "then": []
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "take",
+        "argument": false,
+        "level": 2,
+        "runs": false,
+        "then": [
+          {
+            "name": "mobs",
+            "argument": true,
+            "level": 2,
+            "runs": true,
+            "then": []
+          }
+        ]
+      }
+    ],
+    "mod": "occupations"
   },
   {
     "name": "slop_poi",

@@ -3,6 +3,8 @@ import fs from'node:fs';import{png,Model,FACES}from'../../../mob-affixes/art/scr
 // lib.mjs lists the corners of down faces the wrong way round, which would hide them
 const quads=Model.prototype.quads;Model.prototype.quads=function(){return quads.call(this).map(f=>{const[a,b,c]=f.p,u=b.map((v,i)=>v-a[i]),w=c.map((v,i)=>v-a[i]),n=[u[1]*w[2]-u[2]*w[1],u[2]*w[0]-u[0]*w[2],u[0]*w[1]-u[1]*w[0]];
  return n.reduce((k,v,i)=>k+v*f.n[i],0)>0?{...f,p:[f.p[1],f.p[0],f.p[3],f.p[2]]}:f})};
+/** The game draws her this much larger than she is made. */
+export const SIZE=1.27;
 // ---- sheets. Like Model.render, but several models side by side and without perspective, so sizes are true.
 const app=(a,p)=>{const[x,y,z]=p,R=Math.PI/180,c=Math.cos(a[1]*R),s=Math.sin(a[1]*R),X=c*x+s*z,Z=-s*x+c*z,C=Math.cos(a[0]*R),S=Math.sin(a[0]*R);return[X,C*y-S*Z,S*y+C*Z]};
 /** Draws {m, x, t} entries (model, screen offset in units, animation time) standing on one ground line. */

@@ -1,0 +1,4 @@
+{
+  "mobs": ["minecraft:zombie"],
+  "skills": [{ "type": "slop_occupations:ranged", "from": 9, "to": 3 }]
+}
