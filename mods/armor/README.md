@@ -240,6 +240,8 @@ works.
 |---|---|---|---|
 | Metal | Changes nothing | | Iron ingots |
 | Bone | 5% more knockback resistance, blocks let through and cost 3% less, 2% less melee damage | 20%, 12%, 8% | Bones |
+| Cobalt, with Slop Metals | [As good as diamond](../metals/README.md#cobalt-and-bloodiron). Rolls cost 5% less stamina, 1.25% more damage taken | 20%, 5% | Cobalt ingots |
+| Bloodiron, with Slop Metals | As good as diamond. Up to 2% more damage with each hit in a row, 0.75% more damage taken | 8%, 3% | Bloodiron ingots |
 | Arcane | Changes nothing yet. Once armor has spells: often one of them, for 0.25 armor points and 20% durability | 1 point less | Lapis lazuli |
 
 - The numbers of worn pieces are added up. Blocks need Slop Combat.
@@ -365,6 +367,8 @@ in its color show when that begins. Several materials on one pattern help only o
 | Gold | For 10 minutes after eating something golden |
 | Redstone | For 10 s after hitting an enemy |
 | Emerald | With another player or a pet of yours within 16 blocks |
+| Cobalt, with Slop Metals | For 10 s after a roll, which needs Slop Combat |
+| Bloodiron, with Slop Metals | At half health or less |
 
 The tooltip of a trimmed piece names the numbers and says whether the material helps just now, and that of a
 smithing template says what its pattern would do. What rests or is counted, such as Snout's barters,
@@ -480,7 +484,7 @@ actions work. Armor adds:
 | Part | Choices (`slop_armor:`) |
 |---|---|
 | `trigger` | `hurt_from_behind`, `heavily_hurt`, `stand_still` and `sneak_still` (again every half second), `land`, `sprint` (every half second) |
-| `conditions` | `open_sky`, `full_health`, `below` (`height`), `in_dimension` (`dimensions`), `levels` (`least`), `ate_golden` (`seconds`), `struck` (`seconds`), `companion` (`blocks`), and for trims `pieces_alike` (`pieces`) |
+| `conditions` | `open_sky`, `full_health`, `below` (`height`), `in_dimension` (`dimensions`), `levels` (`least`), `ate_golden` (`seconds`), `struck` (`seconds`), `rolled` (`seconds`), `half_health`, `companion` (`blocks`), and for trims `pieces_alike` (`pieces`) |
 | `actions` on a target | `reveal` (`amount` in seconds), `shove` (`amount`) |
 | `actions` on the wearer | `root` (`amount`), `hide` (`amount`), `quicken` (`amount`, `seconds`) |
 | `actions` that hold others | `around` (`radius`, `actions`), `trail` (`seconds`, `actions`) |
@@ -537,7 +541,7 @@ left out. Shots of types in the tag `slop_armor:not_returned` fly through a rift
 ```
 
 A free piece's material may set a `level` from 1 to 3. Values between two materials interpolate
-their crafted stats. A material without a level keeps the level of the piece, as metal, bone
+their crafted stats. Loot gives such a material only where the piece itself is about at that level. A material without a level keeps the level of the piece, as metal, bone
 and arcane do. Refitting keeps the found percentage in either case.
 
 `looks` is for single materials, all others get `look`. `materials`, which linings have too, says how often

@@ -1,6 +1,9 @@
 # Unreleased
 
-- A material file can name a `trait` that changes how one plays. None does yet. Needs Slop Core 0.66.0.
+- Trims of cobalt help after a roll, those of bloodiron at half health or less, with Slop Metals. Data packs have the
+  conditions `rolled` and `half_health` for it.
+- A material with a level of its own is only found where the piece is at that level.
+- A material file can name a `trait` that changes how one plays, as cobalt and bloodiron of Slop Metals do. Needs Slop Core 0.66.0.
 
 - Blows that are only a part of a swing wear Patient Shell's plates and count for effects by that part, for the
   coming attacks of Slop Combat. Until then nothing changes. Needs Slop Core 0.50.0.

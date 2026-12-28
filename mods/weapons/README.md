@@ -10,7 +10,7 @@ and gets better with it. Fabric API is required, and the Slop core is included.
 
 Use the crafting table. Put three strings down the right, two pieces of the same
 weapon material at top and bottom center, and leather at middle left. Any of the
-ten materials works. Use the game's arrows and bow enchantments. A plain
+twelve materials works, cobalt and bloodiron with Slop Metals. Use the game's arrows and bow enchantments. A plain
 `/give @s slop_weapons:short_bow` gives the iron one.
 
 Hold use for at least four ticks. An iron bow draws in 16 ticks, bone in 14.
@@ -346,17 +346,17 @@ planks under them, two planks as legs). An axe mines it quickest.
 ### Blades
 
 The blade or head is what a weapon is made around. You can make four plain ones: the Straight Blade, the Shiv Blade, the
-Maul Head and the Coulter, of copper, iron, diamond or netherite. **All others are found**, as part of a weapon. A blade that is on a weapon
+Maul Head and the Coulter, of copper, iron, diamond or netherite, and with Slop Metals also of cobalt or bloodiron. **All others are found**, as part of a weapon. A blade that is on a weapon
 stays there; no bench gives it another shape or metal.
 
 With [Slop Metals](../metals/README.md#anvils) they are shaped at an anvil:
 
-| | Copper or iron | Diamond | Netherite | Blows |
+| | Copper or iron | Diamond, cobalt or bloodiron | Netherite | Blows |
 |---|---|---|---|---|
-| Shiv Blade | 2 | 1 steel, 1 diamond | 1 steel, 1 ingot | 3 |
-| Straight Blade | 3 | 2 steel, 2 diamonds | 2 steel, 1 ingot | 4 |
-| Maul Head | 5 | 3 steel, 3 diamonds | 3 steel, 2 ingots | 5 |
-| Coulter | 7 | 4 steel, 4 diamonds | 4 steel, 2 ingots | 5 |
+| Shiv Blade | 2 | 1 steel, 1 of it | 1 steel, 1 ingot | 3 |
+| Straight Blade | 3 | 2 steel, 2 of it | 2 steel, 1 ingot | 4 |
+| Maul Head | 5 | 3 steel, 3 of it | 3 steel, 2 ingots | 5 |
+| Coulter | 7 | 4 steel, 4 of it | 4 steel, 2 ingots | 5 |
 
 Without it the crafting table makes them, with iron in the place of steel. The recipe book shows how.
 

@@ -1,6 +1,7 @@
 # Unreleased
 
-- A material file can name a `trait` that changes how one plays. None does yet. Needs Slop Core 0.66.0.
+- Short bows of a metal with a trait follow it like other weapons.
+- A material file can name a `trait` that changes how one plays, as cobalt and bloodiron of Slop Metals do. Needs Slop Core 0.66.0.
 
 - You can make weapons of ours: shape a Straight Blade, Shiv Blade, Maul Head or Coulter of copper, iron, diamond or
   netherite at an anvil of Slop Metals (without it at the crafting table), and join it with a handle at the weapon
