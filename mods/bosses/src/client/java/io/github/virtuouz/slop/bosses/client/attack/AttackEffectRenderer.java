@@ -3,7 +3,7 @@ package io.github.virtuouz.slop.bosses.client.attack;
 import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.virtuouz.slop.bosses.SlopBosses;
 import io.github.virtuouz.slop.bosses.attack.AttackEffect;
-import io.github.virtuouz.slop.bosses.client.sky.EarlyClouds;
+import io.github.virtuouz.slop.core.client.sky.EarlyClouds;
 import java.util.HashMap;
 import java.util.Map;
 import net.minecraft.client.renderer.MultiBufferSource;

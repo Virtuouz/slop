@@ -1,0 +1,4 @@
+{
+  "opens_when": { "fact": "slop_events:netherite_defeated", "needs": "slop_mob_affixes" },
+  "hint": "A Netherite miniboss must fall first."
+}
