@@ -1,9 +1,12 @@
 # Unreleased
 
-- New in 0.55.0, for whatever may not help a player out of a fight:
+- New in 0.57.0, for whatever may not help a player out of a fight:
   - `BossFights` (`api.combat`) says who is in a boss's fight and whether one goes on around a place. The core tells
     of the dragon and the wither, and mods tell of their own bosses.
   - `InCombat` (`api.combat`) says how long ago a player exchanged a blow.
+- New in 0.52.0:
+  - `Fortune.spawnReason` says how a mob that is appearing came, and `Fortune.spawnedBy` lets a mod say it for
+    mobs it places itself.
 - New in 0.51.0:
   - Scenes can show a temporary sky by ID, with fog and outdoor light. It fades in and out within
     four seconds when a scene starts or stops, and a skipped phase doesn't make it jump.

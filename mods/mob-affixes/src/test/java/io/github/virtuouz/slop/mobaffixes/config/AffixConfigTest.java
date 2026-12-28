@@ -211,6 +211,24 @@ class AffixConfigTest {
         }
     }
 
+    /** A file of the version before this one gets the limit for farms with the spiders' blows. */
+    @Test
+    void aVersion16FileGetsTheFarmLimitAndTheNewBlows() throws IOException {
+        var file =
+                file(
+                        """
+                        {"config_version": 16, "keywords": {"silk_tyrant": {"values": \
+                        {"slash_damage": 0.7, "silk_spit_damage": 5.0}}}}\
+                        """);
+        assertTrue(file.load());
+        AffixConfig config = file.get();
+        assertEquals(FarmRules.DEFAULT, config.farmLimit());
+        assertEquals(
+                Keywords.SILK_TYRANT.values().get("slash_damage"),
+                config.value(Keywords.SILK_TYRANT, "slash_damage"));
+        assertEquals(5.0, config.value(Keywords.SILK_TYRANT, "silk_spit_damage"));
+    }
+
     /** Since version 16. The new damage of its blows is made for the longer warnings. */
     @Test
     void anOlderFileGetsTheLongerWarningsOfTheGravelord() throws IOException {

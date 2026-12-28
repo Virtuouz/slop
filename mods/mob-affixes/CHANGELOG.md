@@ -1,6 +1,9 @@
 # Unreleased
 
-- Other mods can ask whether somebody is in the fight of a miniboss. Needs Slop Core 0.55.0.
+- Other mods can ask whether somebody is in the fight of a miniboss. Needs Slop Core 0.57.0.
+- The rewards of ordinary mobs run dry at farms: after 40 hostile mobs killed by one player within 32 blocks and 10
+  minutes the chance falls, and after 80 there are none until they move on or wait. Bosses, event swarms and places
+  keep theirs. Set in `farm_limit`. Needs Slop Core 0.52.0.
 - Offer a summoned Netherite leader to events through Slop Core 0.51.0.
   Skip random rolls on event creatures so recalls cannot change their powers.
 

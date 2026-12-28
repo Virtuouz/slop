@@ -1,6 +1,6 @@
 # Unreleased
 
-- Other mods can ask whether somebody is in the fight of a boss, also between two of its lives. Needs Slop Core 0.55.0.
+- Other mods can ask whether somebody is in the fight of a boss, also between two of its lives. Needs Slop Core 0.57.0.
 - Draw sky breaks over scene backgrounds and share cloud fading with Slop Core 0.51.0.
 
 - With Slop Combat, a hit bends the head, chest and arms of the bosses' followers. Bosses keep
