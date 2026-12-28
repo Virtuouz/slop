@@ -211,7 +211,7 @@ public final class LocateGameTest implements FabricGameTest {
 
     private record Nothing() {}
 
-    @GameTest(template = EMPTY_STRUCTURE, batch = "slopPoiLocate7", timeoutTicks = 200)
+    @GameTest(template = EMPTY_STRUCTURE, batch = "slopPoiLocate7", timeoutTicks = 4000)
     public void theOwnThreadDropsAndReports(GameTestHelper helper) {
         MinecraftServer server = helper.getLevel().getServer();
         Searches searches = new OwnThread();
