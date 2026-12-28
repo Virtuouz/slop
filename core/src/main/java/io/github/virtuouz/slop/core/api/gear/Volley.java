@@ -4,6 +4,7 @@ import io.github.virtuouz.slop.core.api.combat.CombatSignals;
 import io.github.virtuouz.slop.core.impl.gear.ActiveGems;
 import io.github.virtuouz.slop.core.impl.gear.EffectEngine;
 import io.github.virtuouz.slop.core.impl.gear.EffectTypes;
+import io.github.virtuouz.slop.core.impl.trait.Traits;
 import java.lang.ref.WeakReference;
 import java.util.Map;
 import java.util.Optional;
@@ -24,16 +25,23 @@ public final class Volley {
     private final WeakReference<ServerPlayer> owner;
     private final ItemStack weapon;
     private final boolean heavy;
+    private final double traits;
     private boolean spent;
 
     public Volley(ServerPlayer player, ItemStack stack, boolean heavy) {
         owner = new WeakReference<>(player);
         weapon = stack.copy();
         this.heavy = heavy;
+        traits = Traits.shot(player, stack);
         withWeapon(() -> ActiveGems.attacked(player));
     }
 
+    /**
+     * Once for each arrow, when its base damage is set: the traits of the shooter's metals change
+     * it here.
+     */
     public void attach(AbstractArrow arrow) {
+        arrow.setBaseDamage(arrow.getBaseDamage() * traits);
         FLIGHT.put(arrow, this);
     }
 
