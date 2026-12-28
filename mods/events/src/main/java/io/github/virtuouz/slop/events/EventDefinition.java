@@ -27,6 +27,7 @@ record EventDefinition(
         @Nullable Director.Entry director,
         Requirements conditions,
         @Nullable ResourceLocation sky,
+        boolean skyEverywhere,
         boolean preventSleep,
         boolean sunrise,
         int radius,
@@ -36,6 +37,9 @@ record EventDefinition(
         boolean requireClear,
         ResourceLocation signal,
         @Nullable ResourceLocation reward) {
+
+    /** Blocks. From any place in a dimension to any other. */
+    static final int EVERYWHERE = 100_000_000;
 
     record Phase(
             String name,
@@ -57,6 +61,7 @@ record EventDefinition(
                         "director",
                         "conditions",
                         "sky",
+                        "sky_everywhere",
                         "prevent_sleep",
                         "radius",
                         "grace_seconds",
@@ -96,6 +101,8 @@ record EventDefinition(
                                     throw new IllegalArgumentException("Expected clear or survive");
                         }
                         : phases.stream().anyMatch(Phase::hasSwarm);
+        if (f.flag("sky_everywhere") && !json.has("sky"))
+            throw new IllegalArgumentException("sky_everywhere needs a sky");
         var reward = f.optional("reward");
         if (reward != null && !LootBags.exists(reward))
             throw new IllegalArgumentException("Unknown reward " + reward);
@@ -107,6 +114,7 @@ record EventDefinition(
                 json.has("director") ? director(json.getAsJsonObject("director")) : null,
                 requirements,
                 f.optional("sky"),
+                f.flag("sky_everywhere"),
                 f.flag("prevent_sleep"),
                 end.flag("sunrise"),
                 f.number("radius", 8, 1024, 48),
@@ -116,6 +124,11 @@ record EventDefinition(
                 requireClear,
                 end.json().has("signal") ? end.id("signal") : SlopEvents.id("event_ended"),
                 reward);
+    }
+
+    /** How far its sky and what else belongs to it reach. The fight stays within the radius. */
+    int reach() {
+        return skyEverywhere ? EVERYWHERE : radius;
     }
 
     /** Its creatures vanish on peaceful difficulty, so it can't run there. */

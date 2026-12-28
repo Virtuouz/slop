@@ -173,7 +173,7 @@ final class EventBook extends SavedData {
     }
 
     private static void tell(Event<WorldEvents.Change> change, EventRun run) {
-        change.invoker().changed(run.level, run.event.id(), run.origin, run.event.radius());
+        change.invoker().changed(run.level, run.event.id(), run.origin, run.event.reach());
     }
 
     boolean running(ServerLevel level, ResourceLocation id, @Nullable BlockPos pos) {
@@ -181,7 +181,7 @@ final class EventBook extends SavedData {
         return run != null
                 && run.level == level
                 && (pos == null
-                        || run.origin.closerToCenterThan(pos.getCenter(), run.event.radius()));
+                        || run.origin.closerToCenterThan(pos.getCenter(), run.event.reach()));
     }
 
     void signal(Signal signal) {

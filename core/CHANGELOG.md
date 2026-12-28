@@ -1,5 +1,8 @@
 # Unreleased
 
+- New in 0.53.0:
+  - `Scenes.presentEverywhere` shows a sky, title or sound to everybody in a dimension.
+  - `WorldEvents.runningAt` answers for the whole Overworld during a Blood Moon.
 - New in 0.52.0:
   - `Fortune.spawnReason` says how a mob that is appearing came, and `Fortune.spawnedBy` lets a mod say it for
     mobs it places itself.

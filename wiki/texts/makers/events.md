@@ -19,6 +19,7 @@ Copy that file to `data/watch/slop_event/path.json` in your pack. Remove `trigge
 - In `director`, `wait_seconds` holds a due date open for an event with a rare hour, such as one night in eight.
 - `radius` is the distance in blocks from the starting place. Set `grace_seconds` to give players time to return or respawn. The default is 10 seconds. While nobody is in range, the event clock stands still.
 - `sky` names a client look by ID for the whole event. Its stage follows the phase number starting at zero. Players without the look still get chat.
+- Set `sky_everywhere` to `true` to show that sky to everyone in the dimension, not only within `radius`. Creatures, chat and rewards stay within `radius`.
 - Set `prevent_sleep` to `true` to keep beds from skipping time throughout the event dimension. Players can still set their spawn.
 - Use `until_time` on a phase to advance at or after a time of day from 0 to 23999. Its tick limit still applies. Use `"end": {"sunrise": true}` to finish at the next day boundary even during a pause.
 - Each phase needs a `name` and `ticks`. Add a `title`, a [scene](/makers/scenes/) of titles and sounds, or `actions` by ID. A missing action leaves just that event off.
