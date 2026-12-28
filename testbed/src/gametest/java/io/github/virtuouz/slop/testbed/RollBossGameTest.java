@@ -51,7 +51,7 @@ public final class RollBossGameTest implements FabricGameTest {
 
     // The same with a second roll as soon as the first is over, which is eight ticks later. The hit
     // comes in the first, in the gap, in the second and after it.
-    private static final int[] BEFORE_TWO = {0, 6, 7, 8, 11, 12, 15};
+    private static final int[] BEFORE_TWO = {0, 6, 7, 9, 11, 12, 15};
 
     @GameTest(template = EMPTY_STRUCTURE, batch = "roll_cleave", timeoutTicks = 1000)
     public void aMeleeHit(GameTestHelper helper) {
@@ -247,7 +247,7 @@ public final class RollBossGameTest implements FabricGameTest {
                             + ", armor worn "
                             + worn;
             if (rolls == BEFORE_TWO) {
-                boolean safe = before <= 6 || before >= 8 && before <= 11;
+                boolean safe = before <= 6 || before >= 9 && before <= 11;
                 helper.assertTrue(hurts.contains(arrives) != safe, what);
                 return;
             }

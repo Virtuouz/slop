@@ -47,7 +47,11 @@ public final class TraitGameTest implements FabricGameTest {
     // What each blow did, before armor, by who took it.
     private static final Map<LivingEntity, List<Float>> TOOK = new HashMap<>();
 
+    private static final Map<LivingEntity, Integer> HITS = new HashMap<>();
+
     static {
+        CombatSignals.HIT.register((attacker, target, damage, heavy, swing) ->
+                HITS.merge(target, 1, Integer::sum));
         CombatSignals.COMBO.register((player, last, full) ->
                 COMBOS.computeIfAbsent(player.getUUID(), id -> new ArrayList<>()).add(full));
         ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) -> {
@@ -127,6 +131,7 @@ public final class TraitGameTest implements FabricGameTest {
 
         void leave() {
             TOOK.remove(enemy);
+            HITS.remove(enemy);
             if (!player.hasDisconnected()) {
                 player.server.getPlayerList().remove(player);
             }
@@ -273,11 +278,36 @@ public final class TraitGameTest implements FabricGameTest {
                     helper.assertTrue(
                             Math.abs(one.get(3) / (all * 0.3 * 1.15) - 1) < 0.005,
                             "Released " + one.get(3) + " of " + all);
+                    // It sets off nothing, so no other trait and no effect gains from it.
+                    helper.assertTrue(
+                            HITS.get(pair.metal.enemy) == 3, "Hits " + HITS.get(pair.metal.enemy));
                     helper.assertTrue(
                             pair.metal.combos().equals(List.of(true)),
                             "Combos: " + pair.metal.combos());
                     pair.metal.leave();
                     pair.plain.leave();
+                    helper.succeed();
+                });
+    }
+
+    /** What is released meets armor as any other blow does. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 300)
+    public void armorHoldsBackWhatIsReleased(GameTestHelper helper) {
+        Lane lane = new Lane(helper, 1.5, sword("enderite"));
+        lane.enemy.getAttribute(Attributes.ARMOR).setBaseValue(20);
+        lane.enemy.getAttribute(Attributes.ARMOR_TOUGHNESS).setBaseValue(8);
+        for (int i = 0; i < 3; i++) {
+            helper.runAfterDelay(READY + i * NEXT, lane::swing);
+        }
+        helper.runAfterDelay(
+                READY + 3 * NEXT,
+                () -> {
+                    double all = lane.took().stream().mapToDouble(taken -> taken).sum();
+                    double lost = 1000 - lane.enemy.getHealth();
+                    helper.assertTrue(
+                            lane.took().size() == 4 && lost > 0 && lost < all * 0.5,
+                            "Lost " + lost + " of " + lane.took());
+                    lane.leave();
                     helper.succeed();
                 });
     }

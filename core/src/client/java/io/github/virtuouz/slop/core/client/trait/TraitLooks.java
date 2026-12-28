@@ -36,17 +36,21 @@ import org.joml.Vector3f;
  * lost breaks off, what is released flares up. On armor, motes rise from the body.
  */
 public final class TraitLooks {
-    private static final int CELLS = 20;
+    private static final int CELLS = 24;
+    // The edge is known from halfway up the blade. It goes on toward the grip, by this part of that.
+    private static final float DOWN = 0.7F;
+    // How far in from the edge the light lies, so that it is on the blade.
+    private static final float IN = 0.04F;
     private static final float WIDE = 0.028F;
     // Just outside of the blade, as pictures are a pixel thick.
-    private static final float DEEP = 0.045F;
+    private static final float DEEP = 0.049F;
     private static final float LOST = 12;
     private static final float RELEASED = 9;
     private static final float GROWS = 5;
 
-    // Where the edge of a sword of the game's lies in its picture.
+    // The upper half of the edge of a sword of the game, in its picture.
     private static final BladeModel.Edge SWORD =
-            new BladeModel.Edge(-0.16F, -0.1F, 0.42F, 0.48F, "", 0);
+            new BladeModel.Edge(0.17F, 0.07F, 0.5F, 0.4F, "", 0);
 
     private static final Map<Integer, List<Light>> LIGHTS = new HashMap<>();
 
@@ -251,7 +255,7 @@ public final class TraitLooks {
                     // A slow shimmer, and the newest step the brightest.
                     double wave = Math.sin(now * 0.45 - along * 9);
                     boolean head = along > level - 1.5F / CELLS;
-                    bright = head ? 1 : 0.5F + 0.2F * (float) wave;
+                    bright = head ? 1 : 0.7F + 0.2F * (float) wave;
                     wide = 0.7F + 0.5F * level;
                 }
                 cell(pose, buffer, edge, along, row, 0, wide, color, bright, head(bright));
@@ -290,7 +294,8 @@ public final class TraitLooks {
     }
 
     private static float head(float bright) {
-        return bright >= 1 ? 0.45F : 0;
+        // Never quite the metal's own color, which would hardly show on a blade of it.
+        return bright >= 1 ? 0.7F : 0.25F;
     }
 
     /**
@@ -310,8 +315,8 @@ public final class TraitLooks {
             Vector3f color,
             float bright,
             float white) {
-        float dx = edge.tipX() - edge.x();
-        float dy = edge.tipY() - edge.y();
+        float dx = (edge.tipX() - edge.x()) * (1 + DOWN);
+        float dy = (edge.tipY() - edge.y()) * (1 + DOWN);
         float length = Mth.sqrt(dx * dx + dy * dy);
         if (length < 0.01F || bright <= 0.01F) {
             return;
@@ -319,9 +324,9 @@ public final class TraitLooks {
         float ux = dx / length;
         float uy = dy / length;
         // Across, toward the back of the blade. Several metals lie beside each other.
-        float side = off + (row + 0.35F) * WIDE * 1.6F;
-        float x = edge.x() + dx * along + uy * side;
-        float y = edge.y() + dy * along - ux * side;
+        float side = off + IN + row * WIDE * 1.6F;
+        float x = edge.tipX() - dx * (1 - along) - uy * side;
+        float y = edge.tipY() - dy * (1 - along) + ux * side;
         float half = length / CELLS * 0.42F;
         float across = WIDE * wide;
         float[][] corners = {

@@ -1,6 +1,5 @@
 package io.github.virtuouz.slop.core.client.trait;
 
-import io.github.virtuouz.slop.core.api.gear.tooltip.TooltipLines;
 import io.github.virtuouz.slop.core.impl.trait.Metals;
 import java.util.List;
 import java.util.Map;
@@ -49,6 +48,7 @@ public final class TraitTooltip {
                     Component.translatable(
                             "tooltip.slop_core.trait.part", text, Math.round(share * 100));
         }
-        TooltipLines.add(lines, text.withStyle(color));
+        // Not folded away as a detail: nobody should learn the price from fighting.
+        lines.add(text.withStyle(color));
     }
 }
