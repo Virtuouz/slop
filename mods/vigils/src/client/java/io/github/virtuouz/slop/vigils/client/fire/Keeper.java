@@ -30,6 +30,7 @@ public final class Keeper {
     final List<Face> faces;
 
     private final Map<Stance, Map<Stance, Matrix4f[][]>> moves;
+    private final Map<Stance, float[]> coals = new EnumMap<>(Stance.class);
 
     /**
      * A face in the place it has on its limb.
@@ -39,12 +40,21 @@ public final class Keeper {
      * @param embers the same for the picture of the coals, or null if it isn't ash
      * @param colors the light on the four corners in each stance, 0xRRGGBB
      */
-    record Face(int limb, float[] corners, float[] uv, float[] embers, int[][] colors) {}
+    record Face(int limb, float[] corners, float[] uv, float[] embers, int[][] colors) {
+        /** Where a corner is once the limb has moved. */
+        void corner(Matrix4f moved, int i, Vector3f at) {
+            at.set(corners[i * 3], corners[i * 3 + 1], corners[i * 3 + 2]);
+            moved.transformPosition(at);
+        }
+    }
 
     private Keeper(Vector3f fire, List<Face> faces, Map<Stance, Map<Stance, Matrix4f[][]>> moves) {
         this.fire = fire;
         this.faces = faces;
         this.moves = moves;
+        for (Stance stance : Stance.values()) {
+            coals.put(stance, coals(limbs(stance, stance, 1)));
+        }
     }
 
     public static Keeper get() {
@@ -65,6 +75,38 @@ public final class Keeper {
             limbs[i] = new Matrix4f(move[step][i]).lerp(move[step + 1][i], at - step);
         }
         return limbs;
+    }
+
+    /** The corners of all coals at rest: x, y, z, u and v of each. */
+    float[] coals(Stance stance) {
+        return coals.get(stance);
+    }
+
+    /** The same with the limbs anywhere. They lie a hair over the ash, a part of the land. */
+    float[] coals(Matrix4f[] limbs) {
+        List<Face> hot = faces.stream().filter(face -> face.embers != null).toList();
+        float[] all = new float[hot.size() * 20];
+        Vector3f a = new Vector3f();
+        Vector3f b = new Vector3f();
+        Vector3f c = new Vector3f();
+        Vector3f at = new Vector3f();
+        int next = 0;
+        for (Face face : hot) {
+            Matrix4f limb = limbs[face.limb];
+            face.corner(limb, 0, a);
+            face.corner(limb, 1, b);
+            face.corner(limb, 2, c);
+            Vector3f over = b.sub(a).cross(c.sub(a)).normalize(0.004F);
+            for (int i = 0; i < 4; i++) {
+                face.corner(limb, i, at);
+                all[next++] = at.x + over.x;
+                all[next++] = at.y + over.y;
+                all[next++] = at.z + over.z;
+                all[next++] = (FlamePicture.COALS_X + face.embers[i * 2]) / FlamePicture.WIDTH;
+                all[next++] = face.embers[i * 2 + 1] / FlamePicture.HEIGHT;
+            }
+        }
+        return all;
     }
 
     private int steps() {

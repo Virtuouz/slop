@@ -1,6 +1,6 @@
 # Unreleased
 
-- New in 0.54.0, for whatever may not help a player out of a fight:
+- New in 0.55.0, for whatever may not help a player out of a fight:
   - `BossFights` (`api.combat`) says who is in a boss's fight and whether one goes on around a place. The core tells
     of the dragon and the wither, and mods tell of their own bosses.
   - `InCombat` (`api.combat`) says how long ago a player exchanged a blow.

@@ -140,15 +140,12 @@ public final class FireRenderer implements BlockEntityRenderer<VigilEntity> {
         if (power <= 0.02F && !close) {
             return;
         }
-        VertexConsumer out = buffers.getBuffer(RenderType.entityCutoutNoCull(FlamePicture.get()));
+        // Flames and smoke go the same way, so that all fires in view are drawn at once.
+        VertexConsumer out = buffers.getBuffer(RenderType.entityTranslucent(FlamePicture.get()));
         PoseStack.Pose pose = stack.last();
         if (power > 0.02F) {
             boolean open = power > 0.7F;
-            for (Keeper.Face face : Keeper.get().faces) {
-                if (face.embers() != null) {
-                    coals(out, pose, face, limbs[face.limb()], open ? 0 : 1);
-                }
-            }
+            coals(out, pose, to, done, limbs, open ? 0 : 1);
             flames(out, pose, eye, power * flare, open ? 0 : 1, seed);
         }
         if (close) {
@@ -156,14 +153,7 @@ public final class FireRenderer implements BlockEntityRenderer<VigilEntity> {
             if (power > 0.02F) {
                 sparks(out, pose, eye, power * flare, time, seed);
             }
-            smoke(
-                    buffers.getBuffer(RenderType.entityTranslucent(FlamePicture.get())),
-                    pose,
-                    eye,
-                    power,
-                    time,
-                    seed,
-                    light);
+            smoke(out, pose, eye, power, time, seed, light);
         }
     }
 
@@ -178,7 +168,7 @@ public final class FireRenderer implements BlockEntityRenderer<VigilEntity> {
             int light) {
         Vector3f at = new Vector3f();
         for (int i = 0; i < 4; i++) {
-            corner(face, limb, i, at);
+            face.corner(limb, i, at);
             int color =
                     Noise.mixColor(
                             face.colors()[from.ordinal()][i], face.colors()[to.ordinal()][i], done);
@@ -195,34 +185,27 @@ public final class FireRenderer implements BlockEntityRenderer<VigilEntity> {
         }
     }
 
-    private static void corner(Keeper.Face face, Matrix4f limb, int i, Vector3f at) {
-        at.set(face.corners()[i * 3], face.corners()[i * 3 + 1], face.corners()[i * 3 + 2]);
-        limb.transformPosition(at);
-    }
-
-    /** They lie a hair over the ash that is a part of the land. */
+    /** The coals at rest were worked out before, as they are most of what is drawn. */
     private static void coals(
-            VertexConsumer out, PoseStack.Pose pose, Keeper.Face face, Matrix4f limb, int power) {
-        Vector3f a = new Vector3f();
-        Vector3f b = new Vector3f();
-        Vector3f c = new Vector3f();
-        corner(face, limb, 0, a);
-        corner(face, limb, 1, b);
-        corner(face, limb, 2, c);
-        Vector3f over = b.sub(a).cross(c.sub(a)).normalize(0.004F);
-        Vector3f at = new Vector3f();
-        for (int i = 0; i < 4; i++) {
-            corner(face, limb, i, at);
+            VertexConsumer out,
+            PoseStack.Pose pose,
+            Stance to,
+            float done,
+            Matrix4f[] limbs,
+            int power) {
+        Keeper keeper = Keeper.get();
+        float[] at = done >= 1 ? keeper.coals(to) : keeper.coals(limbs);
+        float lower = (float) power * FlamePicture.COALS_HEIGHT / FlamePicture.HEIGHT;
+        for (int i = 0; i < at.length; i += 5) {
             Drawing.corner(
                     out,
                     pose,
-                    at.x + over.x,
-                    at.y + over.y,
-                    at.z + over.z,
+                    at[i],
+                    at[i + 1],
+                    at[i + 2],
                     0xFFFFFFFF,
-                    (FlamePicture.COALS_X + face.embers()[i * 2]) / FlamePicture.WIDTH,
-                    (face.embers()[i * 2 + 1] + power * FlamePicture.COALS_HEIGHT)
-                            / FlamePicture.HEIGHT,
+                    at[i + 3],
+                    at[i + 4] + lower,
                     Drawing.BRIGHT);
         }
     }
