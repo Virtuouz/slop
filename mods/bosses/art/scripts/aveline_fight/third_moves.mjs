@@ -15,7 +15,7 @@ const quiet={foot:()=>null,tell:()=>({hands:{right:{grip:0},left:{}}})};
 /** What a move tells on the clock of its throw, on its own one. */
 function told(m,hits,more={}){
  const L=m.lead,at=f=>f&&(t=>f(t-L));
- return {...quiet,ticks:L+m.caught+15,girth:m.girth,starts:(m.starts??[]).map(s=>s+L),scene:t=>m.figure(t-L),gone:[L,L+m.caught],
+ return {...quiet,ticks:L+m.caught+15,girth:typeof m.girth==='function'?at(m.girth):m.girth,starts:(m.starts??[]).map(s=>s+L),scene:t=>m.figure(t-L),gone:[L,L+m.caught],
   light:at(u=>m.light(u)),mark:at(m.mark),life:at(m.life),drag:at(u=>m.drag?.(u)?m.way??[0,1]:null),
   fly:(hand,corners)=>{const way=m.fly(u=>hand(u+L),corners);return t=>t<=L||t>=L+m.caught?null:way(t-L)},
   hits:hits.map(([name,...blow])=>({name,blow:blow.map(u=>u+L)})),...more}}

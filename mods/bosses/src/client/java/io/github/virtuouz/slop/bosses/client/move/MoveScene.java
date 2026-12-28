@@ -26,8 +26,8 @@ import org.jetbrains.annotations.Nullable;
  * @param furrows where it tears open: lines of x, z, when, half the width
  * @param stones what flies off it: x, z, when, speed right, up and back, size
  * @param sounds what is heard when
- * @param loose what there is to see of a weapon that no hand is on, or null: when, and then the
- *     columns that {@link Loose} names
+ * @param loose what there is to see of a weapon that no hand is on: when, and then the columns that
+ *     {@link Loose} names
  */
 public record MoveScene(
         float[][] rows,
@@ -38,7 +38,7 @@ public record MoveScene(
         float[][] stones,
         Sound[] sounds,
         Limb[] limbs,
-        float @Nullable [][] loose) {
+        float[][] loose) {
     /** Of {@link #loose}, in the order of its columns. */
     enum Loose {
         /** How hard the claw pulls at the strands between it and the weapon, from 0 to 1. */
@@ -97,7 +97,7 @@ public record MoveScene(
                     new float[0][],
                     new Sound[0],
                     new Limb[0],
-                    null);
+                    new float[0][]);
 
     /** After a reload of the resources they are read anew. */
     static void forget() {
@@ -135,7 +135,7 @@ public record MoveScene(
                         or(scene.stones, NONE.stones),
                         or(scene.sounds, NONE.sounds),
                         or(scene.limbs, NONE.limbs),
-                        scene.loose);
+                        or(scene.loose, NONE.loose));
     }
 
     private static <T> T or(@Nullable T given, T none) {
@@ -165,7 +165,7 @@ public record MoveScene(
     }
 
     float loose(Loose what, double tick) {
-        return loose == null ? 0 : at(loose, what.ordinal() + 1, tick);
+        return loose.length == 0 ? 0 : at(loose, what.ordinal() + 1, tick);
     }
 
     float tail(double tick) {

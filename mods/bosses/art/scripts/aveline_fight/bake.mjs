@@ -73,6 +73,8 @@ export function thinned(keys,off){
   if(at>0){keep.add(at);open.push([a,at],[at,b])}}
  return keys.filter((_,i)=>keep.has(i))}
 
+// Of her turn, in degrees, while the scythe flies: from so far off it shows.
+const FAR=.05;
 /** So many ticks of a move go on under the next one, or into her stand. */
 const FADES=8;
 /** One move, from its `begins` to where nothing of it is seen any more. */
@@ -107,7 +109,7 @@ export function baked(m,name,{move,begins,out,edge={},damage,sounds=[],own}){
  // A bone that some of the poses leave alone is at rest in them.
  const clip={length:round(n/80,4),loop:'hold',keys:Object.fromEntries(Object.entries(keys).map(([bone,ch])=>[bone,Object.fromEntries(Object.entries(ch).map(([c,all])=>{
   assert.equal(all.length,n+1,`${name}: ${bone} ${c} is not told all the time`);
-  const few=thinned(c==='r'&&bone!=='root'?straight(all):all,c==='r'?.25:c==='p'?.03:.005);return [c,c==='s'?few.map(([t,v])=>[t,v[0]]):few]}))]))};
+  const few=thinned(c==='r'&&bone!=='root'?straight(all):all,c==='r'?(move.gone&&bone==='root'?FAR:.25):c==='p'?.03:.005);return [c,c==='s'?few.map(([t,v])=>[t,v[0]]):few]}))]))};
  const ticks=round(out-begins,4);
  // Where what cuts of her lies while it does, from the middle of its bone.
  const edges={},tracked={},edgeOf=h=>h.by==='furrow'?h.by:h.by?h.by+'_'+h.name:edge[h.name]??'blade';
@@ -150,7 +152,7 @@ function scene({move,begins,start,path,corners,sounds,steps,limbs,tips}){
  for(let i=0;i<=move.ticks*FINE;i++){
   const t=i/FINE,pose=seen(t);
   take.blade.push({pose});
-  const spot=placed(pose,horn);if(last)gone+=Math.hypot(...sub(spot,last))/(2*Math.PI*move.girth);last=spot;
+  const spot=placed(pose,horn);if(last)gone+=Math.hypot(...sub(spot,last))/(2*Math.PI*(typeof move.girth==='function'?move.girth(t):move.girth));last=spot;
   if(i%3||t<begins)continue;
   const {tail,heat,bite=0,split=.02,pull=0,unwind=0,open=0,fray=0}=move.light(t),low=corners.map(p=>placed(pose,p)).reduce((a,q)=>q[1]<a[1]?q:a),foot=move.foot(t)??[low[0],low[2]];
   rows.push([later(t),round(tail,3),round(heat,3),round(bite,3),round(gone,4),...here(foot),...split>.03?[round(split,3)]:[]]);
