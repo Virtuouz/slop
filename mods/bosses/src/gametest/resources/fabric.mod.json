@@ -17,6 +17,7 @@
       "io.github.virtuouz.slop.bosses.test.HoldGroundGameTest",
       "io.github.virtuouz.slop.bosses.test.LivesGameTest",
       "io.github.virtuouz.slop.bosses.test.SavingGameTest",
+      "io.github.virtuouz.slop.bosses.test.UnloadGameTest",
       "io.github.virtuouz.slop.bosses.test.SetupGameTest",
       "io.github.virtuouz.slop.bosses.test.AttackGameTest",
       "io.github.virtuouz.slop.bosses.test.BeastGameTest",

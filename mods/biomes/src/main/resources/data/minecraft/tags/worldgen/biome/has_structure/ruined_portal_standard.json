@@ -1,0 +1,12 @@
+{
+  "values": [
+    {
+      "id": "slop_biomes:rustwood",
+      "required": false
+    },
+    {
+      "id": "slop_biomes:sleepers_heath",
+      "required": false
+    }
+  ]
+}

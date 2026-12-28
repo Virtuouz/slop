@@ -29,6 +29,7 @@ import net.minecraft.server.packs.repository.KnownPack;
 import net.minecraft.server.packs.resources.ResourceProvider;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.BiomeTags;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.level.biome.Biome;
@@ -40,6 +41,32 @@ public final class FilesGameTest implements FabricGameTest {
     private static final String WOOD = "slop_biomes_example:grey_wood";
     private static final String MOOR = "slop_biomes_example:grey_moor";
     private static final String TEST = "slop_biomes_test:";
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void everydayOverworldBiomes(GameTestHelper helper) {
+        Registry<Biome> registry =
+                helper.getLevel().registryAccess().registryOrThrow(Registries.BIOME);
+        TagKey<Biome> villages =
+                TagKey.create(Registries.BIOME, ResourceLocation.parse(TEST + "village_plains"));
+        for (String id : List.of("slop_biomes:rustwood", "slop_biomes:sleepers_heath")) {
+            Holder<Biome> land = registry.getHolder(ResourceLocation.parse(id)).orElseThrow();
+            boolean heath = id.equals("slop_biomes:sleepers_heath");
+            helper.assertTrue(land.is(BiomeTags.IS_OVERWORLD), id);
+            equal(helper, "Plains villages in " + id, land.is(villages), heath);
+            Biome biome = land.value();
+            helper.assertTrue(
+                    grows(helper, biome, "minecraft:ore_diamond"), id + " has no diamonds");
+            helper.assertTrue(mobs(biome, MobCategory.MONSTER).containsKey(EntityType.ZOMBIE), id);
+            var animals = mobs(biome, MobCategory.CREATURE).keySet();
+            helper.assertTrue(
+                    animals.containsAll(
+                            heath
+                                    ? List.of(EntityType.SHEEP, EntityType.HORSE)
+                                    : List.of(EntityType.WOLF, EntityType.FOX)),
+                    id + " animals " + animals);
+        }
+        helper.succeed();
+    }
 
     @GameTest(template = EMPTY_STRUCTURE)
     public void filesBecomeBiomes(GameTestHelper helper) {
@@ -163,6 +190,8 @@ public final class FilesGameTest implements FabricGameTest {
                 Set.of(
                         WOOD,
                         MOOR,
+                        "slop_biomes:rustwood",
+                        "slop_biomes:sleepers_heath",
                         TEST + "ash",
                         TEST + "giants",
                         TEST + "grey_wood",
