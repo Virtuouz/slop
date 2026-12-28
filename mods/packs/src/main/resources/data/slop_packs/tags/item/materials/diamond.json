@@ -1,0 +1,17 @@
+{
+  "values": [
+    "minecraft:diamond",
+    {
+      "id": "#c:gems/diamond",
+      "required": false
+    },
+    {
+      "id": "#c:ingots/cobalt",
+      "required": false
+    },
+    {
+      "id": "#c:ingots/bloodiron",
+      "required": false
+    }
+  ]
+}
