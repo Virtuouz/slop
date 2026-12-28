@@ -37,10 +37,10 @@ Costs nothing, so each blow is harder. You have to stand closer.
 These hold the bow's material, strength and rolls. Bone draws faster and hits less hard.
 
 ## jaw_limbs
-A jaw full of teeth, on a short bow called Lockjaw. Hit the same enemy twice and it bites: the enemy is 60% slower for two seconds, a boss for one. Keep hitting the same one, because another target starts the count again. It costs an eighth of the damage and can only be found.
+A jaw full of teeth, on a short bow called Lockjaw. Hit the same enemy twice and it bites: for two seconds the enemy can only drag itself along, a boss for half as long. Keep hitting the same one, because another target starts the count again. It can only be found.
 
 ## long_limbs
-The tall limbs of a longbow. Slow to draw, poor when let go early, and the harder the further the arrow flies.
+The tall limbs of a longbow. Slow to draw and poor when let go early. From {bow.far.from} blocks on the arrow hits harder with every block, up to {bow.far.bonus%} more at {bow.far.to}.
 
 ## bow_grip
 A leather grip finishes the bow. It adds no second material to its strength.

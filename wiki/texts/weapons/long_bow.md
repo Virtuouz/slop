@@ -1,6 +1,6 @@
 color: #6A5038
 
-Shoot from far away. An arrow from this bow does more damage the further it has flown: nothing extra up to 10 blocks, and a fifth more from 30 blocks on. It flies faster and flatter than any other, so you aim off less.
+Shoot from far away. An arrow from this bow does more damage the further it has flown. The limbs below say how much. It flies faster and flatter than any other, so you aim off less.
 
 Draw it all the way. An iron longbow takes {draw.full} ticks, a bone one {draw.bone}. Half a draw is worth a quarter of a shot, so there is no quick shot for something that already stands before you. Carry a blade for that. A release up to {draw.margin} ticks early or late does {draw.bonus%} more damage. A second past full draw your arm starts to shake.
 

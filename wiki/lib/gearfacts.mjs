@@ -146,7 +146,8 @@ export function readGear(root, problems) {
   return {
     lang, name, tag, types, parts, materials, named, gems,
     hasSpells: weapons.spells, spells: registry('slop_weapons/spell', 'effect'),
-    effects: registry('slop_weapons/effect', 'effect'), armorEffects: registry('slop_armor/effect', 'effect'),
+    // What a part does for free has no price and never rolls. The part's own text tells of it.
+    effects: new Map([...registry('slop_weapons/effect', 'effect')].filter(([, e]) => e.data.price)), armorEffects: registry('slop_armor/effect', 'effect'),
     rarities: rarities('slop_weapons/rarity'), armorRarities: rarities('slop_armor/rarity'),
     trims: registry('slop_armor/trim_pattern'), trimMaterials: registry('slop_armor/trim_material'),
     strengths: weapons.effects, armorStrengths: armor.effects,
