@@ -72,7 +72,9 @@ A player's file without a number was saved while the mod was missing. Then its t
 after it are unknown to it. A player without a file has nothing that could be doubled, and keeps
 their graves.
 
-**Popping** goes from a grave into the world, within one tick, so that nobody can pick anything up in
+**Popping** begins with the flame, which goes gray and falls. For these 8 ticks the grave can't be used any more
+but still has everything, and nothing of it is written: after a crash it simply stands there and pops again.
+Then the items go from the grave into the world, within one tick, so that nobody can pick anything up in
 between:
 
 1. The grave's file says POPPING.
@@ -146,8 +148,7 @@ death counts. It follows that:
 ## In the world
 
 The game's own kinds of entities, an `interaction` to click and a `text_display` with the death
-message, and particles. So players without the mod see and use a grave as everybody does, and texts
-come to them in English. Neither entity has physics, is saved or can be moved by pistons, water or
+message. So players without the mod can use a grave too, and texts come to them in English. Neither entity has physics, is saved or can be moved by pistons, water or
 explosions.
 
 **It never catches a blow, an arrow or a block.** For the server and for games with the mod, the
@@ -160,15 +161,22 @@ the middle of a mob goes over it, but one aimed right at it hits nothing.
 
 In deep water a grave stands on the bottom.
 
-The flame is a stand-in, in `Look` alone. #510 draws the real one in the games of players who have the
-mod. For that they are told (`Messages`), and `SeenGraves` keeps it:
+## The flame
+
+Games with the mod draw it themselves (`FlameRenderer`), from the pictures of [the art](../mods/graves/art/README.md).
+The server tells them two things (`Messages`), and `SeenGraves` keeps them:
 
 - **How much time is left,** when they begin to see a grave, when its clock stops or runs on, and else
-  every 30 seconds. In between their game counts by itself.
+  every 30 seconds. In between their game counts by itself. `Picture` chooses the row for it.
 - **That it popped or was saved,** with its place, to everybody within 64 blocks. The entity goes at once,
-  so the picture has to be played there without it. For a grave that is emptied nothing is sent.
+  and the picture plays there without it. For a grave that is emptied nothing is sent, and the flame is gone.
 
-As soon as #510 draws them, `Look` has to leave out those players, or they see both flames.
+It is two flat pictures, the flame and the soot, drawn with the game's own render type for text in the
+world: bright, in fog, hidden by walls. The flame is a little darker than its picture, because the films it was
+chosen from showed it so. They had no halo either, so the art's `halo.png` isn't used. The soot lies on
+the ground that is there, in pieces on stairs and slopes.
+
+Players without the mod get particles instead (`Look`), and only they do.
 
 ## For other mods
 

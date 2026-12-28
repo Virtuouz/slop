@@ -1,0 +1,15 @@
+{
+  "required": true,
+  "package": "io.github.virtuouz.slop.metals.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "BlockStateBaseMixin",
+    "FurnaceEntityAccessor",
+    "FurnaceMenuAccessor",
+    "ItemStackMixin",
+    "ServerPlayerGameModeMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

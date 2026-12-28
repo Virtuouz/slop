@@ -15,6 +15,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Consumer;
 import net.fabricmc.fabric.impl.networking.RegistrationPayload;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.Connection;
@@ -22,6 +23,7 @@ import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket;
 import net.minecraft.network.protocol.common.ServerboundCustomPayloadPacket;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
@@ -98,21 +100,42 @@ final class Party implements AutoCloseable {
 
     /** The mod's messages since this was last asked. */
     List<CustomPacketPayload> told(ServerPlayer player) {
+        List<CustomPacketPayload> messages = new ArrayList<>();
+        sent(
+                player,
+                packet -> {
+                    if (packet instanceof ClientboundCustomPayloadPacket custom
+                            && custom.payload()
+                                    .type()
+                                    .id()
+                                    .getNamespace()
+                                    .equals(SlopGraves.MOD_ID)) {
+                        messages.add(custom.payload());
+                    }
+                });
+        return messages;
+    }
+
+    /** How many messages with particles since this or {@link #told} was last asked. */
+    int particles(ServerPlayer player) {
+        int[] count = {0};
+        sent(
+                player,
+                packet -> count[0] += packet instanceof ClientboundLevelParticlesPacket ? 1 : 0);
+        return count[0];
+    }
+
+    private void sent(ServerPlayer player, Consumer<Object> look) {
         EmbeddedChannel channel = channels.get(player.getUUID());
         // During a tick the server keeps its packets back until the end.
         channel.flush();
         channel.runPendingTasks();
-        List<CustomPacketPayload> messages = new ArrayList<>();
         for (Object packet = channel.readOutbound();
                 packet != null;
                 packet = channel.readOutbound()) {
-            if (packet instanceof ClientboundCustomPayloadPacket custom
-                    && custom.payload().type().id().getNamespace().equals(SlopGraves.MOD_ID)) {
-                messages.add(custom.payload());
-            }
+            look.accept(packet);
             ReferenceCountUtil.release(packet);
         }
-        return messages;
     }
 
     void leave(ServerPlayer player) {
