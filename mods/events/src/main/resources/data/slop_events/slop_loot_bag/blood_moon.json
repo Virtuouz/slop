@@ -1,0 +1,7 @@
+{
+  "loot_table": "slop_events:bags/blood_moon",
+  "name": { "translate": "item.slop_events.loot_bag.blood_moon", "fallback": "Blood Moon Spoils" },
+  "color": "#C8323C",
+  "look": "slop_core:plain",
+  "gear": { "chance": 0.5, "score": [145, 210] }
+}

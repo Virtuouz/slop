@@ -180,6 +180,9 @@ public final class WeaponRoller {
                         WeaponData.VERSION);
         WeaponData data = made(bare, materials, request, registries, random);
         ItemStack stack = new ItemStack(BuiltInRegistries.ITEM.get(weapon.item()));
+        if (request.source().orElse(GearSource.CHEST) != GearSource.CRAFTED) {
+            data = LesserSpells.roll(registries, data, stack.getItem(), random);
+        }
         stack.set(WeaponComponent.TYPE, WeaponComponent.of(data));
         Weapons.refresh(stack, registries);
         return Optional.of(stack);
@@ -353,10 +356,14 @@ public final class WeaponRoller {
     static Optional<WeaponData> reroll(
             ItemStack stack, HolderLookup.Provider registries, RandomSource random) {
         return rerollAs(
-                stack,
-                registries,
-                random,
-                pick(all(registries, WeaponRegistries.RARITIES), e -> e.value().weight(), random));
+                        stack,
+                        registries,
+                        random,
+                        pick(
+                                all(registries, WeaponRegistries.RARITIES),
+                                e -> e.value().weight(),
+                                random))
+                .map(data -> LesserSpells.roll(registries, data, stack.getItem(), random));
     }
 
     /** The same with this rarity, or empty if there is none with this ID. */

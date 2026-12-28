@@ -6,6 +6,7 @@ import static io.github.virtuouz.slop.mobaffixes.test.TestMobs.same;
 import static io.github.virtuouz.slop.mobaffixes.test.TestMobs.spawn;
 
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import io.github.virtuouz.slop.core.api.event.EventActions;
 import io.github.virtuouz.slop.mobaffixes.SlopMobAffixes;
 import io.github.virtuouz.slop.mobaffixes.behavior.Behaviors;
 import io.github.virtuouz.slop.mobaffixes.config.AffixConfig;
@@ -44,6 +45,25 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 public final class MobAffixesGameTest implements FabricGameTest {
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void swarmLeaderKeepsItsPowersOnRecall(GameTestHelper helper) {
+        for (int i = 0; i < 2; i++) {
+            Mob mob = EntityType.VINDICATOR.create(helper.getLevel());
+            helper.assertTrue(
+                    EventActions.promote(SlopMobAffixes.id("netherite"), mob), "No leader");
+            AffixedMobs.onFirstSpawn(mob);
+            var powers = AffixedMobs.get(mob);
+            same(helper, Tier.NETHERITE, powers.tier(), "rank");
+            same(
+                    helper,
+                    List.of(Keywords.TITANIC, Keywords.SHIELDBREAKER),
+                    powers.keywords(),
+                    "powers");
+            helper.assertTrue(powers.summoned(), "Leader can grant another boss reward");
+        }
+        helper.succeed();
+    }
+
     @GameTest(template = EMPTY_STRUCTURE)
     public void savedMobKeepsEverything(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();

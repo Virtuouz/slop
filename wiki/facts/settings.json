@@ -420,6 +420,8 @@
     "risen_health_percent": 30.0
   },
   "slop_events": {
+    "blood_moon_sky": "wound",
+    "config_version": 1,
     "director": {
       "boss_radius": 128,
       "ceiling_percent": 50,
@@ -440,7 +442,8 @@
     },
     "disabled": [
       "slop_events:example",
-      "slop_events:swarm"
+      "slop_events:swarm",
+      "slop_events:blood_moon"
     ],
     "max_mobs": 16,
     "participation_ticks": 100
@@ -510,7 +513,7 @@
       "stilt_leg_spread": 4.5,
       "stilt_lowered_height": 1.0
     },
-    "config_version": 16,
+    "config_version": 17,
     "cosmetics": {
       "form_names": true,
       "particles": true,
@@ -1412,7 +1415,7 @@
         "enabled": true,
         "values": {
           "ambush_cooldown_seconds": 22.0,
-          "ambush_drop_damage": 11.0,
+          "ambush_drop_damage": 12.0,
           "ambush_drop_lock_seconds": 0.6,
           "ambush_drop_radius": 2.5,
           "ambush_drop_windup_seconds": 1.5,
@@ -1420,7 +1423,7 @@
           "ambush_hidden_seconds": 1.5,
           "ambush_picks": "farthest",
           "ambush_range": 20.0,
-          "ambush_windup_seconds": 1.0,
+          "ambush_windup_seconds": 1.4,
           "cocoon_back_blocks": 4.0,
           "cocoon_break_percent": 4.0,
           "cocoon_burst_radius": 4.0,
@@ -1440,7 +1443,7 @@
           "prey_damage_multiplier": 1.6,
           "prey_range": 24.0,
           "silk_lash_cooldown_seconds": 11.0,
-          "silk_lash_damage": 7.0,
+          "silk_lash_damage": 7.4,
           "silk_lash_jump_height": 0.6,
           "silk_lash_min_range": 0.0,
           "silk_lash_picks": "marked",
@@ -1449,7 +1452,7 @@
           "silk_lash_sweep_degrees": 120.0,
           "silk_lash_windup_seconds": 1.5,
           "silk_spit_cooldown_seconds": 8.0,
-          "silk_spit_damage": 7.0,
+          "silk_spit_damage": 7.8,
           "silk_spit_min_range": 4.0,
           "silk_spit_picks": "other",
           "silk_spit_range": 20.0,
@@ -1458,17 +1461,20 @@
           "silk_spit_speed": 1.1,
           "silk_spit_windup_seconds": 1.0,
           "slash_cooldown_seconds": 1.2,
-          "slash_damage": 0.7,
+          "slash_damage": 0.89,
+          "slash_maw_damage": 0.96,
+          "slash_maw_prey_damage_multiplier": 1.2,
+          "slash_maw_windup_seconds": 1.1,
           "slash_picks": "main",
           "slash_reach": 1.2,
-          "slash_windup_seconds": 0.5,
+          "slash_windup_seconds": 0.9,
           "vulnerable_after_moves": 5.0,
           "vulnerable_damage_multiplier": 2.0,
           "vulnerable_enraged_after_moves": 4.0,
           "vulnerable_min_gap_seconds": 25.0,
           "vulnerable_seconds": 6.0,
           "web_pounce_cooldown_seconds": 14.0,
-          "web_pounce_damage": 10.0,
+          "web_pounce_damage": 10.9,
           "web_pounce_enraged_cooldown_seconds": 8.0,
           "web_pounce_max_range": 12.0,
           "web_pounce_min_range": 4.0,

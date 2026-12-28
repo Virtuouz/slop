@@ -1,22 +1,37 @@
 {
   "size": 4.2,
   "shadow": 3.5,
+  "hurt": {
+    "to_end": true
+  },
+  "death": {
+    "red_ticks": 10
+  },
+  "own_recovery": [
+    "slash",
+    "web_pounce",
+    "silk_spit",
+    "silk_lash",
+    "ambush_drop",
+    "enrage"
+  ],
   "speeds": {
-    "walk": 1.4
+    "walk": 3.25
   },
   "strikes": {
-    "slash": 0.5,
+    "slash": 1.1,
     "web_pounce": 1.5,
     "silk_spit": 1,
     "silk_lash": 1.5,
-    "ambush": 1,
+    "ambush": 1.4,
     "ambush_drop": 1.5,
     "enrage": 1,
     "cocoon_spin": 1.5,
     "cocoon_heal": 0.2,
-    "cocoon_torn": 0.4,
-    "cocoon_rise": 0.4,
+    "cocoon_hatch": 1.2,
     "cocoon_burst": 0.1,
+    "cocoon_torn": 0.4,
+    "cocoon_rise": 0.6,
     "spawn": 2.5
   },
   "warnings": {
@@ -66,6 +81,7 @@
     ],
     "cocoon_spin": [],
     "cocoon_heal": [],
+    "cocoon_hatch": [],
     "cocoon_torn": [],
     "cocoon_rise": [],
     "cocoon_burst": []

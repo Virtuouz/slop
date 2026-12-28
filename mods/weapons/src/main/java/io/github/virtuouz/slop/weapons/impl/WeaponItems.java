@@ -45,6 +45,7 @@ public final class WeaponItems {
                 ResourceLocation.fromNamespaceAndPath(SlopWeapons.MOD_ID, "weapons"),
                 new WeaponGear());
         Gems.register();
+        SpellActions.register();
         Network.register();
         GearLoot.register(
                 ResourceLocation.fromNamespaceAndPath(SlopWeapons.MOD_ID, "weapon"),
