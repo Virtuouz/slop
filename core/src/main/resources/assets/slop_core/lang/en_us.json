@@ -1,5 +1,5 @@
 {
-  "tooltip.slop_core.trait.part": "%s (%s%% of it)",
+  "tooltip.slop_core.trait.part": "At %2$s%% strength: %1$s",
   "key.categories.slop_core": "Slop Choices",
   "key.slop_core.next": "Next choice",
   "key.slop_core.previous": "Previous choice",
