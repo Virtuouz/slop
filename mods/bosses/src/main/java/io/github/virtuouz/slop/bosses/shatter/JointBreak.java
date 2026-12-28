@@ -43,6 +43,11 @@ public final class JointBreak {
         }
     }
 
+    /** Whether one of the waves hasn't come this far, so that the others wait and run beside it. */
+    boolean isBehind(int ticks) {
+        return !off && parts.stream().anyMatch(part -> part.isBehind(ticks));
+    }
+
     boolean hasStruck() {
         return struck;
     }

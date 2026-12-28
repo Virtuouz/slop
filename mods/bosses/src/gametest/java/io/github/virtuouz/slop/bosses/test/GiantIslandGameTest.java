@@ -3,6 +3,7 @@ package io.github.virtuouz.slop.bosses.test;
 import io.github.virtuouz.slop.bosses.ExitPortal;
 import io.github.virtuouz.slop.bosses.SlopBosses;
 import io.github.virtuouz.slop.bosses.celophane.CelophaneBattle;
+import io.github.virtuouz.slop.bosses.celophane.SkyShard;
 import io.github.virtuouz.slop.bosses.config.GroupRules;
 import io.github.virtuouz.slop.bosses.entity.Boss;
 import io.github.virtuouz.slop.bosses.entity.BossPart;
@@ -10,6 +11,7 @@ import io.github.virtuouz.slop.bosses.entity.Bosses;
 import io.github.virtuouz.slop.bosses.giant.GiantBehavior;
 import io.github.virtuouz.slop.bosses.giant.GiantMotion;
 import io.github.virtuouz.slop.bosses.giant.GiantMove;
+import io.github.virtuouz.slop.bosses.giant.GiantMoves;
 import io.github.virtuouz.slop.bosses.giant.GiantNumbers;
 import io.github.virtuouz.slop.bosses.shatter.IslandBreaks;
 import io.github.virtuouz.slop.bosses.test.IslandBreakGameTest.Island;
@@ -22,6 +24,7 @@ import java.util.Map;
 import java.util.PriorityQueue;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.function.ToDoubleFunction;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -48,7 +51,12 @@ public final class GiantIslandGameTest implements FabricGameTest {
     private static final double SPRINT = 5.612 / 20;
     // Half a second to understand it, and a delay of 150 ms.
     private static final int LATE = 13;
+
+    /** The island's top is higher than this everywhere, the ledges in its cliffs are lower. */
+    private static final int RIM = 54;
+
     private static final int SIZE = 128;
+    private static final int HOP = 3;
 
     private static Boss giant(Island island) {
         Boss boss = Bosses.type("celophane").create(island.end);
@@ -94,7 +102,7 @@ public final class GiantIslandGameTest implements FabricGameTest {
         Set<String> crystals = new TreeSet<>();
         Boss[] her = new Boss[1];
         ServerPlayer[] player = new ServerPlayer[1];
-        ItemEntity[] things = new ItemEntity[2];
+        ItemEntity[] things = new ItemEntity[3];
         long[] done = new long[2];
         island.first(
                         () -> {
@@ -107,6 +115,8 @@ public final class GiantIslandGameTest implements FabricGameTest {
                         () -> {
                             player[0] = fighter(island, her[0], 8.5, -19.5);
                             things[0] = item(island, 60, 20);
+                            things[2] = item(island, -60, -30);
+                            things[2].setItem(new ItemStack(SkyShard.item()));
                             things[1] = item(island, 10, 20);
                             shatter(island, her[0]);
                             island.check(
@@ -147,7 +157,7 @@ public final class GiantIslandGameTest implements FabricGameTest {
                             // The rim in the east is farther out, and the waves are equally fast.
                             long apart = Math.abs(done[0] - done[1]);
                             SlopBosses.LOGGER.info("MEASURED sides: {} ticks apart", apart);
-                            island.check(apart <= 80, "One side falls longer by " + apart);
+                            island.check(apart <= 70, "One side falls longer by " + apart);
                             for (BlockPos pos : island.blocks().keySet()) {
                                 island.check(
                                         !island.east.contains(pos.getX(), pos.getY(), pos.getZ())
@@ -186,17 +196,24 @@ public final class GiantIslandGameTest implements FabricGameTest {
                                 island.check(her[0].getHealth() < health, "It feels a blow");
                             }
                             her[0].invulnerableTime = 0;
-                            her[0].hurt(end.damageSources().playerAttack(player[0]), 1_000_000);
+                            // Only what is seen of her can be hurt.
+                            reachable(island, her[0], "left")
+                                    .hurt(end.damageSources().playerAttack(player[0]), 1_000_000);
                             island.check(her[0].isDeadOrDying(), "Won");
                         })
                 .after(
                         30,
                         () -> {
                             int found = 0;
+                            int shards = 0;
                             for (Entity left : island.all(Entity.class)) {
-                                if (left instanceof ItemEntity && left != things[1]
+                                if (left instanceof ItemEntity item && left != things[1]
                                         || left instanceof ExperienceOrb) {
                                     found++;
+                                    if (left instanceof ItemEntity item
+                                            && item.getItem().is(SkyShard.item())) {
+                                        shards++;
+                                    }
                                     String where = left.getName().getString() + left.position();
                                     island.check(
                                             !ExitPortal.isNear(end, left.getX(), left.getZ()),
@@ -205,7 +222,9 @@ public final class GiantIslandGameTest implements FabricGameTest {
                                 }
                             }
                             // The dead game would have lost it by now.
-                            island.check(found >= 2, "She leaves something: " + found);
+                            island.check(found >= 3, "She leaves something: " + found);
+                            // Hers, and the one that lay on a side.
+                            island.check(shards == 2, "Shards: " + shards);
                         })
                 .when(
                         () -> island.whole() && her[0].isRemoved(),
@@ -376,7 +395,10 @@ public final class GiantIslandGameTest implements FabricGameTest {
                         70,
                         () -> {
                             island.check(
-                                    her[0].isRemoved() || !of(her[0]).motion().narrow(),
+                                    her[0].isRemoved()
+                                            // Back to her own size, or at rest beside it.
+                                            || !(her[0].behavior() instanceof GiantBehavior giants)
+                                            || !giants.motion().narrow(),
                                     "Her hands are back beside the island");
                             island.finish();
                         });
@@ -388,7 +410,8 @@ public final class GiantIslandGameTest implements FabricGameTest {
 
     /**
      * From wherever one stands on a side there is time to run to what stays: over the ground as it
-     * is, round towers and holes, with half a second to react. And what stays is one place.
+     * is, round towers and holes, with half a second to react. Nearly all are there before the
+     * blow, and those with a long way round at least before the wave. And what stays is one place.
      */
     @GameTest(template = EMPTY_STRUCTURE, batch = "break_giant_run", timeoutTicks = LONG)
     public void theMiddleCanBeReachedFromEitherEdge(GameTestHelper helper) {
@@ -411,63 +434,136 @@ public final class GiantIslandGameTest implements FabricGameTest {
                 }
             }
             middle(island, ground, stays);
+            int[] lengths = GiantNumbers.get().lengths(GiantMove.SHATTER);
+            int warned = lengths[0] + lengths[1] + lengths[2];
+            for (int side = -1; side <= 1; side += 2) {
+                int way = side;
+                Map<Spot, Double> away = flee(ground, stays, spot -> Double.MAX_VALUE);
+                // When at the latest one has to be there, so as to be ahead of the wave.
+                Map<Spot, Double> late =
+                        flee(
+                                ground,
+                                stays,
+                                spot ->
+                                        warned
+                                                + Math.abs(
+                                                                Math.abs(spot.x)
+                                                                        - GiantMoves.FIST_MIDDLE_X)
+                                                        / island.east.breakSpeed()
+                                                        * 20);
+                List<Spot> all =
+                        ground.keySet().stream()
+                                .filter(spot -> spot.x * way > 0 && !stays.contains(spot))
+                                .filter(spot -> ground.get(spot) >= RIM)
+                                .toList();
+                long cutOff = all.stream().filter(spot -> !away.containsKey(spot)).count();
+                island.check(cutOff == 0, "From "
+                                + cutOff
+                                + " places there is no way at all: "
+                                + all.stream().filter(spot -> !away.containsKey(spot)).toList());
+                // Under the rim one hangs on a cliff and has to climb up first, blow or not.
+                List<Spot> ledges =
+                        ground.keySet().stream()
+                                .filter(spot -> spot.x * way > 0 && !stays.contains(spot))
+                                .filter(spot -> ground.get(spot) < RIM)
+                                .toList();
+                SlopBosses.LOGGER.info(
+                        "MEASURED ledges {}: {} spots, from {} one can't run away in time",
+                        way > 0 ? "east" : "west",
+                        ledges.size(),
+                        ledges.stream()
+                                .filter(spot -> late.getOrDefault(spot, -Double.MAX_VALUE) < LATE)
+                                .count());
+                double farthest = -all.stream().mapToDouble(away::get).min().orElseThrow();
+                long before = all.stream().filter(spot -> LATE - away.get(spot) <= warned).count();
+                long lost = all.stream().filter(spot -> late.get(spot) < LATE).count();
+                double share = 100.0 * before / all.size();
+                SlopBosses.LOGGER.info(
+                        "MEASURED run {}: {} spots, {} % in the middle before the blow, the longest"
+                                + " way takes {} ticks, {} fall, such as {}",
+                        way > 0 ? "east" : "west",
+                        all.size(),
+                        share,
+                        farthest + LATE,
+                        lost,
+                        all.stream()
+                                .filter(spot -> late.get(spot) < LATE)
+                                .sorted(Comparator.comparingDouble(late::get))
+                                .limit(6)
+                                .map(spot -> spot + " " + late.get(spot))
+                                .toList());
+                island.check(lost == 0, "From " + lost + " places nobody gets away");
+                island.check(share >= 97, "Only " + share + " % are there before the blow");
+            }
+            island.finish();
+        });
+    }
 
-            Map<Spot, Double> away = new HashMap<>();
-            PriorityQueue<Map.Entry<Spot, Double>> next =
-                    new PriorityQueue<>(Comparator.comparingDouble(Map.Entry::getValue));
-            stays.stream()
-                    .filter(spot -> Math.abs(spot.x) < 40)
-                    .forEach(spot -> {
-                        away.put(spot, 0.0);
-                        next.add(Map.entry(spot, 0.0));
-                    });
-            while (!next.isEmpty()) {
-                var one = next.poll();
-                Spot to = one.getKey();
-                if (one.getValue() > away.get(to)) {
-                    continue;
-                }
-                for (int dx = -1; dx <= 1; dx++) {
-                    for (int dz = -1; dz <= 1; dz++) {
-                        Spot from = new Spot(to.x + dx, to.z + dz);
-                        Integer low = ground.get(from);
-                        // One jumps up a block at a time, and drops down three.
-                        if (low == null || ground.get(to) - low > 1 || low - ground.get(to) > 3) {
+    /**
+     * At what moment one has to set out from each place at the latest, on the best way to what
+     * stays, running. If no place ever goes, that is as long before 0 as the way takes.
+     *
+     * @param until when each place is gone
+     */
+    private static Map<Spot, Double> flee(
+            Map<Spot, Integer> ground, Set<Spot> stays, ToDoubleFunction<Spot> until) {
+        boolean free = until.applyAsDouble(new Spot(0, 0)) == Double.MAX_VALUE;
+        Map<Spot, Double> latest = new HashMap<>();
+        PriorityQueue<Map.Entry<Spot, Double>> next =
+                new PriorityQueue<>(Map.Entry.<Spot, Double>comparingByValue().reversed());
+        for (Spot spot : stays) {
+            if (Math.abs(spot.x) < 40) {
+                // Whoever has got there is safe for good.
+                double end = free ? 0 : 1e6;
+                latest.put(spot, end);
+                next.add(Map.entry(spot, end));
+            }
+        }
+        while (!next.isEmpty()) {
+            var one = next.poll();
+            Spot to = one.getKey();
+            if (one.getValue() < latest.get(to)) {
+                continue;
+            }
+            for (int dx = -1; dx <= 1; dx++) {
+                for (int dz = -1; dz <= 1; dz++) {
+                    for (int far = 1; far <= HOP; far++) {
+                        Spot from = new Spot(to.x + far * dx, to.z + far * dz);
+                        if (!steps(ground, from, to, far)) {
                             continue;
                         }
-                        double far = one.getValue() + Math.hypot(dx, dz);
-                        if (far < away.getOrDefault(from, Double.MAX_VALUE)) {
-                            away.put(from, far);
-                            next.add(Map.entry(from, far));
+                        double at = one.getValue() - far * Math.hypot(dx, dz) / SPRINT;
+                        if (!stays.contains(from)) {
+                            at = Math.min(at, until.applyAsDouble(from));
+                        }
+                        if (at > latest.getOrDefault(from, -Double.MAX_VALUE)) {
+                            latest.put(from, at);
+                            next.add(Map.entry(from, at));
                         }
                     }
                 }
             }
-            for (int side = -1; side <= 1; side += 2) {
-                int way = side;
-                var farthest =
-                        away.entrySet().stream()
-                                .filter(one -> one.getKey().x * way > 0)
-                                .max(Map.Entry.comparingByValue())
-                                .orElseThrow();
-                long cut =
-                        ground.keySet().stream()
-                                .filter(spot -> spot.x * way > 0 && !away.containsKey(spot))
-                                .count();
-                double needed = farthest.getValue() / SPRINT + LATE;
-                SlopBosses.LOGGER.info(
-                        "MEASURED run {}: {} blocks from {}, {} ticks, {} spots cut off",
-                        way > 0 ? "east" : "west",
-                        farthest.getValue(),
-                        farthest.getKey(),
-                        needed,
-                        cut);
-                int[] lengths = GiantNumbers.get().lengths(GiantMove.SHATTER);
-                int warned = lengths[0] + lengths[1] + lengths[2];
-                island.check(needed <= warned, "It takes " + needed + " of " + warned + " ticks");
+        }
+        return latest;
+    }
+
+    /**
+     * Whether somebody who runs gets from one place to the other: a block up at a time, up to three
+     * down, and over a gap of two.
+     */
+    private static boolean steps(Map<Spot, Integer> ground, Spot from, Spot to, int far) {
+        Integer low = ground.get(from);
+        if (low == null || ground.get(to) - low > (far < HOP ? 1 : 0) || low - ground.get(to) > 3) {
+            return false;
+        }
+        for (int i = 1; i < far; i++) {
+            int x = from.x + (to.x - from.x) * i / far;
+            int z = from.z + (to.z - from.z) * i / far;
+            if (ground.getOrDefault(new Spot(x, z), 0) > low) {
+                return false;
             }
-            island.finish();
-        });
+        }
+        return true;
     }
 
     /** One place, as broad as the README says, without anything in it that falls. */

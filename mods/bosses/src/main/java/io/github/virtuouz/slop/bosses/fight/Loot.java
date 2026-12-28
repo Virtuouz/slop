@@ -29,7 +29,6 @@ import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
-import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -119,14 +118,10 @@ public final class Loot {
     }
 
     private static void drop(Boss boss, ItemStack stack) {
-        if (stack.isEmpty()) {
-            return;
+        ItemEntity dropped = boss.leave(stack);
+        if (dropped != null) {
+            // Long enough to walk back from the respawn point.
+            dropped.setExtendedLifetime();
         }
-        Vec3 at = boss.behavior().dropsAt(boss);
-        ItemEntity dropped = new ItemEntity(boss.level(), at.x, at.y, at.z, stack);
-        dropped.setDefaultPickUpDelay();
-        // Long enough to walk back from the respawn point.
-        dropped.setExtendedLifetime();
-        boss.level().addFreshEntity(dropped);
     }
 }

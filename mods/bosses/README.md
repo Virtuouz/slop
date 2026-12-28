@@ -642,7 +642,8 @@ commands mean the nearest one:
 - **Everyone in the End sees her**, whatever their view distance, behind towers and ground as she should be,
   and without fog.
 - **Before `shatter` you have 18 seconds.** The marks of both fists and of both sides that will go are on the
-  ground all that time. From the farthest rim one gets to the middle if one runs. The blow and its shock don't reach the
+  ground all that time. From the farthest rim one gets to the middle if one runs. Only
+  from the ledges in the cliffs below the eastern rim one has to climb first. The blow and its shock don't reach the
   middle. If she dies, is removed or does something else before the fists land, nothing breaks.
 - **Once the sides are gone** she lays her fingers on both edges of the middle, where swords reach them. `slam`
   and `sweep` don't work until the island is whole, as they would only strike the void.
@@ -760,6 +761,7 @@ south, about 46 blocks wide, with the exit portal in its middle.
   safe ground begins, and cracks that run out from where the blow will fall. From the farthest rim there
   is time to run. Whoever stays falls into the void, and so do items on the ground and wild creatures.
   Tamed animals, villagers and whatever has a name tag are moved to the ground that stays.
+  So is a Shard of the Sky, and the End lays no new one down until the island is whole again.
 - **The wave** runs outward from the whole line that the blow strikes, as long as her arm. The ground comes
   apart in slabs of all sizes: near the blow they are thrown up, elsewhere they tip into the gap, and they turn,
   snap and tumble into the void, with dust and single blocks coming loose. The rim goes last. This is only

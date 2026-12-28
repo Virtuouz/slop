@@ -60,6 +60,7 @@ import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.control.BodyRotationControl;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
@@ -1613,6 +1614,16 @@ public class Boss extends Monster implements Animated {
     @Override
     protected void dropFromLootTable(DamageSource source, boolean hitByPlayer) {
         Loot.drop(this, source);
+    }
+
+    /** Drops something where whoever defeated it can find it. */
+    @Nullable
+    public ItemEntity leave(ItemStack stack) {
+        ItemEntity dropped = spawnAtLocation(stack);
+        if (dropped != null) {
+            dropped.setPos(behavior.dropsAt(this));
+        }
+        return dropped;
     }
 
     @Override

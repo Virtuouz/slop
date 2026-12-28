@@ -65,7 +65,7 @@ public final class GiantStance {
     static GiantStance narrow() {
         GiantStance s = idle();
         for (int arm = 0; arm < 2; arm++) {
-            s.hand(arm, arm == 0 ? 66 : 68, 19, arm == 0 ? 82 : 87, 0.42F)
+            s.hand(arm, arm == 0 ? 66 : 68, 19, arm == 0 ? 46 : 49, 0.42F)
                     .points(arm, -0.9F, -0.17F, -0.5F, -0.1F, -1, 0.1F)
                     .elbow(arm, 1, -0.2F, 0);
         }

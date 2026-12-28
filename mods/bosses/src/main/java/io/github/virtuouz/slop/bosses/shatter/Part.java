@@ -131,7 +131,7 @@ final class Part {
     private record Note(ChunkPos chunk, boolean entities) {}
 
     /** Somebody's animal over missing ground, held there until it can be put somewhere. */
-    private record Stray(LivingEntity entity, Vec3 at) {}
+    private record Stray(Entity entity, Vec3 at) {}
 
     private Stage stage = Stage.WARNING;
     private Land land = new Land();
@@ -274,6 +274,11 @@ final class Part {
     /** Doesn't break by itself any more, but with others. */
     void join(JointBreak with) {
         joint = with;
+    }
+
+    /** Whether its wave is still running and hasn't come this far. */
+    boolean isBehind(int ticks) {
+        return stage == Stage.WARNING || stage == Stage.BREAKING && since < ticks;
     }
 
     /** Whether it is written down and only waits for the blow, or has fallen already. */
@@ -995,7 +1000,7 @@ final class Part {
                 && Rescue.cared(entity)
                 && isMissing(entity.blockPosition())) {
             // It was rescued, and the disk didn't know that yet.
-            strays.add(new Stray((LivingEntity) entity, entity.position()));
+            strays.add(new Stray(entity, entity.position()));
         }
     }
 
@@ -1257,11 +1262,11 @@ final class Part {
                         (Entity) null,
                         box,
                         entity -> Rescue.cared(entity) && mine(entity.blockPosition()))) {
-            rescue((LivingEntity) entity);
+            rescue(entity);
         }
     }
 
-    private void rescue(LivingEntity entity) {
+    private void rescue(Entity entity) {
         entity.stopRiding();
         cameFrom.add(entity.chunkPosition());
         Rescue.put(entity, safe(entity.position(), rescued.size()));
@@ -1319,7 +1324,9 @@ final class Part {
     private void breaking(long deadline) {
         ticks++;
         // The wave waits for the work, so that what players are shown is where it really is.
-        if (cursor >= tiles.size() || tiles.get(cursor).away() > since * shape.breakSpeed() / 20) {
+        boolean done = cursor >= tiles.size();
+        if ((done || tiles.get(cursor).away() > since * shape.breakSpeed() / 20)
+                && (joint == null || !joint.isBehind(since))) {
             since++;
         }
         if (ticks % TELL_AGAIN == 0) {

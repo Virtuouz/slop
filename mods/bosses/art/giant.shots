@@ -82,15 +82,15 @@
 5770 execute in minecraft:the_end positioned 0 64 0 run slop_bosses giant shatter;
 6300 tick rate 20;
 6302 slop_bosses island restore;
-6750 view 0 205 -262 0 62 48;
-6760 tick rate 5;
-6776 film shatter_outside 540;
-6790 execute in minecraft:the_end positioned 0 64 0 run slop_bosses giant shatter;
-7320 tick rate 20;
-7322 slop_bosses island restore;
-7770 view own;
-7775 tick rate 5;
-7780 execute in minecraft:the_end positioned 0.5 0 8.5 positioned over motion_blocking run tp @a ~ ~ ~ facing 0 115 166;
-7796 film death_eyes 316;
-7810 execute in minecraft:the_end positioned 0 64 0 run slop_bosses giant death;
-8120 tick rate 20
+7590 view 0 172 -205 0 58 0;
+7600 tick rate 5;
+7616 film shatter_outside 840;
+7630 execute in minecraft:the_end positioned 0 64 0 run slop_bosses giant shatter;
+8460 tick rate 20;
+8462 slop_bosses island restore;
+9450 view own;
+9455 tick rate 5;
+9460 execute in minecraft:the_end positioned 0.5 0 8.5 positioned over motion_blocking run tp @a ~ ~ ~ facing 0 115 166;
+9476 film death_eyes 316;
+9490 execute in minecraft:the_end positioned 0 64 0 run slop_bosses giant death;
+9800 tick rate 20
