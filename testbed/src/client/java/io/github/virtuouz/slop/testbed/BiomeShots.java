@@ -54,6 +54,9 @@ final class BiomeShots {
     // A picture waits for the chunks this far around the camera, a bit less than it sees.
     private static final int CHUNKS_NEEDED = 10;
 
+    // From 4 blocks up, the ground 20 degrees down is a bit farther than this.
+    private static final double CLEAR = 10;
+
     // After a move: at least this long, then until the land is there and drawn, then a moment more.
     private static final int LEAST_TICKS = 40;
     private static final int STILL_TICKS = 100;
@@ -412,10 +415,17 @@ final class BiomeShots {
                 for (float yaw : yaws) {
                     double seen =
                             Math.min(
-                                    seen(player, eye, yaw),
+                                    seen(player, eye, yaw, 0),
                                     Math.min(
-                                            seen(player, eye, yaw - 25),
-                                            seen(player, eye, yaw + 25)));
+                                            seen(player, eye, yaw - 25, 0),
+                                            seen(player, eye, yaw + 25, 0)));
+                    // Nor may a branch hang across the picture above or below that.
+                    double near =
+                            Math.min(
+                                    seen(player, eye, yaw, -20), seen(player, eye, yaw, 20));
+                    if (near < CLEAR) {
+                        seen -= 5 * (CLEAR - near);
+                    }
                     // A little for standing near the point.
                     seen -= 0.1 * Math.hypot(dx, dz);
                     if (seen > farthest) {
@@ -430,8 +440,8 @@ final class BiomeShots {
         move(server, best.x, best.y - eyes, best.z, towards, 8);
     }
 
-    private static double seen(ServerPlayer player, Vec3 eye, float yaw) {
-        Vec3 end = eye.add(Vec3.directionFromRotation(0, yaw).scale(40));
+    private static double seen(ServerPlayer player, Vec3 eye, float yaw, float pitch) {
+        Vec3 end = eye.add(Vec3.directionFromRotation(pitch, yaw).scale(40));
         return plan.level()
                 .clip(
                         new ClipContext(
