@@ -106,8 +106,8 @@ import org.slf4j.LoggerFactory;
  * {@code friend_vigil <name>} begin the steps of {@link Vigils}. {@code save graves} saves every
  * grave from then on instead of letting it pop. {@code walk}, {@code hunt} and {@code halt} are
  * those of {@link Walk}, {@code wears} and {@code stance} those of {@link PackSteps}. {@code
- * choices <active>} gives the player five trinkets to choose from and {@code wheel <steps>}
- * scrolls the mouse wheel.
+ * choices <active>} gives the player five trinkets to choose from and {@code wheel <steps>} scrolls
+ * the mouse wheel.
  *
  * <p>{@code daylight <from> <to> <ticks>} moves the Overworld clock between two times of day. Use
  * it in a shots world with the daylight cycle off.
