@@ -203,8 +203,7 @@ public final class LateGameTest implements FabricGameTest {
                             16,
                             () -> {
                                 helper.assertTrue(chopper.over, "The move still runs");
-                                helper.assertTrue(
-                                        chopper.hits.isEmpty(), "Hit at " + chopper.hits);
+                                helper.assertTrue(chopper.hits.isEmpty(), "Hit at " + chopper.hits);
                                 event.happens(chopper, line);
                             });
                     helper.runAfterDelay(
