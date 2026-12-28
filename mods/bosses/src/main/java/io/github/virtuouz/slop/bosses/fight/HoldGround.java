@@ -3,6 +3,7 @@ package io.github.virtuouz.slop.bosses.fight;
 import io.github.virtuouz.slop.bosses.LargeEntities;
 import io.github.virtuouz.slop.bosses.SlopBosses;
 import io.github.virtuouz.slop.bosses.entity.Boss;
+import io.github.virtuouz.slop.core.api.choice.Choices;
 import io.github.virtuouz.slop.bosses.lives.BetweenLives;
 import io.github.virtuouz.slop.core.api.combat.BossFights;
 import io.github.virtuouz.slop.core.api.combat.MayMove;
@@ -25,6 +26,7 @@ public final class HoldGround {
     private HoldGround() {}
 
     public static void register() {
+        Choices.fightingWhen(HoldGround::isFighting);
         MayMove.rule(
                 SlopBosses.id("fight"),
                 request -> isFighting(request.player()) ? REFUSAL : Optional.empty());

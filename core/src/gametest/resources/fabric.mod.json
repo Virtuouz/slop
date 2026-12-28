@@ -7,6 +7,7 @@
   "entrypoints": {
     "main": [
       "io.github.virtuouz.slop.core.test.TestGear",
+      "io.github.virtuouz.slop.core.test.ChoiceGameTest",
       "io.github.virtuouz.slop.core.test.BenchGameTest"
     ],
     "fabric-gametest": [
@@ -29,6 +30,7 @@
       "io.github.virtuouz.slop.core.test.JumpsGameTest",
       "io.github.virtuouz.slop.core.test.ImmovableGameTest",
       "io.github.virtuouz.slop.core.test.MayMoveGameTest",
+      "io.github.virtuouz.slop.core.test.ChoiceGameTest",
       "io.github.virtuouz.slop.core.test.BenchGameTest",
       "io.github.virtuouz.slop.core.test.LootBagGameTest",
       "io.github.virtuouz.slop.core.test.RollStrikesGameTest",
