@@ -8,6 +8,7 @@ import io.github.virtuouz.slop.combat.impl.CombatConfig;
 import io.github.virtuouz.slop.combat.impl.Rolls;
 import io.github.virtuouz.slop.combat.impl.Staminas;
 import io.github.virtuouz.slop.combat.impl.Swings;
+import io.github.virtuouz.slop.combat.impl.Targets;
 import io.github.virtuouz.slop.combat.impl.move.Ask;
 import io.github.virtuouz.slop.combat.impl.move.Beat;
 import io.github.virtuouz.slop.combat.impl.move.Contact;
@@ -41,14 +42,17 @@ import org.jetbrains.annotations.Nullable;
  * or how long it keeps the player busy, is asked here too.
  */
 public final class PlayerMoves {
-    /** A press may come so many ticks too early, for an uneven line. It then waits its turn. */
-    private static final double EARLY = 1;
+    /**
+     * A press may come so many ticks too early, for an uneven line. It is only kept until its turn
+     * comes, so nothing begins any sooner for it.
+     */
+    private static final double EARLY = 3;
 
     /** So many ticks after a roll the next move still begins out of it. */
-    private static final int AFTER_ROLL = 10;
+    public static final int AFTER_ROLL = 10;
 
     /** The same for a perfect block. The guard has to go down first, so it is longer. */
-    private static final int AFTER_BLOCK = 15;
+    public static final int AFTER_BLOCK = 15;
 
     private static final double EPSILON = 1.0E-6;
     private static final double NEVER = -1.0E9;
@@ -417,8 +421,10 @@ public final class PlayerMoves {
 
         @Override
         public boolean strike(Run run, Graph.Blow blow, Contact contact, Entity victim) {
+            // Only enemies count for a full combo. Asked first, as the blow may kill it.
+            boolean enemy = Targets.sweptUp(player, victim);
             boolean done = PlayerStrikes.strike(player, run, blow, contact, victim);
-            hurt |= done;
+            hurt |= done && enemy;
             return done;
         }
 

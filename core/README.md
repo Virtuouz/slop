@@ -8,6 +8,20 @@ other (`api.combat`, `api.loot`, `api.poi`), [loot bags](#loot-bags), the world'
 open once it remembers something (`api.gate`). And it has what all gear shares: rarity, effects,
 gems, rolling and re-rolling (`api.gear`).
 
+## Shapes in the world
+
+In `WorldRenderEvents.AFTER_ENTITIES`, a `client.look.Facets` takes the render context and draws
+solid RGB faces at world positions. Use `shaft` for a taper or a point, or `join` successive
+rectangular `Section`s to bend a shape and `cap` its ends. It subtracts the camera before rounding
+to floats. Finish the shape before changing buffers. For a held item you can pass your own buffers,
+pose and origin. Available from 0.54.0.
+
+Call `texture(file, width, height)` with a PNG resource and its size in pixels. Give `face`,
+`join` or `shaft` a `Facets.Patch(x, y, width, height)` from that sheet. A block normally takes
+16 pixels. The face shade multiplies the painted color and transparent pixels leave holes.
+Keep the upper left pixel white for solid marks. For a curved strip use `patch.slice(start, end)`
+with the two fractions along its length, so the grain continues from one section to the next.
+
 ## Event actions
 
 From 0.46.0 a mod can offer [Slop Events](../mods/events/README.md) an action through
@@ -38,8 +52,26 @@ and tolerate rebuilding with its remaining health. No block damage, conversions,
 additional spawns or chunk tickets. An action must never break or fill a container.
 
 `Gates.exists(id)` distinguishes a loaded gate from an unknown one. `Scenes.present`
-plays sound and title steps alongside other scenes, without an independent save. The caller
+plays sound, title and sky steps alongside other scenes, without an independent save. The caller
 owns the saved clock and stops the scene on cleanup.
+
+From 0.51.0 `EventActions.offerLeader(id, provider)` lets a mod strengthen an event
+creature. The provider gets the mob before addition to the level. Apply the same
+changes on recall, without spawning anything else or giving another reward.
+Return false to leave the mob untouched for the caller's fallback.
+Use `EventActions.owned(mob)` at spawn to exclude temporary creatures from random rolls.
+
+To react to an event, use `WorldEvents` (0.51.0). Without an engine nothing ever runs:
+
+```java
+if (WorldEvents.running(level, WorldEvents.BLOOD_MOON)) { ... } // anywhere in this dimension
+if (WorldEvents.runningAt(level, WorldEvents.BLOOD_MOON, pos)) { ... } // within its radius
+WorldEvents.STARTED.register((level, event, center, radius) -> { ... });
+WorldEvents.ENDED.register((level, event, center, radius) -> { ... });
+```
+
+An event counts from its first phase, the warning included, and while it pauses. `ENDED` comes
+however it ended. A restart in the middle tells neither, so ask `running` when you load.
 
 ## Scenes
 
@@ -50,6 +82,13 @@ server thread. The core ships no scenes or scene command. See the
 
 - `api.scene` has the timeline, `SceneSteps.register`, `SceneConditions.register` and
   `SceneTriggers.register`. Use `SceneTriggers.fire` when a trigger happens.
+- From 0.51.0, a step such as `{"at":0,"type":"slop_core:sky","sky":"watch:storm","stage":0,"ticks":400}`
+  shows a background for up to 400 ticks. The optional `sunrise` flag tells a look
+  to fade at dawn. On the client use `client.sky.SceneSkies.offer(id, look)` to supply
+  drawing, fog, extra daylight and opacity on the scene clock. Missing looks are skipped.
+  The core eases opacity and stage, so a sky never jumps, and keeps its fog out of caves.
+  The lowest run UUID wins a tie. Sky breaks draw over the background. On stop
+  or departure the remaining scenes take over. No sky is saved separately.
 - `client.scene.ClientScenes.present` registers what a player sees or hears. The server
   sends the scene and its clock to clients that can receive them.
 - The core reads `slop_bosses:place_entity`, `sound`, `title`, `wait`, `player_near`,
@@ -528,6 +567,13 @@ For items that are vanilla's or another mod's, there is more:
   and where a blade is and was, for a thrown weapon and its trail.
 - `HitShare.of(attacker)` (`api.combat`) says how much the hit being done counts, where a whole swing is
   1. Scale by it what a hit sets off, or weapons with many small blows get stronger.
+  Effects do so already: one that counts hits, or rests afterwards, waits for a whole swing's worth, a chance
+  shrinks, and everything else acts each time with `EffectContext.share()`. An action of yours multiplies by
+  that whatever adds up: damage, healing, seconds. `EffectContext.damage()` has it in already.
+- `OneBlow.now()` (`api.combat`) is the same for all hits of one blow, which may meet its victims over
+  several ticks, and null if the engine doesn't say.
+- `CombatSignals.INTERRUPTED`: a heavy blow broke off what an ordinary creature was doing. The engine stops
+  its goals; stop there whatever else your creature began. It never comes for a boss.
 - `HitPauses` (`api.combat`) is for bosses: pass every hit on one through `hurt`, and each player has
   the half second after a hit for themselves. For one player alone nothing changes.
 
@@ -588,6 +634,38 @@ a score with what its source rolls, and the closest if nothing can.
   as a bow, counts as iron, as that is about what it does in a second.
 - `/slopweapons score` and `/sloparmor score` tell operators the score of the piece in their hand.
 - `"tiers": [4, 5]` in older loot tables and bags is still read, as the scores those steps gave.
+
+### What gear is worth
+
+`GearWorth` (`api.gear.score`) judges any weapon or armor on this scale, also vanilla's and other mods', without
+any mod of ours that has gear: the mod's own answer if `Gear.score` has one, else the item's damage or armor.
+
+- `GearWorth.of(stack, registries)` is one piece without its enchantments. With `GearWorth.Enchantments` as a
+  third value they add the points it names.
+- `GearWorth.set(items, registries)` is the best set that a list of items makes: 40% the best weapon, 60% the best
+  piece for each armor slot. An empty slot counts 40. The longer form takes weapons and armor apart, with `Rules`
+  of your own.
+- `GearWorth.diamondSet(registries)` is vanilla's diamond set by the same rules, the mark for "as good as
+  diamond". It is a little below 117, as a diamond sword is.
+
+### Finds and mobs that follow the players
+
+`Fortune` (`api.fortune`) lets one mod decide how good finds are and how strong mobs, such as
+[Slop Fortune](../mods/fortune/README.md). Without one, everything is as it is by itself.
+
+- `Fortune.provide(provider)` is for that mod. For a chest and its like (tables of the kinds `chest`, `vault` and
+  `archaeology`) it is asked once, with the place, the opener and the table, and then about each item. A loot
+  function of a gear mod gets the score from it too, within what the file asks for.
+- Whoever has tiers of mobs asks `Fortune.tiers(level, mob)` as a mob appears and multiplies its chances with the
+  answer, by the tier's name. It is empty if nobody knows how the mob came. `Fortune.provideDice` lets commands
+  try the dice.
+- `Fortune.spawnReason(mob)` says how a mob that is appearing came. A mod that places mobs without the game's way
+  of saying so calls `Fortune.spawnedBy(mob, reason)` before adding them to the world.
+- `Gear.roll` gives an item its roll for sure, where `Gear.draw` goes by the chances. A `GearDraw` implements `roll`
+  for that.
+- `SharedPlace.at(level, pos)` is the place around a spot whose visitors belong together, however large. It is a
+  structure of the tag `slop_core:shared_place`. A mod adds its own with a file and needs neither the core nor
+  anything else.
 
 ### Slots
 

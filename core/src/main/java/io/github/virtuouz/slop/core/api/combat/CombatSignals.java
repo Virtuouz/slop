@@ -7,6 +7,7 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.phys.Vec3;
 
 /** What happens in a fight. The combat engine fires these on the server, other mods listen. */
@@ -82,6 +83,20 @@ public final class CombatSignals {
                                 }
                             });
 
+    /**
+     * A heavy blow broke off what an ordinary creature was doing. The engine has stopped its goals;
+     * a mod whose creatures act by other means stops those here. Never comes for a boss.
+     */
+    public static final Event<Interrupted> INTERRUPTED =
+            EventFactory.createArrayBacked(
+                    Interrupted.class,
+                    listeners ->
+                            (mob, by) -> {
+                                for (Interrupted listener : listeners) {
+                                    Guard.run(listener, () -> listener.onInterrupted(mob, by));
+                                }
+                            });
+
     private CombatSignals() {}
 
     /** True when the combat engine is installed. Without it nothing fires these events. */
@@ -139,5 +154,10 @@ public final class CombatSignals {
     @FunctionalInterface
     public interface Felled {
         void onFelled(LivingEntity entity, DamageSource source);
+    }
+
+    @FunctionalInterface
+    public interface Interrupted {
+        void onInterrupted(Mob mob, ServerPlayer by);
     }
 }

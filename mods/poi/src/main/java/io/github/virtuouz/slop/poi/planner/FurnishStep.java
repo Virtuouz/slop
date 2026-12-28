@@ -59,6 +59,9 @@ final class FurnishStep implements Step {
         return Set.of(Key.MARKERS, GROUPS);
     }
 
+    /** Blocks of floor from which on a room counts as a hall. */
+    private static final int WIDE = 65;
+
     /** A room being filled. */
     private static final class Filling {
         final Room room;
@@ -79,6 +82,10 @@ final class FurnishStep implements Step {
         List<int[]> first = List.of();
 
         boolean dry;
+
+        /** Whether it is in a place of parts. */
+        boolean large;
+
         boolean boss;
         int chests;
 
@@ -133,6 +140,7 @@ final class FurnishStep implements Step {
                                             .clear()),
                             new Random(random.nextLong()));
             filling.dry = context.site().climate() == Damage.Climate.NETHER;
+            filling.large = context.grounds().isPresent();
             filling.door = door(filling, doors);
             filling.doorWall = wall(filling, doors);
             fill(recipe, context.get(Key.THEME).style(), history, map, filling, markers);
@@ -232,7 +240,12 @@ final class FurnishStep implements Step {
                             + filling.random.nextInt(piece.count().max() - piece.count().min() + 1);
             // A large room holds more of what a small one has a few of.
             if (piece.count().max() > 1 && count > 0) {
-                count += Math.max(0, filling.space.width * filling.space.length - 25) / 8;
+                int area = filling.space.width * filling.space.length;
+                // Halls of a place of parts are meant to look wide, not to be full.
+                count +=
+                        filling.large && area > WIDE
+                                ? (WIDE - 25) / 8 + (area - WIDE) / 50
+                                : Math.max(0, area - 25) / 8;
             }
             for (int i = count; i > 0; i--) {
                 if (!place(piece, filling, first, dark, history, markers)) {
@@ -388,7 +401,10 @@ final class FurnishStep implements Step {
             int x = spot.x() + cell.x();
             int y = spot.y() + cell.y();
             int z = spot.z() + cell.z();
-            boolean lies = at == Piece.At.FLOOR && cell.kind() == Marker.Kind.DECOR;
+            // Nobody gets from a candle or a slab through a low doorway. Single buildings can have
+            // them there, as their seeds must keep giving the same.
+            boolean lies =
+                    !filling.large && at == Piece.At.FLOOR && cell.kind() == Marker.Kind.DECOR;
             if (space.taken(x, y, z) || space.kept(x, z) && !lies) {
                 return false;
             }

@@ -6,10 +6,18 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 
-/** One confirmed contact per victim per swing. Direction is in world space. */
+/**
+ * A blow met somebody. The direction is in the world. Several blows at the same moment, such as
+ * those of both hands, are one.
+ *
+ * @param number the swing's, or a move's action
+ * @param blow which of the blows in the move's node it is, from 0, and 0 for a swing. Of several at
+ *     once the last
+ */
 public record ImpactMessage(
         int attacker,
         int number,
+        int blow,
         int target,
         Reaction reaction,
         float x,
@@ -39,6 +47,7 @@ public record ImpactMessage(
                     (to, m) -> {
                         to.writeVarInt(m.attacker);
                         to.writeVarInt(m.number);
+                        to.writeVarInt(m.blow);
                         to.writeVarInt(m.target);
                         to.writeEnum(m.reaction);
                         to.writeFloat(m.x);
@@ -48,6 +57,7 @@ public record ImpactMessage(
                     },
                     from ->
                             new ImpactMessage(
+                                    from.readVarInt(),
                                     from.readVarInt(),
                                     from.readVarInt(),
                                     from.readVarInt(),

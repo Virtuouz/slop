@@ -1,5 +1,27 @@
 # Unreleased
 
+- New in 0.54.0, `client.look.Facets` draws shaded faces and tapering sections in world or model space.
+  Use a solid color or a patch of a pixel texture, including cutouts.
+
+- New in 0.53.0: `GearWorth` (`api.gear.score`) says what a weapon, a piece of armor or a whole set is worth,
+  ours, vanilla's and other mods', with or without enchantments. It was Slop Fortune's.
+- New in 0.52.0:
+  - `Fortune.spawnReason` says how a mob that is appearing came, and `Fortune.spawnedBy` lets a mod say it for
+    mobs it places itself.
+- New in 0.51.0:
+  - Scenes can show a temporary sky by ID, with fog and outdoor light. It fades in and out within
+    four seconds when a scene starts or stops, and a skipped phase doesn't make it jump.
+  - Mods can offer swarm leaders through `EventActions`.
+  - `WorldEvents` (`api.event`) says whether a world event such as the Blood Moon runs in a
+    dimension or at a place, and tells when one starts and ends.
+- New in 0.50.0:
+  - Effects go by `HitShare`: small blows set off together what one whole swing does. An action of another mod
+    multiplies what adds up by the new `EffectContext.share()`. For whole swings nothing changes.
+  - `OneBlow` (`api.combat`) says which hits belong to one blow, and `CombatSignals.INTERRUPTED` that a heavy
+    blow broke off what a creature was doing.
+- New in 0.49.0, `Fortune` (`api.fortune`) lets a mod decide how good finds and how strong mobs are, `SharedPlace`
+  and the structure tag `slop_core:shared_place` say which places' visitors belong together, and `Gear.draw`,
+  `Gear.roll` and `Gear.isRolled` roll found gear. Without such a mod nothing changes.
 - In 0.48.0 a held model can also give the striking edge of its picture to Slop Combat through
   `BladeModel.edge()`. Models that only give the outline still work. `GearMod.identity` tells a
   piece's rarity, its name if it has one and whether it was crafted. Client renderers can ask

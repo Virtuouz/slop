@@ -86,7 +86,8 @@ final class HistoryStep implements Step {
                         context.get(Key.DOORS),
                         context.get(Key.STAIRS),
                         openings,
-                        markers)
+                        markers,
+                        context.grounds())
                 .problems()
                 .isEmpty();
     }

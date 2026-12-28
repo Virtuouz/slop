@@ -1,0 +1,10 @@
+{
+  "patch": {
+    "block": "minecraft:short_grass",
+    "size": {
+      "min": 3,
+      "max": 5
+    },
+    "share": 0.93
+  }
+}

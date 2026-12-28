@@ -2,7 +2,6 @@ package io.github.virtuouz.slop.magic.impl.spell;
 
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import io.github.virtuouz.slop.core.api.effect.Effects;
 import io.github.virtuouz.slop.core.api.effect.Shape;
 import io.github.virtuouz.slop.core.api.gear.DataCodecs;
 import io.github.virtuouz.slop.magic.SlopMagic;
@@ -10,6 +9,7 @@ import io.github.virtuouz.slop.magic.api.Cast;
 import io.github.virtuouz.slop.magic.api.Grown;
 import io.github.virtuouz.slop.magic.api.Grows;
 import io.github.virtuouz.slop.magic.api.SpellAction;
+import io.github.virtuouz.slop.magic.api.SpellShape;
 import io.github.virtuouz.slop.magic.api.Spells;
 import io.github.virtuouz.slop.magic.api.Standing;
 import io.github.virtuouz.slop.magic.impl.cast.GroundAim;
@@ -17,10 +17,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import net.minecraft.core.particles.BlockParticleOption;
-import net.minecraft.core.particles.DustParticleOptions;
-import net.minecraft.core.particles.ParticleOptions;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
@@ -33,7 +29,6 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.entity.projectile.Projectile;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -64,7 +59,7 @@ record Fence(double width, double height, double seconds, double toughness) impl
                                             .forGetter(Fence::toughness))
                             .apply(i, Fence::new));
 
-    private static final int REDRAW = 5;
+    private static final int REDRAW = 10;
 
     /** Half its thickness. */
     private static final double HALF = 0.25;
@@ -79,9 +74,6 @@ record Fence(double width, double height, double seconds, double toughness) impl
 
     /** How far up and down a rib looks for the ground. */
     private static final double UNEVEN = 2;
-
-    private static final ParticleOptions SPLINTERS =
-            new BlockParticleOption(ParticleTypes.BLOCK, Blocks.BONE_BLOCK.defaultBlockState());
 
     @Override
     public ResourceLocation type() {
@@ -109,10 +101,11 @@ record Fence(double width, double height, double seconds, double toughness) impl
         final Vec3 ahead;
         final Vec3 side;
         final double half;
-        final Vec3[] feet;
+
         final double low;
         final double high;
-        final DustParticleOptions dust;
+        final int number = SpellShape.next();
+        int blows;
         // On which side of it each mob near it is, 1 or -1.
         private Map<Mob, Integer> sides = new HashMap<>();
         private final Map<Mob, Integer> strikes = new HashMap<>();
@@ -126,16 +119,16 @@ record Fence(double width, double height, double seconds, double toughness) impl
             ahead = cast.ahead();
             side = new Vec3(-ahead.z, 0, ahead.x);
             half = cast.grown().of(Grows.SIZE, width) / 2;
-            dust = cast.dust(1.1F);
-            int ribs = (int) Math.round(half * 2) + 1;
-            feet = new Vec3[ribs];
+
+            int ribs = Math.max(2, (int) Math.round(half * 2) + 1);
+
             double lowest = at.y;
             double highest = at.y;
             for (int i = 0; i < ribs; i++) {
                 Vec3 foot = at.add(side.scale(half * (2.0 * i / (ribs - 1) - 1)));
-                feet[i] = GroundAim.near(cast.caster(), foot, UNEVEN);
-                lowest = Math.min(lowest, feet[i].y);
-                highest = Math.max(highest, feet[i].y);
+                foot = GroundAim.near(cast.caster(), foot, UNEVEN);
+                lowest = Math.min(lowest, foot.y);
+                highest = Math.max(highest, foot.y);
             }
             low = lowest;
             high = highest + height;
@@ -149,7 +142,7 @@ record Fence(double width, double height, double seconds, double toughness) impl
             stopMobs(box.inflate(WATCHED, 0, WATCHED));
             stopShots(box.inflate(SHOT));
             if (age() % REDRAW == 0) {
-                draw();
+                draw(cast.grown().ticks(seconds) - age());
             }
         }
 
@@ -215,9 +208,7 @@ record Fence(double width, double height, double seconds, double toughness) impl
             strikes.put(mob, STRIKES_EVERY);
             if (mob.getAttributes().hasAttribute(Attributes.ATTACK_DAMAGE)) {
                 mob.swing(InteractionHand.MAIN_HAND);
-                struck(
-                        mob.position().add(0, mob.getBbHeight() * 0.7, 0),
-                        mob.getAttributeValue(Attributes.ATTACK_DAMAGE));
+                struck(mob.getAttributeValue(Attributes.ATTACK_DAMAGE));
             }
         }
 
@@ -237,7 +228,7 @@ record Fence(double width, double height, double seconds, double toughness) impl
                 if (along(cross) > half + HALF || cross.y < low || cross.y > high) {
                     continue;
                 }
-                struck(cross, damage(shot));
+                struck(damage(shot));
                 shot.discard();
             }
         }
@@ -262,32 +253,27 @@ record Fence(double width, double height, double seconds, double toughness) impl
                     : cast.source().blow();
         }
 
-        private void struck(Vec3 where, double damage) {
+        private void struck(double damage) {
             strike(damage);
-            Effects.cloud(cast.level(), SPLINTERS, where, 8, new Vec3(0.2, 0.2, 0.2), 0);
+            blows++;
+            draw(cast.grown().ticks(seconds) - age());
             sound(SoundEvents.BONE_BLOCK_HIT, 1, 0.8F);
         }
 
-        private void draw() {
-            // It grows out of the ground, and breaks from the top down.
-            double grown = Math.min(1, (age() + REDRAW) / 10.0);
-            double whole = Math.ceil(wholeness() * 6) / 6;
-            for (int i = 0; i < feet.length; i++) {
-                double tall = height * grown * (i % 2 == 0 ? whole : Math.min(1, whole + 0.25));
-                rib(feet[i], tall, i * 2 < feet.length ? 1 : -1);
-            }
-        }
-
-        /** Bent, as from a chest: out at half its height, and in at the top. */
-        private void rib(Vec3 foot, double tall, int lean) {
-            Vec3 last = foot;
-            for (int part = 1; part <= 4; part++) {
-                double up = tall * part / 4;
-                double out = 0.35 * Math.sin(Math.PI * 1.25 * up / height);
-                Vec3 next = foot.add(side.scale(-lean * out)).add(0, up, 0);
-                Effects.line(cast.level(), dust, last, next, 0.25);
-                last = next;
-            }
+        private void draw(int left) {
+            new SpellShape(
+                            number,
+                            cast.painter("ribs"),
+                            at,
+                            ahead,
+                            0,
+                            (float) (half * 2),
+                            (float) height,
+                            (float) wholeness(),
+                            blows,
+                            age(),
+                            left)
+                    .show(cast);
         }
 
         private void sound(SoundEvent sound, float volume, float pitch) {
@@ -297,15 +283,7 @@ record Fence(double width, double height, double seconds, double toughness) impl
 
         @Override
         public void end() {
-            for (Vec3 foot : feet) {
-                Effects.cloud(
-                        cast.level(),
-                        SPLINTERS,
-                        foot.add(0, 0.8, 0),
-                        6,
-                        new Vec3(0.15, 0.5, 0.15),
-                        0);
-            }
+            draw(0);
             sound(SoundEvents.BONE_BLOCK_BREAK, 1.2F, 0.6F);
         }
     }

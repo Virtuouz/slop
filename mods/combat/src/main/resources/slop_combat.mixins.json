@@ -13,6 +13,8 @@
     "HandSwapServerEntityMixin",
     "HandSwapServerPlayerMixin",
     "LivingEntityAccessor",
+    "MovePacketAccessor",
+    "MovePacketMixin",
     "RollEntityMixin",
     "RollLivingEntityMixin",
     "RollPlayerMixin",
@@ -20,6 +22,7 @@
     "PlayerMixin",
     "ServerGamePacketListenerMixin",
     "StaggeredMixin",
+    "StrikePushMixin",
     "StunnedGoalsAccessor",
     "WitherBossAccessor"
   ],

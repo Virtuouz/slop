@@ -15,6 +15,14 @@ record Fields(JsonObject json) {
         }
     }
 
+    boolean flag(String key) {
+        if (!json.has(key)) return false;
+        var value = json.get(key);
+        if (value.isJsonPrimitive() && value.getAsJsonPrimitive().isBoolean())
+            return value.getAsBoolean();
+        throw new IllegalArgumentException("Expected boolean for " + key);
+    }
+
     String text(String key) {
         var value = json.get(key);
         if (value != null

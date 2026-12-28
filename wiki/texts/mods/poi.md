@@ -11,6 +11,9 @@ A place takes its look from its style: narrow keeps with spires, tall timber hou
 
 With [Slop Biomes](/mods/biomes/) and Slop Core, a biome can decide how often places stand there, which kinds and which styles they favor. The ground by the walls can match the land around them.
 
+### Whole castles
+A pack can also have large places of several buildings, up to 160 blocks wide: a castle with towers, a wall to walk on, a courtyard and cells below. The land is cut and filled for them with rough edges, and lava and water are closed off.
+
 ### The same house over time
 A pack can give the same house different histories. It can stand abandoned with snow or sand coming through its roof, burn from the hearth up, or still have lights, guards and stores.
 
