@@ -8,7 +8,7 @@ export const UNDER = [57, 54, 60], SOLE = [58, 46, 42], VIOLET = [168, 76, 244],
 export const strap = (form) => [[104, 66, 46], [80, 56, 50], [47, 44, 58], [84, 34, 42], [104, 34, 38]][form - 1];
 
 /** Forged metal: clean, lit from above, with a rolled edge. rivets: at the corners. flute: ridges. */
-export const forged = (light, dark, bright) => ({ rivets = 0, flute = 0 } = {}) => (f, w, h, r) => {
+const forged = (light, dark, bright) => ({ rivets = 0, flute = 0 } = {}) => (f, w, h, r) => {
     const worn = [...Array(w * h)].map(() => r());
     return (x, y) => {
         const wide = f !== 'up' && f !== 'down';

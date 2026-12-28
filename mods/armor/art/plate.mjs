@@ -1,14 +1,10 @@
 // Plate: heavy. Outline: broad shoulders that stand away from the arms, a closed head without a neck, thick shins.
 import { broken, cloth, dark, dim, gold, light, old, rim, sinew, slab, start, steel, strap, strip, tiles } from './plain.mjs';
 
-/**
- * Clean forged steel. Common covers what must be covered, Rare closes it, Legendary edges it in black and crests it.
- *
- * @param of another metal: its steel, its dark one, its own crest and what else it adds. See mods/metals/art/armor.mjs
- */
-export function metal(form, slim, of = {}) {
-    const all = start(of.id ?? 'plate_metal', form, slim), { m, sides, t2, t3, t4, t5 } = all, metal = of.steel ?? steel;
-    const S = metal(), R = metal({ rivets: 1 }), D = (of.dim ?? dim)(), E = t4 ? D : S, F = t5 ? metal({ flute: 1 }) : S, h = 'head', c = 'body', T = { trim: 1 };
+/** Clean forged steel. Common covers what must be covered, Rare closes it, Legendary edges it in black and crests it. */
+export function metal(form, slim) {
+    const { m, sides, t2, t3, t4, t5 } = start('plate_metal', form, slim);
+    const S = steel(), R = steel({ rivets: 1 }), D = dim(), E = t4 ? D : S, F = t5 ? steel({ flute: 1 }) : S, h = 'head', c = 'body', T = { trim: 1 };
     m.piece = 'helmet';
     m.box(h, [0, 28.4, 4.5], [9.2, 8.6, 1], S).box(h, [0, 24.4, 5], [9, 1.6, 1.8], S, { rot: [-18, 0, 0] });
     for (const s of [1, -1]) m.box(h, [4.5 * s, 28.4, 0.2], [1, 8.8, 9], R, T);
@@ -29,8 +25,7 @@ export function metal(form, slim, of = {}) {
         for (const s of [1, -1]) for (const x of t4 ? [1.75, 2.5, 3.3, 3.95] : [1.9, 3.2]) m.box(h, [x * s, 25.6, x > 2.8 ? -5.33 : -5.9 - p * 0.3], [0.35, 2.4, 0.14], dark());
         for (const s of [1, -1]) m.box(h, [5.1 * s, 29.4, -0.6], [0.6, 2, 2], D);
         // A ridge from brow to neck; at Legendary a comb of steel that sweeps back.
-        if (of.crest) of.crest(m, form, S);
-        else if (!t4) m.box(h, [0, 34.6, 0], [1.4, 0.9, 8], S);
+        if (!t4) m.box(h, [0, 34.6, 0], [1.4, 0.9, 8], S);
         else if (!t5) for (const [z, y, l] of [[-2.8, 34.6, 1.4], [0, 35.1, 2.2], [2.8, 35.2, 2.4]]) m.box(h, [0, y, z], [0.9, l, 3], S, { rot: [-10, 0, 0] });
         else {
             m.box(h, [0, 34.3, -5.2], [1.4, 1.4, 0.8], gold());
@@ -108,7 +103,6 @@ export function metal(form, slim, of = {}) {
         if (t3) m.box(b, [L(0.12), 0.8, -3.7], [4.4, 1.5, 1.3], E);
         if (t5) m.box(b, [L(0.12), 0.6, -4.7], [3, 1.1, 1.2], S).box(b, [L(0.12), 0.5, -5.6], [1.4, 0.8, 1], S);
     }
-    of.add?.(all, S, D);
     return m.pack();
 }
 
