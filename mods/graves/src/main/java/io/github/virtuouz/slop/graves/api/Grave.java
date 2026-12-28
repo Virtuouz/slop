@@ -16,6 +16,9 @@ import net.minecraft.world.phys.Vec3;
  * @param diedAt in milliseconds, as {@link System#currentTimeMillis()} counts
  * @param secondsLeft of the owner's played time
  * @param experience in points
+ * @param worth how much it was worth when its time was up, if it was saved, else 0: 1 is as good as
+ *     crafted diamond gear. A price goes by it
+ * @param paid whether its owner has paid to have it back, see {@link Graves#redeem}
  */
 public record Grave(
         UUID id,
@@ -28,7 +31,9 @@ public record Grave(
         int secondsLeft,
         State state,
         List<ItemStack> items,
-        int experience) {
+        int experience,
+        double worth,
+        boolean paid) {
     public enum State {
         /** Stands in the world, and its time runs. */
         STANDING,

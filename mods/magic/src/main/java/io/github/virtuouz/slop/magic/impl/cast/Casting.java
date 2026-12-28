@@ -138,15 +138,14 @@ public final class Casting {
     /**
      * The player's game begins to trace.
      *
-     * @param page of the book in the hand
+     * @param page the spell, which has to be in the book in the hand
      */
-    public static boolean begin(ServerPlayer player, int number, int page) {
+    public static boolean begin(ServerPlayer player, int number, ResourceLocation page) {
         State state = state(player);
-        List<ResourceLocation> pages = MagicItems.pages(player);
         Optional<MagicData.Known> spell =
-                page < 0 || page >= pages.size()
-                        ? Optional.empty()
-                        : MagicData.spell(player.registryAccess(), pages.get(page));
+                MagicItems.pages(player).contains(page)
+                        ? MagicData.spell(player.registryAccess(), page)
+                        : Optional.empty();
         if (state.phase == Phase.WAITING
                 || spell.isEmpty()
                 || !free(player)

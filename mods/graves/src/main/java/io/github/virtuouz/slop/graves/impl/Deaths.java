@@ -52,6 +52,7 @@ public final class Deaths {
             // The game drops what is on the cursor and in the crafting grid only once the screen
             // closes, which would be too late.
             player.closeContainer();
+            Compasses.keepOut(player);
             for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
                 ItemStack stack = player.getInventory().getItem(i);
                 if (!stack.isEmpty()) {
@@ -186,6 +187,9 @@ public final class Deaths {
                 State.STANDING,
                 List.copyOf(kept),
                 Math.max(0, xp),
-                List.of());
+                List.of(),
+                0,
+                false,
+                false);
     }
 }

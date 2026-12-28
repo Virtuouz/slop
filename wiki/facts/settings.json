@@ -464,7 +464,8 @@
   "slop_graves": {
     "enabled": true,
     "minutes": 30.0,
-    "open_to_all": false
+    "open_to_all": false,
+    "save_mark": 1.0
   },
   "slop_magic": {
     "blow": 6.0,
@@ -2402,6 +2403,22 @@
     "wrap": true,
     "wrap_min_width": 170,
     "wrap_width_share": 0.45
+  },
+  "slop_vigils": {
+    "arrive_within": 3,
+    "combat_seconds": 10.0,
+    "combat_travel_seconds": 16.0,
+    "hit_setback_seconds": 2.0,
+    "land_seconds": 20.0,
+    "needs_resting": true,
+    "only_owner_breaks": true,
+    "out_during": [
+      "slop_events:blood_moon"
+    ],
+    "rest_minutes": 5.0,
+    "resting_seconds": 3.0,
+    "stay_within": 3.0,
+    "travel_seconds": 8.0
   },
   "slop_weapons": {
     "active_gems": 2,

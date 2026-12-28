@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "id": "slop_vigils",
+  "version": "${version}",
+  "name": "Slop Vigils",
+  "description": "Campfires watched over by hooded stone. Rest at one, and travel from fire to fire as ash.",
+  "authors": ["Virtuouz"],
+  "license": "All-Rights-Reserved",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["io.github.virtuouz.slop.vigils.SlopVigils"],
+    "client": ["io.github.virtuouz.slop.vigils.client.SlopVigilsClient"]
+  },
+  "mixins": [
+    { "config": "slop_vigils.client.mixins.json", "environment": "client" }
+  ],
+  "depends": {
+    "fabricloader": ">=${loader}",
+    "minecraft": "~${minecraft}",
+    "java": ">=${java}",
+    "fabric-api": "*",
+    "slop_core": ">=0.60.0"
+  },
+  "custom": {
+    "slop:side": "both"
+  }
+}

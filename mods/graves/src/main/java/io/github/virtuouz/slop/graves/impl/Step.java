@@ -14,7 +14,8 @@ enum Step {
     POP_WRITTEN,
     POP_IN_WORLD,
     POP_WORLD_SAVED,
-    POP_DONE;
+    POP_DONE,
+    SAVE_WRITTEN;
 
     static Consumer<Step> test = step -> {};
 
