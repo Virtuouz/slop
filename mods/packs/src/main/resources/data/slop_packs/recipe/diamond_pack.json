@@ -1,0 +1,24 @@
+{
+  "type": "slop_packs:pack_upgrade",
+  "group": "diamond_pack",
+  "category": "equipment",
+  "pattern": [
+    "LML",
+    "MPM",
+    "LML"
+  ],
+  "key": {
+    "L": {
+      "item": "minecraft:leather"
+    },
+    "M": {
+      "tag": "slop_packs:materials/diamond"
+    },
+    "P": {
+      "item": "slop_packs:steel_pack"
+    }
+  },
+  "result": {
+    "id": "slop_packs:diamond_pack"
+  }
+}

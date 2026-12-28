@@ -21,6 +21,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.decoration.ItemFrame;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.vehicle.MinecartChest;
 import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.item.ItemStack;
@@ -34,6 +35,7 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.level.block.entity.HopperBlockEntity;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
@@ -128,6 +130,60 @@ public final class CompassGameTest implements FabricGameTest {
 
             player.teleportTo(party.level, there.x, there.y, there.z, 0, 0);
             helper.assertTrue(Compasses.elsewhere(player) == null, "Said back again");
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 100)
+    public void aHopperCarriesItButNeverMakesASecond(GameTestHelper helper) {
+        Party party = new Party(helper);
+        ServerPlayer player = dead(party);
+        helper.setBlock(1, 2, 1, Blocks.HOPPER);
+        helper.setBlock(1, 3, 1, Blocks.CHEST);
+        ((ChestBlockEntity) helper.getBlockEntity(new BlockPos(1, 3, 1)))
+                .setItem(0, lift(helper, player));
+        HopperBlockEntity hopper = (HopperBlockEntity) helper.getBlockEntity(new BlockPos(1, 2, 1));
+        helper.runAfterDelay(
+                30,
+                () -> {
+                    try (party) {
+                        helper.assertTrue(CompassItem.is(hopper.getItem(0)), "Not moved");
+                        look(player);
+                        helper.assertTrue(compasses(player).isEmpty(), "A second one");
+                        Graves.give(player, party.grave(player).id());
+                        player.openMenu(hopper);
+                        look(player);
+                        helper.assertTrue(hopper.getItem(0).isEmpty(), "Still in the hopper");
+                        player.closeContainer();
+                    }
+                    helper.succeed();
+                });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void aMinecartWithAChestLosesItToo(GameTestHelper helper) {
+        try (Party party = new Party(helper)) {
+            ServerPlayer player = dead(party);
+            MinecartChest cart = helper.spawn(EntityType.CHEST_MINECART, new BlockPos(2, 2, 2));
+            cart.setItem(0, lift(helper, player));
+            // Broken open it can't lie there, and the owner gets one again.
+            cart.hurt(player.damageSources().genericKill(), Float.MAX_VALUE);
+            helper.assertTrue(cart.isRemoved(), "Not broken");
+            look(player);
+            helper.assertTrue(
+                    party.items().stream().noneMatch(one -> CompassItem.is(one.getItem())),
+                    "On the ground");
+
+            cart = helper.spawn(EntityType.CHEST_MINECART, new BlockPos(2, 2, 2));
+            cart.setItem(0, lift(helper, player));
+            look(player);
+            helper.assertTrue(compasses(player).isEmpty(), "A second one");
+            Graves.give(player, party.grave(player).id());
+            player.openMenu(cart);
+            look(player);
+            helper.assertTrue(cart.getItem(0).isEmpty(), "Still in the cart");
+            player.closeContainer();
+            cart.discard();
         }
         helper.succeed();
     }
