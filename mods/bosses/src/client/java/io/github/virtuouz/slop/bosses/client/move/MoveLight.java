@@ -247,11 +247,10 @@ public final class MoveLight {
             if (held == null) {
                 break;
             }
-            float step = Math.max(0, moves.turned(from) - moves.turned(time));
-            if (moves.passes(time)) {
-                // The way into a move is in no file, and the light would stay on it as a sheet.
-                step = Math.max(step, turn(last, held));
-            }
+            // Drawn back or on the way into a move it turns too, which no file counts. Without that
+            // the light would stay on its way as a sheet.
+            float step =
+                    Math.max(moves.turned(from) - moves.turned(time), turn(last, held));
             // The faster it turns, the more places between two moments, so that it stays round.
             int parts = 1 + (int) (step * 110);
             for (int k = 1; k < parts; k++) {

@@ -9,6 +9,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import io.github.virtuouz.slop.bosses.SlopBosses;
+import io.github.virtuouz.slop.core.api.combat.MoveView;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
@@ -17,7 +18,10 @@ import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import java.util.stream.Collectors;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
@@ -163,5 +167,66 @@ class BossMovesTest {
                 }
             }
         }
+    }
+
+    /** What the engine shows: a move, the drawn moment in its ticks, and how far she is in it. */
+    private record Shown(int action, double at, double passed) implements MoveView.Shown {
+        @Override
+        public ResourceLocation move() {
+            return SlopBosses.id("aveline/first");
+        }
+
+        @Override
+        public String node() {
+            return "stroke";
+        }
+
+        @Override
+        public double now(float partialTick) {
+            return at;
+        }
+
+        @Override
+        public double tick(double time) {
+            return time;
+        }
+
+        @Override
+        public double passage(double time) {
+            return passed;
+        }
+
+        @Override
+        public List<MoveView.Blow> blows() {
+            return List.of();
+        }
+
+        @Override
+        public Optional<MoveView.Throw> thrown() {
+            return Optional.empty();
+        }
+
+        @Override
+        public Vec3 at(String track, Vec3 fixed, double time) {
+            return fixed;
+        }
+    }
+
+    /** The engine names the next move a little early, as it begins in the middle of a tick. */
+    @Test
+    void aMoveThatHasNotBegunIsNotDrawn() {
+        BossMoves moves = new BossMoves(BossMoves.SHAPES.get("aveline"));
+        MoveScene scene = MoveScene.read(open("/assets/slop_bosses/move/aveline/first.json"));
+        moves.model =
+                new BossMoves.Model(name -> null, name -> new MoveClip(Map.of()), move -> scene);
+        moves.look(new Shown(1, 19, 1), "aveline/", 119, 0);
+        moves.look(new Shown(2, -0.4, 1), "aveline/", 119.3, 0.3F);
+        assertEquals(1, moves.played().size());
+        assertEquals(Double.MAX_VALUE, moves.played().getFirst().end);
+        double share = 0.2 / 12;
+        moves.look(new Shown(2, 0.2, share * share * (3 - 2 * share)), "aveline/", 119.9, 0.9F);
+        assertEquals(2, moves.played().size());
+        assertEquals(119.7, moves.played().getFirst().end, 1.0E-6);
+        assertEquals(12, moves.played().getLast().takes, 0.01);
     }
 }

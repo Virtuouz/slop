@@ -160,7 +160,9 @@ public final class AvelineFightGameTest implements FabricGameTest {
             int wide = 0;
             for (int i = 2; i < moves.size(); i++) {
                 long of = moves.subList(i - 2, i + 1).stream().filter(WIDE::contains).count();
-                wide += of >= (count > 2 ? 2 : 1) ? 0 : 1;
+                // Out of reach of all wide ones but the last she leaps, and the rule waits.
+                boolean leapt = moves.subList(i - 2, i + 1).contains("long_leap");
+                wide += leapt || of >= (count > 2 ? 2 : 1) ? 0 : 1;
                 place.check(!moves.get(i).equals(moves.get(i - 1)), "Twice: " + moves);
             }
             place.check(wide == 0, "Too few wide moves: " + moves);

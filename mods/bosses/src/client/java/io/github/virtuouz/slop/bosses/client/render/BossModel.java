@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.bosses.client.render;
 
 import io.github.virtuouz.slop.bosses.client.move.BossMoves;
 import io.github.virtuouz.slop.bosses.client.move.MoveClip;
+import io.github.virtuouz.slop.bosses.client.move.MoveScene;
 import io.github.virtuouz.slop.bosses.entity.Animated;
 import io.github.virtuouz.slop.bosses.entity.Boss;
 import io.github.virtuouz.slop.bosses.entity.Look;
@@ -145,7 +146,8 @@ final class BossModel extends GeoModel<BossAnimatable> {
                                 name -> getBone(name).orElse(null),
                                 name ->
                                         clips.computeIfAbsent(
-                                                name, key -> new MoveClip(moved(animatable, key))));
+                                                name, key -> new MoveClip(moved(animatable, key))),
+                                MoveScene::of);
             }
             BossMoves.pose(
                     boss,

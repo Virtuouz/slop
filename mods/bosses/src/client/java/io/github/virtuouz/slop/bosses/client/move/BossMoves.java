@@ -44,14 +44,17 @@ public final class BossMoves {
 
     private final Shape shape;
     private final List<Played> played = new ArrayList<>();
-    private Model model;
+    @Nullable Model model;
     // The weapon's bone and those that carry it, from the outermost on.
     private List<GeoBone> carriers = List.of();
 
     /** Where bones and clips come from. The bones are shared by all bosses of a kind. */
-    public record Model(Function<String, GeoBone> bone, Function<String, MoveClip> clip) {}
+    public record Model(
+            Function<String, GeoBone> bone,
+            Function<String, MoveClip> clip,
+            Function<ResourceLocation, MoveScene> scene) {}
 
-    private BossMoves(Shape shape) {
+    BossMoves(Shape shape) {
         this.shape = shape;
     }
 
@@ -91,10 +94,15 @@ public final class BossMoves {
 
     /** Hears of what the engine does. As often as one likes. */
     void look(Boss boss, float partialTick) {
-        double clock = clock(boss, partialTick);
-        MoveView.Shown view = MoveView.of(boss).orElse(null);
+        look(
+                MoveView.of(boss).orElse(null),
+                boss.kind().name() + "/",
+                clock(boss, partialTick),
+                partialTick);
+    }
+
+    void look(@Nullable MoveView.Shown view, String folder, double clock, float partialTick) {
         Played last = played.isEmpty() ? null : played.getLast();
-        String folder = boss.kind().name() + "/";
         if (view == null
                 || !view.move().getNamespace().equals(SlopBosses.MOD_ID)
                 || !view.move().getPath().startsWith(folder)) {
@@ -104,6 +112,10 @@ public final class BossMoves {
         } else {
             double now = view.now(partialTick);
             double tick = view.tick(now);
+            if (tick < 0) {
+                // The next one begins later in this tick. Until then the last one goes on.
+                return;
+            }
             Vec3 at = view.at("stand", Vec3.ZERO, now);
             Vec3 ahead = view.at("stand", new Vec3(0, 0, 1), now);
             if (at == null || ahead == null) {
@@ -136,7 +148,7 @@ public final class BossMoves {
 
     private Played begin(ResourceLocation move, int action, String folder, Played.Stand stand) {
         MoveClip clip = model.clip.apply("fight_" + move.getPath().substring(folder.length()));
-        return new Played(move, action, MoveScene.of(move), clip, stand);
+        return new Played(move, action, model.scene.apply(move), clip, stand);
     }
 
     /** The share of the way that was smoothed to this. */
@@ -193,16 +205,6 @@ public final class BossMoves {
                     : held(before, clock).toward(held(one, clock), late(one, clock));
         }
         return null;
-    }
-
-    /** Whether the weapon was on its way from one move into the next. */
-    boolean passes(double clock) {
-        for (Played one : played.reversed()) {
-            if (one.start <= clock) {
-                return clock - one.start < one.takes;
-            }
-        }
-        return false;
     }
 
     /** How many turns the blade has made up to a moment. */

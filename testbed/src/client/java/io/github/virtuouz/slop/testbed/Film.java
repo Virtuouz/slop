@@ -34,6 +34,8 @@ public final class Film {
 
     private static final Logger LOGGER = LoggerFactory.getLogger("film");
     private static final int PER_TICK = 3;
+    // The camera stays with the boss if the player is farther off than twice this.
+    private static final double NEAR = 3;
     private static final int OWN_FOV = 70;
     private static final int VIEW_FOV = 60;
     private static final AtomicInteger UNSAVED = new AtomicInteger();
@@ -64,13 +66,15 @@ public final class Film {
             return;
         }
         // Not quite as far as it moves, as a hand that follows would.
-        Vec3 now = game.player.position().add(boss.position()).scale(0.5);
+        Vec3 way = game.player.position().subtract(boss.position());
+        Vec3 now = boss.position().add(way.scale(Math.min(0.5, NEAR / Math.max(NEAR, way.length()))));
         middleBefore = middle;
         middle = middle.distanceTo(now) > 20 ? now : middle.lerp(now, 0.15);
         if (watch) {
-            Vec3 way = boss.position().add(0, 2.2, 0).subtract(game.player.getEyePosition());
-            float yaw = (float) Math.toDegrees(Math.atan2(way.z, way.x)) - 90;
-            float pitch = (float) -Math.toDegrees(Math.atan2(way.y, way.horizontalDistance()));
+            Vec3 look = boss.position().add(0, 2.2, 0).subtract(game.player.getEyePosition());
+            float yaw = (float) Math.toDegrees(Math.atan2(look.z, look.x)) - 90;
+            float pitch =
+                    (float) -Math.toDegrees(Math.atan2(look.y, look.horizontalDistance()));
             float turn = Mth.wrapDegrees(yaw - game.player.getYRot());
             game.player.setYRot(game.player.getYRot() + turn * 0.4F);
             game.player.setXRot(Mth.lerp(0.4F, game.player.getXRot(), Mth.clamp(pitch, -40, 40)));

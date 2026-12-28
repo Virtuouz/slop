@@ -60,7 +60,7 @@ public record MoveScene(
         READ.clear();
     }
 
-    static MoveScene of(ResourceLocation move) {
+    public static MoveScene of(ResourceLocation move) {
         return READ.computeIfAbsent(move, MoveScene::read);
     }
 
