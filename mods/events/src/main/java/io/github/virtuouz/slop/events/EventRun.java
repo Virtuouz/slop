@@ -2,8 +2,10 @@ package io.github.virtuouz.slop.events;
 
 import io.github.virtuouz.slop.core.api.condition.Condition;
 import io.github.virtuouz.slop.core.api.event.EventActions;
+import io.github.virtuouz.slop.core.api.scene.SceneDefinition;
 import io.github.virtuouz.slop.core.api.scene.SceneRun;
 import io.github.virtuouz.slop.core.api.scene.Scenes;
+import io.github.virtuouz.slop.core.api.scene.step.SkyStep;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
@@ -16,6 +18,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
@@ -28,6 +31,8 @@ final class EventRun {
         RUNNING,
         COMPLETE,
         EMPTY,
+        SUNRISE,
+        PEACE,
         NO_SITE,
         /** An encounter has told its end itself. */
         TOLD
@@ -47,6 +52,8 @@ final class EventRun {
     final Set<ServerPlayer> watching = new HashSet<>();
     private final List<Effect> effects = new ArrayList<>();
     private SceneRun scene;
+    private SceneRun sky;
+    private long startedAt;
     private CompoundTag data = new CompoundTag();
     int pressure;
     int phase;
@@ -72,6 +79,7 @@ final class EventRun {
         this.level = level;
         this.origin = origin;
         this.anchor = anchor;
+        startedAt = level.getDayTime();
         waves = new Waves(this);
     }
 
@@ -128,11 +136,19 @@ final class EventRun {
 
         @Override
         public void swarm(
-                EntityType<? extends Mob> type, int count, int extra, int blocks, int duration) {
+                EntityType<? extends Mob> type,
+                int count,
+                int extra,
+                int blocks,
+                int duration,
+                @Nullable ResourceLocation leader) {
             int players = (int) level.players().stream().filter(EventRun.this::nearby).count();
             int requested = count + extra * Math.max(0, players - 1);
             waves.request(
-                    type, scaled(requested), new Swarm(EventRun.this, type, blocks, duration));
+                    type,
+                    scaled(requested),
+                    new Swarm(EventRun.this, type, blocks, duration),
+                    leader);
         }
 
         private int scaled(int count) {
@@ -141,23 +157,37 @@ final class EventRun {
 
         @Override
         public void wave(EntityType<? extends Mob> type, int count) {
-            waves.request(type, scaled(count), null);
+            waves.request(type, scaled(count), null, null);
         }
     }
 
     String status() {
-        var current = event.phases().get(phase);
         return event.id()
                 + " / "
-                + current.name()
+                + event.phases().get(phase).name()
                 + " ("
-                + Math.min(event.limit() - elapsed, current.ticks() - ticks)
+                + left()
                 + " ticks left)"
                 + (absent > 0
                         ? " paused, "
                                 + Math.max(0, event.graceSeconds() * 20 - absent)
                                 + " ticks to return"
                         : "");
+    }
+
+    /** As players read time. */
+    private String clock() {
+        int seconds = (left() + 19) / 20;
+        return seconds / 60 + ":" + (seconds % 60 < 10 ? "0" : "") + seconds % 60;
+    }
+
+    private int left() {
+        var current = event.phases().get(phase);
+        int left = Math.min(event.limit() - elapsed, current.ticks() - ticks);
+        int day = Math.floorMod(level.getDayTime(), 24000);
+        if (current.untilTime() >= 0) left = Math.min(left, Math.max(0, current.untilTime() - day));
+        if (event.sunrise()) left = Math.min(left, 24000 - day);
+        return left;
     }
 
     boolean nearby(ServerPlayer player) {
@@ -167,7 +197,16 @@ final class EventRun {
                 && origin.closerToCenterThan(player.position(), event.radius());
     }
 
+    private boolean sunrise() {
+        long now = level.getDayTime();
+        return event.sunrise()
+                && (now < startedAt
+                        || Math.floorDiv(now, 24000) != Math.floorDiv(startedAt, 24000));
+    }
+
     Result tick() {
+        if (sunrise()) return Result.SUNRISE;
+        if (event.unfit(level)) return Result.PEACE;
         var players = level.players();
         var online = level.getServer().getPlayerList();
         watching.removeIf(player -> {
@@ -178,7 +217,7 @@ final class EventRun {
                 player.sendSystemMessage(
                         Component.literal(
                                 "Leaving "
-                                        + event.id()
+                                        + event.name()
                                         + ". If nobody stays, return within "
                                         + event.graceSeconds()
                                         + " seconds."));
@@ -197,6 +236,7 @@ final class EventRun {
         var current = event.phases().get(phase);
         boolean opening = !active;
         if (opening) {
+            if (sky == null) showSky();
             for (var factory : current.actions()) {
                 var effect = new Effect(factory.get(), Integer.toString(effects.size()));
                 effects.add(effect);
@@ -218,7 +258,15 @@ final class EventRun {
         for (var player : players) {
             if (!nearby(player)) continue;
             if (watching.add(player) || opening) {
-                if (!event.quiet()) player.sendSystemMessage(Component.literal(status()));
+                if (!event.quiet())
+                    player.sendSystemMessage(
+                            Component.literal(
+                                    event.name()
+                                            + " / "
+                                            + current.name()
+                                            + " ("
+                                            + clock()
+                                            + " left)"));
                 for (var effect : effects) effect.action.view(player, true);
             }
             present.add(player.getUUID());
@@ -231,6 +279,8 @@ final class EventRun {
         elapsed++;
         if (elapsed >= event.limit()) return Result.COMPLETE;
         if (ticks >= current.ticks()
+                || current.untilTime() >= 0
+                        && Math.floorMod(level.getDayTime(), 24000) >= current.untilTime()
                 || current.clear() && waves.clear()
                 || current.until() != null
                         && current.until().test(level.getServer(), anchor) == Condition.Outcome.MET)
@@ -246,7 +296,36 @@ final class EventRun {
         ticks = 0;
         entered = false;
         data = new CompoundTag();
+        showSky();
         return Result.RUNNING;
+    }
+
+    private ResourceLocation look() {
+        return event.sky().equals(SlopEvents.id("blood_moon"))
+                ? SlopEvents.id(SlopEvents.CONFIG.get().bloodMoon().getSerializedName())
+                : event.sky();
+    }
+
+    /** The settings may name another look while the event runs. */
+    void refreshSky() {
+        if (sky != null
+                && !sky.isOver()
+                && !(sky.scene().steps().getFirst().step() instanceof SkyStep step
+                        && step.sky().equals(look()))) showSky();
+    }
+
+    private void showSky() {
+        if (event.sky() == null) return;
+        if (sky != null && !sky.isOver()) Scenes.stop(level, sky);
+        var step = new SkyStep(look(), phase, event.phases().get(phase).ticks(), event.sunrise());
+        sky =
+                Scenes.present(
+                        level,
+                        event.id(),
+                        List.of(new SceneDefinition.Timed(0, false, step)),
+                        origin.getCenter(),
+                        event.radius(),
+                        ticks);
     }
 
     void fought(UUID player) {
@@ -292,6 +371,7 @@ final class EventRun {
 
     void release() {
         closePhase();
+        if (sky != null && !sky.isOver()) cleanup(() -> Scenes.stop(level, sky));
         watching.clear();
         waves.release();
     }
@@ -300,6 +380,7 @@ final class EventRun {
         var tag = new CompoundTag();
         tag.putString("event", event.id().toString());
         tag.putString("source", event.source());
+        tag.putLong("startedAt", startedAt);
         tag.putUUID("run", run);
         tag.putUUID("anchor", anchor);
         tag.putString("dimension", level.dimension().location().toString());
@@ -336,6 +417,7 @@ final class EventRun {
                         level,
                         BlockPos.of(tag.getLong("origin")),
                         tag.getUUID("anchor"));
+        if (tag.contains("startedAt")) back.startedAt = tag.getLong("startedAt");
         back.phase = tag.getInt("phase");
         back.pressure = Math.clamp(tag.getInt("pressure"), 0, 200);
         back.ticks = tag.getInt("ticks");

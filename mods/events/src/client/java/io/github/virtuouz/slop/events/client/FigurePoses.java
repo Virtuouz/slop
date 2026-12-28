@@ -191,16 +191,18 @@ final class FigurePoses {
                 turn("leg_left", -22 * back, 0, 0);
             }
             case "lunge" -> {
-                turn("body", -46, 0, 0);
-                turn("head", 34, 0, 0);
-                turn("arm_right", 148, 0, 10);
-                turn("arm_left", 148, 0, -10);
-                turn("leg_right", -44, 0, 0);
-                turn("leg_left", -30, 0, 0);
+                // No lower, or it would dive below the view of whoever it leaps at.
+                turn("body", -24, 0, 0);
+                turn("head", 16, 0, 0);
+                turn("arm_right", 120, 0, 10);
+                turn("arm_left", 120, 0, -10);
+                turn("leg_right", -34, 0, 0);
+                turn("leg_left", 14, 0, 0);
             }
             case "recover" -> {
-                double low = 1 - soft(age, 12, 26);
-                turn("body", -48 * low, 0, 0);
+                double low = 1 - soft(age, 8, 24);
+                turn("body", -24 * low, 0, 0);
+                turn("head", 12 * low, 0, 0);
                 turn("arm_right", 50 * low, 0, 8 * low);
                 turn("arm_left", 36 * low, 0, -8 * low);
                 move("body", 0, -3 * low, 0);

@@ -1,9 +1,9 @@
-package io.github.virtuouz.slop.bosses.client.mixin;
+package io.github.virtuouz.slop.core.client.mixin;
 
 import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import com.mojang.blaze3d.vertex.PoseStack;
-import io.github.virtuouz.slop.bosses.client.sky.EarlyClouds;
-import io.github.virtuouz.slop.bosses.client.sky.SkyClouds;
+import io.github.virtuouz.slop.core.client.sky.EarlyClouds;
+import io.github.virtuouz.slop.core.client.sky.SkyClouds;
 import net.minecraft.client.renderer.LevelRenderer;
 import org.joml.Matrix4f;
 import org.spongepowered.asm.mixin.Mixin;
@@ -25,7 +25,7 @@ abstract class SkyCloudsMixin {
             method = "renderLevel",
             at = @At(value = "INVOKE", target = CLOUDS),
             require = 0)
-    private boolean slop_bosses$notTwice(
+    private boolean slop_core$notTwice(
             LevelRenderer renderer,
             PoseStack pose,
             Matrix4f view,
@@ -38,7 +38,7 @@ abstract class SkyCloudsMixin {
     }
 
     @Inject(method = "renderLevel", at = @At(value = "INVOKE", target = CLOUDS), require = 0)
-    private void slop_bosses$fadeClouds(CallbackInfo info) {
+    private void slop_core$fadeClouds(CallbackInfo info) {
         SkyClouds.start();
     }
 
@@ -46,7 +46,7 @@ abstract class SkyCloudsMixin {
             method = "renderLevel",
             at = @At(value = "INVOKE", target = CLOUDS, shift = At.Shift.AFTER),
             require = 0)
-    private void slop_bosses$cloudsDrawn(CallbackInfo info) {
+    private void slop_core$cloudsDrawn(CallbackInfo info) {
         SkyClouds.end();
     }
 }

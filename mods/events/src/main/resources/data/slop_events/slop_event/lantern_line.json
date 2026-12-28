@@ -14,7 +14,7 @@
     {
       "name": "The Lantern Line",
       "ticks": 9000,
-      "actions": [{ "id": "slop_events:lantern_line", "look": "lantern_bearer_a", "bearers": 7, "gap": 4 }]
+      "actions": [{ "id": "slop_events:lantern_line", "look": "lantern_bearer", "bearers": 7, "gap": 4 }]
     }
   ],
   "reward": "slop_events:encounter"

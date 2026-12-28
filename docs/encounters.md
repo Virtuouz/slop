@@ -1,8 +1,8 @@
 # Small encounters
 
-Agreed for the first round (#226): the Lantern Line, the Bell Under the Ground and the Borrowed Face.
+The first round (#226): the Lantern Line, the Bell Under the Ground and the Borrowed Face.
 The Second Campfire comes once Slop Graves is there. This page says what an encounter is, how the
-three work, and which numbers are proposals.
+three work, and their numbers.
 
 ## What an encounter is
 
@@ -17,7 +17,7 @@ The action, in code, tells the story and decides when it is over.
   "conditions": { "dimension": "minecraft:overworld", "floor": "natural", "home_blocks": 48 },
   "radius": 48,
   "phases": [{ "name": "The Bell Under the Ground", "ticks": 6000,
-    "actions": [{ "id": "slop_events:buried_bell", "look": "buried_bell_a", "health": 60, "damage": 9 }] }],
+    "actions": [{ "id": "slop_events:buried_bell", "look": "buried_bell", "health": 60, "damage": 9 }] }],
   "reward": "slop_events:encounter"
 }
 ```
@@ -39,7 +39,8 @@ The engine got four small additions for this and keeps its shape:
 
 **Never** inside or beside a home or a village, and never beside a boss: each encounter looks around every two
 seconds and is gone if a boss is within 96 blocks or its figures come within 24 blocks of a home. A big
-event that begins sweeps it aside.
+event that begins sweeps it aside. One that changes the sky, such as the Blood Moon, does so in the whole
+dimension, and no encounter begins there until it is over.
 
 **Leaves nothing.** The figures belong to the run. They are never saved, can't change dimension, drop
 nothing and are removed with it. After a restart an encounter is over instead of going on. The only
@@ -48,7 +49,8 @@ thing the world keeps is a bag that was earned.
 **Figures** have no entity type of their own, because Slop Events may run on a server whose players
 don't have it. The server moves a mob of its own that the game knows as a husk, and tells players
 with the mod which look and state it has. Others see a husk with a lantern, a bell or a player's head.
-Models are files in `assets/slop_events/figure`, drawn by `mods/events/art/scripts/figures.mjs`.
+Models are files in `assets/slop_events/figure`, drawn by `mods/events/art/scripts/figures.mjs`. The looks
+that weren't chosen are in `mods/events/art/variant_b`.
 
 ## The three
 
@@ -78,6 +80,10 @@ Every four and a half seconds a dull bell sounds from below, and the earth tremb
 it is quiet and off to one side, and with each step nearer it is louder and closer beneath. It hears
 running and jumping, and knocks back from below so that one can find that out.
 
+Each stroke can also be seen. A furrow of trembling earth runs to where it is now, and the ground around
+everybody trembles in a ring that closes in. With each quiet stroke the ring gets weaker. When it moves
+on, the ring opens and the furrow runs away.
+
 - **Run or jump,** and with each stroke it is a step nearer. At the fourth it comes up where it last
   heard somebody. The ground shakes in a ring there for 1.7 seconds first.
 - **Walk,** and it neither comes nor goes. After fourteen strokes it loses interest.
@@ -100,10 +106,11 @@ By day somebody stands 18 to 28 blocks away, in plain sight, and waves until the
   2.3 seconds it can be hit freely. Hitting it or getting hold of it does the same.
 - **Bare,** it only knows how to throw itself at them: 0.85 seconds of crouching, the last quarter
   without turning, then a leap. Step aside, or block it, and it staggers for 2.5 seconds. It gives up if
-  it can't get at anybody for a quarter of a minute.
+  it can't get at anybody for a quarter of a minute. It gets hold of them at arm's length, and otherwise
+  steps back to three blocks, so that one always sees what one fights.
 - **Leave it.** Turn away for ten seconds, or go, and it isn't there any more.
 
-## Numbers (proposals)
+## Numbers
 
 | | Lantern Line | Bell | Borrowed Face |
 |---|---|---|---|

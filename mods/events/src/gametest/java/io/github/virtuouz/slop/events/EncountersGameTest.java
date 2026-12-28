@@ -26,6 +26,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.ai.village.poi.PoiTypes;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 
@@ -43,6 +45,7 @@ public final class EncountersGameTest implements FabricGameTest {
         final long time;
         EventBook book;
         UUID run;
+        private BlockPos floor;
 
         Stage(GameTestHelper h, int time) {
             this.h = h;
@@ -100,8 +103,22 @@ public final class EncountersGameTest implements FabricGameTest {
             h.assertTrue(figures().isEmpty(), what + " left figures behind");
         }
 
+        /** A wide floor above everything else, gone again at the end. */
+        Vec3 arena() {
+            floor = player.blockPosition().above(40);
+            pave(Blocks.STONE);
+            return floor.above().getBottomCenter();
+        }
+
+        private void pave(Block block) {
+            for (var pos :
+                    BlockPos.betweenClosed(floor.offset(-40, 0, -40), floor.offset(40, 0, 40)))
+                level.setBlock(pos, block.defaultBlockState(), Block.UPDATE_CLIENTS);
+        }
+
         @Override
         public void close() {
+            if (floor != null) pave(Blocks.AIR);
             reset(level);
             level.setDayTime(time);
             leave(player);
@@ -252,6 +269,8 @@ public final class EncountersGameTest implements FabricGameTest {
     }
 
     private static Figure face(Stage stage) {
+        // The boxes around the tests would be in its view and in its way.
+        stage.move(stage.arena());
         stage.start(FACE);
         for (int i = 0; i < 190 && stage.figures().isEmpty(); i++) stage.ticks(1);
         stage.h.assertTrue(stage.figures().size() == 1, "Nobody waves");
@@ -385,6 +404,99 @@ public final class EncountersGameTest implements FabricGameTest {
             stage.book.add(big);
             h.assertTrue(stage.book.start(big.id(), stage.player), "The big event waits");
             h.assertTrue(!stage.book.running.containsKey(BELL), "The bell goes on in a big event");
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void noEncounterUnderABloodMoonHoweverFar(GameTestHelper h) {
+        try (var stage = new Stage(h, 6000)) {
+            var at = stage.player.blockPosition().offset(700, 0, 0);
+            stage.level.getChunk(at);
+            var far = join(h, at);
+            try {
+                stage.start(BELL);
+                var moon =
+                        EventDefinition.read(
+                                stage.level.getServer(),
+                                ResourceLocation.parse("test:moon"),
+                                JsonParser.parseString(
+                                                """
+                                                {"name": "Red Night", "sky": "slop_events:blood_moon",
+                                                "director": {"kind": "big"},
+                                                "phases": [{"name": "Dusk", "ticks": 200}]}\
+                                                """)
+                                        .getAsJsonObject());
+                stage.book.add(moon);
+                h.assertTrue(
+                        stage.book.start(moon.id(), far),
+                        "The moon waits: " + stage.book.reason(moon.id(), far));
+                h.assertTrue(!stage.book.running.containsKey(BELL), "The bell goes on");
+                h.assertTrue(stage.figures().isEmpty(), "The bell left something behind");
+                for (var id : List.of(LINE, BELL, FACE)) {
+                    stage.bring(id);
+                    var why = stage.book.blocked(id, stage.player);
+                    h.assertTrue("During Red Night".equals(why), id + " may begin: " + why);
+                }
+            } finally {
+                leave(far);
+            }
+        }
+        h.succeed();
+    }
+
+    private static Figure bare(Stage stage) {
+        var figure = face(stage);
+        figure.hurt(stage.level.damageSources().playerAttack(stage.player), 1);
+        stage.ticks(60);
+        stage.h.assertTrue(figure.state().equals("stalk"), "Not bare: " + figure.state());
+        var player = stage.player;
+        figure.moveTo(player.position().add(10, 0, 0));
+        // Players who have just come can't be hurt for a while, nor can creative ones.
+        player.getAbilities().invulnerable = false;
+        for (int i = 0; i < 60; i++) player.tick();
+        stage.h.assertTrue(
+                player.hurt(stage.level.damageSources().mobAttack(figure), 1), "Can't be hurt");
+        player.invulnerableTime = 0;
+        player.setDeltaMovement(Vec3.ZERO);
+        return figure;
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void theBareFaceStaysInSight(GameTestHelper h) {
+        try (var stage = new Stage(h, 6000)) {
+            var figure = bare(stage);
+            float health = stage.player.getHealth();
+            boolean leapt = false;
+            for (int i = 0; i < 400 && !(leapt && figure.state().equals("stalk")); i++) {
+                stage.ticks(1);
+                leapt |= figure.state().equals("lunge");
+                double far =
+                        figure.position().subtract(stage.player.position()).horizontalDistance();
+                h.assertTrue(far > 1.2, "It stands in the view at " + far);
+            }
+            h.assertTrue(leapt, "It never leapt");
+            h.assertTrue(stage.player.getHealth() < health, "It missed somebody standing still");
+            // Whoever walks into it sees it step back.
+            stage.move(figure.position().add(1, 0, 0));
+            stage.ticks(12);
+            double far = figure.position().subtract(stage.player.position()).horizontalDistance();
+            h.assertTrue(far > 2.5, "It stays in the view at " + far);
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void aStepAsideIsEnoughForTheLeap(GameTestHelper h) {
+        try (var stage = new Stage(h, 6000)) {
+            var figure = bare(stage);
+            float health = stage.player.getHealth();
+            for (int i = 0; i < 400 && !figure.state().equals("lunge"); i++) stage.ticks(1);
+            h.assertTrue(figure.state().equals("lunge"), "It never leapt");
+            var way = Encounter.flat(stage.player.position().subtract(figure.position()));
+            stage.move(stage.player.position().add(-way.z * 1.6, 0, way.x * 1.6));
+            for (int i = 0; i < 20 && figure.state().equals("lunge"); i++) stage.ticks(1);
+            h.assertTrue(stage.player.getHealth() == health, "It hit beside itself");
         }
         h.succeed();
     }

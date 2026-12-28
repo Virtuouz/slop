@@ -1,4 +1,4 @@
-package io.github.virtuouz.slop.bosses.client.sky;
+package io.github.virtuouz.slop.core.client.sky;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.Minecraft;
@@ -23,13 +23,13 @@ public final class SkyClouds {
     private SkyClouds() {}
 
     /** Once a tick. */
-    static void tick(boolean broken, boolean soft) {
+    public static void tick(boolean broken, boolean soft) {
         before = hidden;
         hidden = Mth.clamp(hidden + (broken ? 1 / (soft ? 2 * OUT : OUT) : -1 / BACK), 0, 1);
     }
 
     /** At once, for another world. */
-    static void reset() {
+    public static void reset() {
         hidden = 0;
         before = 0;
     }
@@ -37,7 +37,10 @@ public final class SkyClouds {
     /** The game is about to draw its clouds. */
     public static void start() {
         float partialTick = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
-        float share = (float) Mth.smoothstep(Mth.lerp(partialTick, before, hidden));
+        float share =
+                Math.max(
+                        SceneSkies.opacity(),
+                        (float) Mth.smoothstep(Mth.lerp(partialTick, before, hidden)));
         if (share > 0) {
             opacity = 1 - share;
             // The game's own clouds don't set it, Sodium's do: either way it passes through below.

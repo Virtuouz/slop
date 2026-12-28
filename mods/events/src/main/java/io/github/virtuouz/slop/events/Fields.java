@@ -15,6 +15,14 @@ record Fields(JsonObject json) {
         }
     }
 
+    boolean flag(String key) {
+        if (!json.has(key)) return false;
+        var value = json.get(key);
+        if (value.isJsonPrimitive() && value.getAsJsonPrimitive().isBoolean())
+            return value.getAsBoolean();
+        throw new IllegalArgumentException("Expected boolean for " + key);
+    }
+
     String text(String key) {
         var value = json.get(key);
         if (value != null
@@ -31,14 +39,6 @@ record Fields(JsonObject json) {
     @Nullable
     ResourceLocation optional(String key) {
         return json.has(key) ? id(key) : null;
-    }
-
-    boolean flag(String key) {
-        var value = json.get(key);
-        if (value == null) return false;
-        if (value.isJsonPrimitive() && value.getAsJsonPrimitive().isBoolean())
-            return value.getAsBoolean();
-        throw new IllegalArgumentException("Expected true or false for " + key);
     }
 
     int number(String key, int min, int max, int fallback) {

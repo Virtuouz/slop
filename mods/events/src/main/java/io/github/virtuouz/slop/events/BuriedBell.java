@@ -40,6 +40,9 @@ final class BuriedBell extends Encounter {
     private static final int STUCK = 34;
     private static final int PATIENCE = 200;
 
+    /** For how many ticks the ground shows a stroke. */
+    private static final int SHAKING = 56;
+
     /** What it has heard of one player. */
     private static final class Ear {
         Vec3 last;
@@ -51,6 +54,8 @@ final class BuriedBell extends Encounter {
     private final Map<UUID, Ear> ears = new HashMap<>();
     private final Set<UUID> fought = new HashSet<>();
     private Vec3 at;
+    private Vec3 before;
+    private int shaken; // for how long since the last stroke
     private Vec3 noise;
     private int near; // 0 far off, options.steps right below
     private int quiet;
@@ -72,7 +77,7 @@ final class BuriedBell extends Encounter {
         var f = new Fields(json, "look", "health", "damage", "stroke_ticks", "steps");
         var options =
                 new Options(
-                        json.has("look") ? f.text("look") : "buried_bell_a",
+                        json.has("look") ? f.text("look") : "buried_bell",
                         f.number("health", 1, 1000, 60),
                         f.number("damage", 0, 100, 9),
                         f.number("stroke_ticks", 30, 400, 90),
@@ -89,6 +94,8 @@ final class BuriedBell extends Encounter {
         }
         noise = player.position();
         at = noise.add(way(player.getRandom().nextInt(360)).scale(26));
+        before = at;
+        shaken = SHAKING;
     }
 
     @Override
@@ -102,7 +109,12 @@ final class BuriedBell extends Encounter {
             rise();
             return;
         }
-        if (age % options.strokeTicks == 40 % options.strokeTicks) stroke();
+        if (age % options.strokeTicks == 40 % options.strokeTicks) {
+            before = at;
+            shaken = 0;
+            stroke();
+        }
+        if (shaken < SHAKING) shake(shaken++ / (double) SHAKING);
         if (age % 20 == 0) context.follow(BlockPos.containing(noise));
     }
 
@@ -180,6 +192,23 @@ final class BuriedBell extends Encounter {
         dust(at, 10 + near * 6, 1);
     }
 
+    /**
+     * The same story for the eyes. A furrow of trembling earth runs to where it is now, and a ring
+     * around everybody closes in, or opens and fades when it moves on.
+     */
+    private void shake(double part) {
+        if (shaken % 2 == 0) return;
+        if (before.distanceToSqr(at) > 1) dust(before.lerp(at, part), 22, 1.1);
+        // With each quiet stroke it knows less well where they are.
+        double close = (double) near / options.steps * (1 - quiet * 0.2);
+        boolean goes = leaving >= 0;
+        double wide = goes ? 3 + 8 * part : 8 - 4.5 * close * Math.min(1, part * 1.5);
+        int count = (int) Math.round(goes ? 6 * (1 - part) : 2 + 5 * close);
+        for (var player : players())
+            for (int i = 0; i < 16; i++)
+                dust(player.position().add(way(i * 22.5 + shaken * 5).scale(wide)), count, 0.5);
+    }
+
     /** The game plays its bell twelve times as loud as it is told to. */
     private void ring(Vec3 from, double strength, double pitch) {
         hear(from, SoundEvents.BELL_BLOCK, strength / 12, pitch);
@@ -222,13 +251,13 @@ final class BuriedBell extends Encounter {
                 wide * 0.5,
                 0.05,
                 wide * 0.5,
-                0.1);
+                0.16);
     }
 
-    /** Solid ground at about the height where it was loud. */
+    /** Solid ground at about this height. */
     @Nullable
     private BlockPos floor(Vec3 where) {
-        var pos = BlockPos.containing(where.x, noise.y + 2, where.z).mutable();
+        var pos = BlockPos.containing(where.x, where.y + 2, where.z).mutable();
         for (int i = 0; i < 7; i++) {
             if (level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4) == null)
                 return null;

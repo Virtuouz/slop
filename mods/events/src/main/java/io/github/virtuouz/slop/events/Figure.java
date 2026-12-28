@@ -36,7 +36,7 @@ import net.minecraft.world.phys.Vec3;
 public final class Figure extends PathfinderMob {
     /**
      * @param entity its ID in this session
-     * @param look such as {@code lantern_bearer_a}
+     * @param look such as {@code lantern_bearer}
      * @param state what it does, which the player's game turns into a movement
      * @param age for how many ticks already
      * @param face whose skin it wears

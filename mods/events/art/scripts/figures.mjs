@@ -55,7 +55,7 @@ const hand=(m,b,x,y,z,mat,rot)=>{box(m,b,x,y,z,2,3,3,mat,rot);for(let i=0;i<3;i+
 
 const DYE={a:[72,62,74],b:[66,70,78]};
 /** A: the hood is empty, and the bare feet under the hem point backward. */
-function bearerA(){const m=new Model('lantern_bearer_a',128,128,2261),c=cloth(DYE.a),rag=cloth(sh(DYE.a,.86),{torn:3}),ash=skin([140,130,122],{dirt:.3});
+function bearerA(){const m=new Model('lantern_bearer',128,128,2261),c=cloth(DYE.a),rag=cloth(sh(DYE.a,.86),{torn:3}),ash=skin([140,130,122],{dirt:.3});
  m.bone('root',null,[0,0,0]).bone('body','root',[0,15,0],[-8,0,0]).bone('head','body',[0,27,-.6],[-3,0,0]);
  eachSide((s,n)=>{m.bone('leg_'+n,'root',[s*2,13,0]);box(m,'leg_'+n,s*2,1,0,2,12,2,ash);box(m,'leg_'+n,s*2,0,1.6,3,2,6,ash);for(const i of[-1,0,1])box(m,'leg_'+n,s*2+i,0,5,1,1,2,ash)});
  box(m,'body',0,13,0,8,13,5,c);box(m,'body',0,22,.4,11,4,7,c);box(m,'body',0,25.6,.2,8,2,6,c);box(m,'body',0,14.6,0,9,2,6,cloth([44,36,34],{fold:2}));
@@ -97,7 +97,7 @@ function digger(m,o){const pale=skin(PALE,{dirt:.22}),chest=ribs(PALE);
 const bell=(m,b,x,y,z)=>{ // y is the rim
  box(m,b,x,y,z,14,2,14,bronze);box(m,b,x,y+2,z,12,3,12,bronze);box(m,b,x,y+5,z,10,5,10,bronze);box(m,b,x,y+10,z,8,2,8,bronze);box(m,b,x,y+12,z,4,2,4,bronze)};
 /** A: its head is grown into a bell, and what hangs in it for a clapper is a small hand. */
-function diggerA(){const m=new Model('buried_bell_a',128,128,2263);digger(m,{neck:12});const small=skin([112,106,116]);
+function diggerA(){const m=new Model('buried_bell',128,128,2263);digger(m,{neck:12});const small=skin([112,106,116]);
  m.bone('head','neck',[0,26,1],[30,0,8]);bell(m,'head',0,23,-1);
  m.bone('clapper','head',[0,26,-2.4]);box(m,'clapper',0,18.6,-3,2,7,2,small);box(m,'clapper',0,15.6,-3,4,3,2,small);for(let i=0;i<4;i++)box(m,'clapper',-1.5+i,12+(i%3?0:.8),-3,1,4,1,small);box(m,'clapper',2.4,14.6,-3,1,3,1,small,[0,0,-24]);return m}
 /** B: no eyes, two great hollows for ears, and the bell hangs in its open chest. */
@@ -112,7 +112,7 @@ function diggerB(){const m=new Model('buried_bell_b',128,192,2264);digger(m,{ope
 
 const WAX=[170,158,146];
 /** A: tall and unfinished. No face of its own; the one it borrowed hangs from its fingers. */
-function borrowedA(){const m=new Model('borrowed_face_a',128,128,2265),w=skin(WAX),r=ribs(WAX),s0=skin(sh(WAX,1.04),{vein:[136,120,124]});
+function borrowedA(){const m=new Model('borrowed_face',128,128,2265),w=skin(WAX),r=ribs(WAX),s0=skin(sh(WAX,1.04),{vein:[136,120,124]});
  m.bone('root',null,[0,0,0]).bone('body','root',[0,17,0],[-9,0,0]).bone('head','body',[0,33,-.6],[-8,0,0]);
  eachSide((s,n)=>{m.bone('leg_'+n,'root',[s*2,17,0]);box(m,'leg_'+n,s*2,8,0,3,9,3,w);box(m,'leg_'+n,s*2,1,.4,2,8,2,w);box(m,'leg_'+n,s*2,0,-1.4,3,1,6,w)});
  box(m,'body',0,16,0,6,4,3,w);box(m,'body',0,20,.2,5,3,3,w);box(m,'body',0,22,0,8,8,4,r);box(m,'body',0,29,.2,10,2,3,w);box(m,'body',0,30,-.2,2,4,2,w);
@@ -142,7 +142,9 @@ function contrast(m){let s=0,k=0;for(const b of m.bones)for(const c of b.cubes){
 const sheets=process.argv[2];
 export const FIGURES=[bearerA,bearerB,diggerA,diggerB,borrowedA,borrowedB].map(f=>f().pack());
 for(const m of FIGURES){
- fs.mkdirSync(OUT+'figure',{recursive:true});fs.mkdirSync(OUT+'textures/figure',{recursive:true});
- fs.writeFileSync(`${OUT}figure/${m.id}.json`,JSON.stringify(data(m)));fs.writeFileSync(`${OUT}textures/figure/${m.id}.png`,png(m.tw,m.th,m.tex));fs.writeFileSync(`${OUT}textures/figure/${m.id}_glow.png`,png(m.tw,m.th,m.glow));
+ // The B looks weren't chosen. They stay here, beside the script.
+ const kept=m.id.endsWith('_b'),B=new URL('../variant_b/',import.meta.url).pathname,shape=kept?B:OUT+'figure/',skin=kept?B:OUT+'textures/figure/';
+ for(const d of [shape,skin])fs.mkdirSync(d,{recursive:true});
+ fs.writeFileSync(`${shape}${m.id}.json`,JSON.stringify(data(m)));fs.writeFileSync(`${skin}${m.id}.png`,png(m.tw,m.th,m.tex));fs.writeFileSync(`${skin}${m.id}_glow.png`,png(m.tw,m.th,m.glow));
  console.log(m.id,'boxes',m.bones.flatMap(b=>b.cubes).length,'rows',m.used,'contrast',contrast(m).toFixed(1),'bounds',JSON.stringify(m.bounds()));
  if(sheets)m.sheet(`${sheets}/${m.id}.png`,[[180,6,{scale:9,cy:20}],[218,10,{scale:9,cy:20}],[270,6,{scale:9,cy:20}],[0,8,{scale:9,cy:20}],[205,4,{dark:1,bg:[14,15,20],scale:9,cy:20}]],360,460,5)}

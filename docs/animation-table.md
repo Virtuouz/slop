@@ -12,12 +12,12 @@ Made by `testbed/film/measure.py`: don't edit it here, but `testbed/film/verdict
   guess: too short, no echo, all at once, doesn't come home. Numbers can't see beauty or character, so film the move
   before working on it.
 
-The Bloodfire Behemoth, the Charnel Titan and the Marrow King were filmed and have their own death times. The looks from Leather to Diamond were not filmed. Their `attack` and `death` keep to the times of the game.
+The Bloodfire Behemoth, the Charnel Titan, the Rift Colossus and the Marrow King were filmed and have their own death times. The looks from Leather to Diamond were not filmed. Their `attack` and `death` keep to the times of the game.
 
 | Verdict | Seen on film | From numbers only |
 | --- | --- | --- |
-| Fine | 156 | 562 |
-| Touch up | 24 | 179 |
+| Fine | 187 | 559 |
+| Touch up | 18 | 163 |
 | Make anew | 1 | 13 |
 
 ## Aveline
@@ -789,25 +789,27 @@ The Bloodfire Behemoth, the Charnel Titan and the Marrow King were filmed and ha
 
 | Move | Length | Before, after | Bones | Pace | Spread | Left out | Verdict | From | Why |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `idle` | 10 s | loop | 22 of 56 | 0.32 | 1.52 s |  | Fine | numbers |  |
-| `walk` | 1.17 s | loop | 24 of 56 | 1.2 | 0.24 s | 5 | Fine | numbers |  |
-| `run` | 1.14 s | loop | 24 of 56 | 1.23 | 0.24 s | 5 | Fine | numbers |  |
-| `angry` | 1.6 s | loop | 6 of 56 | 0.1 | 0 s | 5 | Fine | numbers |  |
-| `attack` | 1.15 s | 0.45, 0.7 | 25 of 56 | 9.44 | 0.1 s | 5 | Touch up | numbers | short for 9.1 blocks, all bones set off at once |
-| `swipe` | 1.15 s | 0.45, 0.7 | 25 of 56 | 9.44 | 0.1 s | 5 | Fine | film | one arm far back, then the whole body goes down with it |
-| `veil` | 2.3 s | 1.45, 0.85 | 32 of 56 | 5.12 | 1.15 s | 5 | Fine | film | covers its face and is gone |
-| `void_pull` | 2.5 s | 1.45, 1.05 | 33 of 56 | 5.02 | 0 s | 5 | Touch up | film | the arms open and beckon, but the body stands like a post |
-| `hurt` | 0.4 s | 0, 0.4 | 7 of 56 | 1.73 | 0 s | 4 | Touch up | numbers | a jerk of 0.4 s for 9.1 blocks |
-| `death` | 0.9 s | 0, 0.9 | 13 of 56 | 2.82 | 0.6 s | 5 | Fine | numbers |  |
-| `void_gaze` | 4.2 s | 4.15, 0.05 | 14 of 56 | 0.34 | 0.1 s | 4 | Touch up | film | unmistakable, but 2 s without any movement; let the ribs breathe and the hands tremble |
-| `rift_orbs` | 3 s | 2.95, 0.05 | 25 of 56 | 3.68 | 0.3 s | 5 | Fine | film | the hands gather the orbs one by one |
-| `enrage` | 1.8 s | 0.05, 0.85 | 29 of 56 | 8.43 | 0.2 s | 5 | Touch up | film | curls up and tears open; good poses, too little time between them |
-| `eye_seals` | 0.8 s | 0, 0.4 | 10 of 56 | 3.46 | 0 s | 5 | Touch up | numbers | short for 9.1 blocks, all bones set off at once |
-| `sightless` | 2.4 s | loop | 2 of 56 | 0.66 | 0 s | 5 | Fine | numbers |  |
-| `sightless_walk` | 1.17 s | loop | 24 of 56 | 1.2 | 0.53 s | 5 | Fine | numbers |  |
-| `eye_opens` | 1 s | 0.15, 0.05 | 10 of 56 | 6.37 | 0 s | 5 | Touch up | numbers | all bones set off at once |
-| `carry` | 1 s | loop | 0 of 56 | 0 | 0 s | 6 | Fine | numbers |  |
-| `spawn` | 2 s | 1.5, 0.5 | 12 of 56 | 2.38 | 0.42 s | 5 | Fine | numbers |  |
+| `idle` | 12 s | loop | 32 of 56 | 0.12 | 3.77 s |  | Fine | numbers |  |
+| `walk` | 1.21 s | loop | 32 of 56 | 1.29 | 0.36 s |  | Fine | numbers |  |
+| `run` | 1.06 s | loop | 32 of 56 | 1.69 | 0.44 s |  | Fine | numbers |  |
+| `swipe` | 2.55 s | 0.8, 1.2 | 35 of 56 | 8.6 | 0.82 s |  | Fine | film | the arm drifts far behind, hip and chest follow, and it comes round as one long curve; head arrives last |
+| `attack` | 2.55 s | 0.8, 1.2 | 35 of 56 | 8.6 | 0.82 s |  | Fine | numbers |  |
+| `veil` | 3.05 s | 1.65, 1.15 | 38 of 56 | 6.95 | 1.07 s |  | Fine | film | opens its arms wide, folds them over its face and is gone; unfolds behind its target |
+| `void_pull` | 3.1 s | 0.65, 2.25 | 37 of 56 | 3.24 | 0.95 s |  | Fine | film | reaches up into the sky and draws a piece of it down and behind itself |
+| `void_gaze` | 4.9 s | 1.05, 3.8 | 40 of 56 | 1.28 | 1.55 s |  | Fine | film | stretches its neck out low, both arms wide like a mantis; the hands go on moving |
+| `rift_orbs` | 3.7 s | 1.35, 1.7 | 36 of 56 | 3.9 | 1.12 s |  | Fine | film | picks each one from above, first one hand, then the other |
+| `rift_orbs_enraged` | 4.9 s | 2.55, 1.7 | 36 of 56 | 3.93 | 1.4 s |  | Fine | numbers |  |
+| `enrage` | 3 s | 1.25, 1.5 | 40 of 56 | 4.54 | 1.05 s |  | Fine | film | folds to the ground, then rises to its full height with both arms |
+| `eye_seals` | 1.8 s | 0.4, 0.9 | 38 of 56 | 2.51 | 0.52 s |  | Fine | numbers |  |
+| `sightless` | 5 s | loop | 29 of 56 | 0.1 | 1.48 s |  | Fine | numbers |  |
+| `sightless_swipe` | 2.55 s | 1, 1.45 | 36 of 56 | 8.61 | 0.8 s |  | Fine | numbers | ends in `sightless`, with the hands at the face, and not in `idle` |
+| `sightless_walk` | 1.21 s | loop | 33 of 56 | 1.33 | 0.41 s |  | Fine | numbers |  |
+| `eye_opens` | 2 s | 0.95, 1 | 38 of 56 | 2.61 | 0.83 s |  | Fine | numbers |  |
+| `hurt` | 1.7 s | 0.4, 1.2 | 35 of 56 | 1.49 | 0.5 s |  | Fine | numbers |  |
+| `death` | 4.6 s | 0.15, 3.15 | 40 of 56 | 1.57 | 1.42 s |  | Fine | film | opens its face, sinks to its knees, tips over and folds up on the ground like a spider |
+| `spawn` | 3.2 s | 2, 1.15 | 40 of 56 | 0.87 | 1.18 s |  | Fine | numbers |  |
+| `angry` | 1.6 s | loop | 6 of 56 | 0.1 | 0 s | 26 | Fine | numbers |  |
+| `carry` | 1 s | loop | 0 of 56 | 0 | 0 s | 21 | Fine | numbers |  |
 
 ## Enderman netherite
 
@@ -815,25 +817,27 @@ The Bloodfire Behemoth, the Charnel Titan and the Marrow King were filmed and ha
 
 | Move | Length | Before, after | Bones | Pace | Spread | Left out | Verdict | From | Why |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `idle` | 8 s | loop | 14 of 48 | 0.79 | 0 s |  | Fine | numbers |  |
-| `walk` | 1.17 s | loop | 22 of 48 | 1.79 | 0.24 s | 1 | Fine | numbers |  |
-| `run` | 0.95 s | loop | 22 of 48 | 1.98 | 0.2 s | 1 | Fine | numbers |  |
-| `angry` | 1.6 s | loop | 6 of 48 | 0.15 | 0 s | 2 | Fine | numbers |  |
-| `attack` | 1.15 s | 0.4, 0.75 | 13 of 48 | 7.17 | 0.1 s | 1 | Touch up | numbers | short for 6.1 blocks, all bones set off at once |
-| `swipe` | 1.15 s | 0.4, 0.75 | 13 of 48 | 7.17 | 0.1 s | 1 | Touch up | numbers | short for 6.1 blocks, all bones set off at once |
-| `veil` | 2.3 s | 1.35, 0.95 | 20 of 48 | 5.11 | 0.45 s | 1 | Fine | numbers |  |
-| `void_pull` | 2.5 s | 1.45, 1.05 | 21 of 48 | 3.62 | 0 s | 1 | Touch up | numbers | all bones set off at once |
-| `hurt` | 0.4 s | 0, 0.4 | 7 of 48 | 1.62 | 0 s | 1 | Touch up | numbers | a jerk of 0.4 s for 6.1 blocks |
-| `death` | 0.9 s | 0.65, 0.25 | 13 of 48 | 3.22 | 0.6 s | 2 | Fine | numbers |  |
-| `void_gaze` | 4.2 s | 1.4, 2.8 | 12 of 48 | 0.38 | 0.4 s |  | Fine | numbers |  |
-| `rift_orbs` | 3 s | 0.95, 2.05 | 19 of 48 | 6.56 | 0.3 s | 1 | Fine | numbers |  |
-| `enrage` | 1.8 s | 0.9, 0.9 | 23 of 48 | 11.02 | 0.2 s | 1 | Fine | numbers |  |
-| `eye_seals` | 0.8 s | 0, 0.4 | 10 of 48 | 1.33 | 0 s | 1 | Touch up | numbers | short for 6.1 blocks, all bones set off at once |
-| `sightless` | 2.4 s | loop | 2 of 48 | 1.02 | 0 s | 1 | Fine | numbers |  |
-| `sightless_walk` | 1.17 s | loop | 22 of 48 | 1.79 | 0.53 s | 1 | Fine | numbers |  |
-| `eye_opens` | 1 s | 0.15, 0.25 | 10 of 48 | 2.54 | 0 s | 1 | Touch up | numbers | all bones set off at once |
-| `carry` | 1 s | loop | 0 of 48 | 0 | 0 s | 3 | Fine | numbers |  |
-| `spawn` | 2 s | 1.55, 0.45 | 12 of 48 | 1.96 | 0.42 s | 2 | Fine | numbers |  |
+| `idle` | 8 s | loop | 24 of 48 | 0.47 | 1.87 s |  | Fine | numbers |  |
+| `walk` | 1.17 s | loop | 24 of 48 | 3.56 | 0.13 s |  | Fine | numbers |  |
+| `run` | 0.95 s | loop | 24 of 48 | 5.26 | 0.12 s |  | Fine | numbers |  |
+| `swipe` | 1.9 s | 0.7, 0.9 | 26 of 48 | 14.24 | 0.28 s |  | Fine | film | steps in, the whole arm sweeps past and swings out behind it |
+| `attack` | 1.9 s | 0.7, 0.9 | 26 of 48 | 14.24 | 0.28 s |  | Fine | numbers |  |
+| `veil` | 2.6 s | 1.4, 0.8 | 30 of 48 | 9.38 | 0.45 s |  | Fine | film | crosses its arms before itself like a curtain and tears them open behind its target |
+| `void_pull` | 2.6 s | 1.4, 1 | 29 of 48 | 5.39 | 0.42 s |  | Fine | film | takes hold of the air, heaves with back and hips, and the air gives way late |
+| `void_gaze` | 4.2 s | 3.8, 0.35 | 30 of 48 | 1.88 | 0.38 s |  | Fine | film | stands low on both hands, only neck and head reach out; the back carries them |
+| `rift_orbs` | 3 s | 0.95, 1.5 | 26 of 48 | 9.06 | 0.7 s |  | Fine | film | tears each one out behind its shoulder and throws it with the whole arm |
+| `rift_orbs_enraged` | 4.2 s | 0.95, 2.7 | 26 of 48 | 9.06 | 0.7 s |  | Fine | film | the same five times, hand after hand, without a stop |
+| `enrage` | 2.5 s | 0.9, 1.25 | 30 of 48 | 8.09 | 0.78 s |  | Fine | film | folds over its fists, rears up screaming and sinks back onto its hands |
+| `eye_seals` | 1.2 s | 0.2, 0.9 | 27 of 48 | 2.55 | 0.18 s |  | Touch up | numbers | all bones set off at once |
+| `sightless` | 2.8 s | loop | 24 of 48 | 1.22 | 0.45 s |  | Fine | numbers |  |
+| `sightless_swipe` | 1.9 s | 0.7, 0.95 | 27 of 48 | 14.21 | 0.28 s |  | Fine | numbers | ends in `sightless`, with a hand on the face, and not in `idle` |
+| `sightless_walk` | 1.17 s | loop | 25 of 48 | 4.01 | 0.13 s |  | Fine | numbers |  |
+| `eye_opens` | 1.3 s | 0.65, 0.55 | 27 of 48 | 3.89 | 0.7 s |  | Fine | numbers |  |
+| `hurt` | 1.15 s | 0.35, 0.75 | 28 of 48 | 1.42 | 0.1 s |  | Fine | numbers |  |
+| `death` | 3.7 s | 1.45, 1.1 | 30 of 48 | 1.83 | 0.48 s |  | Fine | film | the arms give way one after the other, then hips and head; it lies there for a second |
+| `spawn` | 2.4 s | 1.55, 0.7 | 31 of 48 | 3.91 | 1.23 s |  | Fine | numbers |  |
+| `angry` | 1.6 s | loop | 6 of 48 | 0.15 | 0 s | 17 | Fine | numbers |  |
+| `carry` | 1 s | loop | 0 of 48 | 0 | 0 s | 15 | Fine | numbers |  |
 
 ## Evoker diamond
 
@@ -1114,27 +1118,28 @@ The Bloodfire Behemoth, the Charnel Titan and the Marrow King were filmed and ha
 
 | Move | Length | Before, after | Bones | Pace | Spread | Left out | Verdict | From | Why |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `idle` | 8 s | loop | 8 of 72 | 1.28 | 4.45 s |  | Fine | numbers |  |
-| `walk` | 2.4 s | loop | 27 of 72 | 2.04 | 0.4 s | 2 | Fine | numbers |  |
-| `reel` | 2 s | loop | 1 of 72 | 0 | 0 s | 2 | Fine | numbers |  |
-| `slash` | 1.3 s | 0.4, 0.05 | 30 of 72 | 12.39 | 0.05 s |  | Touch up | film | the two raised legs are clear, the body drops with them; but the legs are back at once |
-| `web_pounce` | 2.8 s | 1.85, 0.65 | 37 of 72 | 4.02 | 1.85 s |  | Fine | film | the body sinks on its thread, then the leap |
-| `silk_spit` | 1.7 s | 0.8, 0.7 | 12 of 72 | 3.28 | 0.05 s |  | Touch up | film | the ball grows well; the legs don't take part |
-| `silk_lash` | 3.6 s | 3, 0.35 | 18 of 72 | 1.7 | 0.25 s |  | Fine | film | the body swings on its thread like a pendulum, nobody else could do it |
-| `ambush` | 1.4 s | 0.85, 0.2 | 30 of 72 | 4.39 | 0.55 s |  | Fine | film | lets itself down and fades away |
-| `ambush_drop` | 2.3 s | 0.1, 0.95 | 35 of 72 | 5.86 | 0.35 s |  | Fine | numbers |  |
-| `enrage` | 1.8 s | 0.8, 0.85 | 36 of 72 | 5.29 | 0.05 s |  | Touch up | film | all masks spread at once; one after the other would be more frightening |
-| `cocoon_spin` | 1.5 s | 1.15, 0.2 | 29 of 72 | 0.6 | 0.05 s | 2 | Touch up | numbers | all bones set off at once |
-| `cocoon` | 2 s | loop | 4 of 72 | 0.04 | 0 s | 2 | Fine | numbers |  |
-| `cocoon_heal` | 0.7 s | 0, 0.05 | 1 of 72 | 0 | 0 s | 2 | Touch up | numbers | short for 5 blocks |
-| `cocoon_frayed` | 0.8 s | loop | 6 of 72 | 0.57 | 0 s | 2 | Fine | numbers |  |
-| `cocoon_torn` | 1 s | 0.25, 0.75 | 40 of 72 | 1.69 | 0.15 s |  | Touch up | numbers | all bones set off at once |
-| `cocoon_back` | 1.2 s | loop | 23 of 72 | 1.16 | 0.15 s |  | Fine | numbers |  |
-| `cocoon_rise` | 0.7 s | 0.15, 0.25 | 38 of 72 | 2.14 | 0.1 s |  | Touch up | numbers | short for 5 blocks, all bones set off at once |
-| `cocoon_burst` | 0.5 s | 0, 0.5 | 38 of 72 | 1.16 | 0 s | 2 | Touch up | numbers | short for 5 blocks, all bones set off at once |
-| `hurt` | 0.4 s | 0.05, 0.35 | 25 of 72 | 0.72 | 0 s | 2 | Touch up | numbers | a jerk of 0.4 s for 5 blocks |
-| `spawn` | 2.5 s | 0, 2.3 | 37 of 72 | 4.91 | 1.85 s |  | Fine | numbers |  |
-| `death` | 0.9 s | 0.55, 0.3 | 30 of 72 | 1.19 | 0.15 s |  | Touch up | numbers | all bones set off at once |
+| `idle` | 8 s | loop | 39 of 72 | 1.78 | 1.75 s |  | Fine | numbers |  |
+| `walk` | 1.8 s | loop | 39 of 72 | 1.94 | 0.28 s |  | Fine | numbers |  |
+| `reel` | 2 s | loop | 4 of 72 | 0.24 | 0 s |  | Touch up | numbers | jumps where the loop begins again |
+| `slash` | 2.6 s | 0.8, 1.35 | 39 of 72 | 19.7 | 0.57 s |  | Fine | film | the hub lifts, then the legs cut one after another and the knot comes after them |
+| `web_pounce` | 3 s | 1.9, 0.9 | 39 of 72 | 12.41 | 0.59 s |  | Fine | film | it folds up small, leaps, and its weight lands last |
+| `silk_spit` | 2.2 s | 0.9, 1.1 | 39 of 72 | 12.98 | 0.34 s |  | Fine | film | rears back and throws the whole knot after the spit |
+| `silk_lash` | 4 s | 1.2, 2.6 | 39 of 72 | 3.93 | 0.42 s |  | Fine | film | the knot swings round like a wrecking ball, the front legs step over it |
+| `ambush` | 1.8 s | 1.5, 0.2 | 39 of 72 | 12.29 | 0.64 s |  | Fine | film | the legs come in until it stands on a point; only the mouth moves |
+| `ambush_drop` | 2.8 s | 0.25, 1.4 | 39 of 72 | 10.91 | 0.45 s |  | Fine | film | the legs strike first, the knot falls through them |
+| `enrage` | 2.3 s | 0.9, 1.25 | 39 of 72 | 9.29 | 0.52 s |  | Fine | film | the faces spread one after another while the knot is thrown about |
+| `cocoon_spin` | 1.5 s | 0.55, 0.8 | 41 of 72 | 3.66 | 0.1 s |  | Touch up | numbers | all bones set off at once |
+| `cocoon` | 3 s | loop | 29 of 72 | 0.38 | 0.17 s |  | Fine | numbers |  |
+| `cocoon_heal` | 0.7 s | 0.35, 0.35 | 37 of 72 | 1.48 | 0.06 s |  | Touch up | numbers | short for 5 blocks, all bones set off at once |
+| `cocoon_frayed` | 0.8 s | loop | 39 of 72 | 0.51 | 0.1 s |  | Fine | numbers |  |
+| `cocoon_hatch` | 1.2 s | 1, 0.2 | 41 of 72 | 1.78 | 0.09 s |  | Fine | film | the halves are pressed apart, wider each time |
+| `cocoon_burst` | 1.5 s | 0.45, 0.95 | 41 of 72 | 2.76 | 0.22 s |  | Fine | film | one leg after another heaves the knot up |
+| `cocoon_back` | 1.6 s | loop | 39 of 72 | 1.45 | 0.42 s |  | Fine | numbers |  |
+| `cocoon_torn` | 1.6 s | 0.2, 1.4 | 41 of 72 | 4.92 | 0.1 s |  | Touch up | numbers | all bones set off at once |
+| `cocoon_rise` | 1.4 s | 0.45, 0.9 | 39 of 72 | 2.68 | 0.36 s |  | Fine | numbers |  |
+| `hurt` | 1.15 s | 0.1, 1 | 39 of 72 | 4 | 0.12 s |  | Fine | film | the knot is thrown and two legs catch it |
+| `spawn` | 2.5 s | 0.6, 1.75 | 39 of 72 | 5 | 1.57 s |  | Fine | numbers |  |
+| `death` | 4.8 s | 0.8, 3 | 39 of 72 | 4.07 | 0.42 s |  | Fine | film | the knot falls first, the legs slide out one by one |
 
 ## Spider netherite
 
@@ -1142,26 +1147,27 @@ The Bloodfire Behemoth, the Charnel Titan and the Marrow King were filmed and ha
 
 | Move | Length | Before, after | Bones | Pace | Spread | Left out | Verdict | From | Why |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `idle` | 8 s | loop | 36 of 99 | 2.98 | 4.2 s |  | Fine | numbers |  |
-| `walk` | 1.5 s | loop | 33 of 99 | 1.47 | 0.25 s | 3 | Fine | numbers |  |
-| `slash` | 1.15 s | 0.4, 0.6 | 39 of 99 | 10.44 | 0.05 s | 1 | Touch up | numbers | short for 3.2 blocks, all bones set off at once |
-| `web_pounce` | 2.6 s | 1.45, 1.15 | 39 of 99 | 3.49 | 0.3 s | 1 | Fine | numbers |  |
-| `silk_spit` | 1.7 s | 0.9, 0.8 | 40 of 99 | 5.05 | 0.15 s | 1 | Fine | numbers |  |
-| `silk_lash` | 3.6 s | 3.15, 0.45 | 40 of 99 | 1.82 | 0.35 s | 1 | Fine | numbers |  |
-| `ambush` | 1.4 s | 1, 0.4 | 37 of 99 | 5.82 | 0.3 s | 3 | Fine | numbers |  |
-| `ambush_drop` | 2.3 s | 0.1, 1.05 | 37 of 99 | 10.66 | 0.6 s | 3 | Fine | numbers |  |
-| `enrage` | 1.8 s | 0.95, 0.85 | 40 of 99 | 4.45 | 0.1 s | 1 | Touch up | numbers | all bones set off at once |
-| `cocoon_spin` | 1.5 s | 1.2, 0.3 | 44 of 99 | 0.82 | 0.15 s | 3 | Fine | numbers |  |
-| `cocoon` | 3 s | loop | 9 of 99 | 0.46 | 0 s | 3 | Fine | numbers |  |
-| `cocoon_heal` | 0.7 s | 0.35, 0.35 | 8 of 99 | 0.47 | 0 s | 3 | Touch up | numbers | short for 3.2 blocks, all bones set off at once |
-| `cocoon_frayed` | 0.8 s | loop | 9 of 99 | 0.97 | 0 s | 3 | Fine | numbers |  |
-| `cocoon_torn` | 1 s | 0.15, 0.85 | 44 of 99 | 9.62 | 0.15 s | 3 | Fine | numbers |  |
-| `cocoon_back` | 1.2 s | loop | 31 of 99 | 2.47 | 0.05 s | 3 | Fine | numbers |  |
-| `cocoon_rise` | 0.7 s | 0.2, 0.5 | 36 of 99 | 10.05 | 0.05 s | 3 | Touch up | numbers | short for 3.2 blocks, all bones set off at once |
-| `cocoon_burst` | 0.5 s | 0, 0.5 | 40 of 99 | 3.38 | 0 s | 3 | Touch up | numbers | short for 3.2 blocks, all bones set off at once |
-| `hurt` | 0.4 s | 0, 0.4 | 31 of 99 | 1.61 | 0 s | 3 | Fine | numbers |  |
-| `death` | 0.9 s | 0.05, 0.75 | 30 of 99 | 3.88 | 0.1 s | 3 | Touch up | numbers | all bones set off at once |
-| `climb` | 1.5 s | loop | 33 of 99 | 1.47 | 0.25 s | 3 | Fine | numbers |  |
+| `idle` | 8 s | loop | 37 of 99 | 1.82 | 2.98 s |  | Fine | numbers |  |
+| `walk` | 1.07 s | loop | 36 of 99 | 2.64 | 0.13 s |  | Fine | numbers |  |
+| `slash` | 2.1 s | 0.7, 1.05 | 40 of 99 | 20.18 | 0.28 s |  | Fine | film | rears up on its last legs and falls into the cut, one blade after the other |
+| `web_pounce` | 3 s | 1.95, 0.95 | 40 of 99 | 11.22 | 0.72 s |  | Fine | film | the sac rises over the head, then the leap; all legs land one by one |
+| `silk_spit` | 2.2 s | 0.9, 1.15 | 40 of 99 | 9.55 | 0.3 s |  | Fine | film | draws up and back, then throws head and forelegs after the silk |
+| `silk_lash` | 4 s | 2.05, 1.8 | 40 of 99 | 4.6 | 0.42 s |  | Fine | film | the whole body turns with the strand, a foreleg points the way |
+| `ambush` | 1.8 s | 0.9, 0.25 | 40 of 99 | 18.42 | 0.81 s |  | Fine | film | almost still but for one tapping claw, then gone up the thread |
+| `ambush_drop` | 2.8 s | 0.25, 1.35 | 40 of 99 | 21.36 | 0.1 s |  | Fine | film | the closed legs open just above the ground, the body lands after them |
+| `enrage` | 2.3 s | 1.45, 0.8 | 40 of 99 | 11.66 | 0.33 s |  | Fine | film | stands up, four legs open round it like a crown |
+| `cocoon_spin` | 1.5 s | 1.3, 0.15 | 48 of 99 | 7.59 | 0.17 s |  | Fine | numbers |  |
+| `cocoon` | 3 s | loop | 10 of 99 | 0.39 | 0 s |  | Fine | numbers |  |
+| `cocoon_heal` | 0.7 s | 0.6, 0.1 | 9 of 99 | 0.13 | 0 s |  | Touch up | numbers | short for 3.2 blocks, all bones set off at once |
+| `cocoon_frayed` | 0.8 s | loop | 10 of 99 | 0.73 | 0 s |  | Fine | numbers |  |
+| `cocoon_hatch` | 1.2 s | 0.9, 0.3 | 25 of 99 | 7.8 | 0.78 s |  | Fine | film | bulges, then one leg comes through |
+| `cocoon_burst` | 1.5 s | 0.9, 0.5 | 49 of 99 | 10.69 | 0.12 s |  | Fine | film | unfolds from small to full size |
+| `cocoon_back` | 1.6 s | loop | 40 of 99 | 1.78 | 0.17 s |  | Fine | numbers |  |
+| `cocoon_torn` | 1.6 s | 0.25, 1.2 | 48 of 99 | 13.98 | 0.11 s |  | Touch up | numbers | all bones set off at once |
+| `cocoon_rise` | 1.4 s | 0.35, 1.05 | 41 of 99 | 16.15 | 0.39 s |  | Fine | numbers |  |
+| `hurt` | 0.95 s | 0.05, 0.85 | 43 of 99 | 4.27 | 0.05 s |  | Fine | film | a stagger from the shoulder to the sac, one leg gives |
+| `death` | 4.4 s | 2.15, 1.05 | 42 of 99 | 12.32 | 1.13 s |  | Fine | film | rears up, rolls onto its back, the legs close one by one |
+| `climb` | 1.07 s | loop | 36 of 99 | 2.64 | 0.13 s |  | Fine | numbers |  |
 
 ## Witch diamond
 

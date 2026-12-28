@@ -30,13 +30,7 @@ public final class FigureRenderer extends EntityRenderer<LivingEntity> {
     private static final ResourceLocation HALO =
             ResourceLocation.fromNamespaceAndPath("slop_events", "textures/figure/halo.png");
     private static final List<String> LOOKS =
-            List.of(
-                    "lantern_bearer_a",
-                    "lantern_bearer_b",
-                    "buried_bell_a",
-                    "buried_bell_b",
-                    "borrowed_face_a",
-                    "borrowed_face_b");
+            List.of("lantern_bearer", "buried_bell", "borrowed_face");
     private static final float FAR = 176;
 
     private final Map<String, FigureModel> models = new HashMap<>();
@@ -259,9 +253,9 @@ public final class FigureRenderer extends EntityRenderer<LivingEntity> {
         model.leftSleeve.copyFrom(model.leftArm);
         if (slip > 0) {
             // What wore it stays standing while the skin goes down.
-            var body = models.get("borrowed_face_a");
+            var body = models.get("borrowed_face");
             body.reset();
-            FigurePoses.of(new FigurePoses.Moment("borrowed_face_a", "stalk", 0, time, 0, 0))
+            FigurePoses.of(new FigurePoses.Moment("borrowed_face", "stalk", 0, time, 0, 0))
                     .apply(body, new FigurePoses(), 1);
             stack.pushPose();
             stack.scale(-1, -1, 1);

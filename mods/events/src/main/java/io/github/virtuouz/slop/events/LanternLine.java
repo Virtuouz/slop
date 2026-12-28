@@ -72,7 +72,7 @@ final class LanternLine extends Encounter {
         int bearers = f.number("bearers", 3, 15, 7);
         var options =
                 new Options(
-                        json.has("look") ? f.text("look") : "lantern_bearer_a",
+                        json.has("look") ? f.text("look") : "lantern_bearer",
                         bearers,
                         f.number("gap", 1, bearers - 1, 4),
                         f.number("distance", 100, 2000, 600));

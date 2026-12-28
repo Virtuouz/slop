@@ -19,7 +19,12 @@ final class Director {
         SMALL
     }
 
-    record Entry(Kind kind, int weight, int pauseSeconds) {}
+    /** An event with a rare hour can hold its date open longer than the others. */
+    record Entry(Kind kind, int weight, int pauseSeconds, int waitSeconds) {
+        Entry(Kind kind, int weight, int pauseSeconds) {
+            this(kind, weight, pauseSeconds, 0);
+        }
+    }
 
     record Choice(String id, Entry entry, UUID anchor) {}
 
@@ -44,6 +49,16 @@ final class Director {
             int smallWait) {
         Pace(int bigSeconds, int smallSeconds, int spreadPercent, int groupRest) {
             this(bigSeconds, smallSeconds, spreadPercent, groupRest, 600, 120);
+        }
+
+        Pace waiting(int big, int small) {
+            return new Pace(
+                    bigSeconds,
+                    smallSeconds,
+                    spreadPercent,
+                    groupRest,
+                    Math.max(bigWait, big),
+                    Math.max(smallWait, small));
         }
 
         static final Pace DEFAULTS = new Pace(9600, 1800, 50, 1200);

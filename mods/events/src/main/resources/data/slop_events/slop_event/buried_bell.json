@@ -11,7 +11,7 @@
     {
       "name": "The Bell Under the Ground",
       "ticks": 6000,
-      "actions": [{ "id": "slop_events:buried_bell", "look": "buried_bell_a", "health": 60, "damage": 9 }]
+      "actions": [{ "id": "slop_events:buried_bell", "look": "buried_bell", "health": 60, "damage": 9 }]
     }
   ],
   "reward": "slop_events:encounter"

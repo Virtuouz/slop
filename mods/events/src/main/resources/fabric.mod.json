@@ -9,7 +9,10 @@
   "environment": "*",
   "entrypoints": {
     "main": ["io.github.virtuouz.slop.events.SlopEvents"],
-    "client": ["io.github.virtuouz.slop.events.client.SlopEventsClient"]
+    "client": [
+      "io.github.virtuouz.slop.events.client.EventSkies",
+      "io.github.virtuouz.slop.events.client.SlopEventsClient"
+    ]
   },
   "mixins": [
     "slop_events.mixins.json",
@@ -20,7 +23,7 @@
     "minecraft": "~${minecraft}",
     "java": ">=${java}",
     "fabric-api": "*",
-    "slop_core": ">=0.46.0"
+    "slop_core": ">=0.52.0"
   },
   "custom": { "slop:side": "server" }
 }

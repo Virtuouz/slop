@@ -44,6 +44,11 @@ final class BorrowedFace extends Encounter {
     private static final int LUNGE = 9;
     private static final int UNREACHED = 300;
 
+    /** Any nearer and it would fill the whole view. */
+    private static final double ROOM = 3;
+
+    private static final double GRASP = 2.6;
+
     private final Options options;
     private final Deque<Moment> moments = new ArrayDeque<>();
     private final Set<UUID> fought = new HashSet<>();
@@ -58,7 +63,6 @@ final class BorrowedFace extends Encounter {
     private int pause;
     private int dead;
     private Vec3 rush = Vec3.ZERO;
-    private boolean bitten;
 
     private BorrowedFace(Options options) {
         this.options = options;
@@ -68,7 +72,7 @@ final class BorrowedFace extends Encounter {
         var f = new Fields(json, "look", "health", "damage", "delay_ticks", "patience_ticks");
         var options =
                 new Options(
-                        json.has("look") ? f.text("look") : "borrowed_face_a",
+                        json.has("look") ? f.text("look") : "borrowed_face",
                         f.number("health", 1, 1000, 45),
                         f.number("damage", 0, 100, 8),
                         f.number("delay_ticks", 1, 100, 16),
@@ -105,7 +109,7 @@ final class BorrowedFace extends Encounter {
         switch (figure.state()) {
             case "wave", "copy", "sneak" -> pretend();
             case "slip" -> {
-                figure.walk(Vec3.ZERO);
+                figure.walk(back());
                 if (figure.since() == SLIP - 14)
                     sound(figure.position(), SoundEvents.ENDERMAN_SCREAM, 0.8, 0.5);
                 if (figure.since() >= SLIP) {
@@ -258,42 +262,42 @@ final class BorrowedFace extends Encounter {
         }
         switch (figure.state()) {
             case "wind" -> {
-                figure.walk(Vec3.ZERO);
+                figure.walk(since < WIND_UP - 5 ? back() : Vec3.ZERO);
                 // The last moments it no longer turns: now is the time to step aside.
                 if (since < WIND_UP - 5) {
                     figure.turn(yaw(toward));
                     rush = flat(toward);
                 }
                 if (since >= WIND_UP) {
-                    bitten = false;
                     figure.state("lunge");
                     sound(figure.position(), SoundEvents.PHANTOM_BITE, 1.4, 0.6);
                 }
             }
             case "lunge" -> {
-                figure.walk(rush.scale(0.85));
+                boolean caught = false;
+                boolean parried = false;
                 for (var player : players()) {
-                    if (bitten
-                            || !player.getBoundingBox()
-                                    .intersects(figure.getBoundingBox().inflate(0.45, 0, 0.45)))
-                        continue;
-                    bitten = true;
-                    boolean parried = player.isBlocking();
+                    if (!within(player)) continue;
+                    caught = true;
+                    parried |= player.isBlocking();
                     boolean hit =
                             player.hurt(level.damageSources().mobAttack(figure), options.damage);
-                    if (hit && !parried) {
+                    if (hit && !player.isBlocking()) {
                         player.push(rush.x * 0.5, 0.25, rush.z * 0.5);
                         player.hurtMarked = true;
                     }
-                    if (parried) {
-                        figure.state("stagger");
-                        return;
-                    }
                 }
+                // It gets hold of them at arm's length and stops there, never inside them.
+                if (caught) {
+                    figure.walk(Vec3.ZERO);
+                    figure.state(parried ? "stagger" : "recover");
+                    return;
+                }
+                figure.walk(rush.scale(0.85));
                 if (since >= LUNGE) figure.state("recover");
             }
             case "recover", "stagger" -> {
-                figure.walk(Vec3.ZERO);
+                figure.walk(back());
                 if (since >= (figure.state().equals("stagger") ? 50 : 26)) {
                     figure.state("stalk");
                     pause = 14;
@@ -304,7 +308,7 @@ final class BorrowedFace extends Encounter {
                 figure.lookAt(guest.getEyePosition());
                 // From below or above it comes closer still, as it can't leap up a wall.
                 boolean level = Math.abs(toward.y) < 2.5;
-                figure.walk(far > (level ? 4.5 : 1) ? flat(toward).scale(0.2) : Vec3.ZERO);
+                figure.walk(far > (level ? 4.5 : 1) ? flat(toward).scale(0.2) : back());
                 // Nobody has to wait on a pillar for it for ever.
                 if (--pause < -UNREACHED) {
                     leave();
@@ -316,6 +320,25 @@ final class BorrowedFace extends Encounter {
                 }
             }
         }
+    }
+
+    /** Ahead of it, at arm's length. Whoever steps aside in time is out of it. */
+    private boolean within(ServerPlayer player) {
+        var off = player.position().subtract(figure.position());
+        double ahead = off.dot(rush);
+        double aside = off.subtract(rush.scale(ahead)).horizontalDistance();
+        return ahead > -0.4 && ahead < GRASP && aside < 1 && Math.abs(off.y) < 2;
+    }
+
+    /** A step back from whoever is too close, so that they see what they fight. */
+    private Vec3 back() {
+        var close = nearest(figure.position());
+        if (close == null) return Vec3.ZERO;
+        var off = figure.position().subtract(close.position());
+        double missing = ROOM - off.horizontalDistance();
+        if (missing <= 0 || Math.abs(off.y) > 3) return Vec3.ZERO;
+        var way = off.horizontalDistance() < 0.1 ? rush.scale(-1) : flat(off);
+        return way.scale(Math.min(missing, 0.25));
     }
 
     // For tests.

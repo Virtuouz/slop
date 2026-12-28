@@ -69,10 +69,25 @@ final class EventDirector {
             book.setDirty();
             if (!clock.advance()) return;
             int pressure = pressure(config);
-            clock.schedule(config.pace(), pressure, kind -> attempt(kind, config, pressure));
+            clock.schedule(
+                    config.pace().waiting(longest(Director.Kind.BIG), longest(Director.Kind.SMALL)),
+                    pressure,
+                    kind -> attempt(kind, config, pressure));
         } finally {
             COST.exit();
         }
+    }
+
+    private int longest(Director.Kind kind) {
+        int wait = 0;
+        for (var event : book.definitions.values()) {
+            var entry = event.director();
+            if (entry != null
+                    && entry.kind() == kind
+                    && !SlopEvents.CONFIG.get().disabled().contains(event.id()))
+                wait = Math.max(wait, entry.waitSeconds());
+        }
+        return wait;
     }
 
     private String attempt(Director.Kind kind, DirectorSettings config, int pressure) {

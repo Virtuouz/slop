@@ -14,7 +14,7 @@
     {
       "name": "The Borrowed Face",
       "ticks": 9600,
-      "actions": [{ "id": "slop_events:borrowed_face", "look": "borrowed_face_a", "health": 45, "damage": 8 }]
+      "actions": [{ "id": "slop_events:borrowed_face", "look": "borrowed_face", "health": 45, "damage": 8 }]
     }
   ],
   "reward": "slop_events:encounter"
