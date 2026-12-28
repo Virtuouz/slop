@@ -1,5 +1,8 @@
 # Unreleased
 
+- For makers of data packs: a boss's attack can be moves of the combat engine, one after the other
+  without a gap. The file can name sorts of attacks and say how often each comes, what never follows
+  what, that nobody is left alone for long, and that a full stagger bar waits for the end of an attack.
 - No boss is left-handed any more. The game drew that for one in twenty.
 - Draw sky breaks over scene backgrounds and share cloud fading with Slop Core 0.51.0.
 

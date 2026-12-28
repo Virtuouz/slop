@@ -951,10 +951,7 @@ public class Boss extends Monster implements Animated {
 
     /** Its stagger bar is full, and it is about to fall into its weak state. */
     public boolean isBroughtDown() {
-        return staggered
-                && !isWeak()
-                && !isChanging()
-                && level().getGameTime() >= noWeakBefore;
+        return staggered && !isWeak() && level().getGameTime() >= noWeakBefore;
     }
 
     /** What the combat engine asks of its stagger bar, or null if it has none. */

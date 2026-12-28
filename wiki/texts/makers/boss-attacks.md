@@ -40,6 +40,8 @@ After each attack there is a pause. Then one is drawn by weight from all that ar
 | `retry_seconds` | How long it isn't tried again after it found no way to begin, 5 if left out |
 | `first_after_seconds` | How long after the start of a phase it comes at the earliest |
 | `first` | It goes before all others and doesn't wait for the pause |
+| `never_after` | Attacks it never follows directly, whatever else is left |
+| `sorts` | What it is, in words of your own such as `wide`, for the rules below |
 | `alone`, `never_with` | What it is never used beside |
 | `pause_seconds` | The pause after it |
 | `during` | The attack it belongs to: it comes only while that one goes on and lets it, and ends with it. It needs `first`, and `at_once` of 2 or more |
@@ -54,7 +56,8 @@ The whole boss has these:
 | `steady_pauses` | With `true`, pauses and rests run on also while the boss is weak or nobody is there. The first pause then begins with its arrival, and attacks with `first` don't wait for it |
 | `first_pause_from` | With `ready` the first pause begins when the boss has arrived, and again after each weak state, instead of when it notices someone |
 | `phases` | From which phase on what changes: `pause_seconds`, `at_once` for how many attacks may go on together, and `attacks` |
-| `choice` | For all attacks: `must_come_after`, `grows_to` and `best_share`, see below |
+| `choice` | For all attacks: `must_come_after`, `grows_to`, `best_share`, `never_twice`, `nobody_alone_seconds` and `rules`, see below |
+| `kneels` | With `after_attack`, a full stagger bar brings it down only when its attack is over. Otherwise `at_once` |
 | `landmarks` | What comes at a share of the boss's health, see below |
 | `pairs` | Two attacks used together: `first`, `then`, `gap_seconds`, `weight` |
 | `boss` | Numbers of the boss itself, if it has any |
@@ -71,18 +74,57 @@ Here the claw counts double when three players are near, and hardly at all when 
 
 What it can measure:
 - **The target:** `distance`, `angle`, `health`.
-- **The players who stand:** `players`, `near`, `together`, `weakest`, `hiding`, `healing`, `shooting`.
+- **The players who stand:** `players`, `near`, `together`, `weakest`, `hiding`, `healing`, `shooting`. `crowded` is the share of them within `radius`, and `spread` how many degrees they take up around the boss.
 - **Players on the ground:** `down`. They are counted apart.
-- **Itself:** `own_health`, `followers_lost`, and `space` for how open it is around it.
+- **Itself:** `own_health`, `followers_lost`, `space` for how open it is around it, and `after`, which is 1 if the last attack is one of `attacks`.
 
 The best move is likely, but never certain: at most 75 %, or what `best_share` says. With `must_come_after`, every attack comes at the latest after so many others, and gets heavier while it waits. Twice the number of attacks is a good value.
 
 `/slop_bosses attacks why` shows how likely the last one was, and what spoke for each.
 
+### Sorts of attacks
+`rules` say how often attacks of one sort come. Here at least one of three in a row is wide, and with three or more players two of three:
+```json
+"choice": {
+  "never_twice": true,
+  "nobody_alone_seconds": 8,
+  "rules": {
+    "wide": {"sort": "wide", "at_least": 1, "of": 3, "players": [1, 2]},
+    "wide_in_groups": {"sort": "wide", "at_least": 2, "of": 3, "players": [3, 100]}
+  }
+}
+```
+If no attack of the sort is possible at the moment, another one comes. `never_twice` is stricter than the usual rule: the same attack never comes twice in a row, even if nothing else is left. A file is refused if that or `never_after` could leave the boss with nothing to do.
+
+With `nobody_alone_seconds`, the next attack is for whoever no attack was meant for in that time.
+
 ### Moments of the fight
 `landmarks` tie an attack or a scene to a share of the boss's health. It waits until the running attack is over. A blow that jumps over several skips none, and none comes twice, unless `every_seconds` says so.
 
 With `starts_at`, each phase begins where the file says, and there can be as many as twenty.
+
+### Moves with a weapon
+An attack of the kind `slop_bosses:move` is one or more moves of the [combat engine](https://github.com/Virtuouz/slop/blob/main/docs/combat-engine.md), one after the other without a gap. Whoever the blade meets is hit. No code is needed. No boss of the mod uses it yet.
+```json
+"two_cuts": {
+  "kind": "slop_bosses:move",
+  "weight": 10,
+  "settings": {
+    "damage": 12,
+    "strokes": [
+      {"move": "my_pack:cut", "way": {"ticks": 6, "turn_most": 120, "distance": 3, "forward": 1.5}},
+      {"move": "my_pack:back_cut", "aim": "neglected"}
+    ]
+  }
+}
+```
+- **`aim`:** who a stroke is for: `target`, `farthest`, or `neglected` for whoever was left alone the longest.
+- **`way`:** how the boss gets into it: how long that takes, how far it turns and steps.
+- **`stuck_from`, `stuck_to`:** when its weapon is stuck. Attacks `during` this one can come then.
+- **`threatens`:** whoever is so near when a blow falls doesn't count as left alone.
+- **`plain`:** what it does without Slop Combat: `clip`, `ticks`, `hits`, `reach` and `degrees`.
+
+With `pause_seconds` 0 the next attack begins at the very moment the last one ends.
 
 ### Creatures that a boss calls
 An attack of the kind `slop_bosses:call` brings creatures in waves. They come out of a portal that players can destroy (`"from": "portal"`), out of the ground around the boss (`ground`) or around each player (`around_players`). The portal stays when the attack is over. No code is needed.

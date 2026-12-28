@@ -442,6 +442,15 @@ public final class Attacks {
                 drawn = null;
             }
             Choice.Decision decision = Choice.decide(table, memory, situation, chance, drawn);
+            if (decision.pick() == null
+                    && decision.awaited() == null
+                    && focus != boss.getTarget()
+                    && !situation.busy()) {
+                // Nothing reaches whoever was left alone, and that is no reason to stand about.
+                situation.refresh();
+                focus = boss.getTarget();
+                decision = Choice.decide(table, memory, situation, chance, drawn);
+            }
             awaited = decision.awaited() != null;
             Choice.Pick pick = decision.pick();
             if (pick == null) {
