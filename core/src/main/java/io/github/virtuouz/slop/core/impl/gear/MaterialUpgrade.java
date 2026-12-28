@@ -2,12 +2,9 @@ package io.github.virtuouz.slop.core.impl.gear;
 
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import io.github.virtuouz.slop.core.SlopCore;
 import io.github.virtuouz.slop.core.api.gear.GearMod;
 import java.util.Optional;
 import net.minecraft.core.HolderLookup;
-import net.minecraft.core.Registry;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.ResourceLocation;
@@ -26,55 +23,67 @@ import net.minecraft.world.level.Level;
  * @param to what it becomes
  */
 public record MaterialUpgrade(
-        Ingredient template, Ingredient addition, ResourceLocation from, ResourceLocation to)
+        Kind kind,
+        Ingredient template,
+        Ingredient addition,
+        ResourceLocation from,
+        ResourceLocation to)
         implements SmithingRecipe {
-    private static final MapCodec<MaterialUpgrade> CODEC =
-            RecordCodecBuilder.mapCodec(i ->
-                    i.group(
-                                    Ingredient.CODEC_NONEMPTY
-                                            .fieldOf("template")
-                                            .forGetter(MaterialUpgrade::template),
-                                    Ingredient.CODEC_NONEMPTY
-                                            .fieldOf("addition")
-                                            .forGetter(MaterialUpgrade::addition),
-                                    ResourceLocation.CODEC
-                                            .fieldOf("from")
-                                            .forGetter(MaterialUpgrade::from),
-                                    ResourceLocation.CODEC
-                                            .fieldOf("to")
-                                            .forGetter(MaterialUpgrade::to))
-                            .apply(i, MaterialUpgrade::new));
+    /**
+     * The recipes of one gear mod. Each mod has its own type: the core may run on a server alone,
+     * where players without it couldn't join if it brought one.
+     */
+    public static final class Kind implements RecipeSerializer<MaterialUpgrade> {
+        private final GearMod mod;
+        private final MapCodec<MaterialUpgrade> codec =
+                RecordCodecBuilder.mapCodec(i ->
+                        i.group(
+                                        Ingredient.CODEC_NONEMPTY
+                                                .fieldOf("template")
+                                                .forGetter(MaterialUpgrade::template),
+                                        Ingredient.CODEC_NONEMPTY
+                                                .fieldOf("addition")
+                                                .forGetter(MaterialUpgrade::addition),
+                                        ResourceLocation.CODEC
+                                                .fieldOf("from")
+                                                .forGetter(MaterialUpgrade::from),
+                                        ResourceLocation.CODEC
+                                                .fieldOf("to")
+                                                .forGetter(MaterialUpgrade::to))
+                                .apply(i, this::recipe));
+        private final StreamCodec<RegistryFriendlyByteBuf, MaterialUpgrade> streamCodec =
+                StreamCodec.composite(
+                        Ingredient.CONTENTS_STREAM_CODEC,
+                        MaterialUpgrade::template,
+                        Ingredient.CONTENTS_STREAM_CODEC,
+                        MaterialUpgrade::addition,
+                        ResourceLocation.STREAM_CODEC,
+                        MaterialUpgrade::from,
+                        ResourceLocation.STREAM_CODEC,
+                        MaterialUpgrade::to,
+                        this::recipe);
 
-    private static final StreamCodec<RegistryFriendlyByteBuf, MaterialUpgrade> STREAM_CODEC =
-            StreamCodec.composite(
-                    Ingredient.CONTENTS_STREAM_CODEC,
-                    MaterialUpgrade::template,
-                    Ingredient.CONTENTS_STREAM_CODEC,
-                    MaterialUpgrade::addition,
-                    ResourceLocation.STREAM_CODEC,
-                    MaterialUpgrade::from,
-                    ResourceLocation.STREAM_CODEC,
-                    MaterialUpgrade::to,
-                    MaterialUpgrade::new);
+        public Kind(GearMod mod) {
+            this.mod = mod;
+        }
 
-    private static final RecipeSerializer<MaterialUpgrade> SERIALIZER =
-            new RecipeSerializer<>() {
-                @Override
-                public MapCodec<MaterialUpgrade> codec() {
-                    return CODEC;
-                }
+        private MaterialUpgrade recipe(
+                Ingredient template,
+                Ingredient addition,
+                ResourceLocation from,
+                ResourceLocation to) {
+            return new MaterialUpgrade(this, template, addition, from, to);
+        }
 
-                @Override
-                public StreamCodec<RegistryFriendlyByteBuf, MaterialUpgrade> streamCodec() {
-                    return STREAM_CODEC;
-                }
-            };
+        @Override
+        public MapCodec<MaterialUpgrade> codec() {
+            return codec;
+        }
 
-    public static void register() {
-        Registry.register(
-                BuiltInRegistries.RECIPE_SERIALIZER,
-                ResourceLocation.fromNamespaceAndPath(SlopCore.MOD_ID, "material_upgrade"),
-                SERIALIZER);
+        @Override
+        public StreamCodec<RegistryFriendlyByteBuf, MaterialUpgrade> streamCodec() {
+            return streamCodec;
+        }
     }
 
     @Override
@@ -84,20 +93,12 @@ public record MaterialUpgrade(
 
     @Override
     public boolean isBaseIngredient(ItemStack stack) {
-        return mod(stack).isPresent();
+        return !stack.isEmpty() && kind.mod.material(stack).equals(Optional.of(from));
     }
 
     @Override
     public boolean isAdditionIngredient(ItemStack stack) {
         return addition.test(stack);
-    }
-
-    private Optional<GearMod> mod(ItemStack stack) {
-        return stack.isEmpty()
-                ? Optional.empty()
-                : GearMods.all().stream()
-                        .filter(mod -> mod.material(stack).equals(Optional.of(from)))
-                        .findFirst();
     }
 
     @Override
@@ -109,9 +110,11 @@ public record MaterialUpgrade(
 
     @Override
     public ItemStack assemble(SmithingRecipeInput input, HolderLookup.Provider registries) {
-        return mod(input.base())
-                .flatMap(mod -> mod.withMaterial(input.base().copyWithCount(1), to, registries))
-                .orElse(ItemStack.EMPTY);
+        return isBaseIngredient(input.base())
+                ? kind.mod
+                        .withMaterial(input.base().copyWithCount(1), to, registries)
+                        .orElse(ItemStack.EMPTY)
+                : ItemStack.EMPTY;
     }
 
     /** Nothing: what comes out depends on what is put in. */
@@ -127,6 +130,6 @@ public record MaterialUpgrade(
 
     @Override
     public RecipeSerializer<?> getSerializer() {
-        return SERIALIZER;
+        return kind;
     }
 }

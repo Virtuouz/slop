@@ -342,11 +342,11 @@ blade, bow or piece of armor. Handles are the exception: the weapon workbench ma
 **A line is nothing but its recipes.** Each names the one material it takes, so there is no field for a line in a metal's file, and nothing crosses over as long as no recipe does.
 
 - Tools and swords of the game's kind are items of their own. Their recipes are the game's `minecraft:smithing_transform`.
-- Weapons and shells keep their metal in their data. They have `slop_core:material_upgrade`, which one file does for both:
+- Weapons and shells keep their metal in their data. Theirs are `slop_weapons:material_upgrade` and `slop_armor:material_upgrade`:
 
 ```json
 {
-  "type": "slop_core:material_upgrade",
+  "type": "slop_weapons:material_upgrade",
   "template": { "item": "minecraft:netherite_upgrade_smithing_template" },
   "addition": { "tag": "c:ingots/wraithsteel" },
   "from": "slop_metals:cobalt",
@@ -354,7 +354,7 @@ blade, bow or piece of armor. Handles are the exception: the weapon workbench ma
 }
 ```
 
-The gear's own mod makes the change (`GearMod.material` and `withMaterial`), so blade, base, rarity, effects, gems, enchantments, name and wear stay. A handle of the
+Each mod makes the change itself (`GearMod.material` and `withMaterial`, with a type of its own from `Gear.registerUpgrades`), so blade, base, rarity, effects, gems, enchantments, name and wear stay. A handle of the
 old metal changes with the blade, another one stays. A named weapon is its recipe and can't be upgraded.
 
 **Armor** of these metals has `"only_upgraded": true` in its material file. Otherwise the armor workbench would make a wraithsteel piece of any iron one.

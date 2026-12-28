@@ -89,7 +89,19 @@ public final class SecondRollGameTest implements FabricGameTest {
             boolean over = false;
             if (before == 0) {
                 over = place.hits(player) > 0;
-                at[3] = age;
+                if (now.move().equals("anchor") && (age % 4 == 0 || over)) {
+                    LoggerFactory.getLogger("second_roll")
+                            .info(
+                                    "DIAG {} running {} at {} boss {} yaw {} player {}",
+                                    age,
+                                    AvelineFightGameTest.running(boss),
+                                    place.hits.size(),
+                                    boss.position().subtract(place.spot(0, 0)),
+                                    boss.yBodyRot,
+                                    player.position().subtract(place.spot(0, 0)));
+                }
+                // The blow fell after this method had run a tick ago.
+                at[3] = age - 1;
                 place.check(age < 120, now.move() + " never arrived");
             } else {
                 int since = age - (at[3] - before);

@@ -141,14 +141,19 @@ public final class LineUpgradeGameTest implements FabricGameTest {
     @GameTest(template = EMPTY_STRUCTURE)
     public void aFoundWeaponKeepsEverythingButItsMetal(GameTestHelper helper) {
         var registries = helper.getLevel().registryAccess();
-        Map<Item, String> kinds =
-                Map.of(
-                        WeaponItems.SWORD, "straight_blade",
-                        WeaponItems.HAMMER, "maul_head",
-                        WeaponItems.SHORT_BOW, "short_limbs",
-                        LooseBlade.ITEM, "coulter");
-        kinds.forEach((item, blade) ->
-                LINES.forEach((from, to) -> {
+        // Whatever is made around a part of metal: weapons, bows, and parts not yet on one.
+        List<Map.Entry<Item, String>> kinds =
+                List.of(
+                        Map.entry(WeaponItems.SWORD, "straight_blade"),
+                        Map.entry(WeaponItems.DAGGER, "shiv_blade"),
+                        Map.entry(WeaponItems.HAMMER, "maul_head"),
+                        Map.entry(WeaponItems.ULTRA_GREATSWORD, "coulter"),
+                        Map.entry(WeaponItems.SHORT_BOW, "short_limbs"),
+                        Map.entry(LooseBlade.ITEM, "coulter"),
+                        Map.entry(LooseBlade.ITEM, "short_limbs"));
+        kinds.forEach(kind -> LINES.forEach((from, to) -> {
+Item item = kind.getKey();
+String blade = kind.getValue();
                     // With a handle of the same metal, and with one of another, which stays.
                     for (String handle : List.of(from, "slop_weapons:copper")) {
                         String what = from + " " + blade + " on " + handle;
@@ -189,6 +194,26 @@ public final class LineUpgradeGameTest implements FabricGameTest {
                         helper.assertTrue(ItemStack.matches(wanted, after), what + " is " + after);
                     }
                 }));
+        helper.succeed();
+    }
+
+    /** Blades, limbs, bows and armor alike, whatever a mod adds: only the smithing table. */
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void nothingOfTheTopLevelIsMadeFresh(GameTestHelper helper) {
+        var registries = helper.getLevel().registryAccess();
+        int seen = 0;
+        for (var recipe : helper.getLevel().getRecipeManager().getRecipes()) {
+            ItemStack made = recipe.value().getResultItem(registries);
+            Optional<ResourceLocation> of =
+                    made.getItem() instanceof ShellArmor
+                            ? ShellArmor.fit(made).parts().map(Fit.Parts::material)
+                            : Weapons.data(made).material();
+            seen += of.isPresent() ? 1 : 0;
+            helper.assertFalse(
+                    of.filter(id -> LINES.containsValue(id.toString())).isPresent(),
+                    recipe.id() + " makes it fresh");
+        }
+        helper.assertTrue(seen > 30, "Only " + seen + " recipes of gear");
         helper.succeed();
     }
 

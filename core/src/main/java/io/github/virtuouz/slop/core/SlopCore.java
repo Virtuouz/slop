@@ -15,7 +15,6 @@ import io.github.virtuouz.slop.core.impl.combat.VanillaFights;
 import io.github.virtuouz.slop.core.impl.effect.EffectQueue;
 import io.github.virtuouz.slop.core.impl.fortune.SpawnReasons;
 import io.github.virtuouz.slop.core.impl.gear.BenchTabs;
-import io.github.virtuouz.slop.core.impl.gear.MaterialUpgrade;
 import io.github.virtuouz.slop.core.impl.jobs.ServerJobs;
 import io.github.virtuouz.slop.core.impl.loot.BagKinds;
 import io.github.virtuouz.slop.core.impl.loot.Bags;
@@ -48,7 +47,6 @@ public final class SlopCore implements ModInitializer {
         JumpUses.register();
         RollDashes.register();
         BenchTabs.register();
-        MaterialUpgrade.register();
         Bags.register();
         // For mods that don't use the core.
         FabricLoader.getInstance().getObjectShare().put(MOD_ID + ":perf", new SharedParts());

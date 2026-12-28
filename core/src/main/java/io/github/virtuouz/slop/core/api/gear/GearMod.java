@@ -95,8 +95,8 @@ public interface GearMod {
     }
 
     /**
-     * The material that a recipe of the type {@code slop_core:material_upgrade} goes by, for gear
-     * whose material is data and not an item of its own. Of a weapon that is its blade's.
+     * The material that a recipe of {@link Gear#registerUpgrades} goes by, for gear whose material
+     * is data and not an item of its own. Of a weapon that is its blade's.
      */
     default Optional<ResourceLocation> material(ItemStack stack) {
         return Optional.empty();

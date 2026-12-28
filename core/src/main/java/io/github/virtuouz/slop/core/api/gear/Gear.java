@@ -4,10 +4,13 @@ import io.github.virtuouz.slop.core.api.gear.gem.GemSocket;
 import io.github.virtuouz.slop.core.impl.gear.ActiveGems;
 import io.github.virtuouz.slop.core.impl.gear.GearDraws;
 import io.github.virtuouz.slop.core.impl.gear.GearMods;
+import io.github.virtuouz.slop.core.impl.gear.MaterialUpgrade;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalDouble;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.player.Player;
@@ -23,6 +26,17 @@ public final class Gear {
     /** Call once, while the mod starts. Registering the same ID again is a mistake. */
     public static void register(ResourceLocation id, GearMod mod) {
         GearMods.register(id, mod);
+    }
+
+    /**
+     * Gives a mod a type of recipe for the smithing table that changes the material of its gear and
+     * nothing else, by {@link GearMod#material} and {@link GearMod#withMaterial}. Like all types of
+     * recipes players need it too, so only for mods that players have.
+     *
+     * @param type the type its recipe files name
+     */
+    public static void registerUpgrades(ResourceLocation type, GearMod mod) {
+        Registry.register(BuiltInRegistries.RECIPE_SERIALIZER, type, new MaterialUpgrade.Kind(mod));
     }
 
     /** Everything the player holds or wears, of all gear mods. */

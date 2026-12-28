@@ -1,5 +1,13 @@
 {
-  "type": "slop_core:material_upgrade",
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:all_mods_loaded",
+      "values": [
+        "slop_weapons"
+      ]
+    }
+  ],
+  "type": "slop_weapons:material_upgrade",
   "template": {
     "item": "minecraft:netherite_upgrade_smithing_template"
   },

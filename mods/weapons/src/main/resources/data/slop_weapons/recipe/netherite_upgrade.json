@@ -1,5 +1,5 @@
 {
-  "type": "slop_core:material_upgrade",
+  "type": "slop_weapons:material_upgrade",
   "template": {
     "item": "minecraft:netherite_upgrade_smithing_template"
   },
