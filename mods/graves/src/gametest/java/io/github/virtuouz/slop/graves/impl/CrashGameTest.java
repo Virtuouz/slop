@@ -176,7 +176,7 @@ public final class CrashGameTest implements FabricGameTest {
             GraveRecord grave = party.grave(player);
             GraveRecord.Handover unknown =
                     new GraveRecord.Handover(
-                            player.getUUID(), Moves.next(player), grave.kept(), grave.xp());
+                            player.getUUID(), Moves.next(player), grave.kept(), grave.xp(), false);
             party.store().put(grave.with(State.DUE, List.of(), 0, List.of(unknown)));
             party.is(party.graves(player).size(), 0, "Graves before");
             party.store().joined(player);

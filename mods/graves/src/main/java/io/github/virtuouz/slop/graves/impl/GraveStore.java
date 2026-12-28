@@ -218,10 +218,13 @@ public final class GraveStore {
             List<Handover> open = new ArrayList<>();
             List<Kept> kept = new ArrayList<>(grave.kept());
             int xp = grave.xp();
+            boolean paid = grave.paid();
             for (Handover one : grave.handovers()) {
                 if (one.to().equals(id) && one.move() > done) {
                     kept.addAll(one.kept());
                     xp += one.xp();
+                    // What they paid with is back in their inventory too.
+                    paid &= !one.payment();
                 } else {
                     open.add(one);
                 }
@@ -232,7 +235,7 @@ public final class GraveStore {
                                 + " in there.",
                         player.getScoreboardName(),
                         grave.id());
-                put(grave.with(grave.state(), kept, xp, open));
+                put(grave.with(grave.state(), kept, xp, open).paid(paid));
             }
         }
     }
