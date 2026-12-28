@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.graves.api;
 
+import io.github.virtuouz.slop.graves.impl.Compasses;
 import io.github.virtuouz.slop.graves.impl.GraveStore;
 import io.github.virtuouz.slop.graves.impl.Taking;
 import java.util.List;
@@ -39,6 +40,16 @@ public final class Graves {
      */
     public static Given give(ServerPlayer player, UUID grave) {
         return Taking.give(player, grave);
+    }
+
+    /**
+     * Gives the owner of a grave a new compass for it, or has it wait for room. The one they had
+     * stops working, so there is never more than one for a grave.
+     *
+     * @return false if the grave isn't theirs or no longer stands in the world
+     */
+    public static boolean compass(ServerPlayer player, UUID grave) {
+        return Compasses.again(player, grave);
     }
 
     /**
