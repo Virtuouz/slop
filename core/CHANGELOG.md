@@ -1,5 +1,8 @@
 # Unreleased
 
+- New in 0.56.0: `Gear.isSpecial` says whether an item is one of a kind, by its name or the item and trim tags
+  `slop_core:special`. `Mobs.earnsLoot` asks the mod that limits farms, and `Fortune.Finds.around` says what score finds are
+  around. What a mob with an occupation carries has its roll from the start and isn't drawn as it falls.
 - New in 0.55.0, `Occupations` (`api.mob`) gives a mob an occupation such as a guard, asks for it and tells of changes.
   `Mobs` says whether a mob has a tier, and how a new one came into the world. Without a mod that knows occupations or
   tiers nobody has any. `Mobs.spawnedBy` says it for mobs that a mod places itself.

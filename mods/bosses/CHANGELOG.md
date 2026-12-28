@@ -1,5 +1,6 @@
 # Unreleased
 
+- What only bosses give is marked as special in the tags `slop_core:special`, so no other mob carries it by chance.
 - A `force_field` or `possession` file with a mistake is left out whole and named in the log. Before, the part that
   could be read counted, with the usual numbers for the rest.
 - Draw sky breaks over scene backgrounds and share cloud fading with Slop Core 0.51.0.

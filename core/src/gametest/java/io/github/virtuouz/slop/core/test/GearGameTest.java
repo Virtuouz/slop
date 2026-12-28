@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.core.test;
 
+import io.github.virtuouz.slop.core.api.gear.Gear;
 import io.github.virtuouz.slop.core.CoreConfig;
 import io.github.virtuouz.slop.core.SlopCore;
 import io.github.virtuouz.slop.core.api.gear.effect.Effects;
@@ -190,6 +191,14 @@ public final class GearGameTest implements FabricGameTest {
 
     private static void done(GameTestHelper helper, ServerPlayer player) {
         helper.getLevel().getServer().getPlayerList().remove(player);
+        helper.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void theTagSaysWhatIsSpecial(GameTestHelper helper) {
+        helper.assertTrue(Gear.isSpecial(new ItemStack(Items.MACE)), "A mace is special");
+        helper.assertFalse(Gear.isSpecial(new ItemStack(Items.IRON_SWORD)), "A sword is not");
+        helper.assertFalse(Gear.isSpecial(ItemStack.EMPTY), "Nothing is not");
         helper.succeed();
     }
 }
