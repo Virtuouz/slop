@@ -9,6 +9,7 @@
 - In her second stage Aveline fights in another way, with thirteen attacks of her own: the claw has its own
   will and strikes too, hooks people in and tears the floor open. Hit the claw while the scythe is stuck, and her arm
   obeys her for a while. For now she keeps these moves in her last stage.
+- A hit from somebody else no longer shields a player from a boss's weapon for half a second.
 - For makers of data packs: a boss's attack can be moves of the combat engine, one after the other
   without a gap. The file can name sorts of attacks and say how often each comes, what never follows
   what, that nobody is left alone for long, and that a full stagger bar waits for the end of an attack. A blow can haul people along, several blows
@@ -30,6 +31,9 @@
   `death_seconds` still at its old default becomes 7.9.
 - Aveline has sparks and ash of her own, and her armor trim glints turquoise and red instead of
   orange. Players need this version to join.
+- In her last stage, Aveline's sail, hair and floating armor now trail behind her: they lag, swing
+  past and settle with each blow, turn and stop. Only the picture changes, no hit. `trailing` in
+  `config/slop_bosses_client.json` switches it off.
 - Aveline's title card, boss bar and loot bag show her scythe and her red banner.
 - Draw sky breaks over scene backgrounds and share cloud fading with Slop Core 0.51.0.
 

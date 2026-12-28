@@ -1307,6 +1307,25 @@ creative tab. It needs no files.
 A new boss also needs a field in `BossConfig.Numbers`, its name in the language file and in the tag
 `c:bosses`, a loot table, and a bag: `slop_loot_bag/<boss>.json`, its loot table and its look.
 
+### What trails behind
+
+`assets/slop_bosses/trails/<model>.json` names the hair, cloth and loose parts of a model that come after
+its animations. The game of each player calculates it in the world for the picture, on top of the pose, at
+60 steps a second whatever the frame rate. The server and the hits know nothing of it. See
+[`aveline.json`](src/main/resources/assets/slop_bosses/trails/aveline.json); lengths are in blocks.
+
+| Key | Meaning |
+|---|---|
+| `still` | Animations that begin so are shown as made, such as a fall that has to end on the ground. It hands over within 0.3 seconds. |
+| `body` | Lines between two bones that nothing may come nearer to than `radius`, unless the animation does: the limbs, and what a warning is read from. Loose parts are drawn in to the first. |
+| `chains` | Hair and cloth. `bones` lists the chains, each bone the parent of the next. `first` and `last` are the degrees by which the first and last joint may bend off the animation. |
+| `floating` | Parts that hang on nothing. `reach` is how far off their place they get, `tilt` how many degrees they turn, `gather` how much a dash draws them in. |
+| `swing` | `quick`: 10 is a heavy plate, 20 a flake. `damping`: at 1 nothing swings past, at 0.4 clearly. `air`: how much the way it is carried holds it back. |
+| `stages` | The stages in which a group is to be seen. |
+
+It begins anew after a teleport and when the boss was out of sight, and fades out between 96 and 112 blocks.
+`trailing` in `config/slop_bosses_client.json` switches it off.
+
 ## Force fields
 
 Places that pull, push or lift. Nothing in a normal world places one yet; only the command does.
