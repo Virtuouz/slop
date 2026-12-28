@@ -151,8 +151,12 @@ public final class Smithing {
                 .packed();
     }
 
-    /** Everything comes from a player's game, so everything is looked at here again. */
-    static boolean choose(ServerPlayer player, Choose choose) {
+    /**
+     * Everything comes from a player's game, so everything is looked at here again.
+     *
+     * @return whether the metal lies on the anvil now
+     */
+    public static boolean choose(ServerPlayer player, Choose choose) {
         if (!(player.containerMenu instanceof AnvilMenu menu)
                 || menu.containerId != choose.menu
                 || !menu.stillValid(player)

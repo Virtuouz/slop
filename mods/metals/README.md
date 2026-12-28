@@ -72,6 +72,32 @@ jagged peaks, and the windswept hills, gravelly hills and forests.
 - Hoppers, comparators and the recipe book work as with every furnace.
 - What was smelted before, found or traded stays as it is. Debris that lies in a furnace when the mod is added just waits.
 
+## Anvils
+
+| Anvil | Shapes | Made of |
+|---|---|---|
+| Anvil | Copper, iron, bronze, silver, steel | As in the game |
+| **Steel anvil** | Diamond and netherite as well | An anvil and 6 steel ingots |
+| **Netherite anvil** | Every metal | A steel anvil, 3 netherite ingots and 3 steel ingots |
+
+Lay metal in the anvil's slots, in any order. Beside its screen stands what it can become; what this anvil can't shape says which one can.
+Choose a shape, and the hot metal lies on the anvil.
+
+- **Strike with the attack or the use key when the glow has run to the middle.** Three to five blows finish it, two to four seconds in all.
+- **A miss costs a beat and nothing else.** The metal, and what comes out, are always the same. After three misses in a row the next blow
+  counts anyway, and `hammer_by_itself` in your own settings lets the blows fall by themselves.
+- **It takes a fire nearby:** a lit furnace of any kind, a campfire, fire or lava, up to three blocks beside the anvil and two above or below.
+- Others see the metal, the hammer and the sparks. One anvil has room for one piece, and nobody else can strike it or take it.
+- If you walk away, leave the game, die or lose the anvil, you get back what you paid, or it lies there. With a full inventory the
+  piece lies on the anvil, and only you can pick it up.
+- Steel and netherite anvils never wear. Repairing, renaming and all else the game's anvil does works on all three.
+
+[Slop Weapons](../weapons/README.md#blades) has the blades and heads to shape. This mod alone has none.
+
+**Diamond gear takes a steel ingot:** the game's diamond sword and tools have one in the place of a stick, and each piece of diamond armor
+one beside its diamonds. Netherite gear is still upgraded at the smithing table, from a diamond piece and an ingot whose debris only
+the Nether-fired furnace melts. What you find or trade for skips all of it.
+
 ## New land only
 
 Tin and silver appear in land that is made after the mod was added. **An old world has them only where nobody has been yet.** Copper, iron and
@@ -133,6 +159,26 @@ Items in `slop_metals:nether_fuels` are the long-lasting fuel of the Nether-fire
 fields of the game's `minecraft:blasting`. A recipe that should only count with or without the gates has the load condition
 `slop_metals:heat_gates`. Furnaces of other mods that use the game's recipes obey the gates too. What happens with others is
 [in the docs](../../docs/metals.md#furnaces-of-other-mods).
+
+**A shape** is a recipe of the type `slop_metals:shaping`:
+
+```json
+{
+  "type": "slop_metals:shaping",
+  "metal": "slop_metals:diamond",
+  "ingredients": [
+    { "ingredient": { "tag": "c:ingots/steel" }, "count": 2 },
+    { "ingredient": { "tag": "c:gems/diamond" }, "count": 2 }
+  ],
+  "blows": 4,
+  "result": { "id": "slop_weapons:blade" }
+}
+```
+
+`metal` is the one whose level says which anvil it takes, up to 4 for the game's, 6 for steel and all for netherite. There are one or two
+`ingredients`, and 1 to 5 `blows` (4 if left out). Blocks in `slop_metals:anvils/steel` and `anvils/netherite` count as these anvils, all
+others in `minecraft:anvil` as the game's. `slop_metals:anvil_heat` lists what heats, if it is lit. A recipe with the load
+condition `slop_metals:anvil_gates` only counts with the setting of that name.
 
 **Other mods fit in by themselves.** Their pickaxes have the level that the game's tags give them, and one that can do what a diamond pickaxe can counts
 as diamond. Their ores in `c:ores` keep the level of the game's `needs_…_tool` tags and don't break under too weak a tool either. Other tools and

@@ -1,5 +1,14 @@
 # Unreleased
 
+- You can make weapons of ours: shape a Straight Blade, Shiv Blade, Maul Head or Coulter of copper, iron, diamond or
+  netherite at an anvil of Slop Metals (without it at the crafting table), and join it with a handle at the weapon
+  workbench. The handle is free if it is of the same metal.
+- Such a weapon has exactly the numbers of its materials. As you take it, it may roll a rarity once, with the chance and up to the
+  rarity of everything crafted (`crafted_chance`, `crafted_max_rarity`).
+- **Gone:** the weapon workbench no longer swaps the blade or head of a weapon, only its handle. The blade is what a weapon
+  is made around, and all but the four plain ones are found. Weapons you have stay as they are, also those whose blade
+  was swapped before.
+
 - Arcane weapons can turn up in loot with Echo, Gathering Light or Late Fire. Late Fire needs
   Slop Combat. The weapon workbench keeps the spell, and losing the last arcane part puts it to
   sleep. A new roll at the anvil can change, add or remove a spell.
