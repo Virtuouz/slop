@@ -1,7 +1,9 @@
 {
   "sigil": "slop_magic:long_nail",
   "kind": "damage",
-  "color": "#8E93A6",
+  "color": "#FF3449",
+  "texture": "slop_magic:iron",
+  "painters": {"bolt": "slop_magic:spike", "wall": "slop_magic:embedded", "thrown": "slop_magic:nail", "nail": "slop_magic:nail"},
   "cooldown": 8,
   "charge": 1,
   "grows": ["damage"],

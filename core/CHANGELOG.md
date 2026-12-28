@@ -5,6 +5,11 @@
 - New in 0.52.0, `Occupations` (`api.mob`) gives a mob an occupation such as a guard, asks for it and tells of changes.
   `Mobs` says whether a mob has a tier, and how a new one came into the world. Without a mod that knows occupations or
   tiers nobody has any.
+- New in 0.54.0, `client.look.Facets` draws shaded faces and tapering sections in world or model space.
+  Use a solid color or a patch of a pixel texture, including cutouts.
+
+- New in 0.53.0: `GearWorth` (`api.gear.score`) says what a weapon, a piece of armor or a whole set is worth,
+  ours, vanilla's and other mods', with or without enchantments. It was Slop Fortune's.
 - New in 0.52.0:
   - `Fortune.spawnReason` says how a mob that is appearing came, and `Fortune.spawnedBy` lets a mod say it for
     mobs it places itself.
