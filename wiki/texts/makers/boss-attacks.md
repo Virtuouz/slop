@@ -76,7 +76,7 @@ What it can measure:
 - **The target:** `distance`, `angle`, `health`.
 - **The players who stand:** `players`, `near`, `together`, `weakest`, `hiding`, `healing`, `shooting`. `crowded` is the share of them within `radius`, and `spread` how many degrees they take up around the boss.
 - **Players on the ground:** `down`. They are counted apart.
-- **Itself:** `own_health`, `followers_lost`, `space` for how open it is around it, and `after`, which is 1 if the last attack is one of `attacks`.
+- **Itself:** `own_health`, `followers_lost`, `space` for how open it is around it, and `after`, which is 1 if the last attack is one of `attacks`. `held_back` is 1 while a hit keeps attacks of this `sort` away (see `frees` below).
 
 The best move is likely, but never certain: at most 75 %, or what `best_share` says. With `must_come_after`, every attack comes at the latest after so many others, and gets heavier while it waits. Twice the number of attacks is a good value.
 
@@ -118,11 +118,14 @@ An attack of the kind `slop_bosses:move` is one or more moves of the [combat eng
   }
 }
 ```
-- **`aim`:** who a stroke is for: `target`, `farthest`, or `neglected` for whoever was left alone the longest.
+- **`aim`:** who a stroke is for: `target`, `farthest`, `neglected` for whoever was left alone the longest, or `opposite` for whoever stands most on the other side of the boss.
 - **`way`:** how the boss gets into it: how long that takes, how far it turns and steps.
 - **`stands`:** how many degrees it stands turned at the end against the way its blows went.
 - **`stuck_from`, `stuck_to`:** when its weapon is stuck. Attacks `during` this one can come then.
 - **`threatens`:** whoever is so near when a blow falls doesn't count as left alone.
+- **`once`:** lists of blows that count as one. Whoever was hit by one of them is safe from the others.
+- **`pulls`:** a `blow` that hauls people along, to `ahead` blocks before the boss and `aside` to its left, `until` a tick and at most `speed` blocks a tick. It lets go at walls, at edges and of players who are down.
+- **`frees`:** whoever hits this `part` of the boss while its weapon is stuck keeps attacks of a `sort` away, for so many `seconds` from when the weapon is free.
 - **`plain`:** what it does without Slop Combat: `clip`, `ticks`, `hits`, `reach` and `degrees`.
 
 With `pause_seconds` 0 the next attack begins at the very moment the last one ends.
