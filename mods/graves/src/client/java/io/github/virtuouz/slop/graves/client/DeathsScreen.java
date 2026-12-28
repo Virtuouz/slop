@@ -214,7 +214,10 @@ final class DeathsScreen extends Screen {
 
     @Nullable
     private Component away(MenuMessages.Entry entry) {
-        if (minecraft.player == null || minecraft.player.level().dimension() != entry.level()) {
+        // A saved grave is not out there any more, so there is no way to it.
+        if (entry.state() == Grave.State.SAVED
+                || minecraft.player == null
+                || minecraft.player.level().dimension() != entry.level()) {
             return null;
         }
         return Component.translatable(

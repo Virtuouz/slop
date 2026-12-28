@@ -200,7 +200,10 @@ public final class GravesCommand {
                                                 at.getZ())
                                         .withStyle(ChatFormatting.GRAY));
         ServerPlayer asker = source.getPlayer();
-        if (of == null && asker != null && asker.level().dimension() == grave.level()) {
+        if (of == null
+                && grave.state() != Grave.State.SAVED
+                && asker != null
+                && asker.level().dimension() == grave.level()) {
             Vec3 pos = grave.position();
             line.append(
                     Words.text(

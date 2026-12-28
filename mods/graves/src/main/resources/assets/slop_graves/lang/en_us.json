@@ -36,7 +36,7 @@
   "screen.slop_graves.button": "Your graves",
   "screen.slop_graves.waiting": "Out in the world",
   "screen.slop_graves.saved": "Saved from popping",
-  "screen.slop_graves.saved_hint": "The merchant has these. Buy them back from the merchant.",
+  "screen.slop_graves.saved_hint": "The merchant has these, until you buy them back.",
   "screen.slop_graves.place": "In %s at %s %s %s",
   "screen.slop_graves.away": "%s blocks away",
   "screen.slop_graves.left": "%s left",
