@@ -3,6 +3,7 @@ package io.github.virtuouz.slop.bosses.attack;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.function.IntUnaryOperator;
@@ -126,7 +127,11 @@ final class Choice {
         if (drawn != null && possible(drawn, table, memory, now)) {
             return new Decision(drawn, null);
         }
+        Set<AttackEntry> timely = timely(table, memory, now);
         for (AttackEntry attack : due(table, memory)) {
+            if (timely != null && !timely.contains(attack)) {
+                continue;
+            }
             Block block = hard(attack, table, memory, now);
             if (block == null) {
                 int others = memory.past(attack.name()).others;
@@ -136,7 +141,40 @@ final class Choice {
                 return new Decision(null, attack);
             }
         }
-        return draw(table, memory, now, chance);
+        return draw(table, memory, now, chance, timely);
+    }
+
+    /**
+     * Those whose sort it is time for, or null if anything may come. A rule that leaves nothing
+     * is passed over, the later ones in the file first.
+     */
+    @Nullable
+    private static Set<AttackEntry> timely(
+            FightTable table, AttackMemory memory, Situation now) {
+        Set<AttackEntry> left = null;
+        for (SortRule rule : table.rules()) {
+            if (!rule.forPlayers(Math.max(1, now.players()))
+                    || !rule.presses(table, memory.recent)) {
+                continue;
+            }
+            Set<AttackEntry> kept = new HashSet<>();
+            for (AttackEntry attack : left == null ? table.attacks() : left) {
+                if (attack.sorts().contains(rule.sort())
+                        && (left != null || drawable(attack, table, memory, now))) {
+                    kept.add(attack);
+                }
+            }
+            left = kept.isEmpty() ? left : kept;
+        }
+        return left;
+    }
+
+    private static boolean drawable(
+            AttackEntry attack, FightTable table, AttackMemory memory, Situation now) {
+        return attack.weight() > 0
+                && hard(attack, table, memory, now) == null
+                && !standsBack(attack, memory)
+                && factor(attack, memory, now) > 0;
     }
 
     /** How much before the end of the pause it can be the turn of one that is possible. */
@@ -160,13 +198,19 @@ final class Choice {
     }
 
     private static Decision draw(
-            FightTable table, AttackMemory memory, Situation now, IntUnaryOperator chance) {
+            FightTable table,
+            AttackMemory memory,
+            Situation now,
+            IntUnaryOperator chance,
+            @Nullable Set<AttackEntry> timely) {
         List<Option> options = new ArrayList<>();
         // Those that only stand back, the one that was longest ago first.
         AttackEntry longest = null;
         PairEntry spare = null;
         for (AttackEntry attack : table.attacks()) {
-            if (attack.weight() == 0 || hard(attack, table, memory, now) != null) {
+            if (attack.weight() == 0
+                    || timely != null && !timely.contains(attack)
+                    || hard(attack, table, memory, now) != null) {
                 continue;
             }
             if (!standsBack(attack, memory)) {
@@ -183,6 +227,9 @@ final class Choice {
         }
         for (PairEntry pair : table.pairs()) {
             Block block = pair.weight() == 0 ? Block.NO_WEIGHT : block(pair, table, memory, now);
+            if (timely != null && !timely.contains(table.attack(pair.first()))) {
+                block = Block.SORT;
+            }
             if (block == null) {
                 AttackEntry first = table.attack(pair.first());
                 options.add(
@@ -390,6 +437,9 @@ final class Choice {
         if (past.refused > 0) {
             return Block.REFUSED;
         }
+        if (!memory.recent.isEmpty() && attack.neverAfter().contains(memory.recent.getLast())) {
+            return Block.AFTER;
+        }
         if (Double.isNaN(now.distance())) {
             if (attack.kind().needsTarget()) {
                 return Block.NOBODY;
@@ -437,6 +487,7 @@ final class Choice {
     /** A line about each attack and pair, for operators. */
     static List<String> explain(FightTable table, AttackMemory memory, Situation now) {
         List<String> lines = new ArrayList<>();
+        Set<AttackEntry> timely = timely(table, memory, now);
         for (AttackEntry attack : table.attacks()) {
             Block block = hard(attack, table, memory, now);
             if (block == null && standsBack(attack, memory)) {
@@ -447,6 +498,9 @@ final class Choice {
             if (block == null && attack.weight() == 0 && !attack.first()) {
                 block = Block.NO_WEIGHT;
             }
+            if (block == null && timely != null && !timely.contains(attack) && !attack.first()) {
+                block = Block.SORT;
+            }
             line.append(
                     block == null
                             ? attack.first()
@@ -455,6 +509,7 @@ final class Choice {
                             : block.text(
                                     switch (block) {
                                         case CLOSED -> attack.during();
+                                        case AFTER -> memory.recent.getLast();
                                         case FIRST_AFTER ->
                                                 seconds(
                                                         attack.firstAfter()
