@@ -175,28 +175,41 @@ public final class JourneyGameTest implements FabricGameTest {
         ServerPlayer[] bob = {null};
         // The longest time of the server for one tick on the way, in nanoseconds.
         long[] longest = {0};
-        long[] before = {0};
+        // The same while nothing happens, for as long as a journey takes.
+        long[] quiet = {0};
+        int[] waited = {0};
+        double[] when = {0};
         helper.onEachTick(() -> {
             var server = nether.getServer();
             long last = server.getTickTimesNanos()[(server.getTickCount() + 99) % 100];
             if (bob[0] == null) {
-                before[0] = Math.max(before[0], last);
-                if (nether.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4) == null) {
-                    bob[0] = stage.traveler(here, there);
-                    helper.assertTrue(Journeys.isOn(bob[0]), "Doesn't travel");
+                boolean asleep =
+                        nether.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4)
+                                == null;
+                if (!asleep) {
+                    return;
                 }
+                if (waited[0]++ < 200) {
+                    quiet[0] = waited[0] > 40 ? Math.max(quiet[0], last) : 0;
+                    return;
+                }
+                bob[0] = stage.traveler(here, there);
+                helper.assertTrue(Journeys.isOn(bob[0]), "Doesn't travel");
                 return;
             }
             if (bob[0].level() != nether) {
-                if (Journeys.done(bob[0]) > 0.05) {
-                    longest[0] = Math.max(longest[0], last);
+                if (Journeys.done(bob[0]) > 0.01 && last > longest[0]) {
+                    longest[0] = last;
+                    when[0] = Journeys.done(bob[0]);
                 }
                 return;
             }
             SlopVigils.LOGGER.info(
-                    "Into land that sleeps: the longest tick on the way took {} ms, before it {} ms",
+                    "Into land that sleeps: the longest tick took {} ms, {} of the way, and {} ms"
+                            + " while nothing happened",
                     longest[0] / 1e6,
-                    before[0] / 1e6);
+                    when[0],
+                    quiet[0] / 1e6);
             double off = bob[0].position().distanceTo(Vec3.atBottomCenterOf(pos));
             helper.assertTrue(off < 4, "Came out " + off + " blocks away");
             stage.close();
