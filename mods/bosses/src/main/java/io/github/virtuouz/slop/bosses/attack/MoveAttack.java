@@ -15,8 +15,8 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * Any boss's attack with a weapon, whose steps and blows are moves of the combat engine. Which ones
- * is in the boss's file. Each begins at the moment in which the last one ends, and so does the
- * next attack if there is no pause. Without Slop Combat it strikes once or twice before it instead.
+ * is in the boss's file. Each begins at the moment in which the last one ends, and so does the next
+ * attack if there is no pause. Without Slop Combat it strikes once or twice before it instead.
  */
 public final class MoveAttack extends Attack<MoveSettings> {
     public static final ResourceLocation DAMAGE = SlopBosses.id("weapon");

@@ -8,7 +8,9 @@ import java.util.UUID;
 import net.minecraft.world.entity.Entity;
 import org.jetbrains.annotations.Nullable;
 
-/** How long ago an attack was last meant for each of those in a fight, so that nobody is left out. */
+/**
+ * How long ago an attack was last meant for each of those in a fight, so that nobody is left out.
+ */
 final class Threats {
     /** In ticks. */
     static final int EVERY = 5;
@@ -33,9 +35,7 @@ final class Threats {
     @Nullable
     <E extends Entity> E longest(List<E> among) {
         // max() would take the last of several.
-        return among.stream()
-                .min(Comparator.comparingInt((E one) -> -waits(one)))
-                .orElse(null);
+        return among.stream().min(Comparator.comparingInt((E one) -> -waits(one))).orElse(null);
     }
 
     void clear() {

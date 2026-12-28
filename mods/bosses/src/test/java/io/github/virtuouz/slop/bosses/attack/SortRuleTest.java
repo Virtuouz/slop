@@ -114,8 +114,7 @@ class SortRuleTest {
     /** One that is due waits for the sort whose time it is. */
     @Test
     void whatIsDueKeepsToTheRulesToo() {
-        FightTable table =
-                table(FIGHT.replace("\"c\": {", "\"c\": {\"at_latest_after\": 2, "));
+        FightTable table = table(FIGHT.replace("\"c\": {", "\"c\": {\"at_latest_after\": 2, "));
         memory.begun(table, "e");
         memory.begun(table, "d");
         assertEquals("a", next(table, most -> 0));

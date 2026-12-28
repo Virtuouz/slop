@@ -145,12 +145,11 @@ final class Choice {
     }
 
     /**
-     * Those whose sort it is time for, or null if anything may come. A rule that leaves nothing
-     * is passed over, the later ones in the file first.
+     * Those whose sort it is time for, or null if anything may come. A rule that leaves nothing is
+     * passed over, the later ones in the file first.
      */
     @Nullable
-    private static Set<AttackEntry> timely(
-            FightTable table, AttackMemory memory, Situation now) {
+    private static Set<AttackEntry> timely(FightTable table, AttackMemory memory, Situation now) {
         Set<AttackEntry> left = null;
         for (SortRule rule : table.rules()) {
             if (!rule.forPlayers(Math.max(1, now.players()))

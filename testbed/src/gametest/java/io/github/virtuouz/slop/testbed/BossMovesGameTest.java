@@ -74,7 +74,8 @@ public final class BossMovesGameTest implements FabricGameTest {
             floor = new BlockPos(700_000 + number * 512, 40, ROW);
             force(true);
             BlockPos.betweenClosed(floor.offset(-HALF, 0, -HALF), floor.offset(HALF, 0, HALF))
-                    .forEach(pos -> level.setBlockAndUpdate(pos, Blocks.BEDROCK.defaultBlockState()));
+                    .forEach(pos ->
+                            level.setBlockAndUpdate(pos, Blocks.BEDROCK.defaultBlockState()));
         }
 
         int hits(ServerPlayer player) {
@@ -316,8 +317,12 @@ public final class BossMovesGameTest implements FabricGameTest {
                     if (helper.getTick() >= round[2]) {
                         place.check(MoveDriver.busy(boss), "No move at " + moments[round[0]]);
                         player.teleportTo(
-                                place.level, place.floor.getX(), 200, place.floor.getZ() + 5000,
-                                0, 0);
+                                place.level,
+                                place.floor.getX(),
+                                200,
+                                place.floor.getZ() + 5000,
+                                0,
+                                0);
                         player.setNoGravity(true);
                         place.level.getChunkSource().move(player);
                         place.force(false);

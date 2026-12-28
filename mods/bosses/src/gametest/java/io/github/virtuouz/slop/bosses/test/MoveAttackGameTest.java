@@ -60,9 +60,9 @@ public final class MoveAttackGameTest implements FabricGameTest {
                 TrialAttacks.give(
                         boss,
                         "{'phases': {'1': {'pause_seconds': 60}}, 'attacks': {'a': {'kind':"
-                            + " 'slop_bosses:move', 'weight': 1, 'settings': {'damage': 10,"
-                            + " 'strokes': [{'plain': {'ticks': 30, 'hits': [12], 'reach': 5}},"
-                            + " {'plain': {'ticks': 20, 'hits': [8], 'reach': 5}}]}}}}");
+                                + " 'slop_bosses:move', 'weight': 1, 'settings': {'damage': 10,"
+                                + " 'strokes': [{'plain': {'ticks': 30, 'hits': [12], 'reach': 5}},"
+                                + " {'plain': {'ticks': 20, 'hits': [8], 'reach': 5}}]}}}}");
         scene.after(
                 READY + 10,
                 () -> {
@@ -139,9 +139,9 @@ public final class MoveAttackGameTest implements FabricGameTest {
         TrialAttacks.give(
                 boss,
                 "{'choice': {'nobody_alone_seconds': 2}, 'first_pause_seconds': 0, 'phases':"
-                    + " {'1': {'pause_seconds': 0}}, 'attacks': {'a': {'kind': 'slop_bosses:move',"
-                    + " 'weight': 1, 'range': [0, 10], 'settings': {'damage': 1, 'strokes':"
-                    + " [{'plain': {'ticks': 20, 'hits': [10], 'reach': 6}}]}}}}");
+                        + " {'1': {'pause_seconds': 0}}, 'attacks': {'a': {'kind': 'slop_bosses:move',"
+                        + " 'weight': 1, 'range': [0, 10], 'settings': {'damage': 1, 'strokes':"
+                        + " [{'plain': {'ticks': 20, 'hits': [10], 'reach': 6}}]}}}}");
         int[] idle = new int[1];
         for (int tick = READY + 60; tick < READY + 260; tick++) {
             scene.after(
@@ -172,8 +172,8 @@ public final class MoveAttackGameTest implements FabricGameTest {
         ServerPlayer otherHere = sturdy(without, 0, -4.5);
         String fight =
                 "{'choice': {%s}, 'first_pause_seconds': 0, 'phases': {'1': {'pause_seconds': 0}},"
-                    + " 'attacks': {'a': {'kind': 'slop_bosses:move', 'weight': 1, 'settings':"
-                    + " {'strokes': [{'plain': {'ticks': 20, 'hits': [10], 'reach': 6}}]}}}}";
+                        + " 'attacks': {'a': {'kind': 'slop_bosses:move', 'weight': 1, 'settings':"
+                        + " {'strokes': [{'plain': {'ticks': 20, 'hits': [10], 'reach': 6}}]}}}}";
         Boss asked = scene.still("placeholder", 0, 0);
         Boss usual = without.still("placeholder", 0, 0);
         TrialAttacks.give(asked, fight.formatted("'nobody_alone_seconds': 3"));

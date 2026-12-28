@@ -956,9 +956,7 @@ public final class Attacks {
                                             boss,
                                             watch,
                                             focus,
-                                            memory.recent.isEmpty()
-                                                    ? ""
-                                                    : memory.recent.getLast());
+                                            memory.recent.isEmpty() ? "" : memory.recent.getLast());
                         }
                         return what.measure().of(around, what.settings());
                     });

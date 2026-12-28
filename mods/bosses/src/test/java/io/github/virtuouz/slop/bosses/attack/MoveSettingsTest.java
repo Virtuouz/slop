@@ -38,8 +38,11 @@ class MoveSettingsTest {
         // At 20 degrees a tick.
         double far = Math.toRadians(119);
         same(119, 0, 6, to(-3 * Math.sin(far), 3 * Math.cos(far)));
-        same(-90, 0, 9, new MoveSettings.Way(6, 120, 10, 3, 0, 0)
-                .to(Vec3.ZERO, 0, new Vec3(3, 0, 0)));
+        same(
+                -90,
+                0,
+                9,
+                new MoveSettings.Way(6, 120, 10, 3, 0, 0).to(Vec3.ZERO, 0, new Vec3(3, 0, 0)));
         assertNull(to(0, -3));
         same(0, -0.5, 6, to(0, 0));
     }
@@ -47,8 +50,11 @@ class MoveSettingsTest {
     /** A step takes at least a tick. */
     @Test
     void aStepWithoutTime() {
-        same(0, 1, 1, new MoveSettings.Way(0, 180, 30, 3, 1, 0)
-                .to(Vec3.ZERO, 0, new Vec3(0, 0, 9)));
+        same(
+                0,
+                1,
+                1,
+                new MoveSettings.Way(0, 180, 30, 3, 1, 0).to(Vec3.ZERO, 0, new Vec3(0, 0, 9)));
     }
 
     @Test
@@ -66,9 +72,7 @@ class MoveSettingsTest {
         assertEquals("strokes is empty", new MoveSettings(1, List.of()).problem());
         MoveSettings.Plain late = new MoveSettings.Plain("", 20, List.of(21), 4, 120);
         MoveSettings.Stroke usual =
-                MoveSettings.Stroke.CODEC
-                        .parse(JsonOps.INSTANCE, new JsonObject())
-                        .getOrThrow();
+                MoveSettings.Stroke.CODEC.parse(JsonOps.INSTANCE, new JsonObject()).getOrThrow();
         assertNull(new MoveSettings(1, List.of(usual)).problem());
         MoveSettings.Stroke wrong =
                 new MoveSettings.Stroke(usual.move(), usual.aim(), usual.way(), 0, 0, 0, late);

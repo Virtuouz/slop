@@ -86,8 +86,7 @@ public record MoveSettings(double damage, List<Stroke> strokes) {
                                                 .forGetter(Stroke::stuckFrom),
                                         Settings.setting("stuck_to", Codec.intRange(0, 400), 0)
                                                 .forGetter(Stroke::stuckTo),
-                                        Settings.setting(
-                                                        "threatens", Codec.doubleRange(0, 64), 0.0)
+                                        Settings.setting("threatens", Codec.doubleRange(0, 64), 0.0)
                                                 .forGetter(Stroke::threatens),
                                         Settings.setting("plain", Plain.CODEC, Plain.USUAL)
                                                 .forGetter(Stroke::plain))
@@ -141,9 +140,7 @@ public record MoveSettings(double damage, List<Stroke> strokes) {
                                                         USUAL.forward)
                                                 .forGetter(Way::forward),
                                         Settings.setting(
-                                                        "back",
-                                                        Codec.doubleRange(0, 8),
-                                                        USUAL.back)
+                                                        "back", Codec.doubleRange(0, 8), USUAL.back)
                                                 .forGetter(Way::back))
                                 .apply(i, Way::new));
 
@@ -181,8 +178,7 @@ public record MoveSettings(double damage, List<Stroke> strokes) {
      * @param reach in blocks from its middle
      * @param degrees how much of the circle about it is hit, half to each side
      */
-    public record Plain(
-            String clip, int ticks, List<Integer> hits, double reach, double degrees) {
+    public record Plain(String clip, int ticks, List<Integer> hits, double reach, double degrees) {
         static final Plain USUAL = new Plain("", 40, List.of(20), 4, 120);
         static final Codec<Plain> CODEC =
                 RecordCodecBuilder.create(i ->
