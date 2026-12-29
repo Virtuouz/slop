@@ -21,7 +21,6 @@ import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -122,12 +121,13 @@ final class Party implements AutoCloseable {
                 .index;
     }
 
+    /**
+     * What lies in this test's own place. The next test stands five blocks beside it and runs at
+     * the same time, so anything wider counts and clears away what that one dropped.
+     */
     List<ItemEntity> dropped() {
         return helper.getLevel()
-                .getEntities(
-                        EntityType.ITEM,
-                        new AABB(helper.absolutePos(BlockPos.ZERO)).inflate(12),
-                        item -> true);
+                .getEntities(EntityType.ITEM, helper.getBounds().inflate(2), item -> true);
     }
 
     /**

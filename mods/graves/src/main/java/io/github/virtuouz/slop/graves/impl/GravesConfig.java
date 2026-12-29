@@ -12,9 +12,16 @@ import io.github.virtuouz.slop.core.api.config.Settings;
  * @param openToAll whether everybody can open every grave
  * @param saveMark how much a grave has to be worth to be saved when its time is up: 1 is as good as
  *     crafted diamond gear. See {@link Judges}
+ * @param merchant who sells saved graves back
  */
-public record GravesConfig(boolean enabled, double minutes, boolean openToAll, double saveMark) {
-    public static final GravesConfig DEFAULT = new GravesConfig(true, 30, false, 1);
+public record GravesConfig(
+        boolean enabled,
+        double minutes,
+        boolean openToAll,
+        double saveMark,
+        MerchantRules merchant) {
+    public static final GravesConfig DEFAULT =
+            new GravesConfig(true, 30, false, 1, MerchantRules.DEFAULT);
 
     public static final Codec<GravesConfig> CODEC =
             RecordCodecBuilder.create(i ->
@@ -32,7 +39,12 @@ public record GravesConfig(boolean enabled, double minutes, boolean openToAll, d
                                                     "save_mark",
                                                     Codec.doubleRange(0, 1000),
                                                     DEFAULT.saveMark)
-                                            .forGetter(GravesConfig::saveMark))
+                                            .forGetter(GravesConfig::saveMark),
+                                    Settings.setting(
+                                                    "merchant",
+                                                    MerchantRules.CODEC,
+                                                    DEFAULT.merchant)
+                                            .forGetter(GravesConfig::merchant))
                             .apply(i, GravesConfig::new));
 
     int ticks() {

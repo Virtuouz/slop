@@ -20,7 +20,7 @@ Everyone who took part also gets a **loot bag** of their own. You took part if y
 - **You may give it away** unopened.
 - **If your inventory is full,** it lies at your feet, for you alone. If you died or left, it comes once you are back.
 
-The page of each boss says what its bag can hold.
+The page of each boss says what its bag can hold. With [Slop Vigils](/mods/vigils/) there is always a campfire in the bag of a boss with its own story.
 
 ### If you don't like it
 At an anvil, {slop_weapons.reroll_materials} amethyst shards and {slop_weapons.reroll_levels} levels give a weapon a new roll. Armor works the same way.

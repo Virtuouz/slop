@@ -1,5 +1,8 @@
 # Unreleased
 
+- A rare land can have a `shape` in the normal Overworld: a basin, crater, plateau or short canyon,
+  with terraces if you like. It stays dry below sea level. Grey Moor of the example pack lies in a
+  basin of 28 blocks.
 - `mood.particles` with a mistake are left out, as the log says, even if a part of them could be read.
 - Optional `shape.raise` in the normal Overworld. The example pack tries higher ground in Grey
   Wood and lower ground in Grey Moor, fading back inside their borders. Use

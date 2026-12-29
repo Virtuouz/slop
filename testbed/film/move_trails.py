@@ -42,7 +42,7 @@ TAKES = {
 
 
 def pack(to):
-    """The test moves, and movesets that send Slop Weapons' sword and dagger through them."""
+    """The test moves, and movesets that send Slop Weapons' sword and dagger through them. The sword's own combo ships."""
     shutil.rmtree(to, ignore_errors=True)
     for kind in ("graph", "path"):
         for file in MOVES.glob(f"{kind}/sword*.json"):
@@ -51,7 +51,7 @@ def pack(to):
             shutil.copyfile(file, target)
     (to / "pack.mcmeta").write_text(json.dumps({"pack": {"pack_format": 48, "description": "Moves for the film stand"}}))
     today = {"shape": {"type": "arc", "reach": 3, "angle": 90}, "hit_at": 0.2, "duration": 1, "damage": 1}
-    for kind, moves in (("sword", {"light": "slop_combat_test:sword", "heavy": "slop_combat_test:sword_throw"}),
+    for kind, moves in (("sword", {"light": "slop_combat:sword", "heavy": "slop_combat_test:sword_throw"}),
                         ("dagger", {"light": "slop_combat_test:sword_thrust"})):
         moveset = {"light": [today], "moves": moves}
         if "heavy" in moves:
