@@ -73,6 +73,25 @@ final class EventCommands {
                                                                     context, "event")))));
         }
         dispatcher.register(root);
+        // For everybody: whether the Borrowed Face may come with one's own.
+        var face = literal("borrowed_face");
+        for (boolean keep : List.of(true, false))
+            face.then(
+                    literal(keep ? "keep" : "lend")
+                            .executes(context -> {
+                                var player = context.getSource().getPlayerOrException();
+                                Faces.keep(context.getSource().getServer(), player.getUUID(), keep);
+                                context.getSource()
+                                        .sendSuccess(
+                                                () ->
+                                                        Component.literal(
+                                                                keep
+                                                                        ? "Your face stays yours."
+                                                                        : "Your face may be borrowed."),
+                                                false);
+                                return 1;
+                            }));
+        dispatcher.register(face);
     }
 
     private static int execute(CommandSourceStack source, String verb, ResourceLocation id) {

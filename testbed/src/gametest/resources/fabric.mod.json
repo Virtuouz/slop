@@ -16,6 +16,8 @@
       "io.github.virtuouz.slop.testbed.BossTrimRollGameTest",
       "io.github.virtuouz.slop.testbed.BalanceGameTest",
       "io.github.virtuouz.slop.testbed.StaggerBossGameTest",
+      "io.github.virtuouz.slop.testbed.AvelineFightGameTest",
+      "io.github.virtuouz.slop.testbed.BossMovesGameTest",
       "io.github.virtuouz.slop.testbed.DualWieldBothGameTest",
       "io.github.virtuouz.slop.testbed.EnchantedSwingGameTest",
       "io.github.virtuouz.slop.testbed.TwoHandedPairGameTest",
@@ -41,7 +43,9 @@
       "io.github.virtuouz.slop.testbed.PlacesTogetherGameTest",
       "io.github.virtuouz.slop.testbed.NoGearTierGameTest",
       "io.github.virtuouz.slop.testbed.SavedGearGameTest",
+      "io.github.virtuouz.slop.testbed.OccupationsTogetherGameTest",
       "io.github.virtuouz.slop.testbed.GearWorthGameTest",
-      "io.github.virtuouz.slop.fortune.impl.FortuneTogetherGameTest"]
+      "io.github.virtuouz.slop.fortune.impl.FortuneTogetherGameTest",
+      "io.github.virtuouz.slop.occupations.impl.GearTogetherGameTest"]
   }
 }

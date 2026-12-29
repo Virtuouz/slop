@@ -1,0 +1,21 @@
+{
+  "quiet": true,
+  "director": { "kind": "small", "weight": 2, "pause_seconds": 14400 },
+  "conditions": {
+    "dimension": "minecraft:overworld",
+    "min_y": 55,
+    "from": 0,
+    "to": 12500,
+    "floor": "natural",
+    "home_blocks": 48
+  },
+  "radius": 80,
+  "phases": [
+    {
+      "name": "The Borrowed Face",
+      "ticks": 9600,
+      "actions": [{ "id": "slop_events:borrowed_face", "look": "borrowed_face", "health": 45, "damage": 8 }]
+    }
+  ],
+  "reward": "slop_events:encounter"
+}

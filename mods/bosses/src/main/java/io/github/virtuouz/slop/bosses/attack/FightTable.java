@@ -18,6 +18,10 @@ import org.jetbrains.annotations.Nullable;
  * @param landmarks what comes at a share of its health
  * @param phaseStarts the shares of health at which its phases from the second on begin, or empty if
  *     its config says that
+ * @param rules how often attacks of one sort come
+ * @param nobodyAlone ticks after which the next attack is for a player whom none has threatened for
+ *     so long, or 0 for never
+ * @param kneelsAfterMove a full stagger bar brings it down only once its attack has let go
  * @param boss the boss's own numbers, or null if it has none. See {@link BossNumbers}
  */
 public record FightTable(
@@ -31,6 +35,9 @@ public record FightTable(
         double bestShare,
         List<Landmark> landmarks,
         List<Double> phaseStarts,
+        List<SortRule> rules,
+        int nobodyAlone,
+        boolean kneelsAfterMove,
         @Nullable Object boss) {
     @Nullable
     public AttackEntry attack(String name) {

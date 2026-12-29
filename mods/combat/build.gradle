@@ -8,8 +8,22 @@ dependencies {
     clientCompileOnly titles.sourceSets.client.output
 }
 
+// Tests may also use what only players' games have, as far as it draws nothing.
+sourceSets.test {
+    compileClasspath += sourceSets.client.output + sourceSets.client.compileClasspath
+    runtimeClasspath += sourceSets.client.output + sourceSets.client.runtimeClasspath
+}
+
 // Some tests also check the kind of weapon that the game tests' pack adds.
 tasks.named('test') { inputs.dir('src/gametest/resources') }
+
+// The moves of a real boss, to try them against players with slow lines.
+tasks.named('processGametestResources') {
+    from(rootProject.file('mods/bosses/src/main/resources/data')) {
+        include 'slop_bosses/slop_combat/*/aveline/*.json'
+        into 'data'
+    }
+}
 
 // Drawings become what the game reads. The results are committed; a test compares them.
 ['Clips': ['art/clips', 'src/main/resources'], 'TestClips': ['art/test', 'src/gametest/resources']].each { name, folders ->

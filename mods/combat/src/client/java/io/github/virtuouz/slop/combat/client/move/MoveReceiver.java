@@ -11,6 +11,7 @@ import io.github.virtuouz.slop.combat.impl.move.travel.RunClock;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 
 /** Hears from the server what everybody nearby does. */
 final class MoveReceiver {
@@ -32,8 +33,14 @@ final class MoveReceiver {
             return;
         }
         if (level == null
-                || !(level.getEntity(message.entity()) instanceof LivingEntity)
+                || !(level.getEntity(message.entity()) instanceof LivingEntity body)
                 || !Prediction.sane(message)) {
+            return;
+        }
+        if (!(body instanceof Player)) {
+            if (!ClientRuns.watch(body, message)) {
+                ClientRuns.end(message.entity());
+            }
             return;
         }
         Seen seen = ClientRuns.of(message.entity());

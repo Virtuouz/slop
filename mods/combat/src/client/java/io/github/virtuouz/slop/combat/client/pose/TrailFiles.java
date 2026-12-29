@@ -14,7 +14,7 @@ import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
 import net.minecraft.util.profiling.ProfilerFiller;
 
-final class TrailFiles extends SimpleJsonResourceReloadListener
+public final class TrailFiles extends SimpleJsonResourceReloadListener
         implements IdentifiableResourceReloadListener {
     private static TrailStyles current = new TrailStyles(Map.of(), SlopCombat.LOGGER::warn);
 
@@ -28,7 +28,7 @@ final class TrailFiles extends SimpleJsonResourceReloadListener
                 .registerReloadListener(new TrailFiles());
     }
 
-    static TrailStyles styles() {
+    public static TrailStyles styles() {
         return current;
     }
 
