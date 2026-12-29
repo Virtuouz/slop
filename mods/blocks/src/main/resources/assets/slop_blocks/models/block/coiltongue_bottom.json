@@ -1,0 +1,14 @@
+{
+  "ambientocclusion": false,
+  "textures": {
+    "front": "slop_blocks:block/coiltongue_bottom",
+    "side": "slop_blocks:block/coiltongue_side",
+    "particle": "slop_blocks:block/coiltongue_bottom",
+    "side_glow": "slop_blocks:block/coiltongue_side_glow"
+  },
+  "elements": [
+    {"from": [0.8, 0, 8], "to": [15.2, 16, 8], "faces": {"south": {"uv": [0, 0, 16, 16], "texture": "#front"}, "north": {"uv": [16, 0, 0, 16], "texture": "#front"}}, "shade": false, "rotation": {"origin": [8, 8, 8], "axis": "y", "angle": 45, "rescale": true}},
+    {"from": [8, 0, 0.8], "to": [8, 16, 15.2], "faces": {"west": {"uv": [0, 0, 16, 16], "texture": "#side"}, "east": {"uv": [16, 0, 0, 16], "texture": "#side"}}, "shade": false, "rotation": {"origin": [8, 8, 8], "axis": "y", "angle": 45, "rescale": true}},
+    {"from": [8, 0, 0.8], "to": [8, 16, 15.2], "faces": {"west": {"uv": [0, 0, 16, 16], "texture": "#side_glow", "tintindex": 1}, "east": {"uv": [16, 0, 0, 16], "texture": "#side_glow", "tintindex": 1}}, "shade": false, "rotation": {"origin": [8, 8, 8], "axis": "y", "angle": 45, "rescale": true}}
+  ]
+}

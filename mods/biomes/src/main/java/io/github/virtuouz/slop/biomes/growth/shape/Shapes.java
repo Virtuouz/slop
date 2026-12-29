@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.biomes.growth.shape;
 
 import io.github.virtuouz.slop.biomes.data.Thing;
+import io.github.virtuouz.slop.biomes.data.Thing.Cocoon;
 import io.github.virtuouz.slop.biomes.data.Thing.Cover;
 import io.github.virtuouz.slop.biomes.data.Thing.From;
 import io.github.virtuouz.slop.biomes.data.Thing.Hanging;
@@ -8,6 +9,7 @@ import io.github.virtuouz.slop.biomes.data.Thing.Mix;
 import io.github.virtuouz.slop.biomes.data.Thing.Patch;
 import io.github.virtuouz.slop.biomes.data.Thing.Piece;
 import io.github.virtuouz.slop.biomes.data.Thing.Pool;
+import io.github.virtuouz.slop.biomes.data.Thing.Ring;
 import java.util.List;
 import org.jetbrains.annotations.Nullable;
 
@@ -42,7 +44,7 @@ public final class Shapes {
         } else if (thing.piece().isPresent()) {
             fits = piece(cells, thing.piece().get(), dice, land);
         } else if (thing.stands()) {
-            fits = Tree.grow(cells, thing, dice, land);
+            fits = Tree.grow(cells, thing, grown(seed), dice, land);
         }
         if (!fits) {
             return null;
@@ -53,7 +55,15 @@ public final class Shapes {
         }
         thing.hanging().ifPresent(hanging -> hang(cells, hanging, dice, land));
         thing.cover().ifPresent(cover -> cover(cells, cover, dice, land));
+        if (cells.size() > 0) {
+            thing.ring().ifPresent(ring -> ring(cells, ring, grown(seed), dice, land));
+        }
         return cells.size() == 0 ? null : cells;
+    }
+
+    /** How large a thing is among its kind, for shapes whose parts have to fit each other. */
+    private static double grown(long seed) {
+        return Dice.fraction(Dice.mix(seed, 7, 1));
     }
 
     private static void hang(Cells cells, Hanging hanging, Dice dice, Land land) {
@@ -65,6 +75,10 @@ public final class Shapes {
             int y = Cells.y(at);
             int z = Cells.z(at);
             if (!holds(cells.role(x, y, z), hanging.from()) || !dice.chance(hanging.share())) {
+                continue;
+            }
+            if (hanging.cocoon().isPresent()) {
+                cocoon(cells, hanging, x, y - 1, z, dice, land);
                 continue;
             }
             int length = dice.whole(hanging.length());
@@ -101,9 +115,91 @@ public final class Shapes {
         }
     }
 
+    /** On its strand, if there is room for all of it. */
+    private static void cocoon(
+            Cells cells, Hanging hanging, int x, int top, int z, Dice dice, Land land) {
+        Cocoon cocoon = hanging.cocoon().orElseThrow();
+        int drop = dice.whole(hanging.length());
+        int length = dice.whole(cocoon.length());
+        boolean open = dice.chance(cocoon.open());
+        int side = (int) (dice.next() * SIDE_X.length);
+        double wide = length * 0.27 + 0.4;
+        int far = (int) Math.ceil(wide);
+        int floor = land.at(x, z);
+        if (floor == Land.NONE || top - drop - length <= floor + HEAD) {
+            return;
+        }
+        for (int y = top; y > top - drop - length; y--) {
+            int around = y > top - drop ? 0 : far;
+            for (int dx = -around; dx <= around; dx++) {
+                for (int dz = -around; dz <= around; dz++) {
+                    if (cells.role(x + dx, y, z + dz) != null) {
+                        return;
+                    }
+                }
+            }
+        }
+        for (int i = 0; i < drop; i++) {
+            cells.put(x, top - i, z, Role.STRAND, 0);
+        }
+        double middle = top - drop - (length - 1) / 2.0;
+        for (int y = top - drop; y > top - drop - length; y--) {
+            double high = (y - middle) / (length / 2.0);
+            for (int dx = -far; dx <= far; dx++) {
+                for (int dz = -far; dz <= far; dz++) {
+                    if ((dx * dx + dz * dz) / (wide * wide) + high * high > 1.05) {
+                        continue;
+                    }
+                    int out = dx * SIDE_X[side] + dz * SIDE_Z[side];
+                    int across = dx * SIDE_Z[side] + dz * SIDE_X[side];
+                    Paint paint = Math.floorMod(y, 3) == 0 ? Paint.SILK_BAND : Paint.SILK;
+                    if (open && across == 0 && Math.abs(high) < 0.6 && out >= 0) {
+                        if (out > 0) {
+                            continue;
+                        }
+                        paint = Paint.INSIDE;
+                    }
+                    cells.paint(x + dx, y, z + dz, paint);
+                }
+            }
+        }
+    }
+
+    /**
+     * @param grown how large this one is among its kind, from 0 to 1
+     */
+    private static void ring(Cells cells, Ring ring, double grown, Dice dice, Land land) {
+        Noise noise = new Noise(dice.seed());
+        double size = ring.size().min() + (ring.size().max() - ring.size().min()) * grown;
+        int far = (int) Math.ceil(size) + 2;
+        for (int x = -far; x <= far; x++) {
+            for (int z = -far; z <= far; z++) {
+                double in = size - Math.hypot(x, z) + 3 * (noise.at(x * 0.22, z * 0.22) - 0.5);
+                int here = land.at(x, z);
+                if (in < 0 || here == Land.NONE) {
+                    continue;
+                }
+                boolean edge = in < 2;
+                if (edge && !dice.chance(0.65)) {
+                    continue;
+                }
+                if (cells.role(x, here, z) == null) {
+                    cells.put(x, here, z, Role.SOIL, 0);
+                    cells.number(x, here, z, (edge ? Paint.RING_EDGE : Paint.RING).ordinal());
+                    if (ring.plant().isPresent()
+                            && !edge
+                            && dice.chance(ring.share())
+                            && cells.role(x, here + 1, z) == null) {
+                        cells.put(x, here + 1, z, Role.PLANT, 0);
+                    }
+                }
+            }
+        }
+    }
+
     private static boolean holds(@Nullable Role role, From from) {
         return switch (from) {
-            case CROWN -> role == Role.LEAF;
+            case CROWN -> role == Role.LEAF || role == Role.PAINT;
             case WOOD -> role == Role.WOOD || role == Role.ROOT;
             case ROCK -> role == Role.ROCK;
         };
@@ -165,7 +261,8 @@ public final class Shapes {
                 }
                 int here = land.at(x, z);
                 if (Math.abs(here + 1) <= size / 2 + 2) {
-                    cells.put(x, here + 1, z, Role.PLANT, 0);
+                    boolean center = x == 0 && z == 0 && patch.center().isPresent();
+                    cells.put(x, here + 1, z, center ? Role.CENTER : Role.PLANT, 0);
                 }
             }
         }

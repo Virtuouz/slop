@@ -46,7 +46,7 @@ loom.runs {
         property 'slop.biomes.shapeTimes', project.hasProperty('shapeTimes').toString()
         // One thread for the chunks, which makes the clock steadier.
         property 'max.bg.threads', '1'
-        vmArg '-Xmx2g'
+        vmArg '-Xmx3g'
         if (project.hasProperty('jfr')) {
             vmArg "-XX:StartFlightRecording=filename=${file('build/run/times.jfr')},settings=profile"
         }
@@ -62,6 +62,9 @@ tasks.named('runBiomeTimes') {
         new File(timesDir, 'config').deleteDir()
         copy {
             from timesPack
+            if (!project.hasProperty("wingwoodSurvey")) {
+                exclude "**/wingwood.json", "**/cherry_grove.json"
+            }
             if (!giants) {
                 exclude '**/giants.json'
             }
@@ -79,5 +82,15 @@ tasks.named('runBiomeTimes') {
         if (giants) {
             new File(timesDir, 'server.properties') << 'sync-chunk-writes=false\n'
         }
+    }
+}
+
+// Only the optional survey runs with Slop Blocks installed.
+if (project.hasProperty('wingwoodSurvey')) {
+    dependencies {
+        gametestRuntimeOnly project(path: ':mods:blocks', configuration: 'namedElements')
+    }
+    tasks.named('runBiomeTimes') {
+        systemProperty 'slop.biomes.wingwoodSurvey', 'true'
     }
 }

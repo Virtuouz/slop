@@ -6,8 +6,8 @@ and nothing else, no Slop core and none of the other Slop mods.
 
 It turns the files of data packs into biomes of the game, which commands, tags and other mods know
 like any other, and gives them a part of the land in the Overworld, the Nether, the End and other
-dimensions. Seven ordinary lands appear in the Overworld and two in the Nether by default. The two
-[examples](#trying-it-out) still need their data pack switched on.
+dimensions. Seven ordinary lands and one rare forest appear in the Overworld by default, and two
+lands in the Nether. The two [examples](#trying-it-out) still need their data pack switched on.
 
 ## In the Overworld
 
@@ -35,6 +35,16 @@ dimensions. Seven ordinary lands appear in the Overworld and two in the Nether b
 - [Barrel Plain](src/main/resources/data/slop_biomes/slop_biomes/biome/barrel_plain.json)
   takes 33% of savanna. Horses and armadillos roam the yellow grass between hollow acacias.
   Look for a way into the trunk between the roots. Savanna villages can start here.
+- [The Wingwood](src/main/resources/data/slop_biomes/slop_biomes/biome/wingwood.json) is rare: one
+  candidate per 10,200 by 10,200 blocks, instead of plains, forests and taiga. Its trees are up to 46
+  blocks high and carry the wings of a butterfly, with eyes that glow at night. They stand in a dry
+  bowl 28 blocks deep. On three maps, the next basin center was 6,919 blocks away on
+  average in a straight line. In six generated basins a path search reached the rim
+  on all eight sides. A trunk can burn, but the wings don't, so fire has no way
+  from tree to tree but the grass.
+  With [Slop Blocks](../blocks/README.md) on the server and every client, six glowing plants
+  grow in dense beds, on cherry bark and under the wings. Look for a Coiltongue above a carpet
+  of Lidwort, Broodreed and Stillwing. The dark gaps still fit monsters.
 
 Rustwood and Sleepers' Heath aim at 4% each of land excluding oceans and rivers.
 Thawline aims at 3% and the other four at 2.5% each. The one-third limit per source
@@ -46,8 +56,8 @@ quite a bit. These are the game's blocks and biome colors. You can see them with
 Leaves carried home take the color of their new biome.
 
 With commands enabled, use `/slop_biomes nearest slop_biomes:thawline` and click the teleport link.
-Use `blackwater_fen`, `rustwood`, `sleepers_heath`, `straight_orchard`, `greybeard_wood` or
-`barrel_plain` in place of `thawline` for the others.
+Use `blackwater_fen`, `rustwood`, `sleepers_heath`, `straight_orchard`, `greybeard_wood`,
+`barrel_plain` or `wingwood` in place of `thawline` for the others.
 Existing chunks keep their biomes.
 
 ## In the Nether
@@ -334,7 +344,7 @@ The foot decides which biome a tree belongs to. Branches can reach into the next
 
 A file under `data/<namespace>/slop_biomes/thing/<name>.json` can define a part or a whole thing.
 To stand on its own it needs one body. Choose a tree (`trunk`, `crown` or both), a `rock`, a `pool`,
-a `patch` of plants or a hand-built `piece`. Add `roots`, `hanging` or `cover` where they fit.
+a `patch` of plants or a hand-built `piece`. Add `roots`, `hanging`, `cover` or a `ring` where they fit.
 
 This oak uses three of the [built-in parts](src/main/resources/data/slop_biomes/slop_biomes/thing).
 
@@ -361,19 +371,23 @@ pool takes a single id.
 | | `lean` | `0.3` | How crooked it is, or how far it leans |
 | | `taper` | `0.35` | How much thinner it is at the top |
 | | `hollow` | `false` | From a width of 5 one can go in |
-| `crown` | `shape` | `round` | `round`, `flat`, `ragged` like a spruce, or `bare`. Without a trunk it is a bush or a cushion on the ground |
+| `crown` | `shape` | `round` | `round`, `flat`, `ragged` like a spruce, `bare` or `wings` (below). Without a trunk it is a bush or a cushion on the ground |
 | | `block` | oak leaves | Any block. Wool and moss work too |
 | | `size` | 3 to 4 | From its middle to its edge |
 | | `full` | `0.8` | How closed it is. The rest are gaps |
 | | `from` | `0.5` | How far up the trunk it begins |
 | | `layers` | off | Without a trunk, follow the ground with at most this many layers of leaves, 1 to 16 |
-| `roots` | `shape` | `flare` | `flare` into the ground, or `stilts` that carry the trunk |
+| `roots` | `shape` | `flare` | `flare` into the ground, `stilts` that carry the trunk, or `legs` that rise to a knee like an insect's |
 | | `block` | the trunk's | |
 | | `length`, `count` | 2 to 4, 3 to 5 | |
 | `hanging` | `block` | vine | What hangs down |
 | | `tip` | the same | Its lowest block, such as a lantern |
 | | `length`, `share` | 2 to 6, `0.15` | How long, and at how many of the places that it could hang from. It stops three blocks above the ground |
 | | `from` | `crown` | `crown`, `wood` or `rock` |
+| | `cocoon` | off | A cocoon at the end, with `block`, `band`, `length` (3 to 5), `open` (`0.35`), how many have a slit, and `inside`, what shows in it |
+| `ring` | `block`, `edge` | podzol, the same | Other ground around a thing. The edge is two blocks wide and thinned out |
+| | `size` | 3 to 5 | From the middle to the edge |
+| | `plant`, `share` | none, `0.1` | What grows on it, and on how much of it |
 | `cover` | `block`, `share` | moss carpet, `0.4` | What lies on it, in patches |
 | | `instead` | `false` | It takes the place of the top blocks and doesn't lie on them |
 | `rock` | `shape` | `boulder` | `boulder`, `ridge`, `spike`, `arch` or `fan` like a coral |
@@ -391,6 +405,7 @@ pool takes a single id.
 | `patch` | `block`, `size`, `share` | short grass, 2 to 5, `0.5` | Plants, or anything flat |
 | | `breadth` | 1 | Width as a fraction of the length, 0.05 to 1 |
 | | `angle` | 0 to 360 | Direction of a narrow patch, as for a ridge |
+| | `center` | same as `block` | A different block or mix if a plant grows at the middle |
 | `piece` | `key`, `layers` | | What each sign stands for, and the layers from the lowest up, each a list of rows. A blank changes nothing |
 | | `worn` | `0` | How far it has crumbled, from the top down. Its foot is always left |
 | | `follow` | `false` | Each column stands on its own ground, as an old wall does |
@@ -410,11 +425,49 @@ Both ridges and narrow patches take an `angle` or range between −360 and 360.
 A patch with `"size": 10, "breadth": 0.2, "angle": 0` runs roughly twenty blocks east to west
 and four across.
 
+**Wings** are a crown like a butterfly: a body along the top of the trunk, two feelers and four wings
+with an eye on each. `size` is the length of the longer pair and `block` the skin of all four. The
+rest is in `wings`:
+
+| Field | Default | What it means |
+|---|---|---|
+| `lift` | 0.3 to 1.3 | How many blocks they rise for each block outward |
+| `vein`, `border`, `rim` | purple terracotta, magenta and purple concrete | Lines from the root, and the two outer bands |
+| `pupil`, `iris`, `glow` | black and lime concrete, verdant froglight | The eye |
+| `shut`, `blind` | `0`, `0` | How many of the eyes are half shut, and how many are blind |
+| `dull` | white terracotta | In a blind eye instead of `iris` and `glow` |
+| `band`, `tip` | purple terracotta, magenta concrete | Bands across the body, and the ends of the feelers |
+
+All parts of a winged tree are large or small together. Without a trunk one wing lies on the ground.
+It bridges steps of up to five blocks, so one can walk up over it. None of these default blocks burn,
+but leaves and wool as the skin do.
+
 A hanging `minecraft:bee_nest` starts with two bees. Give it a short length, room to fly out
 and flowers nearby. See the [orchard oak](src/main/resources/data/slop_biomes/slop_biomes/thing/fruit_oak.json).
 
 The mod turns logs and waterlogs blocks where possible. For leaves that decay after felling,
 use logs for both the trunk and roots. Bushes and trees with other trunk materials keep their leaves.
+
+**Optional plants.** A file in `data/<namespace>/slop_biomes/with_blocks/<name>.json`
+lists the block ids it needs under `requires`. If the game knows them all, the other fields
+replace whole fields of the matching `thing` before its children inherit them. Otherwise
+the ordinary file stays as it was. For example, a tree can have
+
+```json
+{
+  "requires": ["slop_blocks:mothshelf"],
+  "sides": { "block": "slop_blocks:mothshelf", "share": 0.06 }
+}
+```
+
+`sides` tries the horizontal faces of trunks and roots, `underside` the bottom faces.
+Each face gets a chance of `share` (default 0.05). With `"group": 4`, all faces pointing the
+same way in each four-block cube of the grid share that roll on one tree. The group size
+ranges from 1 (the default) to 16. The plant must be able to live there.
+Attachments stay in the same chunk as their support. See the
+[Wingwood files](src/main/resources/data/slop_biomes/slop_biomes/with_blocks).
+When that biome is present, new land can have Slop Blocks plants. Without Slop Blocks
+the flowers stay the game's. Installing custom blocks requires them on every client.
 
 Under a ceiling, each spot chooses a floor in a space at least four blocks high. Trees can
 shorten to fit. For trunks with a reach of up to 16 blocks, the chunk also checks the whole
@@ -800,10 +853,12 @@ Times differ a lot on a busy machine, so run it several times. With `-Pbiome=<id
 time.
 
 **Shared land.** The game tests check all seven everyday lands on seeds 1, 382 and 418.
-They also compare the proposed Wingwood basins alone and among the seven. Use
+They also compare the Wingwood basins alone and among the seven. Use
 `./gradlew :mods:biomes:runGameTest -PwideBiomeSurvey` to double the width of that
 comparison from 192 to 384 points at 256-block intervals. Looking for a basin in each
-square takes time. The ordinary climate survey always uses 384 points per side.
+square takes time. The wide test checks that the Wingwood takes 0.8% to 1.2% of dry land
+on each seed. All seven ordinary lands still had over 1% each on every map. The ordinary
+climate survey always uses 384 points per side.
 
 **Time for a whole biome.** How long a chunk takes with and without each biome, for all of them or for one:
 
@@ -834,6 +889,32 @@ three times as fast as run 3 there. Processor time wasn't much steadier. Within 
 were 15 % apart at most, in both directions for Grey Wood and Grey Moor. So
 these three cost nothing that such a computer can show. Compare the two columns of one run only, on a
 computer that does nothing else, and run it twice.
+
+### Checking the Wingwood
+
+Run `./gradlew :mods:biomes:runBiomeTimes -PwingwoodSurvey` to include Slop Blocks for this
+survey alone. Read `mods/biomes/build/run/times/biome_times.txt`. With the seven ordinary
+Overworld biomes, the Wingwood covered 1.07%, 1.15% and 1.16% of dry land on seeds 1,
+382 and 418. The survey takes 384 by 384 points at 256-block intervals, excluding oceans
+and rivers from the denominator. All 323 basin sites within reach of 60,000 blocks matched
+the sites with the Wingwood alone. For each of the 139 centers within 40,000 blocks the
+survey measures the distance to the nearest other center.
+
+With seed 380, the central 96 by 96 squares of six basins held 6,916 plant blocks across all
+six species. From starts near the middle the search reached all eight sectors of the rim in
+each basin. It requires two blocks of headroom and allows one block up and up to three down.
+
+Of 274,423 reachable positions inside those rims, 164,352 (59.9%) had zero block light and passed
+the game's zombie placement check. That measures possible sites. Sky light, random rolls and
+the number of monsters already nearby still matter.
+
+The same run timed decoration in two fixed biomes at matching coordinates, using the method
+below. Cherry grove ran first. Its five rounds took 4.12, 3.74, 2.91, 2.38 and 2.62 ms per chunk.
+The Wingwood took 11.07, 16.80, 2.92, 1.85 and 1.89. Both medians were 2.9 ms per chunk.
+The wide spread makes a speed ranking unreliable. This excludes shaping the basin.
+
+For the border and overhead views at night too, use the picture step
+`biome slop_biomes:wingwood wingwood night_views`.
 
 ## Speed
 

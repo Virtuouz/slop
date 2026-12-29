@@ -57,7 +57,7 @@ public final class Grower {
     /** A trunk doesn't stand over a hole deeper than this. */
     private static final int HOLE = 5;
 
-    private static final int REMEMBERED = 64;
+    private static final int REMEMBERED = 1024;
 
     private final long seed;
     private final ChunkGenerator generator;
@@ -74,6 +74,7 @@ public final class Grower {
     private record Made(Spot spot, @Nullable Cells cells, int y) {}
 
     private final Made[] made = new Made[REMEMBERED];
+    private final HeightGuess.Memory tops = new HeightGuess.Memory();
 
     public Grower(ServerLevel level) {
         this(
@@ -251,7 +252,7 @@ public final class Grower {
                 || !suits(region, spot.kind().stand(), foot, home)) {
             return nothing;
         }
-        HeightGuess guess = new HeightGuess(generator, heights, state, ceiling);
+        HeightGuess guess = new HeightGuess(tops, generator, heights, state, ceiling);
         Land land = region.around(foot, guess);
         Cells cells = Shapes.make(spot.kind().thing(), spot.seed(), land);
         BoundingBox box = bounds(cells, land, foot);

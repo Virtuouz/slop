@@ -40,7 +40,8 @@ import org.slf4j.LoggerFactory;
  * The step {@code biome <id> [name]} of {@link BossShots}: finds the nearest land of one of Slop
  * Biomes' biomes by the map, draws the map around it, and takes pictures from fixed spots: {@code
  * <name>_middle}, {@code _border}, {@code _above} and {@code _night}. The same seed and files give
- * the same spots. The script waits until they are taken.
+ * the same spots. Append {@code night_views} after the name for border and overhead views at night.
+ * The script waits until they are taken.
  */
 final class BiomeShots {
     private static final Logger LOGGER = LoggerFactory.getLogger("biome-shots");
@@ -54,6 +55,9 @@ final class BiomeShots {
     // A picture waits for the chunks this far around the camera, a bit less than it sees.
     private static final int CHUNKS_NEEDED = 10;
 
+    // From 4 blocks up, the ground 20 degrees down is a bit farther than this.
+    private static final double CLEAR = 10;
+
     // After a move: at least this long, then until the land is there and drawn, then a moment more.
     private static final int LEAST_TICKS = 40;
     private static final int STILL_TICKS = 100;
@@ -63,6 +67,8 @@ final class BiomeShots {
         MIDDLE,
         BORDER,
         ABOVE,
+        BORDER_NIGHT,
+        ABOVE_NIGHT,
         NIGHT
     }
 
@@ -73,6 +79,7 @@ final class BiomeShots {
     private static Plan plan;
     private static String name;
     private static View view;
+    private static boolean allViews;
     // False while the player has been moved near the spot, to make the land there.
     private static boolean aimed;
     private static int since;
@@ -95,6 +102,7 @@ final class BiomeShots {
         }
         String[] parts = line.split(" ");
         ResourceLocation id = ResourceLocation.parse(parts[1]);
+        allViews = parts.length > 3 && parts[3].equals("night_views");
         name = parts.length > 2 ? parts[2] : id.getPath().replace('/', '_');
         game.options.hideGui = true;
         game.options.cloudStatus().set(CloudStatus.OFF);
@@ -244,6 +252,8 @@ final class BiomeShots {
         if (view == View.NIGHT) {
             server.execute(() -> time(server, 6000));
             planning = null;
+        } else if (view == View.ABOVE && !allViews) {
+            start(server, View.NIGHT);
         } else {
             start(server, View.values()[view.ordinal() + 1]);
         }
@@ -276,7 +286,7 @@ final class BiomeShots {
         since = 0;
         drawn = 0;
         server.execute(() -> {
-            time(server, next == View.NIGHT ? 18000 : 6000);
+            time(server, next.ordinal() >= View.BORDER_NIGHT.ordinal() ? 18000 : 6000);
             Search.Point at = target();
             Integer floor = Nearest.floor(plan.level(), at.x(), at.z(), plan.height());
             move(server, at.x(), (floor == null ? 100 : floor) + 30, at.z(), 0, 30);
@@ -290,7 +300,9 @@ final class BiomeShots {
 
     private static Search.Point target() {
         Search.Point edge = plan.land().edge();
-        return view == View.BORDER && edge != null ? edge : plan.land().middle();
+        return (view == View.BORDER || view == View.BORDER_NIGHT) && edge != null
+                ? edge
+                : plan.land().middle();
     }
 
     /** Now that the land is there, the camera goes to where it sees it well. */
@@ -298,7 +310,7 @@ final class BiomeShots {
         Search.Point middle = plan.land().middle();
         Search.Point edge = plan.land().edge();
         switch (view) {
-            case BORDER -> {
+            case BORDER, BORDER_NIGHT -> {
                 if (edge == null) {
                     move(
                             server,
@@ -329,7 +341,7 @@ final class BiomeShots {
                         yaw,
                         25);
             }
-            case ABOVE -> {
+            case ABOVE, ABOVE_NIGHT -> {
                 int y = ground(middle.x(), middle.z());
                 if (plan.level().dimensionType().hasCeiling()) {
                     int under = openAbove(middle.x(), y, middle.z(), 40);
@@ -401,6 +413,13 @@ final class BiomeShots {
                 int x = at.x() + dx;
                 int z = at.z() + dz;
                 int ground = ground(x, z);
+                Integer land = Nearest.floor(plan.level(), x, z, plan.height());
+                if (!plan.level().dimensionType().hasCeiling()
+                        && land != null
+                        && ground > land + 6) {
+                    // On top of a tree.
+                    continue;
+                }
                 // Lower where there is little room, as in the caves of the Nether.
                 Vec3 eye = new Vec3(x + 0.5, ground + 4, z + 0.5);
                 if (!plan.level().isEmptyBlock(BlockPos.containing(eye))) {
@@ -412,10 +431,14 @@ final class BiomeShots {
                 for (float yaw : yaws) {
                     double seen =
                             Math.min(
-                                    seen(player, eye, yaw),
+                                    seen(player, eye, yaw, 0),
                                     Math.min(
-                                            seen(player, eye, yaw - 25),
-                                            seen(player, eye, yaw + 25)));
+                                            seen(player, eye, yaw - 25, 0),
+                                            seen(player, eye, yaw + 25, 0)));
+                    double near = clear(player, eye, yaw);
+                    if (near < CLEAR) {
+                        seen -= 5 * (CLEAR - near);
+                    }
                     // A little for standing near the point.
                     seen -= 0.1 * Math.hypot(dx, dz);
                     if (seen > farthest) {
@@ -430,8 +453,19 @@ final class BiomeShots {
         move(server, best.x, best.y - eyes, best.z, towards, 8);
     }
 
-    private static double seen(ServerPlayer player, Vec3 eye, float yaw) {
-        Vec3 end = eye.add(Vec3.directionFromRotation(0, yaw).scale(40));
+    /** How near the nearest thing is anywhere in the picture, such as a branch across it. */
+    private static double clear(ServerPlayer player, Vec3 eye, float yaw) {
+        double near = CLEAR;
+        for (int aside = -40; aside <= 40; aside += 10) {
+            for (int down = -20; down <= 20; down += 5) {
+                near = Math.min(near, seen(player, eye, yaw + aside, down));
+            }
+        }
+        return near;
+    }
+
+    private static double seen(ServerPlayer player, Vec3 eye, float yaw, float pitch) {
+        Vec3 end = eye.add(Vec3.directionFromRotation(pitch, yaw).scale(40));
         return plan.level()
                 .clip(
                         new ClipContext(

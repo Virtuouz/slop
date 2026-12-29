@@ -1,5 +1,12 @@
 # Unreleased
 
+- Look for the Wingwood in new Overworld terrain. Cherry trunks carry four wings with glowing
+  eyes above a dry, terraced basin. Fallen wings form ramps on the slopes.
+- The Wingwood can use the six plants of Slop Blocks when installed. Files in `with_blocks`
+  can change patches and add plants to the bark and underside of a tree when their blocks exist.
+  Flowers grow in dense beds with Coiltongue in the middle. Shelves and pods grow in groups.
+  Their light overlaps, leaving dark ground for monsters between the beds.
+  The basins are farther apart to keep the Wingwood near 1% of dry land.
 - New Nether land can have Red Steppe, open ground with fallen stems and hoglin herds,
   or Lamplight Grove, a wood lit by shroomlights where piglins spawn and ghasts don't.
 - With client effects on, you can see farther across Red Steppe than in crimson forest.

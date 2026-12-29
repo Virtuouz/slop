@@ -37,12 +37,14 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.MappedRegistry;
 import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.FileToIdConverter;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
+import net.minecraft.util.GsonHelper;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.MobSpawnSettings;
 import net.minecraft.world.level.levelgen.placement.PlacedFeature;
@@ -130,6 +132,39 @@ public final class Assembler {
         return new Result(made, List.copyOf(problems));
     }
 
+    /** Replace whole fields before resolving bases, so a faded tree inherits the same plants. */
+    private static void withBlocks(
+            Map<String, JsonElement> things,
+            ResourceLocation id,
+            JsonElement file,
+            List<Problem> problems) {
+        JsonObject change;
+        try {
+            change = file.getAsJsonObject().deepCopy();
+            for (var name : GsonHelper.getAsJsonArray(change, "requires")) {
+                if (!BuiltInRegistries.BLOCK.containsKey(
+                        ResourceLocation.parse(name.getAsString()))) {
+                    return;
+                }
+            }
+        } catch (RuntimeException e) {
+            problems.add(
+                    new Problem(
+                            path("with_blocks", id),
+                            "Expected block ids in requires: " + e.getMessage(),
+                            true));
+            return;
+        }
+        change.remove("requires");
+        JsonElement old = things.get(id.toString());
+        if (old != null && !old.isJsonObject()) {
+            return;
+        }
+        JsonObject updated = old == null ? new JsonObject() : old.getAsJsonObject().deepCopy();
+        change.entrySet().forEach(field -> updated.add(field.getKey(), field.getValue()));
+        things.put(id.toString(), updated);
+    }
+
     /** Every part file that is fine by itself. */
     private static Parts parts(
             ResourceManager resources, List<PartKind<?>> kinds, List<Problem> problems) {
@@ -138,6 +173,11 @@ public final class Assembler {
             Map<String, JsonElement> files = new HashMap<>();
             read(resources, kind.folder(), problems)
                     .forEach((id, json) -> json.ifPresent(file -> files.put(id.toString(), file)));
+            if (kind == PartKind.THING) {
+                read(resources, "with_blocks", problems)
+                        .forEach((id, json) ->
+                                json.ifPresent(file -> withBlocks(files, id, file, problems)));
+            }
             all.put(kind, files);
         }
         // Each is checked on its own, so a mistake is reported once, at the file that has it.

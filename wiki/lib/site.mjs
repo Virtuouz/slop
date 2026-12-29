@@ -36,7 +36,7 @@ export function buildSite(options) {
 
   const {
     facts, byNumber, clips, spoilers, secrets, problems, warnings, keep, creature,
-    families, bosses, tierOf, listed, kt, it, gear: equipment, mods, makers, pages, biomePages, VIEWS,
+    families, bosses, tierOf, listed, kt, it, gear: equipment, mods, makers, pages, biomePages, flowers, VIEWS,
     files, commands, referenceData,
   } = catalog({ ...options, asset: write });
 
@@ -384,6 +384,9 @@ ${coming(b.open, b.secret)}`,
     });
   }
   if (biomePages.length) page({ to: 'biomes/', title: 'Biomes', about: 'The lands of Slop Biomes.', state: 'work', body: `<section class="part"><h1>Biomes</h1><p>The lands that Slop Biomes adds. A rare one is a surprise.</p><div class="cards">${biomePages.map(p => cardOf(p)).join('')}</div></section>` });
+  TABLES.plants = () => veil(table(['Plant', 'Where to put it', 'Dye', 'Light'], flowers.map(b => {
+    return [escape(b.name), { floor: 'On soil', tall: 'On soil with room above', wall: 'On bark', ceiling: 'Hanging' }[b.kind], escape(words(b.dye.split(':')[1].replace(/_dye$/, ''))), b.light];
+  })), { teaser: 'The plants of a rare forest' });
   TABLES.biomes = () => (biomePages.length ? `<p><a href="${link('biomes/')}">All the lands, one by one</a></p>` : '');
 
   [...mods, ...makers, ...pages].forEach(free);

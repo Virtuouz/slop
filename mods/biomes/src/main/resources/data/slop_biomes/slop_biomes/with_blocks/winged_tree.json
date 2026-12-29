@@ -1,0 +1,16 @@
+{
+  "requires": [
+    "slop_blocks:mothshelf",
+    "slop_blocks:hushpod"
+  ],
+  "sides": {
+    "block": "slop_blocks:mothshelf",
+    "share": 0.075,
+    "group": 3
+  },
+  "underside": {
+    "block": "slop_blocks:hushpod",
+    "share": 0.03,
+    "group": 3
+  }
+}

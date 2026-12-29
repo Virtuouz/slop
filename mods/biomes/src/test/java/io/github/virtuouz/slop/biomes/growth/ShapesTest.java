@@ -11,6 +11,7 @@ import io.github.virtuouz.slop.biomes.data.PartKind;
 import io.github.virtuouz.slop.biomes.data.Thing;
 import io.github.virtuouz.slop.biomes.growth.shape.Cells;
 import io.github.virtuouz.slop.biomes.growth.shape.Land;
+import io.github.virtuouz.slop.biomes.growth.shape.Paint;
 import io.github.virtuouz.slop.biomes.growth.shape.Role;
 import io.github.virtuouz.slop.biomes.growth.shape.Shapes;
 import java.util.ArrayDeque;
@@ -65,8 +66,16 @@ class ShapesTest {
                     "{'trunk': {'height': 22, 'width': 2}, 'crown': {'shape': 'ragged', 'size': 7, 'full': 0.5}}",
                     "{'trunk': {'shape': 'crooked', 'height': 12, 'width': 2}, 'crown': {'shape': 'bare', 'size': 9}, 'roots': {}}");
 
+    private static final String WINGED =
+            "{'trunk': {'height': {'min': 13, 'max': 25}, 'width': {'min': 3.5, 'max': 6}, 'lean': 0.12, 'taper': 0.5}, 'crown': {'shape': 'wings', 'size': {'min': 12, 'max': 23.2}, 'wings': {'shut': 0.3, 'blind': 0.2}}, 'roots': {'shape': 'legs', 'length': {'min': 4, 'max': 11}, 'count': 6}, 'hanging': {'share': 0.006, 'length': {'min': 1, 'max': 4}, 'cocoon': {}}, 'ring': {'size': {'min': 4, 'max': 8.5}}}";
+
+    private static final String FALLEN_WING =
+            "{'crown': {'shape': 'wings', 'size': {'min': 13, 'max': 22}}}";
+
     private static final List<String> OTHERS =
             List.of(
+                    WINGED,
+                    FALLEN_WING,
                     "{'trunk': {'shape': 'fallen', 'height': 16, 'width': 2}, 'roots': {}}",
                     "{'trunk': {'shape': 'fallen', 'height': 24, 'width': 6, 'hollow': true}}",
                     "{'trunk': {'shape': 'stump', 'height': 7, 'width': 11, 'hollow': true}, 'roots': {}}",
@@ -209,6 +218,48 @@ class ShapesTest {
                 boolean bare = json.contains("bare");
                 assertEquals(bare, leaves == 0, leaves + " leaves with seed " + seed + ": " + json);
             }
+        }
+    }
+
+    /** Terraces as high as in the Wingwood. */
+    @Test
+    void oneCanWalkOverAFallenWing() {
+        Land terraces =
+                new Land() {
+                    @Override
+                    public int at(int x, int z) {
+                        return Math.floorDiv(x + 3, 9) * 4 - 1;
+                    }
+
+                    @Override
+                    public int above() {
+                        return 100;
+                    }
+                };
+        Thing wing = thing(FALLEN_WING);
+        for (int seed = 0; seed < SEEDS; seed++) {
+            Map<Pos, Integer> blocks = blocks(wing, seed, terraces);
+            Map<Pos, Integer> tops = new HashMap<>();
+            blocks.keySet().forEach(p -> tops.merge(new Pos(p.x, 0, p.z), p.y, Math::max));
+            tops.forEach((p, y) -> {
+                int next = tops.getOrDefault(new Pos(p.x + 1, 0, p.z), y);
+                assertTrue(Math.abs(next - y) <= 1, "A step of " + (next - y));
+            });
+        }
+    }
+
+    @Test
+    void blindEyesDoNotGlow() {
+        for (int blind = 0; blind <= 1; blind++) {
+            String json = WINGED.replace("'blind': 0.2", "'blind': " + blind);
+            Set<Paint> paints = new HashSet<>();
+            for (int cell : blocks(thing(json), 8, HILLS).values()) {
+                if (Cells.role(cell) == Role.PAINT) {
+                    paints.add(Paint.of(Cells.number(cell)));
+                }
+            }
+            assertEquals(blind == 0, paints.contains(Paint.GLOW));
+            assertEquals(blind == 1, paints.contains(Paint.BLIND));
         }
     }
 

@@ -253,6 +253,14 @@ test('Bula and his fight are in the open, with only his worn model', () => {
   }
 });
 
+test('plants are named only behind the veil', () => {
+  const page = site.read('mods/blocks/index.html');
+  const plants = ['Lidwort', 'Stillwing', 'Coiltongue', 'Hushpod', 'Mothshelf', 'Broodreed'];
+  assert.deepEqual(leaks(page, plants), []);
+  assert.deepEqual(leaks(site.read('search.json'), plants), []);
+  assert.deepEqual(leaks(behindVeils(page), plants), plants);
+});
+
 test('nothing gives a surprise away', () => {
   const spoilers = readSpoilers(path.join(root, 'wiki/spoilers.json'));
   for (const word of ['celophane_veil', 'celophane_cosmos', 'arm_veil', 'arm_cosmos', 'Blood Moon', 'blood_moon']) assert.ok(spoilers.words.includes(word), word);
@@ -275,7 +283,10 @@ test('nothing gives a surprise away', () => {
   assert.match(veils, /Blood Moon/);
   assert.match(veils, /Strangers on the Road/);
   assert.match(behindVeils(site.read('settings/events/index.html')), /slop_events:blood_moon/);
-  checkHiddenPages(site, 7);
+  const biomes = site.read('biomes/index.html');
+  assert.doesNotMatch(biomes, /Wingwood/i);
+  assert.match(behindVeils(biomes), /The Wingwood/);
+  checkHiddenPages(site, 8);
 });
 
 function checkHiddenPages(s, count) {
@@ -309,7 +320,7 @@ test('a boss, an ability and an item can be a surprise', () => {
   assert.doesNotMatch(wood, /Ondine/);
   assert.match(behindVeils(wood), /Ondine/);
   assert.match(behindVeils(s.read('surprises/index.html')), /Ondine/);
-  checkHiddenPages(s, 10); // Seven hidden pages, two rare biomes and Ondine.
+  checkHiddenPages(s, 11); // Eight hidden pages, two rare biomes and Ondine.
   for (const f of pagesOf(s.out)) assert.deepEqual(leaks(s.read(f), ['Ondine', 'Gravemaker']), [], f);
   assert.ok(!fs.readdirSync(path.join(s.out, 'models')).some(f => f.includes('ondine')));
   assert.ok(!fs.readdirSync(path.join(s.out, 'pictures')).some(f => f.includes('ondine')));
