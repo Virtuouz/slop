@@ -1,0 +1,162 @@
+package io.github.virtuouz.slop.combat.impl.ability;
+
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import io.github.virtuouz.slop.combat.SlopCombat;
+import io.github.virtuouz.slop.combat.impl.CombatConfig;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
+import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
+import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+
+/**
+ * When each of a player's abilities is ready again, and the lock after the last one. Kept on the
+ * player, so through swapping, leaving, dying and a restart. Times are the overworld's game time,
+ * which {@code /time set} and sleeping don't change.
+ */
+public final class Cooldowns {
+    /**
+     * @param ready by ability, the game time at which it is ready
+     * @param lockUntil the game time until which other kinds of weapon are shut
+     * @param spared the kind of weapon that the lock leaves open
+     */
+    record Kept(
+            Map<ResourceLocation, Long> ready, long lockUntil, Optional<ResourceLocation> spared) {
+        static final Kept NONE = new Kept(Map.of(), 0, Optional.empty());
+
+        static final Codec<Kept> CODEC =
+                RecordCodecBuilder.create(i ->
+                        i.group(
+                                        Codec.unboundedMap(ResourceLocation.CODEC, Codec.LONG)
+                                                .optionalFieldOf("ready", Map.of())
+                                                .forGetter(Kept::ready),
+                                        Codec.LONG
+                                                .optionalFieldOf("lock_until", 0L)
+                                                .forGetter(Kept::lockUntil),
+                                        ResourceLocation.CODEC
+                                                .optionalFieldOf("spared")
+                                                .forGetter(Kept::spared))
+                                .apply(i, Kept::new));
+
+        Kept {
+            ready = Map.copyOf(ready);
+        }
+    }
+
+    private static AttachmentType<Kept> kept;
+
+    private Cooldowns() {}
+
+    public static void register() {
+        kept =
+                AttachmentRegistry.create(
+                        ResourceLocation.fromNamespaceAndPath(
+                                SlopCombat.MOD_ID, "ability_cooldowns"),
+                        builder -> builder.persistent(Kept.CODEC).copyOnDeath());
+        // Both run on the server's thread.
+        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> tell(handler.player));
+        ServerPlayerEvents.AFTER_RESPAWN.register((old, player, alive) -> tell(player));
+    }
+
+    private static long now(ServerPlayer player) {
+        return player.server.overworld().getGameTime();
+    }
+
+    private static Kept of(ServerPlayer player) {
+        Kept now = player.getAttached(kept);
+        return now == null ? Kept.NONE : now;
+    }
+
+    /**
+     * Ticks until the ability is ready, 0 if it is. A stored time further ahead than its whole
+     * cooldown, as in a world that was put back, counts as the whole cooldown from now.
+     */
+    public static int left(ServerPlayer player, ResourceLocation id, Ability ability) {
+        Long ready = of(player).ready().get(id);
+        return ready == null
+                ? 0
+                : (int) Math.clamp(ready - now(player), 0L, (long) ability.cooldownTicks());
+    }
+
+    /**
+     * Ticks for which the lock still lasts, for whatever it shuts. Never longer than the setting.
+     */
+    public static int lock(ServerPlayer player) {
+        return (int) Math.clamp(of(player).lockUntil() - now(player), 0L, (long) lockTicks());
+    }
+
+    /** Whether the abilities of this kind of weapon are shut after another one's. */
+    public static boolean locked(ServerPlayer player, ResourceLocation kind) {
+        return lock(player) > 0 && !of(player).spared().filter(kind::equals).isPresent();
+    }
+
+    private static int lockTicks() {
+        return (int) Math.round(CombatConfig.get().abilitySwapLock() * 20);
+    }
+
+    /** The ability began: its cooldown runs from now. */
+    static void spend(ServerPlayer player, ResourceLocation id, Ability ability) {
+        Kept was = of(player);
+        long now = now(player);
+        Map<ResourceLocation, Long> ready = new HashMap<>();
+        // What is over needs no place any more.
+        was.ready()
+                .forEach((other, time) -> {
+                    if (time > now) {
+                        ready.put(other, time);
+                    }
+                });
+        if (ability.cooldownTicks() > 0) {
+            ready.put(id, now + ability.cooldownTicks());
+        }
+        player.setAttached(kept, new Kept(ready, was.lockUntil(), was.spared()));
+        tell(player);
+    }
+
+    /** An ability of this kind of weapon ended: the others are shut for a while. */
+    public static void shut(ServerPlayer player, ResourceLocation kind) {
+        Kept was = of(player);
+        player.setAttached(
+                kept, new Kept(was.ready(), now(player) + lockTicks(), Optional.of(kind)));
+        tell(player);
+    }
+
+    /** Puts times as they were stored, such as from a world that was put back. */
+    static void keep(ServerPlayer player, ResourceLocation id, long ready, long lockUntil) {
+        Kept was = of(player);
+        Map<ResourceLocation, Long> all = new HashMap<>(was.ready());
+        all.put(id, ready);
+        player.setAttached(kept, new Kept(all, lockUntil, Optional.empty()));
+    }
+
+    /** What the player's game hears. */
+    static AbilityMessage message(ServerPlayer player) {
+        Kept now = of(player);
+        long time = now(player);
+        List<AbilityMessage.Resting> resting = new ArrayList<>();
+        now.ready()
+                .forEach((id, ready) -> {
+                    Ability ability = AbilityData.ability(player.registryAccess(), id).orElse(null);
+                    if (ability != null && ready > time && resting.size() < AbilityMessage.MOST) {
+                        resting.add(
+                                new AbilityMessage.Resting(
+                                        id, left(player, id, ability), ability.cooldownTicks()));
+                    }
+                });
+        return new AbilityMessage(resting, lock(player), now.spared());
+    }
+
+    static void tell(ServerPlayer player) {
+        if (ServerPlayNetworking.canSend(player, AbilityMessage.TYPE)) {
+            ServerPlayNetworking.send(player, message(player));
+        }
+    }
+}
