@@ -4,6 +4,7 @@ import io.github.virtuouz.slop.core.impl.Guard;
 import net.fabricmc.fabric.api.event.Event;
 import net.fabricmc.fabric.api.event.EventFactory;
 import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
@@ -97,6 +98,17 @@ public final class CombatSignals {
                                 }
                             });
 
+    /** A player's weapon ability begins. Comes once, before what it sets off. */
+    public static final Event<Ability> ABILITY =
+            EventFactory.createArrayBacked(
+                    Ability.class,
+                    listeners ->
+                            (player, ability) -> {
+                                for (Ability listener : listeners) {
+                                    Guard.run(listener, () -> listener.onAbility(player, ability));
+                                }
+                            });
+
     private CombatSignals() {}
 
     /** True when the combat engine is installed. A volley can signal a hit either way. */
@@ -159,5 +171,13 @@ public final class CombatSignals {
     @FunctionalInterface
     public interface Interrupted {
         void onInterrupted(Mob mob, ServerPlayer by);
+    }
+
+    @FunctionalInterface
+    public interface Ability {
+        /**
+         * @param ability the ID of its file
+         */
+        void onAbility(ServerPlayer player, ResourceLocation ability);
     }
 }
