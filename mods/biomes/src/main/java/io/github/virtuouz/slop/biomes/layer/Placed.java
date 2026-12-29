@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.biomes.layer;
 
 import io.github.virtuouz.slop.biomes.data.Location.Spot;
+import io.github.virtuouz.slop.biomes.data.Shape;
 import net.minecraft.core.Holder;
 import net.minecraft.world.level.biome.Biome;
 
@@ -15,6 +16,7 @@ import net.minecraft.world.level.biome.Biome;
 record Placed(
         String id,
         Holder<Biome> biome,
+        Shape shape,
         Spot spot,
         boolean[] takes,
         double every,
@@ -24,11 +26,16 @@ record Placed(
         return every > 0;
     }
 
+    /** Only a rare land has a middle to put a landform in. */
+    boolean shaped() {
+        return rare() && !shape.isNone();
+    }
+
     int size() {
         return spot.size().ordinal();
     }
 
     Placed withKept(double part) {
-        return new Placed(id, biome, spot, takes, every, part, seed);
+        return new Placed(id, biome, shape, spot, takes, every, part, seed);
     }
 }

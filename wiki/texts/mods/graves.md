@@ -18,6 +18,13 @@ When you come back to life you hold a compass that points to your grave. Its nam
 
 Each grave has one compass, and it vanishes when you empty the grave or the grave pops, even out of a chest. It can't be dropped or buried, and it makes way for the things you take back. If your hands are full it waits until there is room. You can put it in a chest.
 
+### The menu of deaths
+Press H, or the small flame button in your inventory, to see every grave you still have, the newest first: what killed you, where it is, how far away if you are in the same dimension, and the time it has left. Each has a button that gives you its compass again, if you lost it; the old one stops working. Saved graves are listed apart.
+
+Without the mod, type `/graves` for the same list in the chat.
+
+Operators can look at a player's graves with `/graves list` and give one back with `/graves give`.
+
 ### Its time
 A grave stands for {slop_graves.minutes} minutes of the time you play. While you are away from the game the clock stands still.
 
@@ -26,7 +33,7 @@ After that it waits until somebody comes near, and pops. Then your things lie on
 You can see it on the flame. It pours down calmly at first. Below half of the time parts of it tear off, in the last quarter it is short and quick, and near the end it is thrown about. When the grave pops, the flame goes gray and falls as ash.
 
 ### Good gear is saved
-A grave whose things are good enough doesn't pop. When its time is up it leaves the world, and everything in it is kept, exactly as it was, until you buy it back. You are told, on your next visit if you are away. The merchant who sells graves back is not there yet.
+A grave whose things are good enough doesn't pop. When its time is up it leaves the world, and everything in it is kept, exactly as it was, until you buy it back. You are told, on your next visit if you are away. Somebody has them, and comes to where you wake. Have emeralds with you.
 
 Good enough means a set of weapon and four pieces of armor as good as crafted diamond. The best ones in the grave make the set, also out of a shulker box or a backpack. Enchantments don't count, and neither do ores or other materials.
 

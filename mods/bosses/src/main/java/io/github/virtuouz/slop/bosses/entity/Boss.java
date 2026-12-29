@@ -60,10 +60,12 @@ import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.control.BodyRotationControl;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.gameevent.GameEvent;
@@ -470,7 +472,8 @@ public class Boss extends Monster implements Animated {
      * doing is broken off; a scene, an animation or {@link #vanish} can hide the moment.
      *
      * @param form of {@link BossKind#forms}, or empty for the usual one
-     * @param fight the file of its attacks from now on, or null to keep those it has
+     * @param fight the file of its attacks from now on, or null to keep those it has, if its
+     *     behavior in that form does
      * @return false if it has no such form or is dead
      */
     public boolean changeForm(String form, @Nullable ResourceLocation fight) {
@@ -505,7 +508,7 @@ public class Boss extends Monster implements Animated {
         setNoGravity(kind.rooted());
         if (fight != null) {
             useFight(fight);
-        } else if (attacks == null && behavior.hasFightFile()) {
+        } else if (!behavior.keepsAttacks() || attacks == null && behavior.hasFightFile()) {
             useFight(null);
         }
         return true;
@@ -843,6 +846,11 @@ public class Boss extends Monster implements Animated {
         return starts == null ? settings().phaseHealth() : starts;
     }
 
+    /** How long its weak state still lasts. */
+    public int weakTicks() {
+        return weakLeft;
+    }
+
     /** Starts the weak state for the time in the settings. */
     public boolean expose() {
         return expose(ticks(settings().weakSeconds()));
@@ -1078,7 +1086,7 @@ public class Boss extends Monster implements Animated {
             }
         }
         if (tickCount % THINK_TICKS == 0) {
-            notice(settings.aggroRange());
+            notice(behavior.range(this, settings.aggroRange()));
             if (fight.engaged()) {
                 if (!fight.present(this, settings.calmRange()).isEmpty()) {
                     fight.seen(now);
@@ -1112,7 +1120,7 @@ public class Boss extends Monster implements Animated {
                     && !near.isCreative()
                     && !near.isSpectator()
                     && distanceToSqr(near) <= range * range
-                    && hasLineOfSight(near)) {
+                    && (hasNoBody() || hasLineOfSight(near))) {
                 fight.join(near.getUUID(), level().getGameTime());
             }
         }
@@ -1277,6 +1285,12 @@ public class Boss extends Monster implements Animated {
     }
 
     private void placeParts() {
+        List<BossBehavior.PartBox> boxes = isGone() ? null : behavior.boxes(this);
+        if (boxes != null) {
+            parts.removeIf(Entity::isRemoved);
+            boxes.forEach(box -> placePart(box.name(), box.at(), box.width(), box.height()));
+            return;
+        }
         if (kind.parts().isEmpty() || isGone()) {
             return;
         }
@@ -1308,23 +1322,27 @@ public class Boss extends Monster implements Animated {
                     position()
                             .add(front.scale(at.z * scale))
                             .add(-front.z * at.x * scale, at.y * scale, front.x * at.x * scale);
-            BossPart part = part(spec.name());
-            if (part == null) {
-                // One put where no chunk is would be lost.
-                if (!level().isLoaded(BlockPos.containing(spot))) {
-                    continue;
-                }
-                part = Bosses.partType().create(level());
-                part.belongTo(this, spec.name());
-                part.size(width * scale, height * scale);
-                part.moveTo(spot.x, spot.y, spot.z, 0, 0);
-                parts.add(part);
-                level().addFreshEntity(part);
-            } else {
-                part.size(width * scale, height * scale);
-                if (!part.position().equals(spot)) {
-                    part.setPos(spot);
-                }
+            placePart(spec.name(), spot, width * scale, height * scale);
+        }
+    }
+
+    private void placePart(String partName, Vec3 spot, float width, float height) {
+        BossPart part = part(partName);
+        if (part == null) {
+            // One put where no chunk is would be lost.
+            if (!level().isLoaded(BlockPos.containing(spot))) {
+                return;
+            }
+            part = Bosses.partType().create(level());
+            part.belongTo(this, partName);
+            part.size(width, height);
+            part.moveTo(spot.x, spot.y, spot.z, 0, 0);
+            parts.add(part);
+            level().addFreshEntity(part);
+        } else {
+            part.size(width, height);
+            if (!part.position().equals(spot)) {
+                part.setPos(spot);
             }
         }
     }
@@ -1368,7 +1386,7 @@ public class Boss extends Monster implements Animated {
         if (TITLES) {
             SlopTitlesSupport.describe(this, bar);
         }
-        double range = settings().barRange();
+        double range = behavior.range(this, settings().barRange());
         List<ServerPlayer> fighting = fight.present(this, settings().calmRange());
         List<ServerPlayer> here = ((ServerLevel) level()).players();
         for (ServerPlayer player : here) {
@@ -1402,6 +1420,9 @@ public class Boss extends Monster implements Animated {
     @Override
     public boolean isInvulnerableTo(DamageSource source) {
         return super.isInvulnerableTo(source)
+                || hasNoBody()
+                        && struckPart == null
+                        && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)
                 || (isArriving() || isGone() || isChanging())
                         && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)
                 || Followers.sameSide(this, source.getEntity())
@@ -1427,10 +1448,18 @@ public class Boss extends Monster implements Animated {
     boolean struck(BossPart part, BooleanSupplier blow) {
         String before = struckPart;
         struckPart = part.partName();
+        Vec3 own = position();
+        if (hasNoBody()) {
+            // Everything that comes of the blow, such as its sound, happens where it struck.
+            setPos(part.getBoundingBox().getCenter());
+        }
         try {
             return blow.getAsBoolean();
         } finally {
             struckPart = before;
+            if (hasNoBody() && !isRemoved()) {
+                setPos(own);
+            }
         }
     }
 
@@ -1548,7 +1577,8 @@ public class Boss extends Monster implements Animated {
 
     /** How long its body stays once it is defeated. */
     public int dyingTicks() {
-        return kind.farewellTicks() + Math.max(1, ticks(settings().deathSeconds()));
+        return behavior.dyingTicks(
+                this, kind.farewellTicks() + Math.max(1, ticks(settings().deathSeconds())));
     }
 
     /** Defeated, and taking its farewell before its death. */
@@ -1564,6 +1594,9 @@ public class Boss extends Monster implements Animated {
     @Override
     protected void tickDeath() {
         deathTime++;
+        if (!level().isClientSide()) {
+            behavior.dying(this);
+        }
         if (!level().isClientSide() && deathTime >= kind.farewellTicks()) {
             entityData.set(FAREWELL, false);
         }
@@ -1571,7 +1604,7 @@ public class Boss extends Monster implements Animated {
             behavior.dying(this, deathTime);
         }
         if (deathTime >= dyingTicks() && !level().isClientSide() && !isRemoved()) {
-            if (!kind().ownDeath()) {
+            if (!kind().ownDeath() && !hasNoBody()) {
                 level().broadcastEntityEvent(this, EntityEvent.POOF);
             }
             remove(RemovalReason.KILLED);
@@ -1581,6 +1614,26 @@ public class Boss extends Monster implements Animated {
     @Override
     protected void dropFromLootTable(DamageSource source, boolean hitByPlayer) {
         Loot.drop(this, source);
+    }
+
+    /** Drops something where whoever defeated it can find it. */
+    @Nullable
+    public ItemEntity leave(ItemStack stack) {
+        ItemEntity dropped = spawnAtLocation(stack);
+        if (dropped != null) {
+            dropped.setPos(behavior.dropsAt(this));
+        }
+        return dropped;
+    }
+
+    @Override
+    protected void dropExperience(@Nullable Entity killer) {
+        // The game lets it fall where the boss is, so it is there for as long as that takes.
+        Vec3 at = position();
+        Vec3 drops = behavior.dropsAt(this);
+        setPosRaw(drops.x, drops.y, drops.z);
+        super.dropExperience(killer);
+        setPosRaw(at.x, at.y, at.z);
     }
 
     @Override
@@ -1661,28 +1714,40 @@ public class Boss extends Monster implements Animated {
 
     @Override
     public boolean isPickable() {
-        return !isGone() && super.isPickable();
+        return !isGone() && !hasNoBody() && super.isPickable();
     }
 
     @Override
     public boolean isAttackable() {
-        return !isGone() && super.isAttackable();
+        // A blow at one of its parts is passed on to it.
+        return !isGone() && (!hasNoBody() || struckPart != null) && super.isAttackable();
     }
 
     @Override
     public boolean isAffectedByPotions() {
-        return !isGone() && super.isAffectedByPotions();
+        return !isGone() && !hasNoBody() && super.isAffectedByPotions();
     }
 
     @Override
     public boolean canBeSeenAsEnemy() {
-        return !isGone() && super.canBeSeenAsEnemy();
+        return !isGone() && !hasNoBody() && super.canBeSeenAsEnemy();
     }
 
     /** Which also leaves out its shadow. */
     @Override
     public boolean isInvisible() {
-        return isGone() || super.isInvisible();
+        return isGone() || hasNoBody() || super.isInvisible();
+    }
+
+    /** What is seen of it is elsewhere. See {@link BossBehavior#hasNoBody}. */
+    public boolean hasNoBody() {
+        // Also asked before the behavior is set.
+        return behavior != null && behavior.hasNoBody();
+    }
+
+    @Override
+    public boolean ignoreExplosion(Explosion explosion) {
+        return hasNoBody() || super.ignoreExplosion(explosion);
     }
 
     @Override
@@ -1817,7 +1882,7 @@ public class Boss extends Monster implements Animated {
                     own.contains("fight_file")
                             ? ResourceLocation.parse(own.getString("fight_file"))
                             : null;
-            if (file != null || attacks == null) {
+            if (file != null || attacks == null || !behavior.keepsAttacks()) {
                 useFight(file);
             }
         }

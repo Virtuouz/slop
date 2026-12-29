@@ -128,6 +128,7 @@ public final class JourneyGameTest implements FabricGameTest {
         Fire here = stage.place(alice, 3, 3);
         Fire there = stage.far(alice);
         ServerPlayer bob = stage.join(3.5, 5.5);
+        Known.teach(bob, here);
         Known.teach(bob, there);
         bob.getInventory().add(new ItemStack(Items.DIAMOND, 7));
         var cow = helper.spawnWithNoFreeWill(EntityType.COW, new BlockPos(1, 2, 6));

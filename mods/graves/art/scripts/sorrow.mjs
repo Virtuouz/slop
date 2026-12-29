@@ -1,11 +1,12 @@
 // Sorrow, the merchant of the graves: a war horse whose rider fell. It wears his death mask and gathers what the fallen leave,
 // looking for what was his. Nothing is ever put on the empty saddle. It faces -Z, +X is its right; the back is 1.9 blocks high.
-import{Fig,plank,run,skirt,cloth,leather,wood,iron,hair,flat,helm,sword,dim,cl,sh,mix,noise,hash}from'./stuff.mjs';
+import{Fig,plank,run,skirt,cloth,leather,wood,iron,hair,flat,helm,dim,cl,sh,mix,noise,hash}from'./stuff.mjs';
 const HIDE=[70,65,66],PALL=[57,53,60],BRASS=[126,112,86];
 const hide=(k=1,sock)=>(f,w,h,r)=>{const g=[...Array(w*h)].map(()=>r()),o=r()*9;return(x,y)=>{let q=k*(.8+g[y*w+x]*.3)*(noise(x*.5+o,y*.18)>.6?1.28:1)*(x%4==1?.86:1);let c=sh(HIDE,q);if(sock&&y>h*sock)c=mix(c,[150,142,132],.6);if(x==0||x==w-1)c=sh(c,.8);return[...dim(c,f),0]}};
 /** A gaunt barrel: ribs show. */
 const ribs=(f,w,h,r)=>{const b=hide()(f,w,h,r);return(x,y)=>{const c=b(x,y);if(f=='east'||f=='west'){const k=(x+(y>>3))%4;return[...sh(c.slice(0,3),k==0?1.4:k==2?.66:1),0]}return c}};
-const MW=26,MH=34,mask=(f,w,h,r)=>{const g=[...Array(w*h)].map(()=>r());if(f!='north')return()=>null;return(X,Y)=>{let x=X*22/26,y=Y*30/34;const u=(X-12.5)*22/26,a=Math.abs(u),wide=y<5?6+y*1.05:y<17?11:11-(y-17)*.58;if(a>wide)return null;let c=[222,216,200],k=1.03-a*.017;
+export const PALL_CLOTH=PALL,BRASS_THREAD=BRASS;
+export const MW=26,MH=34,mask=(f,w,h,r)=>{const g=[...Array(w*h)].map(()=>r());if(f!='north')return()=>null;return(X,Y)=>{let x=X*22/26,y=Y*30/34;const u=(X-12.5)*22/26,a=Math.abs(u),wide=y<5?6+y*1.05:y<17?11:11-(y-17)*.58;if(a>wide)return null;let c=[222,216,200],k=1.03-a*.017;
  if(a>wide-1)k*=.72;const yy=y;y=Math.floor(y);const eye=0;if(y==9&&a>2.5&&a<8.5||y==8&&a>4&&a<7.6)k*=.82;if(y==10&&a>2.6&&a<8.2)k*=.76;if(y==12&&a>3&&a<8){c=[92,78,72];k=1}else if(y==11&&a>3.4&&a<7.4)k*=.92;else if(y==13&&a>4&&a<7.4)k*=.86;
  if(a<1.2&&y>9&&y<19)k*=u>0?.84:1.06;if(y==19&&a<2.8)k*=.66;if(y==22&&a<4.2){c=[128,98,90];k=1}else if((y==21||y==23)&&a<3.2)k*=.84;if(y>14&&y<20&&a>7)k*=.85;
  const crack=6.5+Math.sin(y*1.1)*1.2-y*.12;if(y<13&&Math.abs(u-crack)<.55||y>=13&&y<19&&Math.abs(u-crack-1)<.5)return[96,86,78,.1];if(g[Y*w+X]>.975)k*=.84;return[...sh(c,k),.2]}};
@@ -52,7 +53,13 @@ export function sorrow(){const m=new Fig('sorrow',512,512,23),B=(n,p,q,r)=>m.bon
   m.cube(n,[x-1.4,9.2,-4.6],[2.8,2.4,6],L);m.cube(n,[x-1.45,9,-4.8],[2.9,.6,6.4],leather([38,34,34]));m.cube(n,[x-1.5,11.4,-4.7],[3,tall-3,3.2],(f,w,h,r)=>{const b=L(f,w,h,r);return f=='up'?()=>[14,12,14,0]:b});m.cube(n,[x-1.7,8+tall,-4.9],[3.4,1,3.6],(f,w,h,r)=>f=='up'?(i,j)=>i&&j&&i<w-1&&j<h-1?[14,12,14,0]:[...sh(c,1.2),0]:leather(sh(c,1.15))(f,w,h,r))}
  // of the fallen, a little: a cloak rolled behind the saddle, three swords, one helmet, half a shield
  B('load','rear',[0,32,7]);const roll=(c,y,z,w,d)=>{m.cube('load',[-w/2,y,z],[w,d,d],cloth(c,{k:.8}),{rot:[8,0,0]});for(const x of[-w/2+2,w/2-3])m.cube('load',[x,y-.3,z-.3],[1,d+.6,d+.6],leather([66,54,46]),{rot:[8,0,0]})};roll([84,84,88],31.6,3.2,12.4,4.2);roll([98,90,78],31.5,7.8,10.6,3.4);
- const steel=iron([132,136,144],{rust:.05}),blade=(f,w,h,r)=>{const b=steel(f,w,h,r);return(x,y)=>{const c=b(x,y);return w>=4&&(x==1||x==2)&&h>4?[...sh(c.slice(0,3),x==1?.62:.8),0]:c}},guard=iron([112,104,88]);[[0,16.4],[1,14],[2,15]].forEach(([i,L])=>sword(m,'load',[8.5-i*.35,33-i*2.9,15.4-i*1.6],[.02,-.3-i*.03,-1],L,blade,{face:[1,.05,0],guard,wide:2}));for(const z of[11.4,4])plank(m,'load',[8.1,z>9?23.6:20.6,z],[6.3,32,z],1,2,leather([66,54,46]),{face:[1,0,0]});
+// a blade is flat, light along its edges and dark in its groove, and it runs to a point
+ const blade=(f,w,h,r)=>{const g=[...Array(w*h)].map(()=>r());return(x,y)=>{const q=g[y*w+x],e=w>2&&(x==0||x==w-1),groove=w>=5&&x==(w-1)/2;let c=sh([126,131,140],.9+q*.16);if(e)c=sh([188,193,200],.92+q*.12);if(groove)c=sh([58,61,70],.9+q*.2);if(!e&&q>.965)c=[112,74,52];return[...dim(c,f),0]}};
+ const bare=(p,v,L,wide,guard,grip)=>{const l=Math.hypot(...v),u=v.map(q=>q/l),at=t=>p.map((q,i)=>q+u[i]*t),f=[1,.05,0],o={face:f},up=[0,-u[2],u[1]].map(q=>q),n=Math.hypot(...up),side=up.map(q=>q/n),G=iron(guard),across=(t,k)=>at(t).map((q,i)=>q+side[i]*k);
+  plank(m,'load',at(-.9),at(.3),1.6,1.6,G,o);plank(m,'load',at(.3),at(3.4),1,1,leather(grip),o);plank(m,'load',across(3.6,-2.6),across(3.6,2.6),1,1.4,G,o);
+  const e={...o,over:0};plank(m,'load',at(4),at(L-4),wide,.4,blade,e);plank(m,'load',at(L-4),at(L-1.5),wide-1,.4,blade,e);plank(m,'load',at(L-1.5),at(L),.8,.4,blade,e)};plank(m,'load',[8.9,22.6,8.6],[8.5,34.4,9.4],1.4,.5,leather([66,54,46]),{face:[1,0,0]});
+ bare([8.3,34,15.6],[.02,-.14,-1],18.5,2.5,[112,104,88],[70,46,36]);bare([8.05,30.2,14.6],[.02,-.27,-1],15.5,2.5,[96,98,106],[44,44,50]);bare([7.9,26.4,13],[.02,-.42,-1],16.5,2.5,[126,102,64],[84,66,44]);
+ for(const z of[11.4,4])plank(m,'load',[8.1,z>9?23.6:20.6,z],[6.3,32,z],1,2,leather([66,54,46]),{face:[1,0,0]});
  for(let i=-2;i<=2;i++){const h=9.4-i*i*1.1,cut=i>0?2.6*i:0;m.cube('load',[-8.55,29-h/2,8+i*1.9-.95],[.9,h-cut,1.95],(f,w,hh,r,q)=>{const b=wood([92,84,76])(f,w,hh,r,q);return(x,y)=>!cut&&y<2||y>hh-3||i==-2?[...sh([104,104,110],.8+r()*.4),0]:b(x,y)})}m.cube('load',[-9.3,27.7,6.7],[1.4,2.6,2.6],iron([112,112,118]));
  B('helmet','load',[-7,31.5,14.6]);plank(m,'helmet',[-8.4,24,14.6],[-6.8,31.8,14.6],.5,.5,leather());helm(m,'helmet',[-8.8,18.4,14.6],iron([112,112,120],{rust:.07}),.8,{rot:[6,70,0]});
  // the lamp hangs from a bent rod, well ahead of its brow

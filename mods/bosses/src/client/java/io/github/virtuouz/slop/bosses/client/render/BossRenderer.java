@@ -54,7 +54,7 @@ final class BossRenderer extends EntityRenderer<Boss> {
             PoseStack pose,
             MultiBufferSource buffers,
             int light) {
-        if (boss.isGone()) {
+        if (boss.isGone() || boss.hasNoBody()) {
             return;
         }
         if (CelophaneLight.applies(boss)) {
