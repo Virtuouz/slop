@@ -193,14 +193,29 @@ public final class ActiveGems {
         }
     }
 
+    /** The armor key never reaches either hand. */
+    public static void wornSkill(ServerPlayer player) {
+        if (!player.isAlive() || player.isSpectator()) return;
+        List<Active> worn =
+                of(player).stream()
+                        .filter(gem ->
+                                gem.context().weapon() != player.getMainHandItem()
+                                        && gem.context().weapon() != player.getOffhandItem())
+                        .toList();
+        skill(player, worn);
+    }
+
     public static void skill(ServerPlayer player) {
         if (player.isAlive() && !player.isSpectator()) {
-            List<Active> gems = of(player);
-            boolean sneak = sneakSkill(player, gems);
-            gems.stream()
-                    .filter(gem -> gem.behavior().sneakSkill() == sneak)
-                    .forEach(gem -> gem.behavior().skill(gem.context()));
+            skill(player, of(player));
         }
+    }
+
+    private static void skill(ServerPlayer player, List<Active> gems) {
+        boolean sneak = sneakSkill(player, gems);
+        gems.stream()
+                .filter(gem -> gem.behavior().sneakSkill() == sneak)
+                .forEach(gem -> gem.behavior().skill(gem.context()));
     }
 
     /** Whether the skill key belongs to a gem that wants it with sneaking, and to nothing else. */

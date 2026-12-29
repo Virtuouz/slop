@@ -13,7 +13,7 @@ The core also remembers which blocks players placed. [Slop Bosses](/mods/bosses/
 Mods can play [scenes](/makers/scenes/) and add their own steps. The server keeps everyone on the same clock, even someone who joins halfway through. The core comes with no scenes of its own.
 
 ### Gear
-Rarity, effects, gems, rolling and re-rolling are here, so that weapons and armor follow the same rules. A gem can listen to its owner's attacks, to the damage of friends nearby, and to the skill key together with sneaking. The workbenches share one part too, which is why each of them takes the gear of all our mods.
+Rarity, effects, gems, rolling and re-rolling are here, so that weapons and armor follow the same rules. A gem can listen to its owner's attacks, to the damage of friends nearby, and to a numbered weapon key or the armor skill key. The workbenches share one part too, which is why each of them takes the gear of all our mods.
 
 ### Choosing during a fight
 When a mod supplies a [row of choices](/makers/choices/), press **G** for the next one or **J** for the previous one. You can also hold **Left Alt** and scroll down or up. Gold marks your choice and blue bars show how long entries still have to rest. Outside a fight, press **K** to move your favorites to the first places. The rest sleep.

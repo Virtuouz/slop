@@ -15,7 +15,7 @@ Each gem is a cut stone in dark metal with a shape, a color and a sign of its ow
 Damage you take is held back for {seconds} s. Each hit of yours pays off part of it: {repaid%} of the damage you deal. What is left then hits you at once and can kill you. For those who attack when others would step back.
 
 ## left_behind_shade
-Press the weapon skill key to leave your shade where you stand. Press it again within {seconds} s to be back there, from up to {range} blocks away. Then it rests for {rest} s. Leave it in a safe place, strike, and be gone before the answer comes.
+Hold the weapon in your main hand and press the number beside Shade in its tooltip to leave your shade where you stand. Press it again within {seconds} s to be back there, from up to {range} blocks away. Then it rests for {rest} s. Leave it in a safe place, strike, and be gone before the answer comes.
 
 ## giants_grip
 You can hold a two-handed weapon in one hand, and so one in each hand. It works from either hand and doesn't count toward the gems at work. Each two-handed weapon needs its own. It is only found with Slop Combat.
@@ -39,7 +39,7 @@ A round amber with a web inside. Sneak against a wall in the air to cling to it,
 A blue triangle with an arrow inside. Every {rest} s, a shot that hits you does only part of its damage. Your next hit within {seconds} s gives the rest to whom you strike. Found in pillager outposts and jungle temples.
 
 ## gallows_thread
-A tall violet stone with a thread and its noose inside. Sneak and press the skill key, and a thread pulls you to the block you look at, up to {range} blocks away. A hit on the way cuts it. Then it rests for {rest} s. Found in woodland mansions and shipwrecks.
+A tall violet stone with a thread and its noose inside. Sneak and press the armor skill key, and a thread pulls you to the block you look at, up to {range} blocks away. A hit on the way cuts it. Then it rests for {rest} s. Found in woodland mansions and shipwrecks.
 
 ## shared_vein
 A wide red stone with two rings that hold each other. You take a third of the damage of friends within {range} blocks for them, but only while you have more than {kept%} of your health. Friends are your team, or anyone you haven't fought for a minute. Found in bastions.

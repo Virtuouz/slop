@@ -4,6 +4,14 @@ label: mod:metals
 
 Each pickaxe opens the next material. The way to diamond now leads over copper and steel.
 
+Open Advancements after making a wooden pickaxe. Follow the [route to diamond](/mining/) or see [how to build and use the workshops](/workshops/).
+
+### Find a metal
+- [Copper](/copper/), [tin](/tin/), [iron](/iron/), [gold](/gold/) and [silver](/silver/)
+- [Bronze](/bronze/) and [steel](/steel/)
+- [Diamond](/diamond/), [cobalt](/cobalt/) and [bloodiron](/bloodiron/)
+- [Netherite](/netherite/), [wraithsteel](/wraithsteel/) and [wrathsteel](/wrathsteel/)
+
 ### Which pickaxe opens what
 | Pickaxe | Opens |
 |---|---|
@@ -59,7 +67,7 @@ Both never wear out, and they repair and rename like any anvil.
 The game's diamond sword, tools and armor take one steel ingot each now.
 
 ### Steel
-Put an iron ingot and two pieces of coal or charcoal into the crafting grid and melt the blend in a blast furnace. That takes 40 seconds and a whole coal for each ingot. Three ingots and two sticks make the pickaxe that mines diamonds.
+Put an iron ingot and two pieces of coal or charcoal into the crafting grid and melt the blend in a blast furnace. At {slop_metals.steel_melting_seconds} seconds by default, allow a whole coal for each ingot. Three ingots and two sticks make the pickaxe that mines diamonds.
 
 ### Tin and silver
 - **Tin** lies everywhere in the Overworld, most of it a little below sea level. Three copper ingots and one of tin make four bronze blends for the blast furnace.
@@ -73,7 +81,7 @@ Two metals as good as diamond, each for a way to fight. You need a steel pickaxe
 
 You make [weapons](/gear/weapons/), tools and trims of both, and [armor](/gear/armor/) as plate, mail or wrap. Both lengths of bow take two ingots of their metal and two of steel for a pair of limbs. Bows follow the same rules with their arrows, and arrows shot at once count as one hit. Cover the lava before you mine bloodiron, or it may fall in.
 
-Tin, silver, cobalt and bloodiron are only in land that nobody had visited before the mod was added. You need none of them to reach diamonds. What bronze and silver are good for comes with later updates.
+Tin, silver, cobalt and bloodiron are only in land that nobody had visited before the mod was added. You need none of them to reach diamonds.
 
 ### Wraithsteel and wrathsteel
 Two metals as good as netherite. You never make gear of them fresh: at a smithing table, a netherite upgrade template and one ingot turn cobalt into wraithsteel, bloodiron into wrathsteel and diamond into netherite. No metal changes into another line.

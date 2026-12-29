@@ -40,6 +40,11 @@ public final class Effects {
         EffectEngine.fire(event, owner, target);
     }
 
+    /** Fire just this effect from a numbered item ability. */
+    public static void use(ServerPlayer owner, ResourceLocation event, ResourceLocation id) {
+        EffectEngine.use(owner, event, id);
+    }
+
     /**
      * Whether an effect of this player may harm the target: never villagers or the owner's pets,
      * and other players only where PvP allows it.

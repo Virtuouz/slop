@@ -93,6 +93,21 @@ public final class EffectEngine {
         fire(event, owner, target, 0);
     }
 
+    /** A numbered key belongs to one effect, even if several listen for the same event. */
+    public static void use(ServerPlayer owner, ResourceLocation event, ResourceLocation id) {
+        if (acting || Downed.is(owner)) return;
+        for (GearEffect rolled : GearEffects.of(owner)) {
+            if (rolled.id().equals(id)
+                    && rolled.data()
+                            .flatMap(EffectData::trigger)
+                            .filter(trigger -> trigger.event().equals(event))
+                            .isPresent()) {
+                run(rolled.data().orElseThrow(), rolled, event, owner, Optional.empty(), 0, 1);
+                return;
+            }
+        }
+    }
+
     /** With the damage a hit did, for effects that go by it. */
     static void fire(
             ResourceLocation event, ServerPlayer owner, LivingEntity target, float damage) {

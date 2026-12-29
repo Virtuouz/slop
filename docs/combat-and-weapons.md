@@ -306,7 +306,7 @@ An entry with `"requires": "slop_combat"` is not rolled without that mod. If the
 - Damage from an effect never triggers effects. This stops endless loops.
 - `every_n_hits` and cooldowns are kept per player and effect, not on the item, so swapping copies doesn't reset them.
 - Slows and pins do half as long on bosses and never stop them completely. Boss rules stay in Mob Affixes.
-- `use` has its own key, "weapon skill". Right-click stays free for blocking.
+- `use` gets a numbered weapon ability. Right-click stays free for blocking.
 
 **First effects** [own]
 
@@ -334,7 +334,7 @@ An entry with `"requires": "slop_combat"` is not rolled without that mod. If the
 The two first gems [own] work without the engine:
 
 - **Blood Debt:** Damage you take is held back for 4 s. Your own hits pay it off, half of what they deal. The rest then hits you at once and can kill. You win by attacking when you would normally back away. Damage from the void and `/kill` isn't held.
-- **Left-Behind Shade:** The skill key leaves your shade where you stand. Press it again within 6 s to swap back to that spot, at most 16 blocks away. Then 12 s rest. You can stay in a boss's attack until the last moment. The server checks that the spot is free and in the same world.
+- **Left-Behind Shade:** Its numbered key leaves your shade where you stand. Press it again within 6 s to swap back to that spot, at most 16 blocks away. Then 12 s rest. You can stay in a boss's attack until the last moment. The server checks that the spot is free and in the same world.
 
 **Named item** [own]: *Gravemaker*, a hammer from the zombie bosses. Every fifth hit on the same enemy buries it to the knees: normal mobs are pinned for 2 s, bosses take 30% more from that hit and 20 stagger. 🟦 It can't be re-rolled.
 
@@ -442,7 +442,7 @@ A zombie boss drops Gravemaker in 10% (Netherite) or 25% (Nether Star) of cases;
 | Suggests which enemies were hit | Checks each one and does the damage |
 | Shows stamina and stagger | Owns both |
 
-**Messages to the server:** `attack(number, kind, direction)`, `hits(number, enemy IDs)`, `roll(direction)`, `block(on/off)`, `skill`. To players: accepted or refused, stamina, stagger, swings of others.
+**Messages to the server:** `attack(number, kind, direction)`, `hits(number, enemy IDs)`, `roll(direction)`, `block(on/off)`, numbered ability presses. To players: accepted or refused, stamina, stagger, swings of others.
 
 [own] The player's game suggests hits because it sees enemies where the player does. The server alone would miss often with a slow connection.
 

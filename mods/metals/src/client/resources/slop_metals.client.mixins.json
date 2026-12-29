@@ -9,6 +9,7 @@
     "ItemInHandRendererMixin",
     "ItemRendererAccessor",
     "LivingEntityMixin",
+    "RecipeButtonMixin",
     "RecipeBookComponentMixin"
   ],
   "injectors": {

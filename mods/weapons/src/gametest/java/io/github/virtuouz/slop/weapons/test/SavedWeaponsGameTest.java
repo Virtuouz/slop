@@ -63,6 +63,19 @@ public final class SavedWeaponsGameTest implements FabricGameTest {
                 bones++;
             }
             withoutTier(saved, level.registryAccess());
+            // #527: Shade no longer names the old V binding. The slot is added by the client.
+            ListTag lines = saved.getList("tooltip", Tag.TAG_STRING);
+            for (int line = 0; line < lines.size(); line++) {
+                String old = lines.getString(line);
+                if (old.contains("gem.slop_weapons.left_behind_shade.1")) {
+                    lines.set(
+                            line,
+                            StringTag.valueOf(
+                                    old.replace(
+                                            ",\"with\":[{\"keybind\":\"key.slop_weapons.skill\"}]",
+                                            "")));
+                }
+            }
             for (String key : now.getAllKeys()) {
                 same(helper, name + " " + key, saved.get(key), now.get(key));
             }
