@@ -40,11 +40,44 @@ jobs:
       - run: python3 tools/ci/affected.py check
       - run: python3 -m unittest discover -s tools/ci
 
+  # One writer. The cache is saved at the end of this job, before any part starts.
+  dependencies:
+    needs: choose
+    if: needs.choose.outputs.any == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    outputs:
+      key: ${{ steps.key.outputs.key }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: gradle/actions/wrapper-validation@v6
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 25
+      - id: key
+        run: echo "key=$KEY" >> "$GITHUB_OUTPUT"
+        env:
+          KEY: gradle-linux-jdk25-${{ hashFiles('gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties', '**/*.gradle', 'gradle.properties') }}
+      - uses: actions/cache@v6
+        id: cache
+        with:
+          key: ${{ steps.key.outputs.key }}
+          path: |
+            ~/.gradle/wrapper/dists
+            ~/.gradle/caches/modules-2
+            ~/.gradle/caches/fabric-loom
+      # Resolves google-java-format as well as the libraries shared by the mods.
+      - if: steps.cache.outputs.cache-hit != 'true'
+        run: python3 tools/ci/gradle.py :core:spotlessJava :core:testClasses
+
   # The chosen parts run beside each other. For main they do together exactly what ./gradlew build
   # does: the part "rest" takes everything that the others don't, so that a new mod is never
   # forgotten.
   part:
-    needs: choose
+    needs: [choose, dependencies]
     if: needs.choose.outputs.any == 'true'
     name: ${{ matrix.part }}
     runs-on: ubuntu-24.04
@@ -61,14 +94,14 @@ jobs:
         with:
           distribution: temurin
           java-version: 25
-          cache: gradle
-          # Only what decides which libraries are needed. A new version of a mod doesn't.
-          cache-dependency-path: |
-            gradle/libs.versions.toml
-            gradle/wrapper/gradle-wrapper.properties
-            settings.gradle
-            build-logic/**/*.gradle
-      - run: ./gradlew $TASKS
+      - uses: actions/cache/restore@v6
+        with:
+          key: ${{ needs.dependencies.outputs.key }}
+          path: |
+            ~/.gradle/wrapper/dists
+            ~/.gradle/caches/modules-2
+            ~/.gradle/caches/fabric-loom
+      - run: python3 tools/ci/gradle.py $TASKS
         env:
           TASKS: ${{ matrix.tasks }}
       # How it ended and which in-game tests ran, for the verdict below.
@@ -80,12 +113,13 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: ci-${{ matrix.part }}
-          path: build/ci/
+          name: ci-${{ github.run_attempt }}-${{ matrix.part }}
+          path: build/ci/${{ matrix.part }}/
+          if-no-files-found: error
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: jars-and-reports-${{ matrix.part }}
+          name: jars-and-reports-${{ matrix.part }}-${{ github.run_attempt }}
           path: |
             mods/*/build/libs/
             **/build/reports/
@@ -116,11 +150,10 @@ jobs:
             /mods/*/src/gametest/resources/fabric.mod.json
       - uses: actions/download-artifact@v8
         if: needs.choose.outputs.any == 'true'
-        continue-on-error: true
         with:
           pattern: ci-*
           path: ci
-          merge-multiple: true
+          merge-multiple: false
       - run: python3 tools/ci/affected.py verdict
         env:
           NEEDS: ${{ toJSON(needs) }}

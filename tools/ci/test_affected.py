@@ -362,12 +362,12 @@ class VerdictTest(Case):
         self.report('1', 'onegametest.first', 'onegametest.second')
         self.report('2', 'twogametest.third')
 
-    def status(self, part, status):
-        self.box.write(f'ci/{part}/status', status + '\n')
+    def status(self, part, status, attempt=1):
+        self.box.write(f'ci/ci-{attempt}-{part}/status', status + '\n')
 
-    def report(self, half, *tests):
+    def report(self, half, *tests, attempt=1):
         cases = ''.join(f'<testcase name="{t}" time="1.5"/>' for t in tests)
-        self.box.write(f'ci/slow-{half}/mods_slow/tests-{half}.xml', f'<testsuite>{cases}</testsuite>')
+        self.box.write(f'ci/ci-{attempt}-slow-{half}/mods_slow/tests-{half}.xml', f'<testsuite>{cases}</testsuite>')
 
     def verdict(self, build='success', choose='success', plan=None):
         needs = {
@@ -384,6 +384,27 @@ class VerdictTest(Case):
         self.assertIn(':mods:slow: changed', text)
         self.assertIn('2 + 1 tests ran, 3 exist', text)
 
+    def test_only_the_failed_half_reran(self):
+        self.status('slow-1', 'failure', attempt=9)
+        self.report('1', 'twogametest.third', attempt=9)
+        self.assertFalse(self.verdict()[0])
+        self.status('slow-1', 'success', attempt=10)
+        self.report('1', 'onegametest.first', 'onegametest.second', attempt=10)
+        green, text = self.verdict()
+        self.assertTrue(green, text)
+
+    def test_newer_failure_overrides_success_even_if_matrix_says_success(self):
+        self.status('rest', 'failure', attempt=2)
+        green, text = self.verdict()
+        self.assertFalse(green)
+        self.assertIn('`rest` reported failure', text)
+
+    def test_rerun_cannot_borrow_a_report_or_status(self):
+        self.status('slow-2', 'success', attempt=2)
+        self.assertIn('half 2 left no list', self.verdict()[1])
+        self.report('2', 'twogametest.third', attempt=3)
+        self.assertIn('`slow-2` reported nothing', self.verdict()[1])
+
     def test_failed_cancelled_or_skipped_parts_are_red(self):
         for result in ('failure', 'cancelled', 'skipped', None):
             with self.subTest(result):
@@ -395,7 +416,7 @@ class VerdictTest(Case):
                 self.assertFalse(self.verdict(choose=result)[0])
 
     def test_a_part_that_did_not_report_is_red(self):
-        (self.ran / 'rest/status').unlink()
+        (self.ran / 'ci-1-rest/status').unlink()
         green, text = self.verdict()
         self.assertFalse(green)
         self.assertIn('`rest` reported nothing', text)
@@ -430,7 +451,7 @@ class VerdictTest(Case):
         self.assertIn('newgametest.fourth', text)
 
     def test_a_missing_half_is_red(self):
-        (self.ran / 'slow-2/mods_slow/tests-2.xml').unlink()
+        (self.ran / 'ci-1-slow-2/mods_slow/tests-2.xml').unlink()
         green, text = self.verdict()
         self.assertFalse(green)
         self.assertIn('half 2 left no list', text)
