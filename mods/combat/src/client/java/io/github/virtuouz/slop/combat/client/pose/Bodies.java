@@ -237,6 +237,12 @@ public final class Bodies {
                 && client.getSkin().model() == PlayerSkin.Model.SLIM;
     }
 
+    /** Whether a mod says something of the body now, not only of what is still fading. */
+    static boolean moves(Player player) {
+        State state = PLAYERS.get(player.getId());
+        return state != null && state.moves;
+    }
+
     /** The player's body now, or null where no mod says anything of it. */
     @Nullable
     static Shown of(Entity entity, float partial) {
@@ -288,10 +294,13 @@ public final class Bodies {
         NORMALS.set(poseStack.last().normal());
     }
 
-    /** After it: the drawn body lies, kneels and falls by itself. */
-    public static void turn(Player player, PoseStack poseStack, float partial) {
+    /**
+     * After it: whoever does a move faces it, and the drawn body lies, kneels and falls by itself.
+     */
+    public static void turn(Player player, PoseStack poseStack, float bodyYaw, float partial) {
         Shown shown = of(player, partial);
         if (shown == null || shown.amount == 0) {
+            MovePoses.turn(player, poseStack, PLACED, NORMALS, bodyYaw, partial);
             return;
         }
         Matrix4f usual = new Matrix4f(PLACED).invert().mul(poseStack.last().pose());

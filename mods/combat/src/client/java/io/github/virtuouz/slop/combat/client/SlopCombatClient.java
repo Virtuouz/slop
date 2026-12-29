@@ -6,6 +6,8 @@ import io.github.virtuouz.slop.combat.client.move.OwnMove;
 import io.github.virtuouz.slop.combat.client.pose.Animations;
 import io.github.virtuouz.slop.combat.client.pose.Bending;
 import io.github.virtuouz.slop.combat.client.pose.BodyFiles;
+import io.github.virtuouz.slop.combat.client.pose.Clips;
+import io.github.virtuouz.slop.combat.client.pose.MovePoses;
 import io.github.virtuouz.slop.combat.client.pose.PlayerPoses;
 import io.github.virtuouz.slop.combat.impl.JoinCheck;
 import io.github.virtuouz.slop.combat.impl.dual.Overrides;
@@ -23,6 +25,7 @@ public final class SlopCombatClient implements ClientModInitializer {
         ClientSettings.load();
         Animations.register();
         BodyFiles.register();
+        Clips.register();
         // A receiver is what tells the server that this game has the engine.
         ClientConfigurationNetworking.registerGlobalReceiver(
                 JoinCheck.TYPE, (payload, context) -> {});
@@ -42,6 +45,7 @@ public final class SlopCombatClient implements ClientModInitializer {
         ClientRolls.register(bar, swings);
         StackPips.register();
         ClientStagger.register();
+        MovePoses.register();
         MoveTrails.register();
         if (FabricLoader.getInstance().isModLoaded("slop_titles")) {
             SlopTitlesSupport.register();

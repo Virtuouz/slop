@@ -95,7 +95,11 @@ doubled, take a lower `--rate`. `--commit` films another commit as `film.py --ol
 | `animation`, `length_out`, `length_own` | For `--data`: the file of its poses, and the weapon's length from outside (pixels) and in the own view (blocks) |
 | `datapack`, `resourcepack` | Folders of packs to film it with |
 | `setup` | Commands before it, such as `config <mod> <json>` |
+| `target` | Whom it hits, `husk` if left out |
 | `far` | How much further back the cameras are, for a long weapon |
+
+**A move that no weapon has yet** is filmed by giving an item another moveset: `"setup": ["trial <item> <moveset>"]`.
+`trial none` ends it. Keys, messages and hits are the engine's own. `sword_trial` is one.
 
 **Where the numbers come from.** `Trace` in the testbed reads the model, the arms and the items as they are drawn, after everything that
 poses them. So a film measures any kind of animation, whole clips too. `--data` plays the files instead. It knows only the
