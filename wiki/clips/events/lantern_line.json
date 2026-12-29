@@ -1,0 +1,14 @@
+{
+  "still": "lantern_line.webp",
+  "width": 960,
+  "height": 540,
+  "filmed": "2026-12-28",
+  "from": [
+    "mods/events/src/main/java/io/github/virtuouz/slop/events/LanternLine.java",
+    "mods/events/src/main/resources/assets/slop_events/figure/lantern_bearer.json"
+  ],
+  "fingerprint": "63acd065d5a3dfbb",
+  "video": "lantern_line.mp4",
+  "asset": "events-lantern_line-16bd5fff.mp4",
+  "sha256": "16bd5fff9a3f6d3a6590fb907e36dc26fb4109b58092b300ebe84fe64f6d920e"
+}

@@ -1,16 +1,20 @@
 # Unreleased
 
 - Other mods can ask whether somebody is in the fight of a miniboss. Needs Slop Core 0.60.0.
+- A mob that was given an occupation, such as a guard of a place, never rolls a tier. Needs Slop Core 0.55.0.
+- The farm limit also counts for the gear of mobs with an occupation. Needs Slop Core 0.67.0.
 - World-Ender and the Bloodfire Behemoth no longer walk with their hind feet in the ground, and a planted
   hand stays where it is. This also goes for their Fissure, their lunge and their arrival. The Charnel Titan
   takes longer, heavier steps at the same speed. Iron skeletons swing their dead leg round instead of
   dragging it. Attack timings, damage and speeds stay the same.
 - The rewards of ordinary mobs run dry at farms: after 40 hostile mobs killed by one player within 32 blocks and 10
   minutes the chance falls, and after 80 there are none until they move on or wait. Bosses, event swarms and places
-  keep theirs. Set in `farm_limit`. Needs Slop Core 0.52.0.
+  keep theirs. Set in `farm_limit`. Needs Slop Core 0.55.0.
 - Offer a summoned Netherite leader to events through Slop Core 0.51.0.
   Skip random rolls on event creatures so recalls cannot change their powers.
 
+- One Netherite or Nether Star boss in twenty held its weapon in the left hand while its moves struck with the right
+  one. New ones are always right-handed.
 - New movements for the Crimson Matriarch and the Thousandfold Maw, for everything they do. No warning
   got shorter. Their slash is slower (0.9 s to the blow, the Maw 1.1 s, before 0.5 s) and as much harder,
   so that they do as much damage over time as before. After their other attacks they rest longer, too.

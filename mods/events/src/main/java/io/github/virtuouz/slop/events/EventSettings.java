@@ -17,7 +17,8 @@ record EventSettings(
         int maxMobs,
         int participation,
         MoonLook bloodMoon,
-        DirectorSettings director) {
+        DirectorSettings director,
+        boolean faces) {
     /** The looks an event with the sky {@code slop_events:blood_moon} can have. */
     enum MoonLook implements StringRepresentable {
         WOUND,
@@ -54,7 +55,7 @@ record EventSettings(
             int maxMobs,
             int participation,
             DirectorSettings director) {
-        this(UPGRADE.version(), disabled, maxMobs, participation, MoonLook.WOUND, director);
+        this(UPGRADE.version(), disabled, maxMobs, participation, MoonLook.WOUND, director, true);
     }
 
     static final EventSettings DEFAULTS =
@@ -95,6 +96,11 @@ record EventSettings(
                                                     "director",
                                                     DirectorSettings.CODEC,
                                                     DEFAULTS.director())
-                                            .forGetter(EventSettings::director))
+                                            .forGetter(EventSettings::director),
+                                    Settings.setting(
+                                                    "borrow_player_skins",
+                                                    Codec.BOOL,
+                                                    DEFAULTS.faces())
+                                            .forGetter(EventSettings::faces))
                             .apply(i, EventSettings::new));
 }

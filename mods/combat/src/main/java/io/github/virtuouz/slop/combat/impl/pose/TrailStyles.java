@@ -63,7 +63,7 @@ public final class TrailStyles {
         }
 
         private boolean normal() {
-            return paint.isEmpty() && width <= .85 && ticks <= 4 && opacity <= .60;
+            return paint.isEmpty() && width <= .85 && ticks <= 4 && opacity <= .70;
         }
     }
 

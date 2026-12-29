@@ -28,7 +28,7 @@ abstract class PlayerRendererMixin {
             float scale,
             CallbackInfo info) {
         ThirdPerson.tumble(player, poseStack, bodyYaw, partialTick);
-        Bodies.turn(player, poseStack, partialTick);
+        Bodies.turn(player, poseStack, bodyYaw, partialTick);
     }
 
     @Inject(

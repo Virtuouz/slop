@@ -103,8 +103,11 @@ public final class Past {
                 && !Immovable.is(creature);
     }
 
-    /** How old the picture is that this player acts on, in ticks. */
-    static int delay(ServerPlayer player) {
+    /**
+     * How old the picture is that this player acts on, in ticks. The server measures that itself
+     * and smooths it, a quarter of the new time with each answer.
+     */
+    public static int delay(ServerPlayer player) {
         return player.connection == null
                 ? 0
                 : Math.clamp(Math.round(player.connection.latency() / 50F), 0, MOST_TICKS);

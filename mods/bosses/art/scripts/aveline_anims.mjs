@@ -69,12 +69,15 @@ function pose(m,d){const R=poser(m),{set,reach,drape,at,bone,aim,orient,place,ro
    // The shaft passes through the fist, across the palm. Ease the free hand onto it.
    const G=add(g,mul(u,h.grip)),shoulder=at('chest',bone(arm).pivot);
    grasp=basis(perp(add(sub(shoulder,G),mul(pole,5)),u),u);
-   const joint=add(G,mul(grasp[1],2.2));
+   let joint=add(G,mul(grasp[1],2.2));
+   // The claw is too big for that: the shaft lies across its palm, and the fingers close round it.
+   if(h.palm){const X=mul(u,h.palm),Y=grasp[1],Z=cross(X,Y);grasp=[X,Y,Z];joint=add(G,add(mul(Y,6.6),mul(Z,2.6)))}
    wrist=hold===1?joint:between(h.at,joint,hold)}
   let fore=reach(arm,forearm,hand,wrist,pole,1);
   // the claw is long: her wrist gives way before its tips go into the ground
   if(s=='left'&&!d.bare&&made.some(x=>x>1)){(h.claw??REST_CLAW).forEach(([a,b],i)=>{set(`s23_claw_${i+1}a`,'r',a);set(`s23_claw_${i+1}b`,'r',b)});
-   for(let i=0;i<4;i++){if(!hold)aim(hand,...free_(h,fore,pole));const deep=.6-lowestOf(m,/^s23_(claw_|hand_left)/);if(deep<=0)break;wrist=add(wrist,[0,deep,0]);fore=reach(arm,forearm,hand,wrist,pole,1)}}
+   // unless it is driven into it
+   if(!h.sinks)for(let i=0;i<4;i++){if(!hold)aim(hand,...free_(h,fore,pole));const deep=.6-lowestOf(m,/^s23_(claw_|hand_left)/);if(deep<=0)break;wrist=add(wrist,[0,deep,0]);fore=reach(arm,forearm,hand,wrist,pole,1)}}
   if(h.eye){
    const fingers=unit(sub(at('head',[-1.1,43.7,-4.6]),wrist));
    orient(hand,flip(between_turns(flip(basis(mul(fore,-1),pole)),flip(basis(mul(fingers,-1),pole)),h.eye)))}
@@ -124,6 +127,10 @@ function pose(m,d){const R=poser(m),{set,reach,drape,at,bone,aim,orient,place,ro
 
 /** Where a free hand points, and its back: as its arm goes, or as far as asked where the pose says so. */
 const free_=(h,fore,pole)=>{const k=h.aimed??1;return[h.dir?unit(between(fore,unit(h.dir),k)):fore,h.back?unit(between(unit(pole),unit(h.back),k)):pole]};
+/** The claw's fingers: open from 0 at rest to 1, spread wide, and closed round a shaft as far as `grip`. */
+export const fingers=(open,grip=0)=>REST_CLAW.map((rest,i)=>between(between(rest,WIDE[i],open),FIST[i],grip));
+const WIDE=[[[-6,0,24],[22,0,2]],[[-14,0,8],[26,0,0]],[[-10,0,-10],[24,0,2]],[[-2,0,-30],[22,0,4]],[[8,0,44],[24,0,-16]]];
+const FIST=[[[52,0,2],[112,0,0]],[[44,0,0],[116,0,0]],[[48,0,0],[114,0,0]],[[42,0,-3],[110,0,0]],[[-20,0,40],[50,0,60]]];
 /** The five fingers of the claw at rest: each one's turn at its root and at its joint. */
 export const REST_CLAW=[[[24,0,14],[-34,0,-6]],[[12,0,3],[-26,0,0]],[[18,0,-7],[-34,0,4]],[[8,0,-18],[-26,0,10]],[[20,0,20],[-20,0,-20]]];
 /** How far over a falling piece of armor is when it strikes the ground. */
@@ -452,6 +459,8 @@ function dash(m,s){
   return {...d,tails:between(...at(hair,t)),cloth:between(...at(coat,t))}
  },false,60)}
 
+/** Between two turns told in angles: how far the middle of their numbers is from the short way, and that way. */
+export const turning=(a,b)=>{const A=mat(a),B=mat(b);return{off:turned(mat(a.map((v,i)=>(v+b[i])/2)),between_turns(A,B,.5))/RAD,way:k=>euler(between_turns(A,B,k))}};
 /** Bring the left point to the axis before turning. The other foot stays put in
  * world space through the wind-up, then lifts clear of the cut. */
 function turn(m,s){
@@ -506,7 +515,7 @@ export function gripError(m,d){const P=pose(m,d),b=x=>m.bones.find(q=>q.name==x)
  for(const s of['right','left']){const h=d.hands[s];const g=spot('grip_'+s,b('grip_'+s).pivot);
   if(h.grip!==undefined){const want=add(d.scythe.at,mul(unit(d.scythe.up),h.grip));out[s]=+len(sub(g,want)).toFixed(1)}else out[s+'_free']=+len(sub(spot('hand_'+s,b('hand_'+s).pivot),h.at)).toFixed(1)}
  m.pose=null;return out}
-export{shell,glide,IDLE,WALK,RUN,DASH,AIM,STILL,hang,stream,wave,at,between,sampled,add,sub,mul,unit,ease,short};
+export{pose,shell,glide,IDLE,WALK,RUN,DASH,AIM,STILL,hang,stream,wave,at,between,sampled,add,sub,mul,unit,ease,short};
 
 // ---------------------------------------------------------------- keeping her out of herself and the floor
 const bones_=(m,names)=>m.bones.filter(b=>names.test(b.name));

@@ -5,6 +5,8 @@ import io.github.virtuouz.slop.core.api.biome.BiomeLife;
 import io.github.virtuouz.slop.core.api.combat.Called;
 import io.github.virtuouz.slop.core.api.event.EventActions;
 import io.github.virtuouz.slop.core.api.fortune.Fortune;
+import io.github.virtuouz.slop.core.api.mob.Mobs;
+import io.github.virtuouz.slop.core.api.mob.Occupations;
 import io.github.virtuouz.slop.mobaffixes.Parts;
 import io.github.virtuouz.slop.mobaffixes.SlopMobAffixes;
 import io.github.virtuouz.slop.mobaffixes.behavior.Behaviors;
@@ -63,6 +65,7 @@ public final class AffixedMobs {
                                 1,
                                 tier -> factors.applyAsDouble(tier.getSerializedName()))
                         .getSerializedName());
+        Mobs.provideTiers(mob -> mob.hasAttached(PENDING) || get(mob).tier() != Tier.NONE);
         ServerLivingEntityEvents.MOB_CONVERSION.register(
                 (previous, converted, keepEquipment) -> convert(previous, converted));
         ServerEntityEvents.ENTITY_LOAD.register((entity, level) -> {
@@ -103,7 +106,7 @@ public final class AffixedMobs {
     /** Called for every mob the first time it enters the world, but not when it is loaded. */
     public static void onFirstSpawn(Mob mob) {
         // Now, as how it came is forgotten once it is there.
-        Fortune.spawnReason(mob)
+        Mobs.spawnReason(mob)
                 .filter(SlopMobAffixes.CONFIG.get().farmLimit().exemptSpawns()::contains)
                 .ifPresent(reason -> mob.setAttached(EARNS, true));
         Parts.APPEARING.enter();
@@ -121,8 +124,9 @@ public final class AffixedMobs {
         if (mob.hasAttached(AFFIXES) || mob.hasAttached(PENDING) || !isEligible(mob)) {
             return;
         }
-        if (!config.enabled()) {
-            // Remembered, so turning the mod back on doesn't change mobs that already exist.
+        if (!config.enabled() || Occupations.of(mob).isPresent()) {
+            // Remembered, so turning the mod back on doesn't change mobs that already exist, and
+            // a guard that turns into another mob doesn't roll then.
             mob.setAttached(AFFIXES, MobAffixes.NONE);
             return;
         }
@@ -133,7 +137,10 @@ public final class AffixedMobs {
 
     /** Rolls for a mob that isn't in the world yet, unless it was already given something. */
     public static void rollIfNew(Mob mob, boolean summoned) {
-        if (!mob.hasAttached(AFFIXES) && !mob.hasAttached(PENDING) && isEligible(mob)) {
+        if (!mob.hasAttached(AFFIXES)
+                && !mob.hasAttached(PENDING)
+                && isEligible(mob)
+                && Occupations.of(mob).isEmpty()) {
             roll(mob, summoned);
         }
     }
@@ -246,6 +253,7 @@ public final class AffixedMobs {
 
     /** Puts a mob from {@link #give} into the world. */
     public static void release(ServerLevel level, Mob mob) {
+        rightHanded(mob, get(mob).tier());
         Behaviors.arrive(mob);
         level.addFreshEntityWithPassengers(mob);
         breakOut(level, mob);
@@ -255,11 +263,22 @@ public final class AffixedMobs {
     public static void assign(Mob mob, Tier tier, List<Keyword> keywords, boolean summoned) {
         Optional<Component> givenName = Optional.ofNullable(mob.getCustomName());
         set(mob, new MobAffixes(tier, keywords, givenName, summoned));
+        rightHanded(mob, tier);
         TierStats.apply(mob, tier);
         Sizes.apply(mob, tier);
         Behaviors.forEach(mob, (behavior, values) -> behavior.onAssign(mob, values));
         if (tier != Tier.NONE) {
             mob.setHealth(mob.getMaxHealth());
+        }
+    }
+
+    /**
+     * The game makes one mob in twenty left-handed. A miniboss's clips strike with the right hand,
+     * and the weapon would hang in the other one.
+     */
+    private static void rightHanded(Mob mob, Tier tier) {
+        if (tier.isMiniboss()) {
+            mob.setLeftHanded(false);
         }
     }
 

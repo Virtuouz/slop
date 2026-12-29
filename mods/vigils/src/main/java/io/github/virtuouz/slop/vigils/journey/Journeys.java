@@ -33,8 +33,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.InteractionResultHolder;
@@ -173,6 +171,12 @@ public final class Journeys {
         return Math.clamp(left, 0, whole);
     }
 
+    /** Minutes and seconds. */
+    public static String clock(long ticks) {
+        long seconds = (ticks + 19) / 20;
+        return seconds / 60 + ":" + (seconds % 60 < 10 ? "0" : "") + seconds % 60;
+    }
+
     public static void setRest(ServerPlayer player, long ticks) {
         if (ticks <= 0) {
             player.removeAttached(RESTS_UNTIL);
@@ -217,7 +221,7 @@ public final class Journeys {
         if (journey != null) {
             leave(journey);
             tell(journey, Stage.STOPPED);
-            sound(journey, SoundEvents.STONE_BREAK, 0.8F, 0.7F);
+            sound(journey, journey.trip.sounds().stopped());
             if (why != null) {
                 Messages.tell(player, why);
             }
@@ -290,7 +294,7 @@ public final class Journeys {
         double last = Math.max(0, 1 - 20 * journey.perTick());
         if (next > last && !journey.trip.isReady(player)) {
             if (++journey.waited > SlopVigils.CONFIG.get().landSeconds() * 20) {
-                stop(player, why("no_land"));
+                stop(player, journey.trip.waited());
                 return;
             }
             journey.done = Math.min(next, Math.max(last, before));
@@ -305,11 +309,13 @@ public final class Journeys {
         }
         journey.done = next;
         if (journey.ticks % 20 == 0 && journey.trip.leads()) {
+            TripSounds.One step = journey.trip.sounds().step();
             sound(
                     journey,
-                    SoundEvents.POINTED_DRIPSTONE_LAND,
-                    0.35F,
-                    0.5F + 0.3F * (float) journey.done);
+                    new TripSounds.One(
+                            step.what(),
+                            step.volume(),
+                            step.pitch() + 0.3F * (float) journey.done));
         }
         if (journey.done >= 1) {
             end(journey);
@@ -337,15 +343,7 @@ public final class Journeys {
         if (!journey.trip.leads()) {
             return;
         }
-        level.playSound(
-                null,
-                from.x,
-                from.y,
-                from.z,
-                SoundEvents.FIRE_EXTINGUISH,
-                SoundSource.PLAYERS,
-                0.6F,
-                0.6F);
+        sound(level, from, journey.trip.sounds().left());
         JourneyMessage came =
                 new JourneyMessage(
                         player.getUUID(),
@@ -358,16 +356,7 @@ public final class Journeys {
                         journey.trip.source(player));
         ARRIVED.put(player.getUUID(), new Arrival(came, player.server.getTickCount()));
         watching(player).forEach(viewer -> Messages.send(viewer, came));
-        player.serverLevel()
-                .playSound(
-                        null,
-                        player.getX(),
-                        player.getY(),
-                        player.getZ(),
-                        SoundEvents.FIRECHARGE_USE,
-                        SoundSource.PLAYERS,
-                        0.4F,
-                        0.6F);
+        sound(player.serverLevel(), player.position(), journey.trip.sounds().came());
     }
 
     /** Damage that somebody or something thrown did. Burning and falling take nothing back. */
@@ -381,7 +370,7 @@ public final class Journeys {
         double back = SlopVigils.CONFIG.get().hitSetbackSeconds() * 20 * journey.perTick();
         journey.done = Math.max(0, journey.done - back);
         tell(journey, Stage.HIT);
-        sound(journey, SoundEvents.DEEPSLATE_BREAK, 1, 0.7F);
+        sound(journey, journey.trip.sounds().hit());
     }
 
     private static boolean isFighting(ServerPlayer player) {
@@ -427,18 +416,20 @@ public final class Journeys {
         return Component.translatable("slop_vigils.why." + key);
     }
 
-    private static void sound(Journey journey, SoundEvent sound, float volume, float pitch) {
-        ServerPlayer player = journey.player;
-        player.serverLevel()
-                .playSound(
-                        null,
-                        player.getX(),
-                        player.getY(),
-                        player.getZ(),
-                        sound,
-                        SoundSource.PLAYERS,
-                        volume,
-                        pitch);
+    private static void sound(Journey journey, TripSounds.One sound) {
+        sound(journey.player.serverLevel(), journey.player.position(), sound);
+    }
+
+    private static void sound(ServerLevel level, Vec3 at, TripSounds.One sound) {
+        level.playSound(
+                null,
+                at.x,
+                at.y,
+                at.z,
+                sound.what(),
+                SoundSource.PLAYERS,
+                sound.volume(),
+                sound.pitch());
     }
 
     private static JourneyMessage message(Journey journey, Stage stage) {

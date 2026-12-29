@@ -27,6 +27,7 @@ record EventDefinition(
         @Nullable Director.Entry director,
         Requirements conditions,
         @Nullable ResourceLocation sky,
+        boolean skyEverywhere,
         boolean preventSleep,
         boolean sunrise,
         int radius,
@@ -35,7 +36,15 @@ record EventDefinition(
         int limit,
         boolean requireClear,
         ResourceLocation signal,
-        @Nullable ResourceLocation reward) {
+        @Nullable ResourceLocation reward,
+        boolean quiet) {
+
+    boolean big() {
+        return director != null && director.kind() == Director.Kind.BIG;
+    }
+
+    /** Blocks. From any place in a dimension to any other. */
+    static final int EVERYWHERE = 100_000_000;
 
     record Phase(
             String name,
@@ -57,12 +66,14 @@ record EventDefinition(
                         "director",
                         "conditions",
                         "sky",
+                        "sky_everywhere",
                         "prevent_sleep",
                         "radius",
                         "grace_seconds",
                         "phases",
                         "end",
-                        "reward");
+                        "reward",
+                        "quiet");
         // Scheduling edits do not change a run already in progress.
         var content = json.deepCopy();
         content.remove("director");
@@ -96,6 +107,8 @@ record EventDefinition(
                                     throw new IllegalArgumentException("Expected clear or survive");
                         }
                         : phases.stream().anyMatch(Phase::hasSwarm);
+        if (f.flag("sky_everywhere") && !json.has("sky"))
+            throw new IllegalArgumentException("sky_everywhere needs a sky");
         var reward = f.optional("reward");
         if (reward != null && !LootBags.exists(reward))
             throw new IllegalArgumentException("Unknown reward " + reward);
@@ -107,6 +120,7 @@ record EventDefinition(
                 json.has("director") ? director(json.getAsJsonObject("director")) : null,
                 requirements,
                 f.optional("sky"),
+                f.flag("sky_everywhere"),
                 f.flag("prevent_sleep"),
                 end.flag("sunrise"),
                 f.number("radius", 8, 1024, 48),
@@ -115,7 +129,13 @@ record EventDefinition(
                 end.number("ticks", 1, 10000000, 10000000),
                 requireClear,
                 end.json().has("signal") ? end.id("signal") : SlopEvents.id("event_ended"),
-                reward);
+                reward,
+                f.flag("quiet"));
+    }
+
+    /** How far its sky and what else belongs to it reach. The fight stays within the radius. */
+    int reach() {
+        return skyEverywhere ? EVERYWHERE : radius;
     }
 
     /** Its creatures vanish on peaceful difficulty, so it can't run there. */
