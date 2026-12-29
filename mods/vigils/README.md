@@ -65,6 +65,11 @@ jar brings along, and none of the other Slop mods. Server and players both need 
 [wiki](https://virtuouz.github.io/slop/settings/vigils/). `/vigils rested <players>` lets players travel again at
 once and is for operators. `/obol` is for everybody. Not in the settings: the light (15 open, 9 closed, 0 out).
 
+## With Slop Events
+
+The Second Campfire can show a copy of your last known fire. It has no place in the list,
+accepts no coal and allows neither travel nor rest. Only the real fire has an owner.
+
 ## How it is built
 
 - `fire/`: the block, the list of all fires (`data/slop_vigils_fires.dat`, written within 5 seconds of a

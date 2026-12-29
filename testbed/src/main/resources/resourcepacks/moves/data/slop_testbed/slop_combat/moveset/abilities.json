@@ -1,0 +1,6 @@
+{
+  "light": [{"shape": {"type": "arc", "reach": 3, "angle": 100}, "hit_at": 0.45, "duration": 1, "damage": 1}],
+  "full_combo": {"damage": 0.04, "stacks": 5, "seconds": 30},
+  "moves": {"light": "slop_combat_test:sword"},
+  "ability": "slop_testbed:thrust"
+}

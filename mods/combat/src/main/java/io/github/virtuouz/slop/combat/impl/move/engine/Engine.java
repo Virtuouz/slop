@@ -14,7 +14,9 @@ import io.github.virtuouz.slop.combat.impl.move.Stand;
 import io.github.virtuouz.slop.combat.impl.move.Swept;
 import io.github.virtuouz.slop.combat.impl.move.hit.Late;
 import io.github.virtuouz.slop.combat.impl.move.hit.WorldField;
+import io.github.virtuouz.slop.combat.impl.move.travel.Crowd;
 import io.github.virtuouz.slop.combat.impl.move.travel.Leap;
+import io.github.virtuouz.slop.combat.impl.move.travel.Pass;
 import io.github.virtuouz.slop.combat.impl.move.travel.Sync;
 import io.github.virtuouz.slop.combat.impl.move.travel.Travel;
 import io.github.virtuouz.slop.combat.impl.move.travel.WorldRoom;
@@ -220,7 +222,13 @@ public final class Engine {
                 finish(active);
                 continue;
             }
-            active.course.look(Travel.standing(body, active.stand), new WorldRoom(body), now(body));
+            Stand standing = Travel.standing(body, active.stand);
+            active.course.look(standing, new WorldRoom(body), now(body));
+            // Only a player's step minds who is in its way.
+            active.course.pass(run ->
+                    body instanceof Player
+                            ? Pass.find(run, standing, body, Crowd.of(body), new WorldRoom(body))
+                            : Run.Passed.NONE);
             Footing footing = Travel.move(body, active.course.run(), active.stand, now(body));
             active.stand = footing.to();
             after(active, before, footing);
@@ -236,6 +244,7 @@ public final class Engine {
         } else if (after.start() != before.start()
                 || after.lock() != before.lock()
                 || after.far() != before.far()
+                || after.passed() != before.passed()
                 || after.held() != before.held()) {
             Sync.changed(active.fighter, after, footing, false);
         }

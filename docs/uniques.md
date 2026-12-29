@@ -57,6 +57,10 @@ roll multiplies that strength, subject to the effect's slot, maximum and mod req
   Fortune still governs ordinary finds and mob tiers. A unique has its own odds
   and strength, independent of another item in the same chest.
 
+To keep two finds apart in a bag, give both sources the same `exclusive` resource ID.
+The first successful copy claims that group for this draw. A miss reserves nothing.
+The next bag starts afresh. A recipe made by transformation, such as Zergit, leaves out `sources`.
+
 ## Choose where it belongs
 
 | Kind | What the ID names | When to roll |

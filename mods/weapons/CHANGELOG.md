@@ -1,5 +1,13 @@
 # Unreleased
 
+- Add Zergit, a dagger grown from the Host’s Hungerseed after 250 kills. A second dagger helps its biters spread.
+  Overrun spends the brood in combat ability slot 2.
+  Hungerseed follows the shared gem limits and only feeds while awake. Requires Slop Core 0.88.0.
+
+- With Slop Tooltips, damage and speed include enchantments at the top. Named weapons keep their flavor text visible at the bottom. Bows show shot damage including Power and the draw time. Requires Slop Core 0.84.0.
+- Shape a Coulter for twice the ingredients of a Straight Blade. Join it to either long handle
+  at the weapon workbench. The preview now fits the full name of the ultra greatsword.
+  Find a Ploughshare for slower, harder blows or a Tine for quicker, lighter ones.
 - Bows take Blood Debt and Left-Behind Shade. Giant’s Grip is for melee weapons. Gems on rolled limbs stay through stringing and upgrades. Requires Slop Core 0.77.0.
 
 - Let named files choose sources, abilities, looks and frames. Gravemaker keeps its old chances and saved form. Requires Slop Core 0.75.0.

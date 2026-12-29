@@ -158,9 +158,17 @@ public final class WeaponRoller {
         }
 
         double maxShare = WeaponConfig.file().get().maxShare();
-        Optional<Entry<Part>> blade = part(registries, type.get(), weapon.core(), maxShare, random);
+        boolean crafted = request.source().equals(Optional.of(GearSource.CRAFTED));
+        Optional<Entry<Part>> blade =
+                part(registries, type.get(), weapon.core(), maxShare, crafted, random);
         Optional<Entry<Part>> handle =
-                part(registries, type.get(), weapon.mount(), maxShare - share(blade), random);
+                part(
+                        registries,
+                        type.get(),
+                        weapon.mount(),
+                        maxShare - share(blade),
+                        crafted,
+                        random);
         double room = maxShare - share(blade) - share(handle);
 
         WeaponData bare =
@@ -182,7 +190,7 @@ public final class WeaponRoller {
                         WeaponData.VERSION);
         WeaponData data = made(bare, materials, request, registries, random, !weapon.ranged());
         ItemStack stack = new ItemStack(BuiltInRegistries.ITEM.get(weapon.item()));
-        if (request.source().orElse(GearSource.CHEST) != GearSource.CRAFTED) {
+        if (!crafted) {
             data = LesserSpells.roll(registries, data, stack.getItem(), random);
         }
         stack.set(WeaponComponent.TYPE, WeaponComponent.of(data));
@@ -240,6 +248,9 @@ public final class WeaponRoller {
                                     found,
                                     random)
                             .orElse(made);
+        }
+        if (source == GearSource.CRAFTED) {
+            return made.withBase(Base.CRAFTED);
         }
         Range asked = Strength.asked(registries, made, score);
         Range damage =
@@ -527,10 +538,12 @@ public final class WeaponRoller {
             Entry<WeaponType> type,
             Part.Slot slot,
             double room,
+            boolean crafted,
             RandomSource random) {
         List<Entry<Part>> parts =
                 Kinds.of(registries).of(type.id()).stream()
                         .flatMap(kind -> kind.parts(slot).stream())
+                        .filter(fitting -> !crafted || !fitting.part().foundOnly())
                         .filter(fitting -> fitting.part().share() <= room + 1e-9)
                         .map(fitting -> new Entry<>(fitting.id(), fitting.part()))
                         .toList();

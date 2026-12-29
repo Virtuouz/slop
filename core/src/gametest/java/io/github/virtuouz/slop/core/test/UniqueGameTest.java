@@ -39,6 +39,31 @@ public final class UniqueGameTest implements FabricGameTest {
     private static final Set<Item> ALL =
             Set.of(Items.DIAMOND_SWORD, Items.BOW, Items.DIAMOND_CHESTPLATE, Items.DIAMOND_PICKAXE);
 
+    @GameTest(template = EMPTY_STRUCTURE)
+    @SuppressWarnings("removal")
+    public void exclusiveRewardsShareOnlyOneBag(GameTestHelper h) {
+        var player = h.makeMockServerPlayerInLevel();
+        var random = RandomSource.create(607);
+        Set<Item> seen = new HashSet<>();
+        int empty = 0;
+        for (int i = 0; i < 128; i++) {
+            var prizes =
+                    Bags.draw(player, id("unique_event"), Optional.of(id("shared")), random)
+                            .orElseThrow()
+                            .stream()
+                            .filter(Gear::isSpecial)
+                            .toList();
+            h.assertTrue(prizes.size() <= 1, "Two exclusive prizes in one bag");
+            if (prizes.isEmpty()) empty++;
+            else seen.add(prizes.getFirst().getItem());
+        }
+        h.assertTrue(
+                empty > 0 && seen.equals(Set.of(Items.BOW, Items.DIAMOND_SWORD)),
+                "No guarantee and either prize");
+        h.getLevel().getServer().getPlayerList().remove(player);
+        h.succeed();
+    }
+
     private static ResourceLocation unique(Item item) {
         return id(BuiltInRegistries.ITEM.getKey(item).getPath());
     }

@@ -43,3 +43,10 @@ A tall violet stone with a thread and its noose inside. Sneak and press the skil
 
 ## shared_vein
 A wide red stone with two rings that hold each other. You take a third of the damage of friends within {range} blocks for them, but only while you have more than {kept%} of your health. Friends are your team, or anyone you haven't fought for a minute. Found in bastions.
+
+## hungerseed
+spoiler: What the wanderer carries
+
+The Host drops one every time. Set it in an ordinary Epic or Legendary dagger with a diamond-level blade or better. While the gem is awake, each kill with that dagger counts if the mob is worth experience. Look for the reservoir filling on the blade or read its tooltip. Dropping, storing, breaking or passing on the dagger keeps the count. Replace the gem and it breaks, losing the count.
+
+At {kills} kills the dagger becomes Zergit. You keep the enchantments and the proportion of wear. The new blade replaces the material, rarity, effects and every gem, even the one in the other slot.

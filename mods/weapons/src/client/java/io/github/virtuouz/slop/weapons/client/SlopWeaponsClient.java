@@ -27,6 +27,7 @@ public final class SlopWeaponsClient implements ClientModInitializer {
         SpellLight.register();
         OtherTooltips.register();
         WeaponModels.register();
+        BiterView.register();
         Network.viewer(() -> Minecraft.getInstance().player);
         if (FabricLoader.getInstance().isModLoaded("slop_tooltips")) {
             SlopTooltipsSupport.register();

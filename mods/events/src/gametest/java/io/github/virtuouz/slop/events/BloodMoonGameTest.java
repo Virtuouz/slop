@@ -66,8 +66,29 @@ public final class BloodMoonGameTest implements FabricGameTest {
                         && config.get().bloodMoon() == EventSettings.MoonLook.WOUND
                         && config.get()
                                 .disabled()
-                                .equals(List.of(ResourceLocation.parse("test:custom"), MOON)),
+                                .equals(
+                                        List.of(
+                                                ResourceLocation.parse("test:custom"),
+                                                MOON,
+                                                SlopEvents.id("second_campfire"),
+                                                SlopEvents.id("host"))),
                 "Changed existing choices");
+        Files.delete(dir.resolve("events.json.old"));
+        Files.writeString(
+                file,
+                """
+                {"config_version":2,"disabled":["test:custom"]}
+                """);
+        h.assertTrue(
+                config.load()
+                        && config.load()
+                        && config.get()
+                                .disabled()
+                                .equals(
+                                        List.of(
+                                                ResourceLocation.parse("test:custom"),
+                                                SlopEvents.id("host"))),
+                "Re-disabled the Campfire or Blood Moon on a version 2 server");
         Files.delete(file);
         Files.delete(dir.resolve("events.json.old"));
         Files.delete(dir);

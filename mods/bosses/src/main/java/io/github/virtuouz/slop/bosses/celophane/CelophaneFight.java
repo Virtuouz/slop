@@ -7,6 +7,7 @@ import io.github.virtuouz.slop.bosses.entity.Boss;
 import io.github.virtuouz.slop.bosses.entity.BossBehavior;
 import io.github.virtuouz.slop.bosses.fight.Fight;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -17,6 +18,7 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -29,12 +31,19 @@ public final class CelophaneFight extends BossBehavior {
 
     private static final int LEAVE_TICKS = 80;
 
+    private final HandBoxes hands = new HandBoxes();
+
     private final DoomFight doom = new DoomFight();
     private final LightningStrikes lightning = new LightningStrikes();
     // Ticks until she is gone behind the sky, or 0 if she isn't leaving.
     private int leaving;
     // From a world saved before her attacks came from a file, until the next tick.
     @Nullable private CompoundTag oldDoom;
+
+    @Override
+    public Map<String, Vec3> partCenters(Boss boss) {
+        return hands.tick(boss);
+    }
 
     public DoomFight doom() {
         return doom;
