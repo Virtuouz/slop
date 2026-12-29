@@ -70,8 +70,9 @@ public final class BowGemGameTest implements FabricGameTest {
         for (String shape : shapes) {
             for (Base base : List.of(Base.CRAFTED, new Base(1.05, 1, 1, 1, 1))) {
                 if (base.crafted() && !List.of("short", "long").contains(shape)) continue;
-                int slots = 0;
+                int slots = -1;
                 for (String rarity : List.of("rare", "epic", "legendary")) {
+                    slots++;
                     var bow = make(shape, rarity, false, base);
                     var debt = view(h, bow, "blood_debt");
                     h.assertTrue(
@@ -80,20 +81,18 @@ public final class BowGemGameTest implements FabricGameTest {
                     h.assertTrue(
                             tab.offer(debt, Integer.toString(slots)) instanceof BenchOffer.Refused,
                             "Excess slot");
-                    if (slots++ == 0) continue;
+                    if (slots == 0) continue;
                     h.assertTrue(
                             tab.offer(view(h, bow, "giants_grip"), "0")
-                                    instanceof BenchOffer.Change,
+                                    instanceof BenchOffer.Refused,
                             "Grip " + shape);
                     var set = ((BenchOffer.Change) tab.offer(debt, "0")).result();
-                    if (slots == 3)
+                    if (slots == 2)
                         set =
                                 ((BenchOffer.Change)
                                                 tab.offer(view(h, set, "left_behind_shade"), "1"))
                                         .result();
-                    var gems =
-                            List.of(id("blood_debt"), id("left_behind_shade"))
-                                    .subList(0, slots - 1);
+                    var gems = List.of(id("blood_debt"), id("left_behind_shade")).subList(0, slots);
                     h.assertTrue(
                             Weapons.data(set).equals(Weapons.data(bow).withGems(gems)),
                             shape + " lost its roll");
@@ -114,10 +113,16 @@ public final class BowGemGameTest implements FabricGameTest {
         for (String shape : List.of("short", "long")) {
             var limbs = make(shape, "epic", true, Base.CRAFTED);
             var gems = List.of(id("blood_debt"));
-            h.assertFalse(
-                    BenchTabs.all().get(Workbench.GEM_TAB).isFor(view(h, limbs, "blood_debt")),
-                    "Loose gem tab");
-            limbs.set(WeaponComponent.TYPE, WeaponComponent.of(Weapons.data(limbs).withGems(gems)));
+            var tab = BenchTabs.all().get(Workbench.GEM_TAB);
+            var debt = view(h, limbs, "blood_debt");
+            h.assertTrue(tab.isFor(debt) && tab.rows(debt).size() == 1, "Loose gem tab");
+            h.assertTrue(
+                    tab.offer(view(h, limbs, "giants_grip"), "0") instanceof BenchOffer.Refused,
+                    "Grip on loose limbs");
+            limbs = ((BenchOffer.Change) tab.offer(debt, "0")).result();
+            h.assertTrue(
+                    Gems.sockets(access, List.of(limbs), 2, 2).getFirst().isEmpty(),
+                    "Active before stringing");
             var view =
                     new BenchView(
                             access,

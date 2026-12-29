@@ -45,7 +45,12 @@ public final class GemRules {
             return refuse("unknown");
         }
         if (!data.get().slots().contains(kind)) {
-            return refuse(kind == GearSlot.WEAPON ? "wrong_slot" : "wrong_slot.armor");
+            return refuse(
+                    switch (kind) {
+                        case WEAPON -> "wrong_slot";
+                        case RANGED, MAGIC -> "wrong_slot.kind";
+                        default -> "wrong_slot.armor";
+                    });
         }
         return set.contains(id.get()) ? refuse("twice") : Optional.empty();
     }
