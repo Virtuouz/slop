@@ -51,6 +51,31 @@ public final class Rules {
                 .map(link -> run.linked(link.to(), held, Math.max(run.end(), pressed)));
     }
 
+    /**
+     * The node that an ability came out of, as if it had ended only when the ability did. A press
+     * goes on from its links, so the combo goes on with the node that would have come next.
+     *
+     * @param left the run of that node, as it ended
+     * @param ability the ability's run, as it ended
+     */
+    public static Run handedBack(Run left, Run ability) {
+        return new Run(
+                ability.action(),
+                left.plan(),
+                left.ask(),
+                left.node(),
+                left.way(),
+                left.steered(),
+                ability.end() - left.timing().length(),
+                left.before(),
+                left.behind(),
+                left.timing(),
+                left.lock(),
+                left.held(),
+                left.far(),
+                left.hurt() || ability.hurt());
+    }
+
     /** When a roll asked for now may begin, or empty if the move doesn't allow one any more. */
     public static OptionalDouble roll(Run run, double now) {
         double at = now;

@@ -1,4 +1,5 @@
 {
+  "entity.slop_graves.sorrow": "Sorrow",
   "item.slop_graves.compass": "Compass to your grave in %s",
   "item.slop_graves.compass.place": "At %s %s %s",
   "dimension.slop_graves.minecraft.overworld": "the Overworld",

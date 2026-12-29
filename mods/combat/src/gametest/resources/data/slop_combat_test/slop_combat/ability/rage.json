@@ -1,0 +1,14 @@
+{
+  "sort": "woven",
+  "cooldown": 1,
+  "does": [
+    {
+      "when": "begin",
+      "state": "slop_combat_test:reckless"
+    },
+    {
+      "when": "begin",
+      "state": "slop_combat_test:carried"
+    }
+  ]
+}

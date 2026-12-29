@@ -3,6 +3,11 @@
 - In 0.70.0, `LastCamp` in `api.event` lets a mod offer a lost item for its owner to
   reclaim once, or describe the look of a campfire.
 
+- New in 0.68.0, for weapon abilities, all in `api.combat`:
+  - `Abilities` lets a mod say which abilities an item has beyond the one of its kind of weapon, and which that one is
+    for an item without a moveset.
+  - `CombatStates` gives a body a state from a data file, counts it and takes it away. Without Slop Combat nobody has any.
+  - `CombatSignals.ABILITY` fires on the server when a player's ability begins.
 - New in 0.60.0, for whatever may not help a player out of a fight:
   - `BossFights` (`api.combat`) says who is in a boss's fight and whether one goes on around a place. The core tells
     of the dragon and the wither, and mods tell of their own bosses.

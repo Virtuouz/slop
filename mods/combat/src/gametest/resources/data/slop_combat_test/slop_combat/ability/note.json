@@ -1,0 +1,14 @@
+{
+  "sort": "woven",
+  "cooldown": 1,
+  "move": "slop_combat_test:ability_cut",
+  "does": [
+    {
+      "when": "hit",
+      "action": {
+        "type": "slop_combat_test:note"
+      },
+      "strength": 2.5
+    }
+  ]
+}

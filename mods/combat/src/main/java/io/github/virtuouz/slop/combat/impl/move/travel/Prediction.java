@@ -96,6 +96,14 @@ public final class Prediction {
     private double freeAt;
     private Steering held = Steering.NONE;
     private Supplier<Optional<Ask>> anew = Optional::empty;
+    // An ability's press that waits, as what its move would be, and whether it hands back.
+    @Nullable private Supplier<Optional<Ask>> ability;
+    private boolean abilityWoven;
+    private int abilityInput;
+    private double abilityFree;
+    // The running move is an ability's, and the node that it hands back to.
+    private boolean borrowed;
+    @Nullable private Run left;
     private double rollAt = Double.POSITIVE_INFINITY;
     // What a roll called off, until the server has answered.
     @Nullable private Run called;
@@ -148,6 +156,10 @@ public final class Prediction {
     public void press(
             Graph.Input kind, Steering keys, int input, double free, Supplier<Optional<Ask>> ask) {
         called = null;
+        if (ability != null) {
+            // An ability waits for its turn, and the attack key does nothing until then.
+            return;
+        }
         boolean waits = run == null && now < free - 1.0E-6;
         if (run != null || waits) {
             if (pressed == null && (waits || now >= Rules.open(run) - 1.0E-6)) {
@@ -166,6 +178,73 @@ public final class Prediction {
         } else {
             anew(ask, input);
         }
+    }
+
+    /**
+     * The player pressed the key of an ability that has a move, and the server was asked for it
+     * just now. It counts at any time in a node and begins as the node ends.
+     *
+     * @param woven whether the combo goes on after it with the node that would have come next
+     * @param alone whether it only begins between combos
+     * @param input the message's number
+     * @param free from when on a move may begin, such as after a roll
+     * @param ask what its move would be. Only asked as it begins
+     */
+    public void ability(
+            boolean woven, boolean alone, int input, double free, Supplier<Optional<Ask>> ask) {
+        called = null;
+        if (ability != null || alone && (run != null || over != null)) {
+            return;
+        }
+        // A press of the attack key that waited gives way.
+        pressed = null;
+        ability = ask;
+        abilityWoven = woven;
+        abilityInput = input;
+        abilityFree = free;
+        if (run == null && now >= free - 1.0E-6) {
+            weave(now, over);
+        }
+    }
+
+    /**
+     * Begins the ability that waits.
+     *
+     * @param at when
+     * @param from the node that it hands back to if it is woven, or null
+     * @return false if it has no way in
+     */
+    private boolean weave(double at, @Nullable Run from) {
+        Supplier<Optional<Ask>> ask = ability;
+        boolean woven = abilityWoven;
+        int input = abilityInput;
+        ability = null;
+        Stand here = stand;
+        Run next =
+                ask.get()
+                        .flatMap(wish ->
+                                plans.apply(wish.move())
+                                        .flatMap(plan ->
+                                                Run.begin(
+                                                        action + 1,
+                                                        plan,
+                                                        wish,
+                                                        at,
+                                                        start ->
+                                                                Leap.room(
+                                                                        start,
+                                                                        here,
+                                                                        new WorldRoom(
+                                                                                body, crowd)))))
+                        .filter(Run::entersInTime)
+                        .orElse(null);
+        if (next == null) {
+            return false;
+        }
+        begin(next, input);
+        borrowed = true;
+        left = woven ? from : null;
+        return true;
     }
 
     private void anew(Supplier<Optional<Ask>> ask, int input) {
@@ -240,6 +319,9 @@ public final class Prediction {
         run = null;
         current = null;
         pressed = null;
+        ability = null;
+        borrowed = false;
+        left = null;
         rollAt = Double.POSITIVE_INFINITY;
     }
 
@@ -337,7 +419,11 @@ public final class Prediction {
             goOn(footing);
         } else {
             stand = Travel.stand(body);
-            if (pressed != null && now >= freeAt - 1.0E-6) {
+            if (ability != null) {
+                if (now >= abilityFree - 1.0E-6) {
+                    weave(now, over);
+                }
+            } else if (pressed != null && now >= freeAt - 1.0E-6) {
                 Graph.Input kind = pressed;
                 pressed = null;
                 press(kind, held, pressedInput, freeAt, anew);
@@ -379,8 +465,23 @@ public final class Prediction {
     }
 
     private void follow() {
+        // After an ability a press goes on from the node that it came out of.
+        boolean was = borrowed;
+        Run back = !was ? run : left == null ? null : Rules.handedBack(left, run);
+        if (ability != null) {
+            Supplier<Optional<Ask>> waits = ability;
+            double at = run.end();
+            end(End.DONE);
+            stand = Travel.stand(body);
+            ability = waits;
+            if (!weave(at, back)) {
+                over = back;
+            }
+            return;
+        }
         Graph.Input kind = pressed;
-        Run next = kind == null ? null : Rules.link(run, kind, held, pressedAt).orElse(null);
+        Steering keys = held;
+        Run next = was || kind == null ? null : Rules.link(run, kind, keys, pressedAt).orElse(null);
         int input = pressedInput;
         if (next != null) {
             begin(next, input);
@@ -388,9 +489,16 @@ public final class Prediction {
         }
         Supplier<Optional<Ask>> ask = anew;
         end(End.DONE);
+        over = back;
         // Free again, it faces where the body looks.
         stand = Travel.stand(body);
-        if (kind != null) {
+        if (kind == null) {
+            return;
+        }
+        next = was && back != null ? Rules.link(back, kind, keys, back.end()).orElse(null) : null;
+        if (next != null) {
+            begin(next, input);
+        } else {
             anew(ask, input);
         }
     }
@@ -487,6 +595,8 @@ public final class Prediction {
             return;
         }
         begin(told, message.answered());
+        borrowed = false;
+        left = null;
         current.confirmed = true;
         looked = message.age() > 0 && told.part().flight().isPresent();
         stand = new Stand(body.position(), message.at().yaw(), message.at().pitch());
@@ -531,6 +641,9 @@ public final class Prediction {
         if (message.end() == End.REFUSED) {
             if (pressed != null && message.answered() == pressedInput) {
                 pressed = null;
+            }
+            if (ability != null && message.answered() == abilityInput) {
+                ability = null;
             }
             if (current != null && !current.confirmed && message.answered() == current.input) {
                 // The count goes on from the last one there was.
