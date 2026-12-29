@@ -375,9 +375,11 @@ final class Line {
         if (!(message instanceof ClientboundKeepAlivePacket asked)) {
             return false;
         }
+        // The answer is also how the server measures the line, in real time. A test's delay stays
+        // as it was, whether the line or the test itself has set it.
+        int was = player.connection.latency();
         player.connection.handleKeepAlive(new ServerboundKeepAlivePacket(asked.getId()));
-        // The answer is also how the server measures the line, in real time.
-        latency(player, delay * 50);
+        latency(player, was);
         return true;
     }
 
