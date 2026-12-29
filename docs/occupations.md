@@ -3,7 +3,7 @@
 How Slop Occupations works and what other mods can count on. [Overview: #544](https://github.com/Virtuouz/slop/issues/544).
 How to write a file for players' packs is in [the mod's README](../mods/occupations/README.md).
 
-An occupation is what a mob does for a living: a guard, a marksman, later a miner or a butcher. It is one file. The mob
+An occupation is what a mob does for a living: a guard, a marksman, a miner or a flier. It is one file. The mob
 stays what it is, a pillager or a piglin with its raids, trades and conversions, and gets gear and skills on top.
 
 ## The file
@@ -24,8 +24,7 @@ stays what it is, a pillager or a piglin with its raids, trades and conversions,
   given, by a place, a squad or a command.
 - **`kit`**: for each slot the *kinds* of gear it may carry, never single items. One of them is drawn.
 - **`skills`**: how it fights and what else it can do, each a part with settings of its own. Distance is a setting of
-  `ranged`. Player-like fighting (#547) and utilities such as digging (#548) become further types here, so an occupation
-  can combine them freely and the format stays.
+  `ranged`. Any occupation can also use `dig`, `glide`, `brew` and `fireworks`.
 
 - **`signature`**: one item of its own, made by a loot table, with the chance to carry it and to drop it. The only way to a special item.
 
@@ -64,7 +63,7 @@ the gems. Kept items and signatures skip this step. Drops use the same stacks an
 
 ## How it keeps and loses it
 
-- Only the ID is saved with the mob. Gear is drawn once and saved by the game. Skills start whenever the mob enters
+- The ID and spent fight allowances are saved with the mob. Gear is drawn once and saved by the game. Skills start whenever the mob enters
   the world, so a changed file applies to old mobs too, after `/reload` at once.
 - A file that is gone leaves an ordinary mob with its gear. If the file comes back, so do the skills.
 - A mob that turns into another keeps it if the file lists the new kind, else it is lost. The gear goes the game's way.
@@ -80,6 +79,11 @@ for one that reaches further, as two of them would keep making the mob forget it
 | `melee` | Gets the attack for close combat if it has none | Has it already |
 | `ranged` | Crossbow from `to` blocks, backs off below `from` | The same, inside the brain's own fight |
 | `defend` | Goes for whoever hurt a friend within `radius` | Piglins call each other already |
+
+Digging, gliding and brewing use action goals and share the rules in `Fight`. The server saves each allowance
+and the next allowed time. After 200 ticks without an enemy the allowance can refill. `MiningSite` checks the block
+and server permissions on each tick. A zero mining limit leaves the pause and target checks in force. Fireworks change crossbow ammunition and aim for the shooter. A marker on
+the rocket keeps a direct hit from breaking fragile blocks even if the shooter has gone.
 
 Raids, bartering, fear of zombified piglins and the calm that gold brings are untouched. That a castle attacks in spite of gold
 is up to the place (#487).
@@ -143,4 +147,3 @@ One source for each look: `art/people.mjs` and `art/trades.mjs` draw, `art/expor
 | Issue | Where it fits in |
 |---|---|
 | #547 fighting like players | A skill type with a level. Heavy weapons strike as fast as light ones until then, so a hammer hits hard |
-| #548 miner, flier, brewer | A skill type each |

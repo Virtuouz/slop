@@ -1,0 +1,9 @@
+{
+  "mobs": ["minecraft:pillager"],
+  "weight": 0,
+  "kit": { "mainhand": ["slop_occupations:pickaxe"] },
+  "skills": [
+    { "type": "slop_occupations:melee" },
+    { "type": "slop_occupations:dig" }
+  ]
+}

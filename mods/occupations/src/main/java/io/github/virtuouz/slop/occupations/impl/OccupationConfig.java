@@ -20,6 +20,7 @@ import java.util.Set;
  * @param raidPercent the same in a raid
  * @param sewnFacePercent how many illagers with an occupation have the rare body
  * @param gear what they carry
+ * @param mining what a miner may break in a fight and how quickly
  */
 public record OccupationConfig(
         int version,
@@ -30,13 +31,23 @@ public record OccupationConfig(
         double patrolPercent,
         double raidPercent,
         double sewnFacePercent,
-        GearRules gear) {
+        GearRules gear,
+        Mining mining) {
     public static final ConfigFile.Upgrade UPGRADE =
             new ConfigFile.Upgrade(1, Set.of(), 1, OldDefaults::forget);
 
     public static final OccupationConfig DEFAULT =
             new OccupationConfig(
-                    UPGRADE.version(), true, 2, true, 40, 35, 25, 4, GearRules.DEFAULT);
+                    UPGRADE.version(),
+                    true,
+                    2,
+                    true,
+                    40,
+                    35,
+                    25,
+                    4,
+                    GearRules.DEFAULT,
+                    Mining.DEFAULT);
 
     public static final Codec<OccupationConfig> CODEC =
             RecordCodecBuilder.create(i ->
@@ -58,7 +69,9 @@ public record OccupationConfig(
                                     percent("sewn_face_percent", DEFAULT.sewnFacePercent)
                                             .forGetter(OccupationConfig::sewnFacePercent),
                                     Settings.setting("gear", GearRules.CODEC, DEFAULT.gear)
-                                            .forGetter(OccupationConfig::gear))
+                                            .forGetter(OccupationConfig::gear),
+                                    Settings.setting("mining", Mining.CODEC, DEFAULT.mining)
+                                            .forGetter(OccupationConfig::mining))
                             .apply(i, OccupationConfig::new));
 
     private static MapCodec<Double> percent(String name, double usual) {

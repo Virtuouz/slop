@@ -17,3 +17,7 @@ for: server
 - `gear.gem_percent`: Chance per free gem slot at iron score. Scales like the trim chance.
 - `gear.best_score`: Zero leaves gear rolls unlimited. A positive score limits them. Upgrading clears the old default of 150 and keeps other limits.
 - `gear.usual_odds`: How good their gear is without Slop Fortune. Each step has a `chance` next to the others, and gives a score between `from` and `to`.
+- `mining.enabled`: Turn off to stop all occupations from digging, including ones added by packs.
+- `mining.blocks_per_fight`: Set 1–256 to limit each miner per fight. Zero allows unlimited blocks and keeps the rest between breaks.
+- `mining.break_ticks`: Ticks of blows and cracks before a block breaks.
+- `mining.pause_ticks`: Minimum rest in ticks after a block breaks.

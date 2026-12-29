@@ -187,7 +187,8 @@ public final class GearGameTest implements FabricGameTest {
                         35,
                         25,
                         4,
-                        new GearRules(drop, bare, usual.bestScore(), usual.odds())),
+                        new GearRules(drop, bare, usual.bestScore(), usual.odds()),
+                        Mining.DEFAULT),
                 run);
     }
 

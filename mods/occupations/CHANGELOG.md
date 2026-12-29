@@ -1,5 +1,10 @@
 # Unreleased
 
+- Added four pillagers for commands and packs, all with weight zero. Miners dig with a warning, fliers glide in after
+  a horn, brewers throw splash potions and fireworkers shoot rockets. Each skill works in other occupations too.
+- Miners can keep digging while an enemy and a breakable obstruction are in reach.
+  The default `mining.blocks_per_fight` is 0 (unlimited). Set a positive cap or turn off `mining.enabled`. The block tag `slop_occupations:diggable` lists candidates.
+
 - New armor can roll a trim and gems. Both chances scale with nearby gear. Drops keep both. Needs Slop Core 0.78.0.
 
 - Structures keep at least their old share of trades, up to half of all eligible spawns.
