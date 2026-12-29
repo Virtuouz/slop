@@ -1,0 +1,28 @@
+{
+  "base": [
+    "slop_biomes:trunk/tower",
+    "slop_biomes:crown/flat",
+    "slop_biomes:roots/flare"
+  ],
+  "trunk": {
+    "block": "minecraft:acacia_wood",
+    "width": {
+      "min": 7,
+      "max": 11
+    },
+    "height": {
+      "min": 13,
+      "max": 24
+    },
+    "lean": 0.22,
+    "taper": 0.32
+  },
+  "crown": {
+    "block": "minecraft:acacia_leaves",
+    "size": {
+      "min": 7,
+      "max": 9
+    },
+    "from": 0.72
+  }
+}

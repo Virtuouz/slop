@@ -23,6 +23,38 @@ alone and next to every other mod of ours:
   calms them.
 - Babies, bosses and mobs with a name never get one by chance.
 
+## Four rarer pillagers
+
+Each has weight 4 alongside guard and marksman at 10 each. They share the usual chance for a trade.
+A group can have at most one miner and one flier. A group means the same kind of mob spawning for the same
+reason in the same tick within 32 blocks of the first. A patrol captain starts a new group.
+
+- Miners need a block they could dig within three blocks horizontally, from one below their feet to head height.
+  They stay out of protected spawn. Turning off digging, mob griefing or block drops rules them out too.
+- Fliers need open sky. Fireworkers need seven clear blocks ahead at head height in at least one cardinal direction.
+- All four draw armor like guards. If every armor roll misses, they draw leggings. Fliers keep their elytra.
+
+To try one by command, stand where the pillager should start and use
+`/slop_occupation spawn minecraft:pillager slop_occupations:miner`, replacing `miner` with any name below.
+To set up the fight, place the mob in creative mode, then move away and switch to survival.
+
+| Name | Warning | How to fight it |
+|---|---|---|
+| `miner` | A lamp, a pickaxe, the sound of blows, dust and growing cracks | Let it see you before you hide. Change direction or strike in the pause between blocks. Stone bricks stop it. |
+| `flier` | A horn from a ledge and a turn toward you | Give it a clear approach from 2–12 blocks above you. Move aside after takeoff. It lands near where you stood and fights with a sword. Its elytra has a base drop chance of zero. |
+| `brewer` | A bottle sound and a raised arm. Green sparks for healing, purple for harm | It lobs a splash potion at a wounded ally or at you. Move sideways and stay clear of the splash. It has two heals per fight. |
+| `fireworker` | A marksman draws a crossbow, aims and fires a trailing rocket | Try it on a wall or tower. Move behind cover or sidestep before the star bursts. It hurts creatures and leaves blocks intact. |
+
+**Server owners** can set `mining.enabled` to `false` and run `/slop reload` to stop all occupation digging.
+Even player-placed dirt, stone, cobblestone and netherrack can break by default. The block tag
+`slop_occupations:diggable` sets the list. A miner needs a player it is fighting within 16 blocks and within a
+block of its height. It works at arm's reach, one obstruction at a time, and drops the loot.
+
+Only full, dry blocks qualify. Block entities (including storage and spawners), beds, doors, obsidian and crying
+obsidian, portals and frames, respawn anchors and bedrock stay safe even if tagged. Miners also leave blocks touching
+a block entity, bed, door or portal alone. They respect the world border, the Overworld spawn radius even for operators,
+`mobGriefing` and `doTileDrops`. Check other land protection mods separately before allowing miners.
+
 ## What they look like
 
 Mobs with an occupation have a body of ours, on which any armor sits as on a player: the game's, Slop Armor's and that of
@@ -100,8 +132,8 @@ Out of 100 eligible spawns with [Slop Fortune](../fortune/README.md) and ordinar
 
 The evoker uses the same spot and counts as one mob. It gives the tier’s rewards but no totem.
 If there is no room, the original gets a trade. Patrol captains keep their banners. Followers spread
-their chances across the patrol. Where two trades have equal weight, nearby mobs of the same kind
-spawning together draw them in pairs, in random order. Vindicators can only be guards.
+their chances across the patrol. Guards and marksmen of equal weight still come in pairs
+in random order within a group, even when other trades appear between them. Vindicators can only be guards.
 
 A place can still choose its guards directly. Raids keep their waves and their own odds.
 Eggs, commands, named mobs, conversions, spawners and summons skip this rule. Jobs survive a restart.
@@ -123,6 +155,14 @@ without a tier. With Occupations off, Mob Affixes rolls tiers as usual.
 | `patrol_percent` | `35` | With separate rolls, chance in a patrol |
 | `raid_percent` | `25` | Chance among suitable raiders without a tier |
 | `sewn_face_percent` | `4` | How many illagers with an occupation have the rarer body. Only a look |
+| `spawns.miner` | `true` | Allow random miners |
+| `spawns.flier` | `true` | Allow random fliers |
+| `spawns.brewer` | `true` | Allow random brewers |
+| `spawns.fireworker` | `true` | Allow random fireworkers |
+| `mining.enabled` | `true` | Allow digging |
+| `mining.blocks_per_fight` | `0` | No limit at 0. Set 1–256 to cap each miner per fight |
+| `mining.break_ticks` | `36` | Ticks of work on each block, 20–1200 |
+| `mining.pause_ticks` | `16` | Rest after each block, 5–1200 ticks |
 | `gear.drop_percent` | `5` | How often a piece falls when a player kills one. Counts for mobs that get their gear from then on |
 | `gear.bare_percent` | `35` | How many places for armor stay empty |
 | `gear.trim_percent` | `10` | Chance per new piece of armor at score 100 |
@@ -155,6 +195,7 @@ have it:
 - **`mobs`**: who can have it. `#` names a tag. Mobs of mods that aren't there do no harm.
 - **`weight`**: how often chance chooses it next to others for the same mob, 10 if left out. With 0 it is only ever given.
 - **`kit`**: for a slot (`mainhand`, `offhand`, `head`, `chest`, `legs`, `feet`) the kinds of gear, one of which is drawn.
+- **`require_armor`** defaults to false. Set it to true with a `legs` entry in the kit for the leggings fallback.
 - **`signature`**, if you like: one item of its own that some of them carry, the only way to anything special:
   `{ "slot": "mainhand", "loot": "my_pack:cleaver", "carry_percent": 5, "drop_percent": 20 }`. `loot` is a loot table of the type
   `minecraft:equipment` that makes it, and `slot` is `mainhand` if left out.
@@ -165,10 +206,17 @@ have it:
 | `slop_occupations:melee` | Lets a mob that only shoots fight hand to hand |
 | `slop_occupations:ranged` | Backs off below `from` blocks. Mobs with a crossbow shoot from `to` blocks |
 | `slop_occupations:defend` | Goes for whoever hurt a friend within `radius` blocks. Piglins do by themselves |
+| `slop_occupations:dig` | Digs under the server limits above |
+| `slop_occupations:glide` | Needs a working elytra. Waits `horn_ticks` (20) before one flight per fight |
+| `slop_occupations:brew` | `range` (10 blocks), `windup_ticks` (18), `cooldown_ticks` (50), `heals` (2) |
+| `slop_occupations:fireworks` | Loads rockets in a crossbow. Pair with `ranged` for distance |
+
+Any occupation can use these skills. The mob needs a player target for digging, gliding or brewing.
+Fight limits reset after 200 ticks without a target. Changing targets or reloading the mob keeps the count.
 
 **A kind of gear** such as `slop_occupations:sword` is an item tag in a folder `kind`:
 `data/slop_occupations/tags/item/kind/sword.json`. Whatever is in it can be drawn, unless it is special, and a mob keeps what is
-in it. There are `sword` (daggers too), `axe`, `hammer`, `crossbow`, `helmet`, `chestplate`, `leggings` and `boots`. A mod or pack adds its
+in it. There are `sword` (daggers too), `axe`, `hammer`, `pickaxe`, `crossbow`, `helmet`, `chestplate`, `leggings` and `boots`. A mod or pack adds its
 weapons to these tags. A kind without items, such as `hammer` without Slop Weapons, is passed over.
 
 Only mobs of the entity tag `slop_occupations:shows_armor` get armor.
@@ -184,8 +232,7 @@ Everything is in `assets/slop_occupations`:
 | `textures/entity/body/*.png`, `textures/entity/item/*.png` | Their pictures |
 | `occupied/clip/*.json` | How they stand, walk, strike, load and shoot |
 
-There are ready items for occupations that don't exist yet: `lamp` (miner), `wings` (flier), `yoke` (brewer), `apron`
-(butcher) and `standard` (royal guard).
+The miner wears `lamp`, the brewer `yoke`. The flier uses the game's elytra. Packs can also use `wings`, `apron` and `standard`.
 
 A clip has a `length` in ticks, `loop` if it goes round, and `keys` with a time `at` and angles in degrees: `head`, `body`,
 `arm_r`, `arm_l`, `leg_r`, `leg_l` (three each), `elbow_r`, `elbow_l`, `knee_r`, `knee_l` (one). Arms and legs swing forward

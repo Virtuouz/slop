@@ -6,12 +6,13 @@ and nothing else, no Slop core and none of the other Slop mods.
 
 It turns the files of data packs into biomes of the game, which commands, tags and other mods know
 like any other, and gives them a part of the land in the Overworld, the Nether, the End and other
-dimensions. Two ordinary lands and one rare forest appear in new Overworld terrain by default. The two
+dimensions. Seven ordinary lands and one rare forest appear in the Overworld by default, and two
+lands in the Nether. The two
 [examples](#trying-it-out) still need their data pack switched on.
 
 ## In the Overworld
 
-- [Rustwood](src/main/resources/data/slop_biomes/slop_biomes/biome/rustwood.json) takes 16% of
+- [Rustwood](src/main/resources/data/slop_biomes/slop_biomes/biome/rustwood.json) asks for 16% of
   forest and taiga. Tall oaks stay rust red. Look for mushrooms under the ferns, fallen logs,
   foxes and wolves. The clearings leave room for a house.
 - [Sleepers' Heath](src/main/resources/data/slop_biomes/slop_biomes/biome/sleepers_heath.json)
@@ -19,6 +20,22 @@ dimensions. Two ordinary lands and one rare forest appear in new Overworld terra
   and drifts of alliums and white flowers. Patches of moss follow the long backs of stone.
   Sheep, horses and plains villages share the open ground. Bring wood. The low leaf cushions
   have no trunks, though a village can bring its own trees.
+- [Thawline](src/main/resources/data/slop_biomes/slop_biomes/biome/thawline.json) asks for 33%
+  of snowy plains and 3% of taiga. Snow lingers on the red grass between clear pools, moss
+  cushions and stone. Look for sweet berries, rabbits, foxes, goats and taiga villages.
+  Bring saplings if you want to build away from a village.
+- [Blackwater Fen](src/main/resources/data/slop_biomes/slop_biomes/biome/blackwater_fen.json)
+  asks for 33% of swamp and 14% of taiga. Follow the muddy banks between the dark pools for
+  sugar cane, clay and frogs. Spruce stumps offer little shelter from bogged and slimes.
+- [Straight Orchard](src/main/resources/data/slop_biomes/slop_biomes/biome/straight_orchard.json)
+  takes 6.7% of plains and forest. Look down the straight lanes between old oaks for broken
+  walls, berry bushes, pumpkins and bees. Plains villages can start here.
+- [Greybeard Wood](src/main/resources/data/slop_biomes/slop_biomes/biome/greybeard_wood.json)
+  takes 33% of dark forest and old growth pine and spruce taiga. Long vines hang from dark
+  oaks above mossy stones and ferns. The optional client draws the mist closer.
+- [Barrel Plain](src/main/resources/data/slop_biomes/slop_biomes/biome/barrel_plain.json)
+  takes 33% of savanna. Horses and armadillos roam the yellow grass between hollow acacias.
+  Look for a way into the trunk between the roots. Savanna villages can start here.
 - [The Wingwood](src/main/resources/data/slop_biomes/slop_biomes/biome/wingwood.json) is rare: one
   candidate per 10,200 by 10,200 blocks, instead of plains, forests and taiga. Its trees are up to 46
   blocks high and carry the wings of a butterfly, with eyes that glow at night. They stand in a dry
@@ -30,14 +47,35 @@ dimensions. Two ordinary lands and one rare forest appear in new Overworld terra
   grow in dense beds, on cherry bark and under the wings. Look for a Coiltongue above a carpet
   of Lidwort, Broodreed and Stillwing. The dark gaps still fit monsters.
 
-Each share of the first two aims at about 4% of **land**, excluding oceans and rivers. A small
-map can differ quite a bit. These are the game's blocks and biome colors. You can see them without a client mod.
+Rustwood and Sleepers' Heath aim at 4% each of land excluding oceans and rivers.
+Thawline aims at 3% and the other four at 2.5% each. The one-third limit per source
+comes first. Rustwood, Thawline and Blackwater Fen together ask for 33% of taiga.
+Sleepers' Heath and Straight Orchard ask for 30.7% of plains, and Rustwood and Straight
+Orchard ask for 22.7% of forest. Greybeard Wood and Barrel Plain usually have less because
+their source biomes are scarce and each takes at most a third by default. A small map can differ
+quite a bit. These are the game's blocks and biome colors. You can see them without a client mod.
 Leaves carried home take the color of their new biome.
 
-With commands enabled, use `/slop_biomes nearest slop_biomes:rustwood` or
-`/slop_biomes nearest slop_biomes:sleepers_heath` or
-`/slop_biomes nearest slop_biomes:wingwood` and click the teleport link.
+With commands enabled, use `/slop_biomes nearest slop_biomes:thawline` and click the teleport link.
+Use `blackwater_fen`, `rustwood`, `sleepers_heath`, `straight_orchard`, `greybeard_wood`,
+`barrel_plain` or `wingwood` in place of `thawline` for the others.
 Existing chunks keep their biomes.
+
+## In the Nether
+
+- [Red Steppe](src/main/resources/data/slop_biomes/slop_biomes/biome/red_steppe.json) takes
+  17.5% of Nether wastes and crimson forest, about 10% of the Nether. Look across the open
+  ground for hoglin herds and fallen crimson stems. With client effects on, the fog
+  is thinner here than in crimson forest. Watch for ghasts.
+- [Lamplight Grove](src/main/resources/data/slop_biomes/slop_biomes/biome/lamplight_grove.json)
+  takes 10.4% of the same two lands, about 6% of the Nether. Shroomlights hang under red
+  crowns on bent mushroom stems. Look for mushrooms and room for a base. Piglins live here.
+  Ghasts can fly in from next door but don't spawn here.
+
+In the Nether, try `/slop_biomes nearest slop_biomes:red_steppe` or
+`/slop_biomes nearest slop_biomes:lamplight_grove`. Both share
+[growth/red_ground](src/main/resources/data/slop_biomes/slop_biomes/growth/red_ground.json),
+which adds gold and quartz to the Nether part and leaves out its patches of fire.
 
 ## Settings
 
@@ -405,6 +443,9 @@ All parts of a winged tree are large or small together. Without a trunk one wing
 It bridges steps of up to five blocks, so one can walk up over it. None of these default blocks burn,
 but leaves and wool as the skin do.
 
+A hanging `minecraft:bee_nest` starts with two bees. Give it a short length, room to fly out
+and flowers nearby. See the [orchard oak](src/main/resources/data/slop_biomes/slop_biomes/thing/fruit_oak.json).
+
 The mod turns logs and waterlogs blocks where possible. For leaves that decay after felling,
 use logs for both the trunk and roots. Bushes and trees with other trunk materials keep their leaves.
 
@@ -428,6 +469,12 @@ Attachments stay in the same chunk as their support. See the
 [Wingwood files](src/main/resources/data/slop_biomes/slop_biomes/with_blocks).
 When that biome is present, new land can have Slop Blocks plants. Without Slop Blocks
 the flowers stay the game's. Installing custom blocks requires them on every client.
+
+Under a ceiling, each spot chooses a floor in a space at least four blocks high. Trees can
+shorten to fit. For trunks with a reach of up to 16 blocks, the chunk also checks the whole
+shape against the recorded roof and fluid surface in each column. Where a branch would go
+through the roof or a vine dip into lava, the tree stays out. The `grow` command can make
+this check for larger trees too, since the nearby chunks are already there.
 
 A thing can reach up to 32 blocks to each side. `/slop_biomes check` reports larger shapes.
 During generation the mod checks for unsupported feet and nearby structures. For very large
@@ -472,7 +519,7 @@ Here are all four fields together, inside `mood`:
 
 | Field | Default | What it does |
 |---|---|---|
-| `fog` | `0` | 0 to 1. At 1, fog starts at a tenth of its usual distance and hides the land at 45 % of its usual distance |
+| `fog` | `0` | −1 to 1. Negative values push the fog back. At −1 it starts 40 % of the way through the usual fog and ends at 90 % of view distance if that is farther. At 1, fog starts at a tenth of its usual distance and hides the land at 45 % of its usual distance |
 | `fog_top` | none | Height of the camera at which the extra fog is gone. It thins over the last 16 blocks below this. Without a top it reaches every height |
 | `darken` | `0` | How much of the sky color to take away, from 0 to 1 |
 | `pulse` | `0` | 0 to 1. At 1 the daylight dims by up to 12 % and returns over eight seconds. Packs can't speed it up |
@@ -589,6 +636,7 @@ share of the land, a rare one for a place in every so many blocks:
 |---|---|---|
 | `instead_of` | needed | The biomes it may take the place of, by id or tag. `false` makes an exception |
 | `share` | | For an ordinary biome: how much of that land it gets, 0 to 1. **Not of the whole world**; `/slop_biomes map` shows both |
+| `shares` | none | Override `share` for individual biome ids explicitly set to `true` in `instead_of`. For example, `"shares": { "minecraft:taiga": 0.03 }` asks for 3% of taiga while other sources use `share`. The usual settings and limits apply to both |
 | `every` | | For a rare biome, instead of `share`: one place in each square of so many blocks, 1000 to 100000 |
 | `size` | `medium` | `small`, `medium` or `large`: areas about 250, 500 or 1000 blocks across, before the game's own borders cut them |
 | `from_middle` | | `min` and `max` distance of an area's middle from 0, 0, in blocks |
@@ -805,6 +853,12 @@ the nearest one is and whether water runs in. It writes `mods/biomes/build/run/t
 Times differ a lot on a busy machine, so run it several times. With `-Pbiome=<id>` it only takes the
 time.
 
+**Shared land.** The game tests check all seven everyday lands on seeds 1, 382 and 418.
+They also compare the Wingwood basins alone and among the seven. Use
+`./gradlew :mods:biomes:runGameTest -PwideBiomeSurvey` to double the width of that
+comparison from 192 to 384 points at 256-block intervals. Looking for a basin in each
+square takes time. The ordinary climate survey always uses 384 points per side.
+
 **Time for a whole biome.** How long a chunk takes with and without each biome, for all of them or for one:
 
 ```sh
@@ -899,7 +953,8 @@ rounds and writes the rounds, median and separate block estimates to
 
 They can join and see the sky, colors, particles and sounds of each biome, as the server sends all
 of that at login, in full. The mod adds nothing to any list that the game compares with the player's.
-Only a client that accepts `slop_biomes:atmosphere` gets the extra settings. Without the mod or
+The client receives extra settings through `slop_biomes:atmosphere_v2`. Older clients
+using `slop_biomes:atmosphere` skip additions for biomes with negative fog. Without the mod or
 a translation pack the player also gets only the biome's id as its name.
 
 ## First visits

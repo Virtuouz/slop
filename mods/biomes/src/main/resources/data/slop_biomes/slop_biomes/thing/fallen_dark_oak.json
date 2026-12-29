@@ -1,0 +1,12 @@
+{
+  "base": [
+    "slop_biomes:fallen_oak"
+  ],
+  "trunk": {
+    "block": "minecraft:dark_oak_log"
+  },
+  "cover": {
+    "block": "minecraft:moss_carpet",
+    "share": 0.7
+  }
+}

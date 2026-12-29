@@ -1,0 +1,30 @@
+{
+  "base": [
+    "slop_biomes:trunk/crooked",
+    "slop_biomes:crown/round",
+    "slop_biomes:strands"
+  ],
+  "trunk": {
+    "block": "minecraft:mushroom_stem",
+    "height": {
+      "min": 5,
+      "max": 10
+    },
+    "lean": 0.86,
+    "width": 1
+  },
+  "crown": {
+    "block": "minecraft:nether_wart_block",
+    "size": {
+      "min": 3,
+      "max": 5
+    },
+    "full": 0.97,
+    "from": 0.63
+  },
+  "hanging": {
+    "block": "minecraft:shroomlight",
+    "length": 1,
+    "share": 0.087
+  }
+}

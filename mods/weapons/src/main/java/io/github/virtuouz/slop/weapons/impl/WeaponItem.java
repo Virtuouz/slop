@@ -3,6 +3,7 @@ package io.github.virtuouz.slop.weapons.impl;
 import io.github.virtuouz.slop.core.api.gear.Rarity;
 import io.github.virtuouz.slop.core.api.gear.tooltip.GearTooltip;
 import io.github.virtuouz.slop.core.api.gear.tooltip.TooltipLines;
+import io.github.virtuouz.slop.core.api.gear.tooltip.TooltipLines.Kind;
 import io.github.virtuouz.slop.weapons.SlopWeapons;
 import io.github.virtuouz.slop.weapons.impl.data.Limbs;
 import io.github.virtuouz.slop.weapons.impl.data.Material;
@@ -77,8 +78,9 @@ public interface WeaponItem {
         Weapons.named(registries, stack)
                 .flatMap(Named::lore)
                 .ifPresent(lore ->
-                        TooltipLines.add(
+                        TooltipLines.title(
                                 lines,
+                                Kind.FLAVOR,
                                 lore.copy()
                                         .withStyle(
                                                 ChatFormatting.DARK_GRAY, ChatFormatting.ITALIC)));
@@ -91,12 +93,13 @@ public interface WeaponItem {
         GearTooltip.rarity(lines, data.rarity(), rarity, preview);
 
         if (Weapons.twoHanded(registries, stack) && !Weapons.oneHanded(registries, stack)) {
-            lines.add(line("tooltip.slop_weapons.two_handed"));
+            TooltipLines.title(lines, Kind.STATS, line("tooltip.slop_weapons.two_handed"));
         }
         for (Optional<ResourceLocation> part : List.of(data.blade(), data.handle())) {
             part.ifPresent(id ->
-                    TooltipLines.add(
+                    TooltipLines.detail(
                             lines,
+                            Kind.PARTS,
                             name(
                                             "part",
                                             id,
@@ -115,7 +118,7 @@ public interface WeaponItem {
                                                 blade,
                                                 material(registries, id)))
                                 .orElse(blade))
-                .ifPresent(line -> TooltipLines.add(lines, line));
+                .ifPresent(line -> TooltipLines.detail(lines, Kind.PARTS, line));
         // A hidden one has no numbers yet.
         if (!preview) {
             Numbers.of(stack, registries).describe(lines);
@@ -123,25 +126,34 @@ public interface WeaponItem {
         if (stack.getItem() instanceof BowWeapon) {
             Limbs limbs = BowWeapon.limbs(stack, registries);
             if (limbs.afterRoll() < 1)
-                lines.add(
+                TooltipLines.title(
+                        lines,
+                        Kind.EFFECT,
                         line(
                                 "tooltip.slop_weapons.base.after_roll",
                                 SpellActions.shown(Math.round((1 - limbs.afterRoll()) * 100))));
             limbs.arrows()
                     .ifPresent(many ->
-                            lines.add(
+                            TooltipLines.title(
+                                    lines,
+                                    Kind.EFFECT,
                                     line(
                                             many.apart() > 0
                                                     ? "tooltip.slop_weapons.base.in_turn"
                                                     : "tooltip.slop_weapons.base.fan",
                                             many.count())));
-            if (limbs.split().isPresent()) lines.add(line("tooltip.slop_weapons.base.split"));
+            if (limbs.split().isPresent())
+                TooltipLines.title(lines, Kind.EFFECT, line("tooltip.slop_weapons.base.split"));
             if (limbs.pierces() > 0)
-                lines.add(line("tooltip.slop_weapons.base.pierces", limbs.pierces() + 1));
+                TooltipLines.title(
+                        lines,
+                        Kind.EFFECT,
+                        line("tooltip.slop_weapons.base.pierces", limbs.pierces() + 1));
             limbs.far()
                     .ifPresent(far ->
-                            TooltipLines.add(
+                            TooltipLines.title(
                                     lines,
+                                    Kind.EFFECT,
                                     line(
                                             "tooltip.slop_weapons.base.far",
                                             SpellActions.shown(far.bonus() * 100),

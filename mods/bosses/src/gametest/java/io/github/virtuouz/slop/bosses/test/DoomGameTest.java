@@ -90,6 +90,47 @@ public class DoomGameTest implements FabricGameTest {
         scene.level.addFreshEntity(arrow);
     }
 
+    @GameTest(template = EMPTY_STRUCTURE, batch = "doom", timeoutTicks = 200)
+    public void theSameHandsRiseWithThePalms(GameTestHelper helper) {
+        Scene scene = new Scene(helper, 732);
+        Boss boss = celophane(scene, QUICK);
+        BossPart[] parts = new BossPart[2];
+        scene.after(
+                Scene.ARRIVED,
+                () -> {
+                    parts[0] = boss.part("hand_left");
+                    parts[1] = boss.part("hand_right");
+                    scene.check(fight(boss).start(boss), "Doom doesn't start");
+                });
+        // At tick 19 of doom_start the old left box was already ten blocks too high.
+        scene.after(
+                Scene.ARRIVED + 20,
+                () -> {
+                    scene.check(boss.animation().equals("doom_start"), "No lift");
+                    scene.check(
+                            parts[0] == boss.part("hand_left")
+                                    && parts[1] == boss.part("hand_right"),
+                            "Replaced a hand");
+                    Vec3 left = parts[0].getBoundingBox().getCenter().subtract(boss.position());
+                    Vec3 right = parts[1].getBoundingBox().getCenter().subtract(boss.position());
+                    scene.check(
+                            left.distanceTo(new Vec3(6.30, 19.62, 2.46)) < 0.5,
+                            "Left palm " + left);
+                    scene.check(
+                            right.distanceTo(new Vec3(-3.88, 20.67, 5.08)) < 0.5,
+                            "Right palm " + right);
+                });
+        scene.after(
+                OPEN + 5,
+                () -> {
+                    scene.check(
+                            parts[0] == boss.part("hand_left")
+                                    && parts[1] == boss.part("hand_right"),
+                            "Replaced a raised hand");
+                    scene.end();
+                });
+    }
+
     @GameTest(template = EMPTY_STRUCTURE, batch = "doom", timeoutTicks = 500)
     public void fiveHitsBringEachHandDownAndBothEndIt(GameTestHelper helper) {
         Scene scene = new Scene(helper, 220);

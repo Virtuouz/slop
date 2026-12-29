@@ -179,7 +179,9 @@ public final class Grower {
             Land land = region.around(foot, null);
             Cells cells = Shapes.make(spot.kind().thing(), spot.seed(), land);
             BoundingBox box = bounds(cells, land, foot);
-            if (box != null && !buildings.touch(box)) {
+            if (box != null
+                    && !buildings.touch(box)
+                    && (spot.kind().thing().trunk().isEmpty() || region.fitsTree(foot, cells))) {
                 if (spot.kind().thing().pool().isPresent()) {
                     keepFeet(cells, spot);
                 }
@@ -275,7 +277,8 @@ public final class Grower {
         BlockPos ground = foot.atY(land.floor(room) + 1);
         Land around = region.around(ground, null);
         Cells cells = Shapes.make(kind.thing(), seed, around);
-        if (bounds(cells, around, ground) == null) {
+        if (bounds(cells, around, ground) == null
+                || kind.thing().trunk().isPresent() && !region.fitsTree(ground, cells)) {
             return false;
         }
         Writer.Known known = new Writer.Known();

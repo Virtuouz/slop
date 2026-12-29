@@ -25,6 +25,8 @@ import org.jetbrains.annotations.Nullable;
  */
 abstract class Encounter implements EventActions.Action {
     interface Context extends EventActions.Context {
+        UUID anchor();
+
         /** Ends the whole event. With nobody it leaves no bag and sends no signal. */
         void finish(Collection<UUID> earned);
 

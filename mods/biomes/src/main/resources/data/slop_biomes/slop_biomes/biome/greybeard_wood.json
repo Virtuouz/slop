@@ -1,0 +1,101 @@
+{
+  "ground": {
+    "top": "minecraft:grass_block",
+    "patches": {
+      "minecraft:moss_block": {
+        "share": 0.27,
+        "size": 10,
+        "edge": "frayed"
+      }
+    }
+  },
+  "growth": {
+    "base": "slop_biomes:overworld",
+    "things": {
+      "slop_biomes:bearded_oak": {
+        "apart": 10,
+        "share": 0.86,
+        "height": {
+          "min": 63,
+          "max": 319
+        },
+        "room": 3.8,
+        "slope": {
+          "min": 0,
+          "max": 5
+        }
+      },
+      "slop_biomes:fallen_dark_oak": {
+        "apart": 23,
+        "share": 1,
+        "height": {
+          "min": 63,
+          "max": 319
+        },
+        "room": 3
+      },
+      "slop_biomes:mossy_stone": {
+        "apart": 14,
+        "share": 1,
+        "room": 2
+      },
+      "slop_biomes:ferns": {
+        "apart": 5,
+        "share": 1
+      },
+      "slop_biomes:mushrooms": {
+        "apart": 7,
+        "share": 1
+      },
+      "slop_biomes:grass": {
+        "apart": 9,
+        "share": 1
+      }
+    },
+    "features": {
+      "minecraft:lake_lava_surface": null
+    }
+  },
+  "mood": {
+    "grass": "#64845c",
+    "leaves": "#809785",
+    "sky": "#8499a1",
+    "fog": "#b3c6be",
+    "water": "#3d6265",
+    "water_fog": "#183535",
+    "temperature": 0.45,
+    "downfall": 0.95,
+    "client": {
+      "fog": 0.28
+    }
+  },
+  "life": {
+    "base": "slop_biomes:overworld_night",
+    "mobs": {
+      "minecraft:sheep": {
+        "weight": 8,
+        "group": {
+          "min": 2,
+          "max": 4
+        }
+      },
+      "minecraft:wolf": {
+        "weight": 3,
+        "group": {
+          "min": 2,
+          "max": 4
+        }
+      }
+    }
+  },
+  "location": {
+    "minecraft:overworld": {
+      "instead_of": {
+        "minecraft:dark_forest": true,
+        "minecraft:old_growth_pine_taiga": true,
+        "minecraft:old_growth_spruce_taiga": true
+      },
+      "share": 0.33
+    }
+  }
+}

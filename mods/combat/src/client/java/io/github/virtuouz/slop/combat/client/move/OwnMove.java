@@ -220,10 +220,12 @@ public final class OwnMove {
         if (now == null) {
             player = null;
             own = null;
+            LookTurn.tick(null, null);
             return;
         }
         Prediction prediction = of(now);
         prediction.tick(tick);
+        LookTurn.tick(now, prediction);
         if (!now.isAlive()) {
             prediction.stop();
         }

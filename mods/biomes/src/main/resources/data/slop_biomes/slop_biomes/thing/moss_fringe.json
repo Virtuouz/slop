@@ -1,0 +1,10 @@
+{
+  "patch": {
+    "block": "minecraft:moss_carpet",
+    "size": {
+      "min": 2,
+      "max": 3
+    },
+    "share": 0.64
+  }
+}

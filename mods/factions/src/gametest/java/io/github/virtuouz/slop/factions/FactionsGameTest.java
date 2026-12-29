@@ -198,9 +198,10 @@ public final class FactionsGameTest implements FabricGameTest {
 
     @GameTest(template = EMPTY_STRUCTURE, batch = "factions_flee", timeoutTicks = 160)
     public void aWoundedMobRuns(GameTestHelper h) {
-        Field field = new Field(h, 150, 14);
-        Mob weak = field.spawn(EntityType.VINDICATOR, 6, 6);
-        Mob hunter = field.spawn(EntityType.ZOMBIE, 2, 6);
+        Field field = new Field(h, 150, 9);
+        // Run diagonally so the whole six-block escape fits in the template's ticking 8x8 area.
+        Mob weak = field.spawn(EntityType.VINDICATOR, 3.5, 3.5);
+        Mob hunter = field.spawn(EntityType.ZOMBIE, 1.5, 1.5);
         hunter.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
         weak.setHealth(4);
         h.succeedWhen(() -> {

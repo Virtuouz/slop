@@ -112,43 +112,13 @@ final class LandformSurvey {
         }
     }
 
-    // The seven ordinary locations in #418. On this branch a different share for taiga
-    // needs a separate entry with the same id, so it gets the same choice of areas.
-    private static Holder<Biome> ordinary(String name, double share, String... sources) {
-        String land =
-                java.util.Arrays.stream(sources)
-                        .map(source -> "\"minecraft:" + source + "\":true")
-                        .collect(java.util.stream.Collectors.joining(","));
-        return MapGameTest.biome(
-                ResourceLocation.fromNamespaceAndPath(SlopBiomes.MOD_ID, name),
-                Level.OVERWORLD,
-                land,
-                "\"share\":" + share);
-    }
-
     private static void spacing(ServerLevel level, List<String> table) {
         var wing =
                 level.registryAccess()
                         .registryOrThrow(Registries.BIOME)
                         .getHolder(ResourceLocation.parse("slop_biomes:wingwood"))
                         .orElseThrow();
-        var all =
-                List.of(
-                        wing,
-                        ordinary("rustwood", .16, "forest", "taiga"),
-                        ordinary("sleepers_heath", .24, "plains", "windswept_hills"),
-                        ordinary("thawline", .33, "snowy_plains"),
-                        ordinary("thawline", .03, "taiga"),
-                        ordinary("blackwater_fen", .33, "swamp"),
-                        ordinary("blackwater_fen", .14, "taiga"),
-                        ordinary("straight_orchard", .067, "plains", "forest"),
-                        ordinary(
-                                "greybeard_wood",
-                                .33,
-                                "dark_forest",
-                                "old_growth_pine_taiga",
-                                "old_growth_spruce_taiga"),
-                        ordinary("barrel_plain", .33, "savanna"));
+        var all = only(Layer.of(level.getChunkSource().randomState().sampler()), wing);
         var generator = (NoiseBasedChunkGenerator) level.getChunkSource().getGenerator();
         for (long seed : List.of(1L, 382L, 418L)) {
             var mixed = map(level.getServer(), generator, all, seed);

@@ -2,7 +2,7 @@ title: Slop Events
 state: done
 label: mod:events
 
-A warning, creatures in the dark and sometimes a reward for everyone who stayed to help. What happens and where depends on the server's data packs. All bundled events start switched off.
+A warning, creatures in the dark and sometimes a reward for everyone who stayed to help. What happens and where depends on the server's data packs. Automatic starts are off by default.
 
 ### When events come
 With the director switched on, the whole world shares a schedule. Small encounters come more often, with one chance per group of nearby players. Sleeping counts only the time you spend in bed. Time with nobody online adds nothing. A blocked event can wait a little for a chance to start. Only one of each kind can wait. A small encounter keeps the same group through the wait.

@@ -1,0 +1,12 @@
+{
+  "still": "border.webp",
+  "width": 960,
+  "height": 540,
+  "filmed": "2026-12-29",
+  "from": [
+    "mods/biomes/src/main/resources/data/slop_biomes/slop_biomes/biome/red_steppe.json",
+    "mods/biomes/src/main/resources/data/slop_biomes/slop_biomes/growth/nether.json",
+    "mods/biomes/src/main/resources/data/slop_biomes/slop_biomes/growth/red_ground.json"
+  ],
+  "fingerprint": "e1f5eec5736562af"
+}

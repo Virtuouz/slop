@@ -8,7 +8,8 @@
   "license": "All-Rights-Reserved",
   "environment": "client",
   "entrypoints": {
-    "client": ["io.github.virtuouz.slop.tooltips.client.SlopTooltipsClient"]
+    "client": ["io.github.virtuouz.slop.tooltips.client.SlopTooltipsClient"],
+    "slop_core:gear_tooltips": ["io.github.virtuouz.slop.tooltips.client.GearGroups::register"]
   },
   "mixins": [
     { "config": "slop_tooltips.client.mixins.json", "environment": "client" }

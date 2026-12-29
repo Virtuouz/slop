@@ -1,0 +1,11 @@
+{
+  "base": "slop_biomes:trunk/fallen",
+  "trunk": {
+    "block": "minecraft:crimson_stem",
+    "height": {
+      "min": 4,
+      "max": 8
+    },
+    "width": 1
+  }
+}
