@@ -26,7 +26,7 @@ import net.minecraft.world.item.ItemStack;
  */
 public final class AbilityData {
     /** A weapon has so many abilities at most. */
-    public static final int SLOTS = 9;
+    public static final int SLOTS = Abilities.SLOTS;
 
     public static final ResourceKey<Registry<Loaded<Ability>>> ABILITIES = key("ability");
     public static final ResourceKey<Registry<Loaded<StateKind>>> STATES = key("state");
@@ -48,6 +48,24 @@ public final class AbilityData {
 
     /** The ability with this ID, or empty if there is none or it or its move has a mistake. */
     public static Optional<Ability> ability(RegistryAccess registries, ResourceLocation id) {
+        var skill = Abilities.skill(registries, id);
+        if (skill.isPresent()) {
+            var begin =
+                    new Ability.Does(
+                            Ability.When.BEGIN,
+                            Optional.empty(),
+                            Optional.empty(),
+                            Optional.empty(),
+                            Optional.of(skill.get().action()),
+                            1,
+                            Optional.empty());
+            return Optional.of(
+                    new Ability(
+                            Ability.Sort.WOVEN,
+                            skill.get().cooldown(),
+                            Optional.empty(),
+                            List.of(begin)));
+        }
         return registries
                 .registry(ABILITIES)
                 .flatMap(all -> all.getOptional(id))
@@ -97,8 +115,11 @@ public final class AbilityData {
      * server and in the player's game.
      */
     public static List<Optional<ResourceLocation>> slots(Player player) {
-        RegistryAccess registries = player.level().registryAccess();
-        ItemStack stack = player.getMainHandItem();
+        return slots(player.registryAccess(), player.getMainHandItem());
+    }
+
+    public static List<Optional<ResourceLocation>> slots(
+            RegistryAccess registries, ItemStack stack) {
         if (stack.isEmpty()) {
             return List.of();
         }

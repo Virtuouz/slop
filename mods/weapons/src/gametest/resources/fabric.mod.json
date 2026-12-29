@@ -10,7 +10,8 @@
   "entrypoints": {
     "main": ["io.github.virtuouz.slop.weapons.test.ArmorGemGameTest",
       "io.github.virtuouz.slop.weapons.test.SpellGameTest"],
-    "fabric-gametest": ["io.github.virtuouz.slop.weapons.test.AloneGameTest",
+    "fabric-gametest": ["io.github.virtuouz.slop.weapons.impl.StandaloneGameTest",
+      "io.github.virtuouz.slop.weapons.test.AloneGameTest",
       "io.github.virtuouz.slop.weapons.test.BowGameTest",
       "io.github.virtuouz.slop.weapons.test.BowGemGameTest",
       "io.github.virtuouz.slop.weapons.test.FormGameTest",

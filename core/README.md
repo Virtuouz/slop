@@ -55,7 +55,7 @@ after dealing damage to a living target, and while a rule registered with
 `Choices.fightingWhen` holds. Slop Bosses uses the same check as for leaps. If your own
 screen changes the order too, check the lock on the server before writing.
 
-The keys 1, 2 and 3 stay free for the abilities of weapons (#521).
+Weapons use keys 1 through 9 for the abilities present on the main-hand item.
 
 ## Shapes in the world
 
@@ -825,8 +825,8 @@ limited by `active_gems` in `config/slop_weapons.json`, those on worn gear by `a
 ### What a gem hears
 
 `GemBehavior` is asked while its gem is at work: `attacked` (every attack, also a miss or a shot),
-`hit`, `damaged`, `friendDamaged` (a friend is about to lose health) and `skill`. A gem with
-`sneakSkill` hears the skill key only while its owner sneaks, and then nothing else does. Friends are
+`hit`, `damaged`, `friendDamaged` (a friend is about to lose health) and `skill`. Overriding `skill` on a weapon gem gives it a numbered ability while awake in the main hand.
+A gem with `sneakSkill` requires sneaking. Armor keeps its own key for worn gems. Friends are
 in one team, or both in none and haven't hurt each other for a minute.
 
 ### Free effects
