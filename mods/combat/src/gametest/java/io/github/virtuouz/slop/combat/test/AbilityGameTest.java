@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.combat.test;
 
 import com.mojang.authlib.GameProfile;
 import io.github.virtuouz.slop.combat.api.Steering;
+import io.github.virtuouz.slop.combat.impl.SwapLockSettings;
 import io.github.virtuouz.slop.combat.impl.ability.AbilityData;
 import io.github.virtuouz.slop.combat.impl.ability.Cooldowns;
 import io.github.virtuouz.slop.combat.impl.ability.States;
@@ -19,8 +20,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import net.fabricmc.fabric.api.event.Event;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.AfterBatch;
+import net.minecraft.gametest.framework.BeforeBatch;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.Connection;
@@ -60,7 +65,18 @@ public final class AbilityGameTest implements FabricGameTest {
     // For each player, how each of their light combos ended: full or not.
     private static final Map<UUID, List<Boolean>> COMBOS = new HashMap<>();
 
+    private static final List<Runnable> AFTER_MOVES = new ArrayList<>();
+
     static {
+        // Game tests tick before the engine. Players send the next press between server ticks.
+        ResourceLocation phase = id("after_abilities");
+        ServerTickEvents.END_SERVER_TICK.addPhaseOrdering(Event.DEFAULT_PHASE, phase);
+        ServerTickEvents.END_SERVER_TICK.register(
+                phase,
+                server -> {
+                    AFTER_MOVES.forEach(Runnable::run);
+                    AFTER_MOVES.clear();
+                });
         Abilities.own(
                 Abilities.NAMED,
                 (registries, stack) ->
@@ -676,8 +692,57 @@ public final class AbilityGameTest implements FabricGameTest {
                 });
     }
 
-    /** Swapping in the middle stops it as any move, and the next weapon waits out its time. */
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 100)
+    public void threeAbilitiesAcrossTwoWeaponsFromACombo(GameTestHelper helper) {
+        Fight fight = new Fight(helper, Items.WOODEN_HOE);
+        fight.hold(1, Items.IRON_HOE);
+        fight.watch();
+        fight.expect(fight.tap(), "no combo");
+        fight.after(5, () -> fight.expect(fight.ability(WOVEN), "first refused"));
+        fight.after(22, () -> fight.expect(fight.ability(FINISHER), "second refused"));
+        List<String> results = new ArrayList<>();
+        fight.after(
+                40,
+                () ->
+                        AFTER_MOVES.add(() -> {
+                            if (fight.run() != null) results.add("finisher still running");
+                            if (Cooldowns.lock(fight.player) != 0)
+                                results.add("unexpected swap lock");
+                            fight.select(1);
+                            if (!fight.ability(1)) results.add("third refused on the other weapon");
+                            if (fight.left("other_cut") != 80)
+                                results.add("third did not start immediately");
+                        }));
+        fight.after(41, () -> fight.expect(results.isEmpty(), results.toString()));
+        fight.after(
+                45,
+                () -> {
+                    fight.expect(
+                            fight.nodes.equals(List.of("one 0", "cut 20", "cut 30", "cut 40")),
+                            "nodes " + fight.nodes);
+                    fight.expect(fight.left("woven_cut") == 55, "first cooldown paused");
+                    fight.expect(fight.left("finisher_cut") == 65, "second cooldown paused");
+                    fight.expect(fight.left("other_cut") == 75, "third cooldown");
+                    fight.select(0);
+                    fight.expect(
+                            !fight.ability(WOVEN) && !fight.ability(FINISHER),
+                            "swap reset cooldowns");
+                    fight.end();
+                });
+    }
+
+    @BeforeBatch(batch = "ability_swap_lock")
+    public void withLock(ServerLevel level) {
+        SwapLockSettings.enable();
+    }
+
+    @AfterBatch(batch = "ability_swap_lock")
+    public void restoreSettings(ServerLevel level) {
+        SwapLockSettings.restore();
+    }
+
+    /** Swapping in the middle stops it as any move, and the next weapon waits out its time. */
+    @GameTest(batch = "ability_swap_lock", template = EMPTY_STRUCTURE, timeoutTicks = 100)
     public void swappingInTheMiddleStopsIt(GameTestHelper helper) {
         Fight fight = new Fight(helper, Items.WOODEN_HOE);
         fight.hold(1, Items.IRON_HOE);
@@ -698,7 +763,7 @@ public final class AbilityGameTest implements FabricGameTest {
     /**
      * After an ability those of another kind of weapon are shut for 3 s, the same kind's aren't.
      */
-    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200)
+    @GameTest(batch = "ability_swap_lock", template = EMPTY_STRUCTURE, timeoutTicks = 200)
     public void anotherWeaponsAbilitiesAreShutForAWhile(GameTestHelper helper) {
         Fight fight = new Fight(helper, Items.WOODEN_HOE);
         fight.hold(1, Items.IRON_HOE);
@@ -782,6 +847,26 @@ public final class AbilityGameTest implements FabricGameTest {
                     fight.expect(fight.run() == null, "it still runs");
                     fight.end();
                 });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 100)
+    public void onlyTheMainHandOwnsTheThreeKeys(GameTestHelper helper) {
+        Fight fight = new Fight(helper, Items.GOLDEN_HOE);
+        fight.player.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Items.WOODEN_HOE));
+        for (int slot = 1; slot <= 3; slot++) {
+            fight.expect(AbilityData.slot(fight.player, slot).isEmpty(), "offhand slot " + slot);
+            fight.expect(!fight.ability(slot), "offhand press " + slot);
+        }
+        fight.player.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.STICK));
+        fight.expect(AbilityData.slot(fight.player, 1).isEmpty(), "borrowed the offhand base");
+        fight.expect(
+                AbilityData.slot(fight.player, 2).equals(Optional.of(id("brace"))),
+                "wrong second key");
+        fight.expect(
+                AbilityData.slot(fight.player, 3).equals(Optional.of(id("finisher_cut"))),
+                "wrong third key");
+        fight.expect(fight.ability(2) && !fight.ability(2), "repeat while resting");
+        fight.end();
     }
 
     /** A weapon without an ability, a key without one, and files with mistakes. */

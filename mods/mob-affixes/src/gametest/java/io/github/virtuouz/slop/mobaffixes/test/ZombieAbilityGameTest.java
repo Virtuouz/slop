@@ -33,6 +33,7 @@ import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.ZombieAttackGoal;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Drowned;
 import net.minecraft.world.entity.monster.Zombie;
@@ -57,6 +58,96 @@ public final class ZombieAbilityGameTest implements FabricGameTest {
     private static final int GRAVE = 160;
     // A new player can't be hurt for this long.
     private static final int PLAYER_READY = 65;
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = BATCH)
+    public void leatherSwingHitsAtContact(GameTestHelper helper) {
+        melee(helper, Tier.LEATHER, 8);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = BATCH)
+    public void goldSwingHitsAtContact(GameTestHelper helper) {
+        melee(helper, Tier.GOLD, 10);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = BATCH)
+    public void ironSwingHitsAtContact(GameTestHelper helper) {
+        melee(helper, Tier.IRON, 12);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = BATCH)
+    public void diamondSwingHitsAtContact(GameTestHelper helper) {
+        melee(helper, Tier.DIAMOND, 11);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = BATCH)
+    public void netheriteSwingHitsAtContact(GameTestHelper helper) {
+        melee(helper, Tier.NETHERITE, 11);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = BATCH)
+    public void netherStarSwingHitsAtContact(GameTestHelper helper) {
+        melee(helper, Tier.NETHER_STAR, 11);
+    }
+
+    private static void melee(GameTestHelper helper, Tier tier, int contact) {
+        boolean devourer = tier.isMiniboss();
+        Scene scene =
+                Scene.of(helper, tier, 1, null, devourer ? Keywords.DEVOURER : Keywords.VENOMOUS);
+        Zombie zombie = scene.zombie;
+        Mob cow = scene.cow;
+        cow.setNoAi(true);
+        if (devourer) {
+            cow.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 100));
+        }
+        zombie.setTarget(cow);
+        ZombieAttackGoal goal = new ZombieAttackGoal(zombie, 1, true);
+        for (int i = 0; i <= contact; i++) {
+            int tick = i;
+            helper.runAtTickTime(
+                    START + tick,
+                    () -> {
+                        goal.tick();
+                        if (tick == 0) {
+                            helper.assertTrue(zombie.swinging, tier + " starts swinging");
+                        }
+                        if (tick < contact) {
+                            scene.unhurt(tier + " before contact " + tick);
+                            same(
+                                    helper,
+                                    devourer,
+                                    cow.hasEffect(MobEffects.MOVEMENT_SPEED),
+                                    "buff before hit");
+                            helper.assertFalse(cow.hasEffect(MobEffects.POISON), "early poison");
+                        } else {
+                            helper.assertTrue(cow.getHealth() < scene.full, tier + " hit");
+                            helper.assertFalse(
+                                    cow.hasEffect(MobEffects.MOVEMENT_SPEED), "buff after hit");
+                            same(
+                                    helper,
+                                    !devourer,
+                                    cow.hasEffect(MobEffects.POISON),
+                                    tier + " poison");
+                            scene.finish();
+                        }
+                    });
+        }
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = BATCH)
+    public void ordinarySwingCanMiss(GameTestHelper helper) {
+        Scene scene = Scene.of(helper, Tier.IRON, 1, null, Keywords.VENOMOUS);
+        scene.zombie.setTarget(scene.cow);
+        ZombieAttackGoal goal = new ZombieAttackGoal(scene.zombie, 1, true);
+        helper.runAtTickTime(START, goal::tick);
+        helper.runAtTickTime(
+                START + 12,
+                () -> {
+                    scene.cow.moveTo(scene.at(0, 5));
+                    goal.tick();
+                    scene.unhurt("out of reach at contact");
+                    scene.finish();
+                });
+    }
 
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 100, batch = BATCH)
     public void graveSlamHits(GameTestHelper helper) {
