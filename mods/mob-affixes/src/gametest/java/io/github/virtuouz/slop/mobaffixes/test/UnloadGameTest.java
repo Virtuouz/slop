@@ -11,6 +11,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.locks.LockSupport;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.gametest.framework.GameTest;
@@ -148,6 +149,8 @@ public final class UnloadGameTest implements FabricGameTest {
                         arena.load();
                         arena.loadedOnly(victim.chunkPosition());
                         next(Step.RETURNS);
+                    } else {
+                        disk();
                     }
                 }
                 case RETURNS -> {
@@ -155,6 +158,8 @@ public final class UnloadGameTest implements FabricGameTest {
                         check(back != mob, round, "never left");
                         mob = back;
                         next(Step.BACK);
+                    } else {
+                        disk();
                     }
                 }
                 case BACK -> {
@@ -169,6 +174,9 @@ public final class UnloadGameTest implements FabricGameTest {
                     // round ended before that, it would stay in the saved chunks for whoever
                     // loads them next. The mod removes it at the end of the tick it comes in.
                     settled = arena.isBack() ? settled + 1 : 0;
+                    if (settled == 0) {
+                        disk();
+                    }
                     if (settled == 2) {
                         check(all(Display.class).isEmpty(), round, "left displays behind, late");
                         clear();
@@ -181,6 +189,19 @@ public final class UnloadGameTest implements FabricGameTest {
                 }
             }
             check(ticks < 400, round, "is stuck: " + step);
+        }
+
+        /**
+         * For a tick that waits for entities to be read. A tick of the test server takes next to no
+         * time, so the ticks until "is stuck" would be over long before a slow disk has read
+         * anything. And a server that is behind leaves the chunks' own work lying, which has to be
+         * done before the entities are even asked for.
+         */
+        private void disk() {
+            while (helper.getLevel().getChunkSource().pollTask()) {
+                // Until nothing is left for now.
+            }
+            LockSupport.parkNanos(2_000_000);
         }
 
         private void next(Step now) {
@@ -274,6 +295,10 @@ public final class UnloadGameTest implements FabricGameTest {
         }
 
         private void check(boolean that, Round round, String what) {
+            if (!that) {
+                // The game writes failures to the report file only, which GitHub's log lacks.
+                LOG.error("{}: it {}, in step {} after {} ticks", round, what, step, ticks);
+            }
             helper.assertTrue(that, round + ": it " + what);
         }
     }

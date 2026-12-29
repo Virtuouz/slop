@@ -104,6 +104,10 @@ record Arena(ServerLevel level, BlockPos floor, int halfWidth) {
      */
     void loadOnly(ChunkPos chunk) {
         level.getChunkSource().addRegionTicket(TicketType.FORCED, chunk, 0, chunk);
+        TestMobs.await(
+                level,
+                () -> level.getChunkSource().getChunkNow(chunk.x, chunk.z) != null,
+                "the chunk " + chunk + " doesn't load");
     }
 
     /** Ends {@link #loadOnly}. */
