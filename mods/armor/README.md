@@ -224,6 +224,8 @@ For operators, `/sloparmor wear <shell> <rarity> [lining]` puts a full set on, a
 
 ## Free pieces
 
+Smithing upgrades for cobalt and bloodiron shells need Slop Core 0.73.0.
+
 Wrap, mail and plate each look different in metal, bone and arcane. Turn the setting
 `free_pieces` off to keep such pieces out of loot and to hide the bench's tab Shell.
 

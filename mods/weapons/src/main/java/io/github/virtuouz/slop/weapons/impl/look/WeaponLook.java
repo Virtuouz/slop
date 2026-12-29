@@ -45,6 +45,7 @@ public final class WeaponLook {
     private static final Map<String, String[]> PLAIN =
             Map.of(
                     "short_bow", new String[] {"short_limbs", "bow_grip"},
+                    "long_bow", new String[] {"long_limbs", "bow_grip"},
                     "sword", new String[] {"straight_blade", "short_grip"},
                     "dagger", new String[] {"shiv_blade", "short_grip"},
                     "hammer", new String[] {"maul_head", "long_handle"},

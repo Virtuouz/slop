@@ -118,7 +118,7 @@ class BowHandsTest {
         }
     }
 
-    private static void checkArm(
+    static void checkArm(
             OwnArm arm,
             Vector3f contact,
             Vector3f up,
@@ -160,7 +160,7 @@ class BowHandsTest {
         assertTrue(clear >= 11, "Visible shaft samples " + clear);
     }
 
-    private static boolean blocks(OwnArm arm, Vector3f point) {
+    static boolean blocks(OwnArm arm, Vector3f point) {
         for (var q : arm.quads()) {
             if (q.skin()) continue;
             Vector3f[] c = q.corners();

@@ -100,6 +100,13 @@ class Measures(unittest.TestCase):
         track = measure.turned([around(t, 1) for t in times], [around(t, -1) for t in times])
         self.assertAlmostEqual(math.degrees(9.9), abs(track[-1][0] - track[0][0]), delta=0.01)
 
+    def test_an_edge_that_arrives_well_after_the_servers_word_is_measured_there(self):
+        found = trace([frame(t, blade=swing(t, 22.3)) for t in TIMES])
+        blow = measure.body(found, measure.blows(found, 1), 6)[0][0]
+        self.assertGreater(blow["passes"], 21)
+        self.assertGreater(blow["contact"], 1)
+        self.assertEqual(0, blow["miss"])
+
     def test_the_own_view(self):
         held = lambda tilt, x=0.4: {"right_fist": [x, -0.4, -0.8], "right_forearm": [0, 0, -1], "right_grip": [x, -0.4, -0.8],
                                     "right_tip": [x, -0.4 + math.cos(math.radians(tilt)), -0.8 - math.sin(math.radians(tilt))]}
@@ -109,8 +116,18 @@ class Measures(unittest.TestCase):
         self.assertAlmostEqual(40, seen["wrist"], delta=0.1)
         self.assertEqual(0, seen["unseen"])
         self.assertEqual(0, seen["stray"])
+        self.assertAlmostEqual(0, seen["jump"], delta=0.1)
+        # Another pose for two ticks after the click, before the move begins.
+        flash = trace([frame(t) | {"own": held(10, 0.1 if 7 < t < 9 else 0.4)} for t in TIMES])
+        self.assertGreater(measure.own(flash, [20], 6)[0]["jump"], 1.5)
         away = trace([frame(t) | {"own": held(10, 3 if 10 < t < 15 else 0.4)} for t in TIMES])
         self.assertAlmostEqual(5, measure.own(away, [20], 6)[0]["unseen"], delta=0.5)
+        # An empty hand beside it holds nothing, but the second hand on a haft does, also behind the first.
+        along = {"left_forearm": [0, 1, 0]}
+        free = trace([frame(t) | {"own": held(10) | along | {"left_fist": [-0.5, -0.4, -0.7]}} for t in TIMES])
+        self.assertAlmostEqual(10, measure.own(free, [20], 6)[0]["wrist"], delta=0.1)
+        both = trace([frame(t) | {"own": held(10) | along | {"left_fist": [0.4, -0.8, -0.73]}} for t in TIMES])
+        self.assertAlmostEqual(80, measure.own(both, [20], 6)[0]["wrist"], delta=0.1)
         self.assertGreater(measure.strays(1, [-0.3, -0.3, -0.8], [0, 0, -1]), 0.1)
 
 

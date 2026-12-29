@@ -1,12 +1,16 @@
 # Unreleased
 
 - **Netherite blades and bows come only from an upgrade** of a diamond one at the smithing table. The blade, base, rarity, effects, gems, enchantments,
-  name and wear stay. The recipes for the anvil and the crafting table are gone. Needs Slop Core 0.67.0.
+  name and wear stay. The recipes for the anvil and the crafting table are gone. Needs Slop Core 0.73.0.
 - Short bows of a metal with a trait follow it like other weapons.
-- A material file can name a `trait` that changes how one plays, as cobalt and bloodiron of Slop Metals do. Needs Slop Core 0.66.0.
+- A material file can name a `trait` that changes how one plays, as cobalt and bloodiron of Slop Metals do. Needs Slop Core 0.72.0.
+- Craft a longbow or upgrade one at the smithing table. It draws slowly, shoots flat, and its arrows do more damage
+  the further they fly. Let go early it is weak.
+- Find the Lockjaw, a short bow whose jaw closes on whatever it hits twice in a row and slows it.
+- Packs can add shapes of bows with files alone: `bow` and `effect` in a part. Needs Slop Core 0.70.0.
 
-- You can make weapons of ours: shape a Straight Blade, Shiv Blade, Maul Head or Coulter of copper, iron, diamond or
-  netherite at an anvil of Slop Metals (without it at the crafting table), and join it with a handle at the weapon
+- You can make weapons of ours: shape a Straight Blade, Shiv Blade, Maul Head or Coulter of copper, iron, diamond,
+  cobalt or bloodiron at an anvil of Slop Metals (without it at the crafting table), and join it with a handle at the weapon
   workbench. The handle is free if it is of the same metal.
 - Such a weapon has exactly the numbers of its materials. As you take it, it may roll a rarity once, with the chance and up to the
   rarity of everything crafted (`crafted_chance`, `crafted_max_rarity`).
@@ -21,6 +25,8 @@
   lesser spells. Time the release for extra damage. Keeping the string drawn too
   long spoils your aim. The limbs keep their shape, material and rolls.
 
+- Mobs with an occupation of Slop Occupations can carry our swords, daggers and hammers, never a named weapon or one
+  of boss bone. Weapons that a loot table makes for ordinary mobs aren't of boss bone either.
 - Arcane weapons can turn up in loot with Echo, Gathering Light or Late Fire. Late Fire needs
   Slop Combat. The weapon workbench keeps the spell, and losing the last arcane part puts it to
   sleep. A new roll at the anvil can change, add or remove a spell.

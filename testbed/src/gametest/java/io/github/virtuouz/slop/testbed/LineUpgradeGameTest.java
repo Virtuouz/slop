@@ -149,6 +149,7 @@ public final class LineUpgradeGameTest implements FabricGameTest {
                         Map.entry(WeaponItems.HAMMER, "maul_head"),
                         Map.entry(WeaponItems.ULTRA_GREATSWORD, "coulter"),
                         Map.entry(WeaponItems.SHORT_BOW, "short_limbs"),
+                        Map.entry(WeaponItems.LONG_BOW, "long_limbs"),
                         Map.entry(LooseBlade.ITEM, "coulter"),
                         Map.entry(LooseBlade.ITEM, "short_limbs"));
         kinds.forEach(kind ->

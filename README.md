@@ -16,7 +16,7 @@ Slop is a set of Fabric mods for Minecraft 1.21.1, kept in one repository: a sha
 - [Slop Occupations](mods/occupations/README.md): guards and marksmen among illagers and piglins, from files
 - [Slop Metals](mods/metals/README.md): new ores and metals, and a pickaxe for each step on the way to diamond (in preparation)
 - [Slop Packs](mods/packs/README.md): six backpacks, worn beside armor or an elytra
-- [Slop Vigils](mods/vigils/README.md): campfires to rest at, and to travel between as ash
+- [Slop Vigils](mods/vigils/README.md): campfires to rest at, and to travel between as ash, and a coin that leads to other players
 - [Slop POI](mods/poi/README.md): generated places that make sense (in preparation)
 - [Slop Biomes](mods/biomes/README.md): Rustwood, Sleepers' Heath and the parts to make more lands
 - [Slop Events](mods/events/README.md) runs world events and encounters from data packs
@@ -66,8 +66,39 @@ It turns on the pre-push hook, which runs `./gradlew build` before anything is p
 The server commands stop the first time until you accept Minecraft's EULA in the `eula.txt`
 they create.
 
+A test server that hangs is stopped and fails: if it doesn't end within 10 minutes of "Stopping
+server", or writes nothing to its log for 20 minutes. Its threads are then in the build log and in
+`build/reports/gameTestHang/threads.txt`. On a slow machine widen the limits with
+`-PgameTestStopMinutes=30` and `-PgameTestQuietMinutes=60`.
+
 Some parts have not been tried yet, including the settings screen in the game and `prodServer`.
 See [What was tested](project-setup.md#what-was-tested).
+
+## What GitHub tests
+
+`./gradlew build` on your computer tests everything. GitHub tests what a change can affect, in
+several jobs beside each other ([`.github/workflows/build.yml`](.github/workflows/build.yml)):
+
+- **A pull request** gets the modules it changes and all that build on them, directly or not, and
+  always the testbed with all mods together. The links are read from the build files, so a new mod
+  needs nothing here. A change of the core, a build file, the workflow, the choosing script or a
+  path the script doesn't know gets everything. Text and wiki pages alone get no in-game tests.
+- **`main`** always gets everything, and its run is never stopped by the next merge.
+- **`tests`** is the one check to wait for. It is green only if every chosen part succeeded, and
+  its summary says what was chosen and why.
+
+The slowest mods run their in-game tests in two halves. [`tools/ci/halves.json`](tools/ci/halves.json)
+lists the test classes of the first half; every other class, and so every new one, is in the
+second. `tests` compares the tests that ran in both halves with the tests in the sources and fails
+if one is missing. Tests of one batch must stay in one half, which is checked too.
+
+| Command | What it does |
+|---|---|
+| `python3 -m unittest discover -s tools/ci` | The tests of the choosing script |
+| `python3 tools/ci/affected.py history 60` | What it would have chosen for the last 60 merges |
+| `python3 tools/ci/affected.py check` | Whether the halves are sound |
+| `python3 tools/ci/affected.py balance :mods:<name> <files>` | Proposes halves from a run of all its tests: `build/reports/gametest/tests.xml` and `build/run/gameTestPassed/logs/latest.log` |
+| `./gradlew :mods:<name>:runGameTest -PtestHalf=1` | One half, as GitHub runs it |
 
 ## The last step of every task
 

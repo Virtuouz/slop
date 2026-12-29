@@ -5,6 +5,7 @@
   "mixins": [
     "BehaviorUtilsMixin",
     "MobAccessor",
+    "MobMixin",
     "PersistentEntitySectionManagerMixin",
     "PiglinMixin"
   ],

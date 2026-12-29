@@ -3,6 +3,7 @@ package io.github.virtuouz.slop.combat.impl.clip;
 import io.github.virtuouz.slop.combat.impl.pose.Bend;
 import io.github.virtuouz.slop.combat.impl.pose.Limb;
 import io.github.virtuouz.slop.combat.impl.pose.Skeleton;
+import io.github.virtuouz.slop.combat.impl.pose.Stance;
 import org.joml.Quaterniond;
 import org.joml.Quaternionf;
 import org.joml.Vector3d;
@@ -16,13 +17,12 @@ final class Rig {
     /** The game draws players a little smaller than their model. */
     private static final double SIZE = 0.9375 / 16;
 
-    private static final float WAIST = 8;
     private static final float ELBOW = 4;
 
     private Rig() {}
 
     /** A turn as the files count, in the model's axes: half a turn about x between them. */
-    private static Quaternionf turn(Quaterniond q) {
+    static Quaternionf turn(Quaterniond q) {
         return new Quaternionf((float) q.x, (float) -q.y, (float) -q.z, (float) q.w);
     }
 
@@ -42,13 +42,7 @@ final class Rig {
         Vector3f origin =
                 new Vector3f((float) hips.x * 16, 24 - (float) hips.y * 16, (float) -hips.z * 16);
         Quaternionf torso = turn(chest);
-        // The waist bends so that the hips stay as they are under the turned chest.
-        Quaternionf lower = new Quaternionf(torso).conjugate().mul(turn(pelvis));
-        Vector3f down = lower.transform(new Vector3f(0, 1, 0));
-        float bend = (float) Math.atan2(down.z, down.y);
-        Vector3f right = lower.transform(new Vector3f(1, 0, 0)).rotateX(-bend);
-        Bend waist = new Bend(bend, WAIST, (float) Math.atan2(-right.z, right.x));
-        Vector3f neck = origin.sub(torso.transform(waist.move(new Vector3f(0, 12, 0))));
+        Vector3f neck = Stance.neck(origin, torso, Stance.waist(turn(pelvis), torso));
         Vector3f shoulder = torso.transform(new Vector3f(side * 5, 2, 0)).add(neck);
         Quaternionf fold = turn(elbow);
         float angle = (float) Math.IEEEremainder(2 * Math.atan2(fold.x, fold.w), 2 * Math.PI);

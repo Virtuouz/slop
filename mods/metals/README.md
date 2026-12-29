@@ -85,8 +85,12 @@ Both stand beside diamond: a steel pickaxe, a blast furnace, a steel anvil for b
 - With [Slop Weapons](../weapons/README.md) there are four blades and a short bow of each, with [Slop Armor](../armor/README.md) plate, mail and
   wrap: mail takes iron chains beside the metal, wrap takes leather.
 - **Trims** of both can be made on any armor. In Slop Armor cobalt helps for 10 seconds after a roll, bloodiron at half health or less.
+- Chests, mobs and bosses give such weapons and armor where they give those of diamond.
+- An ore on a shore may drop into the lava when you mine it. Cover the lava first.
 
 ## Wraithsteel and wrathsteel
+
+Gear upgrades need Slop Core 0.73.0.
 
 Both stand beside netherite. Like netherite gear theirs is never made fresh: a smithing table with the game's **netherite upgrade template** and one ingot turns
 cobalt into wraithsteel, bloodiron into wrathsteel, and diamond into netherite. **No metal changes into another line.**
@@ -101,8 +105,6 @@ cobalt into wraithsteel, bloodiron into wrathsteel, and diamond into netherite. 
 - The second roll costs stamina like the first and protects half as long, and afterwards you can't roll for twice as long. Whoever rolls much too early is still hit.
 - Without Slop Combat a wraithsteel weapon deals 30% more after 3 seconds without a hit and 10% less otherwise, and its armor does nothing special.
 - They don't burn in lava. Trims of them help like those of cobalt and bloodiron.
-- Chests, mobs and bosses give such weapons and armor where they give those of diamond.
-- An ore on a shore may drop into the lava when you mine it. Cover the lava first.
 
 ## Furnaces
 

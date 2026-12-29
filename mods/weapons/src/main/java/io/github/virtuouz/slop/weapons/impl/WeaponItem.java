@@ -119,6 +119,20 @@ public interface WeaponItem {
         if (!preview) {
             Numbers.of(stack, registries).describe(lines);
         }
+        if (stack.getItem() instanceof BowWeapon) {
+            BowWeapon.limbs(stack, registries)
+                    .far()
+                    .ifPresent(far ->
+                            TooltipLines.add(
+                                    lines,
+                                    line(
+                                            "tooltip.slop_weapons.base.far",
+                                            SpellActions.shown(far.bonus() * 100),
+                                            SpellActions.shown(far.from()),
+                                            SpellActions.shown(far.to()))));
+        }
+        Weapons.ofParts(stack, registries, Network.shown().engine())
+                .forEach(effect -> GearTooltip.effect(lines, effect));
         Weapons.shownEffects(stack, registries)
                 .forEach(effect -> GearTooltip.effect(lines, effect));
         if (preview) {

@@ -2,9 +2,9 @@ package io.github.virtuouz.slop.combat.client.pose;
 
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import io.github.virtuouz.slop.combat.client.ClientSettings;
+import io.github.virtuouz.slop.combat.client.effect.Ribbon;
 import io.github.virtuouz.slop.combat.impl.pose.TrailPath;
 import io.github.virtuouz.slop.combat.impl.pose.TrailPath.Cut;
-import io.github.virtuouz.slop.combat.impl.pose.TrailStyles.Profile;
 import io.github.virtuouz.slop.combat.impl.pose.TrailStyles.Style;
 import io.github.virtuouz.slop.core.client.BossTrails;
 import java.util.ArrayList;
@@ -13,10 +13,8 @@ import java.util.function.DoubleFunction;
 import java.util.function.Supplier;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
@@ -25,7 +23,7 @@ import net.minecraft.world.phys.Vec3;
  * One hand's trail, see {@link #draw}. It only knows where the edge is at which moment, not what
  * moves it.
  */
-final class Trail {
+public final class Trail {
     private static final double STEP = 1.0 / 12;
     // How long before and after the hit there is something to see, in ticks.
     static final double BEFORE = 3;
@@ -119,11 +117,11 @@ final class Trail {
     }
 
     /** Whether this player's trail is drawn in this picture. */
-    static boolean shows(Player player) {
+    public static boolean shows(Player player) {
         return range(player) >= 0;
     }
 
-    static boolean near(Player player) {
+    public static boolean near(Player player) {
         return range(player) < NEAR;
     }
 
@@ -190,16 +188,15 @@ final class Trail {
                         own ? Vec3.ZERO : eye(),
                         stroke.now,
                         stroke.life(),
-                        stroke.hit,
                         (float) (ClientSettings.get().trail() * (own ? .72 : 1) * style.opacity()),
                         style.width() * (own ? .88 : 1),
                         own,
                         style.profile(),
                         stroke.near);
-        path.draw(stroke.near, ribbon::strip);
+        path.draw(stroke.near, (from, to) -> ribbon.swing(from, to, stroke.hit));
     }
 
-    static Vec3 eye() {
+    public static Vec3 eye() {
         return Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
     }
 
@@ -229,7 +226,6 @@ final class Trail {
                         eye(),
                         now,
                         style.ticks(),
-                        hit,
                         (float) (amount * style.opacity()),
                         style.width(),
                         false,
@@ -238,108 +234,9 @@ final class Trail {
         Cut previous = null;
         for (double t = from; ; t = Math.min(t + STEP, to)) {
             Cut point = cut(t, edge);
-            if (previous != null) ribbon.strip(previous, point);
+            if (previous != null) ribbon.swing(previous, point, hit);
             if (t >= to) break;
             previous = point;
         }
-    }
-
-    private record Ribbon(
-            VertexConsumer out,
-            Vec3 eye,
-            double now,
-            double life,
-            double hit,
-            float opacity,
-            double width,
-            boolean own,
-            Profile profile,
-            boolean near) {
-        void strip(Cut a, Cut b) {
-            Vec3 step = b.tip().subtract(a.tip());
-            double speed = step.length() / (b.time() - a.time());
-            float bright = opacity * (float) Math.clamp((speed - .055) * 3.6, 0, 1);
-            if (bright < .01F || speed > 15) return;
-            int stripes =
-                    !near ? 1 : profile == Profile.CROWN ? 3 : profile == Profile.SPLIT ? 2 : 1;
-            for (int stripe = 0; stripe < stripes; stripe++) {
-                pair(bright, a, false, Vec3.ZERO, stripe);
-                pair(bright, b, true, Vec3.ZERO, stripe);
-            }
-            // Seen edge on, the sheet disappears. Keep a thread of its first row on the tip.
-            if (!near || profile == Profile.THREAD) return;
-            double radius = own ? .0016 + .0025 * width : .003 + .007 * width;
-            Vec3 rim = step.cross(a.tip().subtract(eye)).normalize().scale(radius);
-            pair(bright, a, false, rim, 0);
-            pair(bright, b, true, rim, 0);
-        }
-
-        // Fade an entire cross-section as it approaches the sight line in eye space.
-        private static float clearAim(Vec3 a, Vec3 b) {
-            Vec3 line = b.subtract(a);
-            double square = line.x * line.x + line.y * line.y;
-            double t =
-                    square < 1e-9 ? 0 : Math.clamp(-(a.x * line.x + a.y * line.y) / square, 0, 1);
-            Vec3 p = a.lerp(b, t);
-            double radius = Math.hypot(p.x, p.y) / Math.max(.01, Math.abs(p.z));
-            return (float) Math.clamp((radius - .018) / .052, 0, 1);
-        }
-
-        private void line(
-                Vec3 tip,
-                Vec3 full,
-                double from,
-                double to,
-                float age,
-                float alpha,
-                boolean reverse) {
-            vertex(out, tip.lerp(full, reverse ? from : to), age, 0, alpha);
-            vertex(out, tip.lerp(full, reverse ? to : from), age, .05F, alpha);
-        }
-
-        private void pair(float bright, Cut cut, boolean reverse, Vec3 rim, int stripe) {
-            float age = (float) Math.clamp((now - cut.time()) / life, 0, 1);
-            float alpha =
-                    bright
-                            * (1 - age * age)
-                            * (float) Math.clamp((3.1 - Math.abs(cut.time() - hit)) * 1.4, 0, 1);
-            Vec3 tip = cut.tip().subtract(eye);
-            boolean thread = rim != Vec3.ZERO;
-            Vec3 inner =
-                    thread
-                            ? tip.subtract(rim)
-                            : tip.lerp(cut.inside().subtract(eye), width * (1 - age * age * .42));
-            if (thread) tip = tip.add(rim);
-            if (own) alpha *= clearAim(inner, tip);
-            float v =
-                    thread || profile == Profile.THREAD
-                            ? .06F
-                            : profile == Profile.EDGE
-                                    ? .18F
-                                    : profile == Profile.BAND && width < .4 ? .54F : 1;
-            if (near && !thread && (profile == Profile.SPLIT || profile == Profile.CROWN)) {
-                Vec3 full = inner;
-                inner = tip.lerp(full, profile == Profile.SPLIT ? .56 : .62);
-                if (stripe == 1) {
-                    line(tip, full, .74, .85, age, age < .86F ? alpha : 0, reverse);
-                    return;
-                }
-                if (stripe == 2) {
-                    line(tip, full, .94, 1, age, age < .64F ? alpha : 0, reverse);
-                    return;
-                }
-            }
-            vertex(out, reverse ? tip : inner, age, reverse ? 0 : v, alpha);
-            vertex(out, reverse ? inner : tip, age, reverse ? v : 0, alpha);
-        }
-    }
-
-    private static void vertex(VertexConsumer out, Vec3 v, float u, float t, float alpha) {
-        out.addVertex((float) v.x, (float) v.y, (float) v.z)
-                .setColor(1F, 1F, 1F, alpha)
-                .setUv(u, t)
-                .setOverlay(OverlayTexture.NO_OVERLAY)
-                .setLight(LightTexture.FULL_BRIGHT)
-                .setNormal(0, 1, 0);
     }
 }

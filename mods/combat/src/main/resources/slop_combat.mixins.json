@@ -22,6 +22,7 @@
     "PlayerMixin",
     "ServerGamePacketListenerMixin",
     "StaggeredMixin",
+    "StateDamageMixin",
     "StrikePushMixin",
     "StunnedGoalsAccessor",
     "WitherBossAccessor"

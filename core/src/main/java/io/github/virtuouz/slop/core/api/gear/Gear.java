@@ -10,17 +10,33 @@ import java.util.Optional;
 import java.util.OptionalDouble;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.Registry;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.TagKey;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.armortrim.ArmorTrim;
+import net.minecraft.world.item.armortrim.TrimPattern;
 
 /**
  * The gear of all mods together. The core does nothing with gear until a mod registers itself here:
  * no items, no hooks, no data.
  */
 public final class Gear {
+    private static final ResourceLocation SPECIAL_ID =
+            ResourceLocation.fromNamespaceAndPath("slop_core", "special");
+
+    /** Items that nobody comes across by chance, see {@link #isSpecial}. */
+    public static final TagKey<Item> SPECIAL = TagKey.create(Registries.ITEM, SPECIAL_ID);
+
+    /** The same for armor trims. */
+    public static final TagKey<TrimPattern> SPECIAL_TRIMS =
+            TagKey.create(Registries.TRIM_PATTERN, SPECIAL_ID);
+
     private Gear() {}
 
     /** Call once, while the mod starts. Registering the same ID again is a mistake. */
@@ -91,6 +107,17 @@ public final class Gear {
     /** Whether some gear mod has rolled this item already. */
     public static boolean isRolled(ItemStack stack) {
         return GearDraws.hasRoll(stack);
+    }
+
+    /**
+     * Whether this is one of a kind, such as a named weapon or what only a boss gives. A mod that
+     * hands out gear by chance leaves it out.
+     */
+    public static boolean isSpecial(ItemStack stack) {
+        ArmorTrim trim = stack.get(DataComponents.TRIM);
+        return stack.is(SPECIAL)
+                || trim != null && trim.pattern().is(SPECIAL_TRIMS)
+                || identity(stack).named().isPresent();
     }
 
     /** The effect of this ID, from whichever gear mod has it. */

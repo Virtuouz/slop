@@ -141,6 +141,9 @@ public final class WeaponRoller {
         List<Entry<Material>> materials =
                 all(registries, WeaponRegistries.MATERIALS).stream()
                         .filter(entry -> entry.value().weight() > 0 && entry.value().hasItems())
+                        .filter(entry ->
+                                !request.source().equals(Optional.of(GearSource.MOB))
+                                        || !entry.value().isSpecial())
                         .toList();
         if (materials.isEmpty()) {
             // Without one the weapon could never be repaired.

@@ -2,7 +2,7 @@
   "mobs": ["minecraft:pillager", "minecraft:vindicator", "minecraft:piglin"],
   "weight": 10,
   "kit": {
-    "mainhand": ["slop_occupations:sword", "slop_occupations:axe"],
+    "mainhand": ["slop_occupations:sword", "slop_occupations:axe", "slop_occupations:hammer"],
     "head": ["slop_occupations:helmet"],
     "chest": ["slop_occupations:chestplate"],
     "legs": ["slop_occupations:leggings"],

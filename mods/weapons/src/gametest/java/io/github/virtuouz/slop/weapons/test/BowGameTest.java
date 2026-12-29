@@ -8,6 +8,7 @@ import io.github.virtuouz.slop.core.api.gear.bench.BenchOffer;
 import io.github.virtuouz.slop.core.api.gear.bench.BenchView;
 import io.github.virtuouz.slop.core.api.gear.score.GearWorth;
 import io.github.virtuouz.slop.core.impl.gear.BenchTabs;
+import io.github.virtuouz.slop.weapons.impl.BowWeapon;
 import io.github.virtuouz.slop.weapons.impl.Rework;
 import io.github.virtuouz.slop.weapons.impl.WeaponComponent;
 import io.github.virtuouz.slop.weapons.impl.WeaponData;
@@ -24,6 +25,7 @@ import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.fabricmc.fabric.api.item.v1.EnchantingContext;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -34,6 +36,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.entity.projectile.SpectralArrow;
@@ -48,42 +51,63 @@ public final class BowGameTest implements FabricGameTest {
     @GameTest(template = EMPTY_STRUCTURE)
     public void everyPlainRecipeHasOnlyItsOwnMaterial(GameTestHelper h) {
         var access = h.getLevel().registryAccess();
-        for (String material :
-                List.of(
-                        "iron",
-                        "copper",
-                        "diamond",
-                        "bone",
-                        "wither_bone",
-                        "boss_bone",
-                        "lapis",
-                        "amethyst",
-                        "echo")) {
-            var result =
+        for (String kind : List.of("short", "long"))
+            h.assertTrue(
                     h.getLevel()
                             .getRecipeManager()
-                            .byKey(id(material + "_short_bow"))
-                            .orElseThrow()
-                            .value()
-                            .getResultItem(access)
-                            .copy();
-            Weapons.refresh(result, access);
-            var data = Weapons.data(result);
-            h.assertTrue(
-                    result.is(WeaponItems.SHORT_BOW)
-                            && data.material().equals(Optional.of(id(material)))
-                            && data.handleMaterial().isEmpty()
-                            && data.base().equals(Optional.of(Base.CRAFTED))
-                            && data.part(Part.Slot.LIMBS).equals(Optional.of(id("short_limbs")))
-                            && data.part(Part.Slot.GRIP).equals(Optional.of(id("bow_grip")))
-                            && data.spell().isEmpty()
-                            && data.effects().isEmpty(),
-                    material);
-            h.assertTrue(
-                    Weapons.durability(access, result).orElseThrow() == result.getMaxDamage(),
-                    "Wear " + material);
+                            .byKey(id("netherite_" + kind + "_bow"))
+                            .isEmpty(),
+                    "Netherite " + kind + " bows must be upgraded");
+        for (boolean big : new boolean[] {false, true})
+            for (String material :
+                    List.of(
+                            "iron",
+                            "copper",
+                            "diamond",
+                            "bone",
+                            "wither_bone",
+                            "boss_bone",
+                            "lapis",
+                            "amethyst",
+                            "echo")) plain(h, access, material, big ? "long" : "short");
+        // What is only found has no recipe.
+        for (var recipe : h.getLevel().getRecipeManager().getRecipes()) {
+            var made = recipe.value().getResultItem(access);
+            if (made.getItem() instanceof BowWeapon) {
+                var limbs = Weapons.data(made).part(Part.Slot.LIMBS).orElseThrow().getPath();
+                h.assertTrue(
+                        limbs.equals("short_limbs") || limbs.equals("long_limbs"),
+                        recipe.id() + " crafts " + limbs);
+            }
         }
         h.succeed();
+    }
+
+    private static void plain(
+            GameTestHelper h, RegistryAccess access, String material, String kind) {
+        var result =
+                h.getLevel()
+                        .getRecipeManager()
+                        .byKey(id(material + "_" + kind + "_bow"))
+                        .orElseThrow()
+                        .value()
+                        .getResultItem(access)
+                        .copy();
+        Weapons.refresh(result, access);
+        var data = Weapons.data(result);
+        h.assertTrue(
+                result.is(kind.equals("long") ? WeaponItems.LONG_BOW : WeaponItems.SHORT_BOW)
+                        && data.material().equals(Optional.of(id(material)))
+                        && data.handleMaterial().isEmpty()
+                        && data.base().equals(Optional.of(Base.CRAFTED))
+                        && data.part(Part.Slot.LIMBS).equals(Optional.of(id(kind + "_limbs")))
+                        && data.part(Part.Slot.GRIP).equals(Optional.of(id("bow_grip")))
+                        && data.spell().isEmpty()
+                        && data.effects().isEmpty(),
+                material);
+        h.assertTrue(
+                Weapons.durability(access, result).orElseThrow() == result.getMaxDamage(),
+                "Wear " + material);
     }
 
     private static final InteractionHand HAND = InteractionHand.MAIN_HAND;
@@ -93,13 +117,19 @@ public final class BowGameTest implements FabricGameTest {
     }
 
     private static ItemStack bow(String material, boolean rolled) {
-        ItemStack stack = new ItemStack(WeaponItems.SHORT_BOW);
+        return bow("short_limbs", material, rolled);
+    }
+
+    private static ItemStack bow(String limbs, String material, boolean rolled) {
+        ItemStack stack =
+                new ItemStack(
+                        limbs.equals("long_limbs") ? WeaponItems.LONG_BOW : WeaponItems.SHORT_BOW);
         var data =
                 new WeaponData(
                                 0,
                                 Optional.of(id(rolled ? "legendary" : "common")),
                                 Optional.of(id(material)),
-                                Optional.of(id("short_limbs")),
+                                Optional.of(id(limbs)),
                                 Optional.of(id("bow_grip")),
                                 rolled
                                         ? List.of(new RolledEffect(id("last_breath"), .08))
@@ -443,12 +473,131 @@ public final class BowGameTest implements FabricGameTest {
         h.succeed();
     }
 
+    /** One arrow straight into the target, and what it did. */
+    private static float strike(AbstractArrow arrow, Mob target) {
+        target.invulnerableTime = 0;
+        float before = target.getHealth();
+        for (int i = 0; i < 20 && !arrow.isRemoved() && target.getHealth() == before; i++)
+            arrow.tick();
+        arrow.discard();
+        return before - target.getHealth();
+    }
+
+    private static boolean slowed(Mob mob) {
+        return mob.getAttribute(Attributes.MOVEMENT_SPEED)
+                .hasModifier(ResourceLocation.parse("slop_weapons:chill"));
+    }
+
+    /** Hit one enemy twice and the jaw is shut. Another one in between starts the count again. */
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void theLockjawClosesOnTheSecondHit(GameTestHelper h) {
+        var bow = bow("jaw_limbs", "iron", false);
+        h.assertTrue(
+                bow.getHoverName().getString().equals("Lockjaw")
+                        && bow("iron", false).getHoverName().getString().equals("Short Bow"),
+                "Name " + bow.getHoverName().getString());
+        var player = archer(h, bow);
+        var plain = archer(h, bow("iron", false));
+        plain.setPos(player.position().add(-9, 0, 0));
+        var first = target(h, player, 2);
+        var second = target(h, player, 2);
+        second.setPos(player.position().add(9, 0, 0));
+        var third = target(h, plain, 2);
+        // Hits of one tick count as one, so each has its own.
+        h.runAfterDelay(
+                1,
+                () -> {
+                    shoot(h, player, first);
+                    shoot(h, plain, third);
+                    h.assertFalse(slowed(first), "One was enough");
+                    first.setPos(player.position().add(9, 0, 0));
+                    second.setPos(player.position().add(0, 0, 2));
+                });
+        h.runAfterDelay(
+                2,
+                () -> {
+                    shoot(h, player, second);
+                    shoot(h, plain, third);
+                    h.assertFalse(slowed(second), "The count went over to another one");
+                    h.assertFalse(slowed(third), "A plain bow bites");
+                });
+        h.runAfterDelay(
+                3,
+                () -> {
+                    shoot(h, player, second);
+                    h.assertTrue(slowed(second) && !slowed(first), "The jaw stayed open");
+                });
+        h.runAfterDelay(33, () -> h.assertTrue(slowed(second), "It let go too early"));
+        h.runAfterDelay(
+                46,
+                () -> {
+                    h.assertFalse(slowed(second), "It never lets go");
+                    remove(player);
+                    remove(plain);
+                    h.succeed();
+                });
+    }
+
+    private static void shoot(GameTestHelper h, ServerPlayer player, Mob target) {
+        h.assertTrue(strike(fire(player, 16).getFirst(), target) > 0, "Missed");
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void theLongbowIsForAFullDrawAndForFar(GameTestHelper h) {
+        var bow = bow("long_limbs", "iron", false);
+        var player = archer(h, bow);
+        var draw = (DrawnBow) bow.getItem();
+        h.assertTrue(draw.drawTicks(bow, player.registryAccess()) == 25, "Draw");
+        h.assertTrue(
+                draw.shape(bow, player.registryAccess()).stance() == DrawnBow.Stance.LONG,
+                "Stance");
+        var early = fire(player, 11).getFirst();
+        var full = fire(player, 30).stream().filter(a -> a != early).findFirst().orElseThrow();
+        double slow = early.getDeltaMovement().length();
+        double fast = full.getDeltaMovement().length();
+        h.assertTrue(Math.abs(fast - 3.8) < .05 && slow < 1, "Speed " + slow + " to " + fast);
+        early.discard();
+        var close = target(h, player, 3);
+        float near = strike(full, close);
+        close.discard();
+        player.setXRot(-3);
+        float far = strike(fire(player, 30).getFirst(), target(h, player, 28));
+        h.assertTrue(near == 9 && far > near + 1 && far < 11, "Near " + near + ", far " + far);
+        remove(player);
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void everyShapeStaysInTheBudget(GameTestHelper h) {
+        int sword = measure(h, 2, new ItemStack(Items.IRON_SWORD), 0);
+        for (String limbs : List.of("short_limbs", "jaw_limbs", "long_limbs")) {
+            var bow = bow(limbs, "iron", false);
+            int full = ((BowWeapon) bow.getItem()).drawTicks(bow, h.getLevel().registryAccess());
+            for (int range : List.of(2, 18, 28)) {
+                int held = measure(h, range, bow.copy(), full + 4);
+                int perfect = measure(h, range, bow.copy(), full);
+                LoggerFactory.getLogger("bow_budget")
+                        .info(
+                                "{} at {} blocks, 200 ticks: held {}, perfect {}, sword {}",
+                                limbs,
+                                range,
+                                held,
+                                perfect,
+                                sword);
+                h.assertTrue(
+                        held >= 54 && held <= 70 && perfect > held && perfect <= sword,
+                        limbs + " at " + range + ": " + held + " and " + perfect);
+            }
+        }
+        h.succeed();
+    }
+
     @GameTest(template = EMPTY_STRUCTURE)
     public void tenSecondsFromReady(GameTestHelper h) {
         for (int range : List.of(2, 18)) {
-            int sword = measure(h, range, 0);
-            int ordinary = measure(h, range, 20);
-            int perfect = measure(h, range, 16);
+            int sword = measure(h, range, new ItemStack(Items.IRON_SWORD), 0);
+            int ordinary = measure(h, range, bow("iron", false), 20);
+            int perfect = measure(h, range, bow("iron", false), 16);
             LoggerFactory.getLogger("short_bow")
                     .info(
                             "200 ticks at {} blocks. Iron sword {}, full {}, perfect {}",
@@ -467,8 +616,10 @@ public final class BowGameTest implements FabricGameTest {
         h.succeed();
     }
 
-    private static int measure(GameTestHelper h, int distance, int draw) {
-        var player = archer(h, draw == 0 ? new ItemStack(Items.IRON_SWORD) : bow("iron", false));
+    private static int measure(GameTestHelper h, int distance, ItemStack weapon, int draw) {
+        var player = archer(h, weapon);
+        // Far off, aim over the fall of the arrow.
+        if (distance > 20) player.setXRot(-3);
         var mob = target(h, player, distance);
         for (int i = 0; i < 22; i++) player.doTick();
         AbstractArrow flying = null;

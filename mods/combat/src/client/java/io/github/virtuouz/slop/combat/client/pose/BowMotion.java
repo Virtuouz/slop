@@ -82,6 +82,7 @@ public final class BowMotion {
                 || Bodies.of(player, partial) != null) return null;
         int full = bow.drawTicks(stack, player.registryAccess());
         return BowPose.at(
+                bow.shape(stack, player.registryAccess()).stance(),
                 player.isUsingItem() ? player.getTicksUsingItem() + partial : 0,
                 full,
                 bow.shakeAfter(full),
@@ -128,7 +129,12 @@ public final class BowMotion {
         float step =
                 Math.min(1, 4 * walk.speed(partial))
                         * (float) Math.sin(.6662f * walk.position(partial));
-        var hands = move.own(side, ((DrawnBow) stack.getItem()).shape(stack), step, transfer);
+        var hands =
+                move.own(
+                        side,
+                        ((DrawnBow) stack.getItem()).shape(stack, player.registryAccess()),
+                        step,
+                        transfer);
         if (player.isUsingItem() && move.lift() == 1) {
             state.sight = hands;
             state.sightTick = player.tickCount;
@@ -206,7 +212,7 @@ public final class BowMotion {
                         Bodies.slim(player),
                         yaw,
                         pitch,
-                        ((DrawnBow) stack.getItem()).shape(stack),
+                        ((DrawnBow) stack.getItem()).shape(stack, player.registryAccess()),
                         transfer);
         var figure = archer.figure();
         var shown = PlayerPoses.of(player, partial);
@@ -266,7 +272,10 @@ public final class BowMotion {
             int light) {
         pose.pushPose();
         pose.mulPose(hands.model());
-        pose.translate(.5f - ((DrawnBow) stack.getItem()).shape(stack).gripX(), 0, 0);
+        pose.translate(
+                .5f - ((DrawnBow) stack.getItem()).shape(stack, player.registryAccess()).gripX(),
+                0,
+                0);
         var items = Minecraft.getInstance().getItemRenderer();
         items.render(
                 stack,

@@ -1,0 +1,326 @@
+package io.github.virtuouz.slop.combat.impl.move.engine;
+
+import io.github.virtuouz.slop.combat.api.DualWielding;
+import io.github.virtuouz.slop.combat.api.Movesets;
+import io.github.virtuouz.slop.combat.api.Steering;
+import io.github.virtuouz.slop.combat.impl.Combos;
+import io.github.virtuouz.slop.combat.impl.Rolls;
+import io.github.virtuouz.slop.combat.impl.Swings;
+import io.github.virtuouz.slop.combat.impl.ability.Ability;
+import io.github.virtuouz.slop.combat.impl.ability.AbilityData;
+import io.github.virtuouz.slop.combat.impl.ability.Cooldowns;
+import io.github.virtuouz.slop.combat.impl.ability.Deeds;
+import io.github.virtuouz.slop.combat.impl.ability.States;
+import io.github.virtuouz.slop.combat.impl.move.End;
+import io.github.virtuouz.slop.combat.impl.move.Graph;
+import io.github.virtuouz.slop.combat.impl.move.MoveData;
+import io.github.virtuouz.slop.combat.impl.move.Run;
+import io.github.virtuouz.slop.combat.impl.move.net.EndMessage;
+import io.github.virtuouz.slop.combat.impl.move.net.InputMessage;
+import io.github.virtuouz.slop.combat.impl.move.travel.Leap;
+import io.github.virtuouz.slop.combat.impl.move.travel.Sync;
+import io.github.virtuouz.slop.combat.impl.move.travel.Travel;
+import io.github.virtuouz.slop.combat.impl.move.travel.WorldRoom;
+import io.github.virtuouz.slop.combat.mixin.LivingEntityAccessor;
+import java.util.Optional;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import org.jetbrains.annotations.Nullable;
+
+/**
+ * A player's abilities among their moves, on the server: when a press counts, when the ability
+ * begins, and how the combo goes on after it. See "Abilities" in {@code docs/combat-engine.md}.
+ * {@link PlayerMoves} asks here at a few places and knows nothing else of abilities.
+ */
+final class Weaving {
+    /**
+     * A press that counted and waits: for the end of the node that runs, or for the hands to be
+     * free.
+     *
+     * @param input the number of its message
+     * @param kind the kind of weapon it belongs to
+     */
+    record Kept(
+            int input,
+            ResourceLocation id,
+            Ability ability,
+            ResourceLocation kind,
+            Steering held,
+            PlayerMoves.Grip grip) {}
+
+    /**
+     * An ability whose move runs.
+     *
+     * @param left the node it hands back to, as it ended, or null if nothing goes on after it
+     * @param action the number of its action
+     */
+    record Running(
+            ResourceLocation id,
+            Ability ability,
+            ResourceLocation kind,
+            @Nullable Run left,
+            int action) {}
+
+    /**
+     * An ability's move that is over.
+     *
+     * @param back what a press goes on from, or null
+     */
+    record Ended(@Nullable Run back) {}
+
+    private Weaving() {}
+
+    /** A key of an ability was pressed. Returns whether it counted. */
+    static boolean press(ServerPlayer player, PlayerMoves.State state, InputMessage message) {
+        ResourceLocation id = AbilityData.slot(player, message.slot()).orElse(null);
+        if (id == null || state.ability != null || !PlayerMoves.may(player)) {
+            return false;
+        }
+        Ability ability = AbilityData.ability(player.registryAccess(), id).orElseThrow();
+        ResourceLocation kind = AbilityData.kind(player);
+        if (Cooldowns.left(player, id, ability) > 0 || Cooldowns.locked(player, kind)) {
+            return false;
+        }
+        Run run = Engine.of(player).orElse(null);
+        boolean alone = ability.sort() == Ability.Sort.ALONE;
+        if (alone && (run != null || state.last != null)) {
+            return false;
+        }
+        if (ability.move().isEmpty()) {
+            if (PlayerMoves.now(player) + PlayerMoves.EPSILON < Rolls.endsAt(player)) {
+                return false;
+            }
+            // It begins at the press, and whatever runs doesn't notice.
+            player.resetLastActionTime();
+            Deeds.begin(player, id, ability, kind, false);
+            Cooldowns.shut(player, kind);
+            return true;
+        }
+        if (run != null) {
+            if (state.body == null || !state.body.grip.holds(player)) {
+                return false;
+            }
+            // The attack key's press for this node gives way.
+            Engine.unpress(player);
+            state.counted = null;
+        }
+        state.forgetKeys();
+        state.ability =
+                new Kept(
+                        message.number(),
+                        id,
+                        ability,
+                        kind,
+                        Steering.of(message.held()),
+                        PlayerMoves.Grip.of(player, DualWielding.of(player).isPresent()));
+        player.resetLastActionTime();
+        return run != null || go(player, state, true);
+    }
+
+    /**
+     * Begins the ability that waits, if no move runs and the hands are free.
+     *
+     * @param pressed whether its press is being answered just now
+     * @return false if nothing comes of it
+     */
+    static boolean go(ServerPlayer player, PlayerMoves.State state, boolean pressed) {
+        Kept kept = state.ability;
+        if (!kept.grip.holds(player) || !PlayerMoves.may(player)) {
+            state.ability = null;
+            return false;
+        }
+        double now = PlayerMoves.now(player) + PlayerMoves.EPSILON;
+        if (Engine.of(player).isPresent()
+                || now < Rolls.endsAt(player)
+                || now < state.lockedUntil
+                || now < Swings.freeAt(player)) {
+            return true;
+        }
+        // In the time after a move it still goes on from that one.
+        PlayerMoves.Body body = state.last == null ? null : state.ended;
+        return start(player, state, body, state.last, PlayerMoves.now(player), pressed);
+    }
+
+    /**
+     * Begins the ability's move.
+     *
+     * @param body the combo it comes out of, or null
+     * @param left the node that it hands back to if it is woven, or null
+     * @param at when
+     * @param pressed whether its press is being answered just now, which says no by itself
+     */
+    private static boolean start(
+            ServerPlayer player,
+            PlayerMoves.State state,
+            @Nullable PlayerMoves.Body body,
+            @Nullable Run left,
+            double at,
+            boolean pressed) {
+        Kept kept = state.ability;
+        state.ability = null;
+        // Right after switching, the attributes are still the old item's.
+        ((LivingEntityAccessor) player).slop_combat$updateEquipment();
+        Run run = begun(player, state, kept, at).orElse(null);
+        PlayerMoves.Body with =
+                body != null
+                        ? body
+                        : new PlayerMoves.Body(player, state, weapon(player), kept.grip);
+        if (run == null || !with.able(run)) {
+            if (!pressed) {
+                // Their game may have begun it by itself.
+                Sync.send(
+                        player,
+                        new EndMessage(player.getId(), kept.input, state.action + 1, End.REFUSED));
+            }
+            return false;
+        }
+        Swings.leave(player);
+        double rolled = Rolls.endsAt(player);
+        boolean woven = kept.ability.sort() == Ability.Sort.WOVEN;
+        PlayerMoves.Body before = state.body;
+        state.woven =
+                new Running(kept.id, kept.ability, kept.kind, woven ? left : null, run.action());
+        state.body = with;
+        state.counted = null;
+        // A combo that gets its node back goes on after it: nothing tells of its end here.
+        PlayerMoves.Body on = woven && left != null ? state.ended : null;
+        if (on != null) {
+            state.ended = null;
+        }
+        state.forgetLast();
+        if (!Engine.start(with, run)) {
+            state.woven = null;
+            state.body = before;
+            if (on != null) {
+                Combos.over(player, on.phrase, false);
+            }
+            return false;
+        }
+        state.rollUsed = rolled;
+        state.blockedAt = PlayerMoves.NEVER;
+        return true;
+    }
+
+    /** The ability's run, if it may still begin and its move has a way in. */
+    private static Optional<Run> begun(
+            ServerPlayer player, PlayerMoves.State state, Kept kept, double at) {
+        if (!kept.grip.holds(player)
+                || !PlayerMoves.may(player)
+                || Engine.of(player).isPresent()
+                || !AbilityData.slots(player).contains(Optional.of(kept.id))
+                || Cooldowns.left(player, kept.id, kept.ability) > 0
+                || Cooldowns.locked(player, kept.kind)) {
+            return Optional.empty();
+        }
+        ResourceLocation move = kept.ability.move().orElseThrow();
+        long now = PlayerMoves.now(player);
+        double rolled = Rolls.endsAt(player);
+        int action = state.action + 1;
+        return Wish.of(
+                        player,
+                        move,
+                        kept.held,
+                        rolled > state.rollUsed && now - rolled <= PlayerMoves.AFTER_ROLL,
+                        now - state.blockedAt <= PlayerMoves.AFTER_BLOCK)
+                .flatMap(ask ->
+                        MoveData.plan(player.registryAccess(), move)
+                                .flatMap(plan ->
+                                        Run.begin(
+                                                action,
+                                                plan,
+                                                ask,
+                                                at,
+                                                run ->
+                                                        Leap.room(
+                                                                run,
+                                                                Travel.stand(player),
+                                                                new WorldRoom(player)))))
+                .filter(Run::entersInTime);
+    }
+
+    /** What the player holds, also if it has no moves of its own or isn't a weapon at all. */
+    private static Weapon weapon(ServerPlayer player) {
+        return Weapon.of(player)
+                .orElseGet(() -> {
+                    Optional<DualWielding.Pair> pair = DualWielding.of(player);
+                    Optional<Movesets.Found> found =
+                            pair.map(DualWielding.Pair::weapon)
+                                    .or(() ->
+                                            Movesets.of(
+                                                    player.registryAccess(),
+                                                    player.getMainHandItem()));
+                    return new Weapon(
+                            found.map(Movesets.Found::id).orElseGet(() -> AbilityData.kind(player)),
+                            found.map(Movesets.Found::moveset).orElse(null),
+                            pair,
+                            null);
+                });
+    }
+
+    /**
+     * An action begins. If it is an ability's, the ability begins with it.
+     *
+     * @return whether it is
+     */
+    static boolean begins(PlayerMoves.Body body, Run run) {
+        Running woven = body.state.woven;
+        if (woven == null || woven.action != run.action()) {
+            return false;
+        }
+        Deeds.begin(body.player, woven.id, woven.ability, woven.kind, true);
+        return true;
+    }
+
+    /** A blow is about to be done. */
+    static void strikes(PlayerMoves.Body body) {
+        if (body.borrowed) {
+            Deeds.watch();
+        }
+    }
+
+    /** A blow hurt somebody. */
+    static void struck(PlayerMoves.Body body, Run run, Graph.Blow blow, Entity victim) {
+        Running woven = body.state.woven;
+        if (body.borrowed && woven != null && woven.action == run.action()) {
+            Deeds.hit(body.player, woven.id, woven.ability, woven.kind, blow.id(), victim);
+        }
+    }
+
+    /**
+     * A move is over, however. If it was an ability's, the lock begins and what lasted as long as
+     * the move ends.
+     *
+     * @return what is left of the ability, or null if the move wasn't one's
+     */
+    @Nullable
+    static Ended ended(PlayerMoves.Body body, Run run, End end) {
+        Running woven = body.state.woven;
+        if (woven == null || woven.action != run.action()) {
+            return null;
+        }
+        body.state.woven = null;
+        States.moveOver(body.player.getUUID());
+        if (end == End.DONE) {
+            Deeds.end(body.player, woven.id, woven.ability, woven.kind);
+        }
+        Cooldowns.shut(body.player, woven.kind);
+        return new Ended(woven.left == null ? null : Rules.handedBack(woven.left, run));
+    }
+
+    /**
+     * A move ran its course. If an ability's press waited for that, the ability begins exactly at
+     * that moment.
+     *
+     * @param ability what the move was, if it was an ability's itself
+     * @return whether it began
+     */
+    static boolean follows(PlayerMoves.Body body, Run run, @Nullable Ended ability) {
+        if (body.state.ability == null) {
+            return false;
+        }
+        // Several abilities in a row hand the same node on.
+        Run left = ability == null ? run : ability.back();
+        return start(body.player, body.state, body, left, run.end(), false);
+    }
+}

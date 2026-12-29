@@ -24,7 +24,7 @@ import org.joml.Vector3f;
  *
  * @param length from the grip to the tip
  */
-record ItemGrip(
+public record ItemGrip(
         Vector3f grip,
         Vector3f blade,
         Vector3f face,
@@ -58,7 +58,7 @@ record ItemGrip(
                                 .or(() -> DIAGONAL));
     }
 
-    static ItemGrip of(
+    public static ItemGrip of(
             LivingEntity holder, ItemStack stack, ItemDisplayContext context, boolean left) {
         PoseStack display = new PoseStack();
         var model =
@@ -91,7 +91,7 @@ record ItemGrip(
     }
 
     /** The turn that brings the blade to {@code to} and its flat side as near {@code side}. */
-    Quaternionf turn(Vector3f to, Vector3f side) {
+    public Quaternionf turn(Vector3f to, Vector3f side) {
         Matrix3f from = basis(blade, face);
         return basis(to, side).mul(from.transpose()).getNormalizedRotation(new Quaternionf());
     }

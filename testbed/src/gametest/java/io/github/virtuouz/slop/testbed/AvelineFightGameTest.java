@@ -489,14 +489,25 @@ public final class AvelineFightGameTest implements FabricGameTest {
             Boss boss = place.boss;
             switch (at[1]) {
                 case 0 -> {
-                    if (!boss.isArriving() && boss.attacks().castOver(moves.get(at[0])) == null) {
+                    // A step into a chunk that is still on its way would take her out of the world.
+                    if (!boss.isArriving()
+                            && place.isLoaded()
+                            && boss.attacks().castOver(moves.get(at[0])) == null) {
                         at[1] = 1;
                         at[2] = (int) helper.getTick() + moments[at[0]];
                     }
                 }
                 case 1 -> {
                     if (helper.getTick() >= at[2]) {
-                        place.check(MoveDriver.busy(boss), "No move " + moves.get(at[0]));
+                        place.check(
+                                MoveDriver.busy(boss),
+                                "No move "
+                                        + moves.get(at[0])
+                                        + ", removed: "
+                                        + boss.getRemovalReason()
+                                        + ", does "
+                                        + boss.attacks().running()
+                                        + boss.attacks().describe());
                         var far = place.spot(0, 5000);
                         player.teleportTo(place.level, far.x, 200, far.z, 0, 0);
                         player.setNoGravity(true);
@@ -517,6 +528,11 @@ public final class AvelineFightGameTest implements FabricGameTest {
                             && again != boss) {
                         place.check(!MoveDriver.busy(again), "She came back in a move");
                         place.boss = again;
+                        // She had chased the player off the floor and out of the chunks that are
+                        // held here. A step back from their edge would unload her once more.
+                        var middle = place.spot(0, 0);
+                        again.moveTo(middle.x, middle.y, middle.z, 0, 0);
+                        player.setHealth(player.getMaxHealth());
                         // With nobody near she would give up the fight, and the next move with it.
                         var near = place.spot(0, 5);
                         player.setNoGravity(false);

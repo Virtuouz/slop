@@ -4,6 +4,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.virtuouz.slop.core.api.gear.DataCodecs;
+import io.github.virtuouz.slop.core.api.gear.Gear;
 import io.github.virtuouz.slop.core.api.gear.MaterialFamily;
 import java.util.Optional;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -49,6 +50,13 @@ public record Material(
                     TagKey.create(Registries.ITEM, ResourceLocation.parse(items.substring(1))));
         }
         return BuiltInRegistries.ITEM.getKey(stack.getItem()).equals(ResourceLocation.parse(items));
+    }
+
+    /** Whether only something special gives it, such as a boss, so that no mob carries it. */
+    public boolean isSpecial() {
+        return !items.startsWith("#")
+                && Gear.isSpecial(
+                        new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse(items))));
     }
 
     /** Whether there is any item to repair it with. */

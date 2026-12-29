@@ -284,7 +284,7 @@ public record Skeleton(
      *
      * @param x -1 for the right arm, 1 for the left one
      */
-    private static Vector3f elbow(Quaternionf chest, int x, Vector3f shoulder, Vector3f hand) {
+    static Vector3f elbow(Quaternionf chest, int x, Vector3f shoulder, Vector3f hand) {
         Vector3f way = new Vector3f(hand).sub(shoulder);
         chest.transformInverse(way);
         Quaternionf turn = new Quaternionf().rotationTo(FORWARD, way.normalize());
