@@ -3,7 +3,6 @@ package io.github.virtuouz.slop.testbed;
 import com.mojang.authlib.GameProfile;
 import io.github.virtuouz.slop.combat.impl.Blocks;
 import io.github.virtuouz.slop.combat.impl.StaggerBars;
-import io.github.virtuouz.slop.combat.impl.Swings;
 import io.github.virtuouz.slop.combat.impl.net.AttackMessage;
 import io.github.virtuouz.slop.combat.impl.net.StaggerMessage;
 import io.github.virtuouz.slop.core.api.combat.Stagger;
@@ -122,15 +121,9 @@ public final class StaggerBossGameTest implements FabricGameTest {
                 SAFE,
                 () -> {
                     fillAlmost(helper, player, boss);
-                    helper.assertTrue(
-                            Swings.attack(player, 1, AttackMessage.HEAVY), "Heavy refused");
-                    helper.runAfterDelay(
-                            4,
-                            () ->
-                                    helper.assertTrue(
-                                            Swings.hits(player, 1, List.of(boss.getId())),
-                                            "Hit refused"));
-                    helper.runAfterDelay(14, () -> exposes(helper, player, boss));
+                    // A sword's heavy cut: held for 6 ticks, and through the boss 5 later.
+                    Cuts.hold(helper, player);
+                    helper.runAfterDelay(6 + 14, () -> exposes(helper, player, boss));
                 });
     }
 
@@ -203,13 +196,14 @@ public final class StaggerBossGameTest implements FabricGameTest {
                 new ServerPlayer(
                         level.getServer(), level, cookie.gameProfile(), cookie.clientInformation());
         Connection connection = new Connection(PacketFlow.SERVERBOUND);
-        new EmbeddedChannel(connection);
+        EmbeddedChannel channel = new EmbeddedChannel(connection);
         level.getServer().getPlayerList().placeNewPlayer(connection, player, cookie);
         player.setGameMode(GameType.SURVIVAL);
         player.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000);
         player.setHealth(1000);
         Vec3 spot = helper.absoluteVec(PLAYER);
         player.teleportTo(level, spot.x, spot.y, spot.z, 0, 0);
+        Cuts.ground(helper, player, channel);
         player.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.DIAMOND_SWORD));
         player.setOnGround(true);
         return player;

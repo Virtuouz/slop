@@ -1,5 +1,20 @@
 # Unreleased
 
+- **Swords fight with a drawn combo:** a wrath cut, a middle cut and a high cut, and a heavy cut from
+  the shoulder. This goes for vanilla's swords, other mods' swords, Slop Weapons' sword and any item
+  with attack damage that nothing else names. Body, arm and blade follow one path, and the blade
+  hurts whom it passes instead of everyone in an arc.
+  - As strong as before: three taps take 40 ticks and do 3.2 swings' damage, as the three swings did.
+    The cuts do 0.75, 0.95 and 1.5 of a swing instead of 0.95, 0.95 and 1.3, in 8, 13 and 19 ticks
+    instead of 12.5, 12.5 and 15. The heavy cut still costs 20 stamina, does 1.7, fills 15 of a
+    stagger bar and lasts 18.75 ticks.
+  - Shorter reach: the first cut reaches an enemy 2.5 blocks away from middle to middle, after its
+    step, where the swing reached 3.3. Cuts step 0.6 to 0.9 blocks toward the enemy.
+  - A cut lands 4 ticks after the tap (the last one 8), where a swing hit after 2. A heavy cut lands
+    4 ticks after it begins, as before.
+  - Effects, gems and spells that count hits get 3.2 hits a phrase instead of 3. A sword wears by 2.7
+    a phrase instead of 3. Nothing sweeps, as before.
+  - Two swords, or a sword with another weapon, swing as before.
 - Other mods can bend the limbs of their own bodies as players' do, through the core's `Limbs`. Needs Slop Core 0.58.0.
   Players move as before.
 - A swinging weapon leaves a trail along its edge, with more strokes the rarer it is. Named weapons

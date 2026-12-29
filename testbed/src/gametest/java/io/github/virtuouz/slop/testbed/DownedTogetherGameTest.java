@@ -6,7 +6,6 @@ import io.github.virtuouz.slop.bosses.possession.PossessionTypes;
 import io.github.virtuouz.slop.bosses.possession.Possessions;
 import io.github.virtuouz.slop.combat.impl.Blocks;
 import io.github.virtuouz.slop.combat.impl.Rolls;
-import io.github.virtuouz.slop.combat.impl.Swings;
 import io.github.virtuouz.slop.combat.impl.net.AttackMessage;
 import io.github.virtuouz.slop.core.api.combat.Downed;
 import io.github.virtuouz.slop.core.impl.gear.ActiveGems;
@@ -61,7 +60,7 @@ public final class DownedTogetherGameTest implements FabricGameTest {
         helper.assertTrue(ActiveGems.of(player).size() == 1, "The gem doesn't work standing");
         strike(player, player.damageSources().cactus());
         helper.assertTrue(player.isAlive() && Downed.is(player), "Not down");
-        helper.assertFalse(Swings.attack(player, 1, AttackMessage.LIGHT), "Swings");
+        helper.assertFalse(Cuts.press(player), "Cuts");
         helper.assertFalse(Blocks.raise(player, 1), "Blocks");
         helper.assertFalse(Rolls.roll(player, 1, 1, 0), "Rolls");
         helper.assertTrue(ActiveGems.of(player).isEmpty(), "A gem works");
@@ -70,7 +69,7 @@ public final class DownedTogetherGameTest implements FabricGameTest {
         helper.assertTrue(
                 WornTrims.of(player).isEmpty() && WornTrims.gear(player).isEmpty(), "Trims");
         GettingUp.now(player, UP, player, 1);
-        helper.assertTrue(Swings.attack(player, 2, AttackMessage.LIGHT), "Can't swing standing");
+        helper.assertTrue(Cuts.tap(player), "Can't cut standing");
         leave(player);
         helper.succeed();
     }

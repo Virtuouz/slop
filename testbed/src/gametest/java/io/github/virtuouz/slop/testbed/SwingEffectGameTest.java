@@ -1,7 +1,6 @@
 package io.github.virtuouz.slop.testbed;
 
 import com.mojang.authlib.GameProfile;
-import io.github.virtuouz.slop.combat.impl.Swings;
 import io.github.virtuouz.slop.core.api.gear.RolledEffect;
 import io.github.virtuouz.slop.core.api.gear.effect.Effects;
 import io.github.virtuouz.slop.weapons.impl.WeaponComponent;
@@ -30,10 +29,12 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.Vec3;
 
-/** Both mods watch the same attack, and only together could one swing set an effect off twice. */
+/** Both mods watch the same attack, and only together could one cut set an effect off twice. */
 public final class SwingEffectGameTest implements FabricGameTest {
-    // Close enough to a sword's hit moment for the server's window.
-    private static final int HIT = 2;
+    // A sword's cut has passed the enemy by its fifth tick, light or heavy.
+    private static final int HIT = 5;
+    // The key is held for so long before the heavy cut begins.
+    private static final int HELD = 6;
 
     static final Map<UUID, List<String>> ACTED = new ConcurrentHashMap<>();
 
@@ -70,7 +71,7 @@ public final class SwingEffectGameTest implements FabricGameTest {
     }
 
     /**
-     * One swing at a husk, with a weapon that has these effects. Those in {@code acting} must act
+     * One cut at a husk, with a sword that has these effects. Those in {@code acting} must act
      * once each, the others not at all.
      */
     private static void swing(
@@ -79,19 +80,20 @@ public final class SwingEffectGameTest implements FabricGameTest {
             float health,
             List<String> effects,
             List<String> acting) {
-        // A sword's heavy swing hits later than its light one.
-        int hit = kind == 0 ? HIT : 4;
+        int hit = kind == 0 ? HIT : HELD + HIT;
         ServerPlayer player = player(helper, weapon(helper, effects));
         Mob husk = helper.spawnWithNoFreeWill(EntityType.HUSK, new Vec3(3.5, 2, 3.5));
         husk.setNoAi(true);
         husk.setHealth(health);
         helper.runAfterDelay(
-                1, () -> helper.assertTrue(Swings.attack(player, 1, kind), "Swing refused"));
-        helper.runAfterDelay(
-                1 + hit,
-                () ->
-                        helper.assertTrue(
-                                Swings.hits(player, 1, List.of(husk.getId())), "Hits refused"));
+                1,
+                () -> {
+                    if (kind == 0) {
+                        helper.assertTrue(Cuts.tap(player), "Cut refused");
+                    } else {
+                        Cuts.hold(helper, player);
+                    }
+                });
         helper.runAfterDelay(
                 1 + hit + 5,
                 () -> {
@@ -133,6 +135,10 @@ public final class SwingEffectGameTest implements FabricGameTest {
     }
 
     static ServerPlayer player(GameTestHelper helper, ItemStack weapon) {
+        return player(helper, weapon, new Vec3(3.5, 2, 1.5));
+    }
+
+    static ServerPlayer player(GameTestHelper helper, ItemStack weapon, Vec3 at) {
         ServerLevel level = helper.getLevel();
         CommonListenerCookie cookie =
                 CommonListenerCookie.createInitial(
@@ -141,11 +147,12 @@ public final class SwingEffectGameTest implements FabricGameTest {
                 new ServerPlayer(
                         level.getServer(), level, cookie.gameProfile(), cookie.clientInformation());
         Connection connection = new Connection(PacketFlow.SERVERBOUND);
-        new EmbeddedChannel(connection);
+        EmbeddedChannel channel = new EmbeddedChannel(connection);
         level.getServer().getPlayerList().placeNewPlayer(connection, player, cookie);
         player.setGameMode(GameType.SURVIVAL);
-        Vec3 spot = helper.absoluteVec(new Vec3(3.5, 2, 1.5));
+        Vec3 spot = helper.absoluteVec(at);
         player.teleportTo(level, spot.x, spot.y, spot.z, 0, 0);
+        Cuts.ground(helper, player, channel);
         player.getInventory().setItem(player.getInventory().selected, weapon);
         player.setOnGround(true);
         return player;

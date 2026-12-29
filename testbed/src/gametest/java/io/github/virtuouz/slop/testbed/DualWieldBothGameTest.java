@@ -7,6 +7,9 @@ import io.github.virtuouz.slop.combat.api.Moveset;
 import io.github.virtuouz.slop.combat.api.Movesets;
 import io.github.virtuouz.slop.combat.impl.SwingTimer;
 import io.github.virtuouz.slop.combat.impl.Swings;
+import io.github.virtuouz.slop.combat.impl.move.Run;
+import io.github.virtuouz.slop.combat.impl.move.engine.Engine;
+import io.github.virtuouz.slop.combat.impl.move.engine.Weapon;
 import io.github.virtuouz.slop.core.api.gear.RolledEffect;
 import io.github.virtuouz.slop.core.api.gear.gem.GemBehavior;
 import io.github.virtuouz.slop.core.api.gear.gem.GemBehaviors;
@@ -16,18 +19,24 @@ import io.github.virtuouz.slop.weapons.impl.WeaponData;
 import io.github.virtuouz.slop.weapons.impl.WeaponItems;
 import io.github.virtuouz.slop.weapons.impl.Weapons;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Function;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
@@ -98,7 +107,11 @@ public final class DualWieldBothGameTest implements FabricGameTest {
     }
 
     private static Mob cow(GameTestHelper helper) {
-        Mob cow = helper.spawnWithNoFreeWill(EntityType.COW, new Vec3(3.5, 2, 3.5));
+        return cow(helper, new Vec3(3.5, 2, 3.5));
+    }
+
+    private static Mob cow(GameTestHelper helper, Vec3 at) {
+        Mob cow = helper.spawnWithNoFreeWill(EntityType.COW, at);
         cow.setNoAi(true);
         cow.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000);
         cow.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(1);
@@ -118,13 +131,42 @@ public final class DualWieldBothGameTest implements FabricGameTest {
         boolean done;
         double perSecond;
 
+        // A weapon alone that fights with moves: its first node, and when the phrase began.
+        String first;
+        double began;
+
         Combo(GameTestHelper helper, ItemStack main, ItemStack off) {
             player = player(helper, main, off);
             cow = cow(helper);
         }
 
+        /** A sword alone, apart from all others: its blade hurts whatever it passes. */
+        Combo(GameTestHelper helper, ItemStack main, Vec3 at) {
+            player = SwingEffectGameTest.player(helper, main, at);
+            cow = cow(helper, at.add(0, 0, 2));
+        }
+
+        /** Taps in every tick until the phrase begins again, and counts what it did until then. */
+        private void cuts() {
+            Run run = Engine.of(player).orElse(null);
+            if (run != null && first == null) {
+                first = run.node();
+                began = run.start();
+                number = run.action();
+            } else if (run != null && run.action() != number && run.node().equals(first)) {
+                done = true;
+                perSecond = (1000 - cow.getHealth()) / ((run.start() - began) / 20);
+                return;
+            }
+            Cuts.tap(player);
+        }
+
         void tick(GameTestHelper helper) {
             if (done || --wait > 0) {
+                return;
+            }
+            if (Weapon.of(player).isPresent()) {
+                cuts();
                 return;
             }
             Optional<DualWielding.Pair> pair = DualWielding.of(player);
@@ -180,22 +222,31 @@ public final class DualWieldBothGameTest implements FabricGameTest {
                         new Loadout("netherite+wooden", strong, weak, false),
                         new Loadout("wooden+netherite", weak, strong, false),
                         new Loadout("netherite+netherite", strong, strong, true));
+        // Each kind of sword alone once, at a place of its own.
+        Map<Item, Combo> alone = new HashMap<>();
+        List<Vec3> places =
+                List.of(new Vec3(0.5, 2, 4.5), new Vec3(6.5, 2, 4.5), new Vec3(3.5, 2, 5.5));
+        Function<ItemStack, Combo> single =
+                stack ->
+                        stack.is(ItemTags.SWORDS)
+                                ? alone.computeIfAbsent(
+                                        stack.getItem(),
+                                        item ->
+                                                new Combo(
+                                                        helper, stack.copy(), places.get(alone.size())))
+                                : new Combo(helper, stack.copy(), ItemStack.EMPTY);
         List<Combo[]> runs =
                 loadouts.stream()
                         .map(loadout ->
                                 new Combo[] {
-                                    new Combo(helper, loadout.main().copy(), ItemStack.EMPTY),
-                                    new Combo(helper, loadout.off().copy(), ItemStack.EMPTY),
+                                    single.apply(loadout.main()),
+                                    single.apply(loadout.off()),
                                     new Combo(helper, loadout.main().copy(), loadout.off().copy())
                                 })
                         .toList();
-        helper.onEachTick(() -> {
-            runs.forEach(run -> {
-                for (Combo combo : run) {
-                    combo.tick(helper);
-                }
-            });
-        });
+        Set<Combo> all = Collections.newSetFromMap(new IdentityHashMap<>());
+        runs.forEach(run -> all.addAll(List.of(run)));
+        helper.onEachTick(() -> all.forEach(combo -> combo.tick(helper)));
         helper.succeedWhen(() -> {
             helper.assertTrue(
                     runs.stream().allMatch(run -> run[0].done && run[1].done && run[2].done),
@@ -229,11 +280,8 @@ public final class DualWieldBothGameTest implements FabricGameTest {
                 }
             }
             helper.assertTrue(best < strongest, "A weak weapon helps a strong one too much");
-            runs.forEach(run -> {
-                for (Combo combo : run) {
-                    helper.getLevel().getServer().getPlayerList().remove(combo.player);
-                }
-            });
+            all.forEach(
+                    combo -> helper.getLevel().getServer().getPlayerList().remove(combo.player));
         });
     }
 

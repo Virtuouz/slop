@@ -30,8 +30,6 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.boss.wither.WitherBoss;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
@@ -97,7 +95,7 @@ public final class StaggerGameTest implements FabricGameTest {
         player.setGameMode(GameType.SURVIVAL);
         Vec3 spot = helper.absoluteVec(PLAYER);
         player.teleportTo(level, spot.x, spot.y, spot.z, 0, 0);
-        player.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.DIAMOND_SWORD));
+        player.setItemSlot(EquipmentSlot.MAINHAND, SwingingSword.stack());
         player.setOnGround(true);
         return player;
     }

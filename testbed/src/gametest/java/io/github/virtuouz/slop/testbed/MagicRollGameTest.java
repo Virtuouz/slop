@@ -5,7 +5,6 @@ import io.github.virtuouz.slop.bosses.entity.Boss;
 import io.github.virtuouz.slop.bosses.entity.Bosses;
 import io.github.virtuouz.slop.combat.api.Movesets;
 import io.github.virtuouz.slop.combat.impl.Rolls;
-import io.github.virtuouz.slop.combat.impl.Swings;
 import io.github.virtuouz.slop.core.api.combat.Downed;
 import io.github.virtuouz.slop.magic.SlopMagic;
 import io.github.virtuouz.slop.magic.api.Source;
@@ -69,6 +68,9 @@ public final class MagicRollGameTest implements FabricGameTest {
     /** The wax is no creature, so only a swing aimed at it may burst it. */
     @GameTest(template = EMPTY_STRUCTURE)
     public void aFriendsSwingBurstsACandle(GameTestHelper helper) {
+        // First, as a cut's step needs a floor, and the candle is to stand on it.
+        ServerPlayer friend =
+                SwingEffectGameTest.player(helper, SwingEffectGameTest.weapon(helper, List.of()));
         ServerPlayer caster = caster(helper);
         caster.setXRot(40);
         Spells.cast(caster, SlopMagic.id("corpse_candle"), new Source(Source.COMMAND, 1, 6, false));
@@ -76,21 +78,19 @@ public final class MagicRollGameTest implements FabricGameTest {
                 helper.getLevel()
                         .getEntitiesOfClass(Wick.class, caster.getBoundingBox().inflate(6))
                         .getFirst();
-        ServerPlayer friend =
-                SwingEffectGameTest.player(helper, SwingEffectGameTest.weapon(helper, List.of()));
-        friend.setPos(wax.position().add(2, 0, 0));
+        // Where the blade passes after its step: a cut bursts what it meets, not what an arc covers.
+        friend.setPos(wax.position().add(2.2, 0, 0));
         friend.setYRot(90);
         friend.setXRot(20);
-        helper.runAfterDelay(
-                1, () -> helper.assertTrue(Swings.attack(friend, 1, 0), "Swing refused"));
-        helper.runAfterDelay(3, () -> Swings.hits(friend, 1, List.of(wax.getId())));
+        helper.runAfterDelay(1, () -> helper.assertTrue(Cuts.tap(friend), "Cut refused"));
         helper.runAfterDelay(
                 10,
                 () -> {
                     boolean burst = wax.isRemoved();
                     caster.server.getPlayerList().remove(friend);
                     caster.server.getPlayerList().remove(caster);
-                    helper.assertTrue(burst, "It burns on");
+                    helper.assertTrue(
+                            burst, "It burns on at " + wax.position() + ", cut from " + friend.position());
                     helper.succeed();
                 });
     }
