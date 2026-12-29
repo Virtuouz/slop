@@ -30,6 +30,8 @@ const nav = ['index:bosses','index:mobs','index:gear','index:mods','progress:pro
 <html lang="en" data-theme={theme.id}>
   <head>
     <meta charset="utf-8" />
+    <!-- Chromium can decide whether to transition before the external CSS arrives. -->
+    {select('motion', record).length > 0 && <style is:inline>@view-transition { navigation: auto; }</style>}
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>{title} · Slop</title>
     <meta name="description" content={description} />
