@@ -49,6 +49,21 @@ final class Palette {
             net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
     private static final Rotation[] TURNS = Rotation.values();
 
+    record Attachment(BlockState state, double share) {}
+
+    final @Nullable Attachment sides;
+    final @Nullable Attachment underside;
+
+    private static @Nullable Attachment attachment(
+            Thing.Attachment plant, Consumer<String> missing) {
+        var block = BuiltInRegistries.BLOCK.getOptional(ResourceLocation.parse(plant.block()));
+        if (block.isEmpty()) {
+            missing.accept("missing plant " + plant.block());
+            return null;
+        }
+        return new Attachment(block.get().defaultBlockState(), plant.share());
+    }
+
     private final Map<Role, Blocks> blocks = new EnumMap<>(Role.class);
     private final List<Blocks> piece = new ArrayList<>();
     private final Map<Paint, Blocks> paints = new EnumMap<>(Paint.class);
@@ -59,6 +74,8 @@ final class Palette {
      * @param missing told about each block that can't be used
      */
     Palette(Thing thing, Consumer<String> missing) {
+        sides = thing.sides().map(a -> attachment(a, missing)).orElse(null);
+        underside = thing.underside().map(a -> attachment(a, missing)).orElse(null);
         thing.trunk()
                 .ifPresent(trunk -> {
                     put(missing, Role.WOOD, "trunk", trunk.block());
@@ -178,7 +195,10 @@ final class Palette {
 
     /** What anything firm takes the place of. */
     Set<Block> plants() {
-        return of(Role.PLANT, Role.COVER, Role.STRAND, Role.TIP);
+        Set<Block> plants = of(Role.PLANT, Role.COVER, Role.STRAND, Role.TIP);
+        if (sides != null) plants.add(sides.state().getBlock());
+        if (underside != null) plants.add(underside.state().getBlock());
+        return plants;
     }
 
     /** What grows on the land itself. */

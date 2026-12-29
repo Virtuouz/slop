@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "id": "slop_blocks",
+  "version": "${version}",
+  "name": "Slop Blocks",
+  "description": "Blocks from files, starting with the plants of the Wingwood.",
+  "authors": ["Virtuouz"],
+  "license": "All-Rights-Reserved",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["io.github.virtuouz.slop.blocks.SlopBlocks"],
+    "client": ["io.github.virtuouz.slop.blocks.BlocksClient"]
+  },
+  "depends": {
+    "fabricloader": ">=${loader}",
+    "minecraft": "~${minecraft}",
+    "java": ">=${java}",
+    "fabric-api": "*"
+  },
+  "custom": {
+    "slop:side": "both",
+    "slop_blocks:blocks": ["lidwort", "stillwing", "coiltongue", "hushpod", "mothshelf", "broodreed"]
+  }
+}

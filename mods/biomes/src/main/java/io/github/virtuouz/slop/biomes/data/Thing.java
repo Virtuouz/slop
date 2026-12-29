@@ -33,7 +33,9 @@ public record Thing(
         Optional<Rock> rock,
         Optional<Pool> pool,
         Optional<Patch> patch,
-        Optional<Piece> piece) {
+        Optional<Piece> piece,
+        Optional<Attachment> sides,
+        Optional<Attachment> underside) {
     /** How far a thing may reach from its middle, to each side: two chunks. */
     public static final int FARTHEST = 32;
 
@@ -493,6 +495,18 @@ public record Thing(
                                         .apply(instance, Pool::new)));
     }
 
+    public record Attachment(String block, double share) {
+        static final Codec<Attachment> CODEC =
+                Fields.strict(
+                        RecordCodecBuilder.mapCodec(instance ->
+                                instance.group(
+                                                Fields.ID
+                                                        .fieldOf("block")
+                                                        .forGetter(Attachment::block),
+                                                part("share", 0.05).forGetter(Attachment::share))
+                                        .apply(instance, Attachment::new)));
+    }
+
     /**
      * @param share how much of it has a plant
      * @param breadth width as a fraction of length
@@ -603,7 +617,11 @@ public record Thing(
                                                     Fields.optional(Patch.CODEC, "patch")
                                                             .forGetter(Thing::patch),
                                                     Fields.optional(Piece.CODEC, "piece")
-                                                            .forGetter(Thing::piece))
+                                                            .forGetter(Thing::piece),
+                                                    Fields.optional(Attachment.CODEC, "sides")
+                                                            .forGetter(Thing::sides),
+                                                    Fields.optional(Attachment.CODEC, "underside")
+                                                            .forGetter(Thing::underside))
                                             .apply(instance, Thing::new)))
                     .validate(Thing::checked);
 

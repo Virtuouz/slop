@@ -1,0 +1,16 @@
+{
+  "requires": [
+    "slop_blocks:coiltongue"
+  ],
+  "patch": {
+    "block": {
+      "minecraft:lilac": 3,
+      "slop_blocks:coiltongue": 2
+    },
+    "size": {
+      "min": 3,
+      "max": 5
+    },
+    "share": 0.12
+  }
+}

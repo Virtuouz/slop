@@ -404,6 +404,25 @@ but leaves and wool as the skin do.
 The mod turns logs and waterlogs blocks where possible. For leaves that decay after felling,
 use logs for both the trunk and roots. Bushes and trees with other trunk materials keep their leaves.
 
+**Optional plants.** A file in `data/<namespace>/slop_biomes/with_blocks/<name>.json`
+lists the block ids it needs under `requires`. If the game knows them all, the other fields
+replace whole fields of the matching `thing` before its children inherit them. Otherwise
+the ordinary file stays as it was. For example, a tree can have
+
+```json
+{
+  "requires": ["slop_blocks:mothshelf"],
+  "sides": { "block": "slop_blocks:mothshelf", "share": 0.06 }
+}
+```
+
+`sides` tries the horizontal faces of trunks and roots, `underside` the bottom faces.
+Each face gets a chance of `share` (default 0.05). The plant must be able to live there.
+Attachments stay in the same chunk as their support. See the
+[Wingwood files](src/main/resources/data/slop_biomes/slop_biomes/with_blocks).
+When that biome is present, new land can have Slop Blocks plants. Without Slop Blocks
+the flowers stay the game's. Installing custom blocks requires them on every client.
+
 A thing can reach up to 32 blocks to each side. `/slop_biomes check` reports larger shapes.
 During generation the mod checks for unsupported feet and nearby structures. For very large
 shapes it estimates the ground beyond the central chunk, which can miss ravines.

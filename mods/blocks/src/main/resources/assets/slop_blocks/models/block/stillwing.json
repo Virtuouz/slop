@@ -1,0 +1,23 @@
+{
+  "ambientocclusion": false,
+  "textures": {
+    "wing": "slop_blocks:block/stillwing_wing",
+    "stem": "slop_blocks:block/stillwing_stem",
+    "particle": "slop_blocks:block/stillwing_wing",
+    "wing_glow": "slop_blocks:block/stillwing_wing_glow"
+  },
+  "elements": [
+    {"from": [0.8, 0, 8], "to": [15.2, 9, 8], "faces": {"south": {"uv": [0, 7, 16, 16], "texture": "#stem"}, "north": {"uv": [16, 7, 0, 16], "texture": "#stem"}}, "shade": false, "rotation": {"origin": [8, 8, 8], "axis": "y", "angle": 45, "rescale": true}},
+    {"from": [8, 0, 0.8], "to": [8, 9, 15.2], "faces": {"west": {"uv": [0, 7, 16, 16], "texture": "#stem"}, "east": {"uv": [16, 7, 0, 16], "texture": "#stem"}}, "shade": false, "rotation": {"origin": [8, 8, 8], "axis": "y", "angle": 45, "rescale": true}},
+    {"from": [8, 10, 1], "to": [19, 10, 15], "shade": false, "faces": {"up": {"uv": [0, 0, 13, 16], "texture": "#wing"}, "down": {"uv": [0, 16, 13, 0], "texture": "#wing"}}, "rotation": {"origin": [8, 10, 8], "axis": "z", "angle": 22.5}},
+    {"from": [-3, 10, 1], "to": [8, 10, 15], "shade": false, "faces": {"up": {"uv": [13, 0, 0, 16], "texture": "#wing"}, "down": {"uv": [13, 16, 0, 0], "texture": "#wing"}}, "rotation": {"origin": [8, 10, 8], "axis": "z", "angle": -45}},
+    {"from": [8, 9.5, 3], "to": [17, 9.5, 16], "shade": false, "faces": {"up": {"uv": [0, 0, 13, 16], "texture": "#wing"}, "down": {"uv": [0, 16, 13, 0], "texture": "#wing"}}, "rotation": {"origin": [8, 9.5, 8], "axis": "z", "angle": 45}},
+    {"from": [-2, 9.5, 3], "to": [8, 9.5, 16], "shade": false, "faces": {"up": {"uv": [13, 0, 0, 16], "texture": "#wing"}, "down": {"uv": [13, 16, 0, 0], "texture": "#wing"}}, "rotation": {"origin": [8, 9.5, 8], "axis": "z", "angle": -22.5}},
+    {"from": [7, 9, 3], "to": [9, 11, 12], "faces": {"north": {"uv": [7, 3, 9, 5], "texture": "#stem"}, "south": {"uv": [7, 3, 9, 5], "texture": "#stem"}, "west": {"uv": [6, 3, 10, 5], "texture": "#stem"}, "east": {"uv": [6, 3, 10, 5], "texture": "#stem"}, "up": {"uv": [6, 3, 10, 6], "texture": "#stem"}, "down": {"uv": [6, 3, 10, 5], "texture": "#stem"}}},
+    {"from": [5, 10.5, 0], "to": [11, 10.5, 3], "shade": false, "faces": {"up": {"uv": [4, 0, 12, 3], "texture": "#stem"}, "down": {"uv": [4, 3, 12, 0], "texture": "#stem"}}, "rotation": {"origin": [8, 10.5, 3], "axis": "x", "angle": -22.5}},
+    {"from": [8, 10, 1], "to": [19, 10, 15], "shade": false, "faces": {"up": {"uv": [0, 0, 13, 16], "texture": "#wing_glow", "tintindex": 1}, "down": {"uv": [0, 16, 13, 0], "texture": "#wing_glow", "tintindex": 1}}, "rotation": {"origin": [8, 10, 8], "axis": "z", "angle": 22.5}},
+    {"from": [-3, 10, 1], "to": [8, 10, 15], "shade": false, "faces": {"up": {"uv": [13, 0, 0, 16], "texture": "#wing_glow", "tintindex": 1}, "down": {"uv": [13, 16, 0, 0], "texture": "#wing_glow", "tintindex": 1}}, "rotation": {"origin": [8, 10, 8], "axis": "z", "angle": -45}},
+    {"from": [8, 9.5, 3], "to": [17, 9.5, 16], "shade": false, "faces": {"up": {"uv": [0, 0, 13, 16], "texture": "#wing_glow", "tintindex": 1}, "down": {"uv": [0, 16, 13, 0], "texture": "#wing_glow", "tintindex": 1}}, "rotation": {"origin": [8, 9.5, 8], "axis": "z", "angle": 45}},
+    {"from": [-2, 9.5, 3], "to": [8, 9.5, 16], "shade": false, "faces": {"up": {"uv": [13, 0, 0, 16], "texture": "#wing_glow", "tintindex": 1}, "down": {"uv": [13, 16, 0, 0], "texture": "#wing_glow", "tintindex": 1}}, "rotation": {"origin": [8, 9.5, 8], "axis": "z", "angle": -22.5}}
+  ]
+}

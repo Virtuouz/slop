@@ -1,0 +1,9 @@
+{
+  "kind": "tall",
+  "support": "minecraft:dirt",
+  "width": 13,
+  "height": 16,
+  "sound": "roots",
+  "light": 3,
+  "compost": 0.65
+}
