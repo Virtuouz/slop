@@ -113,7 +113,7 @@ public final class CompassItem {
         return text.withStyle(style -> style.withItalic(false).withColor(ChatFormatting.GRAY));
     }
 
-    static Component dimension(ResourceKey<Level> level) {
+    public static Component dimension(ResourceKey<Level> level) {
         String path = level.location().getPath();
         String english =
                 level == Level.OVERWORLD

@@ -1,12 +1,14 @@
 package io.github.virtuouz.slop.combat.impl;
 
 import io.github.virtuouz.slop.combat.SlopCombat;
+import io.github.virtuouz.slop.combat.impl.ability.States;
 import io.github.virtuouz.slop.combat.impl.move.engine.PlayerMoves;
 import io.github.virtuouz.slop.combat.impl.net.ActionMessage;
 import io.github.virtuouz.slop.combat.impl.net.RollReply;
 import io.github.virtuouz.slop.combat.impl.net.RollSettingsMessage;
 import io.github.virtuouz.slop.core.api.combat.ArmorWeight;
 import io.github.virtuouz.slop.core.api.combat.CombatSignals;
+import io.github.virtuouz.slop.core.api.combat.DrawnBow;
 import io.github.virtuouz.slop.core.api.combat.Held;
 import io.github.virtuouz.slop.core.api.combat.Rolling;
 import java.util.HashMap;
@@ -24,6 +26,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.UseAnim;
 import net.minecraft.world.level.block.state.BlockState;
@@ -115,6 +118,9 @@ public final class Rolls {
 
     /** Whether a roll keeps damage and everything that comes with a hit off this entity now. */
     public static boolean protects(Entity entity) {
+        if (entity instanceof LivingEntity living && States.untouchable(living)) {
+            return true;
+        }
         if (!(entity instanceof ServerPlayer player)) {
             return false;
         }
@@ -201,6 +207,9 @@ public final class Rolls {
         }
         player.resetLastActionTime();
         Swings.cancelForRoll(player);
+        if (player.getUseItem().getItem() instanceof DrawnBow) {
+            player.stopUsingItem();
+        }
         PlayerMoves.roll(player);
         // A roll ends a block, a weapon's or a shield's.
         Blocks.lower(player);
@@ -255,6 +264,7 @@ public final class Rolls {
                 && !player.getAbilities().flying
                 && player.containerMenu == player.inventoryMenu
                 && (!player.isUsingItem()
+                        || player.getUseItem().getItem() instanceof DrawnBow
                         || player.getUseItem().getUseAnimation() == UseAnim.BLOCK);
     }
 

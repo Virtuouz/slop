@@ -1,0 +1,32 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "group": "slop_weapons:short_bow",
+  "pattern": [
+    " MS",
+    "L S",
+    " MS"
+  ],
+  "key": {
+    "M": {
+      "tag": "c:gems/lapis"
+    },
+    "L": {
+      "item": "minecraft:leather"
+    },
+    "S": {
+      "item": "minecraft:string"
+    }
+  },
+  "result": {
+    "id": "slop_weapons:short_bow",
+    "components": {
+      "slop_weapons:weapon": {
+        "base": {"crafted": true},
+        "material": "slop_weapons:lapis",
+        "blade": "slop_weapons:short_limbs",
+        "handle": "slop_weapons:bow_grip"
+      }
+    }
+  }
+}

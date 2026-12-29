@@ -350,6 +350,7 @@
     "mode": "everything"
   },
   "slop_combat": {
+    "ability_swap_lock": 3.0,
     "block": {
       "cost_base": 5.0,
       "cost_max": 40.0,
@@ -465,6 +466,13 @@
   },
   "slop_graves": {
     "enabled": true,
+    "merchant": {
+      "calm_seconds": 10.0,
+      "highest_price": 192,
+      "minutes": 10.0,
+      "price": 24,
+      "price_growth": 2.0
+    },
     "minutes": 30.0,
     "open_to_all": false,
     "save_mark": 1.0
@@ -502,10 +510,15 @@
     "sigil_size": 0.4
   },
   "slop_metals": {
+    "anvil_gates": true,
+    "anvil_needs_heat": true,
     "heat_gates": true,
     "nether_fuel_seconds": 240,
     "pickaxe_gates": true,
     "steel_melting_seconds": 40
+  },
+  "slop_metals_client": {
+    "hammer_by_itself": false
   },
   "slop_mob_affixes": {
     "aggro": {

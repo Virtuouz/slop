@@ -6,10 +6,13 @@
   could be read counted, with the usual numbers for the rest.
 - Aveline fights. She has fourteen moves with her scythe, goes from one into the next, and picks them by how her
   foes stand. Best with Slop Combat; without it her hits are
-  plainer. Players and server need the same version (`bosses_21`).
+  plainer. Players and server need the same version (`bosses_22`).
 - In her second stage Aveline fights in another way, with thirteen attacks of her own: the claw has its own
   will and strikes too, hooks people in and tears the floor open. Hit the claw while the scythe is stuck, and her arm
-  obeys her for a while. For now she keeps these moves in her last stage.
+  obeys her for a while.
+- In her last stage Aveline flies and throws her scythe, turns it round herself and calls it back, with twelve attacks of
+  her own. When it is stuck in the floor she is low enough for a sword. Killed in the middle of a move, she passes from it
+  into her death.
 - A hit from somebody else no longer shields a player from a boss's weapon for half a second.
 - For makers of data packs: a boss's attack can be moves of the combat engine, one after the other
   without a gap. The file can name sorts of attacks and say how often each comes, what never follows
@@ -36,6 +39,9 @@
   past and settle with each blow, turn and stop. Only the picture changes, no hit. `trailing` in
   `config/slop_bosses_client.json` switches it off.
 - Aveline's title card, boss bar and loot bag show her scythe and her red banner.
+- Other mods can ask whether somebody is in the fight of a boss, also between two of its lives. Needs Slop Core 0.60.0.
+- A boss's fight locks the order of choices supplied by other mods until the player is out of
+  the fight. Needs Slop Core 0.56.0.
 - Draw sky breaks over scene backgrounds and share cloud fading with Slop Core 0.51.0.
 
 - With Slop Combat, a hit bends the head, chest and arms of the bosses' followers. Bosses keep

@@ -1,5 +1,34 @@
 # Unreleased
 
+- Show the short bow at full thickness. Carry it in the opposite hand and
+  draw the string with the main hand. Lower a shield or torch to take the grip.
+
+- Brace the short bow, draw to the cheek and release. Holding past full draw costs
+  stamina. Roll to cancel, keep holding use to draw again on exit. A perfect
+  release adds 10 stagger on the first hit.
+- Keep the forearms apart as the archer draws the string to the cheek.
+- Aim the arrow at the crosshair as the bow rises. Other players see the arrow
+  follow the archer’s look, including when aiming straight up or down.
+- Groundwork for weapon abilities: an ability is a data file with a sort (woven into a combo, a finisher, or alone), a
+  cooldown, a move and what it does; a state is a data file too. A woven one begins as the current blow ends and hands
+  the combo back where it left it. Cooldowns survive death and leaving. After an ability those of other kinds of weapon
+  are shut for `ability_swap_lock` seconds (3). No weapon has an ability yet and no key begins one. Needs Slop Core
+  0.68.0, and server and players need the same version of the mod.
+- **Swords fight with a drawn combo:** a wrath cut, a middle cut and a high cut, and a heavy cut from
+  the shoulder. This goes for vanilla's swords, other mods' swords, Slop Weapons' sword and any item
+  with attack damage that nothing else names. Body, arm and blade follow one path, and the blade
+  hurts whom it passes instead of everyone in an arc.
+  - As strong as before: three taps take 40 ticks and do 3.2 swings' damage, as the three swings did.
+    The cuts do 0.75, 0.95 and 1.5 of a swing instead of 0.95, 0.95 and 1.3, in 8, 13 and 19 ticks
+    instead of 12.5, 12.5 and 15. The heavy cut still costs 20 stamina, does 1.7, fills 15 of a
+    stagger bar and lasts 18.75 ticks.
+  - Shorter reach: the first cut reaches an enemy 2.5 blocks away from middle to middle, after its
+    step, where the swing reached 3.3. Cuts step 0.6 to 0.9 blocks toward the enemy.
+  - A cut lands 4 ticks after the tap (the last one 8), where a swing hit after 2. A heavy cut lands
+    4 ticks after it begins, as before.
+  - Effects, gems and spells that count hits get 3.2 hits a phrase instead of 3. A sword wears by 2.7
+    a phrase instead of 3. Nothing sweeps, as before.
+  - Two swords, or a sword with another weapon, swing as before.
 - Fixed: a very long movement could make the server stand still. After an attack's step, the
   server looked at the ground every 0.05 blocks between the player and the place their game
   named. A player who mounted a horse, boat or minecart during a step named a place near the

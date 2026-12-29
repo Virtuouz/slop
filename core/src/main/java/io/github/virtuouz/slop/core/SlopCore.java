@@ -40,9 +40,9 @@ public final class SlopCore implements ModInitializer {
         Recorder.register();
         EffectQueue.register();
         ServerJobs.register();
+        ChoiceServer.register();
         InCombat.register();
         VanillaFights.register();
-        ChoiceServer.register();
         JumpUses.register();
         RollDashes.register();
         BenchTabs.register();

@@ -92,6 +92,11 @@ public final class Course {
         return true;
     }
 
+    /** Forgets a press that counted: something else takes its place at the node's end. */
+    public void unpress() {
+        pressed = null;
+    }
+
     /** Returns when the roll begins, or empty if there won't be one. */
     public OptionalDouble roll(double now) {
         OptionalDouble at = end == null ? Rules.roll(run, now) : OptionalDouble.empty();

@@ -1,0 +1,131 @@
+package io.github.virtuouz.slop.testbed;
+
+import io.github.virtuouz.slop.core.api.gear.Loaded;
+import io.github.virtuouz.slop.metals.impl.Metal;
+import io.github.virtuouz.slop.metals.impl.anvil.Shaping;
+import io.github.virtuouz.slop.weapons.impl.LooseBlade;
+import io.github.virtuouz.slop.weapons.impl.WeaponData;
+import io.github.virtuouz.slop.weapons.impl.Weapons;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
+import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.armortrim.ArmorTrim;
+import net.minecraft.world.item.armortrim.TrimMaterials;
+import net.minecraft.world.item.crafting.CraftingRecipe;
+import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.phys.AABB;
+
+/** Slop Metals with the mods whose things its gates are about. */
+public final class MetalsTogetherGameTest implements FabricGameTest {
+    private static final BlockPos ORE = new BlockPos(3, 2, 4);
+
+    /** What each ore gives whoever wears four pieces with the rib trim. */
+    private static final Map<String, String> MINED =
+            Map.of(
+                    "minecraft:iron_ore", "minecraft:iron_ingot",
+                    "minecraft:copper_ore", "minecraft:copper_ingot",
+                    "slop_metals:silver_ore", "slop_metals:raw_silver",
+                    "slop_metals:deepslate_silver_ore", "slop_metals:raw_silver",
+                    "minecraft:ancient_debris", "minecraft:ancient_debris");
+
+    /** The trim smelts like a plain furnace, so what needs a hotter one stays raw. */
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void aTrimSmeltsOnlyWhatAPlainFurnaceDoes(GameTestHelper helper) {
+        var registries = helper.getLevel().registryAccess();
+        Wearer wearer = Wearer.join(helper, Wearer.MEDIUM);
+        try {
+            ArmorTrim rib =
+                    new ArmorTrim(
+                            registries
+                                    .registryOrThrow(Registries.TRIM_MATERIAL)
+                                    .getHolderOrThrow(TrimMaterials.IRON),
+                            registries
+                                    .registryOrThrow(Registries.TRIM_PATTERN)
+                                    .getHolderOrThrow(
+                                            ResourceKey.create(
+                                                    Registries.TRIM_PATTERN,
+                                                    ResourceLocation.withDefaultNamespace("rib"))));
+            wearer.wearStacks(
+                    Wearer.MEDIUM.stream()
+                            .map(ItemStack::new)
+                            .peek(stack -> stack.set(DataComponents.TRIM, rib))
+                            .toList());
+            MINED.forEach((ore, expected) -> {
+                AABB around = new AABB(helper.absolutePos(ORE)).inflate(3);
+                var level = helper.getLevel();
+                level.getEntitiesOfClass(ItemEntity.class, around).forEach(ItemEntity::discard);
+                helper.setBlock(ORE, BuiltInRegistries.BLOCK.get(ResourceLocation.parse(ore)));
+                wearer.player()
+                        .setItemInHand(
+                                InteractionHand.MAIN_HAND, new ItemStack(Items.NETHERITE_PICKAXE));
+                helper.assertTrue(
+                        wearer.player().gameMode.destroyBlock(helper.absolutePos(ORE)),
+                        ore + " doesn't break");
+                Set<String> found = new TreeSet<>();
+                for (ItemEntity item : level.getEntitiesOfClass(ItemEntity.class, around)) {
+                    found.add(BuiltInRegistries.ITEM.getKey(item.getItem().getItem()).toString());
+                    item.discard();
+                }
+                helper.assertValueEqual(found, Set.of(expected), "what is mined from " + ore);
+            });
+        } finally {
+            helper.getLevel().getServer().getPlayerList().remove(wearer.player());
+        }
+        helper.succeed();
+    }
+
+    /** With Slop Metals blades come from the anvil and from nowhere else. */
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void bladesAreShapedAndNotCrafted(GameTestHelper helper) {
+        var level = helper.getLevel();
+        Set<String> shaped = new TreeSet<>();
+        for (RecipeHolder<?> recipe : level.getRecipeManager().getRecipes()) {
+            ItemStack made = recipe.value().getResultItem(level.registryAccess());
+            Item item = made.getItem();
+            if (!(item instanceof LooseBlade)) {
+                continue;
+            }
+            helper.assertFalse(recipe.value() instanceof CraftingRecipe, "Crafted: " + recipe);
+            if (recipe.value() instanceof Shaping shaping) {
+                WeaponData data = Weapons.data(made);
+                helper.assertTrue(
+                        Loaded.get(level.registryAccess(), Metal.REGISTRY, shaping.metal())
+                                        .isPresent()
+                                && shaping.metal()
+                                        .getPath()
+                                        .equals(data.material().orElseThrow().getPath()),
+                        recipe.id() + " asks for the level of " + shaping.metal());
+                helper.assertTrue(
+                        shaping.blows() >= 3 && shaping.blows() <= 5,
+                        recipe.id() + " takes " + shaping.blows() + " blows");
+                shaped.add(
+                        data.material().orElseThrow().getPath()
+                                + " "
+                                + data.blade().orElseThrow().getPath());
+            }
+        }
+        Set<String> expected = new TreeSet<>();
+        for (String metal : List.of("copper", "iron", "diamond", "netherite")) {
+            for (String shape : List.of("straight_blade", "shiv_blade", "maul_head", "coulter")) {
+                expected.add(metal + " " + shape);
+            }
+        }
+        helper.assertValueEqual(shaped, expected, "shaped blades");
+        helper.succeed();
+    }
+}

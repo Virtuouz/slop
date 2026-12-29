@@ -149,14 +149,14 @@ public final class TradeGameTest implements FabricGameTest {
                         new ItemStack(Items.IRON_INGOT, 4),
                         ItemStack.EMPTY,
                         false);
-        var tab = BenchTabs.all().get(Workbench.BLADE_TAB);
+        var tab = BenchTabs.all().get(Workbench.HANDLE_TAB);
         List<String> expected =
                 List.of(
                         "Iron instead of Bone:",
-                        "Damage 7.73, was 7.2",
-                        "Durability 1100, was 900",
-                        "Armor 1.33, was 4",
-                        "Knockback resistance 0.33, was 1");
+                        "Damage 7.47, was 7.2",
+                        "Durability 1000, was 900",
+                        "Armor 2.67, was 4",
+                        "Knockback resistance 0.67, was 1");
         String row =
                 tab.rows(view).stream()
                         .filter(found -> found.fitted())
@@ -165,10 +165,10 @@ public final class TradeGameTest implements FabricGameTest {
                         .about()
                         .getString();
         helper.assertTrue(row.endsWith(String.join("\n", expected)), "The row says: " + row);
-        BenchOffer offer = tab.offer(view, "slop_weapons:straight_blade");
+        BenchOffer offer = tab.offer(view, "slop_weapons:short_grip");
         helper.assertTrue(
                 offer instanceof BenchOffer.Change change
-                        && change.says().getString().startsWith("The old blade breaks.\nTakes 4")
+                        && change.says().getString().startsWith("The old handle breaks.\nTakes 4")
                         && change.says().getString().endsWith(String.join("\n", expected)),
                 "The button says: " + offer);
         helper.assertFalse(row.contains("%") || offer.toString().contains("%%"), "A percentage");
