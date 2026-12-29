@@ -6,7 +6,6 @@ import io.github.virtuouz.slop.bosses.possession.PossessionTypes;
 import io.github.virtuouz.slop.bosses.possession.Possessions;
 import io.github.virtuouz.slop.combat.impl.Blocks;
 import io.github.virtuouz.slop.combat.impl.Rolls;
-import io.github.virtuouz.slop.combat.impl.net.AttackMessage;
 import io.github.virtuouz.slop.core.api.combat.Downed;
 import io.github.virtuouz.slop.core.impl.gear.ActiveGems;
 import io.github.virtuouz.slop.downed.api.GettingUp;

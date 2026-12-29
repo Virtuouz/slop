@@ -7,6 +7,7 @@ import io.github.virtuouz.slop.bosses.entity.Boss;
 import io.github.virtuouz.slop.bosses.entity.BossBehavior;
 import io.github.virtuouz.slop.bosses.entity.Bosses;
 import io.github.virtuouz.slop.bosses.fight.Fight;
+import io.github.virtuouz.slop.core.api.combat.BossFights;
 import io.github.virtuouz.slop.core.api.scene.EndReason;
 import io.github.virtuouz.slop.core.api.scene.SceneRun;
 import io.github.virtuouz.slop.core.api.scene.Scenes;
@@ -16,6 +17,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Consumer;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
@@ -358,6 +360,20 @@ public final class BetweenLives extends SavedData {
                     stopScene(pause);
                     callOff(pause);
                 });
+    }
+
+    /** The fights whose boss is between two lives. */
+    public void tell(Consumer<BossFights.Running> fights) {
+        for (Pause pause : pauses) {
+            if (!pause.lost && pause.fight.engaged()) {
+                double range = Bosses.kind(kind(pause.next)).settings().calmRange();
+                fights.accept(
+                        new BossFights.Running(
+                                pause.place,
+                                range,
+                                pause.fight.present(level, pause.place, range)));
+            }
+        }
     }
 
     /** Whether a fight that began with this boss is between two lives. */

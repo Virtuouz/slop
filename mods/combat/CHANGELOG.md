@@ -15,6 +15,12 @@
   - Effects, gems and spells that count hits get 3.2 hits a phrase instead of 3. A sword wears by 2.7
     a phrase instead of 3. Nothing sweeps, as before.
   - Two swords, or a sword with another weapon, swing as before.
+- Fixed: a very long movement could make the server stand still. After an attack's step, the
+  server looked at the ground every 0.05 blocks between the player and the place their game
+  named. A player who mounted a horse, boat or minecart during a step named a place near the
+  middle of the world, as riders' games do, and a tampered game could name any. Such places are
+  no longer followed: no step and no word about one counts beyond 16 blocks, and a rider's word
+  is left to the game. Steps within that are cut at edges exactly as before.
 - Other mods can bend the limbs of their own bodies as players' do, through the core's `Limbs`. Needs Slop Core 0.58.0.
   Players move as before.
 - A swinging weapon leaves a trail along its edge, with more strokes the rarer it is. Named weapons

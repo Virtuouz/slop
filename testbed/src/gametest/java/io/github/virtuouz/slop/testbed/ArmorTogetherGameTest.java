@@ -8,7 +8,6 @@ import io.github.virtuouz.slop.armor.impl.gem.GallowsThread;
 import io.github.virtuouz.slop.armor.impl.gem.PatientShell;
 import io.github.virtuouz.slop.bosses.possession.PossessionTypes;
 import io.github.virtuouz.slop.bosses.possession.Possessions;
-import io.github.virtuouz.slop.combat.impl.net.AttackMessage;
 import io.github.virtuouz.slop.core.api.combat.Held;
 import io.github.virtuouz.slop.core.api.gear.score.ScoreRange;
 import io.github.virtuouz.slop.core.api.loot.LootRequest;
