@@ -7,6 +7,7 @@
 //   steady    lies level, is cut square, closes with one heavy piece in the middle
 //   quick     leans one way, and its ends run out behind
 //   reckless  is torn and uneven, and something always stands off
+import { png } from '../../mob-affixes/art/scripts/lib.mjs';
 const hex = (s) => [1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16));
 
 export const metals = {
@@ -47,4 +48,14 @@ export const colorOf = (metal, c) => {
     const m = typeof metal === 'string' ? metals[metal] : metal, i = '01234'.indexOf(c), s = i < 0 ? m.odd['abcde'.indexOf(c)] : m.ramp.length === 5 ? m.ramp[i] : m.ramp[[0, 2, 3, 5, 6][i]];
     if (!s) throw Error(`no color ${c}`);
     return typeof s === 'string' ? hex(s) : s;
+};
+
+/** The eight colors of a trim: the ramp from light to dark. */
+export const trim = (id) => {
+    const { ramp } = metals[id], px = new Uint8Array(32);
+    for (let i = 0; i < 8; i++) {
+        const at = 6 - i * 6 / 7, low = Math.floor(at), a = hex(ramp[low]), b = hex(ramp[Math.min(6, low + 1)]);
+        px.set([...a.slice(0, 3).map((c, k) => Math.round(c + (b[k] - c) * (at - low))), 255], i * 4);
+    }
+    return png(8, 1, px);
 };

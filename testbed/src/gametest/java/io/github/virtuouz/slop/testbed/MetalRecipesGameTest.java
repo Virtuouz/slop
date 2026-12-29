@@ -327,7 +327,9 @@ public final class MetalRecipesGameTest implements FabricGameTest {
 
     private static boolean isNew(Item item) {
         Amount amount = Metals.ALL.get(item);
-        return amount != null && Set.of("bronze", "steel", "silver").contains(amount.metal());
+        return amount != null
+                && Set.of("bronze", "steel", "silver", "cobalt", "bloodiron")
+                        .contains(amount.metal());
     }
 
     private static Map<Item, Amount> metals() {
@@ -342,12 +344,13 @@ public final class MetalRecipesGameTest implements FabricGameTest {
         }
         put(metals, "minecraft:iron_nugget", "iron", 1);
         put(metals, "minecraft:gold_nugget", "gold", 1);
-        for (String metal : new String[] {"tin", "bronze", "silver", "steel"}) {
+        for (String metal :
+                new String[] {"tin", "bronze", "silver", "steel", "cobalt", "bloodiron"}) {
             put(metals, "slop_metals:" + metal + "_ingot", metal, 9);
             put(metals, "slop_metals:" + metal + "_nugget", metal, 1);
             put(metals, "slop_metals:" + metal + "_block", metal, 81);
         }
-        for (String metal : new String[] {"tin", "silver"}) {
+        for (String metal : new String[] {"tin", "silver", "cobalt", "bloodiron"}) {
             put(metals, "slop_metals:raw_" + metal, metal, 9);
             put(metals, "slop_metals:raw_" + metal + "_block", metal, 81);
         }

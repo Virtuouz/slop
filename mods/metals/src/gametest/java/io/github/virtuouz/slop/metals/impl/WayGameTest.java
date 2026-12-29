@@ -38,6 +38,8 @@ public final class WayGameTest implements FabricGameTest {
                     "minecraft:emerald_ore",
                     "slop_metals:silver_ore",
                     "minecraft:diamond_ore",
+                    "slop_metals:cobalt_ore",
+                    "slop_metals:deepslate_bloodiron_ore",
                     "minecraft:netherrack",
                     "minecraft:ancient_debris");
 
@@ -126,6 +128,10 @@ public final class WayGameTest implements FabricGameTest {
                         "slop_metals:bronze_block",
                         "slop_metals:silver_ingot",
                         "slop_metals:steel_block",
+                        "slop_metals:cobalt_block",
+                        "slop_metals:cobalt_sword",
+                        "slop_metals:bloodiron_block",
+                        "slop_metals:bloodiron_pickaxe",
                         "minecraft:diamond_pickaxe",
                         "minecraft:emerald",
                         "minecraft:netherite_ingot",
@@ -149,7 +155,8 @@ public final class WayGameTest implements FabricGameTest {
         skips(helper, "slop_metals:copper_pickaxe", "slop_metals:raw_silver");
         // Steel has no ore, so whoever has iron may go straight to its pickaxe.
         skips(helper, "slop_metals:steel_pickaxe", "minecraft:diamond");
-        skips(helper, "minecraft:diamond_pickaxe", "minecraft:ancient_debris");
+        skips(helper, "slop_metals:steel_pickaxe", "slop_metals:raw_cobalt");
+        skips(helper, "slop_metals:steel_pickaxe", "slop_metals:raw_bloodiron");
         helper.succeed();
     }
 
@@ -158,6 +165,8 @@ public final class WayGameTest implements FabricGameTest {
         skips(helper, "minecraft:blast_furnace", "slop_metals:bronze_ingot");
         skips(helper, "minecraft:blast_furnace", "slop_metals:silver_ingot");
         skips(helper, "minecraft:blast_furnace", "slop_metals:steel_ingot");
+        skips(helper, "minecraft:blast_furnace", "slop_metals:cobalt_ingot");
+        skips(helper, "minecraft:blast_furnace", "slop_metals:bloodiron_ingot");
         skips(helper, "slop_metals:steel_ingot", "slop_metals:nether_fired_furnace");
         skips(helper, "slop_metals:nether_fired_furnace", "minecraft:netherite_ingot");
         helper.succeed();
@@ -173,6 +182,11 @@ public final class WayGameTest implements FabricGameTest {
         skips(helper, "slop_metals:netherite_anvil", "minecraft:mace");
         for (String piece : List.of("sword", "pickaxe", "chestplate")) {
             skips(helper, "slop_metals:steel_ingot", "minecraft:diamond_" + piece);
+        }
+        for (String metal : List.of("cobalt", "bloodiron")) {
+            for (String tool : List.of("sword", "pickaxe", "axe", "shovel", "hoe")) {
+                skips(helper, "slop_metals:steel_ingot", "slop_metals:" + metal + "_" + tool);
+            }
         }
         helper.succeed();
     }

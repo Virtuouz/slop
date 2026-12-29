@@ -1,0 +1,62 @@
+{
+  "sources": [
+    {
+      "type": "minecraft:paletted_permutations",
+      "textures": [
+        "trims/models/armor/coast",
+        "trims/models/armor/coast_leggings",
+        "trims/models/armor/sentry",
+        "trims/models/armor/sentry_leggings",
+        "trims/models/armor/dune",
+        "trims/models/armor/dune_leggings",
+        "trims/models/armor/wild",
+        "trims/models/armor/wild_leggings",
+        "trims/models/armor/ward",
+        "trims/models/armor/ward_leggings",
+        "trims/models/armor/eye",
+        "trims/models/armor/eye_leggings",
+        "trims/models/armor/vex",
+        "trims/models/armor/vex_leggings",
+        "trims/models/armor/tide",
+        "trims/models/armor/tide_leggings",
+        "trims/models/armor/snout",
+        "trims/models/armor/snout_leggings",
+        "trims/models/armor/rib",
+        "trims/models/armor/rib_leggings",
+        "trims/models/armor/spire",
+        "trims/models/armor/spire_leggings",
+        "trims/models/armor/wayfinder",
+        "trims/models/armor/wayfinder_leggings",
+        "trims/models/armor/shaper",
+        "trims/models/armor/shaper_leggings",
+        "trims/models/armor/silence",
+        "trims/models/armor/silence_leggings",
+        "trims/models/armor/raiser",
+        "trims/models/armor/raiser_leggings",
+        "trims/models/armor/host",
+        "trims/models/armor/host_leggings",
+        "trims/models/armor/flow",
+        "trims/models/armor/flow_leggings",
+        "trims/models/armor/bolt",
+        "trims/models/armor/bolt_leggings",
+        "slop_bosses:trims/models/armor/morwenna",
+        "slop_bosses:trims/models/armor/morwenna_leggings",
+        "slop_bosses:trims/models/armor/celophane",
+        "slop_bosses:trims/models/armor/celophane_leggings",
+        "slop_bosses:trims/models/armor/aveline",
+        "slop_bosses:trims/models/armor/aveline_leggings",
+        "slop_bosses:trims/models/armor/ondine",
+        "slop_bosses:trims/models/armor/ondine_leggings",
+        "slop_bosses:trims/models/armor/frater",
+        "slop_bosses:trims/models/armor/frater_leggings",
+        "slop_bosses:trims/models/armor/bula",
+        "slop_bosses:trims/models/armor/bula_leggings"
+      ],
+      "palette_key": "minecraft:trims/color_palettes/trim_palette",
+      "permutations": {
+        "slop_metals_cobalt": "slop_metals:trims/color_palettes/cobalt",
+        "slop_metals_bloodiron": "slop_metals:trims/color_palettes/bloodiron"
+      }
+    }
+  ]
+}

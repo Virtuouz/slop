@@ -4,6 +4,7 @@ import io.github.virtuouz.slop.metals.SlopMetals;
 import io.github.virtuouz.slop.metals.impl.anvil.MetalAnvil;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup;
 import net.minecraft.core.Registry;
@@ -20,6 +21,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.PickaxeItem;
 import net.minecraft.world.item.ShovelItem;
+import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.item.Tier;
 import net.minecraft.world.item.component.Tool;
 import net.minecraft.world.item.crafting.Ingredient;
@@ -33,11 +35,14 @@ import net.minecraft.world.level.material.MapColor;
 public final class MetalContent {
     /**
      * Between the game's tiers in durability and speed. They hit like the tier below, so the chain
-     * changes no fight.
+     * changes no fight. Those on the level of diamond hit like it and mine like it: cobalt is
+     * quicker and wears sooner, bloodiron slower and takes enchantments well.
      */
     private enum MetalTier implements Tier {
         COPPER("copper", 190, 5, 1, 13),
-        STEEL("steel", 700, 7, 2, 12);
+        STEEL("steel", 700, 7, 2, 12),
+        COBALT("cobalt", 1250, 9, 3, 10),
+        BLOODIRON("bloodiron", 1400, 7.5F, 3, 16);
 
         private final TagKey<Block> incorrect;
         private final TagKey<Item> ingots;
@@ -99,17 +104,32 @@ public final class MetalContent {
     private MetalContent() {}
 
     public static void register() {
-        ore("tin", MapColor.STONE, 3);
-        ore("silver", MapColor.STONE, 3);
+        ore("tin", MapColor.STONE);
+        ore("silver", MapColor.STONE);
+        // High mountains have no deepslate, and lava lies deeper than plain stone.
+        block("cobalt_ore", rock(MapColor.STONE).strength(3, 3));
+        raw("cobalt", MapColor.COLOR_BLUE);
+        block("deepslate_bloodiron_ore", deepslate());
+        raw("bloodiron", MapColor.COLOR_RED);
         metal("tin", MapColor.WOOL, 3);
         metal("silver", MapColor.METAL, 4);
         item("bronze_blend");
         metal("bronze", MapColor.COLOR_ORANGE, 4);
         item("steel_blend");
         metal("steel", MapColor.COLOR_GRAY, 6);
+        metal("cobalt", MapColor.COLOR_BLUE, 6);
+        metal("bloodiron", MapColor.COLOR_RED, 6);
         // As a stone and an iron axe, which strike as hard as each other at their own pace.
         tools("copper", MetalTier.COPPER, 7, -3.2F, -1, -2);
         tools("steel", MetalTier.STEEL, 6, -3.1F, -2, -1);
+        for (MetalTier tier : List.of(MetalTier.COBALT, MetalTier.BLOODIRON)) {
+            String name = tier.name().toLowerCase(Locale.ROOT);
+            // Like the diamond ones.
+            tools(name, tier, 5, -3, -3, 0);
+            Item.Properties sword =
+                    new Item.Properties().attributes(SwordItem.createAttributes(tier, 3, -2.4F));
+            item(name + "_sword", new SwordItem(tier, sword));
+        }
         block("nether_fired_furnace", NetherFiredFurnace.BLOCK);
         block("steel_anvil", MetalAnvil.STEEL);
         Registry.register(
@@ -131,11 +151,17 @@ public final class MetalContent {
                         .build());
     }
 
-    private static void ore(String metal, MapColor color, float hardness) {
-        block(metal + "_ore", rock(color).strength(hardness, 3));
-        block(
-                "deepslate_" + metal + "_ore",
-                rock(MapColor.DEEPSLATE).strength(hardness * 1.5F, 3).sound(SoundType.DEEPSLATE));
+    private static void ore(String metal, MapColor color) {
+        block(metal + "_ore", rock(color).strength(3, 3));
+        block("deepslate_" + metal + "_ore", deepslate());
+        raw(metal, color);
+    }
+
+    private static BlockBehaviour.Properties deepslate() {
+        return rock(MapColor.DEEPSLATE).strength(4.5F, 3).sound(SoundType.DEEPSLATE);
+    }
+
+    private static void raw(String metal, MapColor color) {
         block("raw_" + metal + "_block", rock(color).strength(5, 6));
         item("raw_" + metal);
     }

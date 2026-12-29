@@ -140,9 +140,11 @@ public final class Traits {
             }
         });
         CombatSignals.HIT.register((attacker, target, damage, heavy, swing) -> {
-            // An arrow may come from a weapon that was put away since, so shots don't count.
-            if (attacker instanceof ServerPlayer player && Volley.weapon(player).isEmpty()) {
-                hit(player, target, damage, heavy);
+            if (attacker instanceof ServerPlayer player) {
+                Volley.weapon(player)
+                        .ifPresentOrElse(
+                                weapon -> shotHit(player, weapon, target),
+                                () -> hit(player, target, damage, heavy));
             }
         });
         CombatSignals.ROLL.register(
@@ -288,6 +290,25 @@ public final class Traits {
         }
     }
 
+    /**
+     * What the traits make of a shot's damage. Settled as it is let go, so the arrow keeps it.
+     *
+     * @param weapon the stack itself. One that isn't in the main hand has no trait
+     */
+    public static double shot(ServerPlayer player, ItemStack weapon) {
+        Body body = active(player);
+        if (body == null) {
+            return 1;
+        }
+        long now = now(player);
+        double lost = healthLost(player);
+        double dealt = body.armor.sum(lost, now).dealt();
+        if (weapon == player.getMainHandItem()) {
+            dealt += body.weapon.sum(false, lost, now).dealt();
+        }
+        return Limits.dealt(dealt);
+    }
+
     @FunctionalInterface
     public interface Attack {
         boolean hurt(float damage);
@@ -394,6 +415,32 @@ public final class Traits {
         }
     }
 
+    /**
+     * A volley's first arrow that hurt somebody. It is a hit like others, but as shots are in no
+     * combo, nothing is stored of it and no shadow repeats it.
+     */
+    private static void shotHit(ServerPlayer player, ItemStack shot, LivingEntity target) {
+        Body body = active(player);
+        if (body == null) {
+            return;
+        }
+        long now = now(player);
+        body.foes.put(target.getUUID(), now);
+        body.lastHit = now;
+        // The bow may have been put away since, and another weapon gains nothing by it.
+        ItemStack main = player.getMainHandItem();
+        var registries = player.registryAccess();
+        boolean still =
+                main.is(shot.getItem()) && held(main, registries).equals(held(shot, registries));
+        happens(
+                body,
+                still ? body.all() : List.of(body.armor),
+                TraitEvent.HIT,
+                1,
+                target,
+                player.position());
+    }
+
     private static void happens(
             ServerPlayer player,
             TraitEvent event,
@@ -408,9 +455,19 @@ public final class Traits {
 
     private static void happens(
             Body body, TraitEvent event, double counts, @Nullable LivingEntity target, Vec3 place) {
+        happens(body, body.all(), event, counts, target, place);
+    }
+
+    private static void happens(
+            Body body,
+            List<Worn> sides,
+            TraitEvent event,
+            double counts,
+            @Nullable LivingEntity target,
+            Vec3 place) {
         long now = now(body.player);
         boolean repeated = false;
-        for (Worn worn : body.all()) {
+        for (Worn worn : sides) {
             if (!worn.gains(now)) {
                 continue;
             }

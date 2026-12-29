@@ -1,6 +1,6 @@
 """Films two metals with traits, from outside and through the player's eyes: a streak that grows and
 is lost to a hit, and a full combo that lets go of what it stored. Then two pictures of tooltips. The metals are those of the core's
-tests, as no real one has a trait yet.
+tests, as enderite is in no game yet. For cobalt and bloodiron see metals.py.
 
 python3 testbed/film/traits.py > testbed/build/traits.shots
 ./gradlew :testbed:runBossShots -Pshots="@$PWD/testbed/build/traits.shots"

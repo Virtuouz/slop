@@ -1,6 +1,8 @@
 {
   "values": [
     "slop_metals:copper_pickaxe",
-    "slop_metals:steel_pickaxe"
+    "slop_metals:steel_pickaxe",
+    "slop_metals:cobalt_pickaxe",
+    "slop_metals:bloodiron_pickaxe"
   ]
 }

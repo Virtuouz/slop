@@ -41,6 +41,8 @@ public final class MetalsTogetherGameTest implements FabricGameTest {
                     "minecraft:copper_ore", "minecraft:copper_ingot",
                     "slop_metals:silver_ore", "slop_metals:raw_silver",
                     "slop_metals:deepslate_silver_ore", "slop_metals:raw_silver",
+                    "slop_metals:cobalt_ore", "slop_metals:raw_cobalt",
+                    "slop_metals:deepslate_bloodiron_ore", "slop_metals:raw_bloodiron",
                     "minecraft:ancient_debris", "minecraft:ancient_debris");
 
     /** The trim smelts like a plain furnace, so what needs a hotter one stays raw. */
@@ -120,7 +122,8 @@ public final class MetalsTogetherGameTest implements FabricGameTest {
             }
         }
         Set<String> expected = new TreeSet<>();
-        for (String metal : List.of("copper", "iron", "diamond", "netherite")) {
+        for (String metal :
+                List.of("copper", "iron", "diamond", "netherite", "cobalt", "bloodiron")) {
             for (String shape : List.of("straight_blade", "shiv_blade", "maul_head", "coulter")) {
                 expected.add(metal + " " + shape);
             }

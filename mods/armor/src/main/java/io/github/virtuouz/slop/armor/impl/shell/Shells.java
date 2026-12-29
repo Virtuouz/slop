@@ -401,9 +401,18 @@ public final class Shells {
             HolderLookup.Provider registries,
             RandomSource random) {
         Cut cut = cut(registries, id).orElseThrow();
+        // A metal with a level is only found where other armor of that level is.
+        double level = Armor.materialLevel(stack);
         ResourceLocation material =
                 GearRolls.pick(
-                                ids(registries, MATERIALS),
+                                ids(registries, MATERIALS).stream()
+                                        .filter(each ->
+                                                material(registries, each)
+                                                        .flatMap(ShellMaterial::level)
+                                                        .filter(of ->
+                                                                Math.round(of) != Math.round(level))
+                                                        .isEmpty())
+                                        .toList(),
                                 each ->
                                         Usual.weight(
                                                 material(registries, each).orElseThrow().foundNow(),

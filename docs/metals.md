@@ -41,7 +41,7 @@ One number is enough for the rule "each pickaxe opens the next material":
 | 2 | Copper; tin has the same level but no pickaxe | stone |
 | 3 | Iron | copper |
 | 4 | Steel; silver has the same level but no pickaxe | iron |
-| 5 | Diamond, later cobalt and bloodiron | steel |
+| 5 | Diamond, cobalt, bloodiron | steel |
 | 6 | Netherite, later wraithsteel and wrathsteel | diamond level |
 | 7 | Later riftsteel, skyiron and eclipse ore | netherite |
 
@@ -171,7 +171,7 @@ blast furnace is worth it. It never takes more than waiting, and mining goes on 
 **A shape is a recipe** of the type `slop_metals:shaping`, in whichever mod its result belongs to. Slop Weapons has those of its blades, with the
 load condition that this mod is there, and recipes for the crafting table with the opposite one.
 
-**The limbs of bows aren't shaped yet.** A short bow of Slop Weapons is crafted whole at a crafting table, also a metal one, so neither the anvil
+**The limbs of bows aren't shaped yet.** A short bow is crafted whole at a crafting table, also one of cobalt or diamond, so neither the anvil
 nor its gate has a say in it. How limbs get onto the anvil, and what pays for string and grip at the workbench, is still to be decided.
 
 **The gate is asked when somebody shapes,** not when recipes are read, unlike with [heat](#heat): the screen shows what a better anvil could do.
@@ -205,6 +205,19 @@ Tin and silver are ordinary ore features in `data/slop_metals/worldgen`, added t
 the chunk's own ores are placed. Silver has no `biome` filter: under high mountains lies the deep dark, a biome of its own, and with the
 filter there was next to none (0.6 a chunk instead of 30.7).
 
+**Cobalt** (`has_ore/cobalt`) starts at y 96 and does have the filter, so it stays inside its mountains. **Bloodiron** (`has_ore/bloodiron`)
+looks for a shore: from a random spot it searches down for deepslate with air above and lava at most two blocks beside it. That is all in the
+placed feature, without code. Few columns have such a place, hence 250 tries a chunk. Measured on seed 532 over squares of 256 chunks:
+
+| Land | Cobalt a chunk | Bloodiron a chunk | Bloodiron within 3 blocks of lava |
+|---|---|---|---|
+| Plains and forest | 0 | 3.4 | 58% |
+| Cold ocean | 0 | 2.1 | 51% |
+| Cold mountains (197 of 256 chunks) | 9.6 | 3.5 | 64% |
+
+It comes in clusters: where there is no cave with lava there is none, and a lake has several veins. The share counts straight along the
+axes only, so it is a little too low. A chunk took 34 to 45 ms with all four ores in that run.
+
 A biome of Slop Biomes gets them if a pack puts it into those tags or into `#minecraft:is_overworld`.
 
 ## Traits: a metal that changes how one plays
@@ -225,7 +238,8 @@ Slop Core plays them, so weapons, armor and tools of any mod can have one. A met
 }
 ```
 
-The seven of the plan, as the tests use them, are in `core/src/gametest/traits`.
+Cobalt and bloodiron are in `mods/metals`. The seven of the plan, as the tests of the core and of combat use them, are in
+`core/src/gametest/traits`; those are the tests' own and don't have to follow later changes of the numbers.
 
 **Who has it.** The material files of Slop Weapons and Slop Armor take `"trait": "<pack>:<metal>"`. A blade counts two
 thirds, a handle one third, an armor piece a quarter. Tools and other whole items are listed in `items`.
@@ -248,7 +262,9 @@ Other mods answer `GearMod.metals`. A named armor set and a broken weapon have n
 Events are `roll`, `hit`, `hurt` (by somebody, not by a fall), `full_combo`, `broken_combo` and `rest` (three seconds without
 a hit).
 
-The gain and the price are one line each in the tooltip: `trait.<pack>.<metal>.gain` and `.price` in the language file.
+The gain and the price are one line each in the tooltip: `trait.<pack>.<metal>.gain` and `.price` in the language file. Armor may have its
+own, `trait.<pack>.<metal>.armor.gain`, with the numbers of one piece, and either may have one for a game without Slop Combat, `.alone.gain`
+or `.armor.alone.gain`. An empty text leaves the line out.
 
 Rules that hold for all of them, in code:
 
@@ -264,7 +280,31 @@ Rules that hold for all of them, in code:
 - Players nearby see the state on the weapon or armor. It is sent only when it changes, at most four times a
   second for each player.
 
-Arrows and other shots neither get a change nor count as hits yet.
+**Shots** follow the same rules if they come from a `Volley` (`api.gear`), as those of our bows do. The change is settled as the string is let go and
+stays with the arrow. The bow has to be in the main hand. A volley counts as one hit, and only while the same bow is still held; armor counts
+every volley. Nothing is stored of a shot and no shadow repeats one, as shots are in no combo. The game's own bows and
+crossbows and thrown tridents have no trait and count for none.
+
+### How strong cobalt and bloodiron are
+
+**Computed, not measured:** the mean damage of a hit against a diamond weapon of the same kind, wholly of the metal. #541 measures it in fights.
+
+| Cobalt: a roll before every | Mean | | Bloodiron: hit after every | Mean |
+|---|---|---|---|---|
+| 3rd hit | 107% | | 15 hits | 114% |
+| 4th hit | 102% | | 10 hits | 109% |
+| 5th hit | 100% | | 8 hits | 105% |
+| 8th hit | 96% | | 5 hits | 99% |
+| 12th hit | 94% | | 3 hits | 94% |
+| never | 90% | | 1 hit | 90% |
+
+Good hands are about the first three rows, careless ones the last three. What the table leaves out:
+
+- Rolling only for the damage doesn't pay: a sword hits about every 13 ticks and a roll takes 8, so a roll before every third hit makes
+  less damage in the same time than diamond.
+- Every pause of 5 seconds ends bloodiron's row, as when a boss flies.
+- Four pieces of cobalt make rolls 20% cheaper for 5% more damage taken. Four of bloodiron add up to 8% damage for 3% more taken.
+- The numbers are the same for a bow, which gets fewer hits into 5 seconds.
 
 ## The new metals in old recipes
 
@@ -298,7 +338,7 @@ these give as many as the game's.
 | Piglin bartering | It takes gold ingots, and none is made of silver |
 | Iron pack | The packs have a way of their own along the metals |
 
-**No loops** is held by the testbed's `MetalRecipesGameTest`, which reads every loaded recipe, the anvils' too: nothing made of bronze, steel or silver
+**No loops** is held by the testbed's `MetalRecipesGameTest`, which reads every loaded recipe, the anvils' too: nothing made of bronze, steel, silver, cobalt or bloodiron
 leads to a metal again, over any number of recipes, and no recipe between metals gives more than went in or turns a metal back into
 one of those it was made of.
 
@@ -309,8 +349,9 @@ rings (#212) as their setting. Each does that in its own mod's data, by the comm
 
 | Issue | Adds |
 |---|---|
-| #537–#539 | What is of netherite level or above melts by a recipe of the kind `slop_metals:nether_firing`, without one for other furnaces |
+| #538, #539 | What is of netherite level or above melts by a recipe of the kind `slop_metals:nether_firing`, without one for other furnaces |
 | The artist | The smithing hammer and the sparks at the anvil, still the placeholders of `mods/metals/art/smithy.mjs` |
-| #537–#539 | A `line`, once upgrades read it. New metals: a file, ore features, tags and an `incorrect_for_…` tag for their tools. Their pictures, models and blockstates are there, see [Pictures](../mods/metals/README.md#pictures). For armor of their own look, Slop Armor has to choose a look by the metal, as it now does by its family |
+| #591 | Looks of their own for cobalt and bloodiron armor, put off for now. Until then both have the plain metal look, tinted by the `color` in their files in `data/slop_metals/slop_armor/material_family`, which goes when a look comes |
+| #538, #539 | A `line`, once upgrades read it. New metals: a file, ore features, tags and an `incorrect_for_…` tag for their tools. Their pictures, models and blockstates are there, see [Pictures](../mods/metals/README.md#pictures). For armor of their own look, Slop Armor has to choose a look by the metal, as it now does by its family |
 
 A field is added with the code that reads it, never before.
