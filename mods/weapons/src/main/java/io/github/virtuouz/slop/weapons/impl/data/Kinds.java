@@ -54,7 +54,7 @@ public final class Kinds {
             Set<ResourceLocation> tags) {
         /** The parts that fit, sorted by ID. */
         public List<Fitting> parts(Part.Slot slot) {
-            return slot == Part.Slot.BLADE ? blades : handles;
+            return slot == type.core() ? blades : slot == type.mount() ? handles : List.of();
         }
 
         public boolean takes(Part.Slot slot, ResourceLocation part) {
@@ -112,8 +112,8 @@ public final class Kinds {
                                                     .map(HandleLength::twoHanded))
                                     .orElse(false),
                             links.ours.test(type.item()),
-                            parts(all, fits, links, type, Part.Slot.BLADE),
-                            parts(all, fits, links, type, Part.Slot.HANDLE),
+                            parts(all, fits, links, type, type.core()),
+                            parts(all, fits, links, type, type.mount()),
                             Set.copyOf(links.typeTags.getOrDefault(id, Set.of())));
             made.add(kind);
             byId.put(id, kind);
@@ -166,11 +166,11 @@ public final class Kinds {
     }
 
     private static Optional<ResourceLocation> wanted(WeaponType type, Part.Slot slot) {
-        return slot == Part.Slot.BLADE ? type.head() : type.handle();
+        return slot.core() ? type.head() : type.handle();
     }
 
     private static Set<ResourceLocation> tagged(Links links, WeaponType type, Part.Slot slot) {
-        return (slot == Part.Slot.BLADE ? type.blades() : type.handles())
+        return (slot.core() ? type.blades() : type.handles())
                 .map(tag -> links.partTags.apply(tag.location()))
                 .orElse(Set.of());
     }
@@ -180,8 +180,13 @@ public final class Kinds {
         Map<Part.Slot, Set<ResourceLocation>> used = new HashMap<>();
         fits.forEach((id, found) ->
                 used.computeIfAbsent(all.get(id).slot(), slot -> new TreeSet<>()).add(found));
-        for (ResourceLocation head : used.getOrDefault(Part.Slot.BLADE, Set.of())) {
-            for (ResourceLocation length : used.getOrDefault(Part.Slot.HANDLE, Set.of())) {
+        fill(used, Part.Slot.BLADE, Part.Slot.HANDLE);
+        fill(used, Part.Slot.LIMBS, Part.Slot.GRIP);
+    }
+
+    private void fill(Map<Part.Slot, Set<ResourceLocation>> used, Part.Slot core, Part.Slot mount) {
+        for (ResourceLocation head : used.getOrDefault(core, Set.of())) {
+            for (ResourceLocation length : used.getOrDefault(mount, Set.of())) {
                 table.computeIfAbsent(head, key -> new TreeMap<>())
                         .put(
                                 length,
@@ -215,7 +220,7 @@ public final class Kinds {
                                 + " is none of Slop Weapons' items, so no workbench makes this"
                                 + " kind. See slop_weapons:items in the mod's README");
             }
-            for (Part.Slot slot : Part.Slot.values()) {
+            for (Part.Slot slot : List.of(kind.type().core(), kind.type().mount())) {
                 if (kind.parts(slot).isEmpty()) {
                     problem(kind.id(), "there is no " + slot.getSerializedName() + " for it");
                 }
@@ -348,11 +353,17 @@ public final class Kinds {
      */
     public Optional<Kind> with(
             Kind now, Optional<ResourceLocation> blade, Optional<ResourceLocation> handle) {
+        if (now.type().ranged()) return Optional.empty();
         boolean known =
                 blade.map(id -> isPart(Part.Slot.BLADE, id)).orElse(false)
                         && handle.map(id -> isPart(Part.Slot.HANDLE, id)).orElse(false);
         return Stream.concat(
-                        Stream.of(now), known ? kinds.stream().filter(Kind::ours) : Stream.of())
+                        Stream.of(now),
+                        known
+                                ? kinds.stream()
+                                        .filter(Kind::ours)
+                                        .filter(kind -> !kind.type().ranged())
+                                : Stream.of())
                 .filter(kind ->
                         takes(kind, Part.Slot.BLADE, blade)
                                 && takes(kind, Part.Slot.HANDLE, handle))

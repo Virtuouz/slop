@@ -44,7 +44,9 @@ if (what === 'stamp') {
   }
   for (const b of facts.bosses.values()) for (const id of [...b.abilities.keys(), ...b.followers.map(f => f.id)]) wanted.push([`${b.id}/${id}`]);
   const texts = path.join(root, 'wiki/texts');
-  for (const type of readFolder(texts, 'weapons', problems).keys()) wanted.push([`${type}/combo`], [`${type}/heavy`]);
+  for (const [type, text] of readFolder(texts, 'weapons', problems)) {
+    for (const move of ['combo', 'heavy']) if (text.sections.has(move)) wanted.push([`${type}/${move}`]);
+  }
   for (const text of readFolder(texts, 'pages', problems).values()) for (const m of text.intro.matchAll(/\{\{clip (\S+)/g)) wanted.push([m[1]]);
   for (const names of wanted) {
     const clip = names.map(n => clips.get(n)).find(Boolean);

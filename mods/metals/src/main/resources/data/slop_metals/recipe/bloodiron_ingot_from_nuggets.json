@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "###",
+    "###",
+    "###"
+  ],
+  "key": {
+    "#": {
+      "item": "slop_metals:bloodiron_nugget"
+    }
+  },
+  "result": {
+    "id": "slop_metals:bloodiron_ingot",
+    "count": 1
+  }
+}

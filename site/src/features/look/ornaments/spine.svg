@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 64" fill="none" stroke="#b99b60">
+  <g id="wing">
+    <path d="M2 32h80l23-9 7 9-7 9-23-9M50 28h28l19-8-8-4 15 1 9 7M50 36h28l19 8-8 4 15-1 9-7"/>
+    <path d="m10 32 35-2 18 2-18 2zM82 32l23-5-5 5 5 5z" fill="#b99b60" stroke="none"/>
+    <path d="M69 22l11 3 5-2M69 42l11-3 5 2M109 15l5-4M109 49l5 4"/>
+  </g>
+  <use href="#wing" transform="translate(240) scale(-1 1)"/>
+  <path d="m120 2 4 16 8 14-8 14-4 16-4-16-8-14 8-14Z"/>
+  <path fill="#862e2b" d="m120 15 6 17-6 17-6-17Z"/>
+  <path d="M120 24v13" stroke="#e4ddcb"/>
+</svg>

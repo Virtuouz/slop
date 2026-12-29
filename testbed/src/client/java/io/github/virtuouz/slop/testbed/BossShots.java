@@ -12,6 +12,7 @@ import io.github.virtuouz.slop.core.api.config.ConfigFile;
 import io.github.virtuouz.slop.core.client.fx.FxStats;
 import io.github.virtuouz.slop.graves.api.GraveEvents;
 import io.github.virtuouz.slop.magic.impl.cast.Casting;
+import io.github.virtuouz.slop.metals.impl.anvil.Smithing;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.io.File;
 import java.io.IOException;
@@ -85,32 +86,35 @@ import org.slf4j.LoggerFactory;
  * <p>{@code slop.shots} is a list of steps separated by semicolons, or {@code @} and the path of a
  * file with one, as a long list doesn't fit on a command line. Each is a tick and then a command or
  * {@code shot <name>}, such as {@code 20 time set night;40 shot dark}. {@code measure <name>
- * <ticks>} logs how long frames take over those ticks, how much processor time they cost and what
- * the effects engine took of it, and {@code config <mod> <json>} writes and loads a mod's settings
- * file. {@code menu <n>} opens the block the player looks at and moves the first {@code n} hotbar
- * items into its first slots, and {@code gui <scale> <width> <height>} resizes the window and its
- * screens. {@code point <x> <y>} and {@code click <x> <y>} do that in the open screen, counted from
- * its middle. {@code hud off} hides the hud and the hand, {@code boxes on} shows the boxes in which
- * creatures are hit, {@code flashes off} turns off the game's flashes, {@code steady} keeps the
- * camera still when the player is hurt or slowed, and shows the dark brightly. {@code view}, {@code
- * beside}, {@code watch} and {@code film} are those of {@link Film}, {@code press} that of {@link
- * Keys}, {@code trial} that of {@link Trial} and {@code trace} that of {@link Hand}. {@code players
- * <n>} shows that many other players in rows of five around 0, 0, who wear what the player wears,
- * every other one with slim arms; {@code inventory} opens the player's inventory, {@code pause}
- * pauses the game and {@code close} closes any screen. {@code pack <name> <on|off>} adds or removes
- * a resource pack. {@code hold <forward|sneak|jump> <0|1>} presses or lets go of a key. {@code
- * other <x> <z> <yaw> <wide|slim> [cape] [left]} adds one more who holds and wears what the player
- * does at that moment, and {@code pose <stand|walk|sneak|swing>} is what they all do from then on.
- * {@code act <kind> <step> <ticks>} has them all do one of Slop Combat's moves, by the numbers of
- * its message, and {@code body <movement> <other movement> <0 to 1>} puts them into body movements,
- * two and two with each other, until {@code body none}. {@code friend <name> <x> <y> <z>} lets a
- * second player join the server, who stands still, and {@code helps <name> <ticks>} has them hold
- * the use key on the player. {@code shoots <name>} has them attack with a wand of Slop Magic.
- * {@code vigil} and {@code friend_vigil <name>} begin the steps of {@link Vigils}. {@code save
- * graves} saves every grave from then on instead of letting it pop. {@code walk}, {@code hunt} and
- * {@code halt} are those of {@link Walk}, {@code wears} and {@code stance} those of {@link
- * PackSteps}. {@code choices <active>} gives the player five trinkets to choose from and {@code
- * wheel <steps>} scrolls the mouse wheel.
+ * <ticks>} logs how long frames take and what the effects engine costs over those ticks, along with processor time.
+ * {@code config <mod> <json>} writes and loads a mod's settings file. {@code menu <n>} opens the
+ * block the player looks at and moves the first {@code n} hotbar items into its first slots, and
+ * {@code gui <scale> <width> <height>} resizes the window and its screens. {@code point <x> <y>}
+ * and {@code click <x> <y>} do that in the open screen, counted from its middle. {@code distance
+ * <chunks>} is how far the game draws, and {@code settle} stops the script until the world around
+ * the camera is loaded and drawn, and logs how much of it that is. {@code hud off} hides the hud
+ * and the hand, {@code boxes on} shows the boxes in which creatures are hit, {@code flashes off}
+ * turns off the game's flashes, {@code steady} keeps the camera still when the player is hurt or
+ * slowed, and shows the dark brightly. {@code view}, {@code beside}, {@code watch} and {@code film}
+ * are those of {@link Film}, {@code press} that of {@link Keys}, {@code trial} that of {@link
+ * Trial} and {@code trace} that of {@link Hand}. {@code players <n>} shows that many other players
+ * in rows of five around 0, 0, who wear what the player wears, every other one with slim arms;
+ * {@code inventory} opens the player's inventory, {@code pause} pauses the game and {@code close}
+ * closes any screen. {@code pack <name> <on|off>} adds or removes a resource pack. {@code hold
+ * <forward|back|sprint|sneak|jump> <0|1>} presses or lets go of a key. {@code other <x> <z> <yaw>
+ * <wide|slim> [cape] [left]} adds one more who holds and wears what the player does at that moment,
+ * and {@code pose <stand|walk|sneak|swing>} is what they all do from then on. {@code act <kind>
+ * <step> <ticks>} has them all do one of Slop Combat's moves, by the numbers of its message, and
+ * {@code body <movement> <other movement> <0 to 1>} puts them into body movements, two and two with
+ * each other, until {@code body none}. {@code friend <name> <x> <y> <z>} lets a second player join
+ * the server, who stands still, and {@code helps <name> <ticks>} has them hold the use key on the
+ * player. {@code shoots <name>} has them attack with a wand of Slop Magic. {@code smiths <name>
+ * <shape>} has them shape what the player has in the hotbar's first slot on the anvil that the
+ * player looks at, with a setting that strikes for them. {@code vigil} and {@code friend_vigil
+ * <name>} begin the steps of {@link Vigils}. {@code save graves} saves every grave from then on
+ * instead of letting it pop. {@code walk}, {@code hunt} and {@code halt} are those of {@link Walk},
+ * {@code wears} and {@code stance} those of {@link PackSteps}. {@code choices <active>} gives the
+ * player five trinkets to choose from and {@code wheel <steps>} scrolls the mouse wheel.
  *
  * <p>{@code daylight <from> <to> <ticks>} moves the Overworld clock between two times of day. Use
  * it in a shots world with the daylight cycle off.
@@ -125,6 +129,8 @@ import org.slf4j.LoggerFactory;
  */
 public final class BossShots implements ClientModInitializer {
     private static final int SETTLE_TICKS = 60;
+    private static final int QUIET_TICKS = 40;
+    private static final int LONGEST_WAIT = 2400;
     private static final Logger LOGGER = LoggerFactory.getLogger("boss-shots");
 
     private final Map<Integer, String> steps = new TreeMap<>();
@@ -149,6 +155,10 @@ public final class BossShots implements ClientModInitializer {
     private long cpuBefore;
     private long drawnBefore;
     private int tick = -SETTLE_TICKS;
+    // While the script waits for the world: how long already, and since when nothing new came.
+    private int waited = -1;
+    private int quiet;
+    private int chunks;
 
     @Override
     public void onInitializeClient() {
@@ -198,6 +208,9 @@ public final class BossShots implements ClientModInitializer {
         if (server == null || game.player == null || game.level == null) {
             return;
         }
+        if (waited >= 0 && !settled(game)) {
+            return;
+        }
         BiomeShots.tick(game, server);
         // The script waits for the pictures of a biome.
         if (!BiomeShots.busy() && !Guide.busy()) {
@@ -234,6 +247,23 @@ public final class BossShots implements ClientModInitializer {
                 && !Guide.busy()) {
             game.stop();
         }
+    }
+
+    /** Whether the script can go on, as no chunk came for two seconds and all of them are built. */
+    private boolean settled(Minecraft game) {
+        int now = game.level.getChunkSource().getLoadedChunksCount();
+        quiet = now == chunks && game.levelRenderer.hasRenderedAllSections() ? quiet + 1 : 0;
+        chunks = now;
+        if (quiet < QUIET_TICKS && ++waited < LONGEST_WAIT) {
+            return false;
+        }
+        LOGGER.info(
+                "settled after {} ticks: {} chunks, {}",
+                waited,
+                chunks,
+                game.levelRenderer.getSectionStatistics());
+        waited = -1;
+        return true;
     }
 
     private void frame() {
@@ -278,7 +308,10 @@ public final class BossShots implements ClientModInitializer {
                 || BiomeShots.run(game, server, line)) {
             return;
         }
-        if (line.startsWith("daylight ")) {
+        if (line.equals("settle")) {
+            waited = 0;
+            quiet = 0;
+        } else if (line.startsWith("daylight ")) {
             String[] span = line.split(" ");
             dayStart = Integer.parseInt(span[1]);
             dayEnd = Integer.parseInt(span[2]);
@@ -326,6 +359,11 @@ public final class BossShots implements ClientModInitializer {
             } else {
                 game.options.hideLightningFlash().set(line.endsWith("off"));
             }
+        } else if (line.startsWith("distance ")) {
+            // In chunks, as in the video settings.
+            game.options.renderDistance().set(Integer.valueOf(line.substring(9)));
+            // The server sends no more chunks than the player's game has asked for.
+            game.options.broadcastOptions();
         } else if (line.startsWith("boxes ")) {
             game.getEntityRenderDispatcher().setRenderHitBoxes(line.endsWith("on"));
         } else if (line.startsWith("other ")) {
@@ -352,7 +390,9 @@ public final class BossShots implements ClientModInitializer {
             boolean down = line.endsWith(" 1");
             switch (line.split(" ")[1]) {
                 case "sneak" -> game.options.keyShift.setDown(down);
+                case "sprint" -> game.options.keySprint.setDown(down);
                 case "jump" -> game.options.keyJump.setDown(down);
+                case "back" -> game.options.keyDown.setDown(down);
                 default -> game.options.keyUp.setDown(down);
             }
         } else if (line.startsWith("act ")) {
@@ -380,6 +420,14 @@ public final class BossShots implements ClientModInitializer {
             }
             game.getResourcePackRepository().setSelected(packs);
             game.reloadResourcePacks();
+        } else if (line.startsWith("screenkey ")) {
+            // A key for the open screen, by GLFW's number.
+            if (game.screen != null) {
+                game.screen.keyPressed(Integer.parseInt(line.substring(10)), 0, 0);
+            }
+        } else if (line.startsWith("chat ")) {
+            // A command as the player types it, so that the answer shows in their chat.
+            game.player.connection.sendCommand(line.substring(5));
         } else if (line.equals("pause")) {
             game.pauseGame(false);
         } else if (line.equals("save graves")) {
@@ -395,6 +443,13 @@ public final class BossShots implements ClientModInitializer {
                 helper = parts[1];
                 helps = Integer.parseInt(parts[2]);
             });
+        } else if (line.startsWith("smiths ")) {
+            String[] parts = line.split(" ");
+            server.execute(() ->
+                    smith(
+                            friends.get(parts[1]),
+                            server.getPlayerList().getPlayers().getFirst(),
+                            ResourceLocation.parse(parts[2])));
         } else if (line.startsWith("shoots ")) {
             server.execute(() -> Casting.attack(friends.get(line.split(" ")[1])));
         } else if (line.startsWith("vigil ")) {
@@ -453,6 +508,22 @@ public final class BossShots implements ClientModInitializer {
             UseEntityCallback.EVENT
                     .invoker()
                     .interact(friend, friend.level(), InteractionHand.MAIN_HAND, player, null);
+        }
+    }
+
+    private static void smith(ServerPlayer friend, ServerPlayer player, ResourceLocation shape) {
+        BlockHitResult hit = (BlockHitResult) player.pick(8, 0, false);
+        friend.lookAt(
+                EntityAnchorArgument.Anchor.EYES, hit.getBlockPos().above().getBottomCenter());
+        friend.setYBodyRot(friend.getYRot());
+        friend.openMenu(
+                player.level()
+                        .getBlockState(hit.getBlockPos())
+                        .getMenuProvider(player.level(), hit.getBlockPos()));
+        friend.containerMenu.getSlot(0).setByPlayer(player.getInventory().removeItemNoUpdate(0));
+        if (!Smithing.choose(
+                friend, new Smithing.Choose(friend.containerMenu.containerId, shape, true))) {
+            LOGGER.warn("error: {} can't shape {}", friend.getScoreboardName(), shape);
         }
     }
 

@@ -6,6 +6,11 @@
   "handle": "slop_weapons:long_handle",
   "material": "slop_weapons:bone",
   "size": "slop_weapons:great",
+  "frame": "slop_weapons:named/gravemaker",
+  "sources": [
+    { "kind": "boss", "id": "slop_mob_affixes:netherite/gravelord", "chance": 0.25 },
+    { "kind": "boss", "id": "slop_mob_affixes:nether_star/gravelord", "chance": 0.625 }
+  ],
   "effects": [ { "id": "slop_weapons:gravemaker", "share": 0.15 } ],
   "name": { "translate": "named.slop_weapons.gravemaker" },
   "lore": { "translate": "named.slop_weapons.gravemaker.lore" }

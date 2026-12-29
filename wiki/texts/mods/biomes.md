@@ -30,7 +30,7 @@ Two example biomes come with the mod, switched off. When you create a world:
 1. Open "More" and then "Data Packs", and select "Slop Biomes: example".
 2. Create the world. A tenth of the forests is now Grey Wood, and Grey Moor is a rare find.
 
-In a normal world the examples also try a change in height. Grey Wood rises and Grey Moor sinks, with the change fading out before the border.
+In a normal world Grey Moor lies in a wide basin with terraces.
 
 For a world of nothing else, with the usual hills, click "World Type" until it says "Example: Grey Wood" or "Example: Grey Moor".
 

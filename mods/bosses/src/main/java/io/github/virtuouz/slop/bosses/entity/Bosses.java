@@ -5,6 +5,7 @@ import io.github.virtuouz.slop.bosses.aveline.AvelineBehavior;
 import io.github.virtuouz.slop.bosses.beast.BeastBehavior;
 import io.github.virtuouz.slop.bosses.celophane.CelophaneFight;
 import io.github.virtuouz.slop.bosses.config.BossConfig;
+import io.github.virtuouz.slop.bosses.giant.GiantBehavior;
 import io.github.virtuouz.slop.bosses.lives.HoverBehavior;
 import io.github.virtuouz.slop.bosses.morwenna.MorwennaBehavior;
 import java.util.LinkedHashMap;
@@ -218,7 +219,22 @@ public final class Bosses {
                                     100,
                                     BossConfig.Numbers::celophane,
                                     CelophaneFight::new)
-                            .withEgg(0x2c1c5c, 0xdcc8f4),
+                            .withEgg(0x2c1c5c, 0xdcc8f4)
+                            // Beside the island, 16 times as large: a mesh of its own, not a look.
+                            .withForms(
+                                    Map.of(
+                                            GiantBehavior.FORM,
+                                            new BossForm(
+                                                    "",
+                                                    0.5F,
+                                                    0.5F,
+                                                    0.25F,
+                                                    true,
+                                                    1,
+                                                    1,
+                                                    List.of(),
+                                                    WeakPose.NONE,
+                                                    GiantBehavior::new))),
                     new BossKind(
                                     "ondine",
                                     1.2F,

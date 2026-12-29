@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.weapons.impl;
 
 import io.github.virtuouz.slop.core.api.combat.DualWield;
+import io.github.virtuouz.slop.core.api.gear.Volley;
 import java.util.List;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -31,7 +32,8 @@ public record SpellRelease(
     public enum Kind {
         ECHO,
         LIGHT,
-        FIRE
+        FIRE,
+        BITE
     }
 
     public static final Type<SpellRelease> TYPE = new Type<>(SpellActions.id("release"));
@@ -77,7 +79,10 @@ public record SpellRelease(
             double radius,
             double fed,
             List<Vec3> points) {
-        ItemStack held = DualWield.striking(owner).orElseGet(owner::getMainHandItem);
+        ItemStack held =
+                Volley.weapon(owner)
+                        .or(() -> DualWield.striking(owner))
+                        .orElseGet(owner::getMainHandItem);
         boolean off = held == owner.getInventory().offhand.getFirst();
         boolean left = (owner.getMainArm() == HumanoidArm.LEFT) != off;
         ItemStack weapon = ItemStack.EMPTY;

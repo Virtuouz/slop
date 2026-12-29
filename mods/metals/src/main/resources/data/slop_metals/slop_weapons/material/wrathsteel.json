@@ -1,0 +1,10 @@
+{
+  "items": "#c:ingots/wrathsteel",
+  "family": "slop_core:metal",
+  "level": 8,
+  "durability": 2031,
+  "color": "#7E2A30",
+  "swap_cost": 1,
+  "weight": 5,
+  "trait": "slop_metals:wrathsteel"
+}

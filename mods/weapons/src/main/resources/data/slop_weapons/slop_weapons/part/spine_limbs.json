@@ -1,0 +1,10 @@
+{
+  "slot": "limbs",
+  "class": "slop_weapons:long_bow",
+  "speed_factor": 0.893,
+  "share": 0.15,
+  "bow": {
+    "stance": "long", "arrow_speed": 3.6, "snap": 1.5, "grip_x": 24, "brace": 10, "travel": 20,
+    "pierces": 2
+  }
+}

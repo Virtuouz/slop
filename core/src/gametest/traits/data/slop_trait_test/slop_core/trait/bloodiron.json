@@ -1,0 +1,16 @@
+{
+  "color": "#A3161C",
+  "weapon": {
+    "rule": {
+      "charge": { "most": 8, "seconds": 5, "on": ["hit"], "lost": ["hurt"] },
+      "dealt": { "always": -0.1, "charged": 0.35 }
+    }
+  },
+  "armor": {
+    "rule": {
+      "charge": { "most": 8, "seconds": 5, "on": ["hit"], "lost": ["hurt"] },
+      "dealt": { "charged": 0.08 },
+      "taken": { "always": 0.03 }
+    }
+  }
+}

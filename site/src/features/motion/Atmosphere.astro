@@ -1,0 +1,7 @@
+---
+import type { Props as SlotProps } from '../../contracts/features.ts';
+type Props = SlotProps<'motion'>;
+const { effect, theme } = Astro.props;
+const particles = theme.effects.includes(effect) && ['ash', 'embers', 'stars'].includes(effect);
+---
+<canvas aria-hidden="true" class="atmosphere" data-particles={particles ? effect : 'still'}></canvas>

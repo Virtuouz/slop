@@ -1,0 +1,12 @@
+---
+import type { Card as Props } from './parts.ts';
+const { heading, href, summary, picture, status, veiled } = Astro.props;
+const show = !veiled && picture?.mime.startsWith('image/') && /^(?:https:\/\/|\/(?!\/))/.test(picture.url);
+---
+<a class="folio-card" href={href} aria-label={heading} data-veiled={veiled || undefined}>
+  {show && picture && <img loading="lazy" src={picture.url} alt={picture.alt} width={picture.width} height={picture.height} />}
+  <span class="folio-label">{status}</span>
+  <h3>{heading}</h3>
+  <p>{summary}</p>
+  <slot name="icon" />
+</a>

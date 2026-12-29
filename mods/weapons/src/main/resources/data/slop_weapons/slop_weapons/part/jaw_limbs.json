@@ -1,0 +1,7 @@
+{
+  "slot": "limbs",
+  "class": "slop_weapons:short_bow",
+  "share": 0.12,
+  "bow": { "brace": 15, "travel": 11 },
+  "effect": "slop_weapons:lockjaw"
+}

@@ -1,7 +1,7 @@
 # Effects
 
 An effect is a file. It is built from layers, hangs on something, lives for a while and can be told
-how strong it is. The engine is in the core (since 0.69.0), so every mod and pack can use it.
+how strong it is. The engine is in the core (since 0.81.0), so every mod and pack can use it.
 
 Not to be confused with `api.effect.Effects`, the particle shapes the server draws, and with
 `api.gear.effect`, what gear does. This engine is `api.fx` on the server and `client.fx` in the game
@@ -176,6 +176,13 @@ from the chest as a fallback.
 A mod adds a kind in two steps while the game starts: `FxKinds.register(id, reader)` reads the
 layer's keys into a plan and says what is wrong with them (unknown keys are mistakes), and in its
 client code `FxLayers.register(Plan.class, begin)` gives what draws that plan.
+
+### Fire that follows a holder
+
+Plumes behave like a tail. The root follows the holder and the rest bends along its recent path.
+When the holder stops, the whole plume settles back into its shape. Even the sparks move on that
+path. Fire that stays where it was released in the world will use a separate layer kind later.
+It will use the same effect file and layer list, leaving existing `flame_sheet` files unchanged.
 
 ### Following late
 
