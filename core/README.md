@@ -328,7 +328,9 @@ isn't found, as it isn't there.
 Since 0.75.0, [unique recipes](../docs/uniques.md) can name bosses, events,
 occupations, chest tables and villager professions. Use `api.unique.Uniques`
 for a gear mod's own recipes. Weapons enables the shared durable item recipe at
-`data/<namespace>/slop_weapons/unique/<path>.json`. No unique is bundled with Core.
+`data/<namespace>/slop_weapons/unique/<path>.json`. A source can set
+`exclusive` to a shared resource ID to keep two prizes out of the same bag.
+No unique is bundled with Core.
 
 ## Loot bags
 
@@ -800,6 +802,8 @@ An effect or gem file says in `slots` where it can be: `weapon`, `head`, `chest`
 `ring`, `necklace`, `trinket`. Without it, it is for weapons. Elsewhere it sleeps. An ID is looked
 up across the registries of all gear mods, so one gem file serves every piece it names, and a gem
 needs only one gem item.
+
+Since 0.88.0, `Gear.activeGem(player, stack, id)` checks whether a gem on that exact equipped stack is awake, including slot limits and duplicate rules.
 
 From 0.77.0, `weapon` in gem files means melee. Add `ranged` for bows and `magic` for casting items. For example,
 `"slots": ["weapon", "ranged"]` fits a sword or bow. Override `GearPiece.gemSlot()` to select the

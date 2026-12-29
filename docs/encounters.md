@@ -2,6 +2,7 @@
 
 The first round (#226): the Lantern Line, the Bell Under the Ground and the Borrowed Face.
 The fourth is the Second Campfire, with Slop Graves. This page describes their rules and numbers.
+The Host needs Slop Weapons for the biters and gem. Both the Host and the Second Campfire start disabled.
 
 ## What an encounter is
 
@@ -136,15 +137,15 @@ of a nearby bed and the position of a nearby chest. Otherwise a plain fire or th
 
 ## Numbers
 
-| | Lantern Line | Bell | Borrowed Face | Second Campfire |
-|---|---|---|---|---|
-| Rests after it was drawn | 3 h played | 2 h 40 | 4 h | 3 h |
-| Weight | 3 | 3 | 2 | 3 |
-| Time of day | about 23:00 to 2:30 | any | sunrise to sunset | any |
-| Health | can't be hurt | 60 | 45 | 21 to 41 |
-| A hit | none | 9 | 8 | 5.6 to 10.8 |
+| | Lantern Line | Bell | Borrowed Face | Second Campfire | Host |
+|---|---|---|---|---|---|
+| Rests after it was drawn | 3 h played | 2 h 40 | 4 h | 3 h | 4 h |
+| Weight | 3 | 3 | 2 | 3 | 1 |
+| Time of day | about 23:00 to 2:30 | any | sunrise to sunset | any | any |
+| Health | can't be hurt | 60 | 45 | 21 to 41 | 44 |
+| A hit | none | 9 | 8 | 5.6 to 10.8 | 2 |
 
-With the Second Campfire disabled, calculated with the director's defaults (a small date every 1½ days on average) for a player who spends
+With the Host and the Second Campfire disabled, calculated with the director's defaults (a small date every 1½ days on average) for a player who spends
 30 to 60 % of the time at home: one encounter in 1½ to 2¼ hours of play. The Bell every 3 to 4 hours, the
 Face every 5 to 6, the Line every 7 to 10, and never for those who sleep through every night. The director
 itself is off until a server turns it on.
