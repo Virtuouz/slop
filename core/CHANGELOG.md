@@ -1,6 +1,6 @@
 # Unreleased
 
-- Core 0.79.0 lets gear mark titles, descriptions and flavor text through `TooltipLines`.
+- Core 0.84.0 lets gear mark titles, descriptions and flavor text through `TooltipLines`.
 
 - New in 0.78.0, loot can fill empty gem slots through `Benches.fillGems` using registered workbench tabs. `Occupations.active` checks whether a mob still acts on its occupation.
 

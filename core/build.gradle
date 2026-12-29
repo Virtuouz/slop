@@ -2,10 +2,6 @@ plugins {
     id 'slop.mod'
 }
 
-dependencies {
-    clientCompileOnly project(path: ':mods:tooltips', configuration: 'namedElements')
-}
-
 // The metals of the plan: for the tests here, those of Slop Combat and the testbed.
 sourceSets.gametest.resources.srcDir 'src/gametest/traits'
 tasks.named('test') {

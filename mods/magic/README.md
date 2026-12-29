@@ -5,7 +5,7 @@ spells. The default book still has its original five. Staffs, wands and books fr
 [data files](#a-spell-of-your-own).
 
 For Fabric on Minecraft 1.21.1. The server and every player need it, with Slop Weapons and Fabric API. A
-player without it is told what to install when joining. Slop Core 0.79.0 is required and included. It works without Slop
+player without it is told what to install when joining. Slop Core 0.84.0 is required and included. It works without Slop
 Combat; with it, rolls call a sigil off.
 
 ## Trying it

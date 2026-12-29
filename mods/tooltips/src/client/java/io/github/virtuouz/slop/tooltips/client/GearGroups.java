@@ -1,16 +1,15 @@
-package io.github.virtuouz.slop.core.client;
+package io.github.virtuouz.slop.tooltips.client;
 
 import io.github.virtuouz.slop.core.api.gear.tooltip.TooltipLines;
 import io.github.virtuouz.slop.tooltips.api.TooltipDetails;
 import io.github.virtuouz.slop.tooltips.api.TooltipGroup;
 
-/** Loaded only with Slop Tooltips. Keep the server and gear mods independent of the renderer. */
-final class GearGroups {
+/** Only Core invokes this entrypoint. The renderer can also run on its own. */
+public final class GearGroups {
     private GearGroups() {}
 
-    static void register(boolean groups) {
+    public static void register() {
         TooltipLines.markWith(TooltipDetails::mark);
-        if (!groups) return;
         TooltipLines.groupWith((kind, text, detail) -> {
             TooltipGroup group =
                     switch (kind) {

@@ -34,14 +34,9 @@ public final class SlopCoreClient implements ClientModInitializer {
         TraitLooks.register();
         TraitTooltip.register();
         GearSettings.synced().ifPresent(SettingsReceiver::register);
-        // Vanilla draws a line as long as it is, off the screen if need be. Slop Tooltips wraps.
-        var tooltips = FabricLoader.getInstance().getModContainer("slop_tooltips");
-        if (tooltips.isEmpty()) {
-            TooltipLines.wrapWith(LineWrap::wrap);
-        } else {
-            GearGroups.register(
-                    tooltips.get().getMetadata().containsCustomValue("slop:tooltip_groups"));
-        }
+        FabricLoader.getInstance()
+                .invokeEntrypoints("slop_core:gear_tooltips", Runnable.class, Runnable::run);
+        if (!TooltipLines.grouped()) TooltipLines.wrapWith(LineWrap::wrap);
         // The particles of the server's drawings.
         ClientPlayNetworking.registerGlobalReceiver(
                 EffectsPayload.TYPE,

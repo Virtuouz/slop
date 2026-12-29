@@ -89,6 +89,9 @@ style of single stacks, `exists` tells it whether a style was loaded, and `addPa
 
 ### Groups
 
+With Core 0.84.0 or later, Tooltips registers the renderer for `TooltipLines` through
+Core’s `slop_core:gear_tooltips` entrypoint. Both mods still work independently.
+
 An item opts in when a mod adds a grouped line. The name stays first, then rarity and
 attributes. A little space separates the groups. Shift shows descriptions under their
 titles. When one column is too tall, the list can break between groups into two columns.
