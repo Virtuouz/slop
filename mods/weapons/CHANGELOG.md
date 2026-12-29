@@ -1,5 +1,6 @@
 # Unreleased
 
+- Shape short or long metal limbs for the price of a Straight Blade. Without Slop Metals, craft the pair at a table. String it at the weapon workbench with three string and one leather. Bone and arcane bows are still crafted whole.
 - **Netherite blades and bows come only from an upgrade** of a diamond one at the smithing table. The blade, base, rarity, effects, gems, enchantments,
   name and wear stay. The recipes for the anvil and the crafting table are gone. Needs Slop Core 0.73.0.
 - Short bows of a metal with a trait follow it like other weapons.
@@ -24,7 +25,7 @@
   with the other hand. The bow stays in its slot.
 
 - Give the nocked arrow a thicker point so it shows past the grip.
-- Craft a short bow in any weapon material. Found ones can have effects, gems and
+- Make a plain short bow. Found ones can have effects, gems and
   lesser spells. Time the release for extra damage. Keeping the string drawn too
   long spoils your aim. The limbs keep their shape, material and rolls.
 

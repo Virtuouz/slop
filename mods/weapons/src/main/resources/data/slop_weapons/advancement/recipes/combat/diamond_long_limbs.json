@@ -1,20 +1,23 @@
 {
   "fabric:load_conditions": [
     {
-      "condition": "fabric:all_mods_loaded",
-      "values": [
-        "slop_weapons"
-      ]
+      "condition": "fabric:not",
+      "value": {
+        "condition": "fabric:all_mods_loaded",
+        "values": [
+          "slop_metals"
+        ]
+      }
     }
   ],
   "parent": "minecraft:recipes/root",
   "criteria": {
-    "has_ingredient": {
+    "has_diamond": {
       "trigger": "minecraft:inventory_changed",
       "conditions": {
         "items": [
           {
-            "items": "#c:ingots/bloodiron"
+            "items": "#c:gems/diamond"
           }
         ]
       }
@@ -22,19 +25,19 @@
     "has_the_recipe": {
       "trigger": "minecraft:recipe_unlocked",
       "conditions": {
-        "recipe": "slop_metals:bloodiron_short_bow"
+        "recipe": "slop_weapons:diamond_long_limbs"
       }
     }
   },
   "requirements": [
     [
       "has_the_recipe",
-      "has_ingredient"
+      "has_diamond"
     ]
   ],
   "rewards": {
     "recipes": [
-      "slop_metals:bloodiron_short_bow"
+      "slop_weapons:diamond_long_limbs"
     ]
   }
 }

@@ -1,20 +1,23 @@
 {
   "fabric:load_conditions": [
     {
-      "condition": "fabric:all_mods_loaded",
-      "values": [
-        "slop_weapons"
-      ]
+      "condition": "fabric:not",
+      "value": {
+        "condition": "fabric:all_mods_loaded",
+        "values": [
+          "slop_metals"
+        ]
+      }
     }
   ],
   "parent": "minecraft:recipes/root",
   "criteria": {
-    "has_ingredient": {
+    "has_copper": {
       "trigger": "minecraft:inventory_changed",
       "conditions": {
         "items": [
           {
-            "items": "#c:ingots/cobalt"
+            "items": "#c:ingots/copper"
           }
         ]
       }
@@ -22,19 +25,19 @@
     "has_the_recipe": {
       "trigger": "minecraft:recipe_unlocked",
       "conditions": {
-        "recipe": "slop_metals:cobalt_short_bow"
+        "recipe": "slop_weapons:copper_long_limbs"
       }
     }
   },
   "requirements": [
     [
       "has_the_recipe",
-      "has_ingredient"
+      "has_copper"
     ]
   ],
   "rewards": {
     "recipes": [
-      "slop_metals:cobalt_short_bow"
+      "slop_weapons:copper_long_limbs"
     ]
   }
 }

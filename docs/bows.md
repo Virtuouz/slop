@@ -1,7 +1,7 @@
 # Bows, shape by shape
 
 Every bow is limbs on a grip. The limbs are the core: their shape says how the bow plays, their
-material how strong it is. They are never reforged. The two plain shapes can be crafted, all others
+material how strong it is. Smithing changes the metal within its upgrade line and keeps the shape. The two plain shapes can be crafted, all others
 are only found. The looks are those of `mods/weapons/art/bow_sheets.mjs` (#448).
 
 ## The budget

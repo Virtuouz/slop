@@ -79,10 +79,10 @@ Both stand beside diamond: a steel pickaxe, a blast furnace, a steel anvil for b
 | **Bloodiron** | The first hit deals 10% less damage, and each in a row a little more, up to 25% more from the ninth on. Being hit or 5 seconds without a hit ends the row | The same up to 2% more damage, and you take 0.75% more |
 
 - Of a weapon the blade counts two thirds and the handle one. A sweep through a crowd is one hit.
-- **A short bow follows the same rules.** What an arrow does is settled as you let go. A volley of several arrows is one hit, the arrow has
+- **Either length of bow follows the same rules.** What an arrow does is settled as you let go. A volley of several arrows is one hit, the arrow has
   to come from the bow in your main hand, and it counts only while you still hold that bow.
 - Without Slop Combat there are no rolls: a cobalt weapon then deals 30% more after 3 seconds without a hit, and its armor does nothing special.
-- With [Slop Weapons](../weapons/README.md) there are four blades and a short bow of each, with [Slop Armor](../armor/README.md) plate, mail and
+- With [Slop Weapons](../weapons/README.md) there are four blades and both lengths of bow of each, with [Slop Armor](../armor/README.md) plate, mail and
   wrap: mail takes iron chains beside the metal, wrap takes leather.
 - **Trims** of both can be made on any armor. In Slop Armor cobalt helps for 10 seconds after a roll, bloodiron at half health or less.
 - Chests, mobs and bosses give such weapons and armor where they give those of diamond.

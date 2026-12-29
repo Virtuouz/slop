@@ -52,27 +52,19 @@ import org.slf4j.LoggerFactory;
 
 public final class BowGameTest implements FabricGameTest {
     @GameTest(template = EMPTY_STRUCTURE)
-    public void everyPlainRecipeHasOnlyItsOwnMaterial(GameTestHelper h) {
+    public void everyWholeBowRecipeHasOnlyItsOwnMaterial(GameTestHelper h) {
         var access = h.getLevel().registryAccess();
-        for (String kind : List.of("short", "long"))
-            h.assertTrue(
-                    h.getLevel()
-                            .getRecipeManager()
-                            .byKey(id("netherite_" + kind + "_bow"))
-                            .isEmpty(),
-                    "Netherite " + kind + " bows must be upgraded");
-        for (boolean big : new boolean[] {false, true})
+        for (String kind : List.of("short", "long")) {
+            for (String metal : List.of("iron", "copper", "diamond", "netherite")) {
+                var recipe = id(metal + "_" + kind + "_bow");
+                h.assertTrue(
+                        h.getLevel().getRecipeManager().byKey(recipe).isEmpty(),
+                        "Crafted whole: " + recipe);
+            }
             for (String material :
-                    List.of(
-                            "iron",
-                            "copper",
-                            "diamond",
-                            "bone",
-                            "wither_bone",
-                            "boss_bone",
-                            "lapis",
-                            "amethyst",
-                            "echo")) plain(h, access, material, big ? "long" : "short");
+                    List.of("bone", "wither_bone", "boss_bone", "lapis", "amethyst", "echo"))
+                plain(h, access, material, kind);
+        }
         // What is only found has no recipe.
         for (var recipe : h.getLevel().getRecipeManager().getRecipes()) {
             var made = recipe.value().getResultItem(access);

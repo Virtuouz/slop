@@ -76,13 +76,20 @@ public final class NewMetalsGameTest implements FabricGameTest {
         helper.succeed();
     }
 
+    private static ItemStack bow(GameTestHelper helper, String metal, String kind) {
+        return MetalsTogetherGameTest.string(
+                helper, metal, made(helper, "shaping/" + metal + "_" + kind + "_limbs"));
+    }
+
     @GameTest(template = EMPTY_STRUCTURE)
     public void weaponsAreWhollyOfTheirMetal(GameTestHelper helper) {
         var registries = helper.getLevel().registryAccess();
         for (String metal : METALS) {
-            ItemStack bow = made(helper, metal + "_short_bow");
-            double share = Metals.of(bow, registries).getOrDefault(id(metal), 0.0);
-            helper.assertTrue(Math.abs(share - 1) < 1e-6, metal + " bow has " + share);
+            for (String kind : List.of("short", "long")) {
+                ItemStack bow = bow(helper, metal, kind);
+                double share = Metals.of(bow, registries).getOrDefault(id(metal), 0.0);
+                helper.assertTrue(Math.abs(share - 1) < 1e-6, metal + " bow has " + share);
+            }
             for (String blade : List.of("straight_blade", "shiv_blade", "maul_head", "coulter")) {
                 helper.assertFalse(made(helper, "shaping/" + metal + "_" + blade).isEmpty(), blade);
             }
@@ -147,7 +154,7 @@ public final class NewMetalsGameTest implements FabricGameTest {
     public void aCobaltBowShootsHarderAfterARoll(GameTestHelper helper) {
         ServerPlayer player = Wearer.join(helper, Wearer.LIGHT).player();
         Mob enemy = helper.spawnWithNoFreeWill(EntityType.COW, 1, 2, 1);
-        player.setItemInHand(InteractionHand.MAIN_HAND, made(helper, "cobalt_short_bow"));
+        player.setItemInHand(InteractionHand.MAIN_HAND, bow(helper, "cobalt", "short"));
         helper.runAfterDelay(
                 READY,
                 () -> {
@@ -166,7 +173,7 @@ public final class NewMetalsGameTest implements FabricGameTest {
     public void aVolleyOfBloodironIsOneHitOfTheRow(GameTestHelper helper) {
         ServerPlayer player = Wearer.join(helper, Wearer.LIGHT).player();
         Mob enemy = helper.spawnWithNoFreeWill(EntityType.COW, 1, 2, 1);
-        player.setItemInHand(InteractionHand.MAIN_HAND, made(helper, "bloodiron_short_bow"));
+        player.setItemInHand(InteractionHand.MAIN_HAND, bow(helper, "bloodiron", "short"));
         double step = 0.35 / 8;
         helper.runAfterDelay(
                 READY,
