@@ -1,6 +1,6 @@
 """The sword's light phrase of docs/combat-moves: wrath cut, middle cut, and after a long "and" the high cut.
 
-A trial for the film stand, not yet a weapon's own. Ticks and model pixels. One clip holds all three clicks and,
+Every sword fights with it. Ticks and model pixels. One clip holds all three clicks and,
 from tick 40 on, the way to rest. From tick 60 on it has the heavy "wrath from the shoulder": its first frame is
 how the player stands who holds on. Edit the tables and run it; README.md beside it says how to compile."""
 from math import cos, exp, hypot, log, pi, radians, sin, sqrt
@@ -241,4 +241,4 @@ def own(t):
 ELBOW = forearms(END, held)
 
 if __name__ == "__main__":
-    write(Path(__file__).parent/"slop_combat_test/sword.gltf", bake(END, pose, own))
+    write(Path(__file__).parent/"slop_combat/sword.gltf", bake(END, pose, own))

@@ -22,6 +22,9 @@
     "fabric-api": "*",
     "slop_core": ">=0.53.0"
   },
+  "suggests": {
+    "geckolib": ">=4.9.6 <5"
+  },
   "custom": {
     "slop:side": "server"
   }

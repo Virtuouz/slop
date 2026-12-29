@@ -1,9 +1,9 @@
 color: #3a2430
 
-The one that does everything well. It reaches far enough, blocks well and is quick enough for a second try. Take it when you don't know yet what is coming.
+The one that does everything well. It reaches as far as its blade, blocks well and is quick enough for a second try. Take it when you don't know yet what is coming.
 
 ## combo
-Two wide cuts to clear the space around you, then a harder one that ends the combo. The first two reach everyone in front of you.
+Three cuts that follow the blade: down from the shoulder, across, and a high one that hurts most and ends the combo. Each steps toward the enemy and hurts whoever the blade passes. Tap again as a cut ends, and they flow into each other.
 
 ## heavy
-One wide blow that takes stamina. Use it on a group, or to fill a boss's stagger bar in the pause after its attack.
+One cut from the shoulder, with a long step, that takes stamina. Use it to fill a boss's stagger bar in the pause after its attack.

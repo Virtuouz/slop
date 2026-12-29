@@ -168,7 +168,7 @@ public final class Sync {
         }
     }
 
-    static void send(ServerPlayer to, CustomPacketPayload message) {
+    public static void send(ServerPlayer to, CustomPacketPayload message) {
         // Without a connection there is only a body, such as in tests and of other mods.
         if (to.connection != null && ServerPlayNetworking.canSend(to, message.type())) {
             ServerPlayNetworking.send(to, message);

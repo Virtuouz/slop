@@ -1,14 +1,17 @@
-"""The heavy cut of sword.py, but the blade leaves the hand and comes back. Only to try weapons that are out of the
+"""The heavy cut of clips/sword.py, but the blade leaves the hand and comes back. Only to try weapons that are out of the
 hand: no sword does this. Run it after sword.py was compiled, as it takes the fist's way from there."""
 from math import sin, pi
 from pathlib import Path
 import json
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]/"clips"))
 import sword
 from bake import bake, files_axes, rot, write
 
 END, FROM = 20, 60
 LEAVE, BACK = 4, 13
-PATH = Path(__file__).resolve().parents[2]/"src/gametest/resources/data/slop_combat_test/slop_combat/path/sword.json"
+PATH = Path(__file__).resolve().parents[2]/"src/main/resources/data/slop_combat/slop_combat/path/sword.json"
 HAND = json.loads(PATH.read_text())["tracks"]["main"]
 
 

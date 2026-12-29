@@ -14,6 +14,8 @@ Press Z again or look away to let go. Behind a wall the marks vanish and your lo
 ### Light attacks
 Tap the attack key. Each tap plays the next attack of the weapon's combo and hits every enemy in its path. A tap in the middle of a swing does nothing, so the rhythm wins and not the fastest finger. Light attacks cost nothing.
 
+A [sword](/gear/weapons/) alone cuts where its blade goes: a cut down from the shoulder, one across and a high one that hurts most, each with a step toward the enemy. Whoever the blade passes is hurt, and nobody else.
+
 {{clip combat/light Light attacks}}
 
 ### Heavy attacks
@@ -22,12 +24,14 @@ Hold the key for {slop_combat.heavy_hold_seconds} s and let the weapon go. It co
 {{clip combat/heavy A heavy attack}}
 
 ### Attacks that move you
-Some weapons can carry you with the swing: a step forward, a lunge, a dash to a side or back. If an attack can go several ways, it goes where you hold the movement keys as it begins. If you have let go by then, the keys you held at the click count. It stops at walls, at enemies and at a ledge, and it doesn't protect you. None of the weapons does this yet. Large two-handed swords are meant to be the first.
+Some weapons can carry you with the swing: a step forward, a lunge, a dash to a side or back. If an attack can go several ways, it goes where you hold the movement keys as it begins. If you have let go by then, the keys you held at the click count. It stops at walls, at enemies and at a ledge, and it doesn't protect you. A sword's cuts step toward the enemy; large two-handed swords are meant to go much further.
 
 ### Full combos
 Such a weapon can also reward you when every attack of a light combo hits an enemy: a little more damage, which adds up and quickly runs out. Small fields below the crosshair show how much you have and for how long. A miss earns nothing, but takes nothing away.
 
 ### What each weapon reaches
+A sword alone reaches as far as its blade does after its step, about two and a half blocks. The others, and two weapons together, reach what these shapes cover.
+
 {{diagram swings}}
 
 ### Rolling
