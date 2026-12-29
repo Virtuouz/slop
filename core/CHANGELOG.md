@@ -1,5 +1,6 @@
 # Unreleased
 
+- In 0.69.0 `api.mob.Factions` shares sides and loot decisions. Tier providers can distinguish ordinary titles from given names and bosses.
 - New in 0.60.0, for whatever may not help a player out of a fight:
   - `BossFights` (`api.combat`) says who is in a boss's fight and whether one goes on around a place. The core tells
     of the dragon and the wither, and mods tell of their own bosses.

@@ -262,6 +262,8 @@ players gets the new number if it was still off, and the damage for weak states 
 
 ## Farms
 
+With [Slop Factions](../factions/README.md) enabled, mob fights also need enough damage from one player for loot, tier rewards and experience. Ordinary tiers join by type. Minibosses and mobs named by players stay out.
+
 The rewards of ordinary mobs run dry at a mob farm. What counts is how many hostile mobs one player has killed
 lately at one spot, with or without a tier:
 

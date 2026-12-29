@@ -133,6 +133,12 @@ server thread. The core ships no scenes or scene command. See the
   The IDs and the per-dimension file `slop_bosses_scenes.dat` stay the same for old
   packs and running scenes. Steps supplied by a mod still need that mod.
 
+## Factions of mobs
+
+From 0.69.0, ask `Factions.of(mob)` in `api.mob` for a side and `Factions.allowsLoot(mob)` after death for extra rewards.
+Without [Slop Factions](../mods/factions/README.md) the answers are empty and true. A tier provider can pass a second
+predicate to `Mobs.provideTiers` for `Mobs.hasOrdinaryTier`, excluding minibosses and mobs with a given name.
+
 ## Occupations of mobs
 
 From 0.55.0 a place or a squad can give a mob an occupation, if [Slop Occupations](../mods/occupations/README.md) is there.

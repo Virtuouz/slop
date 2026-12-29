@@ -1,0 +1,87 @@
+# Slop Factions
+
+Illagers and witches fight the monsters of the night. **Off by default** until playtested.
+Set `enabled` to `true` in `config/slop_factions.json` and run `/slop reload`.
+
+For Fabric on Minecraft 1.21.1. Only the server needs it. Requires Fabric API and includes Slop Core.
+Works alone. With [Mob Affixes](../mob-affixes/README.md) use the version with Core 0.69.0
+so that ordinary tiers join their side and a mob farm pays no bonus.
+
+## A clash
+
+Try summoning a vindicator and a zombie a few blocks apart at night in creative mode outside a village.
+Keep watching or switch to survival and step into view. An idle mob looks for the nearest visible
+enemy. It uses its usual attacks, gives up when it loses sight or range and tries to flee when badly hurt.
+A visible player it can attack takes priority. Seeing a player in creative keeps the fight active.
+
+Nobody joins because of a side during a raid or a piglin trade, or while a creeper's fuse burns.
+Bosses, minibosses, endermen, named mobs and pets stay out. Ordinary tier titles still count as unnamed.
+There are no extra spawns. Around a village both sides keep their usual behavior.
+
+## Settings
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `enabled` | false | Turns on fights and the loot rule |
+| `search_ticks` | 20 | Ticks between searches, staggered by mob ID (5–100) |
+| `range` | 16 | Sight range in blocks for a rival (2–32) |
+| `player_range` | 48 | Both mobs need a living player within this many blocks (8–96) |
+| `flee_percent` | 25 | Run at or below this percent of health (0–100) |
+| `allow_in_villages` | false | Allow clashes within two sections of a claimed village point |
+| `damage_seconds` | 10 | Count damage this far back (1–60) |
+| `player_damage_percent` | 25 | Share one player must deal (1–100) |
+
+When a mob takes damage from another mob, one player must account for enough of the health lost
+in the window for the kill to give loot and XP. A finishing tap alone may be too little. Armor and
+overkill don't count. Each player's pets and projectiles count together with their own blows.
+Picked-up belongings still fall. This rule applies even to mobs without a side.
+
+## Data packs
+
+Add `data/<namespace>/slop_faction/<name>.json` and run `/reload`. For example, in `watch:road` put
+
+```json
+{
+  "mobs": ["minecraft:stray", "#watch:road"],
+  "occupations": ["watch:scout"],
+  "friends": ["slop_factions:illagers"],
+  "enemies": ["slop_factions:night"],
+  "neutral": ["watch:river"]
+}
+```
+
+An occupation wins over an exact type, which wins over a tag. Ties go to the first faction ID in
+Minecraft's order. A tier skips occupations. Unknown types and missing mods are harmless.
+Relations are directional. A side initiates against listed enemies only, never itself, a friend or
+an explicitly neutral side. Unlisted sides are neutral. Normal self-defense still applies.
+Mobs need their own attack goals. Piglins keep their brain-driven behavior.
+
+To add mobs to an existing side, extend the entity type tag `slop_factions:illagers` or
+`slop_factions:night`. Witches also belong to the illagers by exact type.
+
+Only standing is persistent, a signed integer per faction on each player, zero when absent.
+Nothing changes or uses it in play yet. Removing the jar leaves no custom blocks, items or mobs.
+
+## Server comparison
+
+Run `./gradlew :mods:factions:runGameTest --rerun` and repeat with `-PwithoutFactions=true`.
+Look for `MEASURED` in the log. The second run uses Fabric Loader to skip the mod entirely.
+
+One pair of runs on a shared build queue, 50 zombies and 50 vindicators near one creative player,
+60 ticks to warm up and 200 measured ticks. Both sides have extra health and weak blows to keep
+all 100 alive. Only the second row includes chasing and fighting.
+
+| Factions | Tick ms median / p95 | Server CPU ms median / p95 | Faction searches | All searches |
+|---|---|---|---|---|
+| Absent | 2.35 / 5.29 | 2.33 / 5.28 | 0 | 45,307 |
+| Enabled | 4.65 / 9.38 | 4.61 / 8.90 | 100 | 44,346 |
+
+The core measured 0.240 ms per tick in target decisions and 0.013 ms recording hits on average.
+The searches returned 10,000 candidates in total. Vanilla attack goals and movement run outside
+those counters. Machine load was unknown. The test checks work counts, not elapsed time.
+The same enabled test during the full build measured 6.63 ms median and 18.56 ms p95 with 11 faction searches.
+How many need to search also depends on how soon nearby mobs join in through normal retaliation.
+
+In a separate night village with a claimed bed and a villager behind a wall, a vindicator and a
+zombie could see each other. Neither targeted the other in 200 ticks. All three stayed at full
+health with and without Factions.
