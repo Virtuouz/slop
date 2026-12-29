@@ -66,6 +66,10 @@ From Leather to Diamond, the seven mobs with a titled miniboss are called by the
 "Swift Rustbound Corpse of Blinking" for an Iron zombie. A name tag still wins. The forms are listed
 in [SPEC.md](SPEC.md).
 
+Watch a zombie raise its arm. Its ordinary blow lands after 0.4 s at Leather, 0.5 s at Gold,
+0.6 s at Iron and 0.55 s at Diamond or higher. Get out of reach or behind cover before then
+to avoid the hit and its keywords. The two titled zombie bosses use their own cleave instead.
+
 ## Whom they fight
 
 A mob with a tier turns to whoever did it the most damage in the last 10 seconds. Arrows, potions,

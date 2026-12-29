@@ -1,5 +1,9 @@
 # Unreleased
 
+- Weapon abilities use rebindable keys 1, 2 and 3 while the main hand has the matching ability.
+  The held weapon lists its abilities. Signs by the hotbar show their keys, cooldowns and any active swap lock.
+  Change their size or hide them in the client settings.
+
 - The engine tells other mods when a light combo ends, and a metal can allow a second roll right after the first.
   It protects half as long, and the rest after it is that of both. Wraithsteel does this with Slop Metals. Server and players need the
   same version. Needs Slop Core 0.71.0.
@@ -17,8 +21,9 @@
   follow the archer’s look, including when aiming straight up or down.
 - Groundwork for weapon abilities: an ability is a data file with a sort (woven into a combo, a finisher, or alone), a
   cooldown, a move and what it does; a state is a data file too. A woven one begins as the current blow ends and hands
-  the combo back where it left it. Cooldowns survive death and leaving. After an ability those of other kinds of weapon
-  are shut for `ability_swap_lock` seconds (3). No weapon has an ability yet and no key begins one. Needs Slop Core
+  the combo back where it left it. Chain ready abilities straight out of a combo, even across weapons.
+  Each cooldown runs while the weapon is put away and survives death and leaving. Servers can set
+  `lock_abilities_on_swap` to `true` to restore the wait for other kinds of weapon (`ability_swap_lock`, 3 seconds). No shipped weapon has an ability yet. Needs Slop Core
   0.68.0, and server and players need the same version of the mod.
 - **Swords fight with a drawn combo:** a wrath cut, a middle cut and a high cut, and a heavy cut from
   the shoulder. This goes for vanilla's swords, other mods' swords, Slop Weapons' sword and any item

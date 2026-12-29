@@ -61,12 +61,52 @@ class ZombieLookFilesTest {
     }
 
     @Test
+    void ordinaryHitsCatchTheForwardSwing() throws IOException {
+        // At contact the striking arm has crossed to the inside and the torso leans in.
+        contact("zombie_leather", 8, "arm_right");
+        contact("zombie_gold", 10, "arm_right");
+        contact("zombie_iron", 12, "arm_left");
+        contact("zombie_diamond", 11, "arm_right");
+        for (String look : List.of("zombie_netherite", "zombie_nether_star")) {
+            assertTrue(!animations(look).has("attack"), look + " inherits Diamond's attack");
+        }
+    }
+
+    private void contact(String look, int tick, String arm) throws IOException {
+        JsonObject bones = animations(look).getAsJsonObject("attack").getAsJsonObject("bones");
+        assertTrue(rotation(bones, "torso", tick, 0) > 0, look);
+        double turn = Math.abs(rotation(bones, arm, tick, 1));
+        assertTrue(turn > Math.abs(rotation(bones, arm, tick - 1, 1)), look);
+        assertTrue(turn >= Math.abs(rotation(bones, arm, tick + 1, 1)), look);
+    }
+
+    private static double rotation(JsonObject bones, String bone, int tick, int axis) {
+        return bones.getAsJsonObject(bone)
+                .getAsJsonObject("rotation")
+                .getAsJsonObject(Double.toString(tick / 20.0))
+                .getAsJsonArray("vector")
+                .get(axis)
+                .getAsDouble();
+    }
+
+    private JsonObject animations(String look) throws IOException {
+        return json("animations/look/zombie/" + look + ".animation.json")
+                .getAsJsonObject("animations");
+    }
+
+    @Test
     void gravelordClipsFitTheirServerClocks() throws IOException {
         for (String look : List.of("zombie_netherite", "zombie_nether_star")) {
             JsonObject strikes = json("looks/zombie/" + look + ".json").getAsJsonObject("strikes");
             for (String cleave : List.of("cleave", "unburdened_cleave")) {
                 assertEquals(22 / 20.0, strikes.get(cleave).getAsDouble());
                 assertEquals(44 / 20.0, length(look, cleave));
+                JsonObject bones =
+                        animations(look).getAsJsonObject(cleave).getAsJsonObject("bones");
+                assertTrue(rotation(bones, "torso", 22, 0) > 0, look + cleave);
+                assertTrue(
+                        rotation(bones, "arm_right", 22, 0) < rotation(bones, "arm_right", 21, 0),
+                        look + cleave);
             }
             assertEquals(25 / 20.0, strikes.get("stone_falls").getAsDouble());
             assertEquals(38 / 20.0, length(look, "stone_falls"));
@@ -76,11 +116,7 @@ class ZombieLookFilesTest {
     }
 
     private double length(String look, String animation) throws IOException {
-        return json("animations/look/zombie/" + look + ".animation.json")
-                .getAsJsonObject("animations")
-                .getAsJsonObject(animation)
-                .get("animation_length")
-                .getAsDouble();
+        return animations(look).getAsJsonObject(animation).get("animation_length").getAsDouble();
     }
 
     private JsonObject json(String file) throws IOException {

@@ -28,7 +28,8 @@ public record CombatConfig(
         BlockSettings block,
         StaggerSettings stagger,
         DualSettings dual,
-        double abilitySwapLock) {
+        double abilitySwapLock,
+        boolean lockAbilitiesOnSwap) {
     /** Version 2 made the roll faster. A roll the owner set up otherwise stays as it is. */
     static final ConfigFile.Upgrade UPGRADE =
             new ConfigFile.Upgrade(
@@ -52,7 +53,8 @@ public record CombatConfig(
                     BlockSettings.DEFAULT,
                     StaggerSettings.DEFAULT,
                     DualSettings.DEFAULT,
-                    3);
+                    3,
+                    false);
 
     public static final Codec<CombatConfig> CODEC =
             RecordCodecBuilder.create(i ->
@@ -98,10 +100,15 @@ public record CombatConfig(
                                                     "ability_swap_lock",
                                                     number("ability_swap_lock", 0, 60),
                                                     DEFAULT.abilitySwapLock())
-                                            .forGetter(CombatConfig::abilitySwapLock))
+                                            .forGetter(CombatConfig::abilitySwapLock),
+                                    Settings.setting(
+                                                    "lock_abilities_on_swap",
+                                                    Codec.BOOL,
+                                                    DEFAULT.lockAbilitiesOnSwap())
+                                            .forGetter(CombatConfig::lockAbilitiesOnSwap))
                             .apply(i, CombatConfig::new));
 
-    private static ConfigFile<CombatConfig> file;
+    static ConfigFile<CombatConfig> file;
 
     public static void register() {
         file = ConfigFile.register(SlopCombat.MOD_ID, CODEC, DEFAULT, UPGRADE);

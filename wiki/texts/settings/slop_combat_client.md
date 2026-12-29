@@ -9,3 +9,5 @@ Read when the game starts, and by `/slop reload` in a world of your own.
 - `sparks`: How many sparks fly on a hit, from 0 (off) to 1.
 - `shake`: How much the view shifts up and down on a hit in first person, from 0 (off) to 1. Turning Distortion Effects off stops this too.
 - `reactions`: How far enemies seem to recoil, from 0 (off) to 1. This leaves their actual movement alone.
+- `show_abilities`: Show the held weapon's ability keys and cooldowns beside the hotbar.
+- `ability_size`: Width and height of each ability sign in interface pixels, from 14 to 20.
