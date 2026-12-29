@@ -76,6 +76,21 @@ class LockRulesTest {
     }
 
     @Test
+    void resumeFromTheMovesLastYawWithoutCatchingUp() {
+        double yaw = 0;
+        double last = 0;
+        for (int frame = 1; frame <= 32; frame++) {
+            yaw += 5;
+            double now = frame / 4.0;
+            yaw += LockRules.turn(180 - yaw, LockRules.followTicks(last, now, true));
+            assertEquals(frame * 5, yaw);
+            last = now;
+        }
+        double resumed = LockRules.turn(180 - yaw, LockRules.followTicks(last, 8.25, false));
+        assertTrue(resumed > 0 && resumed <= 2.25);
+    }
+
+    @Test
     void followsTheShortArcWithTheSameEaseAcrossFrames() {
         assertEquals(9, LockRules.turn(90, 1));
         assertEquals(-4.5, LockRules.turn(-90, .5));

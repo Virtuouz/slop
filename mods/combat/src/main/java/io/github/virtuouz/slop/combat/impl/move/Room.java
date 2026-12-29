@@ -15,4 +15,9 @@ public interface Room {
      * @return empty if there is none, or none to stand on safely: lava and water
      */
     OptionalDouble ground(Vec3 feet, double deep);
+
+    /** Whether no part of a body that stands here is in water or lava. */
+    default boolean dry(Vec3 feet) {
+        return true;
+    }
 }

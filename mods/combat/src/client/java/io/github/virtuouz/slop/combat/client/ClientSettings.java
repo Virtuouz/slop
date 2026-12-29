@@ -11,6 +11,8 @@ import io.github.virtuouz.slop.core.api.config.Settings;
  *
  * @param drawnAnimations players move with their weapons as drawn. Otherwise by the simpler poses
  *     worked out from an attack's numbers
+ * @param turnLook a move that turns to an enemy it passed turns the view with it. Off, the view
+ *     stays and the move does the same
  */
 public record ClientSettings(
         boolean drawnAnimations,
@@ -19,8 +21,12 @@ public record ClientSettings(
         double sparks,
         double shake,
         double reactions,
-        boolean combatCamera) {
-    private static final ClientSettings DEFAULT = new ClientSettings(true, 1, 1, 1, .55, 1, false);
+        boolean combatCamera,
+        boolean turnLook,
+        int abilitySize,
+        boolean showAbilities) {
+    private static final ClientSettings DEFAULT =
+            new ClientSettings(true, 1, 1, 1, .55, 1, false, true, 18, true);
 
     static final Codec<ClientSettings> CODEC =
             RecordCodecBuilder.create(i ->
@@ -52,7 +58,19 @@ public record ClientSettings(
                                                     "combat_camera",
                                                     Codec.BOOL,
                                                     DEFAULT.combatCamera)
-                                            .forGetter(ClientSettings::combatCamera))
+                                            .forGetter(ClientSettings::combatCamera),
+                                    Settings.setting("turn_look", Codec.BOOL, DEFAULT.turnLook)
+                                            .forGetter(ClientSettings::turnLook),
+                                    Settings.setting(
+                                                    "ability_size",
+                                                    Codec.intRange(14, 20),
+                                                    DEFAULT.abilitySize)
+                                            .forGetter(ClientSettings::abilitySize),
+                                    Settings.setting(
+                                                    "show_abilities",
+                                                    Codec.BOOL,
+                                                    DEFAULT.showAbilities)
+                                            .forGetter(ClientSettings::showAbilities))
                             .apply(i, ClientSettings::new));
 
     private static ConfigFile<ClientSettings> file;

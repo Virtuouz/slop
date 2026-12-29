@@ -1,6 +1,6 @@
 # Unreleased
 
-- Slop Combat can track a single hand or other hitbox when the boss can take damage. Needs Slop Core 0.79.0.
+- Slop Combat can track a single hand or other hitbox when the boss can take damage. Needs Slop Core 0.85.0.
 
 - What only bosses give is marked as special in the tags `slop_core:special`, so no other mob carries it by chance.
 - A `force_field` or `possession` file with a mistake is left out whole and named in the log. Before, the part that

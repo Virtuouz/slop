@@ -1,6 +1,6 @@
 # Unreleased
 
-- New in 0.79.0, `EnemyHitboxes.preventLockWhen` lets a boss keep invulnerable parts out of camera targeting.
+- New in 0.85.0, `EnemyHitboxes.preventLockWhen` lets a boss keep invulnerable parts out of camera targeting.
 
 - New in 0.78.0, loot can fill empty gem slots through `Benches.fillGems` using registered workbench tabs. `Occupations.active` checks whether a mob still acts on its occupation.
 

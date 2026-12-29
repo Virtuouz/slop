@@ -72,6 +72,10 @@ record LockRules(int id, double alignment, double distanceSquared) {
                 && manualTurn < RELEASE_DEGREES;
     }
 
+    static double followTicks(double last, double now, boolean moveTurnsLook) {
+        return moveTurnsLook ? 0 : Math.clamp(now - last, 0, 1);
+    }
+
     static double turn(double degrees, double ticks) {
         double shortest = Math.IEEEremainder(degrees, 360);
         return Math.clamp(shortest * (1 - Math.exp(-0.48 * ticks)), -9 * ticks, 9 * ticks);

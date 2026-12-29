@@ -29,6 +29,7 @@ import org.joml.Vector3d;
  *     with the hand's own path
  * @param far how much of its way a leap goes, from 0 to 1: less if a wall or a drop is ahead
  * @param hurt whether this action has hurt anybody
+ * @param passed which way the step of a node with a pass goes. Null until that was looked at
  */
 public record Run(
         int action,
@@ -44,7 +45,71 @@ public record Run(
         @Nullable Stand lock,
         boolean held,
         double far,
-        boolean hurt) {
+        boolean hurt,
+        @Nullable Passed passed) {
+    /**
+     * The way past somebody.
+     *
+     * @param body whom, by the number of the entity, or -1
+     * @param way where the body goes, in the world and from where it stood as the way was looked
+     *     at. Empty: nobody is passed, and the step is the node's own
+     */
+    public record Passed(int body, List<Vec3> way) {
+        /** Looked at, and the step is the node's own. */
+        public static final Passed NONE = new Passed(-1, List.of());
+
+        /** Whether two say the same, as near as a message keeps them. */
+        public boolean same(@Nullable Passed other) {
+            if (other == null || body != other.body || way.size() != other.way.size()) {
+                return false;
+            }
+            for (int i = 0; i < way.size(); i++) {
+                if (way.get(i).distanceToSqr(other.way.get(i)) > 1.0E-4) {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        /** Where the body is after so much of the way, from 0 to 1. */
+        Vec3 at(double share) {
+            double all = 0;
+            for (int i = 1; i < way.size(); i++) {
+                all += way.get(i).distanceTo(way.get(i - 1));
+            }
+            double left = all * Math.clamp(share, 0.0, 1.0);
+            for (int i = 1; i < way.size(); i++) {
+                double part = way.get(i).distanceTo(way.get(i - 1));
+                if (left <= part && part > 0) {
+                    return way.get(i - 1).lerp(way.get(i), left / part);
+                }
+                left -= part;
+            }
+            return way.getLast();
+        }
+    }
+
+    /** As it was before there were passes. */
+    public Run(
+            int action,
+            Plan plan,
+            Ask ask,
+            String node,
+            int way,
+            StepWay steered,
+            double start,
+            double before,
+            double behind,
+            Timing timing,
+            @Nullable Stand lock,
+            boolean held,
+            double far,
+            boolean hurt) {
+        this(
+                action, plan, ask, node, way, steered, start, before, behind, timing, lock, held,
+                far, hurt, null);
+    }
+
     /**
      * By the first way in whose condition holds, or empty.
      *
@@ -116,25 +181,56 @@ public record Run(
     public Run locked(Stand at) {
         return new Run(
                 action, plan, ask, node, way, steered, start, before, behind, timing, at, held, far,
-                hurt);
+                hurt, passed);
     }
 
     public Run reaching(double part) {
         return new Run(
                 action, plan, ask, node, way, steered, start, before, behind, timing, lock, held,
-                part, hurt);
+                part, hurt, passed);
     }
 
     public Run kept() {
         return new Run(
                 action, plan, ask, node, way, steered, start, before, behind, timing, lock, true,
-                far, hurt);
+                far, hurt, passed);
     }
 
     public Run struck() {
         return new Run(
                 action, plan, ask, node, way, steered, start, before, behind, timing, lock, held,
-                far, true);
+                far, true, passed);
+    }
+
+    /** With the way that its step goes, once that was looked at. */
+    public Run passing(Passed way) {
+        return new Run(
+                action, plan, ask, node, way(), steered, start, before, behind, timing, lock, held,
+                far, hurt, way);
+    }
+
+    /** Whether the step goes past somebody. */
+    public boolean passes() {
+        return passed != null && !passed.way.isEmpty();
+    }
+
+    /**
+     * How far the step has taken a passing body by a moment, in the world: it goes as much of its
+     * way as the node's own step has gone of its own by then.
+     */
+    public Vec3 passedBy(double time) {
+        List<Graph.Place> step = part().step();
+        double all = 0;
+        double gone = 0;
+        double tick = tick(time);
+        for (int i = 1; i < step.size(); i++) {
+            Graph.Place from = step.get(i - 1);
+            Graph.Place to = step.get(i);
+            double part = to.at().subtract(from.at()).horizontalDistance();
+            all += part;
+            gone += part * Math.clamp((tick - from.tick()) / (to.tick() - from.tick()), 0.0, 1.0);
+        }
+        return passed.at(all == 0 ? 1 : gone / all);
     }
 
     public Graph.Node part() {
@@ -143,6 +239,9 @@ public record Run(
 
     /** What carries the body in this node. */
     public List<Graph.Place> step() {
+        if (passes()) {
+            return part().step();
+        }
         if (steered != StepWay.NONE) {
             return part().steer().get(steered);
         }

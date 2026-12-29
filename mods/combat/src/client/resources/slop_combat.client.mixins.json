@@ -4,6 +4,7 @@
   "compatibilityLevel": "JAVA_21",
   "client": [
     "AbstractClientPlayerMixin",
+    "AbilityKeyMixin",
     "ArmSwingMixin",
     "BossHealthOverlayMixin",
     "CombatSightMixin",
@@ -12,6 +13,7 @@
     "MouseTurnMixin",
     "MultiPlayerGameModeAccessor",
     "MultiPlayerGameModeMixin",
+    "LookTurnMixin",
     "RollCameraMixin",
     "RollInputMixin",
     "RollInterruptMixin",

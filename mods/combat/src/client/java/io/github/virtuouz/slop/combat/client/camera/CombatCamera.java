@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.combat.client.camera;
 
 import io.github.virtuouz.slop.combat.client.ClientSettings;
+import io.github.virtuouz.slop.combat.client.move.LookTurn;
 import io.github.virtuouz.slop.combat.impl.Targets;
 import io.github.virtuouz.slop.core.api.combat.Downed;
 import io.github.virtuouz.slop.core.api.combat.EnemyHitboxes;
@@ -251,9 +252,8 @@ public final class CombatCamera {
         lock.mouseTurn = lock.flick.turn(Util.getMillis(), yaw, pitch);
     }
 
-    /** Hook for moves with face (#524). */
-    private boolean moveTurnsLook() {
-        return false;
+    private static boolean moveTurnsLook() {
+        return LookTurn.turns();
     }
 
     static double height() {
@@ -270,14 +270,15 @@ public final class CombatCamera {
 
     private void follow(float partial) {
         double now = (double) player.tickCount + partial;
-        double ticks = Math.clamp(now - lastFrame, 0, 1);
+        // Advance the clock even while a move owns the look.
+        double ticks = LockRules.followTicks(lastFrame, now, moveTurnsLook());
         lastFrame = now;
         float x = player.getXRot();
         float y = player.getYRot();
         boolean manual = nudged;
         nudged = false;
         mark = blind == 0 ? visible(partial) : null;
-        if (mark == null || manual || moveTurnsLook()) {
+        if (mark == null || manual || ticks == 0) {
             return;
         }
         float yaw = y;
