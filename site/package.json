@@ -2,12 +2,14 @@
   "name": "slop-site",
   "private": true,
   "type": "module",
-  "engines": { "node": "24.x" },
+  "engines": { "node": ">=24" },
   "scripts": {
     "dev": "node scripts/prepare.mjs && astro dev",
     "build": "node scripts/verify.mjs build",
     "test": "node scripts/verify.mjs test",
     "verify": "node scripts/verify.mjs",
+    "verify-root": "WIKI_URL=https://example.org/ node scripts/verify.mjs",
+    "dev-smoke": "node scripts/verify.mjs smoke",
     "check": "astro check && tsc --noEmit"
   },
   "dependencies": {
