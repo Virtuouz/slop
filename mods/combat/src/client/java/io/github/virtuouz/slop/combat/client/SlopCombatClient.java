@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.combat.client;
 
+import io.github.virtuouz.slop.combat.client.ability.AbilityKeys;
 import io.github.virtuouz.slop.combat.client.ability.ClientAbilities;
 import io.github.virtuouz.slop.combat.client.effect.MoveTrails;
 import io.github.virtuouz.slop.combat.client.move.ClientRuns;
@@ -36,6 +37,7 @@ public final class SlopCombatClient implements ClientModInitializer {
         // First, so that their clocks have moved on when a swing or roll starts in the same tick.
         ClientRuns.register();
         ClientAbilities.register();
+        AbilityKeys.register();
         MoveKeys.provide(OwnMove::send);
         Limbs.provide(Bending.JOINTS);
         PlayerPoses.register();

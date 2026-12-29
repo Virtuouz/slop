@@ -6,6 +6,7 @@ import { build } from 'esbuild';
 import { transform } from '@astrojs/compiler';
 import { experimental_AstroContainer as Container } from 'astro/container';
 import { launchBrowser } from '../scripts/browser.mjs';
+import { decoded } from '../scripts/pictures.mjs';
 import { fixture, protectedRecord, projection, clips } from '../src/contracts/fixtures.ts';
 import { project } from '../src/data/project.ts';
 import { resolve, attackMedia, clipVariants } from '../src/features/media/resolve.ts';
@@ -141,7 +142,7 @@ async function captures(browser,{projection:p,base,dist},render,denied,report) {
     assert.deepEqual(requests,[]);
     content = '<div data-client="'+base+'clients/media/fallback.js" data-when="view">'+body+'</div><script type=module src="'+base+'islands.js"></script>';
     await page.reload();
-    await page.locator('img').evaluateAll(imgs => Promise.all(imgs.map(i => {i.loading='eager';return i.decode()})));
+    await Promise.all((await page.locator('img').all()).map(img => decoded(img)));
     assert.equal(await page.evaluate(() => document.body.scrollWidth),width);
     assert(!requests.some(s => /\.(mp4|webm)$/.test(s)));
     const hero = await page.locator('img').first().evaluate(i => i.currentSrc);

@@ -21,8 +21,11 @@ public record ClientSettings(
         double sparks,
         double shake,
         double reactions,
-        boolean turnLook) {
-    private static final ClientSettings DEFAULT = new ClientSettings(true, 1, 1, 1, .55, 1, true);
+        boolean turnLook,
+        int abilitySize,
+        boolean showAbilities) {
+    private static final ClientSettings DEFAULT =
+            new ClientSettings(true, 1, 1, 1, .55, 1, true, 18, true);
 
     private static final Codec<ClientSettings> CODEC =
             RecordCodecBuilder.create(i ->
@@ -51,7 +54,17 @@ public record ClientSettings(
                                                     DEFAULT.reactions)
                                             .forGetter(ClientSettings::reactions),
                                     Settings.setting("turn_look", Codec.BOOL, DEFAULT.turnLook)
-                                            .forGetter(ClientSettings::turnLook))
+                                            .forGetter(ClientSettings::turnLook),
+                                    Settings.setting(
+                                                    "ability_size",
+                                                    Codec.intRange(14, 20),
+                                                    DEFAULT.abilitySize)
+                                            .forGetter(ClientSettings::abilitySize),
+                                    Settings.setting(
+                                                    "show_abilities",
+                                                    Codec.BOOL,
+                                                    DEFAULT.showAbilities)
+                                            .forGetter(ClientSettings::showAbilities))
                             .apply(i, ClientSettings::new));
 
     private static ConfigFile<ClientSettings> file;

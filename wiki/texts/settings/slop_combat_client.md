@@ -10,3 +10,5 @@ Read when the game starts, and by `/slop reload` in a world of your own.
 - `shake`: How much the view shifts up and down on a hit in first person, from 0 (off) to 1. Turning Distortion Effects off stops this too.
 - `reactions`: How far enemies seem to recoil, from 0 (off) to 1. This leaves their actual movement alone.
 - `turn_look`: Some moves glide past an enemy and turn to it. On, your view turns with them, smoothly, and your mouse still counts on top. Off, your view stays where you look, and the move does exactly the same.
+- `show_abilities`: Show the held weapon's ability keys and cooldowns beside the hotbar.
+- `ability_size`: Width and height of each ability sign in interface pixels, from 14 to 20.
