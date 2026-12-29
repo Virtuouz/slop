@@ -56,8 +56,9 @@ and swings as soon as it is ready.
 
 ## Weapon abilities
 
-Swords come with [Passing Cut](#passing-cut). A pack can give the main hand up to three playable abilities.
-**1** is the weapon kind's ability. **2** and **3** are the item's own. An empty place
+Swords come with [Passing Cut](#passing-cut). The main hand can have up to nine abilities.
+**1** is the weapon kind's ability. **2** through **9** are the item's own, in order of
+named ability, keyed spell, other use effects and gem skills. An empty place
 leaves its number to the hotbar. Rebind a key under Controls → Slop Combat to free its
 number. The wheel, offhand swap and creative hotbar shortcuts still work.
 
@@ -163,8 +164,8 @@ Put a weapon with a moveset into the off hand and both fight. Nothing to switch 
 - **Blocking** prevents 40% instead of 60% (`dual.block_reduction`). If the weapons themselves block
   better, such as those of bone, the average of both counts.
 - **Gems:** a hit sets off only the gems in the weapon that lands it. What gems and effects do on
-  other occasions (a block, a roll, being hurt, the skill key, Blood Debt holding damage back) stays
-  as with one weapon: effects act from the main hand, gems from both.
+  other occasions (a block, a roll, being hurt, Blood Debt holding damage back) stays
+  as with one weapon: effects act from the main hand, gems from both. Numbered abilities always belong to the main hand.
 
 Without a file the pair's combo is the two movesets woven together: main, off, main, off, then the
 main hand's third attack with both. The heavy attack is the main hand's.
