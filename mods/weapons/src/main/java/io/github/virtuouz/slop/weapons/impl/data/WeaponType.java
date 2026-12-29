@@ -31,7 +31,15 @@ public record WeaponType(
         Optional<TagKey<Part>> handles,
         int weight,
         Optional<String> size,
-        double heldSize) {
+        double heldSize,
+        boolean ranged) {
+    public Part.Slot core() {
+        return ranged ? Part.Slot.LIMBS : Part.Slot.BLADE;
+    }
+
+    public Part.Slot mount() {
+        return ranged ? Part.Slot.GRIP : Part.Slot.HANDLE;
+    }
 
     static final Codec<WeaponType> CODEC =
             DataCodecs.strict(
@@ -69,7 +77,10 @@ public record WeaponType(
                                                             .forGetter(WeaponType::size),
                                                     DataCodecs.number("held_size", 0.1, 4)
                                                             .optionalFieldOf("held_size", 1.0)
-                                                            .forGetter(WeaponType::heldSize))
+                                                            .forGetter(WeaponType::heldSize),
+                                                    Codec.BOOL
+                                                            .optionalFieldOf("ranged", false)
+                                                            .forGetter(WeaponType::ranged))
                                             .apply(i, WeaponType::new))
                             .validate(WeaponType::check),
                     "item",
@@ -84,7 +95,8 @@ public record WeaponType(
                     "size",
                     // Of older packs, which is still allowed but does nothing.
                     "sizes",
-                    "held_size");
+                    "held_size",
+                    "ranged");
 
     private static DataResult<WeaponType> check(WeaponType type) {
         if (type.head.isEmpty() && type.blades.isEmpty()) {

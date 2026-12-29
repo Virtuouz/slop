@@ -193,6 +193,16 @@ public final class MiningGameTest implements FabricGameTest {
         breaks(helper, "slop_metals:steel_pickaxe", "minecraft:diamond_ore", "minecraft:diamond");
         breaks(
                 helper,
+                "slop_metals:steel_pickaxe",
+                "slop_metals:cobalt_ore",
+                "slop_metals:raw_cobalt");
+        breaks(
+                helper,
+                "slop_metals:steel_pickaxe",
+                "slop_metals:deepslate_bloodiron_ore",
+                "slop_metals:raw_bloodiron");
+        breaks(
+                helper,
                 "slop_metals_test:raised_pickaxe",
                 "minecraft:diamond_ore",
                 "minecraft:diamond");
@@ -207,6 +217,10 @@ public final class MiningGameTest implements FabricGameTest {
                         "silver_block",
                         "bronze_block",
                         "steel_block",
+                        "cobalt_block",
+                        "bloodiron_block",
+                        "raw_cobalt_block",
+                        "raw_bloodiron_block",
                         "raw_tin_block",
                         "raw_silver_block")) {
             String id = "slop_metals:" + block;
@@ -371,6 +385,31 @@ public final class MiningGameTest implements FabricGameTest {
     public void ourToolsStandBetweenTheirNeighbors(GameTestHelper helper) {
         between(helper, "minecraft:stone", "slop_metals:copper", "minecraft:iron");
         between(helper, "minecraft:iron", "slop_metals:steel", "minecraft:diamond");
+        helper.succeed();
+    }
+
+    /** Each has something over diamond, but over its whole life none digs as much. */
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void noNewMetalDigsBetterThanDiamond(GameTestHelper helper) {
+        for (String metal : List.of("cobalt", "bloodiron")) {
+            for (String tool : List.of("pickaxe", "axe", "shovel", "hoe")) {
+                ItemStack ours = stack("slop_metals:" + metal + "_" + tool);
+                ItemStack diamond = stack("minecraft:diamond_" + tool);
+                helper.assertTrue(
+                        fastest(ours) * ours.getMaxDamage()
+                                < 0.95 * fastest(diamond) * diamond.getMaxDamage(),
+                        ours + " digs more than diamond");
+                helper.assertTrue(
+                        fastest(ours) > fastest(diamond)
+                                || ours.getItem().getEnchantmentValue()
+                                        > diamond.getItem().getEnchantmentValue(),
+                        ours + " has nothing of its own");
+                helper.assertValueEqual(
+                        ours.get(DataComponents.ATTRIBUTE_MODIFIERS),
+                        diamond.get(DataComponents.ATTRIBUTE_MODIFIERS),
+                        "blow of " + ours);
+            }
+        }
         helper.succeed();
     }
 

@@ -115,8 +115,9 @@ public final class SwingGameTest implements FabricGameTest {
         return player;
     }
 
+    /** These are the tests of swings, which swords no longer do. */
     private static ItemStack sword() {
-        return new ItemStack(Items.DIAMOND_SWORD);
+        return SwingingSword.stack();
     }
 
     private static <T extends Mob> T mob(GameTestHelper helper, EntityType<T> type, Vec3 at) {

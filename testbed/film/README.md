@@ -61,6 +61,13 @@ the pass. The floor marks every block. The script plays the clip at its own spee
 in place, including the dash. `rise` also serves as her arrival. `weak` includes the fall and recovery.
 `hurt` uses a real hit. For just one clip in place, use `python3 testbed/film/film.py morwenna_beast:volley`.
 
+## Bows
+
+`python3 testbed/film/bows.py > testbed/build/film/bows.shots` writes the takes of every bow, or only those
+whose names begin as given. Give the file to BossShots with its absolute path. Each bow stands and draws from the side,
+the front, behind and in the own view, then shoots at a husk that walks. `aim <arrow speed>` in a script
+turns the player's look to where an arrow meets the mob that `walk` moves.
+
 ## The stand for combat moves
 
 ```sh
@@ -99,7 +106,7 @@ doubled, take a lower `--rate`. `--commit` films another commit as `film.py --ol
 | `far` | How much further back the cameras are, for a long weapon |
 
 **A move that no weapon has yet** is filmed by giving an item another moveset: `"setup": ["trial <item> <moveset>"]`.
-`trial none` ends it. Keys, messages and hits are the engine's own. `sword_trial` is one.
+`trial none` ends it. Keys, messages and hits are the engine's own. The sword's combo was filmed like this before swords got it.
 
 **Where the numbers come from.** `Trace` in the testbed reads the model, the arms and the items as they are drawn, after everything that
 poses them. So a film measures any kind of animation, whole clips too. `--data` plays the files instead. It knows only the

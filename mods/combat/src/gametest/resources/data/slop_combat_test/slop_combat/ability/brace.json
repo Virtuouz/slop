@@ -1,0 +1,10 @@
+{
+  "sort": "woven",
+  "cooldown": 14,
+  "does": [
+    {
+      "when": "begin",
+      "state": "slop_combat_test:braced"
+    }
+  ]
+}

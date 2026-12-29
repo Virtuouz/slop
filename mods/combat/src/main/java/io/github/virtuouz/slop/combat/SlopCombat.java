@@ -3,6 +3,7 @@ package io.github.virtuouz.slop.combat;
 import io.github.virtuouz.slop.combat.api.DualWielding;
 import io.github.virtuouz.slop.combat.impl.Blocks;
 import io.github.virtuouz.slop.combat.impl.CombatConfig;
+import io.github.virtuouz.slop.combat.impl.Combos;
 import io.github.virtuouz.slop.combat.impl.JoinCheck;
 import io.github.virtuouz.slop.combat.impl.Rolls;
 import io.github.virtuouz.slop.combat.impl.Shows;
@@ -10,6 +11,10 @@ import io.github.virtuouz.slop.combat.impl.StaggerBars;
 import io.github.virtuouz.slop.combat.impl.Staminas;
 import io.github.virtuouz.slop.combat.impl.Swings;
 import io.github.virtuouz.slop.combat.impl.Weights;
+import io.github.virtuouz.slop.combat.impl.ability.AbilityData;
+import io.github.virtuouz.slop.combat.impl.ability.Cooldowns;
+import io.github.virtuouz.slop.combat.impl.ability.Deeds;
+import io.github.virtuouz.slop.combat.impl.ability.States;
 import io.github.virtuouz.slop.combat.impl.data.CombatData;
 import io.github.virtuouz.slop.combat.impl.dual.Dual;
 import io.github.virtuouz.slop.combat.impl.move.MoveData;
@@ -43,6 +48,7 @@ public final class SlopCombat implements ModInitializer {
         DualWield.provideTwoHanded(Dual::twoHanded);
         JoinCheck.register();
         Messages.register();
+        Combos.register();
         Swings.register();
         Staminas.register();
         Blocks.register();
@@ -52,6 +58,10 @@ public final class SlopCombat implements ModInitializer {
         StaggerBars.register();
         MoveData.register();
         MoveMessages.register();
+        AbilityData.register();
+        Cooldowns.register();
+        States.register();
+        Deeds.register();
         // Before the engine, so that a press that waited still counts in the tick that ends a node.
         PlayerMoves.register();
         Engine.register();

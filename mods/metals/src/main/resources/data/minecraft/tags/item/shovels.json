@@ -1,6 +1,8 @@
 {
   "values": [
     "slop_metals:copper_shovel",
-    "slop_metals:steel_shovel"
+    "slop_metals:steel_shovel",
+    "slop_metals:cobalt_shovel",
+    "slop_metals:bloodiron_shovel"
   ]
 }

@@ -815,12 +815,12 @@ public final class GravelordGameTest implements FabricGameTest {
     /** In the open, the stone lands clear of the whole body, and it can get it back. */
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 400, batch = "gravelord_stone_room")
     public void theStoneLandsClearOfTheLongBody(GameTestHelper helper) {
-        landsClear(helper, Tier.NETHER_STAR, 700);
+        landsClear(helper, Tier.NETHER_STAR, 600);
     }
 
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 400, batch = "gravelord_stone_room")
     public void theStoneLandsClearOfTheTitansHips(GameTestHelper helper) {
-        landsClear(helper, Tier.NETHERITE, 701);
+        landsClear(helper, Tier.NETHERITE, 601);
     }
 
     private static void landsClear(GameTestHelper helper, Tier tier, int number) {

@@ -332,6 +332,7 @@
   },
   "slop_bosses_client": {
     "camera_shake": true,
+    "simple_giant": false,
     "trailing": true,
     "view_turning": true
   },
@@ -350,6 +351,7 @@
     "mode": "everything"
   },
   "slop_combat": {
+    "ability_swap_lock": 3.0,
     "block": {
       "cost_base": 5.0,
       "cost_max": 40.0,
@@ -465,6 +467,13 @@
   },
   "slop_graves": {
     "enabled": true,
+    "merchant": {
+      "calm_seconds": 10.0,
+      "highest_price": 192,
+      "minutes": 10.0,
+      "price": 24,
+      "price_growth": 2.0
+    },
     "minutes": 30.0,
     "open_to_all": false,
     "save_mark": 1.0
@@ -502,10 +511,16 @@
     "sigil_size": 0.4
   },
   "slop_metals": {
+    "anvil_gates": true,
+    "anvil_needs_heat": true,
     "heat_gates": true,
+    "metal_recipes": true,
     "nether_fuel_seconds": 240,
     "pickaxe_gates": true,
     "steel_melting_seconds": 40
+  },
+  "slop_metals_client": {
+    "hammer_by_itself": false
   },
   "slop_mob_affixes": {
     "aggro": {
@@ -2438,6 +2453,12 @@
   },
   "slop_vigils": {
     "arrive_within": 3,
+    "coin": {
+      "ask_again_seconds": 120.0,
+      "ask_seconds": 30.0,
+      "free": true,
+      "ingots": 4
+    },
     "combat_seconds": 10.0,
     "combat_travel_seconds": 16.0,
     "embers": {
@@ -2455,6 +2476,7 @@
       "invite": true,
       "minutes": 60.0
     },
+    "from_bosses": 1,
     "hit_setback_seconds": 2.0,
     "land_seconds": 20.0,
     "needs_resting": true,

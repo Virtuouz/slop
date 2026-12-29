@@ -32,7 +32,9 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.Connection;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.network.protocol.common.ClientboundKeepAlivePacket;
 import net.minecraft.network.protocol.common.ServerboundCustomPayloadPacket;
+import net.minecraft.network.protocol.common.ServerboundKeepAlivePacket;
 import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
 import net.minecraft.network.protocol.game.ServerboundAcceptTeleportationPacket;
 import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
@@ -153,6 +155,25 @@ public final class TrimMoveGameTest implements FabricGameTest {
                 top = Math.max(top, height(2));
             }
             player.connection.tick();
+            alive();
+        }
+
+        /**
+         * Answers when the server asks whether they are still there, as their game does. The server
+         * counts real seconds for that, not ticks: without an answer it puts a player out after
+         * half a minute, which a test can take on a busy computer.
+         */
+        private void alive() {
+            sent.flush();
+            sent.outboundMessages()
+                    .removeIf(packet -> {
+                        if (!(packet instanceof ClientboundKeepAlivePacket asked)) {
+                            return false;
+                        }
+                        player.connection.handleKeepAlive(
+                                new ServerboundKeepAlivePacket(asked.getId()));
+                        return true;
+                    });
         }
 
         private void land() {

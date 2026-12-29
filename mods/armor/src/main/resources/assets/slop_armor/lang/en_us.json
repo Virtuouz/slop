@@ -277,6 +277,8 @@
   "condition.slop_armor.levels": "while you have %s levels or more",
   "condition.slop_armor.ate_golden": "for %2$s minutes after you ate something golden",
   "condition.slop_armor.struck": "for %1$s seconds after you hit an enemy",
+  "condition.slop_armor.half_health": "at half health or less",
+  "condition.slop_armor.rolled": "for %1$s seconds after a roll",
   "condition.slop_armor.companion": "near another player or a pet of yours, within %s blocks",
   "dimension.minecraft.overworld": "the Overworld",
   "dimension.minecraft.the_nether": "the Nether",

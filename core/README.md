@@ -8,6 +8,20 @@ other (`api.combat`, `api.loot`, `api.poi`), [loot bags](#loot-bags), the world'
 open once it remembers something (`api.gate`). And it has what all gear shares: rarity, effects,
 gems, rolling and re-rolling (`api.gear`).
 
+## Drawn weapons
+
+From 0.69.0, an item that implements `DrawnBow` supplies the full draw in ticks and the grip and
+string positions on its picture. Slop Combat can then animate it and interrupt a draw.
+From 0.70.0 the `Shape` also has a `Stance`: `SHORT` brings the string to the cheek, `LONG` stands wide
+and pushes the bow out from a string held by the ear.
+
+Make one server-side `Volley` per release, with the stack itself, and attach every arrow once its base damage
+is set and before spawning it: the [traits](../docs/metals.md#traits-a-metal-that-changes-how-one-plays) of the shooter's metals change that damage.
+Report health lost to `Volley.hit`. The first damaging impact raises `CombatSignals.HIT`
+even without Slop Combat. `Volley.flown(arrow, target)` is how far it came. During its callbacks use `Volley.weapon(player)` for the
+weapon that fired. The live link ends when the shooter dies or leaves or the arrow
+unloads. Vanilla saves the weapon and damage separately on the arrow.
+
 ## Choosing during a fight
 
 Since 0.56.0, mods can share a short row of choices through `api.choice`. Register a
