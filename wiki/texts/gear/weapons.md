@@ -15,7 +15,7 @@ Netherite, wraithsteel and wrathsteel come only from an [upgrade](/mods/metals/)
 The [short bow](/gear/weapons/short_bow/) and the [longbow](/gear/weapons/long_bow/) have limbs and a grip. The shape of the limbs decides how a bow plays. Only plain limbs can be made. Hammer a pair of either length like a straight blade of copper, iron, diamond, cobalt or bloodiron. Without Slop Metals, craft copper, iron or diamond limbs at a table. String the pair at the workbench with three string and one leather. Bone and arcane bows are crafted whole. Find the other eight shapes, including the Lockjaw and the Harp, as complete bows. Limbs keep their shape and rolls. You can set gems in a bow.
 
 ## strength
-Nothing on a weapon says how good it is as a whole. The tooltip has the bare numbers, and what a good one looks like you learn by finding many. The table is for weapons made by hand. The best found ones do up to half as much damage again.
+Nothing on a weapon says how good it is as a whole. The tooltip has the bare numbers, and what a good one looks like you learn by finding many. With [Slop Tooltips](/mods/tooltips/), damage at the top includes Sharpness. Bows show draw time and damage for a full draw. Power counts once for the whole shot, even with several arrows. Hold Shift to see how much Smite does against the undead. The table is for weapons made by hand. The best found ones do up to half as much damage again.
 
 Hammers and ultra greatswords look larger in the hand. Join a loose Coulter with either long handle at the workbench to make an [ultra greatsword](/gear/weapons/ultra_greatsword/).
 

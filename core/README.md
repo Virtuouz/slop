@@ -629,7 +629,13 @@ registers a kind of gear or a pack supplies a [unique item](#unique-items).
    them, also the entity tags `slop_weapons:bloodless` and `slop_weapons:bosses`.
 4. Roll with `GearRolls` and keep the `RolledEffect`s. For chests, register a loot function with
    `GearLoot.register` and answer the core's `LootRequests`.
-5. Add the lines to your tooltips with `GearTooltip`.
+5. Add the lines to your tooltips with `GearTooltip`. For your own lines, use
+   `TooltipLines.title(lines, Kind.ABILITY, title)` followed by
+   `TooltipLines.detail(lines, Kind.ABILITY, description)` in the same callback.
+   Kind is `TooltipLines.Kind`. Use `Kind.FLAVOR` for a story that comes from gear data.
+   Since Core 0.84.0, a renderer can register through the client entrypoint `slop_core:gear_tooltips`
+   (a `Runnable`). Call `TooltipLines.groupWith` there to take over grouping and wrapping.
+   Without a renderer, Core wraps long lines and shows every detail.
 
 For items that are vanilla's or another mod's, there is more:
 

@@ -1,5 +1,6 @@
 # Unreleased
 
+- With Slop Tooltips, damage and speed include enchantments at the top. Named weapons keep their flavor text visible at the bottom. Bows show shot damage including Power and the draw time. Requires Slop Core 0.84.0.
 - Shape a Coulter for twice the ingredients of a Straight Blade. Join it to either long handle
   at the weapon workbench. The preview now fits the full name of the ultra greatsword.
   Find a Ploughshare for slower, harder blows or a Tine for quicker, lighter ones.

@@ -4,7 +4,7 @@ Weapons with random effects whose total power is still known, which only loot go
 kinds of weapons. Bosses of Mob Affixes drop them. Vanilla's and other mods' weapons roll too.
 
 For Fabric on Minecraft 1.21.1. The server and every player need it. It works without Slop Combat
-and gets better with it. Fabric API is required, and Slop Core 0.77.0 is included.
+and gets better with it. Fabric API is required, and Slop Core 0.84.0 is included.
 
 ## Bows
 
@@ -256,8 +256,9 @@ another kind of it.
 A damage enchantment is worth the same on every weapon: what it adds on a vanilla sword, times
 1.6, times the type's damage factor, divided by the attack speed. Sharpness V adds 3 to a sword,
 2.16 to a dagger and 6.6 to a hammer per hit. This holds for other mods' enchantments that add to a
-hit, with and without Slop Combat. A broken weapon gains nothing. The details of the tooltip show
-the damage with them, right under the enchantments. A language names an enchantment's targets with
+hit, with and without Slop Combat. A broken weapon gains nothing. Slop Tooltips includes unconditional damage in the total at the top.
+Hold Shift for damage against specific targets. Without Slop Tooltips the enchanted damage
+comes under the enchantments. A language names an enchantment's targets with
 `tooltip.slop_weapons.enchanted_damage.some.<namespace>.<enchantment>`. An
 enchanted weapon's name keeps the color of its rarity instead of vanilla's color for enchanted
 items; a name from the anvil is shown as vanilla shows it.
@@ -479,8 +480,10 @@ weapons keep theirs. An effect's own `other_weapons` number scales it further.
 ## Tooltips
 
 With [Slop Tooltips](../tooltips/README.md) installed, a weapon's tooltip shows its name,
-rarity, damage and speed, and the names of its effects and gems. Holding Shift adds what they do
-with their numbers, its parts, material and lore. Without it everything shows at once, as vanilla
+rarity, damage and speed with enchantments, then groups of effects, gems and enchantments.
+A bow shows shot damage and draw time. Power counts once for the whole volley, before flight and perfect timing.
+A symbol marks each kind. Holding Shift adds what they do with their numbers, the parts
+and the material. A named weapon's lore stays at the bottom. Without it everything shows at once, as vanilla
 draws it, with long lines wrapped to fit the screen.
 
 The details have the weapon's reach in blocks, how much its block stops of 10 damage and what stamina

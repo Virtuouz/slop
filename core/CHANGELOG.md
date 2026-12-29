@@ -1,5 +1,6 @@
 # Unreleased
 
+- Core 0.84.0 lets gear mark titles, descriptions and flavor text through `TooltipLines`.
 - New in 0.83.0, rings and fire fans accept optional `depth` for a rounded body and its burning rim.
 
 - New in 0.81.0: effects from files (`api.fx`, on the client `client.fx`). An effect is a file in a resource pack, built
