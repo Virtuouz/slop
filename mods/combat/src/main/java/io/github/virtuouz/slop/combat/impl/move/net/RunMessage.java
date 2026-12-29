@@ -3,11 +3,14 @@ package io.github.virtuouz.slop.combat.impl.move.net;
 import io.github.virtuouz.slop.combat.SlopCombat;
 import io.github.virtuouz.slop.combat.api.Steering;
 import io.github.virtuouz.slop.combat.api.StepWay;
+import io.github.virtuouz.slop.combat.impl.Steps;
 import io.github.virtuouz.slop.combat.impl.move.Ask;
 import io.github.virtuouz.slop.combat.impl.move.Plan;
 import io.github.virtuouz.slop.combat.impl.move.Run;
 import io.github.virtuouz.slop.combat.impl.move.Stand;
 import io.github.virtuouz.slop.core.api.combat.MoveDriver.Entry;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
@@ -16,6 +19,7 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * What somebody does now. Sent as a move begins, goes on in another node or locks a thrown weapon,
@@ -31,6 +35,7 @@ import net.minecraft.world.phys.Vec3;
  * @param feet where the body stands in any case
  * @param entry as in {@link Ask}
  * @param joined it began at the very moment at which the body's last move ended
+ * @param passed as in {@link Run}
  */
 public record RunMessage(
         int entity,
@@ -53,8 +58,60 @@ public record RunMessage(
         Stand at,
         Vec3 feet,
         Entry entry,
-        boolean joined)
+        boolean joined,
+        @Nullable Run.Passed passed)
         implements CustomPacketPayload {
+    /** A way past somebody has so many corners at most. */
+    private static final int CORNERS = 8;
+
+    /** As it was before there were passes. */
+    public RunMessage(
+            int entity,
+            int answered,
+            int action,
+            ResourceLocation move,
+            String node,
+            int way,
+            StepWay steered,
+            float age,
+            float before,
+            double behind,
+            double speed,
+            float mainLength,
+            float offLength,
+            boolean mirrored,
+            boolean locked,
+            boolean held,
+            double far,
+            Stand at,
+            Vec3 feet,
+            Entry entry,
+            boolean joined) {
+        this(
+                entity,
+                answered,
+                action,
+                move,
+                node,
+                way,
+                steered,
+                age,
+                before,
+                behind,
+                speed,
+                mainLength,
+                offLength,
+                mirrored,
+                locked,
+                held,
+                far,
+                at,
+                feet,
+                entry,
+                joined,
+                null);
+    }
+
     public static final CustomPacketPayload.Type<RunMessage> TYPE =
             new CustomPacketPayload.Type<>(
                     ResourceLocation.fromNamespaceAndPath(SlopCombat.MOD_ID, "move_run"));
@@ -93,7 +150,8 @@ public record RunMessage(
                 run.lock() != null ? run.lock() : stand,
                 stand.feet(),
                 ask.entry(),
-                joined);
+                joined,
+                run.passed());
     }
 
     /**
@@ -121,6 +179,8 @@ public record RunMessage(
                                         action, plan, ask, node, way, steered, now - age, before,
                                         behind, false)
                                 .reaching(far))
+                .map(run ->
+                        passed != null && run.part().pass().isPresent() ? run.passing(passed) : run)
                 .map(run -> locked ? run.locked(at) : run)
                 .map(run -> held ? run.kept() : run);
     }
@@ -157,6 +217,16 @@ public record RunMessage(
             to.writeFloat((float) message.entry.approach());
             to.writeFloat((float) message.entry.ticks());
         }
+        // 0: not looked at yet. 1: the node's own step. More: the corners of the way.
+        Run.Passed passed = message.passed;
+        to.writeByte(passed == null ? 0 : passed.way().size() + 1);
+        if (passed != null && !passed.way().isEmpty()) {
+            to.writeVarInt(passed.body());
+            for (Vec3 corner : passed.way()) {
+                to.writeFloat((float) corner.x);
+                to.writeFloat((float) corner.z);
+            }
+        }
     }
 
     private static RunMessage read(FriendlyByteBuf from) {
@@ -184,6 +254,19 @@ public record RunMessage(
                 from.readBoolean()
                         ? entry(from.readFloat(), from.readFloat(), from.readFloat())
                         : Entry.NONE;
+        int corners = from.readByte() - 1;
+        Run.Passed passed = corners < 0 ? null : Run.Passed.NONE;
+        if (corners > 0) {
+            int body = from.readVarInt();
+            List<Vec3> around = new ArrayList<>();
+            for (int i = 0; i < corners; i++) {
+                around.add(new Vec3(from.readFloat(), 0, from.readFloat()));
+            }
+            // One that makes no sense is the node's own step.
+            boolean sane =
+                    corners >= 2 && corners <= CORNERS && around.stream().allMatch(Steps::reaches);
+            passed = sane ? new Run.Passed(body, List.copyOf(around)) : Run.Passed.NONE;
+        }
         return new RunMessage(
                 entity,
                 answered,
@@ -205,7 +288,8 @@ public record RunMessage(
                 at,
                 feet,
                 entry,
-                joined);
+                joined,
+                passed);
     }
 
     /** Numbers that make no sense are no reason to lose the connection. */

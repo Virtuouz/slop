@@ -731,6 +731,45 @@ public final class AbilityGameTest implements FabricGameTest {
                 });
     }
 
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void passingCutFollowsAnotherWeaponsAbilityOnTheSameTick(GameTestHelper helper) {
+        Fight fight = new Fight(helper, Items.IRON_HOE);
+        fight.hold(1, Items.DIAMOND_SWORD);
+        fight.watch();
+        fight.expect(fight.ability(1), "first ability refused");
+        ResourceLocation pass = ResourceLocation.parse("slop_combat:passing_cut");
+        List<String> errors = new ArrayList<>();
+        fight.after(
+                10,
+                () ->
+                        AFTER_MOVES.add(() -> {
+                            if (fight.run() != null) errors.add("first ability still running");
+                            fight.select(1);
+                            if (!AbilityData.slot(fight.player, 1).filter(pass::equals).isPresent())
+                                errors.add("Passing Cut missing from slot one");
+                            if (!fight.ability(1))
+                                errors.add("Passing Cut refused after switching");
+                        }));
+        fight.after(
+                12,
+                () -> {
+                    fight.expect(errors.isEmpty(), errors.toString());
+                    fight.expect(
+                            fight.nodes.equals(List.of("cut 0", "pass 10")),
+                            "nodes " + fight.nodes);
+                    fight.expect(fight.left("other_cut") == 68, "first cooldown changed");
+                    fight.expect(
+                            Cooldowns.left(
+                                            fight.player,
+                                            pass,
+                                            AbilityData.ability(fight.player.registryAccess(), pass)
+                                                    .orElseThrow())
+                                    == 158,
+                            "Passing Cut cooldown");
+                    fight.end();
+                });
+    }
+
     @BeforeBatch(batch = "ability_swap_lock")
     public void withLock(ServerLevel level) {
         SwapLockSettings.enable();
