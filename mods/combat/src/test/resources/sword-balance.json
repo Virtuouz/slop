@@ -1,0 +1,21 @@
+[
+  {
+    "name": "One",
+    "targets": [{"at": [0, 0, 1.2], "size": [0.6, 1.8]}],
+    "hits": {"wrath": 1, "middle": 1, "high": 1, "passing_cut": 1}
+  },
+  {
+    "name": "Group",
+    "targets": [
+      {"at": [0, 0, 1.2], "size": [0.6, 1.8]},
+      {"at": [-0.7, 0, 1.2], "size": [0.6, 1.8]},
+      {"at": [0.7, 0, 1.2], "size": [0.6, 1.8]}
+    ],
+    "hits": {"wrath": 3, "middle": 3, "high": 2, "passing_cut": 3}
+  },
+  {
+    "name": "Boss",
+    "targets": [{"at": [0, 0, 1.9], "size": [2, 3]}],
+    "hits": {"wrath": 1, "middle": 1, "high": 1, "passing_cut": 1}
+  }
+]
