@@ -1,0 +1,14 @@
+{
+  "clock": {"swing": 12.5},
+  "ways": [{"to": "throw"}],
+  "edges": {"blade": [[0, 0, 0.2], [0, 0, 0.55], [0, 0, 0.9]]},
+  "nodes": {
+    "throw": {
+      "ticks": 20,
+      "clip": "slop_combat_test:sword_throw",
+      "tilt": 40,
+      "throw": {"track": "thrown", "hand": "main", "leave": 4, "back": 13},
+      "blows": [{"id": "throw", "at": [4, 7], "track": "thrown", "edge": "blade", "radius": 0.05, "damage": 1.6}]
+    }
+  }
+}

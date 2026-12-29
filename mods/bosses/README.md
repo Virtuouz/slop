@@ -845,7 +845,7 @@ Changes to health, armor and scale apply to bosses summoned afterwards. The drop
 tables `slop_bosses:entities/<boss>`, and what the bags hold is in `slop_bosses:bags/<boss>`. A data
 pack can replace both. The bag's name and color are in `data/slop_bosses/slop_loot_bag/<boss>.json`.
 `weapon_drop_percent` (40) says how often a boss drops its weapon; how often a bag has one is
-`gear` in that file.
+`gear` in that file. With Slop Vigils each bag also holds a campfire.
 
 What one player alone gets on average, with Slop Weapons:
 

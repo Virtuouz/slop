@@ -351,6 +351,7 @@
     "mode": "everything"
   },
   "slop_combat": {
+    "ability_swap_lock": 3.0,
     "block": {
       "cost_base": 5.0,
       "cost_max": 40.0,
@@ -2439,8 +2440,30 @@
   },
   "slop_vigils": {
     "arrive_within": 3,
+    "coin": {
+      "ask_again_seconds": 120.0,
+      "ask_seconds": 30.0,
+      "free": true,
+      "ingots": 4
+    },
     "combat_seconds": 10.0,
     "combat_travel_seconds": 16.0,
+    "embers": {
+      "chests": [
+        "minecraft:chests/simple_dungeon",
+        "minecraft:chests/abandoned_mineshaft",
+        "minecraft:chests/stronghold_corridor",
+        "minecraft:chests/pillager_outpost",
+        "minecraft:chests/nether_bridge",
+        "minecraft:chests/end_city_treasure",
+        "slop_poi:chests/chapel",
+        "slop_poi:chests/study",
+        "slop_poi:chests/valuables"
+      ],
+      "invite": true,
+      "minutes": 60.0
+    },
+    "from_bosses": 1,
     "hit_setback_seconds": 2.0,
     "land_seconds": 20.0,
     "needs_resting": true,

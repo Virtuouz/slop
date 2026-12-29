@@ -35,6 +35,16 @@ public interface Trip {
         return true;
     }
 
+    /** What to tell somebody who waited for that in vain. */
+    default Component waited() {
+        return Component.translatable("slop_vigils.why.no_land");
+    }
+
+    /** What is heard of it. */
+    default TripSounds sounds() {
+        return TripSounds.STONE;
+    }
+
     /** The time is over: do what it was for. Returns why not if it came to nothing. */
     Optional<Component> end(ServerPlayer player);
 

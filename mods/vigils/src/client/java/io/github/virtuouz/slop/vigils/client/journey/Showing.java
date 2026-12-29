@@ -100,6 +100,15 @@ public final class Showing {
         return Noise.mix(foughtBefore, last.fighting() ? 1 : 0, by);
     }
 
+    public boolean isFighting() {
+        return last.fighting();
+    }
+
+    /** Whether all is done but the end, for which something is still missing. */
+    public boolean waits() {
+        return goes() && last.perTick() <= 0;
+    }
+
     public Vec3 at() {
         return last.at();
     }
@@ -124,6 +133,14 @@ public final class Showing {
 
     public float view() {
         return picture.view(this);
+    }
+
+    public float sinks(Vec3 at) {
+        return picture.sinks(this, at);
+    }
+
+    public float lowers(float eyeHeight) {
+        return picture.lowers(this, eyeHeight);
     }
 
     public void pose(PlayerModel<?> model) {

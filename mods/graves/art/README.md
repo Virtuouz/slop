@@ -1,7 +1,7 @@
 # Art of Slop Graves
 
 `game/` holds what the game loads: copy it into `assets/slop_graves/` (`grave/` belongs into `textures/`, as it lies here).
-The flame and its soot are in; a test compares them and `grave.json` with what the mod uses. Sorrow comes with #514.
+The flame and its soot are in; a test compares them and `grave.json` with what the mod uses. The same goes for Sorrow.
 All of it is written by the scripts, never by hand. Chosen: **the Flame** marks a grave, **Sorrow** is the merchant.
 
 | To write | Run in `scripts/` |
@@ -43,7 +43,7 @@ The boots in its stirrups are of two different men, and backward, as for a dead 
 | | |
 | --- | --- |
 | Hitbox | 1.4 wide, 2.8 high, eyes at 2.4. It is 3.4 blocks long; the lamp hangs 2 blocks ahead of its middle and isn't part of it |
-| Name plate | 4.1 blocks above the ground, over the rod of the lamp. 3.3 while it kneels |
+| Name plate | None: it would lie across its ears for whoever stands near enough to see it |
 | Culling | The box has to reach 5 blocks to every side: `arrive` and `leave` move it away from where it stands |
 | Walking | `walk` covers 0.559 blocks a second. At another speed play it faster by the same factor, or the hooves slide |
 | Turning its head | Turn the bone `look`; no clip touches it |
@@ -54,7 +54,7 @@ The boots in its stirrups are of two different men, and backward, as for a dead 
 | `lamp` | 2.2, loop | The fire. **On a controller of its own, always.** It touches only `flame_0` to `flame_5` |
 | `idle` | 12, loop | Breath, an ear, a head that follows it, the weight off one hind leg and back |
 | `walk` | 1.9, loop | |
-| `arrive` | 11.1 | Out of a slit in the air behind its place: the lamp, the mask, the hooves. The entity stands where it will end. Start it in the first tick and without blending, or the whole horse shows for a moment |
+| `arrive` | 11.3 | Out of a slit in the air behind its place: the lamp, the mask, the hooves. The entity stands where it will end. Start it in the first tick and without blending, or the whole horse shows for a moment |
 | `kneel`, `kneel_idle`, `rise` | 2.8, 6 loop, 2.6 | Kneels when somebody comes to trade |
 | `trade` | 2.4 | While it kneels, after each trade: it bows, and the lamp burns higher |
 | `smell` | 7 | Smells your hand (stand 2.5 blocks ahead of its middle), and turns its face away |

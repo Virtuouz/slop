@@ -14,6 +14,7 @@ for: server
 - `roll_seconds`: How long a roll takes.
 - `roll_distance`: How far it goes, in blocks.
 - `roll_rest_seconds`: How long after a roll the next one can start.
+- `ability_swap_lock`: How many seconds after a weapon's ability those of other kinds of weapon stay shut. No weapon has an ability yet.
 - `block.cost_base`: What every block costs.
 - `block.cost_per_damage`: What it costs more for each point of damage it stops.
 - `block.cost_max`: The most a block costs.

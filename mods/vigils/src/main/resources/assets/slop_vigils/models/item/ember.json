@@ -1,0 +1,114 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "slop_vigils:item/ember/cold"
+  },
+  "display": {
+    "firstperson_righthand": {
+      "rotation": [
+        0,
+        -12,
+        0
+      ],
+      "translation": [
+        -1.5,
+        3.6,
+        0
+      ],
+      "scale": [
+        0.5,
+        0.5,
+        0.5
+      ]
+    },
+    "firstperson_lefthand": {
+      "rotation": [
+        0,
+        -12,
+        0
+      ],
+      "translation": [
+        -1.5,
+        3.6,
+        0
+      ],
+      "scale": [
+        0.5,
+        0.5,
+        0.5
+      ]
+    },
+    "thirdperson_righthand": {
+      "rotation": [
+        90,
+        0,
+        0
+      ],
+      "translation": [
+        0,
+        1.5,
+        -2
+      ],
+      "scale": [
+        0.5,
+        0.5,
+        0.5
+      ]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [
+        90,
+        0,
+        0
+      ],
+      "translation": [
+        0,
+        1.5,
+        -2
+      ],
+      "scale": [
+        0.5,
+        0.5,
+        0.5
+      ]
+    }
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "slop_vigils:glow": 0.000001
+      },
+      "model": "slop_vigils:item/ember/1"
+    },
+    {
+      "predicate": {
+        "slop_vigils:glow": 0.2
+      },
+      "model": "slop_vigils:item/ember/2"
+    },
+    {
+      "predicate": {
+        "slop_vigils:glow": 0.4
+      },
+      "model": "slop_vigils:item/ember/3"
+    },
+    {
+      "predicate": {
+        "slop_vigils:glow": 0.6
+      },
+      "model": "slop_vigils:item/ember/4"
+    },
+    {
+      "predicate": {
+        "slop_vigils:glow": 0.8
+      },
+      "model": "slop_vigils:item/ember/5"
+    },
+    {
+      "predicate": {
+        "slop_vigils:breath": 1
+      },
+      "model": "slop_vigils:item/ember/breath"
+    }
+  ]
+}
