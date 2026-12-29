@@ -9,6 +9,7 @@ const FORMS = [1, 2, 3, 4, 5];
 const plainId = id => id.replace(/^#?.*:/, '');
 
 export function readGear(root, problems) {
+  read.clear();
   const mods = ['core', ...fs.readdirSync(path.join(root, 'mods')).sort().map(m => `mods/${m}`)].map(m => path.join(root, m, 'src/main/resources')).filter(d => fs.existsSync(d));
   const under = (dir, of) => mods.flatMap(m => {
     const all = path.join(m, dir);

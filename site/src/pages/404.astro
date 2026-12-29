@@ -1,0 +1,12 @@
+---
+import { getSite } from '../data/index.ts';
+import { href } from '../data/links.ts';
+import { context } from '../registry.ts';
+import Site from '../layouts/Site.astro';
+const projection = getSite().project();
+const { record, theme } = context(projection.get('404:404')!, projection);
+---
+<Site route={record.key} title={record.title} description="Find a page in the reference." theme={theme} projection={projection}>
+  <h1>Page not found</h1>
+  <p>Try the <a href={href('search:search')}>page directory</a> or <a href={href('home:home')}>return home</a>.</p>
+</Site>
