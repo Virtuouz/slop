@@ -4,9 +4,11 @@ import io.github.virtuouz.slop.core.api.perf.Perf;
 import io.github.virtuouz.slop.graves.SlopGraves;
 import io.github.virtuouz.slop.graves.impl.GraveRecord.State;
 import java.util.UUID;
+import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.networking.v1.EntityTrackingEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -34,6 +36,9 @@ public final class GraveKeeper {
             Popping.tellSaved(store, handler.player);
         });
         ServerLifecycleEvents.AFTER_SAVE.register((server, flush, force) -> saved(server));
+        EntityTrackingEvents.START_TRACKING.register(Sorrow::startTracking);
+        CommandRegistrationCallback.EVENT.register(
+                (dispatcher, registries, environment) -> SorrowCommand.register(dispatcher));
         ServerEntityEvents.ENTITY_LOAD.register(Popping::loaded);
         ServerEntityEvents.ENTITY_UNLOAD.register(Popping::gone);
         ServerTickEvents.END_SERVER_TICK.register(PERF.server(GraveKeeper::tick));
