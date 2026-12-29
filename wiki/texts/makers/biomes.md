@@ -41,7 +41,7 @@ The `mood` of Grey Wood gives it grey skies, falling ash and sounds from a soul 
 
 The `client` part adds three effects for players who also install Slop Biomes. Each strength goes from 0 to 1 and starts at 0.
 
-- `fog` brings the fog closer. Set `fog_top` to a height, as in the moor below, to let players climb out of it. It thins over the last 16 blocks.
+- Positive `fog` brings the fog closer. Negative values down to -1 push it farther away. Red Steppe uses -0.75. Set `fog_top` to a height, as in the moor below, to let players climb out of it. It thins over the last 16 blocks.
 - `darken` takes away a share of the sky's brightness.
 - `pulse` dims the daylight and brings it back over eight seconds. At full strength the dip is 12 %. This only changes the picture.
 
@@ -56,6 +56,10 @@ Write `base` and only what is different. `null` takes something out: this moor h
 A file in `thing/<name>.json` can describe a tree, rock, pool, patch of plants or small piece built by hand. This oak combines a crooked trunk, a flat crown and flared roots.
 
 {{example mods/biomes/src/main/resources/resourcepacks/example/data/slop_biomes_example/slop_biomes/thing/grey_oak.json}}
+
+Under a ceiling, keep trees within a reach of 16 blocks from the trunk so the game can check the entire crown against the roof. A short tree may fit where a tall one would be left out. Lamplight Grove uses a crooked trunk, a round crown and hanging fruit.
+
+{{example mods/biomes/src/main/resources/data/slop_biomes/slop_biomes/thing/lamp_tree.json}}
 
 In `growth.things`, raise `apart` to spread trees out or lower `share` to leave gaps. You can also grow things in groves or rows, on slopes or near water. Here the ferns favor the same spots as the boulders.
 

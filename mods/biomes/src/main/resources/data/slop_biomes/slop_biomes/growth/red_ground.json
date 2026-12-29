@@ -1,0 +1,8 @@
+{
+  "base": "slop_biomes:nether",
+  "features": {
+    "minecraft:patch_fire": null,
+    "minecraft:ore_gold_nether": "underground_decoration",
+    "minecraft:ore_quartz_nether": "underground_decoration"
+  }
+}

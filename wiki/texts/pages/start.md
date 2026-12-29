@@ -15,7 +15,7 @@ Slop is a set of mods for Fabric on Minecraft 1.21.1. Each can be used by itself
 - [Slop Factions](/mods/factions/) lets illagers and witches fight the monsters of the night when enabled.
 - [Slop Metals](/mods/metals/) makes the way to diamond longer, with copper and steel pickaxes, and puts two more metals beside diamond and beside netherite.
 - [Slop Packs](/mods/packs/) gives you backpacks.
-- [Slop POI](/mods/poi/) builds places, [Slop Biomes](/mods/biomes/) adds seven Overworld biomes, and [Slop Tooltips](/mods/tooltips/) makes tooltips readable. [Slop Titles](/mods/titles/) announces places and bosses and gives them bars of their own.
+- [Slop POI](/mods/poi/) builds places, [Slop Biomes](/mods/biomes/) adds seven Overworld and two Nether biomes, and [Slop Tooltips](/mods/tooltips/) makes tooltips readable. [Slop Titles](/mods/titles/) announces places and bosses and gives them bars of their own.
 
 New to the fighting? [Combat](/combat/) shows every move. Servers can change nearly everything in the [settings](/settings/).
 

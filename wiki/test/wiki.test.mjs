@@ -160,6 +160,16 @@ test('the everyday lands have pages and pictures', () => {
   }
 });
 
+test('both Nether lands have pictures and say where they grow', () => {
+  for (const id of ['red_steppe', 'lamplight_grove']) {
+    assert.ok(site.read('biomes/index.html').includes(`/biomes/${id}/`));
+    const page = site.read(`biomes/${id}/index.html`);
+    assert.match(page, /<h2>Pictures<\/h2>/);
+    assert.match(page, /In place of Nether Wastes, Crimson Forest/);
+  }
+  assert.doesNotMatch(site.read('biomes/lamplight_grove/index.html'), /\bGhast\b/);
+});
+
 test('a biome gets a page from its files, and a rare one only after a click', () => {
   const copy = withBiomes('biomes');
   assert.throws(() => build({ root: copy }), /the text about the biome slop_biomes_example:grey_wood is missing/);

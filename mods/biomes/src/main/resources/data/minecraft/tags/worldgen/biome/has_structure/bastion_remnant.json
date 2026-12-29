@@ -1,0 +1,12 @@
+{
+  "values": [
+    {
+      "id": "slop_biomes:red_steppe",
+      "required": false
+    },
+    {
+      "id": "slop_biomes:lamplight_grove",
+      "required": false
+    }
+  ]
+}

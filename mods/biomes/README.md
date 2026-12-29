@@ -6,7 +6,7 @@ and nothing else, no Slop core and none of the other Slop mods.
 
 It turns the files of data packs into biomes of the game, which commands, tags and other mods know
 like any other, and gives them a part of the land in the Overworld, the Nether, the End and other
-dimensions. Seven ordinary lands appear in new Overworld terrain by default. The two
+dimensions. Seven ordinary lands appear in the Overworld and two in the Nether by default. The two
 [examples](#trying-it-out) still need their data pack switched on.
 
 ## In the Overworld
@@ -49,6 +49,22 @@ With commands enabled, use `/slop_biomes nearest slop_biomes:thawline` and click
 Use `blackwater_fen`, `rustwood`, `sleepers_heath`, `straight_orchard`, `greybeard_wood` or
 `barrel_plain` in place of `thawline` for the others.
 Existing chunks keep their biomes.
+
+## In the Nether
+
+- [Red Steppe](src/main/resources/data/slop_biomes/slop_biomes/biome/red_steppe.json) takes
+  17.5% of Nether wastes and crimson forest, about 10% of the Nether. Look across the open
+  ground for hoglin herds and fallen crimson stems. With client effects on, the fog
+  is thinner here than in crimson forest. Watch for ghasts.
+- [Lamplight Grove](src/main/resources/data/slop_biomes/slop_biomes/biome/lamplight_grove.json)
+  takes 10.4% of the same two lands, about 6% of the Nether. Shroomlights hang under red
+  crowns on bent mushroom stems. Look for mushrooms and room for a base. Piglins live here.
+  Ghasts can fly in from next door but don't spawn here.
+
+In the Nether, try `/slop_biomes nearest slop_biomes:red_steppe` or
+`/slop_biomes nearest slop_biomes:lamplight_grove`. Both share
+[growth/red_ground](src/main/resources/data/slop_biomes/slop_biomes/growth/red_ground.json),
+which adds gold and quartz to the Nether part and leaves out its patches of fire.
 
 ## Settings
 
@@ -400,6 +416,12 @@ and flowers nearby. See the [orchard oak](src/main/resources/data/slop_biomes/sl
 The mod turns logs and waterlogs blocks where possible. For leaves that decay after felling,
 use logs for both the trunk and roots. Bushes and trees with other trunk materials keep their leaves.
 
+Under a ceiling, each spot chooses a floor in a space at least four blocks high. Trees can
+shorten to fit. For trunks with a reach of up to 16 blocks, the chunk also checks the whole
+shape against the recorded roof and fluid surface in each column. Where a branch would go
+through the roof or a vine dip into lava, the tree stays out. The `grow` command can make
+this check for larger trees too, since the nearby chunks are already there.
+
 A thing can reach up to 32 blocks to each side. `/slop_biomes check` reports larger shapes.
 During generation the mod checks for unsupported feet and nearby structures. For very large
 shapes it estimates the ground beyond the central chunk, which can miss ravines.
@@ -443,7 +465,7 @@ Here are all four fields together, inside `mood`:
 
 | Field | Default | What it does |
 |---|---|---|
-| `fog` | `0` | 0 to 1. At 1, fog starts at a tenth of its usual distance and hides the land at 45 % of its usual distance |
+| `fog` | `0` | −1 to 1. Negative values push the fog back. At −1 it starts 40 % of the way through the usual fog and ends at 90 % of view distance if that is farther. At 1, fog starts at a tenth of its usual distance and hides the land at 45 % of its usual distance |
 | `fog_top` | none | Height of the camera at which the extra fog is gone. It thins over the last 16 blocks below this. Without a top it reaches every height |
 | `darken` | `0` | How much of the sky color to take away, from 0 to 1 |
 | `pulse` | `0` | 0 to 1. At 1 the daylight dims by up to 12 % and returns over eight seconds. Packs can't speed it up |
@@ -851,7 +873,8 @@ rounds and writes the rounds, median and separate block estimates to
 
 They can join and see the sky, colors, particles and sounds of each biome, as the server sends all
 of that at login, in full. The mod adds nothing to any list that the game compares with the player's.
-Only a client that accepts `slop_biomes:atmosphere` gets the extra settings. Without the mod or
+The client receives extra settings through `slop_biomes:atmosphere_v2`. Older clients
+using `slop_biomes:atmosphere` skip additions for biomes with negative fog. Without the mod or
 a translation pack the player also gets only the biome's id as its name.
 
 ## First visits

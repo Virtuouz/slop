@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.biomes;
 
 import io.github.virtuouz.slop.biomes.data.Location;
 import io.github.virtuouz.slop.biomes.data.Places;
+import io.github.virtuouz.slop.biomes.life.SpawnTables;
 import io.github.virtuouz.slop.biomes.review.BiomeCommands;
 import io.github.virtuouz.slop.biomes.world.OwnBiome;
 import java.util.HashMap;
@@ -32,6 +33,7 @@ import net.minecraft.tags.BiomeTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.MobSpawnSettings;
 import net.minecraft.world.level.levelgen.GenerationStep;
@@ -41,6 +43,36 @@ public final class FilesGameTest implements FabricGameTest {
     private static final String WOOD = "slop_biomes_example:grey_wood";
     private static final String MOOR = "slop_biomes_example:grey_moor";
     private static final String TEST = "slop_biomes_test:";
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void everydayNetherBiomes(GameTestHelper helper) {
+        for (String id : List.of("slop_biomes:red_steppe", "slop_biomes:lamplight_grove")) {
+            Holder<Biome> land =
+                    helper.getLevel()
+                            .registryAccess()
+                            .registryOrThrow(Registries.BIOME)
+                            .getHolder(ResourceLocation.parse(id))
+                            .orElseThrow();
+            helper.assertTrue(land.is(BiomeTags.IS_NETHER), id);
+            for (String ore : List.of("ore_gold_nether", "ore_quartz_nether", "ore_debris_small")) {
+                helper.assertTrue(
+                        grows(helper, land.value(), "minecraft:" + ore), id + " lacks " + ore);
+            }
+            var nether = helper.getLevel().getServer().getLevel(Level.NETHER);
+            var monsters =
+                    SpawnTables.current(land.value().getMobSettings(), nether)
+                            .getMobs(MobCategory.MONSTER)
+                            .unwrap()
+                            .stream()
+                            .map(entry -> entry.type)
+                            .collect(Collectors.toSet());
+            boolean steppe = id.endsWith("red_steppe");
+            equal(helper, "Ghasts in " + id, monsters.contains(EntityType.GHAST), steppe);
+            helper.assertTrue(
+                    monsters.contains(steppe ? EntityType.HOGLIN : EntityType.PIGLIN), id);
+        }
+        helper.succeed();
+    }
 
     @GameTest(template = EMPTY_STRUCTURE)
     public void openLandsHaveVillages(GameTestHelper helper) {
@@ -259,6 +291,8 @@ public final class FilesGameTest implements FabricGameTest {
                 Set.of(
                         WOOD,
                         MOOR,
+                        "slop_biomes:red_steppe",
+                        "slop_biomes:lamplight_grove",
                         "slop_biomes:straight_orchard",
                         "slop_biomes:greybeard_wood",
                         "slop_biomes:barrel_plain",
