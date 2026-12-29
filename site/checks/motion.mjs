@@ -76,6 +76,11 @@ export default async function check({ dist, origin, base, projection, routes }) 
   const file = key => routes.find(r => r.key === key).file;
   const html = key => fs.readFileSync(path.join(dist, file(key)), 'utf8');
   const home = html('home:home'), target = html(boss.key);
+  for (const page of [home, target]) {
+    const head = page.split(/<script|<\/head>/, 1)[0];
+    assert.match(head, /<style[^>]*>\s*@view-transition\s*\{\s*navigation:\s*auto\s*;?\s*\}/,
+      'opt into transitions before the first script');
+  }
   assert.match(target, /class="effects-switch"/);
   const sizes = budgets(dist, target);
   const browser = await launchBrowser();
@@ -218,7 +223,10 @@ export default async function check({ dist, origin, base, projection, routes }) 
           supported: 'onpageswap' in window,
           carried: document.querySelector('[data-hero]').hasAttribute('data-carried'),
         }));
-        if (run.transition.supported) assert.ok(run.transition.carried, 'portrait was not paired');
+        if (run.transition.supported) {
+          assert.ok(run.transition.reveal?.transition, 'no view transition at pagereveal');
+          assert.ok(run.transition.carried, 'portrait was not paired');
+        }
         await page.evaluate(() => {
           for (const animation of document.getAnimations()) {
             if (animation.animationName?.includes('group-anim-portrait')) animation.currentTime = 180;

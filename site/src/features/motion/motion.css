@@ -47,7 +47,6 @@
   }
   ::view-transition-group(portrait) { animation-duration: var(--duration-component); }
 }
-@view-transition { navigation: auto; }
 ::view-transition { pointer-events: none; }
 ::view-transition-old(root) { display: none; }
 ::view-transition-new(root) { animation: none; }
