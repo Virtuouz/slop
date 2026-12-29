@@ -9,3 +9,4 @@ for: server
 - `nether_fuel_seconds`: How long a blaze rod burns in a Nether-fired furnace.
 - `anvil_gates`: Diamond and netherite need a steel anvil, harder metals one of netherite, and the game's diamond gear takes a steel ingot. Off, every anvil shapes everything. For the diamond gear it takes a `/reload` or a restart as well.
 - `anvil_needs_heat`: Metal can only be shaped with a fire or lava near the anvil.
+- `metal_recipes`: Buckets, rails, clocks and more can also be made of bronze, steel or silver. Takes a `/reload` or a restart as well.

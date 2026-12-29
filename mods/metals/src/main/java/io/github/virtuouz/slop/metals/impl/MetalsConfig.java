@@ -16,6 +16,8 @@ import io.github.virtuouz.slop.core.api.config.Settings;
  * @param anvilGates whether each anvil shapes metals only up to its level, and the game's diamond
  *     gear takes steel; the recipes count from the next time they are read
  * @param anvilHeat whether shaping needs a fire near the anvil
+ * @param metalRecipes whether the new metals take the place of iron and gold in recipes, also from
+ *     the next time recipes are read
  */
 public record MetalsConfig(
         boolean pickaxeGates,
@@ -23,8 +25,10 @@ public record MetalsConfig(
         int steelSeconds,
         int netherFuelSeconds,
         boolean anvilGates,
-        boolean anvilHeat) {
-    public static final MetalsConfig DEFAULT = new MetalsConfig(true, true, 40, 240, true, true);
+        boolean anvilHeat,
+        boolean metalRecipes) {
+    public static final MetalsConfig DEFAULT =
+            new MetalsConfig(true, true, 40, 240, true, true, true);
 
     // Furnaces save their ticks as a short.
     private static final Codec<Integer> FURNACE_SECONDS = Codec.intRange(1, Short.MAX_VALUE / 20);
@@ -55,6 +59,11 @@ public record MetalsConfig(
                                                     "anvil_needs_heat",
                                                     Codec.BOOL,
                                                     DEFAULT.anvilHeat)
-                                            .forGetter(MetalsConfig::anvilHeat))
+                                            .forGetter(MetalsConfig::anvilHeat),
+                                    Settings.setting(
+                                                    "metal_recipes",
+                                                    Codec.BOOL,
+                                                    DEFAULT.metalRecipes)
+                                            .forGetter(MetalsConfig::metalRecipes))
                             .apply(i, MetalsConfig::new));
 }

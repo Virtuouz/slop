@@ -213,7 +213,7 @@ public final class AnvilGameTest implements FabricGameTest {
                         helper.assertValueEqual(
                                 shaped(helper, player, paid), expected, "shaped on " + anvil);
                         ChainGameTest.with(
-                                new MetalsConfig(true, true, 40, 240, false, true),
+                                new MetalsConfig(true, true, 40, 240, false, true, true),
                                 () ->
                                         helper.assertValueEqual(
                                                 shaped(helper, player, paid),
@@ -294,7 +294,7 @@ public final class AnvilGameTest implements FabricGameTest {
                     });
                     helper.setBlock(FIRE, Blocks.AIR);
                     ChainGameTest.with(
-                            new MetalsConfig(true, true, 40, 240, true, false),
+                            new MetalsConfig(true, true, 40, 240, true, false, true),
                             () ->
                                     helper.assertValueEqual(
                                             refusal(helper, player, metal),
@@ -706,7 +706,7 @@ public final class AnvilGameTest implements FabricGameTest {
         for (boolean gates : List.of(true, false)) {
             var recipes =
                     HeatGameTest.recipes(
-                            helper, new MetalsConfig(true, true, 40, 240, gates, true));
+                            helper, new MetalsConfig(true, true, 40, 240, gates, true, true));
             for (String piece :
                     List.of(
                             "sword",
