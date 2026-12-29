@@ -29,7 +29,8 @@
 50 gui 2 1280 720;
 58 shot scale2;
 60 mainhand left;
-61 gui 4 1280 960;
+61 gui 2 1280 960;
+67 gui 4 1280 960;
 73 shot scale4-left;
 75 gui 0 960 720;
 86 shot auto-left;
