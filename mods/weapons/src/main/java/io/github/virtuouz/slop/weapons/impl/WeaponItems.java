@@ -22,7 +22,8 @@ import net.minecraft.world.item.Item;
 public final class WeaponItems {
     private static final List<Item> ALL = new CopyOnWriteArrayList<>();
 
-    public static final Item SHORT_BOW = new BowWeapon();
+    public static final Item SHORT_BOW = new BowWeapon("short_limbs", 1.25);
+    public static final Item LONG_BOW = new BowWeapon("long_limbs", 0.8);
     public static final Item SWORD = new MeleeWeapon();
     public static final Item DAGGER = new MeleeWeapon();
     public static final Item HAMMER = new MeleeWeapon();
@@ -39,6 +40,7 @@ public final class WeaponItems {
         register(id("hammer"), HAMMER);
         register(id("ultra_greatsword"), ULTRA_GREATSWORD);
         register(id("short_bow"), SHORT_BOW);
+        register(id("long_bow"), LONG_BOW);
         Registry.register(BuiltInRegistries.ITEM, LooseBlade.id(), LooseBlade.ITEM);
         Bones.register();
         PackItems.register();

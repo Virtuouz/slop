@@ -6,13 +6,25 @@ import net.minecraft.world.item.ItemStack;
 /** A bow the combat engine can animate, interrupt and charge for holding. */
 public interface DrawnBow {
     /** Distances on the picture as fractions of its width. The grip is the origin of the draw. */
-    record Shape(float gripX, float brace, float travel, float nockHeight) {
+    record Shape(float gripX, float brace, float travel, float nockHeight, Stance stance) {
+        public Shape(float gripX, float brace, float travel, float nockHeight) {
+            this(gripX, brace, travel, nockHeight, Stance.SHORT);
+        }
+
         public float string(float pull) {
             return brace + travel * pull;
         }
     }
 
-    Shape shape(ItemStack stack);
+    /** How an archer stands and draws. */
+    enum Stance {
+        /** Upright. The string comes back to the cheek. */
+        SHORT,
+        /** Feet wide, weight behind the bow. The string stays by the ear and the bow goes out. */
+        LONG
+    }
+
+    Shape shape(ItemStack stack, HolderLookup.Provider registries);
 
     int drawTicks(ItemStack stack, HolderLookup.Provider registries);
 

@@ -1,12 +1,12 @@
 # Slop Weapons
 
-Weapons with random effects whose total power is still known, which only loot goes by. There are five
+Weapons with random effects whose total power is still known, which only loot goes by. There are six
 kinds of weapons. Bosses of Mob Affixes drop them. Vanilla's and other mods' weapons roll too.
 
 For Fabric on Minecraft 1.21.1. The server and every player need it. It works without Slop Combat
 and gets better with it. Fabric API is required, and the Slop core is included.
 
-## Short bow
+## Bows
 
 Use the crafting table. Put three strings down the right, two pieces of the same
 weapon material at top and bottom center, and leather at middle left. Any of the
@@ -20,6 +20,17 @@ arrow can stray. Slop Combat adds the body movement, stamina cost for holding,
 roll cancel and 10 stagger on a perfect shot. Keep the bow in the main
 slot. Slop Combat shows the main hand drawing the string and the other
 hand holding the bow. Without Slop Combat the usual bow pose works.
+
+The longbow takes three pieces of the material, at the top, the left and the bottom, with leather in
+the middle and three strings down the right. `/give @s slop_weapons:long_bow` gives the iron one. It
+draws in 25 ticks (bone 23). Its arrows leave at 3.8 blocks a tick instead of 3 and do more damage from
+10 blocks on, up to 20 % at 30, measured from where the arrow was let go. The drawn part counts squared,
+so an early shot is weak.
+
+The limbs decide how a bow plays, and each shape has a name. Found short bows have plain limbs or, as
+often, those of the **Lockjaw**: every second hit on the same enemy closes a jaw on it that slows it by
+60 % for two seconds, half as long for bosses. It pays with 12 % of its damage. [docs/bows.md](../../docs/bows.md)
+has the table of all shapes, planned ones too, what they may do, and how to add one.
 
 A found bow can roll effects, a rarity and an arcane spell. Socket gems as usual.
 The first damaging hit of the whole shot can trigger them once, even with piercing
@@ -570,7 +581,7 @@ parts, material, name and wear stay.
   first. Each roll is as likely as for a new weapon, so you may get the same or a worse one.
 - The price is the same every time. Weapons never gather vanilla's repair cost, so repairing them
   doesn't get dearer either. Renaming in the same step costs 1 level more.
-- Short bows keep their rolls.
+- Bows keep their rolls.
 - A damaged weapon with its repair material is repaired, not re-rolled.
 - Named weapons and weapons with damaged data are refused.
 - Gems without a slot in the new rarity break. The tooltip of the result warns first.

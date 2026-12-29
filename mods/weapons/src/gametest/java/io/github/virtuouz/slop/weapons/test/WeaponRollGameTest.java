@@ -5,6 +5,7 @@ import io.github.virtuouz.slop.core.api.gear.RolledEffect;
 import io.github.virtuouz.slop.core.api.gear.score.ScoreRange;
 import io.github.virtuouz.slop.core.api.loot.LootRequest;
 import io.github.virtuouz.slop.core.api.loot.LootRequests;
+import io.github.virtuouz.slop.weapons.impl.BowWeapon;
 import io.github.virtuouz.slop.weapons.impl.LesserSpells;
 import io.github.virtuouz.slop.weapons.impl.WeaponComponent;
 import io.github.virtuouz.slop.weapons.impl.WeaponConfig;
@@ -97,9 +98,10 @@ public final class WeaponRollGameTest implements FabricGameTest {
                                         WeaponItems.DAGGER,
                                         WeaponItems.HAMMER,
                                         WeaponItems.ULTRA_GREATSWORD,
-                                        WeaponItems.SHORT_BOW)),
+                                        WeaponItems.SHORT_BOW,
+                                        WeaponItems.LONG_BOW)),
                 "Types: " + items);
-        items.values().forEach(count -> near(helper, ROLLS / 5, count, "One type"));
+        items.values().forEach(count -> near(helper, ROLLS / 6, count, "One type"));
         helper.succeed();
     }
 
@@ -136,7 +138,7 @@ public final class WeaponRollGameTest implements FabricGameTest {
             int durability = Weapons.durability(registries, first).orElseThrow();
             helper.assertTrue(first.getMaxDamage() == durability, "Durability");
             helper.assertTrue(
-                    first.is(WeaponItems.SHORT_BOW)
+                    first.getItem() instanceof BowWeapon
                             ? first
                                             .getOrDefault(
                                                     DataComponents.ATTRIBUTE_MODIFIERS,
@@ -185,7 +187,7 @@ public final class WeaponRollGameTest implements FabricGameTest {
                     filled++;
                 }
             }
-            if (!stack.is(WeaponItems.SHORT_BOW)) melee++;
+            if (!(stack.getItem() instanceof BowWeapon)) melee++;
             else helper.assertTrue(data.handleMaterial().isEmpty(), "Mixed bow");
             if (data.handleMaterial().isPresent()) {
                 mixed++;

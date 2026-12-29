@@ -6,6 +6,8 @@ import io.github.virtuouz.slop.core.api.combat.Rolling;
 import io.github.virtuouz.slop.core.api.gear.MaterialFamily;
 import io.github.virtuouz.slop.core.api.gear.Volley;
 import io.github.virtuouz.slop.weapons.impl.data.Base;
+import io.github.virtuouz.slop.weapons.impl.data.Limbs;
+import io.github.virtuouz.slop.weapons.impl.data.Part;
 import io.github.virtuouz.slop.weapons.impl.data.WeaponRegistries;
 import java.util.List;
 import java.util.Optional;
@@ -41,24 +43,52 @@ public final class BowWeapon extends BowItem implements WeaponItem, DrawnBow {
     public static final int STAGGER = 10;
     public static final double BONUS = .2;
 
-    private static final Shape SHORT = new Shape(22f / 64, 10f / 64, 16f / 64, 3f / 64);
+    private final double usualRate;
+
+    /**
+     * @param limbs those of a plain one
+     * @param rate full draws a second while no data says so
+     */
+    BowWeapon(String limbs, double rate) {
+        super(
+                new Item.Properties()
+                        .durability(DURABILITY)
+                        .component(WeaponComponent.TYPE, iron(limbs)));
+        usualRate = rate;
+    }
+
+    /** How this bow's limbs shoot. */
+    public static Limbs limbs(ItemStack stack, HolderLookup.Provider registries) {
+        return Weapons.data(stack)
+                .part(Part.Slot.LIMBS)
+                .flatMap(id -> WeaponRegistries.get(registries, WeaponRegistries.PARTS, id))
+                .flatMap(Part::bow)
+                .orElse(Limbs.PLAIN);
+    }
 
     @Override
-    public Shape shape(ItemStack stack) {
-        return SHORT;
+    public Shape shape(ItemStack stack, HolderLookup.Provider registries) {
+        return limbs(stack, registries).shape();
     }
 
-    BowWeapon() {
-        super(new Item.Properties().durability(DURABILITY).component(WeaponComponent.TYPE, iron()));
+    /** Limbs of a shape of their own give the bow its name. */
+    @Override
+    public Component getName(ItemStack stack) {
+        return Weapons.data(stack)
+                .part(Part.Slot.LIMBS)
+                .<Component>map(id ->
+                        Component.translatableWithFallback(
+                                id.toLanguageKey("bow"), super.getName(stack).getString()))
+                .orElseGet(() -> super.getName(stack));
     }
 
-    private static WeaponComponent iron() {
+    private static WeaponComponent iron(String limbs) {
         var plain =
                 new WeaponData(
                         0,
                         Optional.empty(),
                         Optional.of(WeaponItems.id("iron")),
-                        Optional.of(WeaponItems.id("short_limbs")),
+                        Optional.of(WeaponItems.id(limbs)),
                         Optional.of(WeaponItems.id("bow_grip")),
                         List.of(),
                         List.of(),
@@ -81,7 +111,7 @@ public final class BowWeapon extends BowItem implements WeaponItem, DrawnBow {
         double rate =
                 WeaponRegistries.typeOf(registries, this)
                         .map(type -> Weapons.base(stack, registries, type).hitsPerSecond())
-                        .orElse(1.25);
+                        .orElse(usualRate);
         return drawTicks(rate, bone, Weapons.rolled(stack).speed());
     }
 
@@ -120,8 +150,9 @@ public final class BowWeapon extends BowItem implements WeaponItem, DrawnBow {
         if (ammo.isEmpty()) return;
         int full = drawTicks(stack, level.registryAccess());
         boolean perfect = Math.abs(ticks - full) <= MARGIN;
-        float power = Math.min(1f, (float) ticks / (full - MARGIN));
-        float speed = 3f * power;
+        Limbs limbs = limbs(stack, level.registryAccess());
+        float power = (float) Math.pow(Math.min(1, (double) ticks / (full - MARGIN)), limbs.snap());
+        float speed = (float) limbs.arrowSpeed() * power;
         float error = ticks > shakeAfter(full) ? 6 : 0;
         double damage =
                 Weapons.shot(stack, level.registryAccess(), Network.Settings.own()).damage();
@@ -132,7 +163,12 @@ public final class BowWeapon extends BowItem implements WeaponItem, DrawnBow {
                     (AbstractArrow) createProjectile(world, player, stack, ammo.get(i), false);
             // Vanilla multiplies by impact speed. A weak shot loses both speed and force.
             arrow.setBaseDamage(
-                    arrow.getBaseDamage() / 2 * damage / 3 * power * (perfect ? 1 + BONUS : 1));
+                    arrow.getBaseDamage()
+                            / 2
+                            * damage
+                            / limbs.arrowSpeed()
+                            * power
+                            * (perfect ? 1 + BONUS : 1));
             volley.attach(arrow);
             float angle = ammo.size() == 1 ? 0 : spread * (2f * i / (ammo.size() - 1) - 1);
             shootProjectile(player, arrow, i, speed, error, angle, null);
@@ -160,7 +196,8 @@ public final class BowWeapon extends BowItem implements WeaponItem, DrawnBow {
                 SoundEvents.ARROW_SHOOT,
                 SoundSource.PLAYERS,
                 1,
-                perfect ? 1.45f : 0.8f + power * 0.3f);
+                (perfect ? 1.45f : 0.8f + power * 0.3f)
+                        * (limbs.stance() == Stance.LONG ? .75f : 1));
         player.awardStat(Stats.ITEM_USED.get(this));
     }
 
