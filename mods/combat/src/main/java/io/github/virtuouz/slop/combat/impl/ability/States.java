@@ -342,6 +342,10 @@ public final class States {
         if (BODIES.isEmpty() || amount <= 0) {
             return amount;
         }
+        if (source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+            // The void and /kill are nobody's attack and nothing softens them.
+            return amount;
+        }
         double factor = 1;
         List<Held> own = BODIES.get(victim);
         if (own != null) {
@@ -408,7 +412,11 @@ public final class States {
     }
 
     private static boolean any(LivingEntity body, boolean steady) {
-        List<Held> all = BODIES.isEmpty() ? null : BODIES.get(body);
+        // A player's own game asks from another thread, and its bodies never have one.
+        if (BODIES.isEmpty() || body.level().isClientSide()) {
+            return false;
+        }
+        List<Held> all = BODIES.get(body);
         if (all == null) {
             return false;
         }

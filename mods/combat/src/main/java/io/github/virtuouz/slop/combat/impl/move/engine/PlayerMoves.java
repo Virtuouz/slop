@@ -152,7 +152,11 @@ public final class PlayerMoves {
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) ->
                 server.execute(() -> {
                     Engine.stop(handler.player);
-                    PLAYERS.remove(handler.player.getUUID());
+                    // Whoever is back already has a body of their own, and keeps what it began.
+                    ServerPlayer back = server.getPlayerList().getPlayer(handler.player.getUUID());
+                    if (back == null || back == handler.player) {
+                        PLAYERS.remove(handler.player.getUUID());
+                    }
                 }));
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> PLAYERS.clear());
     }
