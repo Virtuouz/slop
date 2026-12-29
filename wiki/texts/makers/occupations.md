@@ -24,7 +24,7 @@ With `signature` some of them carry one item that nobody gets by chance:
 
 `"signature": { "slot": "mainhand", "loot": "my_pack:cleaver", "carry_percent": 5, "drop_percent": 20 }`
 
-`loot` is a loot table of the type `minecraft:equipment` that makes the item.
+`loot` is a loot table of the type `minecraft:equipment` that makes the item. The kit adds no trims or gems to a signature item.
 
 ### Tags
 - Structures in `slop_occupations:manned` are places where many mobs have an occupation.

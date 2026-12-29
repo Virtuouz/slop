@@ -269,6 +269,12 @@ blocks, and for all but the 8 nearest wearers in a crowd, only the larger parts 
 Every armor trim does something, on any armor, rolled or not. The more pieces share a pattern, the
 stronger it is. Patterns can be mixed: each counts its own pieces. None adds damage, armor or health.
 
+On a mob with an [occupation](../occupations/README.md), Ward shortens harmful effects,
+Tide helps it swim and breathe, and Rib cooks meat from its kills. Matching pieces count together.
+Materials can help for piece count, health, open sky, depth, dimension and recent hits. The mob
+checks these when it uses the trim, without a player's lingering bonus. Other patterns and gems
+show on the armor and keep their usual uses for a player who gets it.
+
 | Pattern | 1 | 2 | 3 | 4 | 4 with material | What it does |
 |---|---|---|---|---|---|---|
 | Shaper | 1 | 1.75 | 2.5 | 3 | 3.5 | You build and mine from this many blocks farther away. Not for hits |

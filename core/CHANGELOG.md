@@ -1,5 +1,7 @@
 # Unreleased
 
+- New in 0.77.0, loot can fill empty gem slots through `Benches.fillGems` using registered workbench tabs. `Occupations.active` checks whether a mob still acts on its occupation.
+
 - New in 0.75.0, add shared unique recipes and sources in `api.unique`. Keep the event that earned a bag through delivery and saving.
 
 - New in 0.74.0, `Occupations.lineup` lets mods choose who holds a tier and who takes a trade at spawn, including the share a place would equip.

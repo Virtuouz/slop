@@ -154,6 +154,7 @@ From 0.55.0 a place or a squad can give a mob an occupation, if [Slop Occupation
 - `Occupations.give(mob, id)` (`api.mob`) gives it with its gear, before or after the mob enters the world. A new mob needs its
   `finalizeSpawn` first. It says whether the mob has it now, which is never the case without that mod.
 - `Occupations.of(mob)` asks for it, and `Occupations.CHANGED` tells when a mob got, changed or lost one.
+  From 0.77.0, `Occupations.active(mob)` checks whether the current occupation still has a file and is enabled.
 - `Mobs.hasTier(mob)` says whether a mod gave it a tier, which `Mobs.provideTiers` tells the core. Nobody has both.
 - From 0.74.0, `Occupations.lineup(mob)` asks once about a new mob before its tier roll. A provider can
   reserve the patrol captain, spread the rolls of its followers and supply the mob for a tier or equip the
@@ -868,6 +869,8 @@ BenchScreen.register(MENU, id("textures/gui/bench.png"));  // in the player's ga
 ```
 
 - For gems extend `GemTab`: say which gems the item has, how many slots, and how they are written.
+  From 0.77.0, `Benches.fillGems` uses the same tabs for loot. Pass a chance from 0 to 1 per empty slot
+  and a score limit. It picks fitting gems by loot weight without repeats and returns the resulting stack.
 - A tab lists its rows and answers `offer(view, row)`: a changed copy of the item with what it takes
   from the material slot and the part slot, and what breaks; or the reason why not. The screen asks
   for its preview and the server when the button is pressed, so both get the same answer. Go by

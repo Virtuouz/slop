@@ -2374,6 +2374,8 @@
       "bare_percent": 35.0,
       "best_score": 0.0,
       "drop_percent": 5.0,
+      "gem_percent": 25.0,
+      "trim_percent": 10.0,
       "usual_odds": [
         {
           "from": 60.0,

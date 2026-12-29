@@ -11,6 +11,7 @@ import io.github.virtuouz.slop.core.api.gear.GearEffect;
 import io.github.virtuouz.slop.core.api.gear.GearPiece;
 import io.github.virtuouz.slop.core.api.gear.GearSlot;
 import io.github.virtuouz.slop.core.api.gear.effect.EffectContext;
+import io.github.virtuouz.slop.core.api.mob.Occupations;
 import io.github.virtuouz.slop.core.api.perf.Perf;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -38,6 +39,8 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.armortrim.ArmorTrim;
@@ -122,6 +125,41 @@ public final class WornTrims {
         return player.isLocalPlayer() ? own : List.of();
     }
 
+    /** Only asked on a hit, a kill or in water. Mobs need no player state or messages. */
+    public static List<Worn> of(LivingEntity wearer) {
+        if (wearer instanceof Player player) {
+            return of(player);
+        }
+        if (!(wearer instanceof Mob mob) || mob.level().isClientSide || !Occupations.active(mob)) {
+            return List.of();
+        }
+        var settings = ArmorConfig.file().get().trims();
+        List<Worn> worn = new ArrayList<>();
+        patterns(mob)
+                .forEach((id, pattern) -> {
+                    if (settings.allows(id)) {
+                        var helping =
+                                pattern.materials.stream()
+                                        .filter(material ->
+                                                TrimData.material(mob.registryAccess(), material)
+                                                        .filter(data ->
+                                                                TrimConditions.holds(
+                                                                        data.when(),
+                                                                        mob,
+                                                                        pattern.pieces))
+                                                        .isPresent())
+                                        .toList();
+                        worn.add(worn(id, pattern, helping));
+                    }
+                });
+        return worn;
+    }
+
+    private static Worn worn(ResourceLocation id, Pattern pattern, List<ResourceLocation> helping) {
+        int step = Math.min(TrimRule.STEPS, pattern.pieces + (helping.isEmpty() ? 0 : 1));
+        return new Worn(id, pattern.data, pattern.pieces, step, helping);
+    }
+
     /** The trims as a piece of gear, for those that are effects. */
     public static List<GearPiece> gear(Player player) {
         if (Downed.is(player)) {
@@ -184,7 +222,7 @@ public final class WornTrims {
         }
     }
 
-    private static Map<ResourceLocation, Pattern> patterns(ServerPlayer player) {
+    private static Map<ResourceLocation, Pattern> patterns(LivingEntity player) {
         Map<ResourceLocation, Pattern> patterns = new LinkedHashMap<>();
         for (EquipmentSlot slot : TrimData.SLOTS) {
             ItemStack stack = player.getItemBySlot(slot);
@@ -232,13 +270,7 @@ public final class WornTrims {
             if (!helping.isEmpty() && !helped(state, entry.getKey())) {
                 began = helping.getFirst();
             }
-            worn.add(
-                    new Worn(
-                            entry.getKey(),
-                            pattern.data,
-                            pattern.pieces,
-                            Math.min(TrimRule.STEPS, pattern.pieces + (helping.isEmpty() ? 0 : 1)),
-                            helping));
+            worn.add(worn(entry.getKey(), pattern, helping));
         }
         if (worn.equals(state.worn)) {
             return;
