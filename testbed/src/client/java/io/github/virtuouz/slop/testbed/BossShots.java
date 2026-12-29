@@ -102,11 +102,11 @@ import org.slf4j.LoggerFactory;
  * 1>} puts them into body movements, two and two with each other, until {@code body none}. {@code
  * friend <name> <x> <y> <z>} lets a second player join the server, who stands still, and {@code
  * helps <name> <ticks>} has them hold the use key on the player. {@code shoots <name>} has them
- * attack with a wand of Slop Magic. {@code vigil} and {@code friend_vigil
- * <name>} begin the steps of {@link Vigils}. {@code save graves} saves every grave from then on instead of
- * letting it pop. {@code walk}, {@code hunt} and {@code halt} are those of {@link Walk}, {@code
- * wears} and {@code stance} those of {@link PackSteps}. {@code choices <active>} gives the player
- * five trinkets to choose from and {@code wheel <steps>} scrolls the mouse wheel.
+ * attack with a wand of Slop Magic. {@code vigil} and {@code friend_vigil <name>} begin the steps
+ * of {@link Vigils}. {@code save graves} saves every grave from then on instead of letting it pop.
+ * {@code walk}, {@code hunt} and {@code halt} are those of {@link Walk}, {@code wears} and {@code
+ * stance} those of {@link PackSteps}. {@code choices <active>} gives the player five trinkets to
+ * choose from and {@code wheel <steps>} scrolls the mouse wheel.
  *
  * <p>{@code daylight <from> <to> <ticks>} moves the Overworld clock between two times of day. Use
  * it in a shots world with the daylight cycle off.
