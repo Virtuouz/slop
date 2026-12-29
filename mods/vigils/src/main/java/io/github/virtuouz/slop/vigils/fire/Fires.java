@@ -88,6 +88,22 @@ public final class Fires extends SavedData {
         setDirty();
     }
 
+    /** Lets a player use a fire also while it is private. */
+    void invite(UUID id, UUID player) {
+        Fire fire = fires.get(id);
+        if (fire != null) {
+            put(fire.with(fire.guests().with(player)));
+        }
+    }
+
+    /** Takes that back for everybody, and for embers that nobody has used yet. */
+    void sendGuestsAway(UUID id) {
+        Fire fire = fires.get(id);
+        if (fire != null) {
+            put(fire.with(fire.guests().sentAway()));
+        }
+    }
+
     /** It is gone from the world. Whoever knows it hears so, now or when they are back. */
     void remove(MinecraftServer server, UUID id) {
         Fire fire = fires.remove(id);
