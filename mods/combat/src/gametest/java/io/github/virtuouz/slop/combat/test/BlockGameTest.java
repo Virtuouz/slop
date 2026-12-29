@@ -376,7 +376,7 @@ public final class BlockGameTest implements FabricGameTest {
     public void aBlockAndASwingExcludeEachOther(GameTestHelper helper) {
         fight(
                 helper,
-                sword(),
+                SwingingSword.stack(),
                 fight -> {
                     ServerPlayer player = fight.player();
                     fight.raise(1);

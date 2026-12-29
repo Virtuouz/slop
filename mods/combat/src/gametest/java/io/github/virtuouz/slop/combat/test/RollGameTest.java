@@ -310,7 +310,7 @@ public final class RollGameTest implements FabricGameTest {
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200)
     public void anEarlyRollCallsTheSwingOffAndALateOneDoesNot(GameTestHelper helper) {
         ServerPlayer player = player(helper);
-        player.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.DIAMOND_SWORD));
+        player.setItemSlot(EquipmentSlot.MAINHAND, SwingingSword.stack());
         Mob husk = helper.spawnWithNoFreeWill(EntityType.HUSK, new Vec3(3.5, 2, 3.5));
         husk.setNoAi(true);
         // A sword's first attack hits in the second tick of its swing: only a roll in the tick it
