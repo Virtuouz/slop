@@ -2,18 +2,25 @@ package io.github.virtuouz.slop.vigils.fire;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import io.github.virtuouz.slop.core.api.event.LastCamp;
 import io.github.virtuouz.slop.vigils.SlopVigils;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.block.BedBlock;
+import net.minecraft.world.level.block.ChestBlock;
+import net.minecraft.world.level.block.state.properties.BedPart;
 
 /**
  * A fire a player knows, as they last heard of it. It is saved with the player and stays when the
@@ -40,8 +47,51 @@ public record Known(UUID id, String name, String ownerName, GlobalPos at, boolea
                     builder -> builder.persistent(CODEC.listOf()).copyOnDeath());
 
     public static void register() {
+        LastCamp.provideLooks(Known::camp);
         ServerPlayConnectionEvents.JOIN.register(
                 (handler, sender, server) -> tellOfLost(handler.player));
+    }
+
+    private static Optional<LastCamp.Look> camp(ServerPlayer player) {
+        Fires fires = Fires.of(player.server);
+        for (Known known : of(player).reversed()) {
+            Fire fire = fires.get(known.id());
+            if (fire != null && fire.belongsTo(player)) return Optional.of(look(player, fire));
+        }
+        return fires.all().stream()
+                .filter(f -> f.belongsTo(player))
+                .reduce((a, b) -> b)
+                .map(f -> look(player, f));
+    }
+
+    private static LastCamp.Look look(ServerPlayer player, Fire fire) {
+        var state =
+                Vigil.BLOCK
+                        .defaultBlockState()
+                        .setValue(Vigil.STANCE, fire.open() ? Stance.OPEN : Stance.CLOSED);
+        var level = Fires.level(player.server, fire);
+        var at = fire.at().pos();
+        var bed = BlockPos.ZERO;
+        var foot = Direction.SOUTH;
+        var chest = BlockPos.ZERO;
+        if (level != null) {
+            for (var pos : BlockPos.withinManhattan(at, 3, 0, 3)) {
+                if (level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4) == null)
+                    continue;
+                var block = level.getBlockState(pos);
+                if (pos.equals(at) && block.is(Vigil.BLOCK))
+                    state = state.setValue(Vigil.FACING, block.getValue(Vigil.FACING));
+                if (bed.equals(BlockPos.ZERO)
+                        && block.getBlock() instanceof BedBlock
+                        && block.getValue(BedBlock.PART) == BedPart.HEAD) {
+                    bed = pos.subtract(at);
+                    foot = block.getValue(BedBlock.FACING).getOpposite();
+                }
+                if (chest.equals(BlockPos.ZERO) && block.getBlock() instanceof ChestBlock)
+                    chest = pos.subtract(at);
+            }
+        }
+        return new LastCamp.Look(state, bed, foot, chest);
     }
 
     public static List<Known> of(ServerPlayer player) {

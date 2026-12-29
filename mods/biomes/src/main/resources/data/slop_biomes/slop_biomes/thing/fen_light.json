@@ -1,0 +1,16 @@
+{
+  "piece": {
+    "key": {
+      "s": "minecraft:spruce_log",
+      "o": "minecraft:ochre_froglight"
+    },
+    "layers": [
+      [
+        "s"
+      ],
+      [
+        "o"
+      ]
+    ]
+  }
+}

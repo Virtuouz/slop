@@ -18,6 +18,7 @@ Copy that file to `data/watch/slop_event/path.json` in your pack. Remove `trigge
 - Add `"surface": true` to `conditions` if somebody has to stand within 12 blocks of the surface. Events with creatures never start on peaceful difficulty.
 - In `director`, `wait_seconds` holds a due date open for an event with a rare hour, such as one night in eight.
 - `quiet` keeps the event out of chat, for encounters that players should find out about by themselves.
+- In `conditions`, `lost_items` requires Slop Graves, a confirmed loss from the starting player’s last death and a player well enough to fight.
 - `radius` is the distance in blocks from the starting place. Set `grace_seconds` to give players time to return or respawn. The default is 10 seconds. While nobody is in range, the event clock stands still.
 - `sky` names a client look by ID for the whole event. Its stage follows the phase number starting at zero. Players without the look still get chat.
 - Set `sky_everywhere` to `true` to show that sky to everyone in the dimension, not only within `radius`. Creatures, chat and rewards stay within `radius`.

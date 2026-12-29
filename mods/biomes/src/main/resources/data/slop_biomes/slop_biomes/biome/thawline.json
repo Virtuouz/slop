@@ -1,0 +1,135 @@
+{
+  "ground": {
+    "top": "minecraft:grass_block",
+    "patches": {
+      "minecraft:gravel": {
+        "share": 0.087,
+        "size": 8,
+        "edge": "frayed"
+      },
+      "minecraft:moss_block": {
+        "share": 0.058,
+        "size": 6,
+        "edge": "frayed"
+      },
+      "minecraft:red_terracotta": {
+        "share": 0.055,
+        "size": 14,
+        "edge": "frayed",
+        "shape": "veins"
+      }
+    }
+  },
+  "growth": {
+    "base": "slop_biomes:overworld",
+    "features": {
+      "minecraft:lake_lava_surface": null
+    },
+    "things": {
+      "slop_biomes:melt_pool": {
+        "apart": 17,
+        "slope": {
+          "min": 0,
+          "max": 2
+        },
+        "groves": {
+          "share": 0.72,
+          "size": 38
+        }
+      },
+      "slop_biomes:glacial_stone": {
+        "apart": 16,
+        "room": 3,
+        "groves": {
+          "share": 0.7,
+          "size": 35
+        }
+      },
+      "slop_biomes:moss_cushion": {
+        "apart": 9,
+        "room": 2,
+        "groves": {
+          "share": 0.62,
+          "size": 18
+        }
+      },
+      "slop_biomes:last_snow": {
+        "apart": 7.6,
+        "groves": {
+          "share": 0.64,
+          "size": 27
+        },
+        "slope": {
+          "min": 0,
+          "max": 6
+        }
+      },
+      "slop_biomes:grass": {
+        "apart": 6.7,
+        "slope": {
+          "min": 0,
+          "max": 5
+        }
+      },
+      "slop_biomes:berries": {
+        "apart": 18,
+        "share": 0.72
+      },
+      "slop_biomes:moss_fringe": {
+        "apart": 5,
+        "beside": {
+          "thing": "slop_biomes:moss_cushion",
+          "within": 2
+        }
+      }
+    }
+  },
+  "mood": {
+    "grass": "#ca8647",
+    "leaves": "#a44632",
+    "sky": "#8494a5",
+    "fog": "#b9b3ac",
+    "water": "#548e99",
+    "water_fog": "#244957",
+    "temperature": 0.29,
+    "downfall": 0.55
+  },
+  "life": {
+    "base": "slop_biomes:overworld_night",
+    "mobs": {
+      "minecraft:rabbit": {
+        "weight": 10,
+        "group": {
+          "min": 2,
+          "max": 4
+        }
+      },
+      "minecraft:fox": {
+        "weight": 4,
+        "group": {
+          "min": 2,
+          "max": 3
+        }
+      },
+      "minecraft:goat": {
+        "weight": 6,
+        "group": {
+          "min": 2,
+          "max": 3
+        }
+      }
+    }
+  },
+  "location": {
+    "minecraft:overworld": {
+      "instead_of": {
+        "minecraft:snowy_plains": true,
+        "minecraft:taiga": true
+      },
+      "share": 0.33,
+      "shares": {
+        "minecraft:taiga": 0.03
+      }
+    }
+  }
+}

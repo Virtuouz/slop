@@ -154,6 +154,68 @@ public final class MapGameTest implements FabricGameTest {
         helper.succeed();
     }
 
+    /** Taiga is shared with Rustwood. Measure the two new lands with all competitors present. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 2000)
+    public void coldLands(GameTestHelper helper) {
+        Registry<Biome> registry =
+                helper.getLevel().registryAccess().registryOrThrow(Registries.BIOME);
+        Holder<Biome> thaw =
+                registry.getHolder(ResourceLocation.parse("slop_biomes:thawline")).orElseThrow();
+        Holder<Biome> fen =
+                registry.getHolder(ResourceLocation.parse("slop_biomes:blackwater_fen"))
+                        .orElseThrow();
+        List<Holder<Biome>> all =
+                List.of(
+                        thaw,
+                        fen,
+                        registry.getHolder(ResourceLocation.parse("slop_biomes:rustwood"))
+                                .orElseThrow(),
+                        registry.getHolder(ResourceLocation.parse("slop_biomes:sleepers_heath"))
+                                .orElseThrow());
+        int land = 0;
+        Map<Holder<Biome>, Integer> counts = new HashMap<>();
+        Map<Holder<Biome>, Integer> taiga = new HashMap<>();
+        for (long seed : List.of(1L, 382L, 416L)) {
+            Layer layer = new World(helper, Level.OVERWORLD, seed).layer(all);
+            Survey map = Survey.of(layer, 0, 0, 384, 256);
+            for (int i = 0; i < map.now().length; i++) {
+                Holder<Biome> before = map.usual()[i];
+                Holder<Biome> after = map.now()[i];
+                if (!before.is(BiomeTags.IS_OCEAN) && !before.is(BiomeTags.IS_RIVER)) {
+                    land++;
+                }
+                if (before.is(Biomes.TAIGA)) {
+                    taiga.merge(after, 1, Integer::sum);
+                }
+                if (after == thaw || after == fen) {
+                    helper.assertTrue(
+                            before.is(Biomes.TAIGA)
+                                    || before.is(
+                                            after == thaw ? Biomes.SNOWY_PLAINS : Biomes.SWAMP),
+                            name(after) + " replaced " + name(before));
+                }
+                if (before != after) {
+                    counts.merge(after, 1, Integer::sum);
+                }
+            }
+        }
+        for (var biome : all) {
+            SlopBiomes.LOGGER.info(
+                    "{} on {} of {} land points, {} from taiga",
+                    name(biome),
+                    counts.get(biome),
+                    land,
+                    taiga.getOrDefault(biome, 0));
+        }
+        // The limit per source comes first. The three sources together are only 12% of land.
+        double trees = taiga.values().stream().mapToInt(Integer::intValue).sum();
+        near(helper, "Thawline in taiga", taiga.getOrDefault(thaw, 0) / trees, 0.03, 0.005);
+        near(helper, "Fen in taiga", taiga.getOrDefault(fen, 0) / trees, 0.14, 0.012);
+        near(helper, name(thaw), counts.getOrDefault(thaw, 0) / (double) land, 0.017, 0.0015);
+        near(helper, name(fen), counts.getOrDefault(fen, 0) / (double) land, 0.0133, 0.0015);
+        helper.succeed();
+    }
+
     /** Shares are of the land that a biome may have, in every dimension. */
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 2000)
     public void sharesAreAsTheFilesAsk(GameTestHelper helper) {

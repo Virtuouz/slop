@@ -20,9 +20,11 @@ import io.github.virtuouz.slop.weapons.impl.Weapons;
 import io.github.virtuouz.slop.weapons.impl.data.Base;
 import io.github.virtuouz.slop.weapons.impl.data.FoundBase;
 import io.github.virtuouz.slop.weapons.impl.data.WeaponRegistries;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.ToDoubleFunction;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.core.Holder;
@@ -64,6 +66,38 @@ public final class FoundBaseGameTest implements FabricGameTest {
                     "reach", Base::reach,
                     "durability", Base::durability,
                     "block", Base::block);
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void onlyFindsRollOtherGreatBlades(GameTestHelper helper) {
+        RegistryAccess registries = helper.getLevel().registryAccess();
+        RandomSource random = RandomSource.create(630);
+        Set<ResourceLocation> found = new HashSet<>();
+        for (GearSource source : List.of(GearSource.CRAFTED, GearSource.CHEST)) {
+            LootRequest request =
+                    new LootRequest(
+                            Optional.empty(),
+                            Optional.of(id("ultra_greatsword")),
+                            Optional.empty(),
+                            Optional.empty(),
+                            Optional.of(source));
+            for (int i = 0; i < 100; i++) {
+                ItemStack stack = WeaponRoller.roll(request, registries, random).orElseThrow();
+                WeaponData data = Weapons.data(stack);
+                ResourceLocation blade = data.blade().orElseThrow();
+                if (source == GearSource.CRAFTED) {
+                    helper.assertTrue(blade.equals(id("coulter")), "Crafted " + blade);
+                    helper.assertTrue(
+                            data.base().orElseThrow().equals(Base.CRAFTED), "Wrong base " + data);
+                } else {
+                    found.add(blade);
+                }
+            }
+        }
+        helper.assertTrue(
+                found.containsAll(List.of(id("coulter"), id("tine"), id("ploughshare"))),
+                "Found " + found);
+        helper.succeed();
+    }
 
     @GameTest(template = EMPTY_STRUCTURE)
     public void theRangesOfTheSourcesAreAsDecided(GameTestHelper helper) {

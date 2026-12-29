@@ -1,5 +1,24 @@
 # Unreleased
 
+- **Passing Cut, the sword's ability:** the player glides past the enemy ahead with a cut and ends behind them, turned
+  to their back, and the combo goes on with the blow that would have come next. 22 ticks, 1.7 of a swing's damage, 8
+  seconds of cooldown, on the first ability slot of everything that fights with the sword's moveset. It passes the first
+  enemy within 2.5 blocks that is at most 1.5 wide, on the left or else on the right, and only where there is room
+  beside and behind it: never through walls, off ledges, into water or lava, or through anybody. Otherwise it is a cut
+  with a step straight on. It can follow another ability without a gap. First numbers, to be balanced.
+- The feet follow the glide through the turn. When a new move arrives between pictures, the hand
+  and sword stay with the body until the next pose starts.
+- Moves can go past somebody and turn to them: `pass` and `face` in a node of a move's graph. The server finds the way
+  and tells the player's game, which reckons the same and is put right if it saw the enemy elsewhere. The turn is the
+  same on both sides and no wider or longer than the file says. The view turns with it, a part with every picture, and
+  the mouse counts on top; `turn_look` in `slop_combat_client.json` turns that off. Server and players need the same
+  version of the mod.
+- A step no longer ends in lava: lava on the floor counts as a ledge, for moves and for the steps of swings. Steps
+  elsewhere are as before.
+- Weapon abilities use rebindable keys 1, 2 and 3 while the main hand has the matching ability.
+  The held weapon lists its abilities. Signs by the hotbar show their keys, cooldowns and any active swap lock.
+  Change their size or hide them in the client settings.
+
 - The engine tells other mods when a light combo ends, and a metal can allow a second roll right after the first.
   It protects half as long, and the rest after it is that of both. Wraithsteel does this with Slop Metals. Server and players need the
   same version. Needs Slop Core 0.71.0.
@@ -17,8 +36,9 @@
   follow the archer’s look, including when aiming straight up or down.
 - Groundwork for weapon abilities: an ability is a data file with a sort (woven into a combo, a finisher, or alone), a
   cooldown, a move and what it does; a state is a data file too. A woven one begins as the current blow ends and hands
-  the combo back where it left it. Cooldowns survive death and leaving. After an ability those of other kinds of weapon
-  are shut for `ability_swap_lock` seconds (3). No weapon has an ability yet and no key begins one. Needs Slop Core
+  the combo back where it left it. Chain ready abilities straight out of a combo, even across weapons.
+  Each cooldown runs while the weapon is put away and survives death and leaving. Servers can set
+  `lock_abilities_on_swap` to `true` to restore the wait for other kinds of weapon (`ability_swap_lock`, 3 seconds). Needs Slop Core
   0.68.0, and server and players need the same version of the mod.
 - **Swords fight with a drawn combo:** a wrath cut, a middle cut and a high cut, and a heavy cut from
   the shoulder. This goes for vanilla's swords, other mods' swords, Slop Weapons' sword and any item
