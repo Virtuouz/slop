@@ -7,6 +7,8 @@ import io.github.virtuouz.slop.bosses.entity.Boss;
 import io.github.virtuouz.slop.bosses.entity.Look;
 import io.github.virtuouz.slop.core.client.BossFlash;
 import io.github.virtuouz.slop.core.client.MobRecoil;
+import io.github.virtuouz.slop.core.client.fx.FxBones;
+import java.util.Set;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -48,6 +50,10 @@ final class LookRenderer<E extends Entity & Animated>
     private float embersTime;
     // How the follower now drawn gives way to a hit, or null.
     @Nullable private MobRecoil recoil;
+    // The bones effects hang on, while a mob that has such effects is drawn; and where it stands.
+    private Set<String> boneNames = Set.of();
+    private final Matrix4f drawnAt = new Matrix4f();
+    private boolean firstPass;
 
     static <E extends Entity & Animated> LookRenderer<E> create(
             EntityRendererProvider.Context context,
@@ -94,6 +100,23 @@ final class LookRenderer<E extends Entity & Animated>
         crumbles = look.model().equals("aveline");
         withScale(files.drawScale());
         shadowRadius = width * 0.6F;
+    }
+
+    /** Where it is drawn, kept so that effects can be told where its bones are. */
+    @Override
+    public void render(
+            E entity,
+            float yaw,
+            float partialTick,
+            PoseStack pose,
+            MultiBufferSource buffers,
+            int light) {
+        boneNames = FxBones.wanted(entity);
+        if (!boneNames.isEmpty()) {
+            drawnAt.set(pose.last().pose()).invert();
+        }
+        super.render(entity, yaw, partialTick, pose, buffers, light);
+        boneNames = Set.of();
     }
 
     @Override
@@ -209,6 +232,7 @@ final class LookRenderer<E extends Entity & Animated>
                                 != bone.getName().startsWith(Look.EXTRA_BONES))) {
             return;
         }
+        firstPass = !isReRender;
         var turn = recoil == null ? null : recoil.turn(bone.getName());
         float x = bone.getRotX(), y = bone.getRotY(), z = bone.getRotZ();
         try {
@@ -287,6 +311,19 @@ final class LookRenderer<E extends Entity & Animated>
             int light,
             int overlay,
             int color) {
+        if (firstPass && boneNames.contains(bone.getName())) {
+            // The model looks along -z and has its right at +x; effects count left, up, forward.
+            FxBones.put(
+                    getCurrentEntity(),
+                    bone.getName(),
+                    new Matrix4f(drawnAt)
+                            .mul(pose.last().pose())
+                            .translate(
+                                    bone.getPivotX() / 16,
+                                    bone.getPivotY() / 16,
+                                    bone.getPivotZ() / 16)
+                            .rotateY((float) Math.PI));
+        }
         if (embersPass && !Embers.glimmers(bone.getName())) {
             return;
         }

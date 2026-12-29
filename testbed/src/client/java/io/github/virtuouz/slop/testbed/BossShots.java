@@ -10,6 +10,7 @@ import io.github.virtuouz.slop.combat.impl.move.net.InputMessage;
 import io.github.virtuouz.slop.combat.impl.net.ActionMessage;
 import io.github.virtuouz.slop.core.api.body.BodyMoves;
 import io.github.virtuouz.slop.core.api.config.ConfigFile;
+import io.github.virtuouz.slop.core.client.fx.FxStats;
 import io.github.virtuouz.slop.graves.api.GraveEvents;
 import io.github.virtuouz.slop.magic.impl.cast.Casting;
 import io.github.virtuouz.slop.metals.impl.anvil.Smithing;
@@ -86,22 +87,22 @@ import org.slf4j.LoggerFactory;
  * <p>{@code slop.shots} is a list of steps separated by semicolons, or {@code @} and the path of a
  * file with one, as a long list doesn't fit on a command line. Each is a tick and then a command or
  * {@code shot <name>}, such as {@code 20 time set night;40 shot dark}. {@code measure <name>
- * <ticks>} logs how long frames take over those ticks and how much processor time they cost, and
- * {@code config <mod> <json>} writes and loads a mod's settings file. {@code menu <n>} opens the
- * block the player looks at and moves the first {@code n} hotbar items into its first slots, and
- * {@code gui <scale> <width> <height>} resizes the window and its screens. {@code point <x> <y>}
- * and {@code click <x> <y>} do that in the open screen, counted from its middle. {@code distance
- * <chunks>} is how far the game draws, and {@code settle} stops the script until the world around
- * the camera is loaded and drawn, and logs how much of it that is. {@code hud off} hides the hud
- * and the hand, {@code boxes on} shows the boxes in which creatures are hit, {@code flashes off}
- * turns off the game's flashes, {@code steady} keeps the camera still when the player is hurt or
- * slowed, and shows the dark brightly. {@code view}, {@code beside}, {@code watch} and {@code film}
- * are those of {@link Film}, {@code press} that of {@link Keys}, {@code trial} that of {@link
- * Trial} and {@code trace} that of {@link Hand}. {@code players <n>} shows that many other players
- * in rows of five around 0, 0, who wear what the player wears, every other one with slim arms;
- * {@code inventory} opens the player's inventory, {@code pause} pauses the game and {@code close}
- * closes any screen. {@code pack <name> <on|off>} adds or removes a resource pack. {@code hold
- * <forward|back|sprint|sneak|jump> <0|1>} presses or lets go of a key. {@code ability <slot>}
+ * <ticks>} logs how long frames take and what the effects engine costs over those ticks, along with
+ * processor time. {@code config <mod> <json>} writes and loads a mod's settings file. {@code menu
+ * <n>} opens the block the player looks at and moves the first {@code n} hotbar items into its
+ * first slots, and {@code gui <scale> <width> <height>} resizes the window and its screens. {@code
+ * point <x> <y>} and {@code click <x> <y>} do that in the open screen, counted from its middle.
+ * {@code distance <chunks>} is how far the game draws, and {@code settle} stops the script until
+ * the world around the camera is loaded and drawn, and logs how much of it that is. {@code hud off}
+ * hides the hud and the hand, {@code boxes on} shows the boxes in which creatures are hit, {@code
+ * flashes off} turns off the game's flashes, {@code steady} keeps the camera still when the player
+ * is hurt or slowed, and shows the dark brightly. {@code view}, {@code beside}, {@code watch} and
+ * {@code film} are those of {@link Film}, {@code press} that of {@link Keys}, {@code trial} that of
+ * {@link Trial} and {@code trace} that of {@link Hand}. {@code players <n>} shows that many other
+ * players in rows of five around 0, 0, who wear what the player wears, every other one with slim
+ * arms; {@code inventory} opens the player's inventory, {@code pause} pauses the game and {@code
+ * close} closes any screen. {@code pack <name> <on|off>} adds or removes a resource pack. {@code
+ * hold <forward|back|sprint|sneak|jump> <0|1>} presses or lets go of a key. {@code ability <slot>}
  * presses the ability key of the held weapon. {@code other <x> <z> <yaw> <wide|slim> [cape] [left]}
  * adds one more who holds and wears what the player does at that moment, and {@code pose
  * <stand|walk|sneak|swing>} is what they all do from then on. {@code act <kind> <step> <ticks>} has
@@ -289,6 +290,8 @@ public final class BossShots implements ClientModInitializer {
                 mean,
                 cpu,
                 (drawingTime() - drawnBefore) / 1e6 / Math.max(1, frames.size()));
+        // What the effects engine itself took of that.
+        LOGGER.info("measured {}: {}", measuring, FxStats.report());
         frames.clear();
         measuring = null;
     }
@@ -323,6 +326,7 @@ public final class BossShots implements ClientModInitializer {
             lastFrame = 0;
             cpuBefore = processorTime();
             drawnBefore = drawingTime();
+            FxStats.reset();
             // As fast as it can, or the wait for the next frame hides the difference.
             game.options.framerateLimit().set(260);
             game.options.enableVsync().set(false);

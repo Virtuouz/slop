@@ -3,6 +3,7 @@ package io.github.virtuouz.slop.core.impl;
 import com.mojang.brigadier.CommandDispatcher;
 import io.github.virtuouz.slop.core.api.config.ConfigFile;
 import io.github.virtuouz.slop.core.api.config.ConfigReload;
+import io.github.virtuouz.slop.core.impl.fx.FxCommand;
 import io.github.virtuouz.slop.core.impl.perf.PerfCommand;
 import java.util.ArrayList;
 import java.util.List;
@@ -26,7 +27,8 @@ public final class SlopCommand {
                                         .executes(context -> reload(context.getSource())))
                         .then(FactCommand.create())
                         .then(GateCommand.create())
-                        .then(PerfCommand.command()));
+                        .then(PerfCommand.command())
+                        .then(FxCommand.create()));
     }
 
     private static int reload(CommandSourceStack source) {
