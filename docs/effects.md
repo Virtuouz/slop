@@ -240,11 +240,12 @@ draws, for the names `FxBones.wanted(entity)` asks for.
 
 ### Measuring fire on your machine
 
-In Core 0.84.0 an operator can run `/slop effect stress`. Stand still in safety with an open
-view at least 50 blocks deep. Keep the window in focus. For a clearer difference, turn off VSync
-and set Max Framerate to Unlimited yourself first. The command leaves both alone and reports them.
-Use `/slop effect stress stop` to quit early. Leaving the world, pausing or reloading packs
-also clears the test. No mob is spawned and no result is sent to the server.
+In Core 0.86.0 an operator can run `/slop effect stress`. Stand still in safety with an open
+view at least 50 blocks deep. Keep the window in focus. The test switches off VSync and the
+frame limit on the window only. It never writes to the options. Use `/slop effect stress stop`
+to quit early. Finishing, stopping, pausing, leaving the world, disconnecting, reloading packs
+or a test error clears the test and reapplies both options. No mob is spawned and no result is
+sent to the server.
 
 Allow about four and a half minutes. For each of All, Decreased and Minimal, only the effects
 engine uses that Particles setting. Each scene warms up for two seconds and measures for eight.
@@ -258,14 +259,19 @@ Chat shows FPS in that order, colored by verdict. In the game folder, `effects-<
 the raw figures and their changes from the empty scene at the same setting. Negative FPS change
 means slower. Frame times include display waits. The 95th and 99th percentiles are the times
 within which 95 and 99 percent of frames finished. CPU is client thread CPU time in effect ticks
-and drawing per frame, including painting. Uploads count fire texture uploads, during the
+and drawing per frame, including painting. Uploads count fire texture uploads during the
 measured interval. The header gives the renderer, window pixels, effective render distance in chunks,
-shader pack if available, frame cap and VSync.
+shader pack if available, window limits and screen refresh rate.
+
+A driver can still hold frames at the screen’s refresh rate. Chat and the file flag a possible cap
+if at least 80% of frame times in any sample are within 5% of one refresh interval. This allows
+for jitter and occasional stalls. Check the `near_refresh` column for affected scenes. If the
+screen reports no rate, this check is unavailable.
 
 An increase in mean or 95th percentile of at least 1.7 ms is noticeable, 5.5 ms is too much.
 Below that the label is “no difference”. These are guides of about a tenth and a third of a
 60 FPS frame. Check the 99th percentile for rare stalls and repeat if the world was busy.
-A frame cap or VSync can hide a cost. These labels change no engine limits.
+A driver cap can hide a cost. These labels change no engine limits.
 
 ## 3. How it is drawn
 

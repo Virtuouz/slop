@@ -27,6 +27,17 @@ public record StressResult(
         return sorted[(int) Math.ceil(sorted.length * percent / 100.0) - 1] / 1e6;
     }
 
+    /** A driver may still wait for refresh. Allow a little jitter and the odd missed frame. */
+    public static boolean nearRefresh(long[] frames, int hz) {
+        if (hz <= 0 || frames.length == 0) return false;
+        double period = 1e9 / hz;
+        int close = 0;
+        for (long frame : frames) {
+            if (Math.abs(frame - period) <= period * 0.05) close++;
+        }
+        return close >= 0.8 * frames.length;
+    }
+
     public StressResult minus(StressResult base) {
         return new StressResult(
                 fps - base.fps,

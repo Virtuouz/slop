@@ -18,11 +18,16 @@ import net.minecraft.network.chat.MutableComponent;
 final class StressReport {
     private static final int COUNT = StressScenes.ALL.size();
     private final List<StressResult> results = new ArrayList<>();
+    private final int refresh = Minecraft.getInstance().getWindow().getRefreshRate();
+    private boolean possibleCap;
     private final StringBuilder csv =
             new StringBuilder(
-                    "particles,scene,frames,total_uploads,fps,mean_ms,p95_ms,p99_ms,cpu_ms_frame,uploads_frame,delta_fps,delta_mean_ms,delta_p95_ms,delta_p99_ms,delta_cpu_ms_frame,delta_uploads_frame,verdict\n");
+                    "particles,scene,frames,total_uploads,fps,mean_ms,p95_ms,p99_ms,cpu_ms_frame,uploads_frame,delta_fps,delta_mean_ms,delta_p95_ms,delta_p99_ms,delta_cpu_ms_frame,delta_uploads_frame,verdict,near_refresh\n");
 
-    void add(int index, int frames, long uploads, StressResult result) {
+    void add(int index, long uploads, long[] times, long cpu) {
+        StressResult result = StressResult.measure(times, cpu, uploads);
+        boolean nearRefresh = StressResult.nearRefresh(times, refresh);
+        possibleCap |= nearRefresh;
         results.add(result);
         int row = index % COUNT;
         StressResult delta = result.minus(results.get(index - row));
@@ -30,7 +35,7 @@ final class StressReport {
                 .append(',')
                 .append(StressScenes.ALL.get(row).name())
                 .append(',')
-                .append(frames)
+                .append(times.length)
                 .append(',')
                 .append(uploads)
                 .append(',')
@@ -39,6 +44,8 @@ final class StressReport {
                 .append(delta.columns())
                 .append(',')
                 .append(delta.verdict())
+                .append(',')
+                .append(nearRefresh)
                 .append('\n');
     }
 
@@ -60,12 +67,10 @@ final class StressReport {
     void finish() throws IOException {
         Minecraft game = Minecraft.getInstance();
         var window = game.getWindow();
-        int cap = window.getFramerateLimit();
         String limits =
-                "FPS cap "
-                        + (cap >= 260 ? "off" : cap)
-                        + "  VSync "
-                        + (game.options.enableVsync().get() ? "on" : "off");
+                "Window FPS unlimited, VSync off. Refresh "
+                        + (refresh > 0 ? refresh + " Hz" : "unknown");
+        if (possibleCap) limits += ". Possible driver cap at screen refresh rate.";
         String header =
                 "# GPU "
                         + GlUtil.getRenderer()
@@ -107,7 +112,15 @@ final class StressReport {
                                 .withStyle(row == 0 ? ChatFormatting.WHITE : color(verdict)));
                 if (base + COUNT < results.size()) line.append(" /");
             }
-            if (row == 0) line.append("   " + limits);
+            if (row == 0) {
+                line.append(
+                        Component.literal(
+                                        possibleCap
+                                                ? "  Driver cap? " + refresh + " Hz"
+                                                : "  Uncapped, VSync off")
+                                .withStyle(
+                                        possibleCap ? ChatFormatting.GOLD : ChatFormatting.GRAY));
+            }
             chat.addMessage(line);
         }
     }

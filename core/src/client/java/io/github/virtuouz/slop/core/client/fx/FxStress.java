@@ -3,14 +3,15 @@ package io.github.virtuouz.slop.core.client.fx;
 import io.github.virtuouz.slop.core.SlopCore;
 import io.github.virtuouz.slop.core.api.fx.FxMistake;
 import io.github.virtuouz.slop.core.impl.fx.StressRequest;
-import io.github.virtuouz.slop.core.impl.fx.StressResult;
 import java.io.IOException;
 import java.lang.management.ManagementFactory;
 import java.lang.management.ThreadMXBean;
 import java.util.Arrays;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.Options;
 import net.minecraft.client.ParticleStatus;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.network.chat.Component;
@@ -36,6 +37,7 @@ final class FxStress {
     }
 
     static void register() {
+        ClientLifecycleEvents.CLIENT_STOPPING.register(game -> cancel());
         ClientPlayNetworking.registerGlobalReceiver(
                 StressRequest.TYPE,
                 (request, context) -> {
@@ -47,7 +49,23 @@ final class FxStress {
                         say("Already running. Use /slop effect stress stop to cancel.");
                     } else if (game.level != null) {
                         active = new FxStress(game.level);
-                        say("Effects stress: stay still. /slop effect stress stop cancels.");
+                        try {
+                            var window = game.getWindow();
+                            window.setFramerateLimit(Options.UNLIMITED_FRAMERATE_CUTOFF);
+                            window.updateVsync(false);
+                            int seconds =
+                                    (int) ((WARMUP + SAMPLE) / 1_000_000_000L)
+                                            * DETAILS.length
+                                            * StressScenes.ALL.size();
+                            say(
+                                    "Effects stress takes about "
+                                            + seconds / 60
+                                            + " min "
+                                            + seconds % 60
+                                            + " s. Stay still. Use /slop effect stress stop to cancel.");
+                        } catch (RuntimeException error) {
+                            fail(error);
+                        }
                     }
                 });
     }
@@ -59,8 +77,19 @@ final class FxStress {
     static void cancel() {
         if (active != null) {
             active = null;
-            FxClient.removeSamples();
-            SlopCore.LOGGER.info("Effects stress cleared, {} effects remain", FxClient.count());
+            Minecraft game = Minecraft.getInstance();
+            var window = game.getWindow();
+            try {
+                window.setFramerateLimit(game.options.framerateLimit().get());
+                window.updateVsync(game.options.enableVsync().get());
+            } finally {
+                FxClient.removeSamples();
+            }
+            SlopCore.LOGGER.info(
+                    "Effects stress cleared, {} effects remain. Restored FPS limit {} and VSync {}",
+                    FxClient.count(),
+                    window.getFramerateLimit(),
+                    game.options.enableVsync().get());
         }
     }
 
@@ -106,10 +135,14 @@ final class FxStress {
             }
             active.advance(context, System.nanoTime());
         } catch (RuntimeException | IOException | FxMistake error) {
-            cancel();
-            say("Effects stress failed. See the log.");
-            SlopCore.LOGGER.error("Effects stress failed", error);
+            fail(error);
         }
+    }
+
+    private static void fail(Exception error) {
+        cancel();
+        say("Effects stress failed. See the log.");
+        SlopCore.LOGGER.error("Effects stress failed", error);
     }
 
     // At world start the previous frame, including display waits and any ticks, is complete.
@@ -126,11 +159,7 @@ final class FxStress {
             times[frames++] = now - last;
             last = now;
             if (now - first < SAMPLE) return;
-            report.add(
-                    index,
-                    frames,
-                    uploads,
-                    StressResult.measure(Arrays.copyOf(times, frames), cpu, uploads));
+            report.add(index, uploads, Arrays.copyOf(times, frames), cpu);
         } else if (!clock.isCurrentThreadCpuTimeSupported() || !clock.isThreadCpuTimeEnabled()) {
             cancel();
             say("Effects stress needs thread CPU timing enabled in Java.");

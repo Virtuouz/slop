@@ -141,7 +141,9 @@ public final class FxClient {
         ResourceManagerHelper.get(PackType.CLIENT_RESOURCES).registerReloadListener(new FxFiles());
         ClientPlayNetworking.registerGlobalReceiver(
                 FxMessage.TYPE, (message, context) -> receive(message, context.client().level));
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> clear());
+        // A local disconnect can arrive on Netty. VSync and textures belong to the render thread.
+        ClientPlayConnectionEvents.DISCONNECT.register(
+                (handler, client) -> client.execute(FxClient::clear));
         ClientTickEvents.END_CLIENT_TICK.register(FxClient::tick);
         WorldRenderEvents.START.register(context -> {
             FxStress.frame(context);

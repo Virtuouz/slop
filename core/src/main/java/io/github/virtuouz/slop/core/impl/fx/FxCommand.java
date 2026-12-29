@@ -114,7 +114,7 @@ public final class FxCommand {
             context.getSource()
                     .sendFailure(
                             Component.literal(
-                                    "Effects stress needs Slop Core 0.84.0 or later on the client."));
+                                    "Effects stress needs Slop Core 0.86.0 or later on the client."));
             return 0;
         }
         ServerPlayNetworking.send(player, new StressRequest(stop));

@@ -1,11 +1,23 @@
 package io.github.virtuouz.slop.core.impl.fx;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.stream.LongStream;
 import org.junit.jupiter.api.Test;
 
 class StressResultTest {
+    @Test
+    void refreshLockNeedsRegularFramesAndAKnownRate() {
+        long[] mostly60 = {16_600_000, 16_800_000, 16_500_000, 17_000_000, 33_000_000};
+        assertTrue(StressResult.nearRefresh(mostly60, 60));
+        assertFalse(StressResult.nearRefresh(mostly60, 120));
+        assertFalse(StressResult.nearRefresh(mostly60, 0));
+        // The average is 60 FPS, but the frames do not stick to refresh.
+        assertFalse(StressResult.nearRefresh(new long[] {10_000_000, 23_333_333}, 60));
+    }
+
     @Test
     void ranksAndRatesUseWholeFrames() {
         long[] times = LongStream.rangeClosed(1, 100).map(i -> (101 - i) * 1_000_000).toArray();
