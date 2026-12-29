@@ -125,6 +125,8 @@ is the highest of: its distance (`detail`), the budget, and the player's setting
 | `gap` | `{ "at": degrees from the top, clockwise seen from the front, "width": number of degrees, "soft": degrees over which the ends fade }` | none |
 | `wobble` | `[blocks, ticks]`: the outer edge breathes, each part by itself | none |
 | `face` | 0 to 1: how far it turns towards the eye | 0 |
+| `lag` | Ticks the ring's turning is behind what holds it; its middle stays where it hangs | 0 |
+| `sway` | 0 to 1: how far it swings on past where the holder stopped turning | 0 |
 | `pieces` | Around the whole ring at level 0 | 48 |
 
 **`flame_sheet`** makes its own picture: for every pixel it asks how much fire is there. Fire is
@@ -137,7 +139,7 @@ The sheet is pixel art on purpose, like everything else in the game.
 | `shape` | `fan`: around the attachment, in the plane left/up, flames blow outward. `wall`: along left, flames blow up. `plumes`: single flames that fan out from the attachment, each a strip that bends, trails and sways by itself | `fan` |
 | `from`, `to` | Fan and plumes: degrees from the top, clockwise seen from the front; numbers. Wall: blocks to the left and right | needed |
 | `plumes`, `broad` | Plumes: how many (1 to 16), and how broad the strip of each is in blocks. The tongue fills up to four fifths of it | 7, 1 |
-| `lengths`, `curls` | Plumes: a list with a number for each. How long it is as a share of the longest (0.05 to 1), and what its `curl` is multiplied by (-4 to 4) | the engine varies them |
+| `lengths`, `curls` | Plumes: a list with a number for each. How long it is as a share of the longest (0.05 to 1), and what its `curl` is multiplied by (-4 to 4); its `bow` turns with it | the engine varies them |
 | `bow` | Plumes: blocks by which the belly bows aside, clockwise seen from the front. With `curl` the other way a tongue is an S | 0 |
 | `inner`, `outer` | Where the fire starts and how far the longest tongue reaches, in blocks; numbers | needed |
 | `pixels` | `[along, outward]`, the size of the picture; of each plume | `[96, 40]`, plumes `[32, 72]` |
@@ -146,7 +148,7 @@ The sheet is pixel art on purpose, like everything else in the game.
 | `churn` | How fast the turbulence itself changes | 0.02 |
 | `ragged` | 0 a smooth edge, 1 torn to pieces | 0.6 |
 | `tongues` | 0 all the same length, 1 very different | 0.5 |
-| `curl` | How far the tips bend along the sheet, clockwise seen from the front: in widths of a tongue, for plumes in blocks | 0 |
+| `curl` | How far the tips bend along the sheet, clockwise seen from the front: in widths of a tongue, for plumes in blocks, most of it near the tip | 0 |
 | `seams` | 0 to 1: how much a dull line of embers shows where one tongue lies over the next | 0 |
 | `inside`, `inside_tip` | Color at the root and at the tips of the body. Plumes: of the body, and of the slow folds in it | black |
 | `inside_alpha` | How much the body covers, a number | 0.95 |
@@ -155,7 +157,8 @@ The sheet is pixel art on purpose, like everything else in the game.
 | `alpha` | How much of all of it is there, a number | 1 |
 | `sheets` | Fan and wall: so many behind each other, each with a fire of its own | 1 |
 | `apart` | Blocks between the sheets; plumes stand at three depths this far apart | 0.25 |
-| `lag` | Ticks the tips are behind the root when it moves: trailing | 0 |
+| `lag` | Ticks the tips are behind the root when it moves or turns. The root stays where it hangs, every part further out follows later, the tips last | 0 |
+| `sway` | 0 to 1: how far the late parts swing on past where the holder stopped, before they settle back into the shape. 0 follows without swinging | 0 |
 | `rise` | Blocks the tips are bent upwards | 0 |
 | `sweep` | Blocks the tips are bent backward, more for the sheets behind | 0 |
 | `fold` | true: where blocks are in the way, the sheet is drawn in to fit | false |
@@ -166,6 +169,17 @@ The sheet is pixel art on purpose, like everything else in the game.
 A mod adds a kind in two steps while the game starts: `FxKinds.register(id, reader)` reads the
 layer's keys into a plan and says what is wrong with them (unknown keys are mistakes), and in its
 client code `FxLayers.register(Plan.class, begin)` gives what draws that plan.
+
+### Following late
+
+`lag` and `sway` are one thing for every layer that has them. The layer remembers where it hung at
+the end of each of its last ticks; a part asks where that was some ticks ago, between ticks by the
+share of the tick that has passed, so it is the same at every frame rate. With `sway` it goes on
+past that place by a share of the way it came just before: after a turn, a lunge or a twitch the
+part swings over and settles. After a teleport (more than 6 blocks in a tick) and after a time out
+of view nothing trails: it begins anew. A new layer gets it with `Frame.trail()` in `client.fx`:
+`trail.tick(d.at, tick)` once a tick and `trail.late(d.at, d.partialTick, ticks, sway)` for each
+part, with more ticks the further out the part is.
 
 ### Mistakes
 

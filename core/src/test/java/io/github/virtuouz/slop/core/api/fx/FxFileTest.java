@@ -148,4 +148,28 @@ class FxFileTest {
         assertTrue(
                 assertDoesNotThrowRead("{\"warning\":true,\"layers\":[" + covers + "]}").warning());
     }
+
+    private static String plumes(String more) {
+        return """
+        {"layers": [{"kind": "slop_core:flame_sheet", "shape": "plumes", "plumes": 3,
+          "from": 10, "to": 90, "inner": 0, "outer": 3%s}]}
+        """
+                .formatted(more);
+    }
+
+    @Test
+    void aPlumeMayHaveItsOwnLengthAndCurl() throws FxMistake {
+        FxFile file = read(plumes(", \"lengths\": [1, 0.8, 0.5], \"curls\": [1, 0, -1]"));
+        FlamePlan plan = (FlamePlan) file.layers().get(0).plan();
+        assertEquals(0.5F, plan.lengths()[2]);
+        assertEquals(-1, plan.curls()[2]);
+        assertEquals(0, ((FlamePlan) read(plumes("")).layers().get(0).plan()).lengths().length);
+    }
+
+    @Test
+    void saysWhenTheListDoesNotFitThePlumes() {
+        assertTrue(mistake(plumes(", \"lengths\": [1, 0.8]")).contains("a list of 3 numbers"));
+        assertTrue(mistake(plumes(", \"lengths\": [1, 0.8, 2]")).contains("lengths"));
+        assertTrue(mistake(plumes(", \"curls\": [1, 9, 0]")).contains("curls"));
+    }
 }

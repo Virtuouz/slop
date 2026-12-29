@@ -5,6 +5,7 @@ import io.github.virtuouz.slop.core.impl.fx.FlameField;
 import io.github.virtuouz.slop.core.impl.fx.FlamePlan;
 import io.github.virtuouz.slop.core.impl.fx.Noise;
 import io.github.virtuouz.slop.core.impl.fx.PlumeField;
+import io.github.virtuouz.slop.core.impl.fx.Trail;
 import java.util.concurrent.atomic.AtomicInteger;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.HitResult;
@@ -19,7 +20,6 @@ import org.joml.Vector3f;
  */
 final class FlameSheetLayer implements FxLayer {
     private static final int ROWS = 6;
-    private static final int PAST = 44;
     private static final int RAYS = 5;
     private static final AtomicInteger SEEDS = new AtomicInteger(7);
 
@@ -31,9 +31,7 @@ final class FlameSheetLayer implements FxLayer {
     private final int[] due;
     private final int[] cover;
     private final int[] light;
-    // Where it hung at the end of the last ticks, the newest first.
-    private final Frame[] past = new Frame[PAST];
-    private int remembered;
+    private final Trail<Frame> trail = Frame.trail();
     private final int folds;
     private final float[] fold;
     private final float[] foldBefore;
@@ -75,9 +73,7 @@ final class FlameSheetLayer implements FxLayer {
 
     @Override
     public void tick(FxDraw d) {
-        System.arraycopy(past, 0, past, 1, PAST - 1);
-        past[0] = d.at;
-        remembered = Math.min(PAST, remembered + 1);
+        trail.tick(d.at, Math.round(d.time));
         for (int k = 0; k < due.length; k++) {
             if (due[k] >= 0) {
                 due[k]++;
@@ -136,21 +132,9 @@ final class FlameSheetLayer implements FxLayer {
         return new Vector3f((float) Math.sin(angle) * far, (float) Math.cos(angle) * far, back);
     }
 
-    /** Where it hung so many ticks ago. */
+    /** Where a part hangs that follows so many ticks late. */
     private Frame ago(FxDraw d, float ticks) {
-        if (ticks <= 0 || remembered == 0) {
-            return d.at;
-        }
-        float partial = d.partialTick;
-        if (ticks <= partial) {
-            return d.at.towards(past[0], ticks / Math.max(partial, 1e-3F));
-        }
-        float x = ticks - partial;
-        int n = (int) x;
-        if (n >= remembered - 1) {
-            return past[remembered - 1];
-        }
-        return past[n].towards(past[n + 1], x - n);
+        return trail.late(d.at, d.partialTick, ticks, plan.sway());
     }
 
     private FlameField.Paint colors(FxDraw d) {
@@ -341,23 +325,23 @@ final class FlameSheetLayer implements FxLayer {
                     0.5F
                             * plan.broad()
                             * (Noise.at(d.time * 0.021F + own[i] * 37, i * 3.7F) - 0.5F);
-            float curl =
-                    plan.curl()
-                                    * (plan.curls().length > 0
-                                            ? plan.curls()[i]
-                                            : 0.75F + 0.5F * own[i])
-                            + sway;
-            float bow = plan.bow() * (0.8F + 0.4F * own[i]);
+            // With a list each plume has its own curl, and bows the other way: an S.
+            float turned = plan.curls().length > 0 ? plan.curls()[i] : 0.75F + 0.5F * own[i];
+            float curl = plan.curl() * turned + sway;
+            float bow =
+                    plan.bow()
+                            * (plan.curls().length > 0
+                                    ? Math.clamp(turned * 1.5F, -1, 1)
+                                    : 0.8F + 0.4F * own[i]);
             // Each trails by itself, so a turn of hers makes them whip after one another.
-            float late = plan.lag() * (0.65F + 0.7F * own[i]) * (1 + 0.25F * depth);
+            float late = plan.lag() * (0.8F + 0.4F * own[i]) * (1 + 0.12F * depth);
             for (int j = 0; j <= rows; j++) {
                 float t = j / (float) rows;
                 Frame frame = ago(d, late * (float) Math.pow(t, 1.3F)).facing(d.eye, plan.face());
                 // Along the plume, and sideways where it bends: clockwise seen from the front.
-                float root = (float) Math.sqrt(t);
                 float far = inner + length * t;
-                float aside = bow * 6.75F * t * (1 - t) * (1 - t) + curl * t * t * root;
-                float turn = bow * 6.75F * (1 - t) * (1 - 3 * t) + 2.5F * curl * t * root;
+                float aside = bow * 6.75F * t * (1 - t) * (1 - t) + curl * t * t * t;
+                float turn = bow * 6.75F * (1 - t) * (1 - 3 * t) + 3 * curl * t * t;
                 float x = sin * far + cos * aside, y = cos * far - sin * aside;
                 // Across it, square to the way it runs there.
                 float tx = sin * length + cos * turn, ty = cos * length - sin * turn;

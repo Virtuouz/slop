@@ -62,8 +62,16 @@ final class BeastClips {
     static int blow(String name) {
         for (Clip clip :
                 new Clip[] {
-                    RIGHT, LEFT, BOTH, RIGHT_AFTER_LEFT, LEFT_AFTER_RIGHT, BOTH_AFTER_RIGHT,
-                    BOTH_AFTER_LEFT, UPPERCUT, POOL_SWIPE, DASH
+                    RIGHT,
+                    LEFT,
+                    BOTH,
+                    RIGHT_AFTER_LEFT,
+                    LEFT_AFTER_RIGHT,
+                    BOTH_AFTER_RIGHT,
+                    BOTH_AFTER_LEFT,
+                    UPPERCUT,
+                    POOL_SWIPE,
+                    DASH
                 }) {
             if (clip.name().equals(name) && clip.moment() > 0) {
                 return clip.moment();

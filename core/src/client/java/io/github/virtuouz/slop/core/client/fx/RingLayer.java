@@ -3,6 +3,7 @@ package io.github.virtuouz.slop.core.client.fx;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import io.github.virtuouz.slop.core.impl.fx.Noise;
 import io.github.virtuouz.slop.core.impl.fx.RingPlan;
+import io.github.virtuouz.slop.core.impl.fx.Trail;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
 
@@ -10,12 +11,20 @@ import net.minecraft.world.phys.Vec3;
 final class RingLayer implements FxLayer {
     private final RingPlan plan;
     private final ResourceLocation texture;
+    private final Trail<Frame> trail = Frame.trail();
 
     RingLayer(RingPlan plan) {
         this.plan = plan;
         texture =
                 ResourceLocation.parse(plan.texture())
                         .withPath(path -> "textures/" + path + ".png");
+    }
+
+    @Override
+    public void tick(FxDraw d) {
+        if (plan.lag() > 0) {
+            trail.tick(d.at, Math.round(d.time));
+        }
     }
 
     @Override
@@ -31,7 +40,9 @@ final class RingLayer implements FxLayer {
         int color = plan.color().colorAt(d.in);
         float turned = plan.spin().at(d.in) * d.time / 360;
         int pieces = Math.max(4, Math.round((plan.pieces() >> d.level) * span / 360));
-        Frame frame = d.at.facing(d.eye, plan.face());
+        // The whole ring follows late; where it hangs it is held, only its turning swings.
+        Frame late = trail.late(d.at, d.partialTick, plan.lag(), plan.sway());
+        Frame frame = new Frame(d.at.at(), late.turn()).facing(d.eye, plan.face());
         VertexConsumer out = plan.light() ? d.light(texture) : d.cover(texture);
         Vec3 lastIn = null, lastOut = null;
         float lastU = 0, lastA = 0;

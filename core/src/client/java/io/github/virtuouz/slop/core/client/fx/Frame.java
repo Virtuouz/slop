@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.core.client.fx;
 
+import io.github.virtuouz.slop.core.impl.fx.Trail;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -38,10 +39,24 @@ public record Frame(Vec3 at, Quaternionf turn) {
                         .rotateZ(turned[2] * rad));
     }
 
-    /** Between this and another, for what follows a moving thing a little late. */
+    /**
+     * Between this and another, for what follows a moving thing a little late. A share below 0 goes
+     * on past this one, away from the other.
+     */
     public Frame towards(Frame other, float share) {
-        return new Frame(at.lerp(other.at, share), new Quaternionf(turn).slerp(other.turn, share));
+        return new Frame(
+                at.lerp(other.at, share),
+                new Quaternionf(turn).slerp(other.turn, share).normalize());
     }
+
+    /** What remembers where a layer hung, for parts of it that follow late. */
+    public static Trail<Frame> trail() {
+        // Faster than this in one tick is no movement that anything could trail after.
+        return new Trail<>(
+                TRAIL_TICKS, Frame::towards, (one, other) -> one.at.distanceToSqr(other.at) > 36);
+    }
+
+    private static final int TRAIL_TICKS = 72;
 
     /**
      * Turned about the upright so that its flat side looks more at the eye: by this share of the
