@@ -111,4 +111,3 @@ Leather uses `family-creeper`, #306781 and stone. `boss-creeper-netherite`
 gets #552211 and stone. `boss-creeper-nether-star` keeps #306781 and drops the divider.
 Run verification to compare the same projected figures in two test palettes under
 `build/review/themes/`. These are in-memory examples for the feature owners.
-

@@ -192,4 +192,3 @@ async function inspect(story, phase, url, ...themes) {
     await browser.close();
   }
 }
-
