@@ -105,8 +105,8 @@ public class EclipseTextures {
         for (int y = 0; y < length; y++) {
             float t = y / (float) (length - 1);
             int color = mix(0xfff7e0, 0xf2681e, (float) Math.pow(t, 1.6));
-            // A sharp point: three pixels at its foot, one for most of its length.
-            int half = t < 0.22F ? 1 : 0;
+            // A sharp point: five pixels at its foot, narrowing to one.
+            int half = t < 0.16F ? 2 : t < 0.68F ? 1 : 0;
             for (int dx = -half - 1; dx <= half + 1; dx++) {
                 if (Math.abs(dx) <= half) {
                     image.setRGB(x + dx, y, argb(1, color, 1));

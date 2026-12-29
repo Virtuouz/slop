@@ -47,6 +47,30 @@ class PlumeFieldTest {
         }
     }
 
+    @Test
+    void sparksSeparateAndBurnAway() {
+        PlumeField plume = new PlumeField(WIDE, HIGH, 5);
+        int releases = 0;
+        boolean loose = false;
+        for (int tick = 0; tick < 320; tick++) {
+            plume.step(0.03F, 0.02F, 1.6F, 0.32F);
+            boolean gap = false, spark = false;
+            for (int y = HIGH * 2 / 3; y < HIGH; y++) {
+                boolean fire = false;
+                for (int x = 0; x < WIDE; x++) {
+                    fire |= plume.burns(x, y);
+                }
+                spark |= gap && fire;
+                gap |= !fire;
+            }
+            if (loose && !spark) {
+                releases++;
+            }
+            loose = spark;
+        }
+        assertTrue(releases >= 10);
+    }
+
     /** House rule: never a still fire. */
     @Test
     void neverStandsStillAndNeverRepeats() {

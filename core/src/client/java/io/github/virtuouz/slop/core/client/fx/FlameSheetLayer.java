@@ -296,7 +296,7 @@ final class FlameSheetLayer implements FxLayer {
         }
         float inner = plan.inner().at(d.in), outer = plan.outer().at(d.in);
         float from = plan.from().at(d.in), to = plan.to().at(d.in);
-        int rows = d.level == 0 ? 10 : 6;
+        int rows = d.level == 0 ? 16 : 8;
         Vector3f forward = d.at.turn().transform(new Vector3f(0, 0, 1));
         Vec3 toEye = d.eye.subtract(d.at.at());
         boolean front = toEye.x * forward.x + toEye.y * forward.y + toEye.z * forward.z > 0;
@@ -334,28 +334,35 @@ final class FlameSheetLayer implements FxLayer {
                                     ? Math.clamp(turned * 1.5F, -1, 1)
                                     : 0.8F + 0.4F * own[i]);
             // Each trails by itself, so a turn of hers makes them whip after one another.
-            float late = plan.lag() * (0.8F + 0.4F * own[i]) * (1 + 0.12F * depth);
+            float late = plan.lag() * (0.94F + 0.12F * own[i]) * (1 + 0.05F * depth);
+            float hook = Math.min(Math.abs(curl) * 1.35F, Math.abs(length) * 0.60F);
             for (int j = 0; j <= rows; j++) {
                 float t = j / (float) rows;
                 Frame frame = ago(d, late * (float) Math.pow(t, 1.3F)).facing(d.eye, plan.face());
-                // Along the plume, and sideways where it bends: clockwise seen from the front.
-                float far = inner + length * t;
+                // Turn back along the radius as the curl tightens.
+                float far = inner + length * t - hook * t * t * t * t * t;
                 float aside = bow * 6.75F * t * (1 - t) * (1 - t) + curl * t * t * t;
-                float turn = bow * 6.75F * (1 - t) * (1 - 3 * t) + 3 * curl * t * t;
                 float x = sin * far + cos * aside, y = cos * far - sin * aside;
-                // Across it, square to the way it runs there.
-                float tx = sin * length + cos * turn, ty = cos * length - sin * turn;
-                float norm = plan.broad() / 2 / (float) Math.sqrt(tx * tx + ty * ty);
-                float ax = ty * norm, ay = -tx * norm;
-                if (mirrored) {
-                    ax = -ax;
-                    ay = -ay;
-                }
-                float z = back - plan.sweep() * t * t * (0.6F + 0.4F * depth + 0.5F * own[i]);
-                Vec3 up = new Vec3(0, plan.rise() * t * t, 0);
-                left[i][j] = frame.point(x - ax, y - ay, z).add(up);
-                middle[i][j] = frame.point(x, y, z).add(up);
-                right[i][j] = frame.point(x + ax, y + ay, z).add(up);
+                float z = back * t - plan.sweep() * t * t * (0.6F + 0.4F * depth + 0.5F * own[i]);
+                middle[i][j] = frame.point(x, y, z).add(0, plan.rise() * t * t * t * t, 0);
+            }
+            // Round the corners between tick samples without moving either end.
+            Vec3 previous = middle[i][0];
+            for (int j = 1; j < rows; j++) {
+                Vec3 here = middle[i][j];
+                middle[i][j] = here.lerp(previous.lerp(middle[i][j + 1], 0.5), 0.5);
+                previous = here;
+            }
+            // Give the path thickness even when seen end on. Only the cross section
+            // turns to the eye, so a turn never moves a plume off its trail.
+            for (int j = 0; j <= rows; j++) {
+                Vec3 center = middle[i][j];
+                Vec3 tangent =
+                        middle[i][Math.min(rows, j + 1)].subtract(middle[i][Math.max(0, j - 1)]);
+                Vec3 across = tangent.cross(d.eye.subtract(center)).normalize();
+                Vec3 radius = across.scale((mirrored ? -0.5 : 0.5) * plan.broad());
+                left[i][j] = center.subtract(radius);
+                right[i][j] = center.add(radius);
             }
         }
         float whole = 4F * wide * count;

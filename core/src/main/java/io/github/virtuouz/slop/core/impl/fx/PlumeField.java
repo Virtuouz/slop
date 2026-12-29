@@ -10,8 +10,6 @@ public final class PlumeField {
     /** The widest the tongue gets, as a share of its picture. */
     private static final float BELLY = 0.4F;
 
-    private static final int LICKS = 2;
-
     public final int wide;
     public final int high;
     // How deep inside the fire a pixel is, in pixels; below 0 so far outside.
@@ -69,14 +67,14 @@ public final class PlumeField {
             float swirl = Noise.at(v * grain * 1.4F - up * 1.4F + seed, churned + seed) - 0.5F;
 
             float body =
-                    a < 0.33F
-                            ? 0.5F + 0.5F * (float) Math.sin(a / 0.33F * Math.PI / 2)
-                            : 1 - (float) Math.pow((a - 0.33F) / 0.67F, 1.55F);
+                    a < 0.42F
+                            ? 0.5F + 0.5F * (float) Math.sin(a / 0.42F * Math.PI / 2)
+                            : 1 - (float) Math.pow((a - 0.42F) / 0.58F, 2.1F);
             // Puffs climb along its sides.
             float puff = Noise.at(v * grain * 2.6F - up * 2.6F + seed * 1.7F, churned * 0.7F);
             half[y] = room * 2 * BELLY * body * (0.8F + 0.4F * puff * Math.min(1, a * 3));
             // A wide puff has less room to wander.
-            middle[y] = 0.5F + swirl * Math.min(0.3F * a, 2 * (room - half[y]));
+            middle[y] = 0.5F + swirl * Math.min(0.21F * a, 2 * (room - half[y]));
         }
         for (int y = 0; y < high; y++) {
             float v = (y + 0.5F) / high;
@@ -97,33 +95,39 @@ public final class PlumeField {
             }
         }
         // What let go of the tip: small flames that climb on and go out.
-        for (int k = 0; k < LICKS; k++) {
-            float life = climbed * 2.1F + k / (float) LICKS + Noise.at(seed, k * 9.1F);
-            float p = life - (float) Math.floor(life);
-            int round = (int) Math.floor(life);
-            float at = reach * (0.88F + 0.2F * p);
-            float size = (1 - p) * (1 - p);
-            float across = 0.5F + (Noise.at(round * 3.3F + seed, k * 5.5F) - 0.5F) * 0.3F;
-            // Short and round, or it would be a stick in the air.
-            float long_ = 0.045F * size + 0.012F, broad = 0.13F * size;
-            if (broad * wide < 0.8F) {
-                continue;
+        spark(reach);
+    }
+
+    private void spark(float reach) {
+        float life = climbed * 2.7F + Noise.at(seed, 0);
+        float p = life - (float) Math.floor(life);
+        int round = (int) Math.floor(life);
+        // Start inside the live tip. Cross it while there's still enough
+        // fire left for a few separate pixels, then dwindle to nothing.
+        float at = reach * 0.89F + (0.99F - 1F / high - reach * 0.89F) * p;
+        float size = 1 - p;
+        int tip = (int) (reach * 0.89F * high);
+        float drift = Noise.at(round * 3.3F + seed, 0) - 0.5F;
+        float across = middle[tip] + drift * p * 0.32F;
+        float radius = 0.035F * size;
+        float broad = 0.11F * size;
+        if (broad * wide < 0.55F) {
+            return;
+        }
+        for (int y = Math.max(0, (int) ((at - radius) * high)); y < high; y++) {
+            float dy = ((y + 0.5F) / high - at) / radius;
+            if (dy > 1) {
+                break;
             }
-            for (int y = Math.max(0, (int) ((at - long_) * high)); y < high; y++) {
-                float dy = ((y + 0.5F) / high - at) / long_;
-                if (dy > 1) {
-                    break;
-                }
-                // A drop with its point upward.
-                float here =
-                        broad * (dy < 0 ? (float) Math.sqrt(Math.max(0, 1 - dy * dy)) : 1 - dy);
-                for (int x = 0; x < wide; x++) {
-                    float d = (here - Math.abs((x + 0.5F) / wide - across)) * wide;
-                    int i = x + y * wide;
-                    if (d > deep[i]) {
-                        deep[i] = d;
-                        along[i] = 1;
-                    }
+            // A drop with its point upward.
+            float here = broad * (dy < 0 ? (float) Math.sqrt(Math.max(0, 1 - dy * dy)) : 1 - dy);
+            for (int x = 0; x < wide; x++) {
+                float d = (here - Math.abs((x + 0.5F) / wide - across)) * wide;
+                int i = x + y * wide;
+                if (d > deep[i]) {
+                    deep[i] = d;
+                    along[i] = 1;
+                    leads[i] = (x + 0.5F) / wide < across;
                 }
             }
         }
@@ -138,7 +142,7 @@ public final class PlumeField {
     private static float rim(float a, boolean leads) {
         a = Math.min(a, 1);
         // Heat: broad at the root and where the fire leads, thin or gone behind and at the tip.
-        return leads ? 1 + 2.2F * (float) Math.pow(1 - a, 0.8F) : Math.max(0, 1.2F - 2.1F * a);
+        return leads ? 1.15F + 0.8F * (float) Math.pow(1 - a, 0.8F) : Math.max(0, 0.85F - 0.8F * a);
     }
 
     /**
@@ -185,7 +189,10 @@ public final class PlumeField {
                                     * Noise.at(x * 0.4F + seed, y * 0.4F - climbed * high * 0.4F);
                     float in = d / rim;
                     int hot =
-                            mix(paint.edgeHot, paint.edge, Math.clamp(a * 1.5F + in * 0.6F, 0, 1));
+                            mix(
+                                    paint.edgeHot,
+                                    paint.edge,
+                                    Math.clamp(a * 1.1F + in * 0.32F - 0.25F, 0, 1));
                     heat[i] = 0xff000000 | scale(hot, 1 - 0.6F * cool);
                     light[i] |= scale(hot, paint.glow * (1 - 0.6F * cool));
                 } else {

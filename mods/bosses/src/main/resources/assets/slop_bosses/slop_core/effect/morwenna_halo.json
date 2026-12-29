@@ -18,15 +18,20 @@
   },
   "at": {
     "bone": "halo",
-    "late": 7,
+    "offset": [
+      0,
+      0.7,
+      0
+    ],
+    "late": 4,
     "else": {
       "bone": "chest",
       "offset": [
         0,
-        1.23,
+        1.93,
         -0.13
       ],
-      "late": 7
+      "late": 4
     }
   },
   "layers": [
@@ -71,11 +76,11 @@
           "points": [
             [
               0,
-              112
+              72
             ],
             [
               1,
-              236
+              201
             ]
           ],
           "ease": "smooth"
@@ -137,11 +142,11 @@
         "points": [
           [
             0,
-            1.44
+            1.63
           ],
           [
             1,
-            1.541
+            1.744
           ]
         ],
         "ease": "smooth"
@@ -171,18 +176,18 @@
           "points": [
             [
               0,
-              112
+              72
             ],
             [
               1,
-              236
+              201
             ]
           ],
           "ease": "smooth"
         },
         "soft": 3
       },
-      "face": 0.2
+      "face": 0.12
     },
     {
       "kind": "slop_core:ring",
@@ -194,11 +199,11 @@
         "points": [
           [
             0,
-            1.1
+            1.21
           ],
           [
             1,
-            1.177
+            1.295
           ]
         ],
         "ease": "smooth"
@@ -208,11 +213,11 @@
         "points": [
           [
             0,
-            1.31
+            1.46
           ],
           [
             1,
-            1.402
+            1.562
           ]
         ],
         "ease": "smooth"
@@ -225,11 +230,11 @@
           "points": [
             [
               0,
-              112
+              72
             ],
             [
               1,
-              236
+              201
             ]
           ],
           "ease": "smooth"
@@ -250,11 +255,11 @@
         "points": [
           [
             0,
-            1.285
+            1.42
           ],
           [
             1,
-            1.375
+            1.519
           ]
         ],
         "ease": "smooth"
@@ -264,11 +269,11 @@
         "points": [
           [
             0,
-            1.465
+            1.66
           ],
           [
             1,
-            1.568
+            1.776
           ]
         ],
         "ease": "smooth"
@@ -281,11 +286,11 @@
           "points": [
             [
               0,
-              112
+              72
             ],
             [
               1,
-              236
+              201
             ]
           ],
           "ease": "smooth"
@@ -293,19 +298,19 @@
         "soft": 3
       },
       "spin": 0.07,
-      "face": 0.2
+      "face": 0.12
     },
     {
       "kind": "slop_core:ring",
       "until": 0,
       "texture": "slop_bosses:effect/eclipse_glow",
       "blend": "light",
-      "inner": 1.84,
-      "outer": 2.56,
+      "inner": 2.07,
+      "outer": 2.79,
       "repeat": 5,
       "gap": {
-        "at": 252.0,
-        "width": 272,
+        "at": 248.5,
+        "width": 273,
         "soft": 3
       },
       "pieces": 40,
@@ -335,12 +340,12 @@
       "until": 1,
       "texture": "slop_bosses:effect/eclipse_thorns",
       "blend": "cover",
-      "inner": 2.09,
-      "outer": 2.68,
+      "inner": 2.32,
+      "outer": 2.91,
       "repeat": 7,
       "gap": {
-        "at": 252.0,
-        "width": 272,
+        "at": 248.5,
+        "width": 273,
         "soft": 3
       },
       "pieces": 40,
@@ -369,12 +374,12 @@
       "until": 2,
       "texture": "slop_bosses:effect/eclipse_arc",
       "blend": "cover",
-      "inner": 1.995,
-      "outer": 2.125,
+      "inner": 2.2,
+      "outer": 2.38,
       "repeat": 7,
       "gap": {
-        "at": 252.0,
-        "width": 272,
+        "at": 248.5,
+        "width": 273,
         "soft": 3
       },
       "pieces": 40,
@@ -403,12 +408,12 @@
       "until": 0,
       "texture": "slop_bosses:effect/eclipse_glow",
       "blend": "light",
-      "inner": 1.84,
-      "outer": 2.56,
+      "inner": 2.07,
+      "outer": 2.79,
       "repeat": 5,
       "gap": {
-        "at": 108.0,
-        "width": 272,
+        "at": 111.5,
+        "width": 273,
         "soft": 3
       },
       "pieces": 40,
@@ -438,12 +443,12 @@
       "until": 1,
       "texture": "slop_bosses:effect/eclipse_thorns",
       "blend": "cover",
-      "inner": 2.09,
-      "outer": 2.68,
+      "inner": 2.32,
+      "outer": 2.91,
       "repeat": 7,
       "gap": {
-        "at": 108.0,
-        "width": 272,
+        "at": 111.5,
+        "width": 273,
         "soft": 3
       },
       "pieces": 40,
@@ -472,12 +477,12 @@
       "until": 2,
       "texture": "slop_bosses:effect/eclipse_arc",
       "blend": "cover",
-      "inner": 1.995,
-      "outer": 2.125,
+      "inner": 2.2,
+      "outer": 2.38,
       "repeat": 7,
       "gap": {
-        "at": 108.0,
-        "width": 272,
+        "at": 111.5,
+        "width": 273,
         "soft": 3
       },
       "pieces": 40,
@@ -506,8 +511,8 @@
       "until": 0,
       "texture": "slop_bosses:effect/eclipse_glow",
       "blend": "light",
-      "inner": 2.5,
-      "outer": 3.22,
+      "inner": 2.82,
+      "outer": 3.54,
       "repeat": 5,
       "gap": {
         "at": 244.5,
@@ -541,9 +546,9 @@
       "until": 1,
       "texture": "slop_bosses:effect/eclipse_thorns",
       "blend": "cover",
-      "inner": 2.75,
-      "outer": 3.3400000000000003,
-      "repeat": 9,
+      "inner": 3.07,
+      "outer": 3.66,
+      "repeat": 10,
       "gap": {
         "at": 244.5,
         "width": 293,
@@ -575,8 +580,8 @@
       "until": 2,
       "texture": "slop_bosses:effect/eclipse_arc",
       "blend": "cover",
-      "inner": 2.6550000000000002,
-      "outer": 2.785,
+      "inner": 2.95,
+      "outer": 3.13,
       "repeat": 7,
       "gap": {
         "at": 244.5,
@@ -609,8 +614,8 @@
       "until": 0,
       "texture": "slop_bosses:effect/eclipse_glow",
       "blend": "light",
-      "inner": 2.5,
-      "outer": 3.22,
+      "inner": 2.82,
+      "outer": 3.54,
       "repeat": 5,
       "gap": {
         "at": 115.5,
@@ -644,9 +649,9 @@
       "until": 1,
       "texture": "slop_bosses:effect/eclipse_thorns",
       "blend": "cover",
-      "inner": 2.75,
-      "outer": 3.3400000000000003,
-      "repeat": 9,
+      "inner": 3.07,
+      "outer": 3.66,
+      "repeat": 10,
       "gap": {
         "at": 115.5,
         "width": 293,
@@ -678,8 +683,8 @@
       "until": 2,
       "texture": "slop_bosses:effect/eclipse_arc",
       "blend": "cover",
-      "inner": 2.6550000000000002,
-      "outer": 2.785,
+      "inner": 2.95,
+      "outer": 3.13,
       "repeat": 7,
       "gap": {
         "at": 115.5,
