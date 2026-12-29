@@ -1,0 +1,16 @@
+{
+  "still": "shieldbreaker.webp",
+  "width": 960,
+  "height": 540,
+  "filmed": "2026-12-29",
+  "from": [
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/animations/look/zombie/zombie_netherite.animation.json#animations/cleave",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/geo/look/zombie/zombie_netherite.geo.json",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/zombie/zombie_netherite.png",
+    "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/MinibossEndingKeywords.java#Shieldbreaker"
+  ],
+  "fingerprint": "05d6030d771775e6",
+  "video": "shieldbreaker.mp4",
+  "asset": "keywords-shieldbreaker-40305e1d.mp4",
+  "sha256": "40305e1d6f42bf3fcb87eedef41abc105139a43c0f85216bb12b354859691517"
+}
