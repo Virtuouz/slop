@@ -1,0 +1,20 @@
+@import "tailwindcss";
+:root { color-scheme: dark; --paper: #111316; --ink: #e4ddcb; --link: #dfbd82; }
+body { background: var(--paper); color: var(--ink); font: 1.125rem/1.6 system-ui, sans-serif; overflow-wrap: anywhere; }
+body > :is(main, header, footer) { width: min(94%, 72ch); margin: auto; padding-block: 1.5rem; }
+header, footer { border-block: 1px solid #46413a; }
+nav { display: flex; gap: .8rem; flex-wrap: wrap; }
+a, button { color: var(--link); text-decoration: underline; text-underline-offset: .2em; }
+button { cursor: pointer; min-height: 44px; }
+.skip:not(:focus) { position: absolute; left: -100vw; }
+h1,h2,h3 { font: bold 1.4rem/1.2 Georgia, serif; margin: 1.2em 0 .5em; }
+h1 { font-size: clamp(2rem, 7vw, 3.7rem); margin-top: .25em; }
+h2 { font-size: 1.8rem; }
+p, ul { margin-block: .7em; }
+li { margin-block: .45em; }
+table { width: 100%; text-align: left; }
+td, th, dl > div { border-bottom: 1px solid #46413a; padding: .5rem; }
+dl > div { display: flex; flex-wrap: wrap; gap: .4rem 1rem; justify-content: space-between; }
+.scroll, pre { max-width: 100%; overflow: auto; }
+.directory { columns: 16rem; }
+figure { display: inline-block; max-width: 100%; }

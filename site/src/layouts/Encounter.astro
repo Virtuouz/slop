@@ -1,0 +1,65 @@
+---
+import type { Fight, Media } from '../contracts/data.ts';
+import type { Context, Inputs } from '../contracts/features.ts';
+import { encounter } from '../contracts/features.ts';
+import { registry } from '../registry.ts';
+import { getSite } from '../data/index.ts';
+import { base, href } from '../data/links.ts';
+type Props = Context & { record: Fight };
+const { record, projection, theme } = Astro.props;
+const { select } = registry(projection);
+const d = record.detail;
+const media: Media = projection.media[record.key] || {
+  id: record.share, state: d.models.length ? 'model' : 'text', variants: [],
+};
+const hidden = getSite().project('complete').records.find(r => r.share === record.share) as Fight;
+const concealed = hidden.detail.attacks.filter(a => !d.attacks.some(open => open.id === a.id));
+const inputs = {
+  stage: { record, media, theme }, dossier: { record, sections: record.anchors },
+  observatory: { models: d.models, scale: 1 }, phases: { phases: d.phases, activeId: d.phases[0]?.id },
+  attacks: { attacks: d.attacks }, loot: { groups: d.loot, items: projection.all('item') },
+  decoration: Astro.props, interaction: Astro.props,
+} satisfies Pick<Inputs, 'stage'|'dossier'|'observatory'|'phases'|'attacks'|'loot'> & { decoration: Context; interaction: Context };
+---
+{encounter.map(slot => {
+  const [provider] = select(slot, record);
+  if (provider) {
+    const { View, instance, client, when } = provider;
+    return <div data-record={record.key} data-instance={instance} data-client={client && base + client} data-when={when}>
+      <View {...inputs[slot]} />
+    </div>;
+  }
+  return slot === 'stage' ? <h1 id="overview">{record.title}</h1> :
+    slot === 'dossier' ? <section>
+      <p>Development · {record.state} · Natural access · {d.natural} · Test access · {d.test}</p>
+      {d.access && <p>{d.access}</p>}
+      <h2 id="stats">Stats</h2>
+      <dl>{d.stats.map(s => <div><dt>{s.id}</dt><dd>{+s.value.toFixed(3)} {s.unit}</dd></div>)}</dl>
+      <h2 id="lore">About this encounter</h2>
+      {record.blocks.map(b => 'text' in b && <p>{b.text}</p>)}
+      <h2 id="progression">Progression and related entries</h2>
+      {d.gate?.hint && <p>{d.gate.hint}</p>}
+      <ul>{record.related.map(k => <li><a href={href(k)}>{projection.get(k)?.title}</a></li>)}</ul>
+      <ul>{projection.issues.filter(i => record.issues.includes(i.number)).map(i => <li><a href={i.url}>{i.title}</a> · {i.status}</li>)}</ul>
+    </section> :
+    slot === 'observatory' ? <section><h2 id="model">Models</h2>
+      {d.models.map(m => <figure><img src={base + m.poster} alt="" width="260" height="260" loading="lazy" /><figcaption>{m.name}</figcaption></figure>)}
+    </section> :
+    slot === 'phases' ? <section><h2 id="fight">Fight</h2>
+      {d.phases.map((p, i) => <p id={p.id}>Phase {i+1} · {+(p.upper * 100).toFixed(5)}% to {+(p.lower * 100).toFixed(5)}% health</p>)}
+    </section> :
+    slot === 'attacks' ? <section><h2 id="attacks">Attacks and abilities</h2>
+      {d.attacks.map(a => <article id={a.id}><h3>{a.name}</h3><p>{a.text}</p>
+        {a.watch && <p>Watch for {a.watch}</p>}{a.response && <p>{a.response}</p>}{a.advice && <p>{a.advice}</p>}
+        {a.chips.map(([key, value]) => <p>{key} · {value}</p>)}
+      </article>)}
+      {concealed.length > 0 && <noscript>Showing hidden entries requires JavaScript.</noscript>}
+      {concealed.map((a,i) => <div><button data-record={record.key} data-instance={record.share + '-' + i}
+        data-veil={Buffer.from(JSON.stringify([a.name,a.text])).toString('base64')} aria-expanded="false">Show it</button><div></div></div>)}
+    </section> :
+    slot === 'loot' ? <section><h2 id="loot">Loot</h2>
+      {d.loot.filter(g => g.entries.length).map(g => <section><h3>{g.audience === 'party' ? 'Shared drops' : 'Each player’s bag'}</h3>
+        <ul>{g.entries.map(e => <li>{e.item} · {e.min}–{e.max} · {+(100 * e.chance).toFixed(2)}% {e.requires && 'with ' + e.requires}</li>)}</ul>
+      </section>)}
+    </section> : null;
+})}

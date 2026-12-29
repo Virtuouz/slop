@@ -34,12 +34,13 @@ test('specific overrides replace the default, duplicates and missing references 
   const entries = { 'stage/entry.ts': mock };
   const r = register(entries, fixture.records);
   assert.equal(r.select('stage', props.stage.record)[0].client, 'clients/stage/launch.js');
+  assert.equal(r.select('stage', props.stage.record)[0].instance, props.stage.record.share);
   assert.throws(() => register({ ...entries, 'other/entry.ts': { ...mock, issue: 8 } }, fixture.records), /duplicate provider/);
   assert.throws(() => register(entries, []), /missing boss:demo/);
   assert.throws(() => register(entries, fixture.records, true), /before release/);
 });
 
-const forbidden = /(?:node:|['"](?:fs|path|child_process)(?:\/|['"])|(?:from\s*|import\s*\(?|require\s*\()\s*['"][^'"]*(?:wiki\/|mods\/|core\/|\.private|\.json|\.md['"]|\?raw|scripts\/prepare)|import\.meta\.(?:glob|env\b)|Astro\.glob|github\.com\/repos|api\.github|process\.env|GITHUB_TOKEN|readFile|astro:content)/;
+const forbidden = /(?:node:|['"](?:fs|path|child_process)(?:\/|['"])|(?:from\s*|import\s*\(?|require\s*\()\s*['"][^'"]*(?:wiki\/|mods\/|core\/|\.private|\.json|\.md['"]|\?raw|scripts\/prepare)|import\.meta\.(?:glob|env\b)|Astro\.glob|github\.com\/repos|api\.github|fetch\s*\(\s*['"][^'"]*(?:wiki|github|mods|core)\/|process\.env|GITHUB_TOKEN|readFile|astro:content)/;
 test('content enters through preparation, never through a view or browser module', () => {
   for (const path of fs.globSync('src/**/*.{astro,js,jsx,mjs,ts,tsx}')) {
     if (['src/data/index.ts', 'src/data/links.ts', 'src/registry.ts'].includes(path)) continue;
