@@ -1,0 +1,65 @@
+---
+import type { SiteProps } from '../contracts/features.ts';
+import { shell, slots } from '../contracts/features.ts';
+import { context, registry } from '../registry.ts';
+import { getSite } from '../data/index.ts';
+import { base, href } from '../data/links.ts';
+import '../styles/shell.css';
+type Props = SiteProps;
+const { route, title, description, theme, projection } = Astro.props;
+const record = projection.get(route)!;
+const ctx = context(record, projection);
+const { select, issues } = registry(projection);
+function hasVeil() {
+  if (record.kind === 'veil') return true;
+  if (!['settings','command','boss','tier','follower','progress'].includes(record.kind)) return false;
+  const full = getSite().project('complete');
+  if (record.kind === 'progress') return full.issues.length !== projection.issues.length;
+  const original = full.get(record.key);
+  if (original?.kind === 'settings' || original?.kind === 'command') return original.detail.entries.some(e => e.secret);
+  if (original?.kind === 'boss' || original?.kind === 'tier' || original?.kind === 'follower') {
+    return original.detail.attacks.some(a => a.visibility !== 'blind');
+  }
+  return false;
+}
+const interactive = hasVeil() || slots.some(slot => select(slot, record).some(p => p.client)) ||
+  select('route', record).some(p => p.client);
+const nav = ['index:bosses','index:mobs','index:gear','index:mods','progress:progress','search:search'] as const;
+---
+<!doctype html>
+<html lang="en" data-theme={theme.id}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>{title} · Slop</title>
+    <meta name="description" content={description} />
+    {record.kind === 'veil' && <meta name="robots" content="noindex" />}
+    {issues.length > 0 && <script is:inline src={base + 'bootstrap.js'}></script>}
+    {interactive && <script is:inline defer src={base + 'islands.js'}></script>}
+  </head>
+  <body>
+    <a href="#content" class="skip">Skip to content</a>
+    <header>
+      <slot name="header">
+        {!select('header', record).length && <nav aria-label="Site">
+          <a href={href('home:home')}>Slop</a>
+          {nav.map(key => <a href={href(key)}>{projection.get(key)?.title}</a>)}
+        </nav>}
+      </slot>
+      {shell.slice(0, 3).flatMap(slot => select(slot, record)).map(({ View, client, when, instance }) =>
+        <div data-record={route} data-instance={instance} data-client={client && base + client} data-when={when}><View {...ctx} /></div>)}
+      <slot name="preferences" /><slot name="search" />
+    </header>
+    <main id="content" tabindex="-1">
+      <slot name="main"><slot /></slot>
+    </main>
+    <footer>
+      {select('footer', record).map(({ View, client, instance, when }) =>
+        <div data-record={route} data-instance={instance} data-client={client && base + client} data-when={when}><View {...ctx} /></div>)}
+      <slot name="footer">
+        <p>Minecraft {projection.minecraft} · Built {projection.date} · Issues saved {projection.saved}</p>
+        <p>This is an unofficial project. Mojang and Microsoft have not endorsed it.</p>
+      </slot>
+    </footer>
+  </body>
+</html>

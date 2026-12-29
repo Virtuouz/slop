@@ -91,7 +91,9 @@ public final class Weapons {
     }
 
     static void write(ItemStack stack, WeaponData data) {
-        if (stack.getItem() instanceof WeaponItem) {
+        if (stack.getItem() instanceof WeaponItem
+                || stack.getItem() instanceof MagicWeaponItem
+                || stack.getItem() instanceof LooseBlade) {
             stack.set(WeaponComponent.TYPE, WeaponComponent.of(data));
         } else {
             new OtherRoll(data.rarity(), data.effects(), data.gems(), data.base()).write(stack);
@@ -301,6 +303,8 @@ public final class Weapons {
                 .limit(slots)
                 .anyMatch(gem ->
                         Gear.gem(registries, gem)
+                                .filter(found ->
+                                        found.slots().contains(Gems.kind(registries, stack)))
                                 .filter(found -> found.behavior().oneHanded())
                                 .isPresent());
     }
