@@ -21,6 +21,10 @@ public final class Occupations {
 
         Optional<ResourceLocation> of(Mob mob);
 
+        default boolean active(Mob mob) {
+            return of(mob).isPresent();
+        }
+
         default Optional<Lineup> lineup(Mob mob) {
             return Optional.empty();
         }
@@ -82,6 +86,12 @@ public final class Occupations {
     public static boolean give(Mob mob, ResourceLocation occupation) {
         Provider asked = provider;
         return asked != null && Guard.get(asked, () -> asked.give(mob, occupation), false);
+    }
+
+    /** Whether the occupation still has a file and is enabled. */
+    public static boolean active(Mob mob) {
+        Provider asked = provider;
+        return asked != null && Guard.get(asked, () -> asked.active(mob), false);
     }
 
     /** A mob keeps it even while nothing knows it, such as after its file is gone. */

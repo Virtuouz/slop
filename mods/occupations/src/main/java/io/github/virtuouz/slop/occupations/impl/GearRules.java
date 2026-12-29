@@ -16,9 +16,21 @@ import net.minecraft.util.RandomSource;
  *     it as in vanilla
  * @param barePercent how many places for armor stay empty
  * @param bestScore optional ceiling on equipment scores, zero for no limit
+ * @param trimPercent chance of a trim at iron score
+ * @param gemPercent chance per free socket at iron score
  * @param odds how good a piece is while nobody makes finds follow the players
  */
-public record GearRules(double dropPercent, double barePercent, double bestScore, List<Step> odds) {
+public record GearRules(
+        double dropPercent,
+        double barePercent,
+        double bestScore,
+        List<Step> odds,
+        double trimPercent,
+        double gemPercent) {
+    public GearRules(double dropPercent, double barePercent, double bestScore, List<Step> odds) {
+        this(dropPercent, barePercent, bestScore, odds, 10, 25);
+    }
+
     /** With this chance next to the others', a piece has a score in between. */
     public record Step(double from, double to, double chance) {
         static final Codec<Step> CODEC =
@@ -70,7 +82,17 @@ public record GearRules(double dropPercent, double barePercent, double bestScore
                                                     "usual_odds",
                                                     Step.CODEC.listOf(1, 64),
                                                     DEFAULT.odds)
-                                            .forGetter(GearRules::odds))
+                                            .forGetter(GearRules::odds),
+                                    Settings.setting(
+                                                    "trim_percent",
+                                                    Codec.doubleRange(0, 100),
+                                                    DEFAULT.trimPercent)
+                                            .forGetter(GearRules::trimPercent),
+                                    Settings.setting(
+                                                    "gem_percent",
+                                                    Codec.doubleRange(0, 100),
+                                                    DEFAULT.gemPercent)
+                                            .forGetter(GearRules::gemPercent))
                             .apply(i, GearRules::new));
 
     double ceiling() {

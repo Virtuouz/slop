@@ -13,5 +13,7 @@ for: server
 - `sewn_face_percent`: How many illagers with an occupation have a rarer body, in percent. Only a look.
 - `gear.drop_percent`: How often a piece of their gear falls when a player kills one. Looting adds to it.
 - `gear.bare_percent`: How many places for armor stay empty.
+- `gear.trim_percent`: Chance per new piece at iron score or without a nearby score. Scales with nearby score up to certainty.
+- `gear.gem_percent`: Chance per free gem slot at iron score. Scales like the trim chance.
 - `gear.best_score`: Zero leaves gear rolls unlimited. A positive score limits them. Upgrading clears the old default of 150 and keeps other limits.
 - `gear.usual_odds`: How good their gear is without Slop Fortune. Each step has a `chance` next to the others, and gives a score between `from` and `to`.
