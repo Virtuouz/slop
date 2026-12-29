@@ -1,5 +1,12 @@
 {
-  "shape": { "raise": -8 },
+  "shape": {
+    "profile": [
+      { "at": 0, "height": -28 },
+      { "at": 55, "height": -28 },
+      { "at": 127, "height": 0 }
+    ],
+    "terraces": 7
+  },
   "ground": {
     "base": "slop_biomes_example:grey",
     "top": "minecraft:coarse_dirt",
@@ -41,6 +48,7 @@
         "#minecraft:is_forest": true,
         "#minecraft:is_taiga": true
       },
+      "size": "large",
       "every": 5000,
       "from_middle": {
         "min": 1500

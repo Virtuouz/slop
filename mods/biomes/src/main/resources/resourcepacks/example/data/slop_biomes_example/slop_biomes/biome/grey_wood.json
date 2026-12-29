@@ -1,5 +1,4 @@
 {
-  "shape": { "raise": 8 },
   "ground": "slop_biomes_example:grey",
   "growth": [
     "slop_biomes:overworld",
