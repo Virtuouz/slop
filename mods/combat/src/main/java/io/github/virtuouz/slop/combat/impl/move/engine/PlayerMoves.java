@@ -56,8 +56,8 @@ public final class PlayerMoves {
     /** The same for a perfect block. The guard has to go down first, so it is longer. */
     public static final int AFTER_BLOCK = 15;
 
-    private static final double EPSILON = 1.0E-6;
-    private static final double NEVER = -1.0E9;
+    static final double EPSILON = 1.0E-6;
+    static final double NEVER = -1.0E9;
 
     private static final Map<UUID, State> PLAYERS = new HashMap<>();
 
@@ -79,16 +79,20 @@ public final class PlayerMoves {
 
     private record Press(long at, Steering held, Grip grip) {}
 
-    private record Wanted(Graph.Input input, Steering held, Grip grip) {}
+    record Wanted(Graph.Input input, Steering held, Grip grip) {}
 
     /** What the hands hold. Read from the inventory: during a hit they answer for each other. */
-    private record Grip(int slot, Item main, @Nullable Item off) {
+    record Grip(int slot, Item main, @Nullable Item off) {
         static Grip of(ServerPlayer player, Weapon weapon) {
+            return of(player, weapon.pair().isPresent());
+        }
+
+        static Grip of(ServerPlayer player, boolean pair) {
             Inventory inventory = player.getInventory();
             return new Grip(
                     inventory.selected,
                     inventory.items.get(inventory.selected).getItem(),
-                    weapon.pair().isPresent() ? inventory.offhand.getFirst().getItem() : null);
+                    pair ? inventory.offhand.getFirst().getItem() : null);
         }
 
         boolean holds(ServerPlayer player) {
@@ -99,7 +103,7 @@ public final class PlayerMoves {
         }
     }
 
-    private static final class State {
+    static final class State {
         ServerPlayer player;
         // The key is down, and it isn't settled yet whether it is a tap.
         @Nullable Press press;
@@ -119,11 +123,17 @@ public final class PlayerMoves {
         double lockedUntil = NEVER;
         double rollUsed = NEVER;
         double blockedAt = NEVER;
+        // An ability's press that waits for its turn, and the ability whose move runs.
+        @Nullable Weaving.Kept ability;
+        @Nullable Weaving.Running woven;
+        // When a press counts that goes on from the node an ability handed back, or not a number.
+        double linkAt = Double.NaN;
 
         void forgetKeys() {
             press = null;
             hold = false;
             wanted = null;
+            ability = null;
         }
 
         void forgetLast() {
@@ -143,10 +153,16 @@ public final class PlayerMoves {
                 state(player).blockedAt = now(player);
             }
         });
-        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
-            Engine.stop(handler.player);
-            PLAYERS.remove(handler.player.getUUID());
-        });
+        // This may come on the network's thread, and stopping a move changes the player.
+        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) ->
+                server.execute(() -> {
+                    Engine.stop(handler.player);
+                    // Whoever is back already has a body of their own, and keeps what it began.
+                    ServerPlayer back = server.getPlayerList().getPlayer(handler.player.getUUID());
+                    if (back == null || back == handler.player) {
+                        PLAYERS.remove(handler.player.getUUID());
+                    }
+                }));
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> PLAYERS.clear());
     }
 
@@ -161,7 +177,7 @@ public final class PlayerMoves {
         return state;
     }
 
-    private static long now(ServerPlayer player) {
+    static long now(ServerPlayer player) {
         return player.server.getTickCount();
     }
 
@@ -182,6 +198,7 @@ public final class PlayerMoves {
                 state.hold = true;
                 yield !due(player, state) || settle(player, state, Graph.Input.HEAVY);
             }
+            case ABILITY -> Weaving.press(player, state, message);
         };
     }
 
@@ -197,7 +214,7 @@ public final class PlayerMoves {
         return weapon.moves().heavy().isPresent() || settle(player, state, Graph.Input.LIGHT);
     }
 
-    private static boolean may(ServerPlayer player) {
+    static boolean may(ServerPlayer player) {
         return Swings.canFight(player)
                 && !player.isUsingItem()
                 && !Blocks.isUp(player)
@@ -209,6 +226,7 @@ public final class PlayerMoves {
         double soon = now(player) + EARLY + EPSILON;
         if (state.wanted != null
                 || state.counted != null
+                || state.ability != null
                 || soon + AttackKey.GRACE < Rolls.endsAt(player)) {
             return false;
         }
@@ -279,7 +297,13 @@ public final class PlayerMoves {
         // A link leads on with the same combo. Everything else is a new one.
         Body ended = state.ended;
         Optional<Run> next =
-                same ? Rules.link(last, wanted.input, wanted.held, now(player)) : Optional.empty();
+                same
+                        ? Rules.link(
+                                last,
+                                wanted.input,
+                                wanted.held,
+                                Double.isNaN(state.linkAt) ? now(player) : state.linkAt)
+                        : Optional.empty();
         if (next.isPresent()) {
             // The combo goes on.
             state.ended = null;
@@ -345,6 +369,9 @@ public final class PlayerMoves {
         if (state.wanted != null) {
             go(player, state);
         }
+        if (state.ability != null) {
+            Weaving.go(player, state, false);
+        }
     }
 
     /** What the action is that a run belongs to: the one that runs, or the one just before it. */
@@ -360,7 +387,7 @@ public final class PlayerMoves {
         State state = PLAYERS.get(player.getUUID());
         return Engine.of(player)
                 .filter(run ->
-                        state != null && state.counted != null
+                        state != null && (state.counted != null || state.ability != null)
                                 || run.part().flight().isPresent()
                                 || run.end() > now(player) + ticks + EPSILON)
                 .isPresent();
@@ -395,7 +422,7 @@ public final class PlayerMoves {
     }
 
     /** A player in a move, with one weapon, from its beginning to its end. */
-    private static final class Body implements Fighter {
+    static final class Body implements Fighter {
         final ServerPlayer player;
         final State state;
         final Weapon weapon;
@@ -405,6 +432,8 @@ public final class PlayerMoves {
         // The running action, or null between two moves.
         @Nullable Doing now;
         boolean hurt;
+        // The running action is an ability's: no click of the combo.
+        boolean borrowed;
 
         Body(ServerPlayer player, State state, Weapon weapon, Grip grip) {
             this.player = player;
@@ -432,9 +461,14 @@ public final class PlayerMoves {
         public boolean strike(Run run, Graph.Blow blow, Contact contact, Entity victim) {
             // Only enemies count for a full combo. Asked first, as the blow may kill it.
             boolean enemy = Targets.sweptUp(player, victim);
+            Weaving.strikes(this);
             boolean done = PlayerStrikes.strike(player, run, blow, contact, victim);
             hurt |= done && enemy;
-            if (done && enemy && now != null && !now.heavy) {
+            if (done) {
+                Weaving.struck(this, run, blow, victim);
+            }
+            // An ability's blow is no click of the combo.
+            if (done && enemy && !borrowed && now != null && !now.heavy) {
                 Entity whole = victim instanceof EnderDragonPart part ? part.parentMob : victim;
                 if (whole instanceof LivingEntity living) {
                     Combos.hits(player, phrase, living);
@@ -456,17 +490,20 @@ public final class PlayerMoves {
             state.counted = null;
             finish();
             state.action = run.action();
-            boolean heavy = why != null && why.input == Graph.Input.HEAVY;
-            click++;
-            boolean anew = phrase == null;
-            if (anew) {
-                phrase = new Phrase(run.plan().graph());
-            }
-            anew |= phrase.begins(run.node());
-            if (heavy) {
-                Combos.breaks(player);
-            } else if (anew) {
-                Combos.begins(player, phrase);
+            borrowed = Weaving.begins(this, run);
+            boolean heavy = !borrowed && why != null && why.input == Graph.Input.HEAVY;
+            if (!borrowed) {
+                click++;
+                boolean anew = phrase == null;
+                if (anew) {
+                    phrase = new Phrase(run.plan().graph());
+                }
+                anew |= phrase.begins(run.node());
+                if (heavy) {
+                    Combos.breaks(player);
+                } else if (anew) {
+                    Combos.begins(player, phrase);
+                }
             }
             hurt = false;
             now =
@@ -474,7 +511,7 @@ public final class PlayerMoves {
                             weapon.id(),
                             weapon.pair(),
                             heavy,
-                            heavy ? 1 : click,
+                            heavy ? 1 : Math.max(1, click),
                             Swings.fullCombos(player, weapon.id()));
             state.doing.keySet().removeIf(action -> action < run.action() - 1);
             state.doing.put(run.action(), now);
@@ -483,7 +520,7 @@ public final class PlayerMoves {
                 double cost = CombatConfig.get().heavyCost();
                 Staminas.spend(player, Math.min(cost, Staminas.get(player)));
             }
-            Swings.slow(player, weapon.moveset().moveSpeed());
+            Swings.slow(player, weapon.moveset() == null ? 1 : weapon.moveset().moveSpeed());
             CombatSignals.SWING.invoker().onSwing(player, heavy);
         }
 
@@ -492,8 +529,14 @@ public final class PlayerMoves {
             if (now == null) {
                 return;
             }
-            boolean full = phrase.over(hurt && !now.heavy);
+            boolean heavy = now.heavy;
             now = null;
+            if (borrowed) {
+                // The count for a full combo doesn't see an ability.
+                borrowed = false;
+                return;
+            }
+            boolean full = phrase.over(hurt && !heavy);
             if (full && player.isAlive()) {
                 Combos.over(player, phrase, true);
                 weapon.moveset()
@@ -510,17 +553,27 @@ public final class PlayerMoves {
             Swings.slow(player, 1);
             Wanted unspent = state.counted;
             state.counted = null;
-            if (end == End.DONE) {
-                state.ended = this;
-                state.last = run;
+            Weaving.Ended ability = Weaving.ended(this, run, end);
+            if (end != End.DONE) {
+                state.ability = null;
+                Combos.over(player, phrase, false);
+                state.forgetLast();
+            } else if (!Weaving.follows(this, run, ability)) {
+                // After an ability a press goes on from the node it came out of, if it hands back.
+                Run last = ability == null ? run : ability.back();
+                if (last == null) {
+                    // Nothing goes on after it, so the combo it came out of is over.
+                    Combos.over(player, phrase, false);
+                }
+                state.ended = last == null ? null : this;
+                state.last = last;
                 if (unspent != null) {
                     // It counted, but the move had nothing for it: a new one begins.
                     state.wanted = unspent;
+                    state.linkAt = ability == null || last == null ? Double.NaN : last.end();
                     go(player, state);
+                    state.linkAt = Double.NaN;
                 }
-            } else {
-                Combos.over(player, phrase, false);
-                state.forgetLast();
             }
             if (end == End.STOPPED && !grip.holds(player)) {
                 // Changing weapons is no way to strike sooner.

@@ -40,19 +40,25 @@ public final class Wish {
      */
     public static Optional<Ask> of(
             Player player, Graph.Input input, Steering held, boolean rolled, boolean blocked) {
-        Weapon weapon = Weapon.of(player).orElse(null);
-        ResourceLocation move = weapon == null ? null : weapon.move(input).orElse(null);
-        if (move == null) {
-            return Optional.empty();
-        }
+        return Weapon.of(player)
+                .flatMap(weapon -> weapon.move(input))
+                .flatMap(move -> of(player, move, held, rolled, blocked));
+    }
+
+    /**
+     * The same for any move with what the player holds, such as an ability's. Empty if there is no
+     * such move.
+     */
+    public static Optional<Ask> of(
+            Player player, ResourceLocation move, Steering held, boolean rolled, boolean blocked) {
+        Optional<DualWielding.Pair> pair = DualWielding.of(player);
         double speed =
-                weapon.pair()
-                        .map(DualWielding.Pair::speed)
+                pair.map(DualWielding.Pair::speed)
                         .orElseGet(() -> player.getAttributeValue(Attributes.ATTACK_SPEED));
         double creative = creative(player);
         double main = player.getAttributeValue(Attributes.ENTITY_INTERACTION_RANGE) - creative;
         double off =
-                weapon.pair().isEmpty()
+                pair.isEmpty()
                         ? PLAIN_REACH
                         : HandSwap.swappedValue(player, Attributes.ENTITY_INTERACTION_RANGE)
                                 - creative;

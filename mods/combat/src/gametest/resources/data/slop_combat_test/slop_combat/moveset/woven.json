@@ -1,0 +1,38 @@
+{
+  "light": [
+    {
+      "shape": {
+        "type": "arc",
+        "reach": 3,
+        "angle": 90
+      },
+      "hit_at": 0.2,
+      "duration": 1,
+      "damage": 1
+    }
+  ],
+  "heavy": {
+    "shape": {
+      "type": "arc",
+      "reach": 3,
+      "angle": 90
+    },
+    "hit_at": 0.2,
+    "duration": 1.6,
+    "damage": 1.7,
+    "stagger": 15
+  },
+  "block": {
+    "angle": 120,
+    "reduction": 0.6
+  },
+  "full_combo": {
+    "damage": 0.1,
+    "stacks": 3,
+    "seconds": 30
+  },
+  "moves": {
+    "light": "slop_combat_test:keys"
+  },
+  "ability": "slop_combat_test:woven_cut"
+}
