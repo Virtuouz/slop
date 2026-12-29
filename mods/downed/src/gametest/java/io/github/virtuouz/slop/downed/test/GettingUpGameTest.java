@@ -13,6 +13,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
@@ -256,11 +257,15 @@ public final class GettingUpGameTest implements FabricGameTest {
         players.near(drops.getHealth(), 8, 0.01, "Health");
         helper.assertTrue(drops.getMainHandItem().getCount() == 1, "Not used up");
 
+        // One is wrong as a whole, the other in a value that may be left out.
         ServerPlayer broken = players.down(6, 2);
-        broken.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.DIRT));
-        Hands.drops(broken);
-        helper.assertTrue(
-                Downed.is(broken) && broken.getMainHandItem().getCount() == 1, "A broken file");
+        for (Item item : List.of(Items.DIRT, Items.GRAVEL)) {
+            broken.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(item));
+            Hands.drops(broken);
+            helper.assertTrue(
+                    Downed.is(broken) && broken.getMainHandItem().getCount() == 1,
+                    "A broken file of " + item);
+        }
 
         ServerPlayer bandaged = players.down(2, 5);
         ServerPlayer friend = players.join(3, 5);

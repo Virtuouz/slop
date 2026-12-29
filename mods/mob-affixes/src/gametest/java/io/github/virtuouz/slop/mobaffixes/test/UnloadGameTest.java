@@ -7,8 +7,11 @@ import io.github.virtuouz.slop.mobaffixes.keyword.Keyword;
 import io.github.virtuouz.slop.mobaffixes.keyword.Keywords;
 import io.github.virtuouz.slop.mobaffixes.mob.Tier;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -35,6 +38,22 @@ public final class UnloadGameTest implements FabricGameTest {
     // Long enough for a boss to come apart, and shorter than any weak state.
     private static final int INTO_STATE = 40;
     private static final int LOOKED_AT = 4;
+
+    /**
+     * Mobs that are about to come back. Each is a new mob then: nothing of its pauses is saved, and
+     * an enderman is given the one it was angry at again if that one is there first. So it may
+     * begin an ability by itself in its first tick, which {@code look} can't tell from the old one.
+     * Like the first one, the one that comes back gets no target but from the test.
+     */
+    private static final Set<UUID> RETURNING = new HashSet<>();
+
+    static {
+        ServerEntityEvents.ENTITY_LOAD.register((entity, level) -> {
+            if (entity instanceof Mob mob && RETURNING.remove(mob.getUUID())) {
+                mob.setTarget(null);
+            }
+        });
+    }
 
     private static final Arena.Boss KING =
             new Arena.Boss(Keywords.BONE_SOVEREIGN, EntityType.SKELETON);
@@ -65,6 +84,7 @@ public final class UnloadGameTest implements FabricGameTest {
             START,
             MOVES,
             LEAVES,
+            VICTIM,
             RETURNS,
             BACK
         }
@@ -76,6 +96,7 @@ public final class UnloadGameTest implements FabricGameTest {
         private Step step = Step.START;
         private int ticks;
         private Mob mob;
+        private Mob victim;
         private UUID id;
         private float width;
         private float height;
@@ -106,8 +127,24 @@ public final class UnloadGameTest implements FabricGameTest {
                     }
                 }
                 case LEAVES -> {
-                    if (mob.isRemoved() && arena.isGone()) {
+                    if (mob.isRemoved() && victim.isRemoved() && arena.isGone()) {
+                        RETURNING.add(id);
+                        // The hard order, which chance chose now and then: the victim is there
+                        // before the mob is read, so an enderman finds whom it was angry at.
+                        if (victim.getRemovalReason() == Entity.RemovalReason.UNLOADED_TO_CHUNK
+                                && !victim.chunkPosition().equals(mob.chunkPosition())) {
+                            arena.loadOnly(victim.chunkPosition());
+                            next(Step.VICTIM);
+                        } else {
+                            arena.load();
+                            next(Step.RETURNS);
+                        }
+                    }
+                }
+                case VICTIM -> {
+                    if (helper.getLevel().getEntity(victim.getUUID()) != null) {
                         arena.load();
+                        arena.loadedOnly(victim.chunkPosition());
                         next(Step.RETURNS);
                     }
                 }
@@ -142,7 +179,8 @@ public final class UnloadGameTest implements FabricGameTest {
             if (ticks == 1) {
                 mob = arena.boss(round.boss, round.tier, 0, 0);
                 id = mob.getUUID();
-                mob.setTarget(arena.victim(5, 0));
+                victim = arena.victim(5, 0);
+                mob.setTarget(victim);
                 TestMobs.onlyMoves(mob, round.boss.title());
                 return;
             }

@@ -75,7 +75,8 @@ that only goes through players misses a possessed one: hit `Possessions.body(pla
 A boss's `fight().picks(...)` and its targeting already leave them out.
 
 A data pack adds `data/<namespace>/possession/<name>.json`. Each setting may be left out; see
-[`default.json`](src/main/resources/data/slop_bosses/possession/default.json).
+[`default.json`](src/main/resources/data/slop_bosses/possession/default.json). A file with
+a mistake is left out whole, and the log says why.
 
 | Setting | Meaning |
 | --- | --- |

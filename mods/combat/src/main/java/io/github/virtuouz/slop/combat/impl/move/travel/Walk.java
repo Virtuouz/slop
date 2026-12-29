@@ -223,7 +223,8 @@ public final class Walk {
         if (!walk.released && walk.waits(packet)) {
             return new ServerboundMovePlayerPacket.StatusOnly(player.onGround());
         }
-        if (!packet.hasPosition()) {
+        // A rider's game sends how the mount moves in place of where they are, 999 blocks down.
+        if (!packet.hasPosition() || player.isPassenger()) {
             return packet;
         }
         Vec3 at = new Vec3(packet.getX(0), packet.getY(0), packet.getZ(0));

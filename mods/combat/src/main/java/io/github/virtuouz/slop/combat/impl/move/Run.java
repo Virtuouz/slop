@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.combat.impl.move;
 
 import io.github.virtuouz.slop.combat.api.Steering;
 import io.github.virtuouz.slop.combat.api.StepWay;
+import io.github.virtuouz.slop.core.api.combat.MoveDriver.Entry;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Predicate;
@@ -169,6 +170,29 @@ public record Run(
      * A left-handed body steps to the other side too, but where a key was held, the key counts.
      */
     public Vec3 stepped(double time) {
+        Entry entry = entry();
+        return entry.approach() == 0
+                ? drawn(time)
+                : drawn(time).add(0, 0, entry.approach() * entry.share(time - start));
+    }
+
+    /** How the body gets into this node. Only the first one of a move has a way in. */
+    public Entry entry() {
+        return way < 0 ? Entry.NONE : ask.entry();
+    }
+
+    /** Whether nothing can hurt anybody before the body has got into the move. */
+    public boolean entersInTime() {
+        double ready = start + entry().ticks() - 1.0E-6;
+        return end() >= ready
+                && part().blows().stream().allMatch(blow -> time(blow.at().first()) >= ready)
+                && part().thrown()
+                        .map(thrown -> time(thrown.lock().orElse(thrown.leave())) >= ready)
+                        .orElse(true)
+                && part().flight().map(flight -> time(flight.launch()) >= ready).orElse(true);
+    }
+
+    private Vec3 drawn(double time) {
         List<Graph.Place> step = step();
         if (step.isEmpty()) {
             return Vec3.ZERO;

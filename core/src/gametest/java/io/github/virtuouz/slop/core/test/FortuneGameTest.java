@@ -8,6 +8,7 @@ import io.github.virtuouz.slop.core.api.gear.GearPiece;
 import io.github.virtuouz.slop.core.api.gear.GearSource;
 import io.github.virtuouz.slop.core.api.gear.Loaded;
 import io.github.virtuouz.slop.core.api.gear.score.ScoreRange;
+import io.github.virtuouz.slop.core.api.mob.Mobs;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -250,7 +251,7 @@ public final class FortuneGameTest implements FabricGameTest {
                             level.registryAccess().registryOrThrow(Registries.BIOME),
                             null);
             // This one is in the world already, which made it forget. In a new chunk it isn't.
-            Fortune.spawnedBy((Mob) zombie.getVehicle(), MobSpawnType.JOCKEY);
+            Mobs.spawnedBy((Mob) zombie.getVehicle(), MobSpawnType.JOCKEY);
             chunk.addEntity(zombie.getVehicle());
             chunk.addEntity(zombie);
             zombie.getVehicle().discard();

@@ -4,9 +4,9 @@
       {
         "texture": "slop_bosses:textures/titles/aveline_crest.png",
         "width": 244,
-        "height": 100,
+        "height": 106,
         "x": -125,
-        "y": -50,
+        "y": -56,
         "intro_frames": 5,
         "frames": 8,
         "frame_ticks": 4
@@ -43,10 +43,10 @@
         "#7c625c"
       ],
       "cold": [
-        "#ffd890",
-        "#f08428",
-        "#9c3814",
-        "#4c1c10"
+        "#e4fffa",
+        "#5ce6d0",
+        "#2c968e",
+        "#12403e"
       ],
       "rim": "#070508"
     },
@@ -59,7 +59,7 @@
       8
     ],
     "line": {
-      "ink": "#f4d8b8",
+      "ink": "#d4f4ec",
       "rim": "#070508",
       "gap": 5
     },
@@ -115,9 +115,9 @@
     },
     "front": {
       "texture": "slop_bosses:textures/titles/aveline_head.png",
-      "width": 39,
+      "width": 41,
       "height": 33,
-      "x": -17,
+      "x": -19,
       "y": -13,
       "frames": 8,
       "frame_ticks": 4
@@ -152,9 +152,9 @@
     "weak": {
       "front": {
         "texture": "slop_bosses:textures/titles/aveline_head_weak.png",
-        "width": 255,
+        "width": 257,
         "height": 33,
-        "x": -17,
+        "x": -19,
         "y": -13
       },
       "ink": [

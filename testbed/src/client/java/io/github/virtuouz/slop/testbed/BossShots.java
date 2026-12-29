@@ -1,7 +1,11 @@
 package io.github.virtuouz.slop.testbed;
 
 import com.mojang.authlib.GameProfile;
+import io.github.virtuouz.slop.combat.api.Steering;
 import io.github.virtuouz.slop.combat.impl.Swings;
+import io.github.virtuouz.slop.combat.impl.move.engine.PlayerMoves;
+import io.github.virtuouz.slop.combat.impl.move.engine.Weapon;
+import io.github.virtuouz.slop.combat.impl.move.net.InputMessage;
 import io.github.virtuouz.slop.combat.impl.net.ActionMessage;
 import io.github.virtuouz.slop.core.api.body.BodyMoves;
 import io.github.virtuouz.slop.core.api.config.ConfigFile;
@@ -87,27 +91,31 @@ import org.slf4j.LoggerFactory;
  * and {@code click <x> <y>} do that in the open screen, counted from its middle. {@code hud off}
  * hides the hud and the hand, {@code boxes on} shows the boxes in which creatures are hit, {@code
  * flashes off} turns off the game's flashes, {@code steady} keeps the camera still when the player
- * is hurt or slowed, and shows the dark brightly. {@code view} and {@code film} are those of {@link
- * Film}, {@code press} that of {@link Keys} and {@code trace} that of {@link Hand}. {@code players
- * <n>} shows that many other players in rows of five around 0, 0, who wear what the player wears,
- * every other one with slim arms; {@code inventory} opens the player's inventory, {@code pause}
- * pauses the game and {@code close} closes any screen. {@code pack <name> <on|off>} adds or removes
- * a resource pack. {@code hold <forward|sneak|jump> <0|1>} presses or lets go of a key. {@code
- * other <x> <z> <yaw> <wide|slim> [cape] [left]} adds one more who holds and wears what the player
- * does at that moment, and {@code pose <stand|walk|sneak|swing>} is what they all do from then on.
- * {@code act <kind> <step> <ticks>} has them all do one of Slop Combat's moves, by the numbers of
- * its message, and {@code body <movement> <other movement> <0 to 1>} puts them into body movements,
- * two and two with each other, until {@code body none}. {@code friend <name> <x> <y> <z>} lets a
- * second player join the server, who stands still, and {@code helps <name> <ticks>} has them hold
- * the use key on the player. {@code shoots <name>} has them attack with a wand of Slop Magic.
- * {@code vigil} and {@code friend_vigil <name>} begin the steps of {@link Vigils}. {@code save
- * graves} saves every grave from then on instead of letting it pop. {@code walk}, {@code hunt} and
- * {@code halt} are those of {@link Walk}, {@code wears} and {@code stance} those of {@link
- * PackSteps}. {@code choices <active>} gives the player five trinkets to choose from and {@code
- * wheel <steps>} scrolls the mouse wheel.
+ * is hurt or slowed, and shows the dark brightly. {@code view}, {@code beside}, {@code watch} and
+ * {@code film} are those of {@link Film}, {@code press} that of {@link Keys}, {@code trial} that of
+ * {@link Trial} and {@code trace} that of {@link Hand}. {@code players <n>} shows that many other
+ * players in rows of five around 0, 0, who wear what the player wears, every other one with slim
+ * arms; {@code inventory} opens the player's inventory, {@code pause} pauses the game and {@code
+ * close} closes any screen. {@code pack <name> <on|off>} adds or removes a resource pack. {@code
+ * hold <forward|sneak|jump> <0|1>} presses or lets go of a key. {@code other <x> <z> <yaw>
+ * <wide|slim> [cape] [left]} adds one more who holds and wears what the player does at that moment,
+ * and {@code pose <stand|walk|sneak|swing>} is what they all do from then on. {@code act <kind>
+ * <step> <ticks>} has them all do one of Slop Combat's moves, by the numbers of its message, and
+ * {@code body <movement> <other movement> <0 to 1>} puts them into body movements, two and two with
+ * each other, until {@code body none}. {@code friend <name> <x> <y> <z>} lets a second player join
+ * the server, who stands still, and {@code helps <name> <ticks>} has them hold the use key on the
+ * player. {@code shoots <name>} has them attack with a wand of Slop Magic. {@code vigil} and {@code
+ * friend_vigil <name>} begin the steps of {@link Vigils}. {@code save graves} saves every grave
+ * from then on instead of letting it pop. {@code walk}, {@code hunt} and {@code halt} are those of
+ * {@link Walk}, {@code wears} and {@code stance} those of {@link PackSteps}. {@code choices
+ * <active>} gives the player five trinkets to choose from and {@code wheel <steps>} scrolls the
+ * mouse wheel.
  *
  * <p>{@code daylight <from> <to> <ticks>} moves the Overworld clock between two times of day. Use
  * it in a shots world with the daylight cycle off.
+ *
+ * <p>{@code land <seed>} opens a new world of the usual kind with structures. {@code go}, {@code
+ * look} and {@code let go} are those of {@link Guide}.
  *
  * <p>{@code biome <id> [name]} takes the pictures of {@link BiomeShots}. Use {@code biome_client
  * off} or {@code biome_client on} before the step to compare the same land. A script with it opens
@@ -158,10 +166,16 @@ public final class BossShots implements ClientModInitializer {
                 ResourceLocation.fromNamespaceAndPath("slop_testbed", "places"),
                 FabricLoader.getInstance().getModContainer("slop_testbed").orElseThrow(),
                 ResourcePackActivationType.NORMAL);
+        ResourceManagerHelper.registerBuiltinResourcePack(
+                ResourceLocation.fromNamespaceAndPath("slop_testbed", "moves"),
+                FabricLoader.getInstance().getModContainer("slop_testbed").orElseThrow(),
+                ResourcePackActivationType.ALWAYS_ENABLED);
         Trace.register();
+        Trial.register();
         ClientTickEvents.END_CLIENT_TICK.register(this::tick);
         WorldRenderEvents.END.register(context -> {
             frame();
+            Guide.frame(Minecraft.getInstance());
             Hand.frame(Minecraft.getInstance());
         });
     }
@@ -185,12 +199,13 @@ public final class BossShots implements ClientModInitializer {
         }
         BiomeShots.tick(game, server);
         // The script waits for the pictures of a biome.
-        if (!BiomeShots.busy()) {
+        if (!BiomeShots.busy() && !Guide.busy()) {
             tick++;
         }
         Film.tick();
         Keys.tick();
         Hand.tick();
+        Guide.tick(game);
         for (int id : others) {
             if (game.level.getEntity(id) instanceof RemotePlayer other) {
                 move(other);
@@ -198,7 +213,7 @@ public final class BossShots implements ClientModInitializer {
         }
         server.execute(this::friends);
         server.execute(() -> Walk.tick(server));
-        String step = BiomeShots.busy() ? null : steps.remove(tick);
+        String step = BiomeShots.busy() || Guide.busy() ? null : steps.remove(tick);
         if (step != null) {
             step.lines().forEach(line -> run(game, server, line));
         }
@@ -211,7 +226,11 @@ public final class BossShots implements ClientModInitializer {
         if (measuring != null && tick >= measureUntil) {
             report();
         }
-        if (steps.isEmpty() && measuring == null && !Film.busy() && !BiomeShots.busy()) {
+        if (steps.isEmpty()
+                && measuring == null
+                && !Film.busy()
+                && !BiomeShots.busy()
+                && !Guide.busy()) {
             game.stop();
         }
     }
@@ -243,12 +262,14 @@ public final class BossShots implements ClientModInitializer {
     }
 
     private void run(Minecraft game, MinecraftServer server, String line) {
-        if (line.startsWith("packs ") || line.startsWith("reopen ")) {
+        if (line.startsWith("packs ") || line.startsWith("land ") || line.startsWith("reopen ")) {
             return; // read before the world is made
         }
         if (Film.run(game, line)
+                || Trial.run(game, line)
                 || Keys.run(game, line)
                 || Hand.run(game, line)
+                || Guide.run(line)
                 || Walk.run(server, line)
                 || PackSteps.run(game, server, line, friends::get, others)
                 || BiomeShots.run(game, server, line)) {
@@ -469,6 +490,10 @@ public final class BossShots implements ClientModInitializer {
         long begin = System.nanoTime();
         for (int i = 0; i < duels.size(); i++) {
             Duel duel = duels.get(i);
+            if (Weapon.of(duel.player).isPresent()) {
+                press(duel, i);
+                continue;
+            }
             int phase = elapsed - i % 16;
             if (phase < 0) continue;
             int number = 1 + phase / 16;
@@ -491,6 +516,26 @@ public final class BossShots implements ClientModInitializer {
                     work / 160e6);
             blows = 0;
             work = 0;
+        }
+    }
+
+    /**
+     * A weapon with moves goes through its combo again and again. Presses that come early do
+     * nothing.
+     */
+    private void press(Duel duel, int at) {
+        if (elapsed < at) return;
+        if (elapsed % 40 == at) {
+            duel.target.setPos(duel.mark);
+            duel.player.teleportTo(duel.mark.x, duel.mark.y, duel.mark.z - 1.55);
+        }
+        // A blow falls between two of these, unlike a swing's.
+        if (duel.target.getHealth() < duel.target.getMaxHealth()) {
+            blows++;
+            duel.target.setHealth(duel.target.getMaxHealth());
+        }
+        for (var kind : List.of(InputMessage.Kind.PRESS, InputMessage.Kind.RELEASE)) {
+            PlayerMoves.input(duel.player, new InputMessage(1, kind, Steering.NONE.code()));
         }
     }
 
@@ -713,7 +758,8 @@ public final class BossShots implements ClientModInitializer {
         GameRules rules = new GameRules();
         rules.getRule(GameRules.RULE_DOMOBSPAWNING).set(false, null);
         rules.getRule(GameRules.RULE_DAYLIGHT).set(false, null);
-        boolean biomes = !asked("biome").isEmpty();
+        boolean land = !asked("land").isEmpty();
+        boolean biomes = land || !asked("biome").isEmpty();
         if (biomes) {
             rules.getRule(GameRules.RULE_WEATHER_CYCLE).set(false, null);
         }
@@ -731,7 +777,8 @@ public final class BossShots implements ClientModInitializer {
                                 biomes || !asked("packs").isEmpty()
                                         ? packs(game, world)
                                         : WorldDataConfiguration.DEFAULT),
-                        new WorldOptions(1, false, false),
+                        new WorldOptions(
+                                land ? Long.parseLong(asked("land").getFirst()) : 1, land, false),
                         registries ->
                                 registries
                                         .registryOrThrow(Registries.WORLD_PRESET)
