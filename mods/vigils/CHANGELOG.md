@@ -13,4 +13,5 @@
 - Embers: hold a coal to a fire you know, and give the ember to a friend. Breathing on it teaches them the
   place. It fades and goes cold after an hour.
 - An ember from the owner of a private fire makes whoever uses it a guest, until the owner sends all guests away.
+- Every bag of a boss of Slop Bosses holds a campfire.
 - Embers of distant fires in chests, once places of the world hold fires.

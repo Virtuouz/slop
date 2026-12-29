@@ -34,6 +34,9 @@ jar brings along, and none of the other Slop mods. Server and players both need 
 - **Distant fires.** Chests may hold an ember of a fire that no player placed, such as one in a place of Slop
   POI, in the same dimension and at least 500 blocks away. Such a fire counts once somebody has been near it.
   **No place has one yet, so for now no chest gives an ember.**
+- **From bosses.** Every boss of Slop Bosses surely leaves a campfire: one in the bag of each player who took part,
+  or among its drops if it has no bags. `from_bosses` says how many, and `/reload` applies it. A data pack that
+  replaces the loot tables keeps the fire. Without either mod nothing changes.
 - **Moving a fire** makes it a new one. Everybody who knew the old one is told, at once or when they are
   back, and strikes it from their list themselves.
 - **Blood moon.** While an event listed in `out_during` runs, the fires of its dimension are out: nobody

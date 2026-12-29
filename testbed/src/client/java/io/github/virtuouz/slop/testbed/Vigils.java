@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.testbed;
 
 import io.github.virtuouz.slop.core.api.event.WorldEvents;
+import io.github.virtuouz.slop.core.impl.loot.Bags;
 import io.github.virtuouz.slop.vigils.fire.Fire;
 import io.github.virtuouz.slop.vigils.fire.Fires;
 import io.github.virtuouz.slop.vigils.fire.Known;
@@ -15,6 +16,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -35,7 +37,8 @@ import org.slf4j.LoggerFactory;
  * places of two fires sets out from one to the other. {@code vigil moon <on|off>} says whether a
  * blood moon is over the player. {@code vigil coin} logs the coins of the player. {@code vigil
  * ember <x> <y> <z>} holds what is in the player's hand to a fire, {@code vigil breathe} uses it,
- * and {@code vigil hand <name>} throws it to another player.
+ * and {@code vigil hand <name>} throws it to another player. {@code vigil bag <boss>} hands the
+ * player a bag, {@code vigil opens} opens it.
  */
 final class Vigils {
     private static final Logger LOGGER = LoggerFactory.getLogger("vigil-shots");
@@ -116,6 +119,16 @@ final class Vigils {
                 Asks.ask(player, host.getUUID());
                 Asks.answer(host, player.getUUID(), true);
             }
+            case "bag" -> {
+                var kind = ResourceLocation.parse("slop_bosses:" + parts[2]);
+                player.setItemInHand(InteractionHand.MAIN_HAND, Bags.stack(kind).orElseThrow());
+            }
+            case "opens" ->
+                    player.gameMode.useItem(
+                            player,
+                            player.level(),
+                            player.getMainHandItem(),
+                            InteractionHand.MAIN_HAND);
             case "companions" -> {
                 ServerPlayer other = named(player, parts[2]);
                 for (ServerPlayer one : List.of(player, other)) {

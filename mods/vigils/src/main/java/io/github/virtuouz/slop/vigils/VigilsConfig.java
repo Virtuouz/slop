@@ -26,6 +26,7 @@ import net.minecraft.resources.ResourceLocation;
  * @param coin what is about the Ferryman's Obol
  * @param outDuring the events of Slop Events that put out the fires of their dimension
  * @param embers what is about embers
+ * @param fromBosses how many campfires lie in each bag of a boss of Slop Bosses
  */
 public record VigilsConfig(
         double travelSeconds,
@@ -41,7 +42,8 @@ public record VigilsConfig(
         boolean onlyOwnerBreaks,
         Coin coin,
         List<ResourceLocation> outDuring,
-        Embers embers) {
+        Embers embers,
+        int fromBosses) {
     /**
      * @param free whether everybody gets one at their first rest
      * @param ingots how much silver one costs at an anvil, next to an ender pearl; 0 for no recipe
@@ -82,7 +84,8 @@ public record VigilsConfig(
                     true,
                     Coin.DEFAULT,
                     List.of(WorldEvents.BLOOD_MOON),
-                    Embers.DEFAULT);
+                    Embers.DEFAULT,
+                    1);
 
     public static final Codec<VigilsConfig> CODEC =
             RecordCodecBuilder.create(i ->
@@ -135,7 +138,12 @@ public record VigilsConfig(
                                                     DEFAULT.outDuring)
                                             .forGetter(VigilsConfig::outDuring),
                                     Settings.setting("embers", Embers.CODEC, DEFAULT.embers)
-                                            .forGetter(VigilsConfig::embers))
+                                            .forGetter(VigilsConfig::embers),
+                                    Settings.setting(
+                                                    "from_bosses",
+                                                    Codec.intRange(0, 64),
+                                                    DEFAULT.fromBosses)
+                                            .forGetter(VigilsConfig::fromBosses))
                             .apply(i, VigilsConfig::new));
 
     /**
@@ -199,7 +207,8 @@ public record VigilsConfig(
                 onlyOwnerBreaks,
                 coin,
                 outDuring,
-                others);
+                others,
+                fromBosses);
     }
 
     /** How long leaving takes now. */
