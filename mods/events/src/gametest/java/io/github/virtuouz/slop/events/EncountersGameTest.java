@@ -641,7 +641,7 @@ public final class EncountersGameTest implements FabricGameTest {
     @GameTest(template = EMPTY_STRUCTURE)
     public void theWandererWakesThenFightsOnlyForTheLoot(GameTestHelper h) {
         try (var s = new Stage(h, 16000);
-                var loss = new Loss(s)) {
+                var loss = new Loss(s, new ItemStack(Items.EMERALD, 64))) {
             var player = s.player;
             player.getAbilities().invulnerable = false;
             for (int i = 0; i < 60; i++) player.tick();
@@ -657,7 +657,7 @@ public final class EncountersGameTest implements FabricGameTest {
             menu.clicked(4, 0, ClickType.PICKUP, player);
             h.assertTrue(
                     loss.claims == 1
-                            && player.getInventory().countItem(Items.EMERALD) == 1
+                            && player.getInventory().countItem(Items.EMERALD) == 64
                             && menu.getCarried().isEmpty(),
                     "Second helping");
             float health = player.getHealth();
@@ -670,6 +670,9 @@ public final class EncountersGameTest implements FabricGameTest {
             s.move(sleeper.position().add(0, 0, -2));
             s.ticks(30);
             h.assertTrue(player.getHealth() < health, "Never struck");
+            player.getInventory().getItem(0).shrink(63);
+            s.ticks(1);
+            h.assertTrue(s.figures().size() == 1, "Still carrying part of the stack");
             player.getInventory().clearContent();
             s.ticks(1);
             s.over("Left the loot");

@@ -38,6 +38,8 @@ final class Camp {
     final Direction foot;
     final Vec3 chest;
     private final boolean plain;
+    private Display.BlockDisplay cover;
+    private Display.BlockDisplay edge;
 
     Camp(Encounter.Context context, BlockPos site, LastCamp.Look look) {
         this.context = context;
@@ -98,16 +100,29 @@ final class Camp {
         flame.setBrightnessOverride(Brightness.FULL_BRIGHT);
         cloth(Blocks.BROWN_WOOL, -.46, 0, -.93, .92f, .12f, 2.41f);
         cloth(Blocks.LIGHT_GRAY_WOOL, -.39, .12, -.88, .78f, .14f, .65f);
-        cloth(Blocks.RED_WOOL, -.47, .12, .27, .94f, .07f, 1.16f);
-        cloth(Blocks.BROWN_WOOL, -.48, .19, .27, .96f, .06f, .17f);
+        cover = cloth(Blocks.RED_WOOL, -.54, .12, .08, 1.08f, .52f, 1.4f);
+        edge = cloth(Blocks.BROWN_WOOL, -.55, .12, .06, 1.1f, .56f, .15f);
         var box = new Display.ItemDisplay(EntityType.ITEM_DISPLAY, level);
         box.setItemStack(new ItemStack(Items.CHEST));
-        box.setBrightnessOverride(new Brightness(10, 15));
+
         put(box, chest.add(0, .5, 0));
         put(lid, chest);
     }
 
-    private void cloth(
+    void fold(int ticks) {
+        for (var layer : List.of(cover, edge)) {
+            var scale =
+                    layer.getBlockState().is(Blocks.RED_WOOL)
+                            ? new Vector3f(1.08f, .07f, 1.4f)
+                            : new Vector3f(1.1f, .13f, .15f);
+            if (foot.getAxis() == Direction.Axis.X) scale.set(scale.z, scale.y, scale.x);
+            layer.setTransformationInterpolationDuration(ticks);
+            layer.setTransformationInterpolationDelay(0);
+            layer.setTransformation(new Transformation(null, null, scale, null));
+        }
+    }
+
+    private Display.BlockDisplay cloth(
             Block block, double x, double y, double z, float width, float height, float length) {
         var corner = pillow.relative(foot, z).relative(foot.getCounterClockWise(), x).add(0, y, 0);
         var opposite = corner.relative(foot, length).relative(foot.getCounterClockWise(), width);
@@ -125,12 +140,13 @@ final class Camp {
         }
         layer.setTransformation(
                 new Transformation(null, null, new Vector3f(width, height, length), null));
+        return layer;
     }
 
     private Display.BlockDisplay block(BlockState state, Vec3 at) {
         var part = new Display.BlockDisplay(EntityType.BLOCK_DISPLAY, level);
         part.setBlockState(state);
-        part.setBrightnessOverride(new Brightness(9, 15));
+
         put(part, at);
         return part;
     }

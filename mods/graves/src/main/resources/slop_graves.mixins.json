@@ -6,6 +6,7 @@
     "EntityManagerAccessor",
     "IngredientMixin",
     "ItemEntityAccessor",
+    "ItemMergeMixin",
     "ItemCostMixin",
     "LivingEntityMixin",
     "PlayerListInvoker",

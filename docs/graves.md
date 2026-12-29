@@ -235,11 +235,16 @@ that grave must be gone. A saved grave never pops, even after a sale. The clocks
 the entity UUID of a marked drop that timed out, fell into the void or was destroyed.
 A discard alone, older records and burnt boxes that can spill their contents do not qualify.
 
-A chest shows a copy of one item. On a click the server checks owner, both UUIDs, contents
-and inventory space. It creates `data/slop_graves/claimed/<grave UUID>` exclusively with
-the drop UUID before removing that stack from the list and giving one item to the player.
-A stale save cannot reopen that claim. If an older chunk brings the same entity back, the
-receipt subtracts the item once and clears its mark. Without a claim, a returning drop
+A chest shows one whole remaining stack. Gear score comes first, then rarity.
+Random drop UUIDs settle ties the same way on every opening. Drops merge only with other
+drops of the same grave. A merged stack keeps the origin of each unit. Partial pickups
+leave only the remaining count eligible.
+
+On a click the server checks owner, grave, drop, contents and room for the entire stack.
+It creates `data/slop_graves/claimed/<grave UUID>` exclusively with one source UUID per
+unit before removing the loss and giving the stack to the player. A stale save cannot
+reopen that claim. If an older chunk brings the merged or separate drops back, the
+receipt subtracts the claimed counts and clears the mark. Without a claim, a returning drop
 invalidates its loss. A crash after writing the receipt but before saving the player may
 forfeit this extra chance. The original grave and its ordinary transfers are unchanged.
 

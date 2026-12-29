@@ -2,7 +2,10 @@ package io.github.virtuouz.slop.graves.impl;
 
 import com.mojang.serialization.DynamicOps;
 import io.github.virtuouz.slop.core.api.event.LastCamp;
+import io.github.virtuouz.slop.core.api.gear.score.GearWorth;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -32,20 +35,36 @@ public final class Clocks extends SavedData {
     /** Of the last grave that popped. */
     private record Last(UUID grave, List<Lost> lost) {}
 
-    private record Lost(UUID drop, ItemStack stack) {}
+    private record Lost(UUID drop, List<UUID> origins, ItemStack stack) {}
 
-    Optional<LastCamp.Offer> offer(UUID owner, UUID grave) {
+    Optional<LastCamp.Offer> offer(UUID owner, UUID grave, HolderLookup.Provider registries) {
         Last of = last.get(owner);
         if (of == null || !of.grave.equals(grave)) return Optional.empty();
         return of.lost.stream()
                 .filter(l -> !l.drop.equals(Util.NIL_UUID))
-                .findFirst()
-                .map(l -> new LastCamp.Offer(grave, l.drop, l.stack.copyWithCount(1)));
+                // Random entity UUIDs give a stable draw among equal stacks.
+                .filter(l -> l.stack.getCount() == l.origins.size())
+                .max(
+                        Comparator.comparingDouble(
+                                        (Lost l) -> GearWorth.of(l.stack, registries).orElse(-1))
+                                .thenComparing(l -> l.stack.getRarity())
+                                .thenComparing(Lost::drop))
+                .map(l -> new LastCamp.Offer(grave, l.drop, l.stack.copy()));
+    }
+
+    String receipt(UUID owner, UUID drop) {
+        var loss =
+                last.get(owner).lost.stream()
+                        .filter(l -> l.drop.equals(drop))
+                        .findFirst()
+                        .orElseThrow();
+        return String.join("\n", loss.origins.stream().map(UUID::toString).toList());
     }
 
     void returned(UUID owner, UUID drop) {
         Last of = last.get(owner);
-        if (of != null && of.lost.removeIf(l -> l.drop.equals(drop))) setDirty();
+        if (of != null && of.lost.removeIf(l -> l.drop.equals(drop) || l.origins.contains(drop)))
+            setDirty();
     }
 
     private final Map<UUID, Integer> left = new HashMap<>();
@@ -103,10 +122,10 @@ public final class Clocks extends SavedData {
         setDirty();
     }
 
-    void addLost(UUID owner, UUID grave, UUID drop, ItemStack stack) {
+    void addLost(UUID owner, UUID grave, UUID drop, List<UUID> origins, ItemStack stack) {
         Last of = last.get(owner);
         if (of != null && of.grave.equals(grave)) {
-            of.lost.add(new Lost(drop, stack.copy()));
+            of.lost.add(new Lost(drop, List.copyOf(origins), stack.copy()));
             setDirty();
         }
     }
@@ -143,6 +162,9 @@ public final class Clocks extends SavedData {
                 var saved =
                         Kept.save(List.of(new Kept(Kept.NO_SLOT, item.stack)), ops).getCompound(0);
                 saved.putUUID("drop", item.drop);
+                var origins = new ListTag();
+                item.origins.forEach(id -> origins.add(StringTag.valueOf(id.toString())));
+                saved.put("origins", origins);
                 lost.add(saved);
             }
             one.put("lost", lost);
@@ -170,11 +192,20 @@ public final class Clocks extends SavedData {
             for (int i = 0; i < items.size(); i++) {
                 var item = items.get(i);
                 var data = saved.getCompound(i);
-                if (item.known())
+                if (item.known()) {
+                    var id = data.hasUUID("drop") ? data.getUUID("drop") : Util.NIL_UUID;
+                    var origins =
+                            data.getList("origins", Tag.TAG_STRING).stream()
+                                    .map(t -> UUID.fromString(t.getAsString()))
+                                    .toList();
                     lost.add(
                             new Lost(
-                                    data.hasUUID("drop") ? data.getUUID("drop") : Util.NIL_UUID,
+                                    id,
+                                    origins.isEmpty()
+                                            ? Collections.nCopies(item.stack().getCount(), id)
+                                            : origins,
                                     item.stack()));
+                }
             }
             clocks.last.put(one.getUUID("owner"), new Last(one.getUUID("grave"), lost));
         }

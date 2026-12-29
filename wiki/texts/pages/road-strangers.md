@@ -31,4 +31,4 @@ Smoke in daylight, a small flame at night. The bedroll is warm. If you have a fi
 
 The server must switch this encounter on. It comes only when you have at least three quarters of your health and something from your last [grave](/mods/graves/) has disappeared for good. Nothing kept by Sorrow can turn up here.
 
-Only you can open the chest. Look inside and walk away, or take one item back. Watch the sleeper when you do. You have time to step back before the blade comes out. Leave the item or run from the fire and the wanderer gives up.
+Only you can open the chest. Look inside and walk away, or take back a whole stack. The wanderer favors the strongest gear, then rarer finds. The choice stays the same if you look again. Watch the sleeper when you take it. You have time to step back before the blade comes out. Leave the whole stack or run from the fire and the wanderer gives up.

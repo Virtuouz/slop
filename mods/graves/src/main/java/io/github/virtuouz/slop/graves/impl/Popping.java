@@ -33,16 +33,20 @@ final class Popping {
     static final int FALLS = 8;
 
     /** On each item that came out of a grave. */
-    private record Mark(UUID grave, UUID owner) {
+    record Mark(UUID grave, UUID owner, List<UUID> origins) {
         static final Codec<Mark> CODEC =
                 RecordCodecBuilder.create(i ->
                         i.group(
                                         UUIDUtil.CODEC.fieldOf("grave").forGetter(Mark::grave),
-                                        UUIDUtil.CODEC.fieldOf("owner").forGetter(Mark::owner))
+                                        UUIDUtil.CODEC.fieldOf("owner").forGetter(Mark::owner),
+                                        UUIDUtil.CODEC
+                                                .listOf()
+                                                .optionalFieldOf("origins", List.of())
+                                                .forGetter(Mark::origins))
                                 .apply(i, Mark::new));
     }
 
-    private static final AttachmentType<Mark> MARK =
+    static final AttachmentType<Mark> MARK =
             AttachmentRegistry.createPersistent(SlopGraves.id("from"), Mark.CODEC);
 
     private Popping() {}
@@ -181,7 +185,7 @@ final class Popping {
             }
             ItemEntity item = new ItemEntity(level, from.x, from.y, from.z, one.stack().copy());
             item.setDefaultPickUpDelay();
-            item.setAttached(MARK, new Mark(grave.id(), grave.owner()));
+            item.setAttached(MARK, new Mark(grave.id(), grave.owner(), List.of()));
             level.addFreshEntity(item);
         }
         if (grave.xp() > 0) {
@@ -226,8 +230,10 @@ final class Popping {
             return;
         }
         GraveStore store = GraveStore.of(level.getServer());
-        store.clocks().returned(mark.owner, entity.getUUID());
-        if (LostItems.loaded((ItemEntity) entity, level, mark.grave)) entity.removeAttached(MARK);
+        var origins = LostItems.origins((ItemEntity) entity, mark);
+        for (var id : java.util.Set.copyOf(origins)) store.clocks().returned(mark.owner, id);
+        if (LostItems.loaded((ItemEntity) entity, level, mark.grave, origins))
+            entity.removeAttached(MARK);
         GraveRecord grave = store.find(mark.grave);
         if (grave != null && store.isDoubtful(grave)) {
             popped(store, grave, store.view(grave));
@@ -247,6 +253,7 @@ final class Popping {
                             mark.owner,
                             mark.grave,
                             LostItems.source((ItemEntity) entity),
+                            LostItems.origins((ItemEntity) entity, mark),
                             ((ItemEntity) entity).getItem());
         }
     }

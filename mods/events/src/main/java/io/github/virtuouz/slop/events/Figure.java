@@ -144,7 +144,6 @@ public final class Figure extends PathfinderMob {
     }
 
     private void tell(Iterable<ServerPlayer> players) {
-        if (look.equals("wanderer")) return; // The game already draws a geared husk.
         var message = new Look(getId(), look, state, since(), Optional.ofNullable(face));
         for (var player : players)
             if (ServerPlayNetworking.canSend(player, Look.TYPE))

@@ -42,7 +42,8 @@ burn them. In singleplayer save the world after dying so the grave can pop.
 At three quarters health or better, stand in open country away from builds and paths.
 Run `/slop_events why slop_events:second_campfire`, then
 `/slop_events start slop_events:second_campfire`. Follow the smoke. Use the chest and
-click the item with space in your inventory. The [encounter](../../docs/encounters.md)
+click with room for the whole stack. The strongest gear comes first, then rarer items.
+Install Events on the client to see the sleeper breathe, sit up and reach for the blade. The [encounter](../../docs/encounters.md)
 uses Slop Vigils if present. Neither the director nor a client installation of Events is required.
 
 ## The Blood Moon

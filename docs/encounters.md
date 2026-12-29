@@ -123,10 +123,12 @@ of a nearby bed and the position of a nearby chest. Otherwise a plain fire or th
 - **Leave it.** Only that player can open the chest. Looking costs nothing. A blow breaks
   the chest without dropping anything. The fire and bedding are temporary displays.
   There is nowhere to sleep and no way to travel.
-- **Take it.** One item goes straight into inventory. A husk rises, turns and draws a sword.
+- **Take it.** A whole stack goes straight into inventory. With Events on the client the
+  sleeper stops breathing, turns its head, sits up, reaches for the sword and rises.
+  The client poses the usual husk and its armor. Other clients see vanilla movements.
   The first 2½ seconds are safe. After that it closes, raises its arms for 13 ticks,
   and hits within three blocks if it can see you. The next swing takes at least 36 ticks.
-  Give up the item or move more than 32 blocks from the fire and it stops. No bag.
+  Give up the whole stack or move more than 32 blocks from the fire and it stops. No bag.
 - **Strength.** The best carried weapon and worn armor count by gear score. At 100 the
   wanderer has 30 health and hits for 8 before armor. Both scale from 70% to 135%.
   Below 85 it wears leather and draws stone. At 85 it gets mail and iron, at 115 an iron

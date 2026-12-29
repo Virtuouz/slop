@@ -7,6 +7,10 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
@@ -23,7 +27,7 @@ import net.minecraft.world.level.storage.LevelResource;
 import org.jetbrains.annotations.Nullable;
 
 /** One chance to recover one item from the last death. */
-final class LostItems implements LastCamp.Losses {
+public final class LostItems implements LastCamp.Losses {
     private static final AttachmentType<UUID> LAST =
             AttachmentRegistry.create(
                     SlopGraves.id("last_death"),
@@ -59,13 +63,39 @@ final class LostItems implements LastCamp.Losses {
                 .resolve(grave.toString());
     }
 
+    // Keep the origin of each unit, even when the older chunk has separate entities.
+    static List<UUID> origins(ItemEntity item, Popping.Mark mark) {
+        int size = item.getItem().getCount();
+        if (mark.origins().isEmpty()) return Collections.nCopies(size, item.getUUID());
+        return mark.origins().subList(0, Math.min(size, mark.origins().size()));
+    }
+
+    public static boolean merge(ItemEntity into, ItemEntity from) {
+        var a = into.getAttached(Popping.MARK);
+        var b = from.getAttached(Popping.MARK);
+        if (a == null || b == null) return a == b;
+        if (!a.grave().equals(b.grave())
+                || into.getItem().getCount() + from.getItem().getCount() > 64) return false;
+        var ids = new ArrayList<>(origins(into, a));
+        ids.addAll(origins(from, b));
+        into.setAttached(Popping.MARK, new Popping.Mark(a.grave(), a.owner(), List.copyOf(ids)));
+        return true;
+    }
+
     /** A chunk may be older than the receipt after a crash. */
-    static boolean loaded(ItemEntity item, ServerLevel level, UUID grave) {
+    static boolean loaded(ItemEntity item, ServerLevel level, UUID grave, List<UUID> origins) {
         var file = receipt(level.getServer(), grave);
         if (Files.notExists(file)) return false;
         try {
-            if (Files.readString(file).equals(item.getStringUUID())) {
-                item.getItem().shrink(1);
+            var paid = new HashMap<String, Integer>();
+            for (var id : Files.readAllLines(file)) paid.merge(id, 1, Integer::sum);
+            int count = 0;
+            for (var id : origins) {
+                Integer left = paid.computeIfPresent(id.toString(), (k, v) -> v - 1);
+                if (left != null && left >= 0) count++;
+            }
+            if (count > 0) {
+                item.getItem().shrink(count);
                 return true;
             }
         } catch (IOException e) {
@@ -85,7 +115,7 @@ final class LostItems implements LastCamp.Losses {
         var store = GraveStore.of(player.server);
         if (store.find(grave) != null) return Optional.empty();
         return store.clocks()
-                .offer(player.getUUID(), grave)
+                .offer(player.getUUID(), grave, player.registryAccess())
                 .filter(o -> Files.notExists(receipt(player.server, grave)));
     }
 
@@ -97,14 +127,19 @@ final class LostItems implements LastCamp.Losses {
                 || !now.drop().equals(shown.drop())
                 || !ItemStack.matches(now.picture(), shown.picture())) return false;
         var inventory = player.getInventory();
-        if (inventory.getFreeSlot() < 0 && inventory.getSlotWithRemainingSpace(now.picture()) < 0)
-            return false;
+        if (inventory.getFreeSlot() < 0) {
+            int need = now.picture().getCount();
+            for (var slot : inventory.items)
+                if (ItemStack.isSameItemSameComponents(slot, now.picture()))
+                    need -= slot.getMaxStackSize() - slot.getCount();
+            if (need > 0) return false;
+        }
         var file = receipt(player.server, now.grave());
         try {
             Files.createDirectories(file.getParent());
             Files.writeString(
                     file,
-                    now.drop().toString(),
+                    GraveStore.of(player.server).clocks().receipt(player.getUUID(), now.drop()),
                     StandardOpenOption.CREATE_NEW,
                     StandardOpenOption.SYNC);
         } catch (IOException e) {

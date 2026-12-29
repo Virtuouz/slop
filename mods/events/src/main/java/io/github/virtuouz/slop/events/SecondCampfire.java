@@ -144,10 +144,7 @@ final class SecondCampfire extends Encounter {
         wanderer.setNoGravity(true);
         wanderer.hurtSound = SoundEvents.HUSK_HURT;
         wanderer.struck = (p, amount) -> taken >= 0 && age - taken >= wake / 2;
-        add(
-                wanderer,
-                camp.pillow.relative(camp.foot, 1.27).add(0, .5, 0),
-                270 - camp.foot.toYRot());
+        add(wanderer, camp.pillow.relative(camp.foot, 1.27), 270 - camp.foot.toYRot());
     }
 
     private void wear(EquipmentSlot slot, Item item) {
@@ -195,7 +192,7 @@ final class SecondCampfire extends Encounter {
         if (since == wake / 4) {
             wanderer.setPose(Pose.STANDING);
             wanderer.setNoGravity(false);
-            wanderer.setPos(camp.pillow.relative(camp.foot, 1));
+            camp.fold(wake / 2);
             wanderer.setSilent(false);
             sound(wanderer.position(), SoundEvents.HUSK_AMBIENT, .8, .8);
         }
@@ -207,6 +204,7 @@ final class SecondCampfire extends Encounter {
         var toward = owner.position().subtract(wanderer.position());
         wanderer.turn(yaw(toward));
         wanderer.lookAt(owner.getEyePosition());
+        if (since == wake) wanderer.state("ready");
         if (since >= wake) fight(toward);
     }
 
@@ -214,9 +212,11 @@ final class SecondCampfire extends Encounter {
         double distance = toward.length();
         if (age >= strike && distance < 2.8) {
             strike = age + 36;
+            wanderer.state("swing");
             wanderer.setAggressive(true);
             sound(wanderer.position(), SoundEvents.HUSK_STEP, 1, .6);
         }
+        if (age == strike - 12) wanderer.state("ready");
         boolean wind = age >= strike - 36 && age < strike - 23;
         if (age == strike - 23) {
             wanderer.swing(InteractionHand.MAIN_HAND, true);
@@ -315,6 +315,13 @@ final class SecondCampfire extends Encounter {
             before = count();
             if (!LastCamp.claim(owner, offer)) return;
             taken = age;
+            wanderer.state(
+                    "wake:"
+                            + wake
+                            + ":"
+                            + (int) camp.foot.toYRot()
+                            + ":"
+                            + (int) yaw(owner.position().subtract(wanderer.position())));
             getContainer().clearContent();
             owner.closeContainer();
             sound(camp.chest, SoundEvents.CHEST_CLOSE, .8, .65);
