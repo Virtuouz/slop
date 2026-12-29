@@ -50,13 +50,14 @@ export function readGear(root, problems) {
     // As in Kinds.java: the parts of its class or length, and those that its tags name.
     const fitting = (slot, of, key, wanted) => [...new Set([
       ...(of ? tag('slop_weapons/part', of).map(plainId).filter(p => parts.has(p) || problems.add(of, `there is no part "${p}"`)) : []),
-      ...[...parts.values()].filter(p => p.data.slot === slot && wanted && p.data[key] === wanted).map(p => p.id),
+      // The plain ones first, which cost nothing: the pictures show them.
+      ...[...parts.values()].filter(p => p.data.slot === slot && wanted && p.data[key] === wanted).sort((a, b) => (a.data.share ?? 0) - (b.data.share ?? 0)).map(p => p.id),
     ])];
     const hands = t.data.two_handed ?? lengths.get(plainId(t.data.handle || ''))?.data.two_handed ?? false;
     const fight = fights.filter(f => f.data.items === t.data.item).sort((a, b) => (b.data.priority || 0) - (a.data.priority || 0))[0];
     const type = {
-      ...t, data: { ...t.data, two_handed: hands }, name: name(`item.${t.data.item.replace(':', '.')}`),
-      blades: fitting('blade', t.data.blades, 'class', t.data.head), handles: fitting('handle', t.data.handles, 'length', t.data.handle),
+      ...t, data: { ...t.data, two_handed: hands, draw: weapons.draws[id] }, name: name(`item.${t.data.item.replace(':', '.')}`),
+      blades: fitting(t.data.ranged ? 'limbs' : 'blade', t.data.blades, 'class', t.data.head), handles: fitting(t.data.ranged ? 'grip' : 'handle', t.data.handles, 'length', t.data.handle),
       damage: Object.entries(weapons.damage[id] || {}).map(([m, d]) => [materials.get(m), d * (materials.get(m)?.trade.damage ?? 1)]).filter(([m]) => m), moves: fight && movesets.get(plainId(fight.data.moveset))?.data,
       named: [...named.values()].filter(n => plainId(n.data.type) === id),
     };
@@ -117,7 +118,7 @@ export function readGear(root, problems) {
     const model = under('assets', 'models/item/held_weapon.json')[0];
     const third = model ? readJson(model.at).display.thirdperson_righthand.scale[0] : 1;
     return {
-      size, blades, handles,
+      size, blades, handles, ranged: type.data.ranged,
       materials: Object.fromEntries([...materials.values()].map(m => {
         const own = looks(m.ns, `material/${m.id}.json`), look = own ? readJson(own) : {};
         return [m.id, { color: look.color || m.data.color, family: plainId(m.data.family || 'metal'), ...(look.fleck ? { fleck: look.fleck } : {}), ...(look.light || m.data.light ? { light: look.light || m.data.light } : {}) }];
@@ -146,7 +147,8 @@ export function readGear(root, problems) {
   return {
     lang, name, tag, types, parts, materials, named, gems,
     hasSpells: weapons.spells, spells: registry('slop_weapons/spell', 'effect'),
-    effects: registry('slop_weapons/effect', 'effect'), armorEffects: registry('slop_armor/effect', 'effect'),
+    // What a part does for free has no price and never rolls. The part's own text tells of it.
+    effects: new Map([...registry('slop_weapons/effect', 'effect')].filter(([, e]) => e.data.price)), armorEffects: registry('slop_armor/effect', 'effect'),
     rarities: rarities('slop_weapons/rarity'), armorRarities: rarities('slop_armor/rarity'),
     trims: registry('slop_armor/trim_pattern'), trimMaterials: registry('slop_armor/trim_material'),
     strengths: weapons.effects, armorStrengths: armor.effects,

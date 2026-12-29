@@ -19,7 +19,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 
-/** The first two stages of Aveline's fight, with the combat engine. */
+/** Aveline's fight, with the combat engine. */
 public final class AvelineFightGameTest implements FabricGameTest {
     private static final Set<String> WIDE =
             Set.of(
@@ -32,17 +32,24 @@ public final class AvelineFightGameTest implements FabricGameTest {
                     "raked",
                     "minds",
                     "harvest",
-                    "own_measure");
+                    "own_measure",
+                    "pass",
+                    "pendulum",
+                    "bows",
+                    "halo",
+                    "ring",
+                    "shears");
 
-    /** What gets her stuck in her second stage, and what she can do without her claw. */
+    /** What gets her stuck after her first stage, and what she can do without her claw. */
     private static final Set<String> OPENINGS =
-            Set.of("leash", "split", "anchor", "minds", "harvest");
+            Set.of("leash", "split", "anchor", "minds", "harvest", "hang", "plunge");
 
     private static final Set<String> OWN =
             Set.of("anchor", "own_first", "own_answer", "own_measure");
 
     private static final int FIGHTS = 6;
     private static final double LONGEST = 13.4;
+    private static final double LONGEST_THROW = 19.4;
 
     /** A move, how far away its blade is meant to meet somebody, and how often. */
     private record Aimed(String move, double blocks, int hits) {}
@@ -85,6 +92,23 @@ public final class AvelineFightGameTest implements FabricGameTest {
                     new Aimed("own_answer", 4.3, 1),
                     new Aimed("own_measure", 5.2, 1));
 
+    private static final List<Aimed> THIRD =
+            List.of(
+                    new Aimed("row", 8.4, 2),
+                    // On its way back it passes beside them.
+                    new Aimed("throw", 11.4, 1),
+                    new Aimed("ring", 5.2, 2),
+                    new Aimed("shears", 11.4, 2),
+                    new Aimed("fall", 11.5, 1),
+                    new Aimed("hang", 11.5, 2),
+                    new Aimed("hook", 11.4, 1),
+                    new Aimed("plunge", 8.6, 1),
+                    new Aimed("pass", 8, 2),
+                    new Aimed("pendulum", 8, 2),
+                    // The far bow is for them, the near one for those before them.
+                    new Aimed("bows", 8, 1),
+                    new Aimed("halo", 5.5, 2));
+
     /**
      * Whoever stands still where a move is meant to go is hit by it. Only once by those with
      * several blows: she strides past him, or the next circle is wider.
@@ -99,11 +123,16 @@ public final class AvelineFightGameTest implements FabricGameTest {
         meets(new Place(helper, 14), SECOND);
     }
 
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 2400)
+    public void eachMoveOfHerLastStageMeetsItsTarget(GameTestHelper helper) {
+        meets(new Place(helper, 19), THIRD);
+    }
+
     private static void meets(Place place, List<Aimed> moves) {
         GameTestHelper helper = place.helper;
         ServerPlayer player = place.player(0, 5);
         place.spawn("aveline");
-        boolean second = moves == SECOND;
+        int stage = moves == MOVES ? 1 : moves == SECOND ? 2 : 3;
         // Nothing by herself.
         place.boss.attacks().setChance(most -> 0);
         List<String> missed = new ArrayList<>();
@@ -112,13 +141,10 @@ public final class AvelineFightGameTest implements FabricGameTest {
         double[] high = new double[1];
         helper.onEachTick(() -> {
             Boss boss = place.boss;
-            if (second) {
-                inHerSecond(boss);
-            }
-            if (boss.isArriving() || boss.isChanging() || second && boss.stage() < 2) {
+            if (!isIn(stage, boss)) {
                 return;
             }
-            if (second) {
+            if (stage > 1) {
                 // Blows that count as one do so by themselves, not because a hit protects a while.
                 player.invulnerableTime = 0;
             }
@@ -139,7 +165,7 @@ public final class AvelineFightGameTest implements FabricGameTest {
                     missed.add(now.move + " " + place.hits(player));
                 }
                 at[1] = -1;
-                if (second) {
+                if (stage > 1) {
                     player.setHealth(player.getMaxHealth());
                 } else if (now.move.equals("leap")) {
                     place.check(high[0] > 3.7, "Her head was only at " + high[0]);
@@ -155,11 +181,12 @@ public final class AvelineFightGameTest implements FabricGameTest {
         });
     }
 
-    /** Between two thirds and one of her health. */
-    private static void inHerSecond(Boss boss) {
-        if (!boss.isArriving()) {
-            boss.setHealth(boss.getMaxHealth() * 0.6F);
+    /** Whether she fights in that stage. Holds her there, and sends her on if she isn't yet. */
+    private static boolean isIn(int stage, Boss boss) {
+        if (stage > 1 && !boss.isArriving()) {
+            boss.setHealth(boss.getMaxHealth() * (stage == 2 ? 0.6F : 0.3F));
         }
+        return !boss.isArriving() && !boss.isChanging() && (stage == 1 || boss.stage() >= stage);
     }
 
     private static String running(Boss boss) {
@@ -170,34 +197,44 @@ public final class AvelineFightGameTest implements FabricGameTest {
     /** One player, who stands still. */
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 2000)
     public void sheNeverIdlesAlone(GameTestHelper helper) {
-        fights(helper, 20, 1, false);
+        fights(helper, 20, 1, 1);
     }
 
     /** Four, on all sides of her. */
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 2000)
     public void sheNeverIdlesAgainstFour(GameTestHelper helper) {
-        fights(helper, 30, 4, false);
+        fights(helper, 30, 4, 1);
     }
 
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 2400)
     public void sheNeverIdlesAloneInHerSecondStage(GameTestHelper helper) {
-        fights(helper, 40, 1, true);
+        fights(helper, 40, 1, 2);
     }
 
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 2400)
     public void sheNeverIdlesAgainstFourInHerSecondStage(GameTestHelper helper) {
-        fights(helper, 50, 4, true);
+        fights(helper, 50, 4, 2);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 2600)
+    public void sheNeverIdlesAloneInHerLastStage(GameTestHelper helper) {
+        fights(helper, 60, 1, 3);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 2600)
+    public void sheNeverIdlesAgainstFourInHerLastStage(GameTestHelper helper) {
+        fights(helper, 70, 4, 3);
     }
 
     /** Several at once, each with a luck of its own that is the same in every run. */
-    private static void fights(GameTestHelper helper, int number, int count, boolean second) {
+    private static void fights(GameTestHelper helper, int number, int count, int stage) {
         int[] left = {FIGHTS};
         for (int i = 0; i < FIGHTS; i++) {
             fight(
                     helper,
                     number + i,
                     count,
-                    second,
+                    stage,
                     () -> {
                         if (--left[0] == 0) {
                             helper.succeed();
@@ -207,7 +244,7 @@ public final class AvelineFightGameTest implements FabricGameTest {
     }
 
     private static void fight(
-            GameTestHelper helper, int number, int count, boolean second, Runnable over) {
+            GameTestHelper helper, int number, int count, int stage, Runnable over) {
         Place place = new Place(helper, number);
         List<ServerPlayer> players = new ArrayList<>();
         for (int i = 0; i < count; i++) {
@@ -224,14 +261,8 @@ public final class AvelineFightGameTest implements FabricGameTest {
         boolean[] done = new boolean[1];
         helper.onEachTick(() -> {
             Boss boss = place.boss;
-            if (done[0] || boss.isRemoved() || boss.isArriving()) {
+            if (done[0] || boss.isRemoved() || !isIn(stage, boss)) {
                 return;
-            }
-            if (second) {
-                inHerSecond(boss);
-                if (boss.isChanging() || boss.stage() < 2) {
-                    return;
-                }
             }
             players.forEach(player -> player.setHealth(player.getMaxHealth()));
             String now = running(boss);
@@ -243,7 +274,10 @@ public final class AvelineFightGameTest implements FabricGameTest {
                 return;
             }
             // Beyond her longest move she runs to them, which is no standing about.
-            boolean far = boss.getTarget() != null && boss.distanceTo(boss.getTarget()) > LONGEST;
+            boolean far =
+                    boss.getTarget() != null
+                            && boss.distanceTo(boss.getTarget())
+                                    > (stage == 3 ? LONGEST_THROW : LONGEST);
             idle[0] = MoveDriver.busy(boss) || far ? 0 : idle[0] + 1;
             idle[1] = Math.max(idle[1], idle[0]);
             if (idle[0] == 5) {
@@ -255,16 +289,18 @@ public final class AvelineFightGameTest implements FabricGameTest {
             place.check(idle[1] <= 4, "Idle for " + idle[1] + " ticks in " + moves + why);
             int wide = 0;
             for (int i = 2; i < moves.size(); i++) {
-                long of = moves.subList(i - 2, i + 1).stream().filter(WIDE::contains).count();
+                long many = moves.subList(i - 2, i + 1).stream().filter(WIDE::contains).count();
                 // Out of reach of all wide ones but the last she leaps, and the rule waits.
                 boolean leapt = moves.subList(i - 2, i + 1).contains("long_leap");
-                wide += leapt || of >= (count > 2 ? 2 : 1) ? 0 : 1;
+                wide += leapt || many >= (count > 2 ? 2 : 1) ? 0 : 1;
                 place.check(!moves.get(i).equals(moves.get(i - 1)), "Twice: " + moves);
             }
             place.check(wide == 0, "Too few wide moves: " + moves);
-            for (int i = 4; second && i < moves.size(); i++) {
-                List<String> four = moves.subList(i - 3, i + 1);
-                place.check(four.stream().anyMatch(OPENINGS::contains), "No opening: " + moves);
+            // With several, wide ones may have to come first, and few in the air are both.
+            int of = stage == 3 && count > 2 ? 6 : 4;
+            for (int i = of; stage > 1 && i < moves.size(); i++) {
+                List<String> some = moves.subList(i - of + 1, i + 1);
+                place.check(some.stream().anyMatch(OPENINGS::contains), "No opening: " + moves);
             }
             for (ServerPlayer player : players) {
                 place.check(place.hits(player) > 0, "Somebody was left alone in " + moves);
@@ -272,6 +308,42 @@ public final class AvelineFightGameTest implements FabricGameTest {
             done[0] = true;
             place.leave();
             over.run();
+        });
+    }
+
+    /** Out and back it hurts whom it meets, but on each way only once. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 800)
+    public void theThrownScytheComesBack(GameTestHelper helper) {
+        Place place = new Place(helper, 100);
+        ServerPlayer target = place.player(0, 11.4);
+        ServerPlayer between = place.player(1, 10);
+        place.spawn("aveline");
+        place.boss.attacks().setChance(most -> 0);
+        int[] at = {-1, 0};
+        helper.onEachTick(() -> {
+            Boss boss = place.boss;
+            place.players.forEach(player -> player.setHealth(player.getMaxHealth()));
+            if (!isIn(3, boss)) {
+                return;
+            }
+            place.players.forEach(player -> player.invulnerableTime = 0);
+            int now = (int) helper.getTick();
+            if (at[0] < 0) {
+                MoveDriver.stop(boss);
+                boss.setTarget(target);
+                boss.moveTo(place.spot(0, 0).x, place.spot(0, 0).y, place.spot(0, 0).z, 0, 0);
+                place.hits.clear();
+                String refused = boss.attacks().castOver("throw");
+                place.check(refused == null, "throw: " + refused);
+                at[0] = now;
+            } else if (now == at[0] + 28) {
+                at[1] = place.hits(between);
+            } else if (now == at[0] + 37) {
+                place.check(place.hits(target) == 1, "Target: " + place.hits(target));
+                place.check(at[1] == 1, "On its way out: " + at[1]);
+                place.check(place.hits(between) == 2, "Both ways: " + place.hits(between));
+                place.end();
+            }
         });
     }
 
@@ -287,9 +359,8 @@ public final class AvelineFightGameTest implements FabricGameTest {
         int[] at = {-1, 0, 0};
         helper.onEachTick(() -> {
             Boss boss = place.boss;
-            inHerSecond(boss);
             place.players.forEach(player -> player.setHealth(player.getMaxHealth()));
-            if (boss.isArriving() || boss.isChanging() || boss.stage() < 2) {
+            if (!isIn(2, boss)) {
                 return;
             }
             if (at[0] < 0) {
@@ -329,8 +400,7 @@ public final class AvelineFightGameTest implements FabricGameTest {
         int[] at = {0, -1};
         helper.onEachTick(() -> {
             Boss boss = place.boss;
-            inHerSecond(boss);
-            if (boss.isArriving() || boss.isChanging() || boss.stage() < 2) {
+            if (!isIn(2, boss)) {
                 return;
             }
             String way = ways.get(at[0]);
@@ -394,8 +464,7 @@ public final class AvelineFightGameTest implements FabricGameTest {
         double[] hauled = new double[1];
         helper.onEachTick(() -> {
             Boss boss = place.boss;
-            inHerSecond(boss);
-            if (boss.isArriving() || boss.isChanging() || boss.stage() < 2) {
+            if (!isIn(2, boss)) {
                 return;
             }
             if (at[1] < 0) {
@@ -432,9 +501,8 @@ public final class AvelineFightGameTest implements FabricGameTest {
         int[] at = {0, -1, 0};
         helper.onEachTick(() -> {
             Boss boss = place.boss;
-            inHerSecond(boss);
             player.setHealth(player.getMaxHealth());
-            if (boss.isArriving() || boss.isChanging() || boss.stage() < 2) {
+            if (!isIn(2, boss)) {
                 return;
             }
             int now = (int) helper.getTick();
@@ -473,6 +541,155 @@ public final class AvelineFightGameTest implements FabricGameTest {
         boss.part(part).hurt(player.damageSources().playerAttack(player), 5);
     }
 
+    /** A third of her health is left in the middle of a move, whichever it is. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 1200)
+    public void whateverSheDoesSheRisesAtOnce(GameTestHelper helper) {
+        // Each while the blade or the claw strikes, and some while it is stuck.
+        List<Moment> moments =
+                List.of(
+                        new Moment("leash", 14),
+                        new Moment("leash", 30),
+                        new Moment("split", 40),
+                        new Moment("anchor", 30),
+                        new Moment("phrase", 24),
+                        new Moment("wrong", 16),
+                        new Moment("quarrel", 24),
+                        new Moment("raked", 24),
+                        new Moment("minds", 26),
+                        new Moment("own_first", 15));
+        endings(
+                helper,
+                80,
+                2,
+                moments,
+                (place, began) -> {
+                    Boss boss = place.boss;
+                    int age = (int) helper.getTick() - began;
+                    if (age == 0) {
+                        boss.setHealth(boss.getMaxHealth() * 0.3F);
+                        place.hits.clear();
+                        return false;
+                    }
+                    if (age > 1 && boss.isChanging()) {
+                        place.check(!MoveDriver.busy(boss), "The move goes on as she rises");
+                        place.check(running(boss).isEmpty(), "The attack goes on as she rises");
+                        // One blow may still have fallen before she noticed.
+                        place.check(place.hits.size() <= 1, "She strikes as she rises");
+                    }
+                    if (age < 60) {
+                        place.check(age < 2 || boss.isChanging(), "She doesn't rise at once");
+                        return false;
+                    }
+                    if (boss.isChanging() || !MoveDriver.busy(boss)) {
+                        place.check(age < 160, "She does nothing in the air");
+                        return false;
+                    }
+                    place.check(boss.stage() == 3, "Her stage is " + boss.stage());
+                    return true;
+                });
+    }
+
+    /** Killed while the scythe flies, turns round her or is stuck. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 1200)
+    public void theScytheFallsWithHer(GameTestHelper helper) {
+        List<Moment> moments =
+                List.of(
+                        new Moment("throw", 20),
+                        new Moment("ring", 25),
+                        new Moment("shears", 28),
+                        new Moment("hang", 35),
+                        new Moment("bows", 20));
+        endings(
+                helper,
+                90,
+                3,
+                moments,
+                (place, began) -> {
+                    Boss boss = place.boss;
+                    int age = (int) helper.getTick() - began;
+                    if (age == 0) {
+                        boss.hurt(boss.damageSources().genericKill(), Float.MAX_VALUE);
+                        place.check(boss.isDeadOrDying(), "She lives");
+                        place.hits.clear();
+                        return false;
+                    }
+                    place.check(age < 2 || !MoveDriver.busy(boss), "The scythe flies on");
+                    place.check(place.hits.isEmpty(), "The scythe hurts without her");
+                    return age > 60;
+                });
+    }
+
+    /** All players leave while the scythe is on its way. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 1200)
+    public void theScytheComesBackThoughNobodyIsLeft(GameTestHelper helper) {
+        endings(
+                helper,
+                96,
+                3,
+                List.of(new Moment("throw", 20), new Moment("ring", 25)),
+                (place, began) -> {
+                    int age = (int) helper.getTick() - began;
+                    if (age == 0) {
+                        place.players.forEach(
+                                player -> place.level.getServer().getPlayerList().remove(player));
+                        place.players.clear();
+                    }
+                    place.check(age < 60 || !MoveDriver.busy(place.boss), "She fights nobody");
+                    place.check(place.boss.isAlive(), "She is gone");
+                    return age > 60;
+                });
+    }
+
+    private record Moment(String move, int tick) {}
+
+    /** What follows once a moment has come, tick by tick, until it says that it is over. */
+    private interface Ending {
+        boolean isOver(Place place, int began);
+    }
+
+    /** One after another in places of their own, each broken off in the middle of a move. */
+    private static void endings(
+            GameTestHelper helper, int number, int stage, List<Moment> moments, Ending ending) {
+        int[] left = {moments.size()};
+        for (int i = 0; i < moments.size(); i++) {
+            Moment moment = moments.get(i);
+            Place place = new Place(helper, number + i);
+            place.player(0, 5);
+            place.spawn("aveline");
+            place.boss.attacks().setChance(new Random(number + i)::nextInt);
+            // When the move began, and when it was broken off.
+            int[] at = {-1, -1};
+            boolean[] over = new boolean[1];
+            helper.onEachTick(() -> {
+                int now = (int) helper.getTick();
+                if (over[0]) {
+                    return;
+                }
+                place.players.forEach(player -> player.setHealth(player.getMaxHealth()));
+                if (at[0] < 0) {
+                    if (isIn(stage, place.boss)) {
+                        MoveDriver.stop(place.boss);
+                        String refused = place.boss.attacks().castOver(moment.move);
+                        place.check(refused == null, moment + ": " + refused);
+                        at[0] = now;
+                    }
+                    return;
+                }
+                if (at[1] < 0 && now >= at[0] + moment.tick) {
+                    place.check(MoveDriver.busy(place.boss), "It was over before " + moment);
+                    at[1] = now;
+                }
+                if (at[1] >= 0 && ending.isOver(place, at[1])) {
+                    over[0] = true;
+                    place.leave();
+                    if (--left[0] == 0) {
+                        helper.succeed();
+                    }
+                }
+            });
+        }
+    }
+
     /**
      * Her own moves, each at a moment of its own: nothing may be read or moved as her chunk goes.
      */
@@ -481,22 +698,33 @@ public final class AvelineFightGameTest implements FabricGameTest {
         Place place = new Place(helper, 13);
         ServerPlayer player = place.player(0, 5);
         place.spawn("aveline");
-        List<String> moves = List.of("first", "waltz", "leap");
-        int[] moments = {3, 20, 30};
+        List<String> moves = List.of("first", "waltz", "leap", "throw", "hang");
+        int[] moments = {3, 20, 30, 24, 40};
         // Which one it is, what is waited for, and until when.
         int[] at = {0, 0, 0};
         helper.onEachTick(() -> {
             Boss boss = place.boss;
             switch (at[1]) {
                 case 0 -> {
-                    if (!boss.isArriving() && boss.attacks().castOver(moves.get(at[0])) == null) {
+                    // A step into a chunk that is still on its way would take her out of the world.
+                    if (!boss.isArriving()
+                            && place.isLoaded()
+                            && boss.attacks().castOver(moves.get(at[0])) == null) {
                         at[1] = 1;
                         at[2] = (int) helper.getTick() + moments[at[0]];
                     }
                 }
                 case 1 -> {
                     if (helper.getTick() >= at[2]) {
-                        place.check(MoveDriver.busy(boss), "No move " + moves.get(at[0]));
+                        place.check(
+                                MoveDriver.busy(boss),
+                                "No move "
+                                        + moves.get(at[0])
+                                        + ", removed: "
+                                        + boss.getRemovalReason()
+                                        + ", does "
+                                        + boss.attacks().running()
+                                        + boss.attacks().describe());
                         var far = place.spot(0, 5000);
                         player.teleportTo(place.level, far.x, 200, far.z, 0, 0);
                         player.setNoGravity(true);
@@ -517,6 +745,11 @@ public final class AvelineFightGameTest implements FabricGameTest {
                             && again != boss) {
                         place.check(!MoveDriver.busy(again), "She came back in a move");
                         place.boss = again;
+                        // She had chased the player off the floor and out of the chunks that are
+                        // held here. A step back from their edge would unload her once more.
+                        var middle = place.spot(0, 0);
+                        again.moveTo(middle.x, middle.y, middle.z, 0, 0);
+                        player.setHealth(player.getMaxHealth());
                         // With nobody near she would give up the fight, and the next move with it.
                         var near = place.spot(0, 5);
                         player.setNoGravity(false);

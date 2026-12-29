@@ -19,11 +19,15 @@ import java.util.function.Consumer;
 import net.fabricmc.fabric.impl.networking.RegistrationPayload;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.Connection;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket;
 import net.minecraft.network.protocol.common.ServerboundCustomPayloadPacket;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
+import net.minecraft.network.protocol.game.ClientboundBundlePacket;
 import net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket;
+import net.minecraft.network.protocol.game.ClientboundSystemChatPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
@@ -93,7 +97,12 @@ final class Party implements AutoCloseable {
                 new ServerboundCustomPayloadPacket(
                         new RegistrationPayload(
                                 RegistrationPayload.REGISTER,
-                                List.of(Messages.Standing.TYPE.id(), Messages.Ended.TYPE.id()))));
+                                List.of(
+                                        Messages.Standing.TYPE.id(),
+                                        Messages.Ended.TYPE.id(),
+                                        Messages.Merchant.TYPE.id(),
+                                        DealMessages.Deal.TYPE.id(),
+                                        DealMessages.Goods.TYPE.id()))));
         told(player);
         return player;
     }
@@ -116,6 +125,19 @@ final class Party implements AutoCloseable {
         return messages;
     }
 
+    /** What they read in the chat since this or {@link #told} was last asked. */
+    List<Component> chat(ServerPlayer player) {
+        List<Component> lines = new ArrayList<>();
+        sent(
+                player,
+                packet -> {
+                    if (packet instanceof ClientboundSystemChatPacket line && !line.overlay()) {
+                        lines.add(line.content());
+                    }
+                });
+        return lines;
+    }
+
     /** How many messages with particles since this or {@link #told} was last asked. */
     int particles(ServerPlayer player) {
         int[] count = {0};
@@ -123,6 +145,32 @@ final class Party implements AutoCloseable {
                 player,
                 packet -> count[0] += packet instanceof ClientboundLevelParticlesPacket ? 1 : 0);
         return count[0];
+    }
+
+    /** In which order a game heard of the merchant and of its horse. */
+    List<String> order(ServerPlayer player, Entity sorrow) {
+        List<String> order = new ArrayList<>();
+        Consumer<Object> look =
+                packet -> {
+                    if (packet instanceof ClientboundCustomPayloadPacket custom
+                            && custom.payload() instanceof Messages.Merchant told
+                            && told.entity() == sorrow.getId()) {
+                        order.add("merchant");
+                    } else if (packet instanceof ClientboundAddEntityPacket added
+                            && added.getId() == sorrow.getId()) {
+                        order.add("horse");
+                    }
+                };
+        sent(
+                player,
+                packet -> {
+                    if (packet instanceof ClientboundBundlePacket bundle) {
+                        bundle.subPackets().forEach(look);
+                    } else {
+                        look.accept(packet);
+                    }
+                });
+        return order;
     }
 
     private void sent(ServerPlayer player, Consumer<Object> look) {
@@ -149,6 +197,8 @@ final class Party implements AutoCloseable {
                 level.getServer()
                         .getPlayerList()
                         .respawn(player, false, Entity.RemovalReason.KILLED);
+        // As when their game asks for it.
+        fresh.connection.player = fresh;
         all.add(fresh);
         return fresh;
     }
@@ -309,5 +359,7 @@ final class Party implements AutoCloseable {
             }
         }
         items().forEach(Entity::discard);
+        level.getEntitiesOfClass(Sorrow.class, helper.getBounds().inflate(3))
+                .forEach(Entity::discard);
     }
 }

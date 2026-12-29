@@ -34,7 +34,13 @@ world. This writes the combat and mob affix settings there.
 one husk each every sixteen ticks until the game ends. Low-health targets heal between attacks.
 Look for `Duels` in the log for hits
 that took health and the time inside the attacks and target resets. The separate `measured`
-lines give frame times on the one watching client.
+lines give frame times on the one watching client. With a weapon that has moves, they go through its
+combo again and again instead.
+
+`python3 testbed/film/move_trails.py` films the trails and hits of Slop Combat's test moves, from the
+side and through the player's eyes, at full and at a quarter of the speed. A data pack gives the moves
+to Slop Weapons' sword and dagger. Name takes to film only those, and see `--help` for the
+measurement with thirty players.
 
 ## Morwenna, Eclipsed
 
@@ -54,6 +60,13 @@ the pass. The floor marks every block. The script plays the clip at its own spee
 2.35 or 7.2 blocks a second, with a lead-in for the client to catch up. The other takes play the clips
 in place, including the dash. `rise` also serves as her arrival. `weak` includes the fall and recovery.
 `hurt` uses a real hit. For just one clip in place, use `python3 testbed/film/film.py morwenna_beast:volley`.
+
+## Bows
+
+`python3 testbed/film/bows.py > testbed/build/film/bows.shots` writes the takes of every bow, or only those
+whose names begin as given. Give the file to BossShots with its absolute path. Each bow stands and draws from the side,
+the front, behind and in the own view, then shoots at a husk that walks. `aim <arrow speed>` in a script
+turns the player's look to where an arrow meets the mob that `walk` moves.
 
 ## The stand for combat moves
 
@@ -89,7 +102,11 @@ doubled, take a lower `--rate`. `--commit` films another commit as `film.py --ol
 | `animation`, `length_out`, `length_own` | For `--data`: the file of its poses, and the weapon's length from outside (pixels) and in the own view (blocks) |
 | `datapack`, `resourcepack` | Folders of packs to film it with |
 | `setup` | Commands before it, such as `config <mod> <json>` |
+| `target` | Whom it hits, `husk` if left out |
 | `far` | How much further back the cameras are, for a long weapon |
+
+**A move that no weapon has yet** is filmed by giving an item another moveset: `"setup": ["trial <item> <moveset>"]`.
+`trial none` ends it. Keys, messages and hits are the engine's own. The sword's combo was filmed like this before swords got it.
 
 **Where the numbers come from.** `Trace` in the testbed reads the model, the arms and the items as they are drawn, after everything that
 poses them. So a film measures any kind of animation, whole clips too. `--data` plays the files instead. It knows only the

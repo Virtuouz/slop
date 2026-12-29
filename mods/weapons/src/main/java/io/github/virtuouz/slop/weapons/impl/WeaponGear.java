@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.weapons.impl;
 
+import io.github.virtuouz.slop.core.api.combat.CombatSignals;
 import io.github.virtuouz.slop.core.api.combat.DualWield;
 import io.github.virtuouz.slop.core.api.gear.EffectData;
 import io.github.virtuouz.slop.core.api.gear.GearDraw;
@@ -11,6 +12,7 @@ import io.github.virtuouz.slop.core.api.gear.GearSlot;
 import io.github.virtuouz.slop.core.api.gear.GemData;
 import io.github.virtuouz.slop.core.api.gear.Loaded;
 import io.github.virtuouz.slop.core.api.gear.Rarity;
+import io.github.virtuouz.slop.core.api.gear.Volley;
 import io.github.virtuouz.slop.weapons.impl.data.Base;
 import io.github.virtuouz.slop.weapons.impl.data.WeaponRegistries;
 import io.github.virtuouz.slop.weapons.impl.gem.GemItem;
@@ -104,7 +106,7 @@ public final class WeaponGear implements GearMod {
         return pieces(
                 player,
                 player.registryAccess(),
-                Gems.places(player),
+                Volley.weapon(player).map(List::of).orElseGet(() -> Gems.places(player)),
                 WeaponConfig.file().get().gemsPerWeapon(),
                 DualWield.paired(player));
     }
@@ -167,11 +169,16 @@ public final class WeaponGear implements GearMod {
             // During a paired hit the engine puts the striking weapon in this hand.
             List<GearEffect> effects = Weapons.effects(stack, registries);
             Optional<GearEffect> spell = LesserSpells.of(registries, stack);
-            if (spell.isEmpty()) {
+            List<GearEffect> shape =
+                    stack.getItem() instanceof WeaponItem
+                            ? Weapons.ofParts(stack, registries, CombatSignals.isActive())
+                            : List.of();
+            if (spell.isEmpty() && shape.isEmpty()) {
                 return effects;
             }
             List<GearEffect> together = new ArrayList<>(effects);
-            together.add(spell.get());
+            together.addAll(shape);
+            spell.ifPresent(together::add);
             return together;
         }
 

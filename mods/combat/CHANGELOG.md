@@ -1,5 +1,45 @@
 # Unreleased
 
+- Draw a longbow with feet wide and the string by the ear, and push the bow away from it. Needs Slop
+  Core 0.70.0.
+
+- Show the short bow at full thickness. Carry it in the opposite hand and
+  draw the string with the main hand. Lower a shield or torch to take the grip.
+
+- Brace the short bow, draw to the cheek and release. Holding past full draw costs
+  stamina. Roll to cancel, keep holding use to draw again on exit. A perfect
+  release adds 10 stagger on the first hit.
+- Keep the forearms apart as the archer draws the string to the cheek.
+- Aim the arrow at the crosshair as the bow rises. Other players see the arrow
+  follow the archer’s look, including when aiming straight up or down.
+- Groundwork for weapon abilities: an ability is a data file with a sort (woven into a combo, a finisher, or alone), a
+  cooldown, a move and what it does; a state is a data file too. A woven one begins as the current blow ends and hands
+  the combo back where it left it. Cooldowns survive death and leaving. After an ability those of other kinds of weapon
+  are shut for `ability_swap_lock` seconds (3). No weapon has an ability yet and no key begins one. Needs Slop Core
+  0.68.0, and server and players need the same version of the mod.
+- **Swords fight with a drawn combo:** a wrath cut, a middle cut and a high cut, and a heavy cut from
+  the shoulder. This goes for vanilla's swords, other mods' swords, Slop Weapons' sword and any item
+  with attack damage that nothing else names. Body, arm and blade follow one path, and the blade
+  hurts whom it passes instead of everyone in an arc.
+  - As strong as before: three taps take 40 ticks and do 3.2 swings' damage, as the three swings did.
+    The cuts do 0.75, 0.95 and 1.5 of a swing instead of 0.95, 0.95 and 1.3, in 8, 13 and 19 ticks
+    instead of 12.5, 12.5 and 15. The heavy cut still costs 20 stamina, does 1.7, fills 15 of a
+    stagger bar and lasts 18.75 ticks.
+  - Shorter reach: the first cut reaches an enemy 2.5 blocks away from middle to middle, after its
+    step, where the swing reached 3.3. Cuts step 0.6 to 0.9 blocks toward the enemy.
+  - A cut lands 4 ticks after the tap (the last one 8), where a swing hit after 2. A heavy cut lands
+    4 ticks after it begins, as before.
+  - Effects, gems and spells that count hits get 3.2 hits a phrase instead of 3. A sword wears by 2.7
+    a phrase instead of 3. Nothing sweeps, as before.
+  - Two swords, or a sword with another weapon, swing as before.
+- Fixed: a very long movement could make the server stand still. After an attack's step, the
+  server looked at the ground every 0.05 blocks between the player and the place their game
+  named. A player who mounted a horse, boat or minecart during a step named a place near the
+  middle of the world, as riders' games do, and a tampered game could name any. Such places are
+  no longer followed: no step and no word about one counts beyond 16 blocks, and a rider's word
+  is left to the game. Steps within that are cut at edges exactly as before.
+- Other mods can bend the limbs of their own bodies as players' do, through the core's `Limbs`. Needs Slop Core 0.58.0.
+  Players move as before.
 - A swinging weapon leaves a trail along its edge, with more strokes the rarer it is. Named weapons
   can have a painted one. Resource packs choose the styles. A weapon without a rarity leaves the
   common trail, a crafted one at most the rare one.
@@ -9,13 +49,28 @@
 - Enemies that only flinch, stagger or duck keep their feet on the ground. They are pushed as far as
   before. Strong level and rising hits still lift, and so do Knockback and sprinting. The legs of a
   struck enemy no longer fly apart.
+- Whoever an attack made of moves strikes turns red, cries out and falls dead when the blade is seen to
+  arrive, not a moment before.
+- The Legendary trail shines a little stronger. A resource pack's ordinary trail may be up to 0.7 opaque.
 - The groundwork for new attacks: moves as files, with blade paths that the server follows. No weapon uses
+  them yet, and fights are as before. Server and players need the same version. Needs Slop Core 0.47.0.
+- Such a move can be drawn as a clip, which resource packs can replace. Body, weapon and the own hands
+  follow the path that the server strikes along, from any pose into the move and out of it. Without a
+  clip the usual body follows it. The game's attack indicator fills until the next move may begin.
+- More groundwork for them: a move's step runs on the server and at once in the player's own game, stops at
+  ledges, walls and before others, and a difference is walked off instead of jumping. A leap never lands in
+  somebody. Players with a slow connection strike creatures where they saw them, up to 0.2 seconds back, but
+  never bosses or other players.
+  them yet, and fights are as before. Server and players need the same version. Needs Slop Core 0.50.0.
   them yet, and fights are as before. Server and players need the same version.
   - Their blows hurt with the weapon of the hand that strikes. What a whole attack does once, such as pushing,
     wearing the weapon or setting fire, several small blows do once together.
   - A heavy blow can break off what an ordinary creature is doing, never a boss. New setting
     `stagger.interrupt_seconds` (0.5).
   - Each moment of a blow shows on the enemy as a swing's hit does, along the way the blade really goes.
+- Such moves leave the same trails by rarity as swings, along the exact way of the blade, and a thrust a
+  thin streak off its point. Their hits spark where the blade met the enemy. The settings are the same.
+- An enemy that is hit again while it still recoils bends on from there instead of jumping back first.
 - More groundwork for them: a move's step runs on the server and at once in the player's own game, stops at
   ledges, walls and before others, and a difference is walked off instead of jumping. A leap never lands in
   somebody. Players with a slow connection strike creatures where they saw them, up to 0.2 seconds back, but

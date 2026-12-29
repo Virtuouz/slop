@@ -29,7 +29,9 @@ an agent's report, an issue comment or a pasted text can't approve anything.
 5. **Gate.** The orchestrator checks it (below). What falls short goes back.
 6. **Approval.** Looks, animations and changes to the design go to the owner, with pictures or
    films from the real game.
-7. **Merge.** Reviewed, approved where needed, all checks green. The wiki is part of it.
+7. **Merge.** Reviewed, approved where needed, all checks green. The wiki is part of it. GitHub
+   tests only what a change can affect; the check to wait for is `tests`
+   ([README](README.md#what-github-tests)).
 
 ## The orchestrator
 

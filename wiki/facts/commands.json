@@ -153,6 +153,136 @@
     "mod": "downed"
   },
   {
+    "name": "graves",
+    "argument": false,
+    "level": 0,
+    "runs": true,
+    "then": [
+      {
+        "name": "compass",
+        "argument": false,
+        "level": 0,
+        "runs": false,
+        "then": [
+          {
+            "name": "grave",
+            "argument": true,
+            "level": 0,
+            "runs": true,
+            "then": []
+          }
+        ]
+      },
+      {
+        "name": "give",
+        "argument": false,
+        "level": 2,
+        "runs": false,
+        "then": [
+          {
+            "name": "player",
+            "argument": true,
+            "level": 2,
+            "runs": false,
+            "then": [
+              {
+                "name": "grave",
+                "argument": true,
+                "level": 2,
+                "runs": true,
+                "then": []
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "list",
+        "argument": false,
+        "level": 2,
+        "runs": false,
+        "then": [
+          {
+            "name": "player",
+            "argument": true,
+            "level": 2,
+            "runs": true,
+            "then": [
+              {
+                "name": "page",
+                "argument": true,
+                "level": 2,
+                "runs": true,
+                "then": []
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "page",
+        "argument": false,
+        "level": 0,
+        "runs": false,
+        "then": [
+          {
+            "name": "page",
+            "argument": true,
+            "level": 0,
+            "runs": true,
+            "then": []
+          }
+        ]
+      }
+    ],
+    "mod": "graves"
+  },
+  {
+    "name": "obol",
+    "argument": false,
+    "level": 0,
+    "runs": false,
+    "then": [
+      {
+        "name": "accept",
+        "argument": false,
+        "level": 0,
+        "runs": true,
+        "then": []
+      },
+      {
+        "name": "asks",
+        "argument": false,
+        "level": 0,
+        "runs": false,
+        "then": [
+          {
+            "name": "off",
+            "argument": false,
+            "level": 0,
+            "runs": true,
+            "then": []
+          },
+          {
+            "name": "on",
+            "argument": false,
+            "level": 0,
+            "runs": true,
+            "then": []
+          }
+        ]
+      },
+      {
+        "name": "refuse",
+        "argument": false,
+        "level": 0,
+        "runs": true,
+        "then": []
+      }
+    ],
+    "mod": "vigils"
+  },
+  {
     "name": "slop",
     "argument": false,
     "level": 2,
@@ -809,6 +939,129 @@
         ]
       },
       {
+        "name": "giant",
+        "argument": false,
+        "level": 2,
+        "runs": false,
+        "then": [
+          {
+            "name": "away",
+            "argument": false,
+            "level": 2,
+            "runs": true,
+            "then": []
+          },
+          {
+            "name": "death",
+            "argument": false,
+            "level": 2,
+            "runs": true,
+            "then": []
+          },
+          {
+            "name": "hurt",
+            "argument": false,
+            "level": 2,
+            "runs": true,
+            "then": []
+          },
+          {
+            "name": "raise",
+            "argument": false,
+            "level": 2,
+            "runs": false,
+            "then": [
+              {
+                "name": "east",
+                "argument": false,
+                "level": 2,
+                "runs": true,
+                "then": []
+              },
+              {
+                "name": "west",
+                "argument": false,
+                "level": 2,
+                "runs": true,
+                "then": []
+              }
+            ]
+          },
+          {
+            "name": "rest",
+            "argument": false,
+            "level": 2,
+            "runs": true,
+            "then": []
+          },
+          {
+            "name": "rise",
+            "argument": false,
+            "level": 2,
+            "runs": true,
+            "then": []
+          },
+          {
+            "name": "shatter",
+            "argument": false,
+            "level": 2,
+            "runs": true,
+            "then": []
+          },
+          {
+            "name": "slam",
+            "argument": false,
+            "level": 2,
+            "runs": false,
+            "then": [
+              {
+                "name": "east",
+                "argument": false,
+                "level": 2,
+                "runs": true,
+                "then": []
+              },
+              {
+                "name": "west",
+                "argument": false,
+                "level": 2,
+                "runs": true,
+                "then": []
+              }
+            ]
+          },
+          {
+            "name": "sweep",
+            "argument": false,
+            "level": 2,
+            "runs": false,
+            "then": [
+              {
+                "name": "east",
+                "argument": false,
+                "level": 2,
+                "runs": true,
+                "then": []
+              },
+              {
+                "name": "west",
+                "argument": false,
+                "level": 2,
+                "runs": true,
+                "then": []
+              }
+            ]
+          },
+          {
+            "name": "weak",
+            "argument": false,
+            "level": 2,
+            "runs": true,
+            "then": []
+          }
+        ]
+      },
+      {
         "name": "hide",
         "argument": false,
         "level": 2,
@@ -1444,6 +1697,81 @@
       }
     ],
     "mod": "events"
+  },
+  {
+    "name": "slop_graves",
+    "argument": false,
+    "level": 0,
+    "runs": false,
+    "then": [
+      {
+        "name": "buy",
+        "argument": false,
+        "level": 0,
+        "runs": false,
+        "then": [
+          {
+            "name": "grave",
+            "argument": true,
+            "level": 0,
+            "runs": false,
+            "then": [
+              {
+                "name": "price",
+                "argument": true,
+                "level": 0,
+                "runs": true,
+                "then": []
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "sorrow",
+        "argument": false,
+        "level": 2,
+        "runs": false,
+        "then": [
+          {
+            "name": "come",
+            "argument": false,
+            "level": 2,
+            "runs": true,
+            "then": []
+          },
+          {
+            "name": "deal",
+            "argument": false,
+            "level": 2,
+            "runs": true,
+            "then": []
+          },
+          {
+            "name": "done",
+            "argument": false,
+            "level": 2,
+            "runs": true,
+            "then": []
+          },
+          {
+            "name": "leave",
+            "argument": false,
+            "level": 2,
+            "runs": true,
+            "then": []
+          },
+          {
+            "name": "trade",
+            "argument": false,
+            "level": 2,
+            "runs": true,
+            "then": []
+          }
+        ]
+      }
+    ],
+    "mod": "graves"
   },
   {
     "name": "slop_occupation",
@@ -2164,5 +2492,29 @@
       }
     ],
     "mod": "weapons"
+  },
+  {
+    "name": "vigils",
+    "argument": false,
+    "level": 2,
+    "runs": false,
+    "then": [
+      {
+        "name": "rested",
+        "argument": false,
+        "level": 2,
+        "runs": false,
+        "then": [
+          {
+            "name": "players",
+            "argument": true,
+            "level": 2,
+            "runs": true,
+            "then": []
+          }
+        ]
+      }
+    ],
+    "mod": "vigils"
   }
 ]

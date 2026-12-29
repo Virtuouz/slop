@@ -8,6 +8,7 @@ import io.github.virtuouz.slop.occupations.SlopOccupations;
 import java.util.List;
 import java.util.Optional;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
+import net.fabricmc.fabric.api.attachment.v1.AttachmentSyncPredicate;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
@@ -22,10 +23,18 @@ import net.minecraft.world.item.ItemStack;
 
 /** The mobs with an occupation: gives it, keeps it and takes it away. */
 public final class Occupied {
-    /** Only its name is saved, so a changed file counts for old mobs too. */
+    /**
+     * Only its name is saved, so a changed file counts for old mobs too. Players' games are told,
+     * to show it.
+     */
     private static final AttachmentType<ResourceLocation> OCCUPATION =
-            AttachmentRegistry.createPersistent(
-                    SlopOccupations.id("occupation"), ResourceLocation.CODEC);
+            AttachmentRegistry.create(
+                    SlopOccupations.id("occupation"),
+                    builder ->
+                            builder.persistent(ResourceLocation.CODEC)
+                                    .syncWith(
+                                            ResourceLocation.STREAM_CODEC,
+                                            AttachmentSyncPredicate.all()));
 
     /** What ends each skill a mob in the world is using. */
     private static final AttachmentType<List<Runnable>> RUNNING =
@@ -81,7 +90,7 @@ public final class Occupied {
             return false;
         }
         if (!id.equals(mob.getAttached(OCCUPATION))) {
-            Kits.equip(level, mob, occupation.get().kit());
+            Kits.equip(level, mob, occupation.get());
             change(mob, Optional.of(id));
         }
         return true;
@@ -149,9 +158,17 @@ public final class Occupied {
 
     /** Whether a mob would trade the weapon of its occupation for something else. */
     public static boolean wouldGiveUpWeapon(Mob mob, ItemStack found, ItemStack current) {
-        return active(mob)
-                .map(occupation -> occupation.kit().get(EquipmentSlot.MAINHAND))
-                .filter(kinds -> Kits.fits(current, kinds) && !Kits.fits(found, kinds))
-                .isPresent();
+        Optional<Occupation> occupation = active(mob);
+        List<ResourceLocation> kinds =
+                occupation.map(o -> o.kit().get(EquipmentSlot.MAINHAND)).orElse(List.of());
+        if (Kits.fits(current, kinds)) {
+            return !Kits.fits(found, kinds);
+        }
+        // What belongs to no kind is its signature, if it has one there.
+        return !current.isEmpty()
+                && occupation
+                        .flatMap(Occupation::signature)
+                        .filter(own -> own.slot() == EquipmentSlot.MAINHAND)
+                        .isPresent();
     }
 }

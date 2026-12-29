@@ -3,18 +3,22 @@
   "package": "io.github.virtuouz.slop.combat.client.mixin",
   "compatibilityLevel": "JAVA_21",
   "client": [
+    "ArrowRendererMixin",
     "QuadrupedParts",
     "RecoilMixin",
     "CapeLayerMixin",
     "CubeAccessor",
     "DashFacingMixin",
     "ElytraLayerMixin",
+    "FallMixin",
     "ItemInHandLayerMixin",
     "ItemInHandRendererMixin",
     "ModelPartMixin",
+    "PainMixin",
     "PlayerModelMixin",
     "PlayerRendererMixin",
-    "ShadowMixin"
+    "ShadowMixin",
+    "VoiceAccessor"
   ],
   "injectors": {
     "defaultRequire": 0

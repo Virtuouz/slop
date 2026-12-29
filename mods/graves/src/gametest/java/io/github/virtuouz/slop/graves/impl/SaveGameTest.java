@@ -30,7 +30,7 @@ public final class SaveGameTest implements FabricGameTest {
         Items.IRON_LEGGINGS,
         Items.IRON_BOOTS
     };
-    private static final Item[] DIAMOND = {
+    static final Item[] DIAMOND = {
         Items.DIAMOND_SWORD,
         Items.DIAMOND_HELMET,
         Items.DIAMOND_CHESTPLATE,
@@ -38,7 +38,7 @@ public final class SaveGameTest implements FabricGameTest {
         Items.DIAMOND_BOOTS
     };
 
-    private static ItemStack[] of(Item... items) {
+    static ItemStack[] of(Item... items) {
         ItemStack[] stacks = new ItemStack[items.length];
         for (int i = 0; i < items.length; i++) {
             stacks[i] = new ItemStack(items[i]);
@@ -47,7 +47,7 @@ public final class SaveGameTest implements FabricGameTest {
     }
 
     /** Back at once, with a grave that holds these. */
-    private static ServerPlayer dead(Party party, ItemStack... items) {
+    static ServerPlayer dead(Party party, ItemStack... items) {
         ServerPlayer player = party.join(4, 4);
         for (int i = 0; i < items.length; i++) {
             player.getInventory().setItem(i, items[i].copy());
@@ -59,7 +59,7 @@ public final class SaveGameTest implements FabricGameTest {
     }
 
     /** The grave's time runs out now. */
-    private static GraveRecord timeUp(Party party, ServerPlayer player) {
+    static GraveRecord timeUp(Party party, ServerPlayer player) {
         GraveRecord grave = party.grave(player);
         party.store().clocks().set(grave.id(), 1);
         GraveKeeper.run(party.store(), grave);
@@ -148,10 +148,10 @@ public final class SaveGameTest implements FabricGameTest {
     public void theMarkIsASetting(GameTestHelper helper) {
         try (Party party = new Party(helper)) {
             Party.with(
-                    new GravesConfig(true, 30, false, 0.8),
+                    new GravesConfig(true, 30, false, 0.8, MerchantRules.DEFAULT),
                     () -> ends(helper, party, State.SAVED, "Iron at 0.8", of(IRON)));
             Party.with(
-                    new GravesConfig(true, 30, false, 1.2),
+                    new GravesConfig(true, 30, false, 1.2, MerchantRules.DEFAULT),
                     () -> ends(helper, party, State.DUE, "Diamond at 1.2", of(DIAMOND)));
         }
         helper.succeed();
@@ -229,7 +229,7 @@ public final class SaveGameTest implements FabricGameTest {
         return player;
     }
 
-    private static int diamonds(ServerPlayer player) {
+    static int diamonds(ServerPlayer player) {
         int count = 0;
         for (Item item : DIAMOND) {
             count += Party.on(player, item);

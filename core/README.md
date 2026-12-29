@@ -8,6 +8,19 @@ other (`api.combat`, `api.loot`, `api.poi`), [loot bags](#loot-bags), the world'
 open once it remembers something (`api.gate`). And it has what all gear shares: rarity, effects,
 gems, rolling and re-rolling (`api.gear`).
 
+## Drawn weapons
+
+From 0.69.0, an item that implements `DrawnBow` supplies the full draw in ticks and the grip and
+string positions on its picture. Slop Combat can then animate it and interrupt a draw.
+From 0.70.0 the `Shape` also has a `Stance`: `SHORT` brings the string to the cheek, `LONG` stands wide
+and pushes the bow out from a string held by the ear.
+
+Make one server-side `Volley` per release and attach every arrow before spawning it.
+Report health lost to `Volley.hit`. The first damaging impact raises `CombatSignals.HIT`
+even without Slop Combat. `Volley.flown(arrow, target)` is how far it came. During its callbacks use `Volley.weapon(player)` for the
+weapon that fired. The live link ends when the shooter dies or leaves or the arrow
+unloads. Vanilla saves the weapon and damage separately on the arrow.
+
 ## Choosing during a fight
 
 Since 0.56.0, mods can share a short row of choices through `api.choice`. Register a
@@ -141,6 +154,10 @@ From 0.55.0 a place or a squad can give a mob an occupation, if [Slop Occupation
   `finalizeSpawn` first. It says whether the mob has it now, which is never the case without that mod.
 - `Occupations.of(mob)` asks for it, and `Occupations.CHANGED` tells when a mob got, changed or lost one.
 - `Mobs.hasTier(mob)` says whether a mod gave it a tier, which `Mobs.provideTiers` tells the core. Nobody has both.
+- Whatever hands out gear by chance leaves out what `Gear.isSpecial(stack)` (`api.gear`): named weapons, and what is in the tag
+  `slop_core:special` of items or of trim patterns. Put what only your boss gives there.
+- `Mobs.earnsLoot(killer, mob)` says whether a kill still earns something special, or the player has farmed too many here. Ask as
+  the mob dies.
 - `Mobs.spawnReason(mob)` says how a mob came, until it is in the world. A mod that places mobs without the game's way
   of saying so calls `Mobs.spawnedBy(mob, reason)` before adding them.
 
@@ -598,6 +615,9 @@ For items that are vanilla's or another mod's, there is more:
   `GearMod.Identity.PLAIN` if none knows the piece. Slop Combat chooses trails by it.
 - `MobRecoil.of(mob, partialTick)` on the client gives the current response to a hit, or null.
   Add `turn(boneName)` when present for this draw only. The angles are in radians for GeckoLib.
+- `Limbs.bend(limb, joint, angle)` on the client bends an elbow or knee of a model shaped like a player, and `Limbs.follow`
+  goes where the bend takes a hand. Without Slop Combat nothing bends, so a pose has to look right with straight limbs too.
+  Put a shared model back with an angle of 0 after each mob.
 - A boss renderer can call `BossTrails.draw` on the client with a style ID, move age and contact
   time in ticks, a function returning the world positions of the edge at a fractional tick and
   the buffers. Slop Combat draws it when present. Without a renderer the call does nothing.
@@ -631,6 +651,10 @@ For items that are vanilla's or another mod's, there is more:
   Downed brings them. They are `Held` too, so whoever asks for that needs nothing more. It works on
   the server and in players' games. Whoever chooses one of several players passes them through
   `Downed.standingFirst`: those who are down are left out as long as somebody stands.
+- `BossFights.includes(player)` and `BossFights.reaches(level, place)` (`api.combat`) say whether somebody is in a
+  boss's fight, and whether one goes on around a place. The core tells of the dragon and the wither. If your mod has
+  bosses, tell of their fights with `BossFights.from`.
+- `InCombat.within(player, ticks)` (`api.combat`) says whether a player struck or was struck that lately.
 - `BodyMoves.when(id, rank, rule)` (`api.body`) says what a player's whole body does, such as
   crawling hurt, for a mod that draws it. Slop Combat does. If several rules have an answer, the
   highest rank wins, and among equal ones the ID that comes first in the alphabet. Only for looks,

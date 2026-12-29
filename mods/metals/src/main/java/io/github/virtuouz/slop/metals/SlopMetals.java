@@ -9,6 +9,7 @@ import io.github.virtuouz.slop.metals.impl.MetalsConfig;
 import io.github.virtuouz.slop.metals.impl.MetalsSettings;
 import io.github.virtuouz.slop.metals.impl.OreFeatures;
 import io.github.virtuouz.slop.metals.impl.WrongPickaxe;
+import io.github.virtuouz.slop.metals.impl.anvil.Anvils;
 import net.fabricmc.api.ModInitializer;
 import net.minecraft.resources.ResourceLocation;
 import org.slf4j.Logger;
@@ -31,6 +32,7 @@ public final class SlopMetals implements ModInitializer {
         MetalsSettings.register();
         Chain.register();
         Heat.register();
+        Anvils.register();
         WrongPickaxe.register();
         OreFeatures.register();
     }

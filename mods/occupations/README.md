@@ -3,7 +3,8 @@
 Some mobs do something for a living. A guard fights hand to hand and comes to help its friends, a marksman keeps its
 distance and shoots from further away. For now pillagers, vindicators and piglins.
 
-For Fabric on Minecraft 1.21.1. Only the server needs it. Fabric API is required, and the Slop core is included. It works
+For Fabric on Minecraft 1.21.1. The server needs it; players who have it too see the bodies below, all others the
+game's own mobs, whose armor doesn't show on illagers. Fabric API is required, and the Slop core is included. It works
 alone and next to every other mod of ours:
 
 - With [Mob Affixes](../mob-affixes/README.md) a mob has a tier or an occupation, never both. Tiers are rolled first and stay
@@ -15,15 +16,61 @@ alone and next to every other mod of ours:
 | | Guard | Marksman |
 |---|---|---|
 | Who | Pillagers, vindicators, piglins | Pillagers, piglins |
-| Carries | Sword or axe. Piglins also armor | Crossbow |
+| Carries | Sword, dagger, axe or hammer, armor, and on the back a door | Crossbow, and on the back a quiver of very long arrows |
 | Fights | Hand to hand. Illagers go for whoever hurts another illager within 16 blocks | From 15 blocks instead of 8, and backs off below 7 |
 
-- Gear is vanilla's, of stone, gold, chainmail and iron. It drops as rarely as other mobs' gear. What a mob already holds
-  stays if it fits, such as an axe enchanted for a raid.
-- Illagers wear no armor yet, as nobody could see it on their bodies.
+- What a mob already holds stays if it fits, such as an axe enchanted for a raid.
 - Everything else is as before: raids, patrols and captains, bartering, piglins that turn in the Overworld, and gold that
   calms them.
 - Babies, bosses and mobs with a name never get one by chance.
+
+## What they look like
+
+Mobs with an occupation have a body of ours, on which any armor sits as on a player: the game's, Slop Armor's and that of
+other mods. Whatever it wears, the nose or snout shows, and what it carries on its back tells its trade from afar.
+
+- **Illagers** wear a long coat. A few have the face of somebody else sewn on (`sewn_face_percent`).
+- **Piglins** have ears and a snout that come out through a closed helmet.
+- With Slop Combat elbows and knees bend, and the armor with them. Without it limbs stay straight.
+- Mobs without an occupation, and those with a tier of Mob Affixes, look as before.
+
+## What they carry
+
+Everything that loot can be, as far as it suits the occupation: vanilla's gear, and that of Slop Weapons, Armor and Metals if
+they are there, with its rolls.
+
+- **With [Slop Fortune](../fortune/README.md)** it is as good as what the players nearby would find in a chest: worse, the same
+  or better than their own, on average for a group. Where nobody is near, and without that mod, it is mostly wood to iron and
+  seldom diamond (`usual_odds`).
+- **Never** what is special: named weapons, what bosses give, weapons of boss bone, and boss trims. The item tag `slop_core:special` and the
+  trim tag of the same name decide it for all mods.
+- **What you see is what it has.** Everything is drawn as the mob gets its occupation, enchantments too, and that very piece
+  may fall when a player kills it: 5%, worn, and more with Looting. With Mob Affixes, many kills at one spot stop
+  yielding it, as with the rewards of tiers.
+- Some places for armor stay empty, and nothing is better than `best_score`, so that a guard isn't stronger than a mob
+  with a tier.
+
+How strong that makes a piglin guard, measured without what tiers can do besides. The player's gear is as good as the score
+says, and unenchanted. The last columns are how many of the player's blows it takes, times the health one of its own costs, for the guard and for
+piglins with and without a tier:
+
+| Players' [gear score](../../core/README.md#the-gear-score) | Its set | Dies in | A blow costs | Guard | No tier | Iron | Diamond |
+|---|---|---|---|---|---|---|---|
+| 60, stone and gold | 59 | 3.7 blows | 5.2 hearts | 38 | 22 | 71 | 158 |
+| 100, iron | 77 | 3.7 blows | 4.1 hearts | 30 | 12 | 39 | 94 |
+| 133, netherite | 103 | 3.8 blows | 2.3 hearts | 18 | 4 | 13 | 30 |
+| 165, the best rolls | 119 | 3.3 blows | 2.7 hearts | 18 | 3 | 10 | 24 |
+
+Vindicators and pillagers on guard draw the same gear and have more health, so they are half as strong again. Next to others
+of their own kind they stand no higher: a vindicator with a tier has an axe and hits much harder. Pillagers with a tier
+shoot, and are given an iron sword here to be comparable.
+
+| Players' score | Dies in | A blow costs | Guard | Vindicator, no tier | Iron | Diamond | Pillager, no tier | Iron | Diamond |
+|---|---|---|---|---|---|---|---|---|---|
+| 60, stone and gold | 5.5 blows | 5.2 hearts | 57 | 59 | 161 | 349 | 44 | 123 | 265 |
+| 100, iron | 5.5 blows | 4.1 hearts | 45 | 34 | 114 | 255 | 24 | 77 | 173 |
+| 133, netherite | 5.7 blows | 2.3 hearts | 26 | 12 | 38 | 84 | 8 | 26 | 59 |
+| 165, the best rolls | 4.9 blows | 2.7 hearts | 26 | 10 | 30 | 69 | 7 | 21 | 47 |
 
 ## Where they are
 
@@ -49,6 +96,11 @@ None from spawners, eggs and `/summon`. An occupation stays with its mob, also o
 | `place_percent` | `40` | The same in a place |
 | `patrol_percent` | `35` | The same in a patrol |
 | `raid_percent` | `25` | The same in a raid |
+| `sewn_face_percent` | `4` | How many illagers with an occupation have the rarer body. Only a look |
+| `gear.drop_percent` | `5` | How often a piece falls when a player kills one. Counts for mobs that get their gear from then on |
+| `gear.bare_percent` | `35` | How many places for armor stay empty |
+| `gear.best_score` | `150` | No piece is better than this. A crafted one of iron counts 100, diamond 117, netherite 133 |
+| `gear.usual_odds` | 60–90: 45, 90–108: 45, 108–120: 10 | How good a piece is where nobody makes loot follow the players: with this `chance` next to the others, a score between `from` and `to` |
 
 ## Data packs
 
@@ -71,6 +123,9 @@ have it:
 - **`mobs`**: who can have it. `#` names a tag. Mobs of mods that aren't there do no harm.
 - **`weight`**: how often chance chooses it next to others for the same mob, 10 if left out. With 0 it is only ever given.
 - **`kit`**: for a slot (`mainhand`, `offhand`, `head`, `chest`, `legs`, `feet`) the kinds of gear, one of which is drawn.
+- **`signature`**, if you like: one item of its own that some of them carry, the only way to anything special:
+  `{ "slot": "mainhand", "loot": "my_pack:cleaver", "carry_percent": 5, "drop_percent": 20 }`. `loot` is a loot table of the type
+  `minecraft:equipment` that makes it, and `slot` is `mainhand` if left out.
 - **`skills`**: any of these.
 
 | Skill | What it does |
@@ -79,11 +134,32 @@ have it:
 | `slop_occupations:ranged` | Backs off below `from` blocks. Mobs with a crossbow shoot from `to` blocks |
 | `slop_occupations:defend` | Goes for whoever hurt a friend within `radius` blocks. Piglins do by themselves |
 
-**A kind of gear** such as `slop_occupations:sword` is an item tag and a loot table of the same name, both in a folder `kind`:
-`data/slop_occupations/tags/item/kind/sword.json` says what belongs to it, `data/slop_occupations/loot_table/kind/sword.json`
-(type `minecraft:equipment`) what a mob draws. There are `sword`, `axe`, `crossbow`, `helmet`, `chestplate`, `leggings` and `boots`.
+**A kind of gear** such as `slop_occupations:sword` is an item tag in a folder `kind`:
+`data/slop_occupations/tags/item/kind/sword.json`. Whatever is in it can be drawn, unless it is special, and a mob keeps what is
+in it. There are `sword` (daggers too), `axe`, `hammer`, `crossbow`, `helmet`, `chestplate`, `leggings` and `boots`. A mod or pack adds its
+weapons to these tags. A kind without items, such as `hammer` without Slop Weapons, is passed over.
 
 Only mobs of the entity tag `slop_occupations:shows_armor` get armor.
+
+## Resource packs
+
+Everything is in `assets/slop_occupations`:
+
+| File | What it has |
+|---|---|
+| `occupied/looks.json` | Which body a kind of mob has, `usual` and perhaps `rare`, and which item an occupation carries. An occupation of a data pack needs a line here to show an item |
+| `occupied/body/*.json`, `occupied/item/*.json` | The models, written by [`art/export.mjs`](art/README.md) |
+| `textures/entity/body/*.png`, `textures/entity/item/*.png` | Their pictures |
+| `occupied/clip/*.json` | How they stand, walk, strike, load and shoot |
+
+There are ready items for occupations that don't exist yet: `lamp` (miner), `wings` (flier), `yoke` (brewer), `apron`
+(butcher) and `standard` (royal guard).
+
+A clip has a `length` in ticks, `loop` if it goes round, and `keys` with a time `at` and angles in degrees: `head`, `body`,
+`arm_r`, `arm_l`, `leg_r`, `leg_l` (three each), `elbow_r`, `elbow_l`, `knee_r`, `knee_l` (one). Arms and legs swing forward
+with a positive first number, elbows bend with a positive one and knees with a negative one. `walk`, `sit` and
+`marksman_load` have the length 1: steps, or the drawn string, move them. A strike has to be through two ticks after its
+start, as the game hurts at once.
 
 ## Commands
 

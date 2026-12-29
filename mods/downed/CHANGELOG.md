@@ -2,7 +2,8 @@
 
 - A way to get up whose file has a mistake is left out whole. Before, a wrong `seconds` counted as 0.
 - With Slop Combat, going down, crawling, helping, getting up and dying have animations of their own,
-  also in your own view. Resource packs can replace them. Needs Slop Core 0.36.0.
+  also in your own view. Resource packs can replace them. An attack ends getting up. Needs Slop Core
+  0.47.0.
 - Whoever would die falls and bleeds out for 30 seconds instead. A totem still comes first.
 - Another player who holds the use key beside them for 4 seconds helps them up, with 30% health. A hit on
   either breaks it off. The bleeding stands still meanwhile, but hits still hurt.

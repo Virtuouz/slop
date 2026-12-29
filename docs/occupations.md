@@ -27,8 +27,24 @@ stays what it is, a pillager or a piglin with its raids, trades and conversions,
   `ranged`. Player-like fighting (#547) and utilities such as digging (#548) become further types here, so an occupation
   can combine them freely and the format stays.
 
-**A kind of gear** has one ID and two files in the game's own formats. The item tag `kind/<name>` says what belongs to it,
-the loot table `kind/<name>` what a mob draws. #546 replaces the draw and keeps the tag.
+- **`signature`**: one item of its own, made by a loot table, with the chance to carry it and to drop it. The only way to a special item.
+
+**A kind of gear** is an item tag `kind/<name>`: whatever belongs to it is in the pool.
+
+## The draw
+
+`Pool` draws one piece, `Kits` puts it on.
+
+1. **A score.** From Slop Fortune the same draw as for a chest at that spot (`Fortune.Finds.score`), without it from
+   `usual_odds` in the settings. Capped by `best_score`.
+2. **Candidates.** Every item of the kind that isn't `Gear.isSpecial`. Items without numbers of their own, such as our weapons
+   and shells, are made to order: `LootRequests` with the item's ID as the type.
+3. **The closest.** One of those within 10 of the score, by `GearWorth`, on the right side of the players' own score. If no material
+   is as good, vanilla's gear is rolled until it is. Axes are measured against an iron axe, as a mob strikes as fast with
+   everything.
+
+The rolls are drawn then and there, and the core doesn't draw again as the piece falls. The farm limit is asked for through
+`Mobs.earnsLoot`.
 
 ## How a mob gets one
 
@@ -42,8 +58,7 @@ Never: babies, bosses, creatures of a boss's fight, and mobs with a tier.
 
 What the mob already holds stays if it is of a kind in the kit, so an axe enchanted for a raid isn't lost. Armor and a captain's
 banner always stay; only empty slots are filled. What it once picked up from a player and holds is dropped, not deleted. Only mobs of the
-tag `slop_occupations:shows_armor` get armor, because a player must see what makes a mob tough. Illagers join it with
-their new bodies (#549).
+tag `slop_occupations:shows_armor` get armor, because a player must see what makes a mob tough.
 
 ## How it keeps and loses it
 
@@ -96,12 +111,32 @@ Mobs.spawnReason(mob);          // how a mob is coming into the world, until it 
   mistake the mob for an ordinary one.
 - `CHANGED` tells of every change, also of a loss by turning into another mob. It doesn't fire when a saved mob is loaded.
 
+## What players see
+
+Only the ID of an occupation is told to players' games, through Fabric's attachment sync. Everything else follows from it
+and from what the game says anyway: gear, a swing, a drawn crossbow.
+
+- **Who is drawn anew.** `Workers` is asked for each mob. It has an answer for those with an occupation whose kind has a
+  body in `looks.json`. All others, tiers too, keep their renderer.
+- **The body** is the bones of a player without the game's boxes, so the game's own armor layer works, and with it every
+  mod that draws armor through Fabric. Its boxes come from files. Each knows with which pieces of armor it is there, and
+  how it moves with the depth of a helmet or chestplate.
+- **How deep armor is** nobody has to say: `Depths` draws a piece once into a list of faces and measures those. Once for
+  each kind of piece, until the resources are loaded anew.
+- **The rare body** follows from the mob's UUID and the server's setting, so all players see the same one and nothing is
+  saved.
+- **Movements** are clips, one on top of the other: standing or walking, getting ready, a strike or a shot. They are only
+  looks. The game hurts at the start of a swing, so the pose before it is already drawn back, and the blade is down two
+  ticks later. A wind-up that a player can read needs the moves of #547.
+- **Elbows and knees** bend through the core's `Limbs`, if Slop Combat is there. Without it an arm points to where the hand
+  would be.
+
+One source for each look: `art/people.mjs` and `art/trades.mjs` draw, `art/export.mjs` writes the files.
+
 ## Left for later
 
 | Issue | Where it fits in |
 |---|---|
-| #546 gear from all loot | The draw in `Kits`. Kinds, tags and files stay |
-| #547 fighting like players | A skill type with a level |
+| #547 fighting like players | A skill type with a level. Heavy weapons strike as fast as light ones until then, so a hammer hits hard |
 | #548 miner, flier, brewer | A skill type each |
-| #549 new bodies | `shows_armor`. Players' games aren't told about occupations yet; the bodies will need that |
 | #551 a share of the odds | `Chances` |

@@ -1,0 +1,6 @@
+plugins { id 'slop.publish' }
+
+dependencies {
+    // Only the optional check for a coin inside a pack.
+    compileOnly project(path: ':mods:packs', configuration: 'namedElements')
+}

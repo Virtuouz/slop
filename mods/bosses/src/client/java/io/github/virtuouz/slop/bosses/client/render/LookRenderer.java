@@ -57,7 +57,7 @@ final class LookRenderer<E extends Entity & Animated>
             float height,
             Look look) {
         BossFiles files = BossFiles.of(name, height, look);
-        BossModel model = new BossModel(files);
+        BossModel model = new BossModel(files, Trails.of(look.model()));
         return new LookRenderer<>(context, type, width, look, files, model);
     }
 

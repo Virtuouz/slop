@@ -16,6 +16,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.function.BooleanSupplier;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.core.BlockPos;
@@ -80,6 +81,12 @@ public final class BossMovesGameTest implements FabricGameTest {
 
         int hits(ServerPlayer player) {
             return Collections.frequency(hits, player);
+        }
+
+        /** Whether whatever stands anywhere on it is part of the world and moves. */
+        boolean isLoaded() {
+            return chunks().stream()
+                    .allMatch(chunk -> level.isPositionEntityTicking(chunk.getWorldPosition()));
         }
 
         void force(boolean on) {
@@ -225,6 +232,54 @@ public final class BossMovesGameTest implements FabricGameTest {
                 place.end();
             }
         });
+    }
+
+    /** Something stronger hurts the player all the time, and the boss's blows still land. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 800)
+    public void anothersHitIsNoShield(GameTestHelper helper) {
+        Place place = new Place(helper, 5);
+        ServerPlayer player = place.player(0, 3);
+        place.boss("", "'a': " + move(STROKE.formatted("")));
+        helper.onEachTick(() -> {
+            if (!place.boss.isRemoved()) {
+                player.hurt(place.level.damageSources().cactus(), 3);
+            }
+        });
+        helper.runAfterDelay(
+                ARRIVED + 100,
+                () -> {
+                    int hits = place.hits(player);
+                    place.check(hits >= 4, "Only " + hits + " blows landed");
+                    place.end();
+                });
+    }
+
+    /** A boss's own blow protects from its next one for half a second, as in vanilla. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 800)
+    public void itsOwnHitIsOne(GameTestHelper helper) {
+        Place place = new Place(helper, 6);
+        ServerPlayer player = place.player(0, 3);
+        place.boss("", "'a': " + move(STROKE.formatted("")));
+        BooleanSupplier blow =
+                () ->
+                        MoveAttack.pastOthers(
+                                place.boss,
+                                player,
+                                () ->
+                                        player.hurt(
+                                                place.level.damageSources().mobAttack(place.boss),
+                                                3));
+        // Nothing hurts a player who has just come, for three seconds.
+        helper.runAfterDelay(
+                70,
+                () -> {
+                    player.invulnerableTime = 0;
+                    boolean pricked = player.hurt(place.level.damageSources().cactus(), 5);
+                    place.check(pricked, "The cactus doesn't hurt");
+                    place.check(blow.getAsBoolean(), "The first blow is lost to a cactus");
+                    place.check(!blow.getAsBoolean(), "The second one hurts at once");
+                    place.end();
+                });
     }
 
     /** One stroke for each, though they stand on opposite sides. */
