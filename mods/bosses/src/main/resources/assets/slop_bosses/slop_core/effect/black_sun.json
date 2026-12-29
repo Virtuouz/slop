@@ -31,6 +31,7 @@
   "layers": [
     {
       "kind": "slop_core:ring",
+      "depth": 0.3,
       "texture": "slop_bosses:effect/black_sun",
       "blend": "cover",
       "pieces": 80,
@@ -51,6 +52,7 @@
     },
     {
       "kind": "slop_core:ring",
+      "depth": 0.3,
       "texture": "slop_bosses:effect/sun_fracture",
       "blend": "light",
       "pieces": 80,
@@ -72,6 +74,7 @@
     },
     {
       "kind": "slop_core:ring",
+      "depth": 0.3,
       "texture": "slop_bosses:effect/sun_needles",
       "blend": "cover",
       "pieces": 80,
@@ -109,6 +112,7 @@
     },
     {
       "kind": "slop_core:flame_sheet",
+      "depth": 0.3,
       "shape": "fan",
       "from": -2,
       "to": 362,

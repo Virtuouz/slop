@@ -431,7 +431,7 @@ For operators, at the nearest Celophane: `/slop_bosses doom start|stop|left|righ
 eclipses around her hem. Both wear a garnet pin at the back of the crown. The Refusal
 keeps the raised train. The effect
 `slop_bosses:black_sun` follows the empty `eclipse` bone and cracks in the Refusal.
-The disc turns with her and appears edge-on in profile.
+The black sun turns with her. Seen edge-on it is three tenths as thick as it is wide.
 Only idle and walk are posed. Return to `/slop_bosses look usual` for her fight.
 See [the models and move list](art/drafts/morwenna/a/README.md).
 

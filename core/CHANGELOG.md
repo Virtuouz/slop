@@ -4,6 +4,7 @@
   from layers, hung on a mob's bone, a mob or a place; the server says which plays and how strong, a player's game
   draws it (`Fx.attach`, `Fx.once`, `Fx.play`). First layers: `ring` and `flame_sheet`; both can follow late and swing over
   (`lag`, `sway`). Plumes curl back and shed sparks within the edges of their texture.
+  Rings and fire fans accept optional `depth` for a rounded body and its rim.
   Try one with `/slop effect`. See `docs/effects.md`.
 - New in 0.68.0, for weapon abilities, all in `api.combat`:
   - `Abilities` lets a mod say which abilities an item has beyond the one of its kind of weapon, and which that one is
