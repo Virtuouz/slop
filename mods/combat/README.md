@@ -147,6 +147,9 @@ hand's moveset says.
   them to the 15%.
 - `heavy` (none), `block` (the main hand's angle with `dual.block_reduction`), `speed` (a factor on
   the average attack speed, 1), `move_speed` (0.6), `combo_reset` (1), `full_combo` (none), `moves` (none).
+- `ability` (none): the ID of the base ability of this kind of weapon, a file in `slop_combat/ability`.
+  A moveset takes the same field. [The engine's contract](../../docs/combat-engine.md#abilities) has the
+  format of abilities and of the states they give. This is groundwork too: no shipped weapon has one yet.
 - `moves`: `light` and, if there is one, `heavy`, each the ID of a move in `slop_combat/graph`. The pair
   then does these instead of the attacks above. A moveset takes the same field, and the sword's has
   it. If a named move is missing, the log says so and the attacks above stay.
@@ -507,6 +510,7 @@ Nothing is saved: a bar is gone when its mob dies or unloads and when the server
 | `roll_seconds` | How long a roll takes (0.1 to 2) | `0.4` |
 | `roll_distance` | How far it goes, in blocks (0 to 8) | `3.5` |
 | `roll_rest_seconds` | How long after a roll the next one can start (0 to 10) | `0.4` |
+| `ability_swap_lock` | How many seconds after a weapon's ability those of other kinds of weapon stay shut (0 to 60). No weapon has an ability yet | `3` |
 
 The `stagger` setting holds the values of the stagger bars:
 

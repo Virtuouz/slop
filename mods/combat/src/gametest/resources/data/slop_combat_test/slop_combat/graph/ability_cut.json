@@ -1,0 +1,43 @@
+{
+  "clock": {
+    "swing": 10
+  },
+  "ways": [
+    {
+      "to": "cut"
+    }
+  ],
+  "edges": {
+    "blade": [
+      [
+        0,
+        0,
+        0.15
+      ],
+      [
+        0,
+        0,
+        1
+      ]
+    ]
+  },
+  "nodes": {
+    "cut": {
+      "ticks": 10,
+      "clip": "slop_combat_test:cross",
+      "blows": [
+        {
+          "id": "cut",
+          "at": [
+            2,
+            4
+          ],
+          "track": "main",
+          "edge": "blade",
+          "radius": 0.05,
+          "damage": 1.0
+        }
+      ]
+    }
+  }
+}

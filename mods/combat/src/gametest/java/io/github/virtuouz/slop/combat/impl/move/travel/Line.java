@@ -11,6 +11,7 @@ import io.github.virtuouz.slop.combat.impl.move.MoveData;
 import io.github.virtuouz.slop.combat.impl.move.Run;
 import io.github.virtuouz.slop.combat.impl.move.engine.Engine;
 import io.github.virtuouz.slop.combat.impl.move.engine.Rules;
+import io.github.virtuouz.slop.combat.impl.move.engine.Wish;
 import io.github.virtuouz.slop.combat.impl.move.net.ContactMessage;
 import io.github.virtuouz.slop.combat.impl.move.net.EndMessage;
 import io.github.virtuouz.slop.combat.impl.move.net.InputMessage;
@@ -25,6 +26,7 @@ import java.util.Optional;
 import java.util.Random;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.BiPredicate;
 import java.util.function.IntFunction;
 import net.fabricmc.fabric.api.event.Event;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
@@ -165,6 +167,10 @@ final class Line {
     final Twin twin;
     final Prediction own;
     final Hero hero = new Hero();
+
+    /** Who answers the presses: a stand-in by the engine's rules, or the engine itself. */
+    BiPredicate<ServerPlayer, InputMessage> engine = hero::input;
+
     final List<End> ends = new ArrayList<>();
     final List<RunMessage> runs = new ArrayList<>();
 
@@ -323,6 +329,26 @@ final class Line {
         InputMessage message = new InputMessage(++number, InputMessage.Kind.PRESS, held.code());
         send(message);
         own.press(Graph.Input.LIGHT, held, number, 0, () -> Optional.of(ask(held)));
+    }
+
+    /** The player clicks with a weapon in the hand, and the real engine answers. */
+    void tap() {
+        InputMessage message =
+                new InputMessage(++number, InputMessage.Kind.PRESS, Steering.NONE.code());
+        send(message);
+        own.press(
+                Graph.Input.LIGHT,
+                Steering.NONE,
+                number,
+                0,
+                () -> Wish.of(twin, Graph.Input.LIGHT, Steering.NONE, false, false));
+    }
+
+    /** The player presses the key of an ability that has this move. */
+    void ability(int slot, boolean woven, ResourceLocation move) {
+        send(new InputMessage(++number, InputMessage.Kind.ABILITY, Steering.NONE.code(), slot));
+        own.ability(
+                woven, false, number, 0, () -> Wish.of(twin, move, Steering.NONE, false, false));
     }
 
     void send(Object message) {
@@ -562,7 +588,7 @@ final class Line {
 
     private void arrives(Object message) {
         switch (message) {
-            case InputMessage input -> Inbox.read(player, input, hero::input);
+            case InputMessage input -> Inbox.read(player, input, engine);
             case ServerboundMovePlayerPacket packet -> player.connection.handleMovePlayer(packet);
             case ServerboundAcceptTeleportationPacket packet ->
                     player.connection.handleAcceptTeleportPacket(packet);

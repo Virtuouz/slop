@@ -350,6 +350,7 @@
     "mode": "everything"
   },
   "slop_combat": {
+    "ability_swap_lock": 3.0,
     "block": {
       "cost_base": 5.0,
       "cost_max": 40.0,
