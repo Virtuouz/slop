@@ -18,8 +18,11 @@ public record ClientSettings(
         double stop,
         double sparks,
         double shake,
-        double reactions) {
-    private static final ClientSettings DEFAULT = new ClientSettings(true, 1, 1, 1, .55, 1);
+        double reactions,
+        int abilitySize,
+        boolean showAbilities) {
+    private static final ClientSettings DEFAULT =
+            new ClientSettings(true, 1, 1, 1, .55, 1, 18, true);
 
     private static final Codec<ClientSettings> CODEC =
             RecordCodecBuilder.create(i ->
@@ -46,7 +49,17 @@ public record ClientSettings(
                                                     "reactions",
                                                     Codec.doubleRange(0, 1),
                                                     DEFAULT.reactions)
-                                            .forGetter(ClientSettings::reactions))
+                                            .forGetter(ClientSettings::reactions),
+                                    Settings.setting(
+                                                    "ability_size",
+                                                    Codec.intRange(14, 20),
+                                                    DEFAULT.abilitySize)
+                                            .forGetter(ClientSettings::abilitySize),
+                                    Settings.setting(
+                                                    "show_abilities",
+                                                    Codec.BOOL,
+                                                    DEFAULT.showAbilities)
+                                            .forGetter(ClientSettings::showAbilities))
                             .apply(i, ClientSettings::new));
 
     private static ConfigFile<ClientSettings> file;

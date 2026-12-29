@@ -376,6 +376,7 @@
     },
     "heavy_cost": 20.0,
     "heavy_hold_seconds": 0.3,
+    "lock_abilities_on_swap": false,
     "roll_cost": 25.0,
     "roll_distance": 3.5,
     "roll_protection_seconds": 0.3,
@@ -398,9 +399,11 @@
     "stamina_per_second": 20.0
   },
   "slop_combat_client": {
+    "ability_size": 18,
     "drawn_animations": true,
     "reactions": 1.0,
     "shake": 0.55,
+    "show_abilities": true,
     "sparks": 1.0,
     "stop": 1.0,
     "trail": 1.0
@@ -425,7 +428,7 @@
   "slop_events": {
     "blood_moon_sky": "wound",
     "borrow_player_skins": true,
-    "config_version": 1,
+    "config_version": 2,
     "director": {
       "boss_radius": 128,
       "ceiling_percent": 50,
@@ -447,7 +450,8 @@
     "disabled": [
       "slop_events:example",
       "slop_events:swarm",
-      "slop_events:blood_moon"
+      "slop_events:blood_moon",
+      "slop_events:second_campfire"
     ],
     "max_mobs": 16,
     "participation_ticks": 100
