@@ -1,5 +1,7 @@
 # Unreleased
 
+- In 0.71.0, add shared unique recipes and sources in `api.unique`. Keep the event that earned a bag through delivery and saving.
+
 - New in 0.68.0, for weapon abilities, all in `api.combat`:
   - `Abilities` lets a mod say which abilities an item has beyond the one of its kind of weapon, and which that one is
     for an item without a moveset.

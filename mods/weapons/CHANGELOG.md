@@ -1,5 +1,7 @@
 # Unreleased
 
+- Let named files choose sources, abilities, looks and frames. Gravemaker keeps its old chances and saved form. Requires Slop Core 0.71.0.
+
 - Mobs with an occupation of Slop Occupations can carry our swords, daggers and hammers, never a named weapon or one
   of boss bone. Weapons that a loot table makes for ordinary mobs aren't of boss bone either.
 - Arcane weapons can turn up in loot with Echo, Gathering Light or Late Fire. Late Fire needs

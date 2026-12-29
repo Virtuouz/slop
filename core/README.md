@@ -288,12 +288,20 @@ It reads what saved chunks have, and asks the world generator about the others w
 A place counts from the chunk it begins in. In land that was saved before a structure was added, it
 isn't found, as it isn't there.
 
+## Unique items
+
+Since 0.71.0, [unique recipes](../docs/uniques.md) can name bosses, events,
+occupations, chest tables and villager professions. Use `api.unique.Uniques`
+for a gear mod's own recipes. Weapons enables the shared durable item recipe at
+`data/<namespace>/slop_weapons/unique/<path>.json`. No unique is bundled with Core.
+
 ## Loot bags
 
 A bag that belongs to one player and is opened with a right-click. One call hands it over:
 
 ```java
-LootBags.give(server, playerUuid, ResourceLocation.fromNamespaceAndPath("slop_events", "blood_moon"));
+var moon = ResourceLocation.parse("slop_events:blood_moon");
+LootBags.victory(server, playerUuid, moon, moon);
 ```
 
 It goes into the inventory, or to the feet if that is full, for that player alone. Whoever is dead or
@@ -311,8 +319,11 @@ A kind is a file, `data/<namespace>/slop_loot_bag/<path>.json`:
 }
 ```
 
+- For a successful event use `LootBags.victory(server, playerUuid, bagId, eventId)`.
+  The bag remembers which event earned it, even while waiting for a player.
+  Use `LootBags.give(server, playerUuid, bagId)` for a boss bag.
 - The content is drawn from `loot_table` when the bag is opened, with the opener's luck. Bags of one kind
-  are the same item until then, so they stack and can be given away. Use the table type `minecraft:gift`.
+  from the same event stack and can be given away. Use the table type `minecraft:gift`.
 - The look is the model `assets/<namespace>/models/item/loot_bag/<path>.json`, or that of another ID in
   `look`. Without a model it is a plain sack. `core/art/bags.mjs` draws ours.
 - `gear` sends a `LootRequest` this often, next to the loot table, for gear as good as a boss gives. Unlike `slop_weapons:weapon` in the
@@ -551,7 +562,7 @@ all are open and nobody sees a hint. Facts are still recorded. `/slop reload` ap
 
 What weapons, armor and jewelry share: rarities, rolled effects, gems in slots, rolling and
 re-rolling, their loot function and tooltip lines, and [benches](#benches). The core does nothing with any of it until a mod
-registers a kind of gear: no items, components, commands, loot or registries.
+registers a kind of gear or a pack supplies a [unique item](#unique-items).
 
 ### Adding a kind of gear
 
