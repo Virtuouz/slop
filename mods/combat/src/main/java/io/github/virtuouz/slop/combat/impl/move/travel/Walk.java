@@ -169,21 +169,20 @@ public final class Walk {
             return;
         }
         fresh = false;
-        Vec3 so = now.stepped(tick);
         for (int i = 0; i <= MOST_LEAD; i++) {
-            if (lead + i <= MOST_LEAD && fits(now, so, tick + i)) {
+            if (lead + i <= MOST_LEAD && fits(now, tick, tick + i)) {
                 lead += i;
                 return;
             }
-            if (i <= lead && tick - i >= now.start() && fits(now, so, tick - i)) {
+            if (i <= lead && tick - i >= now.start() && fits(now, tick, tick - i)) {
                 lead -= i;
                 return;
             }
         }
     }
 
-    private boolean fits(Run now, Vec3 so, long then) {
-        Vec3 more = Travel.level(now.stepped(then).subtract(so), yaw);
+    private boolean fits(Run now, long tick, long then) {
+        Vec3 more = Travel.gone(now, tick, then, yaw);
         return near(player.position().add(more).multiply(1, 0, 1), claim.multiply(1, 0, 1));
     }
 

@@ -195,6 +195,11 @@ final class Line {
     private final Deque<Sent> up = new ArrayDeque<>();
     private final Deque<Sent> down = new ArrayDeque<>();
     private final Deque<List<AABB>> seen = new ArrayDeque<>();
+    private final Deque<List<Crowd.Body>> seenBodies = new ArrayDeque<>();
+
+    /** Whether their game turns the look with a move that turns to whom it passed. */
+    boolean turnsLook = true;
+
     private long clock = 1000;
     private int tick;
     private int number;
@@ -275,7 +280,21 @@ final class Line {
         own =
                 new Prediction(
                         twin,
-                        (area, landing) -> seenNow().stream().filter(area::intersects).toList(),
+                        new Crowd() {
+                            @Override
+                            public List<AABB> near(AABB area, boolean landing) {
+                                return seenNow().stream().filter(area::intersects).toList();
+                            }
+
+                            @Override
+                            public List<Crowd.Body> bodies(AABB area) {
+                                List<Crowd.Body> now =
+                                        seenBodies.isEmpty() ? List.of() : seenBodies.peekFirst();
+                                return now.stream()
+                                        .filter(other -> area.intersects(other.box()))
+                                        .toList();
+                            }
+                        },
                         id -> MoveData.plan(level.registryAccess(), id),
                         clock);
         LINES.add(this);
@@ -369,8 +388,18 @@ final class Line {
         }
         world.run();
         seen.addLast(others.stream().map(Entity::getBoundingBox).toList());
+        seenBodies.addLast(
+                others.stream()
+                        .map(other ->
+                                new Crowd.Body(
+                                        other.getId(),
+                                        other.getBoundingBox(),
+                                        io.github.virtuouz.slop.combat.impl.Steps.foe(
+                                                player, other)))
+                        .toList());
         while (seen.size() > delay / 2 + SMOOTHED + 1) {
             seen.removeFirst();
+            seenBodies.removeFirst();
         }
         listen();
         boolean stands = stands();
@@ -530,6 +559,10 @@ final class Line {
             sendPosition();
         }
         own.tick(++clock);
+        if (turnsLook && own.faced() != 0) {
+            // As their game does it, see LookTurn: the look goes with the move.
+            twin.setYRot(twin.getYRot() + (float) own.faced());
+        }
         way.add(twin.position());
     }
 

@@ -1,5 +1,10 @@
 # Unreleased
 
+- Moves can go past somebody and turn to them: `pass` and `face` in a node of a move's graph. The server finds the way
+  and tells the player's game, which reckons the same and is put right if it saw the enemy elsewhere. The turn is the
+  same on both sides and no wider or longer than the file says. The view turns with it, a part with every picture, and
+  the mouse counts on top; `turn_look` in `slop_combat_client.json` turns that off. Server and players need the same
+  version of the mod.
 - A step no longer ends in lava: lava on the floor counts as a ledge, for moves and for the steps of swings. Steps
   elsewhere are as before.
 - Groundwork for weapon abilities: an ability is a data file with a sort (woven into a combo, a finisher, or alone), a

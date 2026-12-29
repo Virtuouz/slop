@@ -173,6 +173,15 @@ public final class Steps {
      * @param others the boxes of those beside its way. Up and down they aren't looked at any more
      */
     public static Vec3 stopBefore(AABB own, Vec3 from, Vec3 move, List<AABB> others) {
+        return stopBefore(own, from, move, others, GAP);
+    }
+
+    /**
+     * The same with a gap of one's own choosing.
+     *
+     * @param gap how much room is left to them
+     */
+    public static Vec3 stopBefore(AABB own, Vec3 from, Vec3 move, List<AABB> others, double gap) {
         double length = move.horizontalDistance();
         if (length < 1.0E-6) {
             return move;
@@ -183,7 +192,7 @@ public final class Steps {
             // Where the body's middle can't go, seen from above.
             AABB taken =
                     new AABB(box.minX, from.y - 1, box.minZ, box.maxX, from.y + 1, box.maxZ)
-                            .inflate(own.getXsize() / 2 + GAP, 0, own.getZsize() / 2 + GAP);
+                            .inflate(own.getXsize() / 2 + gap, 0, own.getZsize() / 2 + gap);
             if (taken.contains(from)) {
                 // Past somebody or away from them is free.
                 Vec3 there = box.getCenter().subtract(from).multiply(1, 0, 1).normalize();
@@ -205,6 +214,24 @@ public final class Steps {
         return stands(body, other)
                 && !(other instanceof OwnableEntity pet
                         && body.getUUID().equals(pet.getOwnerUUID()));
+    }
+
+    /**
+     * Whether a body may hurt this one, as far as both sides of the line know: no ally, and no
+     * player whom the teams protect.
+     */
+    public static boolean foe(LivingEntity body, Entity other) {
+        if (body.isAlliedTo(other)) {
+            return false;
+        }
+        // Only the server knows this one. A player's game is put right by its word.
+        if (other instanceof Player
+                && body.getServer() != null
+                && !body.getServer().isPvpAllowed()) {
+            return false;
+        }
+        return !(body instanceof Player player && other instanceof Player friend)
+                || player.canHarmPlayer(friend);
     }
 
     /** Whether this is somebody whom a body can't stand in. */
