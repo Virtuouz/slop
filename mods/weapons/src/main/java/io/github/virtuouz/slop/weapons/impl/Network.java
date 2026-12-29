@@ -1,13 +1,17 @@
 package io.github.virtuouz.slop.weapons.impl;
 
+import io.github.virtuouz.slop.core.api.combat.Abilities;
 import io.github.virtuouz.slop.core.api.combat.CombatSignals;
+import io.github.virtuouz.slop.core.api.combat.Downed;
+import io.github.virtuouz.slop.core.api.combat.Held;
 import io.github.virtuouz.slop.core.api.config.SyncedSettings;
-import io.github.virtuouz.slop.core.api.gear.effect.Effects;
-import io.github.virtuouz.slop.core.impl.gear.ActiveGems;
+import io.github.virtuouz.slop.core.api.gear.effect.EffectContext;
 import io.github.virtuouz.slop.weapons.SlopWeapons;
 import io.netty.buffer.ByteBuf;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.WeakHashMap;
 import java.util.function.Supplier;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
@@ -21,7 +25,9 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
-/** The weapon skill key, and the settings a player's game needs for the tooltip and the anvil. */
+/**
+ * Standalone ability presses and the settings a player's game needs for the tooltip and the anvil.
+ */
 public final class Network {
     private Network() {}
 
@@ -110,20 +116,22 @@ public final class Network {
         }
     }
 
-    /** The player pressed the weapon skill key. */
-    public record Skill() implements CustomPacketPayload {
-        public static final CustomPacketPayload.Type<Skill> TYPE = payload("skill");
-        static final StreamCodec<ByteBuf, Skill> CODEC = StreamCodec.unit(new Skill());
+    /** Only without Combat. The server looks up the slot again on the current stack. */
+    public record Press(int slot) implements CustomPacketPayload {
+        public static final CustomPacketPayload.Type<Press> TYPE = payload("press");
+        static final StreamCodec<ByteBuf, Press> CODEC =
+                ByteBufCodecs.VAR_INT.map(Press::new, Press::slot);
 
         @Override
-        public CustomPacketPayload.Type<Skill> type() {
+        public CustomPacketPayload.Type<Press> type() {
             return TYPE;
         }
     }
 
     // Mashing the key mustn't set effects off faster than this.
     private static final int SKILL_TICKS = 10;
-    private static final Map<ServerPlayer, Integer> PRESSED = new WeakHashMap<>();
+    private static final Map<ServerPlayer, Map<ResourceLocation, Integer>> PRESSED =
+            new WeakHashMap<>();
     // The player's game says who looks at tooltips; a server has nobody.
     private static Supplier<Player> viewer = () -> null;
     private static SyncedSettings<Settings> settings;
@@ -147,32 +155,47 @@ public final class Network {
     }
 
     static void register() {
+        ItemSkills.register();
         settings =
                 SyncedSettings.register(
                         Settings.TYPE, Settings.CODEC, Settings::own, Parts.SETTINGS);
         PayloadTypeRegistry.playS2C().register(SpellRelease.TYPE, SpellRelease.CODEC);
-        PayloadTypeRegistry.playC2S().register(Skill.TYPE, Skill.CODEC);
-        ServerPlayNetworking.registerGlobalReceiver(
-                Skill.TYPE, (payload, context) -> skill(context.player()));
+        if (!CombatSignals.isActive()) {
+            PayloadTypeRegistry.playC2S().register(Press.TYPE, Press.CODEC);
+            ServerPlayNetworking.registerGlobalReceiver(
+                    Press.TYPE, (payload, context) -> press(context.player(), payload.slot()));
+        }
     }
 
-    private static void skill(ServerPlayer player) {
+    public static Optional<ResourceLocation> standalone(Player player, ItemStack stack, int slot) {
+        if (slot < 2 || slot > Abilities.SLOTS) return Optional.empty();
+        var access = player.registryAccess();
+        var ids = Abilities.own(access, stack);
+        return slot - 2 < ids.size()
+                ? Optional.of(ids.get(slot - 2))
+                        .filter(id -> Abilities.skill(access, id).isPresent())
+                : Optional.empty();
+    }
+
+    static void press(ServerPlayer player, int slot) {
+        if (CombatSignals.isActive()
+                || !player.isAlive()
+                || player.isSpectator()
+                || player.isSleeping()
+                || Held.is(player)
+                || Downed.is(player)) return;
         int now = player.server.getTickCount();
-        Integer last = PRESSED.get(player);
-        if (last == null || now - last >= SKILL_TICKS || now < last) {
-            PRESSED.put(player, now);
-            tap(player);
-        }
-    }
-
-    // When a spell needs the key, choose tap or hold above, before either can act.
-    private static void tap(ServerPlayer player) {
-        // With a gem that wants it, sneaking and the key are that gem's alone.
-        if (!ActiveGems.sneakSkill(player)) {
-            Effects.fire(
-                    ResourceLocation.fromNamespaceAndPath(SlopWeapons.MOD_ID, "use"), player, null);
-        }
-        ActiveGems.skill(player);
+        standalone(player, player.getMainHandItem(), slot)
+                .ifPresent(id -> {
+                    var action =
+                            Abilities.skill(player.registryAccess(), id).orElseThrow().action();
+                    var pressed = PRESSED.computeIfAbsent(player, ignored -> new HashMap<>());
+                    Integer last = pressed.get(id);
+                    if (last != null && now >= last && now - last < SKILL_TICKS) return;
+                    pressed.put(id, now);
+                    action.run(
+                            new EffectContext(player, Optional.empty(), id, action.type(), 1, 0));
+                });
     }
 
     private static <T extends CustomPacketPayload> CustomPacketPayload.Type<T> payload(

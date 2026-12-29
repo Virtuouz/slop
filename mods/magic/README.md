@@ -64,7 +64,8 @@ The prototype wand and spell books, including found books, start at Epic with on
 Wands made from parts and staffs have one slot at Epic and two at Legendary, subject to the weapon limit.
 At the weapon workbench, put the wand, staff or book at the top, choose Gems and put Left-Behind Shade
 at the bottom. Choose the slot and press Set. The pages stay in order. The stone appears on the
-cover, prototype tip or handle. Swapping parts and upgrading the material keep the stones. Press the weapon skill key (V) on solid ground to leave a shade and again to return.
+cover, prototype tip or handle. Swapping parts and upgrading the material keep the stones. Hold that item in your main hand on solid ground.
+Press the number shown for Shade in its tooltip to leave a shade and again to return.
 
 The two hands share the [weapon limits](../weapons/README.md#gems). A second Shade sleeps.
 Gems must name `magic` in `slots`. Giant's Grip is for melee weapons, and bolts and spells

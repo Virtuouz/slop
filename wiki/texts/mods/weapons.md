@@ -14,6 +14,9 @@ Weapons with random effects whose whole power is still known to the game. Strong
 - Named weapons made by hand, such as [Gravemaker](/items/#gravemaker).
 - The game's own melee weapons, and those of other mods, can roll effects too.
 
+### Numbered abilities
+Hold the item in your main hand. **1** is reserved for its kind of weapon. From **2** on, the named weapon’s own ability comes first, followed by a keyed spell, other keyed effects and then gem skills. Passives take no number. Look for the keys in the tooltip. For example, on a sword with a keyed spell on **2**, Left-Behind Shade uses **3**. Without Slop Combat, keyed spells, effects and gems still work.
+
 ### Reworking
 A weapon workbench, a table with a vise, a whetstone and files, joins a loose blade with a handle, strings loose bow limbs, swaps handles and sets gems. A handle is made of the material you give, and it can make another kind of weapon. The blade of a weapon stays. It shows the finished weapon and every number that changes before you agree. With Slop Armor, it takes armor too. At an anvil, amethyst shards give an unnamed melee weapon a new roll.
 

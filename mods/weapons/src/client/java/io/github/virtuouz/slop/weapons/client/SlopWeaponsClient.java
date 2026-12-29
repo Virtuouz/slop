@@ -1,20 +1,21 @@
 package io.github.virtuouz.slop.weapons.client;
 
-import com.mojang.blaze3d.platform.InputConstants;
+import io.github.virtuouz.slop.core.api.combat.Abilities;
+import io.github.virtuouz.slop.core.api.combat.CombatSignals;
+import io.github.virtuouz.slop.core.api.gear.tooltip.TooltipLines;
+import io.github.virtuouz.slop.core.client.AbilityKeys;
 import io.github.virtuouz.slop.core.client.BenchScreen;
 import io.github.virtuouz.slop.core.client.SettingsReceiver;
 import io.github.virtuouz.slop.weapons.SlopWeapons;
 import io.github.virtuouz.slop.weapons.impl.Network;
 import io.github.virtuouz.slop.weapons.impl.Workbench;
 import net.fabricmc.api.ClientModInitializer;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.client.KeyMapping;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.ResourceLocation;
-import org.lwjgl.glfw.GLFW;
 
 public final class SlopWeaponsClient implements ClientModInitializer {
     @Override
@@ -32,20 +33,32 @@ public final class SlopWeaponsClient implements ClientModInitializer {
         if (FabricLoader.getInstance().isModLoaded("slop_tooltips")) {
             SlopTooltipsSupport.register();
         }
-        KeyMapping skill =
-                KeyBindingHelper.registerKeyBinding(
-                        new KeyMapping(
-                                "key.slop_weapons.skill",
-                                InputConstants.Type.KEYSYM,
-                                GLFW.GLFW_KEY_V,
-                                "key.categories.slop_weapons"));
-        ClientTickEvents.END_CLIENT_TICK.register(client -> {
-            while (skill.consumeClick()) {
-                if (ClientPlayNetworking.canSend(Network.Skill.TYPE)) {
-                    ClientPlayNetworking.send(new Network.Skill());
+        if (!CombatSignals.isActive()) {
+            AbilityKeys.register(
+                    "key.categories.slop_weapons",
+                    slot -> {
+                        var player = Minecraft.getInstance().player;
+                        if (Network.standalone(player, player.getMainHandItem(), slot).isEmpty()
+                                || !ClientPlayNetworking.canSend(Network.Press.TYPE)) return false;
+                        ClientPlayNetworking.send(new Network.Press(slot));
+                        return true;
+                    });
+            ItemTooltipCallback.EVENT.register((stack, context, flags, lines) -> {
+                var player = Minecraft.getInstance().player;
+                if (player == null) return;
+                var ids = Abilities.own(player.registryAccess(), stack);
+                for (int i = 0; i < ids.size() && i + 2 <= Abilities.SLOTS; i++) {
+                    var skill = Abilities.skill(player.registryAccess(), ids.get(i));
+                    if (skill.isPresent())
+                        TooltipLines.title(
+                                lines,
+                                TooltipLines.Kind.ABILITY,
+                                AbilityKeys.label(i + 2)
+                                        .append(skill.get().name())
+                                        .withStyle(ChatFormatting.GOLD));
                 }
-            }
-        });
+            });
+        }
         SettingsReceiver.register(Network.settings());
     }
 }

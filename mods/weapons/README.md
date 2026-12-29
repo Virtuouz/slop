@@ -577,7 +577,20 @@ is in the main hand, and the tooltip names each one with its numbers.
 - An effect that needs a mod that isn't there or that isn't for this kind of weapon, or any effect of a
   broken weapon, is asleep: the
   tooltip says why, and it costs no damage.
-- The "weapon skill" key (V) is for effects from data packs or other mods; none of the seven uses it.
+
+### Numbered abilities
+
+Hold the weapon in your main hand. The tooltip lists its numbers and any keys you rebound.
+**1** is reserved for the weapon kind, such as Passing Cut on swords with Slop Combat.
+From **2** through **9**, the named weapon's own ability comes first, then a keyed spell,
+other keyed effects and finally gem skills in socket order. Passive spells and gems take no key.
+A sword with a keyed spell and Left-Behind Shade uses **2** for the spell and **3** for Shade.
+
+Old items need no changes. A pack's `slop_weapons:use` trigger and a mod's `GemBehavior.skill`
+get numbers automatically. Each press reaches just that ability. V is no longer a weapon key.
+The old half-second repeat limit applies separately to each use effect. Shade keeps its own rest.
+Rebind under Controls → Slop Combat, or Slop Weapons without Combat. Without Combat, the
+weapon kind and named moves are unavailable, but keyed effects and gems still work.
 
 ### Own effects
 
@@ -677,7 +690,7 @@ there asleep until replaced. The two bands on the bow grip show the stones.
 | Gem | What it does |
 |---|---|
 | Blood Debt | Damage you take is held back for 4 s. Your hits pay it off with half of what they deal. What is left then hits at once and can kill |
-| Left-Behind Shade | The weapon skill key (V) leaves your shade where you stand. Press it again within 6 s to go back to it, at most 16 blocks away. Then it rests 12 s |
+| Left-Behind Shade | Its numbered key leaves your shade where you stand. Press it again within 6 s to go back to it, at most 16 blocks away. Then it rests 12 s |
 | Giant's Grip | Its weapon is held in one hand, so a two-handed one can be one of a pair. It works from either hand, doesn't count toward the two at work, and each weapon needs its own. Only found with Slop Combat |
 
 - **Setting:** at the weapon workbench, choose the Gems tab, put the gem in the lowest of the three

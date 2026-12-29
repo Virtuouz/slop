@@ -1,0 +1,29 @@
+{
+  "parent": "slop_metals:path/deep",
+  "display": {
+    "icon": {
+      "id": "slop_metals:nether_fired_furnace"
+    },
+    "title": {
+      "translate": "advancement.slop_metals.fire"
+    },
+    "description": {
+      "translate": "advancement.slop_metals.fire.description"
+    },
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "has_item": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "slop_metals:nether_fired_furnace"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

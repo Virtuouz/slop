@@ -26,6 +26,7 @@ quarter speed, and look at the frames yourself.
 2. Add `"moves"` to `moveset/<kind>.json`. **Keep its `light`, `heavy` and `block`:** a pair weaves the
    swings, and they are the balance's yardstick.
 3. Make it as strong as the swings: `python3 docs/combat-moves/balance.py <kind> [speed]`.
+   - For abilities, compare [damage over a long fight](abilities.md) with and without the ability.
    - The phrase lasts as long as the combo and does the same damage. The game refuses a file that is
      more than 2 % off, or a blow outside 0.74 to 1.26 of its share of the time.
    - The heavy blow keeps the old `ticks` (`duration` × 20 / speed), damage and `stagger`. If the

@@ -157,7 +157,7 @@ you fight and never prevents death. At most two work at once on everything you w
 - Friends are in your team, or, if neither of you has one, all who haven't hurt each other for a
   minute. What you take for a friend counts as their attacker's.
 - Sneaking and the skill key reach only Gallows Thread while it works, and nothing on your weapon.
-  Slop Weapons brings the key; without it Slop Armor has one of its own.
+  Slop Armor keeps its own key even with Slop Weapons installed.
 - Rests belong to you, not to the piece. Changing armor or leaving the game doesn't end them.
 - Everyone sees the gems on your armor. One that sleeps is dark. Each has its own color and cut,
   in a setting of plain dark metal.
