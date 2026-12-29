@@ -25,6 +25,7 @@ import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.ZombieAttackGoal;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -113,6 +114,36 @@ public final class MinibossEndingKeywordsGameTest implements FabricGameTest {
         }
         golem.discard();
         helper.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void shieldbreakerWaitsForContact(GameTestHelper helper) {
+        var zombie =
+                spawn(
+                        helper,
+                        EntityType.ZOMBIE,
+                        Tier.NETHERITE,
+                        Keywords.ANCIENT,
+                        Keywords.SHIELDBREAKER);
+        Player player = shieldBearer(helper, zombie, true);
+        zombie.setTarget(player);
+        ZombieAttackGoal goal = new ZombieAttackGoal(zombie, 1, true);
+        for (int i = 0; i <= 11; i++) {
+            int tick = i;
+            helper.runAtTickTime(
+                    2 + tick,
+                    () -> {
+                        goal.tick();
+                        near(helper, player.getMaxHealth(), player.getHealth(), "blocked damage");
+                        if (tick < 11) {
+                            helper.assertTrue(player.isBlocking(), "shield up during wind-up");
+                        } else {
+                            disabled(helper, player);
+                            zombie.discard();
+                            helper.succeed();
+                        }
+                    });
+        }
     }
 
     @GameTest(template = EMPTY_STRUCTURE)

@@ -1,4 +1,10 @@
 {
+  "ability.slop_testbed.thrust": "Thrust",
+  "ability.slop_testbed.thrust.does": "Step in and stab during a combo.",
+  "ability.slop_testbed.cleave": "Cleave",
+  "ability.slop_testbed.cleave.does": "Weave a heavy blow into a combo.",
+  "ability.slop_testbed.chop": "Chop",
+  "ability.slop_testbed.chop.does": "Strike from the shoulder between combos.",
   "gem.slop_testbed.ember": "Test Ember",
   "gem.slop_testbed.tide": "Test Tide"
 }
