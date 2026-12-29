@@ -54,6 +54,27 @@ and swings as soon as it is ready.
 - **Two or more players** on one enemy all do full damage. In vanilla they would take turns.
 - Batting back a ghast's fireball happens at once, as in vanilla.
 
+## Weapon abilities
+
+No shipped weapon has one yet. A pack can give the main hand up to three playable abilities.
+**1** is the weapon kind's ability. **2** and **3** are the item's own. An empty place
+leaves its number to the hotbar. Rebind a key under Controls → Slop Combat to free its
+number. The wheel, offhand swap and creative hotbar shortcuts still work.
+
+Look to the right of the hotbar for the keys. The shade drains during a cooldown and the
+edge lights up when ready. A ready ability can follow another straight out of a combo.
+Switching weapons adds no delay. Each cooldown runs on while the weapon is put away.
+A server can set `lock_abilities_on_swap` to `true` to restore the wait for other weapon
+kinds. Only then does a padlock show during that wait.
+A short red edge means you pressed too soon. Check the held item's tooltip for each ability's
+effect and cooldown. In `config/slop_combat_client.json`, set `show_abilities` to `false`
+to hide the signs or change `ability_size` (14 to 20 interface pixels, default 18).
+
+For an ability named `mypack:thrust`, supply a square icon at
+`assets/mypack/textures/ability/thrust.png` and translations for `ability.mypack.thrust`
+and `ability.mypack.thrust.does`. A missing picture gives a plain diamond.
+See [Abilities](../../docs/combat-engine.md#abilities) for the data files.
+
 ## Swords
 
 A sword's attacks are drawn moves: the body, the arm and the blade follow one path, and the blade
@@ -527,7 +548,8 @@ Nothing is saved: a bar is gone when its mob dies or unloads and when the server
 | `roll_seconds` | How long a roll takes (0.1 to 2) | `0.4` |
 | `roll_distance` | How far it goes, in blocks (0 to 8) | `3.5` |
 | `roll_rest_seconds` | How long after a roll the next one can start (0 to 10) | `0.4` |
-| `ability_swap_lock` | How many seconds after a weapon's ability those of other kinds of weapon stay shut (0 to 60). No weapon has an ability yet | `3` |
+| `lock_abilities_on_swap` | Make other weapon kinds wait after an ability ends | `false` |
+| `ability_swap_lock` | Length of that wait when enabled, in seconds (0 to 60) | `3` |
 
 The `stagger` setting holds the values of the stagger bars:
 
