@@ -1,0 +1,16 @@
+{
+  "still": "corrosive.webp",
+  "width": 960,
+  "height": 540,
+  "filmed": "2026-12-29",
+  "from": [
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/animations/look/zombie/zombie_iron.animation.json#animations/attack",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/geo/look/zombie/zombie_iron.geo.json",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/zombie/zombie_iron.png",
+    "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/HitKeywords.java#Corrosive"
+  ],
+  "fingerprint": "82ed45f4ed02947a",
+  "video": "corrosive.mp4",
+  "asset": "keywords-corrosive-2573edcd.mp4",
+  "sha256": "2573edcd5d3eb6a1a224e664097e75efb06e4a9c1964e76aae948ef66af5b4b6"
+}
