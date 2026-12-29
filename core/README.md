@@ -385,12 +385,12 @@ along their whole shape and are never left out, even if that takes more packets 
 
 ## Effects from files
 
-Not the particle shapes above: an effect that is a file, built from layers (a ring, a sheet of fire),
-hung on a mob's bone, a mob or a place. `Fx.attach(mob, id)` and `Fx.play(level, id, place, yaw,
-ticks)` in `api.fx` give a handle to set its strength and values and to end it softly or at once. The
-picture is the player's game's alone and never hurts. Format, rules, budget and how a mod adds a kind
-of layer are in [docs/effects.md](../docs/effects.md). Try one with `/slop effect play <id> on
-<entity>`.
+A resource pack can hang an effect made of rings and fire on a bone, a mob or a place.
+`Fx.attach(mob, id)` and `Fx.play(level, id, place, yaw, ticks)` in `api.fx` give a handle to set
+its strength and values and to end it softly or at once. The root of a plume follows a moving
+bone. Its tip follows late and swings a little past the stopping point. The client draws the
+effect and it never hurts. See [docs/effects.md](../docs/effects.md) for the format, budget
+and how to add a kind of layer. Try one with `/slop effect play <id> on <entity>`.
 
 ## The world's memory
 

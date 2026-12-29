@@ -20,7 +20,7 @@
     "bone": "halo",
     "offset": [
       0,
-      0.7,
+      0.82,
       0
     ],
     "late": 4,
@@ -28,110 +28,13 @@
       "bone": "chest",
       "offset": [
         0,
-        1.93,
-        -0.13
+        2.05,
+        0.12
       ],
       "late": 4
     }
   },
   "layers": [
-    {
-      "kind": "slop_core:ring",
-      "until": 0,
-      "texture": "slop_bosses:effect/eclipse_glow",
-      "blend": "light",
-      "inner": {
-        "by": "open",
-        "points": [
-          [
-            0,
-            1.12
-          ],
-          [
-            1,
-            1.198
-          ]
-        ],
-        "ease": "smooth"
-      },
-      "outer": {
-        "by": "open",
-        "points": [
-          [
-            0,
-            2.0
-          ],
-          [
-            1,
-            2.14
-          ]
-        ],
-        "ease": "smooth"
-      },
-      "repeat": 6,
-      "gap": {
-        "at": 13,
-        "width": {
-          "by": "open",
-          "points": [
-            [
-              0,
-              72
-            ],
-            [
-              1,
-              201
-            ]
-          ],
-          "ease": "smooth"
-        },
-        "soft": 3
-      },
-      "face": 0.2,
-      "color": {
-        "by": "open",
-        "points": [
-          [
-            0,
-            "#ff7a2a"
-          ],
-          [
-            1,
-            "#ffd9a0"
-          ]
-        ]
-      },
-      "alpha": {
-        "by": "open",
-        "points": [
-          [
-            0,
-            0.5
-          ],
-          [
-            1,
-            1.0
-          ]
-        ],
-        "wander": [
-          0.08,
-          53
-        ],
-        "times": {
-          "by": "day",
-          "points": [
-            [
-              0,
-              1
-            ],
-            [
-              1,
-              0.25
-            ]
-          ]
-        }
-      }
-    },
     {
       "kind": "slop_core:ring",
       "until": 1,
@@ -242,7 +145,7 @@
         "soft": 3
       },
       "spin": 0.03,
-      "face": 0.2,
+      "face": 0.12,
       "alpha": 0.96
     },
     {
@@ -305,34 +208,85 @@
       "until": 0,
       "texture": "slop_bosses:effect/eclipse_glow",
       "blend": "light",
-      "inner": 2.07,
-      "outer": 2.79,
-      "repeat": 5,
+      "inner": {
+        "by": "open",
+        "points": [
+          [
+            0,
+            1.24
+          ],
+          [
+            1,
+            1.327
+          ]
+        ],
+        "ease": "smooth"
+      },
+      "outer": {
+        "by": "open",
+        "points": [
+          [
+            0,
+            2.12
+          ],
+          [
+            1,
+            2.268
+          ]
+        ],
+        "ease": "smooth"
+      },
+      "repeat": 6,
       "gap": {
-        "at": 248.5,
-        "width": 273,
+        "at": 13,
+        "width": {
+          "by": "open",
+          "points": [
+            [
+              0,
+              72
+            ],
+            [
+              1,
+              201
+            ]
+          ],
+          "ease": "smooth"
+        },
         "soft": 3
       },
-      "pieces": 40,
-      "lag": 3,
-      "sway": 0.3,
-      "color": "#ff8a3a",
+      "face": 0.12,
+      "color": "#ffe5ad",
       "alpha": {
         "by": "day",
         "points": [
           [
             0,
-            0.5
+            1
           ],
           [
             1,
-            0.12
+            0.16
           ]
         ],
-        "wander": [
-          0.06,
-          37
-        ]
+        "times": {
+          "by": "distance",
+          "points": [
+            [
+              0,
+              0.19
+            ],
+            [
+              12,
+              0.3
+            ],
+            [
+              20,
+              0.95
+            ]
+          ],
+          "ease": "smooth"
+        }
       }
     },
     {
@@ -412,30 +366,44 @@
       "outer": 2.79,
       "repeat": 5,
       "gap": {
-        "at": 111.5,
+        "at": 248.5,
         "width": 273,
         "soft": 3
       },
       "pieces": 40,
       "lag": 3,
       "sway": 0.3,
-      "color": "#ff8a3a",
+      "color": "#ffe5ad",
       "alpha": {
         "by": "day",
         "points": [
           [
             0,
-            0.5
+            1
           ],
           [
             1,
-            0.12
+            0.16
           ]
         ],
-        "wander": [
-          0.06,
-          37
-        ]
+        "times": {
+          "by": "distance",
+          "points": [
+            [
+              0,
+              0.19
+            ],
+            [
+              12,
+              0.3
+            ],
+            [
+              20,
+              0.95
+            ]
+          ],
+          "ease": "smooth"
+        }
       }
     },
     {
@@ -511,34 +479,48 @@
       "until": 0,
       "texture": "slop_bosses:effect/eclipse_glow",
       "blend": "light",
-      "inner": 2.82,
-      "outer": 3.54,
+      "inner": 2.07,
+      "outer": 2.79,
       "repeat": 5,
       "gap": {
-        "at": 244.5,
-        "width": 293,
+        "at": 111.5,
+        "width": 273,
         "soft": 3
       },
       "pieces": 40,
       "lag": 3,
       "sway": 0.3,
-      "color": "#ff8a3a",
+      "color": "#ffe5ad",
       "alpha": {
         "by": "day",
         "points": [
           [
             0,
-            0.5
+            1
           ],
           [
             1,
-            0.12
+            0.16
           ]
         ],
-        "wander": [
-          0.06,
-          37
-        ]
+        "times": {
+          "by": "distance",
+          "points": [
+            [
+              0,
+              0.19
+            ],
+            [
+              12,
+              0.3
+            ],
+            [
+              20,
+              0.95
+            ]
+          ],
+          "ease": "smooth"
+        }
       }
     },
     {
@@ -618,30 +600,44 @@
       "outer": 3.54,
       "repeat": 5,
       "gap": {
-        "at": 115.5,
+        "at": 244.5,
         "width": 293,
         "soft": 3
       },
       "pieces": 40,
       "lag": 3,
       "sway": 0.3,
-      "color": "#ff8a3a",
+      "color": "#ffe5ad",
       "alpha": {
         "by": "day",
         "points": [
           [
             0,
-            0.5
+            1
           ],
           [
             1,
-            0.12
+            0.16
           ]
         ],
-        "wander": [
-          0.06,
-          37
-        ]
+        "times": {
+          "by": "distance",
+          "points": [
+            [
+              0,
+              0.19
+            ],
+            [
+              12,
+              0.3
+            ],
+            [
+              20,
+              0.95
+            ]
+          ],
+          "ease": "smooth"
+        }
       }
     },
     {
@@ -710,6 +706,55 @@
             0.35
           ]
         ]
+      }
+    },
+    {
+      "kind": "slop_core:ring",
+      "until": 0,
+      "texture": "slop_bosses:effect/eclipse_glow",
+      "blend": "light",
+      "inner": 2.82,
+      "outer": 3.54,
+      "repeat": 5,
+      "gap": {
+        "at": 115.5,
+        "width": 293,
+        "soft": 3
+      },
+      "pieces": 40,
+      "lag": 3,
+      "sway": 0.3,
+      "color": "#ffe5ad",
+      "alpha": {
+        "by": "day",
+        "points": [
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            0.16
+          ]
+        ],
+        "times": {
+          "by": "distance",
+          "points": [
+            [
+              0,
+              0.19
+            ],
+            [
+              12,
+              0.3
+            ],
+            [
+              20,
+              0.95
+            ]
+          ],
+          "ease": "smooth"
+        }
       }
     }
   ]

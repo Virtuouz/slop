@@ -134,6 +134,13 @@ fed at the root, travels outward and is torn by a turbulence that itself drifts 
 tongues grow, lean, split and let go of pieces. Where the fire ends there is a rim of one pixel.
 The sheet is pixel art on purpose, like everything else in the game.
 
+For plumes, each row follows a point on the trail of the attachment. The width runs across the
+path as seen from the eye, so a tongue still has breadth seen from the side. Its belly bends out
+and its tip turns back as the curl tightens. The fire leaves space above and beside it for puffs
+and sparks. A spark starts inside the tip and shrinks as it climbs past it. Morwenna uses five
+plumes on each side. Her files name `flame_left`, `flame_right` and `halo`, each with an offset
+from the chest as a fallback.
+
 | Key | Meaning | Default |
 |---|---|---|
 | `shape` | `fan`: around the attachment, in the plane left/up, flames blow outward. `wall`: along left, flames blow up. `plumes`: single flames that fan out from the attachment, each a strip that bends, trails and sways by itself | `fan` |
