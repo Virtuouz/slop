@@ -1,0 +1,59 @@
+---
+import type { Context } from '../../contracts/features.ts';
+import type { Key } from '../../contracts/data.ts';
+import { base, href } from '../../data/links.ts';
+import Recent from './Recent.astro';
+import './navigation.css';
+
+type Props = Context;
+const { record, projection: p } = Astro.props;
+const sections: { key: Key; label?: string; links: Key[]; art?: Key }[] = [
+  { key: 'index:bestiary', links: ['index:bosses','index:mobs','index:horrors','comparison:sizes'], art: 'boss:aveline' },
+  { key: 'index:gear', label: 'Armory', links: ['index:weapons','index:armor','index:gems','index:items','index:finding'], art: p.all('set')[0]?.key },
+  { key: 'index:world', links: ['index:biomes','guide:places','guide:events','progression:order'], art: 'boss:celophane' },
+  { key: 'index:guide', links: ['guide:start','guide:combat','guide:loot','index:mods','index:reference'], art: 'tier:creeper/leather' },
+  { key: 'index:development', links: ['progress:progress','changelog:changelog'], art: 'boss:frater' },
+];
+function artwork(key?: Key) {
+  if (!key) return;
+  const r = p.get(key);
+  if (!r || r.kind === 'veil') return;
+  const media = p.media[key];
+  if (media) {
+    if (media.state === 'hidden') return;
+    const src = media.variants.find(v => v.role === 'thumbnail' && v.mime.startsWith('image/'))?.url;
+    if (src) return /^(https:|\/)/.test(src) ? src : base + src;
+  }
+  const poster = (r.kind === 'boss' || r.kind === 'tier' || r.kind === 'set') && r.detail.models?.[0]?.poster;
+  return poster ? base + poster : undefined;
+}
+const scene = ['home','boss','tier'].includes(record.kind);
+---
+<nav class="folio" aria-label="Site" data-scene-bar={scene || undefined}>
+  <a class="folio-brand" href={href('home:home')}>{p.get('home:home')!.title.toUpperCase()}</a>
+  {(['div','details'] as const).map(Tag => <Tag class="folio-sections">
+    {Tag === 'details' && <summary><span>Menu</span><span>Close</span></summary>}
+    <div class="folio-list">
+      {sections.map(({key,label = p.get(key)!.title,links,art}) => {
+        const picture = artwork(art);
+        return <div class="folio-section">
+          <a href={href(key)} aria-current={record.key === key ? 'page' : href(record.key).startsWith(href(key)) ? 'location' : undefined}>{label}</a>
+          <details name="sections">
+            <summary aria-label={label + ' menu'}></summary>
+            <div class="folio-panel">
+              {picture && <img src={picture} alt="" width="160" height="160" loading="lazy" />}
+              <div>
+                <strong>{label}</strong>
+                {links.map(k => p.get(k) && <a href={href(k)}>{k === 'progress:progress' ? 'Roadmap' : p.get(k)!.title}</a>)}
+              </div>
+              <div data-recent hidden><strong>Recently visited</strong></div>
+            </div>
+          </details>
+        </div>
+      })}
+    </div>
+  </Tag>)}
+  <a class="folio-search" href={href('search:search')} data-search-trigger>{p.get('search:search')!.title}</a>
+  <a class="folio-start" href={href('guide:start')}>Get Started</a>
+  <Recent {...Astro.props} />
+</nav>

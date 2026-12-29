@@ -1,0 +1,36 @@
+---
+import type { Context } from '../../contracts/features.ts';
+import { base, destination, href } from '../../data/links.ts';
+import { registry } from '../../registry.ts';
+import { modelAnchor } from './routes.ts';
+
+// Stand-in for grouped targets until the plain views have a references slot.
+type Props = Context;
+const { projection, record } = Astro.props;
+const { select } = registry(projection);
+const plain = !select('route', record).length && !select('main', record).length;
+const parent = destination(record.key).page;
+const children = plain && parent && record.kind !== 'veil' ? projection.records.filter(r => {
+  const { page, fragment } = destination(r.key);
+  return fragment ? page === parent && r.kind !== 'follower' :
+    page.startsWith(parent) && /^[^/]+\/$/.test(page.slice(parent.length));
+}) : [];
+const models = plain && (record.kind === 'boss' || record.kind === 'tier') && !select('observatory', record).length
+  ? record.detail.models.slice(1) : [];
+const issues = !plain ? [] : record.kind === 'progress' ? projection.issues.filter(i => i.status !== 'dropped')
+  : record.kind === 'changelog' ? projection.issues.filter(i => i.state === 'done') : [];
+---
+{children.length > 0 && <nav class="branch-menu" aria-label={record.title}>
+  {children.map(r => <div id={destination(r.key).fragment}>
+    <a href={href(r.key)}>{r.title}</a>
+    {destination(r.key).fragment && <>
+      {r.summary && <p>{r.summary}</p>}
+      {r.links.map(l => <a href={'key' in l ? href(l.key, l.fragment) : l.external}>{l.label}</a>)}
+    </>}
+  </div>)}
+</nav>}
+{models.map(m => <figure id={modelAnchor(m.id)}>
+  <img src={base + m.poster} width="160" height="160" loading="lazy" alt="" />
+  <figcaption>{m.name}</figcaption>
+</figure>)}
+{issues.length > 0 && <ul>{issues.map(i => <li id={'i' + i.number}><a href={i.url}>#{i.number} {i.title}</a></li>)}</ul>}
