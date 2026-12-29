@@ -5,6 +5,7 @@ import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.virtuouz.slop.core.api.gear.DataCodecs;
 import io.github.virtuouz.slop.core.api.gear.RolledEffect;
+import io.github.virtuouz.slop.core.api.unique.Unique;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.network.chat.Component;
@@ -33,7 +34,8 @@ public record Named(
         List<RolledEffect> effects,
         Component name,
         Optional<Component> lore,
-        Optional<String> size) {
+        Optional<String> size,
+        Unique unique) {
     /** Rolled evenly between the two. */
     public record Score(double min, double max) {
         static final Codec<Score> CODEC =
@@ -88,7 +90,8 @@ public record Named(
                                                     .forGetter(Named::lore),
                                             Codec.STRING
                                                     .optionalFieldOf("size")
-                                                    .forGetter(Named::size))
+                                                    .forGetter(Named::size),
+                                            Unique.FIELDS.forGetter(Named::unique))
                                     .apply(i, Named::new)),
                     "type",
                     "score",
@@ -100,5 +103,9 @@ public record Named(
                     "effects",
                     "name",
                     "lore",
-                    "size");
+                    "size",
+                    "ability",
+                    "frame",
+                    "looks",
+                    "sources");
 }

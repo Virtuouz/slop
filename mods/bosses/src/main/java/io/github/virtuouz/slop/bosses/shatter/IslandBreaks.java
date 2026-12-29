@@ -151,7 +151,7 @@ public final class IslandBreaks {
     public static Optional<String> breakOff(
             ServerLevel level, ResourceLocation shape, @Nullable Vec3 blow, boolean clearsBuilt) {
         try {
-            Part part = part(level, shape, blow, clearsBuilt, false);
+            Part part = part(level, shape, blow, clearsBuilt, false, List.of());
             State state = levels.computeIfAbsent(level, key -> new State());
             state.parts.removeIf(part::follows);
             state.parts.add(part);
@@ -164,12 +164,35 @@ public final class IslandBreaks {
     }
 
     /**
+     * Warns of several parts at once, which then break in the same tick, or not at all: when {@link
+     * JointBreak#strike} says so, and not by themselves once the warning is over.
+     *
+     * @param blows the parts, each with where the blow on it falls
+     * @throws JsonParseException if one of them can't be broken off now. Then nothing has begun
+     */
+    public static JointBreak breakOff(
+            ServerLevel level, Map<ResourceLocation, Vec3> blows, boolean clearsBuilt) {
+        List<Part> parts = new ArrayList<>();
+        for (var one : blows.entrySet()) {
+            parts.add(part(level, one.getKey(), one.getValue(), clearsBuilt, false, parts));
+        }
+        State state = levels.computeIfAbsent(level, key -> new State());
+        for (Part part : parts) {
+            state.parts.removeIf(part::follows);
+            state.parts.add(part);
+            keep(level, part.shape().warningTicks() + LINGER_TICKS);
+        }
+        SlopBosses.LOGGER.info("Breaking {} off together", blows.keySet());
+        return new JointBreak(parts);
+    }
+
+    /**
      * Shows the warning and counts what would go. Changes nothing.
      *
      * @throws JsonParseException if it could not be broken off now
      */
     static void preview(ServerLevel level, ResourceLocation shape, Consumer<Report> done) {
-        Part part = part(level, shape, null, false, true);
+        Part part = part(level, shape, null, false, true, List.of());
         levels.computeIfAbsent(level, key -> new State()).parts.add(part);
         counting.put(part, done);
     }
@@ -181,13 +204,14 @@ public final class IslandBreaks {
             ResourceLocation id,
             @Nullable Vec3 blow,
             boolean clearsBuilt,
-            boolean dry) {
+            boolean dry,
+            List<Part> with) {
         BreakShape shape = BreakShapes.get(id);
         ArenaRules rules = ArenaRules.now(level, shape.area());
         if (!rules.area().dimension().equals(level.dimension())) {
             throw new JsonParseException(id + " is in " + rules.area().dimension().location());
         }
-        List<BreakShape> others = new ArrayList<>();
+        List<BreakShape> others = new ArrayList<>(with.stream().map(Part::shape).toList());
         Part before = null;
         for (Part part : parts(level)) {
             boolean same = part.shape().id().equals(id);
@@ -265,6 +289,17 @@ public final class IslandBreaks {
     /** Whether some of the dimension's arena is missing, about to go, or growing back. */
     public static boolean isOpen(ServerLevel level) {
         return parts(level).stream().anyMatch(Part::isOpen);
+    }
+
+    /** Whether ground of this part is missing: from the blow on until it has grown back. */
+    public static boolean isMissing(ServerLevel level, ResourceLocation shape) {
+        return parts(level).stream()
+                .anyMatch(part -> part.shape().id().equals(shape) && part.isMissing());
+    }
+
+    /** How many ticks players are warned of it. */
+    public static int warningTicks(ResourceLocation shape) {
+        return BreakShapes.get(shape).warningTicks();
     }
 
     /** Whether the whole of this part is gone. */
@@ -491,8 +526,12 @@ public final class IslandBreaks {
             }
         }
         long deadline = ArenaReset.nanos() + (long) (ArenaReset.millisPerTick() * 1_000_000);
-        for (Part part : List.copyOf(state.parts)) {
-            part.tick(deadline);
+        List<Part> parts = List.copyOf(state.parts);
+        for (int i = 0; i < parts.size(); i++) {
+            Part part = parts.get(i);
+            // None takes the time of the others, or one side would fall long after the other.
+            long now = ArenaReset.nanos();
+            part.tick(now + Math.max(0, deadline - now) / (parts.size() - i));
             if (part.counted() && counting.containsKey(part)) {
                 counting.remove(part).accept(part.report());
             }

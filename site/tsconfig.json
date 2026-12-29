@@ -1,0 +1,12 @@
+{
+  "extends": "astro/tsconfigs/strict",
+  "include": [".astro/types.d.ts", "src/**/*", "tests/**/*.ts", "tools/**/*.ts"],
+  "exclude": ["dist", ".private"],
+  "compilerOptions": {
+    "allowImportingTsExtensions": true,
+    "allowJs": true,
+    "checkJs": false,
+    "types": ["node", "astro/client"],
+    "noEmit": true
+  }
+}

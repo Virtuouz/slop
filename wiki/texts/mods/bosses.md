@@ -6,6 +6,7 @@ label: mod:bosses
 
 ### A fight
 - A boss arrives before it can be hurt, and changes as it loses health.
+- With the combat camera in [Slop Combat](/mods/combat/), you can follow a single moving part such as a hand.
 - A hit makes it flash red at about half the usual strength, so you can still see its markings.
 - Heavy blows can bring it into a weak state, in which it stands still and takes more damage.
 - Nobody's blow blocks another's. Your own weapons, shots and pets get in each other's way as on any other mob.

@@ -1,21 +1,26 @@
 # Unreleased
 
-- Other mods can ask whether somebody is in the fight of a boss, also between two of its lives. Needs Slop Core 0.60.0.
+- Slop Combat can track a single hand or other hitbox when the boss can take damage. Needs Slop Core 0.79.0.
+
 - What only bosses give is marked as special in the tags `slop_core:special`, so no other mob carries it by chance.
 - A `force_field` or `possession` file with a mistake is left out whole and named in the log. Before, the part that
   could be read counted, with the usual numbers for the rest.
 - Aveline fights. She has fourteen moves with her scythe, goes from one into the next, and picks them by how her
   foes stand. Best with Slop Combat; without it her hits are
-  plainer. Players and server need the same version (`bosses_21`).
+  plainer. Players and server need the same version (`bosses_22`).
 - In her second stage Aveline fights in another way, with thirteen attacks of her own: the claw has its own
   will and strikes too, hooks people in and tears the floor open. Hit the claw while the scythe is stuck, and her arm
-  obeys her for a while. For now she keeps these moves in her last stage.
+  obeys her for a while.
+- In her last stage Aveline flies and throws her scythe, turns it round herself and calls it back, with twelve attacks of
+  her own. When it is stuck in the floor she is low enough for a sword. Killed in the middle of a move, she passes from it
+  into her death.
 - A hit from somebody else no longer shields a player from a boss's weapon for half a second.
 - For makers of data packs: a boss's attack can be moves of the combat engine, one after the other
   without a gap. The file can name sorts of attacks and say how often each comes, what never follows
   what, that nobody is left alone for long, and that a full stagger bar waits for the end of an attack. A blow can haul people along, several blows
   can count as one, and a hit on a part of the boss can keep a sort of attacks away for a while.
 - No boss is left-handed any more. The game drew that for one in twenty.
+- Other mods can ask whether somebody is in the fight of a boss, also between two of its lives. Needs Slop Core 0.60.0.
 - A boss's fight locks the order of choices supplied by other mods until the player is out of
   the fight. Needs Slop Core 0.56.0.
 - Aveline has a new body: pale ceremonial armor that burns away, a banner for a cape, a broken
@@ -53,6 +58,17 @@ The base for six bosses of their own. Morwenna has the first of her fight and Bu
 others have none yet. Aveline, Morwenna, Celophane, Ondine,
 Frater 474 and Bula have their models.
 
+- For what is to come: Celophane's last form, a giant beside the End's island, with `/slop_bosses giant`. No
+  fight leads there yet. New setting `simple_giant` for each player, if she looks wrong with another mod's
+  renderer. Players need the same version as the server.
+- The giant pulls herself up by the rim and follows players with her eyes. Like a conductor she turns
+  before she lifts a hand, balancing with the other. Her fist hangs high before it falls, her fingers
+  rake the ground and a hit makes her recoil. When weak she rests on a forearm. At death she opens
+  both arms and sinks away. Both blows keep their marks and their 6.3 seconds of warning.
+- The giant can break the End's island: the ground warns for 18 seconds, then both fists fall in the east and in the
+  west at the same moment, and both sides go down together. Only the middle is left to fight on, about 46 blocks wide,
+  with her hands on its edges. `/slop_bosses giant shatter` shows it. What she drops lies beside the exit portal
+  and not in it. A Shard of the Sky on a falling side is moved to the middle.
 - Morwenna, Eclipsed has her own fight. She strides on tiptoe in a torn, burning gown, lashes out
   with one scythe or both, hunts from a pool and throws a volley of orbs. Her blows are marked on
   the ground. Only `/slop_bosses spawn morwenna_beast` brings her.

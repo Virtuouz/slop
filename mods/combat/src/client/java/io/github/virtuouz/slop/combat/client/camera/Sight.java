@@ -60,9 +60,21 @@ public final class Sight {
         return hit == null ? end : hit.getLocation();
     }
 
-    private static void draw(GuiGraphics graphics, Vec3 point, boolean locked) {
+    private static Vector4f project(Vec3 point) {
         Vec3 d = point.subtract(camera);
-        Vector4f p = VIEW.transform(new Vector4f((float) d.x, (float) d.y, (float) d.z, 1));
+        return VIEW.transform(new Vector4f((float) d.x, (float) d.y, (float) d.z, 1));
+    }
+
+    static Vec3 screen(Vec3 point) {
+        Vector4f p = project(point);
+        double aspect =
+                (double) Minecraft.getInstance().getWindow().getWidth()
+                        / Minecraft.getInstance().getWindow().getHeight();
+        return new Vec3(p.x * aspect / p.w, p.y / p.w, p.w);
+    }
+
+    private static void draw(GuiGraphics graphics, Vec3 point, boolean locked) {
+        Vector4f p = project(point);
         if (p.w <= .05) {
             return;
         }

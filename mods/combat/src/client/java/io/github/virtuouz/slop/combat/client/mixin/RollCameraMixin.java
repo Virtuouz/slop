@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.combat.client.mixin;
 
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import io.github.virtuouz.slop.combat.client.ClientImpacts;
 import io.github.virtuouz.slop.combat.client.ClientRolls;
 import io.github.virtuouz.slop.combat.client.camera.CombatCamera;
@@ -22,17 +23,17 @@ abstract class RollCameraMixin {
     @Shadow private Vec3 position;
     @Unique private final Shoulder slop_combat$shoulder = new Shoulder();
 
-    @Inject(
+    // Leave the rest of setup (including other camera hooks) in place.
+    @ModifyExpressionValue(
             method = "setup",
-            at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Camera;getMaxZoom(F)F"),
-            cancellable = true)
-    private void slop_combat$shoulderView(
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Camera;getMaxZoom(F)F"))
+    private float slop_combat$shoulderView(
+            float vanilla,
             BlockGetter level,
             Entity entity,
             boolean detached,
             boolean mirrored,
-            float partial,
-            CallbackInfo info) {
+            float partial) {
         Minecraft game = Minecraft.getInstance();
         if (!mirrored && entity == game.player && CombatCamera.shoulder(game)) {
             Camera camera = (Camera) (Object) this;
@@ -40,8 +41,9 @@ abstract class RollCameraMixin {
             setRotation(
                     camera.getYRot() + slop_combat$shoulder.yawOffset(),
                     camera.getXRot() + slop_combat$shoulder.pitchOffset());
-            info.cancel();
+            return 0;
         }
+        return vanilla;
     }
 
     @Shadow

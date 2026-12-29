@@ -22,19 +22,46 @@ record LockRules(int id, double alignment, double distanceSquared) {
         return alignment >= Math.cos(Math.PI / 4) && distanceSquared <= RANGE * RANGE;
     }
 
-    /** Cycling by ID keeps the order as the player turns. */
     @Nullable
-    static LockRules choose(List<LockRules> visible, @Nullable Integer current) {
-        Comparator<LockRules> order =
-                current == null
-                        ? Comparator.comparingDouble(LockRules::alignment)
-                                .reversed()
-                                .thenComparingDouble(LockRules::distanceSquared)
-                        : Comparator.comparing(candidate -> candidate.id <= current);
+    static LockRules choose(List<LockRules> visible) {
         return visible.stream()
                 .filter(LockRules::inView)
-                .filter(candidate -> current == null || candidate.id != current)
-                .min(order.thenComparingInt(LockRules::id))
+                .min(
+                        Comparator.comparingDouble(LockRules::alignment)
+                                .reversed()
+                                .thenComparingDouble(LockRules::distanceSquared)
+                                .thenComparingInt(LockRules::id))
+                .orElse(null);
+    }
+
+    /** Screen offsets from the mark, in units of half the screen height. */
+    record Offset(int id, double x, double y) {
+        private double cost(int right, int up) {
+            double along = right * x + up * y;
+            double across = right * y - up * x;
+            return along > .001 ? along + 4 * across * across / along : Double.POSITIVE_INFINITY;
+        }
+    }
+
+    @Nullable
+    static Offset switchTo(List<Offset> others, int right, int up) {
+        boolean auto = right == 0 && up == 0;
+        int horizontal = auto ? 1 : right;
+        Offset next =
+                others.stream()
+                        .filter(o -> Double.isFinite(o.cost(horizontal, up)))
+                        .min(
+                                Comparator.<Offset>comparingDouble(o -> o.cost(horizontal, up))
+                                        .thenComparingInt(Offset::id))
+                        .orElse(null);
+        if (next != null || !auto) {
+            return next;
+        }
+        return others.stream()
+                .min(
+                        Comparator.comparingDouble(Offset::x)
+                                .thenComparingDouble(Offset::y)
+                                .thenComparingInt(Offset::id))
                 .orElse(null);
     }
 

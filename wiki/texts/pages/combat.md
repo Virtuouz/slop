@@ -7,7 +7,9 @@ With [Slop Combat](/mods/combat/), fights have a rhythm: strike, roll, block, an
 ### Combat camera
 Turn on `combat_camera` in [your settings](/settings/combat/) to look over your right shoulder in rear view. The little cross shows where you aim. Allow for the drop of an arrow as usual.
 
-Press Z in this view or in first person to follow an enemy near your aim. Two gold marks show which one. M switches to another. The lock leaves other players alone.
+Press Z in this view or in first person to follow an enemy near your aim. Two gold marks show which one. Hold a movement key and tap M to switch in that direction on the screen. M alone goes right and wraps around.
+
+You can aim at a hand, head or other part that takes damage. The camera follows that part as it moves. If you lose the part, the lock looks for another target near your aim. A message tells you when none is in sight. The lock leaves other players alone.
 
 The view lifts when the enemy comes close and draws back and down for a giant, as far as walls allow. A small mouse movement shifts your aim briefly, then the lock eases it back.
 

@@ -5,6 +5,10 @@
   "client": [
     "AbstractFurnaceScreenMixin",
     "ClientRecipeBookMixin",
+    "ItemInHandLayerMixin",
+    "ItemInHandRendererMixin",
+    "ItemRendererAccessor",
+    "LivingEntityMixin",
     "RecipeBookComponentMixin"
   ],
   "injectors": {

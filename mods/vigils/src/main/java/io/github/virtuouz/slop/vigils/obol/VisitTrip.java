@@ -8,7 +8,6 @@ import io.github.virtuouz.slop.vigils.journey.Crossing;
 import io.github.virtuouz.slop.vigils.journey.Journeys;
 import io.github.virtuouz.slop.vigils.journey.Trip;
 import io.github.virtuouz.slop.vigils.journey.TripSounds;
-import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
@@ -173,19 +172,14 @@ final class VisitTrip implements Trip {
             return Optional.empty();
         }
         Vec3 before = Vec3.directionFromRotation(0, other.getYRot()).scale(BEFORE);
-        List<Vec3> places =
-                SafeGround.near(
-                                level,
-                                middle,
-                                other.position().add(before),
-                                SlopVigils.CONFIG.get().arriveWithin())
-                        .filter(at ->
-                                level.getWorldBorder().isWithinBounds(BlockPos.containing(at)))
-                        .toList();
-        return places.stream()
+        return SafeGround.near(
+                        level,
+                        middle,
+                        other.position().add(before),
+                        SlopVigils.CONFIG.get().arriveWithin())
+                .filter(at -> level.getWorldBorder().isWithinBounds(BlockPos.containing(at)))
                 .filter(at -> isFree(level, player, at))
-                .findFirst()
-                .or(() -> places.stream().findFirst());
+                .findFirst();
     }
 
     private static boolean isFree(ServerLevel level, ServerPlayer player, Vec3 at) {

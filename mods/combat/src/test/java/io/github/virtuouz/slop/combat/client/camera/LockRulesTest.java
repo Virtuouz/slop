@@ -24,20 +24,33 @@ class LockRulesTest {
     @Test
     void aimBeforeDistanceThenId() {
         assertEquals(
-                CENTRE,
-                LockRules.choose(List.of(FAR, NEAR, new LockRules(8, .99, 100), CENTRE), null));
-        assertNull(
-                LockRules.choose(
-                        List.of(new LockRules(1, .7, 1), new LockRules(2, 1, 1025)), null));
+                CENTRE, LockRules.choose(List.of(FAR, NEAR, new LockRules(8, .99, 100), CENTRE)));
+        assertNull(LockRules.choose(List.of(new LockRules(1, .7, 1), new LockRules(2, 1, 1025))));
         assertTrue(new LockRules(1, 1, 1024).inView());
     }
 
     @Test
-    void cycleWrapsAndNeverPicksTheSameEnemy() {
-        List<LockRules> group = List.of(FAR, NEAR, CENTRE);
-        assertEquals(FAR, LockRules.choose(group, 5));
-        assertEquals(NEAR, LockRules.choose(group, 7));
-        assertNull(LockRules.choose(List.of(NEAR), 3));
+    void directionBeatsIdAndPenalizesSidewaysDistance() {
+        var left = new LockRules.Offset(9, -.6, .01);
+        var right = new LockRules.Offset(3, .7, 0);
+        var high = new LockRules.Offset(2, .25, .37);
+        var low = new LockRules.Offset(4, -.2, -.5);
+        var group = List.of(high, low, left, right);
+        assertEquals(right, LockRules.switchTo(group, 1, 0));
+        assertEquals(left, LockRules.switchTo(group, -1, 0));
+        assertEquals(high, LockRules.switchTo(group, 0, 1));
+        assertEquals(low, LockRules.switchTo(group, 0, -1));
+        assertEquals(high, LockRules.switchTo(group, 1, 1));
+        assertNull(LockRules.switchTo(List.of(left), 1, 0));
+    }
+
+    @Test
+    void onlyAnUndirectedPressWraps() {
+        var left = new LockRules.Offset(7, -.8, 0);
+        var middle = new LockRules.Offset(2, -.4, 0);
+        assertEquals(left, LockRules.switchTo(List.of(middle, left), 0, 0));
+        assertNull(LockRules.switchTo(List.of(), 0, 0));
+        assertNull(LockRules.choose(List.of()));
     }
 
     @Test

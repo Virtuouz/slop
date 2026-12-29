@@ -167,7 +167,8 @@ Arrows still fall and spells keep their own paths.
 - **Z** follows the enemy closest to your aim in either first person or the rear view. Look
   within 45 degrees of a visible enemy up to 32 blocks away. Distance counts from your eyes to
   the edge of its body. Other players are left out.
-- **M** cycles through other enemies in that cone. Two gold marks show which one you follow.
+- Hold a movement key and tap **M** to switch in that direction on the screen within
+  the same cone. M alone goes right and wraps. Two gold marks show which one you follow.
   Change both keys under Controls, Slop Combat.
 - **Z again** or a mouse flick of 25 degrees in half a second lets go. Smaller movements
   shift your aim briefly, then the view eases back. Turns set by the server do not count.
@@ -176,6 +177,11 @@ Arrows still fall and spells keep their own paths.
   It also ends when the enemy dies or stops being an enemy, when you die, go down, sleep,
   mount up, open a screen, change worlds, spectate or switch to the front view.
 
+Aim at a boss’s hand or another part that takes damage to follow its centre. The rear
+view frames that part by its own height. If it goes away, becomes invulnerable or
+passes the lock’s limits, the lock tries another visible target near your aim.
+If it finds none, a message appears above your hotbar.
+
 At close range the rear view lifts and moves farther to the side. For tall enemies it
 backs away and drops. It uses the height of the body, the eyes or the point you follow,
 whichever stands highest. Above four blocks, each extra block adds 0.55 blocks of distance
@@ -183,6 +189,23 @@ up to 17 extra blocks. Walls still come first. In tight quarters or right under 
 you may only see part of it. The sight stays on your aim as the camera moves.
 
 Only your look turns. How far a blow can turn and what it hits stay up to the server.
+
+## Drawing a bow
+
+With Slop Weapons, hold use to draw a bow. The arms follow the grip and
+string, also for other players. As the bow rises, the arrow lines up with the
+crosshair at 20 blocks. Keep the bow in the main slot. Your main hand draws
+the string to your cheek while your other hand carries the bow. If that
+hand holds an item, it lowers the item and takes the grip as you start to
+draw. Walking and shaking move the hands around the sight line.
+Arrows still drop in flight. Release at full draw for extra damage and 10 stagger
+on the first hit. Holding past full draw costs one stamina per tick. When you cannot
+pay, the bow lowers without firing. Roll to cancel the draw. Keep holding use to draw
+again as the roll ends. With `drawn_animations` off the game supplies the pose.
+
+A longbow has a stance of its own: feet wide, side on, the string by the ear. The bow goes out from
+there with the weight of the body behind it, and tips forward in the hand once the arrow is gone. Which
+stance a bow has is `DrawnBow.Stance` in the core, which its item tells.
 
 ## Rolling
 

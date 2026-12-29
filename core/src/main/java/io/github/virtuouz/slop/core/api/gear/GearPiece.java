@@ -9,6 +9,11 @@ import net.minecraft.world.item.ItemStack;
 public interface GearPiece {
     GearSlot slot();
 
+    /** Gem files can distinguish weapons whose effects share one slot. */
+    default GearSlot gemSlot() {
+        return slot();
+    }
+
     ItemStack stack();
 
     /**

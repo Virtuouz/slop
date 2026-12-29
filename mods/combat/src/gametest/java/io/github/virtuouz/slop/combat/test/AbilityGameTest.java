@@ -14,7 +14,9 @@ import io.github.virtuouz.slop.core.api.combat.Abilities;
 import io.github.virtuouz.slop.core.api.combat.CombatSignals;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
@@ -55,6 +57,8 @@ public final class AbilityGameTest implements FabricGameTest {
     static final int WOVEN_TOO = 5;
 
     private static final List<String> BEGUN = new ArrayList<>();
+    // For each player, how each of their light combos ended: full or not.
+    private static final Map<UUID, List<Boolean>> COMBOS = new HashMap<>();
 
     static {
         Abilities.own(
@@ -78,6 +82,8 @@ public final class AbilityGameTest implements FabricGameTest {
                                                 : List.of());
         CombatSignals.ABILITY.register(
                 (player, ability) -> BEGUN.add(player.getUUID() + " " + ability.getPath()));
+        CombatSignals.COMBO.register((player, last, full) ->
+                COMBOS.computeIfAbsent(player.getUUID(), id -> new ArrayList<>()).add(full));
     }
 
     static ResourceLocation id(String name) {
@@ -320,6 +326,61 @@ public final class AbilityGameTest implements FabricGameTest {
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200)
     public void wovenOutOfTheLastBlowPressedLate(GameTestHelper helper) {
         woven(helper, 3, 19);
+    }
+
+    private static List<Boolean> combos(Fight fight) {
+        return COMBOS.getOrDefault(fight.player.getUUID(), List.of());
+    }
+
+    /** The light combo that an ability is woven into is told of once, as full. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200)
+    public void aWovenAbilityLeavesTheLightComboWhole(GameTestHelper helper) {
+        Fight fight = weave(helper, WOVEN, 2, 2);
+        // The third click is over at 70, and the second round at 109 is not.
+        fight.after(
+                109,
+                () -> {
+                    fight.expect(combos(fight).equals(List.of(true)), "combos " + combos(fight));
+                    fight.end();
+                });
+    }
+
+    /**
+     * So it is in the time after a node, in which nothing runs and the ability still hands back.
+     */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200)
+    public void aWovenAbilityAfterABlowLeavesTheLightComboWhole(GameTestHelper helper) {
+        Fight fight = new Fight(helper, Items.WOODEN_HOE);
+        fight.watch();
+        fight.tap();
+        fight.after(25, () -> fight.expect(fight.ability(WOVEN), "it was refused"));
+        // Its move is over at 35. The second and third click follow, and a new round after them.
+        for (int tick = 36; tick < 80; tick++) {
+            fight.after(tick, fight::tap);
+        }
+        fight.after(
+                80,
+                () -> {
+                    fight.expect(
+                            fight.nodes
+                                    .subList(0, 4)
+                                    .equals(List.of("one 0", "cut 25", "two 36", "three 56")),
+                            "nodes " + fight.nodes);
+                    fight.expect(combos(fight).equals(List.of(true)), "combos " + combos(fight));
+                    fight.end();
+                });
+    }
+
+    /** A finisher ends the light combo it comes out of, once and not as full. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200)
+    public void aFinisherBreaksTheLightComboOnce(GameTestHelper helper) {
+        Fight fight = weave(helper, FINISHER, 2, 2);
+        fight.after(
+                109,
+                () -> {
+                    fight.expect(combos(fight).equals(List.of(false)), "combos " + combos(fight));
+                    fight.end();
+                });
     }
 
     /** The combo is over after it. It was full only if its last click had come before. */

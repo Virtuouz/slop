@@ -5,5 +5,6 @@
   "key.slop_combat.roll": "Roll",
   "key.slop_combat.lock": "Lock or release enemy",
   "key.slop_combat.next": "Next enemy",
+  "slop_combat.lock_lost": "No target in sight",
   "disconnect.slop_combat.missing": "This server needs Slop Combat. Install Slop Combat and Fabric API, in the server's version, then join again."
 }

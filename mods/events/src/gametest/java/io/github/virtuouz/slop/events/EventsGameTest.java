@@ -9,6 +9,7 @@ import io.github.virtuouz.slop.core.api.placed.PlacedBlocks;
 import io.github.virtuouz.slop.core.api.scene.SceneStorage;
 import io.github.virtuouz.slop.core.api.scene.Scenes;
 import io.github.virtuouz.slop.core.impl.loot.BagStore;
+import io.github.virtuouz.slop.core.impl.loot.Bags;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -380,6 +381,13 @@ public final class EventsGameTest implements FabricGameTest {
             h.assertTrue(
                     bags(player) == 1 && bags(fighter) == 1 && bags(late) == 0,
                     "Individual rewards");
+            for (var winner : List.of(player, fighter)) {
+                h.assertTrue(
+                        winner.getInventory().items.stream()
+                                .anyMatch(stack ->
+                                        Bags.event(stack).filter(WAVE::equals).isPresent()),
+                        "lost the last wave on the bag");
+            }
             book.start(WAVE, player);
             book.tick();
             var stopped = book.running.get(WAVE);

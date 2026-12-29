@@ -1,0 +1,65 @@
+.effects-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: .6em;
+  min-height: 44px;
+  text-decoration: none;
+  color: var(--link, #dfbd82);
+  background: linear-gradient(currentColor 0 0) bottom left / 0 1px no-repeat;
+}
+.effects-switch::before {
+  content: "";
+  width: .7em;
+  height: .7em;
+  transform: rotate(45deg);
+  border: 1px solid;
+  padding: 2px;
+  background-clip: content-box;
+}
+.effects-switch[aria-checked="true"]::before { background-color: currentColor; }
+.effects-switch:disabled { cursor: default; color: var(--ink, #e4ddcb); }
+.effects-switch:enabled:is(:hover, :focus-visible) { background-size: 100% 1px; }
+@media (scripting: none) { .effects-switch { display: none; } }
+
+[data-scene] { position: relative; isolation: isolate; }
+.atmosphere {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  contain: strict;
+  mask-image: linear-gradient(transparent, black 12% 85%, transparent);
+}
+[data-beat] {
+  pointer-events: none;
+  opacity: var(--light, 1);
+  clip-path: inset(0 var(--trace, 0%) 0 0);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-effects="on"] .effects-switch { transition: background-size var(--duration-hover); }
+  :root[data-effects="on"] .effects-switch::before {
+    transition: background-color var(--duration-interface), box-shadow var(--duration-interface);
+  }
+  :root[data-effects="on"] .effects-switch:enabled:is(:hover, :focus-visible)::before {
+    box-shadow: 0 0 .6em currentColor;
+  }
+  ::view-transition-group(portrait) { animation-duration: var(--duration-component); }
+}
+::view-transition { pointer-events: none; }
+::view-transition-old(root) { display: none; }
+::view-transition-new(root) { animation: none; }
+[data-scene] [data-client]:has(> .atmosphere) {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+/* Keep the captured portrait inside the interpolated box even across unlike crops. */
+::view-transition-old(portrait) { display: none; }
+::view-transition-new(portrait) {
+  animation: none;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}

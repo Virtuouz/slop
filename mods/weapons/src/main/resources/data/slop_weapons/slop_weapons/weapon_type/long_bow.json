@@ -1,0 +1,12 @@
+{
+  "item": "slop_weapons:long_bow",
+  "head": "slop_weapons:long_bow",
+  "handle": "slop_weapons:bow_grip",
+  "ranged": true,
+  "stringing": {
+    "cord": { "ingredient": { "item": "minecraft:string" }, "count": 3 },
+    "wrap": { "ingredient": { "item": "minecraft:leather" }, "count": 1 }
+  },
+  "attack_speed": 0.8,
+  "damage_factor": 0.75
+}

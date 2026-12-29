@@ -36,7 +36,7 @@ stays what it is, a pillager or a piglin with its raids, trades and conversions,
 `Pool` draws one piece, `Kits` puts it on.
 
 1. **A score.** From Slop Fortune the same draw as for a chest at that spot (`Fortune.Finds.score`), without it from
-   `usual_odds` in the settings. Capped by `best_score`.
+   `usual_odds` in the settings. A positive `best_score` limits the draw. Zero leaves it open.
 2. **Candidates.** Every item of the kind that isn't `Gear.isSpecial`. Items without numbers of their own, such as our weapons
    and shells, are made to order: `LootRequests` with the item's ID as the type.
 3. **The closest.** One of those within 10 of the score, by `GearWorth`, on the right side of the players' own score. If no material
@@ -48,9 +48,7 @@ The rolls are drawn then and there, and the core doesn't draw again as the piece
 
 ## How a mob gets one
 
-1. **By chance**, once, when it first enters the world. How it came decides the odds, which are settings: alone 2%, in a
-   place 40%, in a patrol 35%, in a raid 25%. A place is a structure of the tag `slop_occupations:manned`. Spawners, eggs, `/summon`, called
-   mobs and everything that doesn't say how it came get none.
+1. **By chance**, once on entering the world. See the [spawn table](../mods/occupations/README.md#where-they-are).
 2. **By another mod**, through the core (below): a place, a squad.
 3. **By command.**
 
@@ -59,6 +57,10 @@ Never: babies, bosses, creatures of a boss's fight, and mobs with a tier.
 What the mob already holds stays if it is of a kind in the kit, so an axe enchanted for a raid isn't lost. Armor and a captain's
 banner always stay; only empty slots are filled. What it once picked up from a player and holds is dropped, not deleted. Only mobs of the
 tag `slop_occupations:shows_armor` get armor, because a player must see what makes a mob tough.
+
+Only the final armor draw gets a chance at a trim and a separate chance per free gem slot. The chances
+scale with Fortune’s nearby score relative to iron. The core’s workbench tabs supply slot counts and write
+the gems. Kept items and signatures skip this step. Drops use the same stacks and chances as before.
 
 ## How it keeps and loses it
 
@@ -79,19 +81,22 @@ for one that reaches further, as two of them would keep making the mob forget it
 | `ranged` | Crossbow from `to` blocks, backs off below `from` | The same, inside the brain's own fight |
 | `defend` | Goes for whoever hurt a friend within `radius` | Piglins call each other already |
 
-Raids, patrols, bartering, fear of zombified piglins and the calm that gold brings are untouched. That a castle attacks in spite of gold
+Raids, bartering, fear of zombified piglins and the calm that gold brings are untouched. That a castle attacks in spite of gold
 is up to the place (#487).
 
 ## Two mods that don't know each other
 
-Mob Affixes rolls a tier as a new mob enters the world. Slop Occupations comes right after, at a later point of the same
-step, so the order is fixed and doesn't depend on which mod loads first:
+Mob Affixes asks `Occupations.lineup` before adding a new entity to its section. A chosen guard skips the roll.
+For eligible mobs with `match_tiers`, the first part of the roll gives a tier and an equally large part gives a trade.
+For structures and natural spawns in manned places, raise trades to `place_percent` of the
+untiered share if larger, up to half of all spawns.
+Above half, each rolled tier has the same chance of giving way to a trade so the tier proportions stay intact.
+The temporary `decided` attachment prevents a second occupation draw.
 
-1. Whoever was **given** an occupation before it entered the world never rolls a tier.
-2. Else Mob Affixes rolls.
-3. Whoever has no tier then may get an occupation **by chance**.
-
-So chance takes nothing from the tiers: occupations come out of the ordinary mobs. #551 gives them a share of their own.
+`Ranks` reads `slop_rank` by original entity ID. It supplies one replacement with the original UUID and
+position. Only one entity enters the section. Mob Affixes checks room for both bodies and rolls keywords for
+the final kind. Its saved `substitute` flag filters the evoker’s own loot table even after a restart.
+With no match the original two rolls apply. A trade and a tier still exclude each other.
 
 ## The shared part in the core
 
@@ -139,4 +144,3 @@ One source for each look: `art/people.mjs` and `art/trades.mjs` draw, `art/expor
 |---|---|
 | #547 fighting like players | A skill type with a level. Heavy weapons strike as fast as light ones until then, so a hammer hits hard |
 | #548 miner, flier, brewer | A skill type each |
-| #551 a share of the odds | `Chances` |

@@ -3,6 +3,7 @@ package io.github.virtuouz.slop.combat.client.camera;
 import io.github.virtuouz.slop.combat.client.ClientSettings;
 import io.github.virtuouz.slop.combat.impl.Targets;
 import io.github.virtuouz.slop.core.api.combat.Downed;
+import io.github.virtuouz.slop.core.api.combat.EnemyHitboxes;
 import java.util.ArrayList;
 import java.util.List;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -12,7 +13,9 @@ import net.minecraft.client.CameraType;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.boss.EnderDragonPart;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
@@ -27,6 +30,7 @@ public final class CombatCamera {
 
     private final LocalPlayer player;
     private final Entity target;
+    private final boolean part;
     private int blind;
     private double lastFrame;
     private final Flick flick = new Flick();
@@ -37,6 +41,7 @@ public final class CombatCamera {
     private CombatCamera(LocalPlayer player, Entity target) {
         this.player = player;
         this.target = target;
+        part = part(target);
         lastFrame = player.tickCount;
     }
 
@@ -71,23 +76,42 @@ public final class CombatCamera {
 
     private static void tick(Minecraft game) {
         boolean enabled = active(game);
-        if (!enabled || lock != null && !lock.keep(game.player)) {
-            lock = null;
-        }
+        validate(game);
         while (LOCK.consumeClick()) {
             if (enabled) {
-                lock = lock == null ? pick(game.player, null) : null;
+                lock = lock == null ? pick(game, null) : null;
             }
         }
         while (NEXT.consumeClick()) {
             if (lock != null) {
-                lock = pick(game.player, lock);
+                lock = pick(game, lock);
             }
         }
         if (lock != null) {
             lock.blind = lock.visible(1) == null ? lock.blind + 1 : 0;
-            if (!lock.keep(game.player)) {
-                lock = null;
+            validate(game);
+        }
+    }
+
+    private static boolean part(Entity entity) {
+        return entity instanceof EnderDragonPart || EnemyHitboxes.is(entity);
+    }
+
+    private static void validate(Minecraft game) {
+        if (lock == null) {
+            return;
+        }
+        if (!active(game)
+                || lock.player != game.player
+                || lock.target.level() != game.level
+                || lock.mouseTurn >= LockRules.RELEASE_DEGREES) {
+            lock = null;
+        } else if (!lock.keep()) {
+            boolean replace = lock.part;
+            lock = replace ? pick(game, null) : null;
+            if (replace && lock == null) {
+                game.player.displayClientMessage(
+                        Component.translatable("slop_combat.lock_lost"), true);
             }
         }
     }
@@ -95,19 +119,26 @@ public final class CombatCamera {
     private static boolean enemy(LocalPlayer player, Entity entity) {
         return Targets.enemy(entity)
                 && Targets.sweptUp(player, entity)
-                && !entity.isInvisibleTo(player);
+                && !entity.isInvisibleTo(player)
+                && EnemyHitboxes.canLock(entity);
     }
 
     @Nullable
-    private static CombatCamera pick(LocalPlayer player, @Nullable CombatCamera current) {
+    private static CombatCamera pick(Minecraft game, @Nullable CombatCamera current) {
+        LocalPlayer player = game.player;
         Vec3 eye = player.getEyePosition();
         List<LockRules> choices = new ArrayList<>();
+        List<LockRules.Offset> offsets = new ArrayList<>();
+        Vec3 origin = current == null ? Vec3.ZERO : Sight.screen(chest(current.target, eye, 1));
         for (Entity entity :
                 player.level()
                         .getEntities(
                                 player,
                                 player.getBoundingBox().inflate(LockRules.RANGE),
                                 e -> enemy(player, e))) {
+            if (current != null && entity == current.target) {
+                continue;
+            }
             Vec3 point = chest(entity, eye, 1);
             LockRules choice =
                     new LockRules(
@@ -115,21 +146,44 @@ public final class CombatCamera {
                             player.getLookAngle().dot(point.subtract(eye).normalize()),
                             entity.getBoundingBox().distanceToSqr(eye));
             if (choice.inView() && clear(player, eye, point)) {
-                choices.add(choice);
+                if (current == null) {
+                    choices.add(choice);
+                } else {
+                    Vec3 screen = Sight.screen(point);
+                    if (screen.z > .05 && origin.z > .05) {
+                        offsets.add(
+                                new LockRules.Offset(
+                                        entity.getId(), screen.x - origin.x, screen.y - origin.y));
+                    }
+                }
             }
         }
-        LockRules chosen =
-                LockRules.choose(choices, current == null ? null : current.target.getId());
-        if (chosen == null) {
-            return current;
+        int id;
+        if (current == null) {
+            LockRules chosen = LockRules.choose(choices);
+            if (chosen == null) {
+                return null;
+            }
+            id = chosen.id();
+        } else {
+            var keys = game.options;
+            LockRules.Offset next =
+                    LockRules.switchTo(
+                            offsets,
+                            Boolean.compare(keys.keyRight.isDown(), keys.keyLeft.isDown()),
+                            Boolean.compare(keys.keyUp.isDown(), keys.keyDown.isDown()));
+            if (next == null) {
+                return current;
+            }
+            id = next.id();
         }
-        Entity entity = player.level().getEntity(chosen.id());
+        Entity entity = player.level().getEntity(id);
         return entity == null ? current : new CombatCamera(player, entity);
     }
 
-    private boolean keep(LocalPlayer viewer) {
+    private boolean keep() {
         return LockRules.keep(
-                viewer == player && player.level() == target.level() && enemy(player, target),
+                enemy(player, target),
                 target.getBoundingBox().distanceToSqr(player.getEyePosition()),
                 blind,
                 mouseTurn);
@@ -140,6 +194,9 @@ public final class CombatCamera {
                 target.getBoundingBox()
                         .move(target.getPosition(partial).subtract(target.position()));
         Vec3 middle = box.getCenter();
+        if (part(target)) {
+            return middle;
+        }
         double height = box.getYsize();
         double y =
                 box.minY
@@ -180,11 +237,10 @@ public final class CombatCamera {
         if (lock == null) {
             return;
         }
-        if (!active(game) || !lock.keep(game.player)) {
-            lock = null;
-            return;
+        validate(game);
+        if (lock != null) {
+            lock.follow(partial);
         }
-        lock.follow(partial);
     }
 
     public static void mouse(float yaw, float pitch) {
@@ -201,11 +257,15 @@ public final class CombatCamera {
     }
 
     static double height() {
-        return lock == null || lock.mark == null
-                ? 0
-                : Math.max(
-                        lock.mark.y - lock.player.getY(),
-                        Math.max(lock.target.getBbHeight(), lock.target.getEyeHeight()));
+        if (lock == null || lock.mark == null) {
+            return 0;
+        }
+        if (lock.part) {
+            return lock.target.getBbHeight();
+        }
+        return Math.max(
+                lock.mark.y - lock.player.getY(),
+                Math.max(lock.target.getBbHeight(), lock.target.getEyeHeight()));
     }
 
     private void follow(float partial) {

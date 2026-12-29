@@ -305,6 +305,7 @@ final class ShellModel {
      * Draws what is on one limb.
      *
      * @param levels where each level of its bend is
+     * @param metal what everything else is tinted with
      * @param color what shines by itself is tinted with
      * @param fromCamera whether the poses start at the camera. Then the faces that look away are
      *     left out, about half of all: the boxes are closed, so nobody sees them
@@ -318,6 +319,7 @@ final class ShellModel {
             PoseStack.Pose[] levels,
             VertexConsumer out,
             int light,
+            int metal,
             int color,
             boolean fromCamera) {
         int first = index(layer, piece, limb, slim, back, 0);
@@ -331,6 +333,7 @@ final class ShellModel {
                         levels[two ? ride - LEVELS + 1 : ride],
                         out,
                         light,
+                        metal,
                         color,
                         fromCamera);
             }
@@ -343,6 +346,7 @@ final class ShellModel {
             PoseStack.Pose below,
             VertexConsumer out,
             int light,
+            int metal,
             int color,
             boolean fromCamera) {
         int block = LightTexture.block(light);
@@ -363,7 +367,7 @@ final class ShellModel {
             int own = (int) data[at + 4 * CORNER + 3];
             int lit = own > block ? LightTexture.pack(own, sky) : light;
             float later = data[at + LATER];
-            int tint = own < SHINES ? -1 : color;
+            int tint = own < SHINES ? metal : color;
             if (later >= 0) {
                 tint = FastColor.ARGB32.multiply(tint, Embers.color(later));
             }
