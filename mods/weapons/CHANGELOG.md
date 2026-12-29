@@ -1,5 +1,8 @@
 # Unreleased
 
+- Add Zergit, a dagger from the final swarm bag. A second dagger helps its biters spread.
+  Overrun spends the brood in combat ability slot 2.
+
 - Let named files choose sources, abilities, looks and frames. Gravemaker keeps its old chances and saved form. Requires Slop Core 0.71.0.
 
 - Mobs with an occupation of Slop Occupations can carry our swords, daggers and hammers, never a named weapon or one

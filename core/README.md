@@ -293,7 +293,9 @@ isn't found, as it isn't there.
 Since 0.71.0, [unique recipes](../docs/uniques.md) can name bosses, events,
 occupations, chest tables and villager professions. Use `api.unique.Uniques`
 for a gear mod's own recipes. Weapons enables the shared durable item recipe at
-`data/<namespace>/slop_weapons/unique/<path>.json`. No unique is bundled with Core.
+`data/<namespace>/slop_weapons/unique/<path>.json`. A source can set
+`exclusive` to a shared resource ID to keep two prizes out of the same bag.
+No unique is bundled with Core.
 
 ## Loot bags
 

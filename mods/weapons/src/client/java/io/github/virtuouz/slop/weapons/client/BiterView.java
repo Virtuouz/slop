@@ -23,6 +23,7 @@ import net.minecraft.world.phys.Vec3;
 final class BiterView {
     private static final RenderType CALM = texture("biter");
     private static final RenderType FED = texture("fed_biter");
+    private static final RenderType WOUND = texture("bite_marks");
 
     private record Key(int body, int owner) {}
 
@@ -104,7 +105,8 @@ final class BiterView {
             // Two punctures stay bright for the remainder of the weakness after a bite.
             boolean marks = count == 0 && nest.fed();
             if (marks) count = 2;
-            var out = context.consumers().getBuffer(nest.fed() || burst ? FED : CALM);
+            var out =
+                    context.consumers().getBuffer(marks ? WOUND : nest.fed() || burst ? FED : CALM);
             double phase = (body.tickCount + part) * .43;
             for (int i = 0; i < count; i++) {
                 int side = i % 2 == 0 ? 1 : -1;

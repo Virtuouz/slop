@@ -285,6 +285,30 @@ Other Slop mods ask for weapons through the core's `LootRequests`.
 A named weapon is a fixed recipe. It can't be re-rolled at the anvil, and the workbench doesn't swap
 its blade or handle. Its gem slots are yours to fill.
 
+**Zergit** has an iron needle and a glass belly. Each hit plants a biter. With a second
+dagger both hands plant them, and with two Zergits the first hit on each enemy plants two.
+Your brood on each enemy has its own count.
+
+| | One dagger | Two daggers |
+| --- | --- | --- |
+| Full brood | 5 | 10 |
+| First biter lost after the last hit | 4 seconds | 6 seconds |
+| When full | Overwhelm | Overwhelm and send half to the nearest foe within 6 blocks, up to its limit |
+
+After the first, one drops off each second. A full brood turns red for 3 seconds.
+The host deals 25% less attack damage and moves 30% slower. Bosses take 20 stagger
+instead of slowing. With Slop Combat, hold Zergit in the main hand to use **Overrun**
+in slot 2. Spend all your biters on loaded enemies in this world for 1.5 damage each.
+It takes 8 seconds to be ready again. A living host keeps its brood through unloading.
+Time away still counts.
+
+The final bag of the large siege (`slop_events:swarm`, disabled by default) has a 3% chance
+to contain one. Its blade and grip are fixed. Operators can try
+`/slopweapons named slop_weapons:zergit`. Tune the brood in the
+[recipe](src/main/resources/data/slop_weapons/slop_weapons/named/zergit.json).
+Delays, interval and duration are ticks. The [ability](src/main/resources/data/slop_weapons/slop_combat/ability/overrun.json)
+sets its cooldown in seconds.
+
 **Gravemaker** is a hammer (Legendary, Grave Slab, Long Handle, bone). Its effect, Shallow
 Grave, goes off on every fifth hit on the same enemy: a mob is pinned where it stands for 2 s; a boss
 takes 30% more damage from that hit and 20 stagger (stagger needs Slop Combat).

@@ -1,5 +1,7 @@
 # Unreleased
 
+- Let unique sources share an optional `exclusive` group for rewards that can't appear together in a bag.
+
 - In 0.71.0, add shared unique recipes and sources in `api.unique`. Keep the event that earned a bag through delivery and saving.
 
 - New in 0.68.0, for weapon abilities, all in `api.combat`:

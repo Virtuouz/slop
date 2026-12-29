@@ -95,3 +95,15 @@ for (const fed of [false, true]) {
     save('textures/entity/' + (fed ? 'fed_biter' : 'biter'), 16, pixels);
     if (fed) save('textures/ability/overrun', 16, pixels);
 }
+
+// A pair of punctures after the brood has been spent.
+const marks = new Uint8Array(16 * 16 * 4);
+for (const x of [4, 10]) {
+    for (let y = 4; y < 12; y++) {
+        for (let dx = -1; dx <= 1; dx++) {
+            if (dx && (y === 4 || y === 11)) continue;
+            marks.set([...hex(dx || y > 8 ? '#AE1933' : '#FFAF99'), 255], (16 * y + x + dx) * 4);
+        }
+    }
+}
+save('textures/entity/bite_marks', 16, marks);

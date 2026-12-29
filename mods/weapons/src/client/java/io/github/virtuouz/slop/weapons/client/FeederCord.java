@@ -53,14 +53,28 @@ public final class FeederCord {
         start = null;
         if (a.distanceSquared(end) > 4) return;
         var out = buffers.getBuffer(RenderType.debugQuads());
-        float slack = own ? .04f : .19f;
+        // Clear the wearer's legs even when both hands are down.
+        float yaw = (float) Math.toRadians(holder.yBodyRot);
+        float ahead = own ? 0 : .31f;
+        Vector3f sag =
+                new Vector3f(
+                        -ahead * (float) Math.sin(yaw),
+                        own ? -.035f : -.19f,
+                        ahead * (float) Math.cos(yaw));
         float radius = own ? .005f : .016f;
         Vector3f last = a;
         for (int i = 1; i <= 16; i++) {
             float t = i / 16f;
-            var next = new Vector3f(a).lerp(end, t).add(0, -4 * slack * t * (1 - t), 0);
+            var next = new Vector3f(a).lerp(end, t).fma(4 * t * (1 - t), sag);
             var normal = new Vector3f(next).sub(last);
-            normal.set(-normal.y, normal.x, 0);
+            if (own) normal.set(-normal.y, normal.x, 0);
+            else
+                normal.cross(
+                        new Vector3f(
+                                Minecraft.getInstance()
+                                        .gameRenderer
+                                        .getMainCamera()
+                                        .getLookVector()));
             if (normal.lengthSquared() > 1e-8f) {
                 normal.normalize(radius);
                 out.addVertex(last.x - normal.x, last.y - normal.y, last.z).setColor(0xff40121d);

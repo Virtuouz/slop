@@ -32,6 +32,34 @@ public final class ZergitGameTest implements FabricGameTest {
         });
     }
 
+    @GameTest(template = EMPTY_STRUCTURE, batch = "zergit_crowd")
+    public void fiftyHostsAndTwoGivers(GameTestHelper h) {
+        var first = player(h);
+        var second = player(h);
+        var hosts = new java.util.ArrayList<Mob>();
+        for (int i = 0; i < 50; i++) {
+            var mob = host(h, 1);
+            // Keep the crowd above the structure walls and far enough apart to avoid cramming.
+            mob.setPos(mob.getX() + i % 5, mob.getY() + 15, mob.getZ() + i / 5);
+            hosts.add(mob);
+            strike(first, mob, 5);
+            strike(second, mob, 2);
+        }
+        h.runAfterDelay(
+                5,
+                () -> {
+                    CombatSignals.ABILITY.invoker().onAbility(first, OVERRUN);
+                    for (var mob : hosts) {
+                        check(h, first, mob, 0);
+                        check(h, second, mob, 2);
+                        h.assertTrue(mob.getHealth() == 92.5, "Only the first player's five");
+                        mob.discard();
+                    }
+                    h.getLevel().getServer().getPlayerList().remove(second);
+                    done(h, first);
+                });
+    }
+
     private static ItemStack make(GameTestHelper h, long seed) {
         return NamedWeapons.create(
                         Zergit.ID, h.getLevel().registryAccess(), RandomSource.create(seed))

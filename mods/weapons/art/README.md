@@ -29,6 +29,10 @@ node mods/weapons/art/sheets.mjs <folder>   # sheets of all forms, and of metal,
 It rewrites `assets/slop_weapons/weapon_looks/` and the pictures in `textures/item/`. Commit what
 it writes.
 
+Run `node mods/weapons/art/zergit.mjs` for the Feeder, its biters and its ability icon.
+A named drawing with a matching JSON grip file replaces both parts. Without that file it
+still goes on top. The two numbered pictures show the glass filling and the brood feeding.
+
 ## What to change where
 
 | Change | File |

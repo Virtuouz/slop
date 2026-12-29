@@ -211,7 +211,7 @@ export function gearPages(site) {
       const s = site.itemTexts?.sections.get(n.id), made = recipe(n);
       if (!s) return '';
       const inner = `<div class="say"><h3>${escape(n.name)}</h3>${gear.lang[`named.${n.ns}.${n.id}.lore`] ? `<p class="soft"><q>${escape(gear.lang[`named.${n.ns}.${n.id}.lore`])}</q></p>` : ''}${blocks(s.text, link)}
-${n.data.effects.map(e => gear.effects.get(bare(e.id))).filter(Boolean).map(e => `<p><b>${escape(e.name)}</b></p>${html(effectTexts, e.id, strength(e), inside(e.data))}`).join('')}
+${n.data.effects.map(e => gear.effects.get(bare(e.id))).filter(Boolean).map(e => `<p><b>${escape(e.name)}</b></p>${html(effectTexts, e.id, strength(e), inside(e.data), inside(n.data))}`).join('')}
 ${list([['Rarity', escape(gear.rarities.get(bare(n.data.rarity))?.name || '')], ['Made of', escape(`${gear.parts.get(made.blade)?.name}, ${gear.parts.get(made.handle)?.name}, ${gear.materials.get(made.material)?.name}`)], ...dropsOf(n)])}
 ${secret(n.id) ? '' : show('named', n.id)}</div>`;
       if (secret(n.id)) return site.veil(`<article class="ability">${inner}</article>`, { teaser: s.fields.spoiler || undefined });

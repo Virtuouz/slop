@@ -24,6 +24,13 @@ A book that every titled evoker boss leaves when a player kills it. It names the
 ## gravemaker
 A Gravelord can drop this legendary hammer where it falls. Look on the ground, because it never turns up in a loot bag. Two copies can differ a little in strength. Every fifth hit on the same enemy pins it to the ground for a moment. A boss takes more damage from that hit instead.
 
+## zergit
+spoiler: A find from the final wave
+
+A glass-bellied dagger. The final reward bag from the large swarm siege has a 3% chance of holding one. Each blade varies a little in strength. Its parts are fixed.
+
+Keep a second dagger in your other hand. Both blades plant biters and a full brood sends half to the nearest foe. Hold this dagger in your main hand and use Overrun in ability slot 2 to make all your biters bite at once.
+
 ## sky_shard
 spoiler: For after the last boss
 
