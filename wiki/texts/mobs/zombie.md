@@ -2,7 +2,7 @@ name: Zombies
 color: #2f3a26
 label: mob:zombie
 
-They carry their graves with them, until the last one is made of many dead.
+They carry their graves with them, until the last one is made of many dead. When a zombie raises its arm for an ordinary blow, back out of reach or get behind cover before it lands. Even the Iron zombie’s hammer takes just over half a second.
 
 ## leather
 Fresh from the barrow, still wrapped in its burial cloth.
