@@ -7,11 +7,12 @@
 - Lock onto individual boss parts. Hold a movement key with M to switch in that direction on screen.
   Losing a part picks another visible target or shows a message. Needs Slop Core 0.89.0.
 - **Passing Cut, the sword's ability:** the player glides past the enemy ahead with a cut and ends behind them, turned
-  to their back, and the combo goes on with the blow that would have come next. 22 ticks, 1.7 of a swing's damage, 8
+  to their back, and the combo goes on with the blow that would have come next. 22 ticks, 3.5 swings of damage, 8
   seconds of cooldown, on the first ability slot of everything that fights with the sword's moveset. It passes the first
   enemy within 2.5 blocks that is at most 1.5 wide, on the left or else on the right, and only where there is room
   beside and behind it: never through walls, off ledges, into water or lava, or through anybody. Otherwise it is a cut
-  with a step straight on. It can follow another ability without a gap. First numbers, to be balanced.
+  with a step straight on. It can follow another ability without a gap. Raised from 1.7 to 3.5 swings after
+  [measuring sustained damage](../../docs/combat-moves/abilities.md).
 - The feet follow the glide through the turn. When a new move arrives between pictures, the hand
   and sword stay with the body until the next pose starts.
 - Moves can go past somebody and turn to them: `pass` and `face` in a node of a move's graph. The server finds the way
