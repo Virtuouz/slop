@@ -7,11 +7,13 @@ import io.github.virtuouz.slop.weapons.impl.LesserSpells;
 import io.github.virtuouz.slop.weapons.impl.Trades;
 import io.github.virtuouz.slop.weapons.impl.WeaponComponent;
 import io.github.virtuouz.slop.weapons.impl.WeaponData;
+import io.github.virtuouz.slop.weapons.impl.WeaponGear;
 import io.github.virtuouz.slop.weapons.impl.WeaponItems;
 import io.github.virtuouz.slop.weapons.impl.Weapons;
 import io.github.virtuouz.slop.weapons.impl.Workbench;
 import io.github.virtuouz.slop.weapons.impl.data.Trade;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.core.RegistryAccess;
@@ -33,6 +35,10 @@ import net.minecraft.world.level.GameType;
  * of the testbed have the blocks.
  */
 public final class TradeGameTest implements FabricGameTest {
+    private static final ResourceLocation WARM = ResourceLocation.parse("slop_weapons_test:copper");
+    private static final ResourceLocation WARM_TRAIT =
+            ResourceLocation.parse("slop_weapons_test:warm");
+
     @GameTest(template = EMPTY_STRUCTURE)
     @SuppressWarnings("removal")
     public void boneHitsSofterAndProtectsOnlyInTheMainHand(GameTestHelper helper) {
@@ -96,6 +102,33 @@ public final class TradeGameTest implements FabricGameTest {
                 knockback,
                 player.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE),
                 what + ": knockback resistance");
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void bladeAndHandleBringTheirMetalsTrait(GameTestHelper helper) {
+        ItemStack stack = sword(helper, "iron", "iron");
+        metals(helper, Map.of(), stack, "Iron");
+        stack.set(WeaponComponent.TYPE, WeaponComponent.of(data(WARM, id("iron"))));
+        metals(helper, Map.of(WARM_TRAIT, 2.0 / 3), stack, "Blade");
+        stack.set(WeaponComponent.TYPE, WeaponComponent.of(data(id("iron"), WARM)));
+        metals(helper, Map.of(WARM_TRAIT, 1.0 / 3), stack, "Handle");
+        stack.set(WeaponComponent.TYPE, WeaponComponent.of(data(WARM, WARM)));
+        metals(helper, Map.of(WARM_TRAIT, 1.0), stack, "Both");
+        Weapons.refresh(stack, helper.getLevel().registryAccess());
+        stack.setDamageValue(stack.getMaxDamage());
+        metals(helper, Map.of(), stack, "Broken");
+        helper.succeed();
+    }
+
+    private static void metals(
+            GameTestHelper helper,
+            Map<ResourceLocation, Double> want,
+            ItemStack stack,
+            String what) {
+        Map<ResourceLocation, Double> got =
+                new WeaponGear().metals(stack, helper.getLevel().registryAccess());
+        helper.assertTrue(got.keySet().equals(want.keySet()), what + " is of " + got);
+        want.forEach((metal, share) -> near(helper, share, got.get(metal), what));
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
@@ -210,11 +243,15 @@ public final class TradeGameTest implements FabricGameTest {
     }
 
     private static WeaponData data(String blade, String handle) {
+        return data(id(blade), id(handle));
+    }
+
+    private static WeaponData data(ResourceLocation blade, ResourceLocation handle) {
         return new WeaponData(
                 0.5,
                 Optional.empty(),
-                Optional.of(id(blade)),
-                Optional.of(id(handle)),
+                Optional.of(blade),
+                Optional.of(handle),
                 Optional.of(id("straight_blade")),
                 Optional.of(id("short_grip")),
                 List.of(),

@@ -12,10 +12,13 @@ gems, rolling and re-rolling (`api.gear`).
 
 From 0.69.0, an item that implements `DrawnBow` supplies the full draw in ticks and the grip and
 string positions on its picture. Slop Combat can then animate it and interrupt a draw.
+From 0.70.0 the `Shape` also has a `Stance`: `SHORT` brings the string to the cheek, `LONG` stands wide
+and pushes the bow out from a string held by the ear.
 
-Make one server-side `Volley` per release and attach every arrow before spawning it.
+Make one server-side `Volley` per release, with the stack itself, and attach every arrow once its base damage
+is set and before spawning it: the [traits](../docs/metals.md#traits-a-metal-that-changes-how-one-plays) of the shooter's metals change that damage.
 Report health lost to `Volley.hit`. The first damaging impact raises `CombatSignals.HIT`
-even without Slop Combat. During its callbacks use `Volley.weapon(player)` for the
+even without Slop Combat. `Volley.flown(arrow, target)` is how far it came. During its callbacks use `Volley.weapon(player)` for the
 weapon that fired. The live link ends when the shooter dies or leaves or the arrow
 unloads. Vanilla saves the weapon and damage separately on the arrow.
 
@@ -600,6 +603,8 @@ For items that are vanilla's or another mod's, there is more:
   chest, a fishing rod, a trade, a crafting grid or a mob. `GearChances` is a set of settings for it.
 - `StoredRoll` keeps the roll in the item's custom data and `GearMod.hasRoll` protects it: a grid
   repair or the grindstone then refuses to lose it.
+- Since Slop Core 0.73.0, `Gear.registerUpgrades` gives a mod a type of recipe for the smithing table that changes the metal of a piece, by `GearMod.material` and
+  `withMaterial`, and [nothing else](../docs/metals.md#upgrades-three-lines).
 - `GearMod.score` says how good a piece is, for [loot](#the-gear-score). `GearCommands` has what the
   commands for it share.
 - `LootRequests.addTo` adds items to what other mods ask for, such as a boss's reward.

@@ -1,0 +1,9 @@
+{
+  "asset_name": "slop_metals_bloodiron",
+  "description": {
+    "translate": "trim_material.slop_metals.bloodiron",
+    "color": "#B5564B"
+  },
+  "ingredient": "slop_metals:bloodiron_ingot",
+  "item_model_index": 0.45
+}

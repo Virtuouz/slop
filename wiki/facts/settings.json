@@ -332,6 +332,7 @@
   },
   "slop_bosses_client": {
     "camera_shake": true,
+    "simple_giant": false,
     "trailing": true,
     "view_turning": true
   },
@@ -513,6 +514,7 @@
     "anvil_gates": true,
     "anvil_needs_heat": true,
     "heat_gates": true,
+    "metal_recipes": true,
     "nether_fuel_seconds": 240,
     "pickaxe_gates": true,
     "steel_melting_seconds": 40

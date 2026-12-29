@@ -118,7 +118,7 @@ public final class Loot {
     }
 
     private static void drop(Boss boss, ItemStack stack) {
-        ItemEntity dropped = boss.spawnAtLocation(stack);
+        ItemEntity dropped = boss.leave(stack);
         if (dropped != null) {
             // Long enough to walk back from the respawn point.
             dropped.setExtendedLifetime();

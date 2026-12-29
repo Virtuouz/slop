@@ -54,7 +54,10 @@
       "io.github.virtuouz.slop.bosses.test.PossessionGameTest",
       "io.github.virtuouz.slop.bosses.test.SpawnEggGameTest",
       "io.github.virtuouz.slop.bosses.test.WoundGameTest",
-      "io.github.virtuouz.slop.bosses.test.BossTrimGameTest"
+      "io.github.virtuouz.slop.bosses.test.BossTrimGameTest",
+      "io.github.virtuouz.slop.bosses.test.GiantMoveGameTest",
+      "io.github.virtuouz.slop.bosses.test.GiantGameTest",
+      "io.github.virtuouz.slop.bosses.test.GiantIslandGameTest"
     ]
   }
 }

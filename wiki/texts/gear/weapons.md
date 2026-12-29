@@ -6,11 +6,13 @@ Each melee weapon of ours is put together from a blade or head and a handle, eac
 
 The blade or head is the heart of a weapon and stays on it. On melee weapons you can swap the handle, set gems and see the result first at a [workbench](/mods/weapons/).
 
-You can make four plain blades and heads yourself, of copper, iron, diamond or netherite: a straight blade, a shiv blade for daggers, a maul head and the great blade called Coulter. Hammer them at an anvil of [Slop Metals](/mods/metals/), or without that mod craft them at a table. Then join the blade with a handle at the workbench. A handle of the same metal costs nothing more.
+You can make four plain blades and heads yourself, of copper, iron, diamond, cobalt or bloodiron: a straight blade, a shiv blade for daggers, a maul head and the great blade called Coulter. Hammer them at an anvil of [Slop Metals](/mods/metals/), or without that mod craft them at a table. Then join the blade with a handle at the workbench. A handle of the same metal costs nothing more.
 
 What you make is exactly as good as its metal. {weapons.other_weapons.crafted_chance%} of them also turn out with a rarity, Rare at best, when you first take them from the bench. Hammering well or badly doesn't change that, and neither does another handle later. Every other blade and head has to be found.
 
-The [short bow](/gear/weapons/short_bow/) has limbs and a grip. It is put together whole at a crafting table, and nothing of it is hammered or joined at a bench. Its limbs keep their shape, material and rolls. You can set gems in it.
+Netherite, wraithsteel and wrathsteel come only from an [upgrade](/mods/metals/) at a smithing table: diamond, cobalt or bloodiron with a netherite upgrade template and one ingot. Everything else on the weapon stays.
+
+The [short bow](/gear/weapons/short_bow/) and the [longbow](/gear/weapons/long_bow/) have limbs and a grip. The shape of the limbs decides how a bow plays. Only plain limbs can be made. Hammer a pair of either length like a straight blade of copper, iron, diamond, cobalt or bloodiron. Without Slop Metals, craft copper, iron or diamond limbs at a table. String the pair at the workbench with three string and one leather. Bone and arcane bows are crafted whole. Find the other eight shapes, including the Lockjaw and the Harp, as complete bows. Limbs keep their shape and rolls. You can set gems in a bow.
 
 ## strength
 Nothing on a weapon says how good it is as a whole. The tooltip has the bare numbers, and what a good one looks like you learn by finding many. The table is for weapons made by hand. The best found ones do up to half as much damage again.
@@ -33,7 +35,7 @@ A workbench keeps the spell. It sleeps while the weapon is broken or has no arca
 ## materials
 What a weapon is made of sets how strong it is: a plain sword of iron, diamond or netherite does as much damage as the game's own. The head counts two thirds and the handle one third, for the damage and for the durability. So a cheap handle on a dear blade costs you some of its strength. The material also gives a part its look and its color. Metal is forged, bone has grown and is still alive, and an arcane weapon is an old one in pieces, held together by purple light that glows in the dark. The head's repairs the weapon at an anvil. Found weapons are mostly of one material; at a workbench you make a new handle of whatever you put in.
 
-Each has an advantage and a price. **Metal** does full damage and lasts longest. **Bone** does {bone.damage_loss%} less damage, but its blocks let less through and cost less stamina, and it gives a little armor while you hold it. Take it if you like to stand your ground. The head's material counts two thirds of all this and the handle's one third, so an iron blade on a bone handle keeps nearly all its damage and blocks a little better.
+Each has an advantage and a price. **Metal** does full damage and lasts longest. [Cobalt and bloodiron](/mods/metals/) do more in good hands and less in careless ones. **Bone** does {bone.damage_loss%} less damage, but its blocks let less through and cost less stamina, and it gives a little armor while you hold it. Take it if you like to stand your ground. The head's material counts two thirds of all this and the handle's one third, so an iron blade on a bone handle keeps nearly all its damage and blocks a little better.
 
 Without [Slop Combat](/mods/combat/), bone gives {bone.without_combat.armor} armor and {bone.without_combat.knockback_resistance%} knockback resistance instead. The armor counts only in your main hand, and two weapons of bone don't block better than one. The game's own weapons and those of other mods count as metal.
 

@@ -4,6 +4,7 @@ import io.github.virtuouz.slop.core.api.gear.Rarity;
 import io.github.virtuouz.slop.core.api.gear.tooltip.GearTooltip;
 import io.github.virtuouz.slop.core.api.gear.tooltip.TooltipLines;
 import io.github.virtuouz.slop.weapons.SlopWeapons;
+import io.github.virtuouz.slop.weapons.impl.data.Limbs;
 import io.github.virtuouz.slop.weapons.impl.data.Material;
 import io.github.virtuouz.slop.weapons.impl.data.Named;
 import io.github.virtuouz.slop.weapons.impl.data.WeaponRegistries;
@@ -119,6 +120,36 @@ public interface WeaponItem {
         if (!preview) {
             Numbers.of(stack, registries).describe(lines);
         }
+        if (stack.getItem() instanceof BowWeapon) {
+            Limbs limbs = BowWeapon.limbs(stack, registries);
+            if (limbs.afterRoll() < 1)
+                lines.add(
+                        line(
+                                "tooltip.slop_weapons.base.after_roll",
+                                SpellActions.shown(Math.round((1 - limbs.afterRoll()) * 100))));
+            limbs.arrows()
+                    .ifPresent(many ->
+                            lines.add(
+                                    line(
+                                            many.apart() > 0
+                                                    ? "tooltip.slop_weapons.base.in_turn"
+                                                    : "tooltip.slop_weapons.base.fan",
+                                            many.count())));
+            if (limbs.split().isPresent()) lines.add(line("tooltip.slop_weapons.base.split"));
+            if (limbs.pierces() > 0)
+                lines.add(line("tooltip.slop_weapons.base.pierces", limbs.pierces() + 1));
+            limbs.far()
+                    .ifPresent(far ->
+                            TooltipLines.add(
+                                    lines,
+                                    line(
+                                            "tooltip.slop_weapons.base.far",
+                                            SpellActions.shown(far.bonus() * 100),
+                                            SpellActions.shown(far.from()),
+                                            SpellActions.shown(far.to()))));
+        }
+        Weapons.ofParts(stack, registries, Network.shown().engine())
+                .forEach(effect -> GearTooltip.effect(lines, effect));
         Weapons.shownEffects(stack, registries)
                 .forEach(effect -> GearTooltip.effect(lines, effect));
         if (preview) {

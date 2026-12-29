@@ -10,6 +10,7 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 
 /** What happens in a fight. Server events for melee and ranged hits. */
 public final class CombatSignals {
@@ -65,6 +66,24 @@ public final class CombatSignals {
                             player -> {
                                 for (RollEnd listener : listeners) {
                                     Guard.run(listener, () -> listener.onRollEnd(player));
+                                }
+                            });
+
+    /**
+     * A light combo is over, once for each: full if every attack of it hit an enemy, else broken.
+     *
+     * <p>What breaks one: an attack that hits no enemy, the same as for the reward of full combos;
+     * a heavy attack, even as its last; waiting until the next click begins anew; another weapon in
+     * the hand, or death. A roll does only if the engine then begins the combo anew. After a break
+     * the clicks up to the next beginning are a combo of their own, which can't be full.
+     */
+    public static final Event<Combo> COMBO =
+            EventFactory.createArrayBacked(
+                    Combo.class,
+                    listeners ->
+                            (player, last, full) -> {
+                                for (Combo listener : listeners) {
+                                    Guard.run(listener, () -> listener.onCombo(player, last, full));
                                 }
                             });
 
@@ -161,6 +180,14 @@ public final class CombatSignals {
     @FunctionalInterface
     public interface RollEnd {
         void onRollEnd(ServerPlayer player);
+    }
+
+    @FunctionalInterface
+    public interface Combo {
+        /**
+         * @param last the enemy it hit last, maybe dead by now, or null if it hit none
+         */
+        void onCombo(ServerPlayer player, @Nullable LivingEntity last, boolean full);
     }
 
     @FunctionalInterface

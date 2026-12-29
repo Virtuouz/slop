@@ -1,6 +1,18 @@
 # Unreleased
 
 - In 0.68.0, `Occupations.lineup` lets mods choose who holds a tier and who takes a trade at spawn, including the share a place would equip.
+- New in 0.73.0: `Gear.registerUpgrades` gives a mod recipes that upgrade gear at the smithing table whose material is data.
+  `GearMod.material` and `withMaterial` make the change.
+- New in 0.72.0: with a metal's trait, shots of a `Volley` follow the same rules as blows, and armor may have texts of
+  its own.
+- New in 0.71.0:
+  - Metals can change how one plays: traits are files in `data/<pack>/slop_core/trait`, described in
+    `docs/metals.md`. `GearMod.metals` says which of them an item is made of.
+  - `CombatSignals.COMBO` tells of the end of each light combo, full or broken.
+  - `RollChange` (`api.combat`) says how a player's gear changes their rolls.
+- New in 0.70.0: `DrawnBow.Shape` names how the archer stands, short or long, and `shape` takes the
+  registries. `Volley.flown` says how far an arrow came. The action `slop_weapons:slow` takes
+  `quiet`, for a slow without snow.
 - New in 0.69.0: `DrawnBow` gives the combat engine the draw time and string position.
   `Volley` shares one hit and one weapon copy across all arrows from a release.
 - New in 0.56.0, `api.choice` lets mods share a row of choices, controls and an order screen.
@@ -31,6 +43,13 @@
   - `WorldEvents.runningAt` answers for the whole Overworld during a Blood Moon.
 - New in 0.59.0: with `MoveDriver.Entry` a creature turns and steps out of one move into the next, and a move
   that is started in `Doer.over` begins without a gap. `MoveView.Shown.passage` tells its picture how far it got.
+- New in 0.56.0, `api.choice` lets mods share a row of choices, controls and an order screen.
+  Players can switch during a fight. The spell book of Slop Magic is the first. Only outside fights can they change which entries are awake.
+
+- New in 0.60.0, for whatever may not help a player out of a fight:
+  - `BossFights` (`api.combat`) says who is in a boss's fight and whether one goes on around a place. The core tells
+    of the dragon and the wither, and mods tell of their own bosses.
+  - `InCombat` (`api.combat`) says how long ago a player exchanged a blow.
 - New in 0.56.0, `api.choice` lets mods share a row of choices, controls and an order screen.
   Players can switch during a fight. The spell book of Slop Magic is the first. Only outside fights can they change which entries are awake.
 

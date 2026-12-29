@@ -46,11 +46,14 @@ export function readGear(root, problems) {
   const movesets = registry('slop_combat/moveset'), fights = [...registry('slop_combat/weapon').values()];
   const named = registry('slop_weapons/named', 'named');
 
+  // The blades and limbs of the recipes.
+  const crafted = new Set([...registry('recipe').values()].map(r => plainId(r.data.result?.components?.['slop_weapons:weapon']?.blade || '')));
   const types = new Map([...registry('slop_weapons/weapon_type')].map(([id, t]) => {
     // As in Kinds.java: the parts of its class or length, and those that its tags name.
     const fitting = (slot, of, key, wanted) => [...new Set([
       ...(of ? tag('slop_weapons/part', of).map(plainId).filter(p => parts.has(p) || problems.add(of, `there is no part "${p}"`)) : []),
-      ...[...parts.values()].filter(p => p.data.slot === slot && wanted && p.data[key] === wanted).map(p => p.id),
+      // The plain ones first, which cost nothing and can be crafted: the pictures show them.
+      ...[...parts.values()].filter(p => p.data.slot === slot && wanted && p.data[key] === wanted).sort((a, b) => (a.data.share ?? 0) - (b.data.share ?? 0) || crafted.has(b.id) - crafted.has(a.id)).map(p => p.id),
     ])];
     const hands = t.data.two_handed ?? lengths.get(plainId(t.data.handle || ''))?.data.two_handed ?? false;
     const fight = fights.filter(f => f.data.items === t.data.item).sort((a, b) => (b.data.priority || 0) - (a.data.priority || 0))[0];
@@ -146,7 +149,8 @@ export function readGear(root, problems) {
   return {
     lang, name, tag, types, parts, materials, named, gems,
     hasSpells: weapons.spells, spells: registry('slop_weapons/spell', 'effect'),
-    effects: registry('slop_weapons/effect', 'effect'), armorEffects: registry('slop_armor/effect', 'effect'),
+    // What a part does for free has no price and never rolls. The part's own text tells of it.
+    effects: new Map([...registry('slop_weapons/effect', 'effect')].filter(([, e]) => e.data.price)), armorEffects: registry('slop_armor/effect', 'effect'),
     rarities: rarities('slop_weapons/rarity'), armorRarities: rarities('slop_armor/rarity'),
     trims: registry('slop_armor/trim_pattern'), trimMaterials: registry('slop_armor/trim_material'),
     strengths: weapons.effects, armorStrengths: armor.effects,

@@ -12,7 +12,8 @@ import * as look from './shapes.mjs';
 import { cells, paint as forge, place } from './kit.mjs';
 import * as arcane from './arcane.mjs';
 import * as great from './great_blade.mjs';
-import { shortBow } from "./bows.mjs";
+import { built, gameBow } from './bows.mjs';
+import { looseGrip, loosePair } from './limbs.mjs';
 import * as metal from './metal.mjs';
 import { compose } from './sheets.mjs';
 
@@ -155,18 +156,28 @@ const bowPaint = [
     ['', 64, s => forge(s, 64, 64)],
     ['_depth', 64, s => depth(cells(s, 64, 64), 64)],
 ];
-for (const family of ['metal', 'arcane', 'bone']) {
-    const folder = 'short_bow/' + (family === 'metal' ? '' : family + '/');
-    const forms = [1, 2, 3, 4, 5];
-    const row = (i, part, icon = false) => forms.map(form => shortBow(family, form, i, icon)[part]);
-    save(folder + 'short_limbs', Array.from({ length: 18 }, (_, i) => row(i, 0)), bowPaint);
-    save(folder + 'bow_grip', [row(0, 1)], bowPaint);
-    for (const [i, name] of ['short_limbs', 'bow_grip'].entries()) {
-        save(folder + name, [row(0, i, true)], [['_icon', 16, s => forge(s, 16, 64)]]);
+for (const [id, { kind: item, limbs, travel, x }] of Object.entries(built)) {
+    const plain = limbs === `${item.slice(0, -4)}_limbs`;
+    for (const family of ['metal', 'arcane', 'bone']) {
+        const folder = `${item}/${family === 'metal' ? '' : family + '/'}`;
+        const row = (i, part, icon = false) => [1, 2, 3, 4, 5].map((form) => gameBow(id, family, form, i, icon)[part]);
+        const icons = [['_icon', 16, (s) => forge(s, 16, 64)]];
+        save(folder + limbs, Array.from({ length: travel + 2 }, (_, i) => row(i, 0)), bowPaint);
+        save(folder + limbs, [row(0, 0, true)], icons);
+        if (!plain) continue;
+        save(folder + 'bow_grip', [row(0, 1)], bowPaint);
+        save(folder + 'bow_grip', [row(0, 1, true)], icons);
+        write(folder + 'bow_grip.json', `{"grip":[${x},32]}\n`);
     }
-    write(folder + 'bow_grip.json', '{"grip":[22,32]}\n');
+    if (plain) write(`../textures/item/${item}.png`, encode(64, 64, colored(forge(gameBow(id, 'metal', 1, 0).flat(), 64, 64))));
 }
-write('../textures/item/short_bow.png', encode(64, 64, colored(forge(shortBow('metal', 1, 0).flat(), 64, 64))));
+// Limbs that aren't strung yet have pictures of their own, in the folder loose of their weapon.
+for (const [item, name, kind] of [['short_bow', 'short_limbs', 'short'], ['long_bow', 'long_limbs', 'long']]) {
+    const file = `${item}/loose/${name}`;
+    save(file, [[loosePair(kind)]], bowPaint);
+    save(file, [[loosePair(kind, true)]], [['_icon', 16, (s) => forge(s, 16, 64)]]);
+    write(`${file}.json`, JSON.stringify({ grip: looseGrip(64) }) + '\n');
+}
 write(`../textures/item/${kind}.png`, encode(great.FIELD, great.FIELD, colored(forge(plainGreat, great.FIELD, great.FIELD))));
 
 // Solid white, which the game tints to each pixel's color.

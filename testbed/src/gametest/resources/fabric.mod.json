@@ -35,6 +35,7 @@
       "io.github.virtuouz.slop.graves.impl.SavedGraveGameTest",
       "io.github.virtuouz.slop.testbed.ArmorWeightGameTest",
       "io.github.virtuouz.slop.testbed.MaterialBlockGameTest",
+      "io.github.virtuouz.slop.testbed.MetalRecipesGameTest",
       "io.github.virtuouz.slop.testbed.MovingLooksGameTest",
       "io.github.virtuouz.slop.testbed.BenchesTogetherGameTest",
       "io.github.virtuouz.slop.testbed.WeightFightGameTest",
@@ -48,6 +49,9 @@
       "io.github.virtuouz.slop.testbed.SavedGearGameTest",
       "io.github.virtuouz.slop.testbed.OccupationsTogetherGameTest",
       "io.github.virtuouz.slop.testbed.GearWorthGameTest",
+      "io.github.virtuouz.slop.testbed.NewMetalsGameTest",
+      "io.github.virtuouz.slop.testbed.LineUpgradeGameTest",
+      "io.github.virtuouz.slop.testbed.SecondRollGameTest",
       "io.github.virtuouz.slop.fortune.impl.FortuneTogetherGameTest",
       "io.github.virtuouz.slop.occupations.impl.SpawnMixGameTest",
       "io.github.virtuouz.slop.occupations.impl.GearTogetherGameTest"]

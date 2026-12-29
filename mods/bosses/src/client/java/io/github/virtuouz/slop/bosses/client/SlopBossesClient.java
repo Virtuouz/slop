@@ -12,6 +12,7 @@ import io.github.virtuouz.slop.bosses.client.beast.BeastPainters;
 import io.github.virtuouz.slop.bosses.client.bula.BulaPainters;
 import io.github.virtuouz.slop.bosses.client.called.CreatureRenderer;
 import io.github.virtuouz.slop.bosses.client.called.PortalRenderer;
+import io.github.virtuouz.slop.bosses.client.giant.ClientGiants;
 import io.github.virtuouz.slop.bosses.client.hole.HoleClient;
 import io.github.virtuouz.slop.bosses.client.morwenna.RingsPainter;
 import io.github.virtuouz.slop.bosses.client.possession.ClientPossession;
@@ -51,6 +52,7 @@ public final class SlopBossesClient implements ClientModInitializer {
         ClientBreaks.register();
         HoleClient.register();
         SkyClient.register();
+        ClientGiants.register();
         EntityRendererRegistry.register(Bolts.type(), BoltRenderer::new);
         EntityRendererRegistry.register(Bosses.partType(), NoopRenderer::new);
         EntityRendererRegistry.register(Pillars.type(), PillarRenderer::new);
