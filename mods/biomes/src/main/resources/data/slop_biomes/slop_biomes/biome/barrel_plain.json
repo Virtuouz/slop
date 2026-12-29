@@ -1,0 +1,81 @@
+{
+  "ground": {
+    "top": "minecraft:grass_block",
+    "patches": {
+      "minecraft:coarse_dirt": {
+        "share": 0.13,
+        "size": 10,
+        "edge": "frayed"
+      }
+    }
+  },
+  "growth": {
+    "base": "slop_biomes:overworld",
+    "things": {
+      "slop_biomes:barrel_acacia": {
+        "apart": 44,
+        "share": 0.9,
+        "height": {
+          "min": 63,
+          "max": 319
+        }
+      },
+      "slop_biomes:heath_grass": {
+        "apart": 5.7,
+        "share": 1,
+        "slope": {
+          "min": 0,
+          "max": 5
+        }
+      },
+      "slop_biomes:tall_grass": {
+        "apart": 11,
+        "share": 0.8,
+        "groves": {
+          "share": 0.55,
+          "size": 25
+        }
+      }
+    },
+    "features": {
+      "minecraft:lake_lava_surface": null
+    }
+  },
+  "mood": {
+    "grass": "#c6a448",
+    "leaves": "#958238",
+    "sky": "#a09a96",
+    "fog": "#d6b98f",
+    "water": "#586e71",
+    "water_fog": "#263e41",
+    "temperature": 1.2,
+    "downfall": 0.18
+  },
+  "life": {
+    "base": "slop_biomes:overworld_night",
+    "mobs": {
+      "minecraft:horse": {
+        "weight": 6,
+        "group": {
+          "min": 2,
+          "max": 4
+        }
+      },
+      "minecraft:armadillo": {
+        "weight": 9,
+        "group": {
+          "min": 2,
+          "max": 4
+        }
+      }
+    }
+  },
+  "location": {
+    "minecraft:overworld": {
+      "instead_of": {
+        "minecraft:savanna": true
+      },
+      "share": 0.33
+    }
+  }
+}

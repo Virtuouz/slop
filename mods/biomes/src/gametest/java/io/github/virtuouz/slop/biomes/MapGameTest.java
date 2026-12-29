@@ -2,11 +2,15 @@ package io.github.virtuouz.slop.biomes;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import io.github.virtuouz.slop.biomes.data.Atmosphere;
 import io.github.virtuouz.slop.biomes.data.PartKind;
 import io.github.virtuouz.slop.biomes.data.Places;
+import io.github.virtuouz.slop.biomes.data.Shape;
 import io.github.virtuouz.slop.biomes.layer.Layer;
 import io.github.virtuouz.slop.biomes.layer.LayerMaker;
 import io.github.virtuouz.slop.biomes.layer.Layers;
+import io.github.virtuouz.slop.biomes.layer.Site;
+import io.github.virtuouz.slop.biomes.layer.Terrain;
 import io.github.virtuouz.slop.biomes.review.Survey;
 import io.github.virtuouz.slop.biomes.world.OwnBiome;
 import java.util.ArrayList;
@@ -104,6 +108,49 @@ public final class MapGameTest implements FabricGameTest {
         }
     }
 
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 2000)
+    public void everydayNether(GameTestHelper helper) {
+        Registry<Biome> registry =
+                helper.getLevel().registryAccess().registryOrThrow(Registries.BIOME);
+        Holder<Biome> steppe =
+                registry.getHolder(ResourceLocation.parse("slop_biomes:red_steppe")).orElseThrow();
+        Holder<Biome> grove =
+                registry.getHolder(ResourceLocation.parse("slop_biomes:lamplight_grove"))
+                        .orElseThrow();
+        List<Holder<Biome>> both = List.of(steppe, grove);
+        Map<Holder<Biome>, Integer> counts = new HashMap<>();
+        int land = 0;
+        for (long seed : List.of(1L, 382L, 419L)) {
+            Layer layer = new World(helper, Level.NETHER, seed).layer(both);
+            Survey map = Survey.of(layer, 0, 0, 384, 256);
+            land += map.now().length;
+            for (int i = 0; i < map.now().length; i++) {
+                Holder<Biome> before = map.usual()[i];
+                Holder<Biome> after = map.now()[i];
+                if (before != after) {
+                    helper.assertTrue(
+                            before.is(Biomes.NETHER_WASTES) || before.is(Biomes.CRIMSON_FOREST),
+                            "Unexpected replacement of " + name(before));
+                    counts.merge(after, 1, Integer::sum);
+                }
+            }
+            for (Survey.Found part : map.found()) {
+                SlopBiomes.LOGGER.info(
+                        "Seed {} {} of Nether {}, eligible {}",
+                        seed,
+                        name(part.biome()),
+                        part.ofAll(),
+                        part.ofItsLand());
+            }
+        }
+        for (Holder<Biome> biome : both) {
+            int found = counts.getOrDefault(biome, 0);
+            SlopBiomes.LOGGER.info("{} takes {} of {} Nether points", name(biome), found, land);
+            near(helper, name(biome), (double) found / land, biome == steppe ? 0.10 : 0.06, 0.005);
+        }
+        helper.succeed();
+    }
+
     /** The list gives shares of dry land, while a file gives a share of eligible biomes. */
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 2000)
     public void everydayLand(GameTestHelper helper) {
@@ -151,6 +198,235 @@ public final class MapGameTest implements FabricGameTest {
             SlopBiomes.LOGGER.info("{} takes {} of {} land points", name(biome), found, land);
             near(helper, name(biome), (double) found / land, 0.04, 0.004);
         }
+        helper.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 2000)
+    public void orchardWoodAndPlainShares(GameTestHelper helper) {
+        var registry = helper.getLevel().registryAccess().registryOrThrow(Registries.BIOME);
+        var lands =
+                List.of(
+                                "straight_orchard",
+                                "greybeard_wood",
+                                "barrel_plain",
+                                "rustwood",
+                                "sleepers_heath")
+                        .stream()
+                        .<Holder<Biome>>map(id ->
+                                registry.getHolder(ResourceLocation.parse("slop_biomes:" + id))
+                                        .orElseThrow())
+                        .toList();
+        for (long seed : List.of(1L, 382L, 418L)) {
+            Layer layer = new World(helper, Level.OVERWORLD, seed).layer(lands);
+            Survey map = Survey.of(layer, 0, 0, 384, 256);
+            long dry =
+                    java.util.Arrays.stream(map.usual())
+                            .filter(b -> !b.is(BiomeTags.IS_OCEAN) && !b.is(BiomeTags.IS_RIVER))
+                            .count();
+            for (Survey.Found part : map.found()) {
+                double fraction = part.ofAll() * map.now().length / dry;
+                SlopBiomes.LOGGER.info(
+                        "Survey {} {} dry {} eligible {}",
+                        seed,
+                        name(part.biome()),
+                        fraction,
+                        part.ofItsLand());
+                // The one-third limit wins wherever the source land is scarce.
+                double eligible = fraction / part.ofItsLand();
+                double target =
+                        switch (name(part.biome())) {
+                            case "slop_biomes:straight_orchard" -> 0.025;
+                            case "slop_biomes:greybeard_wood", "slop_biomes:barrel_plain" ->
+                                    Math.min(0.025, eligible / 3);
+                            default -> 0.04;
+                        };
+                near(helper, name(part.biome()), fraction, target, 0.005);
+                helper.assertTrue(part.ofItsLand() < 0.35, "Too much " + name(part.biome()));
+            }
+        }
+        helper.succeed();
+    }
+
+    private static List<Site> basins(World world, Layer layer) {
+        RandomState state = world.state();
+        Terrain.install(
+                layer,
+                world.access()
+                        .registryOrThrow(Registries.NOISE_SETTINGS)
+                        .getHolderOrThrow(NoiseGeneratorSettings.OVERWORLD),
+                state);
+        return Terrain.of(state).landforms().near(0, 0, 16384);
+    }
+
+    /** Use the proposed Wingwood basin without requiring its pack. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 2000)
+    public void sevenLandsLeaveRoomForWingwood(GameTestHelper helper) {
+        var registry = helper.getLevel().registryAccess().registryOrThrow(Registries.BIOME);
+        List<Holder<Biome>> lands = new ArrayList<>();
+        for (String id :
+                List.of(
+                        "rustwood",
+                        "sleepers_heath",
+                        "thawline",
+                        "blackwater_fen",
+                        "straight_orchard",
+                        "greybeard_wood",
+                        "barrel_plain")) {
+            lands.add(
+                    registry.getHolder(ResourceLocation.parse("slop_biomes:" + id)).orElseThrow());
+        }
+        var wing =
+                biome(
+                        ResourceLocation.parse("slop_biomes:wingwood"),
+                        Level.OVERWORLD,
+                        "\"#minecraft:is_forest\":true,\"minecraft:plains\":true,\"#minecraft:is_taiga\":true",
+                        "\"size\":\"large\",\"every\":5200,\"from_middle\":{\"min\":1500}",
+                        new Shape(
+                                List.of(
+                                        new Shape.Point(0, -28),
+                                        new Shape.Point(55, -28),
+                                        new Shape.Point(127, 0)),
+                                7,
+                                1));
+        var together = new ArrayList<>(lands);
+        together.add(wing);
+        // Each square searches for a basin. Use the wider survey for release measurements.
+        int side = Boolean.getBoolean("slop.biomes.wideSurvey") ? 384 : 192;
+        for (long seed : List.of(1L, 382L, 418L)) {
+            World world = new World(helper, Level.OVERWORLD, seed);
+            Layer ordinaryLayer = world.layer(lands);
+            Survey ordinary = Survey.of(ordinaryLayer, 0, 0, side, 256);
+            Layer mixedLayer = world.layer(together);
+            Layer aloneLayer = world.layer(List.of(wing));
+            var sites = basins(world, aloneLayer);
+            helper.assertTrue(
+                    !sites.isEmpty() && sites.equals(basins(world, mixedLayer)),
+                    "Wingwood basins changed on " + seed);
+            Survey mixed = Survey.of(mixedLayer, 0, 0, side, 256);
+            Survey alone = Survey.of(aloneLayer, 0, 0, side, 256);
+            int dry = 0, original = 0, retained = 0;
+            Map<Holder<Biome>, Integer> counts = new HashMap<>();
+            Map<Holder<Biome>, Integer> withWing = new HashMap<>();
+            Map<Holder<Biome>, Integer> overlap = new HashMap<>();
+            Map<Holder<Biome>, Integer> kept = new HashMap<>();
+            for (int i = 0; i < ordinary.now().length; i++) {
+                var source = ordinary.usual()[i];
+                if (!source.is(BiomeTags.IS_OCEAN) && !source.is(BiomeTags.IS_RIVER)) dry++;
+                counts.merge(ordinary.now()[i], 1, Integer::sum);
+                withWing.merge(mixed.now()[i], 1, Integer::sum);
+                if (mixed.now()[i] == wing) overlap.merge(ordinary.now()[i], 1, Integer::sum);
+                if (mixed.now()[i] == ordinary.now()[i])
+                    kept.merge(ordinary.now()[i], 1, Integer::sum);
+                // Border votes can move a few points even when every basin stays put.
+                if (alone.now()[i] == wing) {
+                    original++;
+                    if (mixed.now()[i] == wing) retained++;
+                }
+            }
+            SlopBiomes.LOGGER.info(
+                    "Together {} dry {} Wingwood {} alone {} retained {} basins {}",
+                    seed,
+                    dry,
+                    withWing.get(wing),
+                    original,
+                    retained,
+                    sites.size());
+            helper.assertTrue(
+                    original > 0 && retained >= 0.95 * original, "Wingwood lost land on " + seed);
+            for (var land : lands) {
+                int before = counts.getOrDefault(land, 0), after = withWing.getOrDefault(land, 0);
+                // Rare sites have first pick. Check the ordinary land outside those sites too.
+                int taken = overlap.getOrDefault(land, 0);
+                int same = kept.getOrDefault(land, 0);
+                SlopBiomes.LOGGER.info(
+                        "Together {} {} {} with Wingwood {} overlap {} kept {}",
+                        seed,
+                        name(land),
+                        before,
+                        after,
+                        taken,
+                        same);
+                helper.assertTrue(
+                        before > dry / 100 && after > dry / 100 && same >= 0.9 * (before - taken),
+                        "Starved " + name(land) + " on " + seed);
+            }
+            Survey climate = side == 384 ? ordinary : Survey.of(ordinaryLayer, 0, 0, 384, 256);
+            climate.lost()
+                    .forEach((source, share) -> {
+                        if (source.is(Biomes.TAIGA)
+                                || source.is(Biomes.PLAINS)
+                                || source.is(Biomes.FOREST)) {
+                            double target =
+                                    source.is(Biomes.TAIGA)
+                                            ? 0.33
+                                            : source.is(Biomes.PLAINS) ? 0.307 : 0.227;
+                            SlopBiomes.LOGGER.info("Shared {} {} {}", seed, name(source), share);
+                            near(helper, name(source), share, target, 0.035);
+                        }
+                    });
+        }
+        helper.succeed();
+    }
+
+    /** Taiga is shared with Rustwood. Measure the two new lands with all competitors present. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 2000)
+    public void coldLands(GameTestHelper helper) {
+        Registry<Biome> registry =
+                helper.getLevel().registryAccess().registryOrThrow(Registries.BIOME);
+        Holder<Biome> thaw =
+                registry.getHolder(ResourceLocation.parse("slop_biomes:thawline")).orElseThrow();
+        Holder<Biome> fen =
+                registry.getHolder(ResourceLocation.parse("slop_biomes:blackwater_fen"))
+                        .orElseThrow();
+        List<Holder<Biome>> all =
+                List.of(
+                        thaw,
+                        fen,
+                        registry.getHolder(ResourceLocation.parse("slop_biomes:rustwood"))
+                                .orElseThrow(),
+                        registry.getHolder(ResourceLocation.parse("slop_biomes:sleepers_heath"))
+                                .orElseThrow());
+        int land = 0;
+        Map<Holder<Biome>, Integer> counts = new HashMap<>();
+        Map<Holder<Biome>, Integer> taiga = new HashMap<>();
+        for (long seed : List.of(1L, 382L, 416L)) {
+            Layer layer = new World(helper, Level.OVERWORLD, seed).layer(all);
+            Survey map = Survey.of(layer, 0, 0, 384, 256);
+            for (int i = 0; i < map.now().length; i++) {
+                Holder<Biome> before = map.usual()[i];
+                Holder<Biome> after = map.now()[i];
+                if (!before.is(BiomeTags.IS_OCEAN) && !before.is(BiomeTags.IS_RIVER)) {
+                    land++;
+                }
+                if (before.is(Biomes.TAIGA)) {
+                    taiga.merge(after, 1, Integer::sum);
+                }
+                if (after == thaw || after == fen) {
+                    helper.assertTrue(
+                            before.is(Biomes.TAIGA)
+                                    || before.is(
+                                            after == thaw ? Biomes.SNOWY_PLAINS : Biomes.SWAMP),
+                            name(after) + " replaced " + name(before));
+                }
+                if (before != after) {
+                    counts.merge(after, 1, Integer::sum);
+                }
+            }
+        }
+        for (var biome : all) {
+            SlopBiomes.LOGGER.info(
+                    "{} on {} of {} land points, {} from taiga",
+                    name(biome),
+                    counts.get(biome),
+                    land,
+                    taiga.getOrDefault(biome, 0));
+        }
+        // The limit per source comes first. The three sources together are only 12% of land.
+        double trees = taiga.values().stream().mapToInt(Integer::intValue).sum();
+        near(helper, "Thawline in taiga", taiga.getOrDefault(thaw, 0) / trees, 0.03, 0.005);
+        near(helper, "Fen in taiga", taiga.getOrDefault(fen, 0) / trees, 0.14, 0.012);
+        near(helper, name(thaw), counts.getOrDefault(thaw, 0) / (double) land, 0.017, 0.0015);
+        near(helper, name(fen), counts.getOrDefault(fen, 0) / (double) land, 0.0133, 0.0015);
         helper.succeed();
     }
 
@@ -784,6 +1060,20 @@ public final class MapGameTest implements FabricGameTest {
     /** A biome that is nothing but its location, and only known to these tests. */
     private static Holder<Biome> biome(
             String name, ResourceKey<Level> dimension, String insteadOf, String more) {
+        return biome(
+                ResourceLocation.fromNamespaceAndPath("t", name),
+                dimension,
+                insteadOf,
+                more,
+                Shape.NONE);
+    }
+
+    private static Holder<Biome> biome(
+            ResourceLocation id,
+            ResourceKey<Level> dimension,
+            String insteadOf,
+            String more,
+            Shape shape) {
         JsonObject location =
                 JsonParser.parseString(
                                 "{\""
@@ -809,11 +1099,14 @@ public final class MapGameTest implements FabricGameTest {
                         .generationSettings(BiomeGenerationSettings.EMPTY)
                         .build();
         new OwnBiome(
-                        ResourceLocation.fromNamespaceAndPath("t", name),
+                        id,
                         true,
                         null,
+                        shape,
                         Places.NONE,
-                        PartKind.LOCATION.read(location))
+                        PartKind.LOCATION.read(location),
+                        Atmosphere.NONE,
+                        List.of())
                 .attach(biome);
         return Holder.direct(biome);
     }

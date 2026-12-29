@@ -1,0 +1,26 @@
+{
+  "base": [
+    "slop_biomes:trunk/crooked",
+    "slop_biomes:crown/round"
+  ],
+  "trunk": {
+    "height": {
+      "min": 5,
+      "max": 7
+    },
+    "width": 1,
+    "lean": 0.28
+  },
+  "crown": {
+    "size": {
+      "min": 3,
+      "max": 4
+    },
+    "from": 0.58
+  },
+  "hanging": {
+    "block": "minecraft:bee_nest[facing=south]",
+    "length": 1,
+    "share": 0.006
+  }
+}

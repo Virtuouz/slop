@@ -8,7 +8,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.gson.JsonParser;
 import io.github.virtuouz.slop.core.impl.fx.FlamePlan;
+import io.github.virtuouz.slop.core.impl.fx.Lens;
 import io.github.virtuouz.slop.core.impl.fx.RingPlan;
+import org.joml.Vector3f;
 import org.junit.jupiter.api.Test;
 
 class FxFileTest {
@@ -21,6 +23,39 @@ class FxFileTest {
 
     private static String mistake(String json) {
         return assertThrows(FxMistake.class, () -> read(json)).getMessage();
+    }
+
+    @Test
+    void depthIsOptionalAndBounded() throws FxMistake {
+        FxFile file =
+                read(
+                        """
+                        {"layers":[
+                        {"kind":"slop_core:ring","texture":"a:b","inner":0,"outer":1,"depth":0.3},
+                        {"kind":"slop_core:flame_sheet","from":0,"to":360,"inner":1,"outer":2,"depth":0.3}
+                        ]}
+                        """);
+        assertEquals(.3F, ((RingPlan) file.layers().get(0).plan()).depth());
+        assertEquals(.3F, ((FlamePlan) file.layers().get(1).plan()).depth());
+        assertTrue(
+                mistake("{\"layers\":[" + RING.replace("}", ",\"depth\":1.1}") + "]}")
+                        .startsWith("layers[0].depth:"));
+    }
+
+    @Test
+    void rimTouchesTheLensThroughoutAnOrbit() {
+        Vector3f last = null;
+        for (int i = 0; i <= 360; i++) {
+            double a = Math.toRadians(i);
+            Vector3f eye = new Vector3f(12 * (float) Math.sin(a), 0, 12 * (float) Math.cos(a));
+            Lens lens = new Lens(eye, .3F, 1);
+            Vector3f edge = lens.rim(1, 0, 1, 0);
+            assertTrue(edge.distance(lens.surface(1, 0, 1, 1)) < .0001F);
+            assertEquals(1, edge.x * edge.x + edge.z * edge.z / .09F, .0001F);
+            if (last != null) assertTrue(edge.distance(last) < .07F);
+            if (i == 90 || i == 270) assertEquals(.3F, Math.abs(edge.z), .002F);
+            last = edge;
+        }
     }
 
     @Test
@@ -72,6 +107,7 @@ class FxFileTest {
         assertFalse(file.warning());
         assertEquals(Attach.PLAIN, file.layers().get(0).at());
         assertFalse(file.layers().get(0).plan().covers());
+        assertEquals(0, ((RingPlan) file.layers().get(0).plan()).depth());
     }
 
     @Test

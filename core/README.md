@@ -122,6 +122,17 @@ WorldEvents.ENDED.register((level, event, center, radius) -> { ... });
 An event counts from its first phase, the warning included, and while it pauses. `ENDED` comes
 however it ended. A restart in the middle tells neither, so ask `running` when you load.
 
+### Last camp
+
+Since 0.80.0, `api.event.LastCamp` connects two optional providers to events on the server thread.
+
+- `lost(player)` returns an optional offer. Show its picture only. On use, call
+  `claim(player, offer)` once. The provider checks the offer again and delivers to inventory.
+  Slop Graves registers with `provideLosses`. Without a provider the answer is empty and claims fail.
+- `look(player)` returns an optional block state and relative bed and chest positions for display.
+  The foot direction runs from the pillow to the foot of the bed.
+  Zero offsets mean unknown. Slop Vigils registers with `provideLooks`.
+
 ## Scenes
 
 From 0.42.0 a mod can play a scene without Slop Bosses. Put it in
@@ -317,7 +328,9 @@ isn't found, as it isn't there.
 Since 0.75.0, [unique recipes](../docs/uniques.md) can name bosses, events,
 occupations, chest tables and villager professions. Use `api.unique.Uniques`
 for a gear mod's own recipes. Weapons enables the shared durable item recipe at
-`data/<namespace>/slop_weapons/unique/<path>.json`. No unique is bundled with Core.
+`data/<namespace>/slop_weapons/unique/<path>.json`. A source can set
+`exclusive` to a shared resource ID to keep two prizes out of the same bag.
+No unique is bundled with Core.
 
 ## Loot bags
 
@@ -421,13 +434,21 @@ along their whole shape and are never left out, even if that takes more packets 
 ## Effects from files
 
 A resource pack can hang an effect made of rings and fire on a bone, a mob or a place.
+Since 0.83.0, set `depth` on a filled ring and its fire fan to give the body thickness and keep fire around its outline.
 `Fx.attach(mob, id)` and `Fx.play(level, id, place, yaw, ticks)` in `api.fx` give a handle to set
 its strength and values and to end it softly or at once. The root of a plume follows a moving
-bone. Its tip follows late and swings a little past the stopping point. Since 0.87.0, `slop_core:fire`
+bone. Its tip follows late and swings a little past the stopping point. Since 0.90.0, `slop_core:fire`
 leaves heat behind wherever a point or a line has been. Its sparks and smoke can linger while
 fresh fire rises from the stopped source. A pack sets the colors from hot to cold and the width of a square pixel in blocks.
 The client draws the effect and it never hurts. See [docs/effects.md](../docs/effects.md) for the format, budget
 and how to add a kind of layer. Try one with `/slop effect play <id> on <entity>`.
+
+Since 0.86.0, operators can [measure fire](../docs/effects.md#measuring-fire-on-your-machine)
+with `/slop effect stress`. The scenes play only on that client, at all three levels of Particles,
+with an empty scene for each. In 0.90.0 the run takes about six minutes and includes free fire
+on 1, 8 and 64 moving holders, then free fire and plumes together. It lifts the window’s frame limit and VSync for the run and
+reapplies your options when it ends. The result appears in chat and in `effects-<time>.csv` in the game
+folder. Use `/slop effect stress stop` to quit early.
 
 ## The world's memory
 
@@ -619,7 +640,13 @@ registers a kind of gear or a pack supplies a [unique item](#unique-items).
    them, also the entity tags `slop_weapons:bloodless` and `slop_weapons:bosses`.
 4. Roll with `GearRolls` and keep the `RolledEffect`s. For chests, register a loot function with
    `GearLoot.register` and answer the core's `LootRequests`.
-5. Add the lines to your tooltips with `GearTooltip`.
+5. Add the lines to your tooltips with `GearTooltip`. For your own lines, use
+   `TooltipLines.title(lines, Kind.ABILITY, title)` followed by
+   `TooltipLines.detail(lines, Kind.ABILITY, description)` in the same callback.
+   Kind is `TooltipLines.Kind`. Use `Kind.FLAVOR` for a story that comes from gear data.
+   Since Core 0.84.0, a renderer can register through the client entrypoint `slop_core:gear_tooltips`
+   (a `Runnable`). Call `TooltipLines.groupWith` there to take over grouping and wrapping.
+   Without a renderer, Core wraps long lines and shows every detail.
 
 For items that are vanilla's or another mod's, there is more:
 
@@ -682,6 +709,9 @@ For items that are vanilla's or another mod's, there is more:
 
 `GearGameTest` and `TestGear` in the core's tests are a small mod of this kind.
 
+- `EnemyHitboxes.register` identifies extra enemy hitboxes for swings and the camera.
+  Use `EnemyHitboxes.preventLockWhen` for times when the client can see a part but it cannot
+  take damage. `canLock` checks those rules independently of hit detection.
 - `Downed.is(player)` (`api.combat`) says that a player lies on the ground, bleeding out, as Slop
   Downed brings them. They are `Held` too, so whoever asks for that needs nothing more. It works on
   the server and in players' games. Whoever chooses one of several players passes them through
@@ -778,6 +808,8 @@ An effect or gem file says in `slots` where it can be: `weapon`, `head`, `chest`
 `ring`, `necklace`, `trinket`. Without it, it is for weapons. Elsewhere it sleeps. An ID is looked
 up across the registries of all gear mods, so one gem file serves every piece it names, and a gem
 needs only one gem item.
+
+Since 0.88.0, `Gear.activeGem(player, stack, id)` checks whether a gem on that exact equipped stack is awake, including slot limits and duplicate rules.
 
 From 0.77.0, `weapon` in gem files means melee. Add `ranged` for bows and `magic` for casting items. For example,
 `"slots": ["weapon", "ranged"]` fits a sword or bow. Override `GearPiece.gemSlot()` to select the

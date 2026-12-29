@@ -1,0 +1,7 @@
+{
+  "trigger": "slop_weapons:hit",
+  "actions": [{ "type": "slop_weapons:plant" }],
+  "price": { "type": "per_unit", "points": 1 },
+  "share": [0.15, 0.15],
+  "weight": 0
+}

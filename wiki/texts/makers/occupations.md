@@ -33,3 +33,20 @@ With `signature` some of them carry one item that nobody gets by chance:
 
 ### Mods
 `Occupations.give(mob, id)` in the core gives a mob an occupation, `Occupations.of(mob)` asks for it, and `Occupations.CHANGED` tells of changes. The [design](https://github.com/Virtuouz/slop/blob/main/docs/occupations.md) explains the rest.
+
+### Pillager trades
+The four rarer trades have weight 4 each alongside guard and marksman at 10 each. The site checks, group limits and [spawn switches](/settings/occupations/) follow the built-in occupation IDs. A new occupation can reuse a skill without those limits.
+
+Set `require_armor` to `true` and include `legs` in the kit to draw leggings when all armor rolls miss. Leave it out for the usual independent rolls.
+
+### Utilities
+Any occupation can include these in its `skills`. Here is a brewer with all the defaults.
+
+{{example mods/occupations/src/main/resources/data/slop_occupations/slop_occupation/brewer.json}}
+
+- `slop_occupations:brew` throws within `range` blocks after `windup_ticks`, then waits `cooldown_ticks`. Only `heals` throws per fight can heal allies.
+- `slop_occupations:glide` waits `horn_ticks` after sounding the horn, then glides once. Equip a working elytra in the chest slot.
+- `slop_occupations:fireworks` loads rockets in a crossbow. Give the mob a crossbow and use `ranged` to set the distance.
+- `slop_occupations:dig` works under the server's [mining limits](/settings/occupations/). The block tag `slop_occupations:diggable` lists candidates. Even a pack cannot let miners break block entities, doors, beds, obsidian, spawners, portals or bedrock.
+
+{{example mods/occupations/src/main/resources/data/slop_occupations/tags/block/diggable.json}}

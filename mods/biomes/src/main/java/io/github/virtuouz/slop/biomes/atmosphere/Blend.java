@@ -36,6 +36,19 @@ public final class Blend {
         return lastFog + (fog - lastFog) * partial;
     }
 
+    /** In thin fog, leave a clear foreground and keep the far edge inside view distance. */
+    public static float fogStart(float strength, float start, float end) {
+        return strength < 0
+                ? start - strength * (end - start) * 0.4F
+                : start * (1 - strength * 0.9F);
+    }
+
+    public static float fogEnd(float strength, float end, float distance) {
+        return strength < 0
+                ? end - strength * Math.max(0, distance * 0.9F - end)
+                : end * (1 - strength * 0.55F);
+    }
+
     public float sky(float partial) {
         return 1 - (lastDark + (dark - lastDark) * partial);
     }

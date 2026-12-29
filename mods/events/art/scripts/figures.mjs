@@ -130,6 +130,45 @@ function borrowedB(){const m=new Model('borrowed_face_b',128,128,2266),w=skin([1
  eachSide((s,n)=>{const a='arm_'+n;m.bone(a,'body',[s*5.6,25.4,0],[18,0,s*7]);box(m,a,s*5.8,14,0,3,12,3,w);box(m,a,s*5.8,4,0,2,10,2,w);for(let i=0;i<3;i++)box(m,a,s*5.8,-1,-1.2+i*1.2,1,6,1,w)});
  m.bone('mask','head',[0,30.4,-5]);return m}
 
+// The Host hitches one shoulder to carry the weight, then reaches with the other.
+function host(v=2){
+ const m=new Model('host',256,192,693), hide=skin([151,118,87],{dirt:.15}), sack=skin([194,158,123],{vein:[105,47,61]}), rag=cloth([62,50,51],{torn:2}),milk=skin([232,210,163]),blood=light([239,58,64],[94,6,27]),steel=skin([95,111,136]);
+ const gut=v===1?14:v===2?11:9, tilt=v===2?12:3;
+ m.bone('root',null,[0,0,0]).bone('body','root',[0,12,0],[-8,0,tilt]).bone('head','body',[0,23,-2],[6,0,-tilt-6]).bone('belly','body',[0,19,-2]);
+ box(m,'body',0,10,0,8,14,6,rag);box(m,'body',0,18,0,11,6,6,ribs([149,120,98]));
+ box(m,'belly',0,10,-1,gut,10,9,sack);box(m,'belly',0,11,-5,gut-2,8,5,sack);box(m,'belly',0,9,-2,gut-3,3,7,hide);
+ box(m,'head',0,22,-2,7,8,7,hide);box(m,'head',0,26,-5.3,7,2,1,hollow);
+ box(m,'head',0,22,-5.6,5,2,1,hollow);box(m,'head',0,21,-5,5,1,2,hide,[18,0,0]);
+ box(m,'head',0,28.6,-2,8,2,8,rag,[0,0,-7]);
+ function tick(b,x,y,z,fed){
+  box(m,b,x,y,z,3,2,2,fed?blood:milk,[0,0,x*4]);
+  box(m,b,x+.2,y+.4,z-.4,2,2,2,fed?blood:milk);
+  for(const s of [-1,1])for(const j of [0,1])box(m,b,x+s*1.35,y+j*1.4-.3,z-.6,1,1,1,fed?hollow:hide,[0,0,s*(j?32:-32)]);
+  box(m,b,x-.3,y+1,z-1,1,1,1,fed?light([255,178,124],[251,112,84]):wax);
+ }
+ eachSide((s,n)=>{
+  const a='arm_'+n,l='leg_'+n,x=s*(gut/2+1);
+  m.bone(l,'root',[s*2,12,0]);box(m,l,s*2,1,0,3,11,3,hide);box(m,l,s*2,0,-1,3,2,5,rag);box(m,l,s*2,6,0,4,6,4,rag);
+  m.bone(a,'body',[x,22,0],[s>0?10:34,0,s*7]);box(m,a,x,10,0,3,13,3,hide);box(m,a,x,18,0,4,6,5,rag);hand(m,a,x,8,0,hide);
+  box(m,'head',s*1.9,26,-5.95,1,1,1,blood);
+  for(let i=0;i<2;i++)tick('belly',s*2.1,11.5+i*3.6+s*.4,-7,i===1&&s===1);
+  tick(a,x,16,-2,s<0);tick('body',s*3,16,4,true);
+ });
+ if(v===2){
+  box(m,'body',5,19,1,8,9,8,sack);box(m,'body',6,21,1,7,5,10,hide);
+  tick('body',6,24,-4,true);tick('body',4,20,-4,false);tick('body',8,21,-4,true);
+  tick('body',6,23,6,true);
+ }else if(v===3){
+  box(m,'body',0,19,4,13,12,7,sack);
+  for(const s of [-1,1])for(let i=0;i<3;i++)tick('body',s*5.6,20+i*4,0,i!==1);
+  tick('head',-2,25,-6,true);
+ }else {tick('belly',5,13,-5,true);tick('belly',-5,16,-5,true);tick('head',3,23,-5,true)}
+ m.bone('hilt','body',[-3,21,3],[39,0,27]);
+ box(m,'hilt',-3,20,3,2,5,1,steel);box(m,'hilt',-3,24,3,7,1,2,iron);
+ box(m,'hilt',-3,25,3,2,6,2,hollow);box(m,'hilt',-3,25,3,3,3,3,steel);box(m,'hilt',-3,25.5,3,2,2,4,blood);box(m,'hilt',-3,31,3,3,1,3,steel);
+ return m;
+}
+
 // ---- the game's files: bones with boxes, as the game's own models have them but in our coordinates
 const n=v=>+v.toFixed(3);
 const data=m=>({texture:[m.tw,m.th],bones:m.bones.map(b=>({name:b.name,...(b.parent?{parent:b.parent}:{}),pivot:b.pivot.map(n),...(b.rotation.some(Boolean)?{rotation:b.rotation.map(n)}:{}),
@@ -140,7 +179,7 @@ function contrast(m){let s=0,k=0;for(const b of m.bones)for(const c of b.cubes){
 {const N=48,px=new Uint8ClampedArray(N*N*4);for(let y=0;y<N;y++)for(let x=0;x<N;x++){const d=Math.hypot(x-(N-1)/2,y-(N-1)/2)/(N/2),q=Math.floor(Math.max(0,1-d)*14)/14,k=q**2.3*.62;px.set([255*k,168*k,78*k,255],(y*N+x)*4)}
  fs.mkdirSync(OUT+'textures/figure',{recursive:true});fs.writeFileSync(OUT+'textures/figure/halo.png',png(N,N,px))}
 const sheets=process.argv[2];
-export const FIGURES=[bearerA,bearerB,diggerA,diggerB,borrowedA,borrowedB].map(f=>f().pack());
+export const FIGURES=[host,bearerA,bearerB,diggerA,diggerB,borrowedA,borrowedB].map(f=>f().pack());
 for(const m of FIGURES){
  // The B looks weren't chosen. They stay here, beside the script.
  const kept=m.id.endsWith('_b'),B=new URL('../variant_b/',import.meta.url).pathname,shape=kept?B:OUT+'figure/',skin=kept?B:OUT+'textures/figure/';

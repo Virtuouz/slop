@@ -5,6 +5,7 @@ import io.github.virtuouz.slop.armor.impl.ArmorSettings;
 import io.github.virtuouz.slop.core.api.gear.EffectData;
 import io.github.virtuouz.slop.core.api.gear.tooltip.GearTooltip;
 import io.github.virtuouz.slop.core.api.gear.tooltip.TooltipLines;
+import io.github.virtuouz.slop.core.api.gear.tooltip.TooltipLines.Kind;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -52,11 +53,15 @@ public final class TrimTooltip {
                                 .filter(each -> each.pattern().equals(id))
                                 .findFirst()
                                 .orElse(null);
-        lines.add(indent(describe(data, worn == null ? 1 : worn.step()), ChatFormatting.AQUA));
+        TooltipLines.detail(
+                lines,
+                Kind.TRIM,
+                indent(describe(data, worn == null ? 1 : worn.step()), ChatFormatting.AQUA));
         steps(lines, data);
         if (worn != null) {
-            TooltipLines.add(
+            TooltipLines.detail(
                     lines,
+                    Kind.TRIM,
                     indent(
                             Component.translatable(KEY + ".worn", worn.pieces()),
                             ChatFormatting.DARK_GRAY));
@@ -76,10 +81,14 @@ public final class TrimTooltip {
                                 .findFirst())
                 .flatMap(pattern -> shown(pattern.key().location(), registries))
                 .ifPresent(data -> {
-                    lines.add(describe(data, 1).copy().withStyle(ChatFormatting.AQUA));
-                    steps(lines, data);
-                    TooltipLines.add(
+                    TooltipLines.title(
                             lines,
+                            Kind.TRIM,
+                            describe(data, 1).copy().withStyle(ChatFormatting.AQUA));
+                    steps(lines, data);
+                    TooltipLines.detail(
+                            lines,
+                            Kind.TRIM,
                             indent(
                                     Component.translatable(KEY + ".material.any"),
                                     ChatFormatting.DARK_GRAY));
@@ -95,8 +104,9 @@ public final class TrimTooltip {
     }
 
     private static void steps(List<Component> lines, PatternData data) {
-        TooltipLines.add(
+        TooltipLines.detail(
                 lines,
+                Kind.TRIM,
                 indent(
                         Component.translatable(
                                 KEY + ".steps",
@@ -128,7 +138,7 @@ public final class TrimTooltip {
                             Component.translatable(KEY + (helps ? ".helps" : ".waits"))
                                     .withStyle(helps ? ChatFormatting.GREEN : ChatFormatting.GRAY));
         }
-        TooltipLines.add(lines, indent(line, ChatFormatting.DARK_GRAY));
+        TooltipLines.detail(lines, Kind.TRIM, indent(line, ChatFormatting.DARK_GRAY));
     }
 
     private static Component indent(Component line, ChatFormatting color) {

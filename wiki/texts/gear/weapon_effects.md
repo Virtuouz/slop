@@ -23,3 +23,11 @@ You can hold a two-handed weapon in one hand, and so carry a second one. It take
 
 ## gravemaker
 Every {n}th hit on the same enemy pins it to the ground for {seconds} s. A boss isn't pinned: it takes {fraction%} more damage from that hit, and its stagger bar fills by {actions.0.then.1.points}. Hitting someone else starts the count over.
+
+## zergit
+spoiler: A blade with an appetite
+Each hit plants a biter. At {biters.solo} the brood turns red for three seconds. The host moves {biters.slow%} slower and hits {biters.weakness%} less hard. A boss takes {biters.stagger} stagger instead of slowing.
+
+Pair it with another dagger and both blades plant biters. At {biters.paired}, half can jump to the nearest foe within {biters.radius} blocks. Two of these blades start each brood at {biters.first}.
+
+After four seconds without a hit, or six with a pair, you lose one biter a second. Use Overrun before they fall away. Each deals {biters.damage} damage and disappears.

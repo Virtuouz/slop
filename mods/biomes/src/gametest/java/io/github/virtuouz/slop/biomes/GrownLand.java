@@ -27,6 +27,7 @@ import net.minecraft.world.level.biome.BiomeManager;
 import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.biome.Climate;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BeehiveBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ProtoChunk;
 import net.minecraft.world.level.chunk.UpgradeData;
@@ -66,19 +67,25 @@ final class GrownLand implements InvocationHandler {
             Grower grower,
             ChunkPos middle) {
         static Plan of(ServerLevel level, Holder<Biome> west, Holder<Biome> east) {
+            boolean roof = level.dimensionType().hasCeiling();
             RegistryAccess access = level.registryAccess();
             Holder<NoiseGeneratorSettings> settings =
                     access.registryOrThrow(Registries.NOISE_SETTINGS)
-                            .getHolderOrThrow(NoiseGeneratorSettings.OVERWORLD);
+                            .getHolderOrThrow(
+                                    roof
+                                            ? NoiseGeneratorSettings.NETHER
+                                            : NoiseGeneratorSettings.OVERWORLD);
             RandomState state =
                     RandomState.create(
                             settings.value(), access.lookupOrThrow(Registries.NOISE), SEED);
             // Where the land is doesn't depend on the biomes.
             ChunkPos middle =
-                    middle(
-                            level,
-                            new NoiseBasedChunkGenerator(new Two(west, east, 0), settings),
-                            state);
+                    roof
+                            ? new ChunkPos(12, -9)
+                            : middle(
+                                    level,
+                                    new NoiseBasedChunkGenerator(new Two(west, east, 0), settings),
+                                    state);
             NoiseBasedChunkGenerator generator =
                     new NoiseBasedChunkGenerator(
                             new Two(west, east, middle.getMiddleBlockX()), settings);
@@ -87,7 +94,7 @@ final class GrownLand implements InvocationHandler {
                     access.registryOrThrow(Registries.BIOME),
                     generator,
                     state,
-                    new Grower(SEED, generator, state, level, false),
+                    new Grower(SEED, generator, state, level, roof),
                     middle);
         }
 
@@ -112,6 +119,7 @@ final class GrownLand implements InvocationHandler {
         }
     }
 
+    final Map<BlockPos, BeehiveBlockEntity> nests = new HashMap<>();
     private final Plan plan;
     private Grower grower;
     private final Map<ChunkPos, ProtoChunk> chunks = new HashMap<>();
@@ -155,7 +163,7 @@ final class GrownLand implements InvocationHandler {
                 Blender.empty());
         chunk.setPersistedStatus(ChunkStatus.CARVERS);
         BareLand.Carrier carrier = (BareLand.Carrier) chunk;
-        BareLand land = BareLand.note(chunk, false);
+        BareLand land = BareLand.note(chunk, plan.level.dimensionType().hasCeiling());
         carrier.slopBiomes$bareLand(land);
         notes.put(pos, land.save());
         return chunk;
@@ -184,6 +192,7 @@ final class GrownLand implements InvocationHandler {
         before.forEach(
                 (pos, state) -> chunks.get(new ChunkPos(pos)).setBlockState(pos, state, false));
         before.clear();
+        nests.clear();
         notes.forEach((pos, note) -> carrier(pos).slopBiomes$bareLand(BareLand.load(note)));
     }
 
@@ -211,7 +220,13 @@ final class GrownLand implements InvocationHandler {
     /** As after a restart in the middle of it. */
     void saveAndLoad() {
         // A restart also loses the cache of large trees.
-        grower = new Grower(SEED, plan.generator, plan.state, plan.level, false);
+        grower =
+                new Grower(
+                        SEED,
+                        plan.generator,
+                        plan.state,
+                        plan.level,
+                        plan.level.dimensionType().hasCeiling());
         for (ChunkPos pos : chunks.keySet()) {
             BareLand.Carrier carrier = carrier(pos);
             carrier.slopBiomes$bareLand(BareLand.load(carrier.slopBiomes$bareLand().save()));
@@ -248,6 +263,16 @@ final class GrownLand implements InvocationHandler {
     @Override
     public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
         switch (method.getName()) {
+            case "getBlockEntity" -> {
+                if (args.length == 1) {
+                    BlockPos pos = ((BlockPos) args[0]).immutable();
+                    return at(pos).is(Blocks.BEE_NEST)
+                            ? nests.computeIfAbsent(
+                                    pos, key -> new BeehiveBlockEntity(key, at(key)))
+                            : null;
+                }
+                return InvocationHandler.invokeDefault(proxy, method, args);
+            }
             case "getBlockState" -> {
                 return near((BlockPos) args[0]).getBlockState((BlockPos) args[0]);
             }

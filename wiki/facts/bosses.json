@@ -51,6 +51,15 @@
           "stages": [],
           "dying": []
         },
+        "bride": {
+          "model": "morwenna_bride",
+          "texture": "morwenna_bride",
+          "animations": "morwenna_bride",
+          "viewer_skin": false,
+          "scale": 1.0,
+          "stages": [],
+          "dying": []
+        },
         "hand": {
           "model": "morwenna_hand",
           "texture": "morwenna",
@@ -64,6 +73,15 @@
           "model": "morwenna_pool",
           "texture": "morwenna",
           "animations": "morwenna_pool",
+          "viewer_skin": false,
+          "scale": 1.0,
+          "stages": [],
+          "dying": []
+        },
+        "refusal": {
+          "model": "morwenna_refusal",
+          "texture": "morwenna_refusal",
+          "animations": "morwenna_refusal",
           "viewer_skin": false,
           "scale": 1.0,
           "stages": [],

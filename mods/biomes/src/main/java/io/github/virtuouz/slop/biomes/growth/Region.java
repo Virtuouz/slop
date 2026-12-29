@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.biomes.growth;
 
+import io.github.virtuouz.slop.biomes.growth.shape.Cells;
 import io.github.virtuouz.slop.biomes.growth.shape.Land;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.LevelAccessor;
@@ -117,6 +118,33 @@ final class Region {
         BareLand land = at(blockX, blockZ);
         int room = land == null ? -1 : land.room(blockX, y, blockZ);
         return room >= 0 && land.touched(room);
+    }
+
+    /** A leaning tree must fit the same cavern all the way out to its last twig. */
+    boolean fitsTree(BlockPos foot, Cells cells) {
+        if (!ceiling) {
+            return true;
+        }
+        boolean[] fits = {true};
+        cells.each((dx, dy, dz, cell) -> {
+            if (!fits[0]) {
+                return;
+            }
+            int x = foot.getX() + dx;
+            int y = foot.getY() + dy;
+            int z = foot.getZ() + dz;
+            BareLand land = at(x, z);
+            int room = land == null ? -1 : land.room(x, foot.getY(), z);
+            fits[0] =
+                    room >= 0
+                            && (!Cells.foot(cell) || land.fluid(room) == 0)
+                            && y < land.ceiling(room)
+                            && (y > land.floor(room) + land.fluid(room)
+                                    || dy <= 0
+                                            && land.fluid(room) == 0
+                                            && y >= land.floor(room) - 1);
+        });
+        return fits[0];
     }
 
     /** Whether there was nothing there but air, water or lava. */

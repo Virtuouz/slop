@@ -3,6 +3,7 @@ package io.github.virtuouz.slop.core.client.fx;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import io.github.virtuouz.slop.core.impl.fx.FlameField;
 import io.github.virtuouz.slop.core.impl.fx.FlamePlan;
+import io.github.virtuouz.slop.core.impl.fx.Lens;
 import io.github.virtuouz.slop.core.impl.fx.Noise;
 import io.github.virtuouz.slop.core.impl.fx.PlumeField;
 import io.github.virtuouz.slop.core.impl.fx.Trail;
@@ -244,12 +245,14 @@ final class FlameSheetLayer implements FxLayer {
                 Frame frame =
                         ago(d, plan.lag() * (float) Math.pow(out, 1.3F) * (1 + 0.25F * k))
                                 .facing(d.eye, plan.face());
+                Lens lens = plan.depth() > 0 ? frame.lens(d.eye, plan.depth(), inner) : null;
                 for (int i = 0; i <= columns; i++) {
                     float share = i / (float) columns;
                     float far =
                             inner + (outer * larger - inner) * out * foldAt(share, d.partialTick);
                     Vector3f p = local(from + askew, to + askew, share, far, back);
                     p.z -= plan.sweep() * out * out * (1 + 0.5F * k);
+                    if (lens != null) p = lens.rim(p.x, p.y, inner, p.z);
                     grid[i + j * (columns + 1)] = frame.point(p).add(0, plan.rise() * out * out, 0);
                 }
             }

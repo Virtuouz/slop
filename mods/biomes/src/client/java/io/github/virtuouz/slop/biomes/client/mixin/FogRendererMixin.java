@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.biomes.client.mixin;
 
 import com.llamalad7.mixinextras.sugar.Local;
 import com.mojang.blaze3d.systems.RenderSystem;
+import io.github.virtuouz.slop.biomes.atmosphere.Blend;
 import io.github.virtuouz.slop.biomes.client.BiomesClient;
 import net.minecraft.client.Camera;
 import net.minecraft.client.renderer.FogRenderer;
@@ -33,7 +34,9 @@ abstract class FogRendererMixin {
                                 || living.hasEffect(MobEffects.DARKNESS))) {
             return;
         }
-        RenderSystem.setShaderFogStart(RenderSystem.getShaderFogStart() * (1 - strength * 0.9F));
-        RenderSystem.setShaderFogEnd(RenderSystem.getShaderFogEnd() * (1 - strength * 0.55F));
+        float end = RenderSystem.getShaderFogEnd();
+        RenderSystem.setShaderFogStart(
+                Blend.fogStart(strength, RenderSystem.getShaderFogStart(), end));
+        RenderSystem.setShaderFogEnd(Blend.fogEnd(strength, end, distance));
     }
 }

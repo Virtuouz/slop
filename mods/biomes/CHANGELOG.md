@@ -1,5 +1,21 @@
 # Unreleased
 
+- New Nether land can have Red Steppe, open ground with fallen stems and hoglin herds,
+  or Lamplight Grove, a wood lit by shroomlights where piglins spawn and ghasts don't.
+- With client effects on, you can see farther across Red Steppe than in crimson forest.
+  Pack makers can use negative `mood.client.fog` down to -1 to thin the fog.
+- Under a ceiling, trees with a reach of up to 16 blocks check the roof and fluid level
+  across their whole shape, including hanging strands.
+
+- Straight Orchard, Greybeard Wood and Barrel Plain grow in new Overworld terrain. Plains
+  villages can start in the Orchard and savanna villages on the Plain. Hanging bee nests
+  now start with two bees.
+
+- Thawline and Blackwater Fen appear in new Overworld terrain. Look for taiga villages
+  among the last snow and cold frogs by the dark pools.
+- Ordinary biomes can set `shares` beside `share` to ask for less or more of a particular
+  biome, as these two do where they share taiga with Rustwood.
+
 - A rare land can have a `shape` in the normal Overworld: a basin, crater, plateau or short canyon,
   with terraces if you like. It stays dry below sea level. Grey Moor of the example pack lies in a
   basin of 28 blocks.

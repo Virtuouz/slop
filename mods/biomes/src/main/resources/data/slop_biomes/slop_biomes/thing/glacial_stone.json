@@ -1,0 +1,14 @@
+{
+  "base": "slop_biomes:rock/boulder",
+  "rock": {
+    "size": {
+      "min": 1.5,
+      "max": 3.4
+    },
+    "sunk": 0.46
+  },
+  "cover": {
+    "block": "minecraft:snow",
+    "share": 0.36
+  }
+}

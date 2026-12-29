@@ -21,6 +21,7 @@ public record RingPlan(
         float wobble,
         float wobbleTicks,
         float face,
+        float depth,
         float lag,
         float sway,
         int pieces)
@@ -64,6 +65,7 @@ public record RingPlan(
                 wobble[0],
                 wobble[1],
                 p.number("face", 0, 0, 1),
+                p.number("depth", 0, 0, 1),
                 p.number("lag", 0, 0, 40),
                 p.number("sway", 0, 0, 1),
                 p.whole("pieces", 48, 6, 256));

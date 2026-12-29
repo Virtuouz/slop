@@ -7,6 +7,7 @@
   "frame": "slop_core_test:test",
   "effects": { "absent:sleep": 2, "slop_core_test:jab": 1 },
   "sources": [
+    { "kind": "event", "id": "slop_core_test:shared", "chance": 0.8, "exclusive": "slop_core_test:one" },
     { "kind": "boss", "id": "slop_core_test:unique_boss", "chance": 0.5 },
     { "kind": "event", "id": "slop_core_test:unique_event", "chance": 0.5 },
     { "kind": "carrier", "id": "slop_core_test:diamond_sword", "chance": 0.9 },

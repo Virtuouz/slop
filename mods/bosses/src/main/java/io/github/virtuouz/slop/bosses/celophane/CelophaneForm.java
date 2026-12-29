@@ -6,8 +6,8 @@ import java.util.List;
 
 /**
  * The hitboxes of Celophane's further forms, measured on their models ({@code
- * art/scripts/celophane_rig.mjs}). Her own box, which covers what hangs below her waist, and the
- * places of her raised hands ({@link DoomHands}) fit all of them.
+ * art/scripts/celophane_rig.mjs}). Her own box covers what hangs below her waist. {@link HandBoxes}
+ * follows the palms of each form.
  *
  * @param look the name of the look, among those of her kind
  * @param parts as she stands

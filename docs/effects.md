@@ -113,7 +113,14 @@ is the highest of: its distance (`detail`), the budget, and the player's setting
 | `slop_core:mesh` | *(later)* | A small model |
 | `slop_core:flicker` | *(later)* | Light on what is around |
 
-**`ring`** lies in the plane left/up of its attachment and is seen from both sides.
+**`ring`** lies in the plane left/up of its attachment by default and is seen from both sides.
+
+Since Core 0.83.0, a ring with positive `depth` and zero `inner` draws the visible surface of a
+flattened ball. For example, a radius of 2 and depth of 0.3 give a width of 4
+blocks and thickness of 1.2 along the forward axis. The texture runs from the
+nearest pole to the apparent edge. A ring with a positive `inner` or a fire fan
+with the same `depth` wraps around that edge. Match its `inner` to the body's
+`outer` and use the same attachment. Leave `face` at zero for a fixed tilt.
 
 | Key | Meaning | Default |
 |---|---|---|
@@ -126,6 +133,7 @@ is the highest of: its distance (`detail`), the budget, and the player's setting
 | `gap` | `{ "at": degrees from the top, clockwise seen from the front, "width": number of degrees, "soft": degrees over which the ends fade }` | none |
 | `wobble` | `[blocks, ticks]`: the outer edge breathes, each part by itself | none |
 | `face` | 0 to 1: how far it turns towards the eye | 0 |
+| `depth` | Thickness divided by width, 0 (flat) to 1 (sphere). Rings and fans only | 0 |
 | `lag` | Ticks the ring's turning is behind what holds it; its middle stays where it hangs | 0 |
 | `sway` | 0 to 1: how far it swings on past where the holder stopped turning | 0 |
 | `pieces` | Around the whole ring at level 0 | 48 |
@@ -171,6 +179,7 @@ from the chest as a fallback.
 | `sweep` | Blocks the tips are bent backward, more for the sheets behind | 0 |
 | `fold` | true: where blocks are in the way, the sheet is drawn in to fit | false |
 | `face` | 0 to 1: how far it turns towards the eye | 0 |
+| `depth` | Thickness divided by width, 0 (flat) to 1 (sphere). Rings and fans only | 0 |
 | `round` | *(later)* Wall: blocks of the circle it is bent around, a number. For a ring of fire | straight |
 | `pieces` | Fan and wall: along the sheet at level 0 | 24 |
 
@@ -186,7 +195,7 @@ path. Use this for a tail that should stay attached.
 
 ### Fire left in the world
 
-Since 0.87.0, use `slop_core:fire` to leave heat behind. Try this in
+Since 0.90.0, use `slop_core:fire` to leave heat behind. Try this in
 `assets/example/slop_core/effect/torch.json` with `/slop effect play example:torch on @s`.
 Run, turn on the spot and stop. In third person you can watch the old fire break up behind you
 while the new fire rises. Use `/slop effect end` to stop feeding it and let it die away.
@@ -291,7 +300,45 @@ draws, for the names `FxBones.wanted(entity)` asks for.
 
 **Command**, for operators: `/slop effect play <id> [on <entity>] [at <x y z>] [strength]`,
 `/slop effect set <value> <number>`, `/slop effect end`, `/slop effect stop`. `set`, `end` and
-`stop` act on everything the command began.
+`stop` act on effects begun with `play`.
+
+### Measuring fire on your machine
+
+In Core 0.86.0 an operator can run `/slop effect stress`. Stand still in safety with an open
+view at least 50 blocks deep. Keep the window in focus. The test switches off VSync and the
+frame limit on the window only. It never writes to the options. Use `/slop effect stress stop`
+to quit early. Finishing, stopping, pausing, leaving the world, disconnecting, reloading packs
+or a test error clears the test and reapplies both options. No mob is spawned and no result is
+sent to the server.
+
+Allow about six minutes. For each of All, Decreased and Minimal, only the effects
+engine uses that Particles setting. Each scene warms up for two seconds and measures for eight.
+The empty scene keeps the ordinary world and any existing effects. Then come 1 and 8 plumes,
+3 groups of 8, 6 and 12 groups of 10, a moving holder with 10 and 32 distant holders with 5 each.
+Since Core 0.90.0, three more scenes measure free fire on moving holders. Free fire has one
+source, Fire boss has eight and Fire cap has 64, the limit for ordinary effects in view.
+Together plays all the plume and free fire groups at once, so the nearest 64 effects get drawn.
+Holders start in front of the camera.
+Normal budgets and shader detail rules apply. Add a group to `StressScenes.LOADS` to include it
+on its own and in the combined scene.
+
+Chat shows FPS in that order, colored by verdict. In the game folder, `effects-<time>.csv` gives
+the raw figures and their changes from the empty scene at the same setting. Negative FPS change
+means slower. Frame times include display waits. The 95th and 99th percentiles are the times
+within which 95 and 99 percent of frames finished. CPU is client thread CPU time in effect ticks
+and drawing per frame, including painting. Uploads count fire texture uploads during the
+measured interval. The header gives the renderer, window pixels, effective render distance in chunks,
+shader pack if available, window limits and screen refresh rate.
+
+A driver can still hold frames at the screen’s refresh rate. Chat and the file flag a possible cap
+if at least 80% of frame times in any sample are within 5% of one refresh interval. This allows
+for jitter and occasional stalls. Check the `near_refresh` column for affected scenes. If the
+screen reports no rate, this check is unavailable.
+
+An increase in mean or 95th percentile of at least 1.7 ms is noticeable, 5.5 ms is too much.
+Below that the label is “no difference”. These are guides of about a tenth and a third of a
+60 FPS frame. Check the 99th percentile for rare stalls and repeat if the world was busy.
+A driver cap can hide a cost. These labels change no engine limits.
 
 ## 3. How it is drawn
 

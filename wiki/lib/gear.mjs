@@ -46,7 +46,7 @@ export function prepareGear(site) {
     if (titled && !(t.head.title && t.intro)) problems.add(file, 'needs a line "title: …" at the top and a text');
     if (wanted) {
       checkSections(t, wanted, problems);
-      for (const s of t.sections.values()) checkFields(s.fields, id === 'trims' ? ['spoiler'] : [], `${file}, "${s.id}"`, problems);
+      for (const s of t.sections.values()) checkFields(s.fields, ['trims', 'gems', 'weapon_effects'].includes(id) ? ['spoiler'] : [], `${file}, "${s.id}"`, problems);
     }
     return t;
   }
@@ -117,7 +117,7 @@ export function prepareGear(site) {
   resolve(spellTexts, id => [inside(gear.spells.get(id)?.data)]);
   resolve(effectTexts, id => {
     const e = gear.effects.get(id);
-    return e && [strength(e), inside(e.data)];
+    return e && [strength(e), inside(e.data), inside(gear.named.get(id)?.data)];
   });
   resolve(armorTexts, id => {
     const [low, high] = gear.armorStrengths[id] || [];
@@ -351,6 +351,8 @@ ${planned('weapons')}`,
   const weaponGems = [...gear.gems.values()].filter(g => g.slots.some(s => ['weapon', 'ranged', 'magic'].includes(s))), often = odds(new Map(weaponGems.map(g => [g.id, g])));
   const gemEntry = g => {
     const body = part(gemTexts, g.id);
+    const teaser = gemTexts.sections.get(g.id)?.fields.spoiler;
+    if (teaser != null) return site.veil(entry({ id: g.id, name: g.name, text: blocks(body, link), chips: [] }), { teaser });
     let image = '';
     if (g.picture) {
       write(`pictures/gem-${g.id}.png`, fs.readFileSync(g.picture));

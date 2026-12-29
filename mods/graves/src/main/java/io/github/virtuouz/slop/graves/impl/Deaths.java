@@ -38,6 +38,7 @@ public final class Deaths {
 
     /** Around everything a player drops at death. */
     public static void drop(ServerPlayer player, ServerLevel level, Runnable drops) {
+        LostItems.death(player, null);
         if (!SlopGraves.CONFIG.get().enabled()
                 || level.getGameRules().getBoolean(GameRules.RULE_KEEPINVENTORY)
                 || player instanceof FakePlayer) {
@@ -150,6 +151,7 @@ public final class Deaths {
         }
         Step.DEATH_WRITTEN.reached();
         Moves.set(player, move);
+        LostItems.death(player, grave.id());
         Step.DEATH_ON_PLAYER.reached();
         Moves.save(player);
         if (Moves.ownFileCounts(player)) {

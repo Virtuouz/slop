@@ -4,6 +4,7 @@ import io.github.virtuouz.slop.core.api.mob.Mobs;
 import io.github.virtuouz.slop.occupations.SlopOccupations;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.minecraft.core.Registry;
@@ -40,21 +41,29 @@ public final class Chances {
                 || Occupied.of(mob).isPresent()) {
             return;
         }
-        SimpleWeightedRandomList<ResourceLocation> suitable = suitable(mob);
-        if (suitable.isEmpty()
-                || !Occupied.mayHaveOne(mob)
-                || !happens(level, mob, reason.get(), mob.getRandom())) {
-            return;
+        if (!Occupied.mayHaveOne(mob) || !hasJobs(mob)) return;
+        var group = Ranks.group(mob, reason.get());
+        if (happens(level, mob, reason.get(), mob.getRandom())) {
+            var jobs = group.jobs(mob);
+            if (!jobs.isEmpty()) Occupied.give(mob, group.pick(jobs, mob));
         }
-        suitable.getRandomValue(mob.getRandom()).ifPresent(id -> Occupied.give(mob, id));
     }
 
-    static SimpleWeightedRandomList<ResourceLocation> suitable(Mob mob) {
+    static boolean hasJobs(Mob mob) {
+        return OccupationFiles.all().values().stream()
+                .anyMatch(job -> job.weight() > 0 && job.suits(mob));
+    }
+
+    static SimpleWeightedRandomList<ResourceLocation> suitable(
+            Mob mob, Set<ResourceLocation> taken) {
         SimpleWeightedRandomList.Builder<ResourceLocation> list =
                 SimpleWeightedRandomList.builder();
         for (Map.Entry<ResourceLocation, Occupation> entry : OccupationFiles.all().entrySet()) {
             Occupation occupation = entry.getValue();
-            if (occupation.weight() > 0 && occupation.suits(mob)) {
+            if (occupation.weight() > 0
+                    && occupation.suits(mob)
+                    && !taken.contains(entry.getKey())
+                    && SlopOccupations.CONFIG.get().spawns().allows(entry.getKey(), mob)) {
                 list.add(entry.getKey(), occupation.weight());
             }
         }

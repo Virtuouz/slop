@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.bosses.client.render;
 
+import io.github.virtuouz.slop.bosses.entity.Glide;
 import java.util.ArrayList;
 import java.util.List;
 import org.joml.Quaterniond;

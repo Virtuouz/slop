@@ -13,6 +13,8 @@ public final class GemTypes {
     }
 
     static void register() {
+        Seed.register();
+        GemBehaviors.register(Seed.ID, Seed.CODEC);
         GemBehaviors.register(BloodDebt.ID, BloodDebt.CODEC);
         GemBehaviors.register(Shade.ID, Shade.CODEC);
         GemBehaviors.register(OneHanded.ID, OneHanded.CODEC);
