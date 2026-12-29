@@ -56,6 +56,11 @@ public final class Occupied {
                     }
 
                     @Override
+                    public boolean active(Mob mob) {
+                        return Occupied.active(mob).isPresent();
+                    }
+
+                    @Override
                     public Optional<ResourceLocation> of(Mob mob) {
                         return Occupied.of(mob);
                     }

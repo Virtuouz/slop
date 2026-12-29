@@ -1,5 +1,9 @@
 # Unreleased
 
+- New in 0.78.0, loot can fill empty gem slots through `Benches.fillGems` using registered workbench tabs. `Occupations.active` checks whether a mob still acts on its occupation.
+
+- New in 0.77.0, gem files can name `ranged` and `magic`. Gear can choose a gem slot separately from its effect slot.
+
 - New in 0.76.0, `api.mob.Factions` shares sides and loot decisions. Tier providers can distinguish ordinary titles from given names and bosses.
 - New in 0.75.0, add shared unique recipes and sources in `api.unique`. Keep the event that earned a bag through delivery and saving.
 

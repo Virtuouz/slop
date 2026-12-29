@@ -236,11 +236,17 @@ public final class WeaponGear implements GearMod {
         }
 
         @Override
+        public GearSlot gemSlot() {
+            return Gems.kind(registries, stack);
+        }
+
+        @Override
         public List<ResourceLocation> gems() {
             List<ResourceLocation> gems = Weapons.data(stack).gems();
             boolean weapon =
                     !gems.isEmpty()
-                            && (Weapons.isRolled(stack)
+                            && (stack.getItem() instanceof MagicWeaponItem
+                                    || Weapons.isRolled(stack)
                                     || !stack.isEmpty()
                                             && WeaponRegistries.typeOf(registries, stack.getItem())
                                                     .isPresent());
