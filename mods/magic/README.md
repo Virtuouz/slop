@@ -29,6 +29,17 @@ The prototype wand still comes from the creative tab or a command.
 | G ("Next choice") | Chooses the next of the book's spells. J goes back, and so does Left Alt with the mouse wheel, either way |
 | K ("Arrange choices") | Puts the book's spells in order. Not during a fight |
 
+## Gems
+
+The prototype wand and spell books, including found books, start at Epic with one gem slot.
+At the weapon workbench, put the wand or book at the top, choose Gems and put Left-Behind Shade
+at the bottom. Choose the slot and press Set. The pages stay in order. The stone appears on the
+cover or wand tip. Press the weapon skill key (V) on solid ground to leave a shade and again to return.
+
+The two hands share the [weapon limits](../weapons/README.md#gems). A second Shade sleeps.
+Gems must name `magic` in `slots`. Giant's Grip is for melee weapons, and bolts and spells
+don't pay Blood Debt.
+
 ## Casting
 
 1. **Hold the use key.** The view stops and the sigil appears. The pen is already at its start, and the

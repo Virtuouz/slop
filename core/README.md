@@ -761,6 +761,10 @@ An effect or gem file says in `slots` where it can be: `weapon`, `head`, `chest`
 up across the registries of all gear mods, so one gem file serves every piece it names, and a gem
 needs only one gem item.
 
+For gems, `weapon` is melee. Add `ranged` for bows and `magic` for casting items. For example,
+`"slots": ["weapon", "ranged"]` fits a sword or bow. Override `GearPiece.gemSlot()` to select the
+same kind as the bench. The regular `slot()` still decides effects and the shared weapon gem limit.
+
 ### Several pieces
 
 All pieces act at once. The same effect on several pieces acts once: the strongest counts in full,

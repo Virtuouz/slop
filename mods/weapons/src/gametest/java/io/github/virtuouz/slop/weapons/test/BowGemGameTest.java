@@ -2,8 +2,10 @@ package io.github.virtuouz.slop.weapons.test;
 
 import io.github.virtuouz.slop.core.api.gear.bench.BenchOffer;
 import io.github.virtuouz.slop.core.api.gear.bench.BenchView;
+import io.github.virtuouz.slop.core.api.gear.tooltip.GearTooltip;
 import io.github.virtuouz.slop.core.impl.gear.BenchTabs;
 import io.github.virtuouz.slop.weapons.impl.LooseBlade;
+import io.github.virtuouz.slop.weapons.impl.Rework;
 import io.github.virtuouz.slop.weapons.impl.WeaponComponent;
 import io.github.virtuouz.slop.weapons.impl.WeaponData;
 import io.github.virtuouz.slop.weapons.impl.WeaponGear;
@@ -20,8 +22,10 @@ import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.TooltipFlag;
 
 public final class BowGemGameTest implements FabricGameTest {
     private static ResourceLocation id(String path) {
@@ -70,9 +74,9 @@ public final class BowGemGameTest implements FabricGameTest {
         for (String shape : shapes) {
             for (Base base : List.of(Base.CRAFTED, new Base(1.05, 1, 1, 1, 1))) {
                 if (base.crafted() && !List.of("short", "long").contains(shape)) continue;
-                int slots = -1;
-                for (String rarity : List.of("rare", "epic", "legendary")) {
-                    slots++;
+                var rarities = List.of("rare", "epic", "legendary");
+                for (int slots = 0; slots < rarities.size(); slots++) {
+                    String rarity = rarities.get(slots);
                     var bow = make(shape, rarity, false, base);
                     var debt = view(h, bow, "blood_debt");
                     h.assertTrue(
@@ -96,6 +100,18 @@ public final class BowGemGameTest implements FabricGameTest {
                     h.assertTrue(
                             Weapons.data(set).equals(Weapons.data(bow).withGems(gems)),
                             shape + " lost its roll");
+                    var lines =
+                            set.getTooltipLines(
+                                    Item.TooltipContext.of(h.getLevel()), null, TooltipFlag.NORMAL);
+                    for (var id : gems)
+                        h.assertTrue(
+                                lines.stream()
+                                        .anyMatch(line ->
+                                                line.getString()
+                                                        .equals(
+                                                                GearTooltip.gemName(id)
+                                                                        .getString())),
+                                "Missing gem " + shape);
                     var sockets = Gems.sockets(access, List.of(set), 2, 2).getFirst();
                     h.assertTrue(
                             sockets.size() == gems.size()
@@ -148,6 +164,29 @@ public final class BowGemGameTest implements FabricGameTest {
                         "Lost on upgrade");
             }
         }
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void oldGripStaysButSleeps(GameTestHelper h) {
+        var access = h.getLevel().registryAccess();
+        var bow = make("long", "legendary", false, Base.CRAFTED);
+        var grip = GemItem.of(id("giants_grip"));
+        h.assertTrue(
+                Rework.setGem(access, bow, grip, 0).isPresent() && grip.getCount() == 1,
+                "Set a melee gem");
+        var old = Weapons.data(bow).withGems(List.of(id("giants_grip")));
+        bow.set(WeaponComponent.TYPE, WeaponComponent.of(old));
+        var loaded = ItemStack.parse(access, bow.save(access)).orElseThrow();
+        var socket = Gems.sockets(access, List.of(loaded), 2, 2).getFirst().getFirst();
+        h.assertTrue(
+                Weapons.data(loaded).equals(old)
+                        && socket.asleep()
+                                .orElseThrow()
+                                .equals(
+                                        net.minecraft.network.chat.Component.translatable(
+                                                "tooltip.slop_weapons.asleep.wrong_slot", 2)),
+                "Lost or active " + socket);
         h.succeed();
     }
 }

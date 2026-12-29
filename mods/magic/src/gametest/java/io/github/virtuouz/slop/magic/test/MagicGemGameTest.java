@@ -3,9 +3,12 @@ package io.github.virtuouz.slop.magic.test;
 import io.github.virtuouz.slop.core.api.gear.bench.BenchMenu;
 import io.github.virtuouz.slop.core.api.gear.bench.BenchOffer;
 import io.github.virtuouz.slop.core.api.gear.bench.BenchView;
+import io.github.virtuouz.slop.core.api.gear.tooltip.GearTooltip;
 import io.github.virtuouz.slop.core.impl.gear.ActiveGems;
 import io.github.virtuouz.slop.core.impl.gear.BenchTabs;
 import io.github.virtuouz.slop.magic.impl.MagicItems;
+import io.github.virtuouz.slop.weapons.impl.WeaponComponent;
+import io.github.virtuouz.slop.weapons.impl.WeaponData;
 import io.github.virtuouz.slop.weapons.impl.Weapons;
 import io.github.virtuouz.slop.weapons.impl.Workbench;
 import io.github.virtuouz.slop.weapons.impl.gem.GemItem;
@@ -63,7 +66,7 @@ public final class MagicGemGameTest implements FabricGameTest {
                         menu.rework(Workbench.GEM_TAB, "0", Optional.empty())
                                 && menu.getSlot(BenchMenu.PART).getItem().isEmpty(),
                         "Did not set " + stack);
-                var set = menu.view().item();
+                var set = ItemStack.parse(access, menu.view().item().save(access)).orElseThrow();
                 var shade = ResourceLocation.parse("slop_weapons:left_behind_shade");
                 h.assertTrue(
                         Weapons.data(set).equals(Weapons.data(stack).withGems(List.of(shade)))
@@ -82,13 +85,45 @@ public final class MagicGemGameTest implements FabricGameTest {
                 h.assertTrue(
                         lines.stream()
                                 .anyMatch(line ->
-                                        line.getString().contains("left_behind_shade")
-                                                || line.getString().contains("Left-Behind Shade")),
+                                        line.getString()
+                                                .equals(GearTooltip.gemName(shade).getString())),
                         "Missing gem " + lines);
+                if (hand == InteractionHand.OFF_HAND)
+                    h.assertTrue(
+                            MagicItems.pages(player).equals(stack.get(MagicItems.PAGES)),
+                            "No longer castable");
                 player.setItemInHand(hand, ItemStack.EMPTY);
             }
         } finally {
             h.getLevel().getServer().getPlayerList().remove(player);
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void explicitRaritySetsTheLimit(GameTestHelper h) {
+        var access = h.getLevel().registryAccess();
+        for (var item : List.of(MagicItems.WAND, MagicItems.SPELL_BOOK)) {
+            for (var rarity : List.of("rare", "legendary")) {
+                var stack = new ItemStack(item);
+                var data =
+                        new WeaponData(
+                                0,
+                                Optional.of(ResourceLocation.parse("slop_weapons:" + rarity)),
+                                Optional.empty(),
+                                Optional.empty(),
+                                Optional.empty(),
+                                List.of(),
+                                List.of(),
+                                Optional.empty(),
+                                WeaponData.VERSION);
+                stack.set(WeaponComponent.TYPE, WeaponComponent.of(data));
+                var view = new BenchView(access, stack, ItemStack.EMPTY, ItemStack.EMPTY, false);
+                h.assertTrue(
+                        BenchTabs.all().get(Workbench.GEM_TAB).rows(view).size()
+                                == (rarity.equals("rare") ? 0 : 2),
+                        "Wrong slots for " + rarity);
+            }
         }
         h.succeed();
     }
