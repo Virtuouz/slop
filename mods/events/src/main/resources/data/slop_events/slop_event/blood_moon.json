@@ -10,6 +10,7 @@
     "gate": "slop_events:blood_moon"
   },
   "sky": "slop_events:blood_moon",
+  "sky_everywhere": true,
   "prevent_sleep": true,
   "radius": 48,
   "grace_seconds": 30,

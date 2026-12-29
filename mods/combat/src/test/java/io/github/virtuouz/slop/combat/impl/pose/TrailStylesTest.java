@@ -67,7 +67,7 @@ class TrailStylesTest {
         }
         assertEquals(4, last.ticks());
         assertTrue(last.width() <= .72);
-        assertTrue(last.opacity() <= .6);
+        assertTrue(last.opacity() <= .7);
         assertEquals(
                 styles.player(item("rare")),
                 styles.player(new Identity(item("legendary").rarity(), Optional.empty(), true)));

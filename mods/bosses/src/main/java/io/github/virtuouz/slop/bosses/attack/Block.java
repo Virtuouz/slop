@@ -13,6 +13,7 @@ enum Block {
     COOLDOWN("rests, %s s left"),
     REFUSED("found no way to begin, asked again in %s s"),
     UNWANTED("of no use now"),
+    AFTER("never right after %s"),
     /** From here on, what goes on is in the way, so that waiting helps. */
     AT_ONCE("enough is going on"),
     RUNNING("still going on"),
@@ -20,7 +21,8 @@ enum Block {
     RESERVED("what it needs is in use"),
     /** From here on, it only stands back, and comes if nothing else is left. */
     BETWEEN("used %s attacks ago"),
-    ROOM("would delay what is due next");
+    ROOM("would delay what is due next"),
+    SORT("it is time for another sort");
 
     private final String text;
 

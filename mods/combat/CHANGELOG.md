@@ -1,5 +1,13 @@
 # Unreleased
 
+- Fixed: a very long movement could make the server stand still. After an attack's step, the
+  server looked at the ground every 0.05 blocks between the player and the place their game
+  named. A player who mounted a horse, boat or minecart during a step named a place near the
+  middle of the world, as riders' games do, and a tampered game could name any. Such places are
+  no longer followed: no step and no word about one counts beyond 16 blocks, and a rider's word
+  is left to the game. Steps within that are cut at edges exactly as before.
+- Other mods can bend the limbs of their own bodies as players' do, through the core's `Limbs`. Needs Slop Core 0.58.0.
+  Players move as before.
 - A swinging weapon leaves a trail along its edge, with more strokes the rarer it is. Named weapons
   can have a painted one. Resource packs choose the styles. A weapon without a rarity leaves the
   common trail, a crafted one at most the rare one.
@@ -9,19 +17,38 @@
 - Enemies that only flinch, stagger or duck keep their feet on the ground. They are pushed as far as
   before. Strong level and rising hits still lift, and so do Knockback and sprinting. The legs of a
   struck enemy no longer fly apart.
+- Whoever an attack made of moves strikes turns red, cries out and falls dead when the blade is seen to
+  arrive, not a moment before.
+- The Legendary trail shines a little stronger. A resource pack's ordinary trail may be up to 0.7 opaque.
 - The groundwork for new attacks: moves as files, with blade paths that the server follows. No weapon uses
+  them yet, and fights are as before. Server and players need the same version. Needs Slop Core 0.47.0.
+- Such a move can be drawn as a clip, which resource packs can replace. Body, weapon and the own hands
+  follow the path that the server strikes along, from any pose into the move and out of it. Without a
+  clip the usual body follows it. The game's attack indicator fills until the next move may begin.
+- More groundwork for them: a move's step runs on the server and at once in the player's own game, stops at
+  ledges, walls and before others, and a difference is walked off instead of jumping. A leap never lands in
+  somebody. Players with a slow connection strike creatures where they saw them, up to 0.2 seconds back, but
+  never bosses or other players.
   them yet, and fights are as before. Server and players need the same version. Needs Slop Core 0.50.0.
+  them yet, and fights are as before. Server and players need the same version.
   - Their blows hurt with the weapon of the hand that strikes. What a whole attack does once, such as pushing,
     wearing the weapon or setting fire, several small blows do once together.
   - A heavy blow can break off what an ordinary creature is doing, never a boss. New setting
     `stagger.interrupt_seconds` (0.5).
   - Each moment of a blow shows on the enemy as a swing's hit does, along the way the blade really goes.
+- Such moves leave the same trails by rarity as swings, along the exact way of the blade, and a thrust a
+  thin streak off its point. Their hits spark where the blade met the enemy. The settings are the same.
+- An enemy that is hit again while it still recoils bends on from there instead of jumping back first.
 - More groundwork for them: a move's step runs on the server and at once in the player's own game, stops at
   ledges, walls and before others, and a difference is walked off instead of jumping. A leap never lands in
   somebody. Players with a slow connection strike creatures where they saw them, up to 0.2 seconds back, but
   never bosses or other players.
   A step ends so far from whoever stands ahead that the blade has room, big or small. A move's file can say
   how far.
+- Creatures can go from one of these moves into the next without a gap, and players see their body where the server
+  has it, also in a leap. Needs Slop Core 0.59.0.
+- A creature's blow with these moves is judged for each player by their own line, up to 200 ms: who got out of the way
+  in time on their screen isn't hit any more.
 - Movesets and pairs can name such moves for a tap and for holding, with the new optional field `moves`.
   Files without it work as before.
 

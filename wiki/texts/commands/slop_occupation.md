@@ -1,0 +1,6 @@
+title: Slop Occupations
+
+- `slop_occupation spawn`: A new mob with this occupation.
+- `slop_occupation give`: Gives mobs that are there an occupation, or says why it can't.
+- `slop_occupation take`: Makes them ordinary again. They keep their gear.
+- `slop_occupation show`: Says which occupation they have.

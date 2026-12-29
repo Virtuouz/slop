@@ -1,0 +1,102 @@
+{
+  "still": ["spawn", "arrival", "change_", "death", "farewell"],
+  "body": [
+    {"from": "head", "to": "hips", "radius": 0.34},
+    {"from": "leg_left", "to": "tip_left", "radius": 0.17},
+    {"from": "leg_right", "to": "tip_right", "radius": 0.17},
+    {"from": "hand_left", "to": "claw_palm", "radius": 0.4},
+    {"from": "scythe_butt", "to": "scythe_heel", "radius": 0.2},
+    {"from": "scythe_heel", "to": "scythe_edge", "radius": 0.35},
+    {"from": "scythe_edge", "to": "scythe_point", "radius": 0.35}
+  ],
+  "chains": [
+    {
+      "stages": [3],
+      "bones": [
+        ["tail_right_1", "tail_right_2", "tail_right_3", "tail_right_4", "tail_right_5", "tail_right_6", "tail_right_tip"],
+        ["tail_left_1", "tail_left_2", "tail_left_3", "tail_left_4", "tail_left_5", "tail_left_6", "tail_left_tip"]
+      ],
+      "swing": {"quick": 12, "damping": 0.4, "air": 0.05},
+      "first": 6,
+      "last": 18
+    },
+    {
+      "stages": [3],
+      "bones": [["s3_sail_1", "s3_sail_2", "s3_sail_3", "s3_sail_4", "s3_sail_5", "s3_sail_6", "s3_sail_7"]],
+      "swing": {"quick": 14, "damping": 0.35, "air": 0.08},
+      "first": 8,
+      "last": 22
+    },
+    {
+      "stages": [3],
+      "bones": [
+        ["s3_shred_1_1", "s3_shred_1_2", "s3_shred_1_3", "s3_shred_1_4", "s3_shred_1_5", "s3_shred_1_6"],
+        ["s3_shred_2_1", "s3_shred_2_2", "s3_shred_2_3", "s3_shred_2_4", "s3_shred_2_5", "s3_shred_2_6"],
+        ["s3_shred_3_1", "s3_shred_3_2", "s3_shred_3_3", "s3_shred_3_4"]
+      ],
+      "swing": {"quick": 17, "damping": 0.35, "air": 0.1},
+      "first": 10,
+      "last": 26
+    },
+    {
+      "stages": [3],
+      "bones": [
+        ["shroud_right_1", "shroud_right_2", "shroud_right_3", "shroud_right_4"],
+        ["shroud_left_1", "shroud_left_2", "shroud_left_3", "shroud_left_4"],
+        ["rag_left_1", "rag_left_2", "rag_left_3"]
+      ],
+      "swing": {"quick": 14, "damping": 0.4, "air": 0.08},
+      "first": 14,
+      "last": 24
+    },
+    {
+      "stages": [3],
+      "bones": [["scythe_rag_fine"]],
+      "tip": 44,
+      "swing": {"quick": 16, "damping": 0.3, "air": 0.1},
+      "first": 40,
+      "last": 40
+    }
+  ],
+  "floating": [
+    {
+      "stages": [3],
+      "bones": ["s3_ash_shoulder_left", "s3_ash_shoulder_right"],
+      "swing": {"quick": 8.5, "damping": 0.38, "air": 0.8},
+      "reach": 1.15,
+      "tilt": 55,
+      "gather": 0.4
+    },
+    {
+      "stages": [3],
+      "bones": ["s3_ash_hip_side_r", "s3_ash_hip_side_l"],
+      "swing": {"quick": 11, "damping": 0.36, "air": 0.7},
+      "reach": 0.9,
+      "tilt": 60,
+      "gather": 0.35
+    },
+    {
+      "stages": [3],
+      "bones": ["s3_ash_hip_front_r", "s3_ash_hip_front_l"],
+      "swing": {"quick": 14, "damping": 0.36, "air": 0.6},
+      "reach": 0.65,
+      "tilt": 50,
+      "gather": 0.3
+    },
+    {
+      "stages": [3],
+      "bones": ["s3_ash_forearm_left", "s3_ash_shin_right", "s3_ash_shin_left"],
+      "swing": {"quick": 18, "damping": 0.33, "air": 0.7},
+      "reach": 0.75,
+      "tilt": 70,
+      "gather": 0.35
+    },
+    {
+      "stages": [3],
+      "bones": ["s3_ash_flake_1", "s3_ash_flake_2", "s3_ash_flake_3", "s3_ash_flake_4", "s3_ash_flake_5", "s3_ash_flake_6"],
+      "swing": {"quick": 21, "damping": 0.35, "air": 0.8},
+      "reach": 0.6,
+      "tilt": 70
+    }
+  ]
+}

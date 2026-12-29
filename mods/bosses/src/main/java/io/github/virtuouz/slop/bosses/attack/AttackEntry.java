@@ -30,6 +30,8 @@ import java.util.Set;
  * @param during the attack that has to be {@link Attack#open open} for it, or empty. What that one
  *     has of the boss is no obstacle, {@code firstAfter} counts from its opening, and this one ends
  *     with it
+ * @param sorts what it is, such as "wide", for the {@link SortRule rules} of the choice
+ * @param neverAfter those that it never follows, whatever else is left. Itself may be among them
  */
 public record AttackEntry(
         String name,
@@ -58,7 +60,9 @@ public record AttackEntry(
         double growsTo,
         List<Consideration> considers,
         boolean off,
-        String during) {
+        String during,
+        Set<String> sorts,
+        Set<String> neverAfter) {
     /** The last phase, whatever its number. */
     public static final int LAST = 1000;
 

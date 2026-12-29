@@ -1,0 +1,12 @@
+{
+  "light": [{"shape": {"type": "arc", "reach": 3, "angle": 100}, "hit_at": 0.45, "duration": 1, "damage": 1}],
+  "heavy": {
+    "shape": {"type": "arc", "reach": 3.2, "angle": 130},
+    "hit_at": 0.55,
+    "duration": 1.5,
+    "damage": 1.7,
+    "stagger": 15
+  },
+  "block": {"angle": 120, "reduction": 0.6},
+  "moves": {"light": "slop_combat_test:sword", "heavy": "slop_combat_test:sword_heavy"}
+}

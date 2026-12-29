@@ -4,6 +4,7 @@ import io.github.virtuouz.slop.core.api.gear.score.ScoreRange;
 import io.github.virtuouz.slop.core.impl.Guard;
 import io.github.virtuouz.slop.core.impl.fortune.SpawnReasons;
 import java.util.Optional;
+import java.util.OptionalDouble;
 import java.util.function.ToDoubleFunction;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
@@ -48,6 +49,14 @@ public final class Fortune {
          * @param asked what the table asks for, if it does; the answer stays within
          */
         ScoreRange score(Optional<ScoreRange> asked, RandomSource random);
+
+        /**
+         * The score that these finds are around: what is above it is a good find. Empty if it isn't
+         * known.
+         */
+        default OptionalDouble around() {
+            return OptionalDouble.empty();
+        }
     }
 
     /** For the mod that decides about both. */
@@ -99,22 +108,6 @@ public final class Fortune {
         return asked == null
                 ? Optional.empty()
                 : Guard.get(asked, () -> asked.finds(site), Optional.empty());
-    }
-
-    /**
-     * How a mob that is coming into the world does so. It is forgotten once the mob is there, so
-     * ask as it appears. Empty if nobody said.
-     */
-    public static Optional<MobSpawnType> spawnReason(Mob mob) {
-        return Optional.ofNullable(SpawnReasons.of(mob));
-    }
-
-    /**
-     * For a mod that places mobs without the game's way of saying how, before it adds them to the
-     * world.
-     */
-    public static void spawnedBy(Mob mob, MobSpawnType reason) {
-        SpawnReasons.set(mob, reason);
     }
 
     /**
