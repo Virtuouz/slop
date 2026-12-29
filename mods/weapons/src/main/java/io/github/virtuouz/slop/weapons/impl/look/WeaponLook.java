@@ -44,6 +44,7 @@ public final class WeaponLook {
     // What a weapon without parts shows, such as one from a plain /give.
     private static final Map<String, String[]> PLAIN =
             Map.of(
+                    "short_bow", new String[] {"short_limbs", "bow_grip"},
                     "sword", new String[] {"straight_blade", "short_grip"},
                     "dagger", new String[] {"shiv_blade", "short_grip"},
                     "hammer", new String[] {"maul_head", "long_handle"},
@@ -149,6 +150,11 @@ public final class WeaponLook {
      * @param madeBlade what the blade is made of, and what grows on it
      */
     public static Result compose(Files files, Request request, Made madeBlade, Made madeHandle) {
+        return compose(files, request, madeBlade, madeHandle, 0);
+    }
+
+    public static Result compose(
+            Files files, Request request, Made madeBlade, Made madeHandle, int draw) {
         MaterialColors ofBlade = madeBlade.colors();
         MaterialColors ofHandle = madeHandle.colors();
         String item = request.item();
@@ -196,7 +202,7 @@ public final class WeaponLook {
             canvas.draw(handle, GROWTH, ofHandle, form, 0, 0, 0);
             canvas.draw(handle, "", ofHandle, form, 0, 0, 0);
             canvas.draw(handle, GROWTH, ofHandle, form, 1, 0, 0);
-            canvas.draw(blade, "", ofBlade, form, 0, dx, dy);
+            canvas.draw(blade, "", ofBlade, form, i == 0 ? draw : 0, dx, dy);
             canvas.draw(growth, GROWTH, ofBlade, form, 1, dx, dy);
             named.ifPresent(found -> canvas.draw(found, NAMED, ofBlade, 1, 0, dx, dy));
             pictures[i] = new Picture(size, canvas.colors, canvas.depths, canvas.glow);
@@ -288,6 +294,10 @@ public final class WeaponLook {
             }
             Image image = found.get();
             int field = image.argb().length / image.width() / (kind.equals(GROWTH) ? 2 : 1);
+            if (kind.isEmpty() && field > LARGE && field % LARGE == 0) {
+                row = Math.min(row, field / LARGE - 1);
+                field = LARGE;
+            } else if (kind.isEmpty()) row = 0;
             if (field != LARGE && field != SIZE && field != ICON) {
                 return;
             }

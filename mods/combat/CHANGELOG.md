@@ -1,5 +1,14 @@
 # Unreleased
 
+- Show the short bow at full thickness. Carry it in the opposite hand and
+  draw the string with the main hand. Lower a shield or torch to take the grip.
+
+- Brace the short bow, draw to the cheek and release. Holding past full draw costs
+  stamina. Roll to cancel, keep holding use to draw again on exit. A perfect
+  release adds 10 stagger on the first hit.
+- Keep the forearms apart as the archer draws the string to the cheek.
+- Aim the arrow at the crosshair as the bow rises. Other players see the arrow
+  follow the archer’s look, including when aiming straight up or down.
 - Groundwork for weapon abilities: an ability is a data file with a sort (woven into a combo, a finisher, or alone), a
   cooldown, a move and what it does; a state is a data file too. A woven one begins as the current blow ends and hands
   the combo back where it left it. Cooldowns survive death and leaving. After an ability those of other kinds of weapon

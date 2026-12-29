@@ -157,6 +157,19 @@ hand's moveset says.
 The file that names both hands most exactly wins (an item over a tag over a moveset), then the
 higher `priority`, then the ID in alphabetical order.
 
+## Drawing a bow
+
+With Slop Weapons, hold use to draw the short bow. The arms follow the grip and
+string, also for other players. As the bow rises, the arrow lines up with the
+crosshair at 20 blocks. Keep the bow in the main slot. Your main hand draws
+the string to your cheek while your other hand carries the bow. If that
+hand holds an item, it lowers the item and takes the grip as you start to
+draw. Walking and shaking move the hands around the sight line.
+Arrows still drop in flight. Release at full draw for extra damage and 10 stagger
+on the first hit. Holding past full draw costs one stamina per tick. When you cannot
+pay, the bow lowers without firing. Roll to cancel the draw. Keep holding use to draw
+again as the roll ends. With `drawn_animations` off the game supplies the pose.
+
 ## Rolling
 
 Press **R** (changeable under Controls, "Slop Combat") to roll the way you are moving, or backward if

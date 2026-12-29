@@ -12,6 +12,7 @@ import * as look from './shapes.mjs';
 import { cells, paint as forge, place } from './kit.mjs';
 import * as arcane from './arcane.mjs';
 import * as great from './great_blade.mjs';
+import { shortBow } from "./bows.mjs";
 import * as metal from './metal.mjs';
 import { compose } from './sheets.mjs';
 
@@ -149,6 +150,23 @@ for (const [family, handle] of Object.entries(great.handle)) {
     }
 }
 const plainGreat = great.placed([...great.handle.metal(1), ...great.head.coulter.metal(1)]);
+// Each row shows one more pixel of draw. The grip never moves.
+const bowPaint = [
+    ['', 64, s => forge(s, 64, 64)],
+    ['_depth', 64, s => depth(cells(s, 64, 64), 64)],
+];
+for (const family of ['metal', 'arcane', 'bone']) {
+    const folder = 'short_bow/' + (family === 'metal' ? '' : family + '/');
+    const forms = [1, 2, 3, 4, 5];
+    const row = (i, part, icon = false) => forms.map(form => shortBow(family, form, i, icon)[part]);
+    save(folder + 'short_limbs', Array.from({ length: 18 }, (_, i) => row(i, 0)), bowPaint);
+    save(folder + 'bow_grip', [row(0, 1)], bowPaint);
+    for (const [i, name] of ['short_limbs', 'bow_grip'].entries()) {
+        save(folder + name, [row(0, i, true)], [['_icon', 16, s => forge(s, 16, 64)]]);
+    }
+    write(folder + 'bow_grip.json', '{"grip":[22,32]}\n');
+}
+write('../textures/item/short_bow.png', encode(64, 64, colored(forge(shortBow('metal', 1, 0).flat(), 64, 64))));
 write(`../textures/item/${kind}.png`, encode(great.FIELD, great.FIELD, colored(forge(plainGreat, great.FIELD, great.FIELD))));
 
 // Solid white, which the game tints to each pixel's color.

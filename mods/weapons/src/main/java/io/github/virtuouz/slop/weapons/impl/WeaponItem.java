@@ -9,7 +9,6 @@ import io.github.virtuouz.slop.weapons.impl.data.Named;
 import io.github.virtuouz.slop.weapons.impl.data.WeaponRegistries;
 import java.util.List;
 import java.util.Optional;
-import net.fabricmc.fabric.api.item.v1.EnchantingContext;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
@@ -21,33 +20,25 @@ import net.minecraft.network.chat.TextColor;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.level.Level;
 
 /** One kind of weapon, such as a sword. All its numbers come from data and the weapon component. */
-public final class WeaponItem extends Item {
+public interface WeaponItem {
     // As good at the enchanting table as netherite.
-    private static final int ENCHANTABILITY = 15;
+    static final int ENCHANTABILITY = 15;
     // Until the material says otherwise.
-    private static final int DURABILITY = 250;
+    static final int DURABILITY = 250;
 
-    private static final TagKey<Enchantment> UNFIT =
+    static final TagKey<Enchantment> UNFIT =
             TagKey.create(
                     Registries.ENCHANTMENT,
                     ResourceLocation.fromNamespaceAndPath(SlopWeapons.MOD_ID, "unfit/any"));
 
-    WeaponItem() {
-        super(new Item.Properties().durability(DURABILITY));
-    }
-
-    @Override
-    public void inventoryTick(
-            ItemStack stack, Level level, Entity entity, int slot, boolean selected) {
+    static void tick(ItemStack stack, Level level, Entity entity, boolean selected) {
         if (level.isClientSide()) {
             return;
         }
@@ -62,41 +53,20 @@ public final class WeaponItem extends Item {
         }
     }
 
-    @Override
-    public boolean hurtEnemy(ItemStack stack, LivingEntity target, LivingEntity attacker) {
-        return true;
-    }
-
-    @Override
-    public void postHurtEnemy(ItemStack stack, LivingEntity target, LivingEntity attacker) {
-        stack.hurtAndBreak(1, attacker, EquipmentSlot.MAINHAND);
-    }
-
-    @Override
-    public int getEnchantmentValue() {
-        return ENCHANTABILITY;
-    }
-
     /**
      * Vanilla's item tags say what may fit, and the enchantment tag {@code
      * slop_weapons:unfit/<item>} takes out what does nothing with this kind of weapon, {@code
      * unfit/any} what does nothing with any.
      */
-    @Override
-    public boolean canBeEnchantedWith(
-            ItemStack stack, Holder<Enchantment> enchantment, EnchantingContext context) {
+    static boolean fits(Item item, Holder<Enchantment> enchantment) {
         TagKey<Enchantment> unfit =
                 TagKey.create(
                         Registries.ENCHANTMENT,
-                        BuiltInRegistries.ITEM.getKey(this).withPrefix("unfit/"));
-        return !enchantment.is(UNFIT)
-                && !enchantment.is(unfit)
-                && super.canBeEnchantedWith(stack, enchantment, context);
+                        BuiltInRegistries.ITEM.getKey(item).withPrefix("unfit/"));
+        return !enchantment.is(UNFIT) && !enchantment.is(unfit);
     }
 
-    @Override
-    public void appendHoverText(
-            ItemStack stack, Item.TooltipContext context, List<Component> lines, TooltipFlag flag) {
+    static void describe(ItemStack stack, Item.TooltipContext context, List<Component> lines) {
         HolderLookup.Provider registries = context.registries();
         if (registries == null) {
             return;
