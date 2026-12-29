@@ -2439,6 +2439,12 @@
   },
   "slop_vigils": {
     "arrive_within": 3,
+    "coin": {
+      "ask_again_seconds": 120.0,
+      "ask_seconds": 30.0,
+      "free": true,
+      "ingots": 4
+    },
     "combat_seconds": 10.0,
     "combat_travel_seconds": 16.0,
     "embers": {
@@ -2456,6 +2462,7 @@
       "invite": true,
       "minutes": 60.0
     },
+    "from_bosses": 1,
     "hit_setback_seconds": 2.0,
     "land_seconds": 20.0,
     "needs_resting": true,
