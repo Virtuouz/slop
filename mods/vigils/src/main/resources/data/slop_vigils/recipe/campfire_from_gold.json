@@ -1,0 +1,18 @@
+{
+  "fabric:load_conditions": [
+    { "condition": "fabric:not", "value": { "condition": "fabric:tags_populated", "registry": "minecraft:item", "values": ["c:ingots/silver"] } }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "I I",
+    "SCS",
+    "SSS"
+  ],
+  "key": {
+    "I": { "tag": "c:ingots/gold" },
+    "S": { "tag": "minecraft:stone_crafting_materials" },
+    "C": { "item": "minecraft:campfire" }
+  },
+  "result": { "id": "slop_vigils:campfire", "count": 1 }
+}

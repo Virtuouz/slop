@@ -1,5 +1,15 @@
 # Unreleased
 
+- Show the Blood Moon's sky to everyone in the Overworld, not only within 48 blocks of the
+  attacked home. The attack itself stays there. Event files can do the same with
+  `sky_everywhere`, and `WorldEvents.runningAt` then answers for the whole dimension.
+- Add three small encounters: the Lantern Line, the Bell Under the Ground and the
+  Borrowed Face. Players with the mod see figures of their own, others see husks in disguise.
+- Add `quiet` for events without chat lines, and the condition `home_blocks`. A big event
+  sweeps quiet encounters aside, and one with a sky keeps them out of its whole dimension.
+- Let players keep their skin from the Borrowed Face with `/borrowed_face keep`, and servers
+  with `borrow_player_skins`.
+
 - Preserve running events when the host closes a single-player world. Include the time
   to the next phase or sunrise in the countdown.
 

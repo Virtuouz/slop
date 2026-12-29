@@ -77,6 +77,9 @@ These are for finding what is wrong, not proof that something is right. Look at 
     such clips stops at every seam.
   - Clips are pieces of one curve that goes on beyond their ends, as in `celophane_lightning.mjs`. All curves
     that go through a seam have the same place and speed there (`round`, `VIA`). Then nothing stops.
+- **What trails** (hair, cloth, loose parts named in `trails/<model>.json` in `mods/bosses`) is calculated on top of
+  the clip. Pose it as it would hang in a slow move, and leave the lag to the game. A clip in which it has
+  to be exact, such as one where it falls to the ground, goes on the list `still` in that file.
 - `measure.py --flow` tells how fast a bone moves through clips that follow each other, where it nearly stops,
   and whether its speed jumps at a seam.
 - The server decides when a move strikes. Where that happens in a clip is written in both places, so

@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.mobaffixes.miniboss;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import io.github.virtuouz.slop.core.api.combat.BossFights;
 import io.github.virtuouz.slop.core.api.gear.GearSource;
 import io.github.virtuouz.slop.mobaffixes.Parts;
 import io.github.virtuouz.slop.mobaffixes.SlopMobAffixes;
@@ -14,6 +15,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
@@ -73,7 +75,21 @@ public final class Minibosses {
             }
         });
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> BARS.clear());
+        BossFights.from(Minibosses::tell);
         ServerTickEvents.END_WORLD_TICK.register(Parts.BOSS_BARS.world(Minibosses::updateBars));
+    }
+
+    private static void tell(ServerLevel level, Consumer<BossFights.Running> fights) {
+        for (Mob mob : BARS.keySet()) {
+            if (mob.level() == level && mob.isAlive()) {
+                List<ServerPlayer> fighting = Fight.present(mob);
+                if (!fighting.isEmpty()) {
+                    fights.accept(
+                            new BossFights.Running(
+                                    mob.position(), Fight.rules().calmRange(), fighting));
+                }
+            }
+        }
     }
 
     /** Gives a miniboss in the world its boss bar, and announces a new one. */

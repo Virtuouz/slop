@@ -15,6 +15,7 @@ import java.util.Set;
  * {@code config/slop_combat.json}.
  *
  * @param version of the file, which {@link #UPGRADE} goes by
+ * @param abilitySwapLock seconds after an ability in which those of other kinds of weapon are shut
  */
 public record CombatConfig(
         int version,
@@ -26,7 +27,8 @@ public record CombatConfig(
         RollConfig roll,
         BlockSettings block,
         StaggerSettings stagger,
-        DualSettings dual) {
+        DualSettings dual,
+        double abilitySwapLock) {
     /** Version 2 made the roll faster. A roll the owner set up otherwise stays as it is. */
     static final ConfigFile.Upgrade UPGRADE =
             new ConfigFile.Upgrade(
@@ -49,7 +51,8 @@ public record CombatConfig(
                     RollConfig.DEFAULT,
                     BlockSettings.DEFAULT,
                     StaggerSettings.DEFAULT,
-                    DualSettings.DEFAULT);
+                    DualSettings.DEFAULT,
+                    3);
 
     public static final Codec<CombatConfig> CODEC =
             RecordCodecBuilder.create(i ->
@@ -90,7 +93,12 @@ public record CombatConfig(
                                                     DEFAULT.stagger())
                                             .forGetter(CombatConfig::stagger),
                                     Settings.setting("dual", DualSettings.CODEC, DEFAULT.dual())
-                                            .forGetter(CombatConfig::dual))
+                                            .forGetter(CombatConfig::dual),
+                                    Settings.setting(
+                                                    "ability_swap_lock",
+                                                    number("ability_swap_lock", 0, 60),
+                                                    DEFAULT.abilitySwapLock())
+                                            .forGetter(CombatConfig::abilitySwapLock))
                             .apply(i, CombatConfig::new));
 
     private static ConfigFile<CombatConfig> file;

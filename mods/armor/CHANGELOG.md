@@ -1,5 +1,6 @@
 # Unreleased
 
+- Mobs with an occupation of Slop Occupations can wear pieces of the named sets, and drop them.
 - Blows that are only a part of a swing wear Patient Shell's plates and count for effects by that part, for the
   coming attacks of Slop Combat. Until then nothing changes. Needs Slop Core 0.50.0.
 - With Slop Fortune, armor in chests follows how well the players nearby are equipped. Needs Slop Core 0.49.0.

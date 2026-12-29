@@ -42,6 +42,57 @@ draw in front of a background, and each scene can end independently.
 
 `/slop_bosses beam` fires [great beams](BEAMS.md).
 
+### Aveline
+
+A knight in pale ceremonial armor, with a burned banner for a cape and a broken circlet. She starts
+upright with the scythe planted beside her. In stage 1 she balances on one point, in stage 2 the grown
+arm pulls her sideways, and in stage 3 she hangs in the rising heat with her empty armor around her.
+When the ash takes her arm, the white armor on that side breaks off and falls. In the last change what
+is left of it leaves her and drifts, and the cape stands up behind her as a sail. She dies as herself, in
+her plain coat.
+
+With her second and third phase she changes to the next stage, for 3.5 and 4.5 seconds. Meanwhile
+nothing hurts her and she does nothing else; dust, wind and light reach the players around her, without
+harm. If she kneels at that moment she stands up first. A blow that skips a stage shows both changes, one
+after the other. After a restart in the middle of a change she is in the new stage.
+Her death takes 7.7 seconds. She falls to her knees and holds herself up by the planted scythe. Her armor
+falls first, piece by piece, and lies still; then the claw falls to ash, her grip slides down the shaft,
+and she tips over with it. `Crumble` then takes
+the drawn faces away from her feet to her head, and her own ash rises there.
+`AvelineScenes` has the sounds, the dust, the sparks and the ash to her clips, and `AvelineMoments` the
+moments and places. `art/scripts/aveline_particles.mjs` draws the sparks and the ash.
+Try `/slop_bosses stage 2`, then `/slop_bosses weak` to see her struggle to stand.
+Her hitboxes for head, body and claw go along with what she does, tick by tick. In stage 3 she hangs so
+high that her own box ends below her face. Their places are in `assets/slop_bosses/boxes/aveline.json`,
+which `AvelineBoxesTest` makes from the model: after a change of a clip, run it twice and commit the file.
+In stage 2 the claw swings far while she walks. Its box is then where the claw is on average.
+
+**Her fight.** Moves of the combat engine, in `data/slop_bosses/boss_fight/aveline.json`: twelve in her first
+stage, fourteen in her second. Her last stage gets its own; until then it has those of the second.
+- Every blow is the scythe where it really is. Its path, her body and the light come from one source,
+  `art/scripts/aveline_fight`. `node mods/bosses/art/scripts/aveline.mjs` bakes them, and
+  `aveline_fight/check.mjs` measures picture against path.
+- One move runs into the next without a gap. Only after `verdict`, `leap` and `long_leap` the blade is stuck in the
+  ground for a second: that is the time to hit her.
+- One of three moves in a row is a wide one, two of three against three or more players: `measure`, `waltz`, `parting`
+  and `fullmoon`. `turns_high` and `turns_low` go to a different player with each stroke.
+- In her second stage the claw hits too, along a path of its own, and so do the furrows of `raked`. The hook in
+  `phrase` and `harvest` hauls people in: over the floor, not through walls or over edges, and never who is down.
+- Whoever hits the claw while the scythe is stuck in `split`, `anchor` or `harvest` keeps every attack of the sort `claw`
+  away for seven seconds. `own_first`, `own_answer` and `own_measure` only come then.
+- Without Slop Combat the same file gives her plain hits.
+
+To see one: `/slop_bosses spawn aveline`, then `/slop_bosses move waltz`. For the second stage, `/slop_bosses stage 2` comes first.
+
+Her dash and turning cut are animation studies.
+
+From the repository root, `node mods/bosses/art/scripts/aveline_check.mjs` checks foot plants,
+both grips on the charge, ground clearance and joins. `ONLY=idle,walk` checks these kinds alone. It starts each change of gait at
+16 points in the previous cycle. During the four ticks of a blend, the client raises her
+hips and scythe together if straightening a knee would drive a point through the floor.
+To regenerate the clips and preview sheets, run
+`OUT=build/aveline/ node mods/bosses/art/scripts/aveline_sheet.mjs`.
+
 ## Celophane's arrival
 
 When the first Ender Dragon of a world dies, the End grows quiet, its sky breaks, and her face looks
@@ -474,9 +525,75 @@ finger opens towards the ring, a bolt strikes there. A few steps are enough to g
 For operators, at the nearest Celophane: `/slop_bosses lightning <position> [strikes]`. Other bosses can
 call the same bolts (package `bolt`).
 
+## Fists out of the Wound
+
+Celophane's fists (#403). She reaches into a Wound beside her, a golden tear into another time, as into a
+sleeve. Over a player another one tears open, and her fist comes down out of it.
+
+- **The ring on the ground is exactly what is struck.** It shows 1.2 seconds before, with the first flash
+  of the Wound, and shuts like a countdown. Walking out at once is enough from anywhere in it; who
+  sprints has 0.3 seconds to notice.
+- Three fists for one player and one more for each further one, 12 at most, 0.7 seconds apart, on each
+  player in turn. They are aimed halfway to where a runner is heading.
+- Rings never touch: at least 1.5 blocks of free ground lie between two. A test works out for many such
+  rows that nobody is ever shut in (`WoundSpotsTest`).
+- 40 damage, less with armor. Shields don't help.
+- Then the fist is stuck in the ground for 2 seconds. What hits it hurts her, and after 4 hits it goes home.
+  As it lets go, the ring's scar burns away: nothing falls there any more.
+- What has begun strikes also through a change of phase. If she dies, fists that have not struck go home.
+
+**Uppercuts.** Below the first mark of her health (66 %) the volley ends with two of them:
+
+- As the last fist strikes, a Wound opens flat in the ground under a player, and 0.7 seconds later the
+  next one, under the same player or another. Each ring shuts in 1.7 seconds. Walking out at once is enough, and who
+  sprints has 0.3 seconds to notice. The tests count the volley before it and that both lie close together.
+- 48 damage, less with armor, and it throws up by about 7 blocks. Shields don't help.
+- Her other arm goes into the ground after the first, and **both are stuck for 7 seconds**: the fists hang limp and
+  open, dark, and dust falls from them. Blades and arrows on them hurt her as on her own hands. They
+  don't go sooner, however often they are hit, but the more they are hit (12 at most) the lower they
+  hang and the faster they are pulled down in the end, up to 2.5 times as fast.
+- 1.3 seconds before they go they wake: the light comes back, the fingers shut and the fist trembles.
+- They don't cast Doom. That is only for the two hands she [raises herself](#doom). At a change of phase
+  she lets go of them and is free; those that are out stay for their time.
+
+`/slop_bosses move fists` starts it, and `/slop_bosses wound <name> [<place> [<yaw> [<skin> [<size>
+[<seconds>]]]]]` only shows a Wound, which hurts nobody.
+
+One more attack is ready but **switched off** (`"off": true`), as it belongs to a part of her fight that
+isn't there yet. Operators can look at it:
+
+| | |
+| --- | --- |
+| `/slop_bosses move barrage` | Fists out of the sky for 17 seconds, to a waltz: on one a large ring on the player, on two and three smaller ones to its left and right. Each ring shows a whole bar before it is struck. Toward her or away from her is always free. It always ends with the uppercuts |
+
+### A Wound for another boss
+
+A Wound is a file in `data/<namespace>/slop_wound/`: [ours](src/main/resources/data/slop_bosses/slop_wound).
+Lengths are in blocks.
+
+| In the file | |
+| --- | --- |
+| `length`, `width`, `lean` | Of the tear, wide open; `lean` in degrees to its side |
+| `flat` | It lies in the ground, and the fist comes up |
+| `height`, `behind` | Where its middle hangs over the struck place and behind it; with `flat`, how high the fist goes |
+| `echoes` | How many broken outlines stand beside it |
+| `times` | `warn_seconds` from the first sign to the blow, `back_seconds` for the fist's way home, `close_seconds` for the tear |
+| `ring` | `radius` is what is struck, 0 for none; `curtain` is the height of the light on it, `light` how far it shines |
+| `fist` | `size` against her own hand, 0 for none; `opens` for one whose strength leaves it once it has struck: it hangs there limp, and wakes before it goes |
+| `colors` | `edge`, `light`, `rim`, `echo`, `cloud`, `deep` |
+
+A `Blow` says how a fist strikes: with `throwsUp` it throws people up, and after `wornAfter` hits it goes home
+`hurries` times as fast. The light of a blow comes from the fist's real way through `BossTrails`, in the style
+`slop_bosses:wound_fist` (`assets/slop_bosses/slop_combat/trail/style`); without Slop Combat there is none.
+
+An attack extends `WoundAttack`, looks for a place with `room`, and calls `strike`. `landed` is called when
+the fist has struck, `hit` when somebody hits it, `wentHome` when it lets go. `Wounds.skinOf` takes the skin that goes with the
+boss's form. The skins of the fist are
+`porcelain`, `night` and `galaxy`; the model and its pictures are made by `art/scripts/celophane_fist.mjs`.
+
 ## Celophane's file
 
-Every number of [Doom](#doom) and her [lightning](#lightning) is in
+Every number of [Doom](#doom), her [lightning](#lightning) and her [fists](#fists-out-of-the-wound) is in
 [`celophane.json`](src/main/resources/data/slop_bosses/boss_fight/celophane.json), for the engine of
 [Attacks](#attacks). A server's owner changes them in `config/slop_bosses/fights/celophane.json`, with only
 what is different, and a data pack in a file of the same name as ours:
@@ -490,6 +607,9 @@ what is different, and a data pack in a file of the same name as ours:
 | `attacks.doom` | `cooldown_seconds` is the time from one Doom to the next. In `settings`: `hits_per_hand`; `hits_from`, `ranged` or `all` for blades too; `one_hand_strength`, what is left of the pull with one hand down; `warning_seconds`; `kills_after_seconds`, how long after the hole opened everyone in the fight dies, 0 for never; `height` of the hole; its `distance` from the island's middle |
 | `attacks.face_beam` | The beam during Doom. `first_after_seconds` counts from the opening of the hole, `cooldown_seconds` from beam to beam. `beam` is a file in `slop_beam`, `spares` how far it stays from someone in the grasp |
 | `attacks.lightning` | `strikes` in a row, `gap_seconds` between them at least, `lead` (1 aims where a runner will be), `warning_seconds`, `width`, `damage` |
+| `attacks.fists` | `fists` for one player, `fists_per_player` more for each further one, `most_fists`; `gap_seconds` from ring to ring; `damage`; `stays_seconds` in the ground; `lets_go_after` hits, 0 for never; `apart`, free ground between two rings; `lead`; `skins` by her form, `usual` for all others; `wound` and `sleeve`, files in `slop_wound`; `uppercuts`, see below. Under `phases` they get two from the second phase on |
+| `uppercuts` in it | `fists`, how many, 0 for none; `damage`; `throws_up`, in blocks; `gap_seconds` from ring to ring; `stays_seconds`; `worn_after` hits and `hurries`, how much faster it goes then; `apart`, `lead` and `wound` as for the fists |
+| `attacks.barrage` | `bars` of three beats, `beat_seconds`; `large` and `small`, the sizes; `players_at_once`; and as for the fists, `uppercuts` too |
 | `phases` | `pause_seconds` from her last strike to the next ring, and from the second phase on three `strikes` |
 | `first_pause_seconds` | The same after her arrival and after each weak state |
 
@@ -639,11 +759,15 @@ goes on, and for Celophane that is `CelophaneBattle.goesOn`, also between two of
 | `weapon_score` | How good the weapon from Slop Weapons is that it may drop, if installed, as a [gear score](../../core/README.md#the-gear-score) from the least to the most; `[0, 0]` for none |
 | `bar_range`, `aggro_range`, `calm_range` | How near to see its bar, to be noticed, and to stay in the fight |
 
+While a player is in a boss's fight, they can switch between the active entries of a
+[choice row](../../core/README.md#choosing-during-a-fight), but cannot change their order.
+This uses the same check as the one that stops leaps out of the fight.
+
 Changes to health, armor and scale apply to bosses summoned afterwards. The drops are the loot
 tables `slop_bosses:entities/<boss>`, and what the bags hold is in `slop_bosses:bags/<boss>`. A data
 pack can replace both. The bag's name and color are in `data/slop_bosses/slop_loot_bag/<boss>.json`.
 `weapon_drop_percent` (40) says how often a boss drops its weapon; how often a bag has one is
-`gear` in that file.
+`gear` in that file. With Slop Vigils each bag also holds a campfire.
 
 What one player alone gets on average, with Slop Weapons:
 
@@ -810,6 +934,8 @@ hold back attacks with `first` either; cooldowns still only run while it fights.
 | `retry_seconds` | When it is asked again after it found no way to begin, 5 if left out. 0 is the next tick |
 | `first` | Goes before all others and doesn't wait for the pause, as soon as its code wants to |
 | `alone`, `never_with` | What it isn't used beside |
+| `never_after` | What it never follows directly, whatever else is left |
+| `sorts` | What it is, such as `["wide"]`, for the `rules` of the choice |
 | `pause_seconds` | The pause after it, instead of the phase's |
 | `during` | An attack that this one belongs to: it comes only while that one is open for it, and ends with it. Needs `first`, and an `at_once` of 2 or more. `first_after_seconds` counts from the opening |
 | `off` | `true`: never by itself, only by command |
@@ -845,6 +971,9 @@ and the square root of that).
 | `down` | How many lie on the ground, with Slop Downed. They count in none of the others but `distance`, `angle` and `health`, if the boss has nobody else to turn to |
 | `own_health` | The boss's, from 0 to 1 |
 | `followers_lost` | How many of its followers are dead or away |
+| `crowded` | The share of those who stand that is within `radius` (3) of the boss |
+| `spread` | How many degrees round the boss those within `radius` (9) take up, 0 for one alone |
+| `after` | 1 if the last attack was one of `attacks`, else 0 |
 | `space` | How open it is within `reach` (12, at most 32) blocks: 1 without a wall, 0 walled in |
 
 `choice` holds for the whole file:
@@ -854,9 +983,31 @@ and the square root of that).
 | `must_come_after` | As `at_latest_after`, for every attack with a weight that doesn't have its own (0 there: never). Only others that came while its phase and the number of players allowed it count. It has to be more than the number of attacks in a phase, and twice as many is good: when several are due they come in a fixed order, the longest wait first |
 | `grows_to` | The same for all of these |
 | `best_share` | How likely the best attack is at most where the situation has a say, 0.75 if left out. One that is likelier by its weight alone stays so |
+| `never_twice` | `true`: every attack is in its own `never_after` |
+| `rules` | How often attacks of a `sort` come: `{"wide": {"sort": "wide", "at_least": 1, "of": 3, "players": [1, 2]}}`. Passed over while none of the sort is possible. If two rules press at once and can't both be met, the first in the file counts |
+| `nobody_alone_seconds` | The next attack is for whoever no attack was meant for in so long, if one can reach them. If none reaches the boss's target either, it is for the nearest one that it can reach |
+
+`"kneels": "after_attack"` beside `choice` lets the boss end its attack before a full stagger bar brings it
+down. Nothing new begins then.
 
 So the best attack is likely and never certain, each comes in time, and the same one never twice in a row
 unless nothing else is left. A weight of 0 at one end rules it out there, until it is due.
+
+**Moves of the combat engine.** `slop_bosses:move` runs one or more moves from `slop_combat/graph`, its
+`strokes`, each from the moment at which the last one ends. The next attack does the same if there is no
+pause. Per stroke:
+
+| Setting | |
+|---|---|
+| `move` | The move's file |
+| `aim` | `target`, `farthest`, or `neglected`: whoever was left alone longest, but not the one of the stroke before. Settled as the stroke begins |
+| `way` | How it gets into the stroke: `ticks` at least, `turn_most` and `turn_speed` in degrees, and up to `forward` or `back` blocks to stand at `distance`. It doesn't begin if they stand further round, or if a blow would come before it is there |
+| `stands` | How many degrees it stands turned at the end against the way its blows went, clockwise from above |
+| `stuck_from`, `stuck_to` | While its weapon is stuck, in ticks of the stroke, attacks `during` this one can come |
+| `threatens` | Whoever is within so many blocks at a blow doesn't count as left alone |
+| `plain` | Without Slop Combat: `clip`, `ticks`, the ticks of its `hits`, `reach` and `degrees` |
+
+`damage` is that of a blow with the factor 1 in the move's file.
 
 **Moments of the fight.** `landmarks` begin something at a share of the boss's health:
 
@@ -1156,6 +1307,25 @@ creative tab. It needs no files.
 A new boss also needs a field in `BossConfig.Numbers`, its name in the language file and in the tag
 `c:bosses`, a loot table, and a bag: `slop_loot_bag/<boss>.json`, its loot table and its look.
 
+### What trails behind
+
+`assets/slop_bosses/trails/<model>.json` names the hair, cloth and loose parts of a model that come after
+its animations. The game of each player calculates it in the world for the picture, on top of the pose, at
+60 steps a second whatever the frame rate. The server and the hits know nothing of it. See
+[`aveline.json`](src/main/resources/assets/slop_bosses/trails/aveline.json); lengths are in blocks.
+
+| Key | Meaning |
+|---|---|
+| `still` | Animations that begin so are shown as made, such as a fall that has to end on the ground. It hands over within 0.3 seconds. |
+| `body` | Lines between two bones that nothing may come nearer to than `radius`, unless the animation does: the limbs, and what a warning is read from. Loose parts are drawn in to the first. |
+| `chains` | Hair and cloth. `bones` lists the chains, each bone the parent of the next. `first` and `last` are the degrees by which the first and last joint may bend off the animation. |
+| `floating` | Parts that hang on nothing. `reach` is how far off their place they get, `tilt` how many degrees they turn, `gather` how much a dash draws them in. |
+| `swing` | `quick`: 10 is a heavy plate, 20 a flake. `damping`: at 1 nothing swings past, at 0.4 clearly. `air`: how much the way it is carried holds it back. |
+| `stages` | The stages in which a group is to be seen. |
+
+It begins anew after a teleport and when the boss was out of sight, and fades out between 96 and 112 blocks.
+`trailing` in `config/slop_bosses_client.json` switches it off.
+
 ## Force fields
 
 Places that pull, push or lift. Nothing in a normal world places one yet; only the command does.
@@ -1193,7 +1363,8 @@ spiral. The force stays.
 ### A field of your own
 
 A data pack adds `data/<namespace>/force_field/<name>.json`. See
-[`doom.json`](src/main/resources/data/slop_bosses/force_field/doom.json).
+[`doom.json`](src/main/resources/data/slop_bosses/force_field/doom.json). A file with
+a mistake is left out whole, and the log says why.
 
 | Setting | Meaning |
 | --- | --- |

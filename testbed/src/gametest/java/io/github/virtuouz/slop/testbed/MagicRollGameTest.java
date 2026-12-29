@@ -5,7 +5,6 @@ import io.github.virtuouz.slop.bosses.entity.Boss;
 import io.github.virtuouz.slop.bosses.entity.Bosses;
 import io.github.virtuouz.slop.combat.api.Movesets;
 import io.github.virtuouz.slop.combat.impl.Rolls;
-import io.github.virtuouz.slop.combat.impl.Swings;
 import io.github.virtuouz.slop.core.api.combat.Downed;
 import io.github.virtuouz.slop.magic.SlopMagic;
 import io.github.virtuouz.slop.magic.api.Source;
@@ -47,16 +46,20 @@ public final class MagicRollGameTest implements FabricGameTest {
                 Movesets.of(level.registryAccess(), player.getMainHandItem()).isEmpty(),
                 "Slop Combat swings the wand");
 
-        helper.assertTrue(Casting.begin(player, 1, 0), "Refused before the roll");
+        helper.assertTrue(
+                Casting.begin(player, 1, SlopMagic.id("long_nail")), "Refused before the roll");
         helper.assertTrue(Rolls.roll(player, 1, 0, 1), "Tracing keeps from rolling");
         helper.assertTrue(!Casting.isTracing(player), "Traces on while rolling");
-        helper.assertTrue(!Casting.begin(player, 2, 0), "Begins while rolling");
+        helper.assertTrue(
+                !Casting.begin(player, 2, SlopMagic.id("long_nail")), "Begins while rolling");
         helper.assertTrue(!Casting.attack(player), "Shoots while rolling");
         helper.runAfterDelay(
                 12,
                 () -> {
                     helper.assertTrue(Casting.attack(player), "No bolt after the roll");
-                    helper.assertTrue(Casting.begin(player, 3, 0), "Refused after the roll");
+                    helper.assertTrue(
+                            Casting.begin(player, 3, SlopMagic.id("long_nail")),
+                            "Refused after the roll");
                     level.getServer().getPlayerList().remove(player);
                     helper.succeed();
                 });
@@ -65,6 +68,9 @@ public final class MagicRollGameTest implements FabricGameTest {
     /** The wax is no creature, so only a swing aimed at it may burst it. */
     @GameTest(template = EMPTY_STRUCTURE)
     public void aFriendsSwingBurstsACandle(GameTestHelper helper) {
+        // First, as a cut's step needs a floor, and the candle is to stand on it.
+        ServerPlayer friend =
+                SwingEffectGameTest.player(helper, SwingEffectGameTest.weapon(helper, List.of()));
         ServerPlayer caster = caster(helper);
         caster.setXRot(40);
         Spells.cast(caster, SlopMagic.id("corpse_candle"), new Source(Source.COMMAND, 1, 6, false));
@@ -72,21 +78,21 @@ public final class MagicRollGameTest implements FabricGameTest {
                 helper.getLevel()
                         .getEntitiesOfClass(Wick.class, caster.getBoundingBox().inflate(6))
                         .getFirst();
-        ServerPlayer friend =
-                SwingEffectGameTest.player(helper, SwingEffectGameTest.weapon(helper, List.of()));
-        friend.setPos(wax.position().add(2, 0, 0));
+        // Where the blade passes after its step: a cut bursts what it meets, not what an arc
+        // covers.
+        friend.setPos(wax.position().add(2.2, 0, 0));
         friend.setYRot(90);
         friend.setXRot(20);
-        helper.runAfterDelay(
-                1, () -> helper.assertTrue(Swings.attack(friend, 1, 0), "Swing refused"));
-        helper.runAfterDelay(3, () -> Swings.hits(friend, 1, List.of(wax.getId())));
+        helper.runAfterDelay(1, () -> helper.assertTrue(Cuts.tap(friend), "Cut refused"));
         helper.runAfterDelay(
                 10,
                 () -> {
                     boolean burst = wax.isRemoved();
                     caster.server.getPlayerList().remove(friend);
                     caster.server.getPlayerList().remove(caster);
-                    helper.assertTrue(burst, "It burns on");
+                    helper.assertTrue(
+                            burst,
+                            "It burns on at " + wax.position() + ", cut from " + friend.position());
                     helper.succeed();
                 });
     }
@@ -104,11 +110,15 @@ public final class MagicRollGameTest implements FabricGameTest {
                             player,
                             SlopMagic.id("bone_fence"),
                             new Source(Source.COMMAND, 1, 6, false));
-                    helper.assertTrue(Casting.begin(player, 1, 0), "Refused on their feet");
+                    helper.assertTrue(
+                            Casting.begin(player, 1, SlopMagic.id("long_nail")),
+                            "Refused on their feet");
                     player.invulnerableTime = 0;
                     player.hurt(player.damageSources().cactus(), 1000);
                     helper.assertTrue(Downed.is(player), "Not down");
-                    helper.assertTrue(!Casting.begin(player, 2, 0), "Begins on the ground");
+                    helper.assertTrue(
+                            !Casting.begin(player, 2, SlopMagic.id("long_nail")),
+                            "Begins on the ground");
                     helper.assertTrue(!Casting.attack(player), "Shoots on the ground");
                 });
         helper.runAfterDelay(

@@ -8,6 +8,41 @@ other (`api.combat`, `api.loot`, `api.poi`), [loot bags](#loot-bags), the world'
 open once it remembers something (`api.gate`). And it has what all gear shares: rarity, effects,
 gems, rolling and re-rolling (`api.gear`).
 
+## Choosing during a fight
+
+Since 0.56.0, mods can share a short row of choices through `api.choice`. Register a
+`Choices.Provider` with `Choices.register(id, provider)` at common startup. Until a mod does,
+there are no keys or display. The first provider in ID order with a nonempty row wins.
+
+- `row(player)` returns an optional `ChoiceRow(entries, active, selected)`. The server asks each
+  tick and again on input. Answer only while the player has the right equipment. Keep this cheap.
+- Give up to 16 entries in the player's order. Each `ChoiceEntry` has a unique, stable ID,
+  a display stack with its name, an amount (-1 hides it), the game tick when its rest ends
+  and the full rest in ticks (both zero for none). The stack is only a picture.
+- The first `active` places are awake. Read `row.selected()` when using the choice. It falls back
+  to the first awake entry if the old one is asleep or gone, and is empty if all sleep.
+  A rest doesn't prevent selection. The provider checks whether the choice can be used.
+- `save(player, row)` gets the new order and selection on the server. Write the IDs back to
+  the item or player. The core saves nothing. [ChoiceShots](../testbed/src/main/java/io/github/virtuouz/slop/testbed/ChoiceShots.java)
+  is a small example that remembers them for the film.
+
+An item isn't the right picture for everything. On the client, `ChoiceLooks.register(id, look)` lets the
+provider's mod draw its own icons, show the row in its own HUD, hold the keys back for a moment and
+play a sound. `ChoiceLooks.row(id)` is the row as the player sees it. The spell book of
+[Slop Magic](../mods/magic/README.md) does all of this.
+
+**G** goes forward, **J** back. Hold **Left Alt** and scroll down or up for the same steps.
+The gold frame moves at once. The server checks the ID against the awake entries and sends
+the result, including corrections. Blue bars shrink as rests run out. **K** opens the order
+screen, where each arrow exchanges two neighbors. All four keys can be changed in Controls.
+
+`Choices.locked(player)` prevents any swap during Minecraft combat, for the same 300 ticks
+after dealing damage to a living target, and while a rule registered with
+`Choices.fightingWhen` holds. Slop Bosses uses the same check as for leaps. If your own
+screen changes the order too, check the lock on the server before writing.
+
+The keys 1, 2 and 3 stay free for the abilities of weapons (#521).
+
 ## Shapes in the world
 
 In `WorldRenderEvents.AFTER_ENTITIES`, a `client.look.Facets` takes the render context and draws
@@ -65,7 +100,7 @@ To react to an event, use `WorldEvents` (0.51.0). Without an engine nothing ever
 
 ```java
 if (WorldEvents.running(level, WorldEvents.BLOOD_MOON)) { ... } // anywhere in this dimension
-if (WorldEvents.runningAt(level, WorldEvents.BLOOD_MOON, pos)) { ... } // within its radius
+if (WorldEvents.runningAt(level, WorldEvents.BLOOD_MOON, pos)) { ... } // where its sky shows
 WorldEvents.STARTED.register((level, event, center, radius) -> { ... });
 WorldEvents.ENDED.register((level, event, center, radius) -> { ... });
 ```
@@ -89,12 +124,29 @@ server thread. The core ships no scenes or scene command. See the
   The core eases opacity and stage, so a sky never jumps, and keeps its fog out of caves.
   The lowest run UUID wins a tie. Sky breaks draw over the background. On stop
   or departure the remaining scenes take over. No sky is saved separately.
+- From 0.61.0 `Scenes.presentEverywhere` shows presentation steps to everybody in the
+  dimension, however far away, also to those who join or come back later.
 - `client.scene.ClientScenes.present` registers what a player sees or hears. The server
   sends the scene and its clock to clients that can receive them.
 - The core reads `slop_bosses:place_entity`, `sound`, `title`, `wait`, `player_near`,
   `entity_gone` and `dragon_fight_ended`, all with the same `slop_bosses:` prefix.
   The IDs and the per-dimension file `slop_bosses_scenes.dat` stay the same for old
   packs and running scenes. Steps supplied by a mod still need that mod.
+
+## Occupations of mobs
+
+From 0.55.0 a place or a squad can give a mob an occupation, if [Slop Occupations](../mods/occupations/README.md) is there.
+
+- `Occupations.give(mob, id)` (`api.mob`) gives it with its gear, before or after the mob enters the world. A new mob needs its
+  `finalizeSpawn` first. It says whether the mob has it now, which is never the case without that mod.
+- `Occupations.of(mob)` asks for it, and `Occupations.CHANGED` tells when a mob got, changed or lost one.
+- `Mobs.hasTier(mob)` says whether a mod gave it a tier, which `Mobs.provideTiers` tells the core. Nobody has both.
+- Whatever hands out gear by chance leaves out what `Gear.isSpecial(stack)` (`api.gear`): named weapons, and what is in the tag
+  `slop_core:special` of items or of trim patterns. Put what only your boss gives there.
+- `Mobs.earnsLoot(killer, mob)` says whether a kill still earns something special, or the player has farmed too many here. Ask as
+  the mob dies.
+- `Mobs.spawnReason(mob)` says how a mob came, until it is in the world. A mod that places mobs without the game's way
+  of saying so calls `Mobs.spawnedBy(mob, reason)` before adding them.
 
 ## Blocks players placed
 
@@ -550,6 +602,9 @@ For items that are vanilla's or another mod's, there is more:
   `GearMod.Identity.PLAIN` if none knows the piece. Slop Combat chooses trails by it.
 - `MobRecoil.of(mob, partialTick)` on the client gives the current response to a hit, or null.
   Add `turn(boneName)` when present for this draw only. The angles are in radians for GeckoLib.
+- `Limbs.bend(limb, joint, angle)` on the client bends an elbow or knee of a model shaped like a player, and `Limbs.follow`
+  goes where the bend takes a hand. Without Slop Combat nothing bends, so a pose has to look right with straight limbs too.
+  Put a shared model back with an angle of 0 after each mob.
 - A boss renderer can call `BossTrails.draw` on the client with a style ID, move age and contact
   time in ticks, a function returning the world positions of the edge at a fractional tick and
   the buffers. Slop Combat draws it when present. Without a renderer the call does nothing.
@@ -583,6 +638,10 @@ For items that are vanilla's or another mod's, there is more:
   Downed brings them. They are `Held` too, so whoever asks for that needs nothing more. It works on
   the server and in players' games. Whoever chooses one of several players passes them through
   `Downed.standingFirst`: those who are down are left out as long as somebody stands.
+- `BossFights.includes(player)` and `BossFights.reaches(level, place)` (`api.combat`) say whether somebody is in a
+  boss's fight, and whether one goes on around a place. The core tells of the dragon and the wither. If your mod has
+  bosses, tell of their fights with `BossFights.from`.
+- `InCombat.within(player, ticks)` (`api.combat`) says whether a player struck or was struck that lately.
 - `BodyMoves.when(id, rank, rule)` (`api.body`) says what a player's whole body does, such as
   crawling hurt, for a mod that draws it. Slop Combat does. If several rules have an answer, the
   highest rank wins, and among equal ones the ID that comes first in the alphabet. Only for looks,
@@ -659,8 +718,6 @@ any mod of ours that has gear: the mod's own answer if `Gear.score` has one, els
 - Whoever has tiers of mobs asks `Fortune.tiers(level, mob)` as a mob appears and multiplies its chances with the
   answer, by the tier's name. It is empty if nobody knows how the mob came. `Fortune.provideDice` lets commands
   try the dice.
-- `Fortune.spawnReason(mob)` says how a mob that is appearing came. A mod that places mobs without the game's way
-  of saying so calls `Fortune.spawnedBy(mob, reason)` before adding them to the world.
 - `Gear.roll` gives an item its roll for sure, where `Gear.draw` goes by the chances. A `GearDraw` implements `roll`
   for that.
 - `SharedPlace.at(level, pos)` is the place around a spot whose visitors belong together, however large. It is a

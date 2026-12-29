@@ -1,5 +1,41 @@
 # Unreleased
 
+- Other mods can ask whether somebody is in the fight of a boss, also between two of its lives. Needs Slop Core 0.60.0.
+- What only bosses give is marked as special in the tags `slop_core:special`, so no other mob carries it by chance.
+- A `force_field` or `possession` file with a mistake is left out whole and named in the log. Before, the part that
+  could be read counted, with the usual numbers for the rest.
+- Aveline fights. She has fourteen moves with her scythe, goes from one into the next, and picks them by how her
+  foes stand. Best with Slop Combat; without it her hits are
+  plainer. Players and server need the same version (`bosses_21`).
+- In her second stage Aveline fights in another way, with thirteen attacks of her own: the claw has its own
+  will and strikes too, hooks people in and tears the floor open. Hit the claw while the scythe is stuck, and her arm
+  obeys her for a while. For now she keeps these moves in her last stage.
+- A hit from somebody else no longer shields a player from a boss's weapon for half a second.
+- For makers of data packs: a boss's attack can be moves of the combat engine, one after the other
+  without a gap. The file can name sorts of attacks and say how often each comes, what never follows
+  what, that nobody is left alone for long, and that a full stagger bar waits for the end of an attack. A blow can haul people along, several blows
+  can count as one, and a hit on a part of the boss can keep a sort of attacks away for a while.
+- No boss is left-handed any more. The game drew that for one in twenty.
+- A boss's fight locks the order of choices supplied by other mods until the player is out of
+  the fight. Needs Slop Core 0.56.0.
+- Aveline has a new body: pale ceremonial armor that burns away, a banner for a cape, a broken
+  circlet and a new face. She stands about a quarter taller, and her hitboxes with her. In her last
+  stage she floats, her empty armor around her. A dull glow wanders through the burned edge of her
+  banner.
+- Aveline's arrival, moves, changes of stage and death are made for that body: her white armor breaks
+  off and falls, and her cape rises as a sail. Her hitboxes for head, body and claw follow every move,
+  also in the air.
+- Aveline changes to her next stage at 66% and 33% of her health, which only a command did before. It
+  takes 3.5 and 4.5 seconds, in which nothing hurts her. Her death takes 7.7 seconds instead of 3:
+  she falls to her knees, her armor drops to the ground piece by piece, and only then she loses
+  her hold on the scythe and tips over with it. A
+  `death_seconds` still at its old default becomes 7.9.
+- Aveline has sparks and ash of her own, and her armor trim glints turquoise and red instead of
+  orange. Players need this version to join.
+- In her last stage, Aveline's sail, hair and floating armor now trail behind her: they lag, swing
+  past and settle with each blow, turn and stop. Only the picture changes, no hit. `trailing` in
+  `config/slop_bosses_client.json` switches it off.
+- Aveline's title card, boss bar and loot bag show her scythe and her red banner.
 - Draw sky breaks over scene backgrounds and share cloud fading with Slop Core 0.51.0.
 
 - With Slop Combat, a hit bends the head, chest and arms of the bosses' followers. Bosses keep
@@ -7,6 +43,10 @@
 - Scenes and the record of blocks players placed now use Slop Core 0.42.0. Commands, packs and
   old saves keep working. Arena resets also count placements recorded by the core before
   Slop Bosses was installed.
+- Aveline keeps her footing when struck and braces herself differently at each stage when weak.
+  Her dash and turn return to guard.
+  She can stop mid-stride without sinking through the floor, steps through each change of stage
+  and kneels for her last bow.
 
 - The embers on Aveline's loot bag glow and fade, and the rim of the eclipse burns on Morwenna's. Needs Slop Core 0.35.0.
 The base for six bosses of their own. Morwenna has the first of her fight and Bula has his; the
@@ -77,6 +117,13 @@ Frater 474 and Bula have their models.
   New choices, off as she comes: blades count against her hands, and Doom kills after a time.
 - For makers of fights: attacks that come during another, parts of the body as targets with hits of their own,
   and `off` to switch an attack off.
+- Celophane's fists come out of the Wound, a golden tear into another time: she reaches into one beside her,
+  and a ring that shuts on the ground shows where the fist comes down. It is stuck for two seconds, and
+  hits on it hurt her. Other bosses can use Wounds too: `slop_wound` files, `WoundAttack`, and
+  `/slop_bosses wound` to look at one. A barrage of fists is ready but switched off.
+- Below 66 % of her health Celophane's volley ends with two uppercuts out of the ground, which throw up whoever
+  stays in their rings. Then both fists are stuck for 7 seconds, limp and open to every blow. Players and
+  server need the same version (`bosses_18`).
 - Bula has his model, twenty blocks tall. He hovers and wanders, comes down to the ground in his
   weak state, and has the animations for his staff, throw, binding and possession, which the fight
   will use.

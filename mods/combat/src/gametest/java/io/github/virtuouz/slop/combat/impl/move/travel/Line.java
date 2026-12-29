@@ -11,6 +11,7 @@ import io.github.virtuouz.slop.combat.impl.move.MoveData;
 import io.github.virtuouz.slop.combat.impl.move.Run;
 import io.github.virtuouz.slop.combat.impl.move.engine.Engine;
 import io.github.virtuouz.slop.combat.impl.move.engine.Rules;
+import io.github.virtuouz.slop.combat.impl.move.engine.Wish;
 import io.github.virtuouz.slop.combat.impl.move.net.ContactMessage;
 import io.github.virtuouz.slop.combat.impl.move.net.EndMessage;
 import io.github.virtuouz.slop.combat.impl.move.net.InputMessage;
@@ -19,11 +20,13 @@ import io.netty.channel.embedded.EmbeddedChannel;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Random;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.BiPredicate;
 import java.util.function.IntFunction;
 import net.fabricmc.fabric.api.event.Event;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
@@ -51,6 +54,7 @@ import net.minecraft.server.network.ServerCommonPacketListenerImpl;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
@@ -161,8 +165,26 @@ final class Line {
     final Twin twin;
     final Prediction own;
     final Hero hero = new Hero();
+
+    /** Who answers the presses: a stand-in by the engine's rules, or the engine itself. */
+    BiPredicate<ServerPlayer, InputMessage> engine = hero::input;
+
     final List<End> ends = new ArrayList<>();
     final List<RunMessage> runs = new ArrayList<>();
+
+    /** Somebody else, and when the player's game first showed a move of theirs. */
+    int watched = -1;
+
+    long heard = -1;
+
+    /** What they heard of the moves of others. */
+    final List<RunMessage> around = new ArrayList<>();
+
+    final List<EndMessage> over = new ArrayList<>();
+
+    /** The bodies that have come into this player's view. */
+    final Set<Integer> shown = new HashSet<>();
+
     private final EmbeddedChannel channel;
     private final Connection connection;
     private final int delay;
@@ -274,6 +296,18 @@ final class Line {
         return new Ask(move, 1, 1, 1, false, Set.of(from), held);
     }
 
+    /**
+     * Whether the player has the chunks around a place by now. The game shows a body when it
+     * appears or changes its section, and a chunk that comes after that doesn't bring it.
+     */
+    boolean sees(Vec3 place) {
+        ChunkPos chunk = new ChunkPos(BlockPos.containing(place));
+        return ChunkPos.rangeClosed(chunk, 1)
+                .allMatch(near ->
+                        player.getChunkTrackingView().contains(near)
+                                && !player.connection.chunkSender.isPending(near.toLong()));
+    }
+
     /** The time in their own game. */
     long now() {
         return clock;
@@ -293,6 +327,26 @@ final class Line {
         InputMessage message = new InputMessage(++number, InputMessage.Kind.PRESS, held.code());
         send(message);
         own.press(Graph.Input.LIGHT, held, number, 0, () -> Optional.of(ask(held)));
+    }
+
+    /** The player clicks with a weapon in the hand, and the real engine answers. */
+    void tap() {
+        InputMessage message =
+                new InputMessage(++number, InputMessage.Kind.PRESS, Steering.NONE.code());
+        send(message);
+        own.press(
+                Graph.Input.LIGHT,
+                Steering.NONE,
+                number,
+                0,
+                () -> Wish.of(twin, Graph.Input.LIGHT, Steering.NONE, false, false));
+    }
+
+    /** The player presses the key of an ability that has this move. */
+    void ability(int slot, boolean woven, ResourceLocation move) {
+        send(new InputMessage(++number, InputMessage.Kind.ABILITY, Steering.NONE.code(), slot));
+        own.ability(
+                woven, false, number, 0, () -> Wish.of(twin, move, Steering.NONE, false, false));
     }
 
     void send(Object message) {
@@ -414,6 +468,11 @@ final class Line {
     private void take(Object message) {
         if (message instanceof BundlePacket<?> bundle) {
             bundle.subPackets().forEach(this::take);
+        } else if (message instanceof ClientboundChunkBatchFinishedPacket) {
+            // Without an answer no more chunks come, and nobody in them is shown.
+            player.connection.handleChunkBatchReceived(new ServerboundChunkBatchReceivedPacket(64));
+        } else if (message instanceof ClientboundAddEntityPacket body) {
+            shown.add(body.getId());
         } else if (message instanceof ClientboundPlayerPositionPacket) {
             teleports++;
             down.add(new Sent(server() + delay / 2, message));
@@ -423,9 +482,9 @@ final class Line {
         } else if (message instanceof ClientboundCustomPayloadPacket packet) {
             CustomPacketPayload payload = packet.payload();
             if (payload instanceof RunMessage run) {
-                runs.add(run);
+                (run.entity() == player.getId() ? runs : around).add(run);
             } else if (payload instanceof EndMessage end) {
-                refused.add(end);
+                (end.entity() == player.getId() ? refused : over).add(end);
             }
             down.add(new Sent(server() + delay / 2, payload));
         }
@@ -435,8 +494,8 @@ final class Line {
     private void hears(Object message) {
         Vec3 before = own.difference();
         switch (message) {
-            case RunMessage run -> own.told(run);
-            case EndMessage end -> own.told(end);
+            case RunMessage run when run.entity() == player.getId() -> own.told(run);
+            case EndMessage end when end.entity() == player.getId() -> own.told(end);
             case ContactMessage met -> own.met(met.contact(), met.hurt());
             case ClientboundSetEntityMotionPacket motion -> {
                 twin.lerpMotion(motion.getXa(), motion.getYa(), motion.getZa());
@@ -447,6 +506,7 @@ final class Line {
                 own.pushed();
                 send(new ServerboundAcceptTeleportationPacket(packet.getId()));
             }
+            case RunMessage run when run.entity() == watched && heard < 0 -> heard = clock;
             default -> {}
         }
         double now = own.difference().length();
@@ -497,7 +557,7 @@ final class Line {
 
     private void arrives(Object message) {
         switch (message) {
-            case InputMessage input -> Inbox.read(player, input, hero::input);
+            case InputMessage input -> Inbox.read(player, input, engine);
             case ServerboundMovePlayerPacket packet -> player.connection.handleMovePlayer(packet);
             case ServerboundAcceptTeleportationPacket packet ->
                     player.connection.handleAcceptTeleportPacket(packet);
