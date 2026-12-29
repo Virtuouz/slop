@@ -493,6 +493,7 @@ public final class PlayerPoses {
         if (state != null) {
             state.body.bite(ticks + partial, amount);
         }
+        MovePoses.bite(player, partial, amount);
     }
 
     /** The running swing turned out to be another attack of the combo, or to take longer. */
@@ -602,11 +603,20 @@ public final class PlayerPoses {
      * it belongs to.
      */
     public static boolean hidesArm(Player player) {
+        if (MovePoses.shows(player)) {
+            return true;
+        }
         State state = PLAYERS.get(player.getId());
         return state != null
                 && (ticks < state.armUntil
                         || state.main.swinging(ticks)
                         || state.off.swinging(ticks));
+    }
+
+    /** Whether a player rolls or blocks with a weapon. */
+    static boolean busy(Player player) {
+        State state = PLAYERS.get(player.getId());
+        return state != null && (state.guard || state.rollTicks > 0);
     }
 
     /** A roll begins now, toward {@code x, z}. */

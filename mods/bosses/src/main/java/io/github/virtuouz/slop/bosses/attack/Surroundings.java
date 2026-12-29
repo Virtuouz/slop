@@ -26,13 +26,21 @@ public final class Surroundings {
 
     private final Boss boss;
     private final Watch watch;
+    @Nullable private final LivingEntity target;
+    private final String last;
     @Nullable private List<ServerPlayer> standing;
     private final List<ServerPlayer> down = new ArrayList<>();
     private final Map<ServerPlayer, Boolean> sight = new HashMap<>();
 
-    Surroundings(Boss boss, Watch watch) {
+    /**
+     * @param target whom the next attack is for
+     * @param last the attack before it, or empty
+     */
+    Surroundings(Boss boss, Watch watch, @Nullable LivingEntity target, String last) {
         this.boss = boss;
         this.watch = watch;
+        this.target = target;
+        this.last = last;
     }
 
     public Boss boss() {
@@ -41,7 +49,17 @@ public final class Surroundings {
 
     @Nullable
     public LivingEntity target() {
-        return boss.getTarget();
+        return target;
+    }
+
+    /** The attack that came last, or empty. */
+    public String last() {
+        return last;
+    }
+
+    /** Whether attacks of this sort are held back at the moment. */
+    public boolean heldBack(String sort) {
+        return boss.attacks() != null && boss.attacks().isHeldBack(sort);
     }
 
     /** Those in the fight and within its range who aren't down. */

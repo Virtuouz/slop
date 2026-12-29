@@ -17,6 +17,7 @@
       "io.github.virtuouz.slop.core.test.DownedGameTest",
       "io.github.virtuouz.slop.core.test.FightsGameTest",
       "io.github.virtuouz.slop.core.test.FortuneGameTest",
+      "io.github.virtuouz.slop.core.test.OccupationsGameTest",
       "io.github.virtuouz.slop.core.test.DragonMemoryGameTest",
       "io.github.virtuouz.slop.core.test.SceneGameTest",
       "io.github.virtuouz.slop.core.test.PlacedCostGameTest",
@@ -36,6 +37,7 @@
       "io.github.virtuouz.slop.core.test.RollStrikesGameTest",
       "io.github.virtuouz.slop.core.test.HitPausesGameTest",
       "io.github.virtuouz.slop.core.test.TestWorldGameTest",
+      "io.github.virtuouz.slop.core.test.ChunkUnloadGameTest",
       "io.github.virtuouz.slop.core.test.GearWorthGameTest",
       "io.github.virtuouz.slop.core.test.TraitAloneGameTest"
     ]

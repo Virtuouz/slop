@@ -85,8 +85,12 @@ final class Aim {
     }
 
     /** What a bone and those above it do to a point of the model, as GeckoLib draws them. */
-    private static Matrix4f carried(GeoBone bone) {
-        Matrix4f above = bone.getParent() == null ? new Matrix4f() : carried(bone.getParent());
+    static Matrix4f carried(GeoBone bone) {
+        return move(bone.getParent() == null ? new Matrix4f() : carried(bone.getParent()), bone);
+    }
+
+    /** Adds to what those above a bone do what it does itself. */
+    static Matrix4f move(Matrix4f above, GeoBone bone) {
         return above.translate(-bone.getPosX(), bone.getPosY(), bone.getPosZ())
                 .translate(bone.getPivotX(), bone.getPivotY(), bone.getPivotZ())
                 .rotateZ(bone.getRotZ())

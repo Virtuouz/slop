@@ -27,6 +27,8 @@
   "death.attack.slop_bosses.drowned_hands.player": "%1$s was drowned in %2$s's pool",
   "death.attack.slop_bosses.black_flame": "%1$s stood in %2$s's black flame",
   "death.attack.slop_bosses.black_flame.player": "%1$s stood in %2$s's black flame",
+  "death.attack.slop_bosses.weapon": "%1$s was cut down by %2$s",
+  "death.attack.slop_bosses.weapon.player": "%1$s was cut down by %2$s",
   "death.attack.slop_bosses.eclipse_scythe": "%1$s was cut down by the scythes of %2$s",
   "death.attack.slop_bosses.eclipse_scythe.player": "%1$s was cut down by the scythes of %2$s",
   "death.attack.slop_bosses.eclipse_rising": "%1$s stood over the pool that %2$s came out of",

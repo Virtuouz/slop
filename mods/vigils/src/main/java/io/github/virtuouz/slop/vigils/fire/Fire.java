@@ -17,8 +17,17 @@ import net.minecraft.util.StringUtil;
  * @param ownerName as they were called then
  * @param name as its owner calls it, or empty
  * @param open whether it is there for everybody
+ * @param guests who else may use it while it isn't. Only the list of all fires knows them, as they
+ *     are invited from afar
  */
-public record Fire(UUID id, UUID owner, String ownerName, String name, GlobalPos at, boolean open) {
+public record Fire(
+        UUID id,
+        UUID owner,
+        String ownerName,
+        String name,
+        GlobalPos at,
+        boolean open,
+        Guests guests) {
     public static final int LONGEST_NAME = 32;
 
     static final Codec<Fire> CODEC =
@@ -29,7 +38,10 @@ public record Fire(UUID id, UUID owner, String ownerName, String name, GlobalPos
                                     Codec.STRING.fieldOf("owner_name").forGetter(Fire::ownerName),
                                     Codec.STRING.fieldOf("name").forGetter(Fire::name),
                                     GlobalPos.CODEC.fieldOf("at").forGetter(Fire::at),
-                                    Codec.BOOL.fieldOf("open").forGetter(Fire::open))
+                                    Codec.BOOL.fieldOf("open").forGetter(Fire::open),
+                                    Guests.CODEC
+                                            .optionalFieldOf("guests", Guests.NONE)
+                                            .forGetter(Fire::guests))
                             .apply(i, Fire::new));
 
     public boolean belongsTo(ServerPlayer player) {
@@ -38,7 +50,11 @@ public record Fire(UUID id, UUID owner, String ownerName, String name, GlobalPos
 
     /** Whether they may rest here and travel here and from here. */
     public boolean letsIn(ServerPlayer player) {
-        return open || belongsTo(player);
+        return open || belongsTo(player) || guests.has(player.getUUID());
+    }
+
+    Fire with(Guests others) {
+        return new Fire(id, owner, ownerName, name, at, open, others);
     }
 
     public Component title() {

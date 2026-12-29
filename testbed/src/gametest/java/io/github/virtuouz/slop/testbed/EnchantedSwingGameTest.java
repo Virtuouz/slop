@@ -71,9 +71,13 @@ public final class EnchantedSwingGameTest implements FabricGameTest {
         final List<Float> lost = new ArrayList<>();
 
         Fighter(GameTestHelper helper, ItemStack main, ItemStack off) {
-            player = SwingEffectGameTest.player(helper, main);
+            this(helper, main, off, 3.5);
+        }
+
+        Fighter(GameTestHelper helper, ItemStack main, ItemStack off, double x) {
+            player = SwingEffectGameTest.player(helper, main, new Vec3(x, 2, 1.5));
             player.setItemSlot(EquipmentSlot.OFFHAND, off);
-            cow = helper.spawnWithNoFreeWill(EntityType.COW, new Vec3(3.5, 2, 3.5));
+            cow = helper.spawnWithNoFreeWill(EntityType.COW, new Vec3(x, 2, 3.5));
             cow.setNoAi(true);
             cow.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000);
             cow.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(1);
@@ -99,6 +103,10 @@ public final class EnchantedSwingGameTest implements FabricGameTest {
     private static void compare(
             GameTestHelper helper, int kind, ItemStack plainOff, ItemStack off, double... ratio) {
         boolean paired = !off.isEmpty();
+        if (!paired) {
+            cuts(helper, kind == AttackMessage.HEAVY, ratio[0]);
+            return;
+        }
         Fighter plain = new Fighter(helper, weapon(helper, WeaponItems.SWORD, 0), plainOff.copy());
         Fighter enchanted = new Fighter(helper, weapon(helper, WeaponItems.SWORD, 5), off.copy());
         Optional<DualWielding.Pair> pair = DualWielding.of(plain.player);
@@ -144,6 +152,54 @@ public final class EnchantedSwingGameTest implements FabricGameTest {
                                 (paired ? "Pair, " : "") + "attack " + (i + 1) + ": " + got);
                     }
                     for (Fighter fighter : List.of(plain, enchanted)) {
+                        fighter.cow.discard();
+                        helper.getLevel().getServer().getPlayerList().remove(fighter.player);
+                    }
+                    helper.succeed();
+                });
+    }
+
+    /**
+     * A sword alone fights with moves: the three cuts of its phrase, or its heavy cut. The two
+     * stand apart, as a blade hurts whatever it passes.
+     */
+    private static void cuts(GameTestHelper helper, boolean heavy, double ratio) {
+        Fighter plain =
+                new Fighter(helper, weapon(helper, WeaponItems.SWORD, 0), ItemStack.EMPTY, 1.5);
+        Fighter enchanted =
+                new Fighter(helper, weapon(helper, WeaponItems.SWORD, 5), ItemStack.EMPTY, 6.5);
+        List<Fighter> both = List.of(plain, enchanted);
+        // When each cut is over: the phrase's begin at 0, 8 and 21, the heavy one after the hold.
+        int[] over = heavy ? new int[] {6 + 7} : new int[] {7, 20, 34};
+        if (heavy) {
+            helper.runAfterDelay(2, () -> both.forEach(one -> Cuts.hold(helper, one.player)));
+        } else {
+            for (int tick = 0; tick < 24; tick++) {
+                helper.runAfterDelay(2 + tick, () -> both.forEach(one -> Cuts.tap(one.player)));
+            }
+        }
+        float[] before = {1000, 1000};
+        for (int at : over) {
+            helper.runAfterDelay(
+                    2 + at,
+                    () -> {
+                        for (int i = 0; i < 2; i++) {
+                            Fighter one = both.get(i);
+                            one.lost.add(before[i] - one.cow.getHealth());
+                            before[i] = one.cow.getHealth();
+                        }
+                    });
+        }
+        helper.runAfterDelay(
+                2 + over[over.length - 1] + 1,
+                () -> {
+                    for (int i = 0; i < over.length; i++) {
+                        helper.assertTrue(plain.lost.get(i) > 0, "Cut " + (i + 1) + " missed");
+                        double got = enchanted.lost.get(i) / plain.lost.get(i);
+                        helper.assertTrue(
+                                Math.abs(got - ratio) < 0.005, "Cut " + (i + 1) + ": " + got);
+                    }
+                    for (Fighter fighter : both) {
                         fighter.cow.discard();
                         helper.getLevel().getServer().getPlayerList().remove(fighter.player);
                     }

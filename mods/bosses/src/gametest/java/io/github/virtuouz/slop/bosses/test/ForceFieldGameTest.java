@@ -482,4 +482,14 @@ public final class ForceFieldGameTest implements FabricGameTest {
                     scene.end();
                 });
     }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void aFileWithAMistakeIsLeftOutWhole(GameTestHelper helper) {
+        // Its swirl is out of range, which would have been read as none.
+        helper.assertTrue(
+                FieldTypes.get(ResourceLocation.fromNamespaceAndPath("slop_bosses_test", "broken"))
+                        .isEmpty(),
+                "A force field was read in part");
+        helper.succeed();
+    }
 }

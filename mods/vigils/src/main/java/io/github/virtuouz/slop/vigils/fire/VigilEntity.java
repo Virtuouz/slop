@@ -72,6 +72,7 @@ public final class VigilEntity extends BlockEntity {
             id = UUID.randomUUID();
             setChanged();
         }
+        Fire known = fires.get(id);
         Fire fire =
                 new Fire(
                         id,
@@ -79,7 +80,8 @@ public final class VigilEntity extends BlockEntity {
                         ownerName,
                         name,
                         GlobalPos.of(level.dimension(), worldPosition),
-                        open);
+                        open,
+                        known == null ? Guests.NONE : known.guests());
         fires.put(fire);
         return fire;
     }
@@ -101,7 +103,10 @@ public final class VigilEntity extends BlockEntity {
 
     /** The part of the world it stands in was loaded, or it was just put there. */
     void loaded(ServerLevel level) {
+        // Events are read after the first land.
+        level.scheduleTick(worldPosition, Vigil.BLOCK, 30);
         if (id == null) {
+            // Built by the world and not by a player. It joins the list with that tick.
             return;
         }
         Fire same = Fires.of(level.getServer()).get(id);
@@ -110,8 +115,6 @@ public final class VigilEntity extends BlockEntity {
             id = null;
         }
         fire(level);
-        // Events are read after the first land.
-        level.scheduleTick(worldPosition, Vigil.BLOCK, 30);
     }
 
     void change(ServerLevel level, String name, boolean open) {

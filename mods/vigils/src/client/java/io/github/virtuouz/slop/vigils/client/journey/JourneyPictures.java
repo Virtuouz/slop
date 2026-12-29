@@ -13,6 +13,7 @@ public final class JourneyPictures {
     static {
         register(SlopVigils.id("ash"), AshPicture::new);
         register(SlopVigils.id("rest"), RestPicture::new);
+        register(SlopVigils.id("water"), WaterPicture::new);
     }
 
     private JourneyPictures() {}

@@ -723,4 +723,15 @@ public final class PossessionGameTest implements FabricGameTest {
         Possessions.release(player);
         scene.end();
     }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void aFileWithAMistakeIsLeftOutWhole(GameTestHelper helper) {
+        // Its seconds are fine, its speed is out of range.
+        PossessionType broken =
+                PossessionTypes.get(
+                        ResourceLocation.fromNamespaceAndPath("slop_bosses_test", "broken"));
+        helper.assertTrue(
+                broken.equals(PossessionType.DEFAULT), "A possession was read in part: " + broken);
+        helper.succeed();
+    }
 }

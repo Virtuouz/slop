@@ -1,6 +1,6 @@
 # Unreleased
 
-- A material file can name a `trait` that changes how one plays. None does yet. Needs Slop Core 0.66.0.
+- A material file can name a `trait` that changes how one plays. None does yet. Needs Slop Core 0.71.0.
 
 - You can make weapons of ours: shape a Straight Blade, Shiv Blade, Maul Head or Coulter of copper, iron, diamond or
   netherite at an anvil of Slop Metals (without it at the crafting table), and join it with a handle at the weapon
@@ -18,6 +18,8 @@
   lesser spells. Time the release for extra damage. Keeping the string drawn too
   long spoils your aim. The limbs keep their shape, material and rolls.
 
+- Mobs with an occupation of Slop Occupations can carry our swords, daggers and hammers, never a named weapon or one
+  of boss bone. Weapons that a loot table makes for ordinary mobs aren't of boss bone either.
 - Arcane weapons can turn up in loot with Echo, Gathering Light or Late Fire. Late Fire needs
   Slop Combat. The weapon workbench keeps the spell, and losing the last arcane part puts it to
   sleep. A new roll at the anvil can change, add or remove a spell.

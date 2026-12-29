@@ -45,14 +45,37 @@ public final class HitDelayGameTest implements FabricGameTest {
         swing(helper, ULTRA, 0, limits[0]);
     }
 
+    /** A sword's cuts are moves: the blade has passed the enemy by the fifth tick. */
     @GameTest(template = EMPTY_STRUCTURE)
     public void aSwordsLightAttackHits(GameTestHelper helper) {
-        swing(helper, "minecraft:diamond_sword", 0, 2);
+        ServerPlayer player = SwingEffectGameTest.player(helper, item("minecraft:diamond_sword"));
+        Mob husk = husk(helper);
+        helper.runAfterDelay(1, () -> helper.assertTrue(Cuts.tap(player), "Cut refused"));
+        helper.runAfterDelay(1 + 3, () -> helper.assertTrue(husk.getHealth() == 1000, "Early"));
+        helper.runAfterDelay(1 + 5, () -> hurt(helper, player, husk));
     }
 
+    /** The key is held for 6 ticks first. */
     @GameTest(template = EMPTY_STRUCTURE)
     public void aSwordsHeavyAttackHits(GameTestHelper helper) {
-        swing(helper, "minecraft:diamond_sword", 1, 4);
+        ServerPlayer player = SwingEffectGameTest.player(helper, item("minecraft:diamond_sword"));
+        Mob husk = husk(helper);
+        helper.runAfterDelay(1, () -> Cuts.hold(helper, player));
+        helper.runAfterDelay(1 + 6 + 5, () -> hurt(helper, player, husk));
+    }
+
+    private static Mob husk(GameTestHelper helper) {
+        Mob husk = helper.spawnWithNoFreeWill(EntityType.HUSK, new Vec3(3.5, 2, 3.5));
+        husk.setNoAi(true);
+        husk.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000);
+        husk.setHealth(1000);
+        return husk;
+    }
+
+    private static void hurt(GameTestHelper helper, ServerPlayer player, Mob husk) {
+        helper.assertTrue(husk.getHealth() < 1000, "No damage yet");
+        helper.getLevel().getServer().getPlayerList().remove(player);
+        helper.succeed();
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
